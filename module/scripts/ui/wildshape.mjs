@@ -34,6 +34,7 @@ export async function askWildForm(activity) {
     let picked = null;
     let forget = null;
     const answer = await foundry.applications.api.DialogV2.wait({
+      classes: ["das-themed"],
       window: { title: activity.item.name, icon: "fa-solid fa-paw" },
       position: { width: 520 },
       content,

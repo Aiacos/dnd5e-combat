@@ -47,7 +47,7 @@ export async function openSummonAlert({ gaps=currentGaps() }={}) {
   buttons.push({ action: "later", icon: "fa-solid fa-clock", label: "DND5ECOMBAT.Invocation.Droits.Alerte.PlusTard" });
   const dialog = new foundry.applications.api.DialogV2({
     id: SUMMON_WINDOW_ID,
-    classes: ["das-summon-permissions"],
+    classes: ["das-summon-permissions", "das-themed"],
     window: { title: "DND5ECOMBAT.Invocation.Droits.Alerte.Titre", icon: "fa-solid fa-triangle-exclamation" },
     position: { width: 520 },
     content: contentOf(gaps),

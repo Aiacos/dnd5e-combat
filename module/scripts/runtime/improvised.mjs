@@ -37,6 +37,7 @@ async function askObject(actor) {
     <div class="form-group"><label>${loc("Improvise.Geste")}</label><select name="mode">
       <option value="melee">${loc("Improvise.Frapper")}</option><option value="thrown">${loc("Improvise.Lancer")}</option></select></div>`;
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: loc("Improvise.Titre", { name: actor.name }) }, content, rejectClose: false, position: { width: 420 },
     buttons: [
       { action: "ask", label: loc("Improvise.Demander"), icon: "fa-solid fa-paper-plane", default: true,
@@ -74,6 +75,7 @@ async function handleRequest({ actor: actorUuid, object, mode, user }, { user: s
     <p class="hint">${loc("Improvise.AideMJ")}</p>`;
   // §381 : la table voit que le MJ tranche (sablier au-dessus du personnage).
   const answer = await whileAwaiting(actor, "choice", () => foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: loc("Improvise.TitreMJ") }, content, rejectClose: false, position: { width: 460 },
     buttons: [
       { action: "accept", label: loc("Improvise.Accepter"), icon: "fa-solid fa-check", default: true,

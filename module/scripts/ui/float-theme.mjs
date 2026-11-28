@@ -172,7 +172,7 @@ const ThemeApp = () => ThemeClass ??= class FloatThemeApp extends foundry.applic
   }
 
   static async #reset() {
-    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: loc("ThemeFlottant.Titre") },
+    const ok = await foundry.applications.api.DialogV2.confirm({ classes: ["das-themed"], window: { title: loc("ThemeFlottant.Titre") },
       content: `<p>${esc(loc("ThemeFlottant.Origine.Confirmer"))}</p>`, rejectClose: false });
     if ( !ok ) return;
     await resetTheme();

@@ -347,6 +347,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     if ( !reload ) return;
     // Comme l'accueil (niveau d'automatisation) : on confirme, puis tout le monde recharge (le MJ) ou ce poste seul.
     const yes = await foundry.applications.api.DialogV2.confirm({
+      classes: ["das-themed"],
       window: { title: tr("DND5ECOMBAT.Reglages.Titre") }, content: `<p>${esc(loc("Reglages.RechargerQuestion"))}</p>`, rejectClose: false
     });
     if ( !yes ) return;

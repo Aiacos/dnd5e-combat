@@ -115,7 +115,7 @@ export async function askSummonForm(activity, current={}, { chooseCount=false, c
   };
   const ask = () => foundry.applications.api.DialogV2.wait({
     window: { title: activity.item.name, icon: "fa-solid fa-spaghetti-monster-flying" },
-    classes: ["dnd5e-combat-summon-form"],
+    classes: ["dnd5e-combat-summon-form", "das-themed"],
     position: { width: Math.min(140 * Math.max(Array.from(activity.profiles ?? []).length, 2) + 60, 640) },
     content,
     buttons: [{ action: "summon", label: loc("Invocation.Invoquer"), icon: "fa-solid fa-spaghetti-monster-flying", default: true,
@@ -185,7 +185,7 @@ export async function askProfile(activity, usageConfig={}) {
     <div class="dnd5e-combat-forms">${cardsHtml(forms, picked)}</div>`;
   const ask = () => foundry.applications.api.DialogV2.wait({
     window: { title: activity.item.name, icon: enchant ? "fa-solid fa-wand-magic-sparkles" : "fa-solid fa-paw" },
-    classes: ["dnd5e-combat-summon-form"],
+    classes: ["dnd5e-combat-summon-form", "das-themed"],
     position: { width: Math.min(140 * Math.max(forms.length, 2) + 60, 760) },
     content,
     buttons: [{ action: "summon", label: loc("Invocation.Choisir1"), icon: "fa-solid fa-check", default: true,

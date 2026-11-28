@@ -57,6 +57,7 @@ async function askPlan(actor, token) {
     root.querySelector("[data-slot]").hidden = !slots.length;
   };
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: loc("Pret.Titre", { name: actor.name }) }, content, rejectClose: false, position: { width: 460 },
     render: (event, dialog) => {
       const root = dialog.element;

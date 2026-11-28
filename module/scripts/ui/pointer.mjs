@@ -64,6 +64,7 @@ import { clampPolyline, polylineLength, orthogonalize } from "../core/wall.mjs";
 import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
 import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
+import { applyTheme } from "./theme.mjs";
 export { menuEntriesFor, doorMenuFor, groundMenuFor } from "./pointer-menu.mjs";
 
 export const setting = key => game.settings.get(MODULE_ID, key);
@@ -239,6 +240,7 @@ function renderBanner(state) {
   if ( !banner ) {
     banner = document.createElement("div");
     banner.className = "dnd5e-combat-banner";
+    applyTheme(banner, { onMap: true });   // the suite's theme, dark on the map
     banner.setAttribute("role", "status");
     banner.innerHTML = `<span class="text"></span><span class="count"></span>`;
   }

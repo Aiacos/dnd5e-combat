@@ -24,6 +24,7 @@ async function onPostUse(activity, usageConfig, results) {
   let status = present[0];
   if ( present.length > 1 ) {
     status = await foundry.applications.api.DialogV2.wait({
+      classes: ["das-themed"],
       window: { title: activity.item.name, icon: "fa-solid fa-hand-holding-medical" },
       content: `<p>${loc("Guerison.Choisir", { name: target.name })}</p>`,
       buttons: present.map((s, i) => ({ action: s, label: label(s), default: i === 0 })),

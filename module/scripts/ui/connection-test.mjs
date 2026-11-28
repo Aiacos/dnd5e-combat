@@ -166,7 +166,7 @@ async function consentPrompt({ gm=null }={}) {
   const answer = await Promise.race([
     foundry.applications.api.DialogV2.wait({
       window: { title: t("Consentement.Titre"), icon: "fa-solid fa-tower-broadcast" },
-      classes: ["das-connection-consent"],
+      classes: ["das-connection-consent", "das-themed"],
       content,
       buttons: [
         { action: "allowed", label: t("Consentement.Autoriser"), icon: "fa-solid fa-check", default: true },

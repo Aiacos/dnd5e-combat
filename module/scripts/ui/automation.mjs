@@ -74,6 +74,7 @@ async function editReport(item) {
     default: true, callback: (event, button) => ({ note: button.form.elements.note.value }) }];
   if ( current ) buttons.push({ action: "remove", label: loc("Signalement.Retirer"), icon: "fa-solid fa-xmark", callback: () => ({ remove: true }) });
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: loc("LabelValue", { label: loc("Signalement.Titre"), value: item.name }), icon: "fa-solid fa-flag" },
     position: { width: 420 },
     content: `<p class="hint">${esc(loc("Signalement.Aide"))}</p>
@@ -97,7 +98,7 @@ function makePanel() {
 return class ReportsPanel extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-reports`,
-    classes: [`${MODULE_ID}-reports`],
+    classes: [`${MODULE_ID}-reports`, "das-themed"],
     window: { title: "DND5ECOMBAT.Bilan.Titre", icon: "fa-solid fa-flag", resizable: true },
     position: { width: 520, height: "auto" },
     actions: {

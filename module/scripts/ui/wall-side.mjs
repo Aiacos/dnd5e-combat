@@ -12,6 +12,7 @@ import { loc } from "../runtime/shared.mjs";
 /** Rend +1 (vers l'intérieur), -1 (vers l'extérieur) ou null (fenêtre fermée). */
 async function askRingSide(name) {
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: name, icon: "fa-solid fa-fire" },
     content: `<p>${loc("MurFace.Question")}</p>`,
     buttons: [

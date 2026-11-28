@@ -16,6 +16,7 @@ import { AWAITING_HOOK, awaitingList } from "../adapter/awaiting.mjs";
 import { AWAITING_SETTINGS_HOOK, awaitingViewer } from "../runtime/awaiting.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { applyTheme } from "./theme.mjs";
 
 /** Le sablier de Font Awesome 6 (`hourglass-half`). */
 const HOURGLASS = "";
@@ -107,6 +108,7 @@ function updateBanner(now, viewer) {
   banner = document.createElement("div");
   banner.id = BANNER_ID;
   banner.className = "das-awaiting-banner";
+  applyTheme(banner, { onMap: true });   // the suite's theme, dark on the map
   banner.setAttribute("role", "status");
   banner.innerHTML = `<i class="fa-solid fa-hourglass-half" inert></i><span></span>`;
   banner.querySelector("span").textContent = loc("Attente.MJDecide");

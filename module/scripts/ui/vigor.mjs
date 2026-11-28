@@ -15,6 +15,7 @@ async function onPostUse(activity, usageConfig, results) {
   if ( !max ) return ui.notifications.warn(loc("Vigueur.Aucun", { item: activity.item.name }));
   const buttons = Array.from({ length: max }, (_, i) => ({ action: String(i + 1), label: `${i + 1}${die}`, default: i === (max - 1) }));
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: activity.item.name, icon: "fa-solid fa-heart-pulse" },
     content: `<p>${loc("Vigueur.Combien", { die, available, max })}</p>`,
     buttons, rejectClose: false

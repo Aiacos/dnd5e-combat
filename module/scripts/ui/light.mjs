@@ -25,6 +25,7 @@ export async function askLightChoice(activity) {
     return { where, color: HEX.test(color ?? "") ? color : null };
   };
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: activity.item.name, icon: "fa-solid fa-lightbulb" },
     content,
     buttons: [

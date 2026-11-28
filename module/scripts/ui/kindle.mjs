@@ -26,6 +26,7 @@ async function onPostUse(activity) {
   let chosen = sources[0];
   if ( sources.length > 1 ) {
     const id = await foundry.applications.api.DialogV2.wait({
+      classes: ["das-themed"],
       window: { title: activity.item.name, icon: "fa-solid fa-fire" },
       content: `<p>${loc("Amadou.Choisir")}</p>`,
       buttons: sources.map((item, i) => ({ action: item.id, label: label(item), default: i === 0 })),

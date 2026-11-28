@@ -78,7 +78,7 @@ let WaitsClass = null;
 const WaitsApp = () => WaitsClass ??= class PlayerWaits extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: WINDOW_ID,
-    classes: ["das-player-waits"],
+    classes: ["das-player-waits", "das-themed"],
     window: { icon: "fa-solid fa-list-check", resizable: true },
     position: { width: 440, height: "auto" },
     actions: { force: PlayerWaits.#force, forceAll: PlayerWaits.#forceAll, roll: PlayerWaits.#roll, answer: PlayerWaits.#answer, tracker: PlayerWaits.#tracker }

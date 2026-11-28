@@ -15,6 +15,7 @@ import { coverPreviewText } from "../core/cover-preview.mjs";
 import { hideAttackLine, attackLineShown } from "./attack-line.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { describeReason } from "./chat.mjs";
+import { applyTheme } from "./theme.mjs";
 
 const OFFSET = 18;
 let badge = null;
@@ -25,6 +26,7 @@ function element() {
   if ( badge ) return badge;
   badge = document.createElement("div");
   badge.classList.add("dnd5e-combat-hitchance");
+  applyTheme(badge, { onMap: true });   // the suite's theme, dark on the map
   badge.hidden = true;
   document.body.append(badge);
   return badge;

@@ -7,6 +7,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc } from "../runtime/shared.mjs";
+import { applyTheme } from "./theme.mjs";
 
 export const GM_ALERT_BANNER_SETTING = "gmAlertBanner";
 export const GM_ALERT_SECONDS_SETTING = "gmAlertSeconds";
@@ -17,6 +18,7 @@ function container() {
   if ( stack?.isConnected ) return stack;
   stack = document.createElement("div");
   stack.className = "das-gm-alerts";
+  applyTheme(stack, { onMap: true });   // the suite's theme, dark on the map
   stack.setAttribute("role", "alert");
   document.body.append(stack);
   return stack;

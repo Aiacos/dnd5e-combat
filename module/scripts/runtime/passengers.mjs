@@ -43,6 +43,7 @@ export async function choosePassengers(token, rule) {
     const buttons = near.map(t => ({ action: t.id, label: t.name, icon: "fa-solid fa-user-group" }));
     buttons.push({ action: "none", label: loc("Passagers.Personne"), icon: "fa-solid fa-xmark", default: true });
     const answer = await foundry.applications.api.DialogV2.wait({
+      classes: ["das-themed"],
       window: { title: loc("Passagers.Titre") }, content: `<p>${loc("Passagers.Question", { max: rule.count })}</p>`, rejectClose: false, buttons
     }).catch(() => null);
     const picked = near.find(t => t.id === answer);

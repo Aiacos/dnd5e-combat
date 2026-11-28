@@ -21,6 +21,7 @@ export function weaponCard({ uuid, img, name, refusal=null }) {
 export async function pickCard({ title, icon, width, content, label, buttonIcon=icon }) {
   let picked = null;
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title, icon },
     position: { width },
     content,

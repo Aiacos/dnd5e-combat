@@ -22,6 +22,7 @@ async function askStanding(item) {
   const options = masteryChoicesOf(item);
   const current = standingMasteryOf(item);
   const choice = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: loc("Botte.Permanente.Titre", { weapon: item.name }), icon: "fa-solid fa-chess-knight" },
     content: `<p>${esc(loc("Botte.Permanente.Question"))}</p>`,
     buttons: options.map((key, i) => ({

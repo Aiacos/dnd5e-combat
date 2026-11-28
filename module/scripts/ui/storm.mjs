@@ -7,6 +7,7 @@ import { loc } from "../runtime/shared.mjs";
 
 export async function askStorm(activity, bonus) {
   const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["das-themed"],
     window: { title: activity.item.name, icon: "fa-solid fa-cloud-bolt" },
     content: `<p>${loc("Orage.Question")}</p><p class="hint">${loc("Orage.Aide", { bonus })}</p>`,
     buttons: [
