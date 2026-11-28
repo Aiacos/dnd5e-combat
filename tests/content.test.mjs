@@ -261,7 +261,7 @@ describe("contenu livré", () => {
       "grappler", "grasping-hand", "grasping-vine", "grave-dust-flight", "grave-touched", "grease", "great-weapon-fighting", "great-weapon-master",
       "greater-absorption-ioun-stone",
       "greater-magic-resistance", "greater-portent", "greater-restoration", "grenade-smoke", "guardian-of-faith", "guidance",
-      "guiding-bolt", "gust-of-wind", "hail-of-thorns", "hammer-of-thunderbolts-enchanted", "hand-of-healing",
+      "guiding-bolt", "gust-of-wind", "hail-of-thorns", "hammer-of-thunderbolts", "hammer-of-thunderbolts-enchanted", "hand-of-healing",
       "hand-of-ultimate-mercy", "harkons-bite", "haste", "heal", "healer", "healers-kit", "heat-aura", "heat-metal",
       "heavy-armor-master", "heightened-focus", "heightened-spell", "hellish-rebuke", "helm-of-brilliance",
       "helm-of-brilliance-enchanted", "helm-of-telepathy",

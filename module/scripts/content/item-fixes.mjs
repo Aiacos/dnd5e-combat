@@ -766,6 +766,13 @@ export const ITEM_FIXES = Object.freeze({
   // Guide 3.0.0 : le livre ajoute l'activité « Thunderclap » (la même sauvegarde, lancée à la main après un lancer qui touche). Le moteur
   // la joue déjà au toucher (choix de l'utilisateur, 2026-11-21) : la lancer en plus est refusé, forçable (`automatic`), pour qu'il n'y ait
   // qu'une sauvegarde. Le marteau 2.0.0 n'a pas cette activité : rien ne change pour lui.
+  // The hammer itself: its "Hurl Hammer" and "Thunderclap" activities both carry the same Stunned effect, and both are riders of
+  // its enchantment profile. dnd5e's `collectRiders` then asks to create that effect twice under one id, which Foundry 14.371
+  // refuses ("The _id is duplicated within the ActiveEffect creation request"): the whole rider batch failed, the maul got
+  // neither the throw nor the Thunderclap. The Stunned of "Hurl Hammer" never applies anyway (`effectsIf` below): dropped.
+  "hammer-of-thunderbolts": {
+    dataFixes: [{ path: "system.activities.ArjEe6ID0twOfNfA.effects", from: [{ _id: "4awBYMh85YMXFJDS" }], value: [] }]
+  },
   "hammer-of-thunderbolts-enchanted": {
     effectsIf: { "target.isSelf": true },
     usageLimits: { xChnR5QIa3RWxr7K: { automatic: true } },
