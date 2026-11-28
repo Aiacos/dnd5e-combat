@@ -71,7 +71,7 @@ export default {
       if ( !window.__dduHandHook ) window.__dduHandHook = Hooks.on("renderDialogV2", app => {
         const el = app.element;
         if ( !el?.classList?.contains("ddu-spell-weapon-hand") ) return;
-        window.__dduHand.seen.push([...el.querySelectorAll("button[data-action]")].map(b => b.dataset.action));
+        window.__dduHand.seen.push([...el.querySelectorAll("button[data-action]")].map(b => b.dataset.action).filter(a => (a === "none") || a.startsWith("hand-")));
         setTimeout(() => el.querySelector(\`button[data-action="\${window.__dduHand.action}"]\`)?.click(), 200);
       });`, { action });
     const seen = () => script(`return window.__dduHand?.seen ?? [];`);
