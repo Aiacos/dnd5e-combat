@@ -44,7 +44,7 @@ const MasteryApp = () => MasteryClass ??= class MasteryApp extends foundry.appli
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["das-screen", "das-mastery"],
+    classes: ["das-screen", "das-themed", "das-mastery"],
     window: { icon: "fa-solid fa-sword", resizable: true },
     position: { width: 560, height: "auto" },
     actions: {

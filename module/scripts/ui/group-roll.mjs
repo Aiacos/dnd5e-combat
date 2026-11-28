@@ -71,7 +71,7 @@ const GroupRollApp = () => GroupRollClass ??= class GroupRollApp extends foundry
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["das-screen", "das-group-roll"],
+    classes: ["das-screen", "das-themed", "das-group-roll"],
     window: { icon: "fa-solid fa-dice-d20", resizable: true },
     position: { width: 520, height: "auto" },
     actions: {

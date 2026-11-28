@@ -25,7 +25,7 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["das-screen", "das-group-roll", "das-combat-launch"],
+    classes: ["das-screen", "das-themed", "das-group-roll", "das-combat-launch"],
     window: { icon: "fa-solid fa-swords", resizable: true },
     position: { width: 620, height: "auto" },
     actions: {

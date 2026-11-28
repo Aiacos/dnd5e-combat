@@ -81,7 +81,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
 
   static DEFAULT_OPTIONS = {
     id: WINDOW_ID,
-    classes: ["das-screen", "das-settings"],
+    classes: ["das-screen", "das-themed", "das-settings"],
     window: { title: "DND5ECOMBAT.Reglages.Titre", icon: "fa-solid fa-sliders", resizable: true },
     position: { width: 980, height: 740 }
   };

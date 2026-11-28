@@ -41,7 +41,7 @@ export const FactionsApp = () => FactionsClass ??= class FactionsApp extends fou
 
   static DEFAULT_OPTIONS = {
     id: WINDOW_ID,
-    classes: ["das-screen", "das-factions"],
+    classes: ["das-screen", "das-themed", "das-factions"],
     window: { title: "DND5ECOMBAT.Factions.Titre", icon: "fa-solid fa-flag", resizable: true },
     position: { width: 780, height: "auto" }
   };

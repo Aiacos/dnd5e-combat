@@ -30,7 +30,7 @@ const CorrectionApp = () => CorrectionClass ??= class CorrectionApp extends foun
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["das-screen", "das-group-roll", "das-correction"],
+    classes: ["das-screen", "das-themed", "das-group-roll", "das-correction"],
     window: { icon: "fa-solid fa-screwdriver-wrench", resizable: true },
     position: { width: 480, height: "auto" },
     actions: {

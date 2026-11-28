@@ -37,7 +37,7 @@ export const WelcomeApp = () => WelcomeClass ??= class WelcomeApp extends foundr
 
   static DEFAULT_OPTIONS = {
     id: "das-welcome",
-    classes: ["das-screen", "das-welcome"],
+    classes: ["das-screen", "das-themed", "das-welcome"],
     window: { title: "DND5ECOMBAT.Accueil.Titre", icon: "fa-solid fa-dragon", resizable: true },
     position: { width: 860, height: "auto" }
   };

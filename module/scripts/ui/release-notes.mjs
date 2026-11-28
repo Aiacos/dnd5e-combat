@@ -44,7 +44,7 @@ export const ReleaseNotesApp = () => ReleaseNotesClass ??= class ReleaseNotesApp
 
   static DEFAULT_OPTIONS = {
     id: "das-release-notes",
-    classes: ["das-screen", "das-welcome", "das-news"],
+    classes: ["das-screen", "das-themed", "das-welcome", "das-news"],
     window: { title: "DND5ECOMBAT.Nouveautes.Titre", icon: "fa-solid fa-bullhorn", resizable: true },
     position: { width: 760, height: "auto" }
   };

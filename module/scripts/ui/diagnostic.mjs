@@ -13,7 +13,7 @@ let DiagnosticClass = null;
 export const DiagnosticApp = () => DiagnosticClass ??= class DiagnosticApp extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: "das-diagnostic",
-    classes: ["das-screen", "das-diagnostic"],
+    classes: ["das-screen", "das-themed", "das-diagnostic"],
     window: { title: "DND5ECOMBAT.Diagnostic.Titre", icon: "fa-solid fa-stethoscope", resizable: true },
     position: { width: 820, height: 680 }
   };
