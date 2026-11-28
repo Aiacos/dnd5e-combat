@@ -15,6 +15,7 @@ import { esc, loc } from "../runtime/shared.mjs";
 import { saveInResolution } from "../runtime/engine-messages.mjs";
 import { AT_COST_CANDIDATE_HOOK, atCostCandidateOn, atCostEnabled, atCostLabel, dismissAtCost, nativeCandidate, offerAtCost, offerOnMessage,
   offerOnRow, rowCandidate } from "../runtime/success-at-cost.mjs";
+import { applyTheme } from "./theme.mjs";
 
 /** Les pastilles affichées, par id d'occasion. */
 const pills = new Map();
@@ -25,6 +26,7 @@ function dock() {
   if ( !el ) {
     el = document.createElement("div");
     el.id = "das-at-cost-dock";
+    applyTheme(el, { onMap: true });   // the suite's theme, dark on the map (design lot 7)
     document.body.append(el);
   }
   return el;
@@ -33,6 +35,7 @@ function dock() {
 function build(c) {
   const el = document.createElement("div");
   el.className = "das-at-cost-pill";
+  applyTheme(el, { onMap: true });   // also when it floats over a token, outside the dock
   el.innerHTML = `<svg class="das-at-cost-pill__ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"></circle></svg>`
     + `<i class="fa-solid fa-scale-balanced"></i>`
     + `<span class="das-at-cost-pill__text"><b>${esc(loc("APrix.Pastille", { by: c.by }))}</b><small>${esc(c.name)} · ${esc(c.what)}</small></span>`

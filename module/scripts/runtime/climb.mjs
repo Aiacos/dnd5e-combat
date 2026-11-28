@@ -305,7 +305,7 @@ async function askCells(token, room, { down=false }={}) {
     <div class="form-group"><label>${loc("Escalade.Cases")}</label><input type="number" name="cells" min="1" max="${model.choosable}" step="1" value="${chosen}"></div></div></div>`;
   const answer = await foundry.applications.api.DialogV2.wait({
     window: { title: loc(down ? "Escalade.TitreDescente" : "Escalade.Titre") }, content, rejectClose: false, position: { width: 590 },
-    classes: ["dnd5e-combat-climb"],
+    classes: ["dnd5e-combat-climb", "das-themed"],
     render: (event, dialog) => {
       const root = dialog.element;
       render(root);

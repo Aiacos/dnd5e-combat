@@ -58,7 +58,7 @@ let TrackerClass = null;
 const TrackerApp = () => TrackerClass ??= class GroupRollTracker extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: WINDOW_ID,
-    classes: ["das-screen", "das-group-roll-tracker"],
+    classes: ["das-screen", "das-themed", "das-group-roll-tracker"],
     window: { icon: "fa-solid fa-list-check", resizable: true },
     position: { width: 720, height: "auto" },
     actions: {

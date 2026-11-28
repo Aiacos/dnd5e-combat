@@ -561,24 +561,36 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .dnd5e-combat-climb .das-climb-side p { margin: 0 0 6px; }
 .dnd5e-combat-climb .das-climb-side .aim { font-size: 16px; font-weight: bold; }
 .dnd5e-combat-climb .das-climb-side .muted { opacity: 0.8; }
-.dnd5e-combat-climb .das-climb-side .warn { color: #d9a441; }
+.dnd5e-combat-climb .das-climb-side .warn { color: var(--das-warn, #d9a441); }
+/* The gauge (a profile of the wall) reads its own variables: darker lines and stones on the light theme's paper, the original light
+   ones on the dark theme and BG3 (design lot 7, 2026-11-29). */
+.das-climb-gauge {
+  --climb-cell: #8a8780; --climb-cell-edge: #5f5e5a; --climb-reach: #5f7390; --climb-reach-hover: #4b5d78;
+  --climb-line: #5f5e5a; --climb-level: #2f6fb0; --climb-ledge: #1d8a66; --climb-ceiling: #c04a22; --climb-mark: #5b52c0;
+  --climb-sel: var(--das-ok, #1d9e75);
+}
+.theme-dark .das-climb-gauge, .das-climb-gauge.theme-dark {
+  --climb-cell: #5f5e5a; --climb-cell-edge: #888780; --climb-reach: #6b7a8f; --climb-reach-hover: #8597ad;
+  --climb-line: #b4b2a9; --climb-level: #85b7eb; --climb-ledge: #5dcaa5; --climb-ceiling: #d85a30; --climb-mark: #7f77dd;
+  --climb-sel: #1d9e75;
+}
 .das-climb-gauge text { font-size: 11px; fill: currentColor; }
 .das-climb-gauge text.muted { opacity: 0.7; }
-.das-climb-gauge .cell { fill: #5f5e5a; stroke: #888780; stroke-width: 0.5; }
-.das-climb-gauge .cell.reach { cursor: pointer; fill: #6b7a8f; }
-.das-climb-gauge .cell.reach:hover { fill: #8597ad; }
-.das-climb-gauge .cell.sel { fill: #1d9e75; }
+.das-climb-gauge .cell { fill: var(--climb-cell); stroke: var(--climb-cell-edge); stroke-width: 0.5; }
+.das-climb-gauge .cell.reach { cursor: pointer; fill: var(--climb-reach); }
+.das-climb-gauge .cell.reach:hover { fill: var(--climb-reach-hover); }
+.das-climb-gauge .cell.sel { fill: var(--climb-sel); }
 .das-climb-gauge .cell.off { opacity: 0.35; }
-.das-climb-gauge .cell.start { fill: none; stroke: #7f77dd; stroke-dasharray: 3 3; }
-.das-climb-gauge .ground { stroke: #b4b2a9; stroke-width: 2; }
-.das-climb-gauge .ceiling { fill: #d85a30; }
-.das-climb-gauge .wall-end { stroke: #b4b2a9; stroke-width: 4; }
-.das-climb-gauge .level { stroke: #85b7eb; stroke-width: 1.5; stroke-dasharray: 2 3; }
-.das-climb-gauge .level-text { font-size: 10px; fill: #85b7eb; }
-.das-climb-gauge .ledge { stroke: #5dcaa5; stroke-width: 2; stroke-dasharray: 5 4; }
+.das-climb-gauge .cell.start { fill: none; stroke: var(--climb-mark); stroke-dasharray: 3 3; }
+.das-climb-gauge .ground { stroke: var(--climb-line); stroke-width: 2; }
+.das-climb-gauge .ceiling { fill: var(--climb-ceiling); }
+.das-climb-gauge .wall-end { stroke: var(--climb-line); stroke-width: 4; }
+.das-climb-gauge .level { stroke: var(--climb-level); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.das-climb-gauge .level-text { font-size: 10px; fill: var(--climb-level); }
+.das-climb-gauge .ledge { stroke: var(--climb-ledge); stroke-width: 2; stroke-dasharray: 5 4; }
 .das-climb-gauge .unknown { fill: #2c2c2a; stroke: #5f5e5a; stroke-dasharray: 3 3; }
 .das-climb-gauge .unknown-text { font-size: 13px; font-weight: bold; fill: #b4b2a9; }
-.das-climb-gauge .climber { fill: #7f77dd; stroke: #eeedfe; stroke-width: 1.5; pointer-events: none; }
+.das-climb-gauge .climber { fill: var(--climb-mark); stroke: #eeedfe; stroke-width: 1.5; pointer-events: none; }
 
 
 /* §222 : bottes d'arme — pastille sur la fiche (ui/mastery.mjs) et fenêtre des bottes. */
@@ -661,14 +673,17 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 
 /* §242 : la fenêtre de suivi du MJ — l'aspect de la fenêtre de jet du joueur (Combat UI) : fond nuit, filets dorés, d20 dessiné. Une demande
    par bloc, une carte par personnage, côte à côte. */
+/* Design lot 7 (2026-11-29): the tracker keeps its look (cards side by side, drawn d20, verdict ribbon) and follows the suite's
+   theme — its gold, ink and night read the `--das-*` tokens (BG3 leather, dnd5e paper or dark); the die keeps its own colours. */
 .das-group-roll-tracker {
-  --das-roll-gold: #c9a45c; --das-roll-gold-dim: #7d6538; --das-roll-ink: #f2e8d5; --das-roll-night: #151927; --das-roll-night-hi: #2b3149;
+  --das-roll-gold: var(--das-accent, #c9a45c); --das-roll-gold-dim: color-mix(in srgb, var(--das-accent, #c9a45c) 55%, transparent);
+  --das-roll-ink: var(--das-ink, #f2e8d5); --das-roll-night: var(--das-surface-2, #151927); --das-roll-night-hi: var(--das-surface, #2b3149);
   --das-roll-die: #4a5170; --das-roll-die-face: #b9bfd6; --das-roll-die-edge: #f4f1ff; --das-roll-die-text: #1b1d2b;
-  --das-roll-success: #5fd38a; --das-roll-failure: #e0715f;
+  --das-roll-success: var(--das-ok, #5fd38a); --das-roll-failure: var(--das-ko, #e0715f);
 }
 .das-group-roll-tracker .window-content { background: radial-gradient(ellipse at 50% 0%, var(--das-roll-night-hi), var(--das-roll-night) 70%); }
 .das-tracker__body { padding: 0.8em 1em 1em; display: flex; flex-direction: column; gap: 1em; max-height: 80vh; overflow-y: auto;
-  color: var(--das-roll-ink); font-family: "Signika", "Modesto Condensed", Georgia, serif; }
+  color: var(--das-roll-ink); font-family: var(--das-font, "Signika"), Georgia, serif; }
 .das-tracker__request { position: relative; padding-bottom: 0.6em; border-bottom: 1px solid var(--das-roll-gold-dim); }
 .das-tracker__request:last-child { border-bottom: none; }
 .das-tracker__request header { text-align: center; padding: 0 2em; }
@@ -681,7 +696,8 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-tracker__people { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 0.7em; }
 .das-tracker__person {
   width: 132px; box-sizing: border-box; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
-  background: linear-gradient(180deg, #1d1a2a, #0e0c16); border: 1px solid var(--das-roll-gold-dim); border-radius: 12px 12px 6px 6px;
+  background: linear-gradient(180deg, var(--das-roll-night-hi), var(--das-roll-night)); border: 1px solid var(--das-roll-gold-dim);
+  border-radius: 12px 12px 6px 6px;
 }
 .das-tracker__person.success { border-color: var(--das-roll-success); box-shadow: 0 0 10px color-mix(in srgb, var(--das-roll-success) 45%, transparent); }
 .das-tracker__person.failure { border-color: var(--das-roll-failure); box-shadow: 0 0 10px color-mix(in srgb, var(--das-roll-failure) 45%, transparent); }
@@ -709,13 +725,14 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-tracker__aid { width: 22px; height: 22px; border: 1px solid var(--das-roll-gold-dim); border-radius: 50%; object-fit: cover; }
 .das-tracker__force {
   width: auto; margin-top: 2px; padding: 2px 8px; font-size: 0.75em; line-height: 1.6; cursor: pointer; font-family: inherit;
-  background: #0008; color: var(--das-roll-ink); border: 1px solid var(--das-roll-gold-dim); border-radius: 10px;
+  background: color-mix(in srgb, var(--das-roll-night) 70%, transparent); color: var(--das-roll-ink); border: 1px solid var(--das-roll-gold-dim);
+  border-radius: 10px;
 }
 .das-tracker__force:hover:not(:disabled) { border-color: var(--das-roll-gold); color: var(--das-roll-gold); }
 .das-tracker__force i { margin-right: 0.3em; }
 .das-tracker__request footer { display: flex; justify-content: center; margin-top: 0.5em; }
 .das-tracker__ribbon {
-  margin: 0.6em -1em 0; padding: 0.3em 0; text-align: center; font-size: 1.2em; letter-spacing: 1px; text-transform: uppercase; color: #fff;
+  margin: 0.6em -1em 0; padding: 0.3em 0; text-align: center; font-size: 1.2em; letter-spacing: 1px; text-transform: uppercase; color: var(--das-roll-ink);
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--das-roll-success) 55%, transparent) 25%,
     color-mix(in srgb, var(--das-roll-success) 55%, transparent) 75%, transparent);
 }
@@ -813,21 +830,23 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 /* Issue #32 : succès à un prix — la pastille du MJ (au-dessus du token, ou dans le coin), sa fenêtre, la question au joueur, les cartes. */
 #das-at-cost-dock { position: fixed; right: 320px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; z-index: 100; pointer-events: none; }
 .das-at-cost-pill { --left: 1; position: relative; pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px;
-  background: rgba(20, 16, 10, 0.88); border: 1px solid #e0a050; color: #f3e6cc; font-size: 13px; cursor: pointer; white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+  background: color-mix(in srgb, var(--das-surface-2, #14100a) 88%, transparent); border: 1px solid var(--das-warn, #e0a050);
+  color: var(--das-ink, #f3e6cc); font-family: var(--das-font, inherit); font-size: 13px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 2px 8px var(--das-shadow, rgba(0, 0, 0, 0.5)); }
 .das-at-cost-pill.floating { position: fixed; z-index: 100; transform: translate(-50%, calc(-100% - 6px)); }
-.das-at-cost-pill:hover { border-color: #ffd27a; background: rgba(40, 30, 14, 0.95); }
+.das-at-cost-pill:hover { border-color: color-mix(in srgb, var(--das-warn, #e0a050) 60%, #fff);
+  background: color-mix(in srgb, var(--das-surface, #281e0e) 95%, transparent); }
 .das-at-cost-pill.claimed { opacity: 0.7; cursor: default; }
-.das-at-cost-pill > .fa-scale-balanced { position: absolute; left: 13px; color: #e0a050; font-size: 12px; }
+.das-at-cost-pill > .fa-scale-balanced { position: absolute; left: 13px; color: var(--das-warn, #e0a050); font-size: 12px; }
 .das-at-cost-pill__ring { width: 30px; height: 30px; flex: 0 0 30px; transform: rotate(-90deg); }
-.das-at-cost-pill__ring circle { fill: none; stroke: #e0a050; stroke-width: 3; stroke-dasharray: 94.25; stroke-dashoffset: calc(94.25 * (1 - var(--left))); }
+.das-at-cost-pill__ring circle { fill: none; stroke: var(--das-warn, #e0a050); stroke-width: 3; stroke-dasharray: 94.25; stroke-dashoffset: calc(94.25 * (1 - var(--left))); }
 
 .das-at-cost-pill__text { display: flex; flex-direction: column; line-height: 1.15; }
 .das-at-cost-pill__text small { opacity: 0.7; font-size: 11px; }
 .das-at-cost-pill__close { opacity: 0.6; padding: 4px; }
-.das-at-cost-pill__close:hover { opacity: 1; color: #ff8a7a; }
-.das-at-cost { border-top: 2px solid #e0a050; }
-.das-at-cost .window-header .window-icon { color: #e0a050; }
+.das-at-cost-pill__close:hover { opacity: 1; color: var(--das-ko, #ff8a7a); }
+.das-at-cost { border-top: 2px solid var(--das-warn, #e0a050); }
+.das-at-cost .window-header .window-icon { color: var(--das-warn, #e0a050); }
 .das-at-cost__rule { margin: 0 0 8px; font-size: 0.9em; opacity: 0.75; font-style: italic; }
 .das-at-cost__label { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .das-at-cost__ideas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }

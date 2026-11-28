@@ -35,7 +35,7 @@ export async function askCost({ name, what, total, needed, by }) {
     + `<div class="das-at-cost__ideas">${ideas}</div>`;
   const result = await foundry.applications.api.DialogV2.wait({
     window: { title: t("TitreMJ", { name }), icon: "fa-solid fa-scale-balanced" },
-    classes: ["das-at-cost"],
+    classes: ["das-at-cost", "das-themed"],
     content,
     buttons: [
       { action: "offer", label: t("Proposer"), icon: "fa-solid fa-scale-balanced", default: true,
@@ -58,7 +58,7 @@ export async function askCost({ name, what, total, needed, by }) {
 export function handleAtCostQuery({ actor, name, what, cost }) {
   const heading = `<p class="das-at-cost__rule">${esc(t("Regle"))}</p>`;
   return handleChoiceQuery({
-    actor, item: t("Nom"), front: true, heading, icon: "fa-solid fa-scale-balanced", classes: ["das-at-cost"],
+    actor, item: t("Nom"), front: true, heading, icon: "fa-solid fa-scale-balanced", classes: ["das-at-cost", "das-themed"],
     seconds: AT_COST_ANSWER_SECONDS,
     // Le prix sur sa propre ligne : le texte du MJ garde sa ponctuation.
     prompt: cost ? `${esc(t("QuestionJoueur", { name, what }))}<span class="das-at-cost__cost">${esc(cost)}</span>`
