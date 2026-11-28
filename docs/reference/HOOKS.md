@@ -1107,7 +1107,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `renderBaseActorSheet`
 
 1. automation badges
-2. weapon mastery badges
+2. spell weapon: favorite icon
+3. weapon mastery badges
 
 ### `renderCombatTracker`
 

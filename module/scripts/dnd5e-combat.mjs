@@ -189,6 +189,7 @@ import { etherealApi, registerEtherealMovement } from "./runtime/ethereal.mjs";
 import { registerVigor } from "./ui/vigor.mjs";
 import { registerAutomation, reportsApi } from "./ui/automation.mjs";
 import { registerMasteryUI, masteryApi } from "./ui/mastery.mjs";
+import { registerSpellWeaponsUI } from "./ui/spell-weapons.mjs";
 import { uiApi } from "./ui/api.mjs";
 import { scrollSpellOf } from "./adapter/scrolls.mjs";
 import { registerStabilize } from "./runtime/stabilize.mjs";
@@ -579,6 +580,7 @@ Hooks.once("init", () => {
   gated(registerCorrectionUi);   // §395 / §396 : « Lancer sans DAS » et « Correction du MJ » dans le menu d'un objet de la fiche
   gated(registerGroupRollTracker);   // §242 : fenêtre de suivi du MJ (jets en cours, lancer pour un joueur qui tarde)
   gated(registerAutomation);
+  gated(registerSpellWeaponsUI);   // §560: a spell weapon's favorite wears the spell's icon
   gated(registerMasteryUI);   // §222 : pastille de botte sur la fiche, fenêtre des bottes
   gated(registerFactionsUI);   // §181 : fenêtre, outil de la barre, HUD du token
   gated(registerStealthUI);   // §183 : raccourci du mode furtif, cônes dessinés chez le joueur
