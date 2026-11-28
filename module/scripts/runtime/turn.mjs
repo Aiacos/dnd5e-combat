@@ -446,6 +446,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   if ( choices && !choices.includes(usageConfig[MODULE_ID]?.basicChoice) ) {
     foundry.applications.api.DialogV2.wait({
       window: { title: activity.item.name },
+      classes: ["das-themed"],
       content: `<p>${loc("ActionAuChoix")}</p>`,
       buttons: choices.map((kind, i) => ({ action: kind, label: loc(`Action.${kind}.Nom`), default: i === 0 })),
       rejectClose: false

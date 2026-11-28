@@ -57,7 +57,7 @@ export async function handleChoiceQuery({ actor: actorUuid, item, prompt, option
     .map(o => `<option value="${o.i}">${foundry.utils.escapeHTML(String(o.label))}</option>`).join("")}</select>` : "";
   const config = {
     window: { title: game.i18n.format("DND5ECOMBAT.ChoixTitre", { item, name: actor?.name ?? "" }), ...(icon ? { icon } : {}) },
-    classes: [...classes],
+    classes: [...classes, "das-themed"],
     content: `${question}${list}`,
     buttons
   };

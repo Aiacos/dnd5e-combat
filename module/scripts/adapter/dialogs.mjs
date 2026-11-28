@@ -58,6 +58,17 @@ export function expireLater(expire, ms, unlimited=windowsUnlimited()) {
   return () => { done = true; clearTimeout(timer); forcers.delete(once); };
 }
 
+/**
+ * The suite's interface theme (Core, ui/theme.mjs): a window whose classes include `das-themed` gets, before its first render,
+ * `dnd5e2 themed titlebar theme-<scheme> das-theme-<id>`, and is repainted when the theme changes. Every engine dialog wears it.
+ * @param {object} config  Configuration of `DialogV2`.
+ * @returns {object}       The same configuration, `das-themed` added to its classes.
+ */
+export function themed(config={}) {
+  const classes = config.classes ?? [];
+  return classes.includes("das-themed") ? config : { ...config, classes: [...classes, "das-themed"] };
+}
+
 const countdownText = n => game.i18n.format("DND5ECOMBAT.Delai.Auto", { n });
 
 /* -------------------------------------------- */
@@ -134,7 +145,7 @@ export function promptWait(config, { awaiting=null, aside=false }={}) {
       { token: awaiting.token ?? null, label: config?.window?.title ?? null }) : null;
     let untrack = () => {};
     return foundry.applications.api.DialogV2.wait({
-      ...config,
+      ...themed(config),
       rejectClose: false,
       render: (event, dialog) => { untrack(); untrack = trackPrompt(dialog, config, { awaitingId: release?.id ?? null, actor: awaiting?.actor ?? null }); }
     }).finally(() => { untrack(); release?.(); });
@@ -232,7 +243,7 @@ function countdownWait(config, { fallback, seconds, front, track={} }) {
   const countdown = countdownMarkup(left);
   return foundry.applications.api.DialogV2.wait({
     ...config,
-    classes: [...(config.classes ?? []), "dnd5e-combat-timed"],
+    classes: [...themed(config).classes, "dnd5e-combat-timed"],
     content: `${config.content ?? ""}${countdown}${QUEUED}`,
     rejectClose: false,
     render: (event, dialog) => {
@@ -271,7 +282,7 @@ function waitForForce(config, { fallback, front, track={} }) {
   const waiting = `<p class="dnd5e-combat-waiting"><i class="fa-solid fa-hourglass-half"></i> ${game.i18n.localize("DND5ECOMBAT.Attente.Joueur")}</p>`;
   return foundry.applications.api.DialogV2.wait({
     ...config,
-    classes: [...(config.classes ?? []), "dnd5e-combat-timed"],
+    classes: [...themed(config).classes, "dnd5e-combat-timed"],
     content: `${config.content ?? ""}${waiting}${QUEUED}`,
     rejectClose: false,
     render: (event, dialog) => {

@@ -89,6 +89,7 @@ async function allocate({ item, count, targets, defaults=null, text=null, title=
   let disarm = null;
   const result = await foundry.applications.api.DialogV2.wait({
     window: { title: title ?? game.i18n.format("DND5ECOMBAT.Repartition.Titre", { item }) },
+    classes: ["das-themed"],
     content: `<p>${foundry.utils.escapeHTML(text ?? game.i18n.format("DND5ECOMBAT.Repartition.Texte", { count }))}</p>${rows}`,
     rejectClose: false,
     buttons: [{ action: "ok", label: game.i18n.localize("DND5ECOMBAT.Repartition.Valider"), default: true,

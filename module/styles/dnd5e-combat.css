@@ -167,21 +167,27 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 .dnd5e-combat-banner .count {
   flex: none; padding: 1px 8px; border-radius: 10px; background: #ffb347; color: #1a1612; font-weight: 700;
 }
+/* The right-click menu wears the suite's theme (ui/theme.mjs, « on the map »: always dark) and reads its tokens; the fallbacks are
+ * the old colours, for a menu painted before the theme is known. */
 .dnd5e-combat-menu {
   position: fixed; z-index: 1000; min-width: 180px; padding: 4px;
   display: flex; flex-direction: column; gap: 2px;
-  background: rgba(20, 18, 16, 0.95); border: 1px solid #7a6a4f; border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--das-surface-2, #141210) 96%, transparent);
+  border: 1px solid var(--das-line, #7a6a4f); border-radius: 6px;
+  box-shadow: 0 4px 14px var(--das-shadow, rgba(0, 0, 0, 0.6));
+  color: var(--das-ink, #e8e0d0); font-family: var(--das-font, inherit);
 }
 .dnd5e-combat-menu button {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 10px;
-  border: none; border-radius: 4px; background: transparent; color: #e8e0d0;
-  font-size: 13px; text-align: left; cursor: pointer; line-height: 1.4;
+  display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 0; padding: 5px 10px;
+  border: none; border-radius: 4px; background: transparent; color: var(--das-ink, #e8e0d0); box-shadow: none;
+  font-family: inherit; font-size: 13px; font-weight: normal; text-align: left; cursor: pointer; line-height: 1.4;
+  justify-content: flex-start; text-transform: none; letter-spacing: normal;
 }
-.dnd5e-combat-menu button:hover { background: rgba(200, 160, 80, 0.25); }
-.dnd5e-combat-menu button i { width: 16px; text-align: center; color: #c8a050; }
+.dnd5e-combat-menu button:hover, .dnd5e-combat-menu button:focus-visible { background: var(--das-hover, rgba(200, 160, 80, 0.25));
+  color: var(--das-ink, #e8e0d0); box-shadow: none; }
+.dnd5e-combat-menu button i { width: 16px; text-align: center; color: var(--das-accent, #c8a050); }
 .dnd5e-combat-menu button.refused { opacity: 0.55; }
-.dnd5e-combat-menu button.refused i { color: #d0604a; }
+.dnd5e-combat-menu button.refused i { color: var(--das-ko, #d0604a); }
 
 /* ---- chance de toucher près du curseur (§15.3) ---- */
 .dnd5e-combat-hitchance {
@@ -218,12 +224,13 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 
 /* ---- fenêtres du combat : compte à rebours avant résolution automatique ---- */
 .dnd5e-combat-countdown { margin: 8px 0 0; }
+/* Green, amber, red from the suite's tokens; in a window DAS did not build (dnd5e's damage dialog), dnd5e's own colours. */
 .dnd5e-combat-countdown .track { height: 8px; border-radius: 4px; overflow: hidden;
-  background: rgba(0, 0, 0, 0.35); border: 1px solid var(--color-border-light-2, #7a7971); }
-.dnd5e-combat-countdown .bar { height: 100%; transform-origin: left center; background: #6fbf5f;
+  background: var(--dnd5e-background-10, rgba(0, 0, 0, 0.1)); border: 1px solid var(--das-line, var(--color-border-light-2, #7a7971)); }
+.dnd5e-combat-countdown .bar { height: 100%; transform-origin: left center; background: var(--das-ok, var(--dnd5e-color-success, #006c00));
   transition: transform 1s linear, background-color 0.5s; }
-.dnd5e-combat-countdown[data-level="mid"] .bar { background: #e6c35c; }
-.dnd5e-combat-countdown[data-level="low"] .bar { background: #e07a6a; }
+.dnd5e-combat-countdown[data-level="mid"] .bar { background: var(--das-warn, #c08a1a); }
+.dnd5e-combat-countdown[data-level="low"] .bar { background: var(--das-ko, var(--dnd5e-color-failure, #6e0000)); }
 .dnd5e-combat-countdown .label { display: block; margin-top: 3px; font-size: 12px; font-style: italic; opacity: 0.75; text-align: right; }
 
 /* fenêtre de réaction : plus grande, plus lisible */
@@ -252,8 +259,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .dnd5e-combat-form .forget:hover { opacity: 1; }
 
 /* §16.44 : ligne d'aide du menu (actions offensives cachées) */
-.dnd5e-combat-menu .hint { padding: 4px 10px; font-size: 0.85em; opacity: 0.7; font-style: italic; border-top: 1px solid rgba(200, 160, 80, 0.3); }
-.dnd5e-combat-menu .hint i { width: 16px; text-align: center; color: #c8a050; }
+.dnd5e-combat-menu .hint { padding: 4px 10px; font-size: 0.85em; color: var(--das-muted, inherit); font-style: italic;
+  border-top: 1px solid var(--das-line, rgba(200, 160, 80, 0.3)); }
+.dnd5e-combat-menu .hint i { width: 16px; text-align: center; color: var(--das-accent, #c8a050); }
 
 /* §9.2 : pastille d'automatisation et drapeau de signalement sur la fiche d'acteur (ui/automation.mjs), MJ seulement. */
 .dnd5e-combat-auto { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; flex: none; }
@@ -339,7 +347,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-screen h2 { font-size: 1.35em; }
 .das-screen p { margin: 0.35em 0; line-height: 1.45; }
 .das-screen a { color: var(--das-accent); }
-.das-muted { color: var(--das-muted); font-size: 0.92em; }
+.das-muted { color: var(--das-muted, var(--color-text-secondary, #7a7971)); font-size: 0.92em; }
 .das-lead { font-size: 1.05em; }
 .das-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; padding: 0.5em 1.1em; min-height: 2.4em;
@@ -574,10 +582,12 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-mastery-badge {
   display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px; border-radius: 8px; flex: none;
   font-size: 0.65rem; line-height: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
-  border: 1px dashed #b7b0a2; color: #8a8478; background: transparent; opacity: 0.8;
+  border: 1px dashed var(--color-text-secondary, #8a8478); color: var(--color-text-secondary, #8a8478); background: transparent; opacity: 0.8;
 }
 .das-mastery-badge i { font-size: 0.6rem; }
-.das-mastery-badge.active { border: 1px solid #c9a227; background: #fbf1cf; color: #7a5b00; opacity: 1; }
+/* Active: dnd5e's gold, readable on the sheet's light and dark themes alike. */
+.das-mastery-badge.active { border: 1px solid var(--dnd5e-color-gold, #9f9275); color: var(--color-text-primary, #191813); opacity: 1;
+  background: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 28%, transparent); }
 .das-mastery-badge:hover { filter: brightness(1.05); opacity: 1; }
 .das-mastery__body { padding: 1em 1.2em; display: flex; flex-direction: column; gap: 0.6em; }
 .das-mastery__head { display: flex; align-items: center; gap: 1em; }
@@ -711,8 +721,8 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 /* §274 : choix de la munition (jet sans la fenêtre de dnd5e) */
 .dnd5e-combat-ammo-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .dnd5e-combat-ammo-line { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
-.dnd5e-combat-ammo-line:hover { background: rgba(255, 255, 255, 0.06); }
-.dnd5e-combat-ammo-line:has(input:checked) { outline: 1px solid var(--color-border-highlight, #ff6400); }
+.dnd5e-combat-ammo-line:hover { background: var(--das-hover, rgba(127, 127, 127, 0.15)); }
+.dnd5e-combat-ammo-line:has(input:checked) { outline: 1px solid var(--das-accent, var(--color-border-highlight, #ff6400)); }
 .dnd5e-combat-ammo-line img { width: 28px; height: 28px; border: none; border-radius: 3px; }
 .dnd5e-combat-ammo-line .name { flex: 1; }
 .dnd5e-combat-ammo-line .qty { opacity: 0.8; font-variant-numeric: tabular-nums; }
@@ -751,11 +761,11 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 /* §293 : la liste « créatures de votre choix dans un rayon » (Renvoi des morts-vivants). */
 .dnd5e-combat-pick .dnd5e-combat-pick-list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; margin: 4px 0 8px; }
 .dnd5e-combat-pick .dnd5e-combat-pick-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 4px; cursor: pointer; }
-.dnd5e-combat-pick .dnd5e-combat-pick-row:hover { background: rgba(255, 255, 255, 0.06); }
+.dnd5e-combat-pick .dnd5e-combat-pick-row:hover { background: var(--das-hover, rgba(127, 127, 127, 0.15)); }
 .dnd5e-combat-pick .dnd5e-combat-pick-row img { width: 32px; height: 32px; border: none; object-fit: contain; }
 .dnd5e-combat-pick .dnd5e-combat-pick-row .name { flex: 1; }
 .dnd5e-combat-pick .dnd5e-combat-pick-row .distance { opacity: 0.65; font-size: 0.9em; }
-.dnd5e-combat-pick .dnd5e-combat-pick-upgrade { display: flex; align-items: center; gap: 8px; padding: 6px; border-top: 1px solid rgba(255, 255, 255, 0.15); font-weight: bold; }
+.dnd5e-combat-pick .dnd5e-combat-pick-upgrade { display: flex; align-items: center; gap: 8px; padding: 6px; border-top: 1px solid var(--das-line, rgba(127, 127, 127, 0.3)); font-weight: bold; }
 
 /* ---------- §364 : alerte MJ — bandeau en haut de l'écran et carte chuchotée, aux couleurs de DAS ---------- */
 .das-gm-alerts {
@@ -967,7 +977,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
   --das-accent-soft: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 20%, transparent);
   --das-hover: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 22%, transparent);
   --das-ok: var(--dnd5e-color-success, #2a7d2a);
-  --das-warn: #8a5a00;
+  --das-warn: #b07a10;
   --das-ko: var(--dnd5e-color-maroon, #741b2b);
   /* World settings = maroon (dnd5e's section banners), client = blue-gray. */
   --das-world: var(--dnd5e-color-maroon, #741b2b);
@@ -979,6 +989,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
   --das-shadow: var(--dnd5e-shadow-45, rgba(0, 0, 0, 0.45));
 }
 .das-themed.theme-dark {
+  --das-ok: #5fae5f;
   --das-surface-2: color-mix(in srgb, var(--dnd5e-background-card, #2a2a2a) 80%, #000);
   --das-warn: #e0a050;
   --das-ko: #d0607a;

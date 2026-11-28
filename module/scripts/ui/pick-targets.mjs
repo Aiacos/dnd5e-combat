@@ -34,7 +34,7 @@ export async function askPickTargets(activity, { centers=null, rule=null }={}) {
     <div class="dnd5e-combat-pick-list">${rows || `<p>${esc(loc("Choisir.Personne"))}</p>`}</div>${extra}`;
   const answer = await foundry.applications.api.DialogV2.wait({
     window: { title: activity.item?.name ?? activity.name, icon: "fa-solid fa-sun" },
-    classes: ["dnd5e-combat-pick"],
+    classes: ["dnd5e-combat-pick", "das-themed"],
     position: { width: 380 },
     content,
     buttons: [

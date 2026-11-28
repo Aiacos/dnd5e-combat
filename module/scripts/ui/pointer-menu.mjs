@@ -53,6 +53,7 @@ import { atCostMenuEntry } from "./success-at-cost.mjs";
 import { armCatalyst, catalystArmed, catalystOf } from "../runtime/catalyst.mjs";
 import { forceWait, waitsOf } from "../runtime/player-waits.mjs";
 import { commandActivitiesFor, mountEntry } from "../runtime/mount.mjs";
+import { applyTheme } from "./theme.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -101,6 +102,7 @@ function entryRefusal(entry) {
 function renderMenu(point, entries) {
   menu = document.createElement("nav");
   menu.classList.add("dnd5e-combat-menu");
+  applyTheme(menu, { onMap: true });   // the suite's theme; a menu on the map stays dark in the light theme
   for ( const entry of entries ) {
     if ( entry.hint ) {
       const hint = document.createElement("div");

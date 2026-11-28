@@ -79,7 +79,7 @@ async function askAmmo(activity, state) {
     </label>`).join("");
   return foundry.applications.api.DialogV2.wait({
     window: { title: loc("Munitions.Titre", { name: activity.item.name }), icon: "fa-solid fa-bullseye" },
-    classes: [AMMO_CLASS],
+    classes: [AMMO_CLASS, "das-themed"],
     position: { width: 340 },
     content: `<p>${loc("Munitions.Question")}</p><div class="${AMMO_CLASS}-list">${lines}</div>`,
     buttons: [
