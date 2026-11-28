@@ -1022,3 +1022,6 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 /* A themed element's own text follows the tokens. */
 .das-themed { color: var(--das-ink); font-family: var(--das-font); }
 .das-themed .das-muted { color: var(--das-muted); }
+/* dnd5e hides the title of every dnd5e2 dialog (`dialog.dnd5e2.dialog > .window-header .window-title`), `titlebar` does not undo
+ * it: a themed DAS dialog keeps its title, it says what is asked. */
+dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: visible; }
