@@ -37,6 +37,8 @@ let setupDone = false;
 const canEditWorld = () => game.user.isGM || game.user.can("SETTINGS_MODIFY");
 const tr = key => (key ? game.i18n.localize(key) : "");
 const settingOf = (ns, key) => game.settings.settings.get(`${ns}.${key}`);
+/** The window's two sections: « for the whole table » (world) and « for this machine / player » (client, and user: it follows the player). */
+const sectionOf = s => ((s?.scope === "world") ? "world" : "client");
 const moduleTitle = ns => shortTitle(game.modules.get(ns)?.title ?? ns);
 
 /**
@@ -185,7 +187,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
    * options d'une règle décalées sous elle, grisées tant qu'elle est éteinte (valeur en attente comprise). Sans `groups`, une liste.
    */
   #section(ns, tab, scope) {
-    const rows = tab.keys.filter(k => (settingOf(ns, k)?.scope ?? "client") === scope);
+    const rows = tab.keys.filter(k => sectionOf(settingOf(ns, k)) === scope);
     if ( !rows.length ) return "";
     const valueOf = key => (settingOf(ns, key) ? this.#value(ns, key) : undefined);
     const frames = groupSettings(rows, tab.groups).map(group => {
@@ -214,7 +216,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const changed = !foundry.utils.equals(value, s.default);
     const open = searching || this.#opened.has(id);
     const hint = tr(s.hint);
-    return `<div class="das-settings__row ${s.scope}${state.sub ? " sub" : ""}${state.off ? " off" : ""}" data-key="${esc(id)}">
+    return `<div class="das-settings__row ${sectionOf(s)}${state.sub ? " sub" : ""}${state.off ? " off" : ""}" data-key="${esc(id)}">
       <div><div class="name">${esc(tr(s.name) || key)}
         ${hint ? `<button type="button" class="das-settings__help${open ? " on" : ""}" data-help="${esc(id)}" aria-label="${esc(loc("Reglages.Aide"))}">?</button>` : ""}
         ${s.requiresReload ? `<span class="das-settings__badge reload">${esc(loc("Reglages.Recharge"))}</span>` : ""}

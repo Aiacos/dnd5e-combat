@@ -2845,5 +2845,14 @@
   "DND5ECOMBAT.ZoneEpargneSauvegarde": "{item}: {caster} fallisce il tiro salvezza ({total} contro CD {dc}); {name} non subisce danni da {spell}.",
   "DND5ECOMBAT.ZoneSubie": "{item}: {caster} supera il tiro salvezza ({total} contro CD {dc}); {spell} infligge i suoi danni a {name}.",
   "DND5ECOMBAT.Retour.ZoneEpargne": "{item}: nessun danno",
-  "DND5ECOMBAT.Retour.ZoneSubie": "{item}: il danno passa"
+  "DND5ECOMBAT.Retour.ZoneSubie": "{item}: il danno passa",
+  "DND5ECOMBAT.Theme.dnd5e-auto": "dnd5e, automatico (segue il chiaro / scuro di Foundry)",
+  "DND5ECOMBAT.Theme.dnd5e-light": "dnd5e, chiaro",
+  "DND5ECOMBAT.Theme.dnd5e-dark": "dnd5e, scuro",
+  "DND5ECOMBAT.Theme.bg3": "BG3 (cuoio scuro e oro)",
+  "DND5ECOMBAT.Theme.table": "Come il tavolo",
+  "DND5ECOMBAT.Reglage.uiTheme.Nom": "Tema dell'interfaccia (tavolo)",
+  "DND5ECOMBAT.Reglage.uiTheme.Aide": "L'aspetto di tutte le finestre, i dialoghi e i menu DAS, per tutto il tavolo: quello del sistema dnd5e, chiaro, scuro o automatico (segue l'impostazione chiaro / scuro dell'interfaccia di Foundry), oppure BG3, cuoio scuro e oro. Ogni giocatore può sceglierne un altro per sé subito sotto. Ciò che sta sulla mappa (menu del clic destro, banner) resta scuro nel tema chiaro.",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Nom": "Tema dell'interfaccia (per me)",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "La tua scelta di aspetto per le finestre, i dialoghi e i menu DAS. «Come il tavolo» segue la scelta del GM. Ti segue da un computer all'altro."
 }

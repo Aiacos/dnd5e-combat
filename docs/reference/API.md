@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-355 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+358 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -497,6 +497,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
+| `api.ui.applyTheme` | `(element, { onMap=false }={})` | `ui/theme.mjs` | Puts the theme in force on an element built by hand (a menu, a banner): it gets `das-themed` and the theme classes, and is repainted with every themed window when the theme changes. `das-on-map` on it (or `{ onMap: true… |
 | `api.ui.awaiting` | `()` | `ui/awaiting.mjs` | `api.ui.awaiting()` : les attentes en cours connues de ce client (forme publique), et ce que ce client en montre. |
 | `api.ui.budget` | `(combatant)` | `ui/api.mjs` | Le budget du tour d'un combattant, tel que le moteur le juge : une action reste disponible tant que l'action Attaquer a des attaques à donner ; la réaction suit « pas deux dans le même tour » (§19.6). null hors d'un com… |
 | `api.ui.carriedLight` | `(item)` | `ui/api.mjs` | L'état d'une source de lumière portée (item ou uuid) : `{ uuid, name, img, lit, left, full, fuel }`, ou null si l'item n'en est pas une. |
@@ -516,6 +517,8 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.ritual` | `(activity)` | `ui/api.mjs` | §139 : comment ce sort se lancerait maintenant — « ritual » : en rituel d'office (sans emplacement, même non préparé avec Savoir rituel) ; « ask » : le joueur choisira rituel ou emplacement ; « none » : comme d'habitude… |
 | `api.ui.spellWeapons` | `(actor)` | `ui/api.mjs` | §554: the actor's active spell weapons (a spell that puts an attack in hand while it lasts: Flame Blade, Produce Flame) — `[{ uuid, item, itemId, activityId, effect, name, img, level, favorite }]`, `uuid` the attack act… |
 | `api.ui.targeting` | `()` | `ui/pointer.mjs` | §118 : la visée que ce client attend, pour les modules voisins (`api.ui.targeting()`) — tant qu'elle est ouverte, le clic gauche est au moteur, quel que soit ce qu'il y a sous la souris (cadavre, coffre, marchand). `{ t… |
+| `api.ui.theme` | `()` | `ui/theme.mjs` | The theme this user sees: `{ id, scheme, interfaceScheme }`. `id`: `dnd5e-auto` \| `dnd5e-light` \| `dnd5e-dark` \| `bg3` (the user's choice, else the table's); `scheme`: what windows wear (`light` \| `dark`; « dnd5e auto »… |
+| `api.ui.themeClasses` | `({ onMap=false, application=false }={})` | `ui/theme.mjs` | The classes a themed element wears for the theme in force: `["dnd5e2", "themed", "theme-dark", "das-theme-bg3"]`, plus `titlebar` with `{ application: true }`. `{ onMap: true }`: laid over the map, dark whatever the sch… |
 | `api.ui.timer` | `({ token, seconds, label="", icon="gear", id=null }={})` | `ui/timers.mjs` | Lance une minuterie au-dessus d'un token, chez tous les clients connectés. @param {{token: TokenDocument\|Token\|string, seconds: number, label?: string, icon?: string, id?: string}} options @returns {{id: string, done: P… |
 | `api.ui.toggleLight` | `(item, on=null)` | `ui/api.mjs` | §121 : allume ou éteint une source portée (item ou uuid ; `on` absent : l'inverse), sur le client du porteur → `{ changed, lit?, left?, refilled?, reason? }`. |
 | `api.ui.tokenMenu` | `(target)` | `ui/pointer-menu.mjs` | §41.4 : les entrées du menu contextuel d'un token, pour une interface qui veut les offrir ailleurs que sur le canevas (le portrait du Groupe de Darsh UI DnD5) : ce que le token en main (le seul contrôlé, à soi) peut fai… |

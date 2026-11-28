@@ -951,3 +951,74 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
   border-radius: 8px; background: var(--color-level-error, #c0392b); color: #fff; font-size: 11px; line-height: 16px; text-align: center;
   pointer-events: none;
 }
+
+/* ---------- Interface theme (2026-11-28): the tokens every themed DAS element reads ----------
+ * An element wears `das-themed` and the classes the Core gives it (ui/theme.mjs): `dnd5e2 themed theme-<scheme> das-theme-<id>`.
+ * It never tests the theme: it reads these `--das-*` tokens, rewired here onto the dnd5e system's variables (each with a
+ * fallback), and repainted in dark leather and gold for the BG3 theme. Nothing of dnd5e is copied: variables are read by name. */
+.das-themed {
+  --das-bg: transparent;
+  --das-surface: var(--dnd5e-background-card, #f8f4f1);
+  --das-surface-2: var(--dnd5e-color-parchment, #f1ebe8);
+  --das-ink: var(--color-text-primary, #191813);
+  --das-muted: var(--color-text-secondary, #4b4a44);
+  --das-line: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 55%, transparent);
+  --das-accent: var(--dnd5e-color-gold, #9f9275);
+  --das-accent-soft: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 20%, transparent);
+  --das-hover: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 22%, transparent);
+  --das-ok: var(--dnd5e-color-success, #2a7d2a);
+  --das-warn: #8a5a00;
+  --das-ko: var(--dnd5e-color-maroon, #741b2b);
+  /* World settings = maroon (dnd5e's section banners), client = blue-gray. */
+  --das-world: var(--dnd5e-color-maroon, #741b2b);
+  --das-client: var(--dnd5e-color-blue-gray-3, #434857);
+  --das-on-accent: var(--color-text-dark-primary, #191813);
+  --das-font: var(--dnd5e-font-roboto, "Roboto"), sans-serif;
+  --das-font-heading: var(--dnd5e-font-roboto-slab, "Roboto Slab"), serif;
+  --das-display: var(--dnd5e-font-modesto, "Modesto Condensed"), serif;
+  --das-shadow: var(--dnd5e-shadow-45, rgba(0, 0, 0, 0.45));
+}
+.das-themed.theme-dark {
+  --das-surface-2: color-mix(in srgb, var(--dnd5e-background-card, #2a2a2a) 80%, #000);
+  --das-warn: #e0a050;
+  --das-ko: #d0607a;
+  --das-world: #c4566a;
+  --das-client: var(--dnd5e-color-blue-white, #cfd2da);
+  --das-line: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 40%, transparent);
+}
+/* BG3: the dnd5e dark structure, its variables repainted with Combat UI's BG3 palette, inside DAS elements only. The `*`
+ * rule wins over the system's variable blocks scoped deeper in the element. */
+.dnd5e2.theme-dark.das-theme-bg3,
+.dnd5e2.theme-dark.das-theme-bg3 * {
+  --dnd5e-application-background:
+    radial-gradient(ellipse at 50% 0%, rgba(120, 40, 30, 0.25), transparent 60%),
+    linear-gradient(180deg, rgba(40, 18, 16, 0.98), rgba(22, 10, 9, 0.99));
+  --dnd5e-border-gold: 1px solid #7d6538;
+  --dnd5e-color-gold: #c9a45c;
+  --dnd5e-background-card: rgba(18, 12, 10, 0.88);
+  --dnd5e-color-card: rgba(18, 12, 10, 0.88);
+  --color-text-primary: #f2e8d5;
+  --color-text-secondary: #b9a988;
+  --dnd5e-color-maroon: #9b1c1c;
+  --dnd5e-shadow-45: rgba(0, 0, 0, 0.7);
+  --dnd5e-border-separator-heavy: 1px solid #7d6538;
+  --dnd5e-font-roboto-slab: "Marcellus", "Roboto Slab";
+}
+.das-themed.das-theme-bg3 {
+  --das-surface: rgba(18, 12, 10, 0.88);
+  --das-surface-2: rgba(28, 18, 11, 0.9);
+  --das-ink: #f2e8d5;
+  --das-muted: #b9a988;
+  --das-line: rgba(201, 164, 92, 0.45);
+  --das-accent: #c9a45c;
+  --das-accent-soft: rgba(201, 164, 92, 0.18);
+  --das-hover: rgba(201, 164, 92, 0.22);
+  --das-ko: #e05050;
+  --das-world: #b3232b;
+  --das-client: #2f5f78;
+  --das-on-accent: #f2e8d5;
+  --das-font-heading: "Marcellus", var(--dnd5e-font-roboto-slab, "Roboto Slab"), serif;
+}
+/* A themed element's own text follows the tokens. */
+.das-themed { color: var(--das-ink); font-family: var(--das-font); }
+.das-themed .das-muted { color: var(--das-muted); }

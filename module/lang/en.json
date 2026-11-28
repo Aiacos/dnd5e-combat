@@ -2922,5 +2922,14 @@
   "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Nom": "Create Actors (Foundry)",
   "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Texte": "missing for {players}: needed the first time a creature comes from a compendium.",
   "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Nom": "Summoning permissions",
-  "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Aide": "Players need Foundry's \"Create Tokens\" permission and the dnd5e setting \"Allow Summoning\" to place a summoned creature (and \"Create Actors\" the first time it comes from a compendium). Read only: fix them in Foundry's configuration."
+  "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Aide": "Players need Foundry's \"Create Tokens\" permission and the dnd5e setting \"Allow Summoning\" to place a summoned creature (and \"Create Actors\" the first time it comes from a compendium). Read only: fix them in Foundry's configuration.",
+  "DND5ECOMBAT.Theme.dnd5e-auto": "dnd5e, automatic (follows Foundry's light / dark setting)",
+  "DND5ECOMBAT.Theme.dnd5e-light": "dnd5e, light",
+  "DND5ECOMBAT.Theme.dnd5e-dark": "dnd5e, dark",
+  "DND5ECOMBAT.Theme.bg3": "BG3 (dark leather and gold)",
+  "DND5ECOMBAT.Theme.table": "Same as the table",
+  "DND5ECOMBAT.Reglage.uiTheme.Nom": "Interface theme (table)",
+  "DND5ECOMBAT.Reglage.uiTheme.Aide": "The look of every DAS window, dialog and menu, for the whole table: the dnd5e system's look, light, dark, or automatic (it follows the light / dark setting of Foundry's interface), or BG3, dark leather and gold. Each player can pick another one for themselves just below. What sits on the map (right-click menu, banners) stays dark in the light theme.",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Nom": "Interface theme (for me)",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Your own choice of look for the DAS windows, dialogs and menus. « Same as the table » follows the GM's choice. It follows you from one computer to another."
 }

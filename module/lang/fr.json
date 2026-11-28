@@ -2922,5 +2922,14 @@
   "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Nom": "Créer des acteurs (Foundry)",
   "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Texte": "manque à {players} : nécessaire la première fois qu'une créature vient d'un compendium.",
   "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Nom": "Droits d'invocation",
-  "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Aide": "Pour poser une créature invoquée, les joueurs ont besoin de la permission Foundry « Créer des Tokens » et du réglage dnd5e « Autoriser l'invocation » (et de « Créer des acteurs » la première fois qu'elle vient d'un compendium). Lecture seule : à corriger dans la configuration de Foundry."
+  "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Aide": "Pour poser une créature invoquée, les joueurs ont besoin de la permission Foundry « Créer des Tokens » et du réglage dnd5e « Autoriser l'invocation » (et de « Créer des acteurs » la première fois qu'elle vient d'un compendium). Lecture seule : à corriger dans la configuration de Foundry.",
+  "DND5ECOMBAT.Theme.dnd5e-auto": "dnd5e, automatique (suit le clair / sombre de Foundry)",
+  "DND5ECOMBAT.Theme.dnd5e-light": "dnd5e, clair",
+  "DND5ECOMBAT.Theme.dnd5e-dark": "dnd5e, sombre",
+  "DND5ECOMBAT.Theme.bg3": "BG3 (cuir sombre et or)",
+  "DND5ECOMBAT.Theme.table": "Comme la table",
+  "DND5ECOMBAT.Reglage.uiTheme.Nom": "Thème de l'interface (table)",
+  "DND5ECOMBAT.Reglage.uiTheme.Aide": "L'habillage de toutes les fenêtres, dialogues et menus DAS, pour toute la table : celui du système dnd5e, clair, sombre ou automatique (il suit le réglage clair / sombre de l'interface de Foundry), ou BG3, cuir sombre et or. Chaque joueur peut en choisir un autre pour lui juste en dessous. Ce qui est posé sur la carte (menu du clic droit, bandeaux) reste sombre en thème clair.",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Nom": "Thème de l'interface (pour moi)",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Votre propre choix d'habillage pour les fenêtres, dialogues et menus DAS. « Comme la table » suit le choix du MJ. Il vous suit d'un ordinateur à l'autre."
 }

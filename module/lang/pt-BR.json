@@ -2922,5 +2922,14 @@
   "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Nom": "Criar Atores (Foundry)",
   "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Texte": "falta para {players}: necessária na primeira vez que uma criatura vem de um compêndio.",
   "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Nom": "Permissões de invocação",
-  "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Aide": "Os jogadores precisam da permissão do Foundry \"Criar Tokens\" e da configuração do dnd5e \"Permitir Invocação\" para colocar uma criatura invocada (e de \"Criar Atores\" na primeira vez que ela vem de um compêndio). Somente leitura: corrija na configuração do Foundry."
+  "DND5ECOMBAT.Diagnostic.Verif.summon-permissions.Aide": "Os jogadores precisam da permissão do Foundry \"Criar Tokens\" e da configuração do dnd5e \"Permitir Invocação\" para colocar uma criatura invocada (e de \"Criar Atores\" na primeira vez que ela vem de um compêndio). Somente leitura: corrija na configuração do Foundry.",
+  "DND5ECOMBAT.Theme.dnd5e-auto": "dnd5e, automático (segue o claro / escuro do Foundry)",
+  "DND5ECOMBAT.Theme.dnd5e-light": "dnd5e, claro",
+  "DND5ECOMBAT.Theme.dnd5e-dark": "dnd5e, escuro",
+  "DND5ECOMBAT.Theme.bg3": "BG3 (couro escuro e ouro)",
+  "DND5ECOMBAT.Theme.table": "Igual à mesa",
+  "DND5ECOMBAT.Reglage.uiTheme.Nom": "Tema da interface (mesa)",
+  "DND5ECOMBAT.Reglage.uiTheme.Aide": "A aparência de todas as janelas, diálogos e menus do DAS, para toda a mesa: a do sistema dnd5e, clara, escura ou automática (segue o ajuste claro / escuro da interface do Foundry), ou BG3, couro escuro e ouro. Cada jogador pode escolher outro para si logo abaixo. O que fica sobre o mapa (menu do clique direito, faixas) continua escuro no tema claro.",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Nom": "Tema da interface (para mim)",
+  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Sua própria escolha de aparência para as janelas, diálogos e menus do DAS. « Igual à mesa » segue a escolha do Mestre. Ela acompanha você de um computador para outro."
 }

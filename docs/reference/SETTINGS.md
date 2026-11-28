@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-139 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+141 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 
@@ -25,6 +25,8 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `refusalMode` | Action impossible | world | String | `"level"` | level, window, notice, strict, off | `runtime/forced.mjs` |
 | `sidebarButton` | Bouton DAS dans l'onglet Réglages | client | Boolean | `true` |  | `ui/settings.mjs` |
 | `theaterOfMind` | Théâtre de l'esprit | world | Boolean | `false` |  | `runtime/theater.mjs` |
+| `uiTheme` | Thème de l'interface (table) | world | String | `"dnd5e-auto"` | dnd5e-auto, dnd5e-light, dnd5e-dark, bg3 | `ui/theme.mjs` |
+| `uiThemeUser` | Thème de l'interface (pour moi) | user | String | `""` | , dnd5e-auto, dnd5e-light, dnd5e-dark, bg3 | `ui/theme.mjs` |
 
 ## Onglet `combat`
 

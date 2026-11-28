@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-43 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+44 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -52,6 +52,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.summonOnTargets` |  | `takers, { activity, caster, targets }` | `runtime/summon-handover.mjs` | §118 | §118 : sur le client qui lance une invocation avec des cibles désignées : `(takers, { activity, caster, targets })`. Un module qui transforme les cibles pousse dans `takers` une `async ({ profile }) => boolean` ; la pos… |
 | `dnd5e-combat.targeting` |  | `state` | `ui/pointer.mjs` | §118 | §118 : sur ce client seulement, à chaque changement de la visée qu'il attend : `(state)`, celui de `api.ui.targeting()`, null à la fermeture. |
 | `dnd5e-combat.theater` |  | `!!on` | `runtime/theater.mjs` | §220 | §220 : sur chaque client, quand le MJ allume ou éteint le Théâtre de l'esprit (réglage de monde `theaterOfMind`) : `(active)`, booléen — allumé, le moteur n'automatise plus rien. Lecture seule. |
+| `dnd5e-combat.themeChanged` |  | `theme` | `ui/theme.mjs` |  | On every client, when the theme this user sees changes (their choice, the table's, or Foundry's light / dark setting under « dnd5e auto »): `({ id, scheme, interfaceScheme })`, as `api.ui.theme()` gives it. Themed windo… |
 | `dnd5e-combat.tokenMenu` |  | `entries, { token, target, aggressive }` | `ui/pointer-menu.mjs` | §39.4 | §39.4 : sur le client qui construit le menu d'un autre token (clic droit, `api.ui.tokenMenu`) : `(entries, { token, target, aggressive })` — pousser `{ icon, label, run(event) }` dans `entries` ; rien d'autre (le hook p… |
 
 ## Moments
@@ -105,7 +106,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-149 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+151 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -134,6 +135,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. perception: hearing mark not drawn
 8. ethereal: gray filter removed
 9. sneak: layer removed
+
+### `clientSettingChanged`
+
+1. interface theme: follow Foundry's light / dark setting
 
 ### `combatRound`
 
@@ -1033,6 +1038,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 3. movement: cap and opportunity attacks _(stop)_
 4. ceiling: staying under it _(stop)_
 
+### `preRenderApplicationV2`
+
+1. interface theme: classes of a themed window
+
 ### `preUpdateActiveEffect`
 
 1. status icon always visible
@@ -1063,36 +1072,37 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. welcome screen
 2. debug: relay
-3. theatre of the mind: reminder
-4. content: audit
-5. scroll: spell index
-6. factions: table refreshed
-7. status icons: existing effects _(MJ)_
-8. resuming pending resolutions _(MJ)_
-9. DDB Importer: Arcane Ward automation not turned off _(MJ)_
-10. movement modes: Better Levels setting
-11. mouse: listeners not attached
-12. real-time clock: not started
-13. vision: API check
-14. space: API check
-15. weapon index not read
-16. Elemental Adept: type not asked _(MJ)_
-17. feat effect not synced _(MJ)_
-18. basic actions added _(MJ)_
-19. awaiting: not synchronised
-20. familiar: vision not enabled _(MJ)_
-21. climbing: out-of-combat checks
-22. armor training: shield AC not updated _(MJ)_
-23. granted speed not synced _(MJ)_
-24. combat launch: pause message not shown
-25. combat launch: pending launch not cleared
-26. single card
-27. light chat log
-28. summon permissions: GM alert
-29. chat log purge on load _(MJ)_
-30. floating texts: system texts muted
-31. debug report: errors raised during loading not shown
-32. settings window: late settings taken from Foundry's list
+3. interface theme: first paint
+4. theatre of the mind: reminder
+5. content: audit
+6. scroll: spell index
+7. factions: table refreshed
+8. status icons: existing effects _(MJ)_
+9. resuming pending resolutions _(MJ)_
+10. DDB Importer: Arcane Ward automation not turned off _(MJ)_
+11. movement modes: Better Levels setting
+12. mouse: listeners not attached
+13. real-time clock: not started
+14. vision: API check
+15. space: API check
+16. weapon index not read
+17. Elemental Adept: type not asked _(MJ)_
+18. feat effect not synced _(MJ)_
+19. basic actions added _(MJ)_
+20. awaiting: not synchronised
+21. familiar: vision not enabled _(MJ)_
+22. climbing: out-of-combat checks
+23. armor training: shield AC not updated _(MJ)_
+24. granted speed not synced _(MJ)_
+25. combat launch: pause message not shown
+26. combat launch: pending launch not cleared
+27. single card
+28. light chat log
+29. summon permissions: GM alert
+30. chat log purge on load _(MJ)_
+31. floating texts: system texts muted
+32. debug report: errors raised during loading not shown
+33. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 

@@ -191,6 +191,7 @@ import { registerAutomation, reportsApi } from "./ui/automation.mjs";
 import { registerMasteryUI, masteryApi } from "./ui/mastery.mjs";
 import { registerSpellWeaponsUI } from "./ui/spell-weapons.mjs";
 import { uiApi } from "./ui/api.mjs";
+import { registerTheme } from "./ui/theme.mjs";
 import { scrollSpellOf } from "./adapter/scrolls.mjs";
 import { registerStabilize } from "./runtime/stabilize.mjs";
 import { registerPotions } from "./runtime/potions.mjs";
@@ -389,6 +390,7 @@ Hooks.once("init", () => {
   registerWelcome({ menu: !!state.reason });
   registerConnection();   // §388 : un client répond au test de connexion du MJ, même en veille
   registerDebug();   // §380 : le débogueur, même en veille et à tout niveau (la capture tourne depuis le chargement du script)
+  registerTheme();   // the suite's interface theme: windows are themed even on standby (welcome, diagnostic)
   if ( state.reason ) return;
   // L'ordre de ces appels est l'ordre d'appel des inscrits d'un même hook (runtime/router.mjs).
   // Le moteur d'abord ; la souris (ui/pointer) avant la légalité (turn) : une activité sans cible
