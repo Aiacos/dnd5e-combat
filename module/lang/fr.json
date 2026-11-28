@@ -70,6 +70,7 @@
   "DND5ECOMBAT.Lecture.Mecanique.conditionBehaviour": "Ce que fait une créature charmée ou effrayée, ou ce qui y met fin, au-delà de l'état",
   "DND5ECOMBAT.Lecture.Mecanique.light": "Lumière ou ténèbres magiques",
   "DND5ECOMBAT.Opposition.Resume": "{name} : {skill} {total} contre {target} : {against} {theirs}.",
+  "DND5ECOMBAT.Opposition.ResumeDD": "{name} : {skill} {total} contre DD {dc}, sur {target}.",
   "DND5ECOMBAT.Opposition.Gagne": "Réussite : l'effet est posé.",
   "DND5ECOMBAT.Opposition.Perdu": "Échec.",
   "DND5ECOMBAT.Opposition.Egalite": "Égalité : rien ne change.",
