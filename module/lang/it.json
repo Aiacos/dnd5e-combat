@@ -3057,5 +3057,11 @@
   "DND5ECOMBAT.Retour.ActiviteJouee": "{item}: {activity}",
   "DND5ECOMBAT.DesDeVie.Question": "{item}: aggiungere Dadi Vita ai danni di {spell}? Vengono spesi.",
   "DND5ECOMBAT.DesDeVie.Non": "Non questa volta",
-  "DND5ECOMBAT.DesDeVie.Option": "Aggiungi {formula}"
+  "DND5ECOMBAT.DesDeVie.Option": "Aggiungi {formula}",
+  "DND5ECOMBAT.HitInstead.Question": "{item}: infliggere i danni di questo attacco o usare {activity} al loro posto?",
+  "DND5ECOMBAT.HitInstead.Damage": "Infliggi i danni",
+  "DND5ECOMBAT.HitInstead.Notice": "{activity}: nessun danno",
+  "DND5ECOMBAT.Souci.hitInstead.notRanged": "{item}: non è un attacco a distanza.",
+  "DND5ECOMBAT.Souci.hitInstead.noSingleTarget": "{item}: serve esattamente un bersaglio.",
+  "DND5ECOMBAT.Souci.hitInstead.notCreature": "{item}: il bersaglio non è una creatura."
 }

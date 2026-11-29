@@ -3435,5 +3435,11 @@
   "DND5ECOMBAT.Retour.ActiviteJouee": "{item}: {activity}",
   "DND5ECOMBAT.DesDeVie.Question": "{item}: add Hit Point Dice to the damage of {spell}? They are expended.",
   "DND5ECOMBAT.DesDeVie.Non": "Not this time",
-  "DND5ECOMBAT.DesDeVie.Option": "Add {formula}"
+  "DND5ECOMBAT.DesDeVie.Option": "Add {formula}",
+  "DND5ECOMBAT.HitInstead.Question": "{item}: deal damage with this attack, or use {activity} instead?",
+  "DND5ECOMBAT.HitInstead.Damage": "Deal damage",
+  "DND5ECOMBAT.HitInstead.Notice": "{activity}: no damage",
+  "DND5ECOMBAT.Souci.hitInstead.notRanged": "{item}: this is not a ranged attack.",
+  "DND5ECOMBAT.Souci.hitInstead.noSingleTarget": "{item}: this needs exactly one target.",
+  "DND5ECOMBAT.Souci.hitInstead.notCreature": "{item}: the target is not a creature."
 }

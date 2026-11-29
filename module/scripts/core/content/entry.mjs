@@ -34,6 +34,7 @@ import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateGreatWeaponFighting } from "../surge.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
+import { validateHitInstead } from "../hit-instead.mjs";
 import { validateRegeneration } from "../regeneration.mjs";
 import { validateFormLock, validateSuspends } from "../form-lock.mjs";
 import { revertAfterErrors } from "../form-revert.mjs";
@@ -138,6 +139,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( "castFromBearer" in entry ) errors.push(...validateCastFromBearer(entry.castFromBearer, at));
   if ( "extraTurns" in entry ) errors.push(...validateExtraTurns(entry.extraTurns, at));
   if ( "damageByCount" in entry ) errors.push(...validateDamageByCount(entry.damageByCount, at, isId));
+  if ( "hitInstead" in entry ) errors.push(...validateHitInstead(entry.hitInstead, at, isId));
   if ( "trace" in entry ) {
     const t = entry.trace;
     if ( isObject(t) ) {

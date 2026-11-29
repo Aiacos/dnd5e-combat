@@ -3435,5 +3435,11 @@
   "DND5ECOMBAT.Retour.ActiviteJouee": "{item} : {activity}",
   "DND5ECOMBAT.DesDeVie.Question": "{item} : ajouter des dés de vie aux dégâts de {spell} ? Ils sont dépensés.",
   "DND5ECOMBAT.DesDeVie.Non": "Pas cette fois",
-  "DND5ECOMBAT.DesDeVie.Option": "Ajouter {formula}"
+  "DND5ECOMBAT.DesDeVie.Option": "Ajouter {formula}",
+  "DND5ECOMBAT.HitInstead.Question": "{item} : infliger les dégâts de cette attaque, ou utiliser {activity} à la place ?",
+  "DND5ECOMBAT.HitInstead.Damage": "Infliger les dégâts",
+  "DND5ECOMBAT.HitInstead.Notice": "{activity} : pas de dégâts",
+  "DND5ECOMBAT.Souci.hitInstead.notRanged": "{item} : ce n'est pas une attaque à distance.",
+  "DND5ECOMBAT.Souci.hitInstead.noSingleTarget": "{item} : il faut exactement une cible.",
+  "DND5ECOMBAT.Souci.hitInstead.notCreature": "{item} : la cible n'est pas une créature."
 }

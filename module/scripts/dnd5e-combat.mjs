@@ -213,6 +213,7 @@ import { scrollSpellOf } from "./adapter/scrolls.mjs";
 import { registerStabilize } from "./runtime/stabilize.mjs";
 import { registerPotions } from "./runtime/potions.mjs";
 import { registerPotionChoice } from "./runtime/potion-choice.mjs";
+import { registerHitInstead } from "./runtime/hit-instead.mjs";
 import { registerOil } from "./runtime/oil.mjs";
 import { registerScatter } from "./runtime/scatter.mjs";
 import { registerFlammable } from "./runtime/flammable.mjs";
@@ -459,6 +460,7 @@ Hooks.once("init", () => {
   gated(registerFreeCast);    // Intervention divine : avant registerTurn aussi — le sort retenu part sans coût d'action
   gated(registerPotionChoice);   // issue #31 : potion de soins en action (soin maximal) — le coût, avant la légalité
   gated(registerFormLock);   // B09 (§488) : juste avant la légalité — la tentative de changer de forme punie une fois, puis refusée
+  gated(registerHitInstead);   // Energy Bow: damage or Arrow of Restraint, asked before the legality check (its refusals go there)
   gated(registerTurn);
   gated(registerAmmo);   // §274 : après la légalité — le mode d'attaque et la confirmation sont posés quand la munition se choisit
   gated(registerGates);   // après la légalité : une porte ne s'ouvre que pour une utilisation confirmée

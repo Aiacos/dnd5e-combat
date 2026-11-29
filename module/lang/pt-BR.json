@@ -3135,5 +3135,11 @@
   "DND5ECOMBAT.Retour.ActiviteJouee": "{item}: {activity}",
   "DND5ECOMBAT.DesDeVie.Question": "{item}: adicionar Dados de Vida ao dano de {spell}? Eles são gastos.",
   "DND5ECOMBAT.DesDeVie.Non": "Não desta vez",
-  "DND5ECOMBAT.DesDeVie.Option": "Adicionar {formula}"
+  "DND5ECOMBAT.DesDeVie.Option": "Adicionar {formula}",
+  "DND5ECOMBAT.HitInstead.Question": "{item}: causar o dano deste ataque ou usar {activity} no lugar?",
+  "DND5ECOMBAT.HitInstead.Damage": "Causar o dano",
+  "DND5ECOMBAT.HitInstead.Notice": "{activity}: sem dano",
+  "DND5ECOMBAT.Souci.hitInstead.notRanged": "{item}: este não é um ataque à distância.",
+  "DND5ECOMBAT.Souci.hitInstead.noSingleTarget": "{item}: é preciso exatamente um alvo.",
+  "DND5ECOMBAT.Souci.hitInstead.notCreature": "{item}: o alvo não é uma criatura."
 }

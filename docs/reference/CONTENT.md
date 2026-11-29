@@ -155,6 +155,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `hitDefense` | 1 | `defensive-tactics` |
 | `hitDiceDamage` | 1 | `evocation-adept` |
 | `hitDiceHeal` | 1 | `arcane-vigor` |
+| `hitInstead` | 1 | `energy-bow-enchanted` |
 | `hitRider` | 28 | `banishing-shot`, `beguiling-shot`, `charger`, `crusher`, `diamond-staff`, `disarming-attack`, … |
 | `holdsStill` | 1 | `steady-aim` |
 | `hpTiers` | 5 | `divine-word`, `power-word-kill`, `power-word-pain`, `power-word-stun`, `wail-of-the-banshee` |
