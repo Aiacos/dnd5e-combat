@@ -1092,3 +1092,10 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
   --range-thumb-background-color: var(--das-accent, #9f9275);
   --range-thumb-border-color: color-mix(in srgb, var(--das-accent, #9f9275) 60%, var(--das-ink, #191813));
 }
+/* DAS settings: compact controls on the right edge, like the checkboxes (seen by the user, 2026-11-29: wide fields pushed the values to
+ * the middle of the row). Numbers are right-aligned; a colour is Foundry's picker. */
+.das-settings__row .ctl { display: flex; justify-content: flex-end; align-items: center; }
+.das-settings__row .ctl input[type=number] { width: 80px; flex: 0 0 80px; text-align: right; }
+.das-settings__row .ctl .range input[type=number] { width: 64px; flex-basis: 64px; }
+.das-settings__row .ctl input[type=text] { width: 240px; flex: 0 0 auto; }
+.das-settings__row .ctl color-picker { width: 160px; flex: 0 0 160px; }

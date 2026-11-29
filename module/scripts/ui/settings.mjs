@@ -228,7 +228,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #control(id, s, value, off=false) {
     // Une option d'une règle éteinte : grisée, non modifiable (elle garde sa valeur).
     const html = this.#field(id, s, value);
-    return off ? html.replace(/<(input|select)/g, "<$1 disabled") : html;
+    return off ? html.replace(/<(input|select|color-picker)\b/g, "<$1 disabled") : html;
   }
 
   #field(id, s, value) {
@@ -246,6 +246,8 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
         <input type="number" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></span>`;
     }
     if ( type === "Number" ) return `<input type="number" data-key="${key}" value="${value}">`;
+    // A colour (`ColorField`): Foundry's own picker, a swatch beside the hex code (client/applications/elements/color-picker.mjs:26).
+    if ( s.type instanceof foundry.data.fields.ColorField ) return `<color-picker data-key="${key}" value="${esc(String(value ?? ""))}"></color-picker>`;
     return `<input type="text" data-key="${key}" value="${esc(value)}">`;
   }
 
