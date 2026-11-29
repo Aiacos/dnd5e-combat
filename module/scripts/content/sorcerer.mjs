@@ -11,9 +11,13 @@ const meta = (activity, kind) => ({ metamagic: { activity, kind } });
 
 /** Affinité élémentaire : « un type choisi » — celui de la Résistance que l'aptitude a donnée. */
 // §438 : pas quand l'acteur a l'aptitude du Manuel 3.0.0 pour ce type (`elemental-affinity-<type>`) : son effet ajoute déjà le Charisme.
-const affinity = type => ({ on: "preDamageRoll", if: { "activity.isSpell": true, "activity.dealsType": type, "source.resists": type,
+// #291 (§569): "to one damage roll of that spell" — once per cast, not on every ray of Scorching Ray (`oncePerCast`).
+const affinity = type => ({ on: "preDamageRoll", oncePerCast: true, if: { "activity.isSpell": true, "activity.dealsType": type, "source.resists": type,
     not: { "source.hasFeature": `elemental-affinity-${type}` } },
   do: [{ type: "damage", formula: "@abilities.cha.mod", damageType: type }] });
+
+/** The damage types Elemental Affinity offers. */
+const AFFINITY_TYPES = ["acid", "cold", "fire", "lightning", "poison"];
 
 /** Sort transmuté : les six types qui s'échangent. */
 const TRANSMUTABLE = ["acid", "cold", "fire", "lightning", "poison", "thunder"];
@@ -61,7 +65,10 @@ export const SORCERER = Object.freeze({
   // autres types sont proposés avec celui du sort, avant le jet de dégâts ; en choisir un paie le point (l'activité de l'item).
   "transmuted-spell": { spellDamageTypes: { types: TRANSMUTABLE, from: TRANSMUTABLE, cost: "FT1V43gRA47fCA51" } },
   // Affinité élémentaire (Draconique 6) : « + votre modificateur de Charisme à un jet de dégâts » d'un sort du type choisi.
-  "elemental-affinity": { triggers: ["acid", "cold", "fire", "lightning", "poison"].map(affinity) },
+  "elemental-affinity": { triggers: AFFINITY_TYPES.map(affinity) },
+  // #291 (§569): the Player's Handbook 3.0.0 gives one feature per type (`elemental-affinity-fire`…) whose effect adds the Charisma
+  // modifier through a dnd5e rule bonus, to every damage roll of that type: the engine keeps it to one damage roll per cast.
+  ...Object.fromEntries(AFFINITY_TYPES.map(type => [`elemental-affinity-${type}`, { oncePerCastRules: true }])),
   // Défenses psychiques (Aberrante 6) : Avantage aux sauvegardes contre Charmé et Effrayé.
   "psychic-defenses": { saveAdvantage: ["charmed", "frightened"] }
 });

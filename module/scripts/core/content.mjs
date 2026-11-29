@@ -7,7 +7,8 @@
  * Une ENTRÉE, indexée par identifiant dnd5e :
  *   {
  *     triggers?: [{ on, if?, do, via? }]        déclarations du registre (core/triggers.mjs) ; `via: "effect"` :
- *                                               portée par les effets que l'item pose (sauvegarde répétée)
+ *                                               portée par les effets que l'item pose (sauvegarde répétée) ; #291 (§569):
+ *                                               `oncePerCast: true` on a `preDamageRoll` bonus — one damage roll per cast
  *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive? }
  *                                               `changes` : les changements de la copie, à la place de l'effet de l'item
  *                                               (effet absent, vide ou faux dans le Monster Manual, §18.12) — la copie ne
@@ -1008,6 +1009,9 @@
  *     seesThroughOwnDarkness?: true             §447 : le porteur voit normalement à travers les ténèbres magiques (`light.darkness`)
  *                                               qu'un de SES sorts a posées : règles (`canSee`, `canSeePoint`, recherche) et écran
  *                                               (le mode « Vision du diable », sans limite dans ces ténèbres) — Pouvoir de l'ombre
+ *     oncePerCastRules?: true                   #291 (§569): the dnd5e rule bonuses (`dnd5e.bonus`, dnd5e 6.1) of this item's effects go
+ *                                               to one damage roll per cast, not to every ray or dart (Elemental Affinity: Fire,
+ *                                               Player's Handbook 3.0.0) — runtime/once-per-cast.mjs
  *     sense?: {…} | [{…}]                       un sens que l'item donne à son porteur, hors de ceux de sa fiche (core/senses.mjs)
  *       kind: "locate" | "sight"                `locate` — la position de la cible est connue sans qu'elle soit vue (elle reste
  *                                               « non vue » pour l'attaque) ; `sight` — compte comme une vue : pas d'une cible

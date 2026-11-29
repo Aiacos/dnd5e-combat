@@ -63,7 +63,7 @@ export const MERGE = Object.freeze({
   ritualAdept: "replace", slotRecovery: "replace", fleeOnFailedSave: "replace", halfOnMiss: "replace",
   saveDisadvantageAgainst: "replace",
   saveDisadvantageFor: "replace", limitedAction: "replace", oneThingPerTurn: "replace", noActions: "replace", hpTiers: "replace",
-  endsCurses: "replace", tempHpPool: "replace", revivesFull: "replace", standsWithReaction: "replace", seesInvisible: "replace", seesThroughOwnDarkness: "replace", sense: "replace", wardsDetection: "replace", detectedAs: "replace", senseNeeds: "replace", etherealShift: "replace", encloses: "replace", willingFails: "replace", globe: "replace",
+  endsCurses: "replace", tempHpPool: "replace", revivesFull: "replace", standsWithReaction: "replace", seesInvisible: "replace", seesThroughOwnDarkness: "replace", oncePerCastRules: "replace", sense: "replace", wardsDetection: "replace", detectedAs: "replace", senseNeeds: "replace", etherealShift: "replace", encloses: "replace", willingFails: "replace", globe: "replace",
   blink: "replace", walls: "replace", pointWall: "replace", barrier: "replace", recastCost: "replace", levitate: "replace",
   prismatic: "replace", wallSide: "replace", cellWall: "replace", coverThrough: "replace", thinWall: "replace",
   wallAura: "replace", effectEnds: "shallow", effectThen: "shallow", actionEnds: "shallow", sneakBonus: "shallow",

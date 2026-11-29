@@ -26,6 +26,7 @@ import { sideOf } from "../adapter/factions.mjs";
 import { samePlane } from "../adapter/plane.mjs";
 import { shownActivityOf, usesHolderOf } from "../adapter/uses.mjs";
 import { tidyDice } from "../core/formula-tidy.mjs";
+import { castOfDamageRoll, spendInCast, spentInCast } from "../adapter/once-per-cast.mjs";
 
 /**
  * L'activité de sauvegarde à rejouer : celle d'où vient l'effet, ou, pour un effet posé par une attaque dont la sauvegarde est
@@ -102,7 +103,7 @@ function onPreRollDamage(config, dialog, message) {
   const typeOf = s => (s.damageType === "weapon") ? weaponType : s.damageType;
   const perTarget = targets.map(target => fire("preDamageRoll", { actor: source, source, target: target.actor, activity, sourceToken: origin, targetToken: target })
     .flatMap(d => stepsOf(d, "damage").filter(s => typeOf(s)).map(s => ({ name: d.name, formula: s.formula, damageType: typeOf(s),
-      once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
+      once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
       key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null }))));
   const candidates = new Map(perTarget.flat().map(s => [partKey(s), s]));
   if ( !candidates.size ) return true;
@@ -116,12 +117,15 @@ function onPreRollDamage(config, dialog, message) {
   if ( !candidates.size ) return true;
   // §19.9 : « une fois par tour » (Attraction de la mort) — n'importe quel tour, en combat ; marqué sur l'acteur de l'auteur.
   const turn = bonusTurnKey();
-  const spent = s => bonusSpent(source, s.once);
+  // #291 (§569): « once per cast » (Elemental Affinity: « one damage roll of that spell ») — every ray, dart or leap of one cast shares it.
+  const cast = castOfDamageRoll(message);
+  const spent = s => bonusSpent(source, s.once) || spentInCast(cast, s.perCast);
   const agreed = Array.from(candidates.values()).filter(s => !spent(s) && perTarget.every(list => list.some(o => partKey(o) === partKey(s))));
   for ( const s of agreed ) {
     if ( s.once && turn ) source.setFlag(MODULE_ID, `oncePerTurn.${s.once}`, turn).catch(err => console.warn(`${MODULE_ID} | ${s.name}: turn not marked`, err));
   }
-  for ( const s of Array.from(candidates.values()).filter(spent) ) log(`bonus damage: ${s.name} already used this turn`);
+  for ( const s of agreed.filter(x => x.perCast) ) spendInCast(cast, s.perCast);
+  for ( const s of Array.from(candidates.values()).filter(spent) ) log(`bonus damage: ${s.name} already used this ${s.perCast ? "cast" : "turn"}`);
   const dropped = Array.from(candidates.values()).filter(s => !agreed.includes(s) && !spent(s));
   if ( dropped.length ) ui.notifications.warn(loc("DegatsBonusDivergents", { names: dropped.map(s => s.name).join(", ") }));
 

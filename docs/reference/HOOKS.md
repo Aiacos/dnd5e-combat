@@ -106,7 +106,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-151 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+152 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -680,9 +680,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. attack roll range _(stop)_
 
+### `dnd5e.postBuildDamageRollConfig`
+
+1. once per cast: rule bonus not limited
+
 ### `dnd5e.postDamageRollConfiguration`
 
 1. critical hit: extra dice apart for the critical targets (#269) _(stop)_
+2. once per cast: bonus not marked _(stop)_
 
 ### `dnd5e.postSummon`
 
@@ -807,19 +812,20 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. critical hit: noted on the damage card _(stop)_
 5. riposte: superiority die _(stop)_
 6. trigger bonus damage _(stop)_
-7. damage: dice multiplied (area), type chosen _(stop)_
-8. storm: extra die not added _(stop)_
-9. coating: poison damage not added _(stop)_
-10. damage by count: formula not set _(stop)_
-11. Cleave: modifier _(stop)_
-12. Sneak Attack _(stop)_
-13. Fighter fighting styles _(stop)_
-14. origin feats (damage) _(stop)_
-15. Martial Arts: Dexterity with a Monk weapon (damage) _(stop)_
-16. smite _(stop)_
-17. maneuver: promised die _(stop)_
-18. Toll the Dead: target's dice _(stop)_
-19. off hand: Two-Weapon Fighting _(stop)_
+7. once per cast: damage roll not tied to its cast _(stop)_
+8. damage: dice multiplied (area), type chosen _(stop)_
+9. storm: extra die not added _(stop)_
+10. coating: poison damage not added _(stop)_
+11. damage by count: formula not set _(stop)_
+12. Cleave: modifier _(stop)_
+13. Sneak Attack _(stop)_
+14. Fighter fighting styles _(stop)_
+15. origin feats (damage) _(stop)_
+16. Martial Arts: Dexterity with a Monk weapon (damage) _(stop)_
+17. smite _(stop)_
+18. maneuver: promised die _(stop)_
+19. Toll the Dead: target's dice _(stop)_
+20. off hand: Two-Weapon Fighting _(stop)_
 
 ### `dnd5e.preRollDeathSaveV2`
 
