@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-444 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+445 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -176,6 +176,7 @@ la sélection sans rien jouer.
 | `furtivite` |  | §15.2 §185 | caché (DD, invisible pour les ennemis seuls), fin à l'attaque et au sort verbal |
 | `guerrier` |  | §21 | Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur, Armes à deux mains, Armes de jet |
 | `hadar-piegeuse` |  | §80 | Faim de Hadar (froid au début du tour, acide à la fin) et Frappe piégeuse (dégâts au début du tour) |
+| `heroique-beaucoup-de-des` |  | §573 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |
 | `huile-au-sol` |  | §188 | lancer, flaque, embrasement, toile qui brûle |
 | `huile` |  | §54 | couvert d'huile, puis le feu l'enflamme |

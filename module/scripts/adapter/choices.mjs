@@ -29,10 +29,11 @@ const LIST_ABOVE = 6;
  *   `untimed` (§137) : pas de délai ni de compte à rebours ; fermée sans choisir, rien n'est choisi. `seconds` (§242) : un délai propre au
  *   lieu de celui des fenêtres de combat (un test demandé hors combat laisse au joueur le temps de lire). `front` (§282) : la fenêtre
  *   passe devant les autres (Inspiration héroïque, posée avant les autres questions d'après le jet). `heading` (HTML sûr), `icon`
- *   (icône du titre), `classes` : l'habillage d'une question qui doit se reconnaître d'un coup d'œil (§282).
+ *   (icône du titre), `classes` : l'habillage d'une question qui doit se reconnaître d'un coup d'œil (§282). `tiles` (§573): one button
+ *   per option whatever their number, never the dropdown — the Heroic Inspiration dice wrap onto several rows instead.
  * @returns {Promise<{id: string}|null>}  null si la fenêtre est fermée sans choisir.
  */
-export async function handleChoiceQuery({ actor: actorUuid, item, prompt, options, untimed=false, seconds=null, front=false, heading=null, icon=null, classes=[] }, { user=null }={}) {
+export async function handleChoiceQuery({ actor: actorUuid, item, prompt, options, untimed=false, seconds=null, front=false, heading=null, icon=null, classes=[], tiles=false }, { user=null }={}) {
   // §472 : d'un joueur, pas d'en-tête ni d'habillage (réservés aux questions du moteur posées par le MJ) ; Foundry nettoie la fenêtre.
   if ( needsCheck(user) ) {
     heading = null;
@@ -43,7 +44,7 @@ export async function handleChoiceQuery({ actor: actorUuid, item, prompt, option
   const question = `${heading ?? ""}<p>${prompt ?? game.i18n.localize("DND5ECOMBAT.ChoixEffet")}</p>`;
   // §113 : au-delà de quelques options (Assistance : 18 compétences), une liste déroulante — un bouton par option faisait une
   // fenêtre plus haute que l'écran.
-  const many = options.length > LIST_ABOVE;
+  const many = !tiles && (options.length > LIST_ABOVE);
   const buttons = many
     ? [{ action: "list", label: game.i18n.localize("DND5ECOMBAT.ChoixValider"), icon: "fa-solid fa-check", default: true,
       callback: (event, button) => `pick${button.form?.elements?.pick?.value ?? 0}` }]
