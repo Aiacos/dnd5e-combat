@@ -569,10 +569,13 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
   --climb-line: #5f5e5a; --climb-level: #2f6fb0; --climb-ledge: #1d8a66; --climb-ceiling: #c04a22; --climb-mark: #5b52c0;
   --climb-sel: var(--das-ok, #1d9e75);
 }
-.theme-dark .das-climb-gauge, .das-climb-gauge.theme-dark {
-  --climb-cell: #5f5e5a; --climb-cell-edge: #888780; --climb-reach: #6b7a8f; --climb-reach-hover: #8597ad;
-  --climb-line: #b4b2a9; --climb-level: #85b7eb; --climb-ledge: #5dcaa5; --climb-ceiling: #d85a30; --climb-mark: #7f77dd;
-  --climb-sel: #1d9e75;
+/* Nearest theme only (dnd5e's own pattern): a light dialog inside Foundry's dark body stays light. */
+@scope (.theme-dark) to (.theme-light) {
+  .das-climb-gauge {
+    --climb-cell: #5f5e5a; --climb-cell-edge: #888780; --climb-reach: #6b7a8f; --climb-reach-hover: #8597ad;
+    --climb-line: #b4b2a9; --climb-level: #85b7eb; --climb-ledge: #5dcaa5; --climb-ceiling: #d85a30; --climb-mark: #7f77dd;
+    --climb-sel: #1d9e75;
+  }
 }
 .das-climb-gauge text { font-size: 11px; fill: currentColor; }
 .das-climb-gauge text.muted { opacity: 0.7; }
@@ -668,8 +671,10 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-group-roll-card .das-group-roll__verdict { margin: 0.4em 0 0; padding: 0.25em 0.5em; border-radius: 4px; font-weight: bold; text-align: center; }
 .das-group-roll-card .das-group-roll__verdict.success { background: rgba(95, 211, 138, 0.18); color: var(--dnd5e-color-success, #1d7a3f); }
 .das-group-roll-card .das-group-roll__verdict.failure { background: rgba(224, 113, 95, 0.18); color: var(--dnd5e-color-failure, #a3321f); }
-.theme-dark .das-group-roll-card .das-group-roll__verdict.success { color: #8fd18f; }
-.theme-dark .das-group-roll-card .das-group-roll__verdict.failure { color: #f08c8c; }
+@scope (.theme-dark) to (.theme-light) {
+  .das-group-roll-card .das-group-roll__verdict.success { color: #8fd18f; }
+  .das-group-roll-card .das-group-roll__verdict.failure { color: #f08c8c; }
+}
 
 /* §242 : la fenêtre de suivi du MJ — l'aspect de la fenêtre de jet du joueur (Combat UI) : fond nuit, filets dorés, d20 dessiné. Une demande
    par bloc, une carte par personnage, côte à côte. */
@@ -814,7 +819,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
   background: color-mix(in srgb, var(--das-alert) 8%, transparent); color: inherit;
 }
 /* The whispered GM alert card in the chat log: dnd5e's maroon, lighter on the dark sidebar. */
-.theme-dark .chat-message .das-gm-alert, .chat-message.theme-dark .das-gm-alert { --das-alert: #e06a7a; }
+@scope (.theme-dark) to (.theme-light) { .chat-message .das-gm-alert { --das-alert: #e06a7a; } }
 .chat-message .das-gm-alert header { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--das-alert); border: none; margin: 0 0 4px; }
 .chat-message .das-gm-alert p { margin: 2px 0; }
 .chat-message .das-gm-alert .das-gm-alert__item { color: var(--color-text-secondary, #7a7971); font-size: 0.92em; }
@@ -830,21 +835,19 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 /* Issue #32 : succès à un prix — la pastille du MJ (au-dessus du token, ou dans le coin), sa fenêtre, la question au joueur, les cartes. */
 #das-at-cost-dock { position: fixed; right: 320px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; z-index: 100; pointer-events: none; }
 .das-at-cost-pill { --left: 1; position: relative; pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px;
-  background: color-mix(in srgb, var(--das-surface-2, #14100a) 88%, transparent); border: 1px solid var(--das-warn, #e0a050);
-  color: var(--das-ink, #f3e6cc); font-family: var(--das-font, inherit); font-size: 13px; cursor: pointer; white-space: nowrap;
-  box-shadow: 0 2px 8px var(--das-shadow, rgba(0, 0, 0, 0.5)); }
+  background: rgba(20, 16, 10, 0.88); border: 1px solid #e0a050; color: #f3e6cc; font-size: 13px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 .das-at-cost-pill.floating { position: fixed; z-index: 100; transform: translate(-50%, calc(-100% - 6px)); }
-.das-at-cost-pill:hover { border-color: color-mix(in srgb, var(--das-warn, #e0a050) 60%, #fff);
-  background: color-mix(in srgb, var(--das-surface, #281e0e) 95%, transparent); }
+.das-at-cost-pill:hover { border-color: #ffd27a; background: rgba(40, 30, 14, 0.95); }
 .das-at-cost-pill.claimed { opacity: 0.7; cursor: default; }
-.das-at-cost-pill > .fa-scale-balanced { position: absolute; left: 13px; color: var(--das-warn, #e0a050); font-size: 12px; }
+.das-at-cost-pill > .fa-scale-balanced { position: absolute; left: 13px; color: #e0a050; font-size: 12px; }
 .das-at-cost-pill__ring { width: 30px; height: 30px; flex: 0 0 30px; transform: rotate(-90deg); }
-.das-at-cost-pill__ring circle { fill: none; stroke: var(--das-warn, #e0a050); stroke-width: 3; stroke-dasharray: 94.25; stroke-dashoffset: calc(94.25 * (1 - var(--left))); }
+.das-at-cost-pill__ring circle { fill: none; stroke: #e0a050; stroke-width: 3; stroke-dasharray: 94.25; stroke-dashoffset: calc(94.25 * (1 - var(--left))); }
 
 .das-at-cost-pill__text { display: flex; flex-direction: column; line-height: 1.15; }
 .das-at-cost-pill__text small { opacity: 0.7; font-size: 11px; }
 .das-at-cost-pill__close { opacity: 0.6; padding: 4px; }
-.das-at-cost-pill__close:hover { opacity: 1; color: var(--das-ko, #ff8a7a); }
+.das-at-cost-pill__close:hover { opacity: 1; color: #ff8a7a; }
 .das-at-cost { border-top: 2px solid var(--das-warn, #e0a050); }
 .das-at-cost .window-header .window-icon { color: var(--das-warn, #e0a050); }
 .das-at-cost__rule { margin: 0 0 8px; font-size: 0.9em; opacity: 0.75; font-style: italic; }
@@ -1044,6 +1047,10 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
   --dnd5e-shadow-45: rgba(0, 0, 0, 0.7);
   --dnd5e-border-separator-heavy: 1px solid #7d6538;
   --dnd5e-font-roboto-slab: "Marcellus", "Roboto Slab";
+  /* Tables (Factions…): dnd5e's dark rows are blue-gray; in BG3 they take the leather. */
+  --dnd5e-color-table-row-odd: #2a1a12;
+  --table-background-color: rgba(28, 18, 11, 0.6);
+  --table-row-color-highlight: rgba(201, 164, 92, 0.18);
 }
 .das-themed.das-theme-bg3 {
   --das-surface: rgba(18, 12, 10, 0.88);
