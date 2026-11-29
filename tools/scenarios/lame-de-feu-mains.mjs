@@ -1,16 +1,17 @@
 /**
- * Core §567 / Combat UI §75 (on §554, §560, Combat UI §72): Flame Blade needs a free hand — on the « Arène de test » of `dnd-6`,
+ * Core §567 / Combat UI §75, §76 (on §554, §560, Combat UI §72): Flame Blade needs a free hand — on the « Arène de test » of `dnd-6`,
  * Sylaene. Played only when Combat UI is active. The GM casts (no player connected on the bench): the engine's window opens on its
  * client and is answered from the GM queue, as a GM would from its panel.
  *  1. Sword and shield in hand: BEFORE the cast, a window with a countdown and a line in the GM queue — put away the sword, the
- *     shield, or do not cast. The shield put away: a temporary weapon set (sword + blade) in hand, the original set untouched, the
- *     shield unequipped.
+ *     shield, or do not cast. The shield put away: a summoned set (sword + blade) in hand, apart from the numbered sets (none used or
+ *     changed), the shield unequipped. §76: the summoned set is locked — in the Bar and in the weapon sets window (its own row, no
+ *     trash), nothing is dragged out of it or into it, and the blade goes into no numbered set; taking set 1 and back works.
  *  2. The blade's favorite on the sheet wears the spell's icon (§560).
- *  3. Concentration lost: the temporary set goes, the original set is back in hand, the shield equipped again.
+ *  3. Concentration lost: the summoned set goes, set 1 is back in hand as it was, the shield equipped again.
  *  4. « Do not cast »: nothing cast, the Bar unchanged.
  *  5. The countdown runs out: not cast.
- *  6. A two-handed weapon: only it can be put away; the temporary set holds the blade alone; it comes back at the end.
- *  7. A free hand: no question; the player switches to another set during the spell — that set stays in hand at the end.
+ *  6. A two-handed weapon: only it can be put away; the summoned set holds the blade alone; it comes back at the end.
+ *  7. A free hand: no question; the player takes another set during the spell — that set stays in hand at the end.
  */
 const MODULE_ID = "dnd5e-combat";
 const UI_ID = "darsh-dnd-ui";
@@ -20,7 +21,7 @@ const BLADE_ATTACK = "dnd5eactivity000";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "Flame Blade needs a free hand: asked before the cast (countdown, GM queue), temporary weapon set, original set back (Core §567, Combat UI §75)",
+  name: "Flame Blade needs a free hand: asked before the cast (countdown, GM queue), a locked summoned set apart from the numbered sets (Core §567, Combat UI §75, §76)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -85,12 +86,12 @@ export default {
         .filter(i => !!i.system.equipped !== keep.includes(i.id)).map(i => ({ _id: i.id, "system.equipped": keep.includes(i.id) }));
       if ( updates.length ) await actor.updateEmbeddedDocuments("Item", updates);
       const l = foundry.utils.deepClone(actor.getFlag("${UI_ID}", "layout") ?? {});
-      l.weapons = { sets: [[A.main, A.off], [null, null]], active: 0, lost: [], summoned: [], temp: [] };
+      l.weapons = { sets: [[A.main, A.off], [null, null]], active: 0, lost: [], summoned: [], temp: [], wield: null };
       await actor.setFlag("${UI_ID}", "layout", l);`, { main, off });
     const state = () => script(`${actorJs}
       const w = actor.getFlag("${UI_ID}", "layout")?.weapons ?? {};
       const trace = actor.effects.find(e => e.getFlag("${MODULE_ID}", "trace") && e.getFlag("${MODULE_ID}", "trace").endsWith(A.bladeId));
-      return { sets: w.sets ?? [], active: w.active ?? 0, temp: w.temp ?? [],
+      return { sets: w.sets ?? [], active: w.active ?? 0, temp: w.temp ?? [], wield: w.wield ?? null,
         equipped: Object.fromEntries([A.sword, A.shield, A.great].map(id => [id, !!actor.items.get(id)?.system?.equipped])),
         concentrating: actor.effects.some(e => e.statuses.has("concentrating")),
         trace: trace ? { setAside: trace.getFlag("${MODULE_ID}", "traceSetAside") ?? null } : null,
@@ -122,7 +123,9 @@ export default {
     let line = await waitLine();
     ctx.expect(!!line, "sword and shield in hand: the hand question has its line in the GM queue (« À moi de décider »)");
     if ( !line ) { await casting; return; }
-    ctx.expect(JSON.stringify(line.buttons) === JSON.stringify([`aside-${setup.sword}`, `aside-${setup.shield}`, "cancel"]),
+    // The objects come in the sheet's order (not guaranteed): compared as a set, « do not cast » last.
+    ctx.expect((JSON.stringify(line.buttons.slice(0, -1).sort()) === JSON.stringify([`aside-${setup.sword}`, `aside-${setup.shield}`].sort()))
+      && (line.buttons.at(-1) === "cancel"),
       `… offering the sword, the shield, or not casting: ${JSON.stringify(line.buttons)} (equipped: ${JSON.stringify(await equipped())})`);
     ctx.expect(line.countdown, "… and its window shows the countdown");
     let s = await state();
@@ -134,11 +137,37 @@ export default {
     ctx.expect(s.concentrating && !!s.trace, "the spell is cast");
     ctx.expect(s.trace?.setAside === setup.shield, `the trace remembers the shield (${s.trace?.setAside})`);
     ctx.expect(JSON.stringify(s.published) === JSON.stringify([setup.shield]), `api.ui.spellWeapons publishes it: ${JSON.stringify(s.published)}`);
-    ctx.expect(JSON.stringify(s.sets[0]) === JSON.stringify([SWORD, SHIELD]), `the original set is untouched: ${JSON.stringify(s.sets[0])}`);
-    ctx.expect((s.active === 2) && (JSON.stringify(s.sets[2]) === JSON.stringify([SWORD, BLADE])),
-      `a temporary set (sword + blade) is in hand: set ${s.active + 1} ${JSON.stringify(s.sets[s.active])}`);
-    ctx.expect(JSON.stringify(s.temp) === JSON.stringify([{ ref: BLADE, set: 2, from: 0 }]), `… noted as temporary: ${JSON.stringify(s.temp)}`);
+    const numbered = JSON.stringify([[SWORD, SHIELD], [null, null]]);
+    ctx.expect((JSON.stringify(s.sets) === numbered) && (s.active === 0), `the numbered sets are untouched: ${JSON.stringify(s.sets)}, set ${s.active + 1}`);
+    ctx.expect((s.wield === BLADE) && (JSON.stringify(s.temp) === JSON.stringify([{ ref: BLADE, hands: [SWORD, BLADE] }])),
+      `a summoned set (sword + blade) is in hand, apart from them: ${JSON.stringify(s.temp)} (in hand: ${s.wield})`);
     ctx.expect(s.equipped[setup.sword] && !s.equipped[setup.shield], `the shield leaves the hand: ${JSON.stringify(s.equipped)}`);
+
+    // ---- 1b. §76: the summoned set is locked, in the Bar and in the weapon sets window ----
+    const bar = args => script(`return await game.modules.get("${UI_ID}").api.mcp.weapons(A);`, { tokenId: druid.id, ...args });
+    let b = await bar({});
+    ctx.expect(b.big.every(x => (x.set === "summon") && !x.draggable && x.classes.includes("ddu-weapon--summoned")),
+      `the Bar shows the summoned set in hand, locked: ${JSON.stringify(b.big.map(x => [x.set, x.draggable]))}`);
+    b = await bar({ drop: { itemId: setup.shield, set: "summon", hand: 1, from: "sheet" } });
+    ctx.expect(JSON.stringify(b.weapons.temp) === JSON.stringify([{ ref: BLADE, hands: [SWORD, BLADE] }]), `the shield dropped on the summoned set: refused (${JSON.stringify(b.weapons.temp)})`);
+    b = await bar({ remove: { set: "summon", hand: 1 } });
+    ctx.expect(JSON.stringify(b.weapons.temp) === JSON.stringify([{ ref: BLADE, hands: [SWORD, BLADE] }]), `the blade dragged out of the Bar: it stays (${JSON.stringify(b.weapons.temp)})`);
+    const prevSet = b.column.prev ?? b.column.next;
+    b = await bar({ drop: { itemId: bladeId, set: prevSet, hand: 0, from: "sheet" } });
+    ctx.expect(JSON.stringify(b.weapons.sets) === numbered, `the Flame Blade spell dropped on numbered set ${prevSet + 1}: refused (${JSON.stringify(b.weapons.sets)})`);
+    b = await bar({ config: { set: "summon", hand: 1, itemId: setup.shield } });
+    const w = b.window;
+    ctx.expect(!!w && (w.summoned >= 0) && w.rows[w.summoned].every(t => t.locked && !t.draggable) && !w.summonedClear,
+      `the weapon sets window: the summoned set on its own row, locked, no trash (${JSON.stringify(w && { row: w.summoned, tiles: w.rows[w.summoned], clear: w.summonedClear })})`);
+    ctx.expect(!!w && (w.held === w.summoned) && w.rows.every((r, i) => (i === w.summoned) || r.every(t => !t.locked)),
+      `… it is the set in hand, the numbered rows are ordinary (${w?.held})`);
+    ctx.expect(JSON.stringify(b.weapons.temp) === JSON.stringify([{ ref: BLADE, hands: [SWORD, BLADE] }]) && (JSON.stringify(b.weapons.sets) === numbered),
+      `the shield dropped from the window's pool on the summoned set: refused (${JSON.stringify(b.weapons.temp)})`);
+    b = await bar({ config: { hold: 0 } });
+    ctx.expect((b.weapons.wield === null) && (b.weapons.active === 0) && (b.window?.held === 0), `« Hold » on set 1: set 1 in hand, the summoned set kept (${JSON.stringify(b.weapons.temp.map(e => e.ref))})`);
+    b = await bar({ config: { hold: "summon" } });
+    ctx.expect(b.weapons.wield === BLADE, `« Hold » on the summoned set: back in hand (${b.weapons.wield})`);
+    await pause(1500);
 
     // ---- 2. The favorite's icon ----
     const icon = await script(`${actorJs}
@@ -155,8 +184,8 @@ export default {
     await dropConcentration();
     await pause(4000);
     s = await state();
-    ctx.expect((s.active === 0) && (s.sets.length === 2) && !s.temp.length, `the spell ends: the temporary set is gone, set 1 in hand (${s.active + 1}, ${s.sets.length} sets)`);
-    ctx.expect(JSON.stringify(s.sets[0]) === JSON.stringify([SWORD, SHIELD]), `… exactly as it was: ${JSON.stringify(s.sets[0])}`);
+    ctx.expect((s.active === 0) && !s.temp.length && (s.wield === null), `the spell ends: the summoned set is gone, set 1 in hand (${s.active + 1})`);
+    ctx.expect(JSON.stringify(s.sets) === numbered, `… the numbered sets exactly as they were: ${JSON.stringify(s.sets)}`);
     ctx.expect(s.equipped[setup.sword] && s.equipped[setup.shield], `… the shield back in hand: ${JSON.stringify(s.equipped)}`);
 
     // ---- 4. « Do not cast » ----
@@ -167,7 +196,7 @@ export default {
     await pause(3000);
     s = await state();
     ctx.expect(!s.concentrating && !s.trace, "not cast: no concentration, no blade");
-    ctx.expect((s.active === 0) && (s.sets.length === 2) && s.equipped[setup.shield], "… the Bar and the hands unchanged");
+    ctx.expect((s.active === 0) && !s.temp.length && (JSON.stringify(s.sets) === numbered) && s.equipped[setup.shield], "… the Bar and the hands unchanged");
 
     // ---- 5. The countdown runs out: not cast ----
     await ctx.engine("setting", { key: "combatWindowSeconds", value: 3 });
@@ -191,12 +220,12 @@ export default {
     await casting;
     await pause(4500);
     s = await state();
-    ctx.expect((s.active === 2) && (JSON.stringify(s.sets[2]) === JSON.stringify([BLADE, null])) && !s.equipped[setup.great],
-      `the blade alone in the temporary set, the greatsword away: ${JSON.stringify(s.sets[s.active])}`);
+    ctx.expect((s.wield === BLADE) && (JSON.stringify(s.temp[0]?.hands) === JSON.stringify([BLADE, null])) && !s.equipped[setup.great],
+      `the blade alone in the summoned set, the greatsword away: ${JSON.stringify(s.temp)}`);
     await dropConcentration();
     await pause(4000);
     s = await state();
-    ctx.expect((s.active === 0) && (JSON.stringify(s.sets[0]) === JSON.stringify([GREAT, null])) && s.equipped[setup.great],
+    ctx.expect((s.active === 0) && (s.wield === null) && (JSON.stringify(s.sets[0]) === JSON.stringify([GREAT, null])) && s.equipped[setup.great],
       `the spell ends: the greatsword back in hand: ${JSON.stringify(s.sets[s.active])}`);
 
     // ---- 7. A free hand, then the player switches sets ----
@@ -207,17 +236,14 @@ export default {
     await pause(4500);
     ctx.expect(!(await queueLine()), "the sword alone: no question");
     s = await state();
-    ctx.expect(s.concentrating && (s.active === 2) && (JSON.stringify(s.sets[2]) === JSON.stringify([SWORD, BLADE])),
-      `the blade in the free hand of a temporary set: ${JSON.stringify(s.sets[s.active])}`);
-    await script(`${actorJs}
-      const l = foundry.utils.deepClone(actor.getFlag("${UI_ID}", "layout"));
-      l.weapons.active = 1;
-      await actor.setFlag("${UI_ID}", "layout", l);`);
+    ctx.expect(s.concentrating && (s.wield === BLADE) && (JSON.stringify(s.temp[0]?.hands) === JSON.stringify([SWORD, BLADE])),
+      `the blade in the free hand of a summoned set: ${JSON.stringify(s.temp)}`);
+    await bar({ config: { hold: 1 } });
     await pause(1000);
     await dropConcentration();
     await pause(4000);
     s = await state();
-    ctx.expect((s.active === 1) && (s.sets.length === 2) && !s.temp.length,
-      `switched to set 2 during the spell: set 2 stays in hand at the end, the temporary set gone (set ${s.active + 1}, ${s.sets.length} sets)`);
+    ctx.expect((s.active === 1) && (s.wield === null) && (s.sets.length === 2) && !s.temp.length,
+      `set 2 taken during the spell: set 2 stays in hand at the end, the summoned set gone (set ${s.active + 1}, ${s.sets.length} sets)`);
   }
 };

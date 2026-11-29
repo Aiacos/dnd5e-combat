@@ -4,7 +4,8 @@
  *  1. The « what do you put away? » window opens on the PLAYER's client, with its countdown, before the cast; the GM sees the player's
  *     line in the GM queue (« J'attends un joueur ») and forces it: the window closes on the player's side, nothing is cast.
  *  2. Cast again, the player puts the shield away from the window: cast; the player's client (the actor's decider) puts the blade in a
- *     temporary weapon set; the shield leaves the hand. Concentration lost: the original set is back in hand, the shield equipped.
+ *     summoned set, apart from the numbered sets and locked in the player's Bar (§76); the shield leaves the hand. Concentration lost:
+ *     set 1 is back in hand, the shield equipped.
  * Played only when Combat UI is active; off the bench (no player client), not applicable.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -15,7 +16,7 @@ const BLADE_ATTACK = "dnd5eactivity000";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "Flame Blade cast by a player with both hands full: window and countdown at the player, line in the GM queue, temporary set (Core §567, Combat UI §75)",
+  name: "Flame Blade cast by a player with both hands full: window and countdown at the player, line in the GM queue, locked summoned set (Core §567, Combat UI §75, §76)",
   players: true,
 
   async run(ctx) {
@@ -73,7 +74,7 @@ export default {
     const state = () => script(`${actorJs}
       const w = actor.getFlag("${UI_ID}", "layout")?.weapons ?? {};
       const trace = actor.effects.find(e => (e.getFlag("${MODULE_ID}", "trace") ?? "").endsWith(A.itemId));
-      return { sets: w.sets ?? [], active: w.active ?? 0, temp: w.temp ?? [],
+      return { sets: w.sets ?? [], active: w.active ?? 0, temp: w.temp ?? [], wield: w.wield ?? null,
         shield: !!actor.items.get(A.shield)?.system?.equipped, concentrating: actor.effects.some(e => e.statuses.has("concentrating")),
         setAside: trace ? (trace.getFlag("${MODULE_ID}", "traceSetAside") ?? null) : undefined };`, { ...setup, itemId });
     /** On the player's client: casts (not waited on), then reports the hand window once it is open. */
@@ -101,7 +102,8 @@ export default {
     let r = await castAsPlayer();
     if ( !r?.owner ) { ctx.log("the player does not own the Magicien: not applicable"); return; }
     ctx.expect(r.open, `${r.user} casts with sword and shield: the hand window opens on the player's client`);
-    ctx.expect(JSON.stringify(r.buttons) === JSON.stringify([`aside-${setup.sword}`, `aside-${setup.shield}`, "cancel"]),
+    ctx.expect((JSON.stringify(r.buttons.slice(0, -1).sort()) === JSON.stringify([`aside-${setup.sword}`, `aside-${setup.shield}`].sort()))
+      && (r.buttons.at(-1) === "cancel"),
       `… offering the sword, the shield, or not casting: ${JSON.stringify(r.buttons)}`);
     ctx.expect(r.countdown, "… with its countdown");
     let line = null;
@@ -127,12 +129,21 @@ export default {
     const windows = s.concentrating ? "" : ` — player windows: ${JSON.stringify(await ctx.asPlayer(`return [...document.querySelectorAll(".application")]
       .map(a => (a.querySelector(".window-title")?.textContent ?? "") + " | " + (a.querySelector(".window-content")?.textContent ?? "").replace(/\s+/g, " ").slice(0, 160));`, {}))}`;
     ctx.expect(s.concentrating && (s.setAside === setup.shield), `cast, the shield noted as put away (${s.setAside})${windows}`);
-    ctx.expect((s.active === 2) && (JSON.stringify(s.sets[2]) === JSON.stringify([`Item.${setup.sword}`, BLADE])) && !s.shield,
-      `the player's client puts the blade in a temporary set (set ${s.active + 1} ${JSON.stringify(s.sets[s.active])}), the shield away`);
+    ctx.expect((s.wield === BLADE) && (JSON.stringify(s.temp) === JSON.stringify([{ ref: BLADE, hands: [`Item.${setup.sword}`, BLADE] }]))
+      && (JSON.stringify(s.sets) === JSON.stringify([[`Item.${setup.sword}`, `Item.${setup.shield}`], [null, null]])) && !s.shield,
+      `the player's client puts the blade in a summoned set (${JSON.stringify(s.temp)}), the numbered sets untouched, the shield away`);
+    // §76: in the player's own Bar, the summoned set is in hand and locked; dragging the blade out changes nothing.
+    const seen = await ctx.asPlayer(`const api = game.modules.get("${UI_ID}")?.api?.mcp;
+      if ( !api?.weapons ) return null;
+      try { return await api.weapons({ tokenId: args.tokenId, remove: { set: "summon", hand: 1 } }); } catch(err) { return { error: String(err) }; }`,
+      { tokenId: wizard.id });
+    ctx.expect(!!seen?.big?.length && seen.big.every(x => (x.set === "summon") && !x.draggable)
+      && (JSON.stringify(seen.weapons?.temp) === JSON.stringify(s.temp)),
+      `the player's Bar: the summoned set in hand, locked, the blade stays when dragged out (${JSON.stringify(seen?.error ?? seen?.big?.map(x => [x.set, x.draggable]))})`);
     await dropConcentration();
     await pause(5000);
     s = await state();
-    ctx.expect((s.active === 0) && (s.sets.length === 2) && !s.temp.length && s.shield,
+    ctx.expect((s.active === 0) && (s.wield === null) && (s.sets.length === 2) && !s.temp.length && s.shield,
       `concentration lost: the original set back in hand (set ${s.active + 1}, ${s.sets.length} sets), the shield equipped`);
   }
 };
