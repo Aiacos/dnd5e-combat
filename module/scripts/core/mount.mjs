@@ -115,3 +115,25 @@ export function needsCommand({ rule, ridden, inCombat, activation, basicAction, 
 export function riderSeat(mountAt, mountSize, riderSize, grid) {
   return { x: mountAt.x + (((mountSize.w - riderSize.w) / 2) * grid.sizeX), y: mountAt.y + (((mountSize.h - riderSize.h) / 2) * grid.sizeY) };
 }
+
+/**
+ * #288: every creature tied to `start` by a mount link, `start` included — its mount, that mount's own mount, its rider, that rider's
+ * rider… A rider and its mount share a space and never give each other cover (Player's Handbook 2024, "Mounted Combat"; the Mounted
+ * Combatant feat's Veer exists because the mount does not shield its rider).
+ * @param {*} start                   a token, or null
+ * @param {(t: *) => *} mountOf       the token's mount, or null
+ * @param {(t: *) => *} riderOf       the token's rider, or null
+ * @returns {Set<*>}
+ */
+export function mountGroup(start, mountOf, riderOf) {
+  const group = new Set();
+  if ( !start ) return group;
+  const walk = [start];
+  while ( walk.length ) {
+    const t = walk.pop();
+    if ( !t || group.has(t) ) continue;
+    group.add(t);
+    walk.push(mountOf(t), riderOf(t));
+  }
+  return group;
+}

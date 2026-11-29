@@ -98,3 +98,34 @@ describe("§490 : monture contrôlée et ordre", () => {
     expect(actionSound("thrown", "failure")).toBeTruthy();
   });
 });
+
+import { mountGroup } from "../module/scripts/core/mount.mjs";
+
+describe("mountGroup (#288: a rider and its mount never cover each other)", () => {
+  const link = pairs => {
+    const mountOf = t => pairs.find(([r]) => r === t)?.[1] ?? null;
+    const riderOf = t => pairs.find(([, m]) => m === t)?.[0] ?? null;
+    return { mountOf, riderOf };
+  };
+  it("a lone creature is its own group", () => {
+    const { mountOf, riderOf } = link([]);
+    expect([...mountGroup("goblin", mountOf, riderOf)]).toEqual(["goblin"]);
+  });
+  it("the rider's group holds its mount, the mount's holds its rider", () => {
+    const { mountOf, riderOf } = link([["halfling", "wolf"]]);
+    expect(mountGroup("halfling", mountOf, riderOf)).toEqual(new Set(["halfling", "wolf"]));
+    expect(mountGroup("wolf", mountOf, riderOf)).toEqual(new Set(["wolf", "halfling"]));
+  });
+  it("stacked riders form one group from any level", () => {
+    const { mountOf, riderOf } = link([["sprite", "halfling"], ["halfling", "elephant"]]);
+    for ( const t of ["sprite", "halfling", "elephant"] ) expect(mountGroup(t, mountOf, riderOf)).toEqual(new Set(["sprite", "halfling", "elephant"]));
+  });
+  it("a broken loop of links does not hang", () => {
+    const mountOf = t => (t === "a" ? "b" : "a");
+    const riderOf = () => null;
+    expect(mountGroup("a", mountOf, riderOf)).toEqual(new Set(["a", "b"]));
+  });
+  it("no token, empty group", () => {
+    expect(mountGroup(null, () => null, () => null).size).toBe(0);
+  });
+});

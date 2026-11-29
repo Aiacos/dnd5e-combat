@@ -27,6 +27,8 @@ import { wallGeometryOf } from "./wall-side.mjs";
 import { committedPosition } from "./turn.mjs";
 import { isDeadActor } from "./death.mjs";
 import { isObjectToken } from "./bodies.mjs";
+import { mountGroup } from "../core/mount.mjs";
+import { mountOf, riderOf } from "./mount.mjs";
 
 const COVER_STATUSES = ["coverHalf", "coverThreeQuarters", "coverTotal"];
 /** Retrait des coins, en fraction d'une case : une ligne qui longe un mur ne compte pas. */
@@ -189,8 +191,10 @@ function bodiesAround(attacker, target, seenOnly=false) {
 
 /** #33 : les tokens des créatures qui peuvent s'interposer entre l'attaquant et la cible (voir `bodiesAround`). */
 export function coverBodies(attacker, target, seenOnly=false) {
+  // #288: a rider and its mount (and any creature stacked on them) never cover each other, on either side of the attack.
+  const own = new Set([...mountGroup(attacker, mountOf, riderOf), ...mountGroup(target, mountOf, riderOf)]);
   return attacker.parent.tokens
-    .filter(t => (t !== attacker) && (t !== target) && t.actor && !t.hidden && t.object && !isObjectToken(t)
+    .filter(t => !own.has(t) && (t !== attacker) && (t !== target) && t.actor && !t.hidden && t.object && !isObjectToken(t)
       && (!seenOnly || (t.object.isVisible === true))
       && bodyGivesCover({ dead: isDeadActor(t.actor), size: t.actor.system?.traits?.size }));
 }
