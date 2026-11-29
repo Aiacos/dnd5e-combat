@@ -1,5 +1,5 @@
 /**
- * §573: Heroic Inspiration on a damage roll with many dice, world `dnd-6`, test arena. The Fighter (player character) gets Heroic
+ * §572: Heroic Inspiration on a damage roll with many dice, world `dnd-6`, test arena. The Fighter (player character) gets Heroic
  * Inspiration and attacks the Zombie with a copy of his greatsword dealing 10d6. Nobody owns the Fighter online: the question opens on
  * the GM. Checks (user's request, 2026-11-29):
  *  - the damage question shows every die as its own clickable tile (ten numbered buttons + « Keep the roll »), never the dropdown that

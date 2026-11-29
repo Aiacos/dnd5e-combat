@@ -29,7 +29,7 @@ const LIST_ABOVE = 6;
  *   `untimed` (§137) : pas de délai ni de compte à rebours ; fermée sans choisir, rien n'est choisi. `seconds` (§242) : un délai propre au
  *   lieu de celui des fenêtres de combat (un test demandé hors combat laisse au joueur le temps de lire). `front` (§282) : la fenêtre
  *   passe devant les autres (Inspiration héroïque, posée avant les autres questions d'après le jet). `heading` (HTML sûr), `icon`
- *   (icône du titre), `classes` : l'habillage d'une question qui doit se reconnaître d'un coup d'œil (§282). `tiles` (§573): one button
+ *   (icône du titre), `classes` : l'habillage d'une question qui doit se reconnaître d'un coup d'œil (§282). `tiles` (§572): one button
  *   per option whatever their number, never the dropdown — the Heroic Inspiration dice wrap onto several rows instead.
  * @returns {Promise<{id: string}|null>}  null si la fenêtre est fermée sans choisir.
  */

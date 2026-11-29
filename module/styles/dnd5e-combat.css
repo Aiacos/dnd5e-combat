@@ -761,6 +761,8 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .dnd5e-combat-heroic .window-header .window-icon { color: var(--das-accent, #c9a227); }
 .dnd5e-combat-heroic-rule { margin: 0 0 8px; font-size: 0.9em; opacity: 0.75; font-style: italic; }
 .dnd5e-combat-heroic .form-footer { flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* §572: many dice (Fireball's 8d6) stay tiles — at most six per row, the rest wraps onto more rows instead of one very wide window. */
+.application.dnd5e-combat-heroic { max-width: 640px; }
 .dnd5e-combat-heroic .form-footer button.dnd5e-combat-heroic-die { flex: 0 0 auto; min-width: 88px; height: auto; padding: 6px 12px 4px;
   display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.1; }
 .dnd5e-combat-heroic-die i { font-size: 1.1em; opacity: 0.6; margin: 0; }

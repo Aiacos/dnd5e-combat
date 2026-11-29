@@ -1,4 +1,4 @@
-// §573: the Heroic Inspiration window shows every die as a tile, never the dropdown other questions get past six options.
+// §572: the Heroic Inspiration window shows every die as a tile, never the dropdown other questions get past six options.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
