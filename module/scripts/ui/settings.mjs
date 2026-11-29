@@ -39,6 +39,31 @@ const tr = key => (key ? game.i18n.localize(key) : "");
 const settingOf = (ns, key) => game.settings.settings.get(`${ns}.${key}`);
 /** The window's two sections: « for the whole table » (world) and « for this machine / player » (client, and user: it follows the player). */
 const sectionOf = s => ((s?.scope === "world") ? "world" : "client");
+
+/**
+ * The kind of a setting's control. A setting's `type` is a class (`Number`, `Boolean`, `String`…) or, since V12, a DataField instance
+ * (`new NumberField({ min, max, step })`, `new ColorField()`…), which a neighbour module may use: both are understood.
+ * @returns {"Boolean"|"Number"|"Color"|string}
+ */
+function kindOf(s) {
+  const t = s?.type;
+  const fields = foundry.data.fields;
+  if ( t instanceof fields.ColorField ) return "Color";
+  if ( t instanceof fields.NumberField ) return "Number";
+  if ( t instanceof fields.BooleanField ) return "Boolean";
+  if ( t instanceof fields.StringField ) return "String";
+  return t?.name ?? t;
+}
+
+/** A numeric setting's bounds: its `range`, else a NumberField's own `min` / `max` / `step`; null when it has none. */
+function rangeOf(s) {
+  if ( s?.range ) return s.range;
+  const t = s?.type;
+  if ( (t instanceof foundry.data.fields.NumberField) && Number.isFinite(t.min) && Number.isFinite(t.max) ) {
+    return { min: t.min, max: t.max, step: Number.isFinite(t.step) ? t.step : "any" };
+  }
+  return null;
+}
 const moduleTitle = ns => shortTitle(game.modules.get(ns)?.title ?? ns);
 
 /**
@@ -232,7 +257,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   }
 
   #field(id, s, value) {
-    const type = s.type?.name ?? s.type;
+    const type = kindOf(s);
     const key = esc(id);
     if ( type === "Boolean" ) return `<input type="checkbox" data-key="${key}" ${value ? "checked" : ""}>`;
     if ( s.choices ) {
@@ -240,14 +265,13 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
         `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(tr(label))}</option>`).join("");
       return `<select data-key="${key}">${options}</select>`;
     }
-    if ( (type === "Number") && s.range ) {
-      const { min, max, step } = s.range;
+    if ( type === "Color" ) return `<color-picker data-key="${key}" value="${esc(String(value ?? ""))}"></color-picker>`;
+    if ( (type === "Number") && rangeOf(s) ) {
+      const { min, max, step } = rangeOf(s);
       return `<span class="range"><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}">
         <input type="number" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></span>`;
     }
     if ( type === "Number" ) return `<input type="number" data-key="${key}" value="${value}">`;
-    // A colour (`ColorField`): Foundry's own picker, a swatch beside the hex code (client/applications/elements/color-picker.mjs:26).
-    if ( s.type instanceof foundry.data.fields.ColorField ) return `<color-picker data-key="${key}" value="${esc(String(value ?? ""))}"></color-picker>`;
     return `<input type="text" data-key="${key}" value="${esc(value)}">`;
   }
 
@@ -318,10 +342,11 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #take(input) {
     const id = input.dataset.key;
     const s = settingOf(...this.#split(id));
-    const type = s.type?.name ?? s.type;
+    const type = kindOf(s);
+    const range = rangeOf(s);
     let value = (type === "Boolean") ? input.checked : (type === "Number") ? Number(input.value) : input.value;
     if ( (type === "Number") && !Number.isFinite(value) ) value = s.default;
-    if ( (type === "Number") && s.range ) value = Math.min(s.range.max, Math.max(s.range.min, value));
+    if ( (type === "Number") && range ) value = Math.min(range.max, Math.max(range.min, value));
     this.#pending.set(id, value);
   }
 

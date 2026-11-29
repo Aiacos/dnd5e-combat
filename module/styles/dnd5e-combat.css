@@ -507,7 +507,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__badge { font-size: 0.75em; font-weight: 500; padding: 0 6px; border-radius: 8px; border: 1px solid var(--das-line); color: var(--das-muted); }
 .das-settings__badge.reload { color: var(--das-ko); border-color: var(--das-ko); }
 .das-settings__badge.changed { color: var(--das-accent); border-color: var(--das-accent); }
-.das-settings__row .ctl select, .das-settings__row .ctl input[type=text] { min-width: 220px; max-width: 320px; }
+.das-settings__row .ctl select, .das-settings__row .ctl > input[type=text] { min-width: 220px; max-width: 320px; }
 .das-settings__row .ctl input[type=number] { width: 80px; }
 .das-settings__row .ctl .range { display: flex; align-items: center; gap: 8px; }
 .das-settings__row .ctl input[type=range] { width: 140px; accent-color: var(--das-accent); }
@@ -1097,5 +1097,8 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 .das-settings__row .ctl { display: flex; justify-content: flex-end; align-items: center; }
 .das-settings__row .ctl input[type=number] { width: 80px; flex: 0 0 80px; text-align: right; }
 .das-settings__row .ctl .range input[type=number] { width: 64px; flex-basis: 64px; }
-.das-settings__row .ctl input[type=text] { width: 240px; flex: 0 0 auto; }
-.das-settings__row .ctl color-picker { width: 160px; flex: 0 0 160px; }
+.das-settings__row .ctl > input[type=text] { width: 240px; flex: 0 0 auto; }
+/* The picker's own hex field takes the room its swatch leaves (the rule above is for direct fields only). */
+.das-settings__row .ctl color-picker { width: 160px; flex: 0 0 160px; display: flex; gap: 6px; align-items: center; }
+.das-settings__row .ctl color-picker input[type=text] { flex: 1; min-width: 0; width: auto; }
+.das-settings__row .ctl color-picker input[type=color] { flex: 0 0 28px; width: 28px; height: 26px; }
