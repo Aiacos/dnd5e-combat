@@ -4,10 +4,13 @@
  * (« Lancer à sa place »). La file elle-même : runtime/gm-queue.mjs.
  *
  * Il s'ouvre de lui-même chez un MJ quand la partie est retenue : une action bloquée, ou un joueur attendu au-delà du délai des fenêtres
- * du combat (possible seulement quand elles sont sans délai — avec un délai, elles se résolvent seules). Il se ferme quand il ne reste
- * plus rien ; `api.queue.open()` (ou `api.waits.open()`) le rouvre. Les fenêtres du MJ continuent de s'ouvrir comme avant : le panneau en
- * tient la liste, il ne les remplace pas.
+ * du combat (possible seulement quand elles sont sans délai — avec un délai, elles se résolvent seules). `api.queue.open()` (ou
+ * `api.waits.open()`) le rouvre. Les fenêtres du MJ continuent de s'ouvrir comme avant : le panneau en tient la liste, il ne les remplace pas.
+ *
+ * Since §568 it no longer closes itself when the queue empties: it stays where the GM put it and fades (class `das-queue-empty`, see the
+ * CSS) until hovered; the next line brings it back to full opacity. Only the GM closes it.
  */
+export const EMPTY_CLASS = "das-queue-empty";
 
 import { GM_QUEUE_HOOK, queue, refreshQueue, forceLine, rollBlocked, answerLine } from "../runtime/gm-queue.mjs";
 import { combatWindowSeconds, windowsUnlimited } from "../adapter/dialogs.mjs";
@@ -116,7 +119,10 @@ const WaitsApp = () => WaitsClass ??= class PlayerWaits extends foundry.applicat
 
   _onRender() {
     // The toolbar badge always says what the panel lists.
-    showCount(queue());
+    const q = queue();
+    showCount(q);
+    // §568: empty, the panel stays open but fades until hovered.
+    this.element?.classList.toggle(EMPTY_CLASS, !q.count);
     // Le temps d'attente avance chaque seconde, sans tout redessiner.
     clearInterval(tick);
     tick = setInterval(() => {
@@ -173,7 +179,7 @@ export function openPlayerWaits() {
 }
 
 /**
- * La file a changé : le panneau ouvert se redessine (et se ferme quand elle est vide) ; sinon il s'ouvre quand la partie est retenue —
+ * La file a changé : le panneau ouvert se redessine (vide, il reste ouvert et s'estompe — §568) ; sinon il s'ouvre quand la partie est retenue —
  * une action bloquée tout de suite, un joueur attendu au-delà du délai des fenêtres (fenêtres sans délai seulement). Les demandes faites
  * au MJ lui-même n'ouvrent pas le panneau : leur fenêtre est déjà devant lui.
  */
@@ -183,7 +189,7 @@ function onQueueChanged(q) {
   clearTimeout(opener);
   const held = [...q.players, ...q.blocked];
   for ( const id of [...dismissed] ) if ( !held.some(l => l.id === id) ) dismissed.delete(id);
-  if ( app ) return q.count ? app.render() : app.close();
+  if ( app ) return void app.render();
   if ( !windowsUnlimited() ) return;   // avec un délai, rien ne retient la partie : la fenêtre se résout, le jet d'un absent est lancé
   if ( q.blocked.some(l => !dismissed.has(l.id)) ) return void openPlayerWaits();
   // §422 : un jet demandé a déjà sa fenêtre de suivi à l'écran — il n'ouvre pas le panneau.

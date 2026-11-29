@@ -4,7 +4,8 @@
  * personnage : sa sauvegarde est demandée au joueur. Vérifie :
  *  - le MJ note l'attente (joueur, personnage, quoi) ;
  *  - aucun compte à rebours : au-delà du délai des fenêtres, la question attend toujours, et la fenêtre de suivi s'est ouverte chez le MJ ;
- *  - « Forcer » : la fenêtre se ferme chez le joueur, son jet part sans dialogue, l'attente disparaît, la fenêtre de suivi se ferme.
+ *  - « Forcer » : la fenêtre se ferme chez le joueur, son jet part sans dialogue, l'attente disparaît ; the GM's panel stays open,
+ *    faded (§568).
  * `HOLD=<ms>` garde l'attente ouverte ce temps-là avant de forcer (pour regarder les deux écrans). Remet les deux réglages.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -58,7 +59,8 @@ export default {
     await pause(1500);
     const after = await ctx.engine("waits", {});
     ctx.expect(!after.waits.some(w => w.id === wait.id), "l'attente a disparu");
-    ctx.expect(!after.window, "la fenêtre de suivi s'est fermée");
+    // §568: the panel no longer closes itself when the queue empties; it stays open, faded.
+    ctx.expect(!after.waits.length ? (after.window && after.faded) : true, "the queue is empty: the panel stays open, faded (§568)");
 
     // Une fenêtre à boutons (§282, Inspiration héroïque après la sauvegarde) : sans compte à rebours, forcée → « Garder le jet ».
     const inspired = async () => !!(await ctx.call("get-actor", { actorId: target.actorId }))?.system?.attributes?.inspiration;

@@ -301,7 +301,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.foreignSetting` | `({ namespace, key, value })` | `runtime/testing.mjs` | MJ : lit un réglage de monde d'un autre espace (`namespace.key`) et, avec `value`, l'écrit → `{ key, before, now }`, ou `{ absent: true }`. |
 | `api.mcp.fortified` | `({ tokenId })` | `runtime/testing-rules.mjs` | §289 : Faveur de vigueur — le bonus de Constitution accordé maintenant à un soin (0 s'il est déjà pris depuis le début de son tour). |
 | `api.mcp.gmAlerts` | `()` | `runtime/testing.mjs` | §364 : les alertes MJ affichées dans le bandeau de ce client (textes). |
-| `api.mcp.gmQueue` | `()` | `runtime/testing.mjs` | §421 : la File du MJ — `{ mine, players, blocked, count, window }` (`window` : le panneau est-il ouvert ?). |
+| `api.mcp.gmQueue` | `()` | `runtime/testing.mjs` | §421 : la File du MJ — `{ mine, players, blocked, count, window, faded }` (`window` : le panneau est-il ouvert ? `faded` (§568) : ouvert, vide, donc estompé). |
 | `api.mcp.gmQueueAnswer` | `({ id, action })` | `runtime/testing.mjs` | §422 : le MJ répond depuis sa file — le bouton `action` de la fenêtre de la ligne `id` de « À moi de décider ». |
 | `api.mcp.gmQueueForce` | `({ id })` | `runtime/testing.mjs` | §421 : le MJ force la ligne `id` de « J'attends un joueur ». |
 | `api.mcp.gmQueueRoll` | `({ id })` | `runtime/testing.mjs` | §421 : le MJ lance à la place d'un auteur parti le jet de la ligne `id` de « Bloqué ». |
@@ -402,7 +402,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.view` | `({ levelId })` | `runtime/testing-moves.mjs` | Affiche un niveau de la scène chez le MJ (un déplacement du moteur fait suivre la vue : le scénario la rend). |
 | `api.mcp.viewScene` | `({ sceneId })` | `runtime/testing.mjs` | Affiche une scène chez le MJ (`Scene#view`) : activer une scène déjà active ne change pas ce que le MJ regarde (vu le 2026-10-22 : un balayage joué contre l'Arène de test, affichée, l'Arène des sorts étant active). Rend… |
 | `api.mcp.visionMatrix` | `({ observerIds=[], targetIds=[], screen=true })` | `runtime/testing-vision.mjs` | La vision de chaque paire : règles et écran. @param {{observerIds: string[], targetIds: string[], screen?: boolean}} args @returns {{vision: boolean, rows: Array<{observer: string, target: string, rules: object, screen:… |
-| `api.mcp.waits` | `()` | `runtime/testing.mjs` | §290 : les attentes du MJ (fenêtres du combat sans délai) — `{ waits: [...], window: bool }`. |
+| `api.mcp.waits` | `()` | `runtime/testing.mjs` | §290 : les attentes du MJ (fenêtres du combat sans délai) — `{ waits: [...], window: bool, faded: bool }` (§568). |
 | `api.mcp.wall` | `({ tokenId, itemId, activityId=null, points })` | `runtime/testing-areas.mjs` | §162 : un mur posé par points, comme la visée de l'interface le ferait après les clics (ui/pointer.mjs, `aimWall`) : l'activité est utilisée avec les points (`aimed: { type: "wall", points }`), la région et ses murs sui… |
 | `api.mcp.wallSide` | `({ regionId, flip=false })` | `runtime/testing-areas.mjs` | §169 : l'état d'un mur à face brûlante — son côté, sa face brûlante (id, formes), ses murs du cœur ; `flip: true` la retourne d'abord (comme l'entrée du menu du lanceur). |
 | `api.mcp.windows` | `()` | `runtime/testing-shared.mjs` | Les fenêtres ouvertes chez le MJ (ApplicationV2) : pour retrouver un dialogue qu'un déplacement bloqué attend. L'interface fixe du cœur (barre latérale, journal de discussion, onglet des tokens, barre de macros…) est au… |

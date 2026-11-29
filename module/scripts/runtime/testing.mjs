@@ -522,9 +522,17 @@ async function castPicked({ targetIds=[], upgrade=false, ...args }) {
 }
 
 /** Ce que `api.mcp` expose. */
-/** §421 : la File du MJ — `{ mine, players, blocked, count, window }` (`window` : le panneau est-il ouvert ?). */
+/**
+ * §421 : la File du MJ — `{ mine, players, blocked, count, window, faded }` (`window` : le panneau est-il ouvert ? `faded` (§568) : ouvert,
+ * vide, donc estompé).
+ */
 function gmQueueState() {
-  return { ...queue(), window: !!foundry.applications.instances.get("das-player-waits") };
+  return { ...queue(), ...panelState() };
+}
+/** §568: is the GM queue panel open, and is it faded (open and empty)? */
+function panelState() {
+  const el = foundry.applications.instances.get("das-player-waits")?.element;
+  return { window: !!el, faded: !!el?.classList.contains("das-queue-empty") };
 }
 /** §421 : le MJ force la ligne `id` de « J'attends un joueur ». */
 const gmQueueForce = ({ id }) => forceLine(id);
@@ -533,9 +541,9 @@ const gmQueueRoll = ({ id }) => rollBlocked(id);
 /** §422 : le MJ répond depuis sa file — le bouton `action` de la fenêtre de la ligne `id` de « À moi de décider ». */
 const gmQueueAnswer = ({ id, action }) => answerLine(id, action);
 
-/** §290 : les attentes du MJ (fenêtres du combat sans délai) — `{ waits: [...], window: bool }`. */
+/** §290 : les attentes du MJ (fenêtres du combat sans délai) — `{ waits: [...], window: bool, faded: bool }` (§568). */
 function waits() {
-  return { waits: playerWaits(), window: !!foundry.applications.instances.get("das-player-waits") };
+  return { waits: playerWaits(), ...panelState() };
 }
 
 /**
