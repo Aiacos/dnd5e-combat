@@ -1082,3 +1082,11 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
   .das-launch__surprise, .das-icon, .das-rel) { text-transform: none; letter-spacing: normal; }
 .das-themed .das-settings__tab { height: auto; min-height: 0; justify-content: flex-start; font-weight: normal; line-height: 1.25; }
 .das-themed .das-settings__card { justify-content: flex-start; }
+/* Range inputs in a themed DAS window: Foundry paints the track with the field background (`--input-background-color`), which
+ * vanishes on the dark theme and BG3 (seen by the user, 2026-11-29). Track, edge and thumb read the suite's tokens instead. */
+.das-themed input[type=range] {
+  --range-track-color: color-mix(in srgb, var(--das-muted, #7a7971) 45%, transparent);
+  --range-track-border-color: color-mix(in srgb, var(--das-accent, #9f9275) 55%, transparent);
+  --range-thumb-background-color: var(--das-accent, #9f9275);
+  --range-thumb-border-color: color-mix(in srgb, var(--das-accent, #9f9275) 60%, var(--das-ink, #191813));
+}
