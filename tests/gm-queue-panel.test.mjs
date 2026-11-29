@@ -28,14 +28,15 @@ class FakeApp {
   }
   async render() {
     this.renders += 1;
-    if ( !this.element ) {
+    const isFirstRender = !this.element;
+    if ( isFirstRender ) {
       const classes = new Set();
       this.element = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: c => classes.has(c) },
         querySelectorAll: () => [] };
       instances.set(this.options.id, this);
     }
     this.html = await this._renderHTML();
-    this._onRender();
+    this._onRender({}, { isFirstRender });
     return this;
   }
   async close() {
@@ -48,7 +49,7 @@ class FakeApp {
 const { registerPlayerWaitsUI, openPlayerWaits, EMPTY_CLASS } = await import("../module/scripts/ui/player-waits.mjs");
 
 const fire = (hook, ...args) => { for ( const handler of routes.get(hook) ?? [] ) handler(...args); };
-const settle = () => new Promise(r => setTimeout(r, 0));
+const settle = (ms=0) => new Promise(r => setTimeout(r, ms));
 const line = { id: "l1", userName: "Bramo", actor: null, since: Date.now(), kind: "save", label: "Dex save" };
 
 beforeEach(() => {
@@ -67,17 +68,19 @@ afterEach(() => {
 });
 
 describe("§568 GM queue panel — stays open when empty, faded", () => {
-  it("opened by hand on an empty queue: open, faded, says there is nothing", async () => {
+  it("opened by hand on an empty queue: open, then faded a moment later (so the CSS transition runs), says there is nothing", async () => {
     const app = openPlayerWaits();
     await settle();
     expect(instances.get("das-player-waits")).toBe(app);
+    expect(app.element.classList.contains(EMPTY_CLASS)).toBe(false);
+    await settle(80);
     expect(app.element.classList.contains(EMPTY_CLASS)).toBe(true);
     expect(app.html).toContain("Attente.Aucune");
   });
 
   it("a line arrives: full opacity; the queue empties: the panel stays open and fades again", async () => {
     const app = openPlayerWaits();
-    await settle();
+    await settle(80);
     state.q = { ...empty(), players: [line], count: 1 };
     fire("test.queue", state.q);
     await settle();

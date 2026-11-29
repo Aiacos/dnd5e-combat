@@ -117,12 +117,14 @@ const WaitsApp = () => WaitsClass ??= class PlayerWaits extends foundry.applicat
     content.innerHTML = result;
   }
 
-  _onRender() {
+  _onRender(context, options) {
     // The toolbar badge always says what the panel lists.
     const q = queue();
     showCount(q);
-    // §568: empty, the panel stays open but fades until hovered.
-    this.element?.classList.toggle(EMPTY_CLASS, !q.count);
+    // §568: empty, the panel stays open but fades until hovered. A panel just opened is first shown at full opacity: a class set on
+    // the first frame would skip the CSS transition (and its delay), so it is set a moment later.
+    if ( options?.isFirstRender && !q.count ) setTimeout(() => this.element?.classList.toggle(EMPTY_CLASS, !queue().count), 50);
+    else this.element?.classList.toggle(EMPTY_CLASS, !q.count);
     // Le temps d'attente avance chaque seconde, sans tout redessiner.
     clearInterval(tick);
     tick = setInterval(() => {

@@ -35,7 +35,10 @@ const PROBE = `
 
   // 2. A line of the GM's own: full opacity again.
   const title = "GM queue probe";
-  const answer = dialogs.promptWait({ window: { title }, content: "<p>probe</p>", buttons: [{ action: "yes", label: "Yes", default: true }] });
+  // A GM window enters the queue when it marks what it waits for (\`awaiting\`), as every engine question does.
+  const actor = game.actors.find(a => a.type === "npc") ?? game.actors.contents[0] ?? null;
+  const answer = dialogs.promptWait({ window: { title }, content: "<p>probe</p>", buttons: [{ action: "yes", label: "Yes", default: true }] },
+    { awaiting: { actor, kind: "choice" } });
   await wait(1200);
   out.withLine = read();
 
@@ -49,8 +52,8 @@ const PROBE = `
   out.fadedAgain = read();
 
   // 4. The fade is lifted by hover and focus.
-  out.rule = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } })
-    .map(r => r.cssText ?? "").find(t => t.includes("das-queue-empty")) ?? null;
+  const css = await fetch("/modules/${MODULE_ID}/styles/dnd5e-combat.css").then(r => r.text()).catch(() => "");
+  out.rule = css.split(String.fromCharCode(10)).find(t => t.includes(".das-queue-empty:not(")) ?? null;
 
   // 5. Closed by hand.
   await panel()?.close();
@@ -64,7 +67,7 @@ export default {
 
   async run(ctx) {
     const r = await ctx.call("run-script", { code: PROBE, args: {}, waitMs: 20000 });
-    const o = r?.data ?? r;
+    const o = r?.result ?? r?.data ?? r;
     ctx.log(JSON.stringify(o));
     if ( !ctx.expect(!!o && !o.error, `probe ran (${o?.error ?? ""})`) ) return;
     ctx.expect(o.justOpened?.open && (o.justOpened.count === 0), "opened by hand on an empty queue");
