@@ -11,12 +11,13 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { spellWeaponOfEffect, releaseFavorite, expiresByItself } from "../adapter/traces.mjs";
+import { spellWeaponOfEffect, releaseFavorite, expiresByItself, bringBackSetAside } from "../adapter/traces.mjs";
+import { castingHands } from "../adapter/hands.mjs";
 
 /**
  * Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration
- * lost, duration over, ended by hand, cast again): `({ actor, item, activity, effect, active })` — `activity` the attack to offer,
- * `active` true when it appears. A trace replaced by a new cast of the same spell sends no `active: false` (the new one follows).
+ * lost, duration over, ended by hand, cast again): `({ actor, item, activity, effect, active, setAside })` — `activity` the attack to
+ * offer, `active` true when it appears, `setAside` (§567) the id of the object put away for it before the cast (its hand), or null. A trace replaced by a new cast of the same spell sends no `active: false` (the new one follows).
  * Read-only.
  */
 const SPELL_WEAPON_HOOK = `${MODULE_ID}.spellWeapon`;
@@ -36,6 +37,11 @@ export function registerSpellWeapons() {
   route("deleteActiveEffect", async (effect, options) => {
     if ( await releaseFavorite(effect, options) ) log(`${effect.parent?.name ?? "?"}: ${effect.name} removed from the favorites with its trace`);
   }, { executor: true, label: "spell weapon: favorite not removed" });
+  // §567: the object put away for the blade comes back in hand when the spell ends.
+  route("deleteActiveEffect", async (effect, options) => {
+    const back = await bringBackSetAside(effect, options, castingHands);
+    if ( back ) log(`${effect.parent?.name ?? "?"}: ${back.name} back in hand, ${effect.name} ended`);
+  }, { executor: true, label: "spell weapon: object put away not brought back" });
   route("updateActiveEffect", async (effect, changes) => {
     if ( (changes?.duration?.expired !== true) || !effect.getFlag?.(MODULE_ID, "trace") ) return;
     // Out of combat, dnd5e deletes an expired effect itself (ActiveEffect5e#_onUpdate, "If out of combat & effect expires, delete

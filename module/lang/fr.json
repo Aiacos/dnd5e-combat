@@ -2931,5 +2931,8 @@
   "DND5ECOMBAT.Reglage.uiTheme.Nom": "Thème de l'interface (table)",
   "DND5ECOMBAT.Reglage.uiTheme.Aide": "L'habillage de toutes les fenêtres, dialogues et menus DAS, pour toute la table : celui du système dnd5e, clair, sombre ou automatique (il suit le réglage clair / sombre de l'interface de Foundry), ou BG3, cuir sombre et or. Chaque joueur peut en choisir un autre pour lui juste en dessous. Ce qui est posé sur la carte (menu du clic droit, bandeaux) reste sombre en thème clair.",
   "DND5ECOMBAT.Reglage.uiThemeUser.Nom": "Thème de l'interface (pour moi)",
-  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Votre propre choix d'habillage pour les fenêtres, dialogues et menus DAS. « Comme la table » suit le choix du MJ. Il vous suit d'un ordinateur à l'autre."
+  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Votre propre choix d'habillage pour les fenêtres, dialogues et menus DAS. « Comme la table » suit le choix du MJ. Il vous suit d'un ordinateur à l'autre.",
+  "DND5ECOMBAT.SpellWeaponHand.Question": "{weapon} apparaît dans une main libre, et vos deux mains sont prises. Que rangez-vous ? L'objet revient en main à la fin du sort.",
+  "DND5ECOMBAT.SpellWeaponHand.PutAway": "Ranger {name}",
+  "DND5ECOMBAT.SpellWeaponHand.Cancel": "Ne pas lancer"
 }

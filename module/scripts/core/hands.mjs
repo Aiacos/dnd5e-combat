@@ -10,6 +10,7 @@
  * Ce que la créature tient : une entrée par objet en main.
  * @typedef {object} Held
  * @property {string} name
+ * @property {string} [id]         The item's id (absent in pure tests).
  * @property {number} hands        Mains prises (1 ; 2 pour une arme « à deux mains » quand `twoHanded`).
  * @property {boolean} [twoHanded] Arme « à deux mains » (propriété `two` de dnd5e).
  * @property {boolean} [focus]     Un focaliseur d'incantation tenu (bâton, baguette, orbe…).
@@ -45,4 +46,23 @@ export function handsCheckedFor(setting, isCharacter) {
   if ( setting === "all" ) return true;
   if ( setting === "off" ) return false;
   return !!isCharacter;
+}
+
+/**
+ * Hands an object takes while the creature wields a spell weapon beside it (Flame Blade, Produce Flame: « in your free hand »). Unlike
+ * casting (`handsUsed`), a two-handed weapon takes both hands here: the user's decision (2026-11-29) is that it is put away for the blade.
+ * @param {Held} h
+ */
+export const wieldingHands = h => (h.twoHanded ? 2 : Math.max(0, Number(h.hands) || 0));
+
+/**
+ * §567: does a spell weapon find a free hand, and if not, what can be put away to free one? `free`: a hand is free (nothing to ask).
+ * `choices`: the held objects whose putting away frees a hand (a two-handed weapon; either of two one-handed objects). Pure.
+ * @param {Held[]} held
+ * @returns {{free: boolean, choices: Held[]}}
+ */
+export function spellWeaponGrip(held=[]) {
+  const used = (held ?? []).reduce((n, h) => n + wieldingHands(h), 0);
+  if ( used < 2 ) return { free: true, choices: [] };
+  return { free: false, choices: held.filter(h => used - wieldingHands(h) < 2) };
 }

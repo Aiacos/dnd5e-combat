@@ -407,6 +407,23 @@ function makeContext(mcp) {
     },
 
     /**
+     * §567: frees the creature's hands — its weapons (not natural ones) and shields are unequipped for the scenario and equipped again
+     * at the end. A scenario that casts a spell weapon (Flame Blade, Produce Flame) does it, else the engine first asks what to put away.
+     */
+    async freeHands(token) {
+      const code = `const actor = canvas.tokens.get(${JSON.stringify(token.id)})?.actor;
+        const ids = actor.items.filter(i => i.system?.equipped && (((i.type === "weapon") && (i.system.type?.value !== "natural"))
+          || ((i.type === "equipment") && (i.system.type?.value === "shield")))).map(i => i.id);
+        if ( ids.length ) await actor.updateEmbeddedDocuments("Item", ids.map(_id => ({ _id, "system.equipped": false })));
+        return ids;`;
+      const ids = (await mcp.call("run-script", { code }))?.result ?? [];
+      if ( ids.length ) ctx.restore(() => mcp.call("run-script", { code: `const actor = canvas.tokens.get(${JSON.stringify(token.id)})?.actor;
+        const back = ${JSON.stringify(ids)}.filter(id => actor.items.get(id)).map(_id => ({ _id, "system.equipped": true }));
+        if ( back.length ) await actor.updateEmbeddedDocuments("Item", back);` }));
+      return ids;
+    },
+
+    /**
      * S'assure qu'un token porte l'item d'un compendium (par son uuid), pour un scénario qui a besoin d'un sort
      * que la fiche n'a pas ; ajouté pour le scénario, retiré à la fin. Rend l'id de l'item sur la fiche.
      */

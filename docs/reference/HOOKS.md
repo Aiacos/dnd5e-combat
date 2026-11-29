@@ -45,7 +45,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.registerContent` |  | `(source, table, options) => registerExternal(source, table, options)` | `runtime/content.mjs` |  | Le hook par lequel le moteur demande leur contenu aux autres modules (à `setup`). |
 | `dnd5e-combat.resolution` |  | `resolution, event` | `runtime/engine.mjs` | §5.6 | SPEC §5.6 : à chaque étape d'une résolution (verdict, sauvegardes, dégâts, effets…), sur le client qui l'exécute (le MJ actif) : `(resolution, event)` — l'état de la résolution et ce qui l'a fait avancer. Sortie en lect… |
 | `dnd5e-combat.sneak` |  | `tokensOf(actor)[0] ?? null, false`<br>`tokensOf(actor)[0] ?? null, true`<br>`t, true` | `runtime/hide.mjs` | §183 | §183 : sur le client qui change l'état caché d'une créature : `(token, hidden)` — son premier token (TokenDocument, ou null) et le nouvel état. Lecture seule. |
-| `dnd5e-combat.spellWeapon` |  | `{ ...weapon, effect, active }` | `runtime/spell-weapons.mjs` | §554 | Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration lost, duration over, ended by hand, cast again): `({ actor, item, activity, effect, active… |
+| `dnd5e-combat.spellWeapon` |  | `{ ...weapon, effect, active }` | `runtime/spell-weapons.mjs` | §554 §567 | Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration lost, duration over, ended by hand, cast again): `({ actor, item, activity, effect, active… |
 | `dnd5e-combat.stealthNoticed` |  | `obs, target, { level: "suspicious", point, reason: "failed" }`<br>`obs, target, { level: "spotted", point, reason }` | `runtime/stealth.mjs` | §184 | §184 : chez le MJ actif, règles `bg3`, quand un ennemi remarque un token caché : `(observer, target, { level, point, reason })` — TokenDocuments ; `level` « suspicious » (un doute) ou « spotted » (repéré) ; `reason` « f… |
 | `dnd5e-combat.successAtCost` |  | `{ actor, kind, accepted, cost: price, by: decidedBy }` | `runtime/success-at-cost.mjs` |  | Issue #32 : chez le MJ actif, après chaque réponse à une réussite offerte : `({ actor, kind, accepted, cost, by })` — `kind` « attack », « save » ou « check », `cost` le prix décrit, `by` « player » (le joueur a répondu… |
 | `dnd5e-combat.successAtCostCandidate` |  | `{ ...publicOf(c), closed: true }`<br>`publicOf(c)` | `runtime/success-at-cost.mjs` |  | Issue #32 : chez le MJ actif, pour son interface, quand une occasion (un jet raté de peu, pendant la pause) s'ouvre, est prise par le MJ (`claimed`) ou se ferme (`closed: true`) : `({ id, token, actor, name, what, total… |
@@ -382,37 +382,38 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 3. concentration: areas not removed _(MJ)_
 4. spell weapon: neighbours not told
 5. spell weapon: favorite not removed _(MJ)_
-6. creatureDefeated: return not noted _(MJ)_
-7. cover preview: not refreshed after a cover status
-8. vision: sources to rebuild
-9. vision: declared senses to read again
-10. banishment: target not returned _(MJ)_
-11. granted activity not removed _(MJ)_
-12. auras: recalculation requested
-13. feat effect not synced _(MJ)_
-14. effect end: next effect not applied _(MJ)_
-15. features held by Rage not synced _(MJ)_
-16. swallow: the swallowed creature doesn't leave _(MJ)_
-17. grapple: does it still hold? _(MJ)_
-18. grapple: grappler's mark _(MJ)_
-19. Prone: crawl mode not set or not removed _(MJ)_
-20. climbing: fall not triggered _(MJ)_
-21. fall: not triggered automatically _(MJ)_
-22. Ready: broken concentration not noted _(MJ)_
-23. Levitate: not brought down _(MJ)_
-24. passive perception _(MJ)_
-25. hearing: ranges to read again
-26. enchanted weapon: light not updated _(MJ)_
-27. invisibility: not restored _(MJ)_
-28. light source: remaining time not kept _(MJ)_
-29. tether: not forgotten _(MJ)_
-30. floating texts: effect
-31. perception: Devil's Sight or blind hearing not granted after an update
-32. perception: hearing mark not drawn
-33. perception: display not refreshed
-34. ethereal: view not updated
-35. ethereal: movement action not switched _(MJ)_
-36. sneak: cones redrawn
+6. spell weapon: object put away not brought back _(MJ)_
+7. creatureDefeated: return not noted _(MJ)_
+8. cover preview: not refreshed after a cover status
+9. vision: sources to rebuild
+10. vision: declared senses to read again
+11. banishment: target not returned _(MJ)_
+12. granted activity not removed _(MJ)_
+13. auras: recalculation requested
+14. feat effect not synced _(MJ)_
+15. effect end: next effect not applied _(MJ)_
+16. features held by Rage not synced _(MJ)_
+17. swallow: the swallowed creature doesn't leave _(MJ)_
+18. grapple: does it still hold? _(MJ)_
+19. grapple: grappler's mark _(MJ)_
+20. Prone: crawl mode not set or not removed _(MJ)_
+21. climbing: fall not triggered _(MJ)_
+22. fall: not triggered automatically _(MJ)_
+23. Ready: broken concentration not noted _(MJ)_
+24. Levitate: not brought down _(MJ)_
+25. passive perception _(MJ)_
+26. hearing: ranges to read again
+27. enchanted weapon: light not updated _(MJ)_
+28. invisibility: not restored _(MJ)_
+29. light source: remaining time not kept _(MJ)_
+30. tether: not forgotten _(MJ)_
+31. floating texts: effect
+32. perception: Devil's Sight or blind hearing not granted after an update
+33. perception: hearing mark not drawn
+34. perception: display not refreshed
+35. ethereal: view not updated
+36. ethereal: movement action not switched _(MJ)_
+37. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 

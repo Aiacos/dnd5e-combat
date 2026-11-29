@@ -92,6 +92,7 @@ export default {
     // emplacement) doit lancer 5d6 + mod (3d6 au niveau 2, +1d6 par niveau au-dessus).
     if ( !only.length || only.includes("flame-blade") ) {
       ctx.restore(async () => { await ctx.removeEffectsFrom(caster, "flame-blade"); });
+      await ctx.freeHands(caster);   // §567: a free hand for the blade
       await ctx.ensureItem(caster, PHB("phbsplFlameBlade"));
       const evoked = await ctx.use({ tokenId: caster.id, identifier: "flame-blade", activityId: "OIU1htXAoSF0cU3U", consume: false,
         usageConfig: { scaling: UP, spell: { slot: `spell${2 + UP}` } } });

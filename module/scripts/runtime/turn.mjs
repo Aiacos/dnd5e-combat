@@ -8,7 +8,7 @@ import {
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../adapter/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../adapter/limits.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
-import { promptWait, htmlText } from "../adapter/dialogs.mjs";
+import { promptWait, timedWait, htmlText } from "../adapter/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf } from "../adapter/basics.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
@@ -35,7 +35,7 @@ import { route } from "./router.mjs";
 import { log, loc, sleep, viaActiveGM } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/forced.mjs";
-import { somaticBlockOf, registerSomaticHandsSetting } from "../adapter/hands.mjs";
+import { somaticBlockOf, spellWeaponHandOf, registerSomaticHandsSetting } from "../adapter/hands.mjs";
 import { missingResources } from "../adapter/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "./forced.mjs";
 
@@ -244,7 +244,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const lacking = usageConfig?.[MODULE_ID]?.lacking ?? null;
   if ( lacking && !missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k)) ) missing.keys.unshift(lacking);
   // §409 (issue #44) : composante somatique sans main libre.
-  const handsFull = (casting && !pilot) ? somaticBlockOf(activity) : null;
+  // §567: the object put away for a spell weapon (asked before the cast) frees its hand for the somatic component too.
+  const handsFull = (casting && !pilot) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null }) : null;
   // §22 : « en Rage, vous ne pouvez pas lancer de sorts ».
   const raging = isSpellCast(activity.item) && isRaging(activity.actor);   // §48 : lire un parchemin aussi
   // §163, §436 : Champ antimagie — aucun sort ne s'y lance ; §436 : ni activité d'objet magique (hors attaque d'arme : dnd5e retire déjà
@@ -456,7 +457,20 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     });
     return false;
   }
-  for ( const key of ["choice", "attackMode", "saveChoice", "legendary", "autoReact", "recast", "cost", "damageType", "order", "cleave", "metamagic", "basicChoice", "ammunition", "overridden", "forcedThrough", "potionMode", "administer"] ) {
+  // §567: a spell weapon (Flame Blade, Produce Flame) appears « in your free hand » — with both hands full, the caster first chooses
+  // what to put away, or does not cast (nothing spent). Asked before anything else, then the use starts again with the answer.
+  if ( !usageConfig[MODULE_ID]?.spellHand ) {
+    const hand = spellWeaponHandOf(activity);
+    if ( hand ) {
+      askSpellWeaponHand(activity, hand.choices).then(setAside => {
+        if ( !setAside ) return;
+        relaunchUse(activity, { ...usageConfig, [MODULE_ID]: { ...(usageConfig?.[MODULE_ID] ?? {}), spellHand: { setAside } } },
+          dialogConfig, messageConfig);
+      }).catch(err => console.error(`${MODULE_ID} | spell weapon hand`, err));
+      return false;
+    }
+  }
+  for ( const key of ["choice", "attackMode", "saveChoice", "legendary", "autoReact", "recast", "cost", "damageType", "order", "cleave", "metamagic", "basicChoice", "ammunition", "overridden", "forcedThrough", "potionMode", "administer", "spellHand"] ) {
     const value = usageConfig[MODULE_ID]?.[key];
     if ( value && messageConfig ) foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.${key}`, value);
   }
@@ -557,6 +571,32 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
       .catch(err => console.error(`${MODULE_ID} | relaunch after the legality window`, err));
   });
   return false;
+}
+
+/**
+ * §567: the window « what do you put away? » before a spell weapon is cast with both hands full — one button per object that frees a
+ * hand, and « do not cast ». A combat window like the others: its countdown (the world's window delay, or none), its line in the GM
+ * queue (`awaiting`: the player's line, forceable; the GM's own line, answerable from the queue). At the end of the delay, or forced:
+ * not cast — nothing is spent.
+ * @param {Activity} activity
+ * @param {{id: string, name: string}[]} choices
+ * @returns {Promise<string|null>}  The id of the object put away, or null (not cast).
+ */
+async function askSpellWeaponHand(activity, choices) {
+  const actor = activity.actor;
+  const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+  const title = `${activity.item.name} — ${actor?.name ?? ""}`;
+  const buttons = choices.map((c, i) => ({ action: `aside-${c.id}`, label: loc("SpellWeaponHand.PutAway", { name: c.name }),
+    icon: "fa-solid fa-hand", default: i === 0 }));
+  buttons.push({ action: "cancel", label: loc("SpellWeaponHand.Cancel"), icon: "fa-solid fa-xmark" });
+  const choice = await timedWait({
+    window: { title },
+    content: `<p>${esc(loc("SpellWeaponHand.Question", { weapon: activity.item.name }))}</p>`,
+    buttons
+  }, { fallback: "cancel", awaiting: { actor, kind: "choice" } });
+  const id = (typeof choice === "string") && choice.startsWith("aside-") ? choice.slice(6) : null;
+  log(`${actor?.name ?? "?"}: ${activity.item.name} — ${id ? `${actor?.items.get(id)?.name ?? id} put away` : "not cast (no free hand)"}`);
+  return id;
 }
 
 /** §149 : l'autre main est-elle prise — un bouclier, ou une autre arme tenue (pas une arme naturelle ni la frappe à mains nues) ? */

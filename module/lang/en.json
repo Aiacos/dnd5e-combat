@@ -2931,5 +2931,8 @@
   "DND5ECOMBAT.Reglage.uiTheme.Nom": "Interface theme (table)",
   "DND5ECOMBAT.Reglage.uiTheme.Aide": "The look of every DAS window, dialog and menu, for the whole table: the dnd5e system's look, light, dark, or automatic (it follows the light / dark setting of Foundry's interface), or BG3, dark leather and gold. Each player can pick another one for themselves just below. What sits on the map (right-click menu, banners) stays dark in the light theme.",
   "DND5ECOMBAT.Reglage.uiThemeUser.Nom": "Interface theme (for me)",
-  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Your own choice of look for the DAS windows, dialogs and menus. « Same as the table » follows the GM's choice. It follows you from one computer to another."
+  "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "Your own choice of look for the DAS windows, dialogs and menus. « Same as the table » follows the GM's choice. It follows you from one computer to another.",
+  "DND5ECOMBAT.SpellWeaponHand.Question": "{weapon} appears in a free hand, and both of yours are full. What do you put away? It comes back in hand when the spell ends.",
+  "DND5ECOMBAT.SpellWeaponHand.PutAway": "Put away {name}",
+  "DND5ECOMBAT.SpellWeaponHand.Cancel": "Do not cast"
 }

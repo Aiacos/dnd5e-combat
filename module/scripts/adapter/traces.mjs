@@ -15,6 +15,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
 import { concentrationOn } from "./summons.mjs";
 import { favoriteIdOf, favoritePlan, favoriteRemoval } from "../core/spell-weapons.mjs";
+import { wieldingHands } from "../core/hands.mjs";
 
 /** La règle de trace d'un item, normalisée : `{ activity, show, attack }`, ou null. */
 export function traceRuleOf(item) {
@@ -40,13 +41,14 @@ export function spellWeaponOfEffect(effect) {
   const item = actor.items.find(i => i.uuid === uuid);
   const rule = traceRuleOf(item);
   const activity = rule?.attack ? item.system.activities?.get(rule.attack) : null;
-  return activity ? { actor, item, activity } : null;
+  // §567: the object put away for the blade (its item id), comes back when the spell ends.
+  return activity ? { actor, item, activity, setAside: effect.getFlag(MODULE_ID, "traceSetAside") ?? null } : null;
 }
 
 /**
  * §554: the active spell weapons of an actor, in a public shape for neighbours (`api.ui.spellWeapons`): `{ uuid, item, itemId,
- * activityId, effect, name, img, level, favorite }` — `uuid` the attack activity, `item` and `effect` uuids, `level` the cast level,
- * `favorite` the attack's favorite id on the sheet.
+ * activityId, effect, name, img, level, favorite, setAside }` — `uuid` the attack activity, `item` and `effect` uuids, `level` the cast
+ * level, `favorite` the attack's favorite id on the sheet, `setAside` the id of the object put away for it (§567), or null.
  */
 export function spellWeapons(actor) {
   const out = [];
@@ -56,7 +58,8 @@ export function spellWeapons(actor) {
     const activity = effect ? item.system.activities?.get(rule.attack) : null;
     if ( !activity ) continue;
     out.push({ uuid: activity.uuid, item: item.uuid, itemId: item.id, activityId: activity.id, effect: effect.uuid, name: item.name,
-      img: item.img, level: effect.getFlag("dnd5e", "spellLevel") ?? item.system.level ?? null, favorite: favoriteIdOf(item.id, activity.id) });
+      img: item.img, level: effect.getFlag("dnd5e", "spellLevel") ?? item.system.level ?? null, favorite: favoriteIdOf(item.id, activity.id),
+      setAside: effect.getFlag(MODULE_ID, "traceSetAside") ?? null });
   }
   return out;
 }
@@ -171,6 +174,10 @@ export async function leaveTrace(message) {
     && !(e.getFlag(MODULE_ID, "traceConcentration") && !fromUuidSync(e.getFlag(MODULE_ID, "traceConcentration"), { strict: false })));
   const previous = previousEffects.map(e => e.id);
   const inherited = previousEffects.some(e => !!e.getFlag(MODULE_ID, "traceFavorite"));
+  // §567: the object put away for a spell weapon — chosen before the cast (usage card flag `spellHand`), or kept from the trace this
+  // one replaces (cast again: the blade is already in hand, the object still waits to come back).
+  const setAside = rule.attack ? (message.getFlag?.(MODULE_ID, "spellHand")?.setAside
+    ?? previousEffects.map(e => e.getFlag(MODULE_ID, "traceSetAside")).find(Boolean) ?? null) : null;
   if ( previous.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", previous, { [MODULE_ID]: { replaced: true } });
   const seconds = durationOf(item);
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [{
@@ -181,12 +188,36 @@ export async function leaveTrace(message) {
     duration: seconds ? { value: seconds, units: "seconds" } : {},
     ...(rule.show ? { showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS } : {}),
     flags: {
-      [MODULE_ID]: { trace: item.uuid, ...(concentration ? { traceConcentration: concentration.uuid } : {}) },
+      [MODULE_ID]: { trace: item.uuid, ...(concentration ? { traceConcentration: concentration.uuid } : {}),
+        ...(setAside ? { traceSetAside: setAside } : {}) },
       dnd5e: { scaling: message.system?.scaling ?? 0, spellLevel: message.system?.level ?? item.system?.level ?? null }
     }
   }]);
   // §554: the attack goes into the sheet's favorites (characters only), unless the player already put it there.
   const attack = rule.attack ? item.system.activities?.get(rule.attack) : null;
   if ( effect && attack ) await holdFavorite(actor, effect, favoriteIdOf(item.id, attack.id), inherited);
+  // §567: the object put away leaves the hand (an interface that keeps weapon sets equips its own set too: the same result).
+  const aside = setAside ? actor.items.get(setAside) : null;
+  if ( effect && aside?.system?.equipped ) await aside.update({ "system.equipped": false });
   return effect ?? null;
+}
+
+/**
+ * §567: a spell weapon's trace has ended — the object put away for it comes back in hand (equipped) when its hands are free again.
+ * Not when the spell is cast again (the new trace keeps it), nor when the creature took something else in the meantime (switched to
+ * its bow: the object stays away). Active GM. Resolves to the object brought back, or null.
+ * @param {ActiveEffect} effect   The deleted trace.
+ * @param {object} [options]      The deletion options (`{ "dnd5e-combat": { replaced } }`).
+ * @param {(actor: Actor) => object[]} held  What the creature holds now (adapter/hands.mjs `castingHands`).
+ */
+export async function bringBackSetAside(effect, options, held) {
+  const id = effect?.getFlag?.(MODULE_ID, "traceSetAside");
+  const actor = effect?.parent;
+  if ( !id || options?.[MODULE_ID]?.replaced || (actor?.documentName !== "Actor") ) return null;
+  const item = actor.items.get(id);
+  if ( !item || item.system?.equipped ) return null;
+  const own = ((item.type === "weapon") && item.system.properties?.has?.("two")) ? 2 : 1;
+  if ( held(actor).reduce((n, h) => n + wieldingHands(h), 0) + own > 2 ) return null;
+  await item.update({ "system.equipped": true });
+  return item;
 }

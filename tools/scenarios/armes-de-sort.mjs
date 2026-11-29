@@ -17,6 +17,7 @@ export default {
     const { tokens } = await ctx.scene();
     if ( !["Sylaene", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Sylaene ou Bramo absent : non applicable"); return; }
     const druid = await ctx.token("Sylaene");
+    await ctx.freeHands(druid);   // §567: a free hand for the blade and the flame
     const bramo = await ctx.token("Bramo");
     const actorOf = id => ctx.call("get-actor", { actorId: id });
     const concentrations = async () => ((await actorOf(druid.actorId)).effects ?? []).filter(e => (e.statuses ?? []).includes("concentrating"));

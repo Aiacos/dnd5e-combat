@@ -13,7 +13,8 @@ import { contentOf, identifierOf } from "./content.mjs";
 import { carriedLightOf, carriedLightEffect } from "./carried-lights.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { isSpellCast } from "./scrolls.mjs";
-import { somaticBlocked, handsCheckedFor } from "../core/hands.mjs";
+import { somaticBlocked, handsCheckedFor, spellWeaponGrip } from "../core/hands.mjs";
+import { traceRuleOf } from "./traces.mjs";
 
 /** Réglage de monde : à qui s'applique le contrôle des mains — "pc" (défaut), "all", "off". */
 export const SOMATIC_HANDS_SETTING = "somaticHands";
@@ -50,11 +51,11 @@ export function castingHands(actor) {
     if ( item.type === "weapon" ) {
       if ( (item.system.type?.value === "natural") || (identifierOf(item).id === "unarmed-strike") ) continue;
       const props = item.system.properties;
-      held.push({ name: item.name, hands: props?.has?.("two") ? 2 : 1, twoHanded: !!props?.has?.("two"), focus: !!props?.has?.("foc"), armament: true });
+      held.push({ id: item.id, name: item.name, hands: props?.has?.("two") ? 2 : 1, twoHanded: !!props?.has?.("two"), focus: !!props?.has?.("foc"), armament: true });
     }
-    else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ name: item.name, hands: 1, armament: true });
-    else if ( carriedLightOf(item) && carriedLightEffect(item) ) held.push({ name: item.name, hands: 1 });
-    else if ( foci.has(sourceId(item)) ) held.push({ name: item.name, hands: 1, focus: true });
+    else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ id: item.id, name: item.name, hands: 1, armament: true });
+    else if ( carriedLightOf(item) && carriedLightEffect(item) ) held.push({ id: item.id, name: item.name, hands: 1 });
+    else if ( foci.has(sourceId(item)) ) held.push({ id: item.id, name: item.name, hands: 1, focus: true });
   }
   return held;
 }
@@ -66,10 +67,12 @@ function settingOf() {
 /**
  * Le refus « pas de main libre » de cette utilisation, ou null. Lancer un sort par un objet qui en dispense : la copie « cast » de dnd5e
  * ne garde que les composantes restantes (`spell.properties`, dnd5e.mjs:21874, :22118) — elle n'a plus `somatic`.
+ * §567: `setAside` — the id of an object put away for a spell weapon (chosen before the cast): it no longer takes a hand.
  * @param {Activity} activity
+ * @param {{setAside?: string|null}} [options]
  * @returns {{items: string[]}|null}
  */
-export function somaticBlockOf(activity) {
+export function somaticBlockOf(activity, { setAside=null }={}) {
   const item = activity?.item;
   const actor = activity?.actor;
   if ( !actor || !isSpellCast(item) ) return null;
@@ -79,11 +82,36 @@ export function somaticBlockOf(activity) {
     spell: true,
     somatic: !!props?.has?.("somatic"),
     material: !!props?.has?.("material"),
-    held: castingHands(actor),
+    held: castingHands(actor).filter(h => !setAside || (h.id !== setAside)),
     freeSomatic: (actor.items ?? []).some(i => contentOf(i).entry?.freeSomatic === true),
     // Sort subtil : « sans composante verbale, somatique ni matérielle » (Métamagie, retenue sur l'ensorceleur jusqu'au sort suivant).
     waived: (item.type === "spell") && pendingMetamagic(actor).includes("subtle")
   });
+}
+
+/**
+ * §567: is this use the cast of a spell weapon (Flame Blade, Produce Flame: a trace that offers an attack, §554), not its attack?
+ * @param {Activity} activity
+ */
+export function castsSpellWeapon(activity) {
+  const rule = traceRuleOf(activity?.item);
+  if ( !rule?.attack || !activity?.id || (activity.id === rule.attack) ) return false;
+  return !rule.activity || (activity.id === rule.activity);
+}
+
+/**
+ * §567: the hand question before a spell weapon is cast — null when nothing is to be asked (not a spell weapon, the hands rule off for
+ * this actor, a hand already free), else `{ choices }`: the held objects that can be put away for the blade, `{ id, name }`. A spell
+ * weapon of the same spell already in hand (cast again) takes no new hand: nothing is asked.
+ * @param {Activity} activity
+ * @returns {{choices: {id: string, name: string}[]}|null}
+ */
+export function spellWeaponHandOf(activity) {
+  const actor = activity?.actor;
+  if ( !actor || !castsSpellWeapon(activity) ) return null;
+  if ( !handsCheckedFor(settingOf(), actor.type === "character") ) return null;
+  const grip = spellWeaponGrip(castingHands(actor));
+  return grip.free ? null : { choices: grip.choices.map(h => ({ id: h.id, name: h.name })) };
 }
 
 export function registerSomaticHandsSetting() {

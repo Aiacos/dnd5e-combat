@@ -193,7 +193,7 @@ la sélection sans rien jouer.
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-joueur` |  | §554 §106 | Flame Blade cast by a player: the slot level window opens (§554) |
-| `lame-de-feu-mains` |  | §72 §554 §560 | Flame Blade in Combat UI's hands: which hand, no eviction, spell icon, nothing left behind (Combat UI §72, Core §560) |
+| `lame-de-feu-mains` |  | §567 §75 §554 §560 | Flame Blade needs a free hand: asked before the cast (countdown, GM queue), temporary weapon set, original set back (Core §567, Combat UI §75) |
 | `lame-de-feu` |  | §554 §106 §405 | Flame Blade ready to use: slot level window, favorite, damage at the cast level, removal (§554) |
 | `lancer-main-secondaire` |  | §240 §241 | au menu, action Bonus |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |

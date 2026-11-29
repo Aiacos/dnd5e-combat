@@ -23,6 +23,7 @@ export default {
     if ( !["Sylaene", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Sylaene or Zombi missing: not applicable"); return; }
     const druid = await ctx.token("Sylaene");
     const zombie = await ctx.token("Zombi");
+    await ctx.freeHands(druid);   // §567: a free hand for the blade, else the engine asks what to put away first
     const hp0 = await ctx.hp(zombie);
     const itemId = await ctx.ensureItem(druid, FLAME_BLADE);
     const favoriteId = `.Item.${itemId}.Activity.${ATTACK}`;
