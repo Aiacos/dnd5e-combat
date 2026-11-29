@@ -52,6 +52,8 @@ const DEFAULTS = Object.freeze({
   atCost: { success: CORE_SOUNDS.atCost, failure: null },
   // `hitInstead`: a hit that plays a sibling activity instead of its damage (Energy Bow, Arrow of Restraint).
   hitInstead: { success: CORE_SOUNDS.rattle, failure: null },
+  // Turns in a row (Time Stop): another turn starts for the same creature.
+  extraTurn: { success: CORE_SOUNDS.chime, failure: null },
   // §461 : une téléportation de soi faite (Foulée brumeuse, Téléportation d'un démon).
   teleport: { success: CORE_SOUNDS.chime, failure: null },
   // B09 (§488) : une tentative de changer de forme qu'un objet porté interdit (le collier se serre).
