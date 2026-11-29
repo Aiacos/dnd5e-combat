@@ -226,6 +226,7 @@ export async function enchant({ tokenId, itemId, activityId, targetItemId, profi
   if ( !activity || !target ) throw new Error("activity or item not found");
   const profileId = profile ?? activity.effects?.[0]?._id;
   // O9h (§363) : un enchantement de soi se pose sans les restrictions, comme dnd5e le fait (activity/enchant.mjs, `_triggerSubsequentActions`).
+  const ridersBefore = target.system.activities.size;
   let effect = await activity.applyEnchantment(profileId, target, { strict: !(activity.enchant?.self && (target === activity.item)) });
   // §435 : un objet qui s'enchante lui-même (Dague venimeuse, Courroux sauvage) — dnd5e ne crée rien, le moteur active le profil sur place
   // (runtime/enchant.mjs) après le hook : l'attendre, et rendre ce profil ; ses riders sont déjà posés.
@@ -235,7 +236,12 @@ export async function enchant({ tokenId, itemId, activityId, targetItemId, profi
   }
   // O8e (§348) : sans carte de chat, dnd5e ne crée pas les « riders » (activités et effets ajoutés par l'enchantement : « Swear Oath »
   // de l'Arc du serment) ; ils sont demandés ici comme la carte le ferait (`collectRiders`, chemin enchantmentProfile + activityId).
-  const riders = effect ? (await effect.system?.collectRiders?.({ dnd5e: { enchantmentProfile: profileId, activityId } }) ?? []) : [];
+  // dnd5e 6.1 creates them by itself when the enchantment is applied (seen on 6.1.1: asking again gave the item each rider activity
+  // twice, so an item's "only save" was no longer one): they are asked for only when none has appeared.
+  const stop = Date.now() + 1000;
+  while ( effect && (target.system.activities.size === ridersBefore) && (Date.now() < stop) ) await sleep(100);
+  const own = !!effect && (target.system.activities.size > ridersBefore);
+  const riders = (effect && !own) ? (await effect.system?.collectRiders?.({ dnd5e: { enchantmentProfile: profileId, activityId } }) ?? []) : [];
   if ( riders.length ) await foundry.documents.modifyBatch(riders);
   return { effectId: effect?.id ?? null, riders: riders.length };
 }
