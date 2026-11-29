@@ -50,6 +50,8 @@ const DEFAULTS = Object.freeze({
   overridden: { success: CORE_SOUNDS.nextHorn, failure: null },
   // Issue #32 : le succès à un prix accepté (refusé : rien).
   atCost: { success: CORE_SOUNDS.atCost, failure: null },
+  // Turns in a row (Time Stop): another turn starts for the same creature.
+  extraTurn: { success: CORE_SOUNDS.chime, failure: null },
   // §461 : une téléportation de soi faite (Foulée brumeuse, Téléportation d'un démon).
   teleport: { success: CORE_SOUNDS.chime, failure: null },
   // B09 (§488) : une tentative de changer de forme qu'un objet porté interdit (le collier se serre).
