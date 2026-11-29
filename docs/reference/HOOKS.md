@@ -872,19 +872,20 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. free cast: spell not modified _(stop)_
 9. healing potion: Bonus Action or action not chosen _(stop)_
 10. worn form lock: attempt not punished
-11. use legality _(stop)_
-12. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-13. summon on targets: neighbours asked
-14. Ritual: cast without a spell slot _(stop)_
-15. self area: without the "Place Template" box _(stop)_
-16. Sneak Attack: item activity not redirected _(stop)_
-17. Use Magic Device: charges not noted _(stop)_
-18. Reckless Attack: prompt _(stop)_
-19. swallow: Bite not refused _(stop)_
-20. potion: concentration not removed
-21. ground item: area placed on use, copy kept
-22. light object: placed on cast _(stop)_
-23. light source: dnd5e consumption not skipped
+11. hitInstead: damage or sibling activity not chosen _(stop)_
+12. use legality _(stop)_
+13. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+14. summon on targets: neighbours asked
+15. Ritual: cast without a spell slot _(stop)_
+16. self area: without the "Place Template" box _(stop)_
+17. Sneak Attack: item activity not redirected _(stop)_
+18. Use Magic Device: charges not noted _(stop)_
+19. Reckless Attack: prompt _(stop)_
+20. swallow: Bite not refused _(stop)_
+21. potion: concentration not removed
+22. ground item: area placed on use, copy kept
+23. light object: placed on cast _(stop)_
+24. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 

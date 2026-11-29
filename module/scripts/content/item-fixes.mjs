@@ -578,6 +578,11 @@ export const ITEM_FIXES = Object.freeze({
     dataFixes: [{ path: "system.activities.GLyk6XaqTk5JOVQ8.damage.parts", from: [],
       value: [{ number: 4, denomination: 12, bonus: "", types: ["lightning"], custom: { enabled: false, formula: "" },
         scaling: { mode: "", number: 1 } }] }] },
+  // Energy Bow (SRD 5.2), Arrow of Restraint: "Whenever you make a ranged attack with this weapon against a creature, you can
+  // choose to restrain the target instead of dealing damage. If the arrow hits, the target must succeed on a DC 15 Strength saving
+  // throw or have the Restrained condition for 1 minute."
+  // The activity the enchantment adds to the bow changes id each time it is applied: it is its only save (`"sole"`).
+  "energy-bow-enchanted": { hitInstead: { activity: "sole" } },
   "moon-touched-sword-enchanted": { carriedLight: MOONLIGHT },
   "flame-tongue-enchanted": { carriedLight: { bright: 40, dim: 80, units: "ft", animation: FLAMES, whileEnchanted: "MHnAqxEXBhUbnjPq" } },
   "helm-of-brilliance-enchanted": { carriedLight: { bright: 10, dim: 20, units: "ft", animation: FLAMES, whileEnchanted: "oZBFpi117yOXca3k" } },
