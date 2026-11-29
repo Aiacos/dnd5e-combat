@@ -122,7 +122,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-157 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+158 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -195,7 +195,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. cursed weapon: wrath not ended _(MJ)_
 15. monster emanation _(MJ)_
 16. regeneration at start of turn _(MJ)_
-17. turns in a row: turn not given back _(MJ)_
+17. turns in a row: note not removed _(MJ)_
 18. weapon mastery: mark not removed _(MJ)_
 19. Heroic Warrior: inspiration not given _(MJ)_
 20. feat turn start _(MJ)_
@@ -470,17 +470,19 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. turn statuses not synchronized _(MJ)_
 6. lingering terrain not removed with the combat _(MJ)_
 7. auras: recalculation requested
-8. critical marks not removed _(MJ)_
-9. feat effect not synced _(MJ)_
-10. improvised weapon: not removed with the combat _(MJ)_
-11. flammable: fire not put out with the combat _(MJ)_
-12. help: end of combat _(MJ)_
-13. combat launch: music not restored _(MJ)_
-14. sneak: cones redrawn
+8. turns in a row: note not removed (combat ended) _(MJ)_
+9. critical marks not removed _(MJ)_
+10. feat effect not synced _(MJ)_
+11. improvised weapon: not removed with the combat _(MJ)_
+12. flammable: fire not put out with the combat _(MJ)_
+13. help: end of combat _(MJ)_
+14. combat launch: music not restored _(MJ)_
+15. sneak: cones redrawn
 
 ### `deleteCombatant`
 
 1. turn statuses not synchronized _(MJ)_
+2. turns in a row: note not removed (combatant removed) _(MJ)_
 
 ### `deleteDrawing`
 
@@ -1115,6 +1117,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. weapon mastery choice not checked _(stop)_
 2. Exhaustion lock not applied _(stop)_
+
+### `preUpdateCombat`
+
+1. turns in a row: tracker not held _(stop)_
 
 ### `preUpdateCombatant`
 

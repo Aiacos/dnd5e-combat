@@ -1,17 +1,29 @@
 /**
- * Des tours d'affilée (`extraTurns`, core/extra-turns.mjs) : Arrêt du temps. À l'utilisation, en combat, le nombre de tours est tiré
- * (jet visible) et noté sur le lanceur ; à chaque fin de son tour, tant qu'il en reste, le MJ actif ramène le combat sur lui. Ce qui y
- * met fin plus tôt (« si une de vos actions affecte une autre créature ») reste au MJ : retirer le drapeau, ou passer le tour à la main
- * en arrière puis en avant, n'est pas nécessaire — un retour arrière du tracker ne consomme rien.
+ * Turns in a row (`extraTurns`, core/extra-turns.mjs): Time Stop. When the spell is used in combat, the number of turns is rolled
+ * (a visible roll) and noted on the caster. While some are left, "next turn" does not move the tracker (issue #274: "no time
+ * passes for other creatures"):
+ *
+ *  - Client that asks for the next turn (`preUpdateCombat`): the update is cancelled, so Foundry starts and ends nobody's turn,
+ *    no round passes and the world clock does not move.
+ *  - Active GM: a new turn starts for the caster alone — one fewer turn left, its movement history cleared, and the engine's
+ *    turn-change listeners called for it only (the end of its turn, then the start of its turn: budget, effects that end then…),
+ *    with a notice and a sound for the table.
+ *
+ * The GM setting the turn by hand (a click on a combatant, "previous turn") always goes through: that is how the sequence is
+ * ended early ("if one of your actions affects another creature", left to the GM). A defeated caster takes no more turns. The
+ * note is removed when the combat ends or the caster leaves it.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { takesAnotherTurn, movedForward } from "../core/extra-turns.mjs";
+import { holdsTheTurn, nextExtraTurn } from "../core/extra-turns.mjs";
+import { actsFor } from "../core/requests.mjs";
 import { contentOf } from "../adapter/content.mjs";
-import { route } from "./router.mjs";
-import { log, loc } from "./shared.mjs";
+import { EXTRA_TURN_FLAG } from "../adapter/turn.mjs";
+import { route, emitRoute } from "./router.mjs";
+import { log, loc, notice, viaActiveGM } from "./shared.mjs";
 
 const FLAG = "extraTurns";
+const QUERY = `${MODULE_ID}.extraTurn`;
 
 async function onPostUse(activity, usageConfig, results) {
   const rule = activity?.item ? contentOf(activity.item).entry?.extraTurns : null;
@@ -19,31 +31,84 @@ async function onPostUse(activity, usageConfig, results) {
   const combat = game.combat;
   if ( !rule || !results?.message || !actor || !combat?.started ) return;
   if ( !combat.combatants.some(c => c.actorId === actor.id) ) return;
-  // La formule est celle de la règle (« 1d4 + 1 »), sans donnée de l'activité : rien à monter au niveau de lancement.
+  // The formula is the rule's ("1d4 + 1"), with no data of the activity: nothing to scale with the casting level.
   const roll = await new Roll(rule.formula).evaluate();
   await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
     flavor: loc("ToursAffilee.Jet", { item: activity.item.name, n: roll.total }) });
-  await actor.setFlag(MODULE_ID, FLAG, { combat: combat.id, left: roll.total, item: activity.item.name });
+  await actor.setFlag(MODULE_ID, FLAG, { combat: combat.id, left: roll.total, taken: 0, item: activity.item.name });
   log(`${activity.item.name}: ${actor.name} takes ${roll.total} turns in a row`);
 }
 
-async function onTurnChange(combat, prior, current) {
-  const ended = combat.combatants.get(prior?.combatantId);
-  const actor = ended?.actor;
-  const state = actor?.getFlag(MODULE_ID, FLAG) ?? null;
-  if ( !takesAnotherTurn(state, { combat: combat.id, forward: movedForward(prior, current) }) ) {
-    // Un drapeau d'un autre combat, ou épuisé : on le retire quand son porteur finit un tour.
-    if ( state && ((state.combat !== combat.id) || !(state.left > 0)) ) await actor.unsetFlag(MODULE_ID, FLAG);
-    return;
+const isDefeated = combatant => !!combatant?.isDefeated || ((combatant?.actor?.system?.attributes?.hp?.value ?? 1) <= 0);
+
+/** `preUpdateCombat`, on the client that asks: "next turn" while the creature whose turn it is has turns left. */
+function onPreUpdateCombat(combat, changes, options) {
+  if ( !("turn" in changes) && !("round" in changes) ) return true;
+  const combatant = combat.combatant;
+  const state = combatant?.actor?.getFlag(MODULE_ID, FLAG) ?? null;
+  if ( !holdsTheTurn(state, { combat: combat.id, direction: options?.direction, defeated: isDefeated(combatant) }) ) return true;
+  const asked = { combatId: combat.id, combatantId: combatant.id };
+  viaActiveGM(QUERY, startExtraTurn, asked, { label: "turns in a row: turn not started" })
+    ?.catch?.(err => console.error(`${MODULE_ID} | turns in a row`, err));
+  return false;
+}
+
+/**
+ * Active GM: starts another turn for this combatant without moving the tracker. Its turn ends and its next one starts for the
+ * engine's listeners (the same combatant on both sides of the change, the rank of the turn in a row told apart by `extra`).
+ */
+async function startExtraTurn({ combatId, combatantId }={}, { user=null }={}) {
+  const combat = game.combats.get(combatId);
+  const combatant = combat?.combatants.get(combatantId);
+  const actor = combatant?.actor;
+  // §472: only who plays this creature (or a GM) ends its turn; from anyone else the query is dropped (security, not forceable).
+  if ( !actsFor(user, actor) ) {
+    console.warn(`${MODULE_ID} | extraTurn query from ${user.name} refused: the creature is not theirs`);
+    return false;
   }
-  const left = state.left - 1;
-  if ( left > 0 ) await actor.setFlag(MODULE_ID, FLAG, { ...state, left });
+  const state = actor?.getFlag(MODULE_ID, FLAG) ?? null;
+  if ( !combat || (combat.combatant?.id !== combatantId) ) return false;
+  if ( !holdsTheTurn(state, { combat: combat.id, direction: 1, defeated: isDefeated(combatant) }) ) return false;
+  const next = nextExtraTurn(state);
+  const position = { round: combat.round, turn: combat.turn };
+  const prior = { ...combat.current, extra: state.taken ?? 0 };
+  const current = { ...combat.current, extra: next.taken };
+  if ( next.left > 0 ) await actor.setFlag(MODULE_ID, FLAG, next);
   else await actor.unsetFlag(MODULE_ID, FLAG);
-  await combat.update({ round: prior.round, turn: prior.turn });
-  log(`${state.item}: ${actor.name} takes another turn (${left} left)`);
+  // The rank of the turn being played at this position of the tracker: what makes its "once per turn" a new turn.
+  await combat.setFlag(MODULE_ID, EXTRA_TURN_FLAG, { ...position, n: next.taken });
+  await combatant.token?.clearMovementHistory?.();
+  emitRoute("combatTurnChange", combat, prior, current);
+  if ( combatant.token ) {
+    notice(combatant.token, { key: "ToursAffilee.Tour", data: { item: state.item ?? "", left: next.left } }, "gain",
+      { all: true, action: "extraTurn", outcome: "success" });
+  }
+  log(`${state.item}: ${actor.name} takes another turn (${next.left} left)`);
+  return true;
+}
+
+/** The note of this combat on an actor is removed (the combat ended, the creature left it, or it is defeated). */
+async function forget(actor, combatId) {
+  const state = actor?.getFlag(MODULE_ID, FLAG) ?? null;
+  if ( state && (!combatId || (state.combat === combatId)) ) await actor.unsetFlag(MODULE_ID, FLAG);
+}
+
+/** A real turn change: a note from another combat, used up, or of a defeated creature goes when its bearer's turn ends. */
+async function onTurnChange(combat, prior) {
+  if ( Number.isFinite(prior?.extra) ) return;   // our own change: the same creature plays on
+  const ended = combat.combatants.get(prior?.combatantId);
+  const state = ended?.actor?.getFlag(MODULE_ID, FLAG) ?? null;
+  const stale = !!state && ((state.combat !== combat.id) || !(state.left > 0) || isDefeated(ended));
+  if ( stale ) await ended.actor.unsetFlag(MODULE_ID, FLAG);
 }
 
 export function registerExtraTurns() {
+  CONFIG.queries[QUERY] = startExtraTurn;
   route("dnd5e.postUseActivity", onPostUse, { label: "turns in a row: number not rolled" });
-  route("combatTurnChange", onTurnChange, { executor: true, label: "turns in a row: turn not given back" });
+  route("preUpdateCombat", onPreUpdateCombat, { cancellable: true, label: "turns in a row: tracker not held" });
+  route("combatTurnChange", onTurnChange, { executor: true, label: "turns in a row: note not removed" });
+  route("deleteCombat", combat => Promise.all(combat.combatants.map(c => forget(c.actor, combat.id))),
+    { executor: true, label: "turns in a row: note not removed (combat ended)" });
+  route("deleteCombatant", combatant => forget(combatant.actor, combatant.parent?.id ?? null),
+    { executor: true, label: "turns in a row: note not removed (combatant removed)" });
 }
