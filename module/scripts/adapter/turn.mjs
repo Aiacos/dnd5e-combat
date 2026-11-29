@@ -11,6 +11,7 @@
  */
 
 import { spentMovement } from "../core/movement.mjs";
+import { turnKey } from "../core/extra-turns.mjs";
 import { oneThingBudget, oneThingStopsMove } from "../core/one-thing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf, identifierOf, hasClassFeature } from "./content.mjs";
@@ -41,15 +42,28 @@ export function combatantFor(actor) {
   return all.find(c => c.id === game.combat.combatant?.id) ?? all[0] ?? null;
 }
 
+/**
+ * Combat flag: the rank of the turn in a row being played at a position of the tracker — `{ round, turn, n }` (turns in a row,
+ * runtime/extra-turns.mjs: the tracker does not move, the turn is a new one all the same).
+ */
+export const EXTRA_TURN_FLAG = "extraTurn";
+
+/** The rank of the turn in a row at this position of the tracker (0: the ordinary turn), unless the entry tells its own. */
+function extraAt(combat, entry) {
+  if ( Number.isFinite(entry?.extra) ) return entry.extra;
+  const noted = combat?.getFlag?.(MODULE_ID, EXTRA_TURN_FLAG) ?? null;
+  return (noted && (noted.round === entry?.round) && (noted.turn === entry?.turn)) ? (noted.n ?? 0) : 0;
+}
+
 /** Le tour de jeu en cours (« combat.round.turn »), pour « une réaction par tour » (§19.6). */
 export function currentTurnKey() {
   const c = game.combat;
-  return c?.started ? `${c.id}.${c.round}.${c.turn}` : null;
+  return c?.started ? turnKey(c.id, { round: c.round, turn: c.turn, extra: extraAt(c, c) }) : null;
 }
 
 /** La clé d'un tour donné du combat (`{ round, turn }`, le `prior` de `combatTurnChange`), au format de `currentTurnKey`, ou null. */
 export function turnKeyAt(combat, entry) {
-  return entry ? `${combat.id}.${entry.round}.${entry.turn}` : null;
+  return entry ? turnKey(combat.id, { round: entry.round, turn: entry.turn, extra: extraAt(combat, entry) }) : null;
 }
 
 /** Réactions par round d'un acteur (contenu `reactions.perRound`, par exemple trois), une sinon. */

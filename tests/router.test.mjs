@@ -23,6 +23,16 @@ describe("routeur de hooks", () => {
     expect(hooks.get("moveToken")).toHaveLength(1);
   });
 
+  it("emit calls the handlers registered here without Foundry calling the hook, and respects the executor rule", () => {
+    const { router } = setup({ executor: false });
+    const seen = [];
+    router.on("combatTurnChange", (a, b) => seen.push(["all", a, b]));
+    router.on("combatTurnChange", () => seen.push(["gm"]), { executor: true });
+    expect(router.emit("combatTurnChange", 1, 2)).toBe(true);
+    expect(seen).toEqual([["all", 1, 2]]);
+    expect(router.emit("nobodyListens")).toBe(true);
+  });
+
   it("appelle les inscrits dans l'ordre d'inscription, avec les arguments du hook", () => {
     const { router, fire } = setup();
     const seen = [];

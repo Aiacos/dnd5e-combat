@@ -231,8 +231,10 @@ export const SPELL_RULES = Object.freeze({
     dataFixes: [{ effect: "dasMagicCircle00", create: { name: "Inside the Magic Circle", type: "base", transfer: false,
       disabled: false, statuses: [], system: { changes: [] } } },
     { path: "system.activities.dnd5eactivity000.effects", from: [], value: [{ _id: "dasMagicCircle00" }] }] },
-  // Time Stop ("time-stop": { extraTurns: { formula: "1d4 + 1" } }) is held back until issue #274: the extra turns must not start
-  // and end the next combatant's turn. The key and its runtime stay; the spell is played by hand until then.
+  // Time Stop (SRD 5.2): "You briefly stop the flow of time for everyone but yourself. No time passes for other creatures, while
+  // you take 1d4 + 1 turns in a row" — the tracker stays on the caster for those turns (issue #274). What ends the spell early
+  // (an action that affects another creature, moving more than 1,000 feet away) is left to the GM.
+  "time-stop": { extraTurns: { formula: "1d4 + 1" } },
   // Zone of Truth, Control Water's whirlpool (SRD 5.2): nothing when placed — the save comes on entering and on each
   // creature's turn (content/triggers.mjs).
   "zone-of-truth": { quietPose: true },

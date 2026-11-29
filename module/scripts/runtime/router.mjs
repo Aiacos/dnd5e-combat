@@ -97,6 +97,17 @@ export function createRouter({ subscribe, isExecutor, report, refused=() => {}, 
       finally { suspended = null; }
     },
 
+    /**
+     * Calls the handlers registered here for a hook, on this client only, without Foundry calling the hook: a turn change of the
+     * engine's own (turns in a row, runtime/extra-turns.mjs) that no other module and no other client must see as one.
+     * @param {string} hook
+     * @param {...any} args
+     * @returns {boolean}  false when a cancellable handler refused; true otherwise (also when nobody listens).
+     */
+    emit(hook, ...args) {
+      return routes.has(hook) ? dispatch(hook, args) : true;
+    },
+
     /** Les inscriptions écartées par `withoutRoutes` : `[{ hook, label, feature }]`. */
     skipped() {
       return skipped.slice();
@@ -130,6 +141,7 @@ const router = createRouter({
 });
 
 export const route = router.on;
+export const emitRoute = router.emit;
 export const describeRoutes = router.describe;
 export const withoutRoutes = router.withoutRoutes;
 export const skippedRoutes = router.skipped;
