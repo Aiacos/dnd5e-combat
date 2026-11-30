@@ -65,7 +65,8 @@ export default {
     const z = await ctx.box(bandit);
     const storm = await ctx.ensureItem(mage, `${PHB}phbsplStormofVen`, { system: { method: "atwill" } });
     const used = await ctx.use({ tokenId: mage.id, itemId: storm, activityType: "save", consume: false,
-      area: { shape: "circle", x: z.x + z.width / 2, y: z.y + z.height / 2, radius: grid * 1.5 } });
+      // Only the Bandit's square: a Magicien inside its own storm can fail its save, then its concentration, and lose the area.
+      area: { shape: "circle", x: z.x + z.width / 2, y: z.y + z.height / 2, radius: grid * 0.5 } });
     if ( !ctx.expect(!!used.regionId, "Tempête : zone posée") ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
     if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
