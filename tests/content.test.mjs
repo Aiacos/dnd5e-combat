@@ -297,7 +297,7 @@ describe("contenu livré", () => {
       "natures-sanctuary", "natures-veil", "natures-ward", "natures-wrath",
       "necklace-of-adaptation", "necklace-of-prayer-beads", "necrotic-husk", "negative-energy-cone", "net", "nimble-escape",
       "nine-lives-stealer-enchanted", "nondetection", "noxious-miasma", "oathbow-enchanted", "observant", "obsidian-steed-very-rare", "oil",
-      "oil-of-sharpness", "oil-of-slipperiness", "oil-of-taggit", "one-with-shadows", "onyx-dog-rare", "open-hand-technique",
+      "oil-of-sharpness", "oil-of-slipperiness", "oil-of-taggit", "one-with-shadows", "onyx-dog-rare", "open-hand-technique", "orb-of-damara",
       "orb-of-dragonkind", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
       "pack-tactics", "pact-of-the-blade", "pact-of-the-chain", "pale-tincture", "parry", "parry-maneuver", "pass-without-trace",
       "path-to-the-grave", "peerless-skill", "perfect-focus",
