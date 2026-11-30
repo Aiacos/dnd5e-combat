@@ -87,7 +87,7 @@ export async function standUp(token) {
   const ids = proneEffectsOf(actor).map(e => e.id);
   if ( ids.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
   if ( actor.statuses.has("prone") ) { notice(token, loc("Relever.noSpeed")); return false; }   // À terre imposé (Inconscient)
-  notice(token, loc("Relever.Fait"), "gain");
+  notice(token, loc("SeRelever.Fait"), "gain");
   log(`${actor.name} stands up`);
   return true;
 }
