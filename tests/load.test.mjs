@@ -36,7 +36,7 @@ describe("chargement du module", () => {
 
   it("expose ses fonctions de test au connecteur sous api.mcp (call-module-api), et elles seules", () => {
     expect(Object.keys(api.api.mcp).sort()).toEqual(["actionEnd", "advanceTime", "animations", "atCost", "attackReasons", "attacksThisTurn", "awaiting", "barrier", "budget", "burning", "castFromBar", "castPicked", "catalyst",
-      "chainCheck", "chatCards", "clickCard", "climb", "climbCeiling", "climbDown", "climbHolds", "climbState", "climbToward", "clock", "closeWindow", "combatOutcome", "concentrate", "connectionTest", "controlToken", "controls",
+      "chainCheck", "chatCards", "clickCard", "climb", "climbCeiling", "climbDown", "climbHolds", "climbState", "climbToward", "clock", "closeWindow", "combatOutcome", "concentrate", "connectionTest", "contentTable", "controlToken", "controls",
       "cover", "coverPreview", "damageTypes", "dash", "debugClear", "debugReport", "debugThrow", "debugVerbose", "diagnosticBackups", "diagnosticForget", "diagnosticRepair", "diagnosticRestore", "diagnosticScan",
       "door", "dropDown", "effectOrigins", "enchant", "endings", "etherealWalls", "factions", "familiar", "familiarPocket", "familiarRecall",
       "flammable", "flight", "follow", "followState", "forcePlayerWait", "foreignSetting", "fortified", "gmAlerts", "gmQueue", "gmQueueAnswer", "gmQueueForce", "gmQueueRoll", "grab", "grappleState", "groupRoll", "groupRollBreakdown", "groupRollForce", "groupRollMode", "groupRollState", "hampered", "heal", "hoist", "hood", "hurt", "identify", "inventory", "issues", "itemData", "jump",
@@ -44,7 +44,7 @@ describe("chargement du module", () => {
       "plan", "planning", "portent", "potionOptions", "range", "rangeCheck", "rangedPlacement", "rawMove", "reachCheck", "ready", "reload", "removeItemEffect", "reports", "restoreItem", "rollCard",
       "rollCheck", "rollSave", "runMacro", "saveChance", "scatter", "sceneBright", "screenAfterUpdate", "screenHere", "scrollReading", "sees", "sequencer", "setOwners", "setting", "settingsChanged", "sheetUse", "shortRest", "sightIssues", "skillAid", "skillAids",
       "stairs", "stairsAt", "stand", "stats", "status", "stealth", "storm", "stormStrike", "summonAlert", "summonAt", "summonBlocked", "summonCaptured", "takeStairs", "teleport",
-      "teleportPick", "threats", "timer", "toggleLight", "tokenLight", "transpose", "unfollow", "upkeep", "use", "view", "viewScene", "visionMatrix", "waits", "wall", "wallSide", "windows"]);
+      "teleportPick", "threats", "timer", "toggleLight", "tokenLight", "transpose", "unfollow", "upkeep", "use", "verdict", "view", "viewScene", "visionMatrix", "waits", "wall", "wallSide", "windows"]);
     expect(Object.isFrozen(api.api.mcp)).toBe(true);
   });
 

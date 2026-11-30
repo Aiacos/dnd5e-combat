@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-358 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+361 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -129,6 +129,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
 | `api.content.validate` | `(entry)` | `runtime/content.mjs` | Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. |
 | `api.content.validateSources` | `(sources)` | `core/content/entry.mjs` | §277 : les erreurs d'une table de sources `{ id de document: identifiant }` — les correspondances qu'un module enregistre avec sa table (`api.content.register(source, table, { sources })`) pour des items qui n'ont pas d… |
+| `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — and, with no rule at all, what its dnd5e da… |
 | `api.content.version` | _number_ |  |  |
 | `api.content.world` | `()` | `adapter/content.mjs` | La surcouche du monde : `{ identifiant: entrée }`, tenue par le MJ. Ne pas modifier l'objet rendu : il est partagé. |
 
@@ -268,6 +269,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.combatOutcome` | `({ action="read", combatId=null, tokenId=null }={})` | `runtime/testing.mjs` | §555: records the `combatEnded` / `creatureDefeated` hooks on this client. `action`: « watch » (starts, clears), « read » (what was heard), « stop » (stops, returns what was heard), « tracker » (ticks « defeated » for `… |
 | `api.mcp.concentrate` | `({ tokenId, itemId })` | `runtime/testing-rules.mjs` | §285 : le lanceur se concentre sur la première activité de l'item (l'effet de concentration de dnd5e), sans rien lancer. |
 | `api.mcp.connectionTest` | `({ userId, count=5 }={})` | `runtime/testing-debug.mjs` | §388 : le test de connexion d'un joueur connecté, comme l'entrée du menu de la liste des joueurs le lance (sans la fenêtre). |
+| `api.mcp.contentTable` | `({ source, table=null })` | `runtime/testing-rules.mjs` | Registers a content table under `source` as another module would (`api.content.register`), or withdraws it (`table: null`) — for a scenario that needs a registered layer. Returns what the registration returned. |
 | `api.mcp.controls` | `({ tokenId=null }={})` | `runtime/testing.mjs` | §220, §224 : les boutons du moteur dans la barre d'outils des jetons (`present`, `active`) et, pour un token, ce que l'escalade propose dans son menu (libellés) — l'interrupteur de l'escalade lu par le scénario `escalad… |
 | `api.mcp.controlToken` | `({ tokenId=null }={})` | `runtime/testing-vision.mjs` | Issue #42 : sélectionne un token sur le client du MJ (sa vision devient celle de l'écran), ou relâche tout (`tokenId` null) — pour rejouer le geste d'un MJ : le token déjà sélectionné, puis un état posé, sans remise en… |
 | `api.mcp.cover` | `({ attackerId, targetId, itemId=null, effective=false })` | `runtime/testing-rules.mjs` | §172 : l'abri de la cible contre l'attaquant, tel que le verdict le calculera (`coverFor`), ou null. |
@@ -399,6 +401,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.unfollow` | `({ tokenId })` | `runtime/testing-moves.mjs` | Le token `tokenId` (scène affichée) cesse de suivre son meneur (§41.3) → `{ stopped }`. |
 | `api.mcp.upkeep` | `({ tokenId, maintain=false })` | `runtime/testing-rules.mjs` | §285 : l'entretien d'un sort (Couronne du dément) — l'état, l'entrée du menu offerte, et `maintain` : l'action Magie prise. |
 | `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false })` | `runtime/testing-rules.mjs` | Une activité utilisée comme au clic (§47) : pose de zone de dnd5e comprise — à la différence de `use-activity` du connecteur, qui la coupe (`create.measuredTemplate: false`). Sans emplacement ; la fenêtre de dnd5e, si e… |
+| `api.mcp.verdict` | `({ tokenId, itemId=null })` | `runtime/testing-rules.mjs` | The verdict on each item of a token (`api.content.verdict`), or on the item `itemId` alone — beside the keys `contentOf` merges for it (`read`), so that a scenario can hold the two readings equal. |
 | `api.mcp.view` | `({ levelId })` | `runtime/testing-moves.mjs` | Affiche un niveau de la scène chez le MJ (un déplacement du moteur fait suivre la vue : le scénario la rend). |
 | `api.mcp.viewScene` | `({ sceneId })` | `runtime/testing.mjs` | Affiche une scène chez le MJ (`Scene#view`) : activer une scène déjà active ne change pas ce que le MJ regarde (vu le 2026-10-22 : un balayage joué contre l'Arène de test, affichée, l'Arène des sorts étant active). Rend… |
 | `api.mcp.visionMatrix` | `({ observerIds=[], targetIds=[], screen=true })` | `runtime/testing-vision.mjs` | La vision de chaque paire : règles et écran. @param {{observerIds: string[], targetIds: string[], screen?: boolean}} args @returns {{vision: boolean, rows: Array<{observer: string, target: string, rules: object, screen:… |

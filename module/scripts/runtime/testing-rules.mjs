@@ -22,6 +22,9 @@ import { escapeDcOf, grappleEffectsOf, grappleFacts } from "../adapter/grapple.m
 import { reactionsBlocked, actionOrBonusOnly, reactionState } from "../adapter/reactions.mjs";
 import { saveChanceOf } from "../adapter/hitchance.mjs";
 import { identifierOf, contentOf, worldOverrides, setWorldOverride } from "../adapter/content.mjs";
+import { verdictOf } from "../adapter/verdict.mjs";
+import { unregisterTable } from "../content/index.mjs";
+import { registerExternal } from "./content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { placeRemoteEffect } from "../adapter/effects.mjs";
 import { attackContext, areAdjacent, coverAgainst } from "../adapter/conditions.mjs";
@@ -356,6 +359,26 @@ export function identify({ tokenId }) {
     const { id, from } = identifierOf(item);
     return { item: item.name, id: item.id, identifier: id, from, rules: Object.keys(contentOf(item).entry ?? {}), triggers: contentOf(item).entry?.triggers ?? null };
   }).filter(r => r.rules.length || (r.from !== "item"));
+}
+
+/**
+ * The verdict on each item of a token (`api.content.verdict`), or on the item `itemId` alone — beside the keys `contentOf` merges
+ * for it (`read`), so that a scenario can hold the two readings equal.
+ */
+export function verdict({ tokenId, itemId=null }) {
+  const actor = viewedToken({ tokenId }).actor;
+  return Array.from(actor?.items ?? []).filter(item => !itemId || (item.id === itemId)).map(item => (
+    { item: item.name, id: item.id, read: Object.keys(contentOf(item).entry ?? {}), verdict: verdictOf(item) }));
+}
+
+/**
+ * Registers a content table under `source` as another module would (`api.content.register`), or withdraws it (`table: null`) —
+ * for a scenario that needs a registered layer. Returns what the registration returned.
+ */
+export function contentTable({ source, table=null }) {
+  gmOnly();
+  if ( table === null ) return { unregistered: unregisterTable(source) };
+  return registerExternal(source, table);
 }
 
 /**

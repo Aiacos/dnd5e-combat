@@ -197,6 +197,20 @@ export function registeredSources() {
   return Object.fromEntries(Array.from(REGISTERED_SOURCES, ([source, map]) => [source, { ...map }]));
 }
 
+/**
+ * What each table says under one identifier, in merge order: the shipped entry (`source` null), then each registered table that
+ * has one. For the item verdict (adapter/verdict.mjs): who brings which key.
+ * @param {string} id
+ * @returns {Array<{source: string|null, entry: object}>}
+ */
+export function declarationsOf(id) {
+  const out = [];
+  if ( !id ) return out;
+  if ( SHIPPED[id] ) out.push({ source: null, entry: SHIPPED[id] });
+  for ( const [source, table] of REGISTERED ) if ( table[id] ) out.push({ source, entry: table[id] });
+  return out;
+}
+
 /** Ce qui est enregistré : `{ source: [identifiants] }`. */
 export function registeredTables() {
   return Object.fromEntries(Array.from(REGISTERED, ([source, table]) => [source, Object.keys(table)]));

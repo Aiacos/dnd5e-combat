@@ -261,6 +261,20 @@ export function contentOf(item) {
   };
 }
 
+/** Whether per-item content applies at the current automation level (§117). */
+export const contentApplies = () => contentEnabled;
+
+/**
+ * The layers `contentOf` merges, apart and unmerged, whatever the automation level — for the item verdict (adapter/verdict.mjs).
+ * The module layer is left out: its tables are read one by one there (`declarationsOf`).
+ * @returns {{identifier: {id: string|null, from: string|null}, text: object|null, enchant: object|null, world: object|null, item: object|null}}
+ */
+export function layersOf(item) {
+  const identifier = identifierOf(item);
+  return { identifier, text: textLayer(item), enchant: enchantmentLayer(item),
+    world: identifier.id ? worldOverrides()[identifier.id] ?? null : null, item: itemLayer(item) };
+}
+
 /** Une couche (objet) porte-t-elle cette clé ? Le test de `mergeEntries` (core/content/merge.mjs). */
 const carries = (layer, key) => !!layer && (typeof layer === "object") && (key in layer);
 

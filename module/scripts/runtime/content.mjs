@@ -27,6 +27,7 @@ import { RECIPES, RECIPES_VERSION, FACTS, FACT_ARG_OPTIONS, FIELD_KINDS, PUBLIC_
 import { CONTENT, SHIPPED, registerTable, unregisterTable, registeredTables, registerSources, registeredSources } from "../content/index.mjs";
 import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, setWorldOverride, contentOf, inspect,
   identifierOf } from "../adapter/content.mjs";
+import { verdictOf } from "../adapter/verdict.mjs";
 import { buildSpellIndex, stampScroll } from "../adapter/scrolls.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
@@ -112,6 +113,11 @@ export const contentApi = Object.freeze({
   of: contentOf,
   identifierOf,
   inspect,
+  /**
+   * `verdict(item)`: what the engine reads for an item, layer by layer, and who brings each rule (adapter/verdict.mjs). It says
+   * what is declared, never that it was played.
+   */
+  verdict: verdictOf,
   /** Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. */
   validate: entry => validateEntry(entry, { facts: KNOWN_FACTS }),
   /** §277 : les erreurs d'une table de sources `{ id de document: identifiant }` (vide = valide). */
