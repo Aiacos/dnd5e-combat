@@ -118,9 +118,11 @@ export function registerTheme() {
     scope: "user", config: true, type: String, default: "",
     choices: { "": "DND5ECOMBAT.Theme.table", ...choices }, onChange: () => repaint()
   });
-  route("preRenderApplicationV2", themeBeforeRender, { label: "interface theme: classes of a themed window" });
+  // `always`: the theme is how a window looks, not automation; Theater of the Mind (which pauses routed hooks) must not leave a
+  // themed window half-painted (Foundry's text colour on the light fallback card: the release notes reported by Laurent, 2026-11-30).
+  route("preRenderApplicationV2", themeBeforeRender, { label: "interface theme: classes of a themed window", always: true });
   // « dnd5e auto » follows Foundry's light / dark setting: repaint once Foundry has moved its classes (client/game.mjs:1873-1893).
   route("clientSettingChanged", key => { if ( key === "core.uiConfig" ) requestAnimationFrame(repaint); },
-    { label: "interface theme: follow Foundry's light / dark setting" });
+    { label: "interface theme: follow Foundry's light / dark setting", always: true });
   route("ready", () => { last = null; repaint(); }, { label: "interface theme: first paint" });
 }
