@@ -46,6 +46,8 @@
     "content.identifierOf",
     "content.inspect",
     "content.of",
+    "content.readText",
+    "content.reading",
     "content.recipes.build",
     "content.recipes.condition",
     "content.recipes.factOptions",

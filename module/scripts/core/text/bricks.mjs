@@ -1,0 +1,111 @@
+/**
+ * From a mechanic read in a text to what the engine has for it: the schema key that plays it, the recipe that lets a no-code tool
+ * write it, and how to recognize it in an entry that already declares it.
+ *
+ * ONE LINE PER MECHANIC. Adding a recipe to the catalogue (core/recipes.mjs) needs nothing here when a line already names it;
+ * giving a mechanic its recipe is changing `recipe:` on its line. Nothing here lists the catalogue: `brickFor` looks the
+ * recipe up in the catalogue it is handed, as it exists at run time.
+ *
+ * `support` of a mechanic, as `brickFor` returns it:
+ *  - "native"  : dnd5e's own data holds it (duration, concentration, an activity's save, damage, area, scaling…) — no brick needed;
+ *  - "recipe"  : a recipe of the catalogue writes it;
+ *  - "engine"  : a schema key plays it, but no recipe expresses it yet — the engine can do it, a no-code tool cannot write it;
+ *  - "none"    : nothing in the engine does it. Reported, never invented.
+ *
+ * Pure.
+ */
+
+const list = v => [v ?? []].flat();
+
+/** Does the entry carry a trigger at this moment with a step of this type (and passing `test`)? */
+function hasTrigger(entry, moment, stepType, test=null) {
+  return list(entry?.triggers).some(t => list(t?.on).includes(moment)
+    && list(t?.do).some(step => (step?.type === stepType) && (!test || test(step, t))));
+}
+
+/**
+ * @type {Record<string, {key?: string|string[], recipe?: string, native?: true,
+ *   values?: (v: object) => object, declared?: (entry: object, v: object) => boolean}>}
+ */
+export const BRICKS = Object.freeze({
+  // --- rules a recipe writes ---------------------------------------------------------------------------------------------------
+  repeatSave:      { key: "triggers", recipe: "repeatSave", values: v => ({ moments: [v.on] }), declared: (e, v) => hasTrigger(e, v.on, "resave") },
+  endsOnDamage:    { key: "triggers", recipe: "endsOnDamage", values: () => ({}), declared: e => hasTrigger(e, "isDamaged", "remove") },
+  outcomeStatus:   { key: "triggers", recipe: "outcomeStatus", values: v => ({ on: v.on, status: v.status, ...(v.condition ? { condition: v.condition } : {}) }),
+    declared: (e, v) => hasTrigger(e, v.on, "status", s => s.status === v.status) },
+  forcedMove:      { key: "triggers", recipe: "forcedMove", values: v => ({ on: v.on, mode: v.mode, distance: v.distance, units: v.units, ...(v.condition ? { condition: v.condition } : {}) }),
+    declared: (e, v) => hasTrigger(e, v.on, "move", s => s.mode === v.mode) },
+  lastingZone:     { key: "triggers", recipe: "lastingZone", values: v => ({ moments: v.moments }), declared: (e, v) => v.moments.some(m => hasTrigger(e, m, "replay")) },
+  teleport:        { key: "teleport", recipe: "teleport", values: v => ({ distance: v.distance, units: v.units }), declared: e => !!e?.teleport },
+  reaction:        { key: "triggers", recipe: "reaction", values: v => ({ on: v.on, target: v.target }), declared: (e, v) => hasTrigger(e, v.on, "use") },
+  bonusDamage:     { key: "triggers", recipe: "bonusDamage", values: v => ({ formula: v.formula, damageType: v.damageType, scope: v.scope ?? "own" }),
+    declared: e => hasTrigger(e, "preDamageRoll", "damage") },
+  attackModifier:  { key: "triggers", recipe: "attackModifier", values: v => ({ mode: v.mode, carrier: v.carrier ?? "effect" }),
+    declared: (e, v) => hasTrigger(e, "preAttackRoll", v.mode) },
+  retaliation:     { key: "triggers", recipe: "retaliation", values: v => ({ formula: v.formula, damageType: v.damageType, carrier: v.carrier ?? "effect", meleeOnly: v.meleeOnly ?? true }),
+    declared: e => hasTrigger(e, "isHit", "damage", s => s.to === "source") },
+  turnDamage:      { key: "triggers", recipe: "turnDamage", values: v => ({ on: v.on, formula: v.formula, damageType: v.damageType }),
+    declared: (e, v) => hasTrigger(e, v.on, "damage", s => s.to === "bearer") },
+  targetTypes:     { key: "targets", recipe: "targetTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!(e?.targets?.types ?? e?.targets?.unaffectedIf) },
+  restrictions:    { key: ["noReactions", "actionOrBonus", "blocksHealing", "noOpportunityAttacks"], recipe: "effectRestrictions", values: v => ({ restrictions: v.restrictions }),
+    declared: (e, v) => v.restrictions.every(k => k in (e ?? {})) },
+  breaksOn:        { key: "breaksOn", recipe: "breaksOn", values: v => ({ breaks: v.breaks }), declared: e => !!e?.breaksOn },
+  halfOnMiss:      { key: "halfOnMiss", recipe: "halfOnMiss", values: () => ({}), declared: e => !!e?.halfOnMiss },
+  effectsExpire:   { key: "effectsExpire", recipe: "effectsExpire", values: v => ({ rest: v.rest }), declared: e => !!e?.effectsExpire },
+  // --- rules the engine plays and no recipe writes yet -------------------------------------------------------------------------
+  repeatSaveOnce:  { key: "triggers", declared: (e, v) => hasTrigger(e, v.on, "resave", s => !!s.tally) },
+  saveDamage:      { key: "saveDamage", declared: e => !!e?.saveDamage },
+  actionEnds:      { key: "actionEnds", declared: e => !!e?.actionEnds },
+  difficultTerrain:{ key: "difficultTerrain", declared: e => !!e?.difficultTerrain },
+  movableZone:     { key: "movable", declared: e => !!e?.movable },
+  obscures:        { key: "obscures", declared: e => !!e?.obscures },
+  effectEnds:      { key: "effectEnds", recipe: "effectEnds", declared: e => !!e?.effectEnds },
+  // --- what dnd5e's data holds ---------------------------------------------------------------------------------------------------
+  concentration:   { native: true },
+  duration:        { native: true },
+  save:            { native: true },
+  attack:          { native: true },
+  damage:          { native: true },
+  healing:         { native: true },
+  area:            { native: true },
+  saveHalf:        { native: true },
+  upcast:          { native: true },
+  cantripScaling:  { native: true },
+  activeEffect:    { native: true },
+  upcastOther:     { native: true },
+  // --- nothing in the engine -----------------------------------------------------------------------------------------------------
+  willinglyMoves:  {},
+  laterTurnsAction:{},
+  commandedTurn:   {}
+});
+
+/**
+ * What the engine has for a mechanic.
+ * @param {string} kind           a key of `BRICKS`
+ * @param {object} values         what the reader read
+ * @param {Record<string, {fields?: Array<{key: string, required?: boolean}>}>} catalogue   the recipes, as they exist now
+ * @returns {{support: "native"|"recipe"|"engine"|"none", key: string|string[]|null, recipe: string|null,
+ *   values: object|null, missing: string[]}}
+ *   `values`: the recipe's values, limited to the fields the recipe declares today. `missing`: its required fields the text did
+ *   not give — the GM fills them in.
+ */
+export function brickFor(kind, values={}, catalogue={}) {
+  const line = BRICKS[kind];
+  if ( !line ) return { support: "none", key: null, recipe: null, values: null, missing: [] };
+  if ( line.native ) return { support: "native", key: null, recipe: null, values: null, missing: [] };
+  if ( !line.key ) return { support: "none", key: null, recipe: null, values: null, missing: [] };
+  const recipe = line.recipe ? catalogue?.[line.recipe] : null;
+  if ( !recipe ) return { support: "engine", key: line.key, recipe: null, values: null, missing: [] };
+  const fields = recipe.fields ?? [];
+  const wanted = line.values ? line.values(values) : {};
+  const kept = Object.fromEntries(Object.entries(wanted).filter(([k, v]) => fields.some(f => f.key === k) && (v !== undefined) && (v !== null)));
+  const missing = fields.filter(f => f.required && !(f.key in kept) && (f.default === undefined)).map(f => f.key);
+  return { support: "recipe", key: line.key, recipe: line.recipe, values: kept, missing };
+}
+
+/** Does an entry (the merged content of an item, or one layer) already declare this mechanic? */
+export function declaredIn(kind, values, entry) {
+  const line = BRICKS[kind];
+  if ( !line?.declared || !entry || (typeof entry !== "object") ) return false;
+  try { return !!line.declared(entry, values ?? {}); } catch { return false; }
+}

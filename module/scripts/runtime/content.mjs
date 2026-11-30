@@ -39,6 +39,8 @@ import { CONTENT, SHIPPED, registerTable, unregisterTable, registeredTables, reg
 import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, setWorldOverride, contentOf, inspect,
   identifierOf } from "../adapter/content.mjs";
 import { verdictOf } from "../adapter/verdict.mjs";
+import { readText } from "../core/spell-text.mjs";
+import { readingOf } from "../adapter/reading.mjs";
 import { buildSpellIndex, stampScroll } from "../adapter/scrolls.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
@@ -151,6 +153,19 @@ export const contentApi = Object.freeze({
    * what is declared, never that it was played.
    */
   verdict: verdictOf,
+  /**
+   * `readText({ html | text, language?, header?, activities?, effects?, entry?, recipes? })`: the on-demand text reader
+   * (core/spell-text.mjs) — the mechanics a description asks for, each with the fragment it was read from, how sure the reading
+   * is and what the engine has for it (a recipe, a key no recipe writes yet, dnd5e's data, nothing). Pure: it reads, it proposes,
+   * it changes nothing. Rules are read in English only; the result says which language and markup it read.
+   */
+  readText,
+  /**
+   * `reading(item, { language? })`: `readText` on a living item (its untranslated text when a translation module kept it), beside
+   * its verdict: `{ reading, verdict, view, source }` — `view.status` is "automated", "partial", "notAutomated" or "nothingRead".
+   * Computed when called, never in play, never cached.
+   */
+  reading: readingOf,
   /** Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. */
   validate: entry => validateEntry(entry, { facts: KNOWN_FACTS }),
   /** §277 : les erreurs d'une table de sources `{ id de document: identifiant }` (vide = valide). */

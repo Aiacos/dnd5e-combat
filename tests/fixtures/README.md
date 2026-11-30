@@ -1,0 +1,12 @@
+# Test fixtures
+
+`srd-spells.json` holds the descriptions and a reduced view of the data (activities, effects) of a few spells of the System
+Reference Document 5.2, as the dnd5e system ships them (`packs/_source/spells24`). They feed the tests of the text reader
+(`tests/spell-text.test.mjs`, `tests/text-normalize.test.mjs`).
+
+This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at
+https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License,
+available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Every other text in the tests (the "Ember Lash" spell, the "Cinder Ring", the French "Fouet de braise"…) is invented for them.
+Nothing here comes from a book that is not under an open licence, and nothing must.
