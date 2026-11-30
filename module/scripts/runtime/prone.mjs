@@ -87,7 +87,8 @@ export async function standUp(token) {
   const ids = proneEffectsOf(actor).map(e => e.id);
   if ( ids.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
   if ( actor.statuses.has("prone") ) { notice(token, loc("Relever.noSpeed")); return false; }   // À terre imposé (Inconscient)
-  notice(token, loc("Relever.Fait"), "gain");
+  // Issue #287: its own key, with the token's name ("Relever.Fait" is the return to HP of runtime/rise.mjs, with {name} and {hp}).
+  notice(token, loc("Relever.Debout", { name: token.name ?? actor.name }), "gain");
   log(`${actor.name} stands up`);
   return true;
 }

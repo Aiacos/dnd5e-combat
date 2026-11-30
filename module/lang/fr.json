@@ -236,6 +236,7 @@
   "DND5ECOMBAT.Menu.Sauter": "Sauter ici",
   "DND5ECOMBAT.Menu.SeRelever": "Se relever (moitié du déplacement)",
   "DND5ECOMBAT.Relever.Fait": "{name} se relève ({hp} PV)",
+  "DND5ECOMBAT.Relever.Debout": "{name} se relève",
   "DND5ECOMBAT.Relever.Tenu": "Impossible de se relever : {item} la maintient À terre",
   "DND5ECOMBAT.Controle.Lache": "{name} lâche ce qu'elle tient ({item}).",
   "DND5ECOMBAT.Controle.Fuit": "{name} prend l'action Foncer et fuit {caster} ({item}).",

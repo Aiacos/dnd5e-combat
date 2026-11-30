@@ -236,6 +236,7 @@
   "DND5ECOMBAT.Menu.Sauter": "Jump here",
   "DND5ECOMBAT.Menu.SeRelever": "Stand up (half movement)",
   "DND5ECOMBAT.Relever.Fait": "{name} stands up ({hp} HP)",
+  "DND5ECOMBAT.Relever.Debout": "{name} stands up",
   "DND5ECOMBAT.Relever.Tenu": "Cannot stand up: {item} keeps it Prone",
   "DND5ECOMBAT.Controle.Lache": "{name} drops whatever it is holding ({item}).",
   "DND5ECOMBAT.Controle.Fuit": "{name} takes the Dash action and flees from {caster} ({item}).",

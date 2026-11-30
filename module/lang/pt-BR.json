@@ -217,6 +217,7 @@
   "DND5ECOMBAT.Menu.Sauter": "Saltar até aqui",
   "DND5ECOMBAT.Menu.SeRelever": "Levantar-se (metade do deslocamento)",
   "DND5ECOMBAT.Relever.Fait": "{name} se levanta ({hp} PV)",
+  "DND5ECOMBAT.Relever.Debout": "{name} se levanta",
   "DND5ECOMBAT.Relever.noSpeed": "Não pode se levantar",
   "DND5ECOMBAT.Relever.noMovement": "Deslocamento insuficiente para se levantar",
   "DND5ECOMBAT.Menu.Attaquer": "Atacar: {name}",

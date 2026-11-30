@@ -234,6 +234,7 @@
   "DND5ECOMBAT.Menu.Sauter": "Salta qui",
   "DND5ECOMBAT.Menu.SeRelever": "Rialzati (metà del movimento)",
   "DND5ECOMBAT.Relever.Fait": "{name} si rialza ({hp} PF)",
+  "DND5ECOMBAT.Relever.Debout": "{name} si rialza",
   "DND5ECOMBAT.Relever.Tenu": "Impossibile rialzarsi: {item} mantiene la creatura Prona",
   "DND5ECOMBAT.Controle.Lache": "{name} lascia cadere ciò che tiene in mano ({item}).",
   "DND5ECOMBAT.Controle.Fuit": "{name} effettua l'azione Scatto e fugge da {caster} ({item}).",

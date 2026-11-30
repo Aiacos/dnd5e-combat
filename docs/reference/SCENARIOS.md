@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-447 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+449 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -190,7 +190,9 @@ la sélection sans rien jouer.
 | `invocations-duree` |  | §198 | la Main du mage disparaît à la fin de sa durée, la monture reste |
 | `invocations-forme` |  | §383 | la forme se choisit quand la barre saute la fenêtre de dnd5e (Céleste, Élémentaire) |
 | `invocations-zero` |  | §259 | une monture d'Appel de destrier disparaît à 0 PV |
+| `issue-287-se-relever` |  |  | standing up names the creature (no « undefined ») |
 | `issue-288-abri-monture` |  |  | a rider and its mount never cover each other |
+| `issue-297-phb3-sort-lance` |  |  | the Handbook 3.0.0 diagnostic keeps the Spell Changes of a spell cast by a feature |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
