@@ -61,6 +61,7 @@
     "content.set",
     "content.shipped",
     "content.sources",
+    "content.textFingerprint",
     "content.unregister",
     "content.validate",
     "content.validateAliases",

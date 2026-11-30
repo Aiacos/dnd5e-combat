@@ -40,7 +40,7 @@ import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, s
   identifierOf } from "../adapter/content.mjs";
 import { verdictOf } from "../adapter/verdict.mjs";
 import { readText } from "../core/spell-text.mjs";
-import { readingOf } from "../adapter/reading.mjs";
+import { readingOf, textFingerprintOf } from "../adapter/reading.mjs";
 import { buildSpellIndex, stampScroll } from "../adapter/scrolls.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
@@ -166,6 +166,11 @@ export const contentApi = Object.freeze({
    * Computed when called, never in play, never cached.
    */
   reading: readingOf,
+  /**
+   * `textFingerprint(item)`: the fingerprint of the text a reading of this item would be made from (the same as
+   * `reading(item).reading.fingerprint`), without reading it — to tell that the text a stored draft came from has changed.
+   */
+  textFingerprint: textFingerprintOf,
   /** Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. */
   validate: entry => validateEntry(entry, { facts: KNOWN_FACTS }),
   /** §277 : les erreurs d'une table de sources `{ id de document: identifiant }` (vide = valide). */

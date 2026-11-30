@@ -6,6 +6,7 @@
 
 import { readText } from "../core/spell-text.mjs";
 import { readingVerdict } from "../core/content/reading.mjs";
+import { normalizeText, fingerprint } from "../core/text/normalize.mjs";
 import { contentOf } from "./content.mjs";
 import { verdictOf } from "./verdict.mjs";
 
@@ -21,6 +22,23 @@ export function readerDataOf(item) {
   return { activities, effects };
 }
 
+/** The text the reader reads for an item: the untranslated description a translation module kept, else the description. */
+function textOf(item) {
+  const original = item?.flags?.babele?.originalPayload?.description;
+  const kept = (typeof original === "string") && !!original;
+  return { html: kept ? original : (item?.system?.description?.value ?? ""), source: kept ? "original" : "description" };
+}
+
+/**
+ * The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a
+ * stored draft came from has changed since. "" for an item without text.
+ * @param {Item} item
+ * @returns {string}
+ */
+export function textFingerprintOf(item) {
+  return fingerprint(normalizeText(textOf(item).html).text);
+}
+
 /**
  * What an item's text asks for, read now: the description (the original English a translation module kept, when there is one),
  * the mechanics understood in it, and for each whether the item's data or a rule the engine already reads covers it.
@@ -33,9 +51,8 @@ export function readerDataOf(item) {
  */
 export function readingOf(item, { language=null }={}) {
   if ( !item || (typeof item !== "object") ) return null;
-  const original = item.flags?.babele?.originalPayload?.description;
-  const html = (typeof original === "string" && original) ? original : (item.system?.description?.value ?? "");
+  const { html, source } = textOf(item);
   const reading = readText({ html, language, ...readerDataOf(item), entry: contentOf(item).entry });
   const verdict = verdictOf(item);
-  return { reading, verdict, view: readingVerdict(verdict, reading), source: (html === original) ? "original" : "description" };
+  return { reading, verdict, view: readingVerdict(verdict, reading), source };
 }
