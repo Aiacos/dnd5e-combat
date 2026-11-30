@@ -85,3 +85,40 @@ export function citesSubclass(system, identifier) {
   const text = JSON.stringify(system ?? {});
   return text.includes(`@scale.${identifier}.`) || text.includes(`@subclasses.${identifier}.`);
 }
+
+/**
+ * Issue #297: the id of the "Spell Changes" enchantment dnd5e puts on a spell cached for a "cast" activity
+ * (`CastActivity.ENCHANTMENT_ID = staticID("dnd5espellchanges")`, cast.mjs:23 and 118-145; `staticID` cuts to 16 characters,
+ * utils.mjs:583). It carries what the item changes in the spell (no concentration, no components, its ability, its DC) and the
+ * Handbook's reference never has it.
+ */
+export const CAST_ENCHANTMENT_ID = "dnd5espellchange";
+
+/**
+ * Issue #297: the own shape of a spell cached for a cast activity, without its "Spell Changes" enchantment, to compare with the
+ * reference. Compared as is, every spell cast by an item or a feature was listed as "effects differ" from the Handbook.
+ * @param {ReturnType<typeof phbShape>} own
+ */
+export function withoutCastEnchantment(own) {
+  if ( !own?.effects || !(CAST_ENCHANTMENT_ID in own.effects) ) return own;
+  const { [CAST_ENCHANTMENT_ID]: _drop, ...effects } = own.effects;
+  return { ...own, effects };
+}
+
+/**
+ * Issue #297: the replacement data of a cached spell keeps its "Spell Changes" enchantment. Without it the spell asks again for
+ * concentration and components, and uses the sheet's spellcasting ability instead of the item's. `changes`, when given (the activity
+ * still exists: `CastActivity#getSpellChanges`), replaces the stored ones, as dnd5e does when the activity changes
+ * (activities.mjs:484-487). Mutates and returns `data`; does nothing without an old enchantment.
+ * @param {object} data           Replacement item data (from the reference).
+ * @param {object[]} oldEffects   The cached spell's effects (source data).
+ * @param {object[]} [changes]    Fresh changes from the cast activity.
+ */
+export function keepCastEnchantment(data, oldEffects, changes) {
+  const old = (oldEffects ?? []).find(e => e?._id === CAST_ENCHANTMENT_ID);
+  if ( !old ) return data;
+  const kept = structuredClone(old);
+  if ( Array.isArray(changes) ) kept.system = { ...(kept.system ?? {}), changes: structuredClone(changes) };
+  data.effects = [...(data.effects ?? []).filter(e => e?._id !== CAST_ENCHANTMENT_ID), kept];
+  return data;
+}

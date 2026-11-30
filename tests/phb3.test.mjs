@@ -6,7 +6,8 @@ import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content.mjs";
 import { CONTENT, SHIPPED, SRD_ALIASES } from "../module/scripts/content/index.mjs";
 import { hiddenAtLevel } from "../module/scripts/core/level-gate.mjs";
-import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, grantedForwards, withoutGrantedForwards } from "../module/scripts/core/phb-update.mjs";
+import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, grantedForwards, withoutGrantedForwards,
+  CAST_ENCHANTMENT_ID, withoutCastEnchantment, keepCastEnchantment } from "../module/scripts/core/phb-update.mjs";
 
 /** Une formule de dés évaluée sans Foundry : les données remplacées, `NdF` rendu « N|F » pour lire le nombre et les faces. */
 function dice(formula, levels) {
@@ -384,5 +385,52 @@ describe("§547: a granted spell's free-cast activity is not a difference from t
     newer.system.activities.dnd5eactivity000.damage.parts[0].number = 3;
     const own = phbShape(granted), ref = phbShape(newer);
     expect(phbDifferences(withoutGrantedForwards(own, ref), ref)).toEqual(["content"]);
+  });
+});
+
+describe("issue #297: a spell cached for a cast activity keeps its Spell Changes enchantment", () => {
+  const spell = { system: { identifier: "hunters-mark", activities: { dnd5eactivity000: { type: "utility" } } },
+    effects: [{ _id: "phbHuntersMarkEf", system: { changes: [] } }] };
+  const enchantment = { _id: CAST_ENCHANTMENT_ID, type: "enchantment", name: "Spell Changes", transfer: true,
+    system: { changes: [{ key: "system.method", type: "override", value: "spell" },
+      { key: "system.properties", type: "add", value: "-concentration" }] } };
+  const cached = { ...structuredClone(spell), effects: [...structuredClone(spell.effects), structuredClone(enchantment)] };
+
+  it("dnd5e's static id, cut to 16 characters", () => {
+    expect(CAST_ENCHANTMENT_ID).toBe("dnd5espellchanges".slice(0, 16));
+    expect(CAST_ENCHANTMENT_ID).toHaveLength(16);
+  });
+
+  it("the enchantment alone is no difference from the Handbook", () => {
+    const own = phbShape(cached), ref = phbShape(spell);
+    expect(phbDifferences(own, ref)).toEqual(["effects"]);
+    expect(phbDifferences(withoutCastEnchantment(own), ref)).toEqual([]);
+  });
+
+  it("a real change of the Handbook is still seen on a cached spell", () => {
+    const newer = structuredClone(spell);
+    newer.system.activities.dnd5eactivity000.type = "damage";
+    expect(phbDifferences(withoutCastEnchantment(phbShape(cached)), phbShape(newer))).toEqual(["content"]);
+  });
+
+  it("a shape without the enchantment is returned as is", () => {
+    const own = phbShape(spell);
+    expect(withoutCastEnchantment(own)).toBe(own);
+  });
+
+  it("the replacement keeps the enchantment, with the activity's fresh changes when given", () => {
+    const data = keepCastEnchantment(structuredClone(spell), cached.effects);
+    expect(data.effects.map(e => e._id)).toEqual(["phbHuntersMarkEf", CAST_ENCHANTMENT_ID]);
+    expect(data.effects[1].system.changes).toEqual(enchantment.system.changes);
+    const fresh = [{ key: "system.ability", type: "override", value: "wis" }];
+    const refreshed = keepCastEnchantment(structuredClone(spell), cached.effects, fresh);
+    expect(refreshed.effects.find(e => e._id === CAST_ENCHANTMENT_ID).system.changes).toEqual(fresh);
+    expect(refreshed.effects.find(e => e._id === CAST_ENCHANTMENT_ID).transfer).toBe(true);
+  });
+
+  it("nothing is added to a spell that had no enchantment, and it is never doubled", () => {
+    expect(keepCastEnchantment(structuredClone(spell), spell.effects).effects).toHaveLength(1);
+    const twice = keepCastEnchantment(structuredClone(cached), cached.effects);
+    expect(twice.effects.filter(e => e._id === CAST_ENCHANTMENT_ID)).toHaveLength(1);
   });
 });
