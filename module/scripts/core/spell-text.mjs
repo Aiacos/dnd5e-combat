@@ -88,6 +88,9 @@ const RULE_READERS = [
     const forms = [
       [new RegExp(String.raw`\bmust succeed on an? [A-Z][a-z]+ saving throw,? or (?:${SUBJECT} )?(?:drop [^.]*? and )?(?:has|have|gains?|be|becomes?|is)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "failedSave"],
       [new RegExp(String.raw`\bOn a failed save, ${SUBJECT} (?:takes? [^.]*?,? and )?(?:has|is|becomes?|gains?)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "failedSave"],
+      // "On a failed save, a creature is also pushed 10 feet … and has the Prone condition": the condition after another consequence.
+      [new RegExp(String.raw`\bOn a failed save, ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn a hit, ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "hit"],
       [new RegExp(String.raw`\bFailure\s*:\s*[^.]*?\b(?:has|have) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
       [new RegExp(String.raw`\bOn a hit, ${SUBJECT} (?:takes? [^.]*?,? and )?(?:has|is|becomes?|gains?)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "hit"]
     ];

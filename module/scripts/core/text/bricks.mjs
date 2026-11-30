@@ -79,6 +79,9 @@ export const BRICKS = Object.freeze({
   commandedTurn:   {}
 });
 
+/** Every mechanic the reader can name. Each has its label, `DND5ECOMBAT.Lecture.Mecanique.<kind>` (lang/). */
+export const BRICK_KINDS = Object.freeze(Object.keys(BRICKS));
+
 /**
  * What the engine has for a mechanic.
  * @param {string} kind           a key of `BRICKS`

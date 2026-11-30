@@ -3,6 +3,7 @@
     "namespaces": ["DND5ECOMBAT"],
     "calls": [{ "fn": "loc", "prefix": "DND5ECOMBAT." }],
     "fileHelpers": [{ "define": "const t = \\(key, data\\) => game\\.i18n\\.format\\(`DND5ECOMBAT\\.([A-Za-z0-9_.]+)\\.\\$\\{key\\}`", "call": "t", "prefix": "DND5ECOMBAT." }],
+    "lists": [{ "prefix": "DND5ECOMBAT.Lecture.Mecanique", "file": "core/text/bricks.mjs", "export": "BRICK_KINDS" }],
     "minKeys": 1000
   },
   "requests": {
