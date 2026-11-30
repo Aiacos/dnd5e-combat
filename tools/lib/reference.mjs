@@ -405,8 +405,50 @@ async function contentPage() {
   for ( const [key, list] of [...byKey.entries()].sort((a, b) => a[0].localeCompare(b[0])) ) out.push(`| \`${key}\` | ${list.length} | ${sample(list)} |`);
   out.push("", "## Déclencheurs : moment → action", "", "| Moment → action | Entrées | Exemples |", "|---|---|---|");
   for ( const [name, set] of [...actions.entries()].sort((a, b) => a[0].localeCompare(b[0])) ) out.push(`| \`${name}\` | ${set.size} | ${sample(set)} |`);
-  out.push("");
+  out.push("", ...(await mergeSection()), "");
   return { text: out.join("\n") };
+}
+
+/** What each merge strategy of `core/content/merge.mjs` does, for the authors of a content table (issue #243). */
+const MERGE_NOTES = Object.freeze({
+  shallow: "an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay",
+  list: "a list replaced whole",
+  copy: "an object replaced whole",
+  deep: "a nested object replaced whole",
+  triggers: "the list of declarations replaced whole (a single declaration counts as a list of one)",
+  trace: "an object merged field by field, or a plain value that replaces it"
+});
+
+/**
+ * The section "Merging layers": the order of the layers and the strategy of every entry key, read from `MERGE`. `replace` is the
+ * common case, so only the other keys are listed; a strategy with no note here fails the build rather than being left out.
+ */
+async function mergeSection() {
+  const { MERGE } = await import(pathToFileURL(join(SCRIPTS, "core/content/merge.mjs")).href);
+  const groups = new Map();
+  for ( const [key, strategy] of Object.entries(MERGE) ) {
+    if ( strategy === "replace" ) continue;
+    if ( !(strategy in MERGE_NOTES) ) throw new Error(`reference: merge strategy "${strategy}" (key "${key}") has no note in MERGE_NOTES`);
+    if ( !groups.has(strategy) ) groups.set(strategy, []);
+    groups.get(strategy).push(key);
+  }
+  const replaced = Object.values(MERGE).filter(s => s === "replace").length;
+  const out = [
+    "## Merging layers",
+    "",
+    "An item's effective entry is built from layers, the later one winning: text read from an NPC feature, enchantment, shipped",
+    "content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own",
+    "flags. Layers are not merged \"key by key\" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).",
+    "",
+    `**Replaced whole** (${replaced} keys): every key not listed below. The upper layer's value stands alone — a table that declares`,
+    "`dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.",
+    "",
+    "| Strategy | What the upper layer does | Keys |",
+    "|---|---|---|"
+  ];
+  for ( const [strategy, keys] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])) )
+    out.push(`| \`${strategy}\` | ${MERGE_NOTES[strategy]} | ${keys.sort().map(k => `\`${k}\``).join(", ")} |`);
+  return out;
 }
 
 /* ------------------------------------------------------------------ scénarios ---- */

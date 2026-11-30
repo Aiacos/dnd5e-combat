@@ -401,3 +401,21 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `startOfTurn → resave` | 7 | `air-element`, `bestow-curse`, `burnt-othur-fumes`, `earth-element`, `fire-element`, `searing-smite`, … |
 | `turnEnd → replay` | 2 | `gust-of-wind`, `hunger-of-hadar` |
 | `turnStart → replay` | 2 | `hunger-of-hadar`, `stinking-cloud` |
+
+## Merging layers
+
+An item's effective entry is built from layers, the later one winning: text read from an NPC feature, enchantment, shipped
+content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
+flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
+
+**Replaced whole** (257 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+`dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
+
+| Strategy | What the upper layer does | Keys |
+|---|---|---|
+| `copy` | an object replaced whole | `afterSneak`, `afterUse`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `zoneEnd` |
+| `deep` | a nested object replaced whole | `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `selfZone` |
+| `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `breaksOnOrigin`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects` |
+| `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `hitDiceHeal`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
+| `trace` | an object merged field by field, or a plain value that replaces it | `trace` |
+| `triggers` | the list of declarations replaced whole (a single declaration counts as a list of one) | `triggers` |
