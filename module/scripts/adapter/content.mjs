@@ -78,7 +78,7 @@ function identifierSignature(item) {
 }
 
 /**
- * §578: an identifier another module declared to be the same thing under another name (`api.content.register(…, { aliases })`)
+ * §579: an identifier another module declared to be the same thing under another name (`api.content.register(…, { aliases })`)
  * is read under the engine's identifier. Followed once, after everything else: a registered source (an exact document) is never
  * an alias. `alias` keeps the identifier the item would have had.
  */
@@ -102,7 +102,7 @@ function computeIdentifier(item) {
   const known = key ? SOURCES[key] : null;
   if ( known ) return { id: known, from: "source" };
   const own = item?.system?.identifier;
-  // §578: the name the item had before it was renamed or translated — kept by the translation layer, else by an importer.
+  // §579: the name the item had before it was renamed or translated — kept by the translation layer, else by an importer.
   const original = item?.flags?.babele?.originalName ?? item?.flags?.ddbimporter?.originalName;
   const translated = !!own && !!original && (own === kebab(item.name)) && (kebab(original) !== own);
   if ( own && !translated ) return aliased({ id: own, from: "item" });
@@ -256,7 +256,7 @@ function itemLayer(item) {
 }
 
 /**
- * §579: what role selectors resolve against — the activities and the effects of the item, in the order its sheet shows them
+ * §580: what role selectors resolve against — the activities and the effects of the item, in the order its sheet shows them
  * (`sort`, then the order of the data). The name is the one written in the data (`_source`), not dnd5e's default label.
  * @returns {import("../core/content/selectors.mjs").ItemShape}
  */
@@ -271,7 +271,7 @@ export function shapeOf(item) {
 }
 
 /**
- * §579: the tables' layer of an item whose identifier cites role selectors — each table (shipped, then registered, in order)
+ * §580: the tables' layer of an item whose identifier cites role selectors — each table (shipped, then registered, in order)
  * resolved against the item, then merged: a selector of a later table and an id of an earlier one meet as ids, as the merge
  * expects. Kept per item until its activities or effects change (ids, types, names, order) or a table is registered.
  */
@@ -288,7 +288,7 @@ function tablesLayer(item, id) {
   return value;
 }
 
-/** §579: a layer read outside the tables (world override, item flags, enchantment), resolved against the item when it cites selectors. */
+/** §580: a layer read outside the tables (world override, item flags, enchantment), resolved against the item when it cites selectors. */
 const resolvedLayer = (item, layer, cites=hasSelectors(layer)) => ((layer && cites) ? resolveEntry(layer, shapeOf(item)) : { entry: layer, unresolved: [] });
 
 /** The world override of an identifier, its selectors resolved against the item. */
@@ -309,7 +309,7 @@ export function contentOf(item) {
     const general = (id && GENERAL_RULES.has(id)) ? (CONTENT[id] ?? null) : null;
     return { identifier: id, entry: general ? mergeEntries([general]) : null, layers: { text: false, module: !!general, world: false, item: false } };
   }
-  // §579: an identifier no table cites a selector under (nearly all of them) is read straight from `CONTENT`.
+  // §580: an identifier no table cites a selector under (nearly all of them) is read straight from `CONTENT`.
   const module = !id ? null : (citesSelectors(id) ? tablesLayer(item, id).entry : (CONTENT[id] ?? null));
   const layers = { text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)).entry, module, world: worldLayer(item, id).entry,
     item: resolvedLayer(item, itemLayer(item)).entry };
@@ -325,7 +325,7 @@ export const contentApplies = () => contentEnabled;
 
 /**
  * The layers `contentOf` merges, apart and unmerged, whatever the automation level — for the item verdict (adapter/verdict.mjs).
- * Each layer comes with its role selectors resolved against the item (§579) and the ones that found nothing (`unresolved`).
+ * Each layer comes with its role selectors resolved against the item (§580) and the ones that found nothing (`unresolved`).
  * `tables`: what each table says under the identifier, shipped first (`source` null), then registered ones in order.
  * @returns {{identifier: {id: string|null, from: string|null, alias?: string}, text: object|null,
  *   enchant: {entry: object|null, unresolved: object[]}, tables: Array<{source: string|null, entry: object|null, unresolved: object[]}>,
@@ -396,7 +396,7 @@ export function entryOfIdentifier(id) {
   if ( !contentEnabled ) return null;
   if ( !id ) return null;
   const world = worldOverrides()[id] ?? null;
-  // §579: no item, so no activity a role selector could designate — what cites one is left out.
+  // §580: no item, so no activity a role selector could designate — what cites one is left out.
   const NOTHING = { activities: [], effects: [] };
   const tables = citesSelectors(id) ? mergeEntries(declarationsOf(id).map(d => resolveEntry(d.entry, NOTHING).entry)) : (CONTENT[id] ?? null);
   return mergeEntries([tables, (world && read.selected.has(id)) ? resolveEntry(world, NOTHING).entry : world]);

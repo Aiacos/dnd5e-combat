@@ -9,6 +9,8 @@
  * - `suspends: [clé, …]` : tant que l'objet est porté, ces traits de son porteur ne fonctionnent pas (une clé d'entrée : `regeneration`).
  */
 
+import { isId } from "./content/shared.mjs";
+
 /** Les traits qu'un objet porté sait suspendre : ceux que le moteur relit en tenant compte de `suspends` (adapter/form-lock.mjs). */
 export const SUSPENDABLE = Object.freeze(["regeneration"]);
 
@@ -32,7 +34,7 @@ export function validateFormLock(value, damageTypes=null) {
       if ( ("to" in step) && (step.to !== "bearer") ) errors.push(`${at}.to: "bearer" or absent`);
       for ( const key of Object.keys(step) ) if ( !["type", "to", "formula", "damageType", "activity"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
       if ( "activity" in step ) {
-        if ( !/^[A-Za-z0-9]{16}$/.test(step.activity ?? "") ) errors.push(`${at}.activity: activity id (16 characters) expected`);
+        if ( !isId(step.activity) ) errors.push(`${at}.activity: activity id (16 characters) expected`);
         return;
       }
       if ( (typeof step.formula !== "string") || !step.formula.trim() ) errors.push(`${at}.formula: formula required`);

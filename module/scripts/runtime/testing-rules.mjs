@@ -356,29 +356,30 @@ export function attacksThisTurn({ sourceId=null, targetId=null }={}) {
 export function identify({ tokenId }) {
   const actor = viewedToken({ tokenId }).actor;
   return (actor?.items ?? []).map(item => {
-    const { id, from } = identifierOf(item);
-    return { item: item.name, id: item.id, identifier: id, from, rules: Object.keys(contentOf(item).entry ?? {}), triggers: contentOf(item).entry?.triggers ?? null };
+    const { id, from, alias=null } = identifierOf(item);
+    return { item: item.name, id: item.id, identifier: id, from, alias, rules: Object.keys(contentOf(item).entry ?? {}), triggers: contentOf(item).entry?.triggers ?? null };
   }).filter(r => r.rules.length || (r.from !== "item"));
 }
 
 /**
  * The verdict on each item of a token (`api.content.verdict`), or on the item `itemId` alone — beside the keys `contentOf` merges
- * for it (`read`), so that a scenario can hold the two readings equal.
+ * for it (`read`), so that a scenario can hold the two readings equal — and the merged entry itself (`entry`), role selectors
+ * resolved to the item's own ids.
  */
 export function verdict({ tokenId, itemId=null }) {
   const actor = viewedToken({ tokenId }).actor;
   return Array.from(actor?.items ?? []).filter(item => !itemId || (item.id === itemId)).map(item => (
-    { item: item.name, id: item.id, read: Object.keys(contentOf(item).entry ?? {}), verdict: verdictOf(item) }));
+    { item: item.name, id: item.id, read: Object.keys(contentOf(item).entry ?? {}), entry: contentOf(item).entry, verdict: verdictOf(item) }));
 }
 
 /**
  * Registers a content table under `source` as another module would (`api.content.register`), or withdraws it (`table: null`) —
- * for a scenario that needs a registered layer. Returns what the registration returned.
+ * for a scenario that needs a registered layer, with its `sources` and `aliases` if any. Returns what the registration returned.
  */
-export function contentTable({ source, table=null }) {
+export function contentTable({ source, table=null, sources={}, aliases={} }) {
   gmOnly();
   if ( table === null ) return { unregistered: unregisterTable(source) };
-  return registerExternal(source, table);
+  return registerExternal(source, table, { sources, aliases });
 }
 
 /**

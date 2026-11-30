@@ -20,14 +20,14 @@
  * l'id de leur source de compendium ou leur propre id, comme content/sources.mjs. Une paire fausse est écartée et dite ; les sources
  * suivent la table : réenregistrer la source les remplace, `unregister` les retire.
  *
- * §578: `register(source, table, { aliases })` — `aliases`: `{ foreign identifier: engine identifier }`, for items that are the same
+ * §579: `register(source, table, { aliases })` — `aliases`: `{ foreign identifier: engine identifier }`, for items that are the same
  * spell or feature under another identifier (an importer naming it differently, a homebrew copy): they are read under the engine
  * identifier, with its rules. Validated like `sources` (a wrong pair is left out and said), they follow the table. Two tables
  * giving one foreign identifier two targets: the table registered last wins, and the result says so (`aliasConflicts`). An alias
  * whose target nobody has content for yet is kept — the content may come later, or the engine may handle that identifier in
  * code — and said (`aliasesWithoutContent`).
  *
- * §579: an entry may cite an activity or an effect by role (`@save`, `@attack:2`, `@effect:1`) instead of by id — see
+ * §580: an entry may cite an activity or an effect by role (`@save`, `@attack:2`, `@effect:1`) instead of by id — see
  * core/content/selectors.mjs.
  */
 
@@ -64,7 +64,7 @@ function checkItemFlags(item, data) {
  * @param {string} source                    L'id du module qui l'apporte.
  * @param {Record<string, object>} table     `{ identifiant dnd5e: entrée }`.
  * @param {{sources?: Record<string, string>, aliases?: Record<string, string>}} [options]
- *        §277 : `sources`, `{ id de document: identifiant }` ; §578: `aliases`, `{ foreign identifier: engine identifier }`.
+ *        §277 : `sources`, `{ id de document: identifiant }` ; §579: `aliases`, `{ foreign identifier: engine identifier }`.
  * @returns {{source: string, accepted: string[], rejected: Record<string, string[]>, sources: string[], rejectedSources: string[],
  *   aliases: string[], rejectedAliases: string[], aliasConflicts: Array<{alias: string, target: string, source: string, other: string}>,
  *   aliasesWithoutContent: string[]}}
@@ -86,7 +86,7 @@ export function registerExternal(source, table, { sources={}, aliases={} }={}) {
   if ( sources && (typeof sources === "object") && !Array.isArray(sources) ) {
     for ( const [docId, identifier] of Object.entries(sources) ) if ( !validateSources({ [docId]: identifier }).length ) goodSources[docId] = identifier;
   }
-  // §578: aliases, pair by pair like the sources. A foreign identifier the engine ships content for is never redirected.
+  // §579: aliases, pair by pair like the sources. A foreign identifier the engine ships content for is never redirected.
   const goodAliases = {};
   const rejectedAliases = checkAliases(aliases ?? {});
   if ( aliases && (typeof aliases === "object") && !Array.isArray(aliases) ) {
@@ -110,7 +110,7 @@ export function registerExternal(source, table, { sources={}, aliases={} }={}) {
     aliases: Object.keys(goodAliases), rejectedAliases, aliasConflicts: conflicts, aliasesWithoutContent };
 }
 
-/** §578: the errors of an alias table, the engine's own identifiers included: one it ships content for cannot be an alias. */
+/** §579: the errors of an alias table, the engine's own identifiers included: one it ships content for cannot be an alias. */
 const checkAliases = aliases => validateAliases(aliases, { reserved: id => id in SHIPPED });
 
 /** À `setup` : les autres modules donnent leur contenu par le hook, s'ils ne l'ont pas déjà fait par l'API. */
@@ -156,7 +156,7 @@ export const contentApi = Object.freeze({
   /** §277 : les erreurs d'une table de sources `{ id de document: identifiant }` (vide = valide). */
   validateSources,
   /**
-   * §578: the errors of an alias table `{ foreign identifier: engine identifier }` (empty = valid) — shape, chains, and a foreign
+   * §579: the errors of an alias table `{ foreign identifier: engine identifier }` (empty = valid) — shape, chains, and a foreign
    * identifier the engine ships content for.
    */
   validateAliases: checkAliases,
@@ -168,7 +168,7 @@ export const contentApi = Object.freeze({
   registered: registeredTables,
   /** §277 : `{ source: { id de document: identifiant } }` : les sources que d'autres modules ont enregistrées. */
   sources: registeredSources,
-  /** §578: `{ source: { foreign identifier: engine identifier } }`: the aliases other modules registered. */
+  /** §579: `{ source: { foreign identifier: engine identifier } }`: the aliases other modules registered. */
   aliases: registeredAliases,
   /**
    * §114 : les recettes — les briques du schéma dites pour un outil sans code (core/recipes.mjs). `build(recettes, { identifier,

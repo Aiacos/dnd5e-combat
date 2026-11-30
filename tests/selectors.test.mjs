@@ -1,9 +1,10 @@
 /**
- * Role selectors (core/content/selectors.mjs, §579) and aliases (§578): a rule written once works on the same spell or feature
+ * Role selectors (core/content/selectors.mjs, §580) and aliases (§579): a rule written once works on the same spell or feature
  * whatever tool brought it — recognized under another identifier (alias), its activities and effects cited by role instead of by
  * document id (selector). Synthetic content only.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
 import { validateEntry, validateAliases, aliasConflicts, validateSources, CONTENT_VERSION, SELECTOR_HEADS, SELECTOR_TYPES, isSelector, parseSelector,
   hasSelectors, resolveEntry, resolveSelector, shapeSignature, selectorName } from "../module/scripts/core/content.mjs";
 import { isId, isDocId } from "../module/scripts/core/content/shared.mjs";
@@ -167,6 +168,18 @@ describe("role selectors: the schema accepts one exactly where it accepts an id"
     expect(validateEntry({ curesOn: "@spell" })).toHaveLength(1);
     expect(validateEntry({ usageLimits: { "@attack:": { oncePerTurn: true } } })).toHaveLength(1);
     expect(validateEntry({ endsOnUse: ["@save", "save"] })).toHaveLength(1);
+  });
+
+  it("every key that lists activity or effect ids takes selectors: no id test written on the spot in the validators", () => {
+    // Found on the bench: `noDamage`, `dropsEffects`, `burns` and `formLock.onAttempt` tested the 16 characters themselves.
+    expect(validateEntry({ noDamage: ["@attack"] })).toEqual([]);
+    expect(validateEntry({ dropsEffects: ["@effect:1"] })).toEqual([]);
+    expect(validateEntry({ burns: ["@effect"] })).toEqual([]);
+    const local = /\/\^\[A-Za-z0-9\]\{16\}\$\//;
+    const dir = new URL("../module/scripts/core/content/", import.meta.url);
+    const stray = readdirSync(dir).filter(f => f.endsWith(".mjs") && !["shared.mjs"].includes(f))
+      .filter(f => local.test(readFileSync(new URL(f, dir), "utf8")));
+    expect(stray).toEqual([]);
   });
 
   it("a document id stays a document id: sources never take a selector", () => {
