@@ -1,0 +1,61 @@
+name: Automation request
+description: Ask for an item (spell, feature, weapon…) to be automated, or report a problem with its automation.
+title: "Automation request: "
+labels: ["automation-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The quickest way: open the item's **DAS verdict** (DAS · Homebrew, button in the item sheet's header) and click
+        **Request this automation** — it fills this in for you and looks for an open request first.
+        Before opening a new one, search the open issues for the item's identifier: if one exists, add a thumbs-up reaction to it.
+
+        **Never paste the item's description or any other text from a book**: this tracker is public.
+  - type: input
+    id: item
+    attributes:
+      label: Item
+      description: The item's name and its dnd5e type.
+      placeholder: "Frost Wave (spell)"
+    validations:
+      required: true
+  - type: input
+    id: identifier
+    attributes:
+      label: Identifier
+      description: The item's dnd5e identifier (Details tab), as DAS reads it.
+      placeholder: "frost-wave"
+    validations:
+      required: true
+  - type: textarea
+    id: book
+    attributes:
+      label: Book
+      description: Book and page (the item's Source field), and the compendium it comes from if any.
+      placeholder: "Player's Handbook 2024, p. 12 · rules 2024"
+  - type: input
+    id: importer
+    attributes:
+      label: Importer
+      description: The module that imported the item (for instance DDB Importer), or "none".
+      placeholder: "none detected"
+  - type: textarea
+    id: verdict
+    attributes:
+      label: What DAS reads today
+      description: The status of the DAS verdict (rules / data only / nothing), the rules it reads and the item's activities.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: DAS · Core, DAS · Homebrew, dnd5e and Foundry.
+      placeholder: "DAS · Core 0.300.0 · DAS · Homebrew 0.4.0 · dnd5e 6.0.6 · Foundry 14.367"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happens / what is expected
+      description: In your own words. Please do not paste the book's text.
+    validations:
+      required: true
