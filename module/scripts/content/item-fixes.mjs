@@ -116,7 +116,8 @@ export const ITEM_FIXES = Object.freeze({
   // Armes à recharge du Guide : sans activité « Recharger » (le Fusil automatique en a deux), l'arme reste vide.
   "antimatter-rifle": { dataFixes: reloads(2) },
   "laser-pistol": { dataFixes: reloads(50) },
-  "laser-rifle": { dataFixes: reloads(30) },
+  // The Laser Rifle of the Tasha's module (4.0.0) has no damage type: radiant, as in the Dungeon Master's Guide's own copy.
+  "laser-rifle": { dataFixes: [...reloads(30), { path: "system.damage.base.types", from: [], value: ["radiant"] }] },
   // Trébuchet : le tir dépense les utilisations de l'activité (aucune) au lieu des charges de l'item que « Charger » remplit.
   // O8h (§351) : et sa portée minimale (« ne peut pas toucher une cible à 18 m ou moins »), comme le Mangonneau plus bas.
   "trebuchet": {
