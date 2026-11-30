@@ -19,7 +19,8 @@ import { dataFixPlanOf, applyDataFixes } from "../../adapter/data-fixes.mjs";
 import { sourceKind } from "../../core/item-sources.mjs";
 import { withDataFixes } from "../../core/data-fixes.mjs";
 import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/antimagic.mjs";
-import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards } from "../../core/phb-update.mjs";
+import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutSpellChanges,
+  keptSpellChanges } from "../../core/phb-update.mjs";
 import { spellDuplicates } from "../../core/spell-duplicates.mjs";
 import { missingModifications, modifyOrigin } from "../../core/modify-item.mjs";
 import { summonGaps } from "../../core/summon-permissions.mjs";
@@ -824,11 +825,17 @@ const phb3Subclasses = {
   }
 };
 
+/** Issue #297: is this the copy of a spell that a "cast" activity keeps on the sheet (`flags.dnd5e.cachedFor`, dnd5e)? */
+const isCachedSpell = item => (item.type === "spell") && !!item.flags?.dnd5e?.cachedFor;
+
 /** L'objet du Manuel remplacé par sa référence : données de la référence, état de la fiche gardé (midiReplacement), plus sa classe. */
 function phb3Replacement(item, reference) {
   const data = midiReplacement(item, reference);
   const old = item.toObject().system ?? {};
   if ( old.classIdentifier && !data.system.classIdentifier ) data.system.classIdentifier = old.classIdentifier;
+  // Issue #297: a spell cached by a "cast" activity keeps the enchantment the activity set on it (dnd5e's "Spell Changes").
+  const changes = isCachedSpell(item) ? keptSpellChanges(item.toObject(), data) : null;
+  if ( changes ) data.effects = [...(data.effects ?? []), changes];
   const grant = spellGrantOf(item);
   if ( grant ) {
     // §469 : un sort accordé par un avancement (Châtiment divin du Paladin, sort gratuit d'un don…) reçoit à l'octroi les réglages de cet
@@ -866,7 +873,9 @@ async function phb3Outdated(actor) {
     if ( !reference ) { out.push({ item, reference: null, reasons: [] }); continue; }
     const ref = phbShape(fixedReference(reference));
     // §547: a granted spell's free-cast activity (added at the grant and at our replacement) is not a difference from the Handbook.
-    const own = spellGrantOf(item) ? withoutGrantedForwards(phbShape(item.toObject()), ref) : phbShape(item.toObject());
+    const granted = spellGrantOf(item) ? withoutGrantedForwards(phbShape(item.toObject()), ref) : phbShape(item.toObject());
+    // Issue #297: nor is the "Spell Changes" enchantment of a spell a "cast" activity cached on the sheet.
+    const own = isCachedSpell(item) ? withoutSpellChanges(granted, ref) : granted;
     const reasons = phbDifferences(own, ref);
     if ( lostSpellGrant(item) ) reasons.push("grant");
     if ( reasons.length ) out.push({ item, reference, reasons });

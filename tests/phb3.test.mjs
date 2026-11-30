@@ -6,7 +6,8 @@ import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content.mjs";
 import { CONTENT, SHIPPED, SRD_ALIASES } from "../module/scripts/content/index.mjs";
 import { hiddenAtLevel } from "../module/scripts/core/level-gate.mjs";
-import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, grantedForwards, withoutGrantedForwards } from "../module/scripts/core/phb-update.mjs";
+import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, grantedForwards, withoutGrantedForwards, withoutSpellChanges,
+  keptSpellChanges, SPELL_CHANGES_ID } from "../module/scripts/core/phb-update.mjs";
 
 /** Une formule de dés évaluée sans Foundry : les données remplacées, `NdF` rendu « N|F » pour lire le nombre et les faces. */
 function dice(formula, levels) {
@@ -384,5 +385,38 @@ describe("§547: a granted spell's free-cast activity is not a difference from t
     newer.system.activities.dnd5eactivity000.damage.parts[0].number = 3;
     const own = phbShape(granted), ref = phbShape(newer);
     expect(phbDifferences(withoutGrantedForwards(own, ref), ref)).toEqual(["content"]);
+  });
+});
+
+describe("#297: the \"Spell Changes\" enchantment of a cached spell is not a difference from the Handbook", () => {
+  const hand = { system: { identifier: "mage-hand", activities: { dnd5eactivity000: { type: "utility" } } }, effects: [] };
+  const changes = { _id: SPELL_CHANGES_ID, type: "enchantment",
+    system: { changes: [{ key: "system.method", type: "override", value: "spell" }] } };
+  const cached = { ...structuredClone(hand), effects: [changes] };
+
+  it("the enchantment is dropped from the comparison: no reason left", () => {
+    const own = phbShape(cached), ref = phbShape(hand);
+    expect(phbDifferences(own, ref)).toEqual(["effects"]);
+    expect(phbDifferences(withoutSpellChanges(own, ref), ref)).toEqual([]);
+  });
+
+  it("another added effect, or an effect the Handbook changed, still counts", () => {
+    const odd = { ...structuredClone(hand), effects: [changes, { _id: "anotherEffect001", changes: [] }] };
+    expect(phbDifferences(withoutSpellChanges(phbShape(odd), phbShape(hand)), phbShape(hand))).toEqual(["effects"]);
+    const effect = value => ({ _id: "handbookEffect01", changes: [{ key: "a", mode: 2, value }] });
+    const before = { ...structuredClone(hand), effects: [changes, effect("1")] };
+    const newer = { ...structuredClone(hand), effects: [effect("2")] };
+    expect(phbDifferences(withoutSpellChanges(phbShape(before), phbShape(newer)), phbShape(newer))).toEqual(["content"]);
+  });
+
+  it("a spell with no such enchantment is left as it is", () => {
+    const own = phbShape(hand);
+    expect(withoutSpellChanges(own, phbShape(hand))).toBe(own);
+  });
+
+  it("the replacement gets the enchantment back, once", () => {
+    expect(keptSpellChanges(cached, structuredClone(hand))).toEqual(changes);
+    expect(keptSpellChanges(hand, structuredClone(hand))).toBeNull();
+    expect(keptSpellChanges(cached, { effects: [{ _id: SPELL_CHANGES_ID }] })).toBeNull();
   });
 });

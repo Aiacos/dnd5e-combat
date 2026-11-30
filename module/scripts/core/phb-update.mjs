@@ -75,6 +75,37 @@ export function withoutGrantedForwards(own, reference) {
   return { ...own, activities: Object.fromEntries(Object.entries(own.activities).filter(([id]) => !drop.includes(id))) };
 }
 
+/**
+ * Issue #297: the id of the enchantment dnd5e adds to the copy of a spell that a "cast" activity keeps on the sheet ("Spell
+ * Changes": no Concentration, another duration, components dropped… — `CastActivity.ENCHANTMENT_ID`, a static id cut to 16
+ * characters).
+ */
+export const SPELL_CHANGES_ID = "dnd5espellchange";
+
+/**
+ * Issue #297: the own shape of a spell cached by a "cast" activity, without its "Spell Changes" enchantment. The Handbook's
+ * reference never has that effect: compared as is, the cached spell was listed as "effects changed", and the replacement removed
+ * what the activity had set on it. An effect of that id the reference also has is kept (compared like any other).
+ * @param {ReturnType<typeof phbShape>} own
+ * @param {ReturnType<typeof phbShape>} reference
+ */
+export function withoutSpellChanges(own, reference) {
+  if ( !(SPELL_CHANGES_ID in (own.effects ?? {})) || (SPELL_CHANGES_ID in (reference.effects ?? {})) ) return own;
+  return { ...own, effects: Object.fromEntries(Object.entries(own.effects).filter(([id]) => id !== SPELL_CHANGES_ID)) };
+}
+
+/**
+ * Issue #297: the "Spell Changes" enchantment of a cached spell's source data, to put back on its replacement (null: none, or the
+ * replacement already has an effect of that id).
+ * @param {object} old          Source data of the sheet's spell (`{ effects }`).
+ * @param {object} replacement  Data of the item that replaces it.
+ * @returns {object|null}
+ */
+export function keptSpellChanges(old, replacement) {
+  const effect = (old?.effects ?? []).find(e => e?._id === SPELL_CHANGES_ID) ?? null;
+  return (effect && !(replacement?.effects ?? []).some(e => e?._id === SPELL_CHANGES_ID)) ? effect : null;
+}
+
 /** Le `sourceItem` d'un sort donné par une sous-classe renommée (`subclass:<ancien>` → `subclass:<nouveau>`), sinon null. */
 export function renamedSourceItem(sourceItem, from, to) {
   return (sourceItem === `subclass:${from}`) ? `subclass:${to}` : null;
