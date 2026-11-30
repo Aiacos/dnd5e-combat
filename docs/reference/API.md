@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-361 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+363 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -108,6 +108,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
+| `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
 | `api.content.builtin` | _données (1009 clés)_ |  |  |
 | `api.content.facts` | _liste (98)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
@@ -121,13 +122,14 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.recipes.list` | _données (15 clés)_ |  |  |
 | `api.content.recipes.publicKeys` | _liste (7)_ |  |  |
 | `api.content.recipes.version` | _number_ |  |  |
-| `api.content.register` | `(source, table, { sources={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
+| `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
 | `api.content.shipped` | _données (1009 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
 | `api.content.validate` | `(entry)` | `runtime/content.mjs` | Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. |
+| `api.content.validateAliases` | `(aliases)` | `runtime/content.mjs` | §578: the errors of an alias table, the engine's own identifiers included: one it ships content for cannot be an alias. |
 | `api.content.validateSources` | `(sources)` | `core/content/entry.mjs` | §277 : les erreurs d'une table de sources `{ id de document: identifiant }` — les correspondances qu'un module enregistre avec sa table (`api.content.register(source, table, { sources })`) pour des items qui n'ont pas d… |
 | `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — and, with no rule at all, what its dnd5e da… |
 | `api.content.version` | _number_ |  |  |

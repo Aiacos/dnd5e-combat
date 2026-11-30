@@ -37,31 +37,42 @@ function canonical(value) {
 /**
  * @param {object} input
  * @param {{id: string|null, from: string|null}} input.identifier   What `identifierOf` returned.
- * @param {Array<{layer: string, source?: string|null, entry: object|null}>} input.layers
- *        The layers read on the item, in merge order. `source`: who brought a `registered` table (a module id, a pack).
+ * @param {{id: string|null, from: string|null, alias?: string}} input.identifier   `alias`: with `from: "alias"`, the identifier
+ *        the item would have had without the alias.
+ * @param {Array<{layer: string, source?: string|null, entry: object|null, unresolved?: Array<{key: string, selector: string}>}>} input.layers
+ *        The layers read on the item, in merge order, role selectors already resolved. `source`: who brought a `registered` table
+ *        (a module id, a pack). `unresolved`: the selectors of that layer that found nothing on the item, and the key they dropped.
  * @param {string[]} [input.activities]   The type of each activity of the item.
  * @param {number} [input.effects]        How many effects the item carries.
  * @param {boolean} [input.applies]       Whether per-item content applies at the current automation level.
  * @returns {{
- *   status: "rules"|"data"|"none", applies: boolean, identifier: string|null, identifierFrom: string|null,
- *   layers: Array<{layer: string, source: string|null, keys: string[], redundant: string[]}>,
- *   keys: string[], dataOnly: boolean, data: {activities: Record<string, number>, effects: number}
+ *   status: "rules"|"data"|"none", applies: boolean, identifier: string|null, identifierFrom: string|null, alias: string|null,
+ *   layers: Array<{layer: string, source: string|null, keys: string[], redundant: string[], unresolved: string[]}>,
+ *   keys: string[], dataOnly: boolean, data: {activities: Record<string, number>, effects: number},
+ *   unresolved: Array<{layer: string, source: string|null, key: string, selector: string}>
  * }}
- *   `layers`: only those that declare something. `redundant`: the keys of a layer whose value changes nothing — the layers below
+ *   `alias`: the identifier the item carries, when it is read under another one through an alias.
+ *   `layers`: only those that declare something, or cite a selector that found nothing. `unresolved` (of a layer): those selectors;
+ *   (of the verdict): each of them with the entry key it dropped — a rule written for an activity or an effect this item lacks. `redundant`: the keys of a layer whose value changes nothing — the layers below
  *   already give the same reading (for the author of a table: a rule the engine now covers by itself).
  *   `keys`: the keys of the merged entry. `dataOnly`: the entry only repairs data (see `DATA_ONLY_KEYS`).
  */
 export function verdictFrom({ identifier, layers=[], activities=[], effects=0, applies=true }={}) {
   const read = [];
   let below = null;
-  for ( const { layer, source=null, entry } of layers ) {
+  const unresolved = [];
+  for ( const { layer, source=null, entry, unresolved: lost=[] } of layers ) {
     if ( !VERDICT_LAYERS.includes(layer) ) throw new Error(`verdict: unknown layer "${layer}"`);
-    if ( !isObject(entry) ) continue;
-    const keys = sortKeys(Object.keys(entry).filter(key => RANK.has(key)));
-    if ( !keys.length ) continue;
+    for ( const { key, selector } of lost ) unresolved.push({ layer, source, key, selector });
+    const selectors = [...new Set(lost.map(u => u.selector))];
+    const keys = isObject(entry) ? sortKeys(Object.keys(entry).filter(key => RANK.has(key))) : [];
+    if ( !keys.length ) {
+      if ( selectors.length ) read.push({ layer, source, keys: [], redundant: [], unresolved: selectors });
+      continue;
+    }
     const merged = mergeEntries([below, entry]);
     const redundant = below ? keys.filter(key => (key in below) && (canonical(merged[key]) === canonical(below[key]))) : [];
-    read.push({ layer, source, keys, redundant });
+    read.push({ layer, source, keys, redundant, unresolved: selectors });
     below = merged;
   }
   const keys = below ? Object.keys(below) : [];
@@ -71,7 +82,8 @@ export function verdictFrom({ identifier, layers=[], activities=[], effects=0, a
   const status = ruleKeys.length ? "rules" : (Object.keys(counts).length ? "data" : "none");
   return {
     status, applies: !!applies, identifier: identifier?.id ?? null, identifierFrom: identifier?.from ?? null,
+    alias: (identifier?.from === "alias") ? (identifier.alias ?? null) : null,
     layers: read, keys, dataOnly: !!keys.length && !ruleKeys.length,
-    data: { activities: counts, effects: Number(effects) || 0 }
+    data: { activities: counts, effects: Number(effects) || 0 }, unresolved
   };
 }

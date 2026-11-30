@@ -46,7 +46,7 @@ import { SPELL_RULES } from "./spell-rules.mjs";
 import { GEAR } from "./gear.mjs";
 import { ITEM_FIXES } from "./item-fixes.mjs";
 import { GM_ALERTS } from "./gm-alerts.mjs";
-import { mergeEntries } from "../core/content.mjs";
+import { mergeEntries, hasSelectors } from "../core/content.mjs";
 import { SOURCE_IDENTIFIERS } from "./sources.mjs";
 import { BURSTS, RECASTS, TURN_STARTS, BOLTS, OBSCURES, HEAL_MAX, DUPLICATES, SAVE_ADVANTAGES, ON_FELL, BONUS_ATTACKS, REACTIVE_SPELLS, FREE_SOMATIC, PROJECTILES, LEAPS } from "./bursts.mjs";
 
@@ -137,12 +137,24 @@ const REGISTERED = new Map();
 let stamp = 0;
 export const tablesStamp = () => stamp;
 
+/**
+ * The identifiers under which a registered table cites a role selector (core/content/selectors.mjs). `contentOf` asks for every
+ * item of every actor: an identifier that is not here is read straight from `CONTENT`, as before; one that is has its tables
+ * resolved against the item first (adapter/content.mjs). Shipped content cites none (tests/selectors.test.mjs).
+ */
+const SELECTED = new Set();
+export const citesSelectors = id => SELECTED.has(id);
+
 function rebuild() {
   stamp++;
+  SELECTED.clear();
   for ( const id of Object.keys(CONTENT) ) delete CONTENT[id];
   Object.assign(CONTENT, SHIPPED);
   for ( const table of REGISTERED.values() ) {
-    for ( const [id, entry] of Object.entries(table) ) CONTENT[id] = mergeEntries([CONTENT[id] ?? null, entry]);
+    for ( const [id, entry] of Object.entries(table) ) {
+      CONTENT[id] = mergeEntries([CONTENT[id] ?? null, entry]);
+      if ( hasSelectors(entry) ) SELECTED.add(id);
+    }
   }
 }
 
@@ -162,6 +174,7 @@ export function registerTable(source, table) {
 export function unregisterTable(source) {
   const had = REGISTERED.delete(source);
   if ( REGISTERED_SOURCES.delete(source) ) rebuildSources();
+  if ( REGISTERED_ALIASES.delete(source) ) rebuildAliases();
   if ( had ) rebuild();
   return had;
 }
@@ -172,10 +185,18 @@ export function unregisterTable(source) {
  */
 export const SOURCES = { ...SOURCE_IDENTIFIERS };
 
+/**
+ * How many times what `identifierOf` reads outside the item changed (registered sources, registered aliases): a kept
+ * identifier older than this is computed again (adapter/content.mjs).
+ */
+let identity = 0;
+export const identityStamp = () => identity;
+
 /** Les sources enregistrées : `source` (id du module) → `{ id de document: identifiant }`, dans l'ordre. */
 const REGISTERED_SOURCES = new Map();
 
 function rebuildSources() {
+  identity++;
   for ( const id of Object.keys(SOURCES) ) delete SOURCES[id];
   Object.assign(SOURCES, SOURCE_IDENTIFIERS);
   for ( const map of REGISTERED_SOURCES.values() ) Object.assign(SOURCES, map);
@@ -195,6 +216,38 @@ export function registerSources(source, sources) {
 /** Les sources enregistrées : `{ source: { id de document: identifiant } }`. */
 export function registeredSources() {
   return Object.fromEntries(Array.from(REGISTERED_SOURCES, ([source, map]) => [source, { ...map }]));
+}
+
+/**
+ * Aliases (foreign identifier → engine identifier) registered by other modules with their table, in registration order — the
+ * last one wins. Same object for the whole session (read by reference, adapter/content.mjs `identifierOf`). The engine ships
+ * none: its own renames are written at build time (`SRD_ALIASES`).
+ */
+export const ALIASES = {};
+
+/** Registered aliases: `source` (module id) → `{ foreign identifier: engine identifier }`, in order. */
+const REGISTERED_ALIASES = new Map();
+
+function rebuildAliases() {
+  identity++;
+  for ( const id of Object.keys(ALIASES) ) delete ALIASES[id];
+  for ( const map of REGISTERED_ALIASES.values() ) Object.assign(ALIASES, map);
+}
+
+/**
+ * Registers (or replaces, or removes with an empty table) the aliases of a module. Validates nothing: runtime/content.mjs only
+ * passes valid pairs. @returns {string[]} The foreign identifiers registered.
+ */
+export function registerAliases(source, aliases) {
+  if ( aliases && Object.keys(aliases).length ) REGISTERED_ALIASES.set(source, Object.freeze({ ...aliases }));
+  else REGISTERED_ALIASES.delete(source);
+  rebuildAliases();
+  return Object.keys(aliases ?? {});
+}
+
+/** Registered aliases: `{ source: { foreign identifier: engine identifier } }`. */
+export function registeredAliases() {
+  return Object.fromEntries(Array.from(REGISTERED_ALIASES, ([source, map]) => [source, { ...map }]));
 }
 
 /**

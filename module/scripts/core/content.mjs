@@ -1231,5 +1231,6 @@
  */
 
 export * from "./content/enums.mjs";
-export { validateEntry, validateTable, validateSources } from "./content/entry.mjs";
+export { validateEntry, validateTable, validateSources, validateAliases, aliasConflicts } from "./content/entry.mjs";
+export { SELECTOR_HEADS, SELECTOR_TYPES, isSelector, parseSelector, hasSelectors, resolveEntry, resolveSelector, selectorName, shapeSignature } from "./content/selectors.mjs";
 export { mergeEntries } from "./content/merge.mjs";

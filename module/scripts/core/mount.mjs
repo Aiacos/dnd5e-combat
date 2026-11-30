@@ -13,7 +13,7 @@
  * Le lien monture–cavalier tombe quand l'un d'eux est À terre, Neutralisé (ou pire) ou à 0 PV : le cavalier tombe À terre à côté.
  */
 
-import { isId, isObject } from "./content/shared.mjs";
+import { isDocId as isId, isObject } from "./content/shared.mjs";
 import { SIZES } from "./content/enums.mjs";
 import { INCAPACITATING } from "./conditions.mjs";
 

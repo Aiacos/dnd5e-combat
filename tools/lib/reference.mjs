@@ -405,7 +405,7 @@ async function contentPage() {
   for ( const [key, list] of [...byKey.entries()].sort((a, b) => a[0].localeCompare(b[0])) ) out.push(`| \`${key}\` | ${list.length} | ${sample(list)} |`);
   out.push("", "## Déclencheurs : moment → action", "", "| Moment → action | Entrées | Exemples |", "|---|---|---|");
   for ( const [name, set] of [...actions.entries()].sort((a, b) => a[0].localeCompare(b[0])) ) out.push(`| \`${name}\` | ${set.size} | ${sample(set)} |`);
-  out.push("", ...(await mergeSection()), "");
+  out.push("", ...(await mergeSection()), "", ...(await addressingSection()), "");
   return { text: out.join("\n") };
 }
 
@@ -449,6 +449,64 @@ async function mergeSection() {
   for ( const [strategy, keys] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])) )
     out.push(`| \`${strategy}\` | ${MERGE_NOTES[strategy]} | ${keys.sort().map(k => `\`${k}\``).join(", ")} |`);
   return out;
+}
+
+/**
+ * The section "Recognizing an item, citing its activities": aliases and role selectors, for the authors of a content table whose
+ * items do not come from the compendiums the shipped content was written for. The selector heads are read from the code.
+ */
+async function addressingSection() {
+  const { SELECTOR_TYPES } = await import(pathToFileURL(join(SCRIPTS, "core/content/selectors.mjs")).href);
+  return [
+    "## Recognizing an item, citing its activities",
+    "",
+    "The same spell or feature does not always arrive with the same data: an importer, a homebrew copy or a third-party compendium",
+    "may give it another identifier, and gives its activities and effects other document ids. Two tools keep one rule working on all",
+    "of them.",
+    "",
+    "### Aliases",
+    "",
+    "`api.content.register(source, table, { aliases })`, `aliases: { \"foreign-identifier\": \"engine-identifier\" }`. An item whose",
+    "identifier (its own, its compendium source's, or the one read from its name) is a registered alias is read under the engine",
+    "identifier, with every rule declared there. `api.content.identifierOf(item)` then returns `from: \"alias\"` and the foreign",
+    "identifier in `alias`; `api.content.verdict(item)` shows both. `api.content.validateAliases(aliases)` returns the errors of a",
+    "table, `api.content.aliases()` lists what is registered.",
+    "",
+    "- An alias is followed once: the target of an alias is never itself looked up as an alias, and a table that chains two is refused.",
+    "- An identifier the engine ships content for cannot be an alias: it belongs to the item that carries it.",
+    "- A registered source (`sources`, an exact document id) is read before any alias.",
+    "- Two tables giving one foreign identifier two targets: the table registered last wins. The result of `register` lists them in",
+    "  `aliasConflicts`.",
+    "- An alias whose target has no content yet is kept (the content may be registered later, or the engine may handle that identifier",
+    "  in code). The result of `register` lists them in `aliasesWithoutContent`.",
+    "- Aliases follow their table: registering the source again replaces them, `unregister` removes them.",
+    "",
+    "### Role selectors",
+    "",
+    "Wherever an entry takes the 16-character id of an activity or an effect of the item — as a value, in a list or as a key",
+    "(`usageLimits`, `ranges`, `effectChanges`…) — it also takes a selector, turned into the item's real id when the entry is read for",
+    "that item:",
+    "",
+    "| Selector | Designates |",
+    "|---|---|",
+    "| `@save` | the first save activity of the item (any activity type: " + SELECTOR_TYPES.map(t => `\`${t}\``).join(", ") + ") |",
+    "| `@save:2` | its second save activity |",
+    "| `@any:3` | its third activity, whatever the type |",
+    "| `@effect`, `@effect:2` | its first effect, its second effect |",
+    "| `@save:on-a-failed-save`, `@effect:prone` | the activity or effect of that name, in kebab-case |",
+    "",
+    "Ranks follow the order the item sheet shows (`sort`, then the order of the data). A rank is the sturdy form; a name only works",
+    "when every source gives the same name, in the same language.",
+    "",
+    "- A selector that finds nothing on an item never fails in play and never applies half a rule: in `triggers`, the declaration that",
+    "  cites it is left out; as a direct key of a map, that pair only; anywhere else, the whole entry key. `api.content.verdict(item)`",
+    "  lists them in `unresolved`.",
+    "- In a map, a written id wins over a selector that resolves to the same id.",
+    "- Each table is resolved against the item before the layers are merged, so a selector and an id that designate the same activity",
+    "  merge as one. World overrides and item flags take selectors too.",
+    "- A string that is exactly a selector is read as one wherever it stands in an entry.",
+    "- Shipped content keeps citing ids: they are the ids of the official documents, and nothing changes for them."
+  ];
 }
 
 /* ------------------------------------------------------------------ scénarios ---- */

@@ -4,7 +4,6 @@
  */
 
 import { verdictFrom } from "../core/content/verdict.mjs";
-import { declarationsOf } from "../content/index.mjs";
 import { layersOf, contentApplies } from "./content.mjs";
 
 /**
@@ -16,11 +15,11 @@ import { layersOf, contentApplies } from "./content.mjs";
  */
 export function verdictOf(item) {
   if ( !item || (typeof item !== "object") ) return null;
-  const { identifier, text, enchant, world, item: own } = layersOf(item);
-  const tables = declarationsOf(identifier.id).map(({ source, entry }) => ({ layer: source ? "registered" : "shipped", source, entry }));
+  const { identifier, text, enchant, tables, world, item: own } = layersOf(item);
   return verdictFrom({
     identifier,
-    layers: [{ layer: "text", entry: text }, { layer: "enchant", entry: enchant }, ...tables, { layer: "world", entry: world }, { layer: "item", entry: own }],
+    layers: [{ layer: "text", entry: text }, { layer: "enchant", ...enchant },
+      ...tables.map(t => ({ layer: t.source ? "registered" : "shipped", ...t })), { layer: "world", ...world }, { layer: "item", ...own }],
     activities: Array.from(item.system?.activities ?? [], a => a.type),
     effects: item.effects?.size ?? 0,
     applies: contentApplies()

@@ -10,8 +10,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { mergeEntries, validateEntry, CONTENT_VERSION, ENTRY_KEYS } from "../core/content.mjs";
-import { CONTENT, SOURCES } from "../content/index.mjs";
+import { mergeEntries, validateEntry, CONTENT_VERSION, ENTRY_KEYS, hasSelectors, resolveEntry, shapeSignature } from "../core/content.mjs";
+import { CONTENT, SOURCES, ALIASES, identityStamp, citesSelectors, declarationsOf, tablesStamp } from "../content/index.mjs";
 import { ENCHANTMENT_SOURCES } from "../content/sources.mjs";
 import { BASIC_ACTIONS } from "../content/actions.mjs";
 import { factsFor } from "./facts.mjs";
@@ -50,10 +50,11 @@ export function identifierOf(item) {
   if ( !item || (typeof item !== "object") ) return computeIdentifier(item);
   const sig = identifierSignature(item);
   const now = Date.now();
+  const stamp = identityStamp();
   const hit = identifiers.get(item);
-  if ( hit && (hit.sig === sig) && ((now - hit.at) < IDENTIFIER_TTL_MS) ) return hit.value;
+  if ( hit && (hit.sig === sig) && (hit.stamp === stamp) && ((now - hit.at) < IDENTIFIER_TTL_MS) ) return hit.value;
   const value = computeIdentifier(item);
-  identifiers.set(item, { sig, at: now, value });
+  identifiers.set(item, { sig, at: now, stamp, value });
   return value;
 }
 
@@ -62,7 +63,8 @@ export function identifierOf(item) {
  * per frame while a token walks (`sightRefresh` → `grantAll` → `ownDarknessSight`, `devilsSightRange`). Computing it (name
  * `slugify`, source keys, scroll) took 1.8 s out of a 6 s walk on the bench. The result is kept per item as long as the fields it
  * reads are unchanged (signature); what it reads outside the item (sources registered by a module, a compendium index loaded later,
- * the spells scrolls know) is read again after one second at most.
+ * the spells scrolls know) is read again after one second at most — and at once when a module registers or withdraws sources or
+ * aliases (`identityStamp`, content/index.mjs).
  */
 const IDENTIFIER_TTL_MS = 1000;
 const identifiers = new WeakMap();
@@ -75,10 +77,20 @@ function identifierSignature(item) {
     JSON.stringify(flags[MODULE_ID]?.scroll ?? null), owner?.id, owner?._stats?.compendiumSource, owner?.flags?.dnd5e?.sourceId].join("\u0001");
 }
 
+/**
+ * §578: an identifier another module declared to be the same thing under another name (`api.content.register(…, { aliases })`)
+ * is read under the engine's identifier. Followed once, after everything else: a registered source (an exact document) is never
+ * an alias. `alias` keeps the identifier the item would have had.
+ */
+function aliased(found) {
+  const target = found.id ? ALIASES[found.id] : null;
+  return target ? { id: target, from: "alias", alias: found.id } : found;
+}
+
 function computeIdentifier(item) {
   // §48 : un parchemin est reconnu sous l'identifiant du sort qu'il contient.
   const scroll = scrollSpellOf(item);
-  if ( scroll ) return { id: scroll.identifier, from: "scroll" };
+  if ( scroll ) return { id: ALIASES[scroll.identifier] ?? scroll.identifier, from: "scroll" };
   const sourceUuid = item?._stats?.compendiumSource ?? item?.flags?.dnd5e?.sourceId ?? null;
   // §277 : les sources livrées (content/sources.mjs) et celles qu'un autre module enregistre avec sa table.
   // §334 : d'abord « acteur.item » — un id d'item du Monster Manual est partagé entre créatures (« mmBite0000000000 ») ; la clé
@@ -90,14 +102,15 @@ function computeIdentifier(item) {
   const known = key ? SOURCES[key] : null;
   if ( known ) return { id: known, from: "source" };
   const own = item?.system?.identifier;
-  const original = item?.flags?.babele?.originalName;
+  // §578: the name the item had before it was renamed or translated — kept by the translation layer, else by an importer.
+  const original = item?.flags?.babele?.originalName ?? item?.flags?.ddbimporter?.originalName;
   const translated = !!own && !!original && (own === kebab(item.name)) && (kebab(original) !== own);
-  if ( own && !translated ) return { id: own, from: "item" };
+  if ( own && !translated ) return aliased({ id: own, from: "item" });
   const source = sourceUuid ? fromUuidSync(sourceUuid, { strict: false }) : null;
-  if ( source?.system?.identifier ) return { id: source.system.identifier, from: "compendium" };
-  if ( original ) return { id: kebab(original), from: "name" };
-  if ( own ) return { id: own, from: "item" };
-  if ( item?.name ) return { id: kebab(item.name), from: "name" };
+  if ( source?.system?.identifier ) return aliased({ id: source.system.identifier, from: "compendium" });
+  if ( original ) return aliased({ id: kebab(original), from: "name" });
+  if ( own ) return aliased({ id: own, from: "item" });
+  if ( item?.name ) return aliased({ id: kebab(item.name), from: "name" });
   return { id: null, from: null };
 }
 
@@ -190,7 +203,8 @@ export function worldOverrides() {
   if ( read && (read.settings === game.settings) ) return read.entries;
   const stored = game.settings.get(MODULE_ID, OVERRIDES_SETTING);
   const valid = stored && (typeof stored === "object") && (stored.v === CONTENT_VERSION);
-  read = { settings: game.settings, entries: (valid ? stored.entries : null) ?? {} };
+  const entries = (valid ? stored.entries : null) ?? {};
+  read = { settings: game.settings, entries, selected: new Set(Object.keys(entries).filter(id => hasSelectors(entries[id]))) };
   return read.entries;
 }
 
@@ -242,6 +256,48 @@ function itemLayer(item) {
 }
 
 /**
+ * §579: what role selectors resolve against — the activities and the effects of the item, in the order its sheet shows them
+ * (`sort`, then the order of the data). The name is the one written in the data (`_source`), not dnd5e's default label.
+ * @returns {import("../core/content/selectors.mjs").ItemShape}
+ */
+export function shapeOf(item) {
+  const bySort = (a, b) => (a.sort ?? 0) - (b.sort ?? 0);
+  const activities = Array.from(item?.system?.activities ?? []).sort(bySort);
+  const effects = Array.from(item?.effects ?? []).sort(bySort);
+  return {
+    activities: activities.map(a => ({ id: a.id ?? a._id, type: a.type, name: a._source?.name ?? a.name ?? "" })),
+    effects: effects.map(e => ({ id: e.id ?? e._id, name: e._source?.name ?? e.name ?? "" }))
+  };
+}
+
+/**
+ * §579: the tables' layer of an item whose identifier cites role selectors — each table (shipped, then registered, in order)
+ * resolved against the item, then merged: a selector of a later table and an id of an earlier one meet as ids, as the merge
+ * expects. Kept per item until its activities or effects change (ids, types, names, order) or a table is registered.
+ */
+const resolvedTables = new WeakMap();
+
+function tablesLayer(item, id) {
+  const shape = shapeOf(item);
+  const sig = `${id}\u0001${tablesStamp()}\u0001${shapeSignature(shape)}`;
+  const hit = resolvedTables.get(item);
+  if ( hit?.sig === sig ) return hit.value;
+  const tables = declarationsOf(id).map(({ source, entry }) => ({ source, ...resolveEntry(entry, shape) }));
+  const value = { entry: mergeEntries(tables.map(t => t.entry)), tables };
+  resolvedTables.set(item, { sig, value });
+  return value;
+}
+
+/** §579: a layer read outside the tables (world override, item flags, enchantment), resolved against the item when it cites selectors. */
+const resolvedLayer = (item, layer, cites=hasSelectors(layer)) => ((layer && cites) ? resolveEntry(layer, shapeOf(item)) : { entry: layer, unresolved: [] });
+
+/** The world override of an identifier, its selectors resolved against the item. */
+function worldLayer(item, id) {
+  const layer = id ? worldOverrides()[id] ?? null : null;
+  return resolvedLayer(item, layer, !!layer && read.selected.has(id));
+}
+
+/**
  * L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part.
  * @returns {{entry: object|null, identifier: string|null, layers: {module: boolean, world: boolean, item: boolean}}}
  */
@@ -253,7 +309,10 @@ export function contentOf(item) {
     const general = (id && GENERAL_RULES.has(id)) ? (CONTENT[id] ?? null) : null;
     return { identifier: id, entry: general ? mergeEntries([general]) : null, layers: { text: false, module: !!general, world: false, item: false } };
   }
-  const layers = { text: textLayer(item), enchant: enchantmentLayer(item), module: id ? CONTENT[id] ?? null : null, world: id ? worldOverrides()[id] ?? null : null, item: itemLayer(item) };
+  // §579: an identifier no table cites a selector under (nearly all of them) is read straight from `CONTENT`.
+  const module = !id ? null : (citesSelectors(id) ? tablesLayer(item, id).entry : (CONTENT[id] ?? null));
+  const layers = { text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)).entry, module, world: worldLayer(item, id).entry,
+    item: resolvedLayer(item, itemLayer(item)).entry };
   return {
     identifier: id,
     entry: mergeEntries([layers.text, layers.enchant, layers.module, layers.world, layers.item]),
@@ -266,13 +325,18 @@ export const contentApplies = () => contentEnabled;
 
 /**
  * The layers `contentOf` merges, apart and unmerged, whatever the automation level — for the item verdict (adapter/verdict.mjs).
- * The module layer is left out: its tables are read one by one there (`declarationsOf`).
- * @returns {{identifier: {id: string|null, from: string|null}, text: object|null, enchant: object|null, world: object|null, item: object|null}}
+ * Each layer comes with its role selectors resolved against the item (§579) and the ones that found nothing (`unresolved`).
+ * `tables`: what each table says under the identifier, shipped first (`source` null), then registered ones in order.
+ * @returns {{identifier: {id: string|null, from: string|null, alias?: string}, text: object|null,
+ *   enchant: {entry: object|null, unresolved: object[]}, tables: Array<{source: string|null, entry: object|null, unresolved: object[]}>,
+ *   world: {entry: object|null, unresolved: object[]}, item: {entry: object|null, unresolved: object[]}}}
  */
 export function layersOf(item) {
   const identifier = identifierOf(item);
-  return { identifier, text: textLayer(item), enchant: enchantmentLayer(item),
-    world: identifier.id ? worldOverrides()[identifier.id] ?? null : null, item: itemLayer(item) };
+  const shape = shapeOf(item);
+  return { identifier, text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)),
+    tables: declarationsOf(identifier.id).map(({ source, entry }) => ({ source, ...resolveEntry(entry, shape) })),
+    world: worldLayer(item, identifier.id), item: resolvedLayer(item, itemLayer(item)) };
 }
 
 /** Une couche (objet) porte-t-elle cette clé ? Le test de `mergeEntries` (core/content/merge.mjs). */
@@ -330,7 +394,12 @@ function textLayer(item) {
 /** §53 : l'entrée d'un identifiant sans item (une potion détruite en étant bue) : contenu du module < surcouche du monde. */
 export function entryOfIdentifier(id) {
   if ( !contentEnabled ) return null;
-  return id ? mergeEntries([CONTENT[id] ?? null, worldOverrides()[id] ?? null]) : null;
+  if ( !id ) return null;
+  const world = worldOverrides()[id] ?? null;
+  // §579: no item, so no activity a role selector could designate — what cites one is left out.
+  const NOTHING = { activities: [], effects: [] };
+  const tables = citesSelectors(id) ? mergeEntries(declarationsOf(id).map(d => resolveEntry(d.entry, NOTHING).entry)) : (CONTENT[id] ?? null);
+  return mergeEntries([tables, (world && read.selected.has(id)) ? resolveEntry(world, NOTHING).entry : world]);
 }
 
 /**

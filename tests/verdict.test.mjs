@@ -16,8 +16,8 @@ describe("item verdict", () => {
 
   it("no layer, no activity: none", () => {
     const v = verdictFrom({ identifier: { id: null, from: null } });
-    expect(v).toEqual({ status: "none", applies: true, identifier: null, identifierFrom: null, layers: [], keys: [], dataOnly: false,
-      data: { activities: {}, effects: 0 } });
+    expect(v).toEqual({ status: "none", applies: true, identifier: null, identifierFrom: null, alias: null, layers: [], keys: [],
+      dataOnly: false, data: { activities: {}, effects: 0 }, unresolved: [] });
   });
 
   it("no rule but activities: data, with the activities counted by type", () => {
@@ -48,9 +48,9 @@ describe("item verdict", () => {
     expect(v.status).toBe("rules");
     expect(v.applies).toBe(false);
     expect(v.layers).toEqual([
-      { layer: "shipped", source: null, keys: ["triggers", "recast"], redundant: [] },
-      { layer: "registered", source: "pack:winter", keys: ["aura"], redundant: [] },
-      { layer: "item", source: null, keys: ["halfOnMiss"], redundant: [] }
+      { layer: "shipped", source: null, keys: ["triggers", "recast"], redundant: [], unresolved: [] },
+      { layer: "registered", source: "pack:winter", keys: ["aura"], redundant: [], unresolved: [] },
+      { layer: "item", source: null, keys: ["halfOnMiss"], redundant: [], unresolved: [] }
     ]);
     expect(v.keys.sort()).toEqual(["aura", "halfOnMiss", "recast", "triggers"]);
     expect(v.dataOnly).toBe(false);

@@ -11,7 +11,7 @@ import { hasPaidForm } from "../basic-kinds.mjs";
 import { validateExtras } from "./extras.mjs";
 import { validateConcentrationRule } from "../concentration.mjs";
 import { SPELL_COMPONENTS } from "../spell-failure.mjs";
-import { isId, isObject } from "./shared.mjs";
+import { isDocId, isId, isObject } from "./shared.mjs";
 import { validateDataFixes } from "../data-fixes.mjs";
 import { validateSaveDisadvantageAgainst } from "../eligibility.mjs";
 import { validateOnDamageTaken } from "../damage-traits.mjs";
@@ -1093,12 +1093,55 @@ export function validateSources(sources) {
   const errors = [];
   for ( const [docId, identifier] of Object.entries(sources) ) {
     const parts = docId.split(".");
-    if ( (parts.length > 2) || !parts.every(isId) ) {
+    if ( (parts.length > 2) || !parts.every(isDocId) ) {
       errors.push(`sources.${docId}: document id (16 characters), or actor id.item id, expected`);
     }
     if ( (typeof identifier !== "string") || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(identifier) ) errors.push(`sources.${docId}: kebab-case identifier expected`);
   }
   return errors;
+}
+
+const IDENTIFIER = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * The errors of an alias table `{ foreign identifier: engine identifier }` — what a module registers with its table
+ * (`api.content.register(source, table, { aliases })`) for items that are the same spell or feature under another identifier (an
+ * importer naming it differently, a homebrew copy): the item is then read under the engine identifier, rules and all.
+ * Both are kebab-case identifiers. Refused: an alias of itself, a chain (the target is itself an alias of this table — an alias
+ * is followed once), and — with `reserved` — a foreign identifier the engine already has content for (an alias never takes an
+ * identifier away from the item that owns it).
+ * @param {object} aliases
+ * @param {{reserved?: (identifier: string) => boolean}} [options]
+ * @returns {string[]}
+ */
+export function validateAliases(aliases, { reserved=null }={}) {
+  if ( !isObject(aliases) ) return ["aliases: an object { foreign identifier: engine identifier } expected"];
+  const errors = [];
+  for ( const [alias, target] of Object.entries(aliases) ) {
+    if ( !IDENTIFIER.test(alias) ) { errors.push(`aliases.${alias}: kebab-case identifier expected as the key`); continue; }
+    if ( (typeof target !== "string") || !IDENTIFIER.test(target) ) { errors.push(`aliases.${alias}: kebab-case identifier expected`); continue; }
+    if ( target === alias ) errors.push(`aliases.${alias}: an identifier is not an alias of itself`);
+    else if ( Object.hasOwn(aliases, target) ) errors.push(`aliases.${alias}: "${target}" is itself an alias (an alias is followed once)`);
+    else if ( reserved?.(alias) ) errors.push(`aliases.${alias}: the engine already has content under this identifier`);
+  }
+  return errors;
+}
+
+/**
+ * Where an alias table disagrees with the ones already registered: the same foreign identifier, another target. Not an error —
+ * the table registered last wins, in a stable order — but said, so that nobody learns it in play.
+ * @param {Record<string, string>} aliases                       The table being registered.
+ * @param {Record<string, Record<string, string>>} registered    `{ source: { foreign: engine } }`, the other tables.
+ * @returns {Array<{alias: string, target: string, source: string, other: string}>}  `source` gives `alias` the target `other`.
+ */
+export function aliasConflicts(aliases, registered) {
+  const out = [];
+  for ( const [source, map] of Object.entries(registered ?? {}) ) {
+    for ( const [alias, target] of Object.entries(aliases ?? {}) ) {
+      if ( Object.hasOwn(map, alias) && (map[alias] !== target) ) out.push({ alias, target, source, other: map[alias] });
+    }
+  }
+  return out;
 }
 
 /** §258 : `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic? }` (§495) — les fins génériques d'un sort ou d'un effet (core/endings.mjs). */
