@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { RECIPES, FACTS, FIELD_KINDS, PUBLIC_KEYS, ISSUE_CODES, buildEntry, buildCondition } from "../module/scripts/core/recipes.mjs";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { RECIPES, RECIPES_VERSION, FACTS, FIELD_KINDS, PUBLIC_KEYS, ISSUE_CODES, buildEntry, buildCondition } from "../module/scripts/core/recipes.mjs";
+import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
 
 // Les faits que l'adaptateur fournit : relus dans sa source (il touche à Foundry, on ne l'importe pas ici).
 const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
@@ -138,5 +138,165 @@ describe("recettes : conditions", () => {
     const errors = [];
     buildCondition([{ fact: "target.sizeAtMost", arg: "giant" }, { fact: "moon.phase" }], { errors });
     expect(errors).toHaveLength(2);
+  });
+});
+
+// Lot 6 (2026-11-30): sixteen more recipes, fifteen more facts.
+const LOT6 = ["hpCost", "ignoreCover", "turnDamage", "effectEnds", "breaksOn", "effectRestrictions", "saveAdvantage", "saveByCreatureType",
+  "targetTypes", "halfOnMiss", "lifesteal", "ignoresResistance", "cures", "noOpportunity", "basicAction", "gmAlert"];
+
+describe("recipes: lot 6", () => {
+  it("each new recipe builds a valid entry on top of a base entry, and merges as a layer over shipped content", () => {
+    const base = { triggers: [{ on: "isHit", do: [{ type: "use" }] }], aura: { radius: 5, units: "ft" }, usageLimits: { cccccccccccccccc: { oncePerTurn: true } } };
+    for ( const type of LOT6 ) {
+      const recipe = RECIPES[type];
+      expect(recipe, type).toBeTruthy();
+      const { entry, errors } = buildEntry([{ type, values: recipe.example }], { identifier: "essai", base });
+      expect(errors, type).toEqual([]);
+      expect(validateEntry(entry, { facts }), type).toEqual([]);
+      expect(entry.aura, type).toEqual(base.aura);
+      expect(entry.triggers.length, type).toBeGreaterThanOrEqual(1);
+      // As a registered layer over a shipped entry: the merged entry is still valid, and the shipped keys it does not name stay.
+      const alone = buildEntry([{ type, values: recipe.example }], { identifier: "essai" }).entry;
+      const merged = mergeEntries([{ teleport: { distance: 30, units: "ft" }, effectEnds: { bbbbbbbbbbbbbbbb: "bearerTurnEnd" } }, alone]);
+      expect(validateEntry(merged, { facts }), type).toEqual([]);
+      expect(merged.teleport, type).toEqual({ distance: 30, units: "ft" });
+    }
+  });
+
+  it("the entries built are the ones the engine reads", () => {
+    const build = (type, values) => buildEntry([{ type, values }], { identifier: "essai" }).entry;
+    expect(build("hpCost", { formula: " 1d4 ", damageType: "necrotic", irreducible: true, activity: "aaaaaaaaaaaaaaaa" }))
+      .toEqual({ hpCost: { formula: "1d4", damageType: "necrotic", irreducible: true, activities: ["aaaaaaaaaaaaaaaa"] } });
+    expect(build("hpCost", { formula: "2" })).toEqual({ hpCost: { formula: "2" } });
+    expect(build("ignoreCover", {})).toEqual({ attackIgnoresCover: true });
+    expect(build("ignoreCover", { roll: "attackRoll", cover: "halfOnly" })).toEqual({ attackIgnoresCover: "half" });
+    expect(build("ignoreCover", { roll: "savingThrow", cover: "halfOnly" })).toEqual({ saveIgnoresCover: true });
+    expect(build("turnDamage", { on: "endOfTurn", formula: "2d4", damageType: "acid" }))
+      .toEqual({ triggers: [{ on: ["endOfTurn"], via: "effect", do: [{ type: "damage", to: "bearer", formula: "2d4", damageType: "acid" }] }] });
+    expect(build("breaksOn", { breaks: ["breakDamage"] })).toEqual({ breaksOn: ["damage"] });
+    expect(build("effectRestrictions", { restrictions: ["noReactions", "noTeleport", "nope"] })).toEqual({ noReactions: true, noTeleport: true });
+    expect(build("saveAdvantage", { statuses: ["charmed"], magic: true })).toEqual({ saveAdvantage: ["charmed", "magic"] });
+    expect(build("saveByCreatureType", { creatureTypes: ["plant"], saveMode: "autoFail" })).toEqual({ saveAutoFail: { types: ["plant"] } });
+    expect(build("saveByCreatureType", { creatureTypes: ["construct"], saveMode: "autoSuccess" })).toEqual({ saveAutoSuccess: { types: ["construct"] } });
+    expect(build("lifesteal", {})).toEqual({ lifesteal: { fraction: 1 } });
+    expect(build("ignoresResistance", { damageTypes: ["fire", "cold"], activity: "aaaaaaaaaaaaaaaa" }))
+      .toEqual({ ignoresResistance: { types: ["fire", "cold"], from: ["aaaaaaaaaaaaaaaa"] } });
+    expect(build("cures", { statuses: ["poisoned"] })).toEqual({ cures: ["poisoned"] });
+    expect(build("noOpportunity", { situation: "always" })).toEqual({ noOpportunity: "always" });
+  });
+
+  it("recipes that add to the same map or list are merged; two that set the same plain key conflict", () => {
+    const { entry, issues } = buildEntry([
+      { type: "effectEnds", values: { effect: "aaaaaaaaaaaaaaaa", endsAt: "casterTurnEnd" } },
+      { type: "effectEnds", values: { effect: "bbbbbbbbbbbbbbbb", endsAt: "bearerTurnStart" } },
+      { type: "basicAction", values: { activity: "cccccccccccccccc", basic: "dash" } },
+      { type: "basicAction", values: { activity: "dddddddddddddddd", basic: "dodge" } },
+      { type: "gmAlert", values: { text: "First." } },
+      { type: "gmAlert", values: { text: "Second.", activity: "cccccccccccccccc" } },
+      { type: "saveByCreatureType", values: { creatureTypes: ["undead"] } },
+      { type: "saveByCreatureType", values: { creatureTypes: ["fiend"], saveMode: "autoFail" } },
+      { type: "saveByCreatureType", values: { creatureTypes: ["plant"] } }
+    ]);
+    expect(entry.effectEnds).toEqual({ aaaaaaaaaaaaaaaa: "casterTurnEnd", bbbbbbbbbbbbbbbb: "bearerTurnStart" });
+    expect(entry.basicActions).toEqual({ cccccccccccccccc: "dash", dddddddddddddddd: "dodge" });
+    expect(entry.gmAlert).toEqual([{ text: "First." }, { text: "Second.", activities: ["cccccccccccccccc"] }]);
+    expect(entry.saveDisadvantageFor).toEqual(["undead"]);
+    expect(entry.saveAutoFail).toEqual({ types: ["fiend"] });
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ recipe: 8, type: "saveByCreatureType", code: "conflict", data: { key: "saveDisadvantageFor" } });
+    expect(validateEntry(entry, { facts })).toEqual([]);
+  });
+
+  it("a recipe overrides the plain key of a base entry without a conflict", () => {
+    const { entry, issues } = buildEntry([{ type: "halfOnMiss" }, { type: "noOpportunity", values: { situation: "always" } }], { base: { noOpportunity: "flying" } });
+    expect(issues).toEqual([]);
+    expect(entry).toEqual({ noOpportunity: "always", halfOnMiss: true });
+  });
+
+  it("values a recipe cannot build from are told, not built", () => {
+    expect(buildEntry([{ type: "saveAdvantage", values: {} }])).toMatchObject({ entry: {}, issues: [{ at: "statuses", code: "atLeastOne" }] });
+    for ( const percent of [0, 150, "x"] ) {
+      expect(buildEntry([{ type: "lifesteal", values: { percent } }]), String(percent)).toMatchObject({ entry: {}, issues: [{ at: "percent", code: "expectPercent" }] });
+    }
+    expect(buildEntry([{ type: "targetTypes", values: { creatureTypes: [] } }]).issues[0]).toMatchObject({ at: "creatureTypes", code: "required" });
+    expect(buildEntry([{ type: "gmAlert", values: {} }]).issues[0]).toMatchObject({ at: "text", code: "required" });
+  });
+
+  it("the new facts are built like the others", () => {
+    expect(buildCondition([{ fact: "target.allied", not: true }, { fact: "combat.firstRound" }, { fact: "target.immuneTo", arg: "charmed" },
+      { fact: "source.hasFeature", arg: "moon-mark" }, { fact: "spell.castLevelAtLeast", arg: "3" }]))
+      .toEqual({ all: [{ not: { "target.allied": true } }, { "combat.firstRound": true }, { "target.immuneTo": "charmed" },
+        { "source.hasFeature": "moon-mark" }, { "spell.castLevelAtLeast": 3 }] });
+    const { entry, errors } = buildEntry([{ type: "bonusDamage", values: { formula: "1d6", damageType: "radiant", scope: "all",
+      condition: [{ fact: "target.inDarkness" }, { fact: "target.hasNotActed" }, { fact: "source.inBrightLight", not: true }] } }]);
+    expect(errors).toEqual([]);
+    expect(validateEntry(entry, { facts })).toEqual([]);
+  });
+});
+
+/**
+ * A creation stores `{ type, values }` and the catalogue version it was made with (`recipesVersion`). Adding recipes must leave
+ * every stored creation as it was: the version does not move, the fifteen first recipes keep their fields, and the entries they
+ * build are the ones frozen here on 2026-11-30.
+ */
+describe("recipes: creations stored before lot 6 stay valid", () => {
+  const V1_FIELDS = {
+    bonusDamage: ["formula", "damageType", "scope", "oncePerTurn", "condition"],
+    attackModifier: ["mode", "carrier", "scope", "condition"],
+    outcomeStatus: ["on", "status", "condition"],
+    forcedMove: ["on", "mode", "distance", "units", "condition"],
+    repeatSave: ["moments"],
+    endsOnDamage: [],
+    lastingZone: ["moments", "activity"],
+    reaction: ["on", "activity", "target", "condition"],
+    retaliation: ["formula", "damageType", "carrier", "meleeOnly", "condition"],
+    aura: ["radius", "units", "affects", "includeSelf", "effect", "whileActive"],
+    hitThenSave: ["save"],
+    teleport: ["distance", "units", "activity"],
+    summon: ["initiative", "endsAtZero"],
+    usageLimit: ["activity", "oncePerTurn", "cost"],
+    effectsExpire: ["rest"]
+  };
+  const STORED = [
+    { type: "bonusDamage", values: { formula: "1d6", damageType: "cold", scope: "own", oncePerTurn: true, condition: [{ fact: "target.bloodied" }] } },
+    { type: "outcomeStatus", values: { on: "failedSave", status: "prone", condition: [{ fact: "target.sizeAtMost", arg: "lg" }] } },
+    { type: "forcedMove", values: { on: "failedSave", mode: "push", distance: 10, units: "ft" } },
+    { type: "repeatSave", values: { moments: ["endOfTurn"] } },
+    { type: "usageLimit", values: { activity: "aaaaaaaaaaaaaaaa", oncePerTurn: true, cost: "bonus" } },
+    { type: "aura", values: { radius: 10, units: "ft", affects: "ally", includeSelf: true } },
+    { type: "effectsExpire", values: { rest: "shortRest" } }
+  ];
+  const FROZEN = {
+    triggers: [
+      { on: "preDamageRoll", if: { all: [{ "activity.identifier": "glacial-wave" }, { "target.bloodied": true }] }, oncePerTurn: true,
+        do: [{ type: "damage", formula: "1d6", damageType: "cold" }] },
+      { on: "failedSave", if: { "target.sizeAtMost": "lg" }, do: [{ type: "status", status: "prone" }] },
+      { on: "failedSave", do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] },
+      { on: ["endOfTurn"], via: "effect", do: [{ type: "resave" }] }
+    ],
+    usageLimits: { aaaaaaaaaaaaaaaa: { oncePerTurn: true, cost: "bonus" } },
+    aura: { radius: 10, units: "ft", affects: "ally", includeSelf: true },
+    effectsExpire: "shortRest"
+  };
+
+  it("the catalogue version has not moved, and the first recipes keep their fields", () => {
+    expect(RECIPES_VERSION).toBe(1);
+    for ( const [type, fields] of Object.entries(V1_FIELDS) ) expect(RECIPES[type]?.fields.map(f => f.key), type).toEqual(fields);
+  });
+
+  it("a stored creation builds the same entry as before", () => {
+    const { entry, issues } = buildEntry(STORED, { identifier: "glacial-wave" });
+    expect(issues).toEqual([]);
+    expect(entry).toEqual(FROZEN);
+    expect(validateEntry(entry, { facts })).toEqual([]);
+  });
+
+  it("no fact was taken away from conditions", () => {
+    const V1_FACTS = ["activity.isAttack", "activity.isMelee", "activity.isSpell", "activity.isWeapon", "activity.type", "activity.dealsType",
+      "source.hasStatus", "source.hasEffect", "source.creatureType", "source.seesTarget", "source.allyNearTarget", "source.onOwnTurn",
+      "source.classLevelAtLeast", "target.hasStatus", "target.hasEffect", "target.hasEffectFrom", "target.creatureType", "target.sizeAtMost",
+      "target.within", "target.seesSource", "target.wounded", "target.bloodied", "target.hasTempHp", "target.hpAtMost", "damage.hasType"];
+    expect(V1_FACTS.filter(k => !(k in FACTS))).toEqual([]);
   });
 });

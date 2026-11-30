@@ -406,6 +406,7 @@
     "dnd5e-combat.groundMenu",
     "dnd5e-combat.groupRoll",
     "dnd5e-combat.groupRollPrompt",
+    "dnd5e-combat.hpCost",
     "dnd5e-combat.localPrompts",
     "dnd5e-combat.lockAttempt",
     "dnd5e-combat.masteryRest",

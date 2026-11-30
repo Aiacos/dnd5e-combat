@@ -32,7 +32,12 @@ export const FIELD_KINDS = Object.freeze([
   "units",        // unité de distance (ft, m)
   "activity",     // id d'une activité de l'item (`activityTypes` : filtre facultatif)
   "effect",       // id d'un effet de l'item
-  "condition"     // liste de clauses de faits, voir FACTS
+  "condition",    // liste de clauses de faits, voir FACTS
+  // Lot 6 (2026-11-30): lists drawn from CONFIG by the tool that shows them, and free text.
+  "statuses",     // one or more condition ids
+  "damageTypes",  // one or more damage types
+  "creatureTypes",// one or more creature types
+  "text"          // a free sentence
 ]);
 
 const UNITS = ["ft", "m"];
@@ -70,7 +75,23 @@ export const FACTS = Object.freeze({
   "target.bloodied": { subject: "target", arg: "true" },
   "target.hasTempHp": { subject: "target", arg: "true" },
   "target.hpAtMost": { subject: "target", arg: "number" },
-  "damage.hasType": { subject: "damage", arg: "damageTypes" }
+  "damage.hasType": { subject: "damage", arg: "damageTypes" },
+  // Lot 6 (2026-11-30).
+  "source.hasFeature": { subject: "source", arg: "identifier" },
+  "source.inBrightLight": { subject: "source", arg: "true" },
+  "source.inDimLight": { subject: "source", arg: "true" },
+  "source.inDarkness": { subject: "source", arg: "true" },
+  "target.allied": { subject: "target", arg: "true" },
+  "target.inBrightLight": { subject: "target", arg: "true" },
+  "target.inDimLight": { subject: "target", arg: "true" },
+  "target.inDarkness": { subject: "target", arg: "true" },
+  "target.hasNotActed": { subject: "target", arg: "true" },
+  "target.speedZero": { subject: "target", arg: "true" },
+  "target.atZero": { subject: "target", arg: "true" },
+  "target.grappledBySource": { subject: "target", arg: "true" },
+  "target.immuneTo": { subject: "target", arg: "status" },
+  "combat.firstRound": { subject: "combat", arg: "true" },
+  "spell.castLevelAtLeast": { subject: "activity", arg: "number" }
 });
 
 const ACTIVITY_TYPES = ["attack", "save", "damage", "heal", "utility", "cast", "summon", "enchant", "teleport", "check"];
@@ -85,7 +106,7 @@ const filled = v => (v !== undefined) && (v !== null) && (v !== "");
 
 /** Les codes de problème (`issue`) : chacun a son libellé `DND5ECOMBAT.Recette.Erreur.<code>` (test). */
 export const ISSUE_CODES = Object.freeze(["required", "unknownRecipe", "unique", "needsIdentifier", "atLeastOneLimit", "unknownFact",
-  "expectNumber", "expectRange", "expectClassLevel", "expectDamageType", "expectValue"]);
+  "expectNumber", "expectRange", "expectClassLevel", "expectDamageType", "expectValue", "atLeastOne", "conflict", "expectPercent"]);
 
 /**
  * Un problème relevé en construisant une entrée : `code` et `data` pour qu'un outil le traduise
@@ -166,6 +187,9 @@ function declaration({ on, via=null, condition=null, ...rest }, steps) {
   d.do = steps;
   return d;
 }
+
+/** What the bearer of an effect of the item can be barred from (recipe `effectRestrictions`): one entry key each, all `true`. */
+const RESTRICTIONS = Object.freeze(["noReactions", "blocksHealing", "noOpportunityAttacks", "noAttacksOrSpells", "noSpells", "noTeleport", "actionOrBonus"]);
 
 /**
  * Le catalogue. Chaque recette : `category` (pour ranger), `fields` (`{ key, kind, required?, default?, options?,
@@ -421,11 +445,266 @@ export const RECIPES = Object.freeze({
       return { effectsExpire: v.rest ?? "longRest" };
     },
     example: { rest: "longRest" }
+  },
+
+  /* ------------------------------------------------------------------ */
+  /*  Lot 6 (2026-11-30): sixteen more bricks. Adding a recipe never      */
+  /*  changes what a stored creation means: RECIPES_VERSION stays.        */
+  /* ------------------------------------------------------------------ */
+
+  // Issue #276: using the item (or one activity) costs its user hit points.
+  hpCost: {
+    category: "usage",
+    keys: ["hpCost"],
+    unique: true,
+    fields: [
+      { key: "formula", kind: "formula", required: true },
+      { key: "damageType", kind: "damageType" },
+      { key: "irreducible", kind: "boolean", default: false },
+      { key: "activity", kind: "activity" }
+    ],
+    build(v) {
+      const hpCost = { formula: String(v.formula).trim() };
+      if ( filled(v.damageType) ) hpCost.damageType = v.damageType;
+      if ( v.irreducible ) hpCost.irreducible = true;
+      if ( filled(v.activity) ) hpCost.activities = [v.activity];
+      return { hpCost };
+    },
+    example: { formula: "1d4", damageType: "necrotic", irreducible: true }
+  },
+
+  // The item's attacks ignore partial cover, or its saving throw ignores the target's cover bonus.
+  ignoreCover: {
+    category: "attack",
+    keys: ["attackIgnoresCover", "saveIgnoresCover"],
+    unique: true,
+    fields: [
+      { key: "roll", kind: "choice", options: ["attackRoll", "savingThrow"], default: "attackRoll" },
+      { key: "cover", kind: "choice", options: ["anyPartial", "halfOnly"], default: "anyPartial", when: { roll: "attackRoll" } }
+    ],
+    build(v) {
+      if ( v.roll === "savingThrow" ) return { saveIgnoresCover: true };
+      return { attackIgnoresCover: (v.cover === "halfOnly") ? "half" : true };
+    },
+    example: { roll: "attackRoll", cover: "anyPartial" }
+  },
+
+  // The bearer of an effect of the item takes damage on each of its turns.
+  turnDamage: {
+    category: "effect",
+    keys: ["triggers"],
+    fields: [
+      { key: "on", kind: "choice", options: ["startOfTurn", "endOfTurn"], required: true },
+      { key: "formula", kind: "formula", required: true },
+      { key: "damageType", kind: "damageType", required: true }
+    ],
+    build(v) {
+      return { triggers: [declaration({ on: [v.on], via: "effect" }, [{ type: "damage", to: "bearer", formula: v.formula, damageType: v.damageType }])] };
+    },
+    example: { on: "startOfTurn", formula: "1d6", damageType: "poison" }
+  },
+
+  // An effect of the item ends at a turn boundary of its caster or of its bearer.
+  effectEnds: {
+    category: "effect",
+    keys: ["effectEnds"],
+    fields: [
+      { key: "effect", kind: "effect", required: true },
+      { key: "endsAt", kind: "choice", options: ["casterTurnStart", "casterTurnEnd", "bearerTurnStart", "bearerTurnEnd", "currentTurnEnd"], required: true }
+    ],
+    build(v) {
+      return { effectEnds: { [v.effect]: v.endsAt } };
+    },
+    example: { effect: "aaaaaaaaaaaaaaaa", endsAt: "casterTurnEnd" }
+  },
+
+  // The item's effects end when their bearer attacks, deals damage or casts a spell.
+  breaksOn: {
+    category: "effect",
+    keys: ["breaksOn"],
+    unique: true,
+    fields: [
+      { key: "breaks", kind: "multi", options: ["breakAttack", "breakDamage", "breakSpell"], default: ["breakAttack", "breakSpell"], required: true }
+    ],
+    build(v) {
+      const map = { breakAttack: "attack", breakDamage: "damage", breakSpell: "spell" };
+      return { breaksOn: [v.breaks ?? ["breakAttack", "breakSpell"]].flat().map(b => map[b]).filter(Boolean) };
+    },
+    example: { breaks: ["breakAttack", "breakSpell"] }
+  },
+
+  // What the bearer of an effect of the item cannot do.
+  effectRestrictions: {
+    category: "effect",
+    keys: RESTRICTIONS,
+    unique: true,
+    fields: [{ key: "restrictions", kind: "multi", required: true, options: RESTRICTIONS }],
+    build(v) {
+      return Object.fromEntries([v.restrictions].flat().filter(k => RESTRICTIONS.includes(k)).map(k => [k, true]));
+    },
+    example: { restrictions: RESTRICTIONS }
+  },
+
+  // The item's owner has Advantage on saves against what applies these conditions, or against magic.
+  saveAdvantage: {
+    category: "save",
+    keys: ["saveAdvantage"],
+    unique: true,
+    fields: [
+      { key: "statuses", kind: "statuses" },
+      { key: "magic", kind: "boolean", default: false }
+    ],
+    build(v, ctx, errors) {
+      const list = [v.statuses ?? []].flat().filter(filled);
+      if ( v.magic ) list.push("magic");
+      if ( !list.length ) errors.push(issue("statuses", "atLeastOne", {}, "at least one condition, or magic"));
+      return list.length ? { saveAdvantage: list } : {};
+    },
+    example: { statuses: ["charmed", "frightened"] }
+  },
+
+  // Some creature types make the item's save with Disadvantage, fail it or succeed on it outright.
+  saveByCreatureType: {
+    category: "save",
+    keys: ["saveDisadvantageFor", "saveAutoFail", "saveAutoSuccess"],
+    fields: [
+      { key: "creatureTypes", kind: "creatureTypes", required: true },
+      { key: "saveMode", kind: "choice", options: ["disadvantage", "autoFail", "autoSuccess"], default: "disadvantage" }
+    ],
+    build(v) {
+      const types = [v.creatureTypes].flat().filter(filled);
+      if ( v.saveMode === "autoFail" ) return { saveAutoFail: { types } };
+      if ( v.saveMode === "autoSuccess" ) return { saveAutoSuccess: { types } };
+      return { saveDisadvantageFor: types };
+    },
+    example: { creatureTypes: ["undead"], saveMode: "disadvantage" }
+  },
+
+  // The item only affects these creature types.
+  targetTypes: {
+    category: "usage",
+    keys: ["targets"],
+    unique: true,
+    fields: [{ key: "creatureTypes", kind: "creatureTypes", required: true }],
+    build(v) {
+      return { targets: { types: [v.creatureTypes].flat().filter(filled) } };
+    },
+    example: { creatureTypes: ["beast"] }
+  },
+
+  // A missed attack of the item still deals half its damage.
+  halfOnMiss: {
+    category: "damage",
+    keys: ["halfOnMiss"],
+    unique: true,
+    fields: [],
+    build() {
+      return { halfOnMiss: true };
+    },
+    example: {}
+  },
+
+  // The user regains hit points equal to a share of the damage the item deals.
+  lifesteal: {
+    category: "damage",
+    keys: ["lifesteal"],
+    unique: true,
+    fields: [
+      { key: "percent", kind: "number", default: 100, required: true },
+      { key: "damageType", kind: "damageType" }
+    ],
+    build(v, ctx, errors) {
+      const percent = Number(v.percent ?? 100);
+      if ( !(Number.isFinite(percent) && (percent > 0) && (percent <= 100)) ) { errors.push(issue("percent", "expectPercent", {}, "a share between 1 and 100")); return {}; }
+      const lifesteal = { fraction: percent / 100 };
+      if ( filled(v.damageType) ) lifesteal.damageType = v.damageType;
+      return { lifesteal };
+    },
+    example: { percent: 50, damageType: "necrotic" }
+  },
+
+  // Damage of these types dealt by the bearer (or by one activity of the item) ignores Resistance.
+  ignoresResistance: {
+    category: "damage",
+    keys: ["ignoresResistance"],
+    unique: true,
+    fields: [
+      { key: "damageTypes", kind: "damageTypes", required: true },
+      { key: "activity", kind: "activity" }
+    ],
+    build(v) {
+      const ignoresResistance = { types: [v.damageTypes].flat().filter(filled) };
+      if ( filled(v.activity) ) ignoresResistance.from = [v.activity];
+      return { ignoresResistance };
+    },
+    example: { damageTypes: ["fire"] }
+  },
+
+  // Using the item ends one of these conditions on the target (the user picks), or all of them.
+  cures: {
+    category: "outcome",
+    keys: ["cures", "curesAll"],
+    unique: true,
+    fields: [
+      { key: "statuses", kind: "statuses", required: true },
+      { key: "cureMode", kind: "choice", options: ["oneOf", "allOf"], default: "oneOf" }
+    ],
+    build(v) {
+      const list = [v.statuses].flat().filter(filled);
+      return (v.cureMode === "allOf") ? { curesAll: list } : { cures: list };
+    },
+    example: { statuses: ["poisoned", "blinded"], cureMode: "allOf" }
+  },
+
+  // The item's owner does not provoke Opportunity Attacks.
+  noOpportunity: {
+    category: "movement",
+    keys: ["noOpportunity"],
+    unique: true,
+    fields: [{ key: "situation", kind: "choice", options: ["always", "afterUse", "whileEffect", "flying"], default: "afterUse" }],
+    build(v) {
+      return { noOpportunity: v.situation ?? "afterUse" };
+    },
+    example: { situation: "afterUse" }
+  },
+
+  // An activity of the item takes a basic action at its own activation cost.
+  basicAction: {
+    category: "usage",
+    keys: ["basicActions"],
+    fields: [
+      { key: "activity", kind: "activity", required: true },
+      { key: "basic", kind: "choice", options: ["dash", "disengage", "dodge", "hide"], required: true }
+    ],
+    build(v) {
+      return { basicActions: { [v.activity]: v.basic } };
+    },
+    example: { activity: "7nAgPNN2dth7SR0D", basic: "hide" }
+  },
+
+  // The GM is reminded of what is left to rule by hand when the item is used.
+  gmAlert: {
+    category: "usage",
+    keys: ["gmAlert"],
+    fields: [
+      { key: "text", kind: "text", required: true },
+      { key: "activity", kind: "activity" }
+    ],
+    build(v) {
+      const rule = { text: String(v.text).trim() };
+      if ( filled(v.activity) ) rule.activities = [v.activity];
+      return { gmAlert: [rule] };
+    },
+    example: { text: "Ask the player what they wish for." }
   }
 });
 
 /** Les clés d'entrée qu'un outil sans code peut produire (les autres restent au contenu écrit à la main). */
 export const PUBLIC_KEYS = Object.freeze(Array.from(new Set(Object.values(RECIPES).flatMap(r => r.keys))));
+
+/** Entry keys that several recipes add to: lists are concatenated, maps are merged entry by entry (per activity, per effect). */
+const LIST_KEYS = ["triggers", "gmAlert"];
+const MAP_KEYS = ["usageLimits", "effectEnds", "basicActions"];
 
 /** Les champs requis vides d'une recette. */
 function missing(recipe, values, errors) {
@@ -453,6 +732,7 @@ export function buildEntry(recipes=[], ctx={}) {
   const issues = [];
   const entry = isObject(ctx.base) ? structuredClone(ctx.base) : {};
   const seen = new Set();
+  const produced = new Set();
   (Array.isArray(recipes) ? recipes : []).forEach((r, i) => {
     const local = [];
     const record = () => issues.push(...local.map(e => ({ recipe: i, type: r?.type ?? null, at: e.at, code: e.code, data: e.data,
@@ -467,9 +747,15 @@ export function buildEntry(recipes=[], ctx={}) {
     const fragment = recipe.build(values, ctx, local);
     record();
     for ( const [key, value] of Object.entries(fragment) ) {
-      if ( key === "triggers" ) entry.triggers = [entry.triggers ?? []].flat().concat(value);
-      else if ( key === "usageLimits" ) entry.usageLimits = { ...(entry.usageLimits ?? {}), ...value };
+      if ( LIST_KEYS.includes(key) ) entry[key] = [entry[key] ?? []].flat().concat(value);
+      else if ( MAP_KEYS.includes(key) ) entry[key] = { ...(entry[key] ?? {}), ...value };
+      // Two recipes of one build that set the same plain key: the second would silently erase the first.
+      else if ( produced.has(key) ) {
+        issues.push({ recipe: i, type: r.type, at: "type", code: "conflict", data: { key }, message: `recipes[${i}].type: "${key}" is already set by another automation of this item` });
+        continue;
+      }
       else entry[key] = value;
+      produced.add(key);
     }
   });
   return { entry, errors: issues.map(e => e.message), issues };

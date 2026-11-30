@@ -117,10 +117,10 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.recipes.build` | `(recipes=[], ctx={})` | `core/recipes.mjs` | L'entrée du schéma tirée d'une liste de recettes. Les déclencheurs s'ajoutent, `usageLimits` se fusionne par activité, une clé `unique` ne vient qu'une fois. `base` : une entrée existante sur laquelle construire (repris… |
 | `api.content.recipes.condition` | `(clauses=[], { at="condition", errors=[] }={})` | `core/recipes.mjs` | Une condition du moteur (core/triggers.mjs, `holds`) à partir de clauses `{ fact, arg?, not? }`, toutes requises. Aucune clause : `null` (pas de condition). Les problèmes vont dans `errors` (voir `issue`). |
 | `api.content.recipes.factOptions` | _données (4 clés)_ |  |  |
-| `api.content.recipes.facts` | _données (25 clés)_ |  |  |
-| `api.content.recipes.fieldKinds` | _liste (11)_ |  |  |
-| `api.content.recipes.list` | _données (15 clés)_ |  |  |
-| `api.content.recipes.publicKeys` | _liste (7)_ |  |  |
+| `api.content.recipes.facts` | _données (40 clés)_ |  |  |
+| `api.content.recipes.fieldKinds` | _liste (15)_ |  |  |
+| `api.content.recipes.list` | _données (31 clés)_ |  |  |
+| `api.content.recipes.publicKeys` | _liste (32)_ |  |  |
 | `api.content.recipes.version` | _number_ |  |  |
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |

@@ -175,6 +175,7 @@ import { registerRecast } from "./runtime/recast.mjs";
 import { registerChat } from "./ui/chat.mjs";
 import { registerGmAlert, alertGM } from "./runtime/gm-alert.mjs";
 import { registerForced, reportForced } from "./runtime/forced.mjs";
+import { registerHpCost } from "./runtime/hp-cost.mjs";
 import { registerGmAlertUi } from "./ui/gm-alert.mjs";
 import { registerCompact } from "./ui/compact.mjs";
 import { registerPurge } from "./runtime/purge.mjs";
@@ -558,6 +559,7 @@ Hooks.once("init", () => {
   gated(registerCompact);   // §58 : avant registerChat — le résumé des dés précède le verdict
   gated(registerChat);
   gated(registerGmAlert);   // §364 : alerte MJ — la carte chuchotée
+  gated(registerHpCost);   // issue #276: an item whose use costs hit points
   gated(registerForced);   // §408 : une règle passée outre — le MJ et la table prévenus
   gated(registerGmAlertUi);   // §364 : son bandeau chez le MJ
   gated(registerSummonPermissions);   // §542 (issue #43): a player who cannot summon is told why, and so is the GM

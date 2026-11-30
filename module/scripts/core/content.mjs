@@ -712,6 +712,10 @@
  *                                               s'il est Neutralisé
  *     holdsStill?: true                         après l'utilisation, la Vitesse de l'utilisateur est 0 jusqu'à la fin du tour (Visée
  *                                               stable, §20)
+ *     hpCost?: { formula, damageType?, irreducible?, activities? }
+ *                                               issue #276: using the item (or these activities) costs its user hit points — the
+ *                                               formula is rolled on the user, typed by `damageType` (its resistance applies) unless
+ *                                               `irreducible` (resistance, immunity and reductions ignored) — core/hp-cost.mjs
  *     grantsAction?: true                       l'utilisation donne une action de plus au budget du tour (Fougue, §21)
  *     movesAfter?: string | { item, disengage? } après une utilisation par action Bonus de l'item de cet identifiant, la moitié de la
  *                                               Vitesse en déplacement de plus, sans attaque d'opportunité (Décalage tactique, §21) ;
