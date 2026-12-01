@@ -166,7 +166,11 @@ const RULE_READERS = [
   // Whoever hits the bearer takes damage.
   function retaliation(s) {
     const m = new RegExp(String.raw`\bcreature (?:that |who )?(?:hits|strikes) you with a melee attack(?: roll)?[^.]*?\btakes (${DICE}) (${TYPE}) damage\b`, "i").exec(s);
-    return m ? [{ kind: "retaliation", values: { formula: tidy(m[1]).trim(), damageType: m[2].toLowerCase(), carrier: "effect", meleeOnly: true }, confidence: "guess" }] : [];
+    if ( m ) return [{ kind: "retaliation", values: { formula: tidy(m[1]).trim(), damageType: m[2].toLowerCase(), carrier: "effect", meleeOnly: true }, confidence: "guess" }];
+    // A creature's trait, said in the third person: "A creature that touches the hound or hits it with a melee attack while
+    // within 5 feet of it takes 3 (1d6) Fire damage." The feature itself carries it (the touch is left to the text).
+    const npc = new RegExp(String.raw`\b(?:a|any) creature (?:that |who )?(?:touches (?:it|the [a-z]+(?: [a-z]+)?) or )?(?:hits|strikes) (?:it|the [a-z]+(?: [a-z]+)?) with a melee attack(?: roll)?[^.]*?\btakes (?:\d+ \()?(${DICE})\)? (${TYPE}) damage\b`, "i").exec(s);
+    return npc ? [{ kind: "retaliation", values: { formula: tidy(npc[1]).trim(), damageType: npc[2].toLowerCase(), carrier: "item", meleeOnly: true }, confidence: "guess" }] : [];
   },
 
   // Only some creature types can be targeted.

@@ -95,6 +95,69 @@ export const LEXICON = Object.freeze({
     ooze: { en: ["ooze", "oozes"], fr: ["vase", "vases"] },
     plant: { en: ["plant", "plants"], fr: ["plante", "plantes"] },
     undead: { en: ["undead"], fr: ["mort-vivant", "morts-vivants"] }
+  },
+  // Stat blocks (core/text/statblock.mjs): skills, senses, speeds, languages — `CONFIG.DND5E.skills`, `senses`, `movementTypes`,
+  // `languages` keys.
+  skill: {
+    acr: { en: ["acrobatics"], fr: ["acrobaties"] },
+    ani: { en: ["animal handling"], fr: ["dressage"] },
+    arc: { en: ["arcana"], fr: ["arcanes"] },
+    ath: { en: ["athletics"], fr: ["athlétisme"] },
+    dec: { en: ["deception"], fr: ["tromperie"] },
+    his: { en: ["history"], fr: ["histoire"] },
+    ins: { en: ["insight"], fr: ["intuition", "perspicacité"] },
+    itm: { en: ["intimidation"], fr: ["intimidation"] },
+    inv: { en: ["investigation"], fr: ["investigation"] },
+    med: { en: ["medicine"], fr: ["médecine"] },
+    nat: { en: ["nature"], fr: ["nature"] },
+    prc: { en: ["perception"], fr: ["perception"] },
+    prf: { en: ["performance"], fr: ["représentation"] },
+    per: { en: ["persuasion"], fr: ["persuasion"] },
+    rel: { en: ["religion"], fr: ["religion"] },
+    slt: { en: ["sleight of hand"], fr: ["escamotage"] },
+    ste: { en: ["stealth"], fr: ["discrétion"] },
+    sur: { en: ["survival"], fr: ["survie"] }
+  },
+  sense: {
+    darkvision: { en: ["darkvision"], fr: ["vision dans le noir", "vision dans les ténèbres"] },
+    blindsight: { en: ["blindsight"], fr: ["vision aveugle"] },
+    tremorsense: { en: ["tremorsense"], fr: ["perception des vibrations"] },
+    truesight: { en: ["truesight"], fr: ["vision véritable", "vision lucide"] }
+  },
+  movement: {
+    walk: { en: ["walk"], fr: ["marche"] },
+    burrow: { en: ["burrow"], fr: ["creusement", "fouissement"] },
+    climb: { en: ["climb"], fr: ["escalade"] },
+    fly: { en: ["fly"], fr: ["vol"] },
+    swim: { en: ["swim"], fr: ["nage"] }
+  },
+  language: {
+    common: { en: ["common"], fr: ["commun"] },
+    draconic: { en: ["draconic"], fr: ["draconique"] },
+    dwarvish: { en: ["dwarvish"], fr: ["nain"] },
+    elvish: { en: ["elvish"], fr: ["elfique"] },
+    giant: { en: ["giant"], fr: ["géant"] },
+    gnomish: { en: ["gnomish"], fr: ["gnome"] },
+    goblin: { en: ["goblin"], fr: ["gobelin"] },
+    halfling: { en: ["halfling"], fr: ["halfelin"] },
+    orc: { en: ["orc"], fr: ["orque"] },
+    sign: { en: ["common sign language", "sign language"], fr: ["langue des signes commune", "langue des signes"] },
+    aarakocra: { en: ["aarakocra"], fr: ["aarakocra"] },
+    abyssal: { en: ["abyssal"], fr: ["abyssal"] },
+    cant: { en: ["thieves' cant"], fr: ["argot des voleurs"] },
+    celestial: { en: ["celestial"], fr: ["céleste"] },
+    deep: { en: ["deep speech"], fr: ["profond"] },
+    druidic: { en: ["druidic"], fr: ["druidique"] },
+    gith: { en: ["gith"], fr: ["gith"] },
+    gnoll: { en: ["gnoll"], fr: ["gnoll"] },
+    infernal: { en: ["infernal"], fr: ["infernal"] },
+    primordial: { en: ["primordial"], fr: ["primordial"] },
+    aquan: { en: ["aquan"], fr: ["aquatique"] },
+    auran: { en: ["auran"], fr: ["aérien"] },
+    ignan: { en: ["ignan"], fr: ["igné"] },
+    terran: { en: ["terran"], fr: ["terreux"] },
+    sylvan: { en: ["sylvan"], fr: ["sylvestre"] },
+    undercommon: { en: ["undercommon"], fr: ["commun des profondeurs"] }
   }
 });
 
