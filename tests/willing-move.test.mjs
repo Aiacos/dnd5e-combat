@@ -99,7 +99,8 @@ let measured = { value: 5, units: "ft" };
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
 vi.mock("../module/scripts/runtime/queue.mjs", () => ({ enqueue: (key, task) => task() }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, loc: k => k, notice: (...a) => notice(...a) }));
-vi.mock("../module/scripts/runtime/triggers.mjs", () => ({ fire: () => declarations }));
+const announced = [];
+vi.mock("../module/scripts/runtime/triggers.mjs", () => ({ matching: () => declarations, announce: (m, c) => announced.push([m, c]) }));
 vi.mock("../module/scripts/adapter/retaliation.mjs", () => ({ inflict: (...a) => inflict(...a) }));
 vi.mock("../module/scripts/adapter/death.mjs", () => ({ isDeadActor: () => false }));
 vi.mock("../module/scripts/adapter/units.mjs", () => ({ readUnitFactors: () => FACTORS }));
@@ -127,7 +128,7 @@ function scene() {
 
 describe("moveToken (runtime)", () => {
   beforeEach(() => {
-    routes.clear(); inflict.mockClear(); notice.mockClear();
+    routes.clear(); inflict.mockClear(); notice.mockClear(); announced.length = 0;
     registerWillingMove();
   });
 
@@ -139,6 +140,10 @@ describe("moveToken (runtime)", () => {
     expect(inflict.mock.calls[0][0].step.formula).toBe("(@scaling)d8");
     expect(inflict.mock.calls[0][0].targetUuid).toBe(token.uuid);
     expect(effect.deleted).toBe(true);
+    // Announced once, after the damage, with the item and the bearer (a neighbour's animation point).
+    expect(announced).toHaveLength(1);
+    expect(announced[0][0]).toBe("movesWillingly");
+    expect(announced[0][1]).toMatchObject({ item: "Item.spell", identifier: "invented-charge", targetToken: token, damageTypes: ["thunder"] });
     expect(notice).toHaveBeenCalledWith(token, expect.objectContaining({ key: "DeplacementVolontaire" }), "ended",
       expect.objectContaining({ all: true, action: "willingMove" }));
   });
@@ -150,6 +155,7 @@ describe("moveToken (runtime)", () => {
     expect(inflict).not.toHaveBeenCalled();
     expect(effect.deleted).toBe(false);
     expect(effect.flags.willingMove).toBeUndefined();
+    expect(announced).toHaveLength(0);
   });
 
   it("two short willing moves: recorded, then it goes off on the second", async () => {

@@ -6,8 +6,10 @@
  * step) and the effect ends (`remove`). Pushed, pulled, carried, dragged or teleported: nothing (core/willing-move.mjs).
  *
  * Active GM only, one queue per creature (the same as its turn's triggers: runtime/triggers.mjs).
- * Feedback: the hook `dnd5e-combat.movesWillingly` (published by `fire`, a point for sounds and animations of a neighbour), a
- * floating text and a sound for every client (`notice`, action `willingMove`), the damage card.
+ * Feedback: a floating text and a sound for every client (`notice`, action `willingMove`), the damage card, and the hook
+ * `dnd5e-combat.movesWillingly` — published ONCE, after the damage, on the active GM's client (not on every move: a neighbour that
+ * plays an animation or a sound needs the moment it went off): `{ actor, target, targetToken, item, identifier, effect, damageTypes,
+ * moved }` (`item`, `effect`: uuids; `targetToken`: the bearer's TokenDocument; `moved`: the willing distance reached).
  */
 
 import { MODULE_ID } from "../constants.mjs";
@@ -17,7 +19,7 @@ import { willingMoveOf, recordedWillingMove } from "../adapter/willing-move.mjs"
 import { readUnitFactors } from "../adapter/units.mjs";
 import { inflict } from "../adapter/retaliation.mjs";
 import { isDeadActor } from "../adapter/death.mjs";
-import { fire } from "./triggers.mjs";
+import { matching, announce } from "./triggers.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
@@ -30,7 +32,7 @@ function mayCarry(actor) {
 async function onMoveToken(token, movement, operation) {
   const actor = token?.actor;
   if ( !mayCarry(actor) ) return;
-  const declarations = fire(WILLING_MOVE_MOMENT, { actor, target: actor, source: null, targetToken: token, self: actor, selfToken: token })
+  const declarations = matching(WILLING_MOVE_MOMENT, { actor, target: actor, source: null, targetToken: token, self: actor, selfToken: token })
     .filter(d => (d.via === "effect") && d.effect && d.distance);
   if ( !declarations.length ) return;
   const moved = willingMoveOf(token, movement, operation);
@@ -72,6 +74,8 @@ async function settle(d, token, moved, factors) {
     });
     log(`${d.name}: ${token.name} takes its damage (${WILLING_MOVE_MOMENT})`);
   }
+  announce(WILLING_MOVE_MOMENT, { actor, target: actor, targetToken: token, item: d.item ?? null, identifier: d.identifier ?? null,
+    effect: d.effect, damageTypes: stepsOf(d, "damage").map(x => x.damageType).filter(Boolean), moved: total });
   if ( stepsOf(d, "remove").length ) {
     if ( effect.parent?.effects?.has?.(effect.id) ) await effect.delete();
     log(`${d.name}: the effect ends on ${token.name} (${WILLING_MOVE_MOMENT})`);
