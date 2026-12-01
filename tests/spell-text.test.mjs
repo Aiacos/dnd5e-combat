@@ -428,3 +428,31 @@ describe("a negative sentence is not a cure", () => {
     expect(readText({ html: "<p>Resting doesn't end the Poisoned condition on the target.</p>" }).mechanics.filter(m => m.kind === "cures")).toEqual([]);
   });
 });
+
+describe("a cantrip copied from a web tool (invented text, the same shape)", () => {
+  const TEXT = ["Ember Rebuke", "level 0 - evocation", "Casting Time: 1 action", "Range: Self (5-foot radius)",
+    "Components: V, M (a melee weapon worth at least 1 sp)", "Duration: 1 round",
+    "You brandish the weapon used in the spell's casting and make a melee attack with it against one creature within 5 feet of you. On a hit, the target suffers the weapon attack's normal effects and then glows with cinders until the start of your next turn. If the target willingly moves 5 feet or more before then, the target takes 1d8 fire damage, and the spell ends.",
+    "This spell's damage increases when you reach certain levels. At 5th level, the melee attack deals an extra 1d8 fire damage to the target on a hit, and the damage the target takes for moving increases to 2d8. Both damage rolls increase by 1d8 at 11th level (2d8 and 3d8) and again at 17th level (3d8 and 4d8)."
+  ].join("\n");
+
+  it("reads 'level 0 - evocation' as a cantrip of evocation, and the name alone", () => {
+    const r = readText({ text: TEXT });
+    expect(r).toMatchObject({ nature: "spell", natureSure: true, name: { value: "Ember Rebuke" } });
+    expect(r.header).toMatchObject({ level: { value: 0 }, school: { value: "evo" }, range: { units: "self", area: "5-foot radius" }, duration: { units: "round", value: 1 },
+      components: { vocal: true, somatic: false, material: true } });
+    expect(readHeader("Ember Ward\nLevel 2, Abjuration\nCasting Time: Action\nRange: Self\nComponents: V\nDuration: 1 round\nEmbers.").fields.level.value).toBe(2);
+  });
+
+  it("an attack 'with it' is a weapon attack; the old cantrip scaling is scaling, not extra damage on every hit", () => {
+    const r = readText({ text: TEXT });
+    expect(one(r, "attack").values).toEqual({ range: "melee", spell: false, weapon: true });
+    expect(one(r, "cantripScaling").values).toEqual({ formula: "1d8" });
+    expect(r.mechanics.filter(m => m.kind === "bonusDamage")).toEqual([]);
+    expect(r.unread).toEqual([]);
+  });
+
+  it("'willingly moves' is understood and said to have no brick", () => {
+    expect(one(readText({ text: TEXT }), "willinglyMoves")).toMatchObject({ support: "none", key: null, recipe: null });
+  });
+});

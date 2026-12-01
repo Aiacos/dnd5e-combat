@@ -397,7 +397,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const native = (kind, s, values, confidence="exact", covered=null) => add({ kind, values, confidence, covered }, s.start, s.end, s.fragment);
   const saveActivities = activities.filter(a => a.type === "save");
   for ( const s of statements.saves.slice(0, 1) ) native("save", s, { ability: s.ability, ...(s.dc ? { dc: s.dc } : {}) }, "exact", saveActivities.length ? { by: "data", reason: "activity" } : null);
-  for ( const s of statements.attacks.slice(0, 1) ) native("attack", s, { range: s.range, spell: s.spell }, "exact", activities.some(a => a.type === "attack") ? { by: "data", reason: "activity" } : null);
+  for ( const s of statements.attacks.slice(0, 1) ) native("attack", s, { range: s.range, spell: s.spell, ...(s.weapon ? { weapon: true } : {}) }, "exact", activities.some(a => a.type === "attack") ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.damage ) native("damage", s, { formula: s.formula, type: s.type }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.areas.slice(0, 1) ) native("area", s, { shape: s.shape, size: s.size, units: s.units, ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}) }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( statements.healing ) native("healing", statements.healing, { formula: statements.healing.formula, modifier: statements.healing.modifier }, "exact", activities.some(a => a.type === "heal") ? { by: "data", reason: "activity" } : null);
@@ -422,11 +422,16 @@ export function readText({ html=null, text=null, language=null, header=null, act
     const ctx = { activities, effects, previous: "",
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) } };
-    const scalingStart = statements.upcast?.start ?? statements.cantripScaling?.start ?? Infinity;
-    for ( const sentence of sentencesOf(body) ) {
+    // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
+    // to the end, nothing is a rule. "At 5th level, the attack deals an extra 1d8" is scaling, not extra damage on every hit.
+    const sentences = sentencesOf(body);
+    const heading = /\b(?:Using a Higher-Level Spell Slot|At Higher Levels|Cantrip Upgrade)\b/i.exec(body);
+    const scalingAt = Math.min(statements.upcast?.start ?? Infinity, statements.cantripScaling?.start ?? Infinity,
+      heading ? heading.index + offset : Infinity);
+    const cut = sentences.find(x => (x.start + offset <= scalingAt) && (x.end + offset > scalingAt))?.start ?? Infinity;
+    for ( const sentence of sentences ) {
       const start = sentence.start + offset;
-      // The scaling paragraph is data: its sentences are not rules.
-      if ( start >= scalingStart - 60 && /\b(?:Using a Higher-Level Spell Slot|At Higher Levels|Cantrip Upgrade)\b/i.test(sentence.text) ) { ctx.previous = sentence.text; continue; }
+      if ( sentence.start >= cut ) { ctx.previous = sentence.text; continue; }
       let found = 0;
       for ( const reader of RULE_READERS ) {
         for ( const m of reader(sentence.text, ctx) ) {

@@ -49,6 +49,8 @@ export function readAttacks(text) {
   const patterns = [
     [/\b(melee|ranged) (spell|weapon) attack\b(?:\s*:\s*\+(\d+) to hit)?/gi, m => ({ range: m[1].toLowerCase(), spell: /spell/i.test(m[2]), bonus: m[3] })],
     [/\b(Melee|Ranged) Attack Roll\s*:\s*\+(\d+)/g, m => ({ range: m[1].toLowerCase(), spell: false, bonus: m[2] })],
+    // "make a melee attack with it", "make one melee attack with the weapon used in the spell's casting": a weapon attack.
+    [/\bmakes? (?:a|an|one) (melee|ranged) attack (?:roll )?with (?:it|the weapon|that weapon|a weapon)\b/gi, m => ({ range: m[1].toLowerCase(), spell: false, weapon: true })],
     [/\battaque (de sort|d'arme)? ?(au corps à corps|à distance)(?: (de sort|avec un sort))?/gi, m => ({ range: /corps/i.test(m[2]) ? "melee" : "ranged", spell: /sort/i.test(`${m[1] ?? ""}${m[3] ?? ""}`) })],
     [/\bjet d'attaque (au corps à corps|à distance)\s*:\s*\+(\d+)/gi, m => ({ range: /corps/i.test(m[1]) ? "melee" : "ranged", spell: false, bonus: m[2] })]
   ];
@@ -155,6 +157,9 @@ export function readUpcast(text) {
 /** Cantrip scaling: "The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10)" → `{ formula }`. */
 export function readCantripScaling(text) {
   const m = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?The damage increases by (\d+d\d+) when you reach levels? 5\b[^.]*/i.exec(text)
+    // The older form: "This spell's damage increases when you reach certain levels. At 5th level, … an extra 1d8 …".
+    ?? /\bThis spell['’]s damage increases (?:by (\d+d\d+) )?when you reach (?:certain|higher|5th) levels?\b[^.]*\.(?:\s*At 5th level\b[^.]*?\b(?:an extra |by |deals? |to )(\d+d\d+))?/i.exec(text)
     ?? /\b(?:Amélioration de sort mineur\s*[.:]?\s*)?(?:Les|Ces) dégâts augmentent de (\d+d\d+) (?:lorsque|quand) vous atteignez (?:le |les )?niveaux? 5\b[^.]*/i.exec(text);
-  return m ? { formula: m[1], ...at(m) } : null;
+  const formula = m ? (m[1] ?? m[2] ?? null) : null;
+  return formula ? { formula, ...at(m) } : null;
 }

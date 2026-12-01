@@ -52,7 +52,8 @@ export function detectNature(text) {
 /** "Level 3 Evocation (Wizard)", "3rd-level evocation (ritual)", "Evocation Cantrip", "Évocation de niveau 3", "niveau 3 - évocation". */
 function levelAndSchool(text) {
   const forms = [
-    [new RegExp(String.raw`\bLevel (\d) (${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
+    // "Level 3 Evocation (Wizard)", and the way some web tools print it: "level 0 - evocation", "Level 2, Conjuration".
+    [new RegExp(String.raw`\bLevel (\d)\s*(?:[-,:]\s*)?(${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
     [new RegExp(String.raw`\b(\d)(?:st|nd|rd|th)[- ]level (${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
     [new RegExp(String.raw`(?<![A-Za-zÀ-ÿ])(${SCHOOL}) cantrip\b(?: \(([^)]*)\))?`, "i"), m => ({ level: 0, school: m[1], note: m[2] })],
     [new RegExp(String.raw`(?<![A-Za-zÀ-ÿ])(${SCHOOL}) (?:de )?niveau (\d)\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[2]), school: m[1], note: m[3] })],
