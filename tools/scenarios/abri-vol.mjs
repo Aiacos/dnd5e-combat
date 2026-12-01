@@ -5,7 +5,8 @@
  *  2. the same Fighter flying 60 ft above that cell: no cover from it;
  *  3. the Fighter back on the ground, the Zombie flying 60 ft up: no cover from the Fighter;
  * and a creature never blocks sight (RAW): what the Sorcerer sees of the Zombie does not change when the Fighter stands between them.
- * Cover is read with `ctx.engine("cover")`, the same `coverFor` as the attack verdict.
+ * Cover is read with `ctx.engine("cover")`, the same `coverFor` as the attack verdict. The climbing and falling system is off (no one
+ * here has a Fly Speed).
  */
 import { coveringCell } from "./abri.mjs";
 
@@ -21,6 +22,9 @@ export default {
     const setting = await ctx.engine("setting", { key: "cover" }).catch(() => null);
     if ( setting ) ctx.restore(() => ctx.engine("setting", { key: "cover", value: setting.before }));
     await ctx.engine("setting", { key: "cover", value: true }).catch(() => null);
+    // Nobody here has a Fly Speed: the climbing and falling system would make the Fighter (or the Zombie) fall.
+    const climb = await ctx.engine("setting", { key: "climbSystem", value: false });
+    ctx.restore(() => ctx.engine("setting", { key: "climbSystem", value: climb.before }).catch(() => {}));
 
     const homeG = { x: guerrier.x, y: guerrier.y, elevation: guerrier.elevation ?? 0 };
     const homeZ = { x: zombi.x, y: zombi.y, elevation: zombi.elevation ?? 0 };
