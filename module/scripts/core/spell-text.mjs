@@ -479,6 +479,16 @@ export function readText({ html=null, text=null, language=null, header=null, act
     Object.assign(once[0].values, ...once.slice(1).map(m => m.values));
     for ( const extra of once.slice(1) ) mechanics.splice(mechanics.indexOf(extra), 1);
   }
+  // A cantrip whose damage grows with the caster's level ("…increases by 1d8 when you reach level 5"): a rule's damage of the same die
+  // grows with it, said in dnd5e's own words — "(@scaling)d8", the number of dice by the caster's level (dnd5e's cantrip scaling).
+  const growth = /^1d(\d+)$/.exec(statements.cantripScaling?.formula ?? "");
+  if ( growth ) {
+    for ( const m of mechanics.filter(m => m.support !== "native") ) {
+      if ( m.values?.formula !== `1d${growth[1]}` ) continue;
+      m.values = { ...m.values, formula: `(@scaling)d${growth[1]}` };
+      m.recipeValues = brickFor(m.kind, m.values, recipes).values;
+    }
+  }
   mechanics.sort((a, b) => (a.start - b.start) || a.kind.localeCompare(b.kind));
   return {
     version: READING_VERSION, text: cleaned.text, fingerprint: fingerprint(body), markup: cleaned.markup, repairs: cleaned.repairs,

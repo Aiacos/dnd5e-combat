@@ -266,7 +266,7 @@ describe("mechanics read in SRD spells", () => {
     const gust = read("gust-of-wind");
     expect(one(gust, "laterTurnsAction")).toMatchObject({ support: "none", key: null, recipe: null, recipeValues: null });
     const lash = readText({ html: "<p>The target takes 2d6 Fire damage if it willingly moves before the start of your next turn. Its shadow also turns blue while it can't sing.</p>" });
-    expect(one(lash, "willinglyMoves").support).toBe("none");
+    expect(one(lash, "willinglyMoves").support).toBe(RECIPES.moveDamage ? "recipe" : "none");   // a recipe once the catalogue has one
     expect(lash.unread.map(u => u.fragment)).toEqual(["Its shadow also turns blue while it can't sing."]);
   });
 
@@ -453,7 +453,7 @@ describe("a cantrip copied from a web tool (invented text, the same shape)", () 
   });
 
   it("'willingly moves' is understood and said to have no brick", () => {
-    expect(one(readText({ text: TEXT }), "willinglyMoves")).toMatchObject({ support: "none", key: null, recipe: null });
+    expect(one(readText({ text: TEXT }), "willinglyMoves")).toMatchObject(RECIPES.moveDamage ? { support: "recipe", recipe: "moveDamage" } : { support: "none", key: null, recipe: null });
   });
 });
 
@@ -461,5 +461,14 @@ describe("'willingly moves': the values a brick for it will need are read", () =
   it("distance, damage, and that the effect then ends", () => {
     const r = readText({ html: "<p>On a hit, the target glows with cinders until the start of your next turn. If the target willingly moves 5 feet or more before then, the target takes 1d8 fire damage, and the spell ends.</p>" });
     expect(one(r, "willinglyMoves")).toMatchObject({ values: { distance: 5, units: "ft", formula: "1d8", damageType: "fire", ends: true }, confidence: "exact" });
+  });
+});
+
+describe("a cantrip's rule damage grows with the caster's level", () => {
+  it("1d8 with a cantrip scaling of 1d8 becomes (@scaling)d8; without cantrip scaling it stays 1d8", () => {
+    const sentence = "If the target willingly moves 5 feet or more before then, the target takes 1d8 fire damage, and the spell ends.";
+    const cantrip = readText({ html: `<p>${sentence}</p><p>Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).</p>` });
+    expect(one(cantrip, "willinglyMoves").values.formula).toBe("(@scaling)d8");
+    expect(one(readText({ html: `<p>${sentence}</p>` }), "willinglyMoves").values.formula).toBe("1d8");
   });
 });
