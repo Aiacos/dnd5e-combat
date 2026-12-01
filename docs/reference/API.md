@@ -134,7 +134,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.validate` | `(entry)` | `runtime/content.mjs` | Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. |
 | `api.content.validateAliases` | `(aliases)` | `runtime/content.mjs` | §579: the errors of an alias table, the engine's own identifiers included: one it ships content for cannot be an alias. |
 | `api.content.validateSources` | `(sources)` | `core/content/entry.mjs` | §277 : les erreurs d'une table de sources `{ id de document: identifiant }` — les correspondances qu'un module enregistre avec sa table (`api.content.register(source, table, { sources })`) pour des items qui n'ont pas d… |
-| `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — and, with no rule at all, what its dnd5e da… |
+| `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — what the engine handles for it in its own c… |
 | `api.content.version` | _number_ |  |  |
 | `api.content.world` | `()` | `adapter/content.mjs` | La surcouche du monde : `{ identifiant: entrée }`, tenue par le MJ. Ne pas modifier l'objet rendu : il est partagé. |
 

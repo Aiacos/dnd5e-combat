@@ -12,15 +12,37 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { automationOf } from "../core/automation.mjs";
-import { contentOf } from "./content.mjs";
+import { contentOf, identifierOf } from "./content.mjs";
 import { variantPlanOf } from "./variants.mjs";
 import { escapeCheckOf, restrainsWith } from "./escape.mjs";
+import { isMultiattackItem } from "./multiattack.mjs";
+import { handledCodes } from "../core/content/handled.mjs";
 
 export const REPORTS_SETTING = "itemReports";
 const REPORTS_VERSION = 1;
 
-/** Identifiants que le moteur traite en dur, hors du contenu déclaré. */
-const KNOWN = new Set(["multiattack", "unarmed-strike", "two-weapon-fighting"]);
+/**
+ * What the engine handles for this item in its own code, without a content entry (core/content/handled.mjs): read by the
+ * badge below and by the verdict (adapter/verdict.mjs). Codes only.
+ * @param {Item} item
+ * @param {string|null} [identifier]  the identifier already read (`identifierOf`), to avoid reading it twice
+ * @returns {string[]}
+ */
+export function engineHandledOf(item, identifier=undefined) {
+  if ( !item ) return [];
+  const own = (identifier === undefined) ? (identifierOf(item).id ?? "") : (identifier ?? "");
+  const npc = item.actor?.type === "npc";
+  return handledCodes({
+    identifier: own,
+    basicAction: own.startsWith(`${MODULE_ID}-`),
+    multiattack: isMultiattackItem(item),
+    // A creature's Legendary Resistance: the engine spends the creature's uses on a failed save (adapter/legendary.mjs).
+    legendaryResistance: own.startsWith("legendary-resistance"),
+    variants: npc && !!variantPlanOf(item),
+    escape: !!(restrainsWith(item) && escapeCheckOf(item)),   // §16.54 : S'échapper par le test du texte
+    activities: Array.from(item.system?.activities ?? [], a => a.type)
+  });
+}
 
 /** Types d'item du matériel : sans activité ni effet, ils n'ont rien à jouer (pas « manuel »). */
 const GEAR = new Set(["equipment", "loot", "container", "consumable", "tool", "weapon"]);
@@ -29,10 +51,9 @@ const GEAR = new Set(["equipment", "loot", "container", "consumable", "tool", "w
 export function automationOfItem(item) {
   const { identifier, entry, layers } = contentOf(item);
   const rules = entry ? Object.keys(entry) : [];
-  const own = identifier ?? "";
-  if ( KNOWN.has(own) || own.startsWith(`${MODULE_ID}-`) ) rules.push(own);
-  if ( (item?.actor?.type === "npc") && variantPlanOf(item) ) rules.push("variants");
-  if ( restrainsWith(item) && escapeCheckOf(item) ) rules.push("escape");   // §16.54 : S'échapper par le test du texte
+  // Handled in the engine's code: the same reading as the verdict. A spellcasting feature that only casts stays "auto" here
+  // (the badge already says the common path resolves it).
+  if ( item ) rules.push(...engineHandledOf(item, identifier ?? "").filter(code => code !== "castSpells"));
   const activities = Array.from(item?.system?.activities?.values?.() ?? []).map(a => ({
     type: a.type, roll: !!a.roll?.formula, effects: a.effects?.length ?? 0
   }));
