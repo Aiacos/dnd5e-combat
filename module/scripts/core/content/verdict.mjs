@@ -40,9 +40,11 @@ function canonical(value) {
  * @param {{id: string|null, from: string|null}} input.identifier   What `identifierOf` returned.
  * @param {{id: string|null, from: string|null, alias?: string}} input.identifier   `alias`: with `from: "alias"`, the identifier
  *        the item would have had without the alias.
- * @param {Array<{layer: string, source?: string|null, entry: object|null, unresolved?: Array<{key: string, selector: string}>}>} input.layers
+ * @param {Array<{layer: string, source?: string|null, entry: object|null, unresolved?: Array<{key: string, selector: string, reason?: string}>,
+ *        resolved?: Array<{key: string, selector: string, id: string}>}>} input.layers
  *        The layers read on the item, in merge order, role selectors already resolved. `source`: who brought a `registered` table
- *        (a module id, a pack). `unresolved`: the selectors of that layer that found nothing on the item, and the key they dropped.
+ *        (a module id, a pack). `unresolved`: the selectors of that layer that found nothing on the item (or several), the key they
+ *        dropped and why. `resolved`: the ones that designate one activity or effect, and its id.
  * @param {string[]} [input.activities]   The type of each activity of the item.
  * @param {number} [input.effects]        How many effects the item carries.
  * @param {boolean} [input.applies]       Whether per-item content applies at the current automation level.
@@ -51,11 +53,13 @@ function canonical(value) {
  *   status: "rules"|"engine"|"data"|"none", applies: boolean, handled: string[], identifier: string|null, identifierFrom: string|null, alias: string|null,
  *   layers: Array<{layer: string, source: string|null, keys: string[], redundant: string[], unresolved: string[]}>,
  *   keys: string[], dataOnly: boolean, data: {activities: Record<string, number>, effects: number},
- *   unresolved: Array<{layer: string, source: string|null, key: string, selector: string}>
+ *   unresolved: Array<{layer: string, source: string|null, key: string, selector: string, reason: string|null}>,
+ *   selectors: Array<{layer: string, source: string|null, key: string, selector: string, id: string}>
  * }}
  *   `alias`: the identifier the item carries, when it is read under another one through an alias.
  *   `layers`: only those that declare something, or cite a selector that found nothing. `unresolved` (of a layer): those selectors;
- *   (of the verdict): each of them with the entry key it dropped — a rule written for an activity or an effect this item lacks. `redundant`: the keys of a layer whose value changes nothing — the layers below
+ *   (of the verdict): each of them with the entry key it dropped and why (`none`, `several`) — a rule written for an activity or an
+ *   effect this item lacks, or cannot tell apart. `selectors`: each selector that resolved, with the id it designates on the item. `redundant`: the keys of a layer whose value changes nothing — the layers below
  *   already give the same reading (for the author of a table: a rule the engine now covers by itself).
  *   `keys`: the keys of the merged entry. `dataOnly`: the entry only repairs data (see `DATA_ONLY_KEYS`).
  */
@@ -63,18 +67,20 @@ export function verdictFrom({ identifier, layers=[], activities=[], effects=0, a
   const read = [];
   let below = null;
   const unresolved = [];
-  for ( const { layer, source=null, entry, unresolved: lost=[] } of layers ) {
+  const selectors = [];
+  for ( const { layer, source=null, entry, unresolved: lost=[], resolved: met=[] } of layers ) {
     if ( !VERDICT_LAYERS.includes(layer) ) throw new Error(`verdict: unknown layer "${layer}"`);
-    for ( const { key, selector } of lost ) unresolved.push({ layer, source, key, selector });
-    const selectors = [...new Set(lost.map(u => u.selector))];
+    for ( const { key, selector, reason=null } of lost ) unresolved.push({ layer, source, key, selector, reason });
+    for ( const { key, selector, id } of met ) selectors.push({ layer, source, key, selector, id });
+    const missing = [...new Set(lost.map(u => u.selector))];
     const keys = isObject(entry) ? sortKeys(Object.keys(entry).filter(key => RANK.has(key))) : [];
     if ( !keys.length ) {
-      if ( selectors.length ) read.push({ layer, source, keys: [], redundant: [], unresolved: selectors });
+      if ( missing.length ) read.push({ layer, source, keys: [], redundant: [], unresolved: missing });
       continue;
     }
     const merged = mergeEntries([below, entry]);
     const redundant = below ? keys.filter(key => (key in below) && (canonical(merged[key]) === canonical(below[key]))) : [];
-    read.push({ layer, source, keys, redundant, unresolved: selectors });
+    read.push({ layer, source, keys, redundant, unresolved: missing });
     below = merged;
   }
   const keys = below ? Object.keys(below) : [];
@@ -87,6 +93,6 @@ export function verdictFrom({ identifier, layers=[], activities=[], effects=0, a
     status, applies: !!applies, handled: engine, identifier: identifier?.id ?? null, identifierFrom: identifier?.from ?? null,
     alias: (identifier?.from === "alias") ? (identifier.alias ?? null) : null,
     layers: read, keys, dataOnly: !!keys.length && !ruleKeys.length,
-    data: { activities: counts, effects: Number(effects) || 0 }, unresolved
+    data: { activities: counts, effects: Number(effects) || 0 }, unresolved, selectors
   };
 }
