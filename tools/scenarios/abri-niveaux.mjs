@@ -69,7 +69,7 @@ export default {
       const open = await cover(`Zombie at ${spot.x},${spot.y}, Fighter away`);
       if ( open?.degree && (open.degree !== "none") ) continue;
       cell = coveringCell({ sorc, zombi: { ...zombi, ...spot, level: own.id }, guerrier: { ...guerrier, level: own.id },
-        tokens: tokens.filter(t => t.id !== zombi.id), size });
+        tokens: tokens.map(t => (t.id === zombi.id) ? { ...t, ...spot, level: own.id } : t), size });
       if ( cell && !taken(cell.x, cell.y) ) break;
       cell = null;
     }
