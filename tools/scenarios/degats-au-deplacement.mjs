@@ -8,7 +8,10 @@
  *     attack) deals the thunder damage, one d8, and the mark is gone;
  *  2. a push (`move-token`, a `displace` step) does nothing, the mark stays; standing still, it ends at the start of the caster's
  *     next turn;
- *  3. level 5: the hit adds one d8 thunder to the weapon roll; the willing step deals two d8.
+ *  3. level 5: the hit adds one d8 thunder to the weapon roll; the willing step deals two d8;
+ *  4. the other shape, the one the system gives a weapon cantrip (True Strike of the Player's Handbook, lent with the identifier
+ *     `booming-blade`, an invented name and its enchantment emptied): the caster's own weapon (an invented one) is enchanted, its
+ *     attack hits, the target is marked, a willing step deals one d8 thunder. Not applicable without the Player's Handbook.
  * Lent item, AC, HP, spellcasting level, positions restored.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -179,5 +182,56 @@ export default {
       ctx.expect(/^2d8/.test(formulas(cards)), `the damage is two d8 at level 5 (${formulas(cards)})`);
       ctx.expect((await marks()).length === 0, "the charge ended");
     });
+    await part("enchant shape: own weapon enchanted, its hit marks, the willing step deals 1d8", async () => {
+      const packs = await ctx.call("list-compendiums", {}).catch(() => null);
+      if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook absent: enchant shape not applicable"); return; }
+      await setLevel(1);
+      for ( let i = 0; (i < 3) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1200); }
+      // The cantrip: True Strike's data (one `enchant` activity on the caster's weapon), under the identifier, its changes emptied.
+      const { data } = await ctx.call("get-compendium-entry", { uuid: "Compendium.dnd-players-handbook.spells.Item.phbsplTrueStrike" });
+      const { _id, folder, ownership, _stats, ...spellData } = data;
+      spellData.name = "Invented Weapon Charge";
+      spellData.system = { ...spellData.system, identifier: "booming-blade", method: "atwill", prepared: 1 };
+      spellData.effects = (spellData.effects ?? []).map(e => ({ ...e, changes: [], system: { ...(e.system ?? {}), changes: [] } }));
+      spellData.flags = { ...(spellData.flags ?? {}), [MODULE_ID]: { lentFrom: "scenario:degats-au-deplacement:enchant" } };
+      // Only one item under the identifier at a time: the attack-shaped one goes away for this part.
+      await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: spellId }).catch(() => {});
+      const lent = await ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData: spellData,
+        match: { path: `flags.${MODULE_ID}.lentFrom`, value: "scenario:degats-au-deplacement:enchant" } });
+      const enchantId = lent.itemId ?? lent.id;
+      ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: enchantId }).catch(() => {}));
+      const blade = await ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData: {
+        name: "Invented Practice Blade", type: "weapon", img: "icons/svg/sword.svg",
+        system: { equipped: true, type: { value: "simpleM" }, damage: { base: { number: 1, denomination: 4, types: ["piercing"] } }, range: { reach: 5, units: "ft" },
+          activities: { dasMoveDmgWpn001: { _id: "dasMoveDmgWpn001", type: "attack", activation: { type: "action", value: 1 },
+            attack: { type: { value: "melee", classification: "weapon" } }, damage: { includeBase: true, parts: [] } } } },
+        flags: { [MODULE_ID]: { lentFrom: "scenario:degats-au-deplacement:blade" } } },
+        match: { path: `flags.${MODULE_ID}.lentFrom`, value: "scenario:degats-au-deplacement:blade" } });
+      const bladeId = blade.itemId ?? blade.id;
+      ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: bladeId }).catch(() => {}));
+      await pause(800);
+      await ctx.use({ tokenId: caster.id, itemId: enchantId, activityType: "enchant", consume: false,
+        usageConfig: { [MODULE_ID]: { enchantItem: `Actor.${caster.actorId}.Item.${bladeId}` } } });
+      const enchanted = async () => ((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === bladeId)?.effects?.length ?? 0;
+      let on = 0;
+      for ( const stop = Date.now() + 20000; !on && (Date.now() < stop); await pause(500) ) on = await enchanted();
+      if ( !ctx.expect(on > 0, "the caster's own weapon is enchanted") ) return;
+      let hit = false;
+      for ( let i = 0; (i < 4) && !hit; i++ ) {
+        const used = await ctx.use({ tokenId: caster.id, itemId: bladeId, activityType: "attack", consume: false, targetTokenIds: [target.id],
+          usageConfig: { [MODULE_ID]: { cost: "free" } } });
+        const res = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
+        await pause(2500);
+        hit = !!res?.targets?.some(t => t.hit);
+        if ( !hit && !(await enchanted()) ) break;   // a miss drops the enchantment too: one try only
+      }
+      if ( !ctx.expect(hit, "the enchanted weapon's attack hits") ) return;
+      ctx.expect((await enchanted()) === 0, "the enchantment drops after the attack");
+      ctx.expect((await marks()).length === 1, "the target carries the charge (placed for the spell, not for the weapon)");
+      const cards = await step();
+      ctx.expect(cards.length === 1 && /^1d8/.test(formulas(cards)), `one willing square: 1d8 thunder (${formulas(cards)})`);
+      ctx.expect((await marks()).length === 0, "the charge ended");
+    });
+
   }
 };
