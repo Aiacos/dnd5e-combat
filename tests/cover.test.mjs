@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, corners, shrink, COVER } from "../module/scripts/core/cover.mjs";
+import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, corners, shrink, COVER } from "../module/scripts/core/cover.mjs";
 
 // Cases de 100 px. Attaquant en (0,0), cible deux cases à droite.
 const cell = (i, j, w=1, h=1) => ({ x: j * 100, y: i * 100, width: w * 100, height: h * 100 });
@@ -277,5 +277,20 @@ describe("cover by a creature: height slice of the body", () => {
   it("without heights the judgement stays flat (older callers)", () => {
     const cover = coverBetween({ attacker, target, bodies: [{ ...cell(-1, 1, 1, 3), bottom: 60, top: 65 }], inset: 10 });
     expect(cover.degree).toBe("half");
+  });
+});
+
+describe("cover by a creature: V14 levels (§587)", () => {
+  it("a body counts on the attacker's or the target's level, never because of the level on screen", () => {
+    expect(bodyLevelCounts("ground", "ground", "ground")).toBe(true);
+    expect(bodyLevelCounts("upper", "ground", "ground")).toBe(false);
+    expect(bodyLevelCounts("upper", "upper", "ground")).toBe(true);    // shooting down from the balcony: bodies up there count
+    expect(bodyLevelCounts("ground", "upper", "ground")).toBe(true);   // and the ones down by the target
+    expect(bodyLevelCounts("cellar", "upper", "ground")).toBe(false);
+  });
+  it("without levels, every body counts (scenes without V14 levels)", () => {
+    expect(bodyLevelCounts(null, null, null)).toBe(true);
+    expect(bodyLevelCounts(undefined, "ground", "ground")).toBe(true);
+    expect(bodyLevelCounts("ground", null, undefined)).toBe(true);
   });
 });

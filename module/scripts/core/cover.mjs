@@ -23,6 +23,19 @@ export function bodyGivesCover({ dead, size }) {
   return !dead || CORPSE_COVER_SIZES.includes(size);
 }
 
+/**
+ * §587: may a body on `bodyLevel` stand between an attacker on `attackerLevel` and a target on `targetLevel` (V14 scene levels, ids)?
+ * Yes when it stands on either of their levels, or when levels are not used (a missing id on any side). Which part of the line it
+ * blocks is then a matter of height (`bodyOnLine`), not of which level the GM is looking at.
+ * @param {string|null|undefined} bodyLevel
+ * @param {string|null|undefined} attackerLevel
+ * @param {string|null|undefined} targetLevel
+ */
+export function bodyLevelCounts(bodyLevel, attackerLevel, targetLevel) {
+  if ( !bodyLevel || (!attackerLevel && !targetLevel) ) return true;
+  return (bodyLevel === attackerLevel) || (bodyLevel === targetLevel);
+}
+
 /** Les degrés d'abri et leur bonus à la CA ; `null` = intouchable. */
 export const COVER = Object.freeze({
   none: { bonus: 0 },

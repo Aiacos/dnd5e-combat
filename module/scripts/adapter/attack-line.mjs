@@ -25,7 +25,7 @@ function firstObstacle(attacker, target, a, b, pa, sources, seenOnly) {
   if ( length < 1e-6 ) return null;
   const level = attacker.parent.levels?.get?.(pa.level ?? attacker._source.level) ?? undefined;
   const eye = eyeElevation(attacker, pa);
-  const bodies = sources.includes("creature") ? coverBodies(attacker, target, seenOnly).map(t => bodySpaceOf(t)) : [];
+  const bodies = sources.includes("creature") ? coverBodies(attacker, target, seenOnly, { posA: pa }).map(t => bodySpaceOf(t)) : [];
   // Lines rise from the attacker's eyes to the target's: a body above or below them is not an obstacle (as in `coverFor`).
   const heights = lineHeights(attacker, target, { posA: pa });
   // La position d'un point sur l'axe a → b (projection), en fraction.

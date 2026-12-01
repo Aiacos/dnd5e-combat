@@ -20,7 +20,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { coverBetween, bodyGivesCover, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen } from "../core/cover.mjs";
+import { coverBetween, bodyGivesCover, bodyLevelCounts, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen } from "../core/cover.mjs";
 import { crossesWall } from "../core/wall.mjs";
 import { verticalExtent } from "../core/space.mjs";
 import { contentOf } from "./content.mjs";
@@ -203,17 +203,27 @@ export function spaceClipper(doc, pos, margin) {
  * @param {boolean} [seenOnly]  #33 : seulement celles que ce client voit (aperçu d'un joueur : une créature invisible ou cachée
  *                              ne doit pas se trahir par l'abri qu'elle donne).
  */
-function bodiesAround(attacker, target, seenOnly=false) {
-  return coverBodies(attacker, target, seenOnly).map(t => bodySpaceOf(t));
+function bodiesAround(attacker, target, seenOnly=false, posA) {
+  return coverBodies(attacker, target, seenOnly, { posA }).map(t => bodySpaceOf(t));
 }
 
-/** #33 : les tokens des créatures qui peuvent s'interposer entre l'attaquant et la cible (voir `bodiesAround`). */
-export function coverBodies(attacker, target, seenOnly=false) {
+/**
+ * #33 : les tokens des créatures qui peuvent s'interposer entre l'attaquant et la cible (voir `bodiesAround`).
+ * §587: bodies are taken on the attacker's and the target's V14 levels (`bodyLevelCounts`), whatever level this client shows. They
+ * used to be the tokens drawn on the canvas (`t.object`), and the core only draws the tokens included in the viewed level
+ * (client/documents/abstract/canvas-document.mjs:86, documents/token.mjs:398): a GM looking at another floor changed the cover.
+ * @param {object} [options]
+ * @param {object} [options.posA]  The attacker's hypothetical position (its `level` counts).
+ */
+export function coverBodies(attacker, target, seenOnly=false, { posA }={}) {
   // #288: a rider and its mount (and any creature stacked on them) never cover each other, on either side of the attack.
   const own = new Set([...mountGroup(attacker, mountOf, riderOf), ...mountGroup(target, mountOf, riderOf)]);
+  const attackerLevel = posA?.level ?? attacker._source?.level ?? null;
+  const targetLevel = target._source?.level ?? null;
   return attacker.parent.tokens
-    .filter(t => !own.has(t) && (t !== attacker) && (t !== target) && t.actor && !t.hidden && t.object && !isObjectToken(t)
-      && (!seenOnly || (t.object.isVisible === true))
+    .filter(t => !own.has(t) && (t !== attacker) && (t !== target) && t.actor && !t.hidden && !isObjectToken(t)
+      && bodyLevelCounts(t._source?.level ?? null, attackerLevel, targetLevel)
+      && (!seenOnly || (t.object?.isVisible === true))
       && bodyGivesCover({ dead: isDeadActor(t.actor), size: t.actor.system?.traits?.size }));
 }
 
@@ -271,7 +281,7 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(attacker), ...posA } : undefined;
   const cover = coverBetween({
-    attacker: rectOf(attacker, pa), target: rectOf(target), bodies: bodiesAround(attacker, target, seenOnly),
+    attacker: rectOf(attacker, pa), target: rectOf(target), bodies: bodiesAround(attacker, target, seenOnly, posA),
     blocked: rayBlocker(attacker, target, { posA, windows: true }), inset,
     clipAttacker: spaceClipper(attacker, pa, inset), clipTarget: spaceClipper(target, undefined, inset),
     // A body only blocks a line that passes through its height: a creature flying above the line, or below it, gives no cover.
