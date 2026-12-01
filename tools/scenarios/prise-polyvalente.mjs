@@ -2,9 +2,9 @@
  * §149, §584: the grip of a Versatile weapon, read from the one list of what is held (`handsHeld`, adapter/hands.mjs). « Arène des
  * refus » (`node tools/arene-refus.mjs`), the pregen Wizard and his Quarterstaff (1d6, 1d8 with two hands), Full automation.
  *  1. The staff alone in hand: two hands (1d8).
- *  2. The staff and a lit torch (tinderbox): one hand (1d6) — before 2026-12-01 a torch was not counted.
+ * *  2. The staff and a lit torch (lit through api.ui.toggleLight): one hand (1d6) — before 2026-12-01 a torch was not counted.
  *  3. The staff and a dagger equipped: one hand.
- * Puts back what was equipped; removes the lent torch and tinderbox.
+ * Puts back what was equipped; removes the lent torch.
  */
 const MODULE_ID = "dnd5e-combat";
 const EQ = "Compendium.dnd-players-handbook.equipment.Item";
@@ -62,12 +62,13 @@ export default {
 
     // 2. A lit torch in the other hand.
     const torch = await ctx.ensureItem(mage, `${EQ}.gYKSyS7STTresmnS`);
-    const tinderbox = await ctx.ensureItem(mage, `${EQ}.367bsHMaHI1II4k9`);
     ctx.restore(async () => {
-      for ( const id of [torch, tinderbox] ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: actorId, itemId: id }).catch(() => {});
+      for ( const id of [torch] ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: actorId, itemId: id }).catch(() => {});
     });
     await script(`await actor.items.get(${JSON.stringify(torch)})?.update({ "system.equipped": true });`);
-    await ctx.use({ tokenId: mage.id, itemId: tinderbox, activityType: "utility", targetTokenIds: [] });
+    // Lit through the engine (the Mage also carries a lamp: the tinderbox would ask which source to light).
+    const toggled = await script(`return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(${JSON.stringify(torch)}), true);`);
+    ctx.log(`torch: ${JSON.stringify(toggled)}`);
     await pause(2000);
     const lit = await script(`return actor.effects.filter(e => e.flags?.["${MODULE_ID}"]?.carriedLightOf).length;`);
     ctx.expect(lit > 0, "the torch is lit");
