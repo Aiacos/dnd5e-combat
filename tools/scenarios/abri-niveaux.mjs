@@ -4,7 +4,8 @@
  *  1. The Fighter between the Sorcerer and the Zombie, on their level: half cover, by a creature.
  *  2. The GM client shows another level (one that does not see theirs): still half cover, by a creature.
  *  3. The Fighter on the lowest level, under the same cell: no cover from him.
- * Restores the Fighter (position, level) and the viewed level. Without levels on the scene: not applicable.
+ * The Zombie is first moved to an open spot a few squares from the Sorcerer, on the Sorcerer's level (where they stand in Restored
+ * Keep, a wall gives total cover). Restores both tokens (position, level) and the viewed level. Without levels: not applicable.
  */
 import { coveringCell } from "./abri.mjs";
 
@@ -32,28 +33,50 @@ export default {
     await ctx.engine("setting", { key: "cover", value: true }).catch(() => null);
 
     const home = { x: guerrier.x, y: guerrier.y, elevation: guerrier.elevation ?? 0, levelId: guerrier.level };
-    const move = async where => {
-      const moved = await ctx.call("move-token", { tokenId: guerrier.id, ...where });
-      if ( !moved?.moved ) throw new Error(`Fighter not moved: ${moved?.warning ?? "refused"} (${JSON.stringify(where)})`);
+    const homeZ = { x: zombi.x, y: zombi.y, elevation: zombi.elevation ?? 0, levelId: zombi.level };
+    const moveToken = async (token, where) => {
+      const moved = await ctx.call("move-token", { tokenId: token.id, ...where });
+      if ( !moved?.moved ) throw new Error(`${token.name} not moved: ${moved?.warning ?? "refused"} (${JSON.stringify(where)})`);
       await pause(800);
     };
+    const move = where => moveToken(guerrier, where);
+    ctx.restore(() => moveToken(zombi, homeZ).catch(() => {}));
     const view = async id => { await script(`await canvas.scene.view({ level: ${JSON.stringify(id)} }); return canvas.level?.id;`); await pause(1500); };
     ctx.restore(() => view(own.id));
     ctx.restore(() => move(home).catch(() => {}));
 
     const size = await ctx.gridSize();
     const { tokens } = await ctx.scene();
-    const cell = coveringCell({ sorc, zombi, guerrier: { ...guerrier, level: own.id }, tokens, size });
-    if ( !cell ) { ctx.log("no free cell between the Sorcerer and the Zombie where the Fighter would cover: not applicable"); return; }
     const cover = async label => {
       const c = await ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id });
       ctx.log(`${label}: cover ${c?.degree ?? "none"} [${(c?.sources ?? []).join(", ")}]`);
       return c;
     };
 
-    // 1. On their level, the GM looking at it.
+    // An open spot for the Zombie, three squares from the Sorcerer, with a free square between them for the Fighter.
     await view(own.id);
-    await move({ x: cell.x, y: cell.y, levelId: own.id, elevation: sorc.elevation ?? own.elevation.base });
+    const elevation = sorc.elevation ?? own.elevation.base;
+    const sameLevel = t => (t.level ?? null) === own.id;
+    const taken = (x, y) => tokens.some(t => sameLevel(t) && ![zombi.id, guerrier.id].includes(t.id)
+      && (x < t.x + ((t.width ?? 1) * size)) && (x + size > t.x) && (y < t.y + ((t.height ?? 1) * size)) && (y + size > t.y));
+    let cell = null;
+    for ( const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3], [3, 1], [-3, 1], [1, 3], [1, -3]] ) {
+      const spot = { x: sorc.x + (dx * size), y: sorc.y + (dy * size) };
+      if ( taken(spot.x, spot.y) ) continue;
+      const moved = await ctx.call("move-token", { tokenId: zombi.id, ...spot, levelId: own.id, elevation }).catch(() => null);
+      if ( !moved?.moved ) continue;
+      await pause(800);
+      const open = await cover(`Zombie at ${spot.x},${spot.y}, Fighter away`);
+      if ( open?.degree && (open.degree !== "none") ) continue;
+      cell = coveringCell({ sorc, zombi: { ...zombi, ...spot, level: own.id }, guerrier: { ...guerrier, level: own.id },
+        tokens: tokens.filter(t => t.id !== zombi.id), size });
+      if ( cell && !taken(cell.x, cell.y) ) break;
+      cell = null;
+    }
+    if ( !cell ) { ctx.log("no open spot near the Sorcerer where the Fighter would cover: not applicable"); return; }
+
+    // 1. On their level, the GM looking at it.
+    await move({ x: cell.x, y: cell.y, levelId: own.id, elevation });
     const seen = await cover(`Fighter between them, level « ${own.name} » shown`);
     ctx.expect((seen?.degree === "half") && seen.byCreature === true, "Fighter between them: half cover, by a creature");
 
