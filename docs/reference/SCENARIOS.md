@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-460 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+461 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -63,6 +63,7 @@ la sélection sans rien jouer.
 | `barbare` |  | §22 | Rage (entretien, fin), Bond instinctif, Témérité, Frénésie, Fureur divine, Rage implacable |
 | `barde` |  | §33 | Inspiration bardique (attaque, sauvegarde), Mots cinglants |
 | `barre-infobulle-alt` |  | §80 | Combat UI Bar: slots hovered with Alt held go back to the short tooltip on Alt release or focus loss (Combat UI §80) |
+| `barre-jeux-armes-partages` |  | §81 | Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped (Combat UI §81) |
 | `bottes-places` |  | §222 §510 | places selon la classe d'origine de l'aptitude (dnd5e 6.1, PHB 3.0) |
 | `bottes` |  | §21 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
 | `bouclier-de-feu` |  | §266 | l'effet fait briller le lanceur |
