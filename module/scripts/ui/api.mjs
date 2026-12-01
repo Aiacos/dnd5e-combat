@@ -11,7 +11,7 @@ import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, histor
 import { readUnitFactors } from "../adapter/units.mjs";
 import { multiattackLeft } from "../adapter/multiattack.mjs";
 import { movementCap } from "../runtime/actions.mjs";
-import { useIssues } from "../runtime/turn.mjs";
+import { useIssues, gripOf } from "../runtime/turn.mjs";
 import { refusal } from "../runtime/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
 import { menuEntriesFor, doorMenuFor, groundMenuFor, pendingTargeting } from "./pointer.mjs";
@@ -259,6 +259,13 @@ export const uiApi = {
    * `dnd5e-combat.spellWeapon` when one appears or goes.
    */
   spellWeapons: actor => spellWeapons(actor),
+  /**
+   * §588: `grip(item)` — the grip the next attack with this weapon (item or uuid) will take: `{ hands, mode, versatile }`, `hands` 2 for a
+   * Two-Handed weapon or a Versatile one held with both hands (the engine's choice at Full automation, from what else is held; below Full,
+   * the player's last choice in dnd5e's window), else 1. null if it is not a weapon. Hook `dnd5e-combat.spellWeapon`, item and effect
+   * updates of the actor: read it again.
+   */
+  grip: item => gripOf(typeof item === "string" ? fromUuidSync(item, { strict: false }) : item),
   /**
    * L'état d'une source de lumière portée (item ou uuid) : `{ uuid, name, img, lit, left, full, fuel }`, ou null si l'item n'en est pas
    * une.

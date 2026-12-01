@@ -609,15 +609,45 @@ async function askSpellWeaponHand(activity, choices) {
 function gripVersatile(config, activity, { explicit }) {
   const item = activity?.item;
   if ( (item?.type !== "weapon") || !item.system.properties?.has?.("ver") ) return;
-  const versatile = item._source?.system?.damage?.versatile;
-  const twoHandedDamage = !(versatile?.custom?.enabled && !versatile.custom.formula?.trim());   // §151
-  const auto = levelAtLeast("full");
-  const mode = versatileGrip({ mode: config.attackMode ?? null, modes: (item.system.attackModes ?? []).map(m => m.value),
-    explicit, otherHandBusy: auto && handsOtherBusy(handsHeld(item.actor), item.id), twoHandedDamage, auto,
-    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") });   // §295 : style Duel
+  const mode = versatileGrip(gripFacts(item, { mode: config.attackMode ?? null, explicit }));
   if ( !mode ) return;
   config.attackMode = mode;
   if ( config.rolls?.[0]?.options ) config.rolls[0].options.attackMode = mode;
+}
+
+/** §149, §584: what `versatileGrip` reads for a Versatile weapon — the same at the roll and in the preview (`gripOf`). */
+function gripFacts(item, { mode, explicit }) {
+  const versatile = item._source?.system?.damage?.versatile;
+  const twoHandedDamage = !(versatile?.custom?.enabled && !versatile.custom.formula?.trim());   // §151
+  const auto = levelAtLeast("full");
+  return { mode, modes: (item.system.attackModes ?? []).map(m => m.value), explicit, twoHandedDamage, auto,
+    otherHandBusy: auto && handsOtherBusy(handsHeld(item.actor), item.id),
+    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") };   // §295 : style Duel
+}
+
+/**
+ * §588: the grip the next melee attack with this weapon will take, for an interface (`api.ui.grip`, the Bar's greyed off hand): `{ hands,
+ * mode, versatile }` — `hands` 2 for a Two-Handed weapon, or a Versatile one the engine (Full automation) or the player's last choice in
+ * dnd5e's window (below Full) holds with both hands; else 1. null for anything that is not a weapon. Read only, any client.
+ * @param {Item5e} item
+ * @returns {{hands: 1|2, mode: string|null, versatile: boolean}|null}
+ */
+export function gripOf(item) {
+  if ( item?.type !== "weapon" ) return null;
+  const props = item.system.properties;
+  const versatile = props?.has?.("ver") === true;
+  const modes = (item.system.attackModes ?? []).map(m => m.value);
+  if ( !versatile ) {
+    const two = props?.has?.("two") === true;
+    return { hands: two ? 2 : 1, mode: two ? "twoHanded" : (modes.includes("oneHanded") ? "oneHanded" : null), versatile: false };
+  }
+  // dnd5e's starting mode: the one it remembers for the first attack activity, else its first mode (activity/attack.mjs:95, :111).
+  const activity = item.system.activities?.find?.(a => a.type === "attack") ?? null;
+  const remembered = activity ? (item.getFlag?.("dnd5e", `last.${activity.id}.attackMode`) ?? null) : null;
+  const start = ["oneHanded", "twoHanded"].includes(remembered) ? remembered : (modes[0] ?? null);
+  const startMode = ["oneHanded", "twoHanded"].includes(start) ? start : "oneHanded";
+  const mode = versatileGrip(gripFacts(item, { mode: startMode, explicit: false })) ?? startMode;
+  return { hands: (mode === "twoHanded") ? 2 : 1, mode, versatile: true };
 }
 
 /**

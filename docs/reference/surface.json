@@ -354,6 +354,7 @@
     "ui.cover",
     "ui.doorMenu",
     "ui.globalLight",
+    "ui.grip",
     "ui.groundMenu",
     "ui.issues",
     "ui.light",
