@@ -33,7 +33,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { validateEntry, validateTable, validateSources, validateAliases, aliasConflicts, CONTENT_VERSION, ENTRY_KEYS } from "../core/content.mjs";
-import { RECIPES, RECIPES_VERSION, FACTS, FACT_ARG_OPTIONS, FIELD_KINDS, PUBLIC_KEYS, buildEntry, buildCondition } from "../core/recipes.mjs";
+import { RECIPES, RECIPES_VERSION, FACTS, FACT_ARG_OPTIONS, FIELD_KINDS, FIRST_FIELD_KINDS, PUBLIC_KEYS, buildEntry, buildCondition, recipesFor }
+  from "../core/recipes.mjs";
 import { CONTENT, SHIPPED, registerTable, unregisterTable, registeredTables, registerSources, registeredSources,
   registerAliases, registeredAliases } from "../content/index.mjs";
 import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, setWorldOverride, contentOf, inspect,
@@ -193,10 +194,16 @@ export const contentApi = Object.freeze({
   /**
    * §114 : les recettes — les briques du schéma dites pour un outil sans code (core/recipes.mjs). `build(recettes, { identifier,
    * base })` rend `{ entry, errors }` ; l'entrée se valide ensuite par `validate`, comme tout contenu.
+   * `all`: every recipe — read it only if the tool draws every kind of `fieldKinds` (or ask `listFor(the kinds it draws)`).
+   * `list`: the recipes whose fields are all of the first catalogue's kinds (`firstFieldKinds`), what a tool written before the new
+   * kinds can draw; it stays that list, so such a tool never offers a field it would draw as a plain text box.
    */
   recipes: Object.freeze({
     version: RECIPES_VERSION,
-    list: RECIPES,
+    all: RECIPES,
+    list: recipesFor(FIRST_FIELD_KINDS),
+    listFor: recipesFor,
+    firstFieldKinds: FIRST_FIELD_KINDS,
     facts: FACTS,
     factOptions: FACT_ARG_OPTIONS,
     fieldKinds: FIELD_KINDS,

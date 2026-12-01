@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-454 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+456 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -60,6 +60,7 @@ la sélection sans rien jouer.
 | `bannissement` |  | §265 | la cible disparaît, puis revient (au plus proche si sa case est prise) |
 | `barbare` |  | §22 | Rage (entretien, fin), Bond instinctif, Témérité, Frénésie, Fureur divine, Rage implacable |
 | `barde` |  | §33 | Inspiration bardique (attaque, sauvegarde), Mots cinglants |
+| `barre-infobulle-alt` |  | §80 | Combat UI Bar: slots hovered with Alt held go back to the short tooltip on Alt release or focus loss (Combat UI §80) |
 | `bottes-places` |  | §222 §510 | places selon la classe d'origine de l'aptitude (dnd5e 6.1, PHB 3.0) |
 | `bottes` |  | §21 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
 | `bouclier-de-feu` |  | §266 | l'effet fait briller le lanceur |
@@ -195,6 +196,7 @@ la sélection sans rien jouer.
 | `issue-287-se-relever` |  |  | standing up names the creature (no « undefined ») |
 | `issue-288-abri-monture` |  |  | a rider and its mount never cover each other |
 | `issue-297-phb3-sort-lance` |  |  | the Handbook 3.0.0 diagnostic keeps the Spell Changes of a spell cast by a feature |
+| `issue-306-glas` | Arène des refus | §23 | Toll the Dead: d12 against a wounded target |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |

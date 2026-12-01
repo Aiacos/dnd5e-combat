@@ -40,6 +40,23 @@ export const FIELD_KINDS = Object.freeze([
   "text"          // a free sentence
 ]);
 
+/**
+ * The field kinds of the first published catalogue (before lot 6). A tool written then draws these and nothing else: an unknown kind
+ * becomes a plain text box, whose single string does not fit a list field. So the catalogue an older tool reads (`list`) only holds
+ * the recipes it can draw; `all` holds every recipe, for a tool that draws every kind in `FIELD_KINDS`.
+ */
+export const FIRST_FIELD_KINDS = Object.freeze(FIELD_KINDS.slice(0, 11));
+
+/**
+ * The recipes whose every field is of a kind the caller can draw.
+ * @param {string[]} kinds   the field kinds the tool draws
+ * @returns {Readonly<Record<string, object>>}
+ */
+export function recipesFor(kinds) {
+  const known = new Set(kinds ?? []);
+  return Object.freeze(Object.fromEntries(Object.entries(RECIPES).filter(([, recipe]) => (recipe.fields ?? []).every(f => known.has(f.kind)))));
+}
+
 const UNITS = ["ft", "m"];
 
 /**
