@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-141 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+144 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 
@@ -45,6 +45,9 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `flanking` | Prise en tenaille (règle maison) | world | String | `"off"` | off, advantage | `runtime/flanking.mjs` |
 | `flankingConga` | Prise en tenaille : pas de tenaille en chaîne | world | Boolean | `false` |  | `runtime/flanking.mjs` |
 | `flankingSide` | Prise en tenaille : qui en profite | world | String | `"all"` | all, pc, npc | `runtime/flanking.mjs` |
+| `fumbleMode` | Échecs critiques (1 naturel) | world | String | `"off"` | off, choice, table | `runtime/criticals.mjs` |
+| `fumbleNpc` | Table d'échecs critiques pour les PNJ aussi | world | Boolean | `false` |  | `runtime/criticals.mjs` |
+| `fumbleTable` | Table d'échecs critiques | world | String | `""` |  | `runtime/criticals.mjs` |
 | `heroicInspiration` | Inspiration héroïque (ce poste) | client | String | `"on"` | on, failure, off | `runtime/heroic.mjs` |
 | `legendaryResistance` | Résistance légendaire (PNJ) | world | String | `"ask"` | ask, always, never | `runtime/basics.mjs` |
 | `masteryRules` | Bottes d'arme : nombre et changements | world | Boolean | `true` |  | `runtime/mastery-choices.mjs` |

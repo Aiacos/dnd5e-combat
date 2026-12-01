@@ -375,6 +375,29 @@ async function setting({ key, value }) {
   return { key, before, now: game.settings.get(MODULE_ID, key) };
 }
 
+/**
+ * Core#26 (test only): the next `count` dice rolled on the GM client show `face` — a d20 attack roll that must be a natural 1 (or a 20),
+ * instead of trying until chance gives it. Through the core's own PRNG hook (`CONFIG.Dice.randomUniform`, client/config.mjs; a face is
+ * `ceil((1 - u) * faces)`, client/dice/terms/dice.mjs:412), put back after `count` dice or `ms` milliseconds, whichever comes first.
+ * Every die consumes one draw: rig only a roll whose dice are known (one d20 without advantage). Returns `{ face, count }`.
+ */
+function rigD20({ face=1, count=1, ms=20000 }={}) {
+  gmOnly();
+  const faces = 20;
+  const wanted = Math.min(faces, Math.max(1, Math.round(Number(face) || 1)));
+  const u = 1 - ((wanted - 0.5) / faces);
+  const original = CONFIG.Dice.randomUniform;
+  let left = Math.max(1, Math.round(Number(count) || 1));
+  const restore = () => { if ( CONFIG.Dice.randomUniform === rigged ) CONFIG.Dice.randomUniform = original; };
+  const rigged = () => {
+    if ( --left <= 0 ) restore();
+    return u;
+  };
+  CONFIG.Dice.randomUniform = rigged;
+  setTimeout(restore, ms);
+  return { face: wanted, count: left };
+}
+
 /** Les réglages de monde du moteur qui ne sont pas à leur valeur par défaut (lecture seule) : ce que la table a choisi. */
 function settingsChanged() {
   gmOnly();
@@ -663,4 +686,4 @@ async function combatOutcome({ action="read", combatId=null, tokenId=null }={}) 
   return { heard };
 }
 
-export const testApi = Object.freeze({ combatOutcome, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });
+export const testApi = Object.freeze({ combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });

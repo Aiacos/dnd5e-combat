@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-367 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+368 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -363,6 +363,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.removeItemEffect` | `({ actorId, itemId, effectId })` | `runtime/testing.mjs` | §346 : retire un effet d'un item de l'acteur (un enchantement appliqué). |
 | `api.mcp.reports` | `()` | `runtime/testing.mjs` | Les items signalés en partie par le MJ (SPEC §9.2), pour le bilan relu par Claude. |
 | `api.mcp.restoreItem` | `({ actorId, itemData })` | `runtime/testing.mjs` | Rend un item à un acteur sous son identifiant d'origine (`keepId`), pour un scénario qui le lui a fait perdre (Lâche d'Injonction posée en tas par un module voisin) : le connecteur crée toujours un nouvel identifiant, e… |
+| `api.mcp.rigD20` | `({ face=1, count=1, ms=20000 }={})` | `runtime/testing.mjs` | Core#26 (test only): the next `count` dice rolled on the GM client show `face` — a d20 attack roll that must be a natural 1 (or a 20), instead of trying until chance gives it. Through the core's own PRNG hook (`CONFIG.D… |
 | `api.mcp.rollCard` | `({ messageId })` | `runtime/testing.mjs` | Le clic sur « Dégâts » ou « Soins » d'une carte d'utilisation dont le moteur attend le jet de l'auteur (soins, dégâts laissés au système) : ce que le connecteur ne fait pas seul (il ne lance que les attaques). Même chem… |
 | `api.mcp.rollCheck` | `({ tokenId, skill=null, ability=null })` | `runtime/testing-rules.mjs` | §90 : un test de compétence (`skill`) ou de caractéristique (`ability`), sans fenêtre ; ce qui suit le jet (dé ajouté) n'est pas attendu. |
 | `api.mcp.rollSave` | `({ tokenId, ability })` | `runtime/testing-rules.mjs` | §23 : un jet de sauvegarde du token, sans fenêtre ; rend sa formule et son total. |

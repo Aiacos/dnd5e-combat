@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-459 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+460 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -127,6 +127,7 @@ la sélection sans rien jouer.
 | `duree` |  | §16.37 | Lumière du jour prend fin avec l'heure du monde |
 | `ecarts-sorts-2` |  | §403 | écarts moyens des sorts, second lot (§403) |
 | `ecarts-sorts` |  | §402 | écarts moyens des sorts corrigés (§402) |
+| `echecs-critiques` |  | §207 | table sur un 1 naturel (Core#26), PJ et PNJ, par nom et par UUID |
 | `echelle-etats` |  | §495 | Essai : empoisonné |
 | `egide-abjurateur` | Arène de l'abjuration | §414 §16.11 §38 §156 | création, absorption, recharge, Lien protecteur, Égide projetée |
 | `egide-projetee` |  | §38 | l'égide du Magicien absorbe les dégâts du Guerrier |

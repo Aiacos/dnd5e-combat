@@ -67,6 +67,7 @@ async function confirmApplication(command, resolution, activity, source) {
   return choice === "apply";
 }
 import { holdForAtCost } from "./success-at-cost.mjs";
+import { offerFumbleTable } from "./criticals.mjs";
 import { waitForAnimations } from "./animations.mjs";
 import { isRangedWeaponAttack } from "../adapter/cover.mjs";
 import { TRANSIENT_LINGER_MS, deserializeDamages, dispatcher, healsDownedToMax, healsMax, hpTierFor, prismaticFor, slotHealBonus, speakerTokenUuid } from "./engine.mjs";
@@ -549,6 +550,8 @@ export const COMMANDS = {
       const missed = resolution.targets.filter(t => (t.hit === false) && !t.unaffected).map(t => t.token);
       if ( missed.length ) windowIsMissed(missed, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
         { activity: resolution.activity, auto: autoReactOf(carrier, resolution), resolution });
+      // Core#26: a natural 1 may draw the fumble table (house rule, off by default) — without waiting, the miss unchanged.
+      offerFumbleTable(resolution, carrier);
       // §236 : « une créature hostile vient d'attaquer » (Âme de la vengeance), touché ou raté.
       windowEnemyAttacked(speakerTokenUuid(carrier), carrier.speaker?.alias ?? "", { activity: resolution.activity, auto: autoReactOf(carrier, resolution) });
       // §492 : qui a attaqué qui ce tour (fait `source.attackedSelfThisTurn`), touché ou raté.

@@ -1,11 +1,12 @@
 /**
- * §207 : les options de coup critique (adapter/criticals.mjs) — leurs réglages de monde, tous désactivés par défaut, et la requête
- * qui fait tirer une table de critiques du monde par le MJ actif quand c'est un joueur qui a touché.
+ * §207: the critical hit options (adapter/criticals.mjs) — their world settings, all off by default, and the query that has the active
+ * GM draw a world table when a player hit. Core#26: the fumble table on a natural 1 — its settings, and its draw after the verdict.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/requests.mjs";
-import { CRIT_MARGIN_SETTING, CRITICAL_MODE_SETTING, CRITICAL_TABLE_SETTING, CRITICAL_NPC_SETTING, CRITICAL_MODES, CRITICAL_TABLE_QUERY, drawHere }
-  from "../adapter/criticals.mjs";
+import { CRIT_MARGIN_SETTING, CRITICAL_MODE_SETTING, CRITICAL_TABLE_SETTING, CRITICAL_NPC_SETTING, CRITICAL_MODES, CRITICAL_TABLE_QUERY, drawHere,
+  FUMBLE_MODE_SETTING, FUMBLE_TABLE_SETTING, FUMBLE_NPC_SETTING, FUMBLE_MODES, fumbleChoice, drawRuleTable } from "../adapter/criticals.mjs";
+import { fumbleDraws } from "../core/rule-tables.mjs";
 import { criticalExtraRolls } from "../adapter/messages.mjs";
 import { loc, log } from "./shared.mjs";
 
@@ -38,10 +39,10 @@ function onPostDamageConfiguration(rolls, config, dialog, message) {
 }
 
 /**
- * MJ actif : le tirage demandé par un joueur. §472 : d'un joueur, au nom de son propre acteur seulement (le locuteur est refait sur sa
- * fiche, pas repris des données).
+ * Active GM: the draw a player asked for (`kind`: "hit" critical hit table, "miss" fumble table). §472: from a player, in their own
+ * actor's name only (the speaker is rebuilt from their sheet, not taken from the data).
  */
-async function handleCriticalTable({ speaker=null }={}, { user=null }={}) {
+async function handleCriticalTable({ kind="hit", speaker=null }={}, { user=null }={}) {
   if ( !game.user.isGM ) return null;
   if ( needsCheck(user) ) {
     const actor = game.actors.get(speaker?.actor ?? "");
@@ -51,7 +52,27 @@ async function handleCriticalTable({ speaker=null }={}, { user=null }={}) {
     if ( !who || !actsFor(user, who) ) { console.warn(`${MODULE_ID} | criticalTable query from ${user.name} refused: the speaker is not theirs`); return null; }
     speaker = ChatMessage.implementation.getSpeaker(token ? { token } : { actor: who });
   }
-  return drawHere(null, speaker);
+  return drawHere({ kind: (kind === "miss") ? "miss" : "hit", speaker });
+}
+
+/**
+ * Core#26: after the verdict of an attack (the `echo` command, on the active GM, after Dice So Nice): a natural 1 that stayed one may
+ * draw the fumble table, in the attacker's name. Does not wait (the question goes to the attacker's screen); the miss is unchanged.
+ * @param {object} resolution  The resolution, `attack.roll` judged.
+ * @param {ChatMessage|null} carrier  The message that carries it: its speaker is the attacker's.
+ */
+export function offerFumbleTable(resolution, carrier=null) {
+  if ( resolution?.attack?.roll?.isFumble !== true ) return;
+  (async () => {
+    const activity = await fromUuid(resolution.activity ?? "");
+    if ( !activity ) return;
+    const target = fromUuidSync(resolution.targets?.find(t => !t.unaffected)?.token ?? "", { strict: false });
+    const choice = await fumbleChoice(activity, target);
+    if ( !fumbleDraws(resolution.attack.roll, choice) ) { log(`${activity.actor?.name}: natural 1, plain miss`); return; }
+    const speaker = carrier?.speaker?.actor ? { ...carrier.speaker } : ChatMessage.implementation.getSpeaker({ actor: activity.actor });
+    const text = await drawRuleTable("miss", { speaker });
+    log(`${activity.actor?.name}: natural 1, fumble table drawn${text ? ` — ${text}` : ""}`);
+  })().catch(err => console.error(`${MODULE_ID} | fumble table interrupted`, err));
 }
 
 export function registerCriticals() {
@@ -68,6 +89,17 @@ export function registerCriticals() {
   });
   game.settings.register(MODULE_ID, CRITICAL_NPC_SETTING, {
     name: key(CRITICAL_NPC_SETTING, "Nom"), hint: key(CRITICAL_NPC_SETTING, "Aide"), scope: "world", config: true, type: Boolean, default: false
+  });
+  // Core#26: the fumble table on a natural 1 (attack rolls only), same three settings as the critical hit table.
+  game.settings.register(MODULE_ID, FUMBLE_MODE_SETTING, {
+    name: key(FUMBLE_MODE_SETTING, "Nom"), hint: key(FUMBLE_MODE_SETTING, "Aide"), scope: "world", config: true, type: String,
+    choices: Object.fromEntries(FUMBLE_MODES.map(m => [m, key(FUMBLE_MODE_SETTING, m)])), default: "off"
+  });
+  game.settings.register(MODULE_ID, FUMBLE_TABLE_SETTING, {
+    name: key(FUMBLE_TABLE_SETTING, "Nom"), hint: key(FUMBLE_TABLE_SETTING, "Aide"), scope: "world", config: true, type: String, default: ""
+  });
+  game.settings.register(MODULE_ID, FUMBLE_NPC_SETTING, {
+    name: key(FUMBLE_NPC_SETTING, "Nom"), hint: key(FUMBLE_NPC_SETTING, "Aide"), scope: "world", config: true, type: Boolean, default: false
   });
   // Un joueur ne peut pas marquer tiré le résultat d'une table du monde : le MJ actif tire à sa place, au nom de l'attaquant.
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "critical hit: noted on the damage card" });
