@@ -78,7 +78,9 @@ export default {
     // 1. On their level, the GM looking at it.
     await move({ x: cell.x, y: cell.y, levelId: own.id, elevation });
     const seen = await cover(`Fighter between them, level « ${own.name} » shown`);
-    ctx.expect((seen?.degree === "half") && seen.byCreature === true, "Fighter between them: half cover, by a creature");
+    // A wall corner near the spot may decide the degree along with him: what matters is that the Fighter counts.
+    const counts = c => (c?.degree === "half") && (c.sources ?? []).includes("creature");
+    ctx.expect(counts(seen), "Fighter between them: half cover, the Fighter counted");
 
     // 2. The GM looking at a level that does not show theirs.
     if ( blind?.length ) {
@@ -86,7 +88,8 @@ export default {
       const drawn = await script(`return !!canvas.scene.tokens.get(${JSON.stringify(guerrier.id)})?.object;`);
       ctx.log(`level ${blind[0]} shown; Fighter drawn: ${drawn}`);
       const away = await cover("same, another level shown");
-      ctx.expect((away?.degree === "half") && away.byCreature === true, "the level on screen does not change the cover: still half, by a creature");
+      ctx.expect(counts(away) && ((away?.sources ?? []).join() === (seen?.sources ?? []).join()),
+        `the level on screen does not change the cover (${away?.degree ?? "none"} [${(away?.sources ?? []).join(", ")}])`);
       await view(own.id);
     } else ctx.log("every level sees the fighters' level: step 2 not applicable");
 
