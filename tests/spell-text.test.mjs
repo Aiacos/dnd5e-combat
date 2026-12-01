@@ -380,3 +380,13 @@ describe("what the text asks for and no layer covers", () => {
     expect(readingVerdict(null, null)).toMatchObject({ status: "nothingRead", proposals: [], unread: [], fingerprint: "" });
   });
 });
+
+describe("a rule that differs from the text does not cover it", () => {
+  it("a push of another distance is proposed again", () => {
+    const html = SRD.thunderwave.html.replaceAll("10 feet away", "20 feet away");
+    const entry = { triggers: [{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] };
+    const changed = readText({ html, activities: SRD.thunderwave.activities, effects: SRD.thunderwave.effects, entry });
+    expect(one(changed, "forcedMove")).toMatchObject({ values: { distance: 20 }, covered: null });
+    expect(one(read("thunderwave", { entry }), "forcedMove").covered).toEqual({ by: "rules", reason: "declared" });
+  });
+});

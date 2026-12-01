@@ -34,7 +34,8 @@ export const BRICKS = Object.freeze({
   outcomeStatus:   { key: "triggers", recipe: "outcomeStatus", values: v => ({ on: v.on, status: v.status, ...(v.condition ? { condition: v.condition } : {}) }),
     declared: (e, v) => hasTrigger(e, v.on, "status", s => s.status === v.status) },
   forcedMove:      { key: "triggers", recipe: "forcedMove", values: v => ({ on: v.on, mode: v.mode, distance: v.distance, units: v.units, ...(v.condition ? { condition: v.condition } : {}) }),
-    declared: (e, v) => hasTrigger(e, v.on, "move", s => s.mode === v.mode) },
+    // Same direction AND same distance: a text that now says 20 feet is not "already done" by a rule that pushes 10.
+    declared: (e, v) => hasTrigger(e, v.on, "move", s => (s.mode === v.mode) && ((v.distance === undefined) || (s.distance === v.distance))) },
   lastingZone:     { key: "triggers", recipe: "lastingZone", values: v => ({ moments: v.moments }), declared: (e, v) => v.moments.some(m => hasTrigger(e, m, "replay")) },
   teleport:        { key: "teleport", recipe: "teleport", values: v => ({ distance: v.distance, units: v.units }), declared: e => !!e?.teleport },
   reaction:        { key: "triggers", recipe: "reaction", values: v => ({ on: v.on, target: v.target }), declared: (e, v) => hasTrigger(e, v.on, "use") },
