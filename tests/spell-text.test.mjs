@@ -456,3 +456,10 @@ describe("a cantrip copied from a web tool (invented text, the same shape)", () 
     expect(one(readText({ text: TEXT }), "willinglyMoves")).toMatchObject({ support: "none", key: null, recipe: null });
   });
 });
+
+describe("'willingly moves': the values a brick for it will need are read", () => {
+  it("distance, damage, and that the effect then ends", () => {
+    const r = readText({ html: "<p>On a hit, the target glows with cinders until the start of your next turn. If the target willingly moves 5 feet or more before then, the target takes 1d8 fire damage, and the spell ends.</p>" });
+    expect(one(r, "willinglyMoves")).toMatchObject({ values: { distance: 5, units: "ft", formula: "1d8", damageType: "fire", ends: true }, confidence: "exact" });
+  });
+});

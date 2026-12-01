@@ -299,7 +299,15 @@ const RULE_READERS = [
   function noBrick(s) {
     const out = [];
     const willing = /\bwillingly moves?\b/i.exec(s);
-    if ( willing ) out.push({ kind: "willinglyMoves", values: {}, confidence: "exact" });
+    if ( willing ) {
+      // What a brick for it will need: how far, what damage, whether the effect then ends. "If the target willingly moves 5 feet or
+      // more before then, the target takes 1d8 thunder damage, and the spell ends."
+      const far = /\bwillingly moves? (\d+) (?:feet|foot)\b/i.exec(s);
+      const hurt = new RegExp(String.raw`\btakes? (${DICE}) (${TYPE}) damage\b`, "i").exec(s.slice(willing.index));
+      const values = { ...(far ? { distance: Number(far[1]), units: "ft" } : {}), ...(hurt ? { formula: tidy(hurt[1]).trim(), damageType: hurt[2].toLowerCase() } : {}),
+        ...(/\b(?:the spell|the effect|it) ends\b/i.test(s.slice(willing.index)) ? { ends: true } : {}) };
+      out.push({ kind: "willinglyMoves", values, confidence: (far && hurt) ? "exact" : "guess" });
+    }
     const later = /\b(?:take|use) an? (?:Bonus Action|Magic action|action) on (?:each of )?(?:your |a )?(?:later|subsequent) turns?\b|\bAs an? (?:Bonus Action|Magic action|action) on (?:each of )?your later turns\b/i.exec(s);
     if ( later && !/\bmove the [A-Za-z]+ up to \d+ feet\b/i.test(s) ) out.push({ kind: "laterTurnsAction", values: {}, confidence: "exact" });
     const commanded = /\bfollow the command\b|\bmust use its (?:action|movement|turn)\b|\btakes the Dash action and moves away\b|\bspends its turn moving away\b/i.exec(s);
