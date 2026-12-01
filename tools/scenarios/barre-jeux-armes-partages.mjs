@@ -7,13 +7,15 @@
  *  3. A refused move (off hand behind the two-handed greatsword) leaves the object where it was.
  *  4. Switching from set 2 to set 3, which share the spear: the spear stays equipped and is never sent to the server.
  *  5. A slot dropped on the pool empties that slot only: the spear stays in the other set.
+ *  6. §82 (user's decision, 2026-12-01): a stack of two (a temporary « Paire de dagues », quantity 2) fills both hands of set 2; down to
+ *     quantity 1, the off-hand copy goes and the main hand keeps it. A single object (the spear) still leaves the other hand.
  * Drag events are dispatched in the GM page with one shared DataTransfer, on the elements under the slots' centres (the bench has
- * no real mouse). Restored: the Guerrier's layout flag, his equipped weapons, the client setting `weaponSets`, the token's control.
+ * no real mouse). Restored (the temporary stack deleted): the Guerrier's layout flag, his equipped weapons, the client setting `weaponSets`, the token's control.
  */
 const UI_ID = "darsh-dnd-ui";
 
 export default {
-  name: "Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped (Combat UI §81)",
+  name: "Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped, a stack of two in both hands (Combat UI §81, §82)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -136,5 +138,41 @@ export default {
     ctx.log(`5. ${JSON.stringify(r)}`);
     ctx.expect((r?.sets?.[2]?.[0] === null) && (r.sets[1][0] === spear), `5. set 3 emptied, the spear still in set 2 (${JSON.stringify(r?.sets)})`);
     ctx.expect(r?.badge === "2", `5. the pool now says set 2 only (« ${r?.badge} »)`);
+
+    // 6. A stack of two in both hands of set 2; one fewer and the off hand lets it go.
+    const pairId = await script(`
+      const actor = game.modules.get("${UI_ID}").api.bar.actor;
+      const [item] = await actor.createEmbeddedDocuments("Item", [{ name: "Paire de dagues", type: "weapon",
+        system: { type: { value: "simpleM" }, quantity: 2, damage: { base: { number: 1, denomination: 4, types: ["piercing"] } },
+          properties: ["fin", "lgt", "thr"] } }]);
+      return item?.id ?? null;`);
+    ctx.expect(!!pairId, `6. the temporary stack of two daggers exists`);
+    if ( !pairId ) return;
+    ctx.restore(() => script(`await game.actors.get(A.actorId)?.items.get(A.pairId)?.delete(); return true;`, { actorId: saved.actorId, pairId }));
+    const paired = await script(`
+      const pause = ms => new Promise(r => setTimeout(r, ms));
+      const bar = game.modules.get("${UI_ID}").api.bar;
+      const ref = "Item." + A.pairId;
+      const short = r => (r ? r.split(".")[1] : null);
+      await bar.setWeaponSlot(1, 0, ref);
+      await pause(500);
+      await bar.setWeaponSlot(1, 1, ref);
+      await pause(800);
+      const both = bar.layout.weapons.sets[1].map(short);
+      await bar.actor.items.get(A.pairId).update({ "system.quantity": 1 });
+      await pause(1200);
+      const one = bar.layout.weapons.sets[1].map(short);
+      const flag = bar.actor.getFlag("${UI_ID}", "layout")?.weapons?.sets?.[1]?.map(short) ?? null;
+      await bar.setWeaponSlot(1, 0, "Item." + A.spear);
+      await pause(500);
+      await bar.setWeaponSlot(1, 1, "Item." + A.spear);
+      await pause(800);
+      return { both, one, flag, single: bar.layout.weapons.sets[1].map(short) };`, { pairId, spear });
+    ctx.log(`6. ${JSON.stringify(paired)}`);
+    ctx.expect((paired?.both?.[0] === pairId) && (paired.both[1] === pairId), `6. the stack of two fills both hands of set 2 (${JSON.stringify(paired?.both)})`);
+    ctx.expect((paired?.one?.[0] === pairId) && (paired.one[1] === null), `6. down to one, the off hand lets it go (${JSON.stringify(paired?.one)})`);
+    ctx.expect((paired?.flag?.[0] === pairId) && (paired.flag[1] === null), `6. and that is saved (${JSON.stringify(paired?.flag)})`);
+    ctx.expect((paired?.single?.[0] === spear) && (paired.single[1] === null),
+      `6. a single object (the spear) is never in both hands (${JSON.stringify(paired?.single)})`);
   }
 };
