@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { RECIPES, RECIPES_VERSION, FACTS, FIELD_KINDS, PUBLIC_KEYS, ISSUE_CODES, buildEntry, buildCondition } from "../module/scripts/core/recipes.mjs";
+import { RECIPES, RECIPES_VERSION, FACTS, FIELD_KINDS, FIRST_FIELD_KINDS, PUBLIC_KEYS, ISSUE_CODES, buildEntry, buildCondition, recipesFor }
+  from "../module/scripts/core/recipes.mjs";
 import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
 
 // Les faits que l'adaptateur fournit : relus dans sa source (il touche à Foundry, on ne l'importe pas ici).
@@ -298,5 +299,46 @@ describe("recipes: creations stored before lot 6 stay valid", () => {
       "source.classLevelAtLeast", "target.hasStatus", "target.hasEffect", "target.hasEffectFrom", "target.creatureType", "target.sizeAtMost",
       "target.within", "target.seesSource", "target.wounded", "target.bloodied", "target.hasTempHp", "target.hpAtMost", "damage.hasType"];
     expect(V1_FACTS.filter(k => !(k in FACTS))).toEqual([]);
+  });
+});
+
+describe("recipes: what an older workshop reads (`list`) and the whole catalogue (`all`)", () => {
+  // The first published catalogue (DAS · Core 0.297.1 and before): its eleven field kinds, its fifteen recipes.
+  const FIRST_KINDS = ["formula", "number", "boolean", "choice", "multi", "damageType", "status", "units", "activity", "effect", "condition"];
+  const FIRST_RECIPES = ["bonusDamage", "attackModifier", "outcomeStatus", "forcedMove", "repeatSave", "endsOnDamage", "lastingZone", "reaction",
+    "retaliation", "aura", "hitThenSave", "teleport", "summon", "usageLimit", "effectsExpire"];
+
+  it("the first field kinds never change: an older tool was written against exactly these", () => {
+    expect([...FIRST_FIELD_KINDS]).toEqual(FIRST_KINDS);
+    expect(FIRST_KINDS.every(k => FIELD_KINDS.includes(k))).toBe(true);
+  });
+
+  it("`list` holds every recipe drawable with the first kinds, and only those", () => {
+    const list = recipesFor(FIRST_FIELD_KINDS);
+    for ( const [type, recipe] of Object.entries(RECIPES) ) {
+      const drawable = recipe.fields.every(f => FIRST_KINDS.includes(f.kind));
+      expect(type in list, type).toBe(drawable);
+    }
+    expect(FIRST_RECIPES.filter(type => !(type in list))).toEqual([]);
+    // The recipes a plain text box would break are left out of it.
+    for ( const type of ["saveAdvantage", "saveByCreatureType", "targetTypes", "ignoresResistance", "cures", "gmAlert"] ) {
+      if ( type in RECIPES ) expect(type in list, type).toBe(false);
+    }
+    expect(Object.isFrozen(list)).toBe(true);
+  });
+
+  it("every kind: the whole catalogue; no kind: only the recipes without a field; the recipes themselves are the same objects", () => {
+    expect(Object.keys(recipesFor(FIELD_KINDS))).toEqual(Object.keys(RECIPES));
+    const bare = Object.keys(RECIPES).filter(type => !RECIPES[type].fields.length);
+    expect(Object.keys(recipesFor([]))).toEqual(bare);
+    expect(Object.keys(recipesFor(undefined))).toEqual(bare);
+    expect(recipesFor(FIRST_FIELD_KINDS).bonusDamage).toBe(RECIPES.bonusDamage);
+  });
+
+  it("the api publishes both: `list` for older tools, `all` and `listFor` for the others (runtime/content.mjs)", () => {
+    const src = readFileSync(new URL("../module/scripts/runtime/content.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/all: RECIPES,/);
+    expect(src).toMatch(/list: recipesFor\(FIRST_FIELD_KINDS\),/);
+    expect(src).toMatch(/listFor: recipesFor,/);
   });
 });
