@@ -82,16 +82,14 @@ export default {
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2500);
       const messages = await ctx.messagesSince(since);
-      const roll = messages.find(m => m.type === "attack" || (m.rolls ?? []).some(x => /d20/.test(x.formula ?? "")));
       return {
         verdict: r?.targets?.find(t => t.name === target.name) ?? null,
-        natural: roll?.rolls?.[0]?.terms?.[0]?.results?.find(x => x.active !== false)?.result ?? null,
         tables: messages.filter(m => m.flags?.[MODULE_ID]?.fumbleTable === true),
         asked: asked.filter(d => d.asks)
       };
     };
     const missed = (res, who) => ctx.expect(res.verdict?.hit === false && res.verdict?.reason === "fumble",
-      `${who}: a natural 1 still misses (hit ${res.verdict?.hit}, ${res.verdict?.reason}, d20 ${res.natural})`);
+      `${who}: a natural 1 still misses (hit ${res.verdict?.hit}, ${res.verdict?.reason})`);
 
     // Test table, one result.
     const table = await ctx.call("create-table", { tableData: { name: TABLE_NAME, formula: "1d1", replacement: true,
@@ -117,8 +115,8 @@ export default {
       const res = await fumble(pal, sword, bandit);
       missed(res, "table by name");
       ctx.expect(res.tables.length === 1, `table by name: drawn once in chat (${res.tables.length})`);
-      ctx.expect(res.tables[0]?.speaker?.alias === pal.name || res.tables[0]?.speaker?.token === pal.id || !res.tables.length,
-        `table by name: drawn in the attacker's name (${res.tables[0]?.speaker?.alias ?? "?"})`);
+      const who = res.tables[0]?.alias ?? res.tables[0]?.speaker?.alias ?? null;
+      ctx.expect(who === pal.name, `table by name: drawn in the attacker's name (${who ?? "?"})`);
       ctx.expect(!res.asked.length, "table by name: no question");
     });
 
