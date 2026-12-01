@@ -63,7 +63,7 @@ la sélection sans rien jouer.
 | `barbare` |  | §22 | Rage (entretien, fin), Bond instinctif, Témérité, Frénésie, Fureur divine, Rage implacable |
 | `barde` |  | §33 | Inspiration bardique (attaque, sauvegarde), Mots cinglants |
 | `barre-infobulle-alt` |  | §80 | Combat UI Bar: slots hovered with Alt held go back to the short tooltip on Alt release or focus loss (Combat UI §80) |
-| `barre-jeux-armes-partages` |  | §81 §82 | Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped, a stack of two in both hands (Combat UI §81, §82) |
+| `barre-jeux-armes-partages` |  | §81 §82 §592 | Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped, a stack of two in both hands (Combat UI §81, §82) |
 | `bottes-places` |  | §222 §510 | places selon la classe d'origine de l'aptitude (dnd5e 6.1, PHB 3.0) |
 | `bottes` |  | §21 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
 | `bouclier-de-feu` |  | §266 | l'effet fait briller le lanceur |

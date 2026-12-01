@@ -11,7 +11,8 @@
  * @typedef {object} Held
  * @property {string} name
  * @property {string} [id]         The item's id (absent in pure tests).
- * @property {number} hands        Mains prises (1 ; 2 pour une arme « à deux mains » quand `twoHanded`).
+ * @property {number} hands        Mains prises (1 ; 2 pour une arme « à deux mains » quand `twoHanded` ; §592 : 2 pour une pile de deux
+ *                                 objets ou plus tenue des deux mains, `stackHands`).
  * @property {boolean} [twoHanded] Arme « à deux mains » (propriété `two` de dnd5e).
  * @property {boolean} [focus]     Un focaliseur d'incantation tenu (bâton, baguette, orbe…).
  * @property {boolean} [armament]  Une arme ou un bouclier (ce que Mage de guerre couvre).
@@ -76,5 +77,19 @@ export function spellWeaponGrip(held=[]) {
  * @returns {boolean}
  */
 export function otherHandBusy(held, weaponId) {
-  return (held ?? []).some(h => (h.id !== weaponId) && (wieldingHands(h) > 0));
+  // §592: the attacking weapon itself fills the other hand when it is a stack held in both hands (two spears, one inventory line).
+  return (held ?? []).some(h => ((h.id !== weaponId) ? (wieldingHands(h) > 0) : (!h.twoHanded && (Number(h.hands) > 1))));
+}
+
+/**
+ * §592 (Combat UI §82, user's decision 2026-12-01): the hands a one-handed object takes — 2 when it is a stack of two or more (two
+ * daggers on one inventory line) that Combat UI's weapon set in hand holds in both hands (`handsInSet`: `[mainId, offId]`), else 1.
+ * Pure.
+ * @param {string} id
+ * @param {number} quantity
+ * @param {Array<string|null>|null} handsInSet
+ * @returns {1|2}
+ */
+export function stackHands(id, quantity, handsInSet) {
+  return ((Number(quantity) >= 2) && Array.isArray(handsInSet) && (handsInSet[0] === id) && (handsInSet[1] === id)) ? 2 : 1;
 }

@@ -9,8 +9,11 @@
  *  5. A slot dropped on the pool empties that slot only: the spear stays in the other set.
  *  6. §82 (user's decision, 2026-12-01): a stack of two (a temporary « Paire de dagues », quantity 2) fills both hands of set 2; down to
  *     quantity 1, the off-hand copy goes and the main hand keeps it. A single object (the spear) still leaves the other hand.
+ *  7. Engine §592: the stack back to two, held in both hands of the set in hand, takes two hands — a somatic spell (a temporary copy
+ *     without material component) is refused for lack of a free hand; with the off hand emptied, it passes again. Other weapons and
+ *     shields equipped outside the sets are put down first.
  * Drag events are dispatched in the GM page with one shared DataTransfer, on the elements under the slots' centres (the bench has
- * no real mouse). Restored (the temporary stack deleted): the Guerrier's layout flag, his equipped weapons, the client setting `weaponSets`, the token's control.
+ * no real mouse). Restored (the temporary stack and spell deleted): the Guerrier's layout flag, his equipped weapons, the client setting `weaponSets`, the token's control.
  */
 const UI_ID = "darsh-dnd-ui";
 
@@ -174,5 +177,42 @@ export default {
     ctx.expect((paired?.flag?.[0] === pairId) && (paired.flag[1] === null), `6. and that is saved (${JSON.stringify(paired?.flag)})`);
     ctx.expect((paired?.single?.[0] === spear) && (paired.single[1] === null),
       `6. a single object (the spear) is never in both hands (${JSON.stringify(paired?.single)})`);
+
+    // 7. The engine counts the stack in both hands as two hands (§592): no free hand for a somatic spell.
+    const spellId = await script(`
+      const actor = game.modules.get("${UI_ID}").api.bar.actor;
+      const [spell] = await actor.createEmbeddedDocuments("Item", [{ name: "Geste d'essai", type: "spell",
+        system: { level: 0, properties: ["vocal", "somatic"], activities: { essai0000000000a: { _id: "essai0000000000a", type: "utility" } } } }]);
+      return spell?.id ?? null;`);
+    if ( spellId ) ctx.restore(() => script(`await game.actors.get(A.actorId)?.items.get(A.spellId)?.delete(); return true;`, { actorId: saved.actorId, spellId }));
+    const hands = await script(`
+      const pause = ms => new Promise(r => setTimeout(r, ms));
+      const H = await import("/modules/dnd5e-combat/scripts/adapter/hands.mjs");
+      const bar = game.modules.get("${UI_ID}").api.bar;
+      const actor = bar.actor;
+      const ref = "Item." + A.pairId;
+      // Nothing else in hand (the Guerrier keeps other weapons equipped outside his sets; restored at the end).
+      const others = actor.items.filter(i => (i.id !== A.pairId) && i.system?.equipped && ["weapon", "equipment"].includes(i.type)
+        && ((i.type === "weapon") || (i.system.type?.value === "shield")));
+      await actor.updateEmbeddedDocuments("Item", others.map(i => ({ _id: i.id, "system.equipped": false })));
+      await actor.items.get(A.pairId).update({ "system.quantity": 2 });
+      await pause(600);
+      await bar.setWeaponSlot(1, 0, ref);
+      await pause(400);
+      await bar.setWeaponSlot(1, 1, ref);
+      await bar.selectWeaponSet(1);
+      await pause(1000);
+      const activity = actor.items.get(A.spellId)?.system.activities.contents[0];
+      const read = () => ({ ui: game.modules.get("${UI_ID}").api.heldHands(actor), equipped: !!actor.items.get(A.pairId).system.equipped,
+        held: H.castingHands(actor).map(h => h.name + "/" + h.hands), block: H.somaticBlockOf(activity) });
+      const both = read();
+      await bar.setWeaponSlot(1, 1, null);
+      await pause(900);
+      return { both, one: read() };`, { pairId, spellId });
+    ctx.log(`7. ${JSON.stringify(hands)}`);
+    ctx.expect(!!spellId && (hands?.both?.ui?.[0] === pairId) && (hands.both.ui[1] === pairId) && hands.both.equipped,
+      `7. Combat UI says the stack is in both hands of the set in hand (${JSON.stringify(hands?.both?.ui)})`);
+    ctx.expect(!!hands?.both?.block?.items?.includes("Paire de dagues"), `7. the somatic spell finds no free hand (${JSON.stringify(hands?.both)})`);
+    ctx.expect(hands?.one?.block === null, `7. off hand emptied: the spell passes again (${JSON.stringify(hands?.one)})`);
   }
 };

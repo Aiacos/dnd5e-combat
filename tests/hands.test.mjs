@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { somaticBlocked, handsUsed, handsCheckedFor } from "../module/scripts/core/hands.mjs";
+import { somaticBlocked, handsUsed, handsCheckedFor, stackHands, otherHandBusy, spellWeaponGrip } from "../module/scripts/core/hands.mjs";
 import { conditionUseIssues } from "../module/scripts/core/conditions.mjs";
 import { validateEntry } from "../module/scripts/core/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
@@ -80,5 +80,33 @@ describe("contenu `freeSomatic`", () => {
     expect(SHIPPED["war-caster"]?.freeSomatic).toBe(true);
     expect(validateEntry({ freeSomatic: true })).toEqual([]);
     expect(validateEntry({ freeSomatic: "yes" }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("§592: a stack held in both hands (Combat UI §82)", () => {
+  it("stackHands: 2 only for a stack of two or more held in both hands of the set in hand", () => {
+    expect(stackHands("d", 2, ["d", "d"])).toBe(2);
+    expect(stackHands("d", 1, ["d", "d"])).toBe(1);
+    expect(stackHands("d", 2, ["d", null])).toBe(1);
+    expect(stackHands("d", 2, ["d", "s"])).toBe(1);
+    expect(stackHands("d", 3, null)).toBe(1);
+  });
+
+  it("a pair of daggers in both hands blocks a somatic spell, as two daggers do", () => {
+    const pair = [{ id: "d", name: "Daggers", hands: 2, armament: true }];
+    expect(somaticBlocked({ spell: true, somatic: true, held: pair })).toEqual({ items: ["Daggers"] });
+    expect(somaticBlocked({ spell: true, somatic: true, held: [{ id: "d", name: "Daggers", hands: 1, armament: true }] })).toBe(null);
+  });
+
+  it("a stack in both hands fills the other hand for its own attack (Versatile grip)", () => {
+    expect(otherHandBusy([{ id: "s", name: "Spears", hands: 2 }], "s")).toBe(true);
+    expect(otherHandBusy([{ id: "s", name: "Spear", hands: 1 }], "s")).toBe(false);
+    expect(otherHandBusy([{ id: "g", name: "Greatsword", hands: 2, twoHanded: true }], "g")).toBe(false);
+  });
+
+  it("a spell weapon offers to put the pair away", () => {
+    const grip = spellWeaponGrip([{ id: "d", name: "Daggers", hands: 2 }]);
+    expect(grip.free).toBe(false);
+    expect(grip.choices.map(h => h.id)).toEqual(["d"]);
   });
 });
