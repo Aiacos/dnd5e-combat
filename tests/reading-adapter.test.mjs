@@ -1,0 +1,46 @@
+/**
+ * The reader on a living item (adapter/reading.mjs): the untranslated text a translation module kept (Babele's
+ * `originalPayload.description`) is read as English whatever the client's language, so a short original is not left out as French.
+ */
+import { describe, it, expect, beforeAll } from "vitest";
+import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+
+describe("readingOf: a translated item's kept original", () => {
+  let readingOf;
+  beforeAll(async () => {
+    globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
+    globalThis.game = { user: { isGM: true }, users: {}, modules: { get: () => null },
+      i18n: { localize: k => k, format: k => k, lang: "fr" },
+      settings: { register() {}, get: (scope, key) => ((key === "contentOverrides") ? { v: CONTENT_VERSION, entries: {} } : undefined) } };
+    globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
+    globalThis.fromUuidSync = () => null;
+    globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {} };
+    if ( !String.prototype.slugify ) {
+      String.prototype.slugify = function() { return this.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
+    }
+    ({ readingOf } = await import("../module/scripts/adapter/reading.mjs"));
+  }, 60000);
+
+  const item = (original, description) => {
+    const it = { id: "translatedItem01", name: "Baguette", type: "equipment", uuid: "Actor.a.Item.translatedItem01",
+      flags: original === null ? {} : { babele: { translated: true, originalPayload: { description: original } } },
+      effects: [], system: { identifier: "wand", activities: new Map(), description: { value: description } } };
+    it.system.activities[Symbol.iterator] = function* () { yield* this.values(); };
+    it.actor = { type: "npc", items: [it] };
+    return it;
+  };
+
+  it("a short English original, on a French client: read as English, from the original", () => {
+    const r = readingOf(item("An Arcane Focus is a wand.", "Un focaliseur arcanique est une baguette."), { language: "fr" });
+    expect(r.source).toBe("original");
+    expect(r.reading.language.language).toBe("en");
+    expect(r.reading.language.rulesRead).toBe(true);
+  });
+
+  it("no original kept: the description, with the caller's hint", () => {
+    const r = readingOf(item(null, "Un focaliseur."), { language: "fr" });
+    expect(r.source).toBe("description");
+    expect(r.reading.language.language).toBe("fr");
+    expect(r.reading.language.rulesRead).toBe(false);
+  });
+});

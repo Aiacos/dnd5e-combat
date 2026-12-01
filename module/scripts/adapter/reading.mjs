@@ -52,7 +52,9 @@ export function textFingerprintOf(item) {
 export function readingOf(item, { language=null }={}) {
   if ( !item || (typeof item !== "object") ) return null;
   const { html, source } = textOf(item);
-  const reading = readText({ html, language, ...readerDataOf(item), entry: contentOf(item).entry });
+  // The untranslated text a translation module kept is the source compendium's, in English: the caller's hint (the client's
+  // language) does not apply to it — a short original (a link, roll enrichers only) would otherwise read as French and be left out.
+  const reading = readText({ html, language: (source === "original") ? "en" : language, ...readerDataOf(item), entry: contentOf(item).entry });
   const verdict = verdictOf(item);
   return { reading, verdict, view: readingVerdict(verdict, reading), source };
 }

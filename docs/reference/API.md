@@ -116,12 +116,15 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.of` | `(item)` | `adapter/content.mjs` | L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part. @returns {{entry: object\|null, identifier: string\|null, layers: {module: boolean, world: boolean, item: boolean}}} |
 | `api.content.reading` | `(item, { language=null }={})` | `adapter/reading.mjs` | What an item's text asks for, read now: the description (the original English a translation module kept, when there is one), the mechanics understood in it, and for each whether the item's data or a rule the engine alre… |
 | `api.content.readText` | `({ html=null, text=null, language=null, header=null, activities=[], effects=[], entry=null, recipes=RECIPES }={})` | `core/spell-text.mjs` | Read a text. @param {object} input @param {string} [input.html] an item's description (HTML, enrichers and all) — or @param {string} [input.text] a pasted text, with or without its header. @param {string} [input.languag… |
+| `api.content.recipes.all` | _données (31 clés)_ |  |  |
 | `api.content.recipes.build` | `(recipes=[], ctx={})` | `core/recipes.mjs` | L'entrée du schéma tirée d'une liste de recettes. Les déclencheurs s'ajoutent, `usageLimits` se fusionne par activité, une clé `unique` ne vient qu'une fois. `base` : une entrée existante sur laquelle construire (repris… |
 | `api.content.recipes.condition` | `(clauses=[], { at="condition", errors=[] }={})` | `core/recipes.mjs` | Une condition du moteur (core/triggers.mjs, `holds`) à partir de clauses `{ fact, arg?, not? }`, toutes requises. Aucune clause : `null` (pas de condition). Les problèmes vont dans `errors` (voir `issue`). |
 | `api.content.recipes.factOptions` | _données (4 clés)_ |  |  |
 | `api.content.recipes.facts` | _données (40 clés)_ |  |  |
 | `api.content.recipes.fieldKinds` | _liste (15)_ |  |  |
-| `api.content.recipes.list` | _données (31 clés)_ |  |  |
+| `api.content.recipes.firstFieldKinds` | _liste (11)_ |  |  |
+| `api.content.recipes.list` | _données (25 clés)_ |  |  |
+| `api.content.recipes.listFor` | `(kinds)` | `core/recipes.mjs` | The recipes whose every field is of a kind the caller can draw. @param {string[]} kinds the field kinds the tool draws @returns {Readonly<Record<string, object>>} |
 | `api.content.recipes.publicKeys` | _liste (32)_ |  |  |
 | `api.content.recipes.version` | _number_ |  |  |
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
@@ -134,7 +137,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.validate` | `(entry)` | `runtime/content.mjs` | Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. |
 | `api.content.validateAliases` | `(aliases)` | `runtime/content.mjs` | §579: the errors of an alias table, the engine's own identifiers included: one it ships content for cannot be an alias. |
 | `api.content.validateSources` | `(sources)` | `core/content/entry.mjs` | §277 : les erreurs d'une table de sources `{ id de document: identifiant }` — les correspondances qu'un module enregistre avec sa table (`api.content.register(source, table, { sources })`) pour des items qui n'ont pas d… |
-| `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — and, with no rule at all, what its dnd5e da… |
+| `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — what the engine handles for it in its own c… |
 | `api.content.version` | _number_ |  |  |
 | `api.content.world` | `()` | `adapter/content.mjs` | La surcouche du monde : `{ identifiant: entrée }`, tenue par le MJ. Ne pas modifier l'objet rendu : il est partagé. |
 

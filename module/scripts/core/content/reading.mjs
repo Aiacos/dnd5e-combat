@@ -35,7 +35,7 @@ export function readingVerdict(verdict, reading) {
   const engineOnly = open.filter(m => m.support === "engine");
   const noBrick = open.filter(m => m.support === "none");
   const native = open.filter(m => m.support === "native");
-  const resolved = covered.length > 0 || ["rules", "data"].includes(verdict?.status);
+  const resolved = covered.length > 0 || ["rules", "engine", "data"].includes(verdict?.status);
   const asks = proposals.length + engineOnly.length + noBrick.length;
   let status = "nothingRead";
   if ( mechanics.length ) status = asks ? (resolved ? "partial" : "notAutomated") : "automated";

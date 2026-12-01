@@ -6,40 +6,47 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { validateEntry, validateAliases, aliasConflicts, validateSources, CONTENT_VERSION, SELECTOR_HEADS, SELECTOR_TYPES, isSelector, parseSelector,
-  hasSelectors, resolveEntry, resolveSelector, shapeSignature, selectorName } from "../module/scripts/core/content.mjs";
+  hasSelectors, resolveEntry, resolveSelector, locateSelector, shapeSignature, selectorName } from "../module/scripts/core/content.mjs";
 import { isId, isDocId } from "../module/scripts/core/content/shared.mjs";
 import { verdictFrom } from "../module/scripts/core/content/verdict.mjs";
 import { SHIPPED, CONTENT, ALIASES, registerTable, unregisterTable, registerAliases, registeredAliases, citesSelectors,
   identityStamp } from "../module/scripts/content/index.mjs";
 
+// Two save activities (Constitution, Strength), one damage activity; two effects, each applied by one save.
 const SHAPE = Object.freeze({
   activities: [
-    { id: "importSave000001", type: "save", name: "Frost Wave" },
-    { id: "importDamage0001", type: "damage", name: "" },
-    { id: "importSave000002", type: "save", name: "On a Failed Save" }
+    { id: "importSave000001", type: "save", name: "Frost Wave", tags: ["con", "cold"], effects: ["importEffect0001"] },
+    { id: "importDamage0001", type: "damage", name: "", tags: ["cold"] },
+    { id: "importSave000002", type: "save", name: "On a Failed Save", tags: ["str"], effects: ["importEffect0002"] }
   ],
-  effects: [{ id: "importEffect0001", name: "Chilled" }, { id: "importEffect0002", name: "Frozen Solid" }]
+  effects: [{ id: "importEffect0001", name: "Chilled" }, { id: "importEffect0002", name: "Frozen Solid", tags: ["restrained"] }]
 });
 
 describe("role selectors: grammar", () => {
-  it("a head (activity type, any, effect), then nothing, a rank from 1, or a kebab-case name", () => {
-    for ( const ok of ["@save", "@save:2", "@attack", "@any:3", "@effect", "@effect:1", "@effect:frozen-solid", "@utility:open-2"] ) {
+  it("a head (activity type, any, effect), then words (data or a name), then at most one rank, last; an /effect tail", () => {
+    for ( const ok of ["@save", "@save:2", "@attack", "@any:3", "@effect", "@effect:1", "@effect:frozen-solid", "@utility:open-2", "@save:wis",
+      "@save:wis:2", "@damage:fire", "@attack:ranged:spell", "@any:fire:2", "@effect:restrained", "@save/effect", "@save:wis/effect:prone",
+      "@save:2/effect:1"] ) {
       expect(isSelector(ok), ok).toBe(true);
     }
-    for ( const bad of ["@save:0", "@save:", "@spell", "@Save", "@save:Two", "@save:2:3", "save", "@", "@effect:-x", "@save:01", " @save", "@prof",
-      "@scale.monk.die", "@abilities.str.mod", "@item.level", null, 3, undefined] ) expect(isSelector(bad), String(bad)).toBe(false);
+    for ( const bad of ["@save:0", "@save:", "@spell", "@Save", "@save:Two", "@save:2:3", "@save:2:wis", "save", "@", "@effect:-x", "@save:01",
+      " @save", "@prof", "@effect/effect", "@save/effect:0", "@save/effects", "@save/", "@save/effect:", "@scale.monk.die", "@abilities.str.mod",
+      "@item.level", null, 3, undefined] ) expect(isSelector(bad), String(bad)).toBe(false);
     expect(SELECTOR_HEADS).toEqual([...SELECTOR_TYPES, "any", "effect"]);
   });
 
-  it("parseSelector: rank 1 by default, a name instead of a rank", () => {
-    expect(parseSelector("@save")).toEqual({ head: "save", rank: 1, name: null });
-    expect(parseSelector("@save:2")).toEqual({ head: "save", rank: 2, name: null });
-    expect(parseSelector("@effect:frozen-solid")).toEqual({ head: "effect", rank: null, name: "frozen-solid" });
+  it("parseSelector: words, then a rank (none by default), and the /effect tail", () => {
+    expect(parseSelector("@save")).toEqual({ head: "save", words: [], rank: null, effect: null });
+    expect(parseSelector("@save:2")).toEqual({ head: "save", words: [], rank: 2, effect: null });
+    expect(parseSelector("@save:wis:2")).toEqual({ head: "save", words: ["wis"], rank: 2, effect: null });
+    expect(parseSelector("@effect:frozen-solid")).toEqual({ head: "effect", words: ["frozen-solid"], rank: null, effect: null });
+    expect(parseSelector("@save:wis/effect:prone")).toEqual({ head: "save", words: ["wis"], rank: null, effect: { words: ["prone"], rank: null } });
+    expect(parseSelector("@save/effect")).toEqual({ head: "save", words: [], rank: null, effect: { words: [], rank: null } });
     expect(parseSelector("@nope")).toBeNull();
   });
 
   it("the schema's id test and the selectors' grammar agree, and a selector is never a document id", () => {
-    for ( const head of SELECTOR_HEADS ) for ( const arg of ["", ":1", ":12", ":some-name"] ) {
+    for ( const head of SELECTOR_HEADS ) for ( const arg of ["", ":1", ":12", ":some-name", ":wis:2", ...(head === "effect" ? [] : ["/effect:prone"])] ) {
       expect(isId(`@${head}${arg}`), `@${head}${arg}`).toBe(true);
       expect(isDocId(`@${head}${arg}`)).toBe(false);
     }
@@ -56,15 +63,38 @@ describe("role selectors: grammar", () => {
 });
 
 describe("role selectors: resolution on one item", () => {
-  it("by rank within the type, by rank among all activities, by name; effects alike", () => {
-    expect(resolveSelector("@save", SHAPE)).toBe("importSave000001");
-    expect(resolveSelector("@save:2", SHAPE)).toBe("importSave000002");
+  it("by data first: a save ability, a damage type, a status; then by name; by rank as a last resort", () => {
+    expect(resolveSelector("@save:con", SHAPE)).toBe("importSave000001");
+    expect(resolveSelector("@save:str", SHAPE)).toBe("importSave000002");
     expect(resolveSelector("@damage", SHAPE)).toBe("importDamage0001");
-    expect(resolveSelector("@any:2", SHAPE)).toBe("importDamage0001");
+    expect(resolveSelector("@damage:cold", SHAPE)).toBe("importDamage0001");
+    expect(resolveSelector("@effect:restrained", SHAPE)).toBe("importEffect0002");
     expect(resolveSelector("@save:on-a-failed-save", SHAPE)).toBe("importSave000002");
-    expect(resolveSelector("@effect", SHAPE)).toBe("importEffect0001");
-    expect(resolveSelector("@effect:2", SHAPE)).toBe("importEffect0002");
     expect(resolveSelector("@effect:frozen-solid", SHAPE)).toBe("importEffect0002");
+    expect(resolveSelector("@save:1", SHAPE)).toBe("importSave000001");
+    expect(resolveSelector("@save:2", SHAPE)).toBe("importSave000002");
+    expect(resolveSelector("@any:2", SHAPE)).toBe("importDamage0001");
+    expect(resolveSelector("@any:cold:2", SHAPE)).toBe("importDamage0001");   // the rank counts among what matches
+    expect(resolveSelector("@effect:2", SHAPE)).toBe("importEffect0002");
+  });
+
+  it("the effect an activity applies: /effect, alone or with its own words", () => {
+    expect(resolveSelector("@save:con/effect", SHAPE)).toBe("importEffect0001");
+    expect(resolveSelector("@save:str/effect:restrained", SHAPE)).toBe("importEffect0002");
+    expect(locateSelector("@save:con/effect:restrained", SHAPE)).toEqual({ id: null, reason: "none" });
+    expect(locateSelector("@damage/effect", SHAPE)).toEqual({ id: null, reason: "none" });
+    expect(locateSelector("@save/effect", SHAPE)).toEqual({ id: null, reason: "several" });   // which save? several
+  });
+
+  it("fail closed: several matches without a rank designate nothing, and say so", () => {
+    expect(locateSelector("@save", SHAPE)).toEqual({ id: null, reason: "several" });
+    expect(locateSelector("@any:cold", SHAPE)).toEqual({ id: null, reason: "several" });
+    expect(locateSelector("@effect", SHAPE)).toEqual({ id: null, reason: "several" });
+    expect(locateSelector("@save:wis", SHAPE)).toEqual({ id: null, reason: "none" });
+    expect(locateSelector("@save:3", SHAPE)).toEqual({ id: null, reason: "none" });
+    expect(locateSelector("@nope", SHAPE)).toEqual({ id: null, reason: "invalid" });
+    // One save only: the bare head is enough.
+    expect(resolveSelector("@save", { activities: [SHAPE.activities[0]], effects: [] })).toBe("importSave000001");
   });
 
   it("nothing found: null, never an exception — an item without the activity, no item at all", () => {
@@ -72,6 +102,7 @@ describe("role selectors: resolution on one item", () => {
     expect(resolveSelector("@attack", SHAPE)).toBeNull();
     expect(resolveSelector("@effect:burning", SHAPE)).toBeNull();
     expect(resolveSelector("@save", { activities: [], effects: [] })).toBeNull();
+    expect(resolveSelector("@save:con", { activities: [{ id: "noTagsSave000001", type: "save" }], effects: [] })).toBeNull();
     expect(resolveSelector("@save", null)).toBeNull();
     expect(resolveSelector("not-a-selector", SHAPE)).toBeNull();
   });
@@ -86,16 +117,24 @@ describe("role selectors: resolution on one item", () => {
 
   it("resolveEntry: values, list members and object keys become the item's ids; the entry given is left as written", () => {
     const entry = {
-      curesOn: "@save",
+      curesOn: "@save:con",
       endsOnUse: ["@save:2", "@damage"],
-      usageLimits: { "@save": { oncePerTurn: true } },
-      choice: { effects: "one", pool: { "@save:2": ["@effect", "@effect:frozen-solid"] } },
+      usageLimits: { "@save:con": { oncePerTurn: true } },
+      choice: { effects: "one", pool: { "@save:2": ["@effect:1", "@effect:frozen-solid"] } },
       triggers: [{ on: "turnEnd", do: [{ type: "replay", activity: "@save:2" }] }],
       recast: true
     };
     const before = JSON.stringify(entry);
-    const { entry: resolved, unresolved } = resolveEntry(entry, SHAPE);
+    const { entry: resolved, unresolved, resolved: met } = resolveEntry(entry, SHAPE);
     expect(unresolved).toEqual([]);
+    expect(met).toEqual([
+      { key: "curesOn", selector: "@save:con", id: "importSave000001" },
+      { key: "endsOnUse", selector: "@save:2", id: "importSave000002" }, { key: "endsOnUse", selector: "@damage", id: "importDamage0001" },
+      { key: "usageLimits", selector: "@save:con", id: "importSave000001" },
+      { key: "choice", selector: "@save:2", id: "importSave000002" }, { key: "choice", selector: "@effect:1", id: "importEffect0001" },
+      { key: "choice", selector: "@effect:frozen-solid", id: "importEffect0002" },
+      { key: "triggers", selector: "@save:2", id: "importSave000002" }
+    ]);
     expect(resolved).toEqual({
       curesOn: "importSave000001",
       endsOnUse: ["importSave000002", "importDamage0001"],
@@ -112,11 +151,11 @@ describe("role selectors: resolution on one item", () => {
   it("a selector that finds nothing drops the rule that cites it, whole, and is reported", () => {
     const { entry, unresolved } = resolveEntry({
       curesOn: "@attack",                                                        // a value: the key goes
-      endsOnUse: ["@save", "@heal"],                                             // one member missing: the key goes, never half a list
-      usageLimits: { "@save": { oncePerTurn: true }, "@attack:2": { oncePerTurn: true } },   // a map key: that pair only
+      endsOnUse: ["@save:con", "@heal"],                                         // one member missing: the key goes, never half a list
+      usageLimits: { "@save:con": { oncePerTurn: true }, "@attack:2": { oncePerTurn: true } },   // a map key: that pair only
       ranges: { "@heal": { value: 30, units: "ft" } },                           // its only pair: the key goes
       triggers: [
-        { on: "turnEnd", do: [{ type: "replay", activity: "@save" }] },
+        { on: "turnEnd", do: [{ type: "replay", activity: "@save:con" }] },
         { on: "turnStart", do: [{ type: "resave" }, { type: "damage", to: "bearer", activity: "@damage:2" }] }   // the declaration goes, not one step
       ],
       recast: true
@@ -127,21 +166,29 @@ describe("role selectors: resolution on one item", () => {
       recast: true
     });
     expect(unresolved).toEqual([
-      { key: "curesOn", selector: "@attack" }, { key: "endsOnUse", selector: "@heal" }, { key: "usageLimits", selector: "@attack:2" },
-      { key: "ranges", selector: "@heal" }, { key: "triggers", selector: "@damage:2" }
+      { key: "curesOn", selector: "@attack", reason: "none" }, { key: "endsOnUse", selector: "@heal", reason: "none" },
+      { key: "usageLimits", selector: "@attack:2", reason: "none" }, { key: "ranges", selector: "@heal", reason: "none" },
+      { key: "triggers", selector: "@damage:2", reason: "none" }
     ]);
   });
 
+  it("an ambiguous selector drops its rule like a missing one, reported as `several`", () => {
+    const { entry, unresolved } = resolveEntry({ curesOn: "@save", usageLimits: { "@effect": { oncePerTurn: true } }, recast: true }, SHAPE);
+    expect(entry).toEqual({ recast: true });
+    expect(unresolved).toEqual([{ key: "curesOn", selector: "@save", reason: "several" }, { key: "usageLimits", selector: "@effect", reason: "several" }]);
+  });
+
   it("nothing left: a null entry; no item: every selector is unresolved", () => {
-    expect(resolveEntry({ curesOn: "@save" }, { activities: [], effects: [] })).toEqual({ entry: null, unresolved: [{ key: "curesOn", selector: "@save" }] });
+    expect(resolveEntry({ curesOn: "@save" }, { activities: [], effects: [] })).toEqual({ entry: null,
+      unresolved: [{ key: "curesOn", selector: "@save", reason: "none" }], resolved: [] });
     expect(resolveEntry({ triggers: { on: "turnEnd", do: [{ type: "replay", activity: "@save" }] } }, null).entry).toBeNull();
-    expect(resolveEntry(null, SHAPE)).toEqual({ entry: null, unresolved: [] });
+    expect(resolveEntry(null, SHAPE)).toEqual({ entry: null, unresolved: [], resolved: [] });
   });
 
   it("in a map, a written id wins over a selector that resolves to it; of two selectors, the last written", () => {
-    const { entry } = resolveEntry({ usageLimits: { "@save": { whenEmpty: "block" }, importSave000001: { oncePerTurn: true } } }, SHAPE);
+    const { entry } = resolveEntry({ usageLimits: { "@save:con": { whenEmpty: "block" }, importSave000001: { oncePerTurn: true } } }, SHAPE);
     expect(entry.usageLimits).toEqual({ importSave000001: { oncePerTurn: true } });
-    const twice = resolveEntry({ usageLimits: { "@save": { whenEmpty: "block" }, "@any:1": { oncePerTurn: true } } }, SHAPE).entry;
+    const twice = resolveEntry({ usageLimits: { "@save:con": { whenEmpty: "block" }, "@any:1": { oncePerTurn: true } } }, SHAPE).entry;
     expect(twice.usageLimits).toEqual({ importSave000001: { oncePerTurn: true } });
   });
 
@@ -154,6 +201,9 @@ describe("role selectors: resolution on one item", () => {
     expect(change(s => { s.activities.reverse(); })).not.toBe(base);
     expect(change(s => { s.effects[0].name = "Cold"; })).not.toBe(base);
     expect(change(s => { s.effects.pop(); })).not.toBe(base);
+    expect(change(s => { s.activities[0].tags = ["wis"]; })).not.toBe(base);
+    expect(change(s => { s.activities[0].effects = []; })).not.toBe(base);
+    expect(change(s => { s.effects[1].tags = ["prone"]; })).not.toBe(base);
   });
 });
 
@@ -330,7 +380,7 @@ describe("aliases and selectors: on a living item (adapter/content.mjs)", () => 
   });
 
   it("activities are ranked as the sheet shows them: by `sort`, then by the order of the data", () => {
-    registerTable("test-a", { "wave-of-frost": { curesOn: "@save", endsOnUse: ["@save:2"] } });
+    registerTable("test-a", { "wave-of-frost": { curesOn: "@save:1", endsOnUse: ["@save:2"] } });
     const item = imported({ activities: [
       { id: "importSaveLate01", type: "save", sort: 200000 }, { id: "importSaveFirst1", type: "save", sort: 100000 } ] });
     expect(contentOf(item).entry).toEqual({ curesOn: "importSaveFirst1", endsOnUse: ["importSaveLate01"] });
@@ -361,8 +411,26 @@ describe("aliases and selectors: on a living item (adapter/content.mjs)", () => 
     const item = imported({ flags: { "dnd5e-combat": { endsOnUse: ["@damage"], savedEffects: ["@effect:9"] } } });
     expect(contentOf(item).entry).toEqual({ curesOn: "importSave000001", endsOnUse: ["importDamage0001"] });
     const layers = layersOf(item);
-    expect(layers.world).toEqual({ entry: { curesOn: "importSave000001" }, unresolved: [] });
-    expect(layers.item.unresolved).toEqual([{ key: "savedEffects", selector: "@effect:9" }]);
+    expect(layers.world).toEqual({ entry: { curesOn: "importSave000001" }, unresolved: [],
+      resolved: [{ key: "curesOn", selector: "@save", id: "importSave000001" }] });
+    expect(layers.item.unresolved).toEqual([{ key: "savedEffects", selector: "@effect:9", reason: "none" }]);
+  });
+
+  it("on a living item, data words read dnd5e's own fields: save ability, damage types, attack kind, statuses, applied effects", () => {
+    registerTable("test-a", { "wave-of-frost": {
+      curesOn: "@save:wis", endsOnUse: ["@attack:ranged", "@damage:thunder"], savedEffects: ["@save:wis/effect:restrained"] } });
+    const item = imported({
+      activities: [
+        { id: "importSaveDex001", type: "save", sort: 0, save: { ability: new Set(["dex"]) }, damage: { parts: [{ types: new Set(["fire"]) }] } },
+        { id: "importSaveWis001", type: "save", sort: 1, save: { ability: new Set(["wis"]) }, effects: [{ _id: "importEffectRst1" }] },
+        { id: "importAttack0001", type: "attack", sort: 2, attack: { type: { value: "ranged", classification: "spell" } } },
+        { id: "importAttack0002", type: "attack", sort: 3, attack: { type: { value: "melee", classification: "weapon" } } },
+        { id: "importDamage0001", type: "damage", sort: 4, damage: { parts: [{ types: new Set(["thunder"]) }] } }
+      ],
+      effects: [{ id: "importEffectPrn1", name: "Knocked", sort: 0, statuses: new Set(["prone"]) },
+        { id: "importEffectRst1", name: "Held", sort: 1, statuses: new Set(["restrained"]) }] });
+    expect(contentOf(item).entry).toEqual({ curesOn: "importSaveWis001", endsOnUse: ["importAttack0001", "importDamage0001"],
+      savedEffects: ["importEffectRst1"] });
   });
 
   it("without an item (`entryOfIdentifier`): what cites a selector is left out, the rest stays", () => {
@@ -381,9 +449,10 @@ describe("aliases and selectors: on a living item (adapter/content.mjs)", () => 
     expect(v.keys).toEqual(["curesOn"]);
     expect(v.layers).toEqual([{ layer: "registered", source: "test-a", keys: ["curesOn"], redundant: [], unresolved: ["@heal", "@attack"] }]);
     expect(v.unresolved).toEqual([
-      { layer: "registered", source: "test-a", key: "endsOnUse", selector: "@heal" },
-      { layer: "registered", source: "test-a", key: "usageLimits", selector: "@attack" }
+      { layer: "registered", source: "test-a", key: "endsOnUse", selector: "@heal", reason: "none" },
+      { layer: "registered", source: "test-a", key: "usageLimits", selector: "@attack", reason: "none" }
     ]);
+    expect(v.selectors).toEqual([{ layer: "registered", source: "test-a", key: "curesOn", selector: "@save", id: "importSave000001" }]);
   });
 
   it("a layer whose every rule was dropped still shows in the verdict, with nothing read", () => {

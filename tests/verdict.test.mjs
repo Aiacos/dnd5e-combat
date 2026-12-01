@@ -9,15 +9,15 @@ describe("item verdict", () => {
   const id = { id: "frost-wave", from: "item" };
 
   it("its vocabulary is the schema's", () => {
-    expect(VERDICT_STATUSES).toEqual(["rules", "data", "none"]);
+    expect(VERDICT_STATUSES).toEqual(["rules", "engine", "data", "none"]);
     expect(VERDICT_LAYERS).toEqual(["text", "enchant", "shipped", "registered", "world", "item"]);
     expect(DATA_ONLY_KEYS.filter(k => !ENTRY_KEYS.includes(k))).toEqual([]);
   });
 
   it("no layer, no activity: none", () => {
     const v = verdictFrom({ identifier: { id: null, from: null } });
-    expect(v).toEqual({ status: "none", applies: true, identifier: null, identifierFrom: null, alias: null, layers: [], keys: [],
-      dataOnly: false, data: { activities: {}, effects: 0 }, unresolved: [] });
+    expect(v).toEqual({ status: "none", applies: true, handled: [], identifier: null, identifierFrom: null, alias: null, layers: [], keys: [],
+      dataOnly: false, data: { activities: {}, effects: 0 }, unresolved: [], selectors: [] });
   });
 
   it("no rule but activities: data, with the activities counted by type", () => {
@@ -27,6 +27,16 @@ describe("item verdict", () => {
     expect(v.data).toEqual({ activities: { attack: 1, save: 2 }, effects: 2 });
     expect(v.identifier).toBe("frost-wave");
     expect(v.identifierFrom).toBe("item");
+  });
+
+  it("no rule, but the engine handles the item in its own code: engine, with what it does", () => {
+    const v = verdictFrom({ identifier: { id: "multiattack", from: "item" }, activities: ["utility"], handled: ["multiattack", "multiattack"] });
+    expect(v.status).toBe("engine");
+    expect(v.handled).toEqual(["multiattack"]);
+    const ruled = verdictFrom({ identifier: id, layers: [{ layer: "shipped", entry: { noReactions: true } }], handled: ["inCode"] });
+    expect(ruled.status).toBe("rules");
+    expect(ruled.handled).toEqual(["inCode"]);
+    expect(verdictFrom({ identifier: id, activities: ["save"], handled: [] }).status).toBe("data");
   });
 
   it("an entry that only repairs data is not an automated item", () => {

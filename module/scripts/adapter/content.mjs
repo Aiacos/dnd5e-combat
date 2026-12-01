@@ -255,9 +255,21 @@ function itemLayer(item) {
   return layer;
 }
 
+/** What a selector's words can match on an activity besides its name: save/check abilities, damage/healing types, attack kind. */
+function activityTags(a) {
+  const tags = new Set();
+  for ( const ability of (a.save?.ability ?? []) ) tags.add(ability);
+  if ( typeof a.check?.ability === "string" && a.check.ability ) tags.add(a.check.ability);
+  for ( const part of [...(a.damage?.parts ?? []), ...(a.healing ? [a.healing] : [])] ) for ( const type of (part?.types ?? []) ) tags.add(type);
+  for ( const kind of [a.attack?.type?.value, a.attack?.type?.classification] ) if ( kind ) tags.add(kind);
+  return [...tags].filter(t => typeof t === "string");
+}
+
 /**
  * §580: what role selectors resolve against — the activities and the effects of the item, in the order its sheet shows them
- * (`sort`, then the order of the data). The name is the one written in the data (`_source`), not dnd5e's default label.
+ * (`sort`, then the order of the data). The name is the one written in the data (`_source`), not dnd5e's default label. `tags`:
+ * what a selector's data words match (abilities, damage types, attack kind; an effect's statuses); `effects` of an activity: the
+ * item's effects it applies.
  * @returns {import("../core/content/selectors.mjs").ItemShape}
  */
 export function shapeOf(item) {
@@ -265,8 +277,9 @@ export function shapeOf(item) {
   const activities = Array.from(item?.system?.activities ?? []).sort(bySort);
   const effects = Array.from(item?.effects ?? []).sort(bySort);
   return {
-    activities: activities.map(a => ({ id: a.id ?? a._id, type: a.type, name: a._source?.name ?? a.name ?? "" })),
-    effects: effects.map(e => ({ id: e.id ?? e._id, name: e._source?.name ?? e.name ?? "" }))
+    activities: activities.map(a => ({ id: a.id ?? a._id, type: a.type, name: a._source?.name ?? a.name ?? "", tags: activityTags(a),
+      effects: Array.from(a.effects ?? []).map(e => e?._id ?? e?.id ?? null).filter(Boolean) })),
+    effects: effects.map(e => ({ id: e.id ?? e._id, name: e._source?.name ?? e.name ?? "", tags: Array.from(e.statuses ?? []) }))
   };
 }
 
@@ -289,7 +302,7 @@ function tablesLayer(item, id) {
 }
 
 /** §580: a layer read outside the tables (world override, item flags, enchantment), resolved against the item when it cites selectors. */
-const resolvedLayer = (item, layer, cites=hasSelectors(layer)) => ((layer && cites) ? resolveEntry(layer, shapeOf(item)) : { entry: layer, unresolved: [] });
+const resolvedLayer = (item, layer, cites=hasSelectors(layer)) => ((layer && cites) ? resolveEntry(layer, shapeOf(item)) : { entry: layer, unresolved: [], resolved: [] });
 
 /** The world override of an identifier, its selectors resolved against the item. */
 function worldLayer(item, id) {
@@ -325,7 +338,8 @@ export const contentApplies = () => contentEnabled;
 
 /**
  * The layers `contentOf` merges, apart and unmerged, whatever the automation level — for the item verdict (adapter/verdict.mjs).
- * Each layer comes with its role selectors resolved against the item (§580) and the ones that found nothing (`unresolved`).
+ * Each layer comes with its role selectors resolved against the item (§580): the ones that found nothing (`unresolved`, with why)
+ * and the ones that did (`resolved`, with the id).
  * `tables`: what each table says under the identifier, shipped first (`source` null), then registered ones in order.
  * @returns {{identifier: {id: string|null, from: string|null, alias?: string}, text: object|null,
  *   enchant: {entry: object|null, unresolved: object[]}, tables: Array<{source: string|null, entry: object|null, unresolved: object[]}>,
