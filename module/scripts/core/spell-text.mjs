@@ -208,6 +208,52 @@ const RULE_READERS = [
     return (m && !/\bcan(?:'|no)t\b|\bagain\b/i.test(s)) ? [{ kind: "effectsExpire", values: { rest: `${m[1].toLowerCase()}Rest` }, confidence: "guess", fragment: m[0] }] : [];
   },
 
+  // Ends conditions on the target: "end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned" (one, the user picks),
+  // "ends the Blinded and Poisoned conditions" (all).
+  function cures(s) {
+    const m = new RegExp(String.raw`\bend(?:s|ing)? (one|all|every|the) (?:condition|conditions)?(?: on (?:it|the target|the creature))?\s*:?\s*((?:(?:the |, |,? (?:and|or) )*(?:${COND}))+)`, "i").exec(s)
+      ?? new RegExp(String.raw`\bend(?:s|ing)? the ((?:(?:, |,? (?:and|or) )*(?:${COND}))+) conditions? on (?:it|the target|the creature)\b`, "i").exec(s);
+    // Not "it can't end the Prone condition on itself", "doesn't end the Poisoned condition".
+    if ( !m || /\b(?:can(?:'|no)t|doesn't|does not|don't|won't|never)\b[^.]*$/i.test(s.slice(0, m.index)) ) return [];
+    const list = m[2] ?? m[1];
+    const statuses = [...new Set([...list.matchAll(new RegExp(COND, "gi"))].map(x => x[0].toLowerCase()))];
+    if ( !statuses.length ) return [];
+    const one = /^one$/i.test(m[1] ?? "") || /\bor\b/i.test(list);
+    return [{ kind: "cures", values: { statuses, cureMode: one ? "oneOf" : "allOf" }, confidence: (statuses.length > 1) || one ? "exact" : "guess", fragment: m[0] }];
+  },
+
+  // "… ignores Resistance to Fire damage".
+  function ignoresResistance(s) {
+    const m = new RegExp(String.raw`\bignores? Resistance to ((?:(?:, |,? (?:and|or) )*(?:${TYPE}))+) damage\b`, "i").exec(s);
+    if ( !m ) return [];
+    const types = [...new Set([...m[1].matchAll(new RegExp(TYPE, "gi"))].map(x => x[0].toLowerCase()))];
+    return [{ kind: "ignoresResistance", values: { types }, confidence: "exact", fragment: m[0] }];
+  },
+
+  // "… ignores Half Cover and Three-Quarters Cover" (attack rolls); a save that ignores cover is guessed.
+  function ignoreCover(s) {
+    const m = /\bignores? (Half Cover(?: and Three-Quarters Cover)?|Three-Quarters Cover|cover)\b/i.exec(s);
+    if ( !m ) return [];
+    const save = /\bsav(?:e|ing throw)/i.test(s) && !/\battack roll/i.test(s);
+    return [{ kind: "ignoreCover", values: { roll: save ? "savingThrow" : "attackRoll", cover: /^Half Cover$/i.test(m[1]) ? "halfOnly" : "anyPartial" },
+      confidence: (/\battack rolls?\b/i.test(s) && /Half Cover/i.test(m[1])) ? "exact" : "guess", fragment: m[0] }];
+  },
+
+  // "You regain Hit Points equal to half the amount of Necrotic damage dealt".
+  function lifesteal(s) {
+    const m = new RegExp(String.raw`\b(?:you|the caster|it) regains? (?:a number of )?Hit Points equal to (half|the amount of|all) (?:of )?(?:the amount of )?(?:(${TYPE}) )?damage (?:dealt|it deals|you deal)\b`, "i").exec(s);
+    if ( !m ) return [];
+    return [{ kind: "lifesteal", values: { percent: /^half$/i.test(m[1]) ? 50 : 100, ...(m[2] ? { damageType: m[2].toLowerCase() } : {}) }, confidence: "exact", fragment: m[0] }];
+  },
+
+  // "… doesn't provoke Opportunity Attacks" — when it holds is guessed: after the use, unless the sentence ties it to the effect.
+  function noOpportunity(s) {
+    const m = /\b(?:your|its|the target's) movement doesn['’]t provoke Opportunity Attacks\b|\bdoesn['’]t provoke Opportunity Attacks\b|\bwithout provoking Opportunity Attacks\b/i.exec(s);
+    if ( !m ) return [];
+    const situation = /\b(?:for the duration|until the spell ends|while)\b/i.test(s) ? "whileEffect" : "afterUse";
+    return [{ kind: "noOpportunity", values: { situation }, confidence: "guess", fragment: m[0] }];
+  },
+
   // --- what the engine plays and no recipe writes ---
   function actionEnds(s) {
     const own = /\bcan (?:take|use) (?:an|its) action to (?:make|attempt) an? [A-Z][a-z]+(?: \([A-Za-z ]+\))? (?:check|saving throw)\b/i.exec(s);

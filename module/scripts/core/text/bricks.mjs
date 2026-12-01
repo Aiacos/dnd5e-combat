@@ -53,6 +53,14 @@ export const BRICKS = Object.freeze({
   breaksOn:        { key: "breaksOn", recipe: "breaksOn", values: v => ({ breaks: v.breaks }), declared: e => !!e?.breaksOn },
   halfOnMiss:      { key: "halfOnMiss", recipe: "halfOnMiss", values: () => ({}), declared: e => !!e?.halfOnMiss },
   effectsExpire:   { key: "effectsExpire", recipe: "effectsExpire", values: v => ({ rest: v.rest }), declared: e => !!e?.effectsExpire },
+  // Recipes of the 2026-11-30 catalogue (Homebrew ++ lot 6).
+  cures:           { key: ["cures", "curesAll"], recipe: "cures", values: v => ({ statuses: v.statuses, cureMode: v.cureMode }),
+    declared: (e, v) => v.statuses.every(s => [...(e?.cures ?? []), ...(e?.curesAll ?? [])].includes(s)) },
+  ignoresResistance: { key: "ignoresResistance", recipe: "ignoresResistance", values: v => ({ damageTypes: v.types }), declared: e => !!e?.ignoresResistance },
+  ignoreCover:     { key: ["attackIgnoresCover", "saveIgnoresCover"], recipe: "ignoreCover", values: v => ({ roll: v.roll, cover: v.cover }),
+    declared: (e, v) => !!e?.[(v.roll === "savingThrow") ? "saveIgnoresCover" : "attackIgnoresCover"] },
+  lifesteal:       { key: "lifesteal", recipe: "lifesteal", values: v => ({ percent: v.percent, damageType: v.damageType }), declared: e => !!e?.lifesteal },
+  noOpportunity:   { key: "noOpportunity", recipe: "noOpportunity", values: v => ({ situation: v.situation }), declared: e => !!e?.noOpportunity },
   // --- rules the engine plays and no recipe writes yet -------------------------------------------------------------------------
   repeatSaveOnce:  { key: "triggers", declared: (e, v) => hasTrigger(e, v.on, "resave", s => !!s.tally) },
   saveDamage:      { key: "saveDamage", declared: e => !!e?.saveDamage },

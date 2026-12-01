@@ -1,4 +1,9 @@
 {
+  "DND5ECOMBAT.Lecture.Mecanique.cures": "Ends conditions on the target",
+  "DND5ECOMBAT.Lecture.Mecanique.ignoresResistance": "Damage that ignores Resistance",
+  "DND5ECOMBAT.Lecture.Mecanique.ignoreCover": "Cover is ignored",
+  "DND5ECOMBAT.Lecture.Mecanique.lifesteal": "The user regains Hit Points from the damage dealt",
+  "DND5ECOMBAT.Lecture.Mecanique.noOpportunity": "Movement that does not provoke Opportunity Attacks",
   "DND5ECOMBAT.Lecture.Mecanique.repeatSave": "The save is repeated (end or start of each turn, or on damage)",
   "DND5ECOMBAT.Lecture.Mecanique.repeatSaveOnce": "A second save decides (failed: a worse condition for the duration)",
   "DND5ECOMBAT.Lecture.Mecanique.endsOnDamage": "The effect ends when its bearer takes damage",

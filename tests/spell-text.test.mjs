@@ -390,3 +390,41 @@ describe("a rule that differs from the text does not cover it", () => {
     expect(one(read("thunderwave", { entry }), "forcedMove").covered).toEqual({ by: "rules", reason: "declared" });
   });
 });
+
+describe("readers for the recipes of the 2026-11-30 catalogue (invented texts)", () => {
+  const ask = sentence => readText({ html: `<p>${sentence}</p>` }).mechanics.filter(m => m.support !== "native");
+
+  it("ends conditions: one the user picks, or all of them", () => {
+    const [one] = ask("You touch a creature and end one condition on it: Blinded, Deafened, or Poisoned.");
+    expect(one).toMatchObject({ kind: "cures", values: { statuses: ["blinded", "deafened", "poisoned"], cureMode: "oneOf" }, confidence: "exact", support: "recipe", recipe: "cures" });
+    const [all] = ask("The ember salve ends the Blinded and Poisoned conditions on the target.");
+    expect(all).toMatchObject({ kind: "cures", values: { statuses: ["blinded", "poisoned"], cureMode: "allOf" }, recipeValues: { statuses: ["blinded", "poisoned"], cureMode: "allOf" } });
+  });
+
+  it("ignores Resistance, ignores cover, regains Hit Points from the damage, no Opportunity Attacks", () => {
+    expect(ask("Fire damage you deal with this spell ignores Resistance to Fire damage.")[0]).toMatchObject({ kind: "ignoresResistance", recipeValues: { damageTypes: ["fire"] }, confidence: "exact" });
+    expect(ask("Your attack rolls with the lash ignore Half Cover and Three-Quarters Cover.")[0]).toMatchObject({ kind: "ignoreCover", recipeValues: { roll: "attackRoll", cover: "anyPartial" }, confidence: "exact" });
+    expect(ask("You regain Hit Points equal to half the amount of Necrotic damage dealt.")[0]).toMatchObject({ kind: "lifesteal", recipeValues: { percent: 50, damageType: "necrotic" }, confidence: "exact" });
+    expect(ask("Until the spell ends, your movement doesn't provoke Opportunity Attacks.")[0]).toMatchObject({ kind: "noOpportunity", recipeValues: { situation: "whileEffect" }, confidence: "guess" });
+  });
+
+  it("each builds an entry the engine accepts, and is then covered by it", () => {
+    const sentences = ["You touch a creature and end one condition on it: Blinded, Deafened, or Poisoned.", "Fire damage you deal with this spell ignores Resistance to Fire damage.",
+      "Your attack rolls with the lash ignore Half Cover and Three-Quarters Cover.", "You regain Hit Points equal to half the amount of Necrotic damage dealt.",
+      "Until the spell ends, your movement doesn't provoke Opportunity Attacks."];
+    for ( const sentence of sentences ) {
+      const [m] = ask(sentence);
+      const { entry, errors } = buildEntry([{ type: m.recipe, values: m.recipeValues }], { identifier: "ember-lash" });
+      expect(errors, m.kind).toEqual([]);
+      expect(validateEntry(entry), m.kind).toEqual([]);
+      expect(readText({ html: `<p>${sentence}</p>`, entry }).mechanics.find(x => x.kind === m.kind).covered, m.kind).toEqual({ by: "rules", reason: "declared" });
+    }
+  });
+});
+
+describe("a negative sentence is not a cure", () => {
+  it("can't end, doesn't end", () => {
+    expect(readText({ html: "<p>It laughs and it can't end the Prone condition on itself.</p>" }).mechanics.filter(m => m.kind === "cures")).toEqual([]);
+    expect(readText({ html: "<p>Resting doesn't end the Poisoned condition on the target.</p>" }).mechanics.filter(m => m.kind === "cures")).toEqual([]);
+  });
+});

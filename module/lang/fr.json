@@ -1,4 +1,9 @@
 {
+  "DND5ECOMBAT.Lecture.Mecanique.cures": "Met fin à des états sur la cible",
+  "DND5ECOMBAT.Lecture.Mecanique.ignoresResistance": "Des dégâts qui ignorent la Résistance",
+  "DND5ECOMBAT.Lecture.Mecanique.ignoreCover": "L'abri est ignoré",
+  "DND5ECOMBAT.Lecture.Mecanique.lifesteal": "L'utilisateur récupère des points de vie selon les dégâts infligés",
+  "DND5ECOMBAT.Lecture.Mecanique.noOpportunity": "Un déplacement qui ne provoque pas d'attaque d'opportunité",
   "DND5ECOMBAT.Lecture.Mecanique.repeatSave": "La sauvegarde est rejouée (fin ou début de chaque tour, ou sur dégâts)",
   "DND5ECOMBAT.Lecture.Mecanique.repeatSaveOnce": "Une seconde sauvegarde tranche (ratée : un état plus grave pour la durée)",
   "DND5ECOMBAT.Lecture.Mecanique.endsOnDamage": "L'effet prend fin quand son porteur subit des dégâts",
