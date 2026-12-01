@@ -80,6 +80,9 @@ export function fire(moment, context) {
 
 const partKey = s => `${s.name}|${s.formula}|${s.damageType}`;
 
+/** §594: a formula of zero dice only (« 0d8 », « (0)d8 »). */
+const noDice = formula => /^\s*\(?\s*0\s*\)?\s*d\s*\d+\s*$/.test(String(formula ?? ""));
+
 /**
  * Sur le client de l'auteur, avant le dialogue du jet de dégâts : les déclarations de ses items
  * qui s'accrochent à `preDamageRoll` ajoutent leur part au jet (Maléfice). Un jet vaut pour toutes
@@ -145,8 +148,15 @@ function onPreRollDamage(config, dialog, message) {
   // §438 : la formule écrite avec les données de l'acteur et ses groupes de nombres calculés (`2d(6 + 2 * min(1, floor(5 / 11)))` → `2d6`),
   // pour le jet et pour ce que la carte en montre.
   for ( const s of agreed ) {
-    try { s.formula = tidyDice(Roll.replaceFormulaData(s.formula, data, { missing: "0" })); } catch {}
+    // §594: `@scaling` is the step of the item that declares the part (a cantrip that enchanted the weapon: its step at the caster's
+    // level), not the weapon's (always 0).
+    const own = s.item ? fromUuidSync(s.item, { strict: false }) : null;
+    const ownScaling = (own && (own !== activity.item) && /@scaling/.test(s.formula)) ? own.getRollData?.()?.scaling : null;
+    try { s.formula = tidyDice(Roll.replaceFormulaData(s.formula, ownScaling ? { ...data, scaling: ownScaling } : data, { missing: "0" })); } catch {}
   }
+  // §594: a part that scales to no die at this level (« 0d8 » below the cantrip's first step) adds nothing.
+  for ( const s of agreed.filter(x => noDice(x.formula)) ) log(`bonus damage: ${s.name} has no die at this level (${s.formula})`);
+  agreed.splice(0, agreed.length, ...agreed.filter(x => !noDice(x.formula)));
   for ( const s of agreed ) {
     // Même forme qu'une part du système (data/activity/base-activity.mjs:933-939) ; le critique
     // s'applique à toutes les parts du jet, dés bonus compris (règle 2024).

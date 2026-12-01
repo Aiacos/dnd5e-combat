@@ -112,6 +112,8 @@ export function declarationsOfEffects(actor) {
     for ( const d of declarationsOfItem(item, { all: true }) ) {
       if ( d.via !== "effect" ) continue;
       if ( d.fromEffect && !comesFromItemEffect(effect, d.fromEffect) ) continue;
+      // §594: carried only by the engine's mark of that name (the item's data may have no effect of its own).
+      if ( d.fromMark && (effect.getFlag?.(MODULE_ID, "mark") !== d.fromMark) ) continue;
       out.push({ ...d, effect: effect.uuid, activity: effect.system?.origin?.activity ?? d.activity, source: item.actor?.uuid ?? null });
     }
   }

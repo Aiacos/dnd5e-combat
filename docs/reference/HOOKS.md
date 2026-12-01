@@ -79,6 +79,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `startOfTurn` | the creature starts its turn (declaration carried by an effect) |
 | `endOfTurn` | the creature ends its turn (declaration carried by an effect) |
 | `originTurnStart` | the creature that placed the effect starts its turn (declaration carried by the effect: its bearer takes damage) |
+| `movesWillingly` | the bearer of the effect has moved willingly the declaration's distance in all while carrying it (declaration carried by the effect: damage, then remove) |
 | `preAttackRoll` | the actor is about to make an attack roll against the target (advantage, disadvantage) |
 | `castsSpell` | a hostile creature casts a spell within range and in sight (Counterspell: reaction window) |
 | `isMissed` | an attack just missed the creature (Riposte, Disarming Attack: reaction window) |
@@ -995,14 +996,15 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 3. Gust of Wind: extra cost not counted _(MJ)_
 4. follow: the leader's path
 5. mount: rider and mount don't move together _(MJ)_
-6. area: bound effects not removed _(MJ)_
-7. area: trigger interrupted _(MJ)_
-8. area: carried effects not realigned _(MJ)_
-9. auras: recalculation requested
-10. effect end by distance: not judged _(MJ)_
-11. swallow: the swallowed creatures don't follow _(MJ)_
-12. grapple: the victim follows the grappler _(MJ)_
-13. tether: break not judged _(MJ)_
+6. willing move of an effect's bearer not handled _(MJ)_
+7. area: bound effects not removed _(MJ)_
+8. area: trigger interrupted _(MJ)_
+9. area: carried effects not realigned _(MJ)_
+10. auras: recalculation requested
+11. effect end by distance: not judged _(MJ)_
+12. swallow: the swallowed creatures don't follow _(MJ)_
+13. grapple: the victim follows the grappler _(MJ)_
+14. tether: break not judged _(MJ)_
 
 ### `pauseGame`
 

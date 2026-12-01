@@ -231,7 +231,8 @@ function outcomeStepsOf(item, moment, when) {
       const outcomeDamage = (step.type === "damage") && !("to" in step);
       if ( !OUTCOME_STEPS.includes(step.type) && !outcomeDamage ) continue;
       const stepWhen = (outcomeDamage && (step.onSave === "half")) ? "always" : when;
-      out.push({ when: stepWhen, if: d.if ? JSON.stringify(d.if) : null, name: d.name, ...step });
+      // §594: `from` — the item that declares the step (a spell that enchanted the weapon), for a mark that must point at it.
+      out.push({ when: stepWhen, if: d.if ? JSON.stringify(d.if) : null, name: d.name, from: d.item ?? null, ...step });
     }
   }
   return out;

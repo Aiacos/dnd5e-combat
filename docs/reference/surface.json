@@ -462,6 +462,7 @@
     "isTargeted",
     "leavesReach",
     "moves",
+    "movesWillingly",
     "originTurnStart",
     "preAttackRoll",
     "preDamageRoll",

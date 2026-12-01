@@ -250,7 +250,8 @@ export function validateExtras(entry, at, errors) {
     const e = entry.effectEnds;
     if ( !isObject(e) || !Object.keys(e).length ) errors.push(`${at}effectEnds: { effect id: ${EFFECT_ENDS.join(" | ")} }`);
     else for ( const [id, when] of Object.entries(e) ) {
-      if ( !isId(id) && !/^status:[a-z]+$/.test(id) ) errors.push(`${at}effectEnds.${id}: effect id (16 characters) or status:<condition>`);
+      // §594: `mark:<name>` — the engine's mark of that name placed by the item (step `mark`).
+      if ( !isId(id) && !/^status:[a-z]+$/.test(id) && !/^mark:[a-z0-9-]+$/.test(id) ) errors.push(`${at}effectEnds.${id}: effect id (16 characters), status:<condition> or mark:<name>`);
       if ( !EFFECT_ENDS.includes(when) ) errors.push(`${at}effectEnds.${id}: ${EFFECT_ENDS.join(", ")}`);
     }
   }

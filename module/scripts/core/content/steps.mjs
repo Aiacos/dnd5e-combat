@@ -7,6 +7,7 @@ import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE
 import { ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
 import { SAME_DAMAGE } from "../damage-return.mjs";
+import { WILLING_MOVE_MOMENT, distanceErrors } from "../willing-move.mjs";
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -96,6 +97,8 @@ function validateStep(step, at, errors) {
     if ( (typeof step.mark !== "string") || !step.mark ) errors.push(`${at}.mark: mark name required`);
     if ( (typeof step.label !== "string") || !step.label ) errors.push(`${at}.label: translation key required`);
     if ( ("seconds" in step) && !(Number.isFinite(step.seconds) && (step.seconds > 0)) ) errors.push(`${at}.seconds: positive number`);
+    // §594: the mark's origin is the item that declares the step (the spell that enchanted the weapon), not the weapon.
+    if ( ("ofItem" in step) && (step.ofItem !== true) ) errors.push(`${at}.ofItem: true or absent`);
   }
   // C12-b : `disarm` — l'effet de l'item posé à la place quand la cible n'a rien à lâcher (Métal brûlant).
   if ( (step.type === "disarm") && ("elseEffect" in step) && !isId(step.elseEffect) ) errors.push(`${at}.elseEffect: effect id`);
@@ -156,6 +159,16 @@ export function validateTrigger(declaration, at, facts, errors) {
   if ( "fromEffect" in declaration ) {
     if ( !isId(declaration.fromEffect) ) errors.push(`${at}.fromEffect: effect id (16 characters)`);
     if ( d.via !== "effect" ) errors.push(`${at}.fromEffect: requires via: "effect"`);
+  }
+  // §594: `distance` — the willing movement that sets off `movesWillingly`, cumulated over the effect's life; that moment needs it.
+  // `fromMark` — the declaration is carried only by the engine's mark of that name (an item whose data has no effect of its own).
+  if ( d.on.includes(WILLING_MOVE_MOMENT) || ("distance" in declaration) ) {
+    if ( (d.on.length !== 1) || (d.on[0] !== WILLING_MOVE_MOMENT) || (d.via !== "effect") ) errors.push(`${at}: ${WILLING_MOVE_MOMENT} is the only moment, with via: "effect" and a distance`);
+    errors.push(...distanceErrors(declaration.distance, at));
+  }
+  if ( "fromMark" in declaration ) {
+    if ( (typeof declaration.fromMark !== "string") || !declaration.fromMark ) errors.push(`${at}.fromMark: mark name`);
+    if ( d.via !== "effect" ) errors.push(`${at}.fromMark: requires via: "effect"`);
   }
   // §65 : `by: "originSide"` — l'effet ne réagit qu'aux dégâts du lanceur ou de ses alliés (Suggestion) ; §294 `by: "otherActivity"` —
   // pas à ceux de l'activité qui l'a posé (Calcination des morts-vivants).

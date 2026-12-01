@@ -38,6 +38,7 @@ import { registerFlee } from "./runtime/flee.mjs";
 import { registerReactionLoss } from "./runtime/reaction-loss.mjs";
 import { registerDispel } from "./runtime/dispel.mjs";
 import { registerTriggers } from "./runtime/triggers.mjs";
+import { registerWillingMove } from "./runtime/willing-move.mjs";
 import { registerOncePerCast } from "./runtime/once-per-cast.mjs";
 import { registerContent, contentApi } from "./runtime/content.mjs";
 import { registerIcons } from "./runtime/icons.mjs";
@@ -454,6 +455,7 @@ Hooks.once("init", () => {
   gated(registerDispel);   // §37.2 : Dissipation de la magie
   gated(registerInlineChecks);   // §536: inline journal checks to the requested-roll flow — before every other pre-roll listener
   gated(registerTriggers);
+  gated(registerWillingMove);   // §594: the bearer of an effect moves of its own accord (movesWillingly)
   gated(registerOncePerCast);   // #291 (§569): dnd5e rule bonuses limited to one damage roll per cast
   gated(registerVision);
   gated(registerSpace);
