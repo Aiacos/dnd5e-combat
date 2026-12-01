@@ -40,6 +40,8 @@ import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, s
   identifierOf } from "../adapter/content.mjs";
 import { verdictOf } from "../adapter/verdict.mjs";
 import { readText } from "../core/spell-text.mjs";
+import { readStatBlock } from "../core/text/statblock.mjs";
+import { readsText } from "../core/text/npc-feature.mjs";
 import { readingOf, textFingerprintOf } from "../adapter/reading.mjs";
 import { buildSpellIndex, stampScroll } from "../adapter/scrolls.mjs";
 import { route } from "./router.mjs";
@@ -171,6 +173,18 @@ export const contentApi = Object.freeze({
    * `reading(item).reading.fingerprint`), without reading it — to tell that the text a stored draft came from has changed.
    */
   textFingerprint: textFingerprintOf,
+  /**
+   * `readStatBlock(text, { language? })`: a creature stat block pasted as text (2024 or 2014 layout, English or French), read into
+   * header values, sections and "Name. Text" entries, each with its confidence and the fragment it came from, and what does not
+   * add up reported in `warnings` (core/text/statblock.mjs). Pure: it reads, it changes nothing.
+   */
+  readStatBlock,
+  /**
+   * `readsText({ html, identifier?, name?, activities?, effects? })`: what the engine reads in play from an NPC feature's text — the
+   * NPC text layer it would merge for that feature, and what its code handles by itself (Multiattack, Legendary Resistance) —, asked
+   * before the feature exists (core/text/npc-feature.mjs). Pure.
+   */
+  readsText,
   /** Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. */
   validate: entry => validateEntry(entry, { facts: KNOWN_FACTS }),
   /** §277 : les erreurs d'une table de sources `{ id de document: identifiant }` (vide = valide). */
