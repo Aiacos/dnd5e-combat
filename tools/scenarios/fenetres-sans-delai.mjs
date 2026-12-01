@@ -1,16 +1,16 @@
 /**
- * §290 : fenêtres du combat sans délai, monde `dnd-6`, Arène de test. Demande un joueur **connecté** dont le personnage est sur la scène
- * (en pratique `claude player` et le Paladin, depuis le navigateur intégré) ; sans lui, non applicable. Le Clerc lance Flamme sacrée sur ce
- * personnage : sa sauvegarde est demandée au joueur. Vérifie :
- *  - le MJ note l'attente (joueur, personnage, quoi) ;
- *  - aucun compte à rebours : au-delà du délai des fenêtres, la question attend toujours, et la fenêtre de suivi s'est ouverte chez le MJ ;
- *  - « Forcer » : la fenêtre se ferme chez le joueur, son jet part sans dialogue, l'attente disparaît ; the GM's panel stays open,
+ * §290: combat windows without delay, world `dnd-6`, Test Arena. Needs a **connected** player whose character is on the scene
+ * (in practice `claude player` and the Paladin, from the built-in browser); without one, not applicable. The Cleric casts Sacred
+ * Flame on this character: its save is asked of the player. Checks:
+ *  - the GM notes the wait (player, character, what);
+ *  - no countdown: beyond the windows' delay, the question still waits, and the tracking window has opened for the GM;
+ *  - "Force": the window closes for the player, its roll leaves without a dialog, the wait disappears; the GM's panel stays open,
  *    faded (§568).
- * `HOLD=<ms>` garde l'attente ouverte ce temps-là avant de forcer (pour regarder les deux écrans). Remet les deux réglages.
+ * `HOLD=<ms>` keeps the wait open that long before forcing (to watch both screens). Restores the two settings.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const DELAY = 4;   // secondes : le délai des fenêtres pendant le scénario
+const DELAY = 4;   // seconds: the windows' delay during the scenario
 
 export default {
   name: "fenetres-sans-delai — le MJ voit qui il attend, et force",
@@ -62,7 +62,7 @@ export default {
     // §568: the panel no longer closes itself when the queue empties; it stays open, faded.
     ctx.expect(!after.waits.length ? (after.window && after.faded) : true, "the queue is empty: the panel stays open, faded (§568)");
 
-    // Une fenêtre à boutons (§282, Inspiration héroïque après la sauvegarde) : sans compte à rebours, forcée → « Garder le jet ».
+    // A button window (§282, Heroic Inspiration after the save): no countdown, forced → "Keep the roll".
     const inspired = async () => !!(await ctx.call("get-actor", { actorId: target.actorId }))?.system?.attributes?.inspiration;
     const was = await inspired();
     ctx.restore(() => ctx.call("update-actor", { actorId: target.actorId, actorData: { "system.attributes.inspiration": was } }));

@@ -14,7 +14,7 @@ import { route } from "./router.mjs";
 
 const key = (setting, part) => `DND5ECOMBAT.Reglage.${setting}.${part}`;
 
-/** Un critique traité autrement (table, voisin) : noté sur la carte de dégâts — il reste un coup critique (jets de mort). */
+/** A Critical Hit handled differently (table, neighbor): noted on the damage card — it stays a Critical Hit (death saves). */
 function onPreRollDamage(config, dialog, message) {
   const kind = config?.[MODULE_ID]?.criticalHit;
   if ( kind ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.criticalHit`, kind);
@@ -101,7 +101,7 @@ export function registerCriticals() {
   game.settings.register(MODULE_ID, FUMBLE_NPC_SETTING, {
     name: key(FUMBLE_NPC_SETTING, "Nom"), hint: key(FUMBLE_NPC_SETTING, "Aide"), scope: "world", config: true, type: Boolean, default: false
   });
-  // Un joueur ne peut pas marquer tiré le résultat d'une table du monde : le MJ actif tire à sa place, au nom de l'attaquant.
+  // A player cannot mark a world table's result as rolled: the active GM rolls in their place, on behalf of the attacker.
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "critical hit: noted on the damage card" });
   route("dnd5e.postDamageRollConfiguration", onPostDamageConfiguration,
     { cancellable: true, label: "critical hit: extra dice apart for the critical targets (#269)" });
