@@ -10,8 +10,8 @@
  * Pure functions, no dependency on Foundry.
  */
 
-const isObject = v => (typeof v === "object") && (v !== null) && !Array.isArray(v);
-const isId = v => (typeof v === "string") && /^[A-Za-z0-9]{16}$/.test(v);
+// The shared checks: `isId` also takes a role selector (`@save`, `@attack:2`, §580), resolved to the item's ids when it is read.
+import { isObject, isId } from "./content/shared.mjs";
 
 const KEYS = ["formula", "damageType", "irreducible", "activities"];
 
@@ -22,7 +22,7 @@ export function validateHpCost(rule, at, errors) {
     && (!("irreducible" in rule) || (rule.irreducible === true))
     && (!("activities" in rule) || (Array.isArray(rule.activities) && rule.activities.length && rule.activities.every(isId)))
     && Object.keys(rule).every(k => KEYS.includes(k));
-  if ( !ok ) errors.push(`${at}hpCost: { formula, damageType?, irreducible?: true, activities?: [activity ids] }`);
+  if ( !ok ) errors.push(`${at}hpCost: { formula, damageType?, irreducible?: true, activities?: [activity ids or role selectors] }`);
 }
 
 /** The cost rule of an entry that applies to this activity, or null. */

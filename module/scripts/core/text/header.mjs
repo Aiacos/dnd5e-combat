@@ -10,11 +10,10 @@
  * Pure.
  */
 
-import { alternation, keyOf, toFeet } from "./lexicon.mjs";
+import { alternation, keyOf, toFeet, NUMBER as NUM } from "./lexicon.mjs";
 
 const SCHOOL = alternation("school");
 const RARITY = alternation("rarity");
-const NUM = String.raw`\d+(?:[.,]\d+)?`;
 
 const LABELS = {
   activation: /\b(?:Casting Time|Temps d'incantation)\s*:\s*/i,

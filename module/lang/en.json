@@ -1569,7 +1569,7 @@
   "DND5ECOMBAT.Recette.Champ.damageType": "Damage type",
   "DND5ECOMBAT.Recette.Champ.scope": "Applies to",
   "DND5ECOMBAT.Recette.Champ.oncePerTurn": "Once per turn",
-  "DND5ECOMBAT.Recette.Champ.condition": "Condition",
+  "DND5ECOMBAT.Recette.Champ.condition": "Only when",
   "DND5ECOMBAT.Recette.Champ.mode": "Mode",
   "DND5ECOMBAT.Recette.Champ.carrier": "Carried by",
   "DND5ECOMBAT.Recette.Champ.on": "Moment",

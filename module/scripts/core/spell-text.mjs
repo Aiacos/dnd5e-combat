@@ -17,7 +17,7 @@
 import { readEndings, monsterPushes } from "./monster-text.mjs";
 import { RECIPES } from "./recipes.mjs";
 import { normalizeText, detectLanguage, detectDamage, fingerprint, sentencesOf } from "./text/normalize.mjs";
-import { alternation, keyOf } from "./text/lexicon.mjs";
+import { alternation, keyOf, tidyFormula as tidy } from "./text/lexicon.mjs";
 import { readHeader } from "./text/header.mjs";
 import { readSaves, readAttacks, readDamage, readAreas, readHalf, readHealing, readUpcast, readCantripScaling } from "./text/statements.mjs";
 import { brickFor, declaredIn } from "./text/bricks.mjs";
@@ -40,7 +40,6 @@ const CUES = /\bsav(?:e|es|ing throw)\b|\bdamage\b|\bcondition\b|\bAdvantage\b|\
 /** Sentences that only finish a rule read in the sentence before: never reported as not understood. */
 const TAILS = /^On a successful save, the spell ends(?: on (?:that|the) (?:creature|target))?\.?$|^On a failed save, the spell continues\.?$|\bmakes this save only once per turn\b/i;
 
-const tidy = formula => String(formula).replace(/\s+/g, "").replace(/([+-])/g, " $1 ");
 
 /**
  * The rule readers. Each takes a sentence and its context and returns mechanics `{ kind, values, confidence, fragment? }`

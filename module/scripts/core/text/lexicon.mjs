@@ -142,3 +142,9 @@ export function toFeet(value, unit) {
   if ( /^(?:miles?)$/.test(u) ) return { feet: n * 5280, converted: false };
   return { feet: n, converted: false };
 }
+
+/** A number as the texts write it, with a decimal point or comma (a regular expression source). */
+export const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
+
+/** A dice formula without spaces, then one space around each sign: "1d6 + 2". */
+export const tidyFormula = formula => String(formula).replace(/\s+/g, "").replace(/([+-])/g, " $1 ");

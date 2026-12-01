@@ -9,13 +9,12 @@
  * Pure.
  */
 
-import { alternation, keyOf, toFeet } from "./lexicon.mjs";
+import { alternation, keyOf, toFeet, NUMBER as NUM, tidyFormula as tidy } from "./lexicon.mjs";
 
 const ABILITY = alternation("ability");
 const DAMAGE = alternation("damageType");
 const SHAPE = alternation("shape");
 const DICE = String.raw`\d+d\d+(?:\s*[+-]\s*\d+)?|\d+(?=\s+(?:[A-Za-zé']+\s+)?(?:damage|dégâts))`;
-const NUM = String.raw`\d+(?:[.,]\d+)?`;
 const UNIT = String.raw`(?:feet|foot|ft\.?|mètres?|m|miles?|km)`;
 
 const at = (m, group=0) => {
@@ -23,7 +22,6 @@ const at = (m, group=0) => {
   const start = m.index + m[0].indexOf(fragment);
   return { fragment, start, end: start + fragment.length };
 };
-const tidy = formula => String(formula).replace(/\s+/g, "").replace(/([+-])/g, " $1 ");
 
 /** A saving throw: `{ ability, dc?, … }`. "Wisdom saving throw", "Dexterity Saving Throw: DC 13", "jet de sauvegarde de Sagesse". */
 export function readSaves(text) {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
 import { hpCostFor, hpCostDamage } from "../module/scripts/core/hp-cost.mjs";
+import { resolveEntry } from "../module/scripts/core/content/selectors.mjs";
 
 const A = "aaaaaaaaaaaaaaaa";
 const B = "bbbbbbbbbbbbbbbb";
@@ -13,6 +14,13 @@ describe("hpCost: an item whose use costs hit points (issue #276)", () => {
     for ( const bad of [true, "1d4", {}, { formula: "" }, { formula: 4 }, { formula: "1d4", damageType: "" }, { formula: "1d4", damageType: "Fire!" },
       { formula: "1d4", irreducible: false }, { formula: "1d4", activities: [] }, { formula: "1d4", activities: ["short"] },
       { formula: "1d4", to: "self" }] ) expect(validateEntry({ hpCost: bad }), JSON.stringify(bad)).toHaveLength(1);
+  });
+
+  it("its activities can be cited by role, like every other activity list (role selectors)", () => {
+    expect(validateEntry({ hpCost: { formula: "1d4", activities: ["@save", "@attack:2"] } })).toEqual([]);
+    expect(validateEntry({ hpCost: { formula: "1d4", activities: ["@spell"] } })).toHaveLength(1);
+    const shape = { activities: [{ id: A, type: "attack", name: "" }, { id: B, type: "save", name: "" }], effects: [] };
+    expect(resolveEntry({ hpCost: { formula: "1d4", activities: ["@save"] } }, shape).entry).toEqual({ hpCost: { formula: "1d4", activities: [B] } });
   });
 
   it("an upper layer corrects a field without restating the rule", () => {
