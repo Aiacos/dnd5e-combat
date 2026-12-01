@@ -17,3 +17,15 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 Every other text in the tests (the "Ember Lash" spell, the "Cinder Ring", the French "Fouet de braise"…) is invented for them.
 Nothing here comes from a book that is not under an open licence, and nothing must.
+
+`open-spells.json` holds 40 spells taken from the Open5e API (https://api.open5e.com/v2/spells/), ten from each of these
+documents, all under the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/legalcode):
+
+- System Reference Document 5.2 and System Reference Document 5.1 by Wizards of the Coast LLC, available at
+  https://www.dndbeyond.com/srd;
+- Adventurer's Guide (Level Up Advanced 5th Edition) by EN Publishing;
+- Spells That Don't Suck by Somanyrobots.
+
+They feed `tests/text-web-shapes.test.mjs`, which lays each spell out the way web pages print them and checks what the reader
+reads against the fields the source gives. Only the fields the test uses were kept; the texts are unchanged.

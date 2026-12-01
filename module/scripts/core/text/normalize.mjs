@@ -113,6 +113,7 @@ export function normalizeText(raw) {
   // A word cut at the end of a line ("crea-" / "ture"): joined. After a digit ("30-" / "foot") the hyphen is a real one.
   s = s.replace(/(\p{L})-[ \t]*\n[ \t]*(\p{Ll})/gu, (_, a, b) => { repairs.hyphenations++; return a + b; })
     .replace(/(\d)-[ \t]*\n[ \t]*(\p{L})/gu, "$1-$2");
+  s = columnLabels(s);
   const paragraphs = s.split(/\n[ \t]*\n+/).map(p => {
     repairs.lineBreaks += (p.trim().match(/\n/g) ?? []).length;
     return p.replace(/\s+/g, " ").trim();
@@ -124,6 +125,21 @@ export function normalizeText(raw) {
 
 const EN_WORDS = ["the", "of", "and", "you", "your", "target", "creature", "saving", "throw", "damage", "within", "takes", "each", "until", "that", "with", "on", "is", "feet"];
 const FR_WORDS = ["le", "la", "les", "des", "une", "un", "vous", "votre", "cible", "créature", "jet", "sauvegarde", "dégâts", "dans", "subit", "chaque", "jusqu", "qui", "avec", "est", "du", "au", "en"];
+
+/** Labels some pages print in capitals alone on their line, the value on the next line. */
+const COLUMN_LABELS = { "LEVEL": "Level", "CASTING TIME": "Casting Time", "RANGE/AREA": "Range/Area", "RANGE": "Range", "COMPONENTS": "Components",
+  "DURATION": "Duration", "SCHOOL": "School", "ATTACK/SAVE": "Attack/Save", "DAMAGE/EFFECT": "Damage/Effect" };
+
+/**
+ * A header laid out in columns ("LEVEL" / "1st" / "CASTING TIME" / "1 Action" …) said the way labels are read everywhere else
+ * ("Level: 1st", "Casting Time: 1 Action"). Only when at least three such labels stand alone on their line: a word in capitals in a
+ * description is left alone.
+ */
+function columnLabels(s) {
+  const re = new RegExp(`^[ \\t]*(${Object.keys(COLUMN_LABELS).map(k => k.replace("/", "\\/")).join("|")})[ \\t]*\\n[ \\t]*(\\S[^\\n]*)$`, "gm");
+  if ( (s.match(re) ?? []).length < 3 ) return s;
+  return s.replace(re, (_, label, value) => `${COLUMN_LABELS[label]}: ${value.trim()}`);
+}
 
 /**
  * The language of a text, by its commonest small words. A `hint` ("en", "fr") wins only when the text itself does not decide.

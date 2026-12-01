@@ -378,6 +378,16 @@ export function readText({ html=null, text=null, language=null, header=null, act
     cantripScaling: readCantripScaling(body)
   };
   for ( const key of ["half", "healing", "upcast", "cantripScaling"] ) if ( statements[key] ) statements[key] = shift(statements[key]);
+  // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
+  // to the end, nothing is a rule, and its damage ("At 5th level, … an extra 1d8") is not the spell's damage.
+  const sentences = sentencesOf(body);
+  const heading = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Cantrip Upgrade)\b/i.exec(body);
+  const scalingAt = Math.min(statements.upcast?.start ?? Infinity, statements.cantripScaling?.start ?? Infinity,
+    heading ? heading.index + offset : Infinity);
+  const cut = sentences.find(x => (x.start + offset <= scalingAt) && (x.end + offset > scalingAt))?.start ?? Infinity;
+  const beforeCut = x => (x.start - offset) < cut;
+  for ( const key of ["saves", "attacks", "damage", "areas"] ) statements[key] = statements[key].filter(beforeCut);
+  for ( const key of ["half", "healing"] ) if ( statements[key] && !beforeCut(statements[key]) ) statements[key] = null;
   if ( head.fields.range?.area ) {
     const [area] = readAreas(head.fields.range.area);
     if ( area && !statements.areas.length ) statements.areas.push({ ...area, start: head.fields.range.start, end: head.fields.range.end, fragment: head.fields.range.fragment });
@@ -424,11 +434,6 @@ export function readText({ html=null, text=null, language=null, header=null, act
         area: !!statements.areas.length || activities.some(a => a.template) } };
     // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
     // to the end, nothing is a rule. "At 5th level, the attack deals an extra 1d8" is scaling, not extra damage on every hit.
-    const sentences = sentencesOf(body);
-    const heading = /\b(?:Using a Higher-Level Spell Slot|At Higher Levels|Cantrip Upgrade)\b/i.exec(body);
-    const scalingAt = Math.min(statements.upcast?.start ?? Infinity, statements.cantripScaling?.start ?? Infinity,
-      heading ? heading.index + offset : Infinity);
-    const cut = sentences.find(x => (x.start + offset <= scalingAt) && (x.end + offset > scalingAt))?.start ?? Infinity;
     for ( const sentence of sentences ) {
       const start = sentence.start + offset;
       if ( sentence.start >= cut ) { ctx.previous = sentence.text; continue; }

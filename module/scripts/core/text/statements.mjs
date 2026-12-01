@@ -72,10 +72,15 @@ export function readDamage(text) {
   const out = [];
   const en = new RegExp(String.raw`(?:\b\d+ \()?(${DICE})\)? (${DAMAGE})(?:,? (?:or|and) (${DAMAGE}))? damage\b`, "gi");
   const fr = new RegExp(String.raw`(?:\b\d+ \()?(${DICE})\)? (?:points? de )?dégâts (${DAMAGE})`, "gi");
+  // "takes Force damage equal to 4d12 plus your spellcasting ability modifier": the type first, then the dice.
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${DAMAGE}) damage equal to (\d+d\d+)`, "gi")) ) {
+    const type = keyOf("damageType", m[1]);
+    if ( type ) out.push({ formula: m[2], type, ...at(m) });
+  }
   for ( const re of [en, fr] ) {
     for ( const m of text.matchAll(re) ) {
       const before = text.slice(Math.max(0, m.index - 40), m.index);
-      if ( /\b(?:increases? by|augmentent? de|additional|extra|supplémentaires?)\s*$/i.test(before) ) continue;
+      if ( /\b(?:increases? by|augmentent? de)\s*$/i.test(before) ) continue;
       const type = keyOf("damageType", m[2]);
       if ( !type ) continue;
       out.push({ formula: tidy(m[1]).trim(), type, ...at(m) });
@@ -102,8 +107,13 @@ export function readAreas(text) {
     out.push({ shape, size: feet.feet, ...more, units: "ft", converted: feet.converted, ...at(m) });
   };
   // "20-foot-radius Sphere", "5-foot-radius, 40-foot-high Cylinder", "15-foot Cone", "30-foot Emanation", "10-foot Cube".
-  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-(foot|feet)(?:-radius)?(?:,? (${NUM})-(?:foot|feet)-high)? (${SHAPE})\b`, "gi")) ) {
+  // Also with one word between ("10-foot-radius invisible sphere") and in the plural ("ten 10-foot Cubes").
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-(foot|feet)(?:-radius)?(?:,? (${NUM})-(?:foot|feet)-high)? (?:[a-z]+ )?(${SHAPE})s?\b`, "gi")) ) {
     add(m, m[4], m[1], "ft", { height: m[3] ? [m[3], "ft"] : null });
+  }
+  // "in the shape of a cylinder that is 10 feet tall with a 60-foot radius".
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${SHAPE}) that is (${NUM}) (?:feet|foot) (?:tall|high) with a (${NUM})-foot radius\b`, "gi")) ) {
+    add(m, m[1], m[3], "ft", { height: [m[2], "ft"] });
   }
   // "a Line 100 feet long and 5 feet wide", "100-foot-long, 5-foot-wide Line".
   for ( const m of text.matchAll(new RegExp(String.raw`\bLine(?: of [a-z ]+?)? (${NUM}) (?:feet|foot) long and (${NUM}) (?:feet|foot) wide`, "gi")) ) {
@@ -143,7 +153,7 @@ export function readHealing(text) {
  * comes back as `{ what: "other" }`, to be shown and left to the GM.
  */
 export function readUpcast(text) {
-  const heading = /\b(?:Using a Higher-Level Spell Slot|At Higher Levels|Emplacement de niveau supérieur|Aux niveaux supérieurs)\s*[.:]?\s*/i.exec(text);
+  const heading = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Emplacement de niveau supérieur|Aux niveaux supérieurs)\s*[.:]?\s*/i.exec(text);
   if ( !heading ) return null;
   const rest = text.slice(heading.index + heading[0].length).split("\n")[0];
   const base = heading.index + heading[0].length;
