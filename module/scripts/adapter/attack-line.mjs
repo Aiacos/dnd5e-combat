@@ -7,7 +7,8 @@
 import { attackLineSegments, segmentEntry } from "../core/attack-line.mjs";
 import { rangeIssue } from "../core/range.mjs";
 import { coverPreviewOf } from "./cover-preview.mjs";
-import { coverBodies, rectOf, eyeElevation, canJudgeCover } from "./cover.mjs";
+import { bodyOnLine } from "../core/cover.mjs";
+import { coverBodies, rectOf, bodySpaceOf, lineHeights, eyeElevation, canJudgeCover } from "./cover.mjs";
 import { canSee } from "./vision.mjs";
 import { committedPosition, distanceBetween, rangeOf } from "./turn.mjs";
 import { lengthIn, readUnitFactors } from "./units.mjs";
@@ -24,7 +25,9 @@ function firstObstacle(attacker, target, a, b, pa, sources, seenOnly) {
   if ( length < 1e-6 ) return null;
   const level = attacker.parent.levels?.get?.(pa.level ?? attacker._source.level) ?? undefined;
   const eye = eyeElevation(attacker, pa);
-  const bodies = sources.includes("creature") ? coverBodies(attacker, target, seenOnly).map(t => rectOf(t)) : [];
+  const bodies = sources.includes("creature") ? coverBodies(attacker, target, seenOnly).map(t => bodySpaceOf(t)) : [];
+  // Lines rise from the attacker's eyes to the target's: a body above or below them is not an obstacle (as in `coverFor`).
+  const heights = lineHeights(attacker, target, { posA: pa });
   // La position d'un point sur l'axe a → b (projection), en fraction.
   const along = p => (((p.x - a.x) * (b.x - a.x)) + ((p.y - a.y) * (b.y - a.y))) / (length * length);
   const hitsOn = end => {
@@ -35,6 +38,7 @@ function firstObstacle(attacker, target, a, b, pa, sources, seenOnly) {
       for ( const p of (Array.isArray(points) ? points : []) ) hits.push(along(p));
     }
     for ( const r of bodies ) {
+      if ( !bodyOnLine(a, end, r, heights) ) continue;
       const t = segmentEntry(a, end, r);
       if ( t !== null ) hits.push(along({ x: a.x + ((end.x - a.x) * t), y: a.y + ((end.y - a.y) * t) }));
     }

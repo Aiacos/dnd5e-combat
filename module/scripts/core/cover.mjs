@@ -59,19 +59,58 @@ export function corners({ x, y, width, height }) {
   return [{ x, y }, { x: x + width, y }, { x, y: y + height }, { x: x + width, y: y + height }];
 }
 
-/** Le segment [a, b] traverse-t-il l'INTÉRIEUR du rectangle ? (Liang–Barsky ; longer un bord ne compte pas) */
-export function segmentCrossesRect(a, b, rect) {
+/**
+ * The part of segment [a, b] inside the INTERIOR of the rectangle, as fractions `{t0, t1}` of the segment (Liang–Barsky); null when
+ * it misses, runs along an edge or only grazes a corner.
+ */
+export function segmentRectSpan(a, b, rect) {
   const eps = 1e-6;
   const x0 = rect.x + eps, y0 = rect.y + eps, x1 = rect.x + rect.width - eps, y1 = rect.y + rect.height - eps;
   const dx = b.x - a.x, dy = b.y - a.y;
   let t0 = 0, t1 = 1;
   for ( const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]] ) {
-    if ( p === 0 ) { if ( q < 0 ) return false; continue; }
+    if ( p === 0 ) { if ( q < 0 ) return null; continue; }
     const r = q / p;
-    if ( p < 0 ) { if ( r > t1 ) return false; if ( r > t0 ) t0 = r; }
-    else { if ( r < t0 ) return false; if ( r < t1 ) t1 = r; }
+    if ( p < 0 ) { if ( r > t1 ) return null; if ( r > t0 ) t0 = r; }
+    else { if ( r < t0 ) return null; if ( r < t1 ) t1 = r; }
   }
-  return t1 - t0 > 1e-9;   // une simple tangence (un coin effleuré) ne compte pas
+  return (t1 - t0 > 1e-9) ? { t0, t1 } : null;
+}
+
+/** Le segment [a, b] traverse-t-il l'INTÉRIEUR du rectangle ? (Liang–Barsky ; longer un bord ne compte pas) */
+export function segmentCrossesRect(a, b, rect) {
+  return segmentRectSpan(a, b, rect) !== null;
+}
+
+/**
+ * Does the line, between fractions t0 and t1 of its length, pass through the height slice of a body? The line rises linearly from
+ * `heights.from` (t = 0) to `heights.to` (t = 1); the body stands from `bottom` (its feet) to `top` (its head). Without heights on
+ * either side the answer is yes (a flat, 2D judgement). Touching the slice exactly at its top or bottom does not count.
+ * @param {number} t0
+ * @param {number} t1
+ * @param {{from: number, to: number}|null} heights
+ * @param {{bottom?: number, top?: number}} body
+ */
+export function spanMeetsHeight(t0, t1, heights, body) {
+  if ( !heights || !Number.isFinite(heights.from) || !Number.isFinite(heights.to) ) return true;
+  if ( !Number.isFinite(body?.bottom) || !Number.isFinite(body?.top) ) return true;
+  const h0 = heights.from + ((heights.to - heights.from) * t0);
+  const h1 = heights.from + ((heights.to - heights.from) * t1);
+  const eps = 1e-6;
+  return (Math.max(h0, h1) > body.bottom + eps) && (Math.min(h0, h1) < body.top - eps);
+}
+
+/**
+ * §586: does a body stand on the line from a to b, in plan AND in height? A body with no `bottom` / `top`, or a call without `heights`,
+ * is judged in plan only.
+ * @param {{x,y}} a
+ * @param {{x,y}} b
+ * @param {Rect & {bottom?: number, top?: number}} body
+ * @param {{from: number, to: number}|null} [heights]  Elevation of the line at a and at b (attacker's and target's eyes).
+ */
+export function bodyOnLine(a, b, body, heights=null) {
+  const span = segmentRectSpan(a, b, body);
+  return !!span && spanMeetsHeight(span.t0, span.t1, heights, body);
 }
 
 /**
@@ -149,7 +188,9 @@ export function windowOpen({ mode="auto", spellWall=false, seenThrough=false }={
  * @param {object} context
  * @param {Rect} context.attacker                     Espace de l'attaquant.
  * @param {Rect} context.target                       Espace de la cible.
- * @param {Rect[]} [context.bodies]                   Espaces des autres créatures (ni l'attaquant, ni la cible).
+ * @param {Array<Rect & {bottom?: number, top?: number}>} [context.bodies]  Espaces des autres créatures (ni l'attaquant, ni la cible).
+ *                                                    With `bottom` / `top` (feet and head elevation), a body only blocks a line that
+ *                                                    passes through that height slice (see `heights`).
  * @param {(a: {x,y}, b: {x,y}) => boolean|string} [context.blocked]  Un obstacle (mur, surface) coupe-t-il la ligne ? Une chaîne
  *                                                    (« wall », « surface ») dit lequel (#33 : sources de l'abri) ; `true` vaut « wall ».
  *                                                    « grate » (§468) : seulement une grille — jamais plus qu'un abri supérieur.
@@ -157,14 +198,17 @@ export function windowOpen({ mode="auto", spellWall=false, seenThrough=false }={
  * @param {(centre: {x,y}, corner: {x,y}) => {x,y}} [context.clipAttacker]  §239 : ramène un coin de l'attaquant du côté des murs
  *                                                    où se trouve son centre (un coin dans la roche n'est pas son espace).
  * @param {(centre: {x,y}, corner: {x,y}) => {x,y}} [context.clipTarget]    §239 : de même pour la cible.
+ * @param {{from: number, to: number}} [context.heights]  Elevation of every line at the attacker's end and at the target's end (their
+ *                                                    eyes). Without it, bodies are judged in plan only.
  * @returns {{degree: "none"|"half"|"threeQuarters"|"total", bonus: number|null, blockedLines: number, byCreature: boolean,
  *            sources: string[]}}  `sources` : tout ce qui coupe les lignes du coin retenu (« wall », « surface », « creature »),
  *            même ce qui ne décide pas du degré.
  */
-export function coverBetween({ attacker, target, bodies=[], blocked=() => false, inset=0, clipAttacker=null, clipTarget=null }) {
+export function coverBetween({ attacker, target, bodies=[], blocked=() => false, inset=0, clipAttacker=null, clipTarget=null, heights=null }) {
   const from = clipped(attacker, inset, clipAttacker);
   const to = clipped(target, inset, clipTarget);
-  const solids = bodies.map(r => shrink(r, inset));
+  // A body keeps its height slice (`bottom`, `top`) once shrunk in plan.
+  const solids = bodies.map(r => ({ ...r, ...shrink(r, inset) }));
   let best = null;
   for ( const a of from ) {
     let walls = 0;
@@ -177,7 +221,7 @@ export function coverBetween({ attacker, target, bodies=[], blocked=() => false,
       // à l'abri supérieur ; sa source reste « wall ».
       if ( hit === "grate" ) { walls++; grates++; kinds.add("wall"); }
       else if ( hit ) { walls++; kinds.add((typeof hit === "string") ? hit : "wall"); }
-      else if ( solids.some(r => segmentCrossesRect(a, b, r)) ) creatures++;
+      else if ( solids.some(r => bodyOnLine(a, b, r, heights)) ) creatures++;
     }
     let degree = DEGREES[walls];
     if ( (degree === "total") && grates ) degree = "threeQuarters";

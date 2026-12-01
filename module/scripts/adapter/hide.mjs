@@ -12,7 +12,7 @@ import { canLocate, isVisionAvailable } from "./vision.mjs";
 import { isObjectToken } from "./bodies.mjs";
 import { areEnemies } from "./factions.mjs";
 import { contentOf } from "./content.mjs";
-import { coverBodies, rectOf } from "./cover.mjs";
+import { coverBodies, rectOf, bodySpaceOf, lineHeights } from "./cover.mjs";
 import { screenedByLarger } from "../core/hide-screen.mjs";
 
 export const OUT_OF_ACTION = ["incapacitated", "unconscious", "paralyzed", "petrified", "stunned", "dead"];
@@ -34,7 +34,8 @@ export function enemiesSeeing(token) {
   if ( !seeing.length || !token.actor?.items?.some(i => contentOf(i).entry?.hidesBehindLarger === true) ) return seeing;
   const hider = { rect: rectOf(token), size: token.actor.system?.traits?.size };
   return seeing.filter(other => !screenedByLarger(rectOf(other), hider, coverBodies(other, token)
-    .map(t => ({ rect: rectOf(t), size: t.actor.system?.traits?.size }))));
+    .map(t => { const space = bodySpaceOf(t); return { rect: rectOf(t), size: t.actor.system?.traits?.size, bottom: space.bottom, top: space.top }; }),
+    lineHeights(other, token)));
 }
 
 /** Les effets de Furtivité d'un acteur. */

@@ -33,6 +33,12 @@ describe("Discrétion naturelle : masqué par une créature plus grande", () => 
     expect(screenedByLarger(cell(4, 0), hider, [{ rect: cell(2, 0), size: "sm" }])).toBe(false);
     expect(screenedByLarger(cell(4, 0), hider, [{ rect: cell(2, 0), size: "tiny" }])).toBe(false);
   });
+  it("a larger creature flying above the line does not screen", () => {
+    const ground = { from: 2.5, to: 2.5 };
+    expect(screenedByLarger(cell(4, 0), hider, [{ rect: cell(2, 0), size: "med", bottom: 0, top: 5 }], ground)).toBe(true);
+    expect(screenedByLarger(cell(4, 0), hider, [{ rect: cell(2, 0), size: "med", bottom: 60, top: 65 }], ground)).toBe(false);
+    expect(screenedByLarger(cell(4, 0), hider, [{ rect: cell(2, 0), size: "med", bottom: 0, top: 5 }], { from: 62.5, to: 2.5 })).toBe(false);
+  });
   it("la créature plus grande n'est pas sur la ligne : il reste vu", () => {
     expect(screenedByLarger(cell(4, 0), hider, [{ rect: cell(2, 3), size: "lg" }])).toBe(false);
     expect(screenedByLarger(cell(4, 0), hider, [])).toBe(false);

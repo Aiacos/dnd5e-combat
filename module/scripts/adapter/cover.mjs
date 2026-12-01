@@ -4,6 +4,8 @@
  * une fenêtre bloque le déplacement, pas la vue ; un brouillard, l'inverse ; une porte ouverte ne
  * bloque rien : c'est le polygone du cœur qui le sait, `source-polygon.mjs:326`), corps des
  * autres créatures dessinées, non cachées — un mort ne couvre que s'il est Grand ou plus (core/cover.mjs, `bodyGivesCover`).
+ * §586: a body covers only where the line passes through its height slice, feet to head (`bodySpaceOf`, `lineHeights`): a creature
+ * flying over the line, or a target flying over a creature on the ground, gives no cover.
  *
  * P2 (§14.2) : les rayons sont tirés **dans le niveau de l'attaquant** (`level` du polygone —
  * sans lui le cœur prend le niveau affiché, source-polygon.mjs:187) et, en plus des murs, contre
@@ -20,6 +22,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { coverBetween, bodyGivesCover, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen } from "../core/cover.mjs";
 import { crossesWall } from "../core/wall.mjs";
+import { verticalExtent } from "../core/space.mjs";
 import { contentOf } from "./content.mjs";
 import { grappleRulesOf } from "./grapple-rules.mjs";
 import { victimsOf } from "./grapple.mjs";
@@ -58,6 +61,21 @@ export function canJudgeCover(scene) {
 export function rectOf(doc, pos=committedPosition(doc)) {
   const grid = doc.parent.grid;
   return { x: pos.x, y: pos.y, width: Math.max(pos.width ?? 1, 0.5) * grid.sizeX, height: Math.max(pos.height ?? 1, 0.5) * grid.sizeY };
+}
+
+/**
+ * A token's space with its height slice, for the bodies that may stand between an attacker and a target: its plan rectangle plus
+ * `bottom` (feet) and `top` (head), in grid units (`depth` of the V14 core, filled by dnd5e from the size).
+ */
+export function bodySpaceOf(doc, pos=committedPosition(doc)) {
+  return { ...rectOf(doc, pos), ...verticalExtent(pos, doc.parent.grid.distance) };
+}
+
+/** The elevation of the lines from `from` to `to` at both ends: the eyes of each (see `eyeElevation`). */
+export function lineHeights(from, to, { posA, posB }={}) {
+  const pa = posA ? { ...committedPosition(from), ...posA } : committedPosition(from);
+  const pb = posB ? { ...committedPosition(to), ...posB } : committedPosition(to);
+  return { from: eyeElevation(from, pa), to: eyeElevation(to, pb) };
 }
 
 /** Hauteur des yeux d'un token à une position : pieds + moitié de sa hauteur (comme `getMovementOrigin` du cœur). */
@@ -186,7 +204,7 @@ export function spaceClipper(doc, pos, margin) {
  *                              ne doit pas se trahir par l'abri qu'elle donne).
  */
 function bodiesAround(attacker, target, seenOnly=false) {
-  return coverBodies(attacker, target, seenOnly).map(t => rectOf(t));
+  return coverBodies(attacker, target, seenOnly).map(t => bodySpaceOf(t));
 }
 
 /** #33 : les tokens des créatures qui peuvent s'interposer entre l'attaquant et la cible (voir `bodiesAround`). */
@@ -255,7 +273,9 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   const cover = coverBetween({
     attacker: rectOf(attacker, pa), target: rectOf(target), bodies: bodiesAround(attacker, target, seenOnly),
     blocked: rayBlocker(attacker, target, { posA, windows: true }), inset,
-    clipAttacker: spaceClipper(attacker, pa, inset), clipTarget: spaceClipper(target, undefined, inset)
+    clipAttacker: spaceClipper(attacker, pa, inset), clipTarget: spaceClipper(target, undefined, inset),
+    // A body only blocks a line that passes through its height: a creature flying above the line, or below it, gives no cover.
+    heights: lineHeights(attacker, target, { posA })
   });
   // §172 : une zone qui donne un abri à qui est derrière (Barrière de lames) — la ligne entre les deux la traverse.
   let zone = null;
