@@ -279,6 +279,7 @@
   "DND5ECOMBAT.Apercu.Source.creature": "criatura",
   "DND5ECOMBAT.Apercu.Source.grapple": "criatura agarrada",
   "DND5ECOMBAT.Apercu.Source.zone": "magia de área",
+  "DND5ECOMBAT.Apercu.Source.earth": "solo (criatura enterrada)",
   "DND5ECOMBAT.Apercu.Source.manual": "definida pelo MJ",
   "DND5ECOMBAT.Toucher.Touche": "tecla do teclado",
   "DND5ECOMBAT.AbriNonEvalue": "Cobertura não avaliada neste ataque: abra a cena \"{scene}\" (o sistema lê paredes e criaturas no canvas do mestre ativo).",

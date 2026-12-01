@@ -372,6 +372,7 @@
   "DND5ECOMBAT.Apercu.Source.creature": "créature",
   "DND5ECOMBAT.Apercu.Source.grapple": "créature agrippée",
   "DND5ECOMBAT.Apercu.Source.zone": "sort de zone",
+  "DND5ECOMBAT.Apercu.Source.earth": "sol (créature enfouie)",
   "DND5ECOMBAT.Apercu.Source.manual": "posé par le MJ",
   "DND5ECOMBAT.Toucher.Touche": "touche du clavier",
   "DND5ECOMBAT.AbriNonEvalue": "Abri non évalué pour cette attaque : affichez la scène « {scene} » (le moteur lit murs et créatures sur le canevas du MJ actif).",

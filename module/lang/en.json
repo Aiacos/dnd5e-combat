@@ -372,6 +372,7 @@
   "DND5ECOMBAT.Apercu.Source.creature": "creature",
   "DND5ECOMBAT.Apercu.Source.grapple": "grappled creature",
   "DND5ECOMBAT.Apercu.Source.zone": "area spell",
+  "DND5ECOMBAT.Apercu.Source.earth": "ground (buried creature)",
   "DND5ECOMBAT.Apercu.Source.manual": "set by the GM",
   "DND5ECOMBAT.Toucher.Touche": "keyboard key",
   "DND5ECOMBAT.AbriNonEvalue": "Cover not assessed for this attack: view the scene \"{scene}\" (the engine reads walls and creatures from the active GM's canvas).",

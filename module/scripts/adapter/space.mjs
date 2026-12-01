@@ -23,7 +23,8 @@
 import { regionElevationFor, originPointOfShapes, withinSphere, rectOfShape, pointInRect, anyShapeTakes } from "../core/space.mjs";
 import { committedPosition, tokenCenter } from "./turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
-import { eyeElevation } from "./cover.mjs";
+import { eyeElevation, isBuried } from "./cover.mjs";
+import { groundUnder } from "./altitude.mjs";
 import { templateOf } from "./template.mjs";
 
 let available = false;
@@ -206,6 +207,8 @@ export function insideSphere(sphere, token) {
 export function reachesFromPoint(origin, token) {
   if ( !available || !origin || !token?.parent || (typeof token.parent.testSurfaceCollision !== "function") ) return null;
   const pos = committedPosition(token);
+  // §589: a creature buried in the ground is out of reach of an area whose origin is above that ground (RAW: total cover).
+  if ( isBuried(token, pos) && ((origin.elevation ?? 0) >= groundUnder(token, pos) - 1e-6) ) return false;
   const c = tokenCenter(token);
   const eyes = { x: c.x, y: c.y, elevation: eyeElevation(token, pos) };
   return token.parent.testSurfaceCollision(origin, eyes, { type: "move", mode: "any" }) !== true;

@@ -36,6 +36,26 @@ export function bodyLevelCounts(bodyLevel, attackerLevel, targetLevel) {
   return (bodyLevel === attackerLevel) || (bodyLevel === targetLevel);
 }
 
+/**
+ * §589: is a creature buried in the ground? It must be burrowing (the `burrow` movement mode or the Burrowing status) and have its
+ * head at or below the ground under it. Requiring the burrowing keeps a creature at the bottom of a pit (no floor drawn) out of it.
+ * @param {{burrowing: boolean, top: number}} body  `top`: elevation of its head.
+ * @param {number} ground                           Elevation of the ground under it.
+ */
+export function isBuriedBody({ burrowing=false, top }, ground) {
+  return !!burrowing && Number.isFinite(top) && Number.isFinite(ground) && (top <= ground + 1e-6);
+}
+
+/**
+ * §589: does the earth stand between two creatures? When exactly one of them is buried: total cover, no line of effect (RAW: a
+ * creature underground is behind total cover). Both buried (a tunnel, or the same burrow): left to the walls and to the GM.
+ * @param {boolean} aBuried
+ * @param {boolean} bBuried
+ */
+export function earthBetween(aBuried, bBuried) {
+  return !!aBuried !== !!bBuried;
+}
+
 /** Les degrés d'abri et leur bonus à la CA ; `null` = intouchable. */
 export const COVER = Object.freeze({
   none: { bonus: 0 },

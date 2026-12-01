@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, corners, shrink, COVER } from "../module/scripts/core/cover.mjs";
+import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, COVER } from "../module/scripts/core/cover.mjs";
 
 // Cases de 100 px. Attaquant en (0,0), cible deux cases à droite.
 const cell = (i, j, w=1, h=1) => ({ x: j * 100, y: i * 100, width: w * 100, height: h * 100 });
@@ -292,5 +292,21 @@ describe("cover by a creature: V14 levels (§587)", () => {
     expect(bodyLevelCounts(null, null, null)).toBe(true);
     expect(bodyLevelCounts(undefined, "ground", "ground")).toBe(true);
     expect(bodyLevelCounts("ground", null, undefined)).toBe(true);
+  });
+});
+
+describe("a creature buried in the ground (§589)", () => {
+  it("buried: burrowing, head at or below the ground", () => {
+    expect(isBuriedBody({ burrowing: true, top: 0 }, 0)).toBe(true);      // Medium, feet 5 ft down
+    expect(isBuriedBody({ burrowing: true, top: -5 }, 0)).toBe(true);
+    expect(isBuriedBody({ burrowing: true, top: 2.5 }, 0)).toBe(false);   // head out of the ground
+    expect(isBuriedBody({ burrowing: false, top: -5 }, 0)).toBe(false);   // at the bottom of a pit: not buried
+    expect(isBuriedBody({ burrowing: true, top: 15 }, 20)).toBe(true);    // under an upper floor's ground
+  });
+  it("the earth stands between them when exactly one is buried", () => {
+    expect(earthBetween(true, false)).toBe(true);
+    expect(earthBetween(false, true)).toBe(true);
+    expect(earthBetween(false, false)).toBe(false);
+    expect(earthBetween(true, true)).toBe(false);
   });
 });

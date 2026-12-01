@@ -20,7 +20,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { coverBetween, bodyGivesCover, bodyLevelCounts, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen } from "../core/cover.mjs";
+import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen } from "../core/cover.mjs";
 import { crossesWall } from "../core/wall.mjs";
 import { verticalExtent } from "../core/space.mjs";
 import { contentOf } from "./content.mjs";
@@ -32,6 +32,8 @@ import { isDeadActor } from "./death.mjs";
 import { isObjectToken } from "./bodies.mjs";
 import { mountGroup } from "../core/mount.mjs";
 import { mountOf, riderOf } from "./mount.mjs";
+import { groundUnder } from "./altitude.mjs";
+import { placementOf } from "../core/altitude.mjs";
 
 const COVER_STATUSES = ["coverHalf", "coverThreeQuarters", "coverTotal"];
 /** Retrait des coins, en fraction d'une case : une ligne qui longe un mur ne compte pas. */
@@ -69,6 +71,21 @@ export function rectOf(doc, pos=committedPosition(doc)) {
  */
 export function bodySpaceOf(doc, pos=committedPosition(doc)) {
   return { ...rectOf(doc, pos), ...verticalExtent(pos, doc.parent.grid.distance) };
+}
+
+/**
+ * §589: is this token buried in the ground (burrowing, head at or below the ground under it)? See `isBuriedBody`.
+ * @param {TokenDocument} doc
+ * @param {object} [pos]  A position (default: the committed one); its `movementAction` wins over the token's.
+ */
+export function isBuried(doc, pos) {
+  if ( !doc?.parent ) return false;
+  const p = pos ? { ...committedPosition(doc), ...pos } : committedPosition(doc);
+  const action = pos?.movementAction ?? doc._source?.movementAction ?? doc.movementAction;
+  const status = CONFIG.specialStatusEffects?.BURROW;
+  const burrowing = (placementOf(action) === "under") || (!!status && (doc.hasStatusEffect?.(status) === true));
+  if ( !burrowing ) return false;
+  return isBuriedBody({ burrowing, top: verticalExtent(p, doc.parent.grid.distance).top }, groundUnder(doc, p));
 }
 
 /** The elevation of the lines from `from` to `to` at both ends: the eyes of each (see `eyeElevation`). */
@@ -272,11 +289,16 @@ function zoneCoverDetail(attacker, target, posA, activity=null, attackMode=null)
  * @param {string} [options.attackMode]
  * @param {boolean} [options.seenOnly]  #33 : ne compter que les créatures que ce client voit (aperçu côté joueur).
  * @returns {{degree: string, bonus: number|null, byCreature: boolean, sources: string[], zone: string|null}|null}
- *          #33 : `sources` — « wall », « surface », « creature », « zone » (`zone` : le nom du sort), « grapple ».
+ *          #33 : `sources` — « wall », « surface », « creature », « zone » (`zone` : le nom du sort), « grapple », « earth » (§589).
  */
 export function coverFor(attacker, target, { posA, quiet=false, activity=null, attackMode=null, seenOnly=false }={}) {
   if ( !attacker?.parent || (attacker.parent !== target?.parent) || !canJudgeCover(attacker.parent) ) return null;
   if ( COVER_STATUSES.some(s => target.actor?.statuses.has(s)) ) return null;
+  // §589: one of them buried in the ground, the other not: the earth is a total cover.
+  if ( earthBetween(isBuried(attacker, posA), isBuried(target)) ) {
+    if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — total (earth: one of them is buried)`);
+    return { degree: "total", bonus: COVER.total.bonus, byCreature: false, sources: ["earth"], zone: null };
+  }
   const grid = attacker.parent.grid;
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(attacker), ...posA } : undefined;
@@ -363,6 +385,8 @@ export function hasLineOfEffect(from, to, positions={}) {
   const grid = from.parent.grid;
   const posA = positions.posA;
   const posB = positions.posB;
+  // §589: the earth between a buried creature and one that is not.
+  if ( earthBetween(isBuried(from, posA), isBuried(to, posB)) ) return false;
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(from), ...posA } : undefined;
   const pb = posB ? { ...committedPosition(to), ...posB } : undefined;
