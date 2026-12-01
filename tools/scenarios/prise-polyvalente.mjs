@@ -22,7 +22,10 @@ export default {
     const mage = await ctx.token("Mage des refus");
     const dummy = await ctx.token("Mannequin des refus");
     const actorId = (await ctx.call("get-scene-object", { type: "Token", objectId: mage.id })).data.actorId;
-    const staff = await ctx.itemId(mage.id, "quarterstaff");
+    // The pregen Wizard's staff: identifier « staff » in the Player's Handbook 3.0 (a Versatile weapon, also a focus).
+    const staff = (await ctx.call("run-script", { code: `return canvas.tokens.get(${JSON.stringify(mage.id)})?.actor.items
+      .find(i => (i.type === "weapon") && i.system.properties?.has("ver"))?.id ?? null;` }))?.result;
+    if ( !staff ) { ctx.log("no Versatile weapon on the Mage: not applicable"); return; }
     const script = async code => (await ctx.call("run-script", { code: `const actor = canvas.tokens.get(${JSON.stringify(mage.id)})?.actor; ${code}` }))?.result;
 
     const original = await script(`return actor.items.filter(i => i.system?.equipped).map(i => i.id);`);
