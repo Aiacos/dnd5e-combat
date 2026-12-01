@@ -1,0 +1,749 @@
+{
+  "origin": "ddb-importer",
+  "originVersion": "7.5.11",
+  "items": {
+    "alter-self": {
+      "identifier": "alter-self",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "ddbAlterSelfEnch",
+          "type": "enchant",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "altAquaticencIII",
+            "altAppearanceenc",
+            "altWeaponsencIII"
+          ]
+        },
+        {
+          "id": "ddbAlterSelfNatW",
+          "type": "enchant",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "altWeaponsstrIII"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "altAppearanceenc",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": true
+        },
+        {
+          "id": "altAppearancerdr",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": false
+        },
+        {
+          "id": "altAquaticencIII",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": true
+        },
+        {
+          "id": "altAquaticrdrIII",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": false
+        },
+        {
+          "id": "altWeaponsencIII",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": true
+        },
+        {
+          "id": "altWeaponsstrIII",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": true
+        }
+      ],
+      "expects": {
+        "@any:bludgeoning": null,
+        "@any:piercing": null,
+        "@any:slashing": null,
+        "@attack": null,
+        "@attack:2": null,
+        "@attack:bludgeoning": null,
+        "@attack:melee": null,
+        "@attack:melee:2": null,
+        "@attack:melee:unarmed": null,
+        "@attack:piercing": null,
+        "@attack:slashing": null,
+        "@attack:unarmed": null,
+        "@attack:unarmed:2": null,
+        "@effect": null,
+        "@enchant": null,
+        "@enchant/effect": null,
+        "@enchant:2": "ddbAlterSelfNatW",
+        "@utility": null,
+        "@utility/effect": null,
+        "@utility:2": null
+      }
+    },
+    "antipathy-sympathy": {
+      "identifier": "antipathy-sympathy",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveAntipathySym",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "wis"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "pWzAbCefCKmm0w3n",
+            "0LLi5rb4AvUKJ8ao"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "0LLi5rb4AvUKJ8ao",
+          "sort": 0,
+          "statuses": [
+            "charmed"
+          ],
+          "enchantment": false
+        },
+        {
+          "id": "pWzAbCefCKmm0w3n",
+          "sort": 0,
+          "statuses": [
+            "frightened"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": null,
+        "@effect:charmed": "0LLi5rb4AvUKJ8ao",
+        "@effect:frightened": "pWzAbCefCKmm0w3n",
+        "@save": "saveAntipathySym",
+        "@save/effect": null,
+        "@save/effect:charmed": "0LLi5rb4AvUKJ8ao",
+        "@save/effect:frightened": "pWzAbCefCKmm0w3n",
+        "@save:2": null,
+        "@save:wis": "saveAntipathySym",
+        "@save:wis:2": null,
+        "@utility": null,
+        "@utility/effect": null,
+        "@utility:2": null
+      }
+    },
+    "banishing-smite": {
+      "identifier": "banishing-smite",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveBanishSmiteI",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "cha"
+            ]
+          },
+          "check": null,
+          "damage": [
+            "force"
+          ],
+          "attack": null,
+          "effects": [
+            "IvqZTMTyt36axchN"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "IvqZTMTyt36axchN",
+          "sort": 0,
+          "statuses": [
+            "incapacitated"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@any:force": "saveBanishSmiteI",
+        "@damage": null,
+        "@damage:2": null,
+        "@damage:force": null,
+        "@effect": "IvqZTMTyt36axchN",
+        "@effect:incapacitated": "IvqZTMTyt36axchN",
+        "@save": "saveBanishSmiteI",
+        "@save/effect": "IvqZTMTyt36axchN",
+        "@save/effect:incapacitated": "IvqZTMTyt36axchN",
+        "@save:2": null,
+        "@save:cha": "saveBanishSmiteI",
+        "@save:force": "saveBanishSmiteI"
+      }
+    },
+    "blindness-deafness": {
+      "identifier": "blindness-deafness",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveBlindnessDea",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "con"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "MDlOXEPt7U6EjYBK"
+          ]
+        },
+        {
+          "id": "saveBlindnessclo",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "con"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "L4sr49Nhg0L3HJjq"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "L4sr49Nhg0L3HJjq",
+          "sort": 0,
+          "statuses": [
+            "deafened"
+          ],
+          "enchantment": false
+        },
+        {
+          "id": "MDlOXEPt7U6EjYBK",
+          "sort": 0,
+          "statuses": [
+            "blinded"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": null,
+        "@effect:blinded": "MDlOXEPt7U6EjYBK",
+        "@effect:deafened": "L4sr49Nhg0L3HJjq",
+        "@save": null,
+        "@save/effect": null,
+        "@save/effect:blinded": null,
+        "@save/effect:deafened": null,
+        "@save:2": "saveBlindnessclo",
+        "@save:con": null,
+        "@save:con:2": "saveBlindnessclo"
+      }
+    },
+    "detect-thoughts": {
+      "identifier": "detect-thoughts",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveDetectThough",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "wis"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "C17nxOmdS3bMEey7"
+          ]
+        },
+        {
+          "id": "addSenseThough1I",
+          "type": "utility",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": []
+        }
+      ],
+      "effects": [
+        {
+          "id": "C17nxOmdS3bMEey7",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": "C17nxOmdS3bMEey7",
+        "@save": "saveDetectThough",
+        "@save/effect": "C17nxOmdS3bMEey7",
+        "@save:2": null,
+        "@save:wis": "saveDetectThough",
+        "@utility": "addSenseThough1I",
+        "@utility:2": null
+      }
+    },
+    "flesh-to-stone": {
+      "identifier": "flesh-to-stone",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveFlesToStonII",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "con"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "1kH0ZvuZqmBP7ZFu",
+            "kn0aEgyoKLSsAzz6",
+            "P4nGXMm7KMu9oOEz"
+          ]
+        },
+        {
+          "id": "saveFlesToStoclo",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "con"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "1kH0ZvuZqmBP7ZFu",
+            "kn0aEgyoKLSsAzz6"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "1kH0ZvuZqmBP7ZFu",
+          "sort": 0,
+          "statuses": [
+            "incapacitated",
+            "petrified"
+          ],
+          "enchantment": false
+        },
+        {
+          "id": "P4nGXMm7KMu9oOEz",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": false
+        },
+        {
+          "id": "kn0aEgyoKLSsAzz6",
+          "sort": 0,
+          "statuses": [
+            "restrained"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": null,
+        "@effect:incapacitated": "1kH0ZvuZqmBP7ZFu",
+        "@effect:petrified": "1kH0ZvuZqmBP7ZFu",
+        "@effect:restrained": "kn0aEgyoKLSsAzz6",
+        "@save": null,
+        "@save/effect": null,
+        "@save/effect:incapacitated": null,
+        "@save/effect:petrified": null,
+        "@save/effect:restrained": null,
+        "@save:2": "saveFlesToStoclo",
+        "@save:con": null,
+        "@save:con:2": "saveFlesToStoclo"
+      }
+    },
+    "grease": {
+      "identifier": "grease",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "ddbGreaseSpellSa",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "dex"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "KdpyLhxCZY8OS2ar"
+          ]
+        },
+        {
+          "id": "ddbGreaseZoneSa1",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "dex"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "KdpyLhxCZY8OS2ar"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "KdpyLhxCZY8OS2ar",
+          "sort": 0,
+          "statuses": [
+            "prone"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": "KdpyLhxCZY8OS2ar",
+        "@effect:prone": "KdpyLhxCZY8OS2ar",
+        "@save": null,
+        "@save/effect": null,
+        "@save/effect:prone": null,
+        "@save:2": "ddbGreaseZoneSa1",
+        "@save:dex": null,
+        "@save:dex:2": "ddbGreaseZoneSa1"
+      }
+    },
+    "hypnotic-pattern": {
+      "identifier": "hypnotic-pattern",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveHypnotPatter",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "wis"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "8TKow6hqCjIW3AxT",
+            "HQcpGZMHfzou9sbg"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "8TKow6hqCjIW3AxT",
+          "sort": 0,
+          "statuses": [
+            "charmed"
+          ],
+          "enchantment": false
+        },
+        {
+          "id": "HQcpGZMHfzou9sbg",
+          "sort": 0,
+          "statuses": [
+            "incapacitated"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": null,
+        "@effect:charmed": "8TKow6hqCjIW3AxT",
+        "@effect:incapacitated": "HQcpGZMHfzou9sbg",
+        "@save": "saveHypnotPatter",
+        "@save/effect": null,
+        "@save/effect:charmed": "8TKow6hqCjIW3AxT",
+        "@save/effect:incapacitated": "HQcpGZMHfzou9sbg",
+        "@save:2": null,
+        "@save:wis": "saveHypnotPatter"
+      }
+    },
+    "produce-flame": {
+      "identifier": "produce-flame",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "attackProduFlame",
+          "type": "attack",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [
+            "fire"
+          ],
+          "attack": {
+            "type": "melee",
+            "classification": "spell"
+          },
+          "effects": []
+        },
+        {
+          "id": "addLightEffect1I",
+          "type": "utility",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "Auwv0cecXKHBz1oQ"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "Auwv0cecXKHBz1oQ",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@any:fire": "attackProduFlame",
+        "@attack": "attackProduFlame",
+        "@attack:2": null,
+        "@attack:fire": "attackProduFlame",
+        "@attack:melee": "attackProduFlame",
+        "@attack:melee:spell": "attackProduFlame",
+        "@attack:ranged": null,
+        "@attack:spell": "attackProduFlame",
+        "@effect": "Auwv0cecXKHBz1oQ",
+        "@utility": "addLightEffect1I",
+        "@utility/effect": "Auwv0cecXKHBz1oQ",
+        "@utility:2": null
+      }
+    },
+    "searing-smite": {
+      "identifier": "searing-smite",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "damageSeariSmite",
+          "type": "damage",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [
+            "fire"
+          ],
+          "attack": null,
+          "effects": [
+            "KoSmQN58BHkPqbQZ"
+          ]
+        },
+        {
+          "id": "addSavVsOngDam1I",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "con"
+            ]
+          },
+          "check": null,
+          "damage": [
+            "fire"
+          ],
+          "attack": null,
+          "effects": []
+        }
+      ],
+      "effects": [
+        {
+          "id": "KoSmQN58BHkPqbQZ",
+          "sort": 0,
+          "statuses": [],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@any:fire": null,
+        "@damage": "damageSeariSmite",
+        "@damage/effect": "KoSmQN58BHkPqbQZ",
+        "@damage:2": null,
+        "@damage:fire": "damageSeariSmite",
+        "@effect": "KoSmQN58BHkPqbQZ",
+        "@save": "addSavVsOngDam1I",
+        "@save:2": null,
+        "@save:con": "addSavVsOngDam1I",
+        "@save:fire": "addSavVsOngDam1I"
+      }
+    },
+    "sleep": {
+      "identifier": "sleep",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveSleepIIIIIII",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "wis"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "vpnkToF68wdZFCLQ"
+          ]
+        },
+        {
+          "id": "saveSleepIIIIclo",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "wis"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "Cak0Hpau4roYT0WO"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "id": "Cak0Hpau4roYT0WO",
+          "sort": 0,
+          "statuses": [
+            "incapacitated",
+            "unconscious"
+          ],
+          "enchantment": false
+        },
+        {
+          "id": "vpnkToF68wdZFCLQ",
+          "sort": 0,
+          "statuses": [
+            "incapacitated"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@effect": null,
+        "@effect:incapacitated": null,
+        "@effect:unconscious": "Cak0Hpau4roYT0WO",
+        "@save": null,
+        "@save/effect": null,
+        "@save/effect:incapacitated": null,
+        "@save/effect:unconscious": null,
+        "@save:2": "saveSleepIIIIclo",
+        "@save:wis": null,
+        "@save:wis:2": "saveSleepIIIIclo"
+      }
+    },
+    "staggering-smite": {
+      "identifier": "staggering-smite",
+      "type": "spell",
+      "activities": [
+        {
+          "id": "saveStaggeSmiteI",
+          "type": "save",
+          "sort": 0,
+          "save": {
+            "abilities": [
+              "wis"
+            ]
+          },
+          "check": null,
+          "damage": [],
+          "attack": null,
+          "effects": [
+            "P76jC8IkaDUBOgbr"
+          ]
+        },
+        {
+          "id": "addSmiteDamage1I",
+          "type": "damage",
+          "sort": 0,
+          "save": null,
+          "check": null,
+          "damage": [
+            "psychic"
+          ],
+          "attack": null,
+          "effects": []
+        }
+      ],
+      "effects": [
+        {
+          "id": "P76jC8IkaDUBOgbr",
+          "sort": 0,
+          "statuses": [
+            "incapacitated",
+            "stunned"
+          ],
+          "enchantment": false
+        }
+      ],
+      "expects": {
+        "@any:psychic": "addSmiteDamage1I",
+        "@damage": "addSmiteDamage1I",
+        "@damage:2": null,
+        "@damage:psychic": "addSmiteDamage1I",
+        "@effect": "P76jC8IkaDUBOgbr",
+        "@effect:incapacitated": "P76jC8IkaDUBOgbr",
+        "@effect:stunned": "P76jC8IkaDUBOgbr",
+        "@save": "saveStaggeSmiteI",
+        "@save/effect": "P76jC8IkaDUBOgbr",
+        "@save/effect:incapacitated": "P76jC8IkaDUBOgbr",
+        "@save/effect:stunned": "P76jC8IkaDUBOgbr",
+        "@save:2": null,
+        "@save:wis": "saveStaggeSmiteI"
+      }
+    }
+  }
+}
