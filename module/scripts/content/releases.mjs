@@ -21,7 +21,7 @@ const PHB = "dnd-players-handbook";
 export const RELEASES = Object.freeze([
   {
     version: "0.298.0",
-    highlights: ["verdictObjet", "aliasRoles", "lecteurTexte", "recettes31", "formulaireDemande"],
+    highlights: ["verdictObjet", "aliasRoles", "lecteurTexte", "recettes31", "formulaireDemande", "prisePolyvalente"],
     tested: {
       foundry: "14.371",
       system: "6.1.2",
