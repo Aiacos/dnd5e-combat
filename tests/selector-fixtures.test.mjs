@@ -16,7 +16,9 @@ const read = f => JSON.parse(readFileSync(new URL(f, dir), "utf8"));
 /**
  * The ItemShape of a fixture item, built as `shapeOf` builds it: sheet order (`sort`, then data order), activity tags = save
  * abilities, check ability, damage/healing types, attack type and classification; effect tags = statuses. No names: the fixtures
- * carry none, so every word must be matched by the data.
+ * carry none, so every word must be matched by the data. One difference with a world: the fixtures hold stored data, while
+ * `shapeOf` reads the prepared activity, where dnd5e fills an empty attack classification from the item (`spell` for a spell).
+ * The official `produce-flame` expects `@attack:spell` to be null for that reason; in game it resolves (raised on #315).
  */
 function shapeOfFixture(item) {
   const bySort = (a, b) => (a.sort ?? 0) - (b.sort ?? 0);
