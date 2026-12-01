@@ -66,3 +66,15 @@ export function spellWeaponGrip(held=[]) {
   if ( used < 2 ) return { free: true, choices: [] };
   return { free: false, choices: held.filter(h => used - wieldingHands(h) < 2) };
 }
+
+/**
+ * §149, §584: is the other hand busy for an attack with the weapon `weaponId`? Anything else held takes a hand — a weapon, a
+ * shield, a lit light, a held focus, a spell weapon, a creature grappled by hand (`handsHeld`, adapter/hands.mjs): the same list as for
+ * casting, so a torch or an orb in the other hand keeps a Versatile weapon in one hand. Pure.
+ * @param {Held[]} held
+ * @param {string|null} weaponId  The id of the weapon that attacks (left out of the count).
+ * @returns {boolean}
+ */
+export function otherHandBusy(held, weaponId) {
+  return (held ?? []).some(h => (h.id !== weaponId) && (wieldingHands(h) > 0));
+}

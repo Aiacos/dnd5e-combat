@@ -72,11 +72,14 @@ export function beatsAcBy(target, roll, margin) {
  * @param {{mode: string|null, modes: string[], explicit: boolean, otherHandBusy: boolean, twoHandedDamage?: boolean, prefersOneHand?: boolean}} data
  *   `mode` : le mode en vigueur (demandé, repris de la mémoire de dnd5e, ou rien) ; `modes` : ceux de l'arme ; `explicit` : choisi ;
  *   `twoHandedDamage` : la prise à deux mains a des dégâts.
+ *   `auto` (§584): the engine picks the grip (Full automation). Below Full the player keeps dnd5e's choice (its attack window,
+ *   or the mode it remembers) — only an empty two-handed damage (§151) is still moved to one hand, else no die would be rolled.
  * @returns {string|null}  « twoHanded » (l'autre main libre) ou « oneHanded » (prise), ou null pour laisser le jet tel quel.
  */
-export function versatileGrip({ mode, modes, explicit, otherHandBusy, twoHandedDamage=true, prefersOneHand=false }) {
+export function versatileGrip({ mode, modes, explicit, otherHandBusy, twoHandedDamage=true, prefersOneHand=false, auto=true }) {
   if ( explicit || !modes?.includes("twoHanded") || !modes.includes("oneHanded") ) return null;
   if ( mode && !["oneHanded", "twoHanded"].includes(mode) ) return null;
+  if ( !auto ) return (!twoHandedDamage && (mode === "twoHanded")) ? "oneHanded" : null;
   // L'autre main prise (bouclier, autre arme) : à une main — même si dnd5e se souvenait d'une prise à deux mains.
   const want = (otherHandBusy || !twoHandedDamage || prefersOneHand) ? "oneHanded" : "twoHanded";
   return (mode === want) ? null : want;

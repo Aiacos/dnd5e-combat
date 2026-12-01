@@ -35,7 +35,9 @@ import { route } from "./router.mjs";
 import { log, loc, sleep, viaActiveGM } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/forced.mjs";
-import { somaticBlockOf, spellWeaponHandOf, registerSomaticHandsSetting } from "../adapter/hands.mjs";
+import { somaticBlockOf, spellWeaponHandOf, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
+import { otherHandBusy as handsOtherBusy } from "../core/hands.mjs";
+import { levelAtLeast } from "./levels.mjs";
 import { missingResources } from "../adapter/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "./forced.mjs";
 
@@ -599,21 +601,19 @@ async function askSpellWeaponHand(activity, choices) {
   return id;
 }
 
-/** §149 : l'autre main est-elle prise — un bouclier, ou une autre arme tenue (pas une arme naturelle ni la frappe à mains nues) ? */
-function otherHandBusy(item) {
-  return Array.from(item?.actor?.items ?? []).some(i => (i !== item) && i.system?.equipped && (
-    ((i.type === "equipment") && (i.system.type?.value === "shield"))
-    || ((i.type === "weapon") && (i.system.type?.value !== "natural") && (identifierOf(i).id !== "unarmed-strike"))));
-}
-
-/** §149 : arme Polyvalente — à deux mains quand l'autre main est libre (core/attack.mjs, `versatileGrip`). */
+/**
+ * §149 : arme Polyvalente — à deux mains quand l'autre main est libre (core/attack.mjs, `versatileGrip`). §584: the other hand is
+ * read from the one list of what is held (`handsHeld`: weapon, shield, lit light, held focus, spell weapon, creature grappled by hand),
+ * and the engine picks the grip only at Full automation — below it, the player chooses in dnd5e's attack window.
+ */
 function gripVersatile(config, activity, { explicit }) {
   const item = activity?.item;
   if ( (item?.type !== "weapon") || !item.system.properties?.has?.("ver") ) return;
   const versatile = item._source?.system?.damage?.versatile;
   const twoHandedDamage = !(versatile?.custom?.enabled && !versatile.custom.formula?.trim());   // §151
+  const auto = levelAtLeast("full");
   const mode = versatileGrip({ mode: config.attackMode ?? null, modes: (item.system.attackModes ?? []).map(m => m.value),
-    explicit, otherHandBusy: otherHandBusy(item), twoHandedDamage,
+    explicit, otherHandBusy: auto && handsOtherBusy(handsHeld(item.actor), item.id), twoHandedDamage, auto,
     prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") });   // §295 : style Duel
   if ( !mode ) return;
   config.attackMode = mode;

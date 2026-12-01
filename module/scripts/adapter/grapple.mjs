@@ -9,9 +9,9 @@
 import { MODULE_ID } from "../constants.mjs";
 import { rangeIssue } from "../core/range.mjs";
 import { distanceBetween } from "./turn.mjs";
-import { unarmedAttackOf } from "./basics.mjs";
+import { unarmedAttackOf, basicActionOf } from "./basics.mjs";
 import { pilotOfActor, summonTokenFor } from "./pilot.mjs";
-import { contentOf } from "./content.mjs";
+import { contentOf, identifierOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 
 /** §502 : la règle `grapples` de l'item d'où vient un effet Agrippé, ou null. */
@@ -159,6 +159,18 @@ export function grappleFacts(effect, grappledToken, factors) {
 /** Les marques « Agrippe : … » d'un acteur agrippeur (une par victime). */
 export function grapplingMarksOf(actor) {
   return (actor?.effects ?? []).filter(e => e.getFlag?.(MODULE_ID, "grappling"));
+}
+
+/**
+ * §149, §584: does this grappling mark hold its victim by hand — a grapple made with the Unarmed Strike (the 2024 rule asks for a
+ * free hand), or the engine's unarmed basic action? A creature that grapples with a bite or tentacles keeps its hands.
+ * @param {ActiveEffect} mark  A « Grappling: … » mark (`grapplingMarksOf`).
+ */
+export function grapplesByHand(mark) {
+  const effectUuid = mark?.getFlag?.(MODULE_ID, "grappling")?.effect ?? null;
+  const effect = effectUuid ? fromUuidSync(effectUuid, { strict: false }) : null;
+  const item = effect ? originItemOf(effect) : null;
+  return !!item && ((identifierOf(item).id === "unarmed-strike") || (basicActionOf(item) === "unarmed"));
 }
 
 /** Données de la marque posée sur l'agrippeur : icône toujours visible, liée à l'effet Agrippé de la victime. */
