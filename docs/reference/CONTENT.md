@@ -445,6 +445,10 @@ table, `api.content.aliases()` lists what is registered.
 
 ### Role selectors
 
+> **Not final.** This grammar will change before it is released: a selector will designate first by the data of the activity or
+> effect (a save ability, a damage type, an attack kind, a status), a selector that matches several activities without a rank will
+> designate nothing instead of the first one, and names will be discouraged. Do not ship content that relies on the forms below yet.
+
 Wherever an entry takes the 16-character id of an activity or an effect of the item — as a value, in a list or as a key
 (`usageLimits`, `ranges`, `effectChanges`…) — it also takes a selector, turned into the item's real id when the entry is read for
 that item:
