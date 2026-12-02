@@ -102,6 +102,11 @@ export default {
       await msg.delete();
       return true;`;
 
+    // The player's canvas must show the test scene before the first change (a client without a canvas decides nothing).
+    const ready = await ctx.asPlayer(TRACE, { scene: setup.scene, since: Date.now(), actors });
+    ctx.expect(ready?.onScene, `the player client shows the test scene before the first change (${ready?.onScene})`);
+    await sleep(500);
+
     // 1. The GM edits the NPC's HP on the sheet (a plain update).
     let r = await step("GM sheet edit, NPC", hpDown("npc", 3), npc);
     ctx.expect(r.playerOnScene, `the player client shows the test scene (${r.playerOnScene})`);
