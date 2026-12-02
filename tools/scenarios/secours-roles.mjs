@@ -15,6 +15,8 @@
  *  4. A creature feature on an unlinked token (batch 3): a copy of Freeze (Water Elemental, SRD 5.2, `dnd5e.monsterfeatures24`) put
  *     in the Bandit token's own items with its own effect id; the verdict designates that effect by its selector, and cold damage
  *     places it.
+ *  5. An item with a use (batch 4): a copy of the Potion of Climbing (SRD 5.2, `dnd5e.equipment24`) with its own effect id, given
+ *     to the Wizard; the verdict designates that effect by its selector, and drinking it gives a climbing speed equal to walking.
  * If the lent spell's activity names are translated (a non-English client with a translation module), the name fallbacks cannot hold:
  * part 2 is then not applicable, and says so.
  * Removes the lent spell and the copies, puts back positions and hit points.
@@ -31,6 +33,10 @@ const FREEZE = "mmFreeze00000000";
 const FREEZE_EFFECT = "B3otZdkyUcUlgrmk";
 const COPY_FREEZE = "homeFreezeItem01";
 const COPY_FREEZE_EFFECT = "homeFreezeEffec1";
+const CLIMB = "dmgPotionOfClimb";
+const CLIMB_EFFECT = "D6fYii3nkDC4Tsbi";
+const COPY_CLIMB = "homeClimbPotion1";
+const COPY_CLIMB_EFFECT = "homeClimbEffect1";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const text = value => JSON.stringify(value);
 
@@ -148,6 +154,40 @@ export default {
       await pause(1500);
       const frozen = (await ctx.effectsFrom(bandit, "freeze")).filter(e => !e.disabled);
       ctx.expect(frozen.length === 1, `creature copy in play: cold damage → the Bandit carries the copy's Freeze effect (${frozen.map(e => e.effect).join(", ")})`);
+    }
+
+    // --- 5. An item with a use: Potion of Climbing (SRD 5.2), a copy with its own effect id, drunk by the Wizard ----------------
+    {
+      const { data: potion } = await ctx.call("get-compendium-entry", { uuid: `Compendium.dnd5e.equipment24.Item.${CLIMB}` });
+      const official = (potion.effects ?? []).find(e => e._id === CLIMB_EFFECT);
+      if ( !ctx.expect(!!official, `the Potion of Climbing carries its official effect (${(potion.effects ?? []).map(e => e._id).join(", ")})`) ) return;
+      const { _id, folder, ownership, _stats, ...pdata } = potion;
+      const name = "Potion of Climbing (home copy)";
+      const activities = Object.fromEntries(Object.entries(pdata.system?.activities ?? {}).map(([id, a]) =>
+        [id, { ...a, effects: (a.effects ?? []).map(e => (e._id === CLIMB_EFFECT ? { ...e, _id: COPY_CLIMB_EFFECT } : e)) }]));
+      await ctx.call("upsert-actor-item", { actorId: mtok.actorId, keepId: true,
+        itemData: { ...pdata, _id: COPY_CLIMB, name, system: { ...pdata.system, activities, quantity: 1 },
+          effects: [{ ...official, _id: COPY_CLIMB_EFFECT }] }, match: { path: "name", value: name } });
+      ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mtok.actorId, match: { path: "name", value: name } }).catch(() => {}));
+      ctx.restore(async () => {
+        for ( const e of ((await ctx.engine("effectOrigins", { tokenId: mage.id })) ?? []).filter(x => x.effect === official.name) ) {
+          await ctx.call("remove-embedded-effect", { uuid: `Actor.${mtok.actorId}`, effectId: e.id }).catch(() => {});
+        }
+      });
+      v = await read(COPY_CLIMB);
+      ctx.expect(text(vias(v)) === text([`${CLIMB_EFFECT}:selector→${COPY_CLIMB_EFFECT}`]), `item copy: the effect designated by its selector (${vias(v).join(", ")})`);
+      ctx.expect(!!v.entry?.effectChanges?.[COPY_CLIMB_EFFECT], `item copy: the rule completes the copy's effect (${Object.keys(v.entry?.effectChanges ?? {}).join(", ")})`);
+      const before = await ctx.engine("stats", { tokenId: mage.id });
+      const used = await ctx.use({ tokenId: mage.id, itemId: COPY_CLIMB, activityType: "utility", targetTokenIds: [], consume: true });
+      await pause(1200);
+      await ctx.settle(used?.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
+      await pause(2500);
+      const after = await ctx.engine("stats", { tokenId: mage.id });
+      const walk = after?.speed?.walk;
+      const climb = after?.speed?.climb;
+      const climber = ((await ctx.engine("effectOrigins", { tokenId: mage.id })) ?? []).filter(e => e.effect === official.name);
+      ctx.expect(climber.length === 1, `item copy in play: the Wizard carries the copy's effect (${climber.length})`);
+      ctx.expect(!!walk && (climb === walk), `item copy in play: climbing speed = walking speed (${before?.speed?.climb ?? 0} → ${climb}, walk ${walk})`);
     }
 
     const errors = await ctx.clientErrors();
