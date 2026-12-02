@@ -6,7 +6,8 @@
  * quels. Clé : l'id du document dans le compendium (16 caractères) ; valeur : l'identifiant anglais, en kebab-case.
  *
  * Vérifié dans le module premium `dnd-ravenloft-horrors-within` 1.0.1 (pack `options`, extrait dans
- * `Foundry dnd5 module trad Ravenloft/work/rhw-en/options`).
+ * `Foundry dnd5 module trad Ravenloft/work/rhw-en/options`). The Arcana Unleashed ids were read from a copy of the LevelDB packs of
+ * `dnd-arcana-unleashed` 1.0.2 (2026-12-02).
  */
 
 export const SOURCE_IDENTIFIERS = Object.freeze({
@@ -108,7 +109,81 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // de magie à la place d'une attaque. Reconnue à part (adapter/turn.mjs lui garde ses deux attaques).
   phbbrdExtraAttac: "valor-extra-attack",
   // §305 : le Compagnon réanimé de Ravenloft (sans identifiant propre).
-  rhwRECompanionqV: "reanimated-companion"
+  rhwRECompanionqV: "reanimated-companion",
+  // Arcana Unleashed (`dnd-arcana-unleashed` 1.0.2, lot 0): documents shipped with an empty `system.identifier` — dnd5e falls
+  // back on the name, which a translation changes. Spells (pack `spells`, 14 of 33):
+  aunAuraofEvasiIJ: "aura-of-evasion",
+  aunDetonate6PwEy: "detonate",
+  aunDisruptiveTaN: "disruptive-tune",
+  aunDistortedDiLa: "distorted-distance",
+  aunDuelingGrouLS: "dueling-ground",
+  aunEnervationNxK: "enervation",
+  aunEntrancingMlx: "entrancing-mirrors",
+  aunFesteringBlzT: "festering-blast",
+  aunFracturedAwZD: "fractured-awareness",
+  aunReweaveFate6C: "reweave-fate",
+  aunSummonDinosvH: "summon-dinosaur",
+  aunSummonPlantZd: "summon-plant",
+  aunVisionofElaMG: "vision-of-elapsing-eons",
+  aunWavesofExhacv: "waves-of-exhaustion",
+  // Origin feats (pack `feats`, 9 of 10; Arcane Infiltrator has its own):
+  aunArcaneArtiss3: "arcane-artist",
+  aunArcaneEloqum6: "arcane-eloquence",
+  aunArcaneOmensJK: "arcane-omens",
+  aunArcaneOverlB1: "arcane-overload",
+  aunArcaneSafegid: "arcane-safeguard",
+  aunArcaneUnder1Z: "arcane-undertaker",
+  aunFamiliarFri4q: "familiar-friend",
+  aunPortalJumpeRu: "portal-jumper",
+  aunTransmutedAqb: "transmuted-anatomy",
+  // Magic items (pack `items`, 32 of 69 documents):
+  aunDiamondStaftz: "diamond-staff",
+  aunDissuader6CCG: "dissuader",
+  aunGraveReaperAT: "grave-reaper",
+  aunIdolofGoodFyf: "idol-of-good-fortunes",
+  aunKeyholesDagoQ: "keyholes-dagger",
+  aunMageBreakerFf: "mage-breaker",
+  aunMartialistsnF: "martialists-quarterstaff",
+  aunNamersNeedlzm: "namers-needle",
+  aunOrbofDivinaJS: "orb-of-divination-detection",
+  aunOrbofSorcer7q: "orb-of-sorcery",
+  aunPotionofTiraT: "potion-of-tirelessness",
+  aunPrismaticRu9x: "prismatic-rune",
+  aunQueenEhlissFM: "queen-ehlissas-marvelous-nightingale",
+  aunRingofDediccN: "ring-of-dedicated-focus",
+  aunScholarsAncLx: "scholars-anchoring-bangle",
+  aunSecretKeepeVE: "secret-keepers-circlet",
+  aunSpellComponkz: "spell-component-ring",
+  aunSpellDuelispp: "spell-duelists-trophy",
+  aunSpellSlinge9d: "spell-slingers-puppet",
+  aunStaffofSkulll: "staff-of-skulls",
+  aunStaffoftheL1l: "staff-of-the-lost",
+  aunSweepingBroJz: "sweeping-broom",
+  aunThespiansPlaZ: "thespians-playbill",
+  aunThiefsThimbVp: "thiefs-thimble",
+  aunTramontaneAyR: "tramontane-armor",
+  aunTravelersPebx: "travelers-pearl",
+  aunUniversalPaxD: "universal-pantograph",
+  aunWandofFreshlI: "wand-of-freshness",
+  aunWandofSlumbzf: "wand-of-slumber",
+  aunWandofTeethm4: "wand-of-teeth",
+  aunWaveSweptWe1L: "wave-swept-weapon",
+  aunWorkshopWrenc: "workshop-wrecker",
+  // Creature abilities (pack `actors`, key "actor.item"): empty identifiers, plus identifiers that name another rule — the
+  // Darkenbeast's Shadow Stalker is not the shipped `shadow-stealth` (Hide only), the Venger's Telekinesis is not `teleport` and
+  // its Crimson Blast not its `crimson-claw`, the three living spells' Spell Mimicry differ from one another. A feature named
+  // after the spell it casts, or after a player feature, takes the `aun-` prefix: the spell's own rule applies to the cast copy.
+  "aunAbjurerArchma.86uMN4JB9QY8sYu1": "banishing-blast",
+  "aunAbjurerArchma.EdN453pEXtkZCi04": "magic-disruption",
+  "aunAbjurerArchma.m0KFgJzJLR6ktdf5": "fortify",
+  "aunConjurerArchm.IrxKBDlaxHMHyHMP": "aun-benign-transposition",
+  "aunTransmuterArc.dfdCoKAFhi0IRKkt": "aun-slow",
+  "aunDarkenbeast00.DcD9P8cmiN1nYq23": "shadow-stalker",
+  "aunVenger0000000.SdJJEOElhdeuE4ob": "aun-telekinesis",
+  "aunVenger0000000.aunCrimsonClawCo": "crimson-blast",
+  "aunLivingConeOfC.aunSpellMimicry0": "spell-mimicry-cone-of-cold",
+  "aunLivingThunder.texA43hYmEU1T2nD": "spell-mimicry-thunderwave",
+  "aunLivingVitriol.fBQOFVUh0EVbhDff": "spell-mimicry-vitriolic-sphere"
 });
 
 /**

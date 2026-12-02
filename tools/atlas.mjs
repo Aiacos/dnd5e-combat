@@ -44,7 +44,8 @@ const MODULES = [
   { id: "dnd-monster-manual", label: "MM 2025", packs: ["actors"], fr: "../Foundry dnd5 module trad bestiaire/compendium/fr" },
   { id: "dnd-ravenloft-horrors-within", label: "Ravenloft", packs: ["options", "items", "actors"],
     fr: "../Foundry dnd5 module trad Ravenloft/module/compendium/fr" },
-  { id: "dnd-heroes-borderlands", label: "Heroes of the Borderlands", packs: ["options", "items", "actors"], fr: null }
+  { id: "dnd-heroes-borderlands", label: "Heroes of the Borderlands", packs: ["options", "items", "actors"], fr: null },
+  { id: "dnd-arcana-unleashed", label: "Arcana Unleashed", packs: ["spells", "feats", "subclasses", "items", "actors"], fr: null }
 ];
 
 async function read(dir, fn) {
