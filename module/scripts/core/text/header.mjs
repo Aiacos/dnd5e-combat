@@ -16,6 +16,11 @@ const SCHOOL = alternation("school");
 const RARITY = alternation("rarity");
 
 const LABELS = {
+  // "Level: 1st", "School: Enchantment": pages that give the level and the school as fields of their own (a column layout).
+  level: /\bLevel\s*:\s*/i,
+  school: /\bSchool\s*:\s*/i,
+  attackSave: /\bAttack\/Save\s*:\s*/i,
+  damageEffect: /\bDamage\/Effect\s*:\s*/i,
   activation: /\b(?:Casting Time|Temps d'incantation)\s*:\s*/i,
   range: /\b(?:Range(?:\/Area)?|Portée)\s*:\s*/i,
   components: /\b(?:Components?|Composantes?)\s*:\s*/i,
@@ -43,7 +48,7 @@ export function detectNature(text) {
   if ( (/\b(?:Armor Class|AC) \d+/.test(head) && /\b(?:Hit Points|HP) \d+/.test(head)) || (/\bCA \d+/.test(head) && /\bPV \d+/.test(head)) ) {
     return { nature: "creature", sure: true };
   }
-  const labels = Object.values(LABELS).filter(re => re.test(head)).length;
+  const labels = [LABELS.activation, LABELS.range, LABELS.components, LABELS.duration].filter(re => re.test(head)).length;
   if ( levelAndSchool(head) || (labels >= 2) ) return { nature: "spell", sure: !!levelAndSchool(head) && (labels >= 2) };
   if ( itemLine(head) ) return { nature: "equipment", sure: true };
   return { nature: "feat", sure: false };
@@ -52,9 +57,12 @@ export function detectNature(text) {
 /** "Level 3 Evocation (Wizard)", "3rd-level evocation (ritual)", "Evocation Cantrip", "Évocation de niveau 3", "niveau 3 - évocation". */
 function levelAndSchool(text) {
   const forms = [
-    [new RegExp(String.raw`\bLevel (\d) (${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
+    // "Level 3 Evocation (Wizard)", and the way some web tools print it: "level 0 - evocation", "Level 2, Conjuration".
+    // A site may print "Level 2 Enchantment Spell (ritual) (Bard, Cleric)" and glue its own key after it ("SpellSRD-2024").
+    // A word that goes on after the match is checked below with its real case: "cantrips" is another word, "CantripA5E-AG" is a key.
+    [new RegExp(String.raw`\bLevel (\d)\s*(?:[-,:]\s*)?(${SCHOOL})(?: Spell)?((?: \([^)]*\))*)`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
     [new RegExp(String.raw`\b(\d)(?:st|nd|rd|th)[- ]level (${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
-    [new RegExp(String.raw`(?<![A-Za-zÀ-ÿ])(${SCHOOL}) cantrip\b(?: \(([^)]*)\))?`, "i"), m => ({ level: 0, school: m[1], note: m[2] })],
+    [new RegExp(String.raw`(?<![A-Za-zÀ-ÿ])(${SCHOOL}) cantrip((?: \([^)]*\))*)`, "i"), m => ({ level: 0, school: m[1], note: m[2] })],
     [new RegExp(String.raw`(?<![A-Za-zÀ-ÿ])(${SCHOOL}) (?:de )?niveau (\d)\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[2]), school: m[1], note: m[3] })],
     [new RegExp(String.raw`\bniveau (\d)\s*[-,]\s*(${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: Number(m[1]), school: m[2], note: m[3] })],
     [new RegExp(String.raw`\b(?:sort mineur|tour de magie) (?:d'|de )(${SCHOOL})\b(?: \(([^)]*)\))?`, "i"), m => ({ level: 0, school: m[1], note: m[2] })],
@@ -62,7 +70,7 @@ function levelAndSchool(text) {
   ];
   for ( const [re, shape] of forms ) {
     const m = re.exec(text);
-    if ( !m ) continue;
+    if ( !m || /^[a-zà-ÿ]/.test(text.slice(m.index + m[0].length)) ) continue;
     const v = shape(m);
     const school = keyOf("school", v.school);
     if ( !school ) continue;
@@ -90,7 +98,8 @@ function parseActivation(value) {
   const word = m[2].toLowerCase();
   const type = /bonus/.test(word) ? "bonus" : /^r[ée]action/.test(word) ? "reaction" : /^minute/.test(word) ? "minute" : /^(?:hour|heure)/.test(word) ? "hour" : "action";
   return { type, value: ["minute", "hour"].includes(type) ? Number(m[1] ?? 1) : null, condition: (m[3] ?? "").trim(),
-    ritual: /\b(?:or|ou)\s*(?:ritual|rituel)\b/i.test(v) };
+    // "1 Action or Ritual", and "1 Action Ritual" (a page that marks a ritual with a labelled icon).
+    ritual: /\b(?:ritual|rituel)\b/i.test(v) };
 }
 
 function parseRange(value) {
@@ -105,6 +114,20 @@ function parseRange(value) {
   const feet = toFeet(m[1], m[2]);
   return { units: "ft", value: feet.feet, converted: feet.converted };
 }
+
+function parseLevel(value) {
+  const m = /^(?:(\d)(?:st|nd|rd|th)?\b|(cantrip))/i.exec(value.trim());
+  return m ? { value: m[2] ? 0 : Number(m[1]), length: m[0].length } : null;
+}
+
+function parseSchool(value) {
+  const m = new RegExp(String.raw`^(${SCHOOL})\b`, "i").exec(value.trim());
+  const key = m ? keyOf("school", m[1]) : null;
+  return key ? { value: key, length: m[0].length } : null;
+}
+
+/** What a column layout says beside the header ("CHA Save", "Debuff"): consumed so it is not read as the description. */
+const parseNote = value => ({ value: value.trim() });
 
 function parseComponents(value) {
   const m = /^((?:[VSM](?:,\s*|\s+|$|(?= ?\()))+)\s*(?:\(([^)]*)\))?/.exec(value.trim());
@@ -169,7 +192,10 @@ export function readHeader(text) {
       const paragraphEnd = s.indexOf("\n", label.valueAt);
       const limit = next ?? ((paragraphEnd < 0) ? s.length : paragraphEnd);
       const raw = s.slice(label.valueAt, limit);
-      const parsed = { activation: parseActivation, range: parseRange, components: parseComponents, duration: parseDuration }[label.key](raw);
+      const parsed = { activation: parseActivation, range: parseRange, components: parseComponents, duration: parseDuration, level: parseLevel,
+        school: parseSchool, attackSave: parseNote, damageEffect: parseNote }[label.key](raw);
+      // The level and the school already read in one line ("Level 2 Evocation") are not read again.
+      if ( ["level", "school"].includes(label.key) && fields[label.key] ) return;
       // The last label has no next label to stop at: its value ends where its known form ends (or at the paragraph).
       let length = raw.length;
       if ( next === null ) {
@@ -185,6 +211,11 @@ export function readHeader(text) {
         fields.ritual = { value: true, fragment, start: label.valueAt, end: label.valueAt + length, confidence: "exact" };
       }
     });
+    // "Components: V, S, M *" and further down "* - (a drop of blood)": the material in a footnote.
+    if ( fields.components?.material && !fields.components.materials ) {
+      const note = /^(?:\*\s*-?|-)\s*\(([^)]*)\)/m.exec(s);   // "* - (…)", or "- (…)" once Markdown bullets are cleaned
+      if ( note ) fields.components.materials = note[1].trim();
+    }
     if ( fields.duration?.concentration ) {
       fields.concentration = { value: true, fragment: fields.duration.fragment, start: fields.duration.start, end: fields.duration.end, confidence: "exact" };
     }
@@ -211,7 +242,9 @@ export function readHeader(text) {
   // The name: what stands before the first header element, when it is short enough to be a title. A feature: "Name. Text…".
   let name = null;
   if ( (nameEnd !== null) && (nameEnd > 0) ) {
-    const title = s.slice(0, nameEnd).trim().replace(/[.:,-]+$/, "").trim();
+    // The first line: a page may print the book and the page under the name ("PHB'24" / "p245").
+    const title = s.slice(0, nameEnd).trim().split("\n")[0].replace(/[.:,-]+$/, "").trim()
+      .replace(/\s+[A-Z][A-Za-z0-9]*['’]?\d*\s+(?:p\.?\s?|page\s)\d+$/, "").trim();
     if ( title && (title.length <= 80) && !/[.!?]/.test(title) ) name = { value: title, fragment: title, start: s.indexOf(title), end: s.indexOf(title) + title.length, confidence: "exact" };
   } else if ( nature === "feat" ) {
     const firstLine = s.split("\n")[0];

@@ -49,6 +49,8 @@ export function readAttacks(text) {
   const patterns = [
     [/\b(melee|ranged) (spell|weapon) attack\b(?:\s*:\s*\+(\d+) to hit)?/gi, m => ({ range: m[1].toLowerCase(), spell: /spell/i.test(m[2]), bonus: m[3] })],
     [/\b(Melee|Ranged) Attack Roll\s*:\s*\+(\d+)/g, m => ({ range: m[1].toLowerCase(), spell: false, bonus: m[2] })],
+    // "make a melee attack with it", "make one melee attack with the weapon used in the spell's casting": a weapon attack.
+    [/\bmakes? (?:a|an|one) (melee|ranged) attack (?:roll )?with (?:it|the weapon|that weapon|a weapon)\b/gi, m => ({ range: m[1].toLowerCase(), spell: false, weapon: true })],
     [/\battaque (de sort|d'arme)? ?(au corps à corps|à distance)(?: (de sort|avec un sort))?/gi, m => ({ range: /corps/i.test(m[2]) ? "melee" : "ranged", spell: /sort/i.test(`${m[1] ?? ""}${m[3] ?? ""}`) })],
     [/\bjet d'attaque (au corps à corps|à distance)\s*:\s*\+(\d+)/gi, m => ({ range: /corps/i.test(m[1]) ? "melee" : "ranged", spell: false, bonus: m[2] })]
   ];
@@ -70,10 +72,15 @@ export function readDamage(text) {
   const out = [];
   const en = new RegExp(String.raw`(?:\b\d+ \()?(${DICE})\)? (${DAMAGE})(?:,? (?:or|and) (${DAMAGE}))? damage\b`, "gi");
   const fr = new RegExp(String.raw`(?:\b\d+ \()?(${DICE})\)? (?:points? de )?dégâts (${DAMAGE})`, "gi");
+  // "takes Force damage equal to 4d12 plus your spellcasting ability modifier": the type first, then the dice.
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${DAMAGE}) damage equal to (\d+d\d+)`, "gi")) ) {
+    const type = keyOf("damageType", m[1]);
+    if ( type ) out.push({ formula: m[2], type, ...at(m) });
+  }
   for ( const re of [en, fr] ) {
     for ( const m of text.matchAll(re) ) {
       const before = text.slice(Math.max(0, m.index - 40), m.index);
-      if ( /\b(?:increases? by|augmentent? de|additional|extra|supplémentaires?)\s*$/i.test(before) ) continue;
+      if ( /\b(?:increases? by|augmentent? de)\s*$/i.test(before) ) continue;
       const type = keyOf("damageType", m[2]);
       if ( !type ) continue;
       out.push({ formula: tidy(m[1]).trim(), type, ...at(m) });
@@ -100,8 +107,13 @@ export function readAreas(text) {
     out.push({ shape, size: feet.feet, ...more, units: "ft", converted: feet.converted, ...at(m) });
   };
   // "20-foot-radius Sphere", "5-foot-radius, 40-foot-high Cylinder", "15-foot Cone", "30-foot Emanation", "10-foot Cube".
-  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-(foot|feet)(?:-radius)?(?:,? (${NUM})-(?:foot|feet)-high)? (${SHAPE})\b`, "gi")) ) {
+  // Also with one word between ("10-foot-radius invisible sphere") and in the plural ("ten 10-foot Cubes").
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-(foot|feet)(?:-radius)?(?:,? (${NUM})-(?:foot|feet)-high)? (?:[a-z]+ )?(${SHAPE})s?\b`, "gi")) ) {
     add(m, m[4], m[1], "ft", { height: m[3] ? [m[3], "ft"] : null });
+  }
+  // "in the shape of a cylinder that is 10 feet tall with a 60-foot radius".
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${SHAPE}) that is (${NUM}) (?:feet|foot) (?:tall|high) with a (${NUM})-foot radius\b`, "gi")) ) {
+    add(m, m[1], m[3], "ft", { height: [m[2], "ft"] });
   }
   // "a Line 100 feet long and 5 feet wide", "100-foot-long, 5-foot-wide Line".
   for ( const m of text.matchAll(new RegExp(String.raw`\bLine(?: of [a-z ]+?)? (${NUM}) (?:feet|foot) long and (${NUM}) (?:feet|foot) wide`, "gi")) ) {
@@ -141,7 +153,7 @@ export function readHealing(text) {
  * comes back as `{ what: "other" }`, to be shown and left to the GM.
  */
 export function readUpcast(text) {
-  const heading = /\b(?:Using a Higher-Level Spell Slot|At Higher Levels|Emplacement de niveau supérieur|Aux niveaux supérieurs)\s*[.:]?\s*/i.exec(text);
+  const heading = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Emplacement de niveau supérieur|Aux niveaux supérieurs)\s*[.:]?\s*/i.exec(text);
   if ( !heading ) return null;
   const rest = text.slice(heading.index + heading[0].length).split("\n")[0];
   const base = heading.index + heading[0].length;
@@ -155,6 +167,9 @@ export function readUpcast(text) {
 /** Cantrip scaling: "The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10)" → `{ formula }`. */
 export function readCantripScaling(text) {
   const m = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?The damage increases by (\d+d\d+) when you reach levels? 5\b[^.]*/i.exec(text)
+    // The older form: "This spell's damage increases when you reach certain levels. At 5th level, … an extra 1d8 …".
+    ?? /\bThis spell['’]s damage increases (?:by (\d+d\d+) )?when you reach (?:certain|higher|5th) levels?\b[^.]*\.(?:\s*At 5th level\b[^.]*?\b(?:an extra |by |deals? |to )(\d+d\d+))?/i.exec(text)
     ?? /\b(?:Amélioration de sort mineur\s*[.:]?\s*)?(?:Les|Ces) dégâts augmentent de (\d+d\d+) (?:lorsque|quand) vous atteignez (?:le |les )?niveaux? 5\b[^.]*/i.exec(text);
-  return m ? { formula: m[1], ...at(m) } : null;
+  const formula = m ? (m[1] ?? m[2] ?? null) : null;
+  return formula ? { formula, ...at(m) } : null;
 }

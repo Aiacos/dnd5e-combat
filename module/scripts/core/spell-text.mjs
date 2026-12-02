@@ -299,7 +299,15 @@ const RULE_READERS = [
   function noBrick(s) {
     const out = [];
     const willing = /\bwillingly moves?\b/i.exec(s);
-    if ( willing ) out.push({ kind: "willinglyMoves", values: {}, confidence: "exact" });
+    if ( willing ) {
+      // What a brick for it will need: how far, what damage, whether the effect then ends. "If the target willingly moves 5 feet or
+      // more before then, the target takes 1d8 thunder damage, and the spell ends."
+      const far = /\bwillingly moves? (\d+) (?:feet|foot)\b/i.exec(s);
+      const hurt = new RegExp(String.raw`\btakes? (${DICE}) (${TYPE}) damage\b`, "i").exec(s.slice(willing.index));
+      const values = { ...(far ? { distance: Number(far[1]), units: "ft" } : {}), ...(hurt ? { formula: tidy(hurt[1]).trim(), damageType: hurt[2].toLowerCase() } : {}),
+        ...(/\b(?:the spell|the effect|it) ends\b/i.test(s.slice(willing.index)) ? { ends: true } : {}) };
+      out.push({ kind: "willinglyMoves", values, confidence: (far && hurt) ? "exact" : "guess" });
+    }
     const later = /\b(?:take|use) an? (?:Bonus Action|Magic action|action) on (?:each of )?(?:your |a )?(?:later|subsequent) turns?\b|\bAs an? (?:Bonus Action|Magic action|action) on (?:each of )?your later turns\b/i.exec(s);
     if ( later && !/\bmove the [A-Za-z]+ up to \d+ feet\b/i.test(s) ) out.push({ kind: "laterTurnsAction", values: {}, confidence: "exact" });
     const commanded = /\bfollow the command\b|\bmust use its (?:action|movement|turn)\b|\btakes the Dash action and moves away\b|\bspends its turn moving away\b/i.exec(s);
@@ -378,6 +386,16 @@ export function readText({ html=null, text=null, language=null, header=null, act
     cantripScaling: readCantripScaling(body)
   };
   for ( const key of ["half", "healing", "upcast", "cantripScaling"] ) if ( statements[key] ) statements[key] = shift(statements[key]);
+  // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
+  // to the end, nothing is a rule, and its damage ("At 5th level, … an extra 1d8") is not the spell's damage.
+  const sentences = sentencesOf(body);
+  const heading = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Cantrip Upgrade)\b/i.exec(body);
+  const scalingAt = Math.min(statements.upcast?.start ?? Infinity, statements.cantripScaling?.start ?? Infinity,
+    heading ? heading.index + offset : Infinity);
+  const cut = sentences.find(x => (x.start + offset <= scalingAt) && (x.end + offset > scalingAt))?.start ?? Infinity;
+  const beforeCut = x => (x.start - offset) < cut;
+  for ( const key of ["saves", "attacks", "damage", "areas"] ) statements[key] = statements[key].filter(beforeCut);
+  for ( const key of ["half", "healing"] ) if ( statements[key] && !beforeCut(statements[key]) ) statements[key] = null;
   if ( head.fields.range?.area ) {
     const [area] = readAreas(head.fields.range.area);
     if ( area && !statements.areas.length ) statements.areas.push({ ...area, start: head.fields.range.start, end: head.fields.range.end, fragment: head.fields.range.fragment });
@@ -397,7 +415,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const native = (kind, s, values, confidence="exact", covered=null) => add({ kind, values, confidence, covered }, s.start, s.end, s.fragment);
   const saveActivities = activities.filter(a => a.type === "save");
   for ( const s of statements.saves.slice(0, 1) ) native("save", s, { ability: s.ability, ...(s.dc ? { dc: s.dc } : {}) }, "exact", saveActivities.length ? { by: "data", reason: "activity" } : null);
-  for ( const s of statements.attacks.slice(0, 1) ) native("attack", s, { range: s.range, spell: s.spell }, "exact", activities.some(a => a.type === "attack") ? { by: "data", reason: "activity" } : null);
+  for ( const s of statements.attacks.slice(0, 1) ) native("attack", s, { range: s.range, spell: s.spell, ...(s.weapon ? { weapon: true } : {}) }, "exact", activities.some(a => a.type === "attack") ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.damage ) native("damage", s, { formula: s.formula, type: s.type }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.areas.slice(0, 1) ) native("area", s, { shape: s.shape, size: s.size, units: s.units, ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}) }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( statements.healing ) native("healing", statements.healing, { formula: statements.healing.formula, modifier: statements.healing.modifier }, "exact", activities.some(a => a.type === "heal") ? { by: "data", reason: "activity" } : null);
@@ -422,11 +440,11 @@ export function readText({ html=null, text=null, language=null, header=null, act
     const ctx = { activities, effects, previous: "",
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) } };
-    const scalingStart = statements.upcast?.start ?? statements.cantripScaling?.start ?? Infinity;
-    for ( const sentence of sentencesOf(body) ) {
+    // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
+    // to the end, nothing is a rule. "At 5th level, the attack deals an extra 1d8" is scaling, not extra damage on every hit.
+    for ( const sentence of sentences ) {
       const start = sentence.start + offset;
-      // The scaling paragraph is data: its sentences are not rules.
-      if ( start >= scalingStart - 60 && /\b(?:Using a Higher-Level Spell Slot|At Higher Levels|Cantrip Upgrade)\b/i.test(sentence.text) ) { ctx.previous = sentence.text; continue; }
+      if ( sentence.start >= cut ) { ctx.previous = sentence.text; continue; }
       let found = 0;
       for ( const reader of RULE_READERS ) {
         for ( const m of reader(sentence.text, ctx) ) {
@@ -460,6 +478,16 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( once.length > 1 ) {
     Object.assign(once[0].values, ...once.slice(1).map(m => m.values));
     for ( const extra of once.slice(1) ) mechanics.splice(mechanics.indexOf(extra), 1);
+  }
+  // A cantrip whose damage grows with the caster's level ("…increases by 1d8 when you reach level 5"): a rule's damage of the same die
+  // grows with it, said in dnd5e's own words — "(@scaling)d8", the number of dice by the caster's level (dnd5e's cantrip scaling).
+  const growth = /^1d(\d+)$/.exec(statements.cantripScaling?.formula ?? "");
+  if ( growth ) {
+    for ( const m of mechanics.filter(m => m.support !== "native") ) {
+      if ( m.values?.formula !== `1d${growth[1]}` ) continue;
+      m.values = { ...m.values, formula: `(@scaling)d${growth[1]}` };
+      m.recipeValues = brickFor(m.kind, m.values, recipes).values;
+    }
   }
   mechanics.sort((a, b) => (a.start - b.start) || a.kind.localeCompare(b.kind));
   return {

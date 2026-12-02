@@ -70,7 +70,7 @@ export const LEXICON = Object.freeze({
     evo: { en: ["evocation"], fr: ["évocation"] },
     ill: { en: ["illusion"], fr: ["illusion"] },
     nec: { en: ["necromancy"], fr: ["nécromancie"] },
-    trs: { en: ["transmutation"], fr: ["transmutation"] }
+    trs: { en: ["transmutation", "transformation"], fr: ["transmutation"] }
   },
   rarity: {
     common: { en: ["common"], fr: ["commun", "commune", "courant", "courante"] },
