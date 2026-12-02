@@ -4,7 +4,7 @@
  * portée ; « personne » d'abord. MJ actif (la route de résolution), la question va au joueur du lanceur. Une fois par résolution.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { STEPS } from "../core/action.mjs";
 import { vitalityApplies, vitalityRecipients, vitalityGain } from "../core/vitality.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
@@ -49,7 +49,7 @@ export async function onVitalityResolution(resolution) {
   const chosen = scene.tokens.get(answer?.id ?? "");
   if ( !chosen?.actor ) return;
   const gain = vitalityGain(amount, chosen.actor.system?.attributes?.hp?.temp);
-  if ( gain ) await chosen.actor.update({ "system.attributes.hp.temp": gain });
+  if ( gain ) await chosen.actor.update({ "system.attributes.hp.temp": gain }, hpByEngine());
   await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: source }),
     content: `<p>${foundry.utils.escapeHTML(game.i18n.format("DND5ECOMBAT.Vitalite.Carte",
       { item: item.name, name: chosen.name, n: amount }))}</p>`,

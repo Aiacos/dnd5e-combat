@@ -10,7 +10,7 @@
  *    acteur lié (un PNJ unique), il crée un nouvel acteur « X (Y) » à chaque fois.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { sharedValue } from "../core/coven.mjs";
 import { formExpired, revertSeconds, sharedSlotUpdates } from "../core/form-revert.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
@@ -89,7 +89,7 @@ export async function shareHp(actor, delta, members=covenMembers(actor)) {
     const next = sharedValue(hp, delta);
     if ( next === null ) continue;
     await other.update({ "system.attributes.hp.value": next, [`flags.${MODULE_ID}.${SYNC}`]: foundry.utils.randomID() },
-      { dnd5e: { concentrationCheck: false } });
+      hpByEngine({ dnd5e: { concentrationCheck: false } }));
     done.push({ name: other.name, before: hp.value, after: next });
   }
   return done;
@@ -231,7 +231,7 @@ async function retoken(actor, document, target, look, { keepHp=false, keepCondit
     // §498 : les emplacements dépensés sous l'ancienne forme le restent sous celle-ci.
     shared = slots ? sharedSlotUpdates(slots, slotsOf(shaped)) : null;
     await shaped.update({ "system.attributes.hp.value": value, ...(shared ?? {}), [`flags.${MODULE_ID}.${SYNC}`]: foundry.utils.randomID() },
-      { dnd5e: { concentrationCheck: false } });
+      hpByEngine({ dnd5e: { concentrationCheck: false } }));
     // À 0 PV gardés (§78 : la forme qui meurt reprend sa forme véritable), la chute reste : la Régénération ou la mort en décident.
     const downed = (value > 0) ? shaped.effects.filter(e => ["dead", "unconscious"].some(id => e.statuses?.has?.(id))).map(e => e.id) : [];
     if ( downed.length ) await shaped.deleteEmbeddedDocuments("ActiveEffect", downed);
@@ -315,7 +315,7 @@ export async function standAtOne(actor) {
   if ( (uses.max ?? "") !== "" ) await spendItemUses(item);
   await purgeEffects(actor);
   await actor.update({ "system.attributes.hp.value": 1, [`flags.${MODULE_ID}.${SYNC}`]: foundry.utils.randomID() },
-    { dnd5e: { concentrationCheck: false } });
+    hpByEngine({ dnd5e: { concentrationCheck: false } }));
   const token = tokenOf(actor);
   await ChatMessage.implementation.create({
     speaker: ChatMessage.implementation.getSpeaker({ actor, token: token?.document ?? token ?? undefined }),

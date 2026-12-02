@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-144 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+147 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 
@@ -153,6 +153,9 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `floatDuration` | Durée d'un texte (secondes) | world | Number | `4` |  | `ui/feedback.mjs` |
 | `floatEffects` | Afficher : effets | world | Boolean | `true` |  | `ui/feedback.mjs` |
 | `floatHits` | Afficher : « Touché » | world | Boolean | `false` |  | `ui/feedback.mjs` |
+| `floatHpGmSilent` | Modifications manuelles du MJ silencieuses | world | Boolean | `true` |  | `ui/feedback.mjs` |
+| `floatHpNpc` | Points de vie : PNJ | world | String | `"all"` | all, gm, none | `ui/feedback.mjs` |
+| `floatHpPc` | Points de vie : personnages joueurs | world | String | `"all"` | all, gm, none | `ui/feedback.mjs` |
 | `floatIcons` | Pictogrammes | world | Boolean | `true` |  | `ui/feedback.mjs` |
 | `floatInitiative` | Afficher : initiative | world | Boolean | `true` |  | `ui/feedback.mjs` |
 | `floatPrompts` | Afficher : invites et refus | world | Boolean | `true` |  | `ui/feedback.mjs` |

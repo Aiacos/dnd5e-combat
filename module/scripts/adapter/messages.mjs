@@ -10,7 +10,7 @@
  *    lui-même (activity/attack.mjs:306-310) : le moteur n'a pas à s'en mêler.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { damageDialogConfig } from "./damage-dialog.mjs";
 import { applyDamageShields, resistRangedWeapon } from "./defenses.mjs";
@@ -434,5 +434,5 @@ export async function maximizedHealing(damageMessage, { critical=false }={}) {
 /** Restaure des PV consignés dans le journal d'une résolution. */
 export async function restoreHp(actorUuid, hp) {
   const actor = await fromUuid(actorUuid);
-  await actor?.update({ "system.attributes.hp.value": hp.value, "system.attributes.hp.temp": hp.temp });
+  await actor?.update({ "system.attributes.hp.value": hp.value, "system.attributes.hp.temp": hp.temp }, hpByEngine());
 }

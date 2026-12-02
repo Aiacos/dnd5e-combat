@@ -331,6 +331,39 @@ export function hpFloat(changes, max) {
   return { kind, value, factor: 0.6 + (1.2 * pct) };
 }
 
+/** Who sees the floating hit point numbers: every client, the GMs only, or nobody (world settings `floatHpPc` / `floatHpNpc`). */
+export const HP_AUDIENCES = Object.freeze(["all", "gm", "none"]);
+
+/**
+ * Was this `applyDamage` call an edit of the token's HP bar? Foundry's token HUD goes through `Actor#modifyTokenAttribute`, which dnd5e
+ * turns into `applyDamage(delta, { isDelta })` (dnd5e.mjs, `modifyTokenAttribute`): a bare number with `isDelta` and nothing else. A
+ * chat card (damage application element, chat context menu) always passes its message as `origin` / `originatingMessage`, and the
+ * engine's own calls pass damage descriptions without `isDelta`.
+ * @param {object} [options]  The `applyDamage` options, as `dnd5e.preApplyDamage` receives them.
+ * @returns {boolean}
+ */
+export function isBarEdit(options) {
+  return (typeof options?.isDelta === "boolean") && !options.origin && !options.originatingMessage;
+}
+
+/**
+ * Whether this client shows the floating number of a hit point change.
+ * @param {object} change
+ * @param {"all"|"gm"|"none"} [change.audience="all"]  The setting for the actor's side (player character or NPC).
+ * @param {boolean} [change.viewerIsGM=false]          This client is a GM's.
+ * @param {boolean} [change.byGM=false]                The change was made by a GM user (dnd5e hook's `userId`).
+ * @param {"applied"|"bar"|"engine"|null} [change.source=null]  How it came: dnd5e's `applyDamage` from a card or a rule (`applied`), the
+ *   token's HP bar (`bar`), a direct engine update marked as such (`engine`), or none of these — an edit by hand (`null`).
+ * @param {boolean} [change.gmSilent=true]             The GM's manual changes show no number (world setting `floatHpGmSilent`).
+ * @returns {boolean}
+ */
+export function hpFloatShown({ audience="all", viewerIsGM=false, byGM=false, source=null, gmSilent=true }={}) {
+  if ( audience === "none" ) return false;
+  if ( (audience === "gm") && !viewerIsGM ) return false;
+  if ( gmSilent && byGM && ((source === null) || (source === "bar")) ) return false;
+  return true;
+}
+
 /**
  * §400, lot 2 : l’issue d’un jet, pour la bordure de l’hexagone qui tourne — « ok » (bleu par défaut), « fail » (rouge), ou null (neutre :
  * test sans DD, initiative), la bordure gardant alors sa couleur.

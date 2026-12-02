@@ -1231,9 +1231,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. granted speed not synced _(MJ)_
 15. hearing: ranges to read again
 16. Wild Shape: end at 0 Hit Points _(MJ)_
-17. perception: Devil's Sight or blind hearing not granted after an update
-18. weapon mastery window not refreshed
-19. sneak: cones redrawn
+17. floating texts: hit points changed by the engine
+18. perception: Devil's Sight or blind hearing not granted after an update
+19. weapon mastery window not refreshed
+20. sneak: cones redrawn
 
 ### `updateAmbientLight`
 

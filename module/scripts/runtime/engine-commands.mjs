@@ -7,7 +7,7 @@
 import { deathWardOf } from "../adapter/ward.mjs";
 import { banishToken } from "./banish.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { STEPS, damageFor } from "../core/action.mjs";
 import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../adapter/retaliation.mjs";
 import { applyDamageToToken, maximizedHealing } from "../adapter/messages.mjs";
@@ -393,7 +393,7 @@ export const COMMANDS = {
             const uuid = await applyStatusToToken(carrier, victim.uuid, step.status, { escapeDc: step.escapeDc ?? null });
             if ( uuid ) { effects.push(uuid); log(`${step.name ?? "condition"}: ${victim.name} receives "${step.status}"`); }
             // O9a (§354) : « détruite », « tuée sur le coup » — Morte, et ses PV à 0 (comme les paliers de PV, plus bas).
-            if ( uuid && (step.status === "dead") ) await victim.actor?.update({ "system.attributes.hp.value": 0 });
+            if ( uuid && (step.status === "dead") ) await victim.actor?.update({ "system.attributes.hp.value": 0 }, hpByEngine());
           }
         }
       }
@@ -406,7 +406,7 @@ export const COMMANDS = {
         // créations croisées faisaient échouer la résolution (vu le 2026-10-12, Parole divine).
         const uuid = await applyStatusToToken(carrier, entry.token, status);
         if ( uuid ) { effects.push(uuid); log(`${activity?.item?.name}: ${target?.name} at ${tier.hp} HP receives "${status}"`); }
-        if ( status === "dead" ) await target?.actor?.update({ "system.attributes.hp.value": 0 });
+        if ( status === "dead" ) await target?.actor?.update({ "system.attributes.hp.value": 0 }, hpByEngine());
       }
       // K2 (§323) : « elle tombe à 0 PV » (Regard mortel, Plainte funeste) — des dégâts égaux à ses PV, par dnd5e : la Protection contre la
       // mort et la règle des 0 PV du moteur (Mort pour un PNJ, Inconscient pour un personnage) décident comme pour tout coup.

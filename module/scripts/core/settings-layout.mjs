@@ -93,13 +93,16 @@ export const SETTINGS_TABS = Object.freeze([
     // §400 : l'interrupteur de la table (coupe les textes du système), et la fenêtre du thème importé.
     tools: [{ id: "floatTheme", icon: "fa-solid fa-palette" }],
     keys: ["floatSystem", "feedbackText", "floatSounds", "floatSoundVolume", "floatDuration", "floatSpacing", "floatDistance", "floatDirection", "floatScale", "floatDice", "floatIcons",
-      "timerHideSeconds", "awaitingShow", "awaitingGm", "awaitingHide", "floatAttacks", "floatHits", "floatAdvantage", "floatSaves", "floatChecks", "floatCover", "floatReactions", "floatStrikes", "floatEffects", "floatResources", "floatPrompts", "floatInitiative"],
+      "timerHideSeconds", "awaitingShow", "awaitingGm", "awaitingHide", "floatAttacks", "floatHits", "floatAdvantage", "floatSaves", "floatChecks", "floatCover", "floatReactions", "floatStrikes", "floatEffects", "floatResources", "floatPrompts", "floatInitiative",
+      "floatHpPc", "floatHpNpc", "floatHpGmSilent"],
     groups: [
       g("floatLook", "fa-solid fa-sliders", ["floatSystem", "feedbackText", "floatSounds", "floatSoundVolume", "floatDuration", "floatSpacing", "floatDistance", "floatDirection", "floatScale", "floatDice", "floatIcons"],
         { sub: Object.fromEntries(["floatDuration", "floatSpacing", "floatDistance", "floatDirection", "floatScale", "floatDice", "floatIcons"]
           .map(k => [k, offIf("feedbackText", false)])) }),
       g("floatWhat", "fa-solid fa-list-check", ["floatAttacks", "floatHits", "floatAdvantage", "floatSaves", "floatChecks", "floatCover", "floatReactions",
         "floatStrikes", "floatEffects", "floatResources", "floatPrompts", "floatInitiative"]),
+      // Who sees the hit point numbers (2026-12-02): per side, and the GM's manual changes kept silent.
+      g("floatHp", "fa-solid fa-heart-crack", ["floatHpPc", "floatHpNpc", "floatHpGmSilent"]),
       g("timers", "fa-solid fa-gear", ["timerHideSeconds"]),
       // §381 (issue #35) : le sablier au-dessus du token qu'on attend.
       g("awaiting", "fa-solid fa-hourglass-half", ["awaitingShow", "awaitingGm", "awaitingHide"],

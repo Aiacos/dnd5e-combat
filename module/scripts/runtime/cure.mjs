@@ -4,7 +4,7 @@
  * actif quand la cible n'appartient pas à l'auteur.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
@@ -74,10 +74,10 @@ async function handleCure(payload, { user=null }={}) {
     return level ? 1 : 0;
   }
   // §160 : les actes sur la cible qui demandent le MJ (cible d'un autre) — PV, PV temporaires, malédictions.
-  if ( status === "hp" ) { const actor = (await fromUuid(target))?.actor; if ( actor ) await actor.update({ "system.attributes.hp.value": value }); return 1; }
+  if ( status === "hp" ) { const actor = (await fromUuid(target))?.actor; if ( actor ) await actor.update({ "system.attributes.hp.value": value }, hpByEngine()); return 1; }
   if ( status === "temphp" ) {
     const actor = (await fromUuid(target))?.actor;
-    if ( actor && (value > (Number(actor.system.attributes.hp.temp) || 0)) ) await actor.update({ "system.attributes.hp.temp": value });
+    if ( actor && (value > (Number(actor.system.attributes.hp.temp) || 0)) ) await actor.update({ "system.attributes.hp.temp": value }, hpByEngine());
     return 1;
   }
   if ( status === "curses" ) {

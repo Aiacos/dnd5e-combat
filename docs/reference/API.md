@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-371 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+372 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -219,6 +219,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.floats.export` | `()` | `ui/float-theme.mjs` | Le thème du monde, en JSON d'export. |
 | `api.floats.fonts` | `()` | `ui/feedback.mjs` | Les familles de polices de ce monde : celles du cœur et des modules, et celles que le MJ a ajoutées (Polices supplémentaires). |
+| `api.floats.hpTrace` | `()` | `ui/feedback.mjs` | The last hit point changes this client decided about, oldest first: `{ actor, name, kind, value, user, pc, audience, source, shown, at }` (`source`: "applied", "bar", "engine" or null for a change by hand). For the benc… |
 | `api.floats.import` | `(json)` | `ui/float-theme.mjs` | Importe un thème (texte JSON ou objet) pour la table : allures et rythme. MJ seulement. @returns {Promise<{kinds: number, problems: string[]}>} |
 | `api.floats.open` | `()` | `ui/float-theme.mjs` | Ouvre la fenêtre (MJ). |
 | `api.floats.play` | `(token, kind, text, extra={})` | `ui/feedback.mjs` | §400 : rejoue une sorte sur un token (essai depuis la fenêtre du thème, `api.floats.play`). |

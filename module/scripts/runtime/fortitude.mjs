@@ -5,7 +5,7 @@
  * (adapter/death.mjs, `planDamageAtZero`), puis jouée ici par le MJ actif.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { fortitudeOf, pendingFortitude, clearFortitude } from "../adapter/fortitude.mjs";
 import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
@@ -36,7 +36,7 @@ function onZero(actor) {
     if ( Number.isFinite(total) && (total >= dc) ) {
       // PV > 0 : `clearDeathMarks` (adapter/death.mjs) retire les marques du moteur et Stabilisé ; l'état que dnd5e pose d'office à
       // 0 PV (flag `autoDowned`) se retire ici.
-      await actor.update({ "system.attributes.hp.value": 1 });
+      await actor.update({ "system.attributes.hp.value": 1 }, hpByEngine());
       const downed = actor.effects.filter(e => e.getFlag("dnd5e", "autoDowned")).map(e => e.id);
       if ( downed.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", downed).catch(() => {});
       const token = tokenOf(actor);

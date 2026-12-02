@@ -12,7 +12,7 @@
  *    marque « Témérité » (adapter/mastery.mjs) jusqu'au début de son prochain tour.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { isRaging, barbarianRule, statusEndsRage, endRage, keepRage, rageKeptOn, relentlessAtZero, recklessChoice } from "../adapter/rage.mjs";
 import { markData, marksOn } from "../adapter/mastery.mjs";
 import { combatantFor, isOwnTurn, readBudget, currentTurnKey, usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
@@ -108,7 +108,7 @@ function onZero(actor) {
     if ( Number.isFinite(total) && (total >= dc) ) {
       const hp = 2 * (actor.classes?.barbarian?.system?.levels ?? 1);
       await spendItemUses(found.item);
-      await actor.update({ "system.attributes.hp.value": hp });   // PV > 0 : Inconscient, échecs et Stabilisé retirés (runtime/death.mjs)
+      await actor.update({ "system.attributes.hp.value": hp }, hpByEngine());   // PV > 0 : Inconscient, échecs et Stabilisé retirés (runtime/death.mjs)
       const token = tokenOf(actor);
       if ( token ) notice(token, loc("Rage.Implacable", { name: actor.name, hp }), "gain");
       log(`Relentless Rage: ${actor.name} succeeds (${total} vs DC ${dc}) and stays up at ${hp} HP`);

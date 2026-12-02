@@ -12,7 +12,7 @@ import { weaponFeed } from "../core/defenses.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { creatureTypeOf } from "../adapter/facts.mjs";
 import { applyStatusToToken } from "../adapter/apply-effects.mjs";
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice } from "./shared.mjs";
@@ -45,7 +45,7 @@ async function onResolution(resolution) {
   const wielder = activity.actor;
   const current = wielder?.system?.attributes?.hp?.temp ?? 0;
   if ( !wielder || !(tempHp > current) ) return;
-  await wielder.update({ "system.attributes.hp.temp": tempHp });
+  await wielder.update({ "system.attributes.hp.temp": tempHp }, hpByEngine());
   log(`${activity.item.name}: ${wielder.name} gains ${tempHp} temporary Hit Points`);
   const token = wielder.getActiveTokens?.(false, true)?.[0];
   if ( token ) notice(token, loc("Retour.PvTemporaires", { n: tempHp, item: activity.item.name }), "gain", { all: true, action: "weaponFeed" });

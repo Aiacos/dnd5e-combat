@@ -21,7 +21,7 @@
  * résolu à la pose (`quietPose` sur la carte, runtime/engine-areas.mjs) ; la concentration et la consommation selon la fenêtre.
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { applyEffectsToToken } from "../adapter/apply-effects.mjs";
 import { areaRulesOf, isInstantaneous } from "../adapter/areas.mjs";
 import { route } from "./router.mjs";
@@ -251,7 +251,7 @@ export async function undoCorrection(messageId) {
     const hp = actor.system.attributes.hp;
     const max = (Number(hp.max) || 0) + (Number(hp.tempmax) || 0);
     await actor.update({ "system.attributes.hp.value": Math.clamp((Number(hp.value) || 0) + value, 0, max || Infinity),
-      "system.attributes.hp.temp": Math.max(0, (Number(hp.temp) || 0) + temp) });
+      "system.attributes.hp.temp": Math.max(0, (Number(hp.temp) || 0) + temp) }, hpByEngine());
   }
   for ( const { actor: uuid, had } of undo.statuses ?? [] ) {
     const actor = fromUuidSync(uuid, { strict: false });

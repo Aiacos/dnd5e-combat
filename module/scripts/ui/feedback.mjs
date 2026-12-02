@@ -19,7 +19,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { feedbackBetween } from "../core/feedback.mjs";
 import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatLabel, floatFrame, floatDelays, checkKind, floatStyleOf, floatOffset,
-  floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName } from "../core/float-text.mjs";
+  floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName, HP_AUDIENCES,
+  hpFloatShown, isBarEdit } from "../core/float-text.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor } from "../runtime/shared.mjs";
 import { resourceChangesOf } from "../adapter/limits.mjs";
@@ -644,21 +645,34 @@ function onUpdateMessage(message, changes) {
  * §400 : les PV perdus, rendus ou temporaires, à la place du texte de dnd5e (documents/actor/actor.mjs:3532, `_displayTokenEffect`, coupé
  * avec le réglage du cœur) : même choix de sorte et de taille (`hpFloat`), chez chaque client — le hook est publié par la mise à jour de
  * l'acteur partout (data/actor/templates/attributes.mjs:715). dnd5e fait toujours luire l'anneau du token.
+ *
+ * Who sees the number (2026-12-02, Discord request: a GM who fudges NPC HP): world settings `floatHpPc` / `floatHpNpc` (everyone, GMs
+ * only, nobody), and `floatHpGmSilent`: a change made by a GM by hand (sheet, token HP bar, any update that came neither through
+ * `applyDamage` from a card or a rule nor from an engine update marked `hpByEngine`) shows nothing. dnd5e gives the user as the hook's
+ * 4th argument (dnd5e.mjs, `onUpdateHP`); how the change came is told by the marker of `onPreApplyDamage` (relayed to every client before
+ * the update) or by the update options (`onUpdateActor`) — both read a short moment after the hook, which can come first.
  */
-function onHpChange(actor, changes) {
+function onHpChange(actor, changes, update, userId) {
   if ( !floatsActive() || !canvas?.ready || !game.settings.get(MODULE_ID, "feedbackText") ) return;
   const max = actor?.system?.attributes?.hp?.max;
   const hp = hpFloat(changes, max);
   if ( !hp ) return;
-  const tokens = (actor.isToken ? [actor.token] : actor.getActiveTokens(true, true)).filter(Boolean);
-  const generic = () => show(tokens.map(t => ({ token: t.uuid, kind: hp.kind, text: hp.value.signedString(), factor: hp.factor })));
-  if ( hp.kind !== "damage" ) return generic();
-  // §400, lot 3 : des dégâts — le détail par type, relayé par le client qui les a appliqués, arrive avant ou juste après la mise à jour des
-  // PV ; on l'attend un court instant. Sans détail (dégâts saisis à la main, détail perdu) : un seul nombre, comme dnd5e.
   setTimeout(() => {
-    const entry = pendingDamage.get(actor.uuid);
-    pendingDamage.delete(actor.uuid);
-    if ( !entry || ((Date.now() - entry.at) > 3000) || !entry.parts.length ) return generic();
+    const entry = freshEntry(pendingDamage, actor.uuid);
+    const engine = freshEntry(engineUpdates, actor.uuid);
+    const source = entry ? (entry.bar ? "bar" : "applied") : (engine ? "engine" : null);
+    const pc = !!actor.hasPlayerOwner;
+    const audience = hpAudience(pc ? "floatHpPc" : "floatHpNpc");
+    const shown = hpFloatShown({ audience, viewerIsGM: game.user.isGM, byGM: !!game.users.get(userId)?.isGM, source,
+      gmSilent: !!game.settings.get(MODULE_ID, "floatHpGmSilent") });
+    traceHp({ actor: actor.uuid, name: actor.name, kind: hp.kind, value: hp.value, user: userId ?? null, pc, audience, source, shown });
+    if ( !shown ) return;
+    const tokens = (actor.isToken ? [actor.token] : actor.getActiveTokens(true, true)).filter(Boolean);
+    // §400, lot 3 : des dégâts — le détail par type, relayé par le client qui les a appliqués. Sans détail (dégâts saisis à la main, détail
+    // perdu) : un seul nombre, comme dnd5e.
+    if ( (hp.kind !== "damage") || !entry?.parts?.length ) {
+      return show(tokens.map(t => ({ token: t.uuid, kind: hp.kind, text: hp.value.signedString(), factor: hp.factor })));
+    }
     const facts = [];
     for ( const t of tokens ) for ( const part of entry.parts ) {
       const factor = hpFloat({ hp: -part.value, temp: 0, total: -part.value }, max)?.factor ?? 1;
@@ -668,11 +682,48 @@ function onHpChange(actor, changes) {
   }, DAMAGE_WAIT);
 }
 
+/** The audience setting, read safely (an unknown value counts as « everyone », the behaviour before the setting). */
+function hpAudience(key) {
+  let value = "all";
+  try { value = game.settings.get(MODULE_ID, key); } catch {}
+  return HP_AUDIENCES.includes(value) ? value : "all";
+}
+
+/** Take (and forget) an actor's marker if it is recent enough to belong to the change being shown. */
+function freshEntry(map, uuid) {
+  const entry = map.get(uuid);
+  map.delete(uuid);
+  return (entry && ((Date.now() - entry.at) <= MARK_MS)) ? entry : null;
+}
+const MARK_MS = 3000;
+
+/** The last 30 hit point changes this client decided about. */
+const hpTrace = [];
+function traceHp(record) {
+  hpTrace.push({ ...record, at: Date.now() });
+  if ( hpTrace.length > 30 ) hpTrace.shift();
+}
+
+/**
+ * The last hit point changes this client decided about, oldest first: `{ actor, name, kind, value, user, pc, audience, source, shown, at }`
+ * (`source`: "applied", "bar", "engine" or null for a change by hand). For the bench and the debugger (`api.floats.hpTrace()`).
+ */
+export function hpFloatTrace() {
+  return hpTrace.map(r => ({ ...r }));
+}
+
+/** Hit point updates the engine wrote directly and marked (constants.mjs, `hpByEngine`): their options reach every client. */
+const engineUpdates = new Map();
+function onUpdateActor(actor, changed, options) {
+  if ( options?.[MODULE_ID]?.hpByEngine && actor?.uuid ) engineUpdates.set(actor.uuid, { at: Date.now() });
+}
+
 /**
  * §400, lot 3 : le détail des dégâts par type, pris au calcul de dnd5e chez le client qui les applique (`dnd5e.calculateDamage` : chaque
  * partie a sa valeur après immunités, résistances et vulnérabilités, documents/actor/actor.mjs:957) et relayé à toute la table juste avant
  * la mise à jour des PV (`dnd5e.preApplyDamage`, actor.mjs:819) — les aperçus de dnd5e (carte de dégâts) calculent aussi, mais
- * n'appliquent pas, et ne sont pas relayés. Rien n'est écrit sur l'acteur.
+ * n'appliquent pas, et ne sont pas relayés. Rien n'est écrit sur l'acteur. Since 2026-12-02 every `applyDamage` is relayed (healing and
+ * HP bar edits too, `bar`), so each client knows how the change came (`onHpChange`).
  */
 const DAMAGE_QUERY = `${MODULE_ID}.damageParts`;
 const DAMAGE_WAIT = 250;
@@ -684,20 +735,22 @@ function onCalculateDamage(actor, damages) {
   if ( actor?.uuid ) lastCalculated.set(actor.uuid, damages);
 }
 
-function onPreApplyDamage(actor) {
-  const parts = damageParts(lastCalculated.get(actor?.uuid));
+function onPreApplyDamage(actor, amount, updates, options) {
+  const parts = damageParts(lastCalculated.get(actor?.uuid)) ?? [];
   lastCalculated.delete(actor?.uuid);
-  if ( !parts?.length || !floatsActive() ) return;
-  pendingDamage.set(actor.uuid, { parts, at: Date.now() });
+  if ( !actor?.uuid || !floatsActive() ) return;
+  const bar = isBarEdit(options);
+  pendingDamage.set(actor.uuid, { parts, bar, at: Date.now() });
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf ) continue;
-    user.query(DAMAGE_QUERY, { actor: actor.uuid, parts }, { timeout: 5000 }).catch(() => {});
+    user.query(DAMAGE_QUERY, { actor: actor.uuid, parts, bar }, { timeout: 5000 }).catch(() => {});
   }
 }
 
-function receiveDamageParts({ actor, parts }={}) {
+function receiveDamageParts({ actor, parts, bar }={}) {
   if ( (typeof actor === "string") && Array.isArray(parts) ) {
-    pendingDamage.set(actor, { parts: parts.filter(p => p && (typeof p.type === "string") && Number.isFinite(p.value)).slice(0, 14), at: Date.now() });
+    pendingDamage.set(actor, { parts: parts.filter(p => p && (typeof p.type === "string") && Number.isFinite(p.value)).slice(0, 14),
+      bar: bar === true, at: Date.now() });
   }
   return true;
 }
@@ -796,6 +849,12 @@ export function registerFeedback() {
   world("floatDice", { type: Boolean, default: true });
   world("floatIcons", { type: Boolean, default: true });
   for ( const [key, value] of Object.entries(FLOAT_CATEGORY_DEFAULTS) ) world(key, { type: Boolean, default: value });
+  // Who sees the hit point numbers, per side, and the GM's manual changes kept silent (onHpChange).
+  const audiences = Object.fromEntries(HP_AUDIENCES.map(a => [a, `DND5ECOMBAT.Reglage.floatHpAudience.${a}`]));
+  world("floatHpPc", { type: String, default: "all", choices: audiences });
+  world("floatHpNpc", { type: String, default: "all", choices: audiences });
+  world("floatHpGmSilent", { type: Boolean, default: true });
+  route("updateActor", onUpdateActor, { always: true, label: "floating texts: hit points changed by the engine" });
   route("updateChatMessage", onUpdateMessage, { label: "visual feedback above tokens" });
   route("deleteChatMessage", message => seen.delete(message.id), { label: "visual feedback: forget" });
   route(`${MODULE_ID}.notice`, n => {

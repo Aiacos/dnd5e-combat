@@ -10,7 +10,7 @@
  * de dégâts `maximum` (actor.mjs:877, 940-950), invisible sur la fiche hors du champ « PV max temporaires ».
  */
 
-import { MODULE_ID } from "../constants.mjs";
+import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { readDrain, drains, drainEffectShape } from "../core/drain.mjs";
 import { englishDescription } from "./multiattack.mjs";
 
@@ -66,6 +66,6 @@ export async function applyDrainEffect(actor, { kind, n, item, name }) {
   if ( kind !== "hp" ) return actor.system.abilities?.[kind]?.value ?? 0;
   const max = effectiveMax(actor);
   const value = actor._source.system?.attributes?.hp?.value ?? actor.system.attributes.hp.value;
-  if ( value > max ) await actor.update({ "system.attributes.hp.value": Math.max(0, max) });
+  if ( value > max ) await actor.update({ "system.attributes.hp.value": Math.max(0, max) }, hpByEngine());
   return max;
 }
