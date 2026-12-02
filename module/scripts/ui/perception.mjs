@@ -31,7 +31,8 @@ import { declaredSensesOf, mutedSensesOf } from "../adapter/senses.mjs";
 import { hiddenFrom } from "../adapter/stealth.mjs";
 import { canHear } from "../adapter/hearing.mjs";
 import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING_MODE, SENSE_MODE, SENSE_OUTLINE,
-  grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView } from "../core/light.mjs";
+  grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView, colourCore, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION
+} from "../core/light.mjs";
 import { hidesIdentity, onlyLocated, drawsSensed } from "../core/senses.mjs";
 import { route } from "../runtime/router.mjs";
 import { theaterActive } from "../runtime/theater-state.mjs";
@@ -281,8 +282,12 @@ function grantField(doc) {
   // Un sens éteint (`senseNeeds` : une vision aveugle par l'ouïe, son porteur Assourdi) ne fait pas de champ de vue non plus.
   const muted = mutedSensesOf(doc);
   const enabled = id => (!muted.includes(id) && (modes[id]?.enabled ?? true) && (modes[id]?.range > 0)) ? modes[id].range : 0;
+  const devilsSight = CONFIG.Canvas.visionModes?.[FIELD_MODES.devilsSight.id] ? grantedSenses(doc).devilsRange : 0;
   const field = fieldOfView({ darkvision: enabled("basicSight"), seeAll: enabled("seeAll"), blindsight: enabled("blindsight"),
-    devilsSight: CONFIG.Canvas.visionModes?.[FIELD_MODES.devilsSight.id] ? grantedSenses(doc).devilsRange : 0 });
+    devilsSight });
+  // Issue #318: a colour sense shorter than the darkvision keeps its inner disc in colour.
+  setColourCore(doc, field ? 0 : colourCore({ sight: (doc.sight.visionMode === "darkvision") ? doc.sight.range : 0,
+    seeAll: enabled("seeAll"), devilsSight, pixels: canvas.dimensions?.distancePixels ?? 0, external: doc.object?.externalRadius ?? 0 }));
   if ( !field || !CONFIG.Canvas.visionModes?.[field.visionMode] ) {
     // Le sens n'est plus là (la préparation du token a remis la vue de la fiche) : la source qui porte encore son champ
     // est refaite.
@@ -299,6 +304,48 @@ function grantField(doc) {
 }
 
 const FIELD_IDS = Object.values(FIELD_MODES).map(mode => mode.id);
+
+/**
+ * Issue #318: the colour core of each token (core/light.mjs `colourCore`), read when its data is prepared (`grantField`) and given to
+ * the background shader of its vision source — at once, and each time the core builds that source's shaders again.
+ */
+const colourCores = new WeakMap();
+
+function setColourCore(doc, ratio) {
+  if ( ratio > 0 ) colourCores.set(doc, ratio);
+  else colourCores.delete(doc);
+  applyColourCore(doc);
+}
+
+function applyColourCore(doc) {
+  const uniforms = doc?.object?.vision?.layers?.background?.shader?.uniforms;
+  if ( !uniforms || !(COLOUR_CORE_UNIFORM in uniforms) ) return;
+  uniforms[COLOUR_CORE_UNIFORM] = colourCores.get(doc) ?? 0;
+}
+
+/**
+ * Issue #318: the core's background shader for vision, whose desaturation spares the colour core. Given to the `darkvision` vision
+ * mode only when it still has the core's shader (another module's own darkvision is left alone); with a core of 0 — every token
+ * without a shorter colour sense — it draws exactly as the core's.
+ */
+function installColourCore(visionModes) {
+  const Base = foundry.canvas.rendering?.shaders?.BackgroundVisionShader;
+  const background = visionModes?.darkvision?.vision?.background;
+  if ( !Base || !background || (background.shader && (background.shader !== Base)) ) return;
+  class ColourCoreBackgroundVisionShader extends Base {
+    static get FRAGMENT_UNIFORMS() {
+      return `${super.FRAGMENT_UNIFORMS}
+  uniform float ${COLOUR_CORE_UNIFORM};`;
+    }
+
+    static SATURATION = COLOUR_CORE_SATURATION;
+
+    static get defaultUniforms() {
+      return { ...super.defaultUniforms, [COLOUR_CORE_UNIFORM]: 0 };
+    }
+  }
+  background.shader = ColourCoreBackgroundVisionShader;
+}
 
 /** Les modes de vision des champs de vue (`FIELD_MODES`), absents de la configuration des tokens : le moteur les choisit. */
 function fieldModes() {
@@ -429,6 +476,7 @@ function installModes() {
   const visionModes = CONFIG.Canvas.visionModes;
   if ( visionModes && foundry.canvas.perception.VisionMode ) {
     for ( const [id, mode] of Object.entries(fieldModes()) ) visionModes[id] ??= mode;
+    installColourCore(visionModes);
   }
   for ( const [id, mode] of Object.entries(modes) ) {
     const extended = mode ? extend(id, mode) : null;
@@ -446,6 +494,8 @@ function refreshVisibility() {
 export function registerPerception() {
   route("setup", installModes, { label: "perception: detection modes not installed" });
   route("initializeVisionSources", grantModes, { label: "perception: Devil's Sight or blind hearing not granted" });
+  route("initializePointVisionSourceShaders", source => applyColourCore(source?.object?.document),
+    { label: "perception: colour core of a shorter Truesight not drawn" });
   // À chaque rafraîchissement de la vue : `restrictVisibility` demande `refreshVisibility` à chaque token puis appelle `sightRefresh`
   // (groups/visibility.mjs:809-828) — les tokens n'appliquent ce drapeau qu'après. Les modes en mémoire sont donc là au moment du test,
   // quoi qu'ait refait le cœur entre-temps (données préparées refaites après un état, un acteur, un token mis à jour).

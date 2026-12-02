@@ -258,6 +258,43 @@ export function fieldOfView({ darkvision=0, seeAll=0, blindsight=0, devilsSight=
 }
 
 /**
+ * Issue #318: Truesight or Devil's Sight shorter than Darkvision. The token keeps dnd5e's `darkvision` vision mode for its whole
+ * radius (`fieldOfView` returns null), and that mode draws everything in shades of grey — including the inner disc where the token
+ * "sees normally". This is the share of the darkvision source's radius, from its centre, that stays in colour: the radius of the
+ * longest colour sense over the radius of the vision source, both measured as the core measures a token's sight (range in pixels plus
+ * the token's external radius, `Token#getLightRadius`). Blindsight is left out: its own field is drawn without colour too.
+ * @param {object} ranges
+ * @param {number} [ranges.sight]        The vision source's range (the darkvision range), grid units.
+ * @param {number} [ranges.seeAll]       Truesight range, grid units; 0 or absent: none.
+ * @param {number} [ranges.devilsSight]  Devil's Sight range, grid units; 0 or absent: none.
+ * @param {number} [ranges.pixels=1]     Pixels per grid unit.
+ * @param {number} [ranges.external=0]   The token's external radius, pixels.
+ * @returns {number}  In ]0, 1[; 0: nothing to keep in colour.
+ */
+export function colourCore({ sight=0, seeAll=0, devilsSight=0, pixels=1, external=0 }={}) {
+  const colour = Math.max(seeAll > 0 ? seeAll : 0, devilsSight > 0 ? devilsSight : 0);
+  if ( !(colour > 0) || !Number.isFinite(sight) || !(sight > colour) || !(pixels > 0) ) return 0;
+  const ext = external > 0 ? external : 0;
+  return ((colour * pixels) + ext) / ((sight * pixels) + ext);
+}
+
+/** Issue #318: the uniform of the darkvision background shader that holds `colourCore`. */
+export const COLOUR_CORE_UNIFORM = "colourCore";
+
+/**
+ * Issue #318: the saturation step of the core's lighting shaders (rendering/shaders/lighting/base-lighting.mjs, `SATURATION`), with the
+ * colour core kept: no desaturation inside `colourCore` (`dist` runs from 0 at the source's centre to 1 at its radius), full beyond,
+ * with a short fade. `colourCore` 0 gives the core's own step.
+ */
+export const COLOUR_CORE_SATURATION = `
+    // Computing saturated color, the colour core excepted (issue #318)
+    if ( saturation != 0.0 ) {
+      vec3 grey = vec3(perceivedBrightness(changedColor));
+      float grey_share = (${COLOUR_CORE_UNIFORM} > 0.0) ? smoothstep(${COLOUR_CORE_UNIFORM} * 0.92, ${COLOUR_CORE_UNIFORM}, dist) : 1.0;
+      changedColor = mix(grey, changedColor, 1.0 + (saturation * grey_share));
+    }`;
+
+/**
  * Issue #42 : pose sur les modes de détection PRÉPARÉS d'un token (objet ordinaire, jamais la source) ceux que le moteur donne en mémoire —
  * la Vision du diable (portée, unité de la grille ; 0 = pas d'invocation : retirée) et l'ouïe d'un Aveuglé, posée en dernier (le cœur
  * essaie les modes spéciaux dans l'ordre : un vrai sens passe avant). Rend true si quelque chose manquait ou différait : la préparation
