@@ -129,7 +129,7 @@ function build() {
 export const SHIPPED = build();
 
 /**
- * §596: the role fallbacks of the shipped rules (content/roles.mjs), by identifier — kept BESIDE `SHIPPED`, not merged into its entries,
+ * §597: the role fallbacks of the shipped rules (content/roles.mjs), by identifier — kept BESIDE `SHIPPED`, not merged into its entries,
  * so the entries every item reads stay what they were (and cost what they cost): `contentOf` reads them only to check the item carries
  * the ids. An SRD alias reads the fallbacks of the identifier whose entry it shares (same object, see `build`).
  */

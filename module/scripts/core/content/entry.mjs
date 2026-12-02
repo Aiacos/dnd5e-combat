@@ -519,7 +519,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   // O1 (§335) : corrections de la donnée premium d'un objet (core/data-fixes.mjs).
   if ( "dataFixes" in entry ) errors.push(...validateDataFixes(entry.dataFixes, at));
-  // §596: the role fallback of each id the rule cites (core/content/roles.mjs).
+  // §597: the role fallback of each id the rule cites (core/content/roles.mjs).
   if ( "roles" in entry ) errors.push(...validateRoles(entry.roles, at));
   if ( "spellFixes" in entry ) {
     if ( !isObject(entry.spellFixes) ) errors.push(`${at}spellFixes: { cast activity id: [fixes] }`);

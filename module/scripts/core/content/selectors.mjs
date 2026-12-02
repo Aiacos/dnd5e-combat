@@ -52,7 +52,7 @@ export function hasSelectors(value) {
   if ( typeof value === "string" ) return isSelector(value);
   if ( Array.isArray(value) ) return value.some(hasSelectors);
   if ( !isObject(value) ) return false;
-  // §596: `roles` holds the fallbacks of the ids a rule cites (core/content/roles.mjs), read only when an id is missing — not selectors
+  // §597: `roles` holds the fallbacks of the ids a rule cites (core/content/roles.mjs), read only when an id is missing — not selectors
   // the rule cites.
   for ( const key in value ) if ( (key !== "roles") && (isSelector(key) || hasSelectors(value[key])) ) return true;
   return false;
@@ -181,7 +181,7 @@ export function resolveEntry(entry, shape) {
   const report = (key, missing) => once(unresolved, key, missing, "reason");
   const keep = (key, found) => once(resolved, key, found, "id");
   for ( const [key, value] of Object.entries(entry) ) {
-    // §596: the fallbacks are applied after this, by applyRoles (core/content/roles.mjs), on what this leaves.
+    // §597: the fallbacks are applied after this, by applyRoles (core/content/roles.mjs), on what this leaves.
     if ( key === "roles" ) { out[key] = value; continue; }
     if ( key === "triggers" ) {
       const kept = [];

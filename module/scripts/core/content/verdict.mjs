@@ -57,7 +57,7 @@ function canonical(value) {
  *   selectors: Array<{layer: string, source: string|null, key: string, selector: string, id: string}>,
  *   roles: Array<{layer: string, source: string|null, id: string, selector: string, via: "id"|"selector"|"none", to: string|null, reason: string|null}>
  * }}
- *   `roles` (§596): for each id a table's rule cites with a fallback (core/content/roles.mjs), which of the two designated it on this
+ *   `roles` (§597): for each id a table's rule cites with a fallback (core/content/roles.mjs), which of the two designated it on this
  *   item — `id` (the item carries it), `selector` (it was missing, the selector designates `to`), `none` (missing, rule read as written).
  *   `alias`: the identifier the item carries, when it is read under another one through an alias.
  *   `layers`: only those that declare something, or cite a selector that found nothing. `unresolved` (of a layer): those selectors;

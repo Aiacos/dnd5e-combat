@@ -302,7 +302,7 @@ function tablesLayer(item, id) {
 }
 
 /**
- * §596: whether an item carries an activity or an effect of this id — a Foundry collection (`has`), or plain data (tests, sources).
+ * §597: whether an item carries an activity or an effect of this id — a Foundry collection (`has`), or plain data (tests, sources).
  */
 function carriesId(item, id) {
   return inList(item?.system?.activities, id) || inList(item?.effects, id);
@@ -314,12 +314,12 @@ function inList(list, id) {
   return (typeof list === "object") && (id in list);
 }
 
-/** §596: how many times a role fallback was resolved on an item (tests: the id path never gets here). */
+/** §597: how many times a role fallback was resolved on an item (tests: the id path never gets here). */
 let roleResolutions = 0;
 export const roleResolutionCount = () => roleResolutions;
 
 /**
- * §596: the entry of the tables with its `roles` applied (core/content/roles.mjs). THE ID PATH: when every id of `roles` is on the item
+ * §597: the entry of the tables with its `roles` applied (core/content/roles.mjs). THE ID PATH: when every id of `roles` is on the item
  * — the official item, and every copy that kept its ids — the entry is returned as it is, the same object, and no selector is read.
  * Only when one is missing are the fallbacks resolved, all or nothing, kept per item until its shape or the tables change.
  */
@@ -328,7 +328,7 @@ const rolesApplied = new WeakMap();
 /** The fallbacks that apply to an identifier's tables entry: the shipped ones (kept beside the table), then a registered table's own. */
 const rolesFor = (id, entry) => (entry?.roles ? { ...SHIPPED_ROLES[id], ...entry.roles } : (SHIPPED_ROLES[id] ?? null));
 
-/** The ids of each identifier's shipped fallbacks, listed once: the id path walks a plain array (measured, §596). */
+/** The ids of each identifier's shipped fallbacks, listed once: the id path walks a plain array (measured, §597). */
 const SHIPPED_ROLE_IDS = new Map(Object.entries(SHIPPED_ROLES).map(([id, roles]) => [id, Object.keys(roles)]));
 
 function withRoles(item, id, entry) {
@@ -377,7 +377,7 @@ export function contentOf(item) {
     return { identifier: id, entry: general ? mergeEntries([general]) : null, layers: { text: false, module: !!general, world: false, item: false } };
   }
   // §580: an identifier no table cites a selector under (nearly all of them) is read straight from `CONTENT`.
-  // §596: then the role fallbacks of the shipped rules, read only when an id they cite is missing from the item.
+  // §597: then the role fallbacks of the shipped rules, read only when an id they cite is missing from the item.
   const module = withRoles(item, id, !id ? null : (citesSelectors(id) ? tablesLayer(item, id).entry : (CONTENT[id] ?? null)));
   const layers = { text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)).entry, module, world: worldLayer(item, id).entry,
     item: resolvedLayer(item, itemLayer(item)).entry };
@@ -404,7 +404,7 @@ export function layersOf(item) {
   const identifier = identifierOf(item);
   const shape = shapeOf(item);
   return { identifier, text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)),
-    // §596: each table with its role fallbacks applied, and which of the id or the selector designated each one (`roles`).
+    // §597: each table with its role fallbacks applied, and which of the id or the selector designated each one (`roles`).
     tables: declarationsOf(identifier.id).map(({ source, entry }) => {
       const resolved = resolveEntry(entry, shape);
       const fallbacks = source ? (resolved.entry?.roles ?? null) : (SHIPPED_ROLES[identifier.id] ?? null);

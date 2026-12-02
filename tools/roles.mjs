@@ -1,5 +1,5 @@
 /**
- * Role fallbacks of the shipped rules (journal §596): proves, and writes, `module/scripts/content/roles.mjs`.
+ * Role fallbacks of the shipped rules (journal §597): proves, and writes, `module/scripts/content/roles.mjs`.
  *
  * For each shipped identifier of a family, every 16-character id its rule cites that lives on the official item (an activity or an
  * effect of a copy of that identifier in the premium modules or the system packs) gets a fallback selector, chosen data first, then

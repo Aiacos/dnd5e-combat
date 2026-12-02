@@ -1,5 +1,5 @@
 /**
- * §596: the role fallbacks of the shipped rules — `identifier → { activity or effect id the rule cites: selector }`, the key `roles` of
+ * §597: the role fallbacks of the shipped rules — `identifier → { activity or effect id the rule cites: selector }`, the key `roles` of
  * each entry (core/content/roles.mjs). The rules themselves keep citing the official ids, and read exactly as before on any item that
  * carries them; a fallback is read only when its id is missing from the item (an importer's copy, a home copy), all or nothing.
  *

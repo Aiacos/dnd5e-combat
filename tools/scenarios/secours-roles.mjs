@@ -1,0 +1,118 @@
+/**
+ * Role fallbacks of the shipped rules (§597), world `dnd-6`, Restored Keep: a shipped rule keeps its official ids, and reaches a home
+ * copy of the same spell through its fallback selectors — without changing anything for the official item.
+ *
+ * Toll the Dead (SRD): the engine plays the d12 against a wounded target and the d8 against an unhurt one whatever activity was
+ * picked (`byWounds`, its two save activities by id; fallbacks `@save:<name>`). The Wizard is lent the official spell; two copies are
+ * made from it at run time (nothing written here comes from a book):
+ *  - « home copy »: same identifier and data, its own activity ids (what an importer or a home copy brings);
+ *  - « renamed copy »: its own ids AND activities renamed, so no fallback can tell them apart.
+ * Checks:
+ *  1. The official spell: the verdict says each id was designated by the id (`via: "id"`), the rule reads the official ids.
+ *  2. The home copy: each id designated by its selector (`via: "selector"`, `to` = the copy's id), the rule reads the copy's ids; in play,
+ *     wounded target with the « healthy » activity → d12, unhurt target with the « damaged » activity → d8. Same as the official spell.
+ *  3. The renamed copy: no fallback holds (`via: "none"`), the rule reads as written (the official ids) — what any copy read before §597.
+ * If the lent spell's activity names are translated (a non-English client with a translation module), the name fallbacks cannot hold:
+ * part 2 is then not applicable, and says so.
+ * Removes the lent spell and the copies, puts back positions and hit points.
+ */
+import { RESTORED_KEEP } from "../lib/stages.mjs";
+
+const SPELLS = "dnd-players-handbook.spells";
+const TOLL = "phbsplTolltheDea";
+const HEALTHY = "LFXYm5sLg6D3ZilN";
+const DAMAGED = "w9KUTNVoj3K8XSlv";
+const COPY_HEALTHY = "homeTollHealthy1";
+const COPY_DAMAGED = "homeTollDamaged1";
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const text = value => JSON.stringify(value);
+
+export default {
+  name: "secours-roles — a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids",
+  section: "597",
+
+  async run(ctx) {
+    const { tokens } = await ctx.scene();
+    if ( ["Magicien", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Magicien and Bandit required: not applicable"); return; }
+    const packs = await ctx.call("list-compendiums", {}).catch(() => null);
+    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Player's Handbook absent: not applicable"); return; }
+    await ctx.stage(RESTORED_KEEP);
+    const mage = await ctx.token("Magicien");
+    const bandit = await ctx.token("Bandit");
+    const grid = await ctx.gridSize();
+    const home = { mage: await ctx.position(mage), bandit: await ctx.position(bandit), hp: await ctx.hp(bandit) };
+    const { data: mtok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
+    const { data: bdata } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });
+    const max0 = bdata.delta?.system?.attributes?.hp?.max ?? null;
+    ctx.restore(async () => {
+      await ctx.call("move-token", { tokenId: bandit.id, x: home.bandit.x, y: home.bandit.y, elevation: home.bandit.elevation ?? 0 }).catch(() => {});
+      await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id,
+        data: max0 === null ? { "delta.system.attributes.hp.-=max": null } : { "delta.system.attributes.hp.max": max0 } }).catch(() => {});
+      await ctx.setHp(bandit, home.hp).catch(() => {});
+    });
+    const tough = value => ctx.call("update-scene-object", { type: "Token", objectId: bandit.id,
+      data: { "delta.system.attributes.hp.max": 300, "delta.system.attributes.hp.value": value } });
+    await ctx.call("move-token", { tokenId: bandit.id, x: home.mage.x, y: home.mage.y - 3 * grid, elevation: 0 });
+    await pause(700);
+
+    // --- The official spell, and two copies made from it -----------------------------------------------------------------------
+    const officialId = await ctx.ensureItem(mage, `Compendium.${SPELLS}.Item.${TOLL}`);
+    const actor = await ctx.call("get-actor", { actorId: mtok.actorId });
+    const official = (actor.items ?? []).find(i => i._id === officialId);
+    const acts = official?.system?.activities ?? {};
+    if ( !acts[HEALTHY] || !acts[DAMAGED] ) { ctx.expect(false, `the lent Toll the Dead has its two official save activities (${Object.keys(acts).join(", ")})`); return; }
+    const { _id, folder, ownership, _stats, flags, ...data } = official;
+    const copy = async (name, rename) => {
+      const activities = {
+        [COPY_HEALTHY]: { ...acts[HEALTHY], _id: COPY_HEALTHY, ...(rename ? { name: "First bell" } : {}) },
+        [COPY_DAMAGED]: { ...acts[DAMAGED], _id: COPY_DAMAGED, ...(rename ? { name: "Second bell" } : {}) }
+      };
+      await ctx.call("upsert-actor-item", { actorId: mtok.actorId, itemData: { ...data, name, system: { ...data.system, activities } },
+        match: { path: "name", value: name } });
+      const id = (await ctx.call("get-actor", { actorId: mtok.actorId })).items.find(i => i.name === name)?._id;
+      ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mtok.actorId, itemId: id }).catch(() => {}));
+      return id;
+    };
+    const homeId = await copy("Toll the Dead (home copy)", false);
+    const renamedId = await copy("Toll the Dead (renamed copy)", true);
+    const read = async itemId => (await ctx.engine("verdict", { tokenId: mage.id, itemId }))[0];
+    const vias = v => (v.verdict.roles ?? []).map(r => `${r.id}:${r.via}${r.to && (r.to !== r.id) ? `→${r.to}` : ""}${r.reason ? `(${r.reason})` : ""}`).sort();
+
+    // --- 1. The official spell: the id path ------------------------------------------------------------------------------------
+    let v = await read(officialId);
+    ctx.expect(text(vias(v)) === text([`${HEALTHY}:id`, `${DAMAGED}:id`].sort()), `official: each id designated by the id (${vias(v).join(", ")})`);
+    ctx.expect(text(v.entry?.byWounds) === text({ healthy: HEALTHY, wounded: DAMAGED }), `official: the rule reads the official ids (${text(v.entry?.byWounds)})`);
+
+    // --- 2. The home copy: the fallbacks -------------------------------------------------------------------------------------------
+    v = await read(homeId);
+    const translated = (v.verdict.roles ?? []).some(r => (r.via === "none") && (r.reason === "none"))
+      && !/target/i.test(`${acts[HEALTHY].name ?? ""} ${acts[DAMAGED].name ?? ""}`);
+    if ( translated ) ctx.log(`the lent spell's activities are named « ${acts[HEALTHY].name} », « ${acts[DAMAGED].name} » (translated): the name fallbacks cannot hold, part 2 not applicable`);
+    else {
+      ctx.expect(text(vias(v)) === text([`${HEALTHY}:selector→${COPY_HEALTHY}`, `${DAMAGED}:selector→${COPY_DAMAGED}`].sort()),
+        `home copy: each id designated by its selector (${vias(v).join(", ")})`);
+      ctx.expect(text(v.entry?.byWounds) === text({ healthy: COPY_HEALTHY, wounded: COPY_DAMAGED }), `home copy: the rule reads the copy's ids (${text(v.entry?.byWounds)})`);
+      const use = async (itemId, activityId) => {
+        const since = await ctx.lastMessageId();
+        const u = await ctx.use({ tokenId: mage.id, itemId, targetTokenIds: [bandit.id], activityType: "save", activityId });
+        const r = u.usageMessageId ? await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
+        await pause(1500);
+        const t = r?.targets?.find(x => x.name === bandit.name);
+        return { failed: t?.save ? !t.save.success : null,
+          damage: ((await ctx.messagesSince(since)).find(x => x.type === "damage")?.rolls ?? []).map(x => x.formula).join(" | ") };
+      };
+      const until = async fn => { for ( let i = 0; i < 20; i++ ) { const a = await fn(); if ( a.failed === true ) return a; } return null; };
+      const hurt = await until(async () => { await tough(250); return use(homeId, COPY_HEALTHY); });
+      ctx.expect(!!hurt && /d12/.test(hurt.damage), `home copy in play: wounded target, « healthy » activity → « ${hurt?.damage} »`);
+      const fresh = await until(async () => { await tough(300); return use(homeId, COPY_DAMAGED); });
+      ctx.expect(!!fresh && /d8/.test(fresh.damage) && !/d12/.test(fresh.damage), `home copy in play: unhurt target, « damaged » activity → « ${fresh?.damage} »`);
+    }
+
+    // --- 3. The renamed copy: no fallback holds, the rule reads as written ---------------------------------------------------------
+    v = await read(renamedId);
+    ctx.expect((v.verdict.roles ?? []).length === 2 && v.verdict.roles.every(r => r.via === "none"), `renamed copy: no fallback holds (${vias(v).join(", ")})`);
+    ctx.expect(text(v.entry?.byWounds) === text({ healthy: HEALTHY, wounded: DAMAGED }), `renamed copy: the rule reads as written, as before §597 (${text(v.entry?.byWounds)})`);
+    const errors = await ctx.clientErrors();
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+  }
+};

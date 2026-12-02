@@ -1,5 +1,5 @@
 /**
- * §596: role fallbacks of the shipped rules (core/content/roles.mjs, adapter/content.mjs). The rule keeps citing the official ids; its
+ * §597: role fallbacks of the shipped rules (core/content/roles.mjs, adapter/content.mjs). The rule keeps citing the official ids; its
  * `roles` are read only when one of them is missing from the item, all or nothing.
  *
  * Two guarantees the user asked for (an automation that works today must not be put at risk):
@@ -116,7 +116,7 @@ describe("the roles key in the schema", () => {
       .toEqual({ bbbbbbbbbbbbbbbb: "@effect" });
   });
 
-  it("the shipped fallbacks stay beside the shipped table: its entries are the same objects as before (§596, measured)", () => {
+  it("the shipped fallbacks stay beside the shipped table: its entries are the same objects as before (§597, measured)", () => {
     for ( const ident of Object.keys(ROLES) ) expect(SHIPPED[ident].roles, ident).toBeUndefined();
     expect(Object.keys(SHIPPED_ROLES)).toEqual(expect.arrayContaining(Object.keys(ROLES)));
   });

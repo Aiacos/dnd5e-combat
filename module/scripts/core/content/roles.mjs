@@ -1,5 +1,5 @@
 /**
- * Role fallbacks for shipped rules (journal §596): `roles: { "<16-character id>": "<selector>" }` beside the rule, whose body keeps
+ * Role fallbacks for shipped rules (journal §597): `roles: { "<16-character id>": "<selector>" }` beside the rule, whose body keeps
  * citing ids. Pure, no dependency on Foundry.
  *
  * A rule written for the ids of the official item finds nothing on the same spell brought by another tool (an importer, a home copy):
