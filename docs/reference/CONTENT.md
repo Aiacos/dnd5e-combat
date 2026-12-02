@@ -20,7 +20,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `antimagicZone` | 2 | `antimagic-cone`, `antimagic-field` |
 | `atTurnStart` | 3 | `aura-of-vitality`, `phantasmal-force`, `witch-bolt` |
 | `atZero` | 3 | `ancient-might`, `necrotic-husk`, `power-of-shadow` |
-| `aura` | 14 | `aura-of-alacrity`, `aura-of-authority`, `aura-of-bravery`, `aura-of-courage`, `aura-of-devotion`, `aura-of-life`, … |
+| `aura` | 13 | `aura-of-alacrity`, `aura-of-authority`, `aura-of-bravery`, `aura-of-courage`, `aura-of-devotion`, `aura-of-protection`, … |
 | `avoidance` | 1 | `avoidance` |
 | `backfire` | 1 | `horn-of-blasting` |
 | `banishes` | 3 | `banishing-smite`, `banishment`, `maze` |

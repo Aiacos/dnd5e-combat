@@ -23,7 +23,6 @@ export const ROLES = Object.freeze({
   "armor-of-agathys": { "dnd5eactivity200": "@damage" },
   "arrow-catching-shield": { "KZLj6yQjI7Ps1KkW": "@utility" },
   "aspect-of-the-wilds": { "CKLB1VHUlPsgOJxp": "@effect:aspect-of-the-owl" },
-  "aura-of-life": { "GV4hKah5zwQ3Bisx": "@effect" },
   "aura-of-vitality": { "0vYjMbBcXaMfGWR2": "@heal:start-of-turn-heal", "dnd5eactivity000": "@heal:create-aura" },
   "aura-of-warding": { "eJVeoCZ0lno8xK6O": "@effect" },
   "avenger-spirit": { "bUvbdWWaJyHezUM8": "@damage", "e96hqFRAlTYwkiMD": "@effect" },
