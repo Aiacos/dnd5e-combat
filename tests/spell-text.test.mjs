@@ -266,7 +266,8 @@ describe("mechanics read in SRD spells", () => {
     const gust = read("gust-of-wind");
     expect(one(gust, "laterTurnsAction")).toMatchObject({ support: "none", key: null, recipe: null, recipeValues: null });
     const lash = readText({ html: "<p>The target takes 2d6 Fire damage if it willingly moves before the start of your next turn. Its shadow also turns blue while it can't sing.</p>" });
-    expect(one(lash, "willinglyMoves").support).toBe(RECIPES.moveDamage ? "recipe" : "none");   // a recipe once the catalogue has one
+    // §594: the willing move has its brick now — the recipe, with the damage left for the GM when the reader did not take it.
+    expect(one(lash, "willinglyMoves")).toMatchObject({ support: "recipe", recipe: "moveDamage" });
     expect(lash.unread.map(u => u.fragment)).toEqual(["Its shadow also turns blue while it can't sing."]);
   });
 

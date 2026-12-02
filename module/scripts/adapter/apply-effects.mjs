@@ -138,10 +138,15 @@ export async function applyMarkToToken(usageMessage, tokenUuid, step, label) {
   if ( !actor ) return null;
   const old = actor.effects.filter(e => e.getFlag(MODULE_ID, "mark") === step.mark).map(e => e.id);
   if ( old.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
-  const activity = usageMessage.getAssociatedActivity?.();
+  // §594: `ofItem` — the mark belongs to the item that declared the step (`from`), not to the activity of the card: a spell that
+  // enchanted the weapon whose attack hit. Its first activity stands for it (`originItemOf` reads the activity, then the item).
+  const declaring = (step.ofItem && step.from) ? fromUuidSync(step.from, { strict: false }) : null;
+  const activity = declaring ? (declaring.system?.activities?.contents?.[0] ?? null) : usageMessage.getAssociatedActivity?.();
+  const item = declaring ?? activity?.item ?? null;
+  const origin = activity?.uuid ?? item?.uuid ?? null;
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [{
-    name: label, img: activity?.item?.img ?? "icons/svg/aura.svg", type: "base", origin: activity?.uuid ?? null,
-    system: { origin: { activity: activity?.uuid ?? null, message: usageMessage.uuid } },
+    name: label, img: item?.img ?? "icons/svg/aura.svg", type: "base", origin,
+    system: { origin: { activity: origin, message: usageMessage.uuid } },
     duration: step.seconds ? { seconds: step.seconds } : {},
     flags: { [MODULE_ID]: { mark: step.mark } }
   }]);

@@ -39,7 +39,9 @@ function endRuleOf(effect) {
   const rules = item ? contentOf(item).entry?.effectEnds : null;
   if ( !rules ) return null;
   // §157 : `status:<id>` — un état posé par l'item sans effet à lui (étape `status` : Étourdi du Châtiment de stupeur).
-  const key = Object.keys(rules).find(id => id.startsWith("status:") ? effect.statuses?.has?.(id.slice(7)) : comesFromItemEffect(effect, id));
+  // §594: `mark:<name>` — an engine mark placed by the item (step `mark`), which has no effect id of the item.
+  const key = Object.keys(rules).find(id => id.startsWith("status:") ? effect.statuses?.has?.(id.slice(7))
+    : id.startsWith("mark:") ? (effect.getFlag?.(MODULE_ID, "mark") === id.slice(5)) : comesFromItemEffect(effect, id));
   return key ? { when: rules[key], caster: item.actor ?? null } : null;
 }
 

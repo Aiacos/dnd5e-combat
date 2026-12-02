@@ -83,7 +83,9 @@ const DEFAULTS = Object.freeze({
   // Issue #31 : une potion de soins bue par une action — soin maximal.
   potionMax: { success: CORE_SOUNDS.chime, failure: null },
   // §537 : a standing weapon mastery chosen (Tactical Master).
-  standingMastery: { success: CORE_SOUNDS.tools, failure: null }
+  standingMastery: { success: CORE_SOUNDS.tools, failure: null },
+  // §594: the bearer of an effect moved willingly and the effect went off (the heavy thud, the damage card follows).
+  willingMove: { success: CORE_SOUNDS.thud, failure: null }
 });
 
 /** Le son par défaut de cette action et de cette issue (null : aucun). */

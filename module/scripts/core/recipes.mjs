@@ -521,6 +521,34 @@ export const RECIPES = Object.freeze({
     example: { on: "startOfTurn", formula: "1d6", damageType: "poison" }
   },
 
+  // §594: the bearer of an effect of the item takes damage when it moves of its own accord a distance in all while carrying it (pushed,
+  // pulled, carried or teleported: no), then the effect ends. `markOnHit`: the engine marks the creature the item hits until the start
+  // of the caster's next turn, and the rule rides on that mark (an item whose data has no effect of its own: a weapon-attack cantrip).
+  moveDamage: {
+    category: "effect",
+    keys: ["triggers", "effectEnds"],
+    fields: [
+      { key: "distance", kind: "number", default: 5, required: true },
+      { key: "units", kind: "units", default: "ft" },
+      { key: "formula", kind: "formula", required: true },
+      { key: "damageType", kind: "damageType", required: true },
+      { key: "endsEffect", kind: "boolean", default: true },
+      { key: "markOnHit", kind: "boolean", default: false }
+    ],
+    build(v) {
+      const mark = v.markOnHit ? "move-damage" : null;
+      const steps = [{ type: "damage", to: "bearer", formula: v.formula, damageType: v.damageType }, ...((v.endsEffect === false) ? [] : [{ type: "remove" }])];
+      const move = declaration({ on: ["movesWillingly"], via: "effect", ...(mark ? { fromMark: mark } : {}),
+        distance: { value: Number(v.distance) > 0 ? Number(v.distance) : 5, units: UNITS.includes(v.units) ? v.units : "ft" } }, steps);
+      if ( !mark ) return { triggers: [move] };
+      return {
+        triggers: [declaration({ on: ["hit"] }, [{ type: "mark", mark, label: "Marque.DegatsAuDeplacement", seconds: 6, ofItem: true }]), move],
+        effectEnds: { [`mark:${mark}`]: "casterTurnStart" }
+      };
+    },
+    example: { distance: 5, units: "ft", formula: "(@scaling)d8", damageType: "thunder", endsEffect: true, markOnHit: true }
+  },
+
   // An effect of the item ends at a turn boundary of its caster or of its bearer.
   effectEnds: {
     category: "effect",

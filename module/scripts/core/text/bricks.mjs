@@ -61,6 +61,11 @@ export const BRICKS = Object.freeze({
     declared: (e, v) => !!e?.[(v.roll === "savingThrow") ? "saveIgnoresCover" : "attackIgnoresCover"] },
   lifesteal:       { key: "lifesteal", recipe: "lifesteal", values: v => ({ percent: v.percent, damageType: v.damageType }), declared: e => !!e?.lifesteal },
   noOpportunity:   { key: "noOpportunity", recipe: "noOpportunity", values: v => ({ situation: v.situation }), declared: e => !!e?.noOpportunity },
+  // §594: the bearer takes damage when it moves of its own accord (moment `movesWillingly`, recipe `moveDamage`). The reader gives the
+  // distance, the damage and whether the effect ends when the text says them; a text without a distance gets the recipe's 5 ft.
+  willinglyMoves:  { key: "triggers", recipe: "moveDamage",
+    values: v => ({ distance: v.distance, units: v.units, formula: v.formula, damageType: v.damageType, ...((v.ends === undefined) ? {} : { endsEffect: v.ends === true }) }),
+    declared: e => hasTrigger(e, "movesWillingly", "damage", s => s.to === "bearer") },
   // --- rules the engine plays and no recipe writes yet -------------------------------------------------------------------------
   repeatSaveOnce:  { key: "triggers", declared: (e, v) => hasTrigger(e, v.on, "resave", s => !!s.tally) },
   saveDamage:      { key: "saveDamage", declared: e => !!e?.saveDamage },
@@ -83,7 +88,6 @@ export const BRICKS = Object.freeze({
   activeEffect:    { native: true },
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
-  willinglyMoves:  {},
   laterTurnsAction:{},
   commandedTurn:   {}
 });
