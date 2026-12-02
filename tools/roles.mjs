@@ -131,10 +131,20 @@ function cited(value, acc=new Set()) {
 
 /* ---- the family of an identifier ---- */
 const familyOf = list => {
-  if ( list.some(c => c.item.type === "spell") ) return "spells";
-  if ( list.some(c => c.actorId) ) return "monsters";
-  if ( list.some(c => ["weapon", "equipment", "consumable", "tool", "loot", "container"].includes(c.item.type)) ) return "items";
-  return "feats";
+  // By what dnd5e says the item is, not by where it lies: a premade character carries class features and gear, a stat block
+  // carries natural weapons, and the monster-feature packs hold creature features out of any actor.
+  const kind = c => {
+    const { type } = c.item;
+    const sub = c.item.system?.type?.value ?? "";
+    if ( type === "spell" ) return "spells";
+    if ( type === "weapon" ) return sub === "natural" ? "monsters" : "items";
+    if ( ["equipment", "consumable", "tool", "loot", "container"].includes(type) ) return "items";
+    if ( (type === "feat") && (sub === "monster") ) return "monsters";
+    if ( type === "feat" ) return (sub || !c.actorId) ? "feats" : "monsters";
+    return "feats";
+  };
+  const kinds = new Set(list.map(kind));
+  return ["spells", "items", "feats", "monsters"].find(k => kinds.has(k));
 };
 
 /* ---- one fallback ---- */
