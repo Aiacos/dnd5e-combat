@@ -12,6 +12,9 @@
  *  2. The home copy: each id designated by its selector (`via: "selector"`, `to` = the copy's id), the rule reads the copy's ids; in play,
  *     wounded target with the « healthy » activity → d12, unhurt target with the « damaged » activity → d8. Same as the official spell.
  *  3. The renamed copy: no fallback holds (`via: "none"`), the rule reads as written (the official ids) — what any copy read before §597.
+ *  4. A creature feature on an unlinked token (batch 3): a copy of Freeze (Water Elemental, SRD 5.2, `dnd5e.monsterfeatures24`) put
+ *     in the Bandit token's own items with its own effect id; the verdict designates that effect by its selector, and cold damage
+ *     places it.
  * If the lent spell's activity names are translated (a non-English client with a translation module), the name fallbacks cannot hold:
  * part 2 is then not applicable, and says so.
  * Removes the lent spell and the copies, puts back positions and hit points.
@@ -24,6 +27,10 @@ const HEALTHY = "LFXYm5sLg6D3ZilN";
 const DAMAGED = "w9KUTNVoj3K8XSlv";
 const COPY_HEALTHY = "homeTollHealthy1";
 const COPY_DAMAGED = "homeTollDamaged1";
+const FREEZE = "mmFreeze00000000";
+const FREEZE_EFFECT = "B3otZdkyUcUlgrmk";
+const COPY_FREEZE = "homeFreezeItem01";
+const COPY_FREEZE_EFFECT = "homeFreezeEffec1";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const text = value => JSON.stringify(value);
 
@@ -112,6 +119,37 @@ export default {
     v = await read(renamedId);
     ctx.expect((v.verdict.roles ?? []).length === 2 && v.verdict.roles.every(r => r.via === "none"), `renamed copy: no fallback holds (${vias(v).join(", ")})`);
     ctx.expect(text(v.entry?.byWounds) === text({ healthy: HEALTHY, wounded: DAMAGED }), `renamed copy: the rule reads as written, as before §597 (${text(v.entry?.byWounds)})`);
+
+    // --- 4. A creature feature on an unlinked token: Freeze (SRD 5.2), a copy with its own effect id ---------------------------
+    // The copy lives in the token's own items (its delta), not on the base actor: the synthetic actor's item is what the engine reads.
+    const { sceneId } = await ctx.scene();
+    if ( bdata.actorLink ) ctx.log("the Bandit's token is linked: part 4 (unlinked token) not applicable");
+    else {
+      const { data: freeze } = await ctx.call("get-compendium-entry", { uuid: `Compendium.dnd5e.monsterfeatures24.Item.${FREEZE}` });
+      const official = (freeze.effects ?? []).find(e => e._id === FREEZE_EFFECT);
+      if ( !ctx.expect(!!official, `Freeze carries its official effect (${(freeze.effects ?? []).map(e => e._id).join(", ")})`) ) return;
+      const { _id, folder, ownership, _stats, ...fdata } = freeze;
+      const name = "Freeze (home copy)";
+      const actorUuid = `Scene.${sceneId}.Token.${bandit.id}.Actor.${bdata.actorId}`;
+      await ctx.call("upsert-embedded-item", { uuid: actorUuid, keepId: true,
+        itemData: { ...fdata, _id: COPY_FREEZE, name, effects: [{ ...official, _id: COPY_FREEZE_EFFECT }] }, match: { path: "name", value: name } });
+      ctx.restore(() => ctx.call("remove-embedded-item", { uuid: actorUuid, match: { path: "name", value: name } }).catch(() => {}));
+      ctx.restore(async () => {
+        for ( const e of await ctx.effectsFrom(bandit, "freeze") ) await ctx.call("remove-embedded-effect", { uuid: actorUuid, effectId: e.id }).catch(() => {});
+      });
+      const items = (await ctx.engine("itemData", { tokenId: bandit.id, itemId: COPY_FREEZE, paths: ["name"] }).catch(() => null));
+      if ( !ctx.expect(items?.name === name, `the copy is on the Bandit's token (${JSON.stringify(items)})`) ) return;
+      const base = ((await ctx.call("get-actor", { actorId: bdata.actorId })).items ?? []).some(i => i.name === name);
+      ctx.expect(!base, "the copy is the token's own, not the base actor's");
+      v = (await ctx.engine("verdict", { tokenId: bandit.id, itemId: COPY_FREEZE }))[0];
+      ctx.expect(text(vias(v)) === text([`${FREEZE_EFFECT}:selector→${COPY_FREEZE_EFFECT}`]), `creature copy: the effect designated by its selector (${vias(v).join(", ")})`);
+      ctx.expect(v.entry?.onDamageTaken?.effect === COPY_FREEZE_EFFECT, `creature copy: the rule places the copy's effect (${text(v.entry?.onDamageTaken)})`);
+      await ctx.engine("hurt", { tokenId: bandit.id, amount: 1, type: "cold" });
+      await pause(1500);
+      const frozen = (await ctx.effectsFrom(bandit, "freeze")).filter(e => !e.disabled);
+      ctx.expect(frozen.length === 1, `creature copy in play: cold damage → the Bandit carries the copy's Freeze effect (${frozen.map(e => e.effect).join(", ")})`);
+    }
+
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
