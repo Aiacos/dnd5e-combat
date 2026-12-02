@@ -1061,6 +1061,8 @@
  *                                               (Fracassement : « construct »)
  *     saveDisadvantageAgainst?: { subtypes }    le porteur de l'objet (équipé, harmonisé s'il l'exige) fait avec le Désavantage les
  *                                               sauvegardes qu'impose une créature de ces sous-types (Armure démoniaque)
+ *     spellSaveDisadvantage?: <effect id>       the bearer of this effect of the item makes its saving throws against the spells of
+ *                                               the creature that placed it with Disadvantage, as long as it lasts (Focused Strike)
  *     halfOnMiss?: true                         §157 : l'attaque de l'item ratée inflige la moitié de ses dégâts, sans effet (Flèche acide de
  *                                               Melf : « sur un échec, la moitié des dégâts initiaux seulement ») — comme le Sort mineur appuyé
  *     potentCantrip?: true                      Sort mineur appuyé (§28) : un tour de magie à dégâts du porteur, raté ou sauvegardé, fait

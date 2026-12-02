@@ -21,7 +21,7 @@ import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, shapesReach } f
 import { effectOfProfile } from "./usage.mjs";
 import { timedWait, closeRollDialogAfter, inLine } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";
-import { originItemOf, creatureTypeOf } from "./facts.mjs";
+import { originItemOf, creatureTypeOf, comesFromItemEffect } from "./facts.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { hiddenFrom } from "./stealth.mjs";
 import { inescapableFor } from "./grapple-rules.mjs";
@@ -228,6 +228,8 @@ export function fightingAdvantageFor(activity, token) {
  *  - Fragilisation occulte (Chevalier occulte 10) : « quand vous touchez une créature d'une attaque avec une arme, elle a le Désavantage
  *    à la prochaine sauvegarde qu'elle fait contre un de vos sorts avant la fin de votre prochain tour » — la marque posée au coup
  *    (runtime/feats.mjs), consommée ici. MJ actif.
+ *  - `spellSaveDisadvantage` (Focused Strike, Arcana Unleashed): the creature bears an effect the caster placed, which its item names —
+ *    Disadvantage on every saving throw against the caster's spells while the effect lasts (not consumed).
  */
 function casterImposedDisadvantage(activity, token) {
   const caster = activity?.actor;
@@ -245,7 +247,15 @@ function casterImposedDisadvantage(activity, token) {
     mark.delete().catch(err => console.warn(`${MODULE_ID} | Eldritch Strike mark`, err));
     return "Eldritch Strike";
   }
-  return null;
+  const marked = token.actor.effects.find(e => !e.disabled && !e.isSuppressed && spellSaveMarkFrom(e, caster));
+  return marked ? marked.name : null;
+}
+
+/** Is this effect one the caster placed and that its item declares as `spellSaveDisadvantage`? */
+function spellSaveMarkFrom(effect, caster) {
+  const item = originItemOf(effect);
+  const id = item ? contentOf(item).entry?.spellSaveDisadvantage : null;
+  return !!id && !!item.actor && (item.actor.uuid === caster.uuid) && comesFromItemEffect(effect, id);
 }
 
 /**

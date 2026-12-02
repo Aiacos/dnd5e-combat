@@ -179,6 +179,8 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   "aunConjurerArchm.IrxKBDlaxHMHyHMP": "aun-benign-transposition",
   "aunTransmuterArc.dfdCoKAFhi0IRKkt": "aun-slow",
   "aunDarkenbeast00.DcD9P8cmiN1nYq23": "shadow-stalker",
+  // Lot 1: the Celestial Vestige's Pact Bond, the only one shipped without its effect (the item id is shared by the four vestiges).
+  "aunCelestialVest.aunPactBond00000": "celestial-pact-bond",
   "aunVenger0000000.SdJJEOElhdeuE4ob": "aun-telekinesis",
   "aunVenger0000000.aunCrimsonClawCo": "crimson-blast",
   "aunLivingConeOfC.aunSpellMimicry0": "spell-mimicry-cone-of-cold",

@@ -62,7 +62,7 @@ export const MERGE = Object.freeze({
   overwhelmingStrike: "replace", spellRecall: "replace", savesCharges: "replace", lastStandHeal: "replace", reactiveStrike: "replace",
   ritualAdept: "replace", slotRecovery: "replace", fleeOnFailedSave: "replace", halfOnMiss: "replace",
   saveDisadvantageAgainst: "replace", hpCost: "shallow",
-  saveDisadvantageFor: "replace", limitedAction: "replace", oneThingPerTurn: "replace", noActions: "replace", hpTiers: "replace",
+  saveDisadvantageFor: "replace", spellSaveDisadvantage: "replace", limitedAction: "replace", oneThingPerTurn: "replace", noActions: "replace", hpTiers: "replace",
   endsCurses: "replace", tempHpPool: "replace", revivesFull: "replace", standsWithReaction: "replace", seesInvisible: "replace", seesThroughOwnDarkness: "replace", oncePerCastRules: "replace", sense: "replace", wardsDetection: "replace", detectedAs: "replace", senseNeeds: "replace", etherealShift: "replace", encloses: "replace", willingFails: "replace", globe: "replace",
   blink: "replace", walls: "replace", pointWall: "replace", barrier: "replace", recastCost: "replace", levitate: "replace",
   prismatic: "replace", wallSide: "replace", cellWall: "replace", coverThrough: "replace", thinWall: "replace",
