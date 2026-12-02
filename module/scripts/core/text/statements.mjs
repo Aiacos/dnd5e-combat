@@ -147,28 +147,150 @@ export function readHealing(text) {
   return m ? { formula: tidy(m[1]).trim(), modifier: !!m[2], ...at(m) } : null;
 }
 
+/** "one", "two", "an", "deux"… → a number; null when the word is not one. */
+const WORD_NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5 };
+const countOf = w => /^\d+$/.test(w) ? Number(w) : (WORD_NUMBERS[String(w).toLowerCase()] ?? null);
+const COUNT_WORD = String.raw`\d+|an?|one|two|three|four|five|six|une?|deux|trois|quatre`;
+
+/** What one more of each step adds: projectiles (each one a target in dnd5e's data) or targets. */
+const PROJECTILES = String.raw`darts?|rays?|beams?|bolts?|orbs?|missiles?|arrows?|motes?|fléchettes?|rayons?`;
+const TARGETS = String.raw`(?:willing )?creatures?|targets?|humanoids?|objects?|undead|beasts?|corpses?|créatures?|cibles?|humanoïdes?`;
+
 /**
- * Scaling with the spell slot, in its simple form: "The damage increases by 1d6 for each spell slot level above 3" →
- * `{ what: "damage"|"healing", formula, above }`. Anything else under the heading ("You can target one additional creature…")
- * comes back as `{ what: "other" }`, to be shown and left to the GM.
+ * "for each slot level above 1st", "for every two slot levels above the 2nd", "for each spell slot level above 3",
+ * "par niveau d'emplacement au-delà du niveau 1": `every` (1 or 2) and `above`.
+ */
+const STEP = new RegExp(String.raw`,?\s*\b(?:for (?:each|every)|per) (?:(two|2) )?(?:spell )?slot(?: levels?)? (?:above|beyond) (?:the )?(\d)(?:st|nd|rd|th)?\b`
+  + String.raw`|,?\s*\b(?:par|pour chaque) niveau d'emplacement (?:de sort )?(?:au-delà|supérieur au|au-dessus) (?:du |de )?(?:niveau )?(\d)`, "i");
+/** The 2014 opener, with or without the heading: "When you cast this spell using a spell slot of 2nd level or higher,". */
+const OPENER = /\b(?:When|If) you cast this spell using a spell slot of (\d)(?:st|nd|rd|th) level or higher,?\s*|\bLorsque vous lancez ce sort (?:en utilisant|avec) un emplacement de (?:sort de )?niveau (\d) ou supérieur,?\s*/i;
+const HEADING = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Emplacement de niveau supérieur|Aux niveaux supérieurs)\s*[.:]?\s*/i;
+
+/**
+ * The clauses of what grows with each step, read from the words before the step ("the damage increases by 1d6", "you can target one
+ * additional creature", "the radius of the sphere increases by 5 feet", "the duration increases by 1 minute"). A clause whose subject
+ * is not understood comes back as `{ what: "other" }`.
+ */
+function clausesOf(segment) {
+  const out = [];
+  // One more dart, one additional creature: "you can target one additional creature", "evoke one additional dart and target up to one
+  // additional creature" (the first one counts), "une créature supplémentaire".
+  const count = new RegExp(String.raw`\b(${COUNT_WORD}) (?:more |additional |extra )?(${PROJECTILES}|${TARGETS})(?: supplémentaires?| de plus)?\b`, "gi");
+  for ( const m of segment.matchAll(count) ) {
+    if ( !/\b(?:more|additional|extra)\b|supplémentaire|de plus/i.test(m[0]) ) continue;
+    const n = countOf(m[1]);
+    if ( !n ) continue;
+    const projectile = new RegExp(String.raw`^(?:${PROJECTILES})$`, "i").test(m[2]);
+    out.push({ what: "count", noun: projectile ? "projectile" : "target", step: n, word: m[2].toLowerCase(), index: m.index, length: m[0].length });
+    break;
+  }
+  // "… increases by <amount>", "deals an extra 1d6 damage", "les dégâts augmentent de 1d6".
+  // A bare number ("the combined Challenge Rating increases by 2") is a growth too, of something no data holds: "other".
+  const grows = /\b((?:[\p{L}’'()-]+ ){0,6}?)(?:increases?|increase|augmentent|augmente) (?:by|de) (\d+d\d+|\d+ (?:feet|foot|minutes?|hours?|rounds?|days?|m|mètres?)|\d+)\b|\b(?:deals?|takes?|inflige) (?:an? )?(?:(?:extra|additional) )?(\d+d\d+)(?: of [a-z]+)?(?: [a-z]+)? (?:damage|dégâts)\b/giu;
+  // "Increase this spell's initial and ongoing damage by 1d4".
+  const increase = /\bIncrease (?:this spell['’]s |the )?((?:[a-z]+ ){0,4}?)(damage|healing) by (\d+d\d+)\b/gi;
+  for ( const m of segment.matchAll(increase) ) {
+    out.push({ what: /healing/i.test(m[2]) ? "healing" : "damage", formula: m[3], ...((m[2] === "damage") ? { all: /\band\b/.test(m[1]) } : {}), index: m.index, length: m[0].length });
+  }
+  for ( const m of segment.matchAll(grows) ) {
+    if ( m[3] ) { out.push({ what: "damage", formula: m[3], index: m.index, length: m[0].length }); continue; }
+    const subject = m[1].toLowerCase();
+    const amount = m[2];
+    // Dice, or a flat amount of damage or healing ("the healing increases by 10").
+    const dice = /^\d+d\d+$/.test(amount) || (/^\d+$/.test(amount) && /\b(?:damage|healing|dégâts|soins)\b/.test(subject));
+    const unit = /^(\d+) (feet|foot|m|mètres?|minutes?|hours?|rounds?|days?)$/.exec(amount);
+    let clause = { what: "other" };
+    if ( dice && /\b(?:healing|hit points regained|soins)\b/.test(subject) ) clause = { what: "healing", formula: amount };
+    else if ( dice && /\b(?:damage|dégâts)\b/.test(subject) ) clause = { what: "damage", formula: amount, all: /\b(?:both|all|each)\b|\band the\b|\bet les\b/.test(subject) };
+    else if ( unit && /^(?:feet|foot|m|mètres?)$/.test(unit[2]) && /\b(?:radius|size|area|cube|sphere|cone|line|length|width|aura|emanation|rayon|zone|taille)\b/.test(subject) ) {
+      clause = { what: "area", size: Number(unit[1]), units: /^(?:feet|foot)$/.test(unit[2]) ? "ft" : "m" };
+    }
+    else if ( unit && /\b(?:duration|durée)\b/.test(subject) ) clause = { what: "duration", value: Number(unit[1]), units: unit[2].replace(/s$/, "") };
+    // "the number of targets increases by 1".
+    else if ( /^\d+$/.test(amount) && /\bnumber of (?:targets|creatures)\b/.test(subject) ) clause = { what: "count", noun: "target", step: Number(amount), word: "target" };
+    out.push({ ...clause, index: m.index, length: m[0].length });
+  }
+  return out.sort((a, b) => a.index - b.index);
+}
+
+/** How many of a noun the spell gives before scaling ("three glowing darts", "up to three creatures", "a humanoid"): a number or null. */
+function baseCountOf(body, word, noun) {
+  const stem = word.replace(/s$/, "");
+  const nouns = (noun === "target") ? String.raw`${stem}s?|creatures?|targets?` : String.raw`${stem}s?`;
+  const m = new RegExp(String.raw`\b(?:up to )?(${COUNT_WORD}) (?:[a-z]+ ){0,2}?(?:${nouns})\b`, "i").exec(body);
+  return m ? countOf(m[1]) : null;
+}
+
+/**
+ * Scaling with the spell slot, 2024 and 2014 wordings alike: "The damage increases by 1d6 for each spell slot level above 3", "When you
+ * cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d6 for every two slot levels above 2nd" →
+ * `{ what, above, every, … }`:
+ *  - `damage` / `healing`: `formula` added per step (`all`: the subject names every damage, "Both types of damage");
+ *  - `count`: `step` more projectiles or targets per step (`noun` "projectile"|"target", `base` the number before scaling when read);
+ *  - `area`: the area's size grows by `size` `units` per step; `duration`: the duration grows by `value` `units` per step.
+ * `every`: 2 for "every two slot levels" (absent: each level). `also`: other growths of the same step, of other kinds ("the duration
+ * increases by 1 minute and the radius by 10 feet"). `partial`: something else in the paragraph grows or is said, and was not read.
+ * Anything else under the heading (no step, a subject not understood, two different growths of the same kind) comes back as
+ * `{ what: "other" }`, to be shown and left to the GM.
  */
 export function readUpcast(text) {
-  const heading = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Emplacement de niveau supérieur|Aux niveaux supérieurs)\s*[.:]?\s*/i.exec(text);
-  if ( !heading ) return null;
-  const rest = text.slice(heading.index + heading[0].length).split("\n")[0];
-  const base = heading.index + heading[0].length;
-  const m = /\b(?:All )?[Tt]he (?:[A-Za-z]+ )?(damage|healing)(?: \([^)]*\))? increases by (\d+d\d+) for each (?:spell )?slot level above (?:the )?(\d)(?:st|nd|rd|th)?\b/.exec(rest)
-    ?? /\b(?:les |ces )?(dégâts|soins)\b[^.]*? augmentent de (\d+d\d+) (?:par|pour chaque) niveau d'emplacement (?:de sort )?(?:au-delà|supérieur au|au-dessus) (?:du |de )?(?:niveau )?(\d)/i.exec(rest);
-  if ( !m ) return { what: "other", fragment: rest.trim(), start: base, end: base + rest.length };
-  return { what: /damage|dégâts/i.test(m[1]) ? "damage" : "healing", formula: m[2], above: Number(m[3]),
-    fragment: m[0], start: base + m.index, end: base + m.index + m[0].length };
+  const heading = HEADING.exec(text);
+  const opener = OPENER.exec(heading ? text.slice(heading.index) : text);
+  if ( !heading && !opener ) return null;
+  // The paragraph: from the heading (or the 2014 opener alone) to the end of its line.
+  const from = heading ? heading.index + heading[0].length : opener.index;
+  const line = text.slice(from).split("\n")[0];
+  const other = () => ({ what: "other", fragment: line.trim(), start: from, end: from + line.length });
+  const open = OPENER.exec(line);
+  const bodyStart = open ? open.index + open[0].length : 0;
+  const step = STEP.exec(line.slice(bodyStart));
+  if ( !step ) return other();
+  const above = Number(step[2] ?? step[3]);
+  const every = step[1] ? 2 : 1;
+  const stepStart = bodyStart + step.index;
+  const stepEnd = stepStart + step[0].length;
+  // The growth usually comes before the step, in the sentence the step closes ("the damage increases by 1d6 for each slot level
+  // above 1st"); else after it, up to the end of that sentence ("For each slot level above 4th, you affect one additional target").
+  const cut = line.slice(bodyStart, stepStart).lastIndexOf(". ");
+  let segmentAt = (cut >= 0) ? bodyStart + cut + 2 : bodyStart;
+  let segment = line.slice(segmentAt, stepStart);
+  let clauses = clausesOf(segment);
+  let lead = false;
+  if ( !clauses.some(c => c.what !== "other") ) {
+    const stop = line.indexOf(".", stepEnd);
+    const next = line.slice(stepEnd, (stop < 0) ? undefined : stop);
+    const following = clausesOf(next);
+    if ( following.some(c => c.what !== "other") ) { lead = true; segmentAt = stepEnd; segment = next; clauses = following; }
+  }
+  const after = lead ? line.slice(segmentAt + segment.length) : line.slice(stepEnd);
+  const known = clauses.filter(c => c.what !== "other");
+  if ( !known.length ) return other();
+  // Two growths of the same kind (the fist's damage and the hand's): which part takes which is not for a reader to guess.
+  if ( new Set(known.map(c => c.what)).size !== known.length ) return other();
+  const [first, ...also] = known;
+  // Something else is said in the paragraph before the sentence read (another upgrade), or grows after it.
+  const before = line.slice(bodyStart, lead ? stepStart : segmentAt).replace(/\b(?:In addition|Additionally|Also|De plus)\b,?/gi, "");
+  const grows = /\b(?:increases?|augmentent) (?:by|de) \d|\b(?:additional|extra|one more|supplémentaires?)\b/i;
+  const partial = (clauses.length > known.length) || STEP.test(after) || grows.test(after) || /\p{L}/u.test(before);
+  const { index, length, ...value } = first;
+  if ( value.what === "count" ) {
+    value.base = baseCountOf(text.slice(0, heading ? heading.index : opener.index), value.word, value.noun);
+    delete value.word;
+  }
+  // The fragment: the step and the clause it scales, whichever comes first.
+  const start = from + (lead ? stepStart : segmentAt + index);
+  const end = from + (lead ? segmentAt + index + length : stepEnd);
+  if ( !value.all ) delete value.all;
+  return { ...value, above, ...((every > 1) ? { every } : {}), ...(also.length ? { also: also.map(({ index: _i, length: _l, word: _w, all, ...c }) => (all ? { ...c, all } : c)) } : {}),
+    ...(partial ? { partial: true } : {}), fragment: text.slice(start, end), start, end };
 }
 
 /** Cantrip scaling: "The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10)" → `{ formula }`. */
 export function readCantripScaling(text) {
   const m = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?The damage increases by (\d+d\d+) when you reach levels? 5\b[^.]*/i.exec(text)
     // The older form: "This spell's damage increases when you reach certain levels. At 5th level, … an extra 1d8 …".
-    ?? /\bThis spell['’]s damage increases (?:by (\d+d\d+) )?when you reach (?:certain|higher|5th) levels?\b[^.]*\.(?:\s*At 5th level\b[^.]*?\b(?:an extra |by |deals? |to )(\d+d\d+))?/i.exec(text)
+    ?? /\b(?:This|The) spell['’]s damage increases (?:by (\d+d\d+) )?when you reach (?:certain|higher|5th) levels?\b[^.]*\.(?:\s*At 5th level\b[^.]*?\b(?:an extra |by |deals? |to )(\d+d\d+))?/i.exec(text)
     ?? /\b(?:Amélioration de sort mineur\s*[.:]?\s*)?(?:Les|Ces) dégâts augmentent de (\d+d\d+) (?:lorsque|quand) vous atteignez (?:le |les )?niveaux? 5\b[^.]*/i.exec(text);
   const formula = m ? (m[1] ?? m[2] ?? null) : null;
   return formula ? { formula, ...at(m) } : null;

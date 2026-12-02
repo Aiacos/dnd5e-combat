@@ -214,7 +214,9 @@ describe("mechanics read in SRD spells", () => {
     expect(one(r, "targetTypes").values).toEqual({ types: ["humanoid"] });
     // Lorenzo's guard: the Paralyzed effect is on the save activity — dnd5e applies it, no rule is proposed for it.
     expect(one(r, "outcomeStatus")).toMatchObject({ values: { on: "failedSave", status: "paralyzed" }, covered: { by: "data", reason: "activityEffect" } });
-    expect(one(r, "upcastOther").confidence).toBe("guess");
+    // "You can target one additional Humanoid for each spell slot level above 2": one more target per step, from one.
+    expect(one(r, "upcast")).toMatchObject({ values: { what: "count", noun: "target", step: 1, base: 1, above: 2 }, confidence: "exact" });
+    expect(kinds(r)).not.toContain("upcastOther");
     expect(r.unread).toEqual([]);
   });
 

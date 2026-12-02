@@ -425,9 +425,14 @@ export function readText({ html=null, text=null, language=null, header=null, act
     if ( saveActivities.length && (none.length === saveActivities.length) && statements.damage.length ) add({ kind: "saveDamage", values: { onSave: "half" }, confidence: "exact" }, statements.half.start, statements.half.end, statements.half.fragment);
     else native("saveHalf", statements.half, {}, "exact", saveActivities.some(a => a.onSave === "half") ? { by: "data", reason: "activity" } : null);
   }
-  if ( statements.upcast ) {
+  // A cantrip's "At Higher Levels" paragraph is its upgrade by character level, read below: not a slot scaling left unread.
+  if ( statements.upcast && !((statements.upcast.what === "other") && statements.cantripScaling) ) {
     if ( statements.upcast.what === "other" ) native("upcastOther", statements.upcast, {}, "guess");
-    else native("upcast", statements.upcast, { what: statements.upcast.what, formula: statements.upcast.formula, above: statements.upcast.above }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
+    else {
+      // Every value the reader gave (damage or healing dice, projectiles or targets, area, duration; `also`, `partial`).
+      const { fragment: _f, start: _s, end: _e, ...values } = statements.upcast;
+      native("upcast", statements.upcast, values, values.partial ? "guess" : "exact", activities.length ? { by: "data", reason: "activity" } : null);
+    }
   }
   if ( statements.cantripScaling ) native("cantripScaling", statements.cantripScaling, { formula: statements.cantripScaling.formula }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( head.fields.concentration ) native("concentration", head.fields.concentration, {}, "exact");
