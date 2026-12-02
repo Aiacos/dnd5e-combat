@@ -383,7 +383,7 @@ la sélection sans rien jouer.
 | `repasse-o9g` |  | §360 | Anneau d'invisibilité, Le Bouffon |
 | `repasse-o9g2` |  | §361 | Cape elfique : Perception passive des ennemis −5 |
 | `repasse-o9g3` |  | §362 | Bottes de rapidité : talons claqués, Vitesse doublée, attaques d'opportunité au Désavantage |
-| `repasse-o9h` |  | §363 | Poison, othur, pugilistes, résistance, perle, cor, parchemin, poussière, huile, dynamite |
+| `repasse-o9h` |  | §363 §601 | Poison, othur, pugilistes, résistance, perle, cor, parchemin, poussière, huile, dynamite |
 | `repasse-rayons` |  | §334 | rayons oculaires du Tyrannœil (Arène des sorts) |
 | `repasse-soins-jiangshi` |  | §460 | Absorption d'énergie du Jiangshi : soin égal aux dégâts nécrotiques (Arène des sorts) |
 | `repasse-teleport-apres-attaque` |  | §464 | Griffes de l'Esprit yugoloth : téléportation offerte après l'attaque (Arène des sorts) |

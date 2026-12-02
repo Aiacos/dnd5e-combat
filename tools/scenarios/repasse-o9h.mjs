@@ -12,6 +12,11 @@
  *  - poussière : Poussière de disparition — le Guerrier et le Clerc (à 3 m) Invisibles, même durée de 2 à 8 minutes ; pas le Zombi.
  *  - huile : Huile d'insaisissabilité — Liberté de mouvement 8 heures ; Graisse au sol 8 heures.
  *  - dynamite : la liasse d'un bâton fait 3d6.
+ * Dice (§601): the outcomes this scenario reads are forced through `api.mcp.rigD20` (Core#26) instead of tried until chance gives
+ * them — the attack d20 shows 15 (a hit on the Zombi, never a critical that doubles the 1d4 / 1d6 being read), the saves of the Clerc
+ * and of the Zombi show 2 (a failure by more than one point). A probe on the bench (2026-12-02) gave the order of the dice: the
+ * save is rolled before its damage, an attack may roll two d20 (advantage, disadvantage). `successAtCost` is fixed off: a save
+ * missed by one or two points opened its 20 s window and the scenario read before it closed.
  */
 const MODULE_ID = "dnd5e-combat";
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
@@ -48,6 +53,11 @@ export default {
     const fixes = await ctx.engine("setting", { key: "dataFixes" });
     ctx.restore(() => ctx.engine("setting", { key: "dataFixes", value: fixes.before }));
     await ctx.engine("setting", { key: "dataFixes", value: true });
+    const atCost = await ctx.engine("setting", { key: "successAtCost" });
+    ctx.restore(() => ctx.engine("setting", { key: "successAtCost", value: atCost.before }));
+    await ctx.engine("setting", { key: "successAtCost", value: false });
+    /** The next `count` dice on the GM client show `face` on a d20 (a smaller die shows the same fraction of its faces). */
+    const rig = (face, count) => ctx.engine("rigD20", { face, count });
     /** L'item du compendium, recréé à neuf (les réparations de données se font à la création). */
     const fresh = async (token, uuid) => {
       const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: token.id });
@@ -71,6 +81,7 @@ export default {
     const hitWith = async (itemId, target) => {
       for ( let i = 0; i < 15; i++ ) {
         await ctx.setHp(target, target === zombi ? hpZ : hpC);
+        await rig(15, 2);   // a hit, not a critical: two draws in case of advantage or disadvantage
         const used = await ctx.use({ tokenId: fighter.id, itemId, activityType: "attack", consume: false, targetTokenIds: [target.id],
           usageConfig: { [MODULE_ID]: { confirmed: true, autoReact: "none" } } });
         const r = await ctx.settle(used.usageMessageId).catch(() => null);
@@ -113,6 +124,7 @@ export default {
       const fumes = await fresh(fighter, `${DMG}dmgBurntOthurFum`);
       let poisoned = false;
       for ( let i = 0; (i < 10) && !poisoned; i++ ) {
+        await rig(2, 2);   // the Clerc's save, rolled before the damage, fails
         await use(fighter, fumes, "13ZvV9bxzM90FeQO", [cleric.id]);
         poisoned = (await added(cleric)).some(e => /Othur/i.test(e.name ?? ""));
       }
@@ -122,6 +134,7 @@ export default {
       for ( const [t, v] of [[fighter, 20], [cleric, 5]] ) await ctx.call("set-initiative", { combatantId: started.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
       await pause(800);
       const hpBefore = await ctx.hp(cleric);
+      await rig(2, 2);        // the save repeated at the start of his turn fails
       await ctx.nextTurn();   // le Clerc : début de son tour
       await pause(6000);
       const effectNow = (await added(cleric)).find(e => /Othur/i.test(e.name ?? ""));
@@ -173,6 +186,7 @@ export default {
       let trapped = false;
       for ( let i = 0; (i < 10) && !trapped; i++ ) {
         await clean();
+        await rig(2, 2);   // the Zombi's save, rolled before the 5d4, fails
         await use(fighter, bead, "OZHtgfnTZWKOg9JP", [], { area: { shape: "circle", x: centre.x + g / 2, y: centre.y + g / 2, radius: 2 * g } });
         trapped = (await added(zombi)).some(e => /Sphere of Force/i.test(e.name ?? ""));
       }
