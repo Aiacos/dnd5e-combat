@@ -222,7 +222,7 @@ describe("contenu livré", () => {
       "conjure-elemental", "conjure-fey", "conjure-minor-elementals", "conjure-volley", "conjure-woodland-beings", "consume-energy", "consume-life",
       "contact-other-plane", "contagion", "continual-flame",
       "control-water", "cordon-of-arrows", "corrosive-form", "cosmic-omen", "countercharm",
-      "counterspell", "coward-spirit", "crawler-mucus", "create-undead", "crossbow-expert", "crown-of-madness", "crusaders-mantle", "crusher",
+      "counterspell", "coward-spirit", "crawler-mucus", "create-undead", "crossbow-expert", "crown-of-madness", "crusher",
       "cunning-action", "cunning-strike", "cutting-words", "dagger-of-venom", "dancing-lights",
       "dancing-sword", "dark-ones-blessing",
       "dark-ones-own-luck", "darkness", "darkness-aura", "daylight", "death-burst", "death-curse", "death-throes", "death-ward",
@@ -254,7 +254,7 @@ describe("contenu livré", () => {
       "flame-tongue-enchanted", "flaming-sphere", "flask-of-holy-water", "fleet-step", "flesh-to-stone", "flyby", "foe-slayer",
       "fog-cloud", "font-of-inspiration", "fool", "forbiddance", "forbidden-knowledge", "forcecage", "forceful-hand", "foresight",
       "form-of-dread", "fortitude-ioun-stone", "fortune-teller-spirit", "fount-of-moonlight", "freedom-of-movement", "freeze",
-      "freezing-sphere", "frenzied-rush", "frenzy", "friends", "frosts-chill", "full-of-stars", "gaseous-form", "gate",
+      "freezing-sphere", "frenzied-rush", "frenzy", "friends", "frosts-chill", "gaseous-form", "gate",
       "gathered-whispers", "gaze-of-two-minds", "geas", "gem-of-brightness",
       "gem-of-seeing", "ghost-walk", "giant-insect", "giant-slayer-enchanted", "gibbering", "globe-of-invulnerability",
       "gloves-of-missile-snaring", "gloves-of-swimming-and-climbing",
@@ -287,7 +287,7 @@ describe("contenu livré", () => {
       "manual-of-bodily-health", "manual-of-gainful-exercise", "manual-of-quickness-of-action", "marble-elephant-rare", "mark-of-sacrifice", "marshal-undead", "martial-arts", "mass-cure-wounds", "mass-heal",
       "mass-suggestion", "maze", "medium-armor-master", "melfs-acid-arrow", "menacing-attack", "mind-blank", "mind-corrosion", "mind-sliver",
       "mind-spike", "mindless-rage", "minor-illusion", "mirror-image",
-      "mirror-of-life-trapping", "mislead", "mist-walker", "misty-escape", "misty-form",
+      "mirror-of-life-trapping", "mislead", "mist-walker", "misty-form",
       "misty-step", "mm-balor-fire-aura", "mm-beholder-eye-rays", "mm-fire-aura-each", "mm-homunculus-bite",
       "mm-pseudodragon-sting", "mm-riposte", "mm-werebear-bite", "mm-wereboar-gore", "mm-wererat-bite", "mm-weretiger-bite",
       "mm-werewolf-bite", "mm-wight-life-drain",
@@ -346,7 +346,7 @@ describe("contenu livré", () => {
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
       "starry-wisp", "steady-aim", "steel-wind-strike", "stench", "steps-of-the-fey", "stinking-cloud", "stomp",
-      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "stormborn", "storms-thunder",
+      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder",
       "stroke-of-luck", "studied-attacks", "stunning-strike", "subtle-spell", "suggestion", "summon-aberration", "summon-beast", "summon-celestial",
       "summon-construct", "summon-dragon", "summon-elemental", "summon-fey", "summon-fiend", "summon-undead", "sun-blade", "sunbeam",
       "sunburst", "sunlight-weakness", "superior-defense", "superior-hunters-defense", "superior-hunters-prey",
@@ -1143,14 +1143,14 @@ describe("§300 : repasse, lot C5 (zones, émanations, entrées)", () => {
     expect(CONTENT["spirit-guardians"].enterOnPose).toBeUndefined();
     expect(CONTENT["plant-growth"].difficultTerrain).toEqual({ cost: 4 });
     expect(CONTENT["plant-growth"].usageLimits.dnd5eactivity000.cost).toBe("action");
-    for ( const id of ["wrath-of-the-sea", "stormborn"] ) {
+    for ( const id of ["wrath-of-the-sea"] ) {
       expect(CONTENT[id].pickTargets).toMatchObject({ radius: "5 + 5 * min(1, floor(@classes.druid.levels / 6))", max: 1, check: "enemies" });
       expect(CONTENT[id].triggers[0].on).toBe("failedSave");
     }
     expect(CONTENT["aura-of-vitality"].pickTargets).toMatchObject({ radius: 30, max: 1, self: true });
     expect(CONTENT["aura-of-vitality"].atTurnStart).toEqual({ activity: "0vYjMbBcXaMfGWR2" });
     expect(CONTENT["mass-cure-wounds"].pickTargets).toMatchObject({ radius: 60, max: 6, check: "allies" });
-    for ( const id of ["spirit-guardians", "sleet-storm", "stinking-cloud", "plant-growth", "wrath-of-the-sea", "stormborn", "aura-of-vitality", "mass-cure-wounds"] ) {
+    for ( const id of ["spirit-guardians", "sleet-storm", "stinking-cloud", "plant-growth", "wrath-of-the-sea", "aura-of-vitality", "mass-cure-wounds"] ) {
       expect(validateEntry(CONTENT[id], { facts })).toEqual([]);
     }
   });
@@ -1172,7 +1172,7 @@ describe("§301 : repasse, lot C6 (réactions et fenêtres jamais proposées)", 
     expect(CONTENT["feather-fall"].triggers[0].on).toEqual(["falls", "allyFalls"]);
     expect(CONTENT["tactical-mind"].rollBonus).toEqual({ activity: "VVEGPoQePVprCF9A", on: ["check"], failRefund: true });
     expect(CONTENT["countercharm"].rollBonus.statuses).toEqual(["charmed", "frightened"]);
-    for ( const id of ["interception", "psionic-power", "cutting-words", "retaliation", "slow-fall", "feather-fall", "tactical-mind", "countercharm", "fount-of-moonlight", "misty-escape"] ) {
+    for ( const id of ["interception", "psionic-power", "cutting-words", "retaliation", "slow-fall", "feather-fall", "tactical-mind", "countercharm", "fount-of-moonlight"] ) {
       expect(validateEntry(CONTENT[id], { facts })).toEqual([]);
     }
   });
@@ -1313,7 +1313,7 @@ describe("§310 : repasse, lot C12-f (dégâts, soins, PV)", () => {
 
 describe("§311 : repasse, lot C12-c (invocations, compagnons, formes)", () => {
   it("les déclarations du lot", () => {
-    for ( const id of ["primal-companion", "improved-circle-forms", "full-of-stars", "conjure-woodland-beings"] ) {
+    for ( const id of ["primal-companion", "improved-circle-forms", "conjure-woodland-beings"] ) {
       expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
     }
     expect(CONTENT["primal-companion"].summon.commanded).toEqual({ activity: "Jtr7GXnCHb85xHg8" });

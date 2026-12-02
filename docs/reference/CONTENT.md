@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1014 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
+1010 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -16,11 +16,11 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `advantageIfFighting` | 6 | `charm-monster`, `charm-person`, `dominate-beast`, `dominate-monster`, `dominate-person`, `modify-memory` |
 | `afterSmite` | 1 | `smite-of-protection` |
 | `afterSneak` | 1 | `wails-from-the-grave` |
-| `afterTeleport` | 2 | `misty-escape`, `steps-of-the-fey` |
+| `afterTeleport` | 1 | `steps-of-the-fey` |
 | `antimagicZone` | 2 | `antimagic-cone`, `antimagic-field` |
 | `atTurnStart` | 3 | `aura-of-vitality`, `phantasmal-force`, `witch-bolt` |
 | `atZero` | 3 | `ancient-might`, `necrotic-husk`, `power-of-shadow` |
-| `aura` | 17 | `aura-of-alacrity`, `aura-of-authority`, `aura-of-bravery`, `aura-of-courage`, `aura-of-devotion`, `aura-of-life`, … |
+| `aura` | 14 | `aura-of-alacrity`, `aura-of-authority`, `aura-of-bravery`, `aura-of-courage`, `aura-of-devotion`, `aura-of-life`, … |
 | `avoidance` | 1 | `avoidance` |
 | `backfire` | 1 | `horn-of-blasting` |
 | `banishes` | 3 | `banishing-smite`, `banishment`, `maze` |
@@ -32,7 +32,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `blocksTempHp` | 1 | `swarm` |
 | `bolt` | 1 | `call-lightning` |
 | `bonusAttack` | 1 | `great-weapon-master` |
-| `breaksOn` | 11 | `boon-of-the-night-spirit`, `dust-of-disappearance`, `invisibility`, `mind-sliver`, `mislead`, `misty-escape`, … |
+| `breaksOn` | 10 | `boon-of-the-night-spirit`, `dust-of-disappearance`, `invisibility`, `mind-sliver`, `mislead`, `potion-of-invisibility`, … |
 | `breaksOnActivity` | 1 | `steps-of-the-fey` |
 | `breaksOnOrigin` | 1 | `friends` |
 | `breathAdvantage` | 1 | `dragon-scale-mail-enchanted` |
@@ -92,7 +92,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `effectsIf` | 11 | `esoteric-ward`, `hammer-of-thunderbolts-enchanted`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, `mm-weretiger-bite`, … |
 | `effectStatuses` | 6 | `coward-spirit`, `death-curse`, `divine-word`, `mm-beholder-eye-rays`, `mm-pseudodragon-sting`, `poisoned-needle` |
 | `effectThen` | 1 | `haste` |
-| `effectWhile` | 13 | `aspect-of-the-wilds`, `boon-of-the-night-spirit`, `bracers-of-defense`, `defense`, `dueling`, `fast-movement`, … |
+| `effectWhile` | 12 | `aspect-of-the-wilds`, `boon-of-the-night-spirit`, `bracers-of-defense`, `defense`, `dueling`, `fast-movement`, … |
 | `elementalAdept` | 1 | `elemental-adept` |
 | `elusive` | 1 | `elusive` |
 | `emanation` | 18 | `avenging-angel`, `death-burst`, `death-throes`, `deathly-stench`, `fear-aura`, `fetid-aura`, … |
@@ -208,7 +208,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `peerlessAim` | 1 | `boon-of-combat-prowess` |
 | `pendingDie` | 2 | `feinting-attack`, `lunging-attack` |
 | `persistentRage` | 1 | `persistent-rage` |
-| `pickTargets` | 12 | `aura-of-vitality`, `beacon-of-hope`, `channel-divinity`, `channel-divinity-cleric`, `clockwork-cavalcade`, `inspiring-smite`, … |
+| `pickTargets` | 11 | `aura-of-vitality`, `beacon-of-hope`, `channel-divinity`, `channel-divinity-cleric`, `clockwork-cavalcade`, `inspiring-smite`, … |
 | `piercer` | 1 | `piercer` |
 | `placesSummons` | 6 | `animate-dead`, `conjure-animals`, `grasping-vine`, `phantom-steed`, `project-image`, `summon-undead` |
 | `pointWall` | 5 | `arcane-gate`, `demiplane`, `gate`, `magnificent-mansion`, `mordenkainens-magnificent-mansion` |
@@ -252,7 +252,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `saveAutoFail` | 1 | `blight` |
 | `saveAutoSuccess` | 5 | `enthrall`, `falling-net`, `flesh-to-stone`, `friends`, `mirror-of-life-trapping` |
 | `saveAutoSuccessAgainst` | 1 | `greater-magic-resistance` |
-| `saveDamage` | 8 | `black-tentacles`, `contact-other-plane`, `evards-black-tentacles`, `holy-water`, `misty-escape`, `pale-tincture`, … |
+| `saveDamage` | 7 | `black-tentacles`, `contact-other-plane`, `evards-black-tentacles`, `holy-water`, `pale-tincture`, `poisoned-darts`, … |
 | `savedEffects` | 6 | `flesh-to-stone`, `heat-metal`, `mace-of-disruption`, `ottos-irresistible-dance`, `ray-of-enfeeblement`, `stunning-strike` |
 | `saveDisadvantageAgainst` | 1 | `demon-armor-enchanted` |
 | `saveDisadvantageFor` | 3 | `shatter`, `talisman-of-pure-good`, `talisman-of-ultimate-evil` |
@@ -307,7 +307,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `thrownDamage` | 1 | `thrown-weapon-fighting` |
 | `trace` | 7 | `armor-of-agathys`, `blade-ward`, `dispel-evil-and-good`, `flame-blade`, `moonlight-step`, `produce-flame`, … |
 | `transpose` | 1 | `tricksters-transposition` |
-| `triggers` | 290 | `abjure-foes`, `absorb-elements`, `absorption-ioun-stone`, `acid-arrow`, `air-element`, `ancient-might`, … |
+| `triggers` | 288 | `abjure-foes`, `absorb-elements`, `absorption-ioun-stone`, `acid-arrow`, `air-element`, `ancient-might`, … |
 | `turnStartHeal` | 1 | `survivor` |
 | `untypedDamage` | 3 | `freezing-sphere`, `mm-wight-life-drain`, `otilukes-freezing-sphere` |
 | `upkeep` | 1 | `crown-of-madness` |
@@ -360,7 +360,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `failedSave → disarm` | 2 | `disarming-attack`, `heat-metal` |
 | `failedSave → lift` | 1 | `reverse-gravity` |
 | `failedSave → mark` | 1 | `oil` |
-| `failedSave → move` | 11 | `elemental-attunement`, `forceful-hand`, `gust-of-wind`, `open-hand-technique`, `pushing-attack`, `stormborn`, … |
+| `failedSave → move` | 10 | `elemental-attunement`, `forceful-hand`, `gust-of-wind`, `open-hand-technique`, `pushing-attack`, `telekinetic`, … |
 | `failedSave → revertForm` | 1 | `moonbeam` |
 | `failedSave → status` | 16 | `brute-spirit`, `decanter-of-endless-water`, `earthquake`, `grasping-hand`, `grease`, `mace-of-disruption`, … |
 | `falls → cancel` | 1 | `ring-of-feather-falling` |
@@ -377,7 +377,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `isDamaged → damage` | 1 | `warding-bond` |
 | `isDamaged → remove` | 27 | `abjure-foes`, `animal-friendship`, `armor-of-agathys`, `avenging-angel`, `calm-emotions`, `channel-divinity`, … |
 | `isDamaged → resave` | 6 | `dominate-beast`, `dominate-monster`, `dominate-person`, `hideous-laughter`, `symbiotic-being`, `tashas-hideous-laughter` |
-| `isDamaged → use` | 10 | `absorb-elements`, `boon-of-energy-resistance`, `fount-of-moonlight`, `hellish-rebuke`, `mist-walker`, `misty-escape`, … |
+| `isDamaged → use` | 9 | `absorb-elements`, `boon-of-energy-resistance`, `fount-of-moonlight`, `hellish-rebuke`, `mist-walker`, `retaliation`, … |
 | `isHit → damage` | 4 | `armor-of-agathys`, `avenger-spirit`, `corrosive-form`, `fire-shield` |
 | `isHit → halve` | 4 | `beguiling-defenses`, `sentinel-at-deaths-door`, `toxic-escape`, `uncanny-dodge` |
 | `isHit → miss` | 1 | `illusory-self` |

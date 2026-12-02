@@ -78,16 +78,8 @@ export const WARLOCK = Object.freeze({
     saveDamage: { PPflqO75qwj2WJP9: "none" },
     breaksOnActivity: { zgz1KLkZUycIeVF9: ["attack", "damage", "spell"] }
   },
-  // §92 : Échappatoire brumeuse — deux options de plus : Foulée évanescente (Invisible jusqu'au début de votre tour suivant, ou
-  // jusqu'à une attaque, des dégâts, un sort : `breaksOn`) et Foulée effroyable (Sagesse ou 2d10 psychiques, à 1,50 m de la case
-  // quittée OU d'arrivée, au choix). La Foulée brumeuse par une Réaction aux dégâts : l'activité « cast » de la donnée.
-  "misty-escape": {
-    // §301 : « quand vous subissez des dégâts, Foulée brumeuse par une Réaction » — l'activité « cast » de la donnée.
-    triggers: [{ on: "isDamaged", do: [{ type: "use", activity: "2ceGTpBbBclN3qF9" }] }],
-    afterTeleport: { spells: ["misty-step"], options: [{ activity: "KMyLMOnvFbMuoRYa" }, { activity: "kj8zIhPbjs4UIHtc", around: "left" }, { activity: "kj8zIhPbjs4UIHtc", around: "arrival" }] },
-    breaksOn: ["attack", "damage", "spell"],
-    saveDamage: { kj8zIhPbjs4UIHtc: "none" }
-  },
+  // §601: Misty Escape (Archfey 6) needs no entry since the Player's Handbook 3.0.0: its options are on steps-of-the-fey (above).
+  // The old entry also matched the 2014 SRD Vampire's "Misty Escape" by its identifier.
   // Sorts psychiques (Grand Ancien 3) : « quand vous lancez un sort d'Occultiste qui inflige des dégâts, vous pouvez changer leur type
   // en psychique » — proposé avec les types du sort avant le jet (adapter/messages.mjs). La seconde moitié (Enchantement ou Illusion
   // sans composante verbale ni somatique) reste à la fiche.

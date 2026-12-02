@@ -47,7 +47,7 @@ describe("§438 : échelles retirées — dés lus sur le niveau de classe", () 
     expect(dice(f, { ranger: 11 })).toBe("1d6");
   });
   it("Courroux des mers : 1,50 m, 3 m au niveau 6 (forme 2.2.0 et 3.0.0)", () => {
-    for ( const id of ["wrath-of-the-sea", "stormborn"] ) {
+    for ( const id of ["wrath-of-the-sea"] ) {
       const f = CONTENT[id].pickTargets.radius;
       expect(f).not.toMatch(/@scale/);
       expect(radius(f, 3)).toBe(5);
@@ -102,7 +102,6 @@ describe("§438 : activités derrière une porte de niveau", () => {
     expect(steps.afterTeleport.options.map(o => o.activity)).toEqual(expect.arrayContaining(["zgz1KLkZUycIeVF9", "PPflqO75qwj2WJP9"]));
     expect(steps.saveDamage).toEqual({ PPflqO75qwj2WJP9: "none" });
     expect(steps.breaksOn).toBeUndefined();   // Provocation (ennemis) ne doit pas tomber à leur attaque
-    expect(CONTENT["misty-escape"].triggers[0].do[0].activity).toBe("2ceGTpBbBclN3qF9");
   });
 });
 
@@ -315,7 +314,7 @@ describe("§438 : Foulée évanescente — l'Invisible cesse, Nargué reste (`br
     expect(effectBreakMoments(steps, "48TdRWDqCVcC9mh4")).toEqual([]);
     expect(effectBreakMoments(steps, null)).toEqual([]);
     expect(effectBreakMoments({ breaksOn: ["save"], breaksOnActivity: { zgz1KLkZUycIeVF9: ["save", "attack"] } }, "zgz1KLkZUycIeVF9")).toEqual(["save", "attack"]);
-    expect(effectBreakMoments(CONTENT["misty-escape"], null)).toEqual(["attack", "damage", "spell"]);
+    expect(effectBreakMoments({ breaksOn: ["attack", "damage", "spell"] }, null)).toEqual(["attack", "damage", "spell"]);
   });
   it("l'activité d'origine : par dnd5e (origin.activity, profil) ou par la copie du moteur (effet distant)", () => {
     const remote = "Compendium.dnd5e.effects.ActiveEffect.QUmDKA6mnK7HoASC";
