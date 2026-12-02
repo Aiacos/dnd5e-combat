@@ -67,6 +67,14 @@ export function retaliationsFor({ bearerToken, attackerToken, activity, attackMo
 }
 
 /** Les jets de dégâts d'une riposte : l'activité de dégâts de l'item (au niveau de lancement), ou la formule déclarée. */
+/**
+ * A declared formula with its roll data filled in, a die count left in parentheses written plainly: `(@scaling)d8` reads `1d8` on
+ * the card, not `(1)d8` (§594). The roll is the same; only what the table reads changes.
+ */
+function plainFormula(formula, data) {
+  return Roll.replaceFormulaData(String(formula), data ?? {}).replace(/\((\d+)\)(?=d\d)/g, "$1");
+}
+
 async function rollsFor({ declaration, step }, bearer) {
   const item = fromUuidSync(declaration.item ?? "", { strict: false });
   const effect = declaration.effect ? fromUuidSync(declaration.effect, { strict: false }) : null;
@@ -80,7 +88,7 @@ async function rollsFor({ declaration, step }, bearer) {
       .map(r => new CONFIG.Dice.DamageRoll(r.parts.join(" + "), r.data ?? activity.getRollData(), r.options ?? {}));
   }
   const data = item?.getRollData?.() ?? bearer.getRollData();
-  return [new CONFIG.Dice.DamageRoll(step.formula, data, { type: step.damageType, types: [step.damageType], properties: ["mgc"] })];
+  return [new CONFIG.Dice.DamageRoll(plainFormula(step.formula, data), data, { type: step.damageType, types: [step.damageType], properties: ["mgc"] })];
 }
 
 /**
@@ -137,7 +145,7 @@ export async function inflict({ step, item=null, scaling=0, speaker, targetUuid,
   else {
     const data = item?.getRollData?.() ?? {};
     // `properties` : magiques par défaut (sorts, capacités) ; §21 : Écorchure garde celles de l'arme (une arme ordinaire ne l'est pas).
-    rolls = [new CONFIG.Dice.DamageRoll(step.formula, data, { type: step.damageType, types: [step.damageType], properties })];
+    rolls = [new CONFIG.Dice.DamageRoll(plainFormula(step.formula, data), data, { type: step.damageType, types: [step.damageType], properties })];
   }
   if ( !rolls.length ) return null;
   for ( const roll of rolls ) await roll.evaluate();
