@@ -54,8 +54,11 @@ function canonical(value) {
  *   layers: Array<{layer: string, source: string|null, keys: string[], redundant: string[], unresolved: string[]}>,
  *   keys: string[], dataOnly: boolean, data: {activities: Record<string, number>, effects: number},
  *   unresolved: Array<{layer: string, source: string|null, key: string, selector: string, reason: string|null}>,
- *   selectors: Array<{layer: string, source: string|null, key: string, selector: string, id: string}>
+ *   selectors: Array<{layer: string, source: string|null, key: string, selector: string, id: string}>,
+ *   roles: Array<{layer: string, source: string|null, id: string, selector: string, via: "id"|"selector"|"none", to: string|null, reason: string|null}>
  * }}
+ *   `roles` (§596): for each id a table's rule cites with a fallback (core/content/roles.mjs), which of the two designated it on this
+ *   item — `id` (the item carries it), `selector` (it was missing, the selector designates `to`), `none` (missing, rule read as written).
  *   `alias`: the identifier the item carries, when it is read under another one through an alias.
  *   `layers`: only those that declare something, or cite a selector that found nothing. `unresolved` (of a layer): those selectors;
  *   (of the verdict): each of them with the entry key it dropped and why (`none`, `several`) — a rule written for an activity or an
@@ -68,7 +71,9 @@ export function verdictFrom({ identifier, layers=[], activities=[], effects=0, a
   let below = null;
   const unresolved = [];
   const selectors = [];
-  for ( const { layer, source=null, entry, unresolved: lost=[], resolved: met=[] } of layers ) {
+  const roles = [];
+  for ( const { layer, source=null, entry, unresolved: lost=[], resolved: met=[], roles: fallbacks=[] } of layers ) {
+    for ( const line of fallbacks ) roles.push({ layer, source, ...line });
     if ( !VERDICT_LAYERS.includes(layer) ) throw new Error(`verdict: unknown layer "${layer}"`);
     for ( const { key, selector, reason=null } of lost ) unresolved.push({ layer, source, key, selector, reason });
     for ( const { key, selector, id } of met ) selectors.push({ layer, source, key, selector, id });
@@ -93,6 +98,6 @@ export function verdictFrom({ identifier, layers=[], activities=[], effects=0, a
     status, applies: !!applies, handled: engine, identifier: identifier?.id ?? null, identifierFrom: identifier?.from ?? null,
     alias: (identifier?.from === "alias") ? (identifier.alias ?? null) : null,
     layers: read, keys, dataOnly: !!keys.length && !ruleKeys.length,
-    data: { activities: counts, effects: Number(effects) || 0 }, unresolved, selectors
+    data: { activities: counts, effects: Number(effects) || 0 }, unresolved, selectors, roles
   };
 }

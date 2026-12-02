@@ -17,7 +17,7 @@ describe("item verdict", () => {
   it("no layer, no activity: none", () => {
     const v = verdictFrom({ identifier: { id: null, from: null } });
     expect(v).toEqual({ status: "none", applies: true, handled: [], identifier: null, identifierFrom: null, alias: null, layers: [], keys: [],
-      dataOnly: false, data: { activities: {}, effects: 0 }, unresolved: [], selectors: [] });
+      dataOnly: false, data: { activities: {}, effects: 0 }, unresolved: [], selectors: [], roles: [] });
   });
 
   it("no rule but activities: data, with the activities counted by type", () => {

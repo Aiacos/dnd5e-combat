@@ -49,6 +49,7 @@ import { ITEM_FIXES } from "./item-fixes.mjs";
 import { GM_ALERTS } from "./gm-alerts.mjs";
 import { mergeEntries, hasSelectors } from "../core/content.mjs";
 import { SOURCE_IDENTIFIERS } from "./sources.mjs";
+import { ROLES } from "./roles.mjs";
 import { BURSTS, RECASTS, TURN_STARTS, BOLTS, OBSCURES, HEAL_MAX, DUPLICATES, SAVE_ADVANTAGES, ON_FELL, BONUS_ATTACKS, REACTIVE_SPELLS, FREE_SOMATIC, PROJECTILES, LEAPS } from "./bursts.mjs";
 
 /**
@@ -126,6 +127,21 @@ function build() {
 
 /** Le contenu livré avec le moteur, seul. */
 export const SHIPPED = build();
+
+/**
+ * §596: the role fallbacks of the shipped rules (content/roles.mjs), by identifier — kept BESIDE `SHIPPED`, not merged into its entries,
+ * so the entries every item reads stay what they were (and cost what they cost): `contentOf` reads them only to check the item carries
+ * the ids. An SRD alias reads the fallbacks of the identifier whose entry it shares (same object, see `build`).
+ */
+export const SHIPPED_ROLES = (() => {
+  const out = { ...ROLES };
+  for ( const [srd, phb] of Object.entries(SRD_ALIASES) ) {
+    if ( (SHIPPED[srd] === SHIPPED[phb]) && ROLES[phb] && !ROLES[srd] ) out[srd] = ROLES[phb];
+    else if ( (SHIPPED[srd] === SHIPPED[phb]) && ROLES[srd] && !ROLES[phb] ) out[phb] = ROLES[srd];
+  }
+  return Object.freeze(out);
+})();
+
 
 /** Le contenu en vigueur : le contenu livré, plus les tables enregistrées. Même objet pour toute la session (lu par référence). */
 export const CONTENT = { ...SHIPPED };

@@ -13,6 +13,7 @@ import { validateConcentrationRule } from "../concentration.mjs";
 import { SPELL_COMPONENTS } from "../spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
 import { validateDataFixes } from "../data-fixes.mjs";
+import { validateRoles } from "./roles.mjs";
 import { validateSaveDisadvantageAgainst } from "../eligibility.mjs";
 import { validateOnDamageTaken } from "../damage-traits.mjs";
 import { validateReducesForcedMove } from "../forced-move.mjs";
@@ -518,6 +519,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   // O1 (§335) : corrections de la donnée premium d'un objet (core/data-fixes.mjs).
   if ( "dataFixes" in entry ) errors.push(...validateDataFixes(entry.dataFixes, at));
+  // §596: the role fallback of each id the rule cites (core/content/roles.mjs).
+  if ( "roles" in entry ) errors.push(...validateRoles(entry.roles, at));
   if ( "spellFixes" in entry ) {
     if ( !isObject(entry.spellFixes) ) errors.push(`${at}spellFixes: { cast activity id: [fixes] }`);
     else for ( const [id, fixes] of Object.entries(entry.spellFixes) ) {

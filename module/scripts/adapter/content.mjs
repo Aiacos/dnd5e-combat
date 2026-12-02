@@ -10,8 +10,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { mergeEntries, validateEntry, CONTENT_VERSION, ENTRY_KEYS, hasSelectors, resolveEntry, shapeSignature } from "../core/content.mjs";
-import { CONTENT, SOURCES, ALIASES, identityStamp, citesSelectors, declarationsOf, tablesStamp } from "../content/index.mjs";
+import { mergeEntries, validateEntry, CONTENT_VERSION, ENTRY_KEYS, hasSelectors, resolveEntry, shapeSignature, applyRoles, locateSelector } from "../core/content.mjs";
+import { CONTENT, SOURCES, ALIASES, identityStamp, citesSelectors, declarationsOf, tablesStamp, SHIPPED_ROLES } from "../content/index.mjs";
 import { ENCHANTMENT_SOURCES } from "../content/sources.mjs";
 import { BASIC_ACTIONS } from "../content/actions.mjs";
 import { factsFor } from "./facts.mjs";
@@ -301,6 +301,60 @@ function tablesLayer(item, id) {
   return value;
 }
 
+/**
+ * §596: whether an item carries an activity or an effect of this id — a Foundry collection (`has`), or plain data (tests, sources).
+ */
+function carriesId(item, id) {
+  return inList(item?.system?.activities, id) || inList(item?.effects, id);
+}
+function inList(list, id) {
+  if ( !list ) return false;
+  if ( typeof list.has === "function" ) return list.has(id);
+  if ( Array.isArray(list) ) return list.some(x => (x?.id ?? x?._id) === id);
+  return (typeof list === "object") && (id in list);
+}
+
+/** §596: how many times a role fallback was resolved on an item (tests: the id path never gets here). */
+let roleResolutions = 0;
+export const roleResolutionCount = () => roleResolutions;
+
+/**
+ * §596: the entry of the tables with its `roles` applied (core/content/roles.mjs). THE ID PATH: when every id of `roles` is on the item
+ * — the official item, and every copy that kept its ids — the entry is returned as it is, the same object, and no selector is read.
+ * Only when one is missing are the fallbacks resolved, all or nothing, kept per item until its shape or the tables change.
+ */
+const rolesApplied = new WeakMap();
+
+/** The fallbacks that apply to an identifier's tables entry: the shipped ones (kept beside the table), then a registered table's own. */
+const rolesFor = (id, entry) => (entry?.roles ? { ...SHIPPED_ROLES[id], ...entry.roles } : (SHIPPED_ROLES[id] ?? null));
+
+/** The ids of each identifier's shipped fallbacks, listed once: the id path walks a plain array (measured, §596). */
+const SHIPPED_ROLE_IDS = new Map(Object.entries(SHIPPED_ROLES).map(([id, roles]) => [id, Object.keys(roles)]));
+
+function withRoles(item, id, entry) {
+  if ( !entry ) return entry;
+  const ids = entry.roles ? Object.keys(rolesFor(id, entry)) : SHIPPED_ROLE_IDS.get(id);
+  if ( !ids ) return entry;
+  const activities = item?.system?.activities;
+  const effects = item?.effects;
+  for ( let i = 0; i < ids.length; i++ ) {
+    if ( activities?.has?.(ids[i]) || effects?.has?.(ids[i]) || carriesId(item, ids[i]) ) continue;
+    return rolesOn(item, entry, rolesFor(id, entry)).entry;
+  }
+  return entry;
+}
+
+/** The fallbacks of an entry resolved on an item: `{entry, roles}` (the report of applyRoles). */
+function rolesOn(item, entry, roles) {
+  const shape = shapeOf(item);
+  const sig = `${tablesStamp()}|${shapeSignature(shape)}`;
+  const hit = rolesApplied.get(item);
+  if ( (hit?.sig === sig) && (hit.source === entry) ) return hit.value;
+  const value = applyRoles(entry, id => carriesId(item, id), selector => { roleResolutions++; return locateSelector(selector, shape); }, roles);
+  rolesApplied.set(item, { sig, source: entry, value });
+  return value;
+}
+
 /** §580: a layer read outside the tables (world override, item flags, enchantment), resolved against the item when it cites selectors. */
 const resolvedLayer = (item, layer, cites=hasSelectors(layer)) => ((layer && cites) ? resolveEntry(layer, shapeOf(item)) : { entry: layer, unresolved: [], resolved: [] });
 
@@ -323,7 +377,8 @@ export function contentOf(item) {
     return { identifier: id, entry: general ? mergeEntries([general]) : null, layers: { text: false, module: !!general, world: false, item: false } };
   }
   // §580: an identifier no table cites a selector under (nearly all of them) is read straight from `CONTENT`.
-  const module = !id ? null : (citesSelectors(id) ? tablesLayer(item, id).entry : (CONTENT[id] ?? null));
+  // §596: then the role fallbacks of the shipped rules, read only when an id they cite is missing from the item.
+  const module = withRoles(item, id, !id ? null : (citesSelectors(id) ? tablesLayer(item, id).entry : (CONTENT[id] ?? null)));
   const layers = { text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)).entry, module, world: worldLayer(item, id).entry,
     item: resolvedLayer(item, itemLayer(item)).entry };
   return {
@@ -349,7 +404,14 @@ export function layersOf(item) {
   const identifier = identifierOf(item);
   const shape = shapeOf(item);
   return { identifier, text: textLayer(item), enchant: resolvedLayer(item, enchantmentLayer(item)),
-    tables: declarationsOf(identifier.id).map(({ source, entry }) => ({ source, ...resolveEntry(entry, shape) })),
+    // §596: each table with its role fallbacks applied, and which of the id or the selector designated each one (`roles`).
+    tables: declarationsOf(identifier.id).map(({ source, entry }) => {
+      const resolved = resolveEntry(entry, shape);
+      const fallbacks = source ? (resolved.entry?.roles ?? null) : (SHIPPED_ROLES[identifier.id] ?? null);
+      const { entry: final, roles } = fallbacks ? applyRoles(resolved.entry, id => carriesId(item, id), selector => locateSelector(selector, shape), fallbacks)
+        : { entry: resolved.entry, roles: [] };
+      return { source, ...resolved, entry: final, roles };
+    }),
     world: worldLayer(item, identifier.id), item: resolvedLayer(item, itemLayer(item)) };
 }
 

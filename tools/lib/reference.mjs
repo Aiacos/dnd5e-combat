@@ -519,7 +519,23 @@ async function addressingSection() {
     "- Each table is resolved against the item before the layers are merged, so a selector and an id that designate the same activity",
     "  merge as one. World overrides and item flags take selectors too.",
     "- A string that is exactly a selector is read as one wherever it stands in an entry.",
-    "- Shipped content keeps citing ids: they are the ids of the official documents, and nothing changes for them."
+    "- Shipped content keeps citing ids: they are the ids of the official documents, and nothing changes for them. Where a role",
+    "  selector can stand in for one safely, it is added beside it as a fallback (`roles`, below).",
+    "",
+    "#### Role fallbacks (`roles`)",
+    "",
+    "An entry may add `roles: { \"<activity or effect id>\": \"<selector>\" }` beside its rule, whose body keeps citing ids. It is how a",
+    "shipped rule reaches a copy of the same item that another tool brought with other ids (an importer, a home copy):",
+    "",
+    "- **The id first.** When the item carries every id of `roles`, the entry is read exactly as written, and no selector is resolved.",
+    "- **Only when an id is missing** is its selector read, **all or nothing**: every missing id must designate exactly one activity or",
+    "  effect, one the entry does not cite already and no other fallback took; then the missing ids are replaced by those, as values and",
+    "  as map keys (`dataFixes` aside). If one of them does not resolve, the entry is read as written.",
+    "- A fallback takes no rank (refused by validation): on another layout a rank would pick the wrong activity silently.",
+    "- `api.content.verdict(item).roles` says, for each id, which of the two designated it: `via: \"id\"`, `\"selector\"` (with `to`, the",
+    "  id on this item), or `\"none\"` (with `reason`: `none`, `several`, `taken`, or `blocked` when another missing id did not resolve).",
+    "- The shipped fallbacks live in `module/scripts/content/roles.mjs`, generated and proved against the official items by",
+    "  `node tools/roles.mjs <Foundry Data> --family <family>` (`--check`: every shipped fallback still holds)."
   ];
 }
 
