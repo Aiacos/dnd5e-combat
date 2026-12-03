@@ -20,6 +20,33 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    version: "0.298.0",
+    highlights: [
+      "secoursRoles", "donneesAventures", "visionVeritableCouleur", "pvFlottants", "rangeesSansDetails", "mainSecondaireMemoire",
+      "reglesPhb22", "echecsCritiques", "abriHauteur", "prisePolyvalente", "deplacementVolontaire", "preparationHomebrew"
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: { [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0" },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.4.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [
+      { id: "pvMjMuets" },
+      { id: "secoursImport" },
+      { id: "phb22Fiches", when: { module: PHB } }
+    ],
+    checks: [
+      { id: "phb3-items", when: { module: PHB, min: "3.0.0" } },
+      { id: "data-fixes", when: { module: "dnd-phandelver-below" } },
+      { id: "data-fixes", when: { module: "dnd-tomb-annihilation" } },
+      { id: "data-fixes", when: { module: "dnd-adventures-faerun" } }
+    ]
+  },
+  {
     version: "0.297.2",
     highlights: ["egideCreation"],
     tested: {
