@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-472 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+474 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -133,6 +133,7 @@ la sélection sans rien jouer.
 | `echecs-critiques` |  | §207 | table sur un 1 naturel (Core#26), PJ et PNJ, par nom et par UUID |
 | `echelle-etats` |  | §495 | Essai : empoisonné |
 | `egide-abjurateur` | Arène de l'abjuration | §414 §16.11 §38 §156 | création, absorption, recharge, Lien protecteur, Égide projetée |
+| `egide-apres-repos` | Arène de l'abjuration | §410 §607 | after a Long Rest it can be created again, and an Abjuration spell offers to create it |
 | `egide-non-creee` | Arène de l'abjuration | §42.1 §16.11 | a plain click creates it first, then refills it; damage absorbed only once created |
 | `egide-projetee` |  | §38 | l'égide du Magicien absorbe les dégâts du Guerrier |
 | `elemental-affinity-once` |  | §569 | Elemental Affinity: the Charisma modifier on one ray of Scorching Ray, not on each (#291, §569) |
@@ -408,6 +409,7 @@ la sélection sans rien jouer.
 | `roublard` |  | §20 | Attaque sournoise, Frappe malicieuse, Ruse, Visée appliquée, Esquive totale, Insaisissable, Assassinat |
 | `sanctuaire` |  | §16 | le Zombi doit réussir une sauvegarde pour attaquer le Magicien |
 | `sans-charge` |  | §77 §410 | Nuage fétide du Dretch, le MJ lance quand même |
+| `sans-das-choix` | Arène de l'abjuration | §611 | dnd5e's activity choice is left to the player (Arcane Ward) |
 | `sans-opportunite` |  | §18.15 | Agile, Rôder |
 | `saut-vaincus` |  |  | turn skips defeated NPCs (setting skipDefeatedNpcs) |
 | `saut` |  | §208 | longueur avec et sans élan, Bottes, atterrissage, chute automatique |

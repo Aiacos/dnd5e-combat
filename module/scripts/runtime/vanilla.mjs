@@ -29,6 +29,8 @@ const FLAG = `flags.${MODULE_ID}.vanilla`;
 export async function useWithoutDas(subject, { event=null }={}) {
   if ( !subject?.use ) return null;
   log(`${subject.name ?? subject.item?.name}: used without DAS (dnd5e alone)`);
+  // §611: marked before dnd5e's activity choice opens, so the engine leaves that choice to the player (runtime/activity-choice.mjs).
+  markPending([subject.uuid]);
   return subject.use({ event, [MODULE_ID]: { vanilla: true } }, {}, { data: { flags: { [MODULE_ID]: { vanilla: true } } } });
 }
 

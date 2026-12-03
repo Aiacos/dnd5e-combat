@@ -19,12 +19,14 @@ export function slotLeft(spells, level, slotKey=null) {
 }
 
 /**
- * Le coût d'une consommation, s'il se lit sans jet : un entier ; une formule (« 1d4 ») compte pour 1 (on ne refuse pas d'avance ce qu'un
- * jet pourrait permettre).
+ * The cost of a consumption when it reads without a roll: an integer; a formula ("1d4") counts as 1 (nothing is refused ahead of what
+ * a roll could allow), and a formula with a leading minus counts as -1 (a gain).
  */
 export function plainCost(value) {
   const n = Number(value);
-  return Number.isFinite(n) ? n : 1;
+  if ( Number.isFinite(n) ) return n;
+  // A formula with a leading minus gives back (Create Ward: "-@item.uses.max" refills the ward): a gain, never missing.
+  return /^\s*-/.test(String(value ?? "")) ? -1 : 1;
 }
 
 /**

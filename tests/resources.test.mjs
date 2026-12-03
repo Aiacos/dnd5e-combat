@@ -39,6 +39,13 @@ describe("coûts et manques", () => {
     expect(plainCost("1d4")).toBe(1);
   });
 
+  it("a formula with a leading minus is a gain, never missing (Create Ward at 0 after a Long Rest)", () => {
+    expect(plainCost("-@item.uses.max")).toBe(-1);
+    expect(plainCost(" -1d4")).toBe(-1);
+    expect(plainCost("-2")).toBe(-2);
+    expect(isShort({ cost: plainCost("-@item.uses.max"), available: 0 })).toBe(false);
+  });
+
   it("manque : coût positif au-dessus de ce qui reste", () => {
     expect(isShort({ cost: 1, available: 0 })).toBe(true);
     expect(isShort({ cost: 2, available: 1 })).toBe(true);
