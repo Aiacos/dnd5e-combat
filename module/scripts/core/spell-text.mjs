@@ -195,8 +195,11 @@ const RULE_READERS = [
   // `side`: the attacks against the bearer of the item's effect, or its own. Exact only when the effect has a bearer the item makes
   // (a target of its save or attack, or the caster of a "Self" spell) and nothing narrows the rule: a creature type, an aura, one
   // attack ("the next attack roll"), only some attacks ("Strength-based"), against the caster only ("against you" from the target).
+  // Nor under concentration: the caster's concentration effect comes from the same item, and the engine's `target.hasEffect` /
+  // `source.hasEffect` count it (adapter/facts.mjs `hasEffectFrom`, seen on the bench 2026-12-03): the caster would bear the rule too.
   function attackModifier(s, ctx) {
     const out = [];
+    const held = !ctx?.concentration;
     const narrowed = /\b(?:if|while|when|whenever|unless|until the (?:start|end) of|next attack roll|in the (?:aura|area|cylinder|sphere|emanation)|within the|-based|of those types|of your choice)\b/i;
     const carried = ctx?.has?.save || ctx?.has?.attack;
     const seen = /\bif the attacker can see (?:it|the target|the creature|that creature)\b/i.test(s) ? [{ fact: "source.seesTarget" }] : null;
@@ -208,7 +211,7 @@ const RULE_READERS = [
       const mode = (against[2] ?? "").toLowerCase();
       const who = (against[3] ?? against[1] ?? "").toLowerCase();
       const onYou = who === "you";
-      const sure = !narrowed.test(bare) && (onYou ? ctx?.self : carried) && !(against[1] && against[3] && /\S/.test(against[1]));
+      const sure = held && !narrowed.test(bare) && (onYou ? ctx?.self : carried) && !(against[1] && against[3] && /\S/.test(against[1]));
       out.push({ kind: "attackModifier", values: { mode, carrier: "effect", side: "againstBearer", ...(seen ? { condition: seen } : {}) }, confidence: sure ? "exact" : "guess", fragment: against[0] });
       return out;
     }
@@ -217,7 +220,7 @@ const RULE_READERS = [
       ?? /\b(?:You|It|The target) makes? (?:[A-Z][a-z]+(?:- and [A-Z][a-z]+)?-based )?attack rolls with (advantage|disadvantage)\b/i.exec(s);
     if ( by ) {
       const onYou = /^you\b/i.test(by[0]);
-      const sure = !narrowed.test(s) && (onYou ? ctx?.self : carried);
+      const sure = held && !narrowed.test(s) && (onYou ? ctx?.self : carried);
       out.push({ kind: "attackModifier", values: { mode: by[1].toLowerCase(), carrier: "effect", side: "byBearer" }, confidence: sure ? "exact" : "guess", fragment: by[0] });
     }
     return out;
@@ -626,7 +629,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( rulesRead && (head.nature !== "creature") ) {
     // `nature`: a spell, a feat, an item… (who carries a rule); `self`: a "Self" range (the caster bears the effect); `statuses`: the
     // conditions read so far (a later "A Restrained creature can…" or "The target … can make a check" speaks of them).
-    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self",
+    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration,
       get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) } };

@@ -86,9 +86,12 @@ describe("family 3: repeated saves, Advantage on attacks and saves, escapes", ()
     expect(rules("For the duration, any creature has Disadvantage on attack rolls against you.", SELF)).toEqual(["attackModifier:bearerAttackModifier:exact"]);
     expect(rules(`${SAVE} On a failed save, the target has Disadvantage on attack rolls for the duration.`)).toEqual(["attackModifier:bearerAttackModifier:exact"]);
   });
-  it("keeps a narrowed attack modifier a guess (a creature type, an aura, the next attack only)", () => {
+  it("keeps a narrowed attack modifier a guess (a choice of creatures, an aura, concentration)", () => {
     expect(rules("For the duration, creatures of your choice have Disadvantage on attack rolls against you.", SELF)).toEqual(["attackModifier:bearerAttackModifier:guess"]);
     expect(rules("While in the aura, creatures have Disadvantage on attack rolls against them.", SELF)).toEqual(["attackModifier:bearerAttackModifier:guess"]);
+    // Under concentration, the caster's concentration effect comes from the same item: the engine would apply the rule to the caster too.
+    expect(rules(`${SAVE} On a failed save, the target glows. Attack rolls against the target have Advantage.`, HEAD.replace("Duration: 1 minute", "Duration: Concentration, up to 1 minute")))
+      .toEqual(["attackModifier:bearerAttackModifier:guess"]);
   });
   it("reads a feature's Advantage on saves against conditions or magic; a spell's is a guess", () => {
     expect(rules("You have Advantage on saving throws against being Charmed or Frightened.", "Iron Mind\nFeat")).toEqual(["saveAdvantage:saveAdvantage:exact"]);
