@@ -86,7 +86,11 @@ export const BRICKS = Object.freeze({
   movableZone:     { key: "movable", declared: e => !!e?.movable },
   obscures:        { key: "obscures", declared: e => !!e?.obscures },
   effectEnds:      { key: "effectEnds", recipe: "effectEnds", declared: e => !!e?.effectEnds },
+  // §612: a summoning spell's creature, read from the stat block it prints. The recipe writes how the engine plays it (initiative);
+  // the creature and its summon activity are the item's data (a workshop builds them from `reading.statBlock`).
+  summon:          { key: "summon", recipe: "summon", values: v => ({ initiative: v.initiative ?? "after" }), declared: e => !!e?.summon },
   // --- what dnd5e's data holds ---------------------------------------------------------------------------------------------------
+  summonScaling:   { native: true },
   concentration:   { native: true },
   duration:        { native: true },
   save:            { native: true },
@@ -100,6 +104,9 @@ export const BRICKS = Object.freeze({
   activeEffect:    { native: true },
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
+  // §612: traits of one creature for one variant only ("(Air Only)"), and what grows with the spell beyond a bonus (attacks per level).
+  summonVariants:  {},
+  summonByLevel:   {},
   laterTurnsAction:{},
   commandedTurn:   {},
   obscuredSelf:    {},

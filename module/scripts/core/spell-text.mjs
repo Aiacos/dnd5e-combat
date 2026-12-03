@@ -21,6 +21,7 @@ import { alternation, keyOf, tidyFormula as tidy } from "./text/lexicon.mjs";
 import { readHeader } from "./text/header.mjs";
 import { readSaves, readAttacks, readDamage, readAreas, readHalf, readHealing, readUpcast, readCantripScaling } from "./text/statements.mjs";
 import { brickFor, declaredIn } from "./text/bricks.mjs";
+import { readStatBlock, looksLikeStatBlock } from "./text/statblock.mjs";
 
 /** Version of the reading's shape: a stored draft carries it. */
 export const READING_VERSION = 1;
@@ -510,6 +511,48 @@ function statusOf(m) {
   return { status: "manual", reason: (m.support === "engine") ? "noRecipe" : "engineCannot" };
 }
 
+/**
+ * §612: the stat block a summoning spell prints after its text — its name line, then "Small Beast" (size and type), then the
+ * Armor Class line. `start` is where the name line starts in `body`; null when there is none (or the rest does not look like a block).
+ */
+function embeddedStatBlock(body) {
+  // The text is normalized (single line breaks joined): the block is found by its words, "Bestial Spirit Small Beast Armor Class 11",
+  // after the end of a sentence or a line.
+  const re = /(?:^|(?<=[.!?:)\n]\s*))((?:[A-Z][A-Za-z'’-]+ ){1,4})((?:Tiny|Small|Medium|Large|Huge|Gargantuan)(?: or (?:Tiny|Small|Medium|Large|Huge|Gargantuan))? [A-Za-z ,()-]{3,40}?)\s+(?:Armor Class|AC) \d/g;
+  for ( const m of body.matchAll(re) ) {
+    const text = body.slice(m.index);
+    if ( !looksLikeStatBlock(text) ) continue;
+    return { start: m.index, text, name: m[1].trim() };
+  }
+  return null;
+}
+
+/**
+ * §612: what of a summoned creature's block grows with the spell's level, in the words of dnd5e's summon activity (summon-data.mjs:
+ * `bonuses.ac|hp|attackDamage|saveDamage` formulas, `match.attacks|saves` for the caster's own bonus and DC). `values` holds what
+ * it can write; `manual` names what it cannot ("attacks": a number of attacks by level; "hpProfiles": hit points per variant).
+ * Null when nothing in the block depends on the spell.
+ */
+function summonScalingOf(text) {
+  const values = {};
+  const manual = [];
+  const LEVEL = String.raw`(?:the (?:spell's|spell) level|the level of the spell|this spell's level|the spell slot's level)`;
+  // The block's text is normalized (its lines joined): fields are found by their words, a field running to the next one.
+  const ac = new RegExp(String.raw`\b(?:Armor Class|AC)\s+\d+\s*\+\s*${LEVEL}`, "i").exec(text);
+  if ( ac ) values.ac = "@item.level";
+  const hpLine = /\b(?:Hit Points|HP)\s+\d[^\n]*?(?=\bSpeed\b|\n|$)/i.exec(text)?.[0] ?? "";
+  const hp = /\+\s*(\d+)\s+for each (?:spell )?(?:slot )?level above (\d+)/i.exec(hpLine)
+    ?? /\+\s*(\d+)\s+(?:per|for each) spell level above (\d+)/i.exec(hpLine);
+  if ( /\bor\b[^\n]*\(/i.test(hpLine) && /Only/i.test(hpLine) ) manual.push("hpProfiles");
+  else if ( hp ) values.hp = `${hp[1]} * (@item.level - ${hp[2]})`;
+  else if ( new RegExp(String.raw`\+\s*(?:\d+\s*(?:times|×)\s*)?${LEVEL}`, "i").test(hpLine) ) manual.push("hp");
+  if ( new RegExp(String.raw`(?:damage|Hit:)[^.\n]*?\+\s*${LEVEL}`, "i").test(text) ) values.attackDamage = "@item.level";
+  if ( /\byour spell attack modifier\b|\bBonus equals your spell attack modifier\b/i.test(text) ) values.matchAttacks = true;
+  if ( /\byour spell save DC\b|\bequals your spell save DC\b/i.test(text) ) values.matchSaves = true;
+  if ( new RegExp(String.raw`\bnumber of [A-Za-z ]*attacks equal to (?:half )?${LEVEL}`, "i").test(text) ) manual.push("attacks");
+  return (Object.keys(values).length || manual.length) ? { values, manual } : null;
+}
+
 /** A reaction's window, from the sentence that says when it is taken. */
 function readReaction(condition, body) {
   const c = String(condition ?? "");
@@ -560,7 +603,10 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const withHeader = header ?? (html === null);
   const head = withHeader ? readHeader(cleaned.text) : { nature: null, sure: false, name: null, fields: {}, body: { text: cleaned.text, start: 0 } };
   const offset = head.body.start;
-  const body = head.body.text;
+  // §612: a summoning spell prints its creature's stat block after its text. The block is read as a creature, and cut from what
+  // is read as the spell's rules (its attacks, damage and traits are the creature's, not the spell's).
+  const block = (head.nature === "spell") ? embeddedStatBlock(head.body.text) : null;
+  const body = block ? head.body.text.slice(0, block.start) : head.body.text;
   const warnings = detectDamage(cleaned.text);
   const shift = x => ({ ...x, start: x.start + offset, end: x.end + offset });
 
@@ -670,6 +716,24 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( cleaned.repairs.hyphenations || cleaned.repairs.ligatures ) warnings.push({ code: "repaired", count: cleaned.repairs.hyphenations + cleaned.repairs.ligatures });
   if ( statements.areas.some(a => a.converted) || head.fields.range?.converted ) warnings.push({ code: "metresConverted" });
 
+  // §612: the summoned creature. Its stat block was cut from the rules; it is read as a creature (core/text/statblock.mjs), and
+  // what of it grows with the spell's level is said here: `summonScaling` (what dnd5e's summon activity holds: AC, HP, damage
+  // bonuses of `@item.level`, the caster's attack and save), and what it cannot hold goes by hand — variants of one creature
+  // ("(Air Only)" traits, `summonVariants`), a number of attacks by the spell's level, several profiles of hit points.
+  const statBlock = block ? readStatBlock(block.text, { language: "en" }) : null;
+  if ( block && rulesRead ) {
+    const at = offset + block.start;
+    const name = block.name;
+    const shares = /\bshares? your initiative\b|\bimmediately after yours\b/i.test(body);
+    add({ kind: "summon", values: { name, initiative: shares ? "after" : "own" }, confidence: shares ? "exact" : "guess" }, at, at + name.length, name);
+    const scaling = summonScalingOf(block.text);
+    if ( scaling ) {
+      add({ kind: "summonScaling", values: scaling.values, confidence: "exact" }, at, at + name.length, name);
+      if ( scaling.manual.length ) add({ kind: "summonByLevel", values: { what: scaling.manual }, confidence: "exact" }, at, at + name.length, name);
+    }
+    const variants = [...new Set((statBlock?.entries ?? []).map(e => e.note ?? "").filter(n => /\bOnly$/i.test(n)))];
+    if ( variants.length ) add({ kind: "summonVariants", values: { variants }, confidence: "exact" }, at, at + name.length, name);
+  }
   // One second-save rule, whatever the number of sentences that tell it (Sleep).
   const once = mechanics.filter(m => m.kind === "repeatSaveOnce");
   if ( once.length > 1 ) {
@@ -706,9 +770,10 @@ export function readText({ html=null, text=null, language=null, header=null, act
     ruled.push({ fragment: sentence.text, start, end, status, mechanics: inside.map(([, i]) => i) });
   }
   return {
-    version: READING_VERSION, text: cleaned.text, fingerprint: fingerprint(body), markup: cleaned.markup, repairs: cleaned.repairs,
+    version: READING_VERSION, text: cleaned.text, fingerprint: fingerprint(head.body.text), markup: cleaned.markup, repairs: cleaned.repairs,
     language: { ...lang, rules: RULES_LANGUAGE, rulesRead },
-    warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset, end: offset + body.length },
-    trailer: head.trailer ?? [], statements, mechanics, unread, sentences: ruled
+    warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset, end: offset + head.body.text.length },
+    trailer: head.trailer ?? [], statements, mechanics, unread, sentences: ruled,
+    statBlock: block ? { start: offset + block.start, end: offset + head.body.text.length, name: block.name, text: block.text, reading: statBlock } : null
   };
 }

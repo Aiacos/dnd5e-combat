@@ -55,7 +55,10 @@ export function detectNature(text) {
   const s = String(text ?? "");
   const head = s.slice(0, 600);
   if ( (/\b(?:Armor Class|AC) \d+/.test(head) && /\b(?:Hit Points|HP) \d+/.test(head)) || (/\bCA \d+/.test(head) && /\bPV \d+/.test(head)) ) {
-    return { nature: "creature", sure: true };
+    // §612: a short summon spell prints its creature's block within the first lines; a full spell header before the block wins.
+    const before = head.slice(0, head.search(/\b(?:Armor Class|AC|CA) \d+/));
+    const spellFirst = levelAndSchool(before) && ([LABELS.activation, LABELS.range, LABELS.components, LABELS.duration].filter(re => re.test(before)).length >= 2);
+    if ( !spellFirst ) return { nature: "creature", sure: true };
   }
   const labels = [LABELS.activation, LABELS.range, LABELS.components, LABELS.duration].filter(re => re.test(head)).length;
   if ( levelAndSchool(head) || (labels >= 2) ) return { nature: "spell", sure: !!levelAndSchool(head) && (labels >= 2) };

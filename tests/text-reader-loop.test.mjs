@@ -108,3 +108,46 @@ describe("family 3: repeated saves, Advantage on attacks and saves, escapes", ()
       .toEqual(["actionEnds:actionEnds:exact"]);
   });
 });
+
+describe("family 4: summon spells with an embedded stat block", () => {
+  const SUMMON = ["Call Lantern Wisp", "Level 3 Conjuration", "Casting Time: Action", "Range: 60 feet", "Components: V, S", "Duration: Concentration, up to 1 hour", "",
+    "You call a lantern wisp in an unoccupied space you can see within range. It uses the Lantern Wisp stat block. When you cast the spell, choose Ember or Frost. In combat, the wisp shares your Initiative count, but it takes its turn immediately after yours.",
+    "", "Lantern Wisp", "Small Elemental, Neutral", "AC 12 + the spell's level", "HP 20 + 10 for each spell level above 3", "Speed 0 ft., Fly 40 ft. (hover)",
+    "STR 4 DEX 16 CON 12 INT 6 WIS 12 CHA 8", "Senses Darkvision 60 ft., Passive Perception 11", "Languages understands the languages you know", "CR None (XP 0; PB equals your Proficiency Bonus)", "Traits",
+    "Ember Glow (Ember Only). The wisp sheds Bright Light in a 10-foot radius.", "Frost Veil (Frost Only). The wisp has Resistance to Cold damage.", "Actions",
+    "Multiattack. The wisp makes a number of Flicker attacks equal to half this spell's level (round down).",
+    "Flicker. Ranged Attack Roll: Bonus equals your spell attack modifier, range 60 ft. Hit: 1d8 + 3 + the spell's level Fire damage."].join("\n");
+  const SUMMON_2014 = ["Call Mire Hound", "3rd-level conjuration", "Casting Time: 1 action", "Range: 30 feet", "Components: V, S", "Duration: Concentration, up to 1 hour",
+    "You call a mire hound, which appears in an unoccupied space within range. It uses the Mire Hound stat block. The creature disappears when it drops to 0 hit points.",
+    "Mire Hound", "Medium beast", "Armor Class 11 + the level of the spell (natural armor)", "Hit Points 30 + 5 for each spell level above 3", "Speed 40 ft.",
+    "STR 16 (+3) DEX 12 (+1) CON 14 (+2) INT 3 (-4) WIS 12 (+1) CHA 6 (-2)", "Actions",
+    "Bite. Melee Weapon Attack: your spell attack modifier to hit, reach 5 ft., one target. Hit: 1d8 + 3 + the spell's level piercing damage."].join("\n");
+  const of = (r, kind) => r.mechanics.find(m => m.kind === kind);
+
+  it("cuts the block from the rules and reads it as a creature", () => {
+    const r = readText({ text: SUMMON, language: "en" });
+    expect(r.statBlock).toMatchObject({ name: "Lantern Wisp" });
+    expect(r.statBlock.reading).toBeTruthy();
+    expect(r.statements.attacks).toEqual([]);
+    expect(r.statements.damage).toEqual([]);
+    expect(r.mechanics.some(m => /damage|attack/i.test(m.kind) && m.kind !== "summonScaling")).toBe(false);
+  });
+  it("proposes the summon, what dnd5e's summon activity can scale, and what stays by hand", () => {
+    const r = readText({ text: SUMMON, language: "en" });
+    expect(of(r, "summon")).toMatchObject({ values: { name: "Lantern Wisp", initiative: "after" }, confidence: "exact" });
+    expect(of(r, "summonScaling").values).toEqual({ ac: "@item.level", hp: "10 * (@item.level - 3)", attackDamage: "@item.level", matchAttacks: true });
+    expect(of(r, "summonByLevel").values).toEqual({ what: ["attacks"] });
+    expect(of(r, "summonVariants").values).toEqual({ variants: ["Ember Only", "Frost Only"] });
+  });
+  it("reads a 2014 block (Armor Class, Hit Points, weapon attack lines); its own initiative stays a guess", () => {
+    const r = readText({ text: SUMMON_2014, language: "en" });
+    expect(r.statBlock?.name).toBe("Mire Hound");
+    expect(of(r, "summon")).toMatchObject({ values: { initiative: "own" }, confidence: "guess" });
+    expect(of(r, "summonScaling").values).toEqual({ ac: "@item.level", hp: "5 * (@item.level - 3)", attackDamage: "@item.level", matchAttacks: true });
+  });
+  it("finds no block in an ordinary spell", () => {
+    const r = read("A creature you can see makes a Wisdom saving throw. On a failed save, it has the Charmed condition. The Small Beast it rides is unaffected.");
+    expect(r.statBlock).toBeNull();
+    expect(r.mechanics.some(m => m.kind.startsWith("summon"))).toBe(false);
+  });
+});
