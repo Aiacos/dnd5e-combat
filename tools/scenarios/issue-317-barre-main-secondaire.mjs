@@ -6,7 +6,7 @@
  * off hand attacked « Offhand » again from the main hand, and the engine moved the Action's attack to the Bonus Action.
  * Played only when Combat UI is active, on the « Arène de test », the Guerrier's Bar (his token controlled by the GM), next to the
  * Zombi, in combat. Two temporary weapons: « Test Shortsword » (Light, Finesse) and « Test Dagger » (Light, Finesse, Thrown). Every
- * attack is a d20 rigged to 10 (`rigD20`); the Zombi gets 300 HP.
+ * attack is a d20 rigged to 10 (`rigD20`); the Zombi gets 300 HP; Savage Attacker is set to `auto` (no question window).
  *  1. Turn 1, set 1 = Shortsword / Dagger: the main-hand button → Shortsword `oneHanded`, Bonus Action intact; then the off-hand
  *     button → Dagger `offhand`, Bonus Action spent.
  *  2. Turn 2, set 2 = Dagger / Shortsword: the Dagger, remembered « offhand » from turn 1, from the main-hand button → `oneHanded`,
@@ -14,7 +14,8 @@
  *  3. Turn 3, set 1 again, the other order: the off-hand button first (no Light attack yet: the do-it-anyway window, forced) → Dagger
  *     `offhand`, Bonus Action spent; then the Shortsword, remembered « offhand » from turn 2, from the main-hand button → `oneHanded`,
  *     the Action's attack, no off-hand spending.
- * Restored: the temporary weapons deleted, the Guerrier's layout flag, his equipped weapons, the client setting `weaponSets`, position,
+ * Restored: the temporary weapons deleted, the Guerrier's layout flag, his equipped weapons, the client setting `weaponSets`, the
+ * setting `savageAttackerMode`, position,
  * the Zombi's HP, the token's control.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -121,6 +122,9 @@ export default {
       return false;
     };
     const budget = () => ctx.engine("budget", { tokenId: fighter.id });
+    // Savage Attacker (the Guerrier has it) would ask its question at the first hit of a turn: decided without a window here.
+    const savage = await ctx.engine("setting", { key: "savageAttackerMode", value: "auto" });
+    ctx.restore(() => ctx.engine("setting", { key: "savageAttackerMode", value: savage.before }).catch(() => {}));
 
     const dialogs = async () => (await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 500 }).catch(() => null))?.windows ?? [];
     ctx.restore(async () => { for ( const w of await dialogs() ) await ctx.call("answer-dialog", { id: w.id, button: "cancel" }).catch(() => {}); });
@@ -130,7 +134,7 @@ export default {
      * action). Answers the do-it-anyway window (`go`) and dnd5e's roll window (`normal`) if they open; returns the usage card and the
      * attack roll it led to (`system.mode`), read in the GM page.
      */
-    const strike = async hand => {
+    const strike = async (hand, name) => {
       const since = await script(`return Date.now();`);
       await ctx.engine("rigD20", { face: 10, count: 1, ms: 20000 });
       // The engine releases the targets after each action (`releaseTargets`): the Zombi is targeted again before each click.
@@ -147,7 +151,7 @@ export default {
       let out = null;
       for ( const stop = Date.now() + 20000; Date.now() < stop; await pause(400) ) {
         for ( const w of await dialogs() ) {
-          if ( (w.title ?? "").endsWith(` — ${fighter.name}`) ) { forced = true; await ctx.call("answer-dialog", { id: w.id, button: "go" }).catch(() => {}); }
+          if ( (w.title ?? "") === `${name} — ${fighter.name}` ) { forced = true; await ctx.call("answer-dialog", { id: w.id, button: "go" }).catch(() => {}); }
           else if ( /attack/i.test(w.title ?? "") || /attack/i.test(w.className ?? w.class ?? "") ) await ctx.call("answer-dialog", { id: w.id, button: "normal" }).catch(() => {});
         }
         out = await script(`
@@ -160,8 +164,9 @@ export default {
       }
       if ( out?.usage ) await ctx.settle(out.usage, { timeoutMs: 20000 }).catch(() => null);
       await pause(1200);
-      const after = await script(`return game.messages.get(A.id)?.getFlag("${MODULE_ID}", "spent") ?? null;`, { id: out?.usage ?? null });
-      return { clicked: true, forced, ...out, spent: after ?? out?.spent };
+      const after = await script(`return { spent: game.messages.get(A.id)?.getFlag("${MODULE_ID}", "spent") ?? null,
+        mode: game.messages.get(A.attack)?.system?.mode ?? null };`, { id: out?.usage ?? null, attack: out?.attack ?? null });
+      return { clicked: true, forced, ...out, spent: after?.spent ?? out?.spent, mode: after?.mode ?? out?.mode };
     };
 
     const round = async (n, active, first, second) => {
@@ -171,7 +176,7 @@ export default {
       if ( !ctx.expect(await toFighter(), `${n}. the Guerrier's turn`) ) return false;
       for ( const step of [first, second] ) {
         const b0 = await budget();
-        const s = await strike(step.hand);
+        const s = await strike(step.hand, step.name);
         const b1 = await budget();
         ctx.log(`${n}. ${step.label}: ${JSON.stringify({ ...s, before: { action: b0?.action, bonus: b0?.bonus }, after: { action: b1?.action, bonus: b1?.bonus, offhandUsed: b1?.offhandUsed } })}`);
         if ( !ctx.expect(s.clicked && !!s.attack, `${n}. ${step.label}: the attack is rolled (${s.clicked ? s.attack : "button missing"})`) ) continue;
@@ -182,7 +187,8 @@ export default {
           ctx.expect(s.spent?.offhand === true, `${n}. ${step.label}: the card records an off-hand spending`);
         } else {
           ctx.expect(b1?.bonus === b0?.bonus, `${n}. ${step.label}: Bonus Action intact (${b0?.bonus} → ${b1?.bonus})`);
-          ctx.expect(!b1?.offhandUsed && (s.spent?.offhand !== true), `${n}. ${step.label}: no off-hand spending (offhandUsed ${b1?.offhandUsed}, card ${s.spent?.offhand})`);
+          ctx.expect((!!b1?.offhandUsed === !!b0?.offhandUsed) && (s.spent?.offhand !== true),
+            `${n}. ${step.label}: no off-hand spending (offhandUsed ${b0?.offhandUsed} → ${b1?.offhandUsed}, card ${s.spent?.offhand})`);
           ctx.expect(b1?.lightAttack === true, `${n}. ${step.label}: the Attack action's Light attack is recorded (lightAttack ${b1?.lightAttack})`);
         }
         if ( step.forced !== undefined ) ctx.expect(s.forced === step.forced, `${n}. ${step.label}: do-it-anyway window ${step.forced ? "opened (no Light attack yet), forced" : "not opened"}`);
