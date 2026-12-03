@@ -64,6 +64,15 @@ export function readAttacks(text) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+/** "1d6 + 2d6" → "3d6" (one die size); dice of several sizes stay a sum ("1d6 + 1d8"). A flat bonus is kept at the end. */
+function sumDice(raw) {
+  const terms = [...raw.matchAll(/(\d+)d(\d+)/g)];
+  const bonus = /\d+d\d+\s*([+-])\s*(\d+)\s*$/.exec(raw);
+  const sizes = new Set(terms.map(t => t[2]));
+  const dice = (sizes.size === 1) ? `${terms.reduce((n, t) => n + Number(t[1]), 0)}d${terms[0][2]}` : terms.map(t => t[0]).join(" + ");
+  return bonus ? `${dice} ${bonus[1]} ${bonus[2]}` : dice;
+}
+
 /**
  * Damage: `{ formula, type }`. "8d6 Fire damage", "7 (2d6) Fire damage", "2d8 + 3 Thunder damage", "1d8 dégâts de feu",
  * "2d6 dégâts tranchants". Not an increase ("increases by 1d6": see `readUpcast`), not "half as much damage".
@@ -83,8 +92,21 @@ export function readDamage(text) {
       if ( /\b(?:increases? by|augmentent? de)\s*$/i.test(before) ) continue;
       const type = keyOf("damageType", m[2]);
       if ( !type ) continue;
+      // §614: dice summed before the type ("1d6 + 2d6 Fire damage") are one formula.
+      const sum = /((?:\d+d\d+\s*\+\s*)+)$/i.exec(before);
+      if ( sum && !out.some(o => (o.end > m.index - sum[1].length) && (o.start < m.index)) ) {
+        out.push({ formula: sumDice(sum[1] + m[1]), type, ...at(m), start: m.index - sum[1].length, fragment: sum[1] + m[0] });
+        continue;
+      }
       out.push({ formula: tidy(m[1]).trim(), type, ...at(m) });
     }
+  }
+  // §614: damage with no type ("taking 2d6 damage"): read, with an empty type (the GM picks one, or dnd5e leaves it untyped). Not
+  // extra damage (a rule, not the item's damage), nor damage whose type is said after it ("of the triggering type").
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(?:takes?|taking|deals?|dealing|suffers?) (${DICE}) damage\b(?! of (?:the|that|a|its) )`, "gi")) ) {
+    const start = m.index + m[0].indexOf(m[1]);
+    if ( out.some(o => (o.start <= start) && (o.end > start)) ) continue;
+    out.push({ formula: tidy(m[1]).trim(), type: "", untyped: true, ...at(m) });
   }
   return out.sort((a, b) => a.start - b.start);
 }
@@ -296,6 +318,15 @@ export function readUpcast(text) {
 
 /** Cantrip scaling: "The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10)" → `{ formula }`. */
 export function readCantripScaling(text) {
+  // §614: two tracks. "The damage increases by one die when you reach level 5 (2d8 or 2d12)…": each damage part gains one die of its
+  // own (`dice: 1`, `all`); "The damage increases by 1d8 and the second damage by 1d4…": one formula per part (`formulas`, `all`);
+  // "The damage of both increases by 1d8": the same formula on every part (`all`).
+  const oneDie = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?(?:The |This )?(?:spell['’]s )?damage increases by one die when you reach (?:levels? 5|5th level)\b[^.]*/i.exec(text);
+  if ( oneDie ) return { formula: null, dice: 1, all: true, ...at(oneDie) };
+  const two = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?The [a-z ]*?damage increases by (\d+d\d+),? and the [a-z ]+? (?:increases )?by (\d+d\d+),? when you reach levels? 5\b[^.]*/i.exec(text);
+  if ( two ) return { formula: two[1], formulas: [two[1], two[2]], all: true, ...at(two) };
+  const both = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?(?:The|Both) [a-z ]*?damage[a-z ]*? (?:both|each) increases? by (\d+d\d+) when you reach levels? 5\b[^.]*|\b(?:Cantrip Upgrade\s*[.:]?\s*)?Both [a-z ]+ increase by (\d+d\d+) when you reach levels? 5\b[^.]*/i.exec(text);
+  if ( both ) return { formula: both[1] ?? both[2], all: true, ...at(both) };
   const m = /\b(?:Cantrip Upgrade\s*[.:]?\s*)?The damage increases by (\d+d\d+) when you reach levels? 5\b[^.]*/i.exec(text)
     // The older form: "This spell's damage increases when you reach certain levels. At 5th level, … an extra 1d8 …".
     ?? /\b(?:This|The) spell['’]s damage increases (?:by (\d+d\d+) )?when you reach (?:certain|higher|5th) levels?\b[^.]*\.(?:\s*At 5th level\b[^.]*?\b(?:an extra |by |deals? |to )(\d+d\d+))?/i.exec(text)

@@ -123,7 +123,7 @@ const filled = v => (v !== undefined) && (v !== null) && (v !== "");
 
 /** Les codes de problème (`issue`) : chacun a son libellé `DND5ECOMBAT.Recette.Erreur.<code>` (test). */
 export const ISSUE_CODES = Object.freeze(["required", "unknownRecipe", "unique", "needsIdentifier", "atLeastOneLimit", "unknownFact",
-  "expectNumber", "expectRange", "expectClassLevel", "expectDamageType", "expectValue", "atLeastOne", "conflict", "expectPercent"]);
+  "expectNumber", "expectRange", "expectClassLevel", "expectDamageType", "expectValue", "atLeastOne", "conflict", "expectPercent", "needsRadius"]);
 
 /**
  * Un problème relevé en construisant une entrée : `code` et `data` pour qu'un outil le traduise
@@ -776,6 +776,58 @@ export const RECIPES = Object.freeze({
       return { noOpportunity: v.situation ?? "afterUse" };
     },
     example: { situation: "afterUse" }
+  },
+
+  // §613: the item's area is difficult terrain (content `difficultTerrain`, §69): the engine puts dnd5e's behavior on the region when
+  // the data has none; `enemiesOnly` (§403): the caster's side passes freely.
+  difficultTerrain: {
+    category: "zone",
+    keys: ["difficultTerrain"],
+    unique: true,
+    fields: [{ key: "enemiesOnly", kind: "boolean", default: false }],
+    build(v) {
+      return { difficultTerrain: v.enemiesOnly ? { enemiesOnly: true } : {} };
+    },
+    example: { enemiesOnly: false }
+  },
+
+  // §613: the item's area is heavily obscured (content `obscures`, §16.24): sight does not cross it.
+  obscures: {
+    category: "zone",
+    keys: ["obscures"],
+    unique: true,
+    fields: [],
+    build() {
+      return { obscures: true };
+    },
+    example: {}
+  },
+
+  // §613: the item's light or magical darkness (content `light`, §16.31): on its area (the source follows the area; darkness fills
+  // it), on the bearer of its effect, or on the caster. `dim` is the whole radius, `bright` within it.
+  light: {
+    category: "zone",
+    keys: ["light"],
+    unique: true,
+    fields: [
+      { key: "on", kind: "choice", options: ["area", "effect", "caster"], default: "area", required: true },
+      { key: "bright", kind: "number" },
+      { key: "dim", kind: "number" },
+      { key: "units", kind: "units", default: "ft" },
+      { key: "darkness", kind: "boolean", default: false }
+    ],
+    build(v, ctx, errors) {
+      const on = v.on ?? "area";
+      const darkness = !!v.darkness && (on === "area");
+      const light = { on };
+      for ( const key of ["bright", "dim"] ) if ( filled(v[key]) && (Number(v[key]) >= 0) ) light[key] = Number(v[key]);
+      if ( ("bright" in light) && !("dim" in light) ) light.dim = light.bright;
+      if ( ("bright" in light) || ("dim" in light) ) light.units = v.units ?? "ft";
+      if ( darkness ) light.darkness = true;
+      if ( !darkness && !(light.dim > 0) ) errors.push(issue("dim", "needsRadius", {}, "a light needs a radius"));
+      return { light };
+    },
+    example: { on: "effect", bright: 10, dim: 20, units: "ft" }
   },
 
   // An activity of the item takes a basic action at its own activation cost.

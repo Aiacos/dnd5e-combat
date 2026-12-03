@@ -18,9 +18,10 @@ import { readEndings, monsterPushes } from "./monster-text.mjs";
 import { RECIPES } from "./recipes.mjs";
 import { normalizeText, detectLanguage, detectDamage, fingerprint, sentencesOf } from "./text/normalize.mjs";
 import { alternation, keyOf, tidyFormula as tidy } from "./text/lexicon.mjs";
-import { readHeader } from "./text/header.mjs";
+import { readHeader, secondItemAt } from "./text/header.mjs";
 import { readSaves, readAttacks, readDamage, readAreas, readHalf, readHealing, readUpcast, readCantripScaling } from "./text/statements.mjs";
 import { brickFor, declaredIn } from "./text/bricks.mjs";
+import { readStatBlock, looksLikeStatBlock } from "./text/statblock.mjs";
 
 /** Version of the reading's shape: a stored draft carries it. */
 export const READING_VERSION = 1;
@@ -38,9 +39,9 @@ const SUBJECT = String.raw`(?:it|the target|that target|a target|each target|the
 const CUES = /\bsav(?:e|es|ing throw)\b|\bdamage\b|\bcondition\b|\bAdvantage\b|\bDisadvantage\b|\bSpeed\b|\bHit Points?\b|\bcan(?:'t|not)\b|\battack rolls?\b|\bteleports?\b|\bResistance\b|\bImmunity\b|\bVulnerability\b|\bat the (?:start|end) of\b|\bAC\b|\bReactions?\b|\bBonus Action\b|\b(?:Heavily|Lightly) ?Obscured\b|\b(?:Bright|Dim) ?Light\b|\bDarkness\b|\bInvisible\b|\bimmune\b|\b(?:aren't|isn't|not) affected\b|\bno effect on\b|\bDifficult ?Terrain\b|\bcover\b|\bflames?\b|\bignites?\b|\bextinguish/i;
 
 /** The bearer (not an area) hidden from sight. */
-const SELF_OBSCURED = /\b(?:you|the target|it) (?:are|is|become|becomes)\s+(?:\w+ ){0,3}?(?:Heavily|Lightly) ?Obscured\b[^.,;]*/i;
+const SELF_OBSCURED = /\b(?:you|the target|it) (?:to )?(?:are|is|become|becomes)\s+(?:\w+ ){0,3}?(?:Heavily|Lightly) ?Obscured\b[^.,;]*/i;
 /** Light changed in the scene: dimmed, darkened, lit, put out. */
-const LIGHT_CHANGE = /\b(?:Bright|Dim) ?Light\b[^.]*?\b(?:becomes?|turns? into|is replaced by) (?:Dim ?Light|Darkness|Bright ?Light)\b|\b(?:sheds?|emits?|gives? off) (?:Bright|Dim) ?Light\b[^.]*|\bmagical Darkness\b[^.]*|\b(?:douses?|snuffs? out|extinguish[a-z]*) [^.]*?\b(?:lights?|light sources|torches|candles)\b/i;
+const LIGHT_CHANGE = /\b(?:Bright|Dim) ?Light\b[^.]*?\b(?:becomes?|turns? into|is replaced by) (?:Dim ?Light|Darkness|Bright ?Light)\b|\bturns? (?:Bright|Dim) ?Light\b[^.]*?\binto (?:Dim ?Light|Darkness|Bright ?Light)\b[^.]*|\b(?:sheds?|emits?|gives? off) (?:Bright|Dim) ?Light\b[^.]*|\bmagical Darkness\b[^.]*|\b(?:douses?|snuffs? out|extinguish[a-z]*) [^.]*?\b(?:lights?|light sources|torches|candles)\b/i;
 /** The scene itself: flames put out or lit, objects set on fire. */
 const SCENE_EFFECT = /\bextinguish[a-z]* [^.]*?\bflames?\b[^.,;]*|\b(?:ignites?|igniting|sets? on fire|catch(?:es)? fire)\b[^.,;]*|\bflammable objects?\b[^.,;]*/i;
 
@@ -298,7 +299,7 @@ const RULE_READERS = [
 
   // The effect ends when its bearer attacks, deals damage or casts a spell.
   function breaksOn(s) {
-    const m = /\b(?:the spell|the effect|this effect|this spell|the invisibility|it) ends (?:early )?(?:for (?:a|the|that) (?:target|creature) )?(?:immediately )?(?:if|after|when) (?:the target|it|you|that (?:target|creature)) ([^.]*)/i.exec(s);
+    const m = /\b(?:the spell|the effect|this effect|this spell|the invisibility|it) ends (?:early )?(?:for (?:a|the|that) (?:target|creature) )?(?:immediately )?(?:if|after|when) (?:the target|it|you|that (?:target|creature)|the (?:warded|protected|affected|chosen) (?:creature|target)) ([^.]*)/i.exec(s);
     if ( !m ) return [];
     const breaks = [];
     if ( /\b(?:makes? an attack|attacks?)\b/i.test(m[1]) ) breaks.push("breakAttack");
@@ -382,8 +383,18 @@ const RULE_READERS = [
     return other ? [{ kind: "actionEnds", values: { by: "other" }, confidence: "guess", fragment: other[0] }] : [];
   },
   function difficultTerrain(s, ctx) {
-    const m = /\b(?:is|are|becomes?|into|as) Difficult ?Terrain\b/i.exec(s);
-    return (m && ctx.has.area) ? [{ kind: "difficultTerrain", values: {}, confidence: "exact", fragment: m[0] }] : [];
+    // §613: the item's area made difficult terrain. Not a creature crossing it ("can move across", "as if they were", "unaffected by",
+    // "without it counting as"), nor terrain made ordinary again. Exact with an area read; said of "the area" or "the ground" without
+    // one, a guess. "for your enemies" / "for creatures other than you": the caster's side passes freely (`enemiesOnly`).
+    const m = /\b(?:is|are|becomes?|into|counts? as) Difficult ?Terrain\b(?: (?:for (?:your enemies|creatures (?:other than you|hostile to you))))?/i.exec(s);
+    if ( !m ) return [];
+    if ( /\b(?:move across|moving across|as if (?:they|it) were|unaffected by|without it counting|into (?:ordinary|normal) terrain|already Difficult ?Terrain)\b/i.test(s) ) return [];
+    const zone = /\b(?:the|that|its|this) (?:area|ground|Sphere|Cube|Cylinder|Emanation|square|circle)\b|\bthe ground\b/i.test(s.slice(0, m.index + m[0].length));
+    if ( !ctx.has.area && !zone ) return [];
+    const values = /\bfor (?:your enemies|creatures (?:other than you|hostile to you))/i.test(m[0]) ? { enemiesOnly: true } : {};
+    // Something the caster may do ("you can turn…", "or vice versa"), not what the area is: a guess.
+    const option = /\b(?:you can|can also|you may|or vice versa|as you choose)\b/i.test(s);
+    return [{ kind: "difficultTerrain", values, confidence: (ctx.has.area && !option) ? "exact" : "guess", fragment: m[0] }];
   },
   function movableZone(s) {
     const m = /\bmove (?:the|it|this) (?:Cylinder|Cube|Sphere|Emanation|Cone|Line|area|cloud|fog|beam|wall) up to (\d+) feet\b/.exec(s);
@@ -393,7 +404,20 @@ const RULE_READERS = [
     // The caster (or the target) hidden, not an area: nothing in the engine plays it (see `noBrick`).
     if ( SELF_OBSCURED.test(s) ) return [];
     const m = /\bHeavily ?Obscured\b/i.exec(s);
-    return (m && ctx.has.area) ? [{ kind: "obscures", values: {}, confidence: "exact", fragment: m[0] }] : [];
+    if ( !m ) return [];
+    // §613: said of "the area" without an area read: a guess.
+    const zone = /\b(?:the|that|its|this) (?:area|Sphere|Cube|Cylinder|Emanation)\b/i.test(s.slice(0, m.index));
+    if ( !ctx.has.area && !zone ) return [];
+    return [{ kind: "obscures", values: {}, confidence: ctx.has.area ? "exact" : "guess", fragment: m[0] }];
+  },
+
+  // §613: the item's light, or magical darkness filling its area (content `light`). "sheds Bright Light in a 20-foot radius and Dim
+  // Light for an additional 20 feet" gives bright 20, dim 40 (dim is the whole radius). Shed by the target of the spell: the bearer
+  // of its effect, exact. Shed by the caster, by a thing ("the object", "the sphere", "it"), or light filling the area: a guess —
+  // where the engine puts the source is the GM's choice. Magical darkness filling the area: exact.
+  function light(s, ctx) {
+    const reading = readLight(s, ctx);
+    return reading ? [reading] : [];
   },
 
   // --- what dnd5e holds in an effect's changes ---
@@ -443,7 +467,7 @@ const RULE_READERS = [
   },
 
   // --- nothing in the engine: reported, never invented ---
-  function noBrick(s) {
+  function noBrick(s, ctx) {
     const out = [];
     const willing = /\bwillingly moves?\b/i.exec(s);
     if ( willing ) {
@@ -461,7 +485,7 @@ const RULE_READERS = [
     const hidden = SELF_OBSCURED.exec(s);
     if ( hidden ) out.push({ kind: "obscuredSelf", values: {}, confidence: "exact", fragment: hidden[0].trim() });
     // Light changed around: "Dim Light within 30 feet of you becomes Darkness", "sheds Bright Light in a 20-foot radius".
-    const light = LIGHT_CHANGE.exec(s);
+    const light = readLight(s, ctx) ? null : LIGHT_CHANGE.exec(s);
     if ( light ) out.push({ kind: "lightChange", values: {}, confidence: "exact", fragment: light[0].trim() });
     // The scene itself: flames put out or lit, objects set on fire.
     const scene = SCENE_EFFECT.exec(s);
@@ -473,6 +497,38 @@ const RULE_READERS = [
     return out;
   }
 ];
+
+/**
+ * §613: light shed or magical darkness, as content `light` holds it: `{ on, bright?, dim?, units?, darkness? }`, or null.
+ * @param {string} s     a sentence
+ * @param {object} ctx   the reading context (`has.area`, `area`, `self`)
+ */
+function readLight(s, ctx) {
+  const mechanic = (values, sure, fragment) => ({ kind: "light", values, confidence: sure ? "exact" : "guess", fragment });
+  const dark = /\bmagical Darkness (?:spreads|fills)\b[^.]*|\b(?:fills?|filled with|fill) [^.]*?\bmagical Darkness\b|\b(?:Sphere|Cube|Cylinder|Emanation) of (?:magical )?Darkness\b/i.exec(s);
+  if ( dark && ctx?.has?.area && !/\b(?:doesn't|does not|can't|cannot) (?:impede|extinguish)\b|\bcreated by\b/i.test(s) ) {
+    return mechanic({ on: "area", darkness: true }, true, dark[0].trim());
+  }
+  const shed = /\b(?:sheds?|shedding|emits?|emitting|gives? off) (Bright|Dim) ?Light (?:in an? (\d+)-foot radius|out to (\d+) feet)(?: and Dim ?Light (?:for|out to) an additional (\d+) feet)?/i.exec(s);
+  if ( shed ) {
+    const radius = Number(shed[2] ?? shed[3]);
+    const values = /^bright/i.test(shed[1]) ? { bright: radius, dim: radius + Number(shed[4] ?? 0) } : { dim: radius };
+    const subject = s.slice(0, shed.index);
+    // A creature the spell targets ("the target", "the burning target"): exact. The caster's own body on a Self spell is read too, but
+    // as a guess: whether the caster shines through the item's effect (Fire Shield) is the table's choice.
+    const target = /\b(?:the (?:[a-z]+ )?(?:target|creature)|each (?:affected )?(?:creature|target))\b/i.test(subject) && !/\b(?:object|weapon|blade|sphere|beam|light|wall|motes?)\b/i.test(subject);
+    return mechanic({ on: "effect", ...values, units: "ft" }, target, shed[0]);
+  }
+  // "The sunlight's area is Bright Light and sheds Dim Light for an additional 60 feet": the area's own radius, then the rest.
+  const area = ctx?.area?.size;
+  const fills = /\b(?:area is|fills (?:the|that|this) (?:Cylinder|Sphere|Cube|area|Emanation)|(?:Cylinder|Sphere|Cube) (?:is filled with|of)) ?(Bright|Dim) ?Light\b(?:[^.]*?\bDim ?Light for an additional (\d+) feet)?|\b(Bright|Dim) ?Light fills (?:the|that|this) (?:Cylinder|Sphere|Cube|area|Emanation)\b/i.exec(s);
+  if ( fills && area ) {
+    const kind = fills[1] ?? fills[3];
+    const values = /^bright/i.test(kind) ? { bright: area, dim: area + Number(fills[2] ?? 0) } : { dim: area };
+    return mechanic({ on: "area", ...values, units: "ft" }, !!fills[2], fills[0]);
+  }
+  return null;
+}
 
 /** Does an activity of the kind that resolves at this moment already carry an effect with this condition? */
 function statusCarried(ctx, on, status) {
@@ -508,6 +564,48 @@ function statusOf(m) {
   if ( m.support === "recipe" ) return { status: "recipe", reason: null };
   if ( m.support === "native" ) return { status: "native", reason: null };
   return { status: "manual", reason: (m.support === "engine") ? "noRecipe" : "engineCannot" };
+}
+
+/**
+ * §612: the stat block a summoning spell prints after its text — its name line, then "Small Beast" (size and type), then the
+ * Armor Class line. `start` is where the name line starts in `body`; null when there is none (or the rest does not look like a block).
+ */
+function embeddedStatBlock(body) {
+  // The text is normalized (single line breaks joined): the block is found by its words, "Bestial Spirit Small Beast Armor Class 11",
+  // after the end of a sentence or a line.
+  const re = /(?:^|(?<=[.!?:)\n]\s*))((?:[A-Z][A-Za-z'’-]+ ){1,4})((?:Tiny|Small|Medium|Large|Huge|Gargantuan)(?: or (?:Tiny|Small|Medium|Large|Huge|Gargantuan))? [A-Za-z ,()-]{3,40}?)\s+(?:Armor Class|AC) \d/g;
+  for ( const m of body.matchAll(re) ) {
+    const text = body.slice(m.index);
+    if ( !looksLikeStatBlock(text) ) continue;
+    return { start: m.index, text, name: m[1].trim() };
+  }
+  return null;
+}
+
+/**
+ * §612: what of a summoned creature's block grows with the spell's level, in the words of dnd5e's summon activity (summon-data.mjs:
+ * `bonuses.ac|hp|attackDamage|saveDamage` formulas, `match.attacks|saves` for the caster's own bonus and DC). `values` holds what
+ * it can write; `manual` names what it cannot ("attacks": a number of attacks by level; "hpProfiles": hit points per variant).
+ * Null when nothing in the block depends on the spell.
+ */
+function summonScalingOf(text) {
+  const values = {};
+  const manual = [];
+  const LEVEL = String.raw`(?:the (?:spell's|spell) level|the level of the spell|this spell's level|the spell slot's level)`;
+  // The block's text is normalized (its lines joined): fields are found by their words, a field running to the next one.
+  const ac = new RegExp(String.raw`\b(?:Armor Class|AC)\s+\d+\s*\+\s*${LEVEL}`, "i").exec(text);
+  if ( ac ) values.ac = "@item.level";
+  const hpLine = /\b(?:Hit Points|HP)\s+\d[^\n]*?(?=\bSpeed\b|\n|$)/i.exec(text)?.[0] ?? "";
+  const hp = /\+\s*(\d+)\s+for each (?:spell )?(?:slot )?level above (\d+)/i.exec(hpLine)
+    ?? /\+\s*(\d+)\s+(?:per|for each) spell level above (\d+)/i.exec(hpLine);
+  if ( /\bor\b[^\n]*\(/i.test(hpLine) && /Only/i.test(hpLine) ) manual.push("hpProfiles");
+  else if ( hp ) values.hp = `${hp[1]} * (@item.level - ${hp[2]})`;
+  else if ( new RegExp(String.raw`\+\s*(?:\d+\s*(?:times|×)\s*)?${LEVEL}`, "i").test(hpLine) ) manual.push("hp");
+  if ( new RegExp(String.raw`(?:damage|Hit:)[^.\n]*?\+\s*${LEVEL}`, "i").test(text) ) values.attackDamage = "@item.level";
+  if ( /\byour spell attack modifier\b|\bBonus equals your spell attack modifier\b/i.test(text) ) values.matchAttacks = true;
+  if ( /\byour spell save DC\b|\bequals your spell save DC\b/i.test(text) ) values.matchSaves = true;
+  if ( new RegExp(String.raw`\bnumber of [A-Za-z ]*attacks equal to (?:half )?${LEVEL}`, "i").test(text) ) manual.push("attacks");
+  return (Object.keys(values).length || manual.length) ? { values, manual } : null;
 }
 
 /** A reaction's window, from the sentence that says when it is taken. */
@@ -560,8 +658,21 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const withHeader = header ?? (html === null);
   const head = withHeader ? readHeader(cleaned.text) : { nature: null, sure: false, name: null, fields: {}, body: { text: cleaned.text, start: 0 } };
   const offset = head.body.start;
-  const body = head.body.text;
-  const warnings = detectDamage(cleaned.text);
+  // §614: several items pasted at once: only the first is read, the GM is told.
+  const second = (head.nature === "spell") ? secondItemAt(head.body.text) : -1;
+  if ( second > 0 ) {
+    head.body = { ...head.body, text: head.body.text.slice(0, second).trimEnd() };
+    head.body.end = head.body.start + head.body.text.length;
+  }
+  // §612: a summoning spell prints its creature's stat block after its text. The block is read as a creature, and cut from what
+  // is read as the spell's rules (its attacks, damage and traits are the creature's, not the spell's).
+  const block = (head.nature === "spell") ? embeddedStatBlock(head.body.text) : null;
+  const body = block ? head.body.text.slice(0, block.start) : head.body.text;
+  // §614: a text that stops on its trailing metadata or a lone heading is not unfinished.
+  const warnings = detectDamage(cleaned.text).filter(w => !((w.code === "unfinished") && head.trailer?.length && /[.!?)]\s*$/.test(head.body.text)))
+    // The second item's labels are the reason of "duplicateLabels": the warning says it better.
+    .filter(w => !((second > 0) && (w.code === "duplicateLabels")));
+  if ( second > 0 ) warnings.push({ code: "severalItems", fragment: cleaned.text.slice(offset + second, offset + second + 40) });
   const shift = x => ({ ...x, start: x.start + offset, end: x.end + offset });
 
   // Data statements, in both languages.
@@ -582,7 +693,10 @@ export function readText({ html=null, text=null, language=null, header=null, act
   for ( const key of ["saves", "attacks", "damage", "areas"] ) statements[key] = statements[key].filter(beforeCut);
   for ( const key of ["half", "healing"] ) if ( statements[key] && !beforeCut(statements[key]) ) statements[key] = null;
   if ( head.fields.range?.area ) {
-    const [area] = readAreas(head.fields.range.area);
+    // §614: "Self (15-foot radius)" (2014): an area centred on the caster, dnd5e's `radius` (an Emanation); "(15-foot cone)" reads
+    // as any area.
+    const ring = /^(\d+)-foot(?:-| )radius$/i.exec(head.fields.range.area.trim());
+    const [area] = ring ? [{ shape: "radius", size: Number(ring[1]), units: "ft", converted: false }] : readAreas(head.fields.range.area);
     if ( area && !statements.areas.length ) statements.areas.push({ ...area, start: head.fields.range.start, end: head.fields.range.end, fragment: head.fields.range.fragment });
   }
 
@@ -619,7 +733,8 @@ export function readText({ html=null, text=null, language=null, header=null, act
       native("upcast", statements.upcast, values, values.partial ? "guess" : "exact", activities.length ? { by: "data", reason: "activity" } : null);
     }
   }
-  if ( statements.cantripScaling ) native("cantripScaling", statements.cantripScaling, { formula: statements.cantripScaling.formula }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
+  if ( statements.cantripScaling ) native("cantripScaling", statements.cantripScaling, { formula: statements.cantripScaling.formula,
+    ...Object.fromEntries(["dice", "formulas", "all"].filter(k => k in statements.cantripScaling).map(k => [k, statements.cantripScaling[k]])) }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( head.fields.concentration ) native("concentration", head.fields.concentration, {}, "exact");
   if ( head.fields.duration && (head.fields.duration.confidence === "exact") ) native("duration", head.fields.duration, { units: head.fields.duration.units, value: head.fields.duration.value }, "exact");
 
@@ -632,7 +747,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
     const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration,
       get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
-        area: !!statements.areas.length || activities.some(a => a.template) } };
+        area: !!statements.areas.length || activities.some(a => a.template) }, area: statements.areas[0] ?? null };
     // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
     // to the end, nothing is a rule. "At 5th level, the attack deals an extra 1d8" is scaling, not extra damage on every hit.
     for ( const sentence of sentences ) {
@@ -670,6 +785,24 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( cleaned.repairs.hyphenations || cleaned.repairs.ligatures ) warnings.push({ code: "repaired", count: cleaned.repairs.hyphenations + cleaned.repairs.ligatures });
   if ( statements.areas.some(a => a.converted) || head.fields.range?.converted ) warnings.push({ code: "metresConverted" });
 
+  // §612: the summoned creature. Its stat block was cut from the rules; it is read as a creature (core/text/statblock.mjs), and
+  // what of it grows with the spell's level is said here: `summonScaling` (what dnd5e's summon activity holds: AC, HP, damage
+  // bonuses of `@item.level`, the caster's attack and save), and what it cannot hold goes by hand — variants of one creature
+  // ("(Air Only)" traits, `summonVariants`), a number of attacks by the spell's level, several profiles of hit points.
+  const statBlock = block ? readStatBlock(block.text, { language: "en" }) : null;
+  if ( block && rulesRead ) {
+    const at = offset + block.start;
+    const name = block.name;
+    const shares = /\bshares? your initiative\b|\bimmediately after yours\b/i.test(body);
+    add({ kind: "summon", values: { name, initiative: shares ? "after" : "own" }, confidence: shares ? "exact" : "guess" }, at, at + name.length, name);
+    const scaling = summonScalingOf(block.text);
+    if ( scaling ) {
+      add({ kind: "summonScaling", values: scaling.values, confidence: "exact" }, at, at + name.length, name);
+      if ( scaling.manual.length ) add({ kind: "summonByLevel", values: { what: scaling.manual }, confidence: "exact" }, at, at + name.length, name);
+    }
+    const variants = [...new Set((statBlock?.entries ?? []).map(e => e.note ?? "").filter(n => /\bOnly$/i.test(n)))];
+    if ( variants.length ) add({ kind: "summonVariants", values: { variants }, confidence: "exact" }, at, at + name.length, name);
+  }
   // One second-save rule, whatever the number of sentences that tell it (Sleep).
   const once = mechanics.filter(m => m.kind === "repeatSaveOnce");
   if ( once.length > 1 ) {
@@ -706,9 +839,10 @@ export function readText({ html=null, text=null, language=null, header=null, act
     ruled.push({ fragment: sentence.text, start, end, status, mechanics: inside.map(([, i]) => i) });
   }
   return {
-    version: READING_VERSION, text: cleaned.text, fingerprint: fingerprint(body), markup: cleaned.markup, repairs: cleaned.repairs,
+    version: READING_VERSION, text: cleaned.text, fingerprint: fingerprint(head.body.text), markup: cleaned.markup, repairs: cleaned.repairs,
     language: { ...lang, rules: RULES_LANGUAGE, rulesRead },
-    warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset, end: offset + body.length },
-    trailer: head.trailer ?? [], statements, mechanics, unread, sentences: ruled
+    warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset, end: offset + head.body.text.length },
+    trailer: head.trailer ?? [], statements, mechanics, unread, sentences: ruled,
+    statBlock: block ? { start: offset + block.start, end: offset + head.body.text.length, name: block.name, text: block.text, reading: statBlock } : null
   };
 }

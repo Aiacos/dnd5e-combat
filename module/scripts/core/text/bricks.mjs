@@ -79,14 +79,21 @@ export const BRICKS = Object.freeze({
   // §611: an action ends a condition of the item (keyed `status:<id>`); a text naming no condition stays without recipe.
   actionEnds:      { key: "actionEnds", recipe: "actionEnds", values: v => ({ status: v.status, endedBy: v.by, endRoll: v.roll ?? "noRoll" }),
     declared: (e, v) => !!e?.actionEnds && (!v?.status || Object.keys(e.actionEnds).some(k => (k === `status:${v.status}`) || !k.startsWith("status:"))) },
+  // §613: the item's area as difficult terrain, heavily obscured; its light or magical darkness.
+  difficultTerrain:{ key: "difficultTerrain", recipe: "difficultTerrain", values: v => ({ enemiesOnly: v.enemiesOnly === true }), declared: e => !!e?.difficultTerrain },
+  obscures:        { key: "obscures", recipe: "obscures", declared: e => !!e?.obscures },
+  light:           { key: "light", recipe: "light",
+    values: v => ({ on: v.on, bright: v.bright, dim: v.dim, units: v.units, ...(v.darkness ? { darkness: true } : {}) }), declared: e => !!e?.light },
   // --- rules the engine plays and no recipe writes yet -------------------------------------------------------------------------
   repeatSaveOnce:  { key: "triggers", declared: (e, v) => hasTrigger(e, v.on, "resave", s => !!s.tally) },
   saveDamage:      { key: "saveDamage", declared: e => !!e?.saveDamage },
-  difficultTerrain:{ key: "difficultTerrain", declared: e => !!e?.difficultTerrain },
   movableZone:     { key: "movable", declared: e => !!e?.movable },
-  obscures:        { key: "obscures", declared: e => !!e?.obscures },
   effectEnds:      { key: "effectEnds", recipe: "effectEnds", declared: e => !!e?.effectEnds },
+  // §612: a summoning spell's creature, read from the stat block it prints. The recipe writes how the engine plays it (initiative);
+  // the creature and its summon activity are the item's data (a workshop builds them from `reading.statBlock`).
+  summon:          { key: "summon", recipe: "summon", values: v => ({ initiative: v.initiative ?? "after" }), declared: e => !!e?.summon },
   // --- what dnd5e's data holds ---------------------------------------------------------------------------------------------------
+  summonScaling:   { native: true },
   concentration:   { native: true },
   duration:        { native: true },
   save:            { native: true },
@@ -100,6 +107,9 @@ export const BRICKS = Object.freeze({
   activeEffect:    { native: true },
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
+  // §612: traits of one creature for one variant only ("(Air Only)"), and what grows with the spell beyond a bonus (attacks per level).
+  summonVariants:  {},
+  summonByLevel:   {},
   laterTurnsAction:{},
   commandedTurn:   {},
   obscuredSelf:    {},

@@ -108,3 +108,131 @@ describe("family 3: repeated saves, Advantage on attacks and saves, escapes", ()
       .toEqual(["actionEnds:actionEnds:exact"]);
   });
 });
+
+describe("family 4: summon spells with an embedded stat block", () => {
+  const SUMMON = ["Call Lantern Wisp", "Level 3 Conjuration", "Casting Time: Action", "Range: 60 feet", "Components: V, S", "Duration: Concentration, up to 1 hour", "",
+    "You call a lantern wisp in an unoccupied space you can see within range. It uses the Lantern Wisp stat block. When you cast the spell, choose Ember or Frost. In combat, the wisp shares your Initiative count, but it takes its turn immediately after yours.",
+    "", "Lantern Wisp", "Small Elemental, Neutral", "AC 12 + the spell's level", "HP 20 + 10 for each spell level above 3", "Speed 0 ft., Fly 40 ft. (hover)",
+    "STR 4 DEX 16 CON 12 INT 6 WIS 12 CHA 8", "Senses Darkvision 60 ft., Passive Perception 11", "Languages understands the languages you know", "CR None (XP 0; PB equals your Proficiency Bonus)", "Traits",
+    "Ember Glow (Ember Only). The wisp sheds Bright Light in a 10-foot radius.", "Frost Veil (Frost Only). The wisp has Resistance to Cold damage.", "Actions",
+    "Multiattack. The wisp makes a number of Flicker attacks equal to half this spell's level (round down).",
+    "Flicker. Ranged Attack Roll: Bonus equals your spell attack modifier, range 60 ft. Hit: 1d8 + 3 + the spell's level Fire damage."].join("\n");
+  const SUMMON_2014 = ["Call Mire Hound", "3rd-level conjuration", "Casting Time: 1 action", "Range: 30 feet", "Components: V, S", "Duration: Concentration, up to 1 hour",
+    "You call a mire hound, which appears in an unoccupied space within range. It uses the Mire Hound stat block. The creature disappears when it drops to 0 hit points.",
+    "Mire Hound", "Medium beast", "Armor Class 11 + the level of the spell (natural armor)", "Hit Points 30 + 5 for each spell level above 3", "Speed 40 ft.",
+    "STR 16 (+3) DEX 12 (+1) CON 14 (+2) INT 3 (-4) WIS 12 (+1) CHA 6 (-2)", "Actions",
+    "Bite. Melee Weapon Attack: your spell attack modifier to hit, reach 5 ft., one target. Hit: 1d8 + 3 + the spell's level piercing damage."].join("\n");
+  const of = (r, kind) => r.mechanics.find(m => m.kind === kind);
+
+  it("cuts the block from the rules and reads it as a creature", () => {
+    const r = readText({ text: SUMMON, language: "en" });
+    expect(r.statBlock).toMatchObject({ name: "Lantern Wisp" });
+    expect(r.statBlock.reading).toBeTruthy();
+    expect(r.statements.attacks).toEqual([]);
+    expect(r.statements.damage).toEqual([]);
+    expect(r.mechanics.some(m => /damage|attack/i.test(m.kind) && m.kind !== "summonScaling")).toBe(false);
+  });
+  it("proposes the summon, what dnd5e's summon activity can scale, and what stays by hand", () => {
+    const r = readText({ text: SUMMON, language: "en" });
+    expect(of(r, "summon")).toMatchObject({ values: { name: "Lantern Wisp", initiative: "after" }, confidence: "exact" });
+    expect(of(r, "summonScaling").values).toEqual({ ac: "@item.level", hp: "10 * (@item.level - 3)", attackDamage: "@item.level", matchAttacks: true });
+    expect(of(r, "summonByLevel").values).toEqual({ what: ["attacks"] });
+    expect(of(r, "summonVariants").values).toEqual({ variants: ["Ember Only", "Frost Only"] });
+  });
+  it("reads a 2014 block (Armor Class, Hit Points, weapon attack lines); its own initiative stays a guess", () => {
+    const r = readText({ text: SUMMON_2014, language: "en" });
+    expect(r.statBlock?.name).toBe("Mire Hound");
+    expect(of(r, "summon")).toMatchObject({ values: { initiative: "own" }, confidence: "guess" });
+    expect(of(r, "summonScaling").values).toEqual({ ac: "@item.level", hp: "5 * (@item.level - 3)", attackDamage: "@item.level", matchAttacks: true });
+  });
+  it("finds no block in an ordinary spell", () => {
+    const r = read("A creature you can see makes a Wisdom saving throw. On a failed save, it has the Charmed condition. The Small Beast it rides is unaffected.");
+    expect(r.statBlock).toBeNull();
+    expect(r.mechanics.some(m => m.kind.startsWith("summon"))).toBe(false);
+  });
+});
+
+describe("family 5: light, darkness, obscured areas, difficult terrain, what ends the spell", () => {
+  const spell = (body, range="60 feet") => readText({ text: ["Veil of Ash", "Level 2 Evocation", "Casting Time: Action", `Range: ${range}`, "Components: V, S", "Duration: Concentration, up to 10 minutes", body].join("\n"), language: "en" });
+  const got = (r, kind) => r.mechanics.filter(m => m.kind === kind).map(m => ({ values: m.values, confidence: m.confidence, recipe: m.recipe }));
+
+  it("reads magical darkness filling the area, exact", () => {
+    expect(got(spell("A 10-foot-radius Sphere of magical Darkness spreads from a point within range."), "light"))
+      .toEqual([{ values: { on: "area", darkness: true }, confidence: "exact", recipe: "light" }]);
+    expect(got(spell("A 10-foot-radius Sphere of Darkness appears at a point within range."), "light")[0]?.values).toEqual({ on: "area", darkness: true });
+  });
+  it("reads light shed by the target (bright within dim, dim the whole radius), exact; by a thing or by the caster, a guess", () => {
+    expect(got(spell("The target makes a Dexterity saving throw. On a failed save, the smouldering target sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet."), "light"))
+      .toEqual([{ values: { on: "effect", bright: 10, dim: 20, units: "ft" }, confidence: "exact", recipe: "light" }]);
+    expect(got(spell("A glowing ember floats beside you. The ember sheds Dim Light in a 15-foot radius."), "light")[0]).toMatchObject({ values: { dim: 15 }, confidence: "guess" });
+    expect(got(spell("Ash glows on your skin, and you shed Bright Light in a 20-foot radius.", "Self"), "light")[0]).toMatchObject({ values: { bright: 20, dim: 20 }, confidence: "guess" });
+  });
+  it("reads light filling the area from the area's own radius", () => {
+    expect(got(spell("A 30-foot-radius Sphere appears. The area is Bright Light and sheds Dim Light for an additional 30 feet."), "light")[0])
+      .toMatchObject({ values: { on: "area", bright: 30, dim: 60 }, confidence: "exact" });
+    expect(got(spell("A 10-foot-radius, 20-foot-high Cylinder appears. Dim Light fills the Cylinder."), "light")[0])
+      .toMatchObject({ values: { on: "area", dim: 10 }, confidence: "guess" });
+  });
+  it("reads difficult terrain: exact with an area, for enemies only when said, a guess as an option or without an area", () => {
+    expect(got(spell("Ash covers a 20-foot-radius Sphere. The ground in the area is Difficult Terrain for your enemies."), "difficultTerrain"))
+      .toEqual([{ values: { enemiesOnly: true }, confidence: "exact", recipe: "difficultTerrain" }]);
+    expect(got(spell("Ash covers the ground nearby, which becomes Difficult Terrain."), "difficultTerrain")[0]?.confidence).toBe("guess");
+    expect(got(spell("Ash covers a 20-foot-radius Sphere. You can also turn ordinary terrain in the area into Difficult Terrain."), "difficultTerrain")[0]?.confidence).toBe("guess");
+    expect(got(spell("You can move across Difficult Terrain without spending extra movement.", "Self"), "difficultTerrain")).toEqual([]);
+  });
+  it("reads a heavily obscured area as a recipe", () => {
+    expect(got(spell("Ash fills a 20-foot-radius Sphere. The area is Heavily Obscured."), "obscures")).toEqual([{ values: {}, confidence: "exact", recipe: "obscures" }]);
+  });
+  it("reads what ends the spell when the warded creature attacks, casts a spell or deals damage", () => {
+    expect(got(spell("The spell ends if the warded creature makes an attack roll, casts a spell, or deals damage.", "Touch"), "breaksOn")[0]?.values)
+      .toEqual({ breaks: ["breakAttack", "breakDamage", "breakSpell"] });
+  });
+});
+
+describe("family 5, from a bench paste: the caster hidden and the light dimmed around it", () => {
+  const r = readText({ text: ["Cloak of Soot", "Level 4 Necromancy", "Casting Time: Action", "Range: Self", "Components: V, S", "Duration: Concentration, up to 1 minute",
+    "Sooty shadows wrap around you until the spell ends, causing you to become heavily obscured to others. The shadows turn dim light within 15 feet of you into darkness, and bright light in the same area to dim light."].join("\n"), language: "en" });
+  it("puts both sentences by hand, none unread", () => {
+    expect(r.mechanics.filter(m => ["obscuredSelf", "lightChange"].includes(m.kind)).map(m => [m.kind, m.status])).toEqual([["obscuredSelf", "manual"], ["lightChange", "manual"]]);
+    expect(r.sentences.filter(x => x.status === "unread")).toEqual([]);
+  });
+});
+
+describe("family 6: paste hygiene", () => {
+  const H = (name, { range="60 feet", level="Level 1 Evocation" }={}) => [name, level, "Casting Time: Action", `Range: ${range}`, "Components: V, S", "Duration: Instantaneous"].join("\n");
+  const BOLT = "Make a ranged spell attack. On a hit, the target takes 2d8 Fire damage.";
+  const codes = r => r.warnings.map(w => w.code);
+
+  it("reads only the first of several items pasted together, and says so", () => {
+    const r = readText({ text: `${H("Ash Bolt")}\n${BOLT}\n\n${H("Cinder Spray", { level: "Level 2 Evocation" })}\nEach creature in a 15-foot Cone makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save.`, language: "en" });
+    expect(codes(r)).toContain("severalItems");
+    expect(codes(r)).not.toContain("duplicateLabels");
+    expect(r.statements.damage.map(d => d.formula)).toEqual(["2d8"]);
+    expect(r.statements.areas).toEqual([]);
+    expect(r.text.slice(r.body.start, r.body.end).endsWith("Fire damage.")).toBe(true);
+  });
+  it("keeps one name when it was pasted twice, and drops a trailing heading or list from the body", () => {
+    expect(readText({ text: `Ash Bolt\n${H("Ash Bolt")}\n${BOLT}`, language: "en" }).name.value).toBe("Ash Bolt");
+    for ( const tail of ["\nSpell Lists. Sorcerer, Wizard", "\nActions", "\n\nSpell Lists"] ) {
+      const r = readText({ text: `${H("Ash Bolt")}\n${BOLT}${tail}`, language: "en" });
+      expect(r.text.slice(r.body.start, r.body.end), tail).toBe(BOLT);
+      expect(codes(r), tail).not.toContain("unfinished");
+    }
+  });
+  it("reads « Self (15-foot radius) » as an area around the caster", () => {
+    const r = readText({ text: `${H("Ash Ring", { range: "Self (15-foot radius)" })}\nEach creature in range makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save.`, language: "en" });
+    expect(r.statements.areas.map(a => [a.shape, a.size])).toEqual([["radius", 15]]);
+  });
+  it("reads two-track cantrip scaling", () => {
+    const cantrip = up => readText({ text: `${H("Ash Lash", { level: "Evocation Cantrip" })}\nMake a melee spell attack. On a hit, the target takes 1d8 Fire damage, or 1d12 Fire damage if it is Bloodied.\nCantrip Upgrade. ${up}`, language: "en" }).statements.cantripScaling;
+    expect(cantrip("The damage increases by one die when you reach levels 5 (2d8 or 2d12), 11 (3d8 or 3d12), and 17 (4d8 or 4d12).")).toMatchObject({ formula: null, dice: 1, all: true });
+    expect(cantrip("The damage increases by 1d8 and the bloodied damage by 1d12 when you reach levels 5, 11, and 17.")).toMatchObject({ formula: "1d8", formulas: ["1d8", "1d12"], all: true });
+    expect(cantrip("The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).")).toMatchObject({ formula: "1d8" });
+  });
+  it("reads untyped damage and dice summed before the type", () => {
+    const dmg = body => readText({ text: `${H("Ash Push")}\n${body}`, language: "en" }).statements.damage.map(d => [d.formula, d.type]);
+    expect(dmg("The target makes a Strength saving throw, taking 2d6 damage on a failed save.")).toEqual([["2d6", ""]]);
+    expect(dmg("On a hit, the target takes 1d6 + 2d6 Fire damage.")).toEqual([["3d6", "fire"]]);
+    expect(dmg("On a hit, the target takes 1d6 + 1d8 Fire damage.")).toEqual([["1d6 + 1d8", "fire"]]);
+  });
+});
