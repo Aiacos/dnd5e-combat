@@ -701,46 +701,47 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.postUseActivity`
 
 1. debug: use
-2. shape change not played _(MJ)_
-3. last stand: effects not removed _(MJ)_
-4. straight-line dash: movement
-5. command: companion not commanded
-6. teleportation: targeting not opened
-7. metamagic not held
-8. free cast not held
-9. healing potion: maximum healing not noted
-10. summon command not recorded
-11. "once per turn" limit not recorded
-12. legendary action not spent
-13. summon on targets: neighbour summons
-14. contest not played
-15. self area: automatic placement
-16. coating: weapon not coated
-17. turns in a row: number not rolled
-18. damage by count: number not noted
-19. Boon of Spell Recall
-20. Use Magic Device: charges
-21. maneuver: promised die or AC not applied
-22. spell ended by a special function: not ended
-23. escape
-24. jump: Step of the Wind doubling not noted
-25. Ready: readied action not chosen
-26. improvised weapon: not requested
-27. effect ending on spell or damage not removed
-28. potion: conditions not removed
-29. healer's kit: stabilization
-30. hide
-31. search
-32. light object: the caster does not shed light
-33. caster light: not lit
-34. light source: not lit
-35. Wild Shape: transformation not done
-36. enchantment: weapon not enchanted
-37. summon permissions / data: caster not told
-38. ethereal: Ethereal Jaunt / Stride not applied
-39. Arcane Vigor: Hit Point Dice not spent
-40. restoration: condition not removed
-41. tinderbox: nothing lit
+2. pool: creation not offered
+3. shape change not played _(MJ)_
+4. last stand: effects not removed _(MJ)_
+5. straight-line dash: movement
+6. command: companion not commanded
+7. teleportation: targeting not opened
+8. metamagic not held
+9. free cast not held
+10. healing potion: maximum healing not noted
+11. summon command not recorded
+12. "once per turn" limit not recorded
+13. legendary action not spent
+14. summon on targets: neighbour summons
+15. contest not played
+16. self area: automatic placement
+17. coating: weapon not coated
+18. turns in a row: number not rolled
+19. damage by count: number not noted
+20. Boon of Spell Recall
+21. Use Magic Device: charges
+22. maneuver: promised die or AC not applied
+23. spell ended by a special function: not ended
+24. escape
+25. jump: Step of the Wind doubling not noted
+26. Ready: readied action not chosen
+27. improvised weapon: not requested
+28. effect ending on spell or damage not removed
+29. potion: conditions not removed
+30. healer's kit: stabilization
+31. hide
+32. search
+33. light object: the caster does not shed light
+34. caster light: not lit
+35. light source: not lit
+36. Wild Shape: transformation not done
+37. enchantment: weapon not enchanted
+38. summon permissions / data: caster not told
+39. ethereal: Ethereal Jaunt / Stride not applied
+40. Arcane Vigor: Hit Point Dice not spent
+41. restoration: condition not removed
+42. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 

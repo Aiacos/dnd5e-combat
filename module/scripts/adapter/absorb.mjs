@@ -97,6 +97,35 @@ async function fillOnCreate(message, item) {
   await item.update({ "system.uses.spent": 0 });
 }
 
+/** A spell cast with a spell slot (not a cantrip, a ritual, an at-will spell or one cast through item uses). */
+function castWithSlot(spell, level) {
+  if ( (spell?.type !== "spell") || !(level >= 1) ) return false;
+  const method = spell.system?.method ?? spell.system?.preparation?.mode;
+  return !method || ["spell", "prepared", "always", "pact"].includes(method);
+}
+
+/**
+ * The pools this cast could create (Arcane Ward: "when you cast an Abjuration spell with a spell slot, you can simultaneously create
+ * the ward"): a pool with a creating activity not used since the last Long Rest, recharged by this spell's school.
+ * @param {Actor5e} actor
+ * @param {Item5e} spell
+ * @param {number} level  The slot level the spell was cast with.
+ * @returns {Array<{item: Item5e, creator: Activity}>}
+ */
+export function poolsToCreateOnCast(actor, spell, level) {
+  if ( !actor || !castWithSlot(spell, level) ) return [];
+  const out = [];
+  for ( const item of actor.items ?? [] ) {
+    const rule = contentOf(item).entry?.absorb;
+    if ( !rule?.activeAfter || (rule.recharge?.school !== spell.system?.school) ) continue;
+    const creator = item.system.activities?.get(rule.activeAfter);
+    if ( !creator || (creator.uses?.spent > 0) ) continue;
+    if ( creator.uses?.max && !(Number(creator.uses.value) > 0) ) continue;
+    out.push({ item, creator });
+  }
+  return out;
+}
+
 /**
  * Un sort lancé avec un emplacement recharge les réserves qui le demandent (`recharge: { school, perLevel }` : Égide
  * arcanique : un sort d'abjuration la recharge du double du niveau de l'emplacement). MJ actif uniquement.
@@ -108,10 +137,7 @@ export async function rechargePools(message) {
   const actor = message.getAssociatedActor?.();
   await fillOnCreate(message, spell);
   const level = Number(message.system?.level) || 0;
-  if ( !spell || !actor || (spell.type !== "spell") || (level < 1) ) return [];
-  // « Avec un emplacement » : ni tour de magie, ni rituel, ni sort « à volonté » ou par utilisations d'objet.
-  const method = spell.system?.method ?? spell.system?.preparation?.mode;
-  if ( method && !["spell", "prepared", "always", "pact"].includes(method) ) return [];
+  if ( !actor || !castWithSlot(spell, level) ) return [];
   const out = [];
   for ( const { item, rule } of poolsOf(actor) ) {
     const r = rule.recharge;
