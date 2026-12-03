@@ -258,7 +258,21 @@ export function comesFromItemEffect(effect, id) {
 /** §95 : l'acteur porte-t-il un effet actif d'un item de cet identifiant (Forme d'effroi, Courroux sauvage) ? */
 export const carriesEffectFrom = (actor, identifier) => hasEffectFrom(actor, identifier);
 
-function hasEffectFrom(actor, spec, source=null) {
+/** dnd5e's concentration effect (active-effect.mjs `createConcentrationEffectData`: status `concentrating`, `system.type`). */
+export const isConcentration = effect => (effect.statuses?.has?.("concentrating") === true) || (effect.system?.type === "concentrating")
+  || (effect.getFlag?.("dnd5e", "type") === "concentration");
+
+/** The option the `*.hasEffect` facts pass (§613). */
+const BEARER = Object.freeze({ bearer: true });
+
+/**
+ * §613: `bearer` — does the actor BEAR the item's effect (the `*.hasEffect` facts)? The caster's concentration effect has the spell
+ * as origin (`origin: item.uuid`), so without this the concentrating caster "bore" Faerie Fire or Compelled Duel. It is skipped only
+ * when the spell has an effect of its own (embedded in the item): a real bearer, the caster included when he targets himself, carries
+ * a copy of it. A spell with none (Conjure Minor Elementals) is still "on" its caster through his concentration. `carriesEffectFrom`
+ * ("is the spell up", whileActive users) keeps counting the concentration effect.
+ */
+function hasEffectFrom(actor, spec, source=null, { bearer=false }={}) {
   const identifier = (typeof spec === "string") ? spec : spec?.item;
   const effectId = (typeof spec === "string") ? null : (spec?.effect ?? null);
   // `appliedEffects` (cœur) : les effets de l'acteur ET ceux que ses items lui transfèrent — dnd5e 6 ne recopie plus
@@ -268,6 +282,7 @@ function hasEffectFrom(actor, spec, source=null) {
     if ( effectId && !comesFromItemEffect(effect, effectId) ) continue;
     const item = originItemOf(effect);
     if ( !item || (identifierOf(item).id !== identifier) ) continue;
+    if ( bearer && isConcentration(effect) && ((item.effects?.size ?? item.effects?.length ?? 0) > 0) ) continue;
     if ( !source || (item.actor?.uuid === source.uuid) ) return true;
   }
   // §447 : un enchantement actif sur un item de l'acteur compte aussi (Courroux sauvage : le profil de transformation, activé sur l'item
@@ -516,7 +531,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "activity.hasProperty": id => (properties?.has?.(id) ?? properties?.includes?.(id)) === true,
     // Un état, ou l'un d'une liste (`["grappled", "restrained"]`) : la forme que donne l'en-tête de core/triggers.mjs.
     "source.hasStatus": id => [id].flat().some(s => source?.statuses?.has(s) === true),
-    "source.hasEffect": id => hasEffectFrom(source, id),
+    "source.hasEffect": id => hasEffectFrom(source, id, null, BEARER),
     // §30 : sous une Forme sauvage (dnd5e : l'acteur métamorphosé, `isPolymorphed`) — Attaques primitives, Forme lunaire.
     "source.wildShaped": want => (!!source?.isPolymorphed === want),
     // §26 : « le dé de votre Marque du chasseur passe à d10 » (Tueur implacable) — l'acteur a-t-il un item de cet identifiant ?
@@ -529,8 +544,8 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §302 : la caractéristique de l'attaque (dnd5e : `activity.ability`, la meilleure pour une arme de Finesse) — Rayon affaiblissant.
     "activity.ability": id => [id].flat().includes(activity?.ability ?? null),
     "target.hasStatus": id => [id].flat().some(s => target?.statuses?.has(s) === true),
-    "target.hasEffect": id => hasEffectFrom(target, id),
-    "target.hasEffectFrom": id => hasEffectFrom(target, id, source),
+    "target.hasEffect": id => hasEffectFrom(target, id, null, BEARER),
+    "target.hasEffectFrom": id => hasEffectFrom(target, id, source, BEARER),
     // K1 (§334) : la cible porte cette marque (immunité temporaire après une réussite : `immune:<identifiant>`).
     "target.hasMark": mark => (target?.effects ?? []).some(e => e.flags?.["dnd5e-combat"]?.mark === mark),
     // §133 : la créature visée manie une arme équipée de cette propriété (Duelliste défensif : « Finesse ») ; c'est le réacteur lui-même
@@ -602,7 +617,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §281 : l'inverse — la source est Agrippée par la cible (un ennemi agrippé par le réacteur finit son tour : Prise finale).
     "source.grappledByTarget": want => ((source?.effects ?? []).some(e => e.statuses?.has?.("grappled") && (grapplerOf(e) === target)) === want),
     // §37 : l'attaquant porte un effet que la CIBLE a posé (Malédiction : « Désavantage aux jets d'attaque contre vous »).
-    "source.hasEffectFromTarget": id => hasEffectFrom(source, id, target),
+    "source.hasEffectFromTarget": id => hasEffectFrom(source, id, target, BEARER),
     // Type de créature de l'attaquant (Protection contre le mal et le bien : aberration, céleste, élémentaire, fée, fiélon, mort-vivant).
     "source.creatureType": creatureTypeOf(source),
     // §157 : l'attaquant a l'un de ces sens (`senses.ranges` de dnd5e, data/shared/senses-field.mjs:15) — Flou : « une créature
@@ -679,7 +694,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "source.nearSelf": range => within(tokenOf(self, selfToken), tokenOf(source, sourceToken), range ?? {}) === true,
     "self.seesSource": want => ((seesBetween(self, source) ?? true) === want),
     // §447 : le réacteur porte un effet de l'item (Représailles rôdeuses : seulement transformé par le Courroux sauvage).
-    "self.hasEffect": id => hasEffectFrom(self, id),
+    "self.hasEffect": id => hasEffectFrom(self, id, null, BEARER),
     // The bearer has this status, or one of a list (`rollAdvantage`: "while Bloodied").
     "self.hasStatus": id => [id].flat().some(s => self?.statuses?.has(s) === true),
     // §485 : le réacteur porte un effet dont il peut rejouer la sauvegarde (Indomptable) — `savableEffectsOf`.

@@ -1,7 +1,7 @@
 /**
- * Bug guard (journal §612, found by the text-reader loop §611): `hasEffectFrom` (adapter/facts.mjs) also counts the CASTER's
- * concentration effect, whose origin is the same spell (dnd5e `createConcentrationEffectData`: `origin: item.uuid`). So a rule
- * carried by the spell's effect and conditioned on `target.hasEffect` / `source.hasEffect` also holds for the concentrating caster.
+ * §613 (found by the text-reader loop §611): `hasEffectFrom` (adapter/facts.mjs) counted the CASTER's concentration effect, whose
+ * origin is the same spell (dnd5e `createConcentrationEffectData`: `origin: item.uuid`), so a rule carried by the spell's effect and
+ * conditioned on `target.hasEffect` / `source.hasEffect` also held for the concentrating caster. Failed on 0.297.x (1b, card, 2c).
  * Shipped content only, reasons read with `api.mcp.attackReasons` (the same `attackModifiers` the roll uses) plus one real attack.
  *  1. Faerie Fire (`target.hasEffect: "faerie-fire"`): the Wizard concentrates on it, the Zombie failed the save (outlined), the
  *     Bandit is outside the cube.
@@ -10,13 +10,17 @@
  *  2. Compelled Duel (`source.hasEffect` + `not source.hasEffectFromTarget`): the Paladin concentrates, the Zombie is compelled.
  *     a. Zombie -> Bandit: Disadvantage (right). b. Zombie -> Paladin: none (right).
  *     c. Paladin -> Zombie: NO Disadvantage (the bug gives it: the Paladin "bears" Compelled Duel through his concentration).
+ *  3. Probe (logged): Conjure Minor Elementals leaves only the concentration effect on its caster (its item has no effect of its own,
+ *     so the concentration effect still counts there).
+ *  4. Shining Smite, Phantasmal Killer, Heat Metal, Ray of Enfeeblement (concentration + `placeItemEffect`, no dice): the rule holds
+ *     for the bearer, not for the caster; Blur cast on oneself still counts its caster as bearer.
  * Saves forced to a natural 1 (`rigD20`), so one cast is enough.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 export default {
-  name: "concentration effect of the caster counted as the spell's effect (Faerie Fire, Compelled Duel) — to fix",
+  name: "the caster's concentration effect is not the spell's effect (Faerie Fire, Compelled Duel, Shining Smite, Phantasmal Killer, Heat Metal, Ray of Enfeeblement)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -76,6 +80,11 @@ export default {
     if ( !ctx.expect(zs?.save?.success === false && lit, "Zombie failed the save and bears the Faerie Fire effect") ) return;
     if ( !ctx.expect(conc.length > 0, `Wizard concentrates (${conc.map(e => e.name).join(", ")})`) ) return;
     ctx.expect(!(await ctx.effectsFrom(bandit, "faerie-fire")).length, "Bandit is not outlined");
+    // The light of Faerie Fire goes on the outlined creature's effect, not on the caster's concentration effect.
+    const glows = e => JSON.stringify(e.system?.changes ?? e.changes ?? []).includes("token.light");
+    const zGlow = (await ctx.effects(zombi)).some(glows);
+    const cGlow = (await concentrations(mage)).some(glows);
+    ctx.expect(zGlow && !cGlow, `light: the outlined Zombie sheds it (${zGlow}), the Wizard's concentration does not (${cGlow})`);
 
     let r = await reasons(mage, zombi, frost);
     ctx.expect(content(r.advantage).length > 0, `1a. Wizard -> outlined Zombie: Advantage from Faerie Fire (${show(r)})`);
@@ -133,5 +142,61 @@ export default {
     const all = await ctx.effects(mage);
     ctx.log(`3. all Wizard effects: ${all.map(e => `${e.name} [${(e.statuses ?? []).join(",")}]`).join(" | ") || "none"}`);
     await drop(mage);
+
+    // 4. The other shipped concentration rules of the same shape, without dice: the Paladin concentrates on the spell (dnd5e's
+    //    concentration effect) and the Zombie (adjacent) gets the spell's effect, as a failed save would put it (`placeItemEffect`).
+    const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
+    const mark = async (source, identifier, effectId, bearer=zombi) => {
+      await drop(pal);
+      await ctx.removeEffectsFrom(zombi, identifier);
+      await ctx.removeEffectsFrom(pal, identifier);
+      const itemId = await ctx.ensureItem(pal, `${SPELLS}${source}`, { system: { method: "atwill" } });
+      ctx.restore(() => ctx.removeEffectsFrom(zombi, identifier));
+      ctx.restore(() => ctx.removeEffectsFrom(pal, identifier));
+      await ctx.engine("concentrate", { tokenId: pal.id, itemId });
+      await ctx.engine("placeItemEffect", { tokenId: bearer.id, casterId: pal.id, itemId, effectId });
+      await pause(600);
+      return itemId;
+    };
+    const has = (list, name) => (list ?? []).some(x => x.startsWith("content.") && x.includes(name));
+    const unmark = async identifier => { await drop(pal); await ctx.removeEffectsFrom(zombi, identifier); await ctx.removeEffectsFrom(pal, identifier); await pause(400); };
+
+    // Shining Smite: « attack rolls against it have Advantage » — against the Zombie, not against the Paladin.
+    await mark("phbsplShiningSmi", "shining-smite", "pBjrcT286iCAQrjm");
+    r = await reasons(pal, zombi, sword);
+    ctx.expect(has(r.advantage, "Shining Smite"), `4a. Paladin -> shining Zombie: Advantage (${show(r)})`);
+    r = await reasons(zombi, pal, slam);
+    ctx.expect(!has(r.advantage, "Shining Smite"), `4b. shining Zombie -> concentrating Paladin: no Advantage (${show(r)})`);
+    await unmark("shining-smite");
+
+    // Phantasmal Killer: the frightened bearer has Disadvantage on its attacks — not the caster on his.
+    await mark("phbsplPhantasmal", "phantasmal-killer", "4k92Sjfpcm5bnguO");
+    r = await reasons(zombi, pal, slam);
+    ctx.expect(has(r.disadvantage, "Phantasmal Killer"), `4c. Zombie under Phantasmal Killer -> Paladin: Disadvantage (${show(r)})`);
+    r = await reasons(pal, zombi, sword);
+    ctx.expect(!has(r.disadvantage, "Phantasmal Killer"), `4d. concentrating Paladin -> his victim: no Disadvantage (${show(r)})`);
+    await unmark("phantasmal-killer");
+
+    // Heat Metal (Heated Metal): the holder has Disadvantage on its attacks — not the caster.
+    await mark("phbsplHeatMetal0", "heat-metal", "VVQbCUE5W44bF4QU");
+    r = await reasons(zombi, pal, slam);
+    ctx.expect(has(r.disadvantage, "Heat Metal"), `4e. heated Zombie -> Paladin: Disadvantage (${show(r)})`);
+    r = await reasons(pal, zombi, sword);
+    ctx.expect(!has(r.disadvantage, "Heat Metal"), `4f. concentrating Paladin -> heated Zombie: no Disadvantage (${show(r)})`);
+    await unmark("heat-metal");
+
+    // Ray of Enfeeblement (Enervated): Disadvantage on the bearer's Strength attacks — not on the caster's.
+    await mark("phbsplRayofEnfee", "ray-of-enfeeblement", "uaHZaHEalgWa6eoC");
+    r = await reasons(zombi, pal, slam);
+    ctx.expect(has(r.disadvantage, "Ray of Enfeeblement"), `4g. enervated Zombie -> Paladin (Strength): Disadvantage (${show(r)})`);
+    r = await reasons(pal, zombi, sword);
+    ctx.expect(!has(r.disadvantage, "Ray of Enfeeblement"), `4h. concentrating Paladin -> enervated Zombie (Strength): no Disadvantage (${show(r)})`);
+    await unmark("ray-of-enfeeblement");
+
+    // Legitimate case: a caster who is the target of his own spell still bears it (Blur on the Paladin himself).
+    await mark("phbsplBlur000000", "blur", "PsuBObX6WLcNEvUw", pal);
+    r = await reasons(zombi, pal, slam);
+    ctx.expect(has(r.disadvantage, "Blur"), `4i. Zombie -> blurred Paladin (his own Blur): Disadvantage (${show(r)})`);
+    await unmark("blur");
   }
 };

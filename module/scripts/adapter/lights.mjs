@@ -15,7 +15,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
-import { originItemOf } from "./facts.mjs";
+import { originItemOf, isConcentration } from "./facts.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { shapeCenter } from "../core/area.mjs";
 import { areaLightRadii, tokenLightChanges, dispelledBy } from "../core/light.mjs";
@@ -295,8 +295,12 @@ export async function lightCasterFor(activity, concentration=null) {
  */
 export function addEffectLight(effect) {
   if ( effect.parent?.documentName !== "Actor" ) return false;
-  const rule = lightRuleOf(originItemOf(effect));
+  const item = originItemOf(effect);
+  const rule = lightRuleOf(item);
   if ( rule?.on !== "effect" ) return false;
+  // §613: the caster's concentration effect is not the spell's effect (Faerie Fire: the outlined creatures shed light, not the
+  // caster) — unless the spell has no effect of its own to carry the light.
+  if ( isConcentration(effect) && ((item?.effects?.size ?? item?.effects?.length ?? 0) > 0) ) return false;
   const current = effect._source.system?.changes ?? [];
   if ( current.some(c => c.key?.startsWith("token.light.")) ) return false;
   const grid = canvas?.scene?.grid ?? game.scenes.active?.grid;
