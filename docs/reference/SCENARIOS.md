@@ -286,6 +286,7 @@ la sélection sans rien jouer.
 | `protection-mal-bien` |  | §268 | ni Charmé ni Effrayé par un fiélon |
 | `pv-flottants-visibilite` |  |  | floating hit point numbers: who sees them, GM's manual changes silent (GM and player) |
 | `rampe` |  | §17.2 | À terre : mode ramper posé et retiré |
+| `rangees-sans-details` | Arène des sorts |  | one row per target: dice blocks, no Details button |
 | `ravenloft-options` |  | §19.9 | Morsure vampirique, Attraction de la mort, Retour à la vie, Chemin vers la tombe, Sentinelle au seuil de la mort |
 | `reaction-perdue` |  | §501 | réactions multiples : Neutralisé ou Étourdi ne lui ôtent qu'une réaction chacun, avec un avis ; sans la règle, il ne réagit plus (§501, brique B21) |
 | `reduction` |  | §16.11 §156 §414 §415 | Égide arcanique, Esquive instinctive |

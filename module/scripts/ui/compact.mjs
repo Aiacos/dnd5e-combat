@@ -316,18 +316,22 @@ function renderSummary(carrier, html) {
     if ( line.title ) p.title = line.title;
     div.append(p);
   }
-  const button = document.createElement("button");
-  button.type = "button";
-  button.classList.add("dnd5e-combat-details");
-  const open = unfolded.has(carrier.id);
-  button.textContent = loc(open ? "Compact.Masquer" : "Compact.Details", { n: folded.length });
-  button.addEventListener("click", event => {
-    event.stopPropagation();
-    if ( unfolded.has(carrier.id) ) unfolded.delete(carrier.id); else unfolded.add(carrier.id);
-    for ( const m of foldedIn(carrier) ) setFolded(m, !unfolded.has(carrier.id));
-    ui.chat?.updateMessage?.(carrier);
-  });
-  div.append(button);
+  // In rows (`chatRows`) the dice blocks already hold each roll's formula, dice and total (a click unfolds them): no "Details"
+  // button, which would only bring back the roll cards the blocks stand for.
+  if ( !native ) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.classList.add("dnd5e-combat-details");
+    const open = unfolded.has(carrier.id);
+    button.textContent = loc(open ? "Compact.Masquer" : "Compact.Details", { n: folded.length });
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      if ( unfolded.has(carrier.id) ) unfolded.delete(carrier.id); else unfolded.add(carrier.id);
+      for ( const m of foldedIn(carrier) ) setFolded(m, !unfolded.has(carrier.id));
+      ui.chat?.updateMessage?.(carrier);
+    });
+    div.append(button);
+  }
   // Avant le verdict par cible (ui/chat.mjs l'ajoute ensuite) : les dés, puis ce qu'ils ont fait.
   html.querySelector(".message-content")?.append(div);
 }
@@ -362,7 +366,7 @@ function onRender(message, html) {
   if ( !enabled() ) return;
   if ( message.type === "usage" ) return renderSummary(message, html);
   const carrier = carrierOf(message);
-  if ( carrier && !unfolded.has(carrier.id) ) html.classList.add("dnd5e-combat-folded");
+  if ( carrier && (rowsEnabled() || !unfolded.has(carrier.id)) ) html.classList.add("dnd5e-combat-folded");
 }
 
 function applyCompact() {
