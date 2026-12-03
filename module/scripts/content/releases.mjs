@@ -23,7 +23,8 @@ export const RELEASES = Object.freeze([
     version: "0.298.0",
     highlights: [
       "secoursRoles", "donneesAventures", "visionVeritableCouleur", "pvFlottants", "rangeesSansDetails", "mainSecondaireMemoire",
-      "reglesPhb22", "echecsCritiques", "abriHauteur", "prisePolyvalente", "deplacementVolontaire", "preparationHomebrew"
+      "reglesPhb22", "echecsCritiques", "abriHauteur", "prisePolyvalente", "deplacementVolontaire", "egideRepos", "sansDasChoix",
+      "preparationHomebrew"
     ],
     tested: {
       foundry: "14.371",
