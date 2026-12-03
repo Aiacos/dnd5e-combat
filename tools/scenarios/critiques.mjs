@@ -4,6 +4,10 @@
  * dégâts sont doublés ; en mode « table », la table est tirée dans le chat et les dégâts sont ceux d'un coup normal, le coup restant noté
  * critique ; en mode « au choix », la question est posée, « Standard » double les dés, « Table » tire la table.
  * Remet réglages, CA, PV, positions ; met à la corbeille la table de test.
+ * Dice (§603): the d20 of each attack that must beat the AC by 10 is forced to 18 through `api.mcp.rigD20` (Core#26), never a natural 20.
+ * The « AC 5 » above does not hold on the bench (dnd5e 6.1.2): the verdict reads the Bandit's AC as 12, so a margin hit needed a d20 of
+ * 16 to 19 (about 20 % a try, « 15 tries at most » missed about once in 30 per part, four parts) — the two failures of the night of
+ * 2026-12-02/03, a different part each time. With 18 and the longsword's bonus (+4 or more), ten over AC 12; the first verdict of each part is logged.
  */
 const MODULE_ID = "dnd5e-combat";
 const SPELLS = "dnd-players-handbook.spells";
@@ -133,13 +137,17 @@ export default {
 
 
     // Un coup qui dépasse la CA de 10 sans 20 naturel : 15 essais au plus, en répondant `button` si la question du critique vient.
+    let lastSeen = "";
     const marginHit = async button => {
       for ( let n = 0; n < 15; n++ ) {
         const ids = await known();
+        await ctx.engine("rigD20", { face: 18, count: 2 });   // two draws in case of advantage or disadvantage
         const a = await attack(pal, sword, bandit, {});
         const asked = button ? await answerAll(ids, [[/critique|Critical/i, button]], 8000) : [];
         const r = await ctx.settle(a.usage, { timeoutMs: 45000 }).catch(() => null);
         const t = r?.targets?.find(x => x.name === bandit.name);
+        lastSeen = t ? JSON.stringify({ hit: t.hit, critical: t.critical, reason: t.reason, ac: t.ac, total: t.total ?? t.roll ?? null }) : "no verdict";
+        if ( n === 0 ) ctx.log(`first try, d20 forced to 18: ${lastSeen}`);
         if ( !t?.critical || (t.reason !== "beatsAc") ) { await pause(800); continue; }
         await pause(2000);
         const since = await ctx.messagesSince(a.since);
@@ -160,7 +168,7 @@ export default {
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
       if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
       const res = await marginHit(null);
-      if ( !ctx.expect(!!res, "un coup dépasse la CA de 10 sans 20 naturel (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, `un coup dépasse la CA de 10 sans 20 naturel (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       ctx.expect(res.t.critical && res.t.reason === "beatsAc", `verdict : critique, « dépasse la CA » (${res.t.reason})`);
       ctx.expect(doubled(res.damage), `dégâts de critique (${(res.damage?.rolls ?? []).map(r => r.formula).join(" + ")})`);
     });
@@ -170,7 +178,7 @@ export default {
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
       if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
       const res = await marginHit(null);
-      if ( !ctx.expect(!!res, "un coup critique (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       ctx.expect(!!res.table, "la table de critiques est tirée dans le chat");
       ctx.expect(!!res.damage && !doubled(res.damage), `dégâts d'un coup normal (${(res.damage?.rolls ?? []).map(r => r.formula).join(" + ")})`);
       ctx.expect(res.damage?.flags?.[MODULE_ID]?.criticalHit === "table", "le coup reste noté critique (jets de mort)");
@@ -181,7 +189,7 @@ export default {
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
       if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
       const res = await marginHit(/Standard/i);
-      if ( !ctx.expect(!!res, "un coup critique (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       const buttons = res.asked.flatMap(d => d.buttons ?? []);
       ctx.expect(buttons.some(b => /Table/i.test(b)) && buttons.some(b => /Standard/i.test(b)), `la question est posée (${buttons.join(" / ")})`);
       ctx.expect(doubled(res.damage) && !res.table, "standard : dés doublés, pas de table");
@@ -192,7 +200,7 @@ export default {
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
       if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
       const res = await marginHit(/Table/i);
-      if ( !ctx.expect(!!res, "un coup critique (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       ctx.expect(!!res.table && !doubled(res.damage), "table : tirée, dégâts normaux");
     });
   }
