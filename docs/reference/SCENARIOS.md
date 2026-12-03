@@ -93,7 +93,7 @@ la sélection sans rien jouer.
 | `cout-pv` |  |  | hpCost (#276) |
 | `crapaud` |  | §45 | Engloutissement posé par le moteur, acide en fin de tour, libéré à la mort |
 | `critique-par-cible` |  | §545 | deux cibles touchées, une seule Paralysée : seule elle prend les dés du critique |
-| `critiques` |  | §207 | écart à la CA, table de critiques, choix de l'attaquant |
+| `critiques` |  | §207 §603 | écart à la CA, table de critiques, choix de l'attaquant |
 | `dague-des-ombres` |  | §71 | stabilisée, empoisonnée et paralysée seulement à 0 PV |
 | `damage-trait-effect-ends` |  |  | Aversion to Fire, Freeze: until the end of the bearer's next turn (PR #264) |
 | `dard-pseudodragon` |  | §526 | plus Inconscient une fois l'effet fini (#255) |
@@ -108,7 +108,7 @@ la sélection sans rien jouer.
 | `deroulement-degats` |  | §419 §556 | au clic de l'auteur, validés par le MJ, les deux, d'office |
 | `deroulement-reactions` | Arène des refus | §418 | demander à chacun, aux joueurs seulement, jamais |
 | `deroulement-refus` | Arène des refus | §417 §416 | fenêtre, refus strict, simple avertissement, aucun contrôle |
-| `diagnostic-ddb` |  | §245 §257 | objet DDB aux ids d'activité changés signalé, puis remplacé par l'officiel, avec et sans verrou |
+| `diagnostic-ddb` |  | §245 §257 §597 §603 | a DDB copy the role fallback reads is left alone; one it cannot read is reported, then replaced by the official item, with and without the lock |
 | `diagnostic-doublons-sorts` |  | §449 | sorts en double |
 | `diagnostic-effets` |  | §202 | enchantement perdu rétabli, au nom de l'objet traduit |
 | `diagnostic-enchantements-aptitudes` |  | §453 | enchantements des aptitudes (ModifyItem) |
@@ -209,7 +209,7 @@ la sélection sans rien jouer.
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
-| `lame-de-feu-joueur` |  | §554 §106 | Flame Blade cast by a player: the slot level window opens (§554) |
+| `lame-de-feu-joueur` |  | §554 §106 §603 §567 | Flame Blade cast by a player: the slot level window opens (§554) |
 | `lame-de-feu-mains-joueur` |  | §567 §75 §76 | Flame Blade cast by a player with both hands full: window and countdown at the player, line in the GM queue, locked summoned set (Core §567, Combat UI §75, §76) |
 | `lame-de-feu-mains` |  | §567 §75 §76 §554 | Flame Blade needs a free hand: asked before the cast (countdown, GM queue), a locked summoned set apart from the numbered sets (Core §567, Combat UI §75, §76) |
 | `lame-de-feu` |  | §554 §106 §405 | Flame Blade ready to use: slot level window, favorite, damage at the cast level, removal (§554) |
@@ -410,6 +410,7 @@ la sélection sans rien jouer.
 | `sauvagerie-choix` |  | §516 | Sauvagerie martiale au choix, réglage automatique |
 | `sauvegarde-repetee` |  | §16 §16.8 | Immobilisation de personne, fin de tour du Guerrier |
 | `sauvegarde-zone` |  |  | Mains brûlantes sur un Zombi |
+| `scene-supprimee-vue` |  | §603 | deleted scene viewed by an absent player: world time changes throw nothing once the launcher drops it (Simple Timekeeping) |
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
