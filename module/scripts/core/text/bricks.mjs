@@ -43,11 +43,16 @@ export const BRICKS = Object.freeze({
     declared: e => hasTrigger(e, "preDamageRoll", "damage") },
   attackModifier:  { key: "triggers", recipe: "attackModifier", values: v => ({ mode: v.mode, carrier: v.carrier ?? "effect" }),
     declared: (e, v) => hasTrigger(e, "preAttackRoll", v.mode) },
-  retaliation:     { key: "triggers", recipe: "retaliation", values: v => ({ formula: v.formula, damageType: v.damageType, carrier: v.carrier ?? "effect", meleeOnly: v.meleeOnly ?? true }),
+  retaliation:     { key: "triggers", recipe: "retaliation", values: v => ({ formula: v.formula, damageType: v.damageType, carrier: v.carrier ?? "effect", meleeOnly: v.meleeOnly ?? true,
+      ...(v.condition ? { condition: v.condition } : {}) }),
     declared: e => hasTrigger(e, "isHit", "damage", s => s.to === "source") },
   turnDamage:      { key: "triggers", recipe: "turnDamage", values: v => ({ on: v.on, formula: v.formula, damageType: v.damageType }),
     declared: (e, v) => hasTrigger(e, v.on, "damage", s => s.to === "bearer") },
-  targetTypes:     { key: "targets", recipe: "targetTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!(e?.targets?.types ?? e?.targets?.unaffectedIf) },
+  targetTypes:     { key: "targets", recipe: "targetTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!e?.targets?.types },
+  casterMark:      { key: "trace", recipe: "casterMark", values: () => ({}), declared: e => !!e?.trace },
+  unaffectedTypes: { key: "targets", recipe: "unaffectedTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!e?.targets?.unaffectedIf },
+  saveByCreatureType: { key: ["saveDisadvantageFor", "saveAutoFail", "saveAutoSuccess"], recipe: "saveByCreatureType", values: v => ({ creatureTypes: v.types, saveMode: v.saveMode }),
+    declared: (e, v) => !!e?.[{ disadvantage: "saveDisadvantageFor", autoFail: "saveAutoFail", autoSuccess: "saveAutoSuccess" }[v.saveMode] ?? "saveDisadvantageFor"] },
   restrictions:    { key: ["noReactions", "actionOrBonus", "blocksHealing", "noOpportunityAttacks"], recipe: "effectRestrictions", values: v => ({ restrictions: v.restrictions }),
     declared: (e, v) => v.restrictions.every(k => k in (e ?? {})) },
   breaksOn:        { key: "breaksOn", recipe: "breaksOn", values: v => ({ breaks: v.breaks }), declared: e => !!e?.breaksOn },
@@ -89,7 +94,10 @@ export const BRICKS = Object.freeze({
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
   laterTurnsAction:{},
-  commandedTurn:   {}
+  commandedTurn:   {},
+  obscuredSelf:    {},
+  lightChange:     {},
+  sceneEffect:     {}
 });
 
 /** Every mechanic the reader can name. Each has its label, `DND5ECOMBAT.Lecture.Mecanique.<kind>` (lang/). */
