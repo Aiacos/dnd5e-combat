@@ -1,5 +1,5 @@
 /**
- * §613 (found by the text-reader loop §611): `hasEffectFrom` (adapter/facts.mjs) counted the CASTER's concentration effect, whose
+ * §616 (found by the text-reader loop §611): `hasEffectFrom` (adapter/facts.mjs) counted the CASTER's concentration effect, whose
  * origin is the same spell (dnd5e `createConcentrationEffectData`: `origin: item.uuid`), so a rule carried by the spell's effect and
  * conditioned on `target.hasEffect` / `source.hasEffect` also held for the concentrating caster. Failed on 0.297.x (1b, card, 2c).
  * Shipped content only, reasons read with `api.mcp.attackReasons` (the same `attackModifiers` the roll uses) plus one real attack.

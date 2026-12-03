@@ -1,5 +1,5 @@
 /**
- * §613: the caster's concentration effect is not "bearing" the spell in the `*.hasEffect` facts. dnd5e writes it with
+ * §616: the caster's concentration effect is not "bearing" the spell in the `*.hasEffect` facts. dnd5e writes it with
  * `origin: item.uuid` (active-effect.mjs `createConcentrationEffectData`), so `originItemOf` resolves it to the spell, and a rule
  * carried by the spell's effect (Advantage against the bearer, Disadvantage to the bearer's attacks) also held for the caster.
  * The concentration effect still counts when the spell has no effect of its own (a self buff read through the caster's
@@ -47,7 +47,7 @@ function bear(bearer, item, { concentration=false }={}) {
   return effect;
 }
 
-describe("§613: the caster's concentration effect in the hasEffect facts", () => {
+describe("§616: the caster's concentration effect in the hasEffect facts", () => {
   it("an outlining spell: the outlined creature bears it, the concentrating caster does not", () => {
     const caster = actor("caster"); const foe = actor("foe");
     const outline = spell(caster, "outline");

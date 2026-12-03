@@ -298,7 +298,7 @@ export function addEffectLight(effect) {
   const item = originItemOf(effect);
   const rule = lightRuleOf(item);
   if ( rule?.on !== "effect" ) return false;
-  // §613: the caster's concentration effect is not the spell's effect (Faerie Fire: the outlined creatures shed light, not the
+  // §616: the caster's concentration effect is not the spell's effect (Faerie Fire: the outlined creatures shed light, not the
   // caster) — unless the spell has no effect of its own to carry the light.
   if ( isConcentration(effect) && ((item?.effects?.size ?? item?.effects?.length ?? 0) > 0) ) return false;
   const current = effect._source.system?.changes ?? [];

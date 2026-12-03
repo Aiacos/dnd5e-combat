@@ -262,11 +262,11 @@ export const carriesEffectFrom = (actor, identifier) => hasEffectFrom(actor, ide
 export const isConcentration = effect => (effect.statuses?.has?.("concentrating") === true) || (effect.system?.type === "concentrating")
   || (effect.getFlag?.("dnd5e", "type") === "concentration");
 
-/** The option the `*.hasEffect` facts pass (§613). */
+/** The option the `*.hasEffect` facts pass (§616). */
 const BEARER = Object.freeze({ bearer: true });
 
 /**
- * §613: `bearer` — does the actor BEAR the item's effect (the `*.hasEffect` facts)? The caster's concentration effect has the spell
+ * §616: `bearer` — does the actor BEAR the item's effect (the `*.hasEffect` facts)? The caster's concentration effect has the spell
  * as origin (`origin: item.uuid`), so without this the concentrating caster "bore" Faerie Fire or Compelled Duel. It is skipped only
  * when the spell has an effect of its own (embedded in the item): a real bearer, the caster included when he targets himself, carries
  * a copy of it. A spell with none (Conjure Minor Elementals) is still "on" its caster through his concentration. `carriesEffectFrom`
