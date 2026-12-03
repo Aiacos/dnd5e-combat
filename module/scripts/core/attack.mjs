@@ -85,6 +85,22 @@ export function versatileGrip({ mode, modes, explicit, otherHandBusy, twoHandedD
   return (mode === want) ? null : want;
 }
 
+/**
+ * §604 (issue #317): dnd5e preselects the attack mode it remembers for the activity (activity/attack.mjs:95). An off-hand mode
+ * (`offhand`, `thrown-offhand`) is never taken from that memory: the off hand is asked for (the Bar's off-hand button, the menu, the
+ * roll window), otherwise the attack is the main hand's. A weapon last swung from the off hand, then used from the main hand, kept
+ * « Offhand » and the engine moved the Action's attack onto the Bonus Action.
+ * @param {object} p
+ * @param {string|null} p.requested   the mode dnd5e preselected (`config.attackMode` before the roll window)
+ * @param {string|null} p.remembered  dnd5e's remembered mode for this activity
+ * @param {string[]} p.modes          the weapon's modes, in dnd5e's order (`system.attackModes`)
+ * @returns {string|null}  the main-hand mode to preselect instead (the first one that is not an off-hand mode), or null to leave it.
+ */
+export function forgetRememberedOffhand({ requested, remembered, modes }) {
+  if ( !requested || (requested !== remembered) || !requested.endsWith("offhand") ) return null;
+  return (modes ?? []).find(m => !!m && !m.endsWith("offhand")) ?? null;
+}
+
 export function throwableAttackMode({ requested, remembered, byDefault, hasTargets, allBeyondReach, canThrow }) {
   const fromMemory = !!requested && (requested === remembered);
   // Un autre mode que celui par défaut, demandé explicitement (main secondaire, deux mains) : on le garde.

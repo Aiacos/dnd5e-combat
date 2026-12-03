@@ -65,6 +65,28 @@ describe("§39.2 mode d'une arme qui se lance", () => {
   });
 });
 
+describe("§604 (issue #317): an off-hand mode is never taken from dnd5e's memory", async () => {
+  const { forgetRememberedOffhand } = await import("../module/scripts/core/attack.mjs");
+  const sword = ["oneHanded", "offhand"];
+  const dagger = ["oneHanded", "offhand", undefined, "thrown", "thrown-offhand"];
+  it("a remembered off-hand mode goes back to the main hand's first mode", () => {
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: "offhand", modes: sword })).toBe("oneHanded");
+    expect(forgetRememberedOffhand({ requested: "thrown-offhand", remembered: "thrown-offhand", modes: dagger })).toBe("oneHanded");
+  });
+  it("an off-hand mode that was asked for (not the memory) is kept", () => {
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: "oneHanded", modes: sword })).toBeNull();
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: null, modes: sword })).toBeNull();
+  });
+  it("other remembered modes are left to dnd5e", () => {
+    expect(forgetRememberedOffhand({ requested: "twoHanded", remembered: "twoHanded", modes: ["oneHanded", "twoHanded"] })).toBeNull();
+    expect(forgetRememberedOffhand({ requested: "thrown", remembered: "thrown", modes: dagger })).toBeNull();
+    expect(forgetRememberedOffhand({ requested: null, remembered: null, modes: sword })).toBeNull();
+  });
+  it("a weapon with only off-hand modes keeps its mode", () => {
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: "offhand", modes: ["offhand"] })).toBeNull();
+  });
+});
+
 describe("critique en dépassant la CA (§207)", async () => {
   const { beatsAcBy } = await import("../module/scripts/core/attack.mjs");
   const { hitChance } = await import("../module/scripts/core/hitchance.mjs");

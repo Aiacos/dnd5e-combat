@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { actsFor } from "../core/requests.mjs";
 import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash } from "../core/turn.mjs";
 import { rangeIssue, tooClose } from "../core/range.mjs";
-import { throwableAttackMode, versatileGrip } from "../core/attack.mjs";
+import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../core/attack.mjs";
 import {
   combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../adapter/turn.mjs";
@@ -682,6 +682,14 @@ function onPreRollAttack(config, dialog, message) {
   // §149 : un mode « choisi » — demandé, ni repris de la mémoire de dnd5e, ni celui par défaut.
   const byDefaultMode = activity?.item?.system.attackModes?.[0]?.value ?? null;
   const rememberedMode = activity?.item?.getFlag?.("dnd5e", `last.${activity.id}.attackMode`) ?? null;
+  // §604 (issue #317): an off-hand mode only comes from a request (carried or pending above, or the roll window below), never from
+  // dnd5e's memory — the main-hand use paid the Action, its attack stays the main hand's.
+  const mainHand = config[MODULE_ID]?.modeChosen ? null : forgetRememberedOffhand({ requested: config.attackMode ?? null,
+    remembered: rememberedMode, modes: (activity?.item?.system.attackModes ?? []).map(m => m.value) });
+  if ( mainHand ) {
+    config.attackMode = mainHand;
+    if ( config.rolls?.[0]?.options ) config.rolls[0].options.attackMode = mainHand;
+  }
   const explicit = !!config[MODULE_ID]?.modeChosen
     || (!!config.attackMode && (config.attackMode !== byDefaultMode) && (config.attackMode !== rememberedMode));
   // Seule la relance après la fenêtre de portée a déjà choisi son mode (`modeChosen`) ; une attaque simplement confirmée
