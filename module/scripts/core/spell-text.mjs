@@ -299,7 +299,7 @@ const RULE_READERS = [
 
   // The effect ends when its bearer attacks, deals damage or casts a spell.
   function breaksOn(s) {
-    const m = /\b(?:the spell|the effect|this effect|this spell|the invisibility|it) ends (?:early )?(?:for (?:a|the|that) (?:target|creature) )?(?:immediately )?(?:if|after|when) (?:the target|it|you|that (?:target|creature)) ([^.]*)/i.exec(s);
+    const m = /\b(?:the spell|the effect|this effect|this spell|the invisibility|it) ends (?:early )?(?:for (?:a|the|that) (?:target|creature) )?(?:immediately )?(?:if|after|when) (?:the target|it|you|that (?:target|creature)|the (?:warded|protected|affected|chosen) (?:creature|target)) ([^.]*)/i.exec(s);
     if ( !m ) return [];
     const breaks = [];
     if ( /\b(?:makes? an attack|attacks?)\b/i.test(m[1]) ) breaks.push("breakAttack");
@@ -383,8 +383,18 @@ const RULE_READERS = [
     return other ? [{ kind: "actionEnds", values: { by: "other" }, confidence: "guess", fragment: other[0] }] : [];
   },
   function difficultTerrain(s, ctx) {
-    const m = /\b(?:is|are|becomes?|into|as) Difficult ?Terrain\b/i.exec(s);
-    return (m && ctx.has.area) ? [{ kind: "difficultTerrain", values: {}, confidence: "exact", fragment: m[0] }] : [];
+    // §613: the item's area made difficult terrain. Not a creature crossing it ("can move across", "as if they were", "unaffected by",
+    // "without it counting as"), nor terrain made ordinary again. Exact with an area read; said of "the area" or "the ground" without
+    // one, a guess. "for your enemies" / "for creatures other than you": the caster's side passes freely (`enemiesOnly`).
+    const m = /\b(?:is|are|becomes?|into|counts? as) Difficult ?Terrain\b(?: (?:for (?:your enemies|creatures (?:other than you|hostile to you))))?/i.exec(s);
+    if ( !m ) return [];
+    if ( /\b(?:move across|moving across|as if (?:they|it) were|unaffected by|without it counting|into (?:ordinary|normal) terrain|already Difficult ?Terrain)\b/i.test(s) ) return [];
+    const zone = /\b(?:the|that|its|this) (?:area|ground|Sphere|Cube|Cylinder|Emanation|square|circle)\b|\bthe ground\b/i.test(s.slice(0, m.index + m[0].length));
+    if ( !ctx.has.area && !zone ) return [];
+    const values = /\bfor (?:your enemies|creatures (?:other than you|hostile to you))/i.test(m[0]) ? { enemiesOnly: true } : {};
+    // Something the caster may do ("you can turn…", "or vice versa"), not what the area is: a guess.
+    const option = /\b(?:you can|can also|you may|or vice versa|as you choose)\b/i.test(s);
+    return [{ kind: "difficultTerrain", values, confidence: (ctx.has.area && !option) ? "exact" : "guess", fragment: m[0] }];
   },
   function movableZone(s) {
     const m = /\bmove (?:the|it|this) (?:Cylinder|Cube|Sphere|Emanation|Cone|Line|area|cloud|fog|beam|wall) up to (\d+) feet\b/.exec(s);
@@ -394,7 +404,20 @@ const RULE_READERS = [
     // The caster (or the target) hidden, not an area: nothing in the engine plays it (see `noBrick`).
     if ( SELF_OBSCURED.test(s) ) return [];
     const m = /\bHeavily ?Obscured\b/i.exec(s);
-    return (m && ctx.has.area) ? [{ kind: "obscures", values: {}, confidence: "exact", fragment: m[0] }] : [];
+    if ( !m ) return [];
+    // §613: said of "the area" without an area read: a guess.
+    const zone = /\b(?:the|that|its|this) (?:area|Sphere|Cube|Cylinder|Emanation)\b/i.test(s.slice(0, m.index));
+    if ( !ctx.has.area && !zone ) return [];
+    return [{ kind: "obscures", values: {}, confidence: ctx.has.area ? "exact" : "guess", fragment: m[0] }];
+  },
+
+  // §613: the item's light, or magical darkness filling its area (content `light`). "sheds Bright Light in a 20-foot radius and Dim
+  // Light for an additional 20 feet" gives bright 20, dim 40 (dim is the whole radius). Shed by the target of the spell: the bearer
+  // of its effect, exact. Shed by the caster, by a thing ("the object", "the sphere", "it"), or light filling the area: a guess —
+  // where the engine puts the source is the GM's choice. Magical darkness filling the area: exact.
+  function light(s, ctx) {
+    const reading = readLight(s, ctx);
+    return reading ? [reading] : [];
   },
 
   // --- what dnd5e holds in an effect's changes ---
@@ -444,7 +467,7 @@ const RULE_READERS = [
   },
 
   // --- nothing in the engine: reported, never invented ---
-  function noBrick(s) {
+  function noBrick(s, ctx) {
     const out = [];
     const willing = /\bwillingly moves?\b/i.exec(s);
     if ( willing ) {
@@ -462,7 +485,7 @@ const RULE_READERS = [
     const hidden = SELF_OBSCURED.exec(s);
     if ( hidden ) out.push({ kind: "obscuredSelf", values: {}, confidence: "exact", fragment: hidden[0].trim() });
     // Light changed around: "Dim Light within 30 feet of you becomes Darkness", "sheds Bright Light in a 20-foot radius".
-    const light = LIGHT_CHANGE.exec(s);
+    const light = readLight(s, ctx) ? null : LIGHT_CHANGE.exec(s);
     if ( light ) out.push({ kind: "lightChange", values: {}, confidence: "exact", fragment: light[0].trim() });
     // The scene itself: flames put out or lit, objects set on fire.
     const scene = SCENE_EFFECT.exec(s);
@@ -474,6 +497,38 @@ const RULE_READERS = [
     return out;
   }
 ];
+
+/**
+ * §613: light shed or magical darkness, as content `light` holds it: `{ on, bright?, dim?, units?, darkness? }`, or null.
+ * @param {string} s     a sentence
+ * @param {object} ctx   the reading context (`has.area`, `area`, `self`)
+ */
+function readLight(s, ctx) {
+  const mechanic = (values, sure, fragment) => ({ kind: "light", values, confidence: sure ? "exact" : "guess", fragment });
+  const dark = /\bmagical Darkness (?:spreads|fills)\b[^.]*|\b(?:fills?|filled with|fill) [^.]*?\bmagical Darkness\b|\b(?:Sphere|Cube|Cylinder|Emanation) of (?:magical )?Darkness\b/i.exec(s);
+  if ( dark && ctx?.has?.area && !/\b(?:doesn't|does not|can't|cannot) (?:impede|extinguish)\b|\bcreated by\b/i.test(s) ) {
+    return mechanic({ on: "area", darkness: true }, true, dark[0].trim());
+  }
+  const shed = /\b(?:sheds?|shedding|emits?|emitting|gives? off) (Bright|Dim) ?Light (?:in an? (\d+)-foot radius|out to (\d+) feet)(?: and Dim ?Light (?:for|out to) an additional (\d+) feet)?/i.exec(s);
+  if ( shed ) {
+    const radius = Number(shed[2] ?? shed[3]);
+    const values = /^bright/i.test(shed[1]) ? { bright: radius, dim: radius + Number(shed[4] ?? 0) } : { dim: radius };
+    const subject = s.slice(0, shed.index);
+    // A creature the spell targets ("the target", "the burning target"): exact. The caster's own body on a Self spell is read too, but
+    // as a guess: whether the caster shines through the item's effect (Fire Shield) is the table's choice.
+    const target = /\b(?:the (?:[a-z]+ )?(?:target|creature)|each (?:affected )?(?:creature|target))\b/i.test(subject) && !/\b(?:object|weapon|blade|sphere|beam|light|wall|motes?)\b/i.test(subject);
+    return mechanic({ on: "effect", ...values, units: "ft" }, target, shed[0]);
+  }
+  // "The sunlight's area is Bright Light and sheds Dim Light for an additional 60 feet": the area's own radius, then the rest.
+  const area = ctx?.area?.size;
+  const fills = /\b(?:area is|fills (?:the|that|this) (?:Cylinder|Sphere|Cube|area|Emanation)|(?:Cylinder|Sphere|Cube) (?:is filled with|of)) ?(Bright|Dim) ?Light\b(?:[^.]*?\bDim ?Light for an additional (\d+) feet)?|\b(Bright|Dim) ?Light fills (?:the|that|this) (?:Cylinder|Sphere|Cube|area|Emanation)\b/i.exec(s);
+  if ( fills && area ) {
+    const kind = fills[1] ?? fills[3];
+    const values = /^bright/i.test(kind) ? { bright: area, dim: area + Number(fills[2] ?? 0) } : { dim: area };
+    return mechanic({ on: "area", ...values, units: "ft" }, !!fills[2], fills[0]);
+  }
+  return null;
+}
 
 /** Does an activity of the kind that resolves at this moment already carry an effect with this condition? */
 function statusCarried(ctx, on, status) {
@@ -678,7 +733,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
     const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration,
       get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
-        area: !!statements.areas.length || activities.some(a => a.template) } };
+        area: !!statements.areas.length || activities.some(a => a.template) }, area: statements.areas[0] ?? null };
     // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
     // to the end, nothing is a rule. "At 5th level, the attack deals an extra 1d8" is scaling, not extra damage on every hit.
     for ( const sentence of sentences ) {

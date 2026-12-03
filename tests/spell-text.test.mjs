@@ -241,7 +241,7 @@ describe("mechanics read in SRD spells", () => {
     expect(one(read("web"), "lastingZone")).toMatchObject({ values: { moments: ["enter", "turnStart"] }, confidence: "exact" });
     expect(one(read("gust-of-wind"), "lastingZone")).toMatchObject({ values: { moments: ["turnEnd"] }, confidence: "guess" });
     expect(one(read("moonbeam"), "movableZone")).toMatchObject({ support: "engine", key: "movable", recipe: null });
-    expect(one(read("web"), "difficultTerrain").support).toBe("engine");
+    expect(one(read("web"), "difficultTerrain")).toMatchObject({ support: "recipe", recipe: "difficultTerrain" });
   });
 
   it("endings: Sleep (second save, ends on damage), Hypnotic Pattern, Hideous Laughter (end of turn and on damage)", () => {

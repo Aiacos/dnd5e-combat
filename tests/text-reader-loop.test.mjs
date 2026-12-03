@@ -151,3 +151,40 @@ describe("family 4: summon spells with an embedded stat block", () => {
     expect(r.mechanics.some(m => m.kind.startsWith("summon"))).toBe(false);
   });
 });
+
+describe("family 5: light, darkness, obscured areas, difficult terrain, what ends the spell", () => {
+  const spell = (body, range="60 feet") => readText({ text: ["Veil of Ash", "Level 2 Evocation", "Casting Time: Action", `Range: ${range}`, "Components: V, S", "Duration: Concentration, up to 10 minutes", body].join("\n"), language: "en" });
+  const got = (r, kind) => r.mechanics.filter(m => m.kind === kind).map(m => ({ values: m.values, confidence: m.confidence, recipe: m.recipe }));
+
+  it("reads magical darkness filling the area, exact", () => {
+    expect(got(spell("A 10-foot-radius Sphere of magical Darkness spreads from a point within range."), "light"))
+      .toEqual([{ values: { on: "area", darkness: true }, confidence: "exact", recipe: "light" }]);
+    expect(got(spell("A 10-foot-radius Sphere of Darkness appears at a point within range."), "light")[0]?.values).toEqual({ on: "area", darkness: true });
+  });
+  it("reads light shed by the target (bright within dim, dim the whole radius), exact; by a thing or by the caster, a guess", () => {
+    expect(got(spell("The target makes a Dexterity saving throw. On a failed save, the smouldering target sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet."), "light"))
+      .toEqual([{ values: { on: "effect", bright: 10, dim: 20, units: "ft" }, confidence: "exact", recipe: "light" }]);
+    expect(got(spell("A glowing ember floats beside you. The ember sheds Dim Light in a 15-foot radius."), "light")[0]).toMatchObject({ values: { dim: 15 }, confidence: "guess" });
+    expect(got(spell("Ash glows on your skin, and you shed Bright Light in a 20-foot radius.", "Self"), "light")[0]).toMatchObject({ values: { bright: 20, dim: 20 }, confidence: "guess" });
+  });
+  it("reads light filling the area from the area's own radius", () => {
+    expect(got(spell("A 30-foot-radius Sphere appears. The area is Bright Light and sheds Dim Light for an additional 30 feet."), "light")[0])
+      .toMatchObject({ values: { on: "area", bright: 30, dim: 60 }, confidence: "exact" });
+    expect(got(spell("A 10-foot-radius, 20-foot-high Cylinder appears. Dim Light fills the Cylinder."), "light")[0])
+      .toMatchObject({ values: { on: "area", dim: 10 }, confidence: "guess" });
+  });
+  it("reads difficult terrain: exact with an area, for enemies only when said, a guess as an option or without an area", () => {
+    expect(got(spell("Ash covers a 20-foot-radius Sphere. The ground in the area is Difficult Terrain for your enemies."), "difficultTerrain"))
+      .toEqual([{ values: { enemiesOnly: true }, confidence: "exact", recipe: "difficultTerrain" }]);
+    expect(got(spell("Ash covers the ground nearby, which becomes Difficult Terrain."), "difficultTerrain")[0]?.confidence).toBe("guess");
+    expect(got(spell("Ash covers a 20-foot-radius Sphere. You can also turn ordinary terrain in the area into Difficult Terrain."), "difficultTerrain")[0]?.confidence).toBe("guess");
+    expect(got(spell("You can move across Difficult Terrain without spending extra movement.", "Self"), "difficultTerrain")).toEqual([]);
+  });
+  it("reads a heavily obscured area as a recipe", () => {
+    expect(got(spell("Ash fills a 20-foot-radius Sphere. The area is Heavily Obscured."), "obscures")).toEqual([{ values: {}, confidence: "exact", recipe: "obscures" }]);
+  });
+  it("reads what ends the spell when the warded creature attacks, casts a spell or deals damage", () => {
+    expect(got(spell("The spell ends if the warded creature makes an attack roll, casts a spell, or deals damage.", "Touch"), "breaksOn")[0]?.values)
+      .toEqual({ breaks: ["breakAttack", "breakDamage", "breakSpell"] });
+  });
+});
