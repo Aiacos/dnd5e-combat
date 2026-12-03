@@ -89,3 +89,22 @@ describe("choix d'activité — incantation gratuite (§127)", () => {
     expect(activityToUse({ activities: spent, known: true, level: 1, slotLeft: true })).toBe("slot");
   });
 });
+
+describe("activity choice — a pool to create first (Arcane Ward)", () => {
+  // Player's Handbook 3.0.0: "Expend Spell Slot for Ward" is a Bonus Action, the three others have no activation.
+  const ward = [act("create", false), act("damage", false), act("restore", false), act("expend", true)];
+  it("not created yet: Create Ward, not the only timed activity", () => {
+    expect(activityToUse({ activities: ward, known: true, create: "create" })).toBe("create");
+  });
+  it("created: back to the only timed activity (Expend Spell Slot for Ward)", () => {
+    expect(activityToUse({ activities: ward, known: true, create: null })).toBe("expend");
+  });
+  it("Player's Handbook 2.2.0 (no activation anywhere): created, the question stays; not created, Create Ward", () => {
+    const old = ward.map(a => ({ ...a, timed: false }));
+    expect(activityToUse({ activities: old, known: true })).toBe(null);
+    expect(activityToUse({ activities: old, known: true, create: "create" })).toBe("create");
+  });
+  it("a creating activity the window does not offer is ignored", () => {
+    expect(activityToUse({ activities: ward, known: true, create: "missing" })).toBe("expend");
+  });
+});

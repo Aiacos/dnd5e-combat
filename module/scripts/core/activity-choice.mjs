@@ -19,16 +19,22 @@
  * @param {boolean} [query.running]   Le sort est déjà en cours pour ce lanceur (concentration, effet posé).
  * @param {{healthy: string, wounded: string}|null} [query.byWounds]  Glas : l'activité selon les PV de la cible.
  * @param {boolean} [query.wounded]   Les cibles désignées sont toutes blessées.
+ * @param {string|null} [query.create]  The activity that creates the item's pool, when that pool is not created yet (Arcane
+ *   Ward: "Create Ward" before its first use since the last long rest); null once created or without a pool.
  * @param {boolean} [query.slotLeft]  Le lanceur a encore un emplacement du niveau du sort ou plus (§230 : ne décide plus de
  *   l'incantation gratuite, gardé pour les appelants).
  * @returns {string|null}  L'identifiant de l'activité à utiliser, ou null : la question reste posée.
  */
 export function activityToUse({ activities=[], level=0, known=false, running=false, byWounds=null, wounded=false, entry=null,
-  slotLeft=true }={}) {
+  slotLeft=true, create=null }={}) {
   const has = id => activities.some(a => a.id === id);
   // §45 : l'item désigne lui-même l'activité qu'on lance (Avaler / Engloutir : celle qui avale ; les dégâts à chaque tour et
   // la sortie du cadavre sont joués par le moteur).
   if ( entry && has(entry) ) return entry;
+  // A pool that must be created first (Arcane Ward, `absorb.activeAfter`): while it does not exist, its creation is the only
+  // sensible use. Player's Handbook 3.0.0 gave "Expend Spell Slot for Ward" a Bonus Action, which made it the only timed
+  // activity: a plain click refilled a ward that was never created (Discord, 2026-12-03).
+  if ( create && has(create) ) return create;
   // §46 : une attaque, seule activité de l'item à coûter une action (action, action Bonus, réaction…), dont les autres ne
   // sont que des suites — la sauvegarde que le coup impose (Griffe de la Goule : le moteur l'enchaîne, §18.4), un test
   // d'évasion, des dégâts à part. Vaut pour tout item, connu du moteur ou non : les suites restent dans la liste des

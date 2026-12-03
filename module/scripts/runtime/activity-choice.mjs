@@ -46,6 +46,18 @@ function freeCast(item, a) {
   return onItem ? left(item.system.uses) : left(a.uses);
 }
 
+/**
+ * The activity that creates the item's absorbing pool (`absorb.activeAfter`, Arcane Ward's "Create Ward"), while that pool does
+ * not exist: the creating activity has no use spent since the last long rest (same test as adapter/absorb.mjs `poolsOf`).
+ * Null once created, or for an item without such a pool.
+ */
+function poolToCreate(item, entry) {
+  const id = entry?.absorb?.activeAfter;
+  const creator = id ? item.system.activities?.get(id) : null;
+  if ( !creator ) return null;
+  return (creator.uses?.spent > 0) ? null : id;
+}
+
 /** Les temps d'incantation qui coûtent quelque chose au tour (§46) — pas « spéciale », « début / fin de tour », ni aucun. */
 const COSTS = new Set(["action", "bonus", "reaction", "legendary", "mythic", "lair"]);
 
@@ -65,6 +77,7 @@ function onRenderActivityChoice(app, element) {
     byWounds: entry?.byWounds ?? null, wounded: (targets.length > 0) && targets.every(isWounded),
     // §45 : Avaler / Engloutir — l'activité qui avale ; les autres (dégâts à chaque tour, sortie du cadavre) sont au moteur.
     entry: swallowOf(item)?.entry?.id ?? null,
+    create: poolToCreate(item, entry),
     slotLeft: slotLeft(item)
   });
   const button = wanted ? buttons.find(b => b.dataset.activityId === wanted) : null;
