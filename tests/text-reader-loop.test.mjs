@@ -197,3 +197,42 @@ describe("family 5, from a bench paste: the caster hidden and the light dimmed a
     expect(r.sentences.filter(x => x.status === "unread")).toEqual([]);
   });
 });
+
+describe("family 6: paste hygiene", () => {
+  const H = (name, { range="60 feet", level="Level 1 Evocation" }={}) => [name, level, "Casting Time: Action", `Range: ${range}`, "Components: V, S", "Duration: Instantaneous"].join("\n");
+  const BOLT = "Make a ranged spell attack. On a hit, the target takes 2d8 Fire damage.";
+  const codes = r => r.warnings.map(w => w.code);
+
+  it("reads only the first of several items pasted together, and says so", () => {
+    const r = readText({ text: `${H("Ash Bolt")}\n${BOLT}\n\n${H("Cinder Spray", { level: "Level 2 Evocation" })}\nEach creature in a 15-foot Cone makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save.`, language: "en" });
+    expect(codes(r)).toContain("severalItems");
+    expect(codes(r)).not.toContain("duplicateLabels");
+    expect(r.statements.damage.map(d => d.formula)).toEqual(["2d8"]);
+    expect(r.statements.areas).toEqual([]);
+    expect(r.text.slice(r.body.start, r.body.end).endsWith("Fire damage.")).toBe(true);
+  });
+  it("keeps one name when it was pasted twice, and drops a trailing heading or list from the body", () => {
+    expect(readText({ text: `Ash Bolt\n${H("Ash Bolt")}\n${BOLT}`, language: "en" }).name.value).toBe("Ash Bolt");
+    for ( const tail of ["\nSpell Lists. Sorcerer, Wizard", "\nActions", "\n\nSpell Lists"] ) {
+      const r = readText({ text: `${H("Ash Bolt")}\n${BOLT}${tail}`, language: "en" });
+      expect(r.text.slice(r.body.start, r.body.end), tail).toBe(BOLT);
+      expect(codes(r), tail).not.toContain("unfinished");
+    }
+  });
+  it("reads « Self (15-foot radius) » as an area around the caster", () => {
+    const r = readText({ text: `${H("Ash Ring", { range: "Self (15-foot radius)" })}\nEach creature in range makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save.`, language: "en" });
+    expect(r.statements.areas.map(a => [a.shape, a.size])).toEqual([["radius", 15]]);
+  });
+  it("reads two-track cantrip scaling", () => {
+    const cantrip = up => readText({ text: `${H("Ash Lash", { level: "Evocation Cantrip" })}\nMake a melee spell attack. On a hit, the target takes 1d8 Fire damage, or 1d12 Fire damage if it is Bloodied.\nCantrip Upgrade. ${up}`, language: "en" }).statements.cantripScaling;
+    expect(cantrip("The damage increases by one die when you reach levels 5 (2d8 or 2d12), 11 (3d8 or 3d12), and 17 (4d8 or 4d12).")).toMatchObject({ formula: null, dice: 1, all: true });
+    expect(cantrip("The damage increases by 1d8 and the bloodied damage by 1d12 when you reach levels 5, 11, and 17.")).toMatchObject({ formula: "1d8", formulas: ["1d8", "1d12"], all: true });
+    expect(cantrip("The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).")).toMatchObject({ formula: "1d8" });
+  });
+  it("reads untyped damage and dice summed before the type", () => {
+    const dmg = body => readText({ text: `${H("Ash Push")}\n${body}`, language: "en" }).statements.damage.map(d => [d.formula, d.type]);
+    expect(dmg("The target makes a Strength saving throw, taking 2d6 damage on a failed save.")).toEqual([["2d6", ""]]);
+    expect(dmg("On a hit, the target takes 1d6 + 2d6 Fire damage.")).toEqual([["3d6", "fire"]]);
+    expect(dmg("On a hit, the target takes 1d6 + 1d8 Fire damage.")).toEqual([["1d6 + 1d8", "fire"]]);
+  });
+});

@@ -18,7 +18,7 @@ import { readEndings, monsterPushes } from "./monster-text.mjs";
 import { RECIPES } from "./recipes.mjs";
 import { normalizeText, detectLanguage, detectDamage, fingerprint, sentencesOf } from "./text/normalize.mjs";
 import { alternation, keyOf, tidyFormula as tidy } from "./text/lexicon.mjs";
-import { readHeader } from "./text/header.mjs";
+import { readHeader, secondItemAt } from "./text/header.mjs";
 import { readSaves, readAttacks, readDamage, readAreas, readHalf, readHealing, readUpcast, readCantripScaling } from "./text/statements.mjs";
 import { brickFor, declaredIn } from "./text/bricks.mjs";
 import { readStatBlock, looksLikeStatBlock } from "./text/statblock.mjs";
@@ -658,11 +658,21 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const withHeader = header ?? (html === null);
   const head = withHeader ? readHeader(cleaned.text) : { nature: null, sure: false, name: null, fields: {}, body: { text: cleaned.text, start: 0 } };
   const offset = head.body.start;
+  // §614: several items pasted at once: only the first is read, the GM is told.
+  const second = (head.nature === "spell") ? secondItemAt(head.body.text) : -1;
+  if ( second > 0 ) {
+    head.body = { ...head.body, text: head.body.text.slice(0, second).trimEnd() };
+    head.body.end = head.body.start + head.body.text.length;
+  }
   // §612: a summoning spell prints its creature's stat block after its text. The block is read as a creature, and cut from what
   // is read as the spell's rules (its attacks, damage and traits are the creature's, not the spell's).
   const block = (head.nature === "spell") ? embeddedStatBlock(head.body.text) : null;
   const body = block ? head.body.text.slice(0, block.start) : head.body.text;
-  const warnings = detectDamage(cleaned.text);
+  // §614: a text that stops on its trailing metadata or a lone heading is not unfinished.
+  const warnings = detectDamage(cleaned.text).filter(w => !((w.code === "unfinished") && head.trailer?.length && /[.!?)]\s*$/.test(head.body.text)))
+    // The second item's labels are the reason of "duplicateLabels": the warning says it better.
+    .filter(w => !((second > 0) && (w.code === "duplicateLabels")));
+  if ( second > 0 ) warnings.push({ code: "severalItems", fragment: cleaned.text.slice(offset + second, offset + second + 40) });
   const shift = x => ({ ...x, start: x.start + offset, end: x.end + offset });
 
   // Data statements, in both languages.
@@ -683,7 +693,10 @@ export function readText({ html=null, text=null, language=null, header=null, act
   for ( const key of ["saves", "attacks", "damage", "areas"] ) statements[key] = statements[key].filter(beforeCut);
   for ( const key of ["half", "healing"] ) if ( statements[key] && !beforeCut(statements[key]) ) statements[key] = null;
   if ( head.fields.range?.area ) {
-    const [area] = readAreas(head.fields.range.area);
+    // §614: "Self (15-foot radius)" (2014): an area centred on the caster, dnd5e's `radius` (an Emanation); "(15-foot cone)" reads
+    // as any area.
+    const ring = /^(\d+)-foot(?:-| )radius$/i.exec(head.fields.range.area.trim());
+    const [area] = ring ? [{ shape: "radius", size: Number(ring[1]), units: "ft", converted: false }] : readAreas(head.fields.range.area);
     if ( area && !statements.areas.length ) statements.areas.push({ ...area, start: head.fields.range.start, end: head.fields.range.end, fragment: head.fields.range.fragment });
   }
 
@@ -720,7 +733,8 @@ export function readText({ html=null, text=null, language=null, header=null, act
       native("upcast", statements.upcast, values, values.partial ? "guess" : "exact", activities.length ? { by: "data", reason: "activity" } : null);
     }
   }
-  if ( statements.cantripScaling ) native("cantripScaling", statements.cantripScaling, { formula: statements.cantripScaling.formula }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
+  if ( statements.cantripScaling ) native("cantripScaling", statements.cantripScaling, { formula: statements.cantripScaling.formula,
+    ...Object.fromEntries(["dice", "formulas", "all"].filter(k => k in statements.cantripScaling).map(k => [k, statements.cantripScaling[k]])) }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( head.fields.concentration ) native("concentration", head.fields.concentration, {}, "exact");
   if ( head.fields.duration && (head.fields.duration.confidence === "exact") ) native("duration", head.fields.duration, { units: head.fields.duration.units, value: head.fields.duration.value }, "exact");
 

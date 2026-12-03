@@ -46,7 +46,9 @@ const LAST_VALUE_MAX = 80;
  * Metadata a page prints after a description: the classes or lists that have the spell, its source, its tags. Not rules, not
  * description: a paragraph that starts with one of these labels, at the end of the text.
  */
-const TRAILER = /^(?:Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?|Classes?\s*\/\s*Subclasses?)\s*:/i;
+const TRAILER = /^(?:Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?|Classes?\s*\/\s*Subclasses?)\s*[:.]/i;
+/** §614: a heading left alone at the end of a paste ("Spell Lists", "Actions"): a few capitalised words, no sentence. */
+const LONE_HEADING = /^(?:[A-Z][A-Za-z'’-]*)(?: (?:[A-Z][A-Za-z'’-]*|of|and|the|a|for|to)){0,4}$/;
 
 const span = (start, text) => ({ fragment: text, start, end: start + text.length });
 
@@ -168,6 +170,22 @@ function parseDuration(value) {
 }
 
 /**
+ * §614: where a second item pasted after the first starts in a body: its "Casting Time:" label, back to the end of the sentence
+ * before its name and level line ("… Fire damage. Cinder Spray Level 2 Evocation Casting Time: …"). -1 when there is none.
+ * @param {string} body   the body of the first item
+ */
+export function secondItemAt(body) {
+  const label = /\b(?:Casting Time|Temps d'incantation)\s*:/i.exec(body);
+  if ( !label ) return -1;
+  const before = body.slice(0, label.index);
+  const ends = [...before.matchAll(/[.!?)](?=\s)/g)];
+  const from = ends.length ? ends.at(-1).index + 1 : 0;
+  const head = before.slice(from);
+  if ( !levelAndSchool(head) ) return -1;
+  return from + (head.length - head.trimStart().length);
+}
+
+/**
  * The header of a text.
  * @param {string} text   a cleaned text (`normalizeText`)
  * @returns {{
@@ -261,8 +279,11 @@ export function readHeader(text) {
   let name = null;
   if ( (nameEnd !== null) && (nameEnd > 0) ) {
     // The first line: a page may print the book and the page under the name ("PHB'24" / "p245").
-    const title = s.slice(0, nameEnd).trim().split("\n")[0].replace(/[.:,-]+$/, "").trim()
+    let title = s.slice(0, nameEnd).trim().split("\n")[0].replace(/[.:,-]+$/, "").trim()
       .replace(/\s+[A-Z][A-Za-z0-9]*['’]?\d*\s+(?:p\.?\s?|page\s)\d+$/, "").trim();
+    // §614: the name pasted twice ("Ash Bolt" above "Ash Bolt"), its lines joined by the cleaning: one name.
+    const twice = /^(.+?)\s+\1$/i.exec(title);
+    if ( twice ) title = twice[1];
     if ( title && (title.length <= 80) && !/[.!?]/.test(title) ) name = { value: title, fragment: title, start: s.indexOf(title), end: s.indexOf(title) + title.length, confidence: "exact" };
   } else if ( nature === "feat" ) {
     const firstLine = s.split("\n")[0];
@@ -283,9 +304,25 @@ export function readHeader(text) {
     const cut = s.lastIndexOf("\n", bodyEnd - 1);
     const start = cut + 1;
     const paragraph = s.slice(start, bodyEnd);
-    if ( (start <= bodyStart) || !TRAILER.test(paragraph) ) break;
-    trailer.unshift({ label: paragraph.slice(0, paragraph.indexOf(":")).trim(), value: paragraph.slice(paragraph.indexOf(":") + 1).trim(), ...span(start, paragraph) });
+    if ( start <= bodyStart ) break;
+    const label = TRAILER.exec(paragraph);
+    const lone = !label && !trailer.length && LONE_HEADING.test(paragraph.trim());
+    if ( !label && !lone ) break;
+    const sep = label ? label[0].length : paragraph.length;
+    trailer.unshift({ label: paragraph.slice(0, label ? sep - 1 : sep).trim(), value: paragraph.slice(sep).trim(), ...span(start, paragraph) });
     bodyEnd = Math.max(bodyStart, cut);
+  }
+  // §614: the same, joined to the last sentence by the cleaning ("… Fire damage. Spell Lists. Sorcerer, Wizard", "… damage. Actions").
+  if ( !trailer.length ) {
+    const tail = /[.!?]\s+((?:Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?)\s*[:.]\s*[^.!?]*|[A-Z][A-Za-z'’-]*(?: (?:[A-Z][A-Za-z'’-]*|of|and|the|a|for|to)){0,4})\s*$/
+      .exec(s.slice(bodyStart, bodyEnd));
+    if ( tail ) {
+      const start = bodyStart + tail.index + tail[0].indexOf(tail[1]);
+      const label = TRAILER.exec(tail[1]);
+      trailer.push({ label: (label ? tail[1].slice(0, label[0].length - 1) : tail[1]).trim(), value: label ? tail[1].slice(label[0].length).trim() : "", ...span(start, tail[1]) });
+      bodyEnd = start;
+      while ( (bodyEnd > bodyStart) && /\s/.test(s[bodyEnd - 1]) ) bodyEnd--;
+    }
   }
   return { nature, sure, name, fields, trailer, body: { text: s.slice(bodyStart, bodyEnd), start: bodyStart, end: bodyEnd } };
 }
