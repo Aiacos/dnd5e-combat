@@ -61,3 +61,47 @@ describe("family 2: buffs read with values a dnd5e effect can be built from", ()
     expect(effects("You have Advantage on saving throws to avoid the Charmed condition.")).toEqual([]);
   });
 });
+
+const SAVE = "The target makes a Wisdom saving throw.";
+const rules = (body, head = HEAD) => readText({ text: `${head}\n${body}`, language: "en" }).mechanics
+  .filter(m => ["repeatSave", "attackModifier", "saveAdvantage", "actionEnds"].includes(m.kind))
+  .map(m => `${m.kind}:${m.recipe ?? "-"}:${m.confidence}${m.covered ? ":covered" : ""}`);
+
+describe("family 3: repeated saves, Advantage on attacks and saves, escapes", () => {
+  it("reads a repeated save said in any order, with a described subject", () => {
+    expect(rules(`${SAVE} On a failed save, it has the Stunned condition. A stunned target can make a Wisdom saving throw at the end of each of its turns, ending the effect on itself on a success.`))
+      .toEqual(["repeatSave:repeatSave:exact"]);
+    expect(rules(`${SAVE} At the start of each of its turns, the Restrained target repeats the save, ending the spell on itself on a success.`)).toEqual(["repeatSave:repeatSave:exact"]);
+    expect(rules(`${SAVE} Each time the target takes damage, it can repeat the saving throw, ending the effect on itself on a success.`)).toEqual(["repeatSave:repeatSave:exact"]);
+  });
+  it("keeps a repeated save a guess when a success may not end it, and never reads the caster's turns", () => {
+    expect(rules(`${SAVE} A Restrained target makes another Constitution saving throw at the end of each of its turns.`)).toEqual(["repeatSave:repeatSave:guess"]);
+    expect(rules(`${SAVE} If a frightened creature ends its turn where it can't see you, it can repeat the saving throw, ending the effect on itself on a success.`)).toEqual(["repeatSave:repeatSave:guess"]);
+    expect(rules("At the end of each of your turns, each creature in the area makes a Dexterity saving throw.")).toEqual([]);
+  });
+  it("reads Advantage against the bearer of the item's effect, with its side and the attacker's sight", () => {
+    const r = readText({ text: `${HEAD}\n${SAVE} On a failed save, the target glows. Attack rolls against the target have Advantage if the attacker can see it.`, language: "en" });
+    const m = r.mechanics.find(x => x.kind === "attackModifier");
+    expect([m.recipe, m.confidence, m.recipeValues]).toEqual(["bearerAttackModifier", "exact", { mode: "advantage", side: "againstBearer", condition: [{ fact: "source.seesTarget" }] }]);
+    expect(rules("For the duration, any creature has Disadvantage on attack rolls against you.", SELF)).toEqual(["attackModifier:bearerAttackModifier:exact"]);
+    expect(rules(`${SAVE} On a failed save, the target has Disadvantage on attack rolls for the duration.`)).toEqual(["attackModifier:bearerAttackModifier:exact"]);
+  });
+  it("keeps a narrowed attack modifier a guess (a creature type, an aura, the next attack only)", () => {
+    expect(rules("For the duration, creatures of your choice have Disadvantage on attack rolls against you.", SELF)).toEqual(["attackModifier:bearerAttackModifier:guess"]);
+    expect(rules("While in the aura, creatures have Disadvantage on attack rolls against them.", SELF)).toEqual(["attackModifier:bearerAttackModifier:guess"]);
+  });
+  it("reads a feature's Advantage on saves against conditions or magic; a spell's is a guess", () => {
+    expect(rules("You have Advantage on saving throws against being Charmed or Frightened.", "Iron Mind\nFeat")).toEqual(["saveAdvantage:saveAdvantage:exact"]);
+    expect(rules("You have Advantage on saving throws against spells and other magical effects.", "Spell Guard\nFeat")).toEqual(["saveAdvantage:saveAdvantage:exact"]);
+    expect(rules("For the duration, you have Advantage on saving throws against being Frightened.", SELF)).toEqual(["saveAdvantage:saveAdvantage:guess"]);
+  });
+  it("reads an escape by an action, for the condition the spell applies; the engine already plays a written escape from Restrained", () => {
+    expect(rules(`${SAVE} On a failed save, it has the Restrained condition. A Restrained creature can take an action to make a Strength (Athletics) check against your spell save DC, ending the condition on itself on a success.`))
+      .toEqual(["actionEnds:actionEnds:exact:covered"]);
+    expect(rules(`${SAVE} On a failed save, it has the Grappled condition. The Grappled target can use its action to make an Acrobatics check against your spell save DC.`)).toEqual(["actionEnds:actionEnds:exact"]);
+    expect(rules(`${SAVE} On a failed save, it has the Restrained condition. The target or a creature within reach of it can take an action to make a Strength (Athletics) check against your spell save DC.`))
+      .toEqual(["actionEnds:actionEnds:guess:covered"]);
+    expect(rules(`${SAVE} On a failed save, it has the Paralyzed condition. The target can use its action to make a Strength (Athletics) check against your spell save DC, ending the effect on itself on a success.`))
+      .toEqual(["actionEnds:actionEnds:exact"]);
+  });
+});

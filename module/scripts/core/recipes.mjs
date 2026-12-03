@@ -252,6 +252,25 @@ export const RECIPES = Object.freeze({
     example: { mode: "advantage", carrier: "effect", condition: [{ fact: "target.hasEffect", arg: "faerie-fire" }, { fact: "source.seesTarget" }] }
   },
 
+  // §611: Advantage or Disadvantage that an effect of the item gives, on one side only — the attacks against its bearer (Faerie Fire,
+  // Blur) or its bearer's own. An effect's declarations are read on both sides (adapter/triggers.mjs `declaredAttackModifiers`):
+  // the side becomes a condition on the item's own effect. A recipe apart from `attackModifier`, whose first fields are frozen.
+  bearerAttackModifier: {
+    category: "attack",
+    keys: ["triggers"],
+    fields: [
+      { key: "mode", kind: "choice", options: ["advantage", "disadvantage"], required: true },
+      { key: "side", kind: "choice", options: ["againstBearer", "byBearer"], default: "againstBearer" },
+      { key: "condition", kind: "condition" }
+    ],
+    build(v, ctx, errors) {
+      if ( !filled(ctx?.identifier) ) errors.push(issue("side", "needsIdentifier", {}, "the side of an effect needs the item's identifier"));
+      const side = filled(ctx?.identifier) ? { [(v.side === "byBearer") ? "source.hasEffect" : "target.hasEffect"]: ctx.identifier } : null;
+      return { triggers: [declaration({ on: "preAttackRoll", via: "effect", condition: both(side, buildCondition(v.condition, { errors })) }, [{ type: v.mode }])] };
+    },
+    example: { mode: "advantage", side: "againstBearer", condition: [{ fact: "source.seesTarget" }] }
+  },
+
   // B7 — Frappe occulte (À terre), « Agrippé au toucher » des monstres.
   outcomeStatus: {
     category: "outcome",
@@ -561,6 +580,25 @@ export const RECIPES = Object.freeze({
       return { effectEnds: { [v.effect]: v.endsAt } };
     },
     example: { effect: "aaaaaaaaaaaaaaaa", endsAt: "casterTurnEnd" }
+  },
+
+  // A condition the item applies ends by an action (§43.2, content `actionEnds` keyed `status:<id>`, §158): the affected creature
+  // makes the check its text writes (Web, Entangle) or the spell's save again, or a creature within reach frees it.
+  actionEnds: {
+    category: "effect",
+    keys: ["actionEnds"],
+    unique: true,
+    fields: [
+      { key: "status", kind: "status", required: true },
+      { key: "endedBy", kind: "choice", options: ["bearer", "other"], default: "bearer" },
+      { key: "endRoll", kind: "choice", options: ["check", "save", "noRoll"], default: "check" }
+    ],
+    build(v) {
+      const rule = { by: v.endedBy ?? "bearer" };
+      if ( (v.endRoll ?? "check") !== "noRoll" ) rule.roll = v.endRoll ?? "check";
+      return { actionEnds: { [`status:${v.status}`]: rule } };
+    },
+    example: { status: "restrained", endedBy: "bearer", endRoll: "check" }
   },
 
   // The item's effects end when their bearer attacks, deals damage or casts a spell.
