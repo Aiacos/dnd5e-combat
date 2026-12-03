@@ -100,6 +100,9 @@ function resolveLinks(s, repairs) {
 /** Marks a line that only held links (see `resolveLinks`); never left in the cleaned text. */
 const LINK_LINE = "\u0001";
 
+/** A metadata line a page prints after the description (class lists, sources, tags). */
+const TRAILING_LABEL = /^[ \t]*(?:Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?)[ \t]*:/i;
+
 /**
  * Header labels that start a line of their own, in the languages the reader knows: such a line is a paragraph, so a value the reader
  * cannot parse never runs into the description. Also the metadata a page prints after a description (`Classes:`, `Source:`).
@@ -248,7 +251,10 @@ export function detectDamage(text) {
     sample ??= s.slice(Math.max(0, m.index - 20), m.index + m[0].length + 20).trim();
   }
   if ( broken >= 2 ) out.push({ code: "brokenSentences", count: broken, fragment: sample });
-  const tail = s.trim();
+  // The metadata a page prints after the description ("Classes: Druid, Ranger") ends no sentence: not a cut.
+  const lines = s.trim().split("\n");
+  while ( (lines.length > 1) && (!lines.at(-1).trim() || TRAILING_LABEL.test(lines.at(-1))) ) lines.pop();
+  const tail = lines.join("\n").trim();
   if ( (tail.length > 80) && !/[.!?)"\]]$/.test(tail) ) out.push({ code: "unfinished", fragment: tail.slice(-40) });
   return out;
 }

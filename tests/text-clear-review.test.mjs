@@ -56,6 +56,8 @@ describe("text reader: links, tag lines, header values, trailer", () => {
       expect(r.text.slice(r.body.start, r.body.end)).toMatch(/^Barbed vines coil around you\./);
       expect(r.text.slice(r.body.start, r.body.end)).toMatch(/becomes darkness\.$/);
       expect(r.trailer).toEqual([expect.objectContaining({ label: "Classes", value: "Druid, Ranger" })]);
+      // The class list ends no sentence: the text is not reported as cut.
+      expect(r.warnings.map(w => w.code)).not.toContain("unfinished");
     }
   });
 
