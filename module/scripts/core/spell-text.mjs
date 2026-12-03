@@ -88,19 +88,30 @@ const RULE_READERS = [
     return [];
   },
 
-  // A condition on a failed save, or on a hit.
+  // A condition on a failed save, or on a hit. 2024 wording ("On a failed save, the target has the Blinded condition", "Failure:"),
+  // 2014 wording in lowercase ("If it fails the saving throw, it is charmed", "On a failure", "or be frightened"), and a condition
+  // said alone in the sentence after the save ("The target also has the Prone condition") — that last one is a guess.
   function outcomeStatus(s, ctx) {
     const out = [];
+    const LIST = String.raw`((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)`;
+    const HAS = String.raw`(?:has|have|gains?|be|becomes?|is|are)(?: the| knocked)?`;
     const forms = [
-      [new RegExp(String.raw`\bmust succeed on an? [A-Z][a-z]+ saving throw,? or (?:${SUBJECT} )?(?:drop [^.]*? and )?(?:has|have|gains?|be|becomes?|is)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "failedSave"],
-      [new RegExp(String.raw`\bOn a failed save, ${SUBJECT} (?:takes? [^.]*?,? and )?(?:has|is|becomes?|gains?)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bmust succeed on an? [A-Z][a-z]+ saving throw(?: against your spell save DC)?,? or (?:${SUBJECT} )?(?:(?:drop|take|takes) [^.]*? and )?${HAS} ${LIST}\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn (?:a )?(?:failed save|failure), ${SUBJECT} (?:takes? [^.]*?,? and (?:(?:it|they|the target|the creature) )?)?(?:also )?${HAS} ${LIST}\b`, "i"), "failedSave"],
       // "On a failed save, a creature is also pushed 10 feet … and has the Prone condition": the condition after another consequence.
-      [new RegExp(String.raw`\bOn a failed save, ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn (?:a )?(?:failed save|failure), ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
       [new RegExp(String.raw`\bOn a hit, ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "hit"],
-      [new RegExp(String.raw`\bFailure\s*:\s*[^.]*?\b(?:has|have) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
-      [new RegExp(String.raw`\bOn a hit, ${SUBJECT} (?:takes? [^.]*?,? and )?(?:has|is|becomes?|gains?)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "hit"]
+      [new RegExp(String.raw`\b(?:Failure|Failed Save)\s*:\s*[^.]*?\b(?:has|have|is) (?:the )?((?:${COND})(?:(?: and| or) (?:${COND}))*)(?: conditions?)?\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn a hit, ${SUBJECT} (?:takes? [^.]*?,? and )?${HAS} ${LIST}\b`, "i"), "hit"],
+      // 2014: "If it fails the saving throw, it is charmed by you", "Unless the save succeeds, the target is charmed". Not "fails its
+      // saves three times" (a count of failures: repeatSaveOnce).
+      [new RegExp(String.raw`\b(?:If ${SUBJECT} fails (?:the|its|this|that) (?!second|third|next)(?:[A-Z][a-z]+ )?(?:saving throw|save)\b|Unless the (?:saving throw|save) succeeds),\s*${SUBJECT} (?:also )?${HAS} ${LIST}\b`, "i"), "failedSave"]
     ];
-    for ( const [re, on] of forms ) {
+    // The condition alone, in the sentence after the one that calls for the save: "The target also has the Prone condition."
+    const after = /\bmust succeed on an? [A-Z][a-z]+ saving throw\b|\bOn (?:a )?failed save\b|\bFailure\s*:|\bmakes? an? [A-Z][a-z]+ saving throw\b/i.test(ctx.previous ?? "")
+      && !/\bsav(?:e|es|ing throw)\b|\bsucce|\bhit\b|\bwhile\b|\bif\b/i.test(s);
+    if ( after ) forms.push([new RegExp(String.raw`^(?:${SUBJECT}) (?:also )?${HAS} ${LIST}\b`, "i"), "failedSave", "guess"]);
+    for ( const [re, on, sure] of forms ) {
       const m = re.exec(s);
       if ( !m ) continue;
       const names = [...m[1].matchAll(new RegExp(COND, "gi"))].map(x => x[0].toLowerCase());
@@ -109,7 +120,7 @@ const RULE_READERS = [
       const condition = size ? [{ fact: "target.sizeAtMost", arg: keyOf("size", size, "en") }] : null;
       for ( const status of [...new Set(names)] ) {
         const held = statusCarried(ctx, on, status);
-        out.push({ kind: "outcomeStatus", values: { on, status, ...(condition ? { condition } : {}) }, confidence: choice ? "guess" : "exact", fragment: m[0],
+        out.push({ kind: "outcomeStatus", values: { on, status, ...(condition ? { condition } : {}) }, confidence: (choice || sure) ? "guess" : "exact", fragment: m[0],
           ...(held ? { covered: { by: "data", reason: "activityEffect" } } : {}) });
       }
       break;
