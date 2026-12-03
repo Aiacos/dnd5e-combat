@@ -188,3 +188,12 @@ describe("family 5: light, darkness, obscured areas, difficult terrain, what end
       .toEqual({ breaks: ["breakAttack", "breakDamage", "breakSpell"] });
   });
 });
+
+describe("family 5, from a bench paste: the caster hidden and the light dimmed around it", () => {
+  const r = readText({ text: ["Cloak of Soot", "Level 4 Necromancy", "Casting Time: Action", "Range: Self", "Components: V, S", "Duration: Concentration, up to 1 minute",
+    "Sooty shadows wrap around you until the spell ends, causing you to become heavily obscured to others. The shadows turn dim light within 15 feet of you into darkness, and bright light in the same area to dim light."].join("\n"), language: "en" });
+  it("puts both sentences by hand, none unread", () => {
+    expect(r.mechanics.filter(m => ["obscuredSelf", "lightChange"].includes(m.kind)).map(m => [m.kind, m.status])).toEqual([["obscuredSelf", "manual"], ["lightChange", "manual"]]);
+    expect(r.sentences.filter(x => x.status === "unread")).toEqual([]);
+  });
+});

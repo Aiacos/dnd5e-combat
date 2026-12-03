@@ -39,9 +39,9 @@ const SUBJECT = String.raw`(?:it|the target|that target|a target|each target|the
 const CUES = /\bsav(?:e|es|ing throw)\b|\bdamage\b|\bcondition\b|\bAdvantage\b|\bDisadvantage\b|\bSpeed\b|\bHit Points?\b|\bcan(?:'t|not)\b|\battack rolls?\b|\bteleports?\b|\bResistance\b|\bImmunity\b|\bVulnerability\b|\bat the (?:start|end) of\b|\bAC\b|\bReactions?\b|\bBonus Action\b|\b(?:Heavily|Lightly) ?Obscured\b|\b(?:Bright|Dim) ?Light\b|\bDarkness\b|\bInvisible\b|\bimmune\b|\b(?:aren't|isn't|not) affected\b|\bno effect on\b|\bDifficult ?Terrain\b|\bcover\b|\bflames?\b|\bignites?\b|\bextinguish/i;
 
 /** The bearer (not an area) hidden from sight. */
-const SELF_OBSCURED = /\b(?:you|the target|it) (?:are|is|become|becomes)\s+(?:\w+ ){0,3}?(?:Heavily|Lightly) ?Obscured\b[^.,;]*/i;
+const SELF_OBSCURED = /\b(?:you|the target|it) (?:to )?(?:are|is|become|becomes)\s+(?:\w+ ){0,3}?(?:Heavily|Lightly) ?Obscured\b[^.,;]*/i;
 /** Light changed in the scene: dimmed, darkened, lit, put out. */
-const LIGHT_CHANGE = /\b(?:Bright|Dim) ?Light\b[^.]*?\b(?:becomes?|turns? into|is replaced by) (?:Dim ?Light|Darkness|Bright ?Light)\b|\b(?:sheds?|emits?|gives? off) (?:Bright|Dim) ?Light\b[^.]*|\bmagical Darkness\b[^.]*|\b(?:douses?|snuffs? out|extinguish[a-z]*) [^.]*?\b(?:lights?|light sources|torches|candles)\b/i;
+const LIGHT_CHANGE = /\b(?:Bright|Dim) ?Light\b[^.]*?\b(?:becomes?|turns? into|is replaced by) (?:Dim ?Light|Darkness|Bright ?Light)\b|\bturns? (?:Bright|Dim) ?Light\b[^.]*?\binto (?:Dim ?Light|Darkness|Bright ?Light)\b[^.]*|\b(?:sheds?|emits?|gives? off) (?:Bright|Dim) ?Light\b[^.]*|\bmagical Darkness\b[^.]*|\b(?:douses?|snuffs? out|extinguish[a-z]*) [^.]*?\b(?:lights?|light sources|torches|candles)\b/i;
 /** The scene itself: flames put out or lit, objects set on fire. */
 const SCENE_EFFECT = /\bextinguish[a-z]* [^.]*?\bflames?\b[^.,;]*|\b(?:ignites?|igniting|sets? on fire|catch(?:es)? fire)\b[^.,;]*|\bflammable objects?\b[^.,;]*/i;
 
