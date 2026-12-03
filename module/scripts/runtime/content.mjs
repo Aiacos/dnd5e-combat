@@ -161,6 +161,9 @@ export const contentApi = Object.freeze({
    * (core/spell-text.mjs) — the mechanics a description asks for, each with the fragment it was read from, how sure the reading
    * is and what the engine has for it (a recipe, a key no recipe writes yet, dnd5e's data, nothing). Pure: it reads, it proposes,
    * it changes nothing. Rules are read in English only; the result says which language and markup it read.
+   * Each mechanic has a `status` ("recipe": a recipe writes it, "native": dnd5e's data holds it, "manual": understood, not
+   * automatable, with `reason` "noRecipe" | "engineCannot"); `sentences` gives every rule-bearing sentence ONE status (those, or
+   * "unread"); `body.end` and `trailer` set apart the metadata a page prints after the description ("Classes: …").
    */
   readText,
   /**

@@ -637,6 +637,33 @@ export const RECIPES = Object.freeze({
     example: { creatureTypes: ["beast"] }
   },
 
+  // The user is marked while the item lasts (§16.9, `trace`): an effect named after the item, for its duration, that the rules
+  // "carried by an effect" of the item ride on — for a spell that puts no effect of its own on its caster (a self spell with a
+  // retaliation, an Advantage, a bonus while it lasts).
+  casterMark: {
+    category: "usage",
+    keys: ["trace"],
+    unique: true,
+    fields: [],
+    build() {
+      return { trace: true };
+    },
+    example: {}
+  },
+
+  // These creature types are not affected by the item: left out of its targets, the refusal can be overridden (§293, `unaffectedIf`).
+  unaffectedTypes: {
+    category: "usage",
+    keys: ["targets"],
+    unique: true,
+    fields: [{ key: "creatureTypes", kind: "creatureTypes", required: true }],
+    build(v) {
+      const types = [v.creatureTypes].flat().filter(filled);
+      return { targets: { unaffectedIf: (types.length === 1) ? { "target.creatureType": types[0] } : { any: types.map(t => ({ "target.creatureType": t })) } } };
+    },
+    example: { creatureTypes: ["undead", "construct"] }
+  },
+
   // A missed attack of the item still deals half its damage.
   halfOnMiss: {
     category: "damage",
@@ -749,7 +776,8 @@ export const PUBLIC_KEYS = Object.freeze(Array.from(new Set(Object.values(RECIPE
 
 /** Entry keys that several recipes add to: lists are concatenated, maps are merged entry by entry (per activity, per effect). */
 const LIST_KEYS = ["triggers", "gmAlert"];
-const MAP_KEYS = ["usageLimits", "effectEnds", "basicActions"];
+// `targets`: allowed types (`targetTypes`) and types left out (`unaffectedTypes`) live side by side in one object.
+const MAP_KEYS = ["usageLimits", "effectEnds", "basicActions", "targets"];
 
 /** Les champs requis vides d'une recette. */
 function missing(recipe, values, errors) {

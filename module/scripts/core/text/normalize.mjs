@@ -73,6 +73,62 @@ function resolveCurlyTags(s) {
   return out.replace(/\{@(?:h|atk [a-z,]+)\}/g, "");
 }
 
+/** A Markdown link or image, `[label](url)` / `![alt](url)`; the url may hold one level of parentheses. */
+const LINK = /(!?)\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"\n]*")?\)/g;
+/** A bare web address. Its trailing punctuation belongs to the sentence. */
+const BARE_URL = /<?\b(?:https?:\/\/|www\.)[^\s<>"]*[^\s<>".,;:!?)\]]>?/gi;
+
+/**
+ * Links said as their visible words, whatever the markup around them (a page copied as Markdown, a forum post, a chat message):
+ * `[Concentration](https://…)` → "Concentration", an image → nothing, a bare address → nothing. A line that held nothing but links
+ * (a book tag, a breadcrumb under a title) is marked so it stays a line of its own: `LINK_LINE` at its start, dropped later.
+ */
+function resolveLinks(s, repairs) {
+  const lines = s.split("\n").map(line => {
+    let found = 0;
+    const out = line.replace(LINK, (_, image, label) => { found++; return image ? "" : label; })
+      .replace(BARE_URL, () => { found++; return ""; });
+    if ( !found ) return line;
+    repairs.links += found;
+    // Only links (and the separators a page puts between them) on the line: a tag line.
+    const bare = line.replace(LINK, "").replace(BARE_URL, "").replace(/[\s|·•,;/>-]+/g, "");
+    return (!bare && out.trim()) ? `${LINK_LINE}${out.replace(/[ \t]+/g, " ").trim()}` : out.replace(/[ \t]{2,}/g, " ").replace(/ +([,.;:])/g, "$1");
+  });
+  return lines.join("\n");
+}
+
+/** Marks a line that only held links (see `resolveLinks`); never left in the cleaned text. */
+const LINK_LINE = "\u0001";
+
+/** A metadata line a page prints after the description (class lists, sources, tags). */
+const TRAILING_LABEL = /^[ \t]*(?:Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?)[ \t]*:/i;
+
+/**
+ * Header labels that start a line of their own, in the languages the reader knows: such a line is a paragraph, so a value the reader
+ * cannot parse never runs into the description. Also the metadata a page prints after a description (`Classes:`, `Source:`).
+ */
+const LINE_LABELS = /^[ \t]*(?:Casting Time|Range(?:\/Area)?|Components?|Duration|Level|School|Temps d'incantation|Portée|Composantes?|Durée|Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?)[ \t]*:/i;
+
+/**
+ * Line breaks that are paragraph breaks although a single newline marks them: before and after a tag line, before a line that starts
+ * with a header label, and after it when the next line starts a new sentence (a capital letter: a copy that wraps a value cuts it
+ * in the middle, and the rest starts with a lower-case word or a number).
+ */
+function keepLines(s) {
+  const lines = s.split("\n");
+  const out = [];
+  lines.forEach((line, i) => {
+    const prev = lines[i - 1];
+    const tag = line.startsWith(LINK_LINE);
+    const label = LINE_LABELS.test(line.replace(LINK_LINE, ""));
+    const afterTag = prev?.startsWith(LINK_LINE);
+    const afterLabel = (prev !== undefined) && LINE_LABELS.test(prev.replace(LINK_LINE, "")) && /^[ \t]*[\p{Lu}"']/u.test(line);
+    if ( (i > 0) && line.trim() && prev?.trim() && (tag || label || afterTag || afterLabel) ) out.push("");
+    out.push(line.replace(LINK_LINE, ""));
+  });
+  return out.join("\n");
+}
+
 function decodeEntities(s) {
   return s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
@@ -87,8 +143,8 @@ function decodeEntities(s) {
 export function normalizeText(raw) {
   const source = String(raw ?? "");
   const markup = detectMarkup(source);
-  const repairs = { ligatures: 0, hyphenations: 0, dashes: 0, lineBreaks: 0 };
-  let s = source.replace(/\r\n?/g, "\n");
+  const repairs = { ligatures: 0, hyphenations: 0, dashes: 0, lineBreaks: 0, links: 0 };
+  let s = source.replace(/\r\n?/g, "\n").replaceAll(LINK_LINE, "");
   if ( markup.includes("enrichers") ) s = resolveEnrichers(s);
   if ( markup.includes("curlyTags") ) s = resolveCurlyTags(s);
   if ( markup.includes("html") || /<[a-z/][^>]*>/i.test(s) ) {
@@ -99,6 +155,8 @@ export function normalizeText(raw) {
       .replace(/<[^>]+>/g, "");
   }
   s = decodeEntities(s);
+  // Links, for every markup: a page copied as text keeps its Markdown links even when nothing else marks it as Markdown.
+  s = keepLines(resolveLinks(s, repairs));
   if ( markup.includes("markdown") ) {
     s = s.replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "").replace(/\*\*\*([^*\n]+)\*\*\*/g, "$1").replace(/\*\*([^*\n]+)\*\*/g, "$1")
       .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,;:]|$)/g, "$1$2").replace(/(^|\s)_([^_\n]+)_(?=\s|[.,;:]|$)/g, "$1$2")
@@ -193,7 +251,10 @@ export function detectDamage(text) {
     sample ??= s.slice(Math.max(0, m.index - 20), m.index + m[0].length + 20).trim();
   }
   if ( broken >= 2 ) out.push({ code: "brokenSentences", count: broken, fragment: sample });
-  const tail = s.trim();
+  // The metadata a page prints after the description ("Classes: Druid, Ranger") ends no sentence: not a cut.
+  const lines = s.trim().split("\n");
+  while ( (lines.length > 1) && (!lines.at(-1).trim() || TRAILING_LABEL.test(lines.at(-1))) ) lines.pop();
+  const tail = lines.join("\n").trim();
   if ( (tail.length > 80) && !/[.!?)"\]]$/.test(tail) ) out.push({ code: "unfinished", fragment: tail.slice(-40) });
   return out;
 }
