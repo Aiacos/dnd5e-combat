@@ -328,21 +328,49 @@ const RULE_READERS = [
     return (m && ctx.has.area) ? [{ kind: "obscures", values: {}, confidence: "exact", fragment: m[0] }] : [];
   },
 
-  // --- what dnd5e holds in an effect's changes: said, not converted ---
-  function activeEffect(s) {
+  // --- what dnd5e holds in an effect's changes ---
+  // Said with what a caller needs to build the effect (the paste path of a no-code tool builds it as dnd5e data): Resistance /
+  // Immunity / Vulnerability to damage types, a bonus to AC or a minimum AC, a Speed changed or a Fly Speed granted, Temporary Hit
+  // Points, Advantage or Disadvantage on listed saving throws. A plain statement is `exact`; one the sentence makes conditional
+  // ("while…", "if…", "when…") or a choice ("as you choose", "or") is a `guess`: a caller proposes it unticked.
+  function activeEffect(s, ctx) {
     const out = [];
-    const forms = [
-      [/(?:^|\s)[+-]\d+ (?:bonus|penalty) to (?:AC|Armor Class)\b/i, "ac"],
-      [/\bSpeed (?:is halved|is doubled|increases by \d+ feet|is reduced by \d+ feet|becomes 0|of 0)\b/i, "speed"],
-      [new RegExp(String.raw`\b(?:has|have|gains?) Resistance to (?:${TYPE})(?:(?:,| and| or) (?:${TYPE}))* damage\b`, "i"), "resistance"],
-      [/\b(?:has|have) (?:Advantage|Disadvantage) on (?:[A-Z][a-z]+ )?(?:attack rolls|ability checks|saving throws|[A-Z][a-z]+ (?:checks|saving throws))\b/i, "roll"],
-      [/\badds? (\d*d\d+) to (?:the|its|that) (?:attack roll|saving throw|ability check|save)\b/i, "rollBonus"],
-      [/\bgains? (?:\d+|\d+d\d+(?:\s*\+\s*\d+)?) Temporary Hit Points\b/i, "tempHp"]
-    ];
-    for ( const [re, what] of forms ) {
-      const m = re.exec(s);
-      if ( m ) out.push({ kind: "activeEffect", values: { what }, confidence: "guess", fragment: m[0] });
+    // A choice said in the sentence before ("a warm shield or a chill shield, as you choose. The warm shield grants…") makes each
+    // option a guess too.
+    // "A creature of your choice" picks a target, not an option: not a choice.
+    const conditional = /\b(?:if|while|when|whenever|as you choose|choose (?:one|which|between|either)|instead|against)\b/i.test(s)
+      || /\b(?:as you choose|choose (?:one|which|between|either)|either)\b/i.test(ctx?.previous ?? "");
+    const push = (what, m, detail={}, sure=true) => out.push({ kind: "activeEffect", values: { what, ...detail },
+      confidence: (sure && !conditional) ? "exact" : "guess", fragment: m[0].trim() });
+    const TYPES = String.raw`((?:${TYPE})(?:(?:,| and| or|, and|, or) (?:${TYPE}))*)`;
+    const typesOf = list => [...new Set([...list.matchAll(new RegExp(TYPE, "gi"))].map(x => x[0].toLowerCase()))];
+    const trait = new RegExp(String.raw`\b(?:has|have|gains?|grants? (?:you|it|the target|that creature|the creature)|gives? (?:you|it|the target)) (Resistance|Immunity|Vulnerability) to ${TYPES} damage\b`, "gi");
+    // Two statements of one trait in one sentence ("the warm shield grants Resistance to Cold, the chill shield to Fire") are options.
+    const traits = [...s.matchAll(trait)];
+    for ( const m of traits ) push(m[1].toLowerCase(), m, { types: typesOf(m[2]) }, (traits.length < 2) && !/\bor\b/i.test(m[2]));
+    const ac = /(?:^|\s)([+-]\d+) (?:bonus|penalty) to (?:AC|Armor Class)\b/i.exec(s) ?? /\bgains? a ([+-]\d+) bonus to (?:its |your )?(?:AC|Armor Class)\b/i.exec(s);
+    if ( ac ) push("ac", ac, { bonus: Number(ac[1]) * (/penalty/i.test(ac[0]) && (Number(ac[1]) > 0) ? -1 : 1) });
+    const acMin = /\b(?:AC|Armor Class) can(?:'|’|no)t be less than (\d+)\b/i.exec(s);
+    if ( acMin ) push("acMin", acMin, { value: Number(acMin[1]) });
+    const speed = /\bSpeed (?:(is halved)|(is doubled)|increases by (\d+) feet|(?:is reduced|decreases) by (\d+) feet|(?:becomes|is) 0|of 0)\b/i.exec(s);
+    if ( speed ) {
+      const detail = speed[1] ? { op: "multiply", value: 0.5 } : speed[2] ? { op: "multiply", value: 2 } : speed[3] ? { op: "add", value: Number(speed[3]) }
+        : speed[4] ? { op: "add", value: -Number(speed[4]) } : { op: "override", value: 0 };
+      push("speed", speed, { movement: "walk", ...detail }, !/\b(?:becomes|is) 0|of 0\b/i.test(speed[0]));
     }
+    const fly = /\b(?:gains?|has|have|grants? (?:you|it|the target)) a (?:Fly(?:ing)? Speed|flying speed) of (\d+) feet\b/i.exec(s);
+    if ( fly ) push("speed", fly, { movement: "fly", op: "upgrade", value: Number(fly[1]) });
+    const roll = /\b(?:has|have) (Advantage|Disadvantage) on ((?:(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)(?:,| and| or|, and|, or)? ?)*)saving throws\b(?! (?:to|against|made|that|you make))/i.exec(s);
+    if ( roll ) {
+      const abilities = [...roll[2].matchAll(/Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma/gi)].map(x => keyOf("ability", x[0], "en")).filter(Boolean);
+      push("saveMode", roll, { abilities: abilities.length ? abilities : ["str", "dex", "con", "int", "wis", "cha"], mode: /^adv/i.test(roll[1]) ? 1 : -1 }, !/\bor\b/i.test(roll[2]));
+    }
+    const other = /\b(?:has|have) (?:Advantage|Disadvantage) on (?:[A-Z][a-z]+ )?(?:attack rolls|ability checks|[A-Z][a-z]+ checks)\b/i.exec(s);
+    if ( other ) out.push({ kind: "activeEffect", values: { what: "roll" }, confidence: "guess", fragment: other[0] });
+    const bonus = /\badds? (\d*d\d+) to (?:the|its|that) (?:attack roll|saving throw|ability check|save)\b/i.exec(s);
+    if ( bonus ) out.push({ kind: "activeEffect", values: { what: "rollBonus" }, confidence: "guess", fragment: bonus[0] });
+    const temp = /\bgains? (\d+|\d+d\d+(?:\s*\+\s*\d+)?) Temporary Hit Points\b/i.exec(s);
+    if ( temp ) push("tempHp", temp, { formula: tidy(temp[1]).trim() });
     return out;
   },
 

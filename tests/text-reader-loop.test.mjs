@@ -37,3 +37,27 @@ describe("family 1: conditions said outside « On a failed save, … has the X c
     expect(statuses(read("You touch a willing creature. The target has the Invisible condition until the spell ends."))).toEqual([]);
   });
 });
+
+const SELF = HEAD.replace("Range: 60 feet", "Range: Self");
+const effects = body => readText({ text: `${SELF}\n${body}`, language: "en" }).mechanics
+  .filter(m => m.kind === "activeEffect").map(m => [m.values, m.confidence]);
+
+describe("family 2: buffs read with values a dnd5e effect can be built from", () => {
+  it("reads damage Resistance with its types", () => {
+    expect(effects("You have Resistance to Fire and Cold damage until the spell ends.")).toEqual([[{ what: "resistance", types: ["fire", "cold"] }, "exact"]]);
+  });
+  it("reads an AC bonus, a minimum AC and a Speed increase", () => {
+    expect(effects("It gains a +2 bonus to AC, and its Speed increases by 10 feet.")).toEqual([
+      [{ what: "ac", bonus: 2 }, "exact"], [{ what: "speed", movement: "walk", op: "add", value: 10 }, "exact"]]);
+    expect(effects("Your AC can't be less than 16.")).toEqual([[{ what: "acMin", value: 16 }, "exact"]]);
+  });
+  it("reads a Fly Speed, Advantage on listed saves and Temporary Hit Points", () => {
+    expect(effects("You gain a flying speed of 40 feet.")).toEqual([[{ what: "speed", movement: "fly", op: "upgrade", value: 40 }, "exact"]]);
+    expect(effects("You have Advantage on Wisdom saving throws.")).toEqual([[{ what: "saveMode", abilities: ["wis"], mode: 1 }, "exact"]]);
+    expect(effects("You gain 8 Temporary Hit Points.")).toEqual([[{ what: "tempHp", formula: "8" }, "exact"]]);
+  });
+  it("keeps a conditional buff or an option as a guess", () => {
+    expect(effects("While you stand in shadow, you have Resistance to Necrotic damage.")).toEqual([[{ what: "resistance", types: ["necrotic"] }, "guess"]]);
+    expect(effects("You have Advantage on saving throws to avoid the Charmed condition.")).toEqual([]);
+  });
+});
