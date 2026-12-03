@@ -35,7 +35,14 @@ const DICE = String.raw`\d+d\d+(?:\s*[+-]\s*\d+)?`;
 const SUBJECT = String.raw`(?:it|the target|that target|a target|each target|the creature|that creature|a creature|an affected (?:target|creature)|the affected (?:target|creature))`;
 
 /** Words that make a sentence look like a rule: one that carries them and that no reader understood is reported. */
-const CUES = /\bsav(?:e|es|ing throw)\b|\bdamage\b|\bcondition\b|\bAdvantage\b|\bDisadvantage\b|\bSpeed\b|\bHit Points?\b|\bcan(?:'t|not)\b|\battack rolls?\b|\bteleports?\b|\bResistance\b|\bImmunity\b|\bVulnerability\b|\bat the (?:start|end) of\b|\bAC\b|\bReactions?\b|\bBonus Action\b/i;
+const CUES = /\bsav(?:e|es|ing throw)\b|\bdamage\b|\bcondition\b|\bAdvantage\b|\bDisadvantage\b|\bSpeed\b|\bHit Points?\b|\bcan(?:'t|not)\b|\battack rolls?\b|\bteleports?\b|\bResistance\b|\bImmunity\b|\bVulnerability\b|\bat the (?:start|end) of\b|\bAC\b|\bReactions?\b|\bBonus Action\b|\b(?:Heavily|Lightly) ?Obscured\b|\b(?:Bright|Dim) ?Light\b|\bDarkness\b|\bInvisible\b|\bimmune\b|\b(?:aren't|isn't|not) affected\b|\bno effect on\b|\bDifficult ?Terrain\b|\bcover\b|\bflames?\b|\bignites?\b|\bextinguish/i;
+
+/** The bearer (not an area) hidden from sight. */
+const SELF_OBSCURED = /\b(?:you|the target|it) (?:are|is|become|becomes)\s+(?:\w+ ){0,3}?(?:Heavily|Lightly) ?Obscured\b[^.,;]*/i;
+/** Light changed in the scene: dimmed, darkened, lit, put out. */
+const LIGHT_CHANGE = /\b(?:Bright|Dim) ?Light\b[^.]*?\b(?:becomes?|turns? into|is replaced by) (?:Dim ?Light|Darkness|Bright ?Light)\b|\b(?:sheds?|emits?|gives? off) (?:Bright|Dim) ?Light\b[^.]*|\bmagical Darkness\b[^.]*|\b(?:douses?|snuffs? out|extinguish[a-z]*) [^.]*?\b(?:lights?|light sources|torches|candles)\b/i;
+/** The scene itself: flames put out or lit, objects set on fire. */
+const SCENE_EFFECT = /\bextinguish[a-z]* [^.]*?\bflames?\b[^.,;]*|\b(?:ignites?|igniting|sets? on fire|catch(?:es)? fire)\b[^.,;]*|\bflammable objects?\b[^.,;]*/i;
 
 /** Sentences that only finish a rule read in the sentence before: never reported as not understood. */
 const TAILS = /^On a successful save, the spell ends(?: on (?:that|the) (?:creature|target))?\.?$|^On a failed save, the spell continues\.?$|\bmakes this save only once per turn\b/i;
@@ -48,7 +55,7 @@ const TAILS = /^On a successful save, the spell ends(?: on (?:that|the) (?:creat
  */
 const RULE_READERS = [
   // A save repeated at the end (start) of each turn; a second save that decides (Sleep); a save repeated on damage.
-  function repeatedSave(s) {
+  function repeatedSave(s, ctx) {
     const out = [];
     const read = readEndings(s);
     const again = new RegExp(String.raw`\bAt the (end|start) of each of its turns(?: and each time it takes damage)?, ${SUBJECT} (?:can )?(?:repeats?|makes?|make) (?:the|another|a new|an?) (?:[A-Z][a-z]+ )?sav`, "i").exec(s)
@@ -60,9 +67,25 @@ const RULE_READERS = [
     else if ( read.resave ) out.push({ kind: "repeatSave", values: { on: read.resave.on }, confidence: "exact" });
     else if ( loose ) out.push({ kind: "repeatSave", values: { on: (loose[1].toLowerCase() === "end") ? "endOfTurn" : "startOfTurn" }, confidence: "exact" });
     else if ( again ) out.push({ kind: "repeatSave", values: { on: (again[1].toLowerCase() === "end") ? "endOfTurn" : "startOfTurn" }, confidence: "exact" });
+    else {
+      // Any other order of the same words, with a described subject: "A stunned target can make an Intelligence saving throw at the end
+      // of each of its turns", "At the start of each of its turns, the Restrained target repeats the save". The bearer's turns ("its",
+      // "their"), never the caster's ("your turns": a zone that strikes again). Exact only when the spell calls for a save and this
+      // sentence says a success ends it: otherwise the end may come after a count of successes (a tally, said in a later sentence).
+      const turns = /\bat the (end|start) of (?:each of|every one of) (?:its|their) turns\b/i.exec(s);
+      const saves = /\b(?:can )?(?:repeats?|makes?(?: another)?|make another|attempts?) (?:the |another |a new |an? |this |that )?(?:[A-Z][a-z]+ )?(?:saving throw|save)\b/i.exec(s);
+      if ( turns && saves && !/\byou (?:can )?(?:make|repeat|attempt)/i.test(s) ) {
+        const ends = /\bending (?:the|this) (?:spell|effect|condition)\b/i.test(s) && !/\b(?:three|successes|failures)\b/i.test(s);
+        out.push({ kind: "repeatSave", values: { on: (turns[1].toLowerCase() === "end") ? "endOfTurn" : "startOfTurn" }, confidence: (ctx?.has?.save && ends) ? "exact" : "guess" });
+      }
+      // "If a frightened creature ends its turn in a place where it can't see you, it can repeat the saving throw": a condition on the turn.
+      else if ( /\bends its turn\b[^.]*?,\s*(?:it|the (?:target|creature)) (?:can )?(?:repeat|make another)s? (?:the |its )?(?:saving throw|save)\b/i.test(s) ) {
+        out.push({ kind: "repeatSave", values: { on: "endOfTurn" }, confidence: "guess" });
+      }
+    }
     const second = new RegExp(String.raw`\bfails the second save, (?:it|the target) has the (${COND}) condition\b`, "i").exec(s);
     if ( second ) out.push({ kind: "repeatSaveOnce", values: { on: "endOfTurn", status: second[1].toLowerCase() }, confidence: "exact" });
-    if ( read.resaveOnDamage || /\b(?:Whenever|Each time) (?:the target|it) takes damage, (?:it|the target) (?:repeats|makes another)\b/i.test(s) || /\beach time it takes damage, (?:it|the target) (?:repeats|makes another|makes a new)\b|\band each time it takes damage, (?:it|the target) makes another\b/i.test(s) ) {
+    if ( read.resaveOnDamage || /\b(?:Whenever|Each time) (?:the target|it) takes damage, (?:it|the target) (?:can )?(?:repeats?|makes another)\b/i.test(s) || /\beach time it takes damage, (?:it|the target) (?:repeats|makes another|makes a new)\b|\band each time it takes damage, (?:it|the target) makes another\b/i.test(s) ) {
       out.push({ kind: "repeatSave", values: { on: "isDamaged" }, confidence: "exact" });
     }
     return out;
@@ -81,19 +104,30 @@ const RULE_READERS = [
     return [];
   },
 
-  // A condition on a failed save, or on a hit.
+  // A condition on a failed save, or on a hit. 2024 wording ("On a failed save, the target has the Blinded condition", "Failure:"),
+  // 2014 wording in lowercase ("If it fails the saving throw, it is charmed", "On a failure", "or be frightened"), and a condition
+  // said alone in the sentence after the save ("The target also has the Prone condition") — that last one is a guess.
   function outcomeStatus(s, ctx) {
     const out = [];
+    const LIST = String.raw`((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)`;
+    const HAS = String.raw`(?:has|have|gains?|be|becomes?|is|are)(?: the| knocked)?`;
     const forms = [
-      [new RegExp(String.raw`\bmust succeed on an? [A-Z][a-z]+ saving throw,? or (?:${SUBJECT} )?(?:drop [^.]*? and )?(?:has|have|gains?|be|becomes?|is)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "failedSave"],
-      [new RegExp(String.raw`\bOn a failed save, ${SUBJECT} (?:takes? [^.]*?,? and )?(?:has|is|becomes?|gains?)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bmust succeed on an? [A-Z][a-z]+ saving throw(?: against your spell save DC)?,? or (?:${SUBJECT} )?(?:(?:drop|take|takes) [^.]*? and )?${HAS} ${LIST}\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn (?:a )?(?:failed save|failure), ${SUBJECT} (?:takes? [^.]*?,? and (?:(?:it|they|the target|the creature) )?)?(?:also )?${HAS} ${LIST}\b`, "i"), "failedSave"],
       // "On a failed save, a creature is also pushed 10 feet … and has the Prone condition": the condition after another consequence.
-      [new RegExp(String.raw`\bOn a failed save, ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn (?:a )?(?:failed save|failure), ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
       [new RegExp(String.raw`\bOn a hit, ${SUBJECT} [^.]*?\b(?:has|have|gains?) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "hit"],
-      [new RegExp(String.raw`\bFailure\s*:\s*[^.]*?\b(?:has|have) the ((?:${COND})(?:(?: and| or) (?:${COND}))*) conditions?\b`, "i"), "failedSave"],
-      [new RegExp(String.raw`\bOn a hit, ${SUBJECT} (?:takes? [^.]*?,? and )?(?:has|is|becomes?|gains?)(?: the| knocked)? ((?:${COND})(?:(?:,| and| or|, and|, or) (?:the )?(?:${COND}))*)\b`, "i"), "hit"]
+      [new RegExp(String.raw`\b(?:Failure|Failed Save)\s*:\s*[^.]*?\b(?:has|have|is) (?:the )?((?:${COND})(?:(?: and| or) (?:${COND}))*)(?: conditions?)?\b`, "i"), "failedSave"],
+      [new RegExp(String.raw`\bOn a hit, ${SUBJECT} (?:takes? [^.]*?,? and )?${HAS} ${LIST}\b`, "i"), "hit"],
+      // 2014: "If it fails the saving throw, it is charmed by you", "Unless the save succeeds, the target is charmed". Not "fails its
+      // saves three times" (a count of failures: repeatSaveOnce).
+      [new RegExp(String.raw`\b(?:If ${SUBJECT} fails (?:the|its|this|that) (?!second|third|next)(?:[A-Z][a-z]+ )?(?:saving throw|save)\b|Unless the (?:saving throw|save) succeeds),\s*${SUBJECT} (?:also )?${HAS} ${LIST}\b`, "i"), "failedSave"]
     ];
-    for ( const [re, on] of forms ) {
+    // The condition alone, in the sentence after the one that calls for the save: "The target also has the Prone condition."
+    const after = /\bmust succeed on an? [A-Z][a-z]+ saving throw\b|\bOn (?:a )?failed save\b|\bFailure\s*:|\bmakes? an? [A-Z][a-z]+ saving throw\b/i.test(ctx.previous ?? "")
+      && !/\bsav(?:e|es|ing throw)\b|\bsucce|\bhit\b|\bwhile\b|\bif\b/i.test(s);
+    if ( after ) forms.push([new RegExp(String.raw`^(?:${SUBJECT}) (?:also )?${HAS} ${LIST}\b`, "i"), "failedSave", "guess"]);
+    for ( const [re, on, sure] of forms ) {
       const m = re.exec(s);
       if ( !m ) continue;
       const names = [...m[1].matchAll(new RegExp(COND, "gi"))].map(x => x[0].toLowerCase());
@@ -102,7 +136,7 @@ const RULE_READERS = [
       const condition = size ? [{ fact: "target.sizeAtMost", arg: keyOf("size", size, "en") }] : null;
       for ( const status of [...new Set(names)] ) {
         const held = statusCarried(ctx, on, status);
-        out.push({ kind: "outcomeStatus", values: { on, status, ...(condition ? { condition } : {}) }, confidence: choice ? "guess" : "exact", fragment: m[0],
+        out.push({ kind: "outcomeStatus", values: { on, status, ...(condition ? { condition } : {}) }, confidence: (choice || sure) ? "guess" : "exact", fragment: m[0],
           ...(held ? { covered: { by: "data", reason: "activityEffect" } } : {}) });
       }
       break;
@@ -158,15 +192,64 @@ const RULE_READERS = [
   },
 
   // Advantage or Disadvantage on attack rolls against the affected creature.
-  function attackModifier(s) {
-    const m = new RegExp(String.raw`\bAttack rolls against (?:the target|it|an affected creature(?: or object)?|that creature|the creature|you) have (Advantage|Disadvantage)\b`, "i").exec(s);
-    return m ? [{ kind: "attackModifier", values: { mode: m[1].toLowerCase(), carrier: "effect" }, confidence: "guess" }] : [];
+  // `side`: the attacks against the bearer of the item's effect, or its own. Exact only when the effect has a bearer the item makes
+  // (a target of its save or attack, or the caster of a "Self" spell) and nothing narrows the rule: a creature type, an aura, one
+  // attack ("the next attack roll"), only some attacks ("Strength-based"), against the caster only ("against you" from the target).
+  // Nor under concentration: the caster's concentration effect comes from the same item, and the engine's `target.hasEffect` /
+  // `source.hasEffect` count it (adapter/facts.mjs `hasEffectFrom`, seen on the bench 2026-12-03): the caster would bear the rule too.
+  function attackModifier(s, ctx) {
+    const out = [];
+    const held = !ctx?.concentration;
+    const narrowed = /\b(?:if|while|when|whenever|unless|until the (?:start|end) of|next attack roll|in the (?:aura|area|cylinder|sphere|emanation)|within the|-based|of those types|of your choice)\b/i;
+    const carried = ctx?.has?.save || ctx?.has?.attack;
+    const seen = /\bif the attacker can see (?:it|the target|the creature|that creature)\b/i.test(s) ? [{ fact: "source.seesTarget" }] : null;
+    const bare = s.replace(/,? if the attacker can see (?:it|the target|the creature|that creature)\b/i, "");
+    // "Attack rolls against the target have Advantage", "Any creature has Disadvantage on attack rolls against you".
+    const against = new RegExp(String.raw`\bAttack rolls (?:made )?against (the target|it|an affected creature(?: or object)?|that creature|the creature|you|them) (?:have|has|are made with) (Advantage|Disadvantage)\b`, "i").exec(s)
+      ?? new RegExp(String.raw`\b(?:any creature|creatures|other creatures|each creature|attackers)( [^,.]*?)? (?:has|have) (Advantage|Disadvantage) on attack rolls (?:made )?against (you|it|the target|them|that creature)\b`, "i").exec(s);
+    if ( against ) {
+      const mode = (against[2] ?? "").toLowerCase();
+      const who = (against[3] ?? against[1] ?? "").toLowerCase();
+      const onYou = who === "you";
+      const sure = held && !narrowed.test(bare) && (onYou ? ctx?.self : carried) && !(against[1] && against[3] && /\S/.test(against[1]));
+      out.push({ kind: "attackModifier", values: { mode, carrier: "effect", side: "againstBearer", ...(seen ? { condition: seen } : {}) }, confidence: sure ? "exact" : "guess", fragment: against[0] });
+      return out;
+    }
+    // "The target has Disadvantage on attack rolls", "You make attack rolls with Advantage": the bearer's own attacks.
+    const by = new RegExp(String.raw`\b(?:${SUBJECT}|you) (?:also )?(?:has|have) (Advantage|Disadvantage) on attack rolls\b(?! against)`, "i").exec(s)
+      ?? /\b(?:You|It|The target) makes? (?:[A-Z][a-z]+(?:- and [A-Z][a-z]+)?-based )?attack rolls with (advantage|disadvantage)\b/i.exec(s);
+    if ( by ) {
+      const onYou = /^you\b/i.test(by[0]);
+      const sure = held && !narrowed.test(s) && (onYou ? ctx?.self : carried);
+      out.push({ kind: "attackModifier", values: { mode: by[1].toLowerCase(), carrier: "effect", side: "byBearer" }, confidence: sure ? "exact" : "guess", fragment: by[0] });
+    }
+    return out;
   },
 
-  // Whoever hits the bearer takes damage.
-  function retaliation(s) {
-    const m = new RegExp(String.raw`\bcreature (?:that |who )?(?:hits|strikes) you with a melee attack(?: roll)?[^.]*?\btakes (${DICE}) (${TYPE}) damage\b`, "i").exec(s);
-    if ( m ) return [{ kind: "retaliation", values: { formula: tidy(m[1]).trim(), damageType: m[2].toLowerCase(), carrier: "effect", meleeOnly: true }, confidence: "guess" }];
+  // A feature's or an item's owner has Advantage on saves against conditions or magic ("You have Advantage on saving throws against
+  // being Charmed"). A spell gives it through an effect, for a while: there it is only a guess (the recipe is the owner's).
+  function saveAdvantage(s, ctx) {
+    const m = new RegExp(String.raw`\b(?:you|it|the (?:wearer|bearer|wielder)|${SUBJECT}) (?:also )?(?:has|have|gains?) Advantage on (?:all )?saving throws (?:you make |it makes |made )?(?:to avoid or end |against (?:being )?)((?:(?:the )?(?:${COND})(?:,| or| and|, or|, and)? ?)+)(?:conditions?)?|\b(?:you|it|the (?:wearer|bearer|wielder)) (?:also )?(?:has|have|gains?) Advantage on saving throws against (spells(?: and (?:other )?magical effects)?|magic)\b`, "i").exec(s);
+    if ( !m ) return [];
+    const statuses = m[1] ? [...m[1].matchAll(new RegExp(COND, "gi"))].map(x => x[0].toLowerCase()) : [];
+    const magic = !!m[2];
+    const sure = (ctx?.nature !== "spell") && !/\b(?:if|while|when|whenever|unless|in the (?:aura|area))\b/i.test(s);
+    return [{ kind: "saveAdvantage", values: { statuses: [...new Set(statuses)], magic }, confidence: sure ? "exact" : "guess", fragment: m[0] }];
+  },
+
+  // Whoever hits the bearer takes damage. "A creature that hits you with a melee attack takes 2d8 fire damage", "Whenever a creature
+  // within 5 feet of you hits you with an attack, …, dealing it 1d10 cold damage": melee or any attack, a distance or none.
+  function retaliation(s, ctx) {
+    const m = new RegExp(String.raw`\b(?:a|any|each|the) creature (?:that |who )?(?:is )?(?:within (\d+) (?:feet|foot) of you )?(?:that |who )?(?:hits|strikes) you with (an? (?:melee |ranged )?(?:weapon |spell )?attack)(?: roll)?\b([^.]*?)\b(?:takes|dealing it|deals it|deal it|deals the attacker|dealing the attacker)\s+(?:\d+ \()?(${DICE})\)? (${TYPE}) damage\b`, "i").exec(s);
+    if ( m && !/\branged\b/i.test(m[2]) ) {
+      const near = m[1] ?? /\bwithin (\d+) (?:feet|foot) of you\b/i.exec(m[3])?.[1];
+      const condition = near ? [{ fact: "target.within", arg: { distance: Number(near), units: "ft" } }] : null;
+      // A spell with no effect of its own leaves nothing on the caster that could carry the rule: the engine marks the caster.
+      const trace = !(ctx.effects ?? []).length;
+      return [{ kind: "retaliation", values: { formula: tidy(m[4]).trim(), damageType: m[5].toLowerCase(), carrier: "effect", meleeOnly: /\bmelee\b/i.test(m[2]),
+        ...(condition ? { condition } : {}) }, confidence: "exact", fragment: m[0] },
+        ...(trace ? [{ kind: "casterMark", values: {}, confidence: "exact", fragment: m[0] }] : [])];
+    }
     // A creature's trait, said in the third person: "A creature that touches the hound or hits it with a melee attack while
     // within 5 feet of it takes 3 (1d6) Fire damage." The feature itself carries it (the touch is left to the text).
     const npc = new RegExp(String.raw`\b(?:a|any) creature (?:that |who )?(?:touches (?:it|the [a-z]+(?: [a-z]+)?) or )?(?:hits|strikes) (?:it|the [a-z]+(?: [a-z]+)?) with a melee attack(?: roll)?[^.]*?\btakes (?:\d+ \()?(${DICE})\)? (${TYPE}) damage\b`, "i").exec(s);
@@ -179,6 +262,28 @@ const RULE_READERS = [
     if ( !m ) return [];
     const types = [...m[1].matchAll(new RegExp(CREATURE, "gi"))].map(x => keyOf("creatureType", x[0], "en")).filter(Boolean);
     return types.length ? [{ kind: "targetTypes", values: { types: [...new Set(types)] }, confidence: "exact", fragment: m[0] }] : [];
+  },
+
+  // Some creature types are left out: "Undead and constructs aren't affected by this spell", "The spell has no effect on undead".
+  function unaffectedTypes(s) {
+    const list = String.raw`((?:${CREATURE})(?:(?:,| and| or|, and|, or) (?:${CREATURE}))*)`;
+    const m = new RegExp(String.raw`(?:^|\b(?:but|and|while|However,?) )${list} (?:creatures )?(?:are not|aren't|is not|isn't|can(?:'|no)t be) affected\b`, "i").exec(s)
+      ?? new RegExp(String.raw`\b(?:has|have) no effect on ${list}\b`, "i").exec(s);
+    if ( !m ) return [];
+    const types = [...new Set([...m[1].matchAll(new RegExp(CREATURE, "gi"))].map(x => keyOf("creatureType", x[0], "en")).filter(Boolean))];
+    return types.length ? [{ kind: "unaffectedTypes", values: { types }, confidence: "exact", fragment: m[0].trim() }] : [];
+  },
+
+  // Some creature types save with Disadvantage (or fail, or succeed, outright): "Plants make this saving throw with Disadvantage".
+  function saveByCreatureType(s, ctx) {
+    const list = String.raw`((?:${CREATURE})(?:(?:,| and| or|, and|, or) (?:${CREATURE}))*)`;
+    const m = new RegExp(String.raw`(?:^|\b(?:but|and|while) )(?:an? )?${list} (?:creatures? )?(?:makes?|rolls?) (?:this|the|that|its|their) (?:saving throw|save) with (Disadvantage)\b`, "i").exec(s)
+      ?? new RegExp(String.raw`(?:^|\b(?:but|and|while) )(?:an? )?${list} (?:creatures? )?(?:has|have) (Disadvantage) on (?:this|the|that|its|their) (?:saving throw|save)\b`, "i").exec(s)
+      ?? new RegExp(String.raw`(?:^|\b(?:but|and|while) )(?:an? )?${list} (?:creatures? )?(automatically (?:fails?|succeeds?)) (?:on )?(?:this|the|that|its|their) (?:saving throw|save)\b`, "i").exec(s);
+    if ( !m ) return [];
+    const types = [...new Set([...m[1].matchAll(new RegExp(CREATURE, "gi"))].map(x => keyOf("creatureType", x[0], "en")).filter(Boolean))];
+    const saveMode = /^dis/i.test(m[2]) ? "disadvantage" : (/fail/i.test(m[2]) ? "autoFail" : "autoSuccess");
+    return types.length ? [{ kind: "saveByCreatureType", values: { types, saveMode }, confidence: ctx.has.save ? "exact" : "guess", fragment: m[0].trim() }] : [];
   },
 
   // What the bearer of the effect cannot do.
@@ -258,9 +363,21 @@ const RULE_READERS = [
   },
 
   // --- what the engine plays and no recipe writes ---
-  function actionEnds(s) {
-    const own = /\bcan (?:take|use) (?:an|its) action to (?:make|attempt) an? [A-Z][a-z]+(?: \([A-Za-z ]+\))? (?:check|saving throw)\b/i.exec(s);
-    if ( own ) return [{ kind: "actionEnds", values: { by: "bearer" }, confidence: "guess", fragment: own[0] }];
+  // §611: the condition it ends is named in the sentence ("A Restrained creature can take an action…") or is the only one read
+  // before; the check is the one the text writes, against the spell save DC (the engine reads it from the item's text, §16.54).
+  function actionEnds(s, ctx) {
+    const own = /\bcan (?:take|use) (?:an|its) action to (?:make|attempt) an? ([A-Z][a-z]+)(?: (?:or [A-Z][a-z]+ )?\([A-Za-z ]+\))?(?: or [A-Z][a-z]+(?: \([A-Za-z ]+\))?)? (check|saving throw)\b/i.exec(s);
+    if ( own ) {
+      const named = new RegExp(String.raw`\b(?:an?|the|each|any) (${COND}) (?:creature|target)\b|\b(?:creature|target) (?:that is )?(${COND}) by\b`, "i").exec(s.slice(0, own.index + 1));
+      const status = (named?.[1] ?? named?.[2] ?? "").toLowerCase() || ((ctx?.statuses?.length === 1) ? ctx.statuses[0] : null);
+      const roll = /saving throw/i.test(own[2]) ? "save" : "check";
+      const shared = /\bor (?:someone|another creature|a creature)\b/i.test(s);
+      const dc = /\bagainst (?:your|the) spell(?:'s)? save DC\b/i.test(s);
+      const sure = !!status && (roll === "check") && dc && !shared && (ctx?.nature === "spell");
+      // Restrained with a written check: the engine already offers that escape from the item's text (§16.54, adapter/escape.mjs).
+      const escape = (status === "restrained") && (roll === "check") ? { covered: { by: "rules", reason: "escapeWritten" } } : {};
+      return [{ kind: "actionEnds", values: { by: "bearer", roll, ...(status ? { status } : {}) }, confidence: sure ? "exact" : "guess", fragment: own[0], ...escape }];
+    }
     const other = /\b(?:someone|another creature|a creature)(?: else)?(?: within \d+ feet of it)? (?:takes|uses) an action to (?:shake|wake|rouse|free)\b/i.exec(s);
     return other ? [{ kind: "actionEnds", values: { by: "other" }, confidence: "guess", fragment: other[0] }] : [];
   },
@@ -273,25 +390,55 @@ const RULE_READERS = [
     return m ? [{ kind: "movableZone", values: { distance: Number(m[1]), units: "ft" }, confidence: "guess", fragment: m[0] }] : [];
   },
   function obscures(s, ctx) {
+    // The caster (or the target) hidden, not an area: nothing in the engine plays it (see `noBrick`).
+    if ( SELF_OBSCURED.test(s) ) return [];
     const m = /\bHeavily ?Obscured\b/i.exec(s);
     return (m && ctx.has.area) ? [{ kind: "obscures", values: {}, confidence: "exact", fragment: m[0] }] : [];
   },
 
-  // --- what dnd5e holds in an effect's changes: said, not converted ---
-  function activeEffect(s) {
+  // --- what dnd5e holds in an effect's changes ---
+  // Said with what a caller needs to build the effect (the paste path of a no-code tool builds it as dnd5e data): Resistance /
+  // Immunity / Vulnerability to damage types, a bonus to AC or a minimum AC, a Speed changed or a Fly Speed granted, Temporary Hit
+  // Points, Advantage or Disadvantage on listed saving throws. A plain statement is `exact`; one the sentence makes conditional
+  // ("while…", "if…", "when…") or a choice ("as you choose", "or") is a `guess`: a caller proposes it unticked.
+  function activeEffect(s, ctx) {
     const out = [];
-    const forms = [
-      [/(?:^|\s)[+-]\d+ (?:bonus|penalty) to (?:AC|Armor Class)\b/i, "ac"],
-      [/\bSpeed (?:is halved|is doubled|increases by \d+ feet|is reduced by \d+ feet|becomes 0|of 0)\b/i, "speed"],
-      [new RegExp(String.raw`\b(?:has|have|gains?) Resistance to (?:${TYPE})(?:(?:,| and| or) (?:${TYPE}))* damage\b`, "i"), "resistance"],
-      [/\b(?:has|have) (?:Advantage|Disadvantage) on (?:[A-Z][a-z]+ )?(?:attack rolls|ability checks|saving throws|[A-Z][a-z]+ (?:checks|saving throws))\b/i, "roll"],
-      [/\badds? (\d*d\d+) to (?:the|its|that) (?:attack roll|saving throw|ability check|save)\b/i, "rollBonus"],
-      [/\bgains? (?:\d+|\d+d\d+(?:\s*\+\s*\d+)?) Temporary Hit Points\b/i, "tempHp"]
-    ];
-    for ( const [re, what] of forms ) {
-      const m = re.exec(s);
-      if ( m ) out.push({ kind: "activeEffect", values: { what }, confidence: "guess", fragment: m[0] });
+    // A choice said in the sentence before ("a warm shield or a chill shield, as you choose. The warm shield grants…") makes each
+    // option a guess too.
+    // "A creature of your choice" picks a target, not an option: not a choice.
+    const conditional = /\b(?:if|while|when|whenever|as you choose|choose (?:one|which|between|either)|instead|against)\b/i.test(s)
+      || /\b(?:as you choose|choose (?:one|which|between|either)|either)\b/i.test(ctx?.previous ?? "");
+    const push = (what, m, detail={}, sure=true) => out.push({ kind: "activeEffect", values: { what, ...detail },
+      confidence: (sure && !conditional) ? "exact" : "guess", fragment: m[0].trim() });
+    const TYPES = String.raw`((?:${TYPE})(?:(?:,| and| or|, and|, or) (?:${TYPE}))*)`;
+    const typesOf = list => [...new Set([...list.matchAll(new RegExp(TYPE, "gi"))].map(x => x[0].toLowerCase()))];
+    const trait = new RegExp(String.raw`\b(?:has|have|gains?|grants? (?:you|it|the target|that creature|the creature)|gives? (?:you|it|the target)) (Resistance|Immunity|Vulnerability) to ${TYPES} damage\b`, "gi");
+    // Two statements of one trait in one sentence ("the warm shield grants Resistance to Cold, the chill shield to Fire") are options.
+    const traits = [...s.matchAll(trait)];
+    for ( const m of traits ) push(m[1].toLowerCase(), m, { types: typesOf(m[2]) }, (traits.length < 2) && !/\bor\b/i.test(m[2]));
+    const ac = /(?:^|\s)([+-]\d+) (?:bonus|penalty) to (?:AC|Armor Class)\b/i.exec(s) ?? /\bgains? a ([+-]\d+) bonus to (?:its |your )?(?:AC|Armor Class)\b/i.exec(s);
+    if ( ac ) push("ac", ac, { bonus: Number(ac[1]) * (/penalty/i.test(ac[0]) && (Number(ac[1]) > 0) ? -1 : 1) });
+    const acMin = /\b(?:AC|Armor Class) can(?:'|’|no)t be less than (\d+)\b/i.exec(s);
+    if ( acMin ) push("acMin", acMin, { value: Number(acMin[1]) });
+    const speed = /\bSpeed (?:(is halved)|(is doubled)|increases by (\d+) feet|(?:is reduced|decreases) by (\d+) feet|(?:becomes|is) 0|of 0)\b/i.exec(s);
+    if ( speed ) {
+      const detail = speed[1] ? { op: "multiply", value: 0.5 } : speed[2] ? { op: "multiply", value: 2 } : speed[3] ? { op: "add", value: Number(speed[3]) }
+        : speed[4] ? { op: "add", value: -Number(speed[4]) } : { op: "override", value: 0 };
+      push("speed", speed, { movement: "walk", ...detail }, !/\b(?:becomes|is) 0|of 0\b/i.test(speed[0]));
     }
+    const fly = /\b(?:gains?|has|have|grants? (?:you|it|the target)) a (?:Fly(?:ing)? Speed|flying speed) of (\d+) feet\b/i.exec(s);
+    if ( fly ) push("speed", fly, { movement: "fly", op: "upgrade", value: Number(fly[1]) });
+    const roll = /\b(?:has|have) (Advantage|Disadvantage) on ((?:(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)(?:,| and| or|, and|, or)? ?)*)saving throws\b(?! (?:to|against|made|that|you make))/i.exec(s);
+    if ( roll ) {
+      const abilities = [...roll[2].matchAll(/Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma/gi)].map(x => keyOf("ability", x[0], "en")).filter(Boolean);
+      push("saveMode", roll, { abilities: abilities.length ? abilities : ["str", "dex", "con", "int", "wis", "cha"], mode: /^adv/i.test(roll[1]) ? 1 : -1 }, !/\bor\b/i.test(roll[2]));
+    }
+    const other = /\b(?:has|have) (?:Advantage|Disadvantage) on (?:[A-Z][a-z]+ )?(?:attack rolls(?=,| and| or)|ability checks|[A-Z][a-z]+ checks)\b/i.exec(s);
+    if ( other ) out.push({ kind: "activeEffect", values: { what: "roll" }, confidence: "guess", fragment: other[0] });
+    const bonus = /\badds? (\d*d\d+) to (?:the|its|that) (?:attack roll|saving throw|ability check|save)\b/i.exec(s);
+    if ( bonus ) out.push({ kind: "activeEffect", values: { what: "rollBonus" }, confidence: "guess", fragment: bonus[0] });
+    const temp = /\bgains? (\d+|\d+d\d+(?:\s*\+\s*\d+)?) Temporary Hit Points\b/i.exec(s);
+    if ( temp ) push("tempHp", temp, { formula: tidy(temp[1]).trim() });
     return out;
   },
 
@@ -310,7 +457,18 @@ const RULE_READERS = [
     }
     const later = /\b(?:take|use) an? (?:Bonus Action|Magic action|action) on (?:each of )?(?:your |a )?(?:later|subsequent) turns?\b|\bAs an? (?:Bonus Action|Magic action|action) on (?:each of )?your later turns\b/i.exec(s);
     if ( later && !/\bmove the [A-Za-z]+ up to \d+ feet\b/i.test(s) ) out.push({ kind: "laterTurnsAction", values: {}, confidence: "exact" });
-    const commanded = /\bfollow the command\b|\bmust use its (?:action|movement|turn)\b|\btakes the Dash action and moves away\b|\bspends its turn moving away\b/i.exec(s);
+    // The bearer hidden from sight: "you are heavily obscured to creatures more than 10 feet away".
+    const hidden = SELF_OBSCURED.exec(s);
+    if ( hidden ) out.push({ kind: "obscuredSelf", values: {}, confidence: "exact", fragment: hidden[0].trim() });
+    // Light changed around: "Dim Light within 30 feet of you becomes Darkness", "sheds Bright Light in a 20-foot radius".
+    const light = LIGHT_CHANGE.exec(s);
+    if ( light ) out.push({ kind: "lightChange", values: {}, confidence: "exact", fragment: light[0].trim() });
+    // The scene itself: flames put out or lit, objects set on fire.
+    const scene = SCENE_EFFECT.exec(s);
+    if ( scene && !(light && (scene.index >= light.index) && (scene.index < light.index + light[0].length)) ) {
+      out.push({ kind: "sceneEffect", values: {}, confidence: "exact", fragment: scene[0].trim() });
+    }
+    const commanded =/\bfollow the command\b|\bmust use its (?:action|movement|turn)\b|\btakes the Dash action and moves away\b|\bspends its turn moving away\b/i.exec(s);
     if ( commanded ) out.push({ kind: "commandedTurn", values: {}, confidence: "exact" });
     return out;
   }
@@ -331,6 +489,25 @@ function momentOf(sentence, ctx) {
   if ( ctx.has.save && !ctx.has.attack ) return { on: "failedSave", sure: false };
   if ( ctx.has.attack && !ctx.has.save ) return { on: "hit", sure: false };
   return { on: null, sure: false };
+}
+
+/**
+ * Where a mechanic read in a text stands, in one word a caller can show:
+ *  - `recipe`: a recipe of the catalogue writes it — a no-code tool can propose it, ready to tick;
+ *  - `native`: dnd5e's own data holds it (the item sheet: save, damage, area, duration, concentration…);
+ *  - `manual`: understood, and not automatable here — `reason` `noRecipe` (the engine plays it, no recipe writes it yet) or
+ *    `engineCannot` (nothing in the engine does it): the GM handles it at the table.
+ * A sentence that carries rule words and that no reader understood is `unread` (see `readText`, `sentences`).
+ */
+export const MECHANIC_STATUSES = Object.freeze(["recipe", "native", "manual", "unread"]);
+
+/** Why a mechanic is `manual`. */
+export const MANUAL_REASONS = Object.freeze(["noRecipe", "engineCannot"]);
+
+function statusOf(m) {
+  if ( m.support === "recipe" ) return { status: "recipe", reason: null };
+  if ( m.support === "native" ) return { status: "native", reason: null };
+  return { status: "manual", reason: (m.support === "engine") ? "noRecipe" : "engineCannot" };
 }
 
 /** A reaction's window, from the sentence that says when it is taken. */
@@ -360,13 +537,21 @@ function readReaction(condition, body) {
  *   version: number, text: string, fingerprint: string, markup: string[], repairs: object,
  *   language: {language: string, detected: string, hinted: string|null, sure: boolean, rules: string, rulesRead: boolean},
  *   warnings: Array<{code: string, count?: number, fragment?: string}>,
- *   nature: string, natureSure: boolean, name: object|null, header: Record<string, object>, body: {start: number},
- *   statements: object, mechanics: object[], unread: Array<{fragment: string, start: number, end: number}>
+ *   nature: string, natureSure: boolean, name: object|null, header: Record<string, object>, body: {start: number, end: number},
+ *   trailer: Array<{label: string, value: string, fragment: string, start: number, end: number}>,
+ *   statements: object, mechanics: object[], unread: Array<{fragment: string, start: number, end: number}>,
+ *   sentences: Array<{fragment: string, start: number, end: number, status: string, mechanics: number[]}>
  * }}
  *   `mechanics`: `{ kind, values, confidence: "exact"|"guess", fragment, start, end, support, key, recipe, recipeValues, missing,
  *   covered }` — `support`: see core/text/bricks.mjs; `covered`: null, or `{ by: "data"|"rules", reason }` when the item's own
  *   data or a rule the engine already reads gives the same result.
+ *   Each mechanic also has `status` ("recipe" | "native" | "manual") and `reason` (for "manual": "noRecipe" | "engineCannot"),
+ *   see `MECHANIC_STATUSES`.
  *   `unread`: sentences that carry rule words and that no reader understood.
+ *   `sentences`: every sentence of the body that carries a rule, with ONE status — "unread" when rule words are left that no reader
+ *   understood, else "manual" when one of its mechanics is, else "recipe" when one is, else "native" — and the indexes of its mechanics.
+ *   `body`: where the description starts and ends in `text`; `trailer`: the metadata a page prints after it ("Classes: …"), not
+ *   read as rules.
  */
 export function readText({ html=null, text=null, language=null, header=null, activities=[], effects=[], entry=null, recipes=RECIPES }={}) {
   const raw = html ?? text ?? "";
@@ -417,7 +602,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   for ( const s of statements.saves.slice(0, 1) ) native("save", s, { ability: s.ability, ...(s.dc ? { dc: s.dc } : {}) }, "exact", saveActivities.length ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.attacks.slice(0, 1) ) native("attack", s, { range: s.range, spell: s.spell, ...(s.weapon ? { weapon: true } : {}) }, "exact", activities.some(a => a.type === "attack") ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.damage ) native("damage", s, { formula: s.formula, type: s.type }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
-  for ( const s of statements.areas.slice(0, 1) ) native("area", s, { shape: s.shape, size: s.size, units: s.units, ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}) }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
+  for ( const s of statements.areas.slice(0, 1) ) native("area", s, { shape: s.shape, size: s.size, units: s.units, ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}), ...(s.fit ? { fit: s.fit } : {}) }, s.fit ? "guess" : "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( statements.healing ) native("healing", statements.healing, { formula: statements.healing.formula, modifier: statements.healing.modifier }, "exact", activities.some(a => a.type === "heal") ? { by: "data", reason: "activity" } : null);
   if ( statements.half ) {
     // The text gives half damage on a save and the data gives none: a rule of the engine (`saveDamage`), not a data statement.
@@ -442,7 +627,10 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const rulesRead = (lang.language === RULES_LANGUAGE) || ((lang.language === "unknown") && (lang.hinted !== "fr"));
   const unread = [];
   if ( rulesRead && (head.nature !== "creature") ) {
-    const ctx = { activities, effects, previous: "",
+    // `nature`: a spell, a feat, an item… (who carries a rule); `self`: a "Self" range (the caster bears the effect); `statuses`: the
+    // conditions read so far (a later "A Restrained creature can…" or "The target … can make a check" speaks of them).
+    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration,
+      get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) } };
     // The scaling part is data, and it comes last: from the sentence that starts it (its heading, or the scaling sentence itself)
@@ -459,8 +647,12 @@ export function readText({ html=null, text=null, language=null, header=null, act
           found++;
         }
       }
-      const dataRead = mechanics.some(x => (x.support === "native") && (x.start < start + sentence.text.length) && (x.end > start));
-      if ( !found && !dataRead && CUES.test(sentence.text) && !TAILS.test(sentence.text) ) unread.push({ fragment: sentence.text, start, end: start + sentence.text.length });
+      // What the data statements read is taken out of the sentence: a rule word left beside them ("… with an attack, dealing it
+      // 2d8 piercing damage") is a rule no reader understood — a damage statement never hides it.
+      const end = start + sentence.text.length;
+      const residue = mechanics.filter(x => (x.support === "native") && (x.start < end) && (x.end > start))
+        .reduce((t, x) => t.slice(0, Math.max(0, x.start - start)) + " ".repeat(Math.max(0, Math.min(end, x.end) - Math.max(start, x.start))) + t.slice(Math.min(t.length, x.end - start)), sentence.text);
+      if ( !found && CUES.test(residue) && !TAILS.test(sentence.text) ) unread.push({ fragment: sentence.text, start, end });
       ctx.previous = sentence.text;
     }
     // A reaction's window: the header's casting time, or the condition of a reaction activity.
@@ -494,11 +686,29 @@ export function readText({ html=null, text=null, language=null, header=null, act
       m.recipeValues = brickFor(m.kind, m.values, recipes).values;
     }
   }
+  // A rule's own damage ("…dealing it 2d8 piercing damage" of a retaliation) is that rule's value, not damage of the item's activity.
+  for ( const d of mechanics.filter(m => m.kind === "damage") ) {
+    const owner = mechanics.find(m => (m.support !== "native") && (m.values?.formula === d.values.formula) && (m.start <= d.start) && (m.end >= d.end));
+    if ( owner ) mechanics.splice(mechanics.indexOf(d), 1);
+  }
   mechanics.sort((a, b) => (a.start - b.start) || a.kind.localeCompare(b.kind));
+  // Where each mechanic stands, and each sentence that carries a rule: one status a caller can show without knowing the bricks.
+  for ( const m of mechanics ) Object.assign(m, statusOf(m));
+  const ruled = [];
+  for ( const sentence of sentences ) {
+    const start = sentence.start + offset;
+    const end = start + sentence.text.length;
+    const inside = mechanics.map((m, i) => [m, i]).filter(([m]) => (m.start < end) && (m.end > start) && (m.start >= start - 1));
+    const lost = unread.some(u => u.start === start);
+    if ( !inside.length && !lost ) continue;
+    const statuses = inside.map(([m]) => m.status);
+    const status = lost ? "unread" : (statuses.includes("manual") ? "manual" : (statuses.includes("recipe") ? "recipe" : "native"));
+    ruled.push({ fragment: sentence.text, start, end, status, mechanics: inside.map(([, i]) => i) });
+  }
   return {
     version: READING_VERSION, text: cleaned.text, fingerprint: fingerprint(body), markup: cleaned.markup, repairs: cleaned.repairs,
     language: { ...lang, rules: RULES_LANGUAGE, rulesRead },
-    warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset },
-    statements, mechanics, unread
+    warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset, end: offset + body.length },
+    trailer: head.trailer ?? [], statements, mechanics, unread, sentences: ruled
   };
 }

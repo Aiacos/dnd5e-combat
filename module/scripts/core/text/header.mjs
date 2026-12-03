@@ -39,6 +39,15 @@ const ITEM_CATEGORIES = [
   ["scroll", /\b(?:Scroll|Parchemin)\b/i]
 ];
 
+/** The longest value an unparsed last label can take (a header value is a few words). */
+const LAST_VALUE_MAX = 80;
+
+/**
+ * Metadata a page prints after a description: the classes or lists that have the spell, its source, its tags. Not rules, not
+ * description: a paragraph that starts with one of these labels, at the end of the text.
+ */
+const TRAILER = /^(?:Classes?|Subclasses?|Spell Lists?|Available For|Sources?|Tags?|Classes?\s*\/\s*Subclasses?)\s*:/i;
+
 const span = (start, text) => ({ fragment: text, start, end: start + text.length });
 
 /** What a text describes: `{ nature: "spell"|"equipment"|"feat"|"creature", sure }`. A text with no header is a feature, unsure. */
@@ -160,11 +169,12 @@ function parseDuration(value) {
  * @param {string} text   a cleaned text (`normalizeText`)
  * @returns {{
  *   nature: "spell"|"equipment"|"feat"|"creature", sure: boolean, name: object|null, fields: Record<string, object>,
- *   body: {text: string, start: number}
+ *   trailer: Array<{label: string, value: string, fragment: string, start: number, end: number}>,
+ *   body: {text: string, start: number, end: number}
  * }}
  *   Each field carries its value(s), the `fragment` it was read from, `start` / `end` in the text, and `confidence`
  *   ("exact": the label and a value of the expected form; "guess": the label was found, the value was not in a known form).
- *   `body`: the description, after the header.
+ *   `body`: the description, after the header and before the trailing metadata (`trailer`: "Classes: …", "Source: …").
  */
 export function readHeader(text) {
   const s = String(text ?? "");
@@ -201,6 +211,11 @@ export function readHeader(text) {
       if ( next === null ) {
         if ( parsed?.length ) length = parsed.length;
         else if ( label.key === "range" && parsed ) length = (/^[^.\n]*?(?=\s[A-ZÀ-Ý][a-zà-ÿ]+ )/.exec(raw)?.[0] ?? raw).length;
+        // A value in no known form: it stops at the end of its sentence, never later — the description that follows is not a value.
+        else if ( !parsed ) {
+          length = Math.min(raw.length, /^[^\n]*?[.!?](?=\s|$)/.exec(raw)?.[0].length ?? raw.length);
+          if ( length > LAST_VALUE_MAX ) length = (raw.lastIndexOf(" ", LAST_VALUE_MAX) > 0) ? raw.lastIndexOf(" ", LAST_VALUE_MAX) : LAST_VALUE_MAX;
+        }
       }
       const fragment = raw.slice(0, length).trim();
       const { length: _l, ...value } = parsed ?? {};
@@ -258,5 +273,16 @@ export function readHeader(text) {
     }
   }
   while ( /[\s.:]/.test(s[bodyStart] ?? "") && (bodyStart < s.length) ) bodyStart++;
-  return { nature, sure, name, fields, body: { text: s.slice(bodyStart), start: bodyStart } };
+  // Trailing metadata paragraphs ("Classes: Druid, Ranger"): kept apart, out of the body.
+  const trailer = [];
+  let bodyEnd = s.length;
+  for ( ;; ) {
+    const cut = s.lastIndexOf("\n", bodyEnd - 1);
+    const start = cut + 1;
+    const paragraph = s.slice(start, bodyEnd);
+    if ( (start <= bodyStart) || !TRAILER.test(paragraph) ) break;
+    trailer.unshift({ label: paragraph.slice(0, paragraph.indexOf(":")).trim(), value: paragraph.slice(paragraph.indexOf(":") + 1).trim(), ...span(start, paragraph) });
+    bodyEnd = Math.max(bodyStart, cut);
+  }
+  return { nature, sure, name, fields, trailer, body: { text: s.slice(bodyStart, bodyEnd), start: bodyStart, end: bodyEnd } };
 }

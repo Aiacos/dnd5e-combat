@@ -252,6 +252,25 @@ export const RECIPES = Object.freeze({
     example: { mode: "advantage", carrier: "effect", condition: [{ fact: "target.hasEffect", arg: "faerie-fire" }, { fact: "source.seesTarget" }] }
   },
 
+  // §611: Advantage or Disadvantage that an effect of the item gives, on one side only — the attacks against its bearer (Faerie Fire,
+  // Blur) or its bearer's own. An effect's declarations are read on both sides (adapter/triggers.mjs `declaredAttackModifiers`):
+  // the side becomes a condition on the item's own effect. A recipe apart from `attackModifier`, whose first fields are frozen.
+  bearerAttackModifier: {
+    category: "attack",
+    keys: ["triggers"],
+    fields: [
+      { key: "mode", kind: "choice", options: ["advantage", "disadvantage"], required: true },
+      { key: "side", kind: "choice", options: ["againstBearer", "byBearer"], default: "againstBearer" },
+      { key: "condition", kind: "condition" }
+    ],
+    build(v, ctx, errors) {
+      if ( !filled(ctx?.identifier) ) errors.push(issue("side", "needsIdentifier", {}, "the side of an effect needs the item's identifier"));
+      const side = filled(ctx?.identifier) ? { [(v.side === "byBearer") ? "source.hasEffect" : "target.hasEffect"]: ctx.identifier } : null;
+      return { triggers: [declaration({ on: "preAttackRoll", via: "effect", condition: both(side, buildCondition(v.condition, { errors })) }, [{ type: v.mode }])] };
+    },
+    example: { mode: "advantage", side: "againstBearer", condition: [{ fact: "source.seesTarget" }] }
+  },
+
   // B7 — Frappe occulte (À terre), « Agrippé au toucher » des monstres.
   outcomeStatus: {
     category: "outcome",
@@ -563,6 +582,25 @@ export const RECIPES = Object.freeze({
     example: { effect: "aaaaaaaaaaaaaaaa", endsAt: "casterTurnEnd" }
   },
 
+  // A condition the item applies ends by an action (§43.2, content `actionEnds` keyed `status:<id>`, §158): the affected creature
+  // makes the check its text writes (Web, Entangle) or the spell's save again, or a creature within reach frees it.
+  actionEnds: {
+    category: "effect",
+    keys: ["actionEnds"],
+    unique: true,
+    fields: [
+      { key: "status", kind: "status", required: true },
+      { key: "endedBy", kind: "choice", options: ["bearer", "other"], default: "bearer" },
+      { key: "endRoll", kind: "choice", options: ["check", "save", "noRoll"], default: "check" }
+    ],
+    build(v) {
+      const rule = { by: v.endedBy ?? "bearer" };
+      if ( (v.endRoll ?? "check") !== "noRoll" ) rule.roll = v.endRoll ?? "check";
+      return { actionEnds: { [`status:${v.status}`]: rule } };
+    },
+    example: { status: "restrained", endedBy: "bearer", endRoll: "check" }
+  },
+
   // The item's effects end when their bearer attacks, deals damage or casts a spell.
   breaksOn: {
     category: "effect",
@@ -635,6 +673,33 @@ export const RECIPES = Object.freeze({
       return { targets: { types: [v.creatureTypes].flat().filter(filled) } };
     },
     example: { creatureTypes: ["beast"] }
+  },
+
+  // The user is marked while the item lasts (§16.9, `trace`): an effect named after the item, for its duration, that the rules
+  // "carried by an effect" of the item ride on — for a spell that puts no effect of its own on its caster (a self spell with a
+  // retaliation, an Advantage, a bonus while it lasts).
+  casterMark: {
+    category: "usage",
+    keys: ["trace"],
+    unique: true,
+    fields: [],
+    build() {
+      return { trace: true };
+    },
+    example: {}
+  },
+
+  // These creature types are not affected by the item: left out of its targets, the refusal can be overridden (§293, `unaffectedIf`).
+  unaffectedTypes: {
+    category: "usage",
+    keys: ["targets"],
+    unique: true,
+    fields: [{ key: "creatureTypes", kind: "creatureTypes", required: true }],
+    build(v) {
+      const types = [v.creatureTypes].flat().filter(filled);
+      return { targets: { unaffectedIf: (types.length === 1) ? { "target.creatureType": types[0] } : { any: types.map(t => ({ "target.creatureType": t })) } } };
+    },
+    example: { creatureTypes: ["undead", "construct"] }
   },
 
   // A missed attack of the item still deals half its damage.
@@ -749,7 +814,8 @@ export const PUBLIC_KEYS = Object.freeze(Array.from(new Set(Object.values(RECIPE
 
 /** Entry keys that several recipes add to: lists are concatenated, maps are merged entry by entry (per activity, per effect). */
 const LIST_KEYS = ["triggers", "gmAlert"];
-const MAP_KEYS = ["usageLimits", "effectEnds", "basicActions"];
+// `targets`: allowed types (`targetTypes`) and types left out (`unaffectedTypes`) live side by side in one object.
+const MAP_KEYS = ["usageLimits", "effectEnds", "basicActions", "targets"];
 
 /** Les champs requis vides d'une recette. */
 function missing(recipe, values, errors) {

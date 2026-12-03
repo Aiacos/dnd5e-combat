@@ -122,6 +122,14 @@ export function readAreas(text) {
   for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-long,? (?:and )?(${NUM})-foot-wide Line\b`, "gi")) ) {
     add(m, "line", m[1], "ft", { width: [m[2], "ft"] });
   }
+  // An area given as box dimensions, with no shape word: "The area can be up to 30 feet long, up to 10 feet wide, and up to 10 feet
+  // tall". dnd5e has no box: the nearest of its areas is a Line (length and width), the height kept (`fit: "nearest"`, a guess).
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(?:up to )?(${NUM}) (?:feet|foot) long,? (?:and )?(?:up to )?(${NUM}) (?:feet|foot) wide(?:,? (?:and )?(?:up to )?(${NUM}) (?:feet|foot) (?:tall|high|deep))?`, "gi")) ) {
+    if ( /\bLine(?: of [a-z ]+?)? $/i.test(text.slice(Math.max(0, m.index - 30), m.index)) ) continue;
+    const before = out.length;
+    add(m, "line", m[1], "ft", { width: [m[2], "ft"], height: m[3] ? [m[3], "ft"] : null });
+    if ( out.length > before ) out.at(-1).fit = "nearest";
+  }
   // French: "sphère de 6 m de rayon", "cône de 4,50 m", "cube de 3 m d'arête", "émanation de 3 m", "cylindre de 3 m de rayon et 12 m de haut".
   for ( const m of text.matchAll(new RegExp(String.raw`(?<![A-Za-zÀ-ÿ])(${SHAPE}) de (${NUM}) (${UNIT})(?: de (?:rayon|côté|long)| d'arête)?(?: (?:et|sur) (?:de )?(${NUM}) (${UNIT}) de (haut|large))?`, "gi")) ) {
     const second = m[4] ? { [/haut/i.test(m[6]) ? "height" : "width"]: [m[4], m[5]] } : {};

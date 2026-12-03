@@ -41,18 +41,28 @@ export const BRICKS = Object.freeze({
   reaction:        { key: "triggers", recipe: "reaction", values: v => ({ on: v.on, target: v.target }), declared: (e, v) => hasTrigger(e, v.on, "use") },
   bonusDamage:     { key: "triggers", recipe: "bonusDamage", values: v => ({ formula: v.formula, damageType: v.damageType, scope: v.scope ?? "own" }),
     declared: e => hasTrigger(e, "preDamageRoll", "damage") },
-  attackModifier:  { key: "triggers", recipe: "attackModifier", values: v => ({ mode: v.mode, carrier: v.carrier ?? "effect" }),
+  // §611: a reading that knows its side goes to `bearerAttackModifier` (the side made a condition on the item's own effect).
+  attackModifier:  { key: "triggers", recipe: v => (v?.side ? "bearerAttackModifier" : "attackModifier"),
+    values: v => ({ mode: v.mode, ...(v.side ? { side: v.side } : { carrier: v.carrier ?? "effect" }), ...(v.condition ? { condition: v.condition } : {}) }),
     declared: (e, v) => hasTrigger(e, "preAttackRoll", v.mode) },
-  retaliation:     { key: "triggers", recipe: "retaliation", values: v => ({ formula: v.formula, damageType: v.damageType, carrier: v.carrier ?? "effect", meleeOnly: v.meleeOnly ?? true }),
+  retaliation:     { key: "triggers", recipe: "retaliation", values: v => ({ formula: v.formula, damageType: v.damageType, carrier: v.carrier ?? "effect", meleeOnly: v.meleeOnly ?? true,
+      ...(v.condition ? { condition: v.condition } : {}) }),
     declared: e => hasTrigger(e, "isHit", "damage", s => s.to === "source") },
   turnDamage:      { key: "triggers", recipe: "turnDamage", values: v => ({ on: v.on, formula: v.formula, damageType: v.damageType }),
     declared: (e, v) => hasTrigger(e, v.on, "damage", s => s.to === "bearer") },
-  targetTypes:     { key: "targets", recipe: "targetTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!(e?.targets?.types ?? e?.targets?.unaffectedIf) },
+  targetTypes:     { key: "targets", recipe: "targetTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!e?.targets?.types },
+  casterMark:      { key: "trace", recipe: "casterMark", values: () => ({}), declared: e => !!e?.trace },
+  unaffectedTypes: { key: "targets", recipe: "unaffectedTypes", values: v => ({ creatureTypes: v.types }), declared: e => !!e?.targets?.unaffectedIf },
+  saveByCreatureType: { key: ["saveDisadvantageFor", "saveAutoFail", "saveAutoSuccess"], recipe: "saveByCreatureType", values: v => ({ creatureTypes: v.types, saveMode: v.saveMode }),
+    declared: (e, v) => !!e?.[{ disadvantage: "saveDisadvantageFor", autoFail: "saveAutoFail", autoSuccess: "saveAutoSuccess" }[v.saveMode] ?? "saveDisadvantageFor"] },
   restrictions:    { key: ["noReactions", "actionOrBonus", "blocksHealing", "noOpportunityAttacks"], recipe: "effectRestrictions", values: v => ({ restrictions: v.restrictions }),
     declared: (e, v) => v.restrictions.every(k => k in (e ?? {})) },
   breaksOn:        { key: "breaksOn", recipe: "breaksOn", values: v => ({ breaks: v.breaks }), declared: e => !!e?.breaksOn },
   halfOnMiss:      { key: "halfOnMiss", recipe: "halfOnMiss", values: () => ({}), declared: e => !!e?.halfOnMiss },
   effectsExpire:   { key: "effectsExpire", recipe: "effectsExpire", values: v => ({ rest: v.rest }), declared: e => !!e?.effectsExpire },
+  // §611: the owner's Advantage on saves against conditions or magic (a feature, an item).
+  saveAdvantage:   { key: "saveAdvantage", recipe: "saveAdvantage", values: v => ({ statuses: v.statuses, magic: v.magic }),
+    declared: (e, v) => Array.isArray(e?.saveAdvantage) && (v.statuses ?? []).every(st => e.saveAdvantage.includes(st)) && (!v.magic || e.saveAdvantage.includes("magic")) },
   // Recipes of the 2026-11-30 catalogue (Homebrew ++ lot 6).
   cures:           { key: ["cures", "curesAll"], recipe: "cures", values: v => ({ statuses: v.statuses, cureMode: v.cureMode }),
     declared: (e, v) => v.statuses.every(s => [...(e?.cures ?? []), ...(e?.curesAll ?? [])].includes(s)) },
@@ -66,10 +76,12 @@ export const BRICKS = Object.freeze({
   willinglyMoves:  { key: "triggers", recipe: "moveDamage",
     values: v => ({ distance: v.distance, units: v.units, formula: v.formula, damageType: v.damageType, ...((v.ends === undefined) ? {} : { endsEffect: v.ends === true }) }),
     declared: e => hasTrigger(e, "movesWillingly", "damage", s => s.to === "bearer") },
+  // §611: an action ends a condition of the item (keyed `status:<id>`); a text naming no condition stays without recipe.
+  actionEnds:      { key: "actionEnds", recipe: "actionEnds", values: v => ({ status: v.status, endedBy: v.by, endRoll: v.roll ?? "noRoll" }),
+    declared: (e, v) => !!e?.actionEnds && (!v?.status || Object.keys(e.actionEnds).some(k => (k === `status:${v.status}`) || !k.startsWith("status:"))) },
   // --- rules the engine plays and no recipe writes yet -------------------------------------------------------------------------
   repeatSaveOnce:  { key: "triggers", declared: (e, v) => hasTrigger(e, v.on, "resave", s => !!s.tally) },
   saveDamage:      { key: "saveDamage", declared: e => !!e?.saveDamage },
-  actionEnds:      { key: "actionEnds", declared: e => !!e?.actionEnds },
   difficultTerrain:{ key: "difficultTerrain", declared: e => !!e?.difficultTerrain },
   movableZone:     { key: "movable", declared: e => !!e?.movable },
   obscures:        { key: "obscures", declared: e => !!e?.obscures },
@@ -89,7 +101,10 @@ export const BRICKS = Object.freeze({
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
   laterTurnsAction:{},
-  commandedTurn:   {}
+  commandedTurn:   {},
+  obscuredSelf:    {},
+  lightChange:     {},
+  sceneEffect:     {}
 });
 
 /** Every mechanic the reader can name. Each has its label, `DND5ECOMBAT.Lecture.Mecanique.<kind>` (lang/). */
@@ -110,13 +125,14 @@ export function brickFor(kind, values={}, catalogue={}) {
   if ( !line ) return { support: "none", key: null, recipe: null, values: null, missing: [] };
   if ( line.native ) return { support: "native", key: null, recipe: null, values: null, missing: [] };
   if ( !line.key ) return { support: "none", key: null, recipe: null, values: null, missing: [] };
-  const recipe = line.recipe ? catalogue?.[line.recipe] : null;
+  const name = (typeof line.recipe === "function") ? line.recipe(values) : line.recipe;
+  const recipe = name ? catalogue?.[name] : null;
   if ( !recipe ) return { support: "engine", key: line.key, recipe: null, values: null, missing: [] };
   const fields = recipe.fields ?? [];
   const wanted = line.values ? line.values(values) : {};
   const kept = Object.fromEntries(Object.entries(wanted).filter(([k, v]) => fields.some(f => f.key === k) && (v !== undefined) && (v !== null)));
   const missing = fields.filter(f => f.required && !(f.key in kept) && (f.default === undefined)).map(f => f.key);
-  return { support: "recipe", key: line.key, recipe: line.recipe, values: kept, missing };
+  return { support: "recipe", key: line.key, recipe: name, values: kept, missing };
 }
 
 /** Does an entry (the merged content of an item, or one layer) already declare this mechanic? */
