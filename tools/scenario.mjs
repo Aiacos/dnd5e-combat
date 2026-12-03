@@ -126,6 +126,8 @@ function makeContext(mcp) {
     log: (...args) => console.log("   ", ...args),
     /** Du code dans la page du client joueur (`players: true` seulement ; remplacé par le lanceur). */
     asPlayer: async () => { throw new Error("ctx.asPlayer : le scénario ne déclare pas players: true"); },
+    /** §603: what the launcher does after a `players: true` scenario — the GM forgets a deleted scene an absent user viewed. */
+    forgetDeletedViews: () => forgetDeletedViews(),
 
     /**
      * Une fonction de test du moteur (`api.mcp`, runtime/testing.mjs) par `call-module-api` (connecteur ≥ 0.28.0). Une
@@ -716,6 +718,26 @@ async function playerGone() {
   return false;
 }
 
+/**
+ * §603: after a `players: true` scenario, the GM client still holds the scene the player client last viewed (`User#viewedScene`, set
+ * from the player's activity, foundry.mjs:47379 in V14 371): a disconnecting client sends no new scene, and the core keeps the
+ * id even when that scene is deleted. The scenarios delete their temporary scene after the player client is closed, so the GM
+ * kept the id of a scene that no longer exists — and Simple Timekeeping's `viewedScenes` (`game.scenes.get(id)` without a check,
+ * then `scene.getFlag`) threw on every later world time change (« bound onUpdateWorldTime … reading 'getFlag' », passes of
+ * 2026-12-02 and 2026-12-03). The id is dropped, as a fresh GM client would have it (the server gives an inactive user no scene).
+ * @returns {Promise<string[]>}  the names of the users whose stale scene was dropped
+ */
+async function forgetDeletedViews() {
+  const r = await mcp.call("run-script", { code: `const out = [];
+    for ( const u of game.users ) {
+      if ( u.active || !u.viewedScene || game.scenes.has(u.viewedScene) ) continue;
+      u.viewedScene = null;
+      out.push(u.name);
+    }
+    return out;` }).catch(() => null);
+  return Array.isArray(r?.result) ? r.result : [];
+}
+
 /** Message et début de pile d'une erreur du client, pour situer le fautif (moteur, système, autre module). */
 const describeError = e => (e.message ?? e.text ?? "")
   + (e.stack ? "\n        " + String(e.stack).split("\n").filter(l => /\bat\b/.test(l)).slice(0, 12).join("\n        ") : "");
@@ -1050,7 +1072,15 @@ for ( const file of files ) {
     if ( scenario.players ) {
       const t0 = Date.now();
       await playerDriver.ouvrir();
-      console.log(`    client joueur ouvert (${Math.round((Date.now() - t0) / 1000)} s)`);
+      // §603: the driver returns at `game.ready`; the player's canvas and sidebar are still being drawn. A scenario that acted at once
+      // met a client that was not ready (lame-de-feu-joueur, pass of 2026-12-02: the first cast cancelled without a window while the
+      // player's Sidebar and token tabs were still rendering). Wait for the canvas on the active scene, 30 s at most.
+      const canvasReady = await playerDriver.evaluer(`for ( let i = 0; i < 200; i++ ) {
+          if ( canvas?.ready && (canvas.scene?.id === (game.scenes.active?.id ?? canvas.scene?.id)) && ui.sidebar?.rendered ) return true;
+          await new Promise(r => setTimeout(r, 150));
+        }
+        return false;`).catch(() => false);
+      console.log(`    client joueur ouvert (${Math.round((Date.now() - t0) / 1000)} s${canvasReady ? "" : ", canevas pas prêt après 30 s"})`);
     }
     await scenario.run(ctx);
     ownChecks = ctx.checks;
@@ -1066,6 +1096,10 @@ for ( const file of files ) {
       if ( await playerGone() ) console.log("    client joueur fermé");
     }
     await ctx.undoAll();
+    if ( scenario.players ) {
+      const forgotten = await forgetDeletedViews();
+      if ( forgotten.length ) console.log(`    scène supprimée oubliée chez le MJ pour : ${forgotten.join(", ")}`);
+    }
     await sleep(1500);   // les suppressions de la remise en état (auras, états) se propagent
     await restoreScene(mcp, snap).catch(err => console.log(`    ! filet de sécurité : ${err.message}`));
     if ( seq0?.available ) {
