@@ -348,6 +348,8 @@ export function validateExtras(entry, at, errors) {
       errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack only`);
     }
     if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
+    // Arcana bench C3: `destroys` — the item is removed once the activity has spent its last use (Lucky Foot).
+    if ( ("destroys" in rb) && !((rb.destroys === true) && isId(rb.activity)) ) errors.push(`${at}rollBonus.destroys: true, with an activity`);
   }
   const refundOk = !isObject(entry.rollBonus) || !("failRefund" in entry.rollBonus) || ((entry.rollBonus.failRefund === true) && paid && !reroll && !entry.rollBonus.luck);
   if ( ("rollBonus" in entry) && !(isObject(entry.rollBonus) && (paid || (!!reroll && !("activity" in entry.rollBonus)))
@@ -357,7 +359,7 @@ export function validateExtras(entry, at, errors) {
     && (!("luck" in entry.rollBonus) || (entry.rollBonus.luck === true))
     && (!("succeed" in entry.rollBonus) || (entry.rollBonus.succeed === true))
     && (!("abilities" in entry.rollBonus) || (Array.isArray(entry.rollBonus.abilities) && entry.rollBonus.abilities.length && entry.rollBonus.abilities.every(a => (typeof a === "string") && a)))
-    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
+    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
   // Utilisation d'objets magiques : un d`die` à chaque propriété d'objet magique qui dépense des charges ; à `on` ou plus, elles
   // ne sont pas dépensées (core/charges.mjs).
   if ( ("savesCharges" in entry) && !(isObject(entry.savesCharges) && Number.isInteger(entry.savesCharges.die)

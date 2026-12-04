@@ -112,6 +112,7 @@ import { registerGrapple } from "./runtime/grapple.mjs";
 import { registerProne } from "./runtime/prone.mjs";
 import { registerClimb, climbApi } from "./runtime/climb.mjs";
 import { registerSpeedGrants } from "./runtime/speed-grants.mjs";
+import { registerPackOrigins } from "./runtime/pack-origins.mjs";
 import { registerBreaks } from "./runtime/breaks.mjs";
 import { registerChosenOrigin } from "./runtime/chosen-origin.mjs";
 import { registerCure } from "./runtime/cure.mjs";
@@ -548,6 +549,7 @@ Hooks.once("init", () => {
   gated(registerImprovised);
   gated(registerArmorTraining);   // §214 : formation au port d'armure   // §213 : armes improvisées, demandées au MJ   // §212 : En feu — brûlures au début du tour, éteindre ses flammes, propagation   // §211 : Se tenir prêt — l'action préparée, son déclencheur, la Réaction
   gated(registerSpeedGrants);   // §195 : vitesses que le contenu accorde (Athlète : escalade)
+  gated(registerPackOrigins);   // Arcana bench C3: compendium items effects come from, loaded (Diviner Foresight)
   gated(registerBreaks);
   gated(registerChosenOrigin);   // Arcana (Beguiling Shot): the creature an effect comes from, chosen by its caster
   gated(registerCure);

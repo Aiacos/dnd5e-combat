@@ -1058,6 +1058,8 @@
  *                                               range (Arcane Omens, Reweave Fate; a Reaction is spent when the activity is one; Arcana
  *                                               lot 9, `allies: true`: an ally's roll only, not the bearer's own — Defensive Divination) ; `then:
  *                                               <activity>` — used on the creature whose roll it was once the roll succeeds (Reweave Fate)
+ *                                               ; `destroys: true` — the item is removed once the activity has spent its last use
+ *                                               (Lucky Foot)
  *     transpose?: { summon }                    échanger sa place avec l'invocation pilotée de l'item `summon` (identifiant),
  *                                               quand l'action Bonus la crée ou la déplace (§38.2, Troc du filou ; core/pilot.mjs)
  *     portent?: { dice }                        Présage (§36) : `dice` d20 notés à chaque Repos long (Présage : 2 ; Présage

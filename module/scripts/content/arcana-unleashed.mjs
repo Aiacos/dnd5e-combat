@@ -523,8 +523,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
     summonZone: { t5cMcYfW4Cq6gy1N: { carrier: "familiar", within: { distance: 120, units: "ft" }, reaction: true } } },
 
   // --- Lot 5 (F3: d20 windows; F5: concentration) ---
-  // Lucky Foot: a 1 on the d20 of a check or a save — reroll it, the new roll stands; the item's one use pays it.
-  "lucky-foot": { rollBonus: { activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 } } },
+  // Lucky Foot: a 1 on the d20 of a check or a save — reroll it, the new roll stands; the item's one use pays it. Bench C3: then the
+  // foot disintegrates (`destroys`; dnd5e's `autoDestroy` exists on consumables only, the foot is equipment).
+  "lucky-foot": { rollBonus: { activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 }, destroys: true } },
   // Keyholes Dagger (third evolution): a missed attack made with the dagger is rerolled, once per dawn (its "Reroll Miss" activity).
   "keyholes-dagger": { rollBonus: { activity: "qfmc0Sg3JfofU8f4", on: ["attack"], reroll: {}, withItem: true },
     // Lot 6 (F4): each weapon form (the enchantment profiles of its three "Transform Weapon" activities) ends at the start of the

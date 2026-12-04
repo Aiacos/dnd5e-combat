@@ -27,4 +27,9 @@ describe("formulaShown — la formule montrée au joueur", () => {
     expect(formulaShown("@scale.bard", { scale: { bard: {} } })).toBe("@scale.bard");
     expect(formulaShown("1d10", null)).toBe("1d10");
   });
+  it("a parenthesised plain number is shown bare (Ring of Dedicated Focus)", async () => {
+    const { formulaShown } = await import("../module/scripts/core/formula-text.mjs");
+    expect(formulaShown("(@n)d(@f)", { n: 1, f: 6 })).toBe("1d6");
+    expect(formulaShown("(1 + @n)d6", { n: 1 })).toBe("(1 + 1)d6");
+  });
 });

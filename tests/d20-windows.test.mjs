@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/reroll.mjs";
+import { activityOffered, riderActivity, rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/reroll.mjs";
 import { keepsAllConcentration, validateKeepsConcentration } from "../module/scripts/core/concentration.mjs";
 import { effectHolds } from "../module/scripts/core/feats.mjs";
 import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
@@ -13,6 +13,12 @@ describe("rollBonus (Arcana lot 5): validation of the new options", () => {
     expect(ROLL_BONUS_ON).toContain("concentration");
     expect(validateEntry({ rollBonus: { activity: ACT, on: ["concentration"] } })).toEqual([]);
     expect(validateEntry({ rollBonus: { activity: ACT, on: ["concentration"], succeed: true } })).toEqual([]);
+  });
+
+  it("destroys: true, with an activity (bench C3, Lucky Foot)", () => {
+    expect(validateEntry({ rollBonus: { activity: ACT, on: ["check"], reroll: { natural: 1 }, destroys: true } })).toEqual([]);
+    expect(validateEntry({ rollBonus: { activity: ACT, on: ["check"], destroys: "yes" } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ rollBonus: { reroll: { bonus: "1", during: "rage" }, on: ["save"], destroys: true } }).length).toBeGreaterThan(0);
   });
 
   it("reroll.natural: 1–20, paid by an activity, not with sets", () => {
@@ -83,6 +89,34 @@ describe("reroll.natural (Arcana lot 5)", () => {
     expect(rerollOffered({}, { d20: 15, total: 20, needed: 10 })).toBe(false);
     expect(rerollOffered({}, { d20: 1, total: 6, needed: null })).toBe(false);
     expect(rerollOffered({ sets: 20 }, { d20: 3, total: 6, needed: null })).toBe(true);
+  });
+});
+
+describe("activityOffered (Arcana bench C3)", () => {
+  it("an activity dnd5e hides (a rider not unlocked yet) is not offered", () => {
+    expect(activityOffered({ canUse: false })).toBe(false);
+    expect(activityOffered({ canUse: true })).toBe(true);
+  });
+  it("no activity, or one that does not say, answers as before", () => {
+    expect(activityOffered(undefined)).toBe(true);
+    expect(activityOffered({})).toBe(true);
+  });
+});
+
+describe("riderActivity (Arcana bench C3, Keyholes Dagger's Reroll Miss)", () => {
+  const original = { id: "qfmc0Sg3JfofU8f4", type: "utility", name: "Reroll Miss", isRider: true, flags: {} };
+  const copy = { id: "EuKPInPog5sl0Q4M", type: "utility", name: "Reroll Miss", isRider: false, flags: { dnd5e: { dependentOn: "p3hD0sXi9Z71qp4V" } } };
+  const other = { id: "sDQSxCglb00a4wqc0", type: "enchant", name: "Transform Weapon (Many)", isRider: false, flags: { dnd5e: { dependentOn: "p3hD0sXi9Z71qp4V" } } };
+  it("a rider unlocked by its enchantment: the copy", () => {
+    expect(riderActivity(original, [original, other, copy])).toBe(copy);
+  });
+  it("a rider not unlocked yet: the hidden original", () => {
+    expect(riderActivity(original, [original, other])).toBe(original);
+  });
+  it("an ordinary activity, or none: unchanged", () => {
+    const plain = { id: "a", type: "utility", name: "Reroll Miss", isRider: false };
+    expect(riderActivity(plain, [plain, copy])).toBe(plain);
+    expect(riderActivity(undefined, [copy])).toBe(null);
   });
 });
 

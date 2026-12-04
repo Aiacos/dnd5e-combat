@@ -1521,6 +1521,7 @@
   "DND5ECOMBAT.AfterCast.Yes": "Yes",
   "DND5ECOMBAT.AfterCast.No": "No",
   "DND5ECOMBAT.RollBonus.After": "{source} turned the roll into a success. Use {activity} ({item}) now?",
+  "DND5ECOMBAT.RollBonus.Destroyed": "{item} disintegrates: {name} has spent its last use.",
   "DND5ECOMBAT.RollBonus.Concentration": "Concentration saving throw",
   "DND5ECOMBAT.Foulee.Question": "Misty Step ({spell}): an extra effect?",
   "DND5ECOMBAT.Foulee.Aucun": "None",

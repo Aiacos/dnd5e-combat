@@ -359,7 +359,7 @@ describe("Arcana Unleashed module: d20 windows and concentration (lot 5)", () =>
   const valid = id => expect(validateEntry(ARCANA_UNLEASHED[id], { facts }), id).toEqual([]);
 
   it("Lucky Foot: a reroll on a natural 1, check or save", () => {
-    expect(CONTENT["lucky-foot"].rollBonus).toEqual({ activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 } });
+    expect(CONTENT["lucky-foot"].rollBonus).toEqual({ activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 }, destroys: true });
     valid("lucky-foot");
   });
 

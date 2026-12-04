@@ -108,9 +108,10 @@ export async function openDialogs(ctx) {
 /**
  * Waits up to `ms` for a new dialog of the GM client whose title or text matches `re` (dialogs in `known` are skipped), and answers
  * it: `pick(dialog)` gives the button's action (or label), or null to close it. Rend `{ title, text, buttons, answered }` (buttons:
- * their labels), or null when no such dialog came. Another new dialog is left as it is.
+ * their labels), or null when no such dialog came. Another new dialog is left as it is. `before`: awaited once the dialog is found,
+ * before it is answered (C3: the dice of what the answer rolls are forced then, `rigD20`).
  */
-export async function answerChoice(ctx, re, pick, { ms=10000, known=[] }={}) {
+export async function answerChoice(ctx, re, pick, { ms=10000, known=[], before=null }={}) {
   const seen = new Set(known);
   for ( const stop = Date.now() + ms; Date.now() < stop; ) {
     const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: [...seen], waitMs: 1500, details: true }).catch(() => null);
@@ -121,6 +122,7 @@ export async function answerChoice(ctx, re, pick, { ms=10000, known=[] }={}) {
       const buttons = (d.buttons ?? []).map(b => ({ action: b.action, label: b.label }));
       const answer = pick ? pick(buttons, d) : null;
       const how = !answer ? { close: true } : ((typeof answer === "string") ? { button: answer } : answer);
+      if ( before ) await before(d);
       await ctx.call("answer-dialog", { id: d.id, ...how }).catch(() => {});
       return { title: d.title ?? "", text, buttons: buttons.map(b => b.label), options: listOptions(d).map(o => o.label),
         answered: answer, raw: process.env.ARCANA_RAW ? d : undefined };
