@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-382 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+383 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -386,6 +386,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.setOwners` | `({ actorId, users=[], level=3 })` | `runtime/testing-vision.mjs` | Donne un acteur du monde à des joueurs (propriétaires), par leurs noms — le connecteur ignore `ownership` à la création et à la mise à jour d'un acteur. Pour les arènes (tools/arene-vision.mjs : les observateurs à `clau… |
 | `api.mcp.setting` | `({ key, value })` | `runtime/testing.mjs` | Un réglage du moteur (et de lui seul) : rend la valeur d'avant, pour qu'un scénario la remette ; `value` absent : lecture seule. Réservé au MJ (§38.4 : le scénario `presage` désactive le Présage le temps d'une partie). |
 | `api.mcp.settingsChanged` | `()` | `runtime/testing.mjs` | Les réglages de monde du moteur qui ne sont pas à leur valeur par défaut (lecture seule) : ce que la table a choisi. |
+| `api.mcp.settingsTransfer` | `({ action="keys", includeClient=false, json=null, apply=true }={})` | `runtime/testing.mjs` | §628: the export / import of the DAS settings, by the window's own path (runtime/settings-transfer.mjs) without its file dialog and confirmation window. `action`: « keys » (the keys that travel, per module and scope), «… |
 | `api.mcp.sheetUse` | `({ tokenId, itemId, targetIds=null })` | `runtime/testing-rules.mjs` | MJ : utilise l'item `itemId` du token comme un clic sur la fiche de dnd5e (`item.use({ event })`, sans le moteur ni la fenêtre d'activité forcée), le MJ ayant désigné `targetIds` ; n'attend pas la suite → `{ started }`.… |
 | `api.mcp.shortRest` | `({ tokenId })` | `runtime/testing.mjs` | C12-j : un Repos court du token, sans fenêtre (les dés de vie ne sont pas dépensés). |
 | `api.mcp.sightIssues` | `({ tokenId, identifier, targetIds=[] })` | `runtime/testing-vision.mjs` | Issue #42 : le souci « {name} n'est pas en vue : ce sort vise une créature que vous voyez » d'une visée, sans ouvrir la fenêtre de légalité — le même calcul que runtime/turn.mjs (`sightRequired` de l'activité, puis `can… |

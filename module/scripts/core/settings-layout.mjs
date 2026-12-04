@@ -199,6 +199,10 @@ export function validateWindow(def) {
   }
   // §291 : l'onglet du module dans la rangée du haut — `end` (à droite, après les autres), `kind: "workshop"` (un atelier : des outils
   // en cartes), `icon`.
+  // §628: the object settings edited in the module's own windows that are plain configuration travel with the settings export.
+  if ( (def?.portable !== undefined) && (!Array.isArray(def.portable) || def.portable.some(k => typeof k !== "string")) ) {
+    problems.push("portable: array of setting keys expected");
+  }
   const tab = def?.tab;
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");

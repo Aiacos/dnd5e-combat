@@ -542,6 +542,21 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__empty { color: var(--das-muted); text-align: center; padding: 30px 0; }
 .das-settings__footer { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--das-line); background: var(--das-surface); }
 .das-settings__footer .spacer { flex: 1; }
+/* §628: export / import of the DAS settings (GM) — in the footer, then the import confirmation window. */
+.das-settings__transfer { display: flex; align-items: center; gap: 6px; }
+.das-settings__transfer label, .das-settings-import__client { display: flex; align-items: center; gap: 4px; font-size: 0.9em; color: var(--das-muted); white-space: nowrap; }
+.das-settings-import__body { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 0; }
+.das-settings-import__body h3 { margin: 6px 0 0; border-bottom: 1px solid var(--das-line); }
+.das-settings-import__body .das-warning ul { margin: 4px 0 0 1.2em; padding: 0; }
+.das-settings-import__table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.das-settings-import__table th { text-align: left; color: var(--das-muted); font-weight: 600; }
+.das-settings-import__table td, .das-settings-import__table th { padding: 3px 6px; border-bottom: 1px solid var(--das-line); vertical-align: top; }
+.das-settings-import__table td.from { color: var(--das-muted); }
+.das-settings-import__table td.arrow { color: var(--das-accent); text-align: center; }
+.das-settings-import__table td.to { font-weight: 600; }
+.das-settings-import__ignored ul { margin: 4px 0 0 1.2em; padding: 0; font-size: 0.9em; }
+.das-settings-import__ignored summary { cursor: pointer; font-weight: 600; }
+.das-settings-import .das-settings__footer { margin: 4px -14px 0; }
 /* §291 : une seule fenêtre pour la suite — un onglet par module DAS en haut ; un module sans sous-onglets n'a pas de colonne à gauche. */
 .das-settings__modules { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--das-line); background: var(--das-surface); }
 .das-settings__module { display: flex; align-items: center; gap: 6px; width: auto; flex: 0 0 auto; padding: 6px 14px; margin: 0; background: none;

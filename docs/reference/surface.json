@@ -274,6 +274,7 @@
     "mcp.setOwners",
     "mcp.setting",
     "mcp.settingsChanged",
+    "mcp.settingsTransfer",
     "mcp.sheetUse",
     "mcp.shortRest",
     "mcp.sightIssues",

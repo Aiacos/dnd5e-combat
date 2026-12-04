@@ -23,7 +23,7 @@ export const RELEASES = Object.freeze([
     // Note opened on 2026-12-04 at the user's request, before the release: `tested` is copied from 0.298.0 and must be refreshed from
     // the last full bench pass when 0.299.0 is actually released; add the other highlights, risks and checks then.
     version: "0.299.0",
-    highlights: ["abriEtats", "abriATerre"],
+    highlights: ["abriEtats", "abriATerre", "reglagesFichier"],
     tested: {
       foundry: "14.371",
       system: "6.1.2",

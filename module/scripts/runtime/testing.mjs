@@ -30,6 +30,7 @@ import { carriedLightState } from "../adapter/lights.mjs";
 import { toggleCarriedLight, toggleHood } from "./lights.mjs";
 import { listBackups as diagBackups, repairTasks, restore as diagRestore, scanWorld } from "./diagnostic/index.mjs";
 import { gmOnly, windows, viewedToken } from "./testing-shared.mjs";
+import { exportSettings, previewImport, applyImport, transferModules } from "./settings-transfer.mjs";
 import { blockerFor, tellGM } from "./summon-permissions.mjs";
 import { debugThrow, debugReport, debugClear, debugVerbose, connectionTest } from "./testing-debug.mjs";
 import { barrierBetween } from "../adapter/barriers.mjs";
@@ -711,6 +712,29 @@ async function sceneBright({ check=null }={}) {
   return { ...shown, saved: scene._source.environment.globalLight.bright };
 }
 
+/**
+ * §628: the export / import of the DAS settings, by the window's own path (runtime/settings-transfer.mjs) without its file dialog and
+ * confirmation window. `action`: « keys » (the keys that travel, per module and scope), « export » (`{ file, name }`), « import »
+ * (`json`: the file, as text or object — reads it, plans, and with `apply` (default true) writes the plan: `{ error }` or `{ plan,
+ * applied, failed, reload }`).
+ */
+async function settingsTransfer({ action="keys", includeClient=false, json=null, apply=true }={}) {
+  gmOnly();
+  if ( action === "keys" ) {
+    return Object.fromEntries(Object.entries(transferModules()).map(([ns, m]) => [ns, { version: m.version,
+      world: Object.keys(m.settings).filter(k => m.settings[k].scope === "world"),
+      client: Object.keys(m.settings).filter(k => m.settings[k].scope !== "world") }]));
+  }
+  if ( action === "export" ) return exportSettings({ includeClient });
+  if ( action === "import" ) {
+    const preview = previewImport(json, { includeClient });
+    if ( preview.error ) return { error: preview.error };
+    const result = apply ? await applyImport(preview.plan) : { applied: 0, failed: [], reload: false };
+    return { plan: preview.plan, ...result };
+  }
+  throw new Error(`unknown action: ${action}`);
+}
+
 const outcomeWatch = { ids: null, heard: [] };
 /**
  * §555: records the `combatEnded` / `creatureDefeated` hooks on this client. `action`: « watch » (starts, clears), « read » (what was
@@ -752,4 +776,4 @@ async function combatOutcome({ action="read", combatId=null, tokenId=null }={}) 
   return { heard };
 }
 
-export const testApi = Object.freeze({ combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });
+export const testApi = Object.freeze({ combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright, settingsTransfer });

@@ -7,7 +7,7 @@ fonction d'API, un hook, un réglage, une entrée de contenu ou un scénario : `
 
 | Page | Pour répondre à |
 |---|---|
-| [API.md](API.md) | que publie `api`, avec quels arguments, et où est le code ? (401 chemins) |
+| [API.md](API.md) | que publie `api`, avec quels arguments, et où est le code ? (402 chemins) |
 | [HOOKS.md](HOOKS.md) | quels hooks le moteur émet-il (47), lesquels écoute-t-il, et dans quel ordre ? |
 | [SETTINGS.md](SETTINGS.md) | quel réglage porte cette clé, sa portée, son défaut, son onglet ? (150) |
 | [CONTENT.md](CONTENT.md) | quels items utilisent telle clé du contenu, tel moment, telle action ? |

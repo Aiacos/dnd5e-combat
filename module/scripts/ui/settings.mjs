@@ -24,6 +24,9 @@ import { openFloatTheme } from "./float-theme.mjs";
 import { reportsApi } from "./automation.mjs";
 import { openDebugReport } from "./debug-report.mjs";
 import { replaceKeepingScroll } from "./scroll.mjs";
+import { kindOf, rangeOf } from "../adapter/settings-transfer.mjs";
+import { setTransferSource, CORE_PORTABLE } from "../runtime/settings-transfer.mjs";
+import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 
 const WINDOW_ID = "das-settings";
 const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
@@ -40,30 +43,6 @@ const settingOf = (ns, key) => game.settings.settings.get(`${ns}.${key}`);
 /** The window's two sections: « for the whole table » (world) and « for this machine / player » (client, and user: it follows the player). */
 const sectionOf = s => ((s?.scope === "world") ? "world" : "client");
 
-/**
- * The kind of a setting's control. A setting's `type` is a class (`Number`, `Boolean`, `String`…) or, since V12, a DataField instance
- * (`new NumberField({ min, max, step })`, `new ColorField()`…), which a neighbour module may use: both are understood.
- * @returns {"Boolean"|"Number"|"Color"|string}
- */
-function kindOf(s) {
-  const t = s?.type;
-  const fields = foundry.data.fields;
-  if ( t instanceof fields.ColorField ) return "Color";
-  if ( t instanceof fields.NumberField ) return "Number";
-  if ( t instanceof fields.BooleanField ) return "Boolean";
-  if ( t instanceof fields.StringField ) return "String";
-  return t?.name ?? t;
-}
-
-/** A numeric setting's bounds: its `range`, else a NumberField's own `min` / `max` / `step`; null when it has none. */
-function rangeOf(s) {
-  if ( s?.range ) return s.range;
-  const t = s?.type;
-  if ( (t instanceof foundry.data.fields.NumberField) && Number.isFinite(t.min) && Number.isFinite(t.max) ) {
-    return { min: t.min, max: t.max, step: Number.isFinite(t.step) ? t.step : "any" };
-  }
-  return null;
-}
 const moduleTitle = ns => shortTitle(game.modules.get(ns)?.title ?? ns);
 
 /**
@@ -117,6 +96,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #query = "";
   #opened = new Set();     // aides dépliées à la main (« module.clé »)
   #pending = new Map();    // « module.clé » → valeur pas encore enregistrée
+  #includeClient = false;  // §628: export / import also carry this user's own display settings
 
   /** Ouvre la fenêtre sur l'onglet d'un module (le bouton « Ouvrir les réglages » de ce module). */
   showModule(ns) {
@@ -189,11 +169,31 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       <div class="das-settings__main${single ? " single" : ""}">${single ? "" : `<nav>${nav}</nav>`}<div class="das-settings__content">${content}</div></div>
       <footer class="das-settings__footer">
         <button type="button" class="das-button ghost" data-action="defaults" ${searching ? "disabled" : ""}><i class="fa-solid fa-rotate-left"></i> ${esc(loc("Reglages.Defauts"))}</button>
+        ${game.user.isGM ? this.#transferControls() : ""}
         <span class="spacer"></span>
         <button type="button" class="das-button ghost" data-action="cancel">${esc(loc("Reglages.Annuler"))}</button>
         <button type="button" class="das-button" data-action="save"><i class="fa-solid fa-floppy-disk"></i> ${esc(loc("Reglages.Enregistrer"))}</button>
       </footer>`;
     return root;
+  }
+
+  /** §628: Export / Import of the DAS settings as a JSON file (GM), and the box that adds this user's own display settings. */
+  #transferControls() {
+    return `<span class="das-settings__transfer">
+      <button type="button" class="das-button ghost" data-action="export" data-tooltip="${esc(loc("ReglagesTransfert.ExporterAide"))}"><i class="fa-solid fa-file-export"></i> ${esc(loc("ReglagesTransfert.Exporter"))}</button>
+      <button type="button" class="das-button ghost" data-action="import" data-tooltip="${esc(loc("ReglagesTransfert.ImporterAide"))}"><i class="fa-solid fa-file-import"></i> ${esc(loc("ReglagesTransfert.Importer"))}</button>
+      <label data-tooltip="${esc(loc("ReglagesTransfert.ClientAide"))}"><input type="checkbox" name="includeClient" ${this.#includeClient ? "checked" : ""}> ${esc(loc("ReglagesTransfert.Client"))}</label>
+    </span>`;
+  }
+
+  async #import() {
+    const text = await pickFile();
+    if ( !text ) return;
+    const result = await importFromText(text, { includeClient: this.#includeClient });
+    if ( !result ) return;
+    // What was imported replaces what was waiting to be saved.
+    this.#pending.clear();
+    if ( this.rendered ) this.render();
   }
 
   /** Le défilement est gardé tant qu'on reste dans le même module et le même onglet (un réglage changé redessine tout). */
@@ -331,6 +331,9 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
     el.querySelector("[data-action=cancel]")?.addEventListener("click", () => this.close());
     el.querySelector("[data-action=save]")?.addEventListener("click", () => this.#save());
+    el.querySelector("[data-action=export]")?.addEventListener("click", () => exportToFile({ includeClient: this.#includeClient, pending: this.#pending.size }));
+    el.querySelector("[data-action=import]")?.addEventListener("click", () => this.#import());
+    el.querySelector(".das-settings__transfer input[name=includeClient]")?.addEventListener("change", event => { this.#includeClient = event.target.checked; });
   }
 
   /** « module.clé » → [module, clé] (un id de module n'a pas de point ; une clé peut en avoir). */
@@ -414,7 +417,9 @@ function declare(win, menu={}) {
  * [{ id, icon, name, hint, button, open, everyone? }] }], menu?: { name, label, hint, icon } }` — un outil est réservé au MJ sauf
  * `everyone: true` ; `label`, `name`, `hint`, `button` sont des clés de traduction du module (`title` n'est plus lu : l'onglet porte le
  * titre du module). `tab?: { end, kind, icon }` : l'onglet du module en haut — `end` le range à droite après les autres, `kind:
- * "workshop"` en fait un atelier (des outils en grandes cartes, contour d'accent), `icon` (Font Awesome) précède son nom. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
+ * "workshop"` en fait un atelier (des outils en grandes cartes, contour d'accent), `icon` (Font Awesome) précède son nom. `portable?:
+ * string[]` (§628): the module's object settings (not shown in the window, edited in its own windows) that are plain configuration and
+ * travel with the settings export / import, beside the shown ones. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
  * module « DAS · » qui ne déclare rien a quand même son onglet (§291).
  */
 export function registerWindow(def) {
@@ -423,7 +428,8 @@ export function registerWindow(def) {
   const known = windows.get(def.namespace);
   if ( known && !known.auto ) return { open: () => openSettings(def.namespace) };
   // Découvert d'abord (inscrit après le `setup`) : son plan remplace l'onglet simple, ses réglages déjà adoptés restent.
-  return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set() }, def.menu ?? {});
+  return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set(), portable: def.portable ?? [] },
+    def.menu ?? {});
 }
 
 /** Le moteur : ses outils. */
@@ -467,7 +473,9 @@ export function registerSettingsWindow() {
   const tabs = SETTINGS_TABS.map(t => ({ ...t, label: `DND5ECOMBAT.Reglages.Onglet.${t.id}`,
     tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Nom`, hint: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Aide`,
       button: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Bouton`, open: ENGINE_TOOLS[tool.id] })) }));
-  declare({ namespace: MODULE_ID, tabs, shown: new Set() }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
+  declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
+  // §628: the export / import carries the settings of the modules of this window (runtime/settings-transfer.mjs names none).
+  setTransferSource(() => [...windows.values()].map(w => ({ namespace: w.namespace, shown: [...w.shown], portable: [...(w.portable ?? [])] })));
   const adoptAll = () => {
     setupDone = true;
     discover();
