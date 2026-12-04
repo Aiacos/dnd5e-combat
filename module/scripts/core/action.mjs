@@ -357,6 +357,17 @@ function reactionResolved(resolution, { token, used=null, ac, halve=false, uncri
   return next.pending.length ? same(next) : afterReactions(next);
 }
 
+/**
+ * Can no hit target of the resolution take a Critical Hit? A critical already turned into a normal hit (`uncritted`), or a target that
+ * takes none (`noCrit`, Adamantine Armor) — a normal hit against it must not become one either: dnd5e's damage dialog offers no Critical
+ * Hit button (§556), and no hit option turns it into one (Namer's Needle, bench campaign C1: the needle's Named Target made a hit on
+ * adamantine armour critical).
+ * @param {Array<{hit?: boolean, uncritted?: boolean, noCrit?: boolean}>} targets
+ */
+export function critBlocked(targets) {
+  return (targets ?? []).some(t => t?.hit && (t.uncritted || t.noCrit));
+}
+
 /** O9a (§354) : une cible qui ne subit pas de coup critique (Armure en adamantium) — le critique devient un coup normal. */
 function plainHit(t) {
   return (t.noCrit && t.critical) ? { ...t, critical: false, uncritted: true } : t;

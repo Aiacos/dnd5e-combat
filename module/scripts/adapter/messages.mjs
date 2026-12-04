@@ -23,7 +23,7 @@ import { askHitDiceDamage } from "./hit-dice-damage.mjs";
 import { speakerTokenOf } from "./turn.mjs";
 import { chooseSmite } from "./smite.mjs";
 import { criticalChoice, drawCriticalTable } from "./criticals.mjs";
-import { current, STEPS } from "../core/action.mjs";
+import { current, critBlocked, STEPS } from "../core/action.mjs";
 import { atCastLevel } from "../core/usage.mjs";
 import { criticalExtraFormula } from "../core/critical-dice.mjs";
 import { contentOf } from "./content.mjs";
@@ -161,8 +161,9 @@ export function criticalExtraRolls(rolls, flavor) {
 export async function rollDamageFor(carrier, resolution, critical, criticalFor=[], { dialog=null }={}) {
   if ( resolution.attack ) {
     const attackMessage = game.messages.get(resolution.attack.messageId);
-    // §556: a hit target that cannot be critically hit (`uncritted`, core/action.mjs) — the dialog offers no Critical Hit button.
-    const noCritical = resolution.targets.some(t => t.hit && t.uncritted);
+    // §556: a hit target that cannot be critically hit (`uncritted` or `noCrit`, core/action.mjs `critBlocked`) — the dialog offers no
+    // Critical Hit button, and no hit option makes the hit critical.
+    const noCritical = critBlocked(resolution.targets);
     return attackMessage ? rollDamageForAttack(attackMessage, { critical, criticalFor, variant: resolution.plan.variant?.activity ?? null,
       names: resolution.targets.filter(t => criticalFor.includes(t.token)).map(t => t.name), dialog, noCritical }) : null;
   }

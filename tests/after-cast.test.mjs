@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, scalingFor, SPELL_SCHOOLS } from "../module/scripts/core/after-cast.mjs";
+import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, scalingFor, healBonusRoll, rolledActivity, SPELL_SCHOOLS } from "../module/scripts/core/after-cast.mjs";
 import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
 
 const ACT = "fnMTCyaHQHia4qsV";
@@ -112,5 +112,31 @@ describe("afterCast: several activities", () => {
     expect(validateAfterCast({ activity: [ACT, ACT] }).join()).toMatch(/afterCast\.activity/);
     expect(afterCastActivities({ activity: ACT })).toEqual([ACT]);
     expect(afterCastActivities({ regain: true })).toEqual([]);
+  });
+});
+
+describe("afterCast: healBonus roll", () => {
+  it("carries the activity's roll data (dnd5e builds every roll with config.data.roll)", () => {
+    const data = { classes: { wizard: { levels: 5 } } };
+    expect(healBonusRoll(3, ["healing"], data)).toEqual({ parts: ["3"], data, options: { type: "healing", types: ["healing"] } });
+  });
+  it("defaults to healing, and is null without a bonus", () => {
+    expect(healBonusRoll(2, [], null)).toEqual({ parts: ["2"], data: {}, options: { type: "healing", types: ["healing"] } });
+    expect(healBonusRoll(0, ["healing"], {})).toBe(null);
+  });
+});
+
+describe("afterCast: the healing is rolled at the use's level", () => {
+  it("rolls on the usage card's scaled activity", () => {
+    const scaled = { id: "scaled" };
+    let asked = null;
+    const used = { message: { getAssociatedActivity: opts => { asked = opts; return scaled; } } };
+    expect(rolledActivity(used, { id: "base" })).toBe(scaled);
+    expect(asked).toEqual({ scaled: true });
+  });
+  it("falls back on the activity itself", () => {
+    const base = { id: "base" };
+    expect(rolledActivity({ message: {} }, base)).toBe(base);
+    expect(rolledActivity(null, base)).toBe(base);
   });
 });

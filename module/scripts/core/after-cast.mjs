@@ -133,6 +133,31 @@ export function healBonusFor(rule, cast) {
 }
 
 /**
+ * The activity whose healing is rolled after its use: the copy dnd5e scales to the use's level (`getAssociatedActivity({ scaled: true })`
+ * of the usage card), else the activity itself. The activity itself is not scaled: rolled on it, `@scaling` stayed 1 whatever the slot
+ * (bench campaign C1: Abjuration Adept gave 2 temporary hit points at level 3, Undead Vitality the wizard level + 1). Duck-typed.
+ * @param {{message?: {getAssociatedActivity?: Function}}|null} used  What dnd5e's `activity.use` resolved to.
+ * @param {object} activity  The activity used.
+ */
+export function rolledActivity(used, activity) {
+  return used?.message?.getAssociatedActivity?.({ scaled: true }) ?? activity;
+}
+
+/**
+ * The extra roll that carries `healBonus` into the activity's healing roll (dnd5e `rollDamage({ rolls })`): its own part, at the
+ * healing's type, with the activity's roll data — dnd5e 6.1.2 builds every roll of the list with `config.data.roll` (HealActivity
+ * `_buildDamageConfig`), a roll without `data` threw and nothing was healed (bench campaign C1, Necromancy Adept). Null when no bonus.
+ * @param {number} bonus     `healBonusFor`.
+ * @param {string[]} types   The healing's types (dnd5e `healing.types`).
+ * @param {object} data      The activity's roll data.
+ */
+export function healBonusRoll(bonus, types, data) {
+  if ( !(Number(bonus) > 0) ) return null;
+  const list = (Array.isArray(types) && types.length) ? [...types] : ["healing"];
+  return { parts: [String(bonus)], data: data ?? {}, options: { type: list[0], types: list } };
+}
+
+/**
  * What the rule does for this cast: "regain", "play" (no question), "offer" (asked first), or null (the cast doesn't count).
  */
 export function afterCastAction(rule, cast) {

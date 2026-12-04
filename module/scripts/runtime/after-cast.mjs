@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { afterCastRules, afterCastAction, afterCastActivities, scalingFor, healBonusFor } from "../core/after-cast.mjs";
+import { afterCastRules, afterCastAction, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../core/after-cast.mjs";
 import { castOf, afterCastCandidates } from "../adapter/after-cast.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
@@ -40,10 +40,11 @@ export async function useOn(activity, token, rule, cast) {
     { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: cast.actor, token: cast.token ?? undefined }) } });
   if ( used?.message && (activity.type === "heal") ) {
     // `healBonus: "slot"`: the slot's level, a flat part of the same healing (Necromancy Adept).
-    const bonus = healBonusFor(rule, cast);
-    const types = Array.from(activity.healing?.types ?? []);
-    const extra = bonus ? { rolls: [{ parts: [String(bonus)], options: { type: types[0] ?? "healing", types: types.length ? types : ["healing"] } }] } : {};
-    await activity.rollDamage(extra, { configure: false }, { data: { system: { origin: used.message.id } } });
+    // Rolled on the use's scaled copy: `@scaling` is the slot's level there (`scaling: "slot"`).
+    const rolled = rolledActivity(used, activity);
+    const roll = healBonusRoll(healBonusFor(rule, cast), Array.from(rolled.healing?.types ?? []), rolled.getRollData?.() ?? {});
+    const extra = roll ? { rolls: [roll] } : {};
+    await rolled.rollDamage(extra, { configure: false }, { data: { system: { origin: used.message.id } } });
   }
   return !!used;
 }
@@ -64,7 +65,8 @@ async function offer(item, rule, cast, message, action) {
     const answer = await askChoice(cast.actor, {
       actor: cast.actor.uuid, item: item.name,
       prompt: loc("AfterCast.Question", { item: item.name, activity: (activities.length > 1) ? item.name : (activity.name || item.name), spell: cast.spell.name }),
-      options: [{ id: "no", label: loc("Balayage.Non") }, ...options]
+      // "No" on a question about the caster itself, "Nobody" when creatures are offered.
+      options: [{ id: "no", label: loc(self ? "AfterCast.No" : "Balayage.Non") }, ...options]
     });
     if ( self ) {
       activity = activities.find(a => a.id === answer?.id) ?? null;

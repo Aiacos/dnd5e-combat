@@ -1442,6 +1442,7 @@
   "DND5ECOMBAT.Lamentations.Question": "{item}: una seconda creatura entro 9 m da {name}?",
   "DND5ECOMBAT.AfterCast.Question": "{item}: {activity}, subito dopo {spell}?",
   "DND5ECOMBAT.AfterCast.Yes": "Sì",
+  "DND5ECOMBAT.AfterCast.No": "No",
   "DND5ECOMBAT.RollBonus.After": "{source} ha trasformato il tiro in un successo. Usare {activity} ({item}) ora?",
   "DND5ECOMBAT.RollBonus.Concentration": "Tiro salvezza di concentrazione",
   "DND5ECOMBAT.Foulee.Question": "Passo Velato ({spell}): un effetto aggiuntivo?",

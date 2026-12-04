@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   open, advance, STEPS, RESOLUTION_VERSION, current, affectedTargets, pendingSaves, wantsDamageRoll,
-  isCriticalHit, applicationPlan, undoPlan, pendingAllocation, allocateDarts
+  isCriticalHit, applicationPlan, undoPlan, pendingAllocation, allocateDarts, critBlocked
 } from "../module/scripts/core/action.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
@@ -675,5 +675,19 @@ describe("évènement inconnu", () => {
     for ( const type of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__", "inconnu", undefined] ) {
       expect(advance(resolution, { type })).toEqual({ resolution, commands: [] });
     }
+  });
+});
+
+describe("critBlocked: a hit that can't become a Critical Hit", () => {
+  it("a target in adamantine armour (noCrit) blocks it on a normal hit", () => {
+    expect(critBlocked([{ hit: true, critical: false, noCrit: true }])).toBe(true);
+  });
+  it("a critical already turned into a normal hit blocks it", () => {
+    expect(critBlocked([{ hit: true, uncritted: true }])).toBe(true);
+  });
+  it("a missed target, or one that can be crit, does not", () => {
+    expect(critBlocked([{ hit: false, noCrit: true }, { hit: true }])).toBe(false);
+    expect(critBlocked([])).toBe(false);
+    expect(critBlocked(undefined)).toBe(false);
   });
 });
