@@ -3,6 +3,7 @@
  * before the GM confirms: the window lists what changes (setting, current → new), what is ignored and why, and warns when a module's
  * version differs from the file's. The work itself is runtime/settings-transfer.mjs, the same path as the bench's.
  */
+import { MODULE_ID } from "../constants.mjs";
 import { shortTitle } from "../core/settings-layout.mjs";
 import { exportSettings, previewImport, applyImport } from "../runtime/settings-transfer.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
@@ -11,7 +12,13 @@ const WINDOW_ID = "das-settings-import";
 const tr = key => (key ? game.i18n.localize(key) : "");
 const configOf = (ns, key) => game.settings.settings.get(`${ns}.${key}`) ?? null;
 const moduleTitle = ns => shortTitle(game.modules.get(ns)?.title ?? ns);
-const settingName = (ns, key) => tr(configOf(ns, key)?.name) || key;
+/** A setting's label; an object setting the window does not show (`floatTheme`, `factions`) has its own under `ReglagesTransfert.Nom`. */
+function settingName(ns, key) {
+  const own = tr(configOf(ns, key)?.name);
+  if ( own ) return own;
+  const named = `DND5ECOMBAT.ReglagesTransfert.Nom.${key}`;
+  return ((ns === MODULE_ID) && game.i18n.has(named)) ? game.i18n.localize(named) : key;
+}
 
 /** A value as the GM reads it: on / off, a choice's label, a short text, « n entries » for an object or a list. */
 function shown(ns, key, value) {
