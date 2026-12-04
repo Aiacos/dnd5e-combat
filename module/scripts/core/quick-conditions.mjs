@@ -4,12 +4,13 @@
  * The drawer shows the cover conditions (exclusive of each other), then the GM's favourite conditions. Any status of
  * `CONFIG.statusEffects` is eligible, whoever registered it: nothing here names a status but the cover ones.
  */
+import { COVER_STATUS } from "./cover.mjs";
 
 /**
- * The cover conditions, in the order of the drawer. Data: a status that the world does not register is left out of the
- * drawer (`drawerModel`), so the list may name a status that only exists in some versions.
+ * The cover conditions, in the order of the drawer: no cover, half, three-quarters, total (§620, `COVER_STATUS`). Data: a status
+ * that the world does not register is left out of the drawer (`drawerModel`).
  */
-export const COVER_CONDITIONS = Object.freeze(["coverHalf", "coverThreeQuarters", "coverTotal"]);
+export const COVER_CONDITIONS = Object.freeze([COVER_STATUS.none, COVER_STATUS.half, COVER_STATUS.threeQuarters, COVER_STATUS.total]);
 
 /**
  * The statuses a drawer may offer, from `CONFIG.statusEffects`: those with an id, shown on the token HUD (`hud: false` hides one;

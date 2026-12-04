@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { COVER_CONDITIONS, cleanFavourites, drawerModel, eligibleStatuses, toggleFavourite, togglePlan } from "../module/scripts/core/quick-conditions.mjs";
 
 const STATUSES = [
+  { id: "coverNone", name: "No Cover", img: "none.svg" },
   { id: "coverHalf", name: "Half Cover", img: "half.svg" },
   { id: "coverThreeQuarters", name: "Three-Quarters Cover", img: "three.svg" },
   { id: "coverTotal", name: "Total Cover", img: "total.svg" },
@@ -14,8 +15,8 @@ const STATUSES = [
 describe("eligible statuses", () => {
   it("takes every registered status, whoever registered it, once", () => {
     const out = eligibleStatuses([...STATUSES, { id: "prone", name: "Prone again" }]);
-    expect(out.map(s => s.id)).toEqual(["coverHalf", "coverThreeQuarters", "coverTotal", "prone", "blinded", "moduleMarked"]);
-    expect(out[5]).toEqual({ id: "moduleMarked", name: "Marked", img: "modules/any/marked.webp" });
+    expect(out.map(s => s.id)).toEqual(["coverNone", "coverHalf", "coverThreeQuarters", "coverTotal", "prone", "blinded", "moduleMarked"]);
+    expect(out[6]).toEqual({ id: "moduleMarked", name: "Marked", img: "modules/any/marked.webp" });
   });
 
   it("leaves out what the token HUD hides, and honours hud.actorTypes", () => {
@@ -75,7 +76,8 @@ describe("the drawer's rows", () => {
 
   it("cover first, in the list's order, the active one marked", () => {
     const model = drawerModel({ statuses, favourites: [], active: ["coverThreeQuarters"] });
-    expect(model.cover.map(s => [s.id, s.active])).toEqual([["coverHalf", false], ["coverThreeQuarters", true], ["coverTotal", false]]);
+    expect(COVER_CONDITIONS).toEqual(["coverNone", "coverHalf", "coverThreeQuarters", "coverTotal"]);
+    expect(model.cover.map(s => [s.id, s.active])).toEqual([["coverNone", false], ["coverHalf", false], ["coverThreeQuarters", true], ["coverTotal", false]]);
     expect(model.favourites).toEqual([]);
     expect(model.others.map(s => s.id)).toEqual(["prone", "blinded", "moduleMarked"]);
   });
@@ -90,15 +92,15 @@ describe("the drawer's rows", () => {
   it("a favourite the world no longer registers is not shown; a cover condition is never a favourite", () => {
     const model = drawerModel({ statuses, favourites: ["gone", "coverHalf", "blinded"], active: [] });
     expect(model.favourites.map(s => s.id)).toEqual(["blinded"]);
-    expect(model.cover).toHaveLength(3);
+    expect(model.cover).toHaveLength(4);
   });
 
   it("the cover list is data: an unregistered cover status is left out, a registered one is taken", () => {
-    const cover = ["coverNone", ...COVER_CONDITIONS];
-    expect(drawerModel({ statuses, favourites: [], active: [], cover }).cover.map(s => s.id)).toEqual([...COVER_CONDITIONS]);
-    const more = eligibleStatuses([{ id: "coverNone", name: "No Cover", img: "none.svg" }, ...STATUSES]);
-    const model = drawerModel({ statuses: more, favourites: [], active: ["coverNone"], cover });
+    const without = statuses.filter(s => s.id !== "coverNone");
+    expect(drawerModel({ statuses: without, favourites: [], active: [] }).cover.map(s => s.id)).toEqual(["coverHalf", "coverThreeQuarters", "coverTotal"]);
+    const model = drawerModel({ statuses, favourites: [], active: ["coverNone"] });
     expect(model.cover.map(s => [s.id, s.active])).toEqual([["coverNone", true], ["coverHalf", false], ["coverThreeQuarters", false], ["coverTotal", false]]);
     expect(model.others.map(s => s.id)).not.toContain("coverNone");
+    expect(togglePlan("coverNone", ["coverTotal"], COVER_CONDITIONS)).toEqual([{ id: "coverTotal", active: false }, { id: "coverNone", active: true }]);
   });
 });

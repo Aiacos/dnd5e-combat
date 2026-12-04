@@ -457,7 +457,7 @@ la sélection sans rien jouer.
 | `theme-theatre` |  |  | a themed window keeps its theme while Theater of the Mind is on (release notes) |
 | `theme-tour` |  |  | right-click menu (on the map), timed and untimed engine windows, countdown bar |
 | `tir-au-contact-jet` |  |  | the close-combat Disadvantage is the one rolled |
-| `tiroir-etats` |  |  | GM token menu: cover conditions exclusive, favourites picked and remembered, none for a player |
+| `tiroir-etats` |  | §620 | GM token menu: cover conditions exclusive, favourites picked and remembered, none for a player |
 | `tours-de-magie` |  | §23 | Rayon de givre, Contact glacial, Éclat mental, Poigne électrique, Glas, Amitié, Frappe assurée |
 | `traction` |  |  | Fouet d'épines attire le Zombi de 10 ft au toucher |
 | `traduction-creation` |  | §204 | objets et créatures restés en anglais |

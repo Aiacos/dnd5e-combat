@@ -2,7 +2,7 @@
  * The GM's quick-conditions drawer at the bottom of a token's context menu (user's request, 2026-12-04), driven through the real
  * menu (`api.ui.showTokenMenu`, then clicks on its buttons — engine function `quickConditions`):
  *  1. the drawer is the last element of another token's menu, closed by default; opening it is remembered on this client;
- *  2. the cover conditions: one button each, named, with its icon; a click sets it, a click on another replaces it (never two
+ *  2. the four cover conditions (no cover, half, three-quarters, total — §620): one button each, named, with its icon; a click sets it, a click on another replaces it (never two
  *     cover conditions at once), a click on the active one removes it;
  *  3. favourites: the star opens the picker (every other status of `CONFIG.statusEffects`), a click there adds the status to the
  *     GM's favourites (stored per user), its button then sets and removes the condition on the token;
@@ -13,7 +13,7 @@
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const COVER = ["coverHalf", "coverThreeQuarters", "coverTotal"];
+const COVER = ["coverNone", "coverHalf", "coverThreeQuarters", "coverTotal"];
 const FAVOURITE = "prone";
 
 export default {
@@ -59,7 +59,7 @@ export default {
 
     // 2. Cover conditions.
     const ids = r.cover.map(c => c.id);
-    ctx.expect(COVER.every(id => ids.includes(id)), `the cover row: ${r.cover.map(c => c.name).join(", ")}`);
+    ctx.expect(ids.join() === COVER.join(), `the cover row, in order: ${r.cover.map(c => c.name).join(", ")}`);
     ctx.expect(r.cover.every(c => c.name && c.img && !c.pressed), "each cover button has a name and an icon, none is active");
     const coverOn = s => s.filter(id => ids.includes(id));
     r = await on({ click: "coverHalf" });
@@ -70,6 +70,10 @@ export default {
     ctx.expect(r.cover.filter(c => c.pressed).map(c => c.id).join() === "coverTotal", "only total cover is active in the drawer");
     r = await on({ click: "coverThreeQuarters" });
     ctx.expect(coverOn(r.statuses).join() === "coverThreeQuarters", `three-quarters replaces it (${coverOn(r.statuses).join(", ") || "none"})`);
+    r = await on({ click: "coverNone" });
+    ctx.expect(coverOn(r.statuses).join() === "coverNone", `« no cover » replaces it (${coverOn(r.statuses).join(", ") || "none"})`);
+    r = await on({ click: "coverThreeQuarters" });
+    ctx.expect(coverOn(r.statuses).join() === "coverThreeQuarters", `and three-quarters replaces « no cover » (${coverOn(r.statuses).join(", ") || "none"})`);
     r = await on({ click: "coverThreeQuarters" });
     ctx.expect(!coverOn(r.statuses).length && !r.cover.some(c => c.pressed), "a click on the active one removes it");
 
