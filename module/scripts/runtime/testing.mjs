@@ -366,7 +366,7 @@ async function quickConditions({ tokenId, targetId=null, open=null, picker=null,
     await wait(30);
   };
   const button = (rows, id) => {
-    const found = drawer.querySelector(`${rows} button[data-status="${CSS.escape(id)}"]`);
+    const found = drawer.querySelector(`:is(${rows}) button[data-status="${CSS.escape(id)}"]`);
     if ( !found ) throw new Error(`no drawer button for « ${id} » in ${rows}`);
     return found;
   };
