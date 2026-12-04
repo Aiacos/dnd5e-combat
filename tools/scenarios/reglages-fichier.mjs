@@ -33,7 +33,7 @@ export default {
     if ( !core ) return;
     ctx.log(`modules exported: ${Object.entries(keys).map(([ns, m]) => `${ns} ${m.version} (${m.world.length} table, ${m.client.length} own)`).join(" · ")}`);
     const wanted = ["combatWindowSeconds", "floatTheme", "factions", "cover", "automationLevel"];
-    ctx.expect(wanted.every(k => core.world.includes(k)), `shown and declared Core settings travel: ${wanted.filter(k => !core.world.includes(k)).join(", ") || "all"} missing`);
+    ctx.expect(wanted.every(k => core.world.includes(k)), `shown and declared Core settings travel (missing: ${wanted.filter(k => !core.world.includes(k)).join(", ") || "none"})`);
     const leaked = INTERNAL.filter(k => core.world.includes(k) || core.client.includes(k));
     ctx.expect(!leaked.length, `internal state never travels (${leaked.join(", ") || "none leaked"})`);
     ctx.expect(core.client.includes("feedbackText") && !core.world.includes("feedbackText"), "a display setting of this machine is « my own », not the table's");
