@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <g style="fill: none; stroke: var(--icon-fill, #fff); stroke-linecap: round; stroke-linejoin: round; touch-action: none;">
+    <path stroke-width="26" stroke-dasharray="44 30" d="M 256 34 C 290 62 350 98 396 100 L 396 186 C 396 276 330 404 256 478 C 182 404 116 276 116 186 L 116 100 C 162 98 222 62 256 34 Z"/>
+    <path stroke-width="40" d="M 84 428 L 428 84"/>
+  </g>
+</svg>

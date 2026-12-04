@@ -173,6 +173,48 @@ export function pullBack(centre, corner, hit, margin) {
   return { x: centre.x + ((corner.x - centre.x) * k), y: centre.y + ((corner.y - centre.y) * k) };
 }
 
+/**
+ * §620: the cover conditions a creature may carry — dnd5e's three statuses and the engine's own "No cover" (`coverNone`, registered
+ * in adapter/conditions.mjs). A cover condition on the target replaces the calculation (walls, creatures, zones, earth).
+ */
+export const COVER_STATUS = Object.freeze({ none: "coverNone", half: "coverHalf", threeQuarters: "coverThreeQuarters", total: "coverTotal" });
+
+/**
+ * §620: the cover a set of statuses states, or null when none of them is a cover condition. dnd5e keeps the four in one exclusive group
+ * when they are toggled by hand, but effects (a spell, an item) may still stack them: "No cover" wins, otherwise the highest.
+ * @param {Iterable<string>|null|undefined} statuses
+ * @returns {"none"|"half"|"threeQuarters"|"total"|null}
+ */
+export function statusCoverOf(statuses) {
+  const has = new Set(statuses ?? []);
+  if ( has.has(COVER_STATUS.none) ) return "none";
+  return ["total", "threeQuarters", "half"].find(d => has.has(COVER_STATUS[d])) ?? null;
+}
+
+/**
+ * §620: the cover object of a cover condition, in the shape of a calculated one, with `manual: true` and source "manual".
+ * `inAc`: the part of it the sheet's AC already holds (dnd5e adds +2 / +5 to the AC of a creature carrying its Half / Three-Quarters
+ * Cover status) — see `coverAcBonus`.
+ * @param {"none"|"half"|"threeQuarters"|"total"} degree
+ * @param {number} [inAc]
+ */
+export function conditionCover(degree, inAc=0) {
+  return { degree, bonus: COVER[degree].bonus, byCreature: false, sources: ["manual"], zone: null, manual: true, inAc: Number(inAc) || 0 };
+}
+
+/**
+ * §620: what a cover adds to the AC READ ON THE SHEET: its bonus, less what the sheet already counts (`inAc`, a cover condition). So a
+ * hand-set Half Cover adds 0 (dnd5e has it), "No cover" or an ignored one (Sharpshooter) on a creature carrying a +2 status gives -2.
+ * null: total cover (cannot be hit). No cover object: 0.
+ * @param {{bonus: number|null, inAc?: number}|null|undefined} cover
+ * @returns {number|null}
+ */
+export function coverAcBonus(cover) {
+  if ( !cover ) return 0;
+  if ( cover.bonus === null ) return null;
+  return (Number(cover.bonus) || 0) - (Number(cover.inAc) || 0);
+}
+
 /** §476 : les choix « grille » d'un mur (configuration du mur, section « DAS · Grille »). */
 export const GRATE_MODES = Object.freeze(["auto", "grate", "solid"]);
 
