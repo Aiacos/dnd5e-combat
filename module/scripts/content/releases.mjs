@@ -20,10 +20,12 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
-    // Note opened on 2026-12-04 at the user's request, before the release: `tested` is copied from 0.298.0 and must be refreshed from
-    // the last full bench pass when 0.299.0 is actually released; add the other highlights, risks and checks then.
+    // `tested`: full two-bench pass of 2026-12-04 on d0ae0276 (470 scenarios, none failed twice). No risk and no recommended check:
+    // a cover condition already won over the calculation (through the sheet's AC), every new behaviour is opt-in or asks first.
     version: "0.299.0",
-    highlights: ["abriEtats", "abriATerre", "applicateurEffets", "reglagesFichier"],
+    highlights: [
+      "abriEtats", "abriATerre", "etatsRapides", "applicateurEffets", "concentrationVide", "reglagesFichier", "lecteurSuite"
+    ],
     tested: {
       foundry: "14.371",
       system: "6.1.2",
