@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1090 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
+1112 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -19,6 +19,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `afterSmite` | 1 | `smite-of-protection` |
 | `afterSneak` | 1 | `wails-from-the-grave` |
 | `afterTeleport` | 1 | `steps-of-the-fey` |
+| `ammunitionHit` | 10 | `dispelling-ammunition-arrow`, `dispelling-ammunition-bolt`, `dispelling-ammunition-bullet-firearm`, `dispelling-ammunition-bullet-sling`, `dispelling-ammunition-needle`, `goading-ammunition-arrow`, … |
 | `antimagicZone` | 2 | `antimagic-cone`, `antimagic-field` |
 | `atTurnStart` | 4 | `aura-of-vitality`, `enervation`, `phantasmal-force`, `witch-bolt` |
 | `atZero` | 3 | `ancient-might`, `necrotic-husk`, `power-of-shadow` |
@@ -79,7 +80,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `difficultTerrain` | 16 | `black-tentacles`, `blade-barrier`, `conjure-minor-elementals`, `earthquake`, `entangle`, `evards-black-tentacles`, … |
 | `discharge` | 1 | `path-to-the-grave` |
 | `discipleOfLife` | 1 | `disciple-of-life` |
-| `dispel` | 1 | `dispel-magic` |
+| `dispel` | 6 | `dispel-magic`, `dispelling-ammunition-arrow`, `dispelling-ammunition-bolt`, `dispelling-ammunition-bullet-firearm`, `dispelling-ammunition-bullet-sling`, `dispelling-ammunition-needle` |
 | `drain` | 9 | `bite`, `draining-kiss`, `draining-swipe`, `energy-drain`, `fell-word`, `life-drain`, … |
 | `drawsOnEnd` | 1 | `living-shadow` |
 | `dropsEffects` | 3 | `draconic-strike`, `mage-breaker`, `mm-beholder-eye-rays` |
@@ -88,7 +89,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
 | `effectChanges` | 22 | `brutal-strike`, `caltrops`, `contagion`, `elemental-epitome`, `fool`, `gaseous-form`, … |
 | `effectDurations` | 6 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `dust-of-disappearance`, `intimidating-presence`, `scroll-of-protection`, `wand-of-paralysis` |
-| `effectEnds` | 54 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `brutal-strike`, `celestial-revelation`, `chill-touch`, … |
+| `effectEnds` | 55 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `brutal-strike`, `celestial-revelation`, `chill-touch`, … |
 | `effectsExpire` | 2 | `blessing-of-the-trickster`, `prayer-of-healing` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |
 | `effectsIf` | 12 | `elemental-familiar`, `esoteric-ward`, `hammer-of-thunderbolts-enchanted`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, … |
@@ -187,7 +188,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `noOpportunity` | 18 | `agile`, `blazing-movement`, `bubble-dash`, `charging-horn`, `engulf`, `entangling-trail`, … |
 | `noOpportunityAttacks` | 4 | `brutal-strike`, `improved-brutal-strike`, `open-hand-technique`, `shocking-grasp` |
 | `noRangedWeapons` | 1 | `storm-of-vengeance` |
-| `noReactions` | 6 | `arms-of-hadar`, `confusion`, `fetid-cloud`, `mm-beholder-eye-rays`, `slow`, `wrath-of-the-wild` |
+| `noReactions` | 11 | `arms-of-hadar`, `confusion`, `fetid-cloud`, `goading-ammunition-arrow`, `goading-ammunition-bolt`, `goading-ammunition-bullet-firearm`, … |
 | `noSpells` | 2 | `befuddlement`, `magic-binding-chains` |
 | `noTeleport` | 1 | `dimensional-shackles` |
 | `notOnSlippery` | 1 | `slippers-of-spider-climbing` |
@@ -234,7 +235,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `recastCost` | 1 | `swift-quiver` |
 | `reckless` | 1 | `reckless-attack` |
 | `reducesForcedMove` | 1 | `dwarven-plate-enchanted` |
-| `regainOnInitiative` | 7 | `archdruid`, `boon-of-fate`, `deaths-friend`, `perfect-focus`, `persistent-rage`, `superior-inspiration`, … |
+| `regainOnInitiative` | 8 | `archdruid`, `boon-of-fate`, `deaths-friend`, `ever-ready-shot`, `perfect-focus`, `persistent-rage`, … |
 | `regainOnShortRest` | 2 | `font-of-inspiration`, `improved-warding-flare` |
 | `regeneration` | 1 | `regeneration` |
 | `relentless` | 1 | `relentless-rage` |
@@ -281,6 +282,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `sneakBonus` | 1 | `assassinate` |
 | `sniper` | 1 | `skulker` |
 | `spellAttacksMiss` | 1 | `greater-magic-resistance` |
+| `spellComponents` | 11 | `enchantment-adept`, `illusion-adept`, `mastered-abjuration`, `mastered-conjuration`, `mastered-divination`, `mastered-enchantment`, … |
 | `spellDamageRerolls` | 1 | `empowered-spell` |
 | `spellDamageTypes` | 3 | `grave-touched`, `psychic-spells`, `transmuted-spell` |
 | `spellFailure` | 1 | `slow` |
@@ -415,7 +417,7 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (260 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (262 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |

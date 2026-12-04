@@ -13,6 +13,7 @@ import { contentOf, identifierOf } from "./content.mjs";
 import { carriedLightOf, carriedLightEffect } from "./carried-lights.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { isSpellCast } from "./scrolls.mjs";
+import { waivedFor } from "./components.mjs";
 import { somaticBlocked, handsCheckedFor, spellWeaponGrip, stackHands } from "../core/hands.mjs";
 import { traceRuleOf, spellWeapons } from "./traces.mjs";
 import { grapplingMarksOf, grapplesByHand } from "./grapple.mjs";
@@ -99,10 +100,10 @@ function settingOf() {
  * ne garde que les composantes restantes (`spell.properties`, dnd5e.mjs:21874, :22118) — elle n'a plus `somatic`.
  * §567: `setAside` — the id of an object put away for a spell weapon (chosen before the cast): it no longer takes a hand.
  * @param {Activity} activity
- * @param {{setAside?: string|null}} [options]
+ * @param {{setAside?: string|null, usageConfig?: object|null}} [options]  `usageConfig`: whether this use spends a slot (lot 6).
  * @returns {{items: string[]}|null}
  */
-export function somaticBlockOf(activity, { setAside=null }={}) {
+export function somaticBlockOf(activity, { setAside=null, usageConfig=null }={}) {
   const item = activity?.item;
   const actor = activity?.actor;
   if ( !actor || !isSpellCast(item) ) return null;
@@ -115,7 +116,9 @@ export function somaticBlockOf(activity, { setAside=null }={}) {
     held: castingHands(actor).filter(h => !setAside || (h.id !== setAside)),
     freeSomatic: (actor.items ?? []).some(i => contentOf(i).entry?.freeSomatic === true),
     // Sort subtil : « sans composante verbale, somatique ni matérielle » (Métamagie, retenue sur l'ensorceleur jusqu'au sort suivant).
-    waived: (item.type === "spell") && pendingMetamagic(actor).includes("subtle")
+    waived: ((item.type === "spell") && pendingMetamagic(actor).includes("subtle"))
+      // Arcana lot 6: a rule of the caster waives the Somatic component (`spellComponents`: Spell Duelist's Trophy with a slot).
+      || waivedFor(activity, usageConfig).has("somatic")
   });
 }
 

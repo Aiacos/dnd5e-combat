@@ -18,6 +18,8 @@
  *    comptée). Le jet est montré dans le chat, attendu (Dice So Nice), l'échec vu et entendu de toute la table.
  */
 
+import { waivedFor } from "../adapter/components.mjs";
+import { noComponentLeft } from "../core/components.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { stepsOf } from "../core/triggers.mjs";
 import { rangeIssue } from "../core/range.mjs";
@@ -361,7 +363,9 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     && !ours.projectileOf && !ours.leap;
   const auto = usageConfig[MODULE_ID]?.autoReact ?? false;
   // §32 : Sort subtil — « sans composante verbale, somatique ni matérielle » : personne ne voit le sort se lancer, pas de Contresort.
-  const subtle = (usageConfig[MODULE_ID]?.metamagic ?? []).includes("subtle");
+  // Arcana lot 6: a cast whose components are all waived by the caster's rules (`spellComponents`) is not perceived either.
+  const subtle = (usageConfig[MODULE_ID]?.metamagic ?? []).includes("subtle")
+    || (isSpell && noComponentLeft(activity.item.system.properties ?? [], waivedFor(activity, usageConfig)));
   if ( isSpell && subtle ) log(`${origin.name} casts ${activity.item.name} with Subtle Spell: no Counterspell possible`);
   // §481 : le niveau de lancement, d'après la configuration d'utilisation — connu des conditions des réactions (`spell.castLevelAtMost`).
   const castLevel = isSpell ? castLevelFor(activity, usageConfig) : null;

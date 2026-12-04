@@ -28,6 +28,7 @@ import { registerTurn } from "./runtime/turn.mjs";
 import { registerFormLock } from "./runtime/form-lock.mjs";
 import { registerMetamagic } from "./runtime/metamagic.mjs";
 import { registerFreeCast } from "./runtime/free-cast.mjs";
+import { registerAtWillSpells } from "./runtime/components.mjs";
 import { registerReactions } from "./runtime/reactions.mjs";
 import { registerGates } from "./runtime/gates.mjs";
 import { registerPortent } from "./runtime/portent.mjs";
@@ -98,6 +99,7 @@ import { registerRise } from "./runtime/rise.mjs";
 import { registerAfterSneak } from "./runtime/after-sneak.mjs";
 import { registerAfterCast } from "./runtime/after-cast.mjs";
 import { registerOnSummon } from "./runtime/on-summon.mjs";
+import { registerAmmunitionHit } from "./runtime/ammunition-hit.mjs";
 import { registerSwallow } from "./runtime/swallow.mjs";
 import { registerBasics } from "./runtime/basics.mjs";
 import { registerFamiliars } from "./runtime/familiar.mjs";
@@ -445,6 +447,7 @@ Hooks.once("init", () => {
   gated(registerProjectiles);   // après la visée (les cibles sont désignées), avant la légalité
   gated(registerUsage);   // §68 : avant la métamagie et la légalité — l'emplacement choisi est celui qu'elles liront
   gated(registerMetamagic);   // §32 : avant registerTurn — le Sort accéléré change le coût que la légalité lit
+  gated(registerAtWillSpells); // Arcana F10: a granted spell cast at will — before registerTurn, which counts the slot
   gated(registerFreeCast);    // Intervention divine : avant registerTurn aussi — le sort retenu part sans coût d'action
   gated(registerPotionChoice);   // issue #31 : potion de soins en action (soin maximal) — le coût, avant la légalité
   gated(registerFormLock);   // B09 (§488) : juste avant la légalité — la tentative de changer de forme punie une fois, puis refusée
@@ -519,6 +522,7 @@ Hooks.once("init", () => {
   gated(registerAfterSneak);     // §95 : après une Attaque sournoise (Lamentations d'outre-tombe)
   gated(registerAfterCast);      // Arcana F1: right after casting one's own spell (Abjuration Adept, Undead Vitality…)
   gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
+  gated(registerAmmunitionHit);  // Arcana F7: the rule of the ammunition an attack fired (Dispelling, Goading Ammunition)
   gated(registerActivityChoice);   // §42.1 : le choix d'activité de dnd5e, répondu quand il n'y a rien à choisir
   gated(registerCantrips);   // §23 : tours de magie (durées, soins bloqués, Glas, Frappe assurée)
   gated(registerEndings);   // §42.2 : ce qui suit la fin d'un effet (léthargie de Hâte)

@@ -597,13 +597,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 21. hit follow-up not offered _(MJ)_
 22. maneuver: promised die not cleared _(MJ)_
 23. Wails from the Grave not offered _(MJ)_
-24. attack enchantment not removed _(MJ)_
-25. concentration end when nobody is affected: not played _(MJ)_
-26. Brutal Strike: effects not applied _(MJ)_
-27. swallow: the frog doesn't spit out _(MJ)_
-28. Skulker: hiding not kept _(MJ)_
-29. imposed command: effect not placed _(MJ)_
-30. control spells: dropped items not handled _(MJ)_
+24. ammunition rule not played _(MJ)_
+25. attack enchantment not removed _(MJ)_
+26. concentration end when nobody is affected: not played _(MJ)_
+27. Brutal Strike: effects not applied _(MJ)_
+28. swallow: the frog doesn't spit out _(MJ)_
+29. Skulker: hiding not kept _(MJ)_
+30. imposed command: effect not placed _(MJ)_
+31. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 
@@ -871,22 +872,23 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. projectiles: one per target, the rest chained _(stop)_
 6. use without dialog _(stop)_
 7. metamagic: spell not modified _(stop)_
-8. free cast: spell not modified _(stop)_
-9. healing potion: Bonus Action or action not chosen _(stop)_
-10. worn form lock: attempt not punished
-11. use legality _(stop)_
-12. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-13. summon on targets: neighbours asked
-14. Ritual: cast without a spell slot _(stop)_
-15. self area: without the "Place Template" box _(stop)_
-16. Sneak Attack: item activity not redirected _(stop)_
-17. Use Magic Device: charges not noted _(stop)_
-18. Reckless Attack: prompt _(stop)_
-19. swallow: Bite not refused _(stop)_
-20. potion: concentration not removed
-21. ground item: area placed on use, copy kept
-22. light object: placed on cast _(stop)_
-23. light source: dnd5e consumption not skipped
+8. at-will spell: slot not lifted _(stop)_
+9. free cast: spell not modified _(stop)_
+10. healing potion: Bonus Action or action not chosen _(stop)_
+11. worn form lock: attempt not punished
+12. use legality _(stop)_
+13. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+14. summon on targets: neighbours asked
+15. Ritual: cast without a spell slot _(stop)_
+16. self area: without the "Place Template" box _(stop)_
+17. Sneak Attack: item activity not redirected _(stop)_
+18. Use Magic Device: charges not noted _(stop)_
+19. Reckless Attack: prompt _(stop)_
+20. swallow: Bite not refused _(stop)_
+21. potion: concentration not removed
+22. ground item: area placed on use, copy kept
+23. light object: placed on cast _(stop)_
+24. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 

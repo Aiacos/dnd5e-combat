@@ -157,8 +157,8 @@ describe("Arcana Unleashed module: what the data plays wrong (lot 1)", () => {
 
 /** The repeated save at the end of the bearer's turn, through the effect the activity placed. */
 const resave = extra => ({ on: "endOfTurn", via: "effect", ...extra, do: [{ type: "resave" }] });
-/** An Arcane Shot option as declared: paid with an Arcane Shot use, ranged weapons, once per turn. */
-const shot = save => ({ pays: "arcane-shot", save, weapons: ["simpleR", "martialR"], oncePerTurn: true });
+/** An Arcane Shot option as declared: paid with an Arcane Shot use, an attack that fires ammunition, once per turn across the options. */
+const shot = save => ({ pays: "arcane-shot", save, ammunition: true, oncePerTurn: "arcane-shot" });
 
 /** Lot 2: one declaration per element, on the Core's existing keys. */
 const LOT_2 = [
@@ -405,4 +405,71 @@ describe("Arcana Unleashed module: d20 windows and concentration (lot 5)", () =>
     expect(Object.values(rules).every(r => r.if.concentratingOn.includes("con"))).toBe(true);
     valid("conjuration-adept");
   });
+});
+
+describe("Arcana Unleashed module: ammunition and spell components (lot 6)", () => {
+  const valid = id => expect(validateEntry(ARCANA_UNLEASHED[id], { facts }), id).toEqual([]);
+  const pieces = ["arrow", "bolt", "bullet-sling", "bullet-firearm", "needle"];
+
+  it("Arcane Shot options: an attack that fires ammunition, one mark per turn shared by the options", () => {
+    for ( const id of ["banishing-shot", "beguiling-shot", "enfeebling-shot", "grasping-shot", "shadow-shot"] ) {
+      const rider = CONTENT[id].hitRider;
+      expect(rider, id).toMatchObject({ pays: "arcane-shot", ammunition: true, oncePerTurn: "arcane-shot" });
+      expect(rider.weapons, id).toBeUndefined();
+      valid(id);
+    }
+  });
+
+  it("Ever-Ready Shot: an Arcane Shot use back at Initiative when none is left", () => {
+    expect(CONTENT["ever-ready-shot"].regainOnInitiative).toEqual({ item: "arcane-shot", upTo: 1 });
+    valid("ever-ready-shot");
+  });
+
+  for ( const piece of pieces ) {
+    it(`Dispelling Ammunition (${piece}): on a hit that wounds, spells of level 3 or lower end, no check beyond`, () => {
+      const id = `dispelling-ammunition-${piece}`;
+      expect(CONTENT[id].ammunitionHit).toEqual({ activity: "RzZlVb6EX2tbSZsN", wounds: true });
+      expect(CONTENT[id].dispel).toEqual({ upTo: 3, beyond: "none" });
+      valid(id);
+    });
+
+    it(`Goading Ammunition (${piece}): its save on the creature hit, then no Reactions`, () => {
+      const id = `goading-ammunition-${piece}`;
+      expect(CONTENT[id].ammunitionHit).toEqual({ activity: "ZmDXxcujlFLeb3de" });
+      expect(CONTENT[id].noReactions).toBe(true);
+      valid(id);
+    });
+  }
+
+  it("Enchantment Adept: Enchantment spells cast with a slot, without components", () => {
+    expect(CONTENT["enchantment-adept"].spellComponents).toEqual({ waive: ["vocal", "somatic", "material"], school: "enc", slot: true });
+    valid("enchantment-adept");
+  });
+
+  it("Illusion Adept: Illusion spells cast with a slot, without components", () => {
+    expect(CONTENT["illusion-adept"].spellComponents).toEqual({ waive: ["vocal", "somatic", "material"], school: "ill", slot: true });
+    valid("illusion-adept");
+  });
+
+  it("Spell Duelist's Trophy: no Somatic component for a spell cast with a slot", () => {
+    expect(CONTENT["spell-duelists-trophy"].spellComponents).toEqual({ waive: ["somatic"], slot: true });
+    valid("spell-duelists-trophy");
+  });
+
+  it("Keyholes Dagger: each weapon form (25 enchantment profiles) ends at the start of the wielder's next turn", () => {
+    const ends = CONTENT["keyholes-dagger"].effectEnds;
+    expect(Object.keys(ends)).toHaveLength(25);
+    expect(Object.keys(ends).every(id => /^[a-zA-Z0-9]{10}REMOTE$/.test(id))).toBe(true);
+    expect(new Set(Object.values(ends))).toEqual(new Set(["casterTurnStart"]));
+    expect(CONTENT["keyholes-dagger"].rollBonus.withItem).toBe(true);
+    valid("keyholes-dagger");
+  });
+
+  for ( const school of ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"] ) {
+    it(`Mastered ${school}: the level 1 spell of Rote Casting, at will and without components`, () => {
+      expect(CONTENT[`mastered-${school}`].spellComponents).toEqual({ waive: ["vocal", "somatic", "material"], granted: "dmBX0iiHGU3WSvLT",
+        atWill: true, costly: true });
+      valid(`mastered-${school}`);
+    });
+  }
 });

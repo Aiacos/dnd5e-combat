@@ -27,6 +27,7 @@ import { contentOf } from "./content.mjs";
 import { isObjectToken } from "./bodies.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
+import { waivedFor } from "./components.mjs";
 import { rangedFeatsFor, coverLeft, coverIgnoreOf, CROSSBOWS } from "../core/feats.mjs";
 import { forcedCover, COVER_STATUS } from "../core/cover.mjs";
 import { coverFor } from "./cover.mjs";
@@ -339,6 +340,8 @@ export function verbalBlockOf(activity) {
     spell: isSpellCast(item),   // §48 : lire un parchemin, c'est lancer le sort
     // §409 : Sort subtil — « sans composante verbale, somatique ni matérielle » (Métamagie retenue jusqu'au sort suivant).
     verbal: !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
+      // Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
+      && !waivedFor(activity).has("vocal")
   });
 }
 

@@ -13,6 +13,9 @@
  *  - `oneAttack` (MJ actif) : l'enchantement de Frappe assurée tombe après l'attaque de l'arme. L'attaque elle-même est offerte par
  *    l'interface dès l'enchantement posé (ui/pointer.mjs).
  * Éclat mental (`breaksOn: ["save"]`) : runtime/breaks.mjs ; Poigne électrique (`noOpportunityAttacks`) : runtime/reactions.mjs.
+ * Arcana lot 6 (F4): `effectEnds` also ends an enchantment placed on one of the bearer's items (the forms of the Keyholes Dagger, whose
+ * data has no duration) — deleted, or, when the item's own profile was switched on in its place (§525), switched off — as `endsWhen`
+ * does (runtime/endings.mjs, §447).
  */
 
 import { MODULE_ID } from "../constants.mjs";
@@ -32,6 +35,8 @@ import { currentTurnKey, combatSceneActors, turnKeyAt } from "../adapter/turn.mj
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
+import { isEndableEnchantment } from "../core/endings.mjs";
+import { switchOffProfile } from "./endings.mjs";
 
 /** La règle `effectEnds` qui vaut pour cet effet (posé par un item), ou null. */
 function endRuleOf(effect) {
@@ -41,7 +46,10 @@ function endRuleOf(effect) {
   // §157 : `status:<id>` — un état posé par l'item sans effet à lui (étape `status` : Étourdi du Châtiment de stupeur).
   // §594: `mark:<name>` — an engine mark placed by the item (step `mark`), which has no effect id of the item.
   const key = Object.keys(rules).find(id => id.startsWith("status:") ? effect.statuses?.has?.(id.slice(7))
-    : id.startsWith("mark:") ? (effect.getFlag?.(MODULE_ID, "mark") === id.slice(5)) : comesFromItemEffect(effect, id));
+    : id.startsWith("mark:") ? (effect.getFlag?.(MODULE_ID, "mark") === id.slice(5)) : (comesFromItemEffect(effect, id)
+      // Arcana lot 6 (F4): an applied enchantment is a clone with a new id and no source; it keeps the id of the activity's profile
+      // (dnd5e `applyEnchantment`: `flags.dnd5e.enchantmentProfile` — a remote profile, "…REMOTE", for the Keyholes Dagger's forms).
+      || ((effect.type === "enchantment") && (effect.flags?.dnd5e?.enchantmentProfile === id))));
   return key ? { when: rules[key], caster: item.actor ?? null } : null;
 }
 
@@ -96,6 +104,13 @@ export function castDurationOf(spell) {
  * provided to the database operation must be a Document instance », vu le 2026-09-28).
  */
 function onPreCreateEffect(effect) {
+  // Arcana lot 6 (F4): an enchantment placed on an item of an actor, with an `effectEnds` rule — the turn it was placed is noted (for
+  // `currentTurnEnd`); its duration is left as it is.
+  if ( (effect.parent?.documentName === "Item") && (effect.type === "enchantment") && effect.parent.actor && game.combat?.started
+    && endRuleOf(effect) ) {
+    effect.updateSource({ [`flags.${MODULE_ID}.placedOn`]: currentTurnKey() });
+    return true;
+  }
   if ( effect.parent?.documentName !== "Actor" ) return true;
   // §295 : `effectDurations` — la durée que la règle donne à cet effet de l'item (Présence intimidante : une minute, la donnée dit un
   // round), en combat comme hors combat. Une règle `effectEnds` du même effet, plus bas, garde la main sur sa fin.
@@ -140,7 +155,7 @@ async function expire(combat, prior, current) {
   const currentActor = combat.combatants.get(current?.combatantId)?.actor ?? null;
   const priorKey = turnKeyAt(combat, prior);
   for ( const actor of combatSceneActors(combat) ) {
-    const gone = actor.effects.filter(effect => {
+    const endsNow = effect => {
       const rule = endRuleOf(effect);
       if ( !rule ) return false;
       const caster = rule.caster?.uuid ?? null;
@@ -153,11 +168,24 @@ async function expire(combat, prior, current) {
         casterEnded: !!priorActor && (priorActor.uuid === caster),
         bearerEnded: !!priorActor && (priorActor.uuid === actor.uuid),
         placedInEnded: !!priorKey && (placedOn === priorKey) });
-    });
+    };
+    const gone = actor.effects.filter(endsNow);
     const ids = gone.map(e => e.id).filter(id => actor.effects.has(id));
-    if ( !ids.length ) continue;
-    await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
-    log(`${actor.name}: ${gone.map(e => e.name).join(", ")} ends (turn)`);
+    if ( ids.length ) {
+      await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+      log(`${actor.name}: ${gone.map(e => e.name).join(", ")} ends (turn)`);
+    }
+    // Arcana lot 6 (F4): an enchantment on one of the actor's items (the bearer is the item's owner).
+    for ( const item of actor.items ?? [] ) {
+      for ( const effect of Array.from(item.effects ?? []) ) {
+        const ownProfile = effect.flags?.dnd5e?.enchantmentProfile === effect.id;
+        if ( !isEndableEnchantment({ type: effect.type, disabled: effect.disabled, applied: effect.isAppliedEnchantment, ownProfile }) ) continue;
+        if ( !endsNow(effect) || !item.effects.has(effect.id) ) continue;
+        if ( ownProfile ) await switchOffProfile(effect);
+        else await effect.delete();
+        log(`${actor.name}: ${effect.name} on ${item.name} ends (turn)`);
+      }
+    }
   }
 }
 

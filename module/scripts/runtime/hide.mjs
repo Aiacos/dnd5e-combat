@@ -18,6 +18,7 @@ import { route } from "./router.mjs";
 import { log, loc, notice, rolledAndShown } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { contentOf } from "../adapter/content.mjs";
+import { waivedFor } from "../adapter/components.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { coverFor } from "../adapter/cover.mjs";
 import { enqueue } from "./queue.mjs";
@@ -181,7 +182,10 @@ async function onPostUse(activity, usageConfig) {
   // L'item Furtivité, ou une activité qui prend l'action Se cacher (Ruse du Roublard, par une action Bonus : §20).
   if ( basicActionOfActivity(activity, usageConfig?.[MODULE_ID]?.basicChoice) === "hide" ) return attemptHide(actor);
   // Un sort à composante verbale trahit la cachette.
-  if ( isSpellCast(activity.item) && activity.item.system.properties?.has("vocal") ) await endHiding(actor, "spell with a Verbal component");
+  // Arcana lot 6: not when a rule of the caster waives it (`spellComponents`).
+  if ( isSpellCast(activity.item) && activity.item.system.properties?.has("vocal") && !waivedFor(activity, usageConfig).has("vocal") ) {
+    await endHiding(actor, "spell with a Verbal component");
+  }
 }
 
 /** C12-i : MJ actif — l'attaque d'un Tireur embusqué tranchée : ratée (toutes cibles), il reste caché ; touchée, la cachette gardée est oubliée. */

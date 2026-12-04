@@ -152,7 +152,7 @@ function tokenIn(actor, scene) {
  * marque : il redevient une définition que l'activité peut rallumer.
  * @param {ActiveEffect} effect
  */
-async function switchOffProfile(effect) {
+export async function switchOffProfile(effect) {
   for ( const dependent of effect.getDependents?.() ?? [] ) {
     if ( dependent instanceof foundry.abstract.Document ) await dependent.delete().catch(() => null);
     else await dependent.item?.system?.activities?.get?.(dependent.id)?.delete?.().catch?.(() => null);

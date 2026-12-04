@@ -128,7 +128,7 @@ function wieldsBound(activity, actor, id) {
  * pacte au corps à corps, une fois par tour). L'état (À terre) ne vaut que contre une cible de taille `sizeAtMost` au plus ; une
  * faveur qui ne fait que cela n'est pas proposée contre une plus grande.
  */
-export function riderOptions(actor, target, activity=null, attackMode=null) {
+export function riderOptions(actor, target, activity=null, attackMode=null, { ammunition=null }={}) {
   const sizes = ["tiny", "sm", "med", "lg", "huge", "grg"];
   const turn = turnKey(actor);
   const out = [];
@@ -173,7 +173,11 @@ export function riderOptions(actor, target, activity=null, attackMode=null) {
       if ( rule.damageType && !attackDamageTypes(activity).includes(rule.damageType) ) continue;
       // §372 : seulement une attaque de ces genres d'arme (« unarmed », types d'arme de dnd5e).
       if ( rule.weapons && !rule.weapons.includes(weaponKind(activity)) ) continue;
-      const key = identifierOf(item).id ?? item.id;
+      // Arcana lot 6: only an attack that fires ammunition (Arcane Shot). `ammunition` given by the caller (the attack card), else the
+      // weapon's Ammunition property.
+      if ( rule.ammunition && !(ammunition ?? firesAmmunition(activity, null)) ) continue;
+      // Arcana lot 6: `oncePerTurn: "<key>"` — one mark shared by every item that names it (the eight Arcane Shot options).
+      const key = (typeof rule.oncePerTurn === "string") ? rule.oncePerTurn : (identifierOf(item).id ?? item.id);
       if ( rule.oncePerTurn && turn && (usedThisTurn(actor, key, turn) >= perTurnLimit(actor, rule)) ) continue;
       const size = target?.actor?.system?.traits?.size;
       // §132 : `sizeAbove` — la cible n'a pas plus de N tailles de plus que l'auteur (Cogneur : « pas plus d'une taille au-dessus »).
@@ -190,6 +194,17 @@ export function riderOptions(actor, target, activity=null, attackMode=null) {
     }
   }
   return out;
+}
+
+/**
+ * Arcana lot 6: does this attack fire ammunition? The ammunition the attack card names (dnd5e `AttackMessageData.ammunition`), or, before
+ * the roll, a weapon with the Ammunition property.
+ * @param {Activity} activity
+ * @param {ChatMessage|null} attackMessage
+ */
+export function firesAmmunition(activity, attackMessage) {
+  if ( attackMessage?.system?.ammunition ) return true;
+  return !!activity?.item?.system?.properties?.has?.("amm");
 }
 
 /** §132 : un bouclier équipé. */
@@ -341,7 +356,8 @@ export async function chooseSmite(activity, attackMessage) {
   // Les châtiments : un coup au corps à corps avec une arme ou à mains nues ; les faveurs d'espèce : tout jet d'attaque.
   const mode = attackMessage.system?.mode;
   const options = [...(meleeWeaponHit(activity, mode) ? smiteOptions(actor) : []),
-    ...(rangedWeaponHit(activity, mode) ? smiteOptions(actor, { ranged: true }) : []), ...riderOptions(actor, target, activity, mode)];
+    ...(rangedWeaponHit(activity, mode) ? smiteOptions(actor, { ranged: true }) : []),
+    ...riderOptions(actor, target, activity, mode, { ammunition: firesAmmunition(activity, attackMessage) })];
   if ( !options.length ) return null;
   const option = await askSmite(actor, target, options);
   const dice = option ? smiteDamage(option, target) : null;

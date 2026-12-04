@@ -18,12 +18,46 @@
 /** A saving throw repeated at the end of each of the bearer's turns: the save of the activity that placed the effect. */
 const RESAVE_AT_TURN_END = Object.freeze({ on: "endOfTurn", via: "effect", do: [{ type: "resave" }] });
 
-/** An Arcane Shot option: offered on a hit with a ranged weapon, paid with an Arcane Shot use, its save played on the creature hit. */
-const arcaneShot = save => ({ pays: "arcane-shot", save, weapons: ["simpleR", "martialR"], oncePerTurn: true });
+/**
+ * An Arcane Shot option: offered on a hit with an attack that fires ammunition (lot 6; lot 2 read the ranged weapon kinds), paid with an
+ * Arcane Shot use, its save played on the creature hit. Once per turn across all the options (lot 6: one shared mark, "arcane-shot").
+ */
+const arcaneShot = save => ({ pays: "arcane-shot", save, ammunition: true, oncePerTurn: "arcane-shot" });
 
 /** Magical sleep (as the Sleep spell): no effect on a creature immune to Exhaustion, or that a feature keeps awake. */
 const SLEEPLESS = Object.freeze({ any: [{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" },
   { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }] });
+
+/**
+ * Lot 6 (F7): Dispelling and Goading Ammunition, five pieces each (arrow, bolt, sling bullet, firearm bullet, needle), the same activity
+ * ids in every piece. On a hit that wounds, Dispelling Ammunition ends the spells of level 3 or lower on the creature (no check beyond);
+ * Goading Ammunition plays its Charisma save on the creature hit, whose "No Reactions" effect then forbids Reactions.
+ */
+const AMMUNITION_PIECES = ["arrow", "bolt", "bullet-sling", "bullet-firearm", "needle"];
+const AMMUNITION = Object.freeze(Object.fromEntries(AMMUNITION_PIECES.flatMap(piece => [
+  [`dispelling-ammunition-${piece}`, { ammunitionHit: { activity: "RzZlVb6EX2tbSZsN", wounds: true }, dispel: { upTo: 3, beyond: "none" } }],
+  [`goading-ammunition-${piece}`, { ammunitionHit: { activity: "ZmDXxcujlFLeb3de" }, noReactions: true }]
+])));
+
+/**
+ * Lot 6 (F10): the eight mastered schools (Boon of Magic School Mastery), Rote Casting — the level 1 spell their advancement
+ * `dmBX0iiHGU3WSvLT` grants is cast at will, without a slot or any component. Read on the granted spell (dnd5e `advancementOrigin`):
+ * sheets made before this rule are covered too.
+ */
+const MASTERED_SCHOOLS = Object.freeze(Object.fromEntries(
+  ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"].map(school =>
+    [`mastered-${school}`, { spellComponents: { waive: ["vocal", "somatic", "material"], granted: "dmBX0iiHGU3WSvLT", atWill: true,
+      costly: true } }])));
+
+/** Lot 6 (F4): the Keyholes Dagger's weapon forms — the profile ids of its "Transform Weapon (Three / Ten / Many)" activities. */
+const KEYHOLES_FORMS = Object.freeze(Object.fromEntries([
+  "T0MhUhLbFRREMOTE", "9Idcs7RJmcREMOTE",
+  "HtfaeaCAEQREMOTE", "Bq5T6BuI6vREMOTE", "4LYxXVHtbKREMOTE", "nq0zUetJDyREMOTE", "3195WCvhRaREMOTE", "KpLruX2MJlREMOTE",
+  "X59EQGnkHAREMOTE", "gZWwK6fBbuREMOTE", "UeV5OTT6bdREMOTE",
+  "tL566ZQH55REMOTE", "MGd8cZWlWhREMOTE", "i2MLGVpJgMREMOTE", "OPC4FH8plIREMOTE", "k1KxmSM96lREMOTE", "KfyJ7dwFv9REMOTE",
+  "Px41Jz6uBNREMOTE", "TOkx3MJMLWREMOTE", "M86RsgDIDZREMOTE", "VKc7SGUy83REMOTE", "b434fyULymREMOTE", "z2NS7hDz36REMOTE",
+  "25eXrF1FpbREMOTE", "KmM7LHWmx3REMOTE"
+].map(id => [id, "casterTurnStart"])));
 
 /** A change of an effect, in the dnd5e 6 format (V14: `system.changes`). */
 const change = (key, type, value) => ({ key, type, value, phase: "initial", priority: null });
@@ -159,8 +193,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Lot 2 — Arcane Shot options (Arcane Archer): offered on a hit with a ranged weapon, paid with an Arcane Shot use (as the Battle
   // Master's maneuvers), the option's save then played on the creature hit (its dice are in the save: no die added to the hit).
-  // "Once per turn" is counted per option, not across the eight. Bursting, Piercing and Seeking Shot are not riders (an area, or a save
-  // that replaces the attack roll with the weapon's damage): later lots.
+  // Lot 6: an attack that fires ammunition, and once per turn across the options. Bursting, Piercing and Seeking Shot are not riders
+  // (an area centred on the creature hit, or a save that replaces the attack roll and adds the weapon's damage): lot 9.
   "banishing-shot": { hitRider: arcaneShot("GapxhFx9rRDVJx6N"), banishes: ["ntOgCY2MQYnFamTw"] },
   // Beguiling Shot: the charmer chosen among the archer's allies, and the early end, are a later lot (`breaksOnOrigin` ends it on any
   // creature, the book on the target only).
@@ -335,7 +369,10 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Lucky Foot: a 1 on the d20 of a check or a save — reroll it, the new roll stands; the item's one use pays it.
   "lucky-foot": { rollBonus: { activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 } } },
   // Keyholes Dagger (third evolution): a missed attack made with the dagger is rerolled, once per dawn (its "Reroll Miss" activity).
-  "keyholes-dagger": { rollBonus: { activity: "qfmc0Sg3JfofU8f4", on: ["attack"], reroll: {}, withItem: true } },
+  "keyholes-dagger": { rollBonus: { activity: "qfmc0Sg3JfofU8f4", on: ["attack"], reroll: {}, withItem: true },
+    // Lot 6 (F4): each weapon form (the enchantment profiles of its three "Transform Weapon" activities) ends at the start of the
+    // wielder's next turn; the data gives them no duration. The two "Evolve" enchantments are permanent and not listed.
+    effectEnds: KEYHOLES_FORMS },
   // Moment of Prescience: after the caster fails a d20 test, the d20 becomes a 20. The second use (an attack that hits the caster: its
   // d20 becomes a 1) is left to the table (lot 9).
   "moment-of-prescience": { rollBonus: { activity: "HEiET7mobxKzYYfF", on: ["attack", "check", "save"], reroll: { sets: 20 } } },
@@ -361,5 +398,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
     WJfdyURr8FrC18XC: { if: { concentratingOn: ["con"], boosted: "int" } },
     XkoHVPJbLjYx61qU: { if: { concentratingOn: ["con"], boosted: "wis" } },
     wPIPil5BMBLyC8cY: { if: { concentratingOn: ["con"], boosted: "cha" } }
-  } }
+  } },
+
+  // --- Lot 6 (F7: ammunition; F10: components) ---
+  // Ever-Ready Shot (Arcane Archer 15): rolling Initiative with no Arcane Shot use left gives one back.
+  "ever-ready-shot": { regainOnInitiative: { item: "arcane-shot", upTo: 1 } },
+  // Enchantment / Illusion Adept: spells of the school cast with a slot need no Verbal, Somatic or Material component (a Material
+  // component with a cost, or consumed, stays).
+  "enchantment-adept": { spellComponents: { waive: ["vocal", "somatic", "material"], school: "enc", slot: true } },
+  "illusion-adept": { spellComponents: { waive: ["vocal", "somatic", "material"], school: "ill", slot: true } },
+  // Spell Duelist's Trophy (attuned): a spell cast with a slot needs no Somatic component. Its Dispel Magic offered on a melee spell
+  // attack hit: lot 9 (N9).
+  "spell-duelists-trophy": { spellComponents: { waive: ["somatic"], slot: true } },
+  ...MASTERED_SCHOOLS,
+  ...AMMUNITION
 });

@@ -236,6 +236,17 @@
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/inspiration.mjs)
+ *     ammunitionHit?: { activity, wounds? }     Arcana Unleashed (F7): on an ammunition item — when an attack that fired it hits,
+ *                                               its activity is played on each creature hit (a save activity: its saving throw;
+ *                                               another: used on the creature, so the item's `dispel`, `noReactions`… apply);
+ *                                               `wounds: true`: only a hit that dealt damage (runtime/ammunition-hit.mjs)
+ *     spellComponents?: rule | rule[]           Arcana Unleashed (F10): spells the bearer casts without some components. Rule:
+ *                                               `{ waive: ("vocal"|"somatic"|"material")[], school?, slot?: true (cast with a
+ *                                               slot), granted?: <advancement id> (the spell this item granted), atWill?: true
+ *                                               (with granted: cast without a slot), costly?: true (a costly or consumed
+ *                                               material too) }`. A waived V: no Silence, the caster stays
+ *                                               hidden; a waived S: no free hand; nothing left: no Counterspell (as Subtle Spell).
+ *                                               An equipment item counts worn (attuned if required) — core/components.mjs
  *     onSummon?: rule | rule[]                  Arcana Unleashed (F2): when a spell of the bearer summons creatures, the item's
  *                                               `activity` is used, without a question, on each creature placed (its healing rolled,
  *                                               its effects applied). Rule: `{ activity, school?, slot?, minLevel? }`, filters read on
@@ -972,7 +983,9 @@
  *                                               siens, les utilisations des items `restores` (identifiants) rendues
  *     replacesAttack?: true | string[]          l'activité remplace une attaque de l'action Attaquer (Souffle, §31) ; une liste : ces
  *                                               activités seulement (§188, Huile : le lancer, pas l'étalage au sol)
- *     hitRider?: { damage?, effect?, status?, sizeAtMost?, slot?, weapon?, oncePerTurn?, save?, item?, whileActive? } | [...]
+ *     hitRider?: { damage?, effect?, status?, sizeAtMost?, slot?, weapon?, oncePerTurn?, save?, item?, whileActive?, ammunition? } | [...]
+ *                                               Arcana lot 6: `ammunition: true` — only an attack that fires ammunition;
+ *                                               `oncePerTurn: "<key>"` — one mark per turn shared by every item that names it
  *                                               faveur proposée au jet de dégâts d'une attaque qui touche, contre une
  *                                               utilisation de l'item (Ascendance gigante, §31) : les dés de l'activité
  *                                               `damage`, puis l'effet `effect` de l'item ou l'état `status` posés sur la

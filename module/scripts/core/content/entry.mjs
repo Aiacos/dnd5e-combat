@@ -21,6 +21,8 @@ import { validateSaveResist } from "../save-resist.mjs";
 import { validateCastFromBearer } from "../cast-from-bearer.mjs";
 import { validateAfterCast } from "../after-cast.mjs";
 import { validateOnSummon } from "../on-summon.mjs";
+import { validateAmmunitionHit } from "../ammunition-hit.mjs";
+import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
 import { validateRegeneration } from "../regeneration.mjs";
@@ -877,6 +879,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // Arcana Unleashed lot 3 (F1): after casting one's own spell, an activity offered or played, or a use regained (core/after-cast.mjs).
   if ( "afterCast" in entry ) errors.push(...validateAfterCast(entry.afterCast, at, CREATURE_TYPES));
   if ( "onSummon" in entry ) errors.push(...validateOnSummon(entry.onSummon, at));
+  // Arcana lot 6 (F7): the rule of an ammunition, played on the creature its attack hit (core/ammunition-hit.mjs).
+  if ( "ammunitionHit" in entry ) errors.push(...validateAmmunitionHit(entry.ammunitionHit, at));
+  // Arcana lot 6 (F10): spells cast without some of their components, or a granted spell cast at will (core/components.mjs).
+  if ( "spellComponents" in entry ) errors.push(...validateSpellComponents(entry.spellComponents, at));
   // Arcana lot 5 (F3): after another item's die or reroll turned a failure into a success, this item's activity is offered.
   if ( ("afterRollBonus" in entry) && !(isObject(entry.afterRollBonus) && (typeof entry.afterRollBonus.item === "string") && entry.afterRollBonus.item
     && isId(entry.afterRollBonus.activity) && Object.keys(entry.afterRollBonus).every(k => ["item", "activity"].includes(k))) ) {

@@ -408,7 +408,7 @@ export function validateExtras(entry, at, errors) {
   if ( ("hitRider" in entry) && !(Array.isArray(entry.hitRider)
     ? (entry.hitRider.length > 1) && entry.hitRider.every(r => validRider(r) && isId(r.name))
     : validRider(entry.hitRider)) ) {
-    errors.push(`${at}hitRider: { damage?, effect?, status?, sizeAtMost?, slot?: "pact", weapon?, oncePerTurn?: true, save?, item?, pays?, weaponDamage?: true, push?: { distance, units }, unarmed?: true, melee?: true, shield?: true, damageType?, sizeAbove?, formula?, weapons?: [weapon kinds], perTurn?: { count, while } }, or a list of at least two such options, each with name (activity id)`);
+    errors.push(`${at}hitRider: { damage?, effect?, status?, sizeAtMost?, slot?: "pact", weapon?, oncePerTurn?: true | shared key, save?, item?, pays?, weaponDamage?: true, push?: { distance, units }, unarmed?: true, melee?: true, shield?: true, damageType?, sizeAbove?, formula?, weapons?: [weapon kinds], perTurn?: { count, while }, ammunition?: true }, or a list of at least two such options, each with name (activity id)`);
   }
   // §373 : après un coup, des activités d'un item (Agripper, Pousser de l'Attaque à mains nues) proposées gratuitement contre la cible.
   if ( "hitFollowUp" in entry ) {
@@ -447,7 +447,7 @@ export function validateExtras(entry, at, errors) {
 /** Une faveur au toucher (`hitRider`), seule ou dans une liste (§372). */
 function validRider(r) {
   return isObject(r) && Object.keys(r).length
-    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn"].includes(k))
+    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition"].includes(k))
     && ["melee", "shield"].every(k => !(k in r) || (r[k] === true))
     && (!("damageType" in r) || ((typeof r.damageType === "string") && !!r.damageType))
     && (!("sizeAbove" in r) || (Number.isInteger(r.sizeAbove) && (r.sizeAbove >= 0)))
@@ -460,7 +460,9 @@ function validRider(r) {
     && (!("weaponDamage" in r) || (r.weaponDamage === true))
     && (!("slot" in r) || (r.slot === "pact"))
     && (!("weapon" in r) || (typeof r.weapon === "string"))
-    && (!("oncePerTurn" in r) || (r.oncePerTurn === true))
+    // Arcana lot 6: `oncePerTurn` may name a mark shared by several items (Arcane Shot); `ammunition` — an attack that fires it.
+    && (!("oncePerTurn" in r) || (r.oncePerTurn === true) || ((typeof r.oncePerTurn === "string") && !!r.oncePerTurn))
+    && (!("ammunition" in r) || (r.ammunition === true))
     && ["damage", "effect", "save"].every(k => !(k in r) || isId(r[k]))
     && (!("item" in r) || (typeof r.item === "string"))
     && (!("status" in r) || (typeof r.status === "string"))
@@ -471,5 +473,5 @@ function validRider(r) {
     && (!("formula" in r) || ((typeof r.formula === "string") && !!r.formula.trim()))
     && (!("weapons" in r) || (Array.isArray(r.weapons) && r.weapons.length && r.weapons.every(k => WEAPON_KINDS.includes(k))))
     && (!("perTurn" in r) || (isObject(r.perTurn) && Number.isInteger(r.perTurn.count) && (r.perTurn.count > 1) && (typeof r.perTurn.while === "string")
-      && !!r.perTurn.while && Object.keys(r.perTurn).every(k => ["count", "while"].includes(k)) && (r.oncePerTurn === true)));
+      && !!r.perTurn.while && Object.keys(r.perTurn).every(k => ["count", "while"].includes(k)) && !!r.oncePerTurn));
 }

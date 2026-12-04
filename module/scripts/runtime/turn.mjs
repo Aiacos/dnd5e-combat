@@ -247,7 +247,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   if ( lacking && !missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k)) ) missing.keys.unshift(lacking);
   // §409 (issue #44) : composante somatique sans main libre.
   // §567: the object put away for a spell weapon (asked before the cast) frees its hand for the somatic component too.
-  const handsFull = (casting && !pilot) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null }) : null;
+  const handsFull = (casting && !pilot) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null, usageConfig }) : null;
   // §22 : « en Rage, vous ne pouvez pas lancer de sorts ».
   const raging = isSpellCast(activity.item) && isRaging(activity.actor);   // §48 : lire un parchemin aussi
   // §163, §436 : Champ antimagie — aucun sort ne s'y lance ; §436 : ni activité d'objet magique (hors attaque d'arme : dnd5e retire déjà
