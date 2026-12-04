@@ -8,6 +8,10 @@ import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
 
+/** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
+const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
+  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType"].map(k => [k, true]));
+
 describe("Arcana Unleashed module: groundwork (lot 0)", () => {
   it("its table is one of the shipped entry tables", () => {
     expect(ENTRY_TABLES).toContain(ARCANA_UNLEASHED);
@@ -38,7 +42,7 @@ const shippedChange = (key, type, value) => ({ key, type, value, phase: "initial
 
 describe("Arcana Unleashed module: what the data plays wrong (lot 1)", () => {
   it("every entry is valid content, and its data fixes reach the shipped table", () => {
-    expect(validateTable(ARCANA_UNLEASHED)).toEqual([]);
+    expect(validateTable(ARCANA_UNLEASHED, { facts })).toEqual([]);
     for ( const [id, entry] of Object.entries(ARCANA_UNLEASHED) ) {
       if ( !entry.dataFixes ) continue;
       expect(validateDataFixes(entry.dataFixes), id).toEqual([]);
@@ -146,5 +150,87 @@ describe("Arcana Unleashed module: what the data plays wrong (lot 1)", () => {
       .toEqual(["system.rolls.ability.check.proficiency", "system.rolls.ability.save.proficiency"]);
     // The shared `pact-bond` of the other three vestiges is untouched.
     expect(CONTENT["pact-bond"]).toBeUndefined();
+  });
+});
+
+/** The repeated save at the end of the bearer's turn, through the effect the activity placed. */
+const resave = extra => ({ on: "endOfTurn", via: "effect", ...extra, do: [{ type: "resave" }] });
+/** An Arcane Shot option as declared: paid with an Arcane Shot use, ranged weapons, once per turn. */
+const shot = save => ({ pays: "arcane-shot", save, weapons: ["simpleR", "martialR"], oncePerTurn: true });
+
+/** Lot 2: one declaration per element, on the Core's existing keys. */
+const LOT_2 = [
+  ["uncertain-footing", { triggers: [resave()] }],
+  ["power-word-pain", { triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }] }],
+  ["inflict-doubt", { triggers: [resave()] }],
+  ["fractured-awareness", { triggers: [resave()] }],
+  ["entrancing-mirrors", { triggers: [resave()] }],
+  ["festering-blast", { triggers: [
+    { on: "startOfTurn", via: "effect", fromEffect: "VSYf8zZcRZmPMPcI", do: [{ type: "damage", to: "bearer", activity: "RsCrFQCmliHaBpsa" }] },
+    resave({ fromEffect: "VSYf8zZcRZmPMPcI" })] }],
+  ["vision-of-elapsing-eons", { triggers: [resave({ fromEffect: "aZLt7tuRmlrHcqgx" })],
+    actionEnds: { aZLt7tuRmlrHcqgx: { by: "other", verb: "wake" } } }],
+  ["disruptive-tune", { triggers: [{ on: "failedSave", do: [{ type: "breakConcentration" }] }] }],
+  ["wail-of-the-banshee", { hpTiers: [{ atMost: 50, damage: false, statuses: ["dead"] }, {}],
+    targets: { unaffectedIf: { "target.hasStatus": "deafened" } } }],
+  ["lightning-ring", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }] }],
+  ["aura-of-evasion", { aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" } }],
+  ["enervation", { tether: { attack: "Wz1G6ehApCxRIGxV", activity: "nBroxslQNb4EYmwW", range: { value: 60, units: "ft" } },
+    atTurnStart: { activity: "nBroxslQNb4EYmwW" }, endsWhen: { unaffected: "failedSave" }, lifesteal: { damageType: "necrotic", fraction: 0.5 } }],
+  ["summon-plant", { summon: { initiative: "after", vanishesAtZero: true } }],
+  ["summon-dinosaur", { summon: { initiative: "after", vanishesAtZero: true } }],
+  ["negative-energy-flood", { targetedSummon: true }],
+  ["catnap", { actionEnds: { f3Jeh6DvzX1HEpFL: { by: "other", verb: "wake" } }, triggers: [{ on: "isDamaged", via: "effect", do: [{ type: "remove" }] }] }],
+  ["banishing-shot", { hitRider: shot("GapxhFx9rRDVJx6N"), banishes: ["ntOgCY2MQYnFamTw"] }],
+  ["beguiling-shot", { hitRider: shot("P0uGMIBD8jkL3KHH") }],
+  ["enfeebling-shot", { hitRider: shot("pTMUeFzrvQANbp3t") }],
+  ["grasping-shot", { hitRider: shot("mobpmrt8tFt5gDPp"), actionEnds: { "4Jp3GPgCrdWibAr0": { by: "bearer", roll: "check" } } }],
+  ["shadow-shot", { hitRider: shot("sCVI6TttohLcAngc") }],
+  ["masterful-shots", { triggers: [{ on: "isMissed", do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }] }] }],
+  ["hypnotic-presence", { triggers: [{ on: "isDamaged", via: "effect", fromEffect: "zLMsPn4iL2ErHfkb", do: [{ type: "remove" }] }],
+    endsWhen: { apart: { distance: 10, units: "ft" } } }],
+  ["necromancy-spellbook", { summon: { initiative: "own", familiar: true } }],
+  ["grave-power", { ignoresResistance: { types: ["necrotic"], if: { "activity.classSpell": "wizard" } } }],
+  ["vestige-companion", { summon: { initiative: "after", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } }],
+  ["mystic-fighting-style", { spellsInAttack: { maxLevel: 0, class: "sorcerer" } }],
+  ["arcane-overload", { triggers: [{ on: "preDamageRoll", oncePerCast: true, ask: { uses: "nxDZvcsS6wIcEVXJ" },
+    if: { "activity.isSpell": true, "activity.school": "evo" }, do: [{ type: "damage", formula: "@prof", damageType: "weapon" }] }] }],
+  ["arcane-omens", { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"] } }],
+  ["transmuted-anatomy", { rollBonus: { activity: "7xhPWk70XHRpFMlp", on: ["save"], abilities: ["con"] } }],
+  ["portal-jumper", { usageLimits: { Fc2kkq313ZM4xd7K: { oncePerTurn: true } } }],
+  ["bellows-of-strangulation", { triggers: [resave()] }],
+  ["diamond-staff", { hitRider: { pays: "diamond-staff", cost: 2, save: "Z9F6LU9LgiiCdB2m", item: "diamond-staff", melee: true } }],
+  ["dissuader", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "4ONLGaqWtXgAdhUH" }] }] }],
+  ["blossom-rod", { actionEnds: { twZvAYRkNW9k9Qnb: { by: "other", verb: "wake" } },
+    triggers: [{ on: "isDamaged", via: "effect", fromEffect: "twZvAYRkNW9k9Qnb", do: [{ type: "remove" }] }] }],
+  ["frightening-appearance", { triggers: [{ on: "failedSave", do: [{ type: "disarm" }] },
+    { on: "endOfTurn", via: "effect", fromEffect: "JF2964X94UBJOuZ5", do: [{ type: "resave", unlessSeesOrigin: true }] }] }],
+  ["superior-magic-resistance", { saveAdvantage: ["magic"],
+    triggers: [{ on: "preAttackRoll", defends: true, if: { "activity.isSpell": true }, do: [{ type: "disadvantage" }] }] }],
+  ["banishing-blast", { banishes: ["ultNxraIdpobsS2r"] }],
+  ["overwhelming-radiance", { saveDisadvantageFor: ["undead"] }],
+  ["magic-binding-chains", { noSpells: true }],
+  ["recuperative-teleport", { teleport: { activity: "OKgvnqHKGFdxGbGX", then: "icCchVlCMFtRBHLr" } }],
+  ["divine-power", { cures: ["blinded", "deafened", "poisoned"], curesOn: "RgLGwyjSIVJY9JkJ" }]
+];
+
+describe("Arcana Unleashed module: declarations on existing bricks (lot 2)", () => {
+  it("every entry is valid content, each one alone too", () => {
+    expect(validateTable(ARCANA_UNLEASHED, { facts })).toEqual([]);
+    for ( const [id] of LOT_2 ) expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
+  });
+
+  it.each(LOT_2)("%s", (id, expected) => {
+    expect(CONTENT[id]).toMatchObject(expected);
+  });
+
+  it("each lot 2 identifier is a source pin of the module, or an entry of its own table", () => {
+    const pinned = new Set(Object.values(ARCANA_SOURCES));
+    for ( const [id] of LOT_2 ) expect(pinned.has(id) || (id in ARCANA_UNLEASHED), id).toBe(true);
+  });
+
+  it("the Blossom Rod's sleep spares whoever magic can't put to sleep, as Sleep does", () => {
+    const sleepless = CONTENT["blossom-rod"].targets.unaffectedIf.any;
+    expect(sleepless).toEqual(expect.arrayContaining([{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" }]));
   });
 });

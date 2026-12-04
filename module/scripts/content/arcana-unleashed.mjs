@@ -10,7 +10,20 @@
  * Lot 1: what the module's data plays wrong. Mostly `dataFixes` (core/data-fixes.mjs), each naming the value it expects to find
  * (`from`): an item of the same identifier from another source, or one edited by hand, is left as it is. Ids of activities and
  * effects read from a copy of the module's LevelDB packs (1.0.2, dnd5e 6.1.2).
+ *
+ * Lot 2: declarations on the Core's existing keys only (repeated saves, hit riders, summons, auras, tethers, cures…). What needs a
+ * new brick is left out and named in the comment of its entry; the full list, with the lot it goes to, is in the private notes.
  */
+
+/** A saving throw repeated at the end of each of the bearer's turns: the save of the activity that placed the effect. */
+const RESAVE_AT_TURN_END = Object.freeze({ on: "endOfTurn", via: "effect", do: [{ type: "resave" }] });
+
+/** An Arcane Shot option: offered on a hit with a ranged weapon, paid with an Arcane Shot use, its save played on the creature hit. */
+const arcaneShot = save => ({ pays: "arcane-shot", save, weapons: ["simpleR", "martialR"], oncePerTurn: true });
+
+/** Magical sleep (as the Sleep spell): no effect on a creature immune to Exhaustion, or that a feature keeps awake. */
+const SLEEPLESS = Object.freeze({ any: [{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" },
+  { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }] });
 
 /** A change of an effect, in the dnd5e 6 format (V14: `system.changes`). */
 const change = (key, type, value) => ({ key, type, value, phase: "initial", priority: null });
@@ -48,7 +61,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "uncertain-footing": {
     dataFixes: [{ effect: "AnCCtvz0Cgz1YOrj", path: "system.changes",
       from: [{ key: "system.attributes.movement.multiplier", type: "add", value: 0.5 }],
-      value: [change("system.attributes.movement.multiplier", "multiply", 0.5)] }]
+      value: [change("system.attributes.movement.multiplier", "multiply", 0.5)] }],
+    // Lot 2: the Intelligence save repeated at the end of each of the target's turns. No Dash while hampered: a later lot.
+    triggers: [RESAVE_AT_TURN_END]
   },
   // Zone of Amicability: its effect is a disabled passive one, and no activity places it. Placed by casting, on the caster (an
   // Emanation on self). Still too wide: every ability check, not only influence checks against a creature in the Emanation (noted
@@ -62,8 +77,66 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Power Word Pain: the damage always lands; the effect (Charmed and the rest) only on a target with 100 Hit Points or fewer, read
   // before the damage. The two other activities (save to cast, repeated save) are left out of the tiers.
+  // Lot 2: a Constitution save at the end of each of its turns ends the effect (placed by the damage activity: the save is declared,
+  // as Power Word Stun's). The Constitution save to cast a spell (spell lost, slot kept) is not `spellFailure` (a percentage): later lot.
   "power-word-pain": {
-    hpTiers: [{ atMost: 100, activities: ["ac0OI2jWxjQy6Rji"] }, { effects: [], activities: ["ac0OI2jWxjQy6Rji"] }]
+    hpTiers: [{ atMost: 100, activities: ["ac0OI2jWxjQy6Rji"] }, { effects: [], activities: ["ac0OI2jWxjQy6Rji"] }],
+    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }]
+  },
+  // Lot 2 — spells whose effect ends on a saving throw repeated at the end of each of the target's turns.
+  // Inflict Doubt, Fractured Awareness, Entrancing Mirrors: the save of the casting activity.
+  "inflict-doubt": { triggers: [RESAVE_AT_TURN_END] },
+  "fractured-awareness": { triggers: [RESAVE_AT_TURN_END] },
+  "entrancing-mirrors": { triggers: [RESAVE_AT_TURN_END] },
+  // Festering Blast: the poisoned creature takes the "Ongoing Poison Damage" activity at the start of each of its turns, and repeats
+  // the Constitution save at the end of each of them.
+  "festering-blast": {
+    triggers: [
+      { on: "startOfTurn", via: "effect", fromEffect: "VSYf8zZcRZmPMPcI", do: [{ type: "damage", to: "bearer", activity: "RsCrFQCmliHaBpsa" }] },
+      { on: "endOfTurn", via: "effect", fromEffect: "VSYf8zZcRZmPMPcI", do: [{ type: "resave" }] }
+    ]
+  },
+  // Vision of Elapsing Eons: the paralysis ends on a successful save at the end of the turn, or when another creature shakes the target
+  // out of it (an action, as waking a sleeper). The level of Exhaustion each failure adds is a later lot (Exhaustion bricks).
+  "vision-of-elapsing-eons": {
+    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "aZLt7tuRmlrHcqgx", do: [{ type: "resave" }] }],
+    actionEnds: { aZLt7tuRmlrHcqgx: { by: "other", verb: "wake" } }
+  },
+  // Disruptive Tune: a creature that fails the save loses the Concentration it holds (as Tavern Brawler's shove), on top of the
+  // effect's Disadvantage.
+  "disruptive-tune": { triggers: [{ on: "failedSave", do: [{ type: "breakConcentration" }] }] },
+  // Wail of the Banshee: a creature with 50 Hit Points or fewer drops to 0 and dies, without damage; above, the save as written. A
+  // creature that can't hear (Deafened) is not affected.
+  "wail-of-the-banshee": {
+    hpTiers: [{ atMost: 50, damage: false, statuses: ["dead"] }, {}],
+    targets: { unaffectedIf: { "target.hasStatus": "deafened" } }
+  },
+  // Lightning Ring: the Emanation follows the caster; a creature entering it or ending its turn in it makes the "Emanation Save"
+  // (once per turn, as Spirit Guardians). The Deafened condition lasts its minute outside the ring too: not zone-bound.
+  "lightning-ring": { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }] },
+  // Aura of Evasion: the effect (Advantage on Dexterity saves) on the caster and allies within 30 feet while the spell lasts (as Aura
+  // of Purity). Evasion inside the aura is not `evasion` (read from the bearer's own items, not from an aura's effect): later lot.
+  "aura-of-evasion": { aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" } },
+  // Enervation: the creature that the first activity targets stays tethered (out of 60 feet or behind Total Cover, the spell ends);
+  // "Drain Life" targets it alone, offered at the start of each of the caster's turns; the spell ends when the first save succeeds
+  // (nobody affected); the caster regains half the necrotic damage dealt (as Vampiric Touch).
+  "enervation": {
+    tether: { attack: "Wz1G6ehApCxRIGxV", activity: "nBroxslQNb4EYmwW", range: { value: 60, units: "ft" } },
+    atTurnStart: { activity: "nBroxslQNb4EYmwW" },
+    endsWhen: { unaffected: "failedSave" },
+    lifesteal: { damageType: "necrotic", fraction: 0.5 }
+  },
+  // Summon Plant, Summon Dinosaur: the spirit acts right after the caster and vanishes at 0 Hit Points (as the Player's Handbook summons).
+  "summon-plant": { summon: { initiative: "after", vanishesAtZero: true } },
+  "summon-dinosaur": { summon: { initiative: "after", vanishesAtZero: true } },
+  // Negative Energy Flood: "Raise Zombie" is aimed at the creature killed (as Finger of Death). Picking the activity by creature type
+  // and raising it at the start of the caster's next turn: left to the caster.
+  "negative-energy-flood": { targetedSummon: true },
+  // Catnap: the sleep ends when the sleeper takes damage, or when another creature wakes it with an action (as Sleep). The Short Rest
+  // after the full duration: left to the table.
+  "catnap": {
+    actionEnds: { f3Jeh6DvzX1HEpFL: { by: "other", verb: "wake" } },
+    triggers: [{ on: "isDamaged", via: "effect", do: [{ type: "remove" }] }]
   },
 
   // --- Subclass features ---
@@ -84,6 +157,41 @@ export const ARCANA_UNLEASHED = Object.freeze({
     spellSaveDisadvantage: "5tmVtEA1YGthZBlb",
     effectEnds: { "5tmVtEA1YGthZBlb": "casterTurnStart" }
   },
+  // Lot 2 — Arcane Shot options (Arcane Archer): offered on a hit with a ranged weapon, paid with an Arcane Shot use (as the Battle
+  // Master's maneuvers), the option's save then played on the creature hit (its dice are in the save: no die added to the hit).
+  // "Once per turn" is counted per option, not across the eight. Bursting, Piercing and Seeking Shot are not riders (an area, or a save
+  // that replaces the attack roll with the weapon's damage): later lots.
+  "banishing-shot": { hitRider: arcaneShot("GapxhFx9rRDVJx6N"), banishes: ["ntOgCY2MQYnFamTw"] },
+  // Beguiling Shot: the charmer chosen among the archer's allies, and the early end, are a later lot (`breaksOnOrigin` ends it on any
+  // creature, the book on the target only).
+  "beguiling-shot": { hitRider: arcaneShot("P0uGMIBD8jkL3KHH") },
+  // Enfeebling Shot: its four effects are filtered by level in the data (dnd5e `applicableEffects`).
+  "enfeebling-shot": { hitRider: arcaneShot("pTMUeFzrvQANbp3t") },
+  // Grasping Shot: the restrained creature escapes with an action (the item's "Escape Check"). Its end when the option is used again:
+  // later lot (`endsOnUse` ends a Concentration, not the effect of a former use).
+  "grasping-shot": { hitRider: arcaneShot("mobpmrt8tFt5gDPp"), actionEnds: { "4Jp3GPgCrdWibAr0": { by: "bearer", roll: "check" } } },
+  "shadow-shot": { hitRider: arcaneShot("sCVI6TttohLcAngc") },
+  // Masterful Shots (Arcane Archer 18): the Reaction is offered when an attack misses the archer. The half-Speed move without
+  // Opportunity Attacks and the ranged attack that follows: by hand (a later lot).
+  "masterful-shots": { triggers: [{ on: "isMissed", do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }] }] },
+  // Hypnotic Presence (Enchanter 3): the effect ends when the creature takes damage, or when it is more than 10 feet from the wizard.
+  // "Can't see or hear the wizard" is not an ending the Core reads: later lot.
+  "hypnotic-presence": {
+    triggers: [{ on: "isDamaged", via: "effect", fromEffect: "zLMsPn4iL2ErHfkb", do: [{ type: "remove" }] }],
+    endsWhen: { apart: { distance: 10, units: "ft" } }
+  },
+  // Necromancy Spellbook (Necromancer 3): the undead familiar enters combat as a familiar (as Find Familiar). Undead Vitality after a
+  // Necromancy spell: later lot ("after casting one's own spell").
+  "necromancy-spellbook": { summon: { initiative: "own", familiar: true } },
+  // Grave Power (Necromancer 6), Overwhelming Necrosis: the necrotic damage of the wizard's spells ignores Resistance. "While holding
+  // the spellbook" is not read. Its data fix and Exhaustion part: lot 8.
+  "grave-power": { ignoresResistance: { types: ["necrotic"], if: { "activity.classSpell": "wizard" } } },
+  // Vestige Companion (Vestige patron 3): acts right after the warlock, a new one replaces the former, vanishes at 0 Hit Points or with
+  // the warlock (as the Primal Companion). Its orders (Dodge by default, Bonus Action command): no command activity in the data, later lot.
+  "vestige-companion": { summon: { initiative: "after", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } },
+  // Mystic Fighting Style (Warrior of the Mystic Arts 6): a Sorcerer cantrip of one action instead of one attack of the Attack action
+  // (as War Magic; the book names an Unarmed Strike, the Core any attack).
+  "mystic-fighting-style": { spellsInAttack: { maxLevel: 0, class: "sorcerer" } },
 
   // --- Feats ---
   // Spell Subterfuge: its uses are 0. The book counts the modifier of the score the feat increased (Intelligence, Wisdom or Charisma),
@@ -91,6 +199,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "spell-subterfuge": {
     dataFixes: [{ path: "system.uses.max", from: "0", value: "max(@abilities.int.mod, @abilities.wis.mod, @abilities.cha.mod, 0)" }]
   },
+  // Lot 2 — Arcane Overload, Power Surge: the Proficiency Bonus added to one damage roll of an Evocation spell, once per cast, asked
+  // before the roll and paid with the activity's use (once per Long Rest), at the spell's damage type (as Empowered Evocation).
+  "arcane-overload": {
+    triggers: [{ on: "preDamageRoll", oncePerCast: true, ask: { uses: "nxDZvcsS6wIcEVXJ" }, if: { "activity.isSpell": true, "activity.school": "evo" },
+      do: [{ type: "damage", formula: "@prof", damageType: "weapon" }] }]
+  },
+  // Arcane Omens, Helpful Premonition: 1d4 added to the feat holder's own failed save, by Reaction. A creature's within 30 feet: lot 5.
+  "arcane-omens": { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"] } },
+  // Transmuted Anatomy, Resilient Anatomy: 1d4 added to a failed Constitution save, by Reaction.
+  "transmuted-anatomy": { rollBonus: { activity: "7xhPWk70XHRpFMlp", on: ["save"], abilities: ["con"] } },
+  // Portal Jumper, Portal Step: once per turn. Its cost in movement (15 feet): lot 7.
+  "portal-jumper": { usageLimits: { Fc2kkq313ZM4xd7K: { oncePerTurn: true } } },
 
   // --- Magic items ---
   "potion-of-dragons-breath-black": dragonBreath(DRAGON_BREATH.black),
@@ -110,11 +230,51 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Martialist's Quarterstaff: the staff already has Thrown, so "Make Throwable" (an enchantment that adds it) changed nothing and the
   // staff could always be thrown. The range 20/60 stays, for the enchantment.
   "martialists-quarterstaff": { dataFixes: withoutProperty(["foc", "mgc", "thr", "ver"], "thr") },
+  // Lot 2 — Bellows of Strangulation: the Incapacitated creature repeats the Constitution save at the end of each of its turns.
+  "bellows-of-strangulation": { triggers: [RESAVE_AT_TURN_END] },
+  // Diamond Staff, Stunning Hit: offered on a melee hit with the staff, for 2 of its charges; the Constitution save then played.
+  "diamond-staff": { hitRider: { pays: "diamond-staff", cost: 2, save: "Z9F6LU9LgiiCdB2m", item: "diamond-staff", melee: true } },
+  // Dissuader, Dissuading Aura: a creature entering the Emanation or ending its turn in it makes the Wisdom save (once per turn). The
+  // Repel Reaction (a creature coming within 5 feet): later lot.
+  "dissuader": { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "4ONLGaqWtXgAdhUH" }] }] },
+  // Blossom Rod (Somniferous), Sleep-Inducing Pollen: the sleep ends on damage or when another creature wakes the sleeper, and the
+  // pollen doesn't put to sleep a creature that magic can't put to sleep (as Sleep).
+  "blossom-rod": {
+    actionEnds: { twZvAYRkNW9k9Qnb: { by: "other", verb: "wake" } },
+    triggers: [{ on: "isDamaged", via: "effect", fromEffect: "twZvAYRkNW9k9Qnb", do: [{ type: "remove" }] }],
+    targets: { unaffectedIf: SLEEPLESS }
+  },
 
   // --- Creatures ---
   // Go to Ground (Groundlings): the reaction was offered and spent without reducing anything. Hit by an attack: the reaction, then half
   // the damage (as Toxic Escape). "While on the ground" is left to the one who answers.
   "go-to-ground": { triggers: [{ on: "isHit", do: [{ type: "use", activity: "EHT0Ar5z5r6afDOu" }, { type: "halve" }] }] },
+  // Lot 2 — Frightening Appearance (the six Illusory Dragons): a creature that fails the save drops what it holds; the Frightened
+  // creature repeats the save at the end of its turns only when it can't see the dragon (as Fear: the origin is the dragon).
+  "frightening-appearance": {
+    triggers: [
+      { on: "failedSave", do: [{ type: "disarm" }] },
+      { on: "endOfTurn", via: "effect", fromEffect: "JF2964X94UBJOuZ5", do: [{ type: "resave", unlessSeesOrigin: true }] }
+    ]
+  },
+  // Superior Magic Resistance (Spellguard): Advantage on saves against magic, Disadvantage on spell attacks against it (as the
+  // Spellguard Shield).
+  "superior-magic-resistance": {
+    saveAdvantage: ["magic"],
+    triggers: [{ on: "preAttackRoll", defends: true, if: { "activity.isSpell": true }, do: [{ type: "disadvantage" }] }]
+  },
+  // Banishing Blast (Abjurer Archmage): the creature that fails is sent to a demiplane — token hidden until the effect ends at the
+  // start of the archmage's next turn, back in the space it left (as Banishment).
+  "banishing-blast": { banishes: ["ultNxraIdpobsS2r"] },
+  // Overwhelming Radiance (Baelnorn): Undead make the save with Disadvantage.
+  "overwhelming-radiance": { saveDisadvantageFor: ["undead"] },
+  // Magic-Binding Chains (Venger): the restrained creature can't cast spells or take the Magic action.
+  "magic-binding-chains": { noSpells: true },
+  // Recuperative Teleport (Baelnorn): the teleport (range of the activity), then the healing on arrival.
+  "recuperative-teleport": { teleport: { activity: "OKgvnqHKGFdxGbGX", then: "icCchVlCMFtRBHLr" } },
+  // Healing Touch (Celestial and generic Vestige, under the shared `divine-power`): the healing ends one condition among Blinded,
+  // Deafened and Poisoned, for that activity only (another module's "Divine Power" has no such activity).
+  "divine-power": { cures: ["blinded", "deafened", "poisoned"], curesOn: "RgLGwyjSIVJY9JkJ" },
   // Pact Bond of the Celestial Vestige: the three other vestiges' feature carries its effect, this one has none (its own identifier,
   // content/sources.mjs).
   "celestial-pact-bond": {
