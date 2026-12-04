@@ -706,6 +706,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // the spellbook" (Grave Power, Death's Master), Otherworldly Familiar's spectral walk, Spore Spray, the vestige's Divine Power back at
   // a Short Rest, Ring of Dedicated Focus's die choice, Arcane Undertaker's "stabilize with Help" moment, Heist Planning Chamber's mile,
   // Evocation Barrage, Mounted Adept, Mage's Manacle's follow, Dream Weaver's distance, Darkening Ammunition's area: left to the GM.
+  // Necklaces of the Beastly Familiar: the familiar's transformation works (dnd5e); its return to its own form when the temporary Hit
+  // Points are gone or after 10 minutes is done by neither dnd5e nor DAS — left to the GM (user's decision, bench C2).
   // (Coded since the lot 9 notes, see their entries: Uncertain Footing's "no Dash", Beguiling and Grasping Shot's endings, Hypnotic
   // Presence's end on senses, Power Word Pain's save to cast, the Vestige Companion's command.)
   // Thief's Thimble: to decide with the Loot & Trade session (stealing belongs to that module).
