@@ -476,7 +476,7 @@ async function rollInClear(actor, formula, flavorKey, item) {
 
 /**
  * CA actuelle d'un token, comme le système la décrit sur un message d'attaque (targets-field.mjs:38).
- * §620: `sheet` — the sheet's AC even under the Total Cover status: the verdict judged this target through a cover condition
+ * §624: `sheet` — the sheet's AC even under the Total Cover status: the verdict judged this target through a cover condition
  * ("No cover" stacked on it, or a forced attack) and keeps its own cover bonus.
  */
 export async function currentAc(tokenUuid, { sheet=false }={}) {

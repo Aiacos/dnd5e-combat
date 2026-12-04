@@ -13,7 +13,7 @@ export function dexSaveTakesCover({ ability, area=false, ignores=false }) {
 
 /**
  * Le bonus que l'abri donne à la sauvegarde : 2, 5, ou 0 (pas d'abri ; un abri total n'a pas de bonus — la cible n'est pas visée).
- * §620: a cover condition's bonus is already in the creature's Dexterity save (dnd5e adds it, `inAc`): nothing more from the engine.
+ * §624: a cover condition's bonus is already in the creature's Dexterity save (dnd5e adds it, `inAc`): nothing more from the engine.
  */
 export function coverSaveBonus(cover) {
   if ( !Number.isFinite(cover?.bonus) ) return 0;

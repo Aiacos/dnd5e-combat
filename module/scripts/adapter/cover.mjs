@@ -15,7 +15,7 @@
  * pieds + moitié de la hauteur). Un plancher plein entre deux créatures est un abri total.
  *
  * Calculé sur le MJ actif, au moment du verdict (runtime/engine.mjs, enrich) : une paire par cible.
- * §620: a cover CONDITION on the target (`coverNone`, `coverHalf`, `coverThreeQuarters`, `coverTotal`) replaces the calculation:
+ * §624: a cover CONDITION on the target (`coverNone`, `coverHalf`, `coverThreeQuarters`, `coverTotal`) replaces the calculation:
  * `coverFor` returns it as the cover (`manual: true`, source "manual") and reads no wall, body, zone or earth. Several at once
  * (effects may stack them): "No cover" wins, otherwise the highest (core/cover.mjs, `statusCoverOf`). dnd5e already adds the bonus of
  * its Half / Three-Quarters statuses to the sheet's AC: the object says how much (`inAc`), and whoever adds a cover to an AC goes
@@ -281,7 +281,7 @@ function zoneCoverDetail(attacker, target, posA, activity=null, attackMode=null)
 }
 
 /**
- * §620: the cover a condition on this token states, as a cover object (`manual: true`), or null when it carries none.
+ * §624: the cover a condition on this token states, as a cover object (`manual: true`), or null when it carries none.
  * `inAc`: what dnd5e already put in the sheet's AC for it (`Actor5e#coverBonus`, added to `attributes.ac.cover` then to `ac.value`
  * unless the AC is overridden — data/actor/templates/attributes.mjs, `prepareArmorClass`).
  * @param {TokenDocument} target
@@ -296,7 +296,7 @@ export function conditionCoverOf(target) {
 
 /**
  * L'abri de la cible contre l'attaquant, ou null s'il n'y a rien à ajouter (pas d'abri, calcul impossible).
- * §620: a cover condition on the target is returned as is (`manual: true`, degree "none" for "No cover"), without any calculation.
+ * §624: a cover condition on the target is returned as is (`manual: true`, degree "none" for "No cover"), without any calculation.
  * @param {TokenDocument} attacker
  * @param {TokenDocument} target
  * @param {object} [options]
@@ -307,11 +307,11 @@ export function conditionCoverOf(target) {
  * @param {boolean} [options.seenOnly]  #33 : ne compter que les créatures que ce client voit (aperçu côté joueur).
  * @returns {{degree: string, bonus: number|null, byCreature: boolean, sources: string[], zone: string|null, manual?: boolean, inAc?: number}|null}
  *          #33 : `sources` — « wall », « surface », « creature », « zone » (`zone` : le nom du sort), « grapple », « earth » (§589),
- *          « manual » (§620: a cover condition).
+ *          « manual » (§624: a cover condition).
  */
 export function coverFor(attacker, target, { posA, quiet=false, activity=null, attackMode=null, seenOnly=false }={}) {
   if ( !attacker?.parent || (attacker.parent !== target?.parent) || !available ) return null;
-  // §620: a cover condition on the target is the cover — no canvas needed, nothing calculated.
+  // §624: a cover condition on the target is the cover — no canvas needed, nothing calculated.
   const stated = conditionCoverOf(target);
   if ( stated ) {
     if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${stated.degree} (condition on the target, not calculated)`);
@@ -354,7 +354,7 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   return { degree: cover.degree, bonus: cover.bonus, byCreature: cover.byCreature, sources: cover.sources ?? [], zone };
 }
 
-/** #33, §620: the degree a cover condition on the target states ("none" for "No cover"), or null. See `statusCoverOf` for several. */
+/** #33, §624: the degree a cover condition on the target states ("none" for "No cover"), or null. See `statusCoverOf` for several. */
 export function manualCoverOf(target) {
   return statusCoverOf(target?.actor?.statuses);
 }
