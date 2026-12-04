@@ -8,7 +8,7 @@ const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activit
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
   "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
   "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "activity.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "source.hasEffectFromTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater"].map(k => [k, true]));
-const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop";
+const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, helpsCheck";
 
 describe("validation d'une entrée", () => {
   it("accepte une entrée complète et bien formée", () => {
@@ -190,7 +190,7 @@ describe("contenu livré", () => {
       "action-surge", "adrenaline-rush", "agile", "aid", "air-element", "air-form", "alchemists-fire", "alert", "alter-self", "ambush",
       "ancient-might", "animal-friendship", "animate-dead", "animate-objects", "animate-trees", "animated-shield",
       "antilife-shell", "antimagic-cone", "antimagic-field", "antimatter-rifle", "antipathy-sympathy", "antitoxin",
-      "arcane-apotheosis", "arcane-artist", "arcane-eye", "arcane-gate", "arcane-hand", "arcane-omens", "arcane-overload", "arcane-recovery", "arcane-sword", "arcane-vigor",
+      "arcane-apotheosis", "arcane-artist", "arcane-eye", "arcane-gate", "arcane-hand", "arcane-omens", "arcane-overload", "arcane-recovery", "arcane-safeguard", "arcane-sword", "arcane-undertaker", "arcane-vigor",
       "arcane-ward", "archdruid", "armor-of-agathys", "armor-of-vulnerability", "arms-of-hadar",
       "arrow-catching-shield", "aspect-of-the-wilds", "assassinate", "athlete", "aun-benign-transposition", "aura-of-alacrity", "aura-of-authority",
       "aura-of-bravery", "aura-of-courage", "aura-of-devotion", "aura-of-evasion", "aura-of-life", "aura-of-protection", "aura-of-purity",
@@ -203,7 +203,7 @@ describe("contenu livré", () => {
       "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "blazing-movement", "blessed-healer", "blessed-strikes",
       "blessed-strikes-potent-spellcasting", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
-      "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance",
+      "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance",
       "boon-of-fate", "boon-of-fortitude", "boon-of-irresistible-offense", "boon-of-recovery", "boon-of-speed", "boon-of-spell-recall",
       "boon-of-the-iron-mind", "boon-of-the-night-spirit", "boots-of-elvenkind", "boots-of-speed", "boots-of-striding-and-springing",
       "bowl-of-commanding-water-elementals", "bracers-of-archery", "bracers-of-defense", "brass-horn-of-valhalla", "brave",
@@ -246,7 +246,7 @@ describe("contenu livré", () => {
       "elixir-of-health", "elusive", "emerald-elemental-gem", "empowered-channeling", "empowered-evocation", "empowered-spell", "enchantment-adept", "energy-drain", "enervation", "enfeebling-shot", "engulf",
       "enhance-ability", "enlarge-reduce", "ensnaring-strike", "entangle", "entangling-trail", "enthrall", "entrancing-mirrors", "esoteric-ward",
       "essence-of-ether", "ethereal-jaunt", "ethereal-stride", "etherealness", "evards-black-tentacles", "evasion", "evasive-footwork",
-      "ever-ready-shot", "eversmoking-bottle", "executioners-axe-enchanted", "expeditious-retreat", "extended-spell", "eye-and-hand-of-vecna",
+      "ever-ready-shot", "eversmoking-bottle", "evocation-sculptor", "executioners-axe-enchanted", "expeditious-retreat", "extended-spell", "eye-and-hand-of-vecna",
       "eye-rays", "eyebite", "eyes-of-the-eagle", "faerie-fire", "faithful-hound", "falling-net", "fanatical-focus",
       "fast-movement", "fear", "fear-aura", "feather-fall", "feign-death", "feinting-attack",
       "fell-word", "feral-pounce", "feral-strike", "festering-blast", "fetid-aura", "fetid-cloud", "fey-ancestry", "find-familiar", "find-steed",
@@ -264,7 +264,7 @@ describe("contenu livré", () => {
       "greater-magic-resistance", "greater-portent", "greater-restoration", "grenade-smoke", "guardian-of-faith", "guidance",
       "guiding-bolt", "gust-of-wind", "hail-of-thorns", "hammer-of-thunderbolts", "hammer-of-thunderbolts-enchanted", "hand-of-healing",
       "hand-of-ultimate-mercy", "harkons-bite", "harvest-undead", "haste", "heal", "healer", "healers-kit", "heat-aura", "heat-metal",
-      "heavy-armor-master", "heightened-focus", "heightened-spell", "hellish-rebuke", "helm-of-brilliance",
+      "heavy-armor-master", "heightened-focus", "heightened-spell", "heist-planning-chamber", "hellish-rebuke", "helm-of-brilliance",
       "helm-of-brilliance-enchanted", "helm-of-telepathy",
       "heroes-feast", "heroic-warrior", "heroism", "hex", "hideous-laughter", "hills-tumble",
       "hold-monster", "hold-person", "holy-aura", "holy-avenger-enchanted", "holy-nimbus", "holy-water", "hooded-lantern",

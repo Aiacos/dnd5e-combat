@@ -102,6 +102,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `dealsDamage` | the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source) |
 | `becomesBloodied` | the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window) |
 | `seesDrop` | another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source) |
+| `helpsCheck` | the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source) |
 
 ## Hooks d'autres espaces émis par le moteur
 
@@ -294,26 +295,27 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. backfire: explosion chance not rolled _(MJ)_
 12. weapon mastery: mark not used up _(MJ)_
 13. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
-14. Heroic Inspiration not offered on Initiative _(MJ)_
-15. Initiative d20 not rerolled _(MJ)_
-16. after casting one's own spell: nothing offered _(MJ)_
-17. effect end when the caster targets another creature: not judged _(MJ)_
-18. Rage: upkeep not recorded _(MJ)_
-19. swallow / engulf: action not tracked _(MJ)_
-20. GM queue: not refreshed (new message)
-21. fall damage not applied _(MJ)_
-22. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
-23. effect ending on the caster's action not removed _(MJ)_
-24. help _(MJ)_
-25. group roll: result not processed
-26. tether: not recorded _(MJ)_
-27. single card: roll not folded
-28. GM alert: not posted _(MJ)_
-29. HP cost: not paid _(MJ)_
-30. GM alert: banner not shown
-31. chat log purge _(MJ)_
-32. visual feedback: effect ending
-33. group roll: tracker not opened
+14. Heroic Inspiration not given by the activity _(MJ)_
+15. Heroic Inspiration not offered on Initiative _(MJ)_
+16. Initiative d20 not rerolled _(MJ)_
+17. after casting one's own spell: nothing offered _(MJ)_
+18. effect end when the caster targets another creature: not judged _(MJ)_
+19. Rage: upkeep not recorded _(MJ)_
+20. swallow / engulf: action not tracked _(MJ)_
+21. GM queue: not refreshed (new message)
+22. fall damage not applied _(MJ)_
+23. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
+24. effect ending on the caster's action not removed _(MJ)_
+25. help _(MJ)_
+26. group roll: result not processed
+27. tether: not recorded _(MJ)_
+28. single card: roll not folded
+29. GM alert: not posted _(MJ)_
+30. HP cost: not paid _(MJ)_
+31. GM alert: banner not shown
+32. chat log purge _(MJ)_
+33. visual feedback: effect ending
+34. group roll: tracker not opened
 
 ### `createCombatant`
 

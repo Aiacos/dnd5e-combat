@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1120 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
+1125 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -88,7 +88,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `durationByLevel` | 1 | `bestow-curse` |
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
 | `effectChanges` | 22 | `brutal-strike`, `caltrops`, `contagion`, `elemental-epitome`, `fool`, `gaseous-form`, … |
-| `effectDurations` | 6 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `dust-of-disappearance`, `intimidating-presence`, `scroll-of-protection`, `wand-of-paralysis` |
+| `effectDurations` | 7 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `dust-of-disappearance`, `heist-planning-chamber`, `intimidating-presence`, `scroll-of-protection`, … |
 | `effectEnds` | 55 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `brutal-strike`, `celestial-revelation`, `chill-touch`, … |
 | `effectsExpire` | 2 | `blessing-of-the-trickster`, `prayer-of-healing` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |
@@ -128,6 +128,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `fortitude` | 1 | `undead-fortitude` |
 | `freeCast` | 1 | `divine-intervention` |
 | `freeSomatic` | 1 | `war-caster` |
+| `givesInspiration` | 2 | `arcane-artist`, `arcane-undertaker` |
 | `globe` | 3 | `antimagic-field`, `globe-of-invulnerability`, `tiny-hut` |
 | `gmAlert` | 48 | `abjure-foes`, `antilife-shell`, `antimagic-field`, `boon-of-fate`, `compulsion`, `conjure-elemental`, … |
 | `grants` | 1 | `dragons-breath` |
@@ -268,7 +269,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `savesCharges` | 1 | `use-magic-device` |
 | `scatter` | 2 | `ball-bearings`, `caltrops` |
 | `scoreFloor` | 1 | `indomitable-might` |
-| `sculptSpells` | 1 | `sculpt-spells` |
+| `sculptSpells` | 3 | `boon-companions-bands`, `evocation-sculptor`, `sculpt-spells` |
 | `searchBonus` | 4 | `eyes-of-the-eagle`, `robe-of-eyes`, `sharp-eye-ravenloft`, `watchers` |
 | `seesInvisible` | 1 | `see-invisibility` |
 | `seesThroughOwnDarkness` | 1 | `power-of-shadow` |
@@ -315,7 +316,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `thrownDamage` | 1 | `thrown-weapon-fighting` |
 | `trace` | 7 | `armor-of-agathys`, `blade-ward`, `dispel-evil-and-good`, `flame-blade`, `moonlight-step`, `produce-flame`, … |
 | `transpose` | 1 | `tricksters-transposition` |
-| `triggers` | 312 | `abjure-foes`, `absorb-elements`, `absorption-ioun-stone`, `acid-arrow`, `air-element`, `ancient-might`, … |
+| `triggers` | 313 | `abjure-foes`, `absorb-elements`, `absorption-ioun-stone`, `acid-arrow`, `air-element`, `ancient-might`, … |
 | `turnStartHeal` | 1 | `survivor` |
 | `untypedDamage` | 3 | `freezing-sphere`, `mm-wight-life-drain`, `otilukes-freezing-sphere` |
 | `upkeep` | 1 | `crown-of-madness` |
@@ -383,6 +384,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `falls → use` | 2 | `ring-of-feather-falling`, `slow-fall` |
 | `falls,allyFalls → cancel` | 1 | `feather-fall` |
 | `falls,allyFalls → use` | 1 | `feather-fall` |
+| `helpsCheck → use` | 1 | `arcane-safeguard` |
 | `hit → mark` | 1 | `booming-blade` |
 | `hit → move` | 5 | `repelling-blast`, `ring-of-the-ram`, `shield-of-the-cavalier`, `thorn-whip`, `vine-attack` |
 | `hit → status` | 6 | `eldritch-smite`, `giant-slayer-enchanted`, `hammer-of-thunderbolts-enchanted`, `mace-of-smiting`, `sword-of-sharpness-enchanted`, `vine-attack` |
@@ -426,7 +428,7 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (266 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (267 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |

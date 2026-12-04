@@ -25,6 +25,7 @@ import { validateAmmunitionHit } from "../ammunition-hit.mjs";
 import { validateSwapPlaces } from "../swap.mjs";
 import { validateExhaustionOnUse } from "../hp-moments.mjs";
 import { validateWeaponDamage } from "../weapon-damage.mjs";
+import { validateSculpt } from "../sculpt.mjs";
 import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
@@ -400,7 +401,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       && (!("activities" in k) || (Array.isArray(k.activities) && k.activities.length && k.activities.every(isId)));
     if ( !ok ) errors.push(`${at}killsAtZero: true or { types?, sizeAtMost?, activities? }`);
   }
-  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "wardsAtZero", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "evasion", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "greatWeaponFighting", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "sculptSpells", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
+  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "wardsAtZero", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "evasion", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "greatWeaponFighting", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
   // Comme `saveIgnoresCover` pour une sauvegarde : les attaques de l'item ignorent l'abri partiel et aux trois quarts (`"half"` : le
   // partiel seul).
   if ( ("attackIgnoresCover" in entry) && ![true, "half"].includes(entry.attackIgnoresCover) ) {
@@ -688,6 +689,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( ("locksExhaustion" in entry) && (entry.locksExhaustion !== true) ) errors.push(`${at}locksExhaustion: true or absent`);
   if ( "exhaustionOnUse" in entry ) errors.push(...validateExhaustionOnUse(entry.exhaustionOnUse, at));
   if ( "weaponDamage" in entry ) errors.push(...validateWeaponDamage(entry.weaponDamage, at));
+  if ( "sculptSpells" in entry ) errors.push(...validateSculpt(entry.sculptSpells, `${at}sculptSpells`));
+  // Arcana lot 9 (F15): the activity whose use gives Heroic Inspiration.
+  if ( ("givesInspiration" in entry) && !(isObject(entry.givesInspiration) && isId(entry.givesInspiration.activity)
+    && Object.keys(entry.givesInspiration).every(k => ["activity", "self"].includes(k))
+    && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
+    errors.push(`${at}givesInspiration: { activity, self?: true }`);
+  }
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
   }

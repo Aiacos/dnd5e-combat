@@ -237,6 +237,8 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
   const caster = activity?.actor ?? null;
   const casterToken = caster?.getActiveTokens?.(false, true)?.[0] ?? null;
   let sculpts = plan.sculpt ?? 0;
+  // Arcana lot 9 (F14): the caster itself (`sculptSelf`), and the other wearer of a bonded item (`sculptBonds`), each band spending a use.
+  const bonds = [];
   for ( const target of targets ) {
     const token = await fromUuid(target.token);
     const statuses = statusesOf(token);
@@ -269,14 +271,38 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
       duplicates: plan.attack ? duplicatesAgainst(token?.actor, origin?.actor) : 0,
       // §20 : Esquive totale (Roublard, Moine, monstres) — jugée à l'application (core/action.mjs, `applicationPlan`).
       evasion: !!plan.save && (evades(token?.actor) || ((avoids(token?.actor) || magicEvasionAgainst(token?.actor, activity)) ? "any" : false)),
-      sculpted: (sculpts > 0) && !!token && !!casterToken && (token.actor !== caster) && areAllies(token, casterToken)
-        && (sculpts-- > 0),
+      sculpted: (!!plan.sculptSelf && !!token && !!caster && (token.actor === caster))
+        || bondedSpared(plan.sculptBonds, caster, token, bonds)
+        || ((sculpts > 0) && !!token && !!casterToken && (token.actor !== caster) && areAllies(token, casterToken)
+        && (sculpts-- > 0)),
       // O9a (§354) : « tout coup critique contre vous devient un coup normal » (armure en adamantium portée : propriété `ada` de dnd5e).
       noCrit: !!plan.attack && wearsAdamantine(token?.actor),
       unaffected
     });
   }
+  if ( bonds.length ) await spendBonds(caster, bonds);
   return out;
+}
+
+/** Arcana lot 9 (F14): the other wearer of a bonded item of the caster — an equipped item of that identifier with a use left. */
+function bondedSpared(identifiers, caster, token, bonds) {
+  if ( !identifiers?.length || !token?.actor || !caster || (token.actor === caster) ) return false;
+  const item = token.actor.items.find(i => identifiers.includes(identifierOf(i).id) && (i.system?.equipped !== false)
+    && ((Number(i.system?.uses?.value) || 0) > 0));
+  if ( !item ) return false;
+  bonds.push(item);
+  return true;
+}
+
+/** One use spent on each bonded item that spared its wearer, and on the caster's own item of the same identifier. */
+async function spendBonds(caster, partners) {
+  const spend = item => item.update({ "system.uses.spent": (Number(item.system?.uses?.spent) || 0) + 1 });
+  for ( const partner of partners ) {
+    const own = caster.items.find(i => identifierOf(i).id === identifierOf(partner).id);
+    try { await Promise.all([spend(partner), ...(own ? [spend(own)] : [])]); }
+    catch ( err ) { console.warn(`${MODULE_ID} | ${partner.name}: use not spent`, err); }
+    log(`${partner.name}: ${partner.actor?.name} spared by ${caster.name}'s area, a use spent on each band`);
+  }
 }
 
 /**

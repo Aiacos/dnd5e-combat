@@ -26,6 +26,8 @@ import { rerolledD20, damageDiceLow, keptOf } from "../core/heroic.mjs";
 import { HEROIC_QUERY, HEROIC_SETTING, askHeroic, d20Facts, damageDice, hasHeroic, handleHeroicQuery, spendHeroic } from "../adapter/heroic.mjs";
 import { route } from "./router.mjs";
 import { loc, log, notice, tokenOfActor, waitForDice } from "./shared.mjs";
+import { contentOf } from "../adapter/content.mjs";
+import { speakerTokenOf } from "../adapter/turn.mjs";
 
 /** Le résultat de la question posée sur un jet (un `Roll` ou l'id d'un message), pour les dés qui attendent leur tour. */
 const pending = new WeakMap();
@@ -199,7 +201,31 @@ export async function setHeroic(actor, on) {
   return true;
 }
 
+/**
+ * Arcana lot 9 (F15): `givesInspiration` — the use of that activity gives Heroic Inspiration to its targets (Arcane Artist: an ally), or
+ * to its user (`self`). On the active GM, from the usage card; every client sees and hears it.
+ */
+async function onInspiringUsage(message) {
+  if ( message.type !== "usage" ) return;
+  const activity = message.getAssociatedActivity?.();
+  const rule = activity?.item ? contentOf(activity.item).entry?.givesInspiration : null;
+  if ( !rule || (rule.activity !== activity.id) ) return;
+  const user = speakerTokenOf(message);
+  const tokens = rule.self ? [user] : (message.system?.targets ?? []).map(t => fromUuidSync(t.token, { strict: false }));
+  const actors = [...new Set(tokens.filter(Boolean).map(t => t.actor).filter(Boolean))];
+  if ( !actors.length ) { ui.notifications.info(loc("Heroique.SansCible", { item: activity.item.name })); return; }
+  for ( const actor of actors ) {
+    if ( !(await setHeroic(actor, true)) ) continue;
+    const token = tokenOfActor(actor);
+    if ( token ) notice(token, { key: "Retour.InspirationDonnee", data: { item: activity.item.name } }, "gain",
+      { all: true, action: "stage", outcome: "success" });
+    log(`${activity.item.name}: Heroic Inspiration given to ${actor.name}`);
+  }
+}
+
 export function registerHeroic() {
+  route("createChatMessage", message => onInspiringUsage(message).catch(err => console.error(`${MODULE_ID} | inspiration gift`, err)),
+    { executor: true, label: "Heroic Inspiration not given by the activity" });
   game.settings.register(MODULE_ID, HEROIC_SETTING, {
     name: `DND5ECOMBAT.Reglage.${HEROIC_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${HEROIC_SETTING}.Aide`,
     scope: "client", config: true, type: String, default: "on",

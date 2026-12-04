@@ -107,7 +107,8 @@ export const MOMENTS = Object.freeze({
   attackMisses: "the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source)",
   dealsDamage: "the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source)",
   becomesBloodied: "the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window)",
-  seesDrop: "another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source)"
+  seesDrop: "another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source)",
+  helpsCheck: "the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source)"
 });
 
 /** Les moments dont les déclarations sont portées par les EFFETS de la créature concernée (`via: "effect"`). */

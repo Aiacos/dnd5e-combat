@@ -418,6 +418,13 @@ export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null }
     { activity, auto, promptKey: "ReactionInflige", what: "dealing damage" });
 }
 
+/** Arcana lot 9 (F15): `helpsCheck` — a window for the creature that just helped an ally's check; the ally is the source. */
+export function windowHelpsCheck(helperTokenUuid, allyTokenUuid) {
+  if ( !helperTokenUuid || !allyTokenUuid || (helperTokenUuid === allyTokenUuid) ) return;
+  fireTargetWindow("helpsCheck", [helperTokenUuid], allyTokenUuid, fromUuidSync(allyTokenUuid, { strict: false })?.name ?? "",
+    { promptKey: "ReactionSoutien", what: "helping" });
+}
+
 /** Arcana lot 8 (F12): `becomesBloodied` — a reaction window for the creature itself. */
 export function windowBecomesBloodied(tokenUuid) {
   if ( tokenUuid ) fireTargetWindow("becomesBloodied", [tokenUuid], null, "", { promptKey: "ReactionEnsanglante", what: "bloodied" });

@@ -17,7 +17,8 @@ import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
 import { guidanceSpellOf, guidanceEffectFor } from "../adapter/skill-aid.mjs";
 import { inspirationSourceOf, usesLeftFor } from "../adapter/inspiration.mjs";
 import { castOnTargets } from "./actions.mjs";
-import { log, loc, say, locEsc } from "./shared.mjs";
+import { windowHelpsCheck } from "./reactions.mjs";
+import { log, loc, say, locEsc, tokenOfActor } from "./shared.mjs";
 
 export const SKILL_AID_QUERY = `${MODULE_ID}.skillAid`;
 
@@ -39,6 +40,7 @@ async function perform({ kind, helper, tester, skill, tool }) {
   if ( kind === "help" ) {
     await say({ actor }, locEsc("AideTest.CarteSoutien", { helper: actor.name, name: target.name, test: what }));
     log(`help: ${actor.name} helps ${target.name} with their ${what} check (Advantage)`);
+    windowHelpsCheck(tokenOfActor(actor)?.uuid ?? null, target.uuid);   // Arcana lot 9 (F15): what the Help triggers (Arcane Safeguard)
     return true;
   }
   if ( kind === "inspiration" ) {

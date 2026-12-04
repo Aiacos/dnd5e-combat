@@ -1124,8 +1124,14 @@
  *                                               Melf : « sur un échec, la moitié des dégâts initiaux seulement ») — comme le Sort mineur appuyé
  *     potentCantrip?: true                      Sort mineur appuyé (§28) : un tour de magie à dégâts du porteur, raté ou sauvegardé, fait
  *                                               la moitié des dégâts, sans effet
- *     sculptSpells?: true                       Façonneur de sorts (§28) : dans un sort d'Évocation à sauvegarde du porteur, jusqu'à
- *                                               1 + son niveau alliés réussissent d'office et ne subissent rien
+ *     sculptSpells?: true | { school?, count?, self?, area?, features?, bonded? }
+ *                                               Façonneur de sorts (§28) : dans un sort d'Évocation à sauvegarde du porteur, jusqu'à
+ *                                               1 + son niveau alliés réussissent d'office et ne subissent rien. Arcana lot 9 (F14), the
+ *                                               object form: `school` (null: any), a fixed `count`, `self` (the caster too), `area`
+ *                                               (only with a template), `features` (a feature's or item's activity too), `bonded`
+ *                                               (only the wearer of an item of the same identifier, one use spent on each) — core/sculpt.mjs
+ *     givesInspiration?: { activity, self? }    Arcana lot 9 (F15): using that activity gives Heroic Inspiration to its targets (`self`:
+ *                                               to the user, the targets ignored)
  *     supremeHealing?: true                     le porteur soigne au maximum des dés avec un sort ou une Conduit divin (§27)
  *     stabilizes?: true                         utiliser l'item stabilise la cible à 0 PV, sans test (trousse de soins, §50)
  *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel? }

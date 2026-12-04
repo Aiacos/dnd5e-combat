@@ -28,7 +28,8 @@ import { placesOwnResistance } from "../core/turn-resistance.mjs";
 import { siblingSaveOf, soleSaveOf, sizeGateOf } from "../core/riders.mjs";
 import { chargeOnlyEffects } from "../core/variants.mjs";
 import { variantPlanOf, useTimeVariant, advantageVariantOf } from "./variants.mjs";
-import { contentOf, castItemOf, entryOfIdentifier, rangeUnitsOf } from "./content.mjs";
+import { contentOf, castItemOf, entryOfIdentifier, identifierOf, rangeUnitsOf } from "./content.mjs";
+import { sculptFor } from "../core/sculpt.mjs";
 import { declaredBasicsOf } from "./basics.mjs";
 import { projectilesOf } from "./projectiles.mjs";
 import { declarationsOfItem } from "./triggers.mjs";
@@ -334,7 +335,10 @@ export function readUsage(message) {
 function casterRules(activity, plan, message=null) {
   const item = activity?.item;
   const actor = activity?.actor;
-  if ( !isSpellCast(item) || !actor ) return plan;   // §48 : un parchemin aussi
+  if ( !actor ) return plan;
+  const spell = isSpellCast(item);
+  const sculpt = plan.save ? sculptOf(activity, spell, message) : null;
+  if ( !spell ) return sculpt ? { ...plan, ...sculpt } : plan;   // §48 : un parchemin aussi
   const has = key => actor.items.some(i => contentOf(i).entry?.[key] === true);
   const level = spellLevelOf(item);
   const out = { ...plan };
@@ -343,13 +347,29 @@ function casterRules(activity, plan, message=null) {
   if ( plan.damage && plan.attack && (contentOf(item).entry?.halfOnMiss === true) ) out.potent = true;
   // §296 : « 1 + le niveau du sort » — le niveau auquel il est lancé (dnd5e note la montée sur le message : `system.scaling` ; §406 : pas
   // dans ses flags, que dnd5e 6 n'écrit plus).
-  if ( plan.save && (spellSchoolOf(item) === "evo") && has("sculptSpells") ) out.sculpt = 1 + level + (Number(message?.system?.scaling) || 0);
+  // Arcana lot 9 (F14): the rule may be set (core/sculpt.mjs) — any school, a fixed count, the caster too, a bonded creature.
+  if ( sculpt ) Object.assign(out, sculpt);
   // §32 : Métamagie portée par la carte — Sort prévenant : autant d'alliés que le modificateur de Charisme (au moins un) réussissent
   // d'office, comme le Façonneur de sorts ; Sort intensifié : la première cible hostile a le Désavantage (adapter/saves.mjs).
   const meta = usageMetamagic(message);
   if ( plan.save && meta.includes("careful") ) out.sculpt = Math.max(out.sculpt ?? 0, Math.max(1, Number(actor.system.abilities?.cha?.mod) || 0));
   if ( plan.save && meta.includes("heightened") ) out.heightened = true;
   return out;
+}
+
+/**
+ * Arcana lot 9 (F14): what the caster's `sculptSpells` rules spare in this use, as plan fields — `sculpt` (allies), `sculptSelf`,
+ * `sculptBonds` (identifiers of the bonded items whose other wearer is spared); null when nothing.
+ */
+function sculptOf(activity, spell, message) {
+  const rules = activity.actor.items.filter(i => contentOf(i).entry?.sculptSpells)
+    .map(i => ({ rule: contentOf(i).entry.sculptSpells, identifier: identifierOf(i).id, usesLeft: Number(i.system?.uses?.value) || 0 }));
+  if ( !rules.length ) return null;
+  const level = spell ? spellLevelOf(activity.item) + (Number(message?.system?.scaling) || 0) : 0;
+  const found = sculptFor(rules, { spell, school: spell ? spellSchoolOf(activity.item) : null, level, area: !!templateOf(activity)?.type });
+  if ( !found ) return null;
+  return { ...(found.count ? { sculpt: found.count } : {}), ...(found.self ? { sculptSelf: true } : {}),
+    ...(found.bonds.length ? { sculptBonds: found.bonds } : {}) };
 }
 
 /**

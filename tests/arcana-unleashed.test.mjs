@@ -556,3 +556,41 @@ describe("Arcana Unleashed module: Exhaustion, moments, damage (lot 8)", () => {
     valid("blood-amulet");
   });
 });
+
+describe("Arcana Unleashed module: sculpting, Help, bastions (lot 9)", () => {
+  const valid = id => expect(validateEntry(ARCANA_UNLEASHED[id], { facts }), id).toEqual([]);
+
+  it("Evocation Sculptor: the archmage and five creatures spared by its area spells, any school", () => {
+    expect(CONTENT["evocation-sculptor"].sculptSpells).toEqual({ school: null, count: 5, self: true, area: true });
+    valid("evocation-sculptor");
+  });
+
+  it("Boon Companions' Bands: the other wearer spared by an area spell or feature", () => {
+    expect(CONTENT["boon-companions-bands"].sculptSpells).toEqual({ school: null, area: true, features: true, bonded: true });
+    valid("boon-companions-bands");
+  });
+
+  it("Arcane Artist: its activity gives Heroic Inspiration, still offered after an Illusion spell", () => {
+    expect(CONTENT["arcane-artist"].givesInspiration).toEqual({ activity: "A0knmPb3QQHbFO5C" });
+    expect(CONTENT["arcane-artist"].afterCast).toMatchObject({ activity: "A0knmPb3QQHbFO5C", school: "ill" });
+    valid("arcane-artist");
+  });
+
+  it("Arcane Safeguard: Sheltering Aid offered to the ally the wearer helps", () => {
+    expect(CONTENT["arcane-safeguard"].triggers).toEqual([{ on: "helpsCheck", free: true,
+      do: [{ type: "use", activity: "Byu4B3HZFwd56nuW", target: "source", free: true }] }]);
+    valid("arcane-safeguard");
+  });
+
+  it("Arcane Undertaker: Understanding of Death gives its user Heroic Inspiration", () => {
+    expect(CONTENT["arcane-undertaker"].givesInspiration).toEqual({ activity: "tTJUeXT9SioiENdC", self: true });
+    valid("arcane-undertaker");
+  });
+
+  it("Heist Planning Chamber: the six Advantage effects last 7 days", () => {
+    const d = CONTENT["heist-planning-chamber"].effectDurations;
+    expect(Object.keys(d)).toHaveLength(6);
+    for ( const v of Object.values(d) ) expect(v).toEqual({ seconds: 604800 });
+    valid("heist-planning-chamber");
+  });
+});

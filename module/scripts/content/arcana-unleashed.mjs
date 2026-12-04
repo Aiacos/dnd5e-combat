@@ -267,8 +267,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Lot 3 — origin and general feats answering one's own spells (`afterCast`).
   // Arcane Artist, Inspiring Magic: after an Illusion spell (cantrips too), offered to an ally the caster sees within 30 feet. The Heroic
-  // Inspiration it gives is not automated yet (family F15, lot 9): granted by hand from the card.
-  "arcane-artist": { afterCast: { activity: "A0knmPb3QQHbFO5C", school: "ill", target: "creature" } },
+  // Inspiration it gives: `givesInspiration` (lot 9, F15).
+  "arcane-artist": { afterCast: { activity: "A0knmPb3QQHbFO5C", school: "ill", target: "creature" }, givesInspiration: { activity: "A0knmPb3QQHbFO5C" } },
   // Abjuration Adept, Protective Ward: after an Abjuration spell cast with a slot, Temporary Hit Points (twice the slot's level) offered
   // to the caster or a creature it sees within 30 feet.
   "abjuration-adept": { afterCast: { activity: "fnMTCyaHQHia4qsV", school: "abj", slot: true, target: "creature", scaling: "slot" } },
@@ -440,6 +440,20 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "blood-amulet": { triggers: [{ on: "dealsDamage", free: true, do: [{ type: "use", activity: "6YuTh2XgNq7F2fpA", target: "source", free: true }] }] },
   // Iron Body (lot 8, F8): the creature under the spell gains no Exhaustion level.
   "iron-body": { locksExhaustion: true },
+  // Lot 9 — F14, F15, bastions.
+  // Evocation Sculptor (Evoker Archmage, F14): the archmage and five creatures it chooses are spared by its area spells.
+  "evocation-sculptor": { sculptSpells: { school: null, count: 5, self: true, area: true } },
+  // Boon Companions' Bands (F14): an area spell or feature of one wearer spares the other wearer; a use spent on both bands.
+  "boon-companions-bands": { sculptSpells: { school: null, area: true, features: true, bonded: true } },
+  // Arcane Safeguard (F15): when the wearer gives the Help action to an ally's check, Sheltering Aid's Temporary Hit Points offered to
+  // that ally.
+  "arcane-safeguard": { triggers: [{ on: "helpsCheck", free: true, do: [{ type: "use", activity: "Byu4B3HZFwd56nuW", target: "source", free: true }] }] },
+  // Arcane Undertaker (F15): Understanding of Death gives its user Heroic Inspiration. Stabilizing with the Help action is not played by
+  // the Core: the player uses the activity when it happens.
+  "arcane-undertaker": { givesInspiration: { activity: "tTJUeXT9SioiENdC", self: true } },
+  // Heist Planning Chamber (bastion): the six Advantage effects (from dnd5e's effects compendium) last 7 days. The one-mile limit: GM.
+  "heist-planning-chamber": { effectDurations: Object.fromEntries(["5HlJv9a1SWS0VAgk", "7JnP4TMIbonHe8bY", "1KYRLxls2nXAaKPk",
+    "diFA6M9qKuhlvR1S", "DSYSCP3ffRtZLezA", "s4VzIMyPYq0UNmbB"].map(id => [id, { seconds: 604800 }])) },
   ...MASTERED_SCHOOLS,
   ...AMMUNITION
 });
