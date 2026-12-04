@@ -35,6 +35,7 @@ la sélection sans rien jouer.
 | `apercu-abri` |  | §624 | sources, état posé à la main, cohérence avec le verdict |
 | `appel-de-la-foudre` |  | §70 | nuage qui reste, éclair visé dessous, orage déjà là, relance |
 | `applicateur-effets` |  | §628 | GM menu entry and its setting, index, bare copy on two tokens, durations, undo, statuses, immunity |
+| `applicateur-favoris` |  | §629 | Gone effect |
 | `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
 | `armes-de-sort` |  | §16.41 | Lame de feu, Arme élémentaire |

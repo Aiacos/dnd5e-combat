@@ -781,11 +781,12 @@ async function combatOutcome({ action="read", combatId=null, tokenId=null }={}) 
  * from one call to the next). `open`: a new window on `tokenIds`; then, in order: `refresh`, `search` (the text typed), `kind` (a
  * chip: a kind of `ROW_KINDS`, null for « All »), `passive` (the checkbox), `pick` (a row: its key, its name, or `{ name, from }`
  * where `from` is part of its source line), `preset` (a duration button), `custom` (`{ value, units, expiry }` typed for the preset
- * `custom`), `force` (the immune checkbox), `doubleClick` (a row, as `pick`: applies it with its own duration), `apply`, `undo`.
+ * `custom`), `force` (the immune checkbox), `doubleClick` (a row, as `pick`: applies it with its own duration), `apply`, `undo`,
+ * `star` (a row, as `pick`, or the key of a favourite whose source is gone: its star is clicked).
  * Returns what the window shows; `close`: it is closed before returning.
  */
 async function effectApplier({ tokenIds=null, open=false, refresh=false, search=null, kind, passive=null, pick=null, preset=null, custom=null,
-  force=null, doubleClick=null, apply=false, undo=false, close=false }={}) {
+  force=null, doubleClick=null, apply=false, undo=false, star=null, close=false }={}) {
   gmOnly();
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const until = async (test, what) => {
@@ -833,14 +834,27 @@ async function effectApplier({ tokenIds=null, open=false, refresh=false, search=
     else { button.click(); await idle(); }
   }
   if ( undo ) { root.querySelector("[data-do=undo]").click(); await idle(); }
+  if ( star ) {
+    const button = ((typeof star === "string") ? root.querySelector(`[data-star="${CSS.escape(star)}"]`) : null) ?? rowOf(star).querySelector("[data-star]");
+    const before = button.getAttribute("aria-pressed");
+    button.click();
+    await until(() => root.querySelector(`[data-star="${CSS.escape(button.dataset.star)}"]`)?.getAttribute("aria-pressed") !== before, "the star");
+  }
   const list = root.querySelector(".das-effect-applier__list");
   const button = root.querySelector("[data-do=apply]");
   const state = app.state;
+  // The section a row sits in: the last section title before it (none while the GM searches).
+  const sectionOf = el => { for ( let p = el.previousElementSibling; p; p = p.previousElementSibling ) if ( p.dataset.section ) return p.dataset.section; return null; };
   const out = {
     window: true, title: app.title, classes: Array.from(app.element.classList), targets: root.querySelector(".das-effect-applier__targets").textContent.trim(),
     indexed: state.rows, info: state.info, total: Number(list.dataset.total ?? 0),
-    rows: Array.from(list.querySelectorAll(".das-effect-applier__row"), el => ({ key: el.dataset.key, name: el.querySelector(".name").firstChild?.textContent ?? "",
-      from: el.querySelector(".name small")?.textContent ?? "", duration: el.querySelector(".duration").textContent, on: el.classList.contains("on") })).slice(0, 40),
+    rows: Array.from(list.querySelectorAll(".das-effect-applier__row"), el => ({ key: el.dataset.key ?? el.querySelector("[data-star]")?.dataset.star ?? null, name: el.querySelector(".name").firstChild?.textContent ?? "",
+      from: el.querySelector(".name small")?.textContent ?? "", duration: el.querySelector(".duration").textContent, on: el.classList.contains("on"),
+      star: el.querySelector("[data-star]")?.getAttribute("aria-pressed") === "true", starLabel: el.querySelector("[data-star]")?.getAttribute("aria-label") ?? null,
+      missing: el.classList.contains("missing"), section: sectionOf(el) })).slice(0, 40),
+    sections: Array.from(list.querySelectorAll(".das-effect-applier__section"), el => ({ id: el.dataset.section, title: el.textContent.trim() })),
+    stored: { favourites: game.settings.get(MODULE_ID, "effectApplierFavourites"), recents: game.settings.get(MODULE_ID, "effectApplierRecent"),
+      statuses: game.settings.get(MODULE_ID, "quickConditionFavourites") },
     kind: state.kind, passive: state.passive, selected: state.selected, preset: state.preset, custom: state.custom, force: state.force,
     warnings: Array.from(root.querySelectorAll(".das-effect-applier__warning"), el => el.textContent.trim()),
     forceBox: !!root.querySelector("input[name=force]"),

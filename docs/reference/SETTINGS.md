@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-151 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+153 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 
@@ -193,6 +193,8 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `combatLaunchPlaylist` |  | client | String | `""` |  | `runtime/combat-launch.mjs` |
 | `contentOverrides` |  | world | Object | `{}` |  | `runtime/content.mjs` |
 | `ddbNotice` |  | world | Number | `0` |  | `ui/welcome.mjs` |
+| `effectApplierFavourites` |  | user | Array | `[]` |  | `ui/effect-applier.mjs` |
+| `effectApplierRecent` |  | user | Array | `[]` |  | `ui/effect-applier.mjs` |
 | `factions` |  | world | Object | `{"factions":[{"id":"party","color":"#3a…` |  | `runtime/factions.mjs` |
 | `floatCoreMuted` |  | world | Boolean | `false` |  | `ui/feedback.mjs` |
 | `floatTheme` |  | world | Object | `{}` |  | `ui/feedback.mjs` |
