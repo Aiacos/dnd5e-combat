@@ -14,7 +14,7 @@
   "download": "https://github.com/Darshyne/dnd5e-combat/releases/latest/download/module.zip",
   "compatibility": {
     "minimum": "14",
-    "verified": "14.370"
+    "verified": "14.371"
   },
   "relationships": {
     "systems": [
@@ -23,7 +23,7 @@
         "type": "system",
         "compatibility": {
           "minimum": "6.0.0",
-          "verified": "6.1.0"
+          "verified": "6.1.2"
         }
       }
     ],
