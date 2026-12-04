@@ -424,8 +424,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   } },
 
   // --- Lot 6 (F7: ammunition; F10: components) ---
-  // Ever-Ready Shot (Arcane Archer 15): rolling Initiative with no Arcane Shot use left gives one back.
-  "ever-ready-shot": { regainOnInitiative: { item: "arcane-shot", upTo: 1 } },
+  // Ever-Ready Shot (Arcane Archer): no entry. Its ModifyItem advancement already gives Arcane Shot a dnd5e recovery on Initiative
+  // (+1); a `regainOnInitiative` here gave a second use on the same roll (bench, V4, 2026-12-04: 0 use left → 2 back).
   // Enchantment / Illusion Adept: spells of the school cast with a slot need no Verbal, Somatic or Material component (a Material
   // component with a cost, or consumed, stays).
   "enchantment-adept": { spellComponents: { waive: ["vocal", "somatic", "material"], school: "enc", slot: true } },

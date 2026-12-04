@@ -246,7 +246,7 @@ describe("contenu livré", () => {
       "elixir-of-health", "elusive", "emerald-elemental-gem", "empowered-channeling", "empowered-evocation", "empowered-spell", "enchantment-adept", "energy-drain", "enervation", "enfeebling-shot", "engulf",
       "enhance-ability", "enlarge-reduce", "ensnaring-strike", "entangle", "entangling-trail", "enthrall", "entrancing-mirrors", "esoteric-ward",
       "essence-of-ether", "ethereal-jaunt", "ethereal-stride", "etherealness", "evards-black-tentacles", "evasion", "evasive-footwork",
-      "ever-ready-shot", "eversmoking-bottle", "evocation-sculptor", "executioners-axe-enchanted", "expeditious-retreat", "extended-spell", "eye-and-hand-of-vecna",
+      "eversmoking-bottle", "evocation-sculptor", "executioners-axe-enchanted", "expeditious-retreat", "extended-spell", "eye-and-hand-of-vecna",
       "eye-rays", "eyebite", "eyes-of-the-eagle", "faerie-fire", "faithful-hound", "falling-net", "fanatical-focus",
       "fast-movement", "fear", "fear-aura", "feather-fall", "feign-death", "feinting-attack",
       "fell-word", "feral-pounce", "feral-strike", "festering-blast", "fetid-aura", "fetid-cloud", "fey-ancestry", "find-familiar", "find-steed",

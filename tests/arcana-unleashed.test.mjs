@@ -420,9 +420,8 @@ describe("Arcana Unleashed module: ammunition and spell components (lot 6)", () 
     }
   });
 
-  it("Ever-Ready Shot: an Arcane Shot use back at Initiative when none is left", () => {
-    expect(CONTENT["ever-ready-shot"].regainOnInitiative).toEqual({ item: "arcane-shot", upTo: 1 });
-    valid("ever-ready-shot");
+  it("Ever-Ready Shot: no entry, the module's ModifyItem recovery gives the Initiative use (a DAS rule doubled it, bench V4)", () => {
+    expect(CONTENT["ever-ready-shot"]).toBeUndefined();
   });
 
   for ( const piece of pieces ) {
