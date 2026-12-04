@@ -1,5 +1,5 @@
 /**
- * §628: what Foundry knows of a setting, for the export and import of the DAS settings (rules in core/settings-transfer.mjs). Reads
+ * §629: what Foundry knows of a setting, for the export and import of the DAS settings (rules in core/settings-transfer.mjs). Reads
  * `game.settings.settings` (the registered configs) and writes through `game.settings.set` only.
  */
 import { MODULE_ID } from "../constants.mjs";

@@ -1,5 +1,5 @@
 /**
- * §628: export and import of the DAS settings as one JSON file, round trip on the GM client, by the window's own path
+ * §629: export and import of the DAS settings as one JSON file, round trip on the GM client, by the window's own path
  * (runtime/settings-transfer.mjs through `api.mcp.settingsTransfer`; no file dialog):
  *  1. what travels: the Core's shown settings and its declared object settings (`floatTheme`, `factions`), never its internal state
  *     (`welcomeSeen`, `contentOverrides`, `itemReports`, `combatLaunch`, `floatCoreMuted`, `ddbNotice`); « my own » settings apart;
@@ -17,7 +17,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const INTERNAL = ["welcomeSeen", "contentOverrides", "itemReports", "combatLaunch", "floatCoreMuted", "ddbNotice", "summonPermissionsSeen", "quickConditionFavourites"];
 
 export default {
-  name: "DAS settings — export to a JSON file and import back, with the confirmation window (§628)",
+  name: "DAS settings — export to a JSON file and import back, with the confirmation window (§629)",
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;

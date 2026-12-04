@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-481 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+485 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -34,6 +34,7 @@ la sélection sans rien jouer.
 | `antimagie` |  | §436 | statut lu, effets suspendus, sort refusé et forçable, attaque ordinaire |
 | `apercu-abri` |  | §624 | sources, état posé à la main, cohérence avec le verdict |
 | `appel-de-la-foudre` |  | §70 | nuage qui reste, éclair visé dessous, orage déjà là, relance |
+| `applicateur-effets` |  | §628 | GM menu entry and its setting, index, bare copy on two tokens, durations, undo, statuses, immunity |
 | `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
 | `armes-de-sort` |  | §16.41 | Lame de feu, Arme élémentaire |
@@ -87,6 +88,9 @@ la sélection sans rien jouer.
 | `clerc` |  | §27 | Impact divin, Incantation puissante, Prêtre de guerre, Disciple de la Vie, Guérisseur béni, Guérison suprême |
 | `college-esprits` |  | §96 | Esprits vengeur, brute, couard, diseur de bonne aventure, prêtre, de l'ombre ; Canalisation renforcée |
 | `compteur-action-fin` |  | §43 | Pétrification, Danse irrésistible d'Otto, Sommeil |
+| `concentration-vide-barre` |  | §627 | Combat UI Bar: right-click on a concentration spell's effect icon, the question to end concentration opens (§627) |
+| `concentration-vide-joueur` |  | §627 | the question opens on the player's client (§627) |
+| `concentration-vide-regles` |  | §627 | movable marks ask nothing, a repeated save that frees the last target asks (§627) |
 | `concentration-vide` |  | §627 | the caster is asked whether to end it (§627) |
 | `concentration-zero` |  | §303 | 0 PV = fin de la Concentration (Mur de feu, Rayon de lune, mort sur le coup) |
 | `concentrations-multiples` |  | §494 | trois concentrations tenues ensemble, toutes perdues sur un jet raté ou Neutralisé (§494, brique B14) |
@@ -304,7 +308,7 @@ la sélection sans rien jouer.
 | `regeneration-declaree` |  | §18.13 | montant, types de dégâts déclarés, arrêtée au soleil |
 | `regeneration` |  | §18.13 | soin au début du tour, coupée par le feu, troll à 0 PV |
 | `reglages-champs` |  |  | compact right-aligned fields, colour picker, visible slider track (dnd5e dark, BG3) |
-| `reglages-fichier` |  | §628 | export to a JSON file and import back, with the confirmation window (§628) |
+| `reglages-fichier` |  | §629 | export to a JSON file and import back, with the confirmation window (§629) |
 | `regle-forcee-discrete` | Arène des refus |  | dérogations visibles par toute la table, pas celles du MJ, MJ seulement (issue #178) |
 | `regle-forcee` | Arène des refus | §408 | fenêtre de légalité, alerte au MJ, carte marquée |
 | `releve-sorts-1` |  | §157 | Flou, Assassin imaginaire, Duel forcé, État cadavérique, châtiments, Repli expéditif |

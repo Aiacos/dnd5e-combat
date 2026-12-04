@@ -96,7 +96,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #query = "";
   #opened = new Set();     // aides dépliées à la main (« module.clé »)
   #pending = new Map();    // « module.clé » → valeur pas encore enregistrée
-  #includeClient = false;  // §628: export / import also carry this user's own display settings
+  #includeClient = false;  // §629: export / import also carry this user's own display settings
 
   /** Ouvre la fenêtre sur l'onglet d'un module (le bouton « Ouvrir les réglages » de ce module). */
   showModule(ns) {
@@ -177,7 +177,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     return root;
   }
 
-  /** §628: Export / Import of the DAS settings as a JSON file (GM), and the box that adds this user's own display settings. */
+  /** §629: Export / Import of the DAS settings as a JSON file (GM), and the box that adds this user's own display settings. */
   #transferControls() {
     return `<span class="das-settings__transfer">
       <button type="button" class="das-button ghost" data-action="export" data-tooltip="${esc(loc("ReglagesTransfert.ExporterAide"))}"><i class="fa-solid fa-file-export"></i> ${esc(loc("ReglagesTransfert.Exporter"))}</button>
@@ -418,7 +418,7 @@ function declare(win, menu={}) {
  * `everyone: true` ; `label`, `name`, `hint`, `button` sont des clés de traduction du module (`title` n'est plus lu : l'onglet porte le
  * titre du module). `tab?: { end, kind, icon }` : l'onglet du module en haut — `end` le range à droite après les autres, `kind:
  * "workshop"` en fait un atelier (des outils en grandes cartes, contour d'accent), `icon` (Font Awesome) précède son nom. `portable?:
- * string[]` (§628): the module's object settings (not shown in the window, edited in its own windows) that are plain configuration and
+ * string[]` (§629): the module's object settings (not shown in the window, edited in its own windows) that are plain configuration and
  * travel with the settings export / import, beside the shown ones. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
  * module « DAS · » qui ne déclare rien a quand même son onglet (§291).
  */
@@ -474,7 +474,7 @@ export function registerSettingsWindow() {
     tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Nom`, hint: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Aide`,
       button: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Bouton`, open: ENGINE_TOOLS[tool.id] })) }));
   declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
-  // §628: the export / import carries the settings of the modules of this window (runtime/settings-transfer.mjs names none).
+  // §629: the export / import carries the settings of the modules of this window (runtime/settings-transfer.mjs names none).
   setTransferSource(() => [...windows.values()].map(w => ({ namespace: w.namespace, shown: [...w.shown], portable: [...(w.portable ?? [])] })));
   const adoptAll = () => {
     setupDone = true;

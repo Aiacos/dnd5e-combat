@@ -16,6 +16,7 @@ import { refusal } from "../runtime/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
 import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
 import { quickConditionsFor } from "./quick-conditions.mjs";
+import { openEffectApplier } from "./effect-applier.mjs";
 import { poolsOf } from "../adapter/absorb.mjs";
 import { movableZoneOf } from "../runtime/zones.mjs";
 import { carriedLightsOf, carriedLightState } from "../adapter/lights.mjs";
@@ -249,6 +250,12 @@ export const uiApi = {
    * GM's favourites or removes it. Null for a player or a token without an actor.
    */
   quickConditions: quickConditionsFor,
+  /**
+   * `effectApplier(tokens?)` — GM: opens the effect applier (§628) on these tokens (tokens, token documents or uuids; none: the
+   * selected tokens): the window where the GM searches any status or any effect of the world and its compendiums and applies it,
+   * with a chosen duration. Returns the window (its `state` says what it holds), or null for a player.
+   */
+  effectApplier: openEffectApplier,
   /** `doorMenu(wall)`, `groundMenu({ x, y })` — le menu d'une porte, d'une case, pour le token en main (ui/pointer-menu.mjs). */
   doorMenu: doorMenuFor,
   groundMenu: groundMenuFor,

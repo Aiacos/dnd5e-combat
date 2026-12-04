@@ -2978,5 +2978,6 @@
   "DND5ECOMBAT.Reglage.uiThemeUser.Aide": "La tua scelta di aspetto per le finestre, i dialoghi e i menu DAS. «Come il tavolo» segue la scelta del GM. Ti segue da un computer all'altro.",
   "DND5ECOMBAT.SpellWeaponHand.Question": "{weapon} appare in una mano libera, ma entrambe le tue mani sono occupate. Cosa riponi? L'oggetto torna in mano alla fine dell'incantesimo.",
   "DND5ECOMBAT.SpellWeaponHand.PutAway": "Riponi {name}",
-  "DND5ECOMBAT.SpellWeaponHand.Cancel": "Non lanciare"
+  "DND5ECOMBAT.SpellWeaponHand.Cancel": "Non lanciare",
+  "DND5ECOMBAT.Nouveautes.Point.applicateurEffets": "GM: nuova voce «Applica un effetto…» nel menu su una creatura. Una finestra cerca tra tutte le condizioni e tutti gli effetti degli oggetti del mondo e dei compendi, e applica l'effetto scelto al token e alla selezione con la durata voluta (quella dell'effetto, fino alla fine del suo prossimo turno, 1 minuto, fino al prossimo riposo…). Un'impostazione rimuove la voce."
 }
