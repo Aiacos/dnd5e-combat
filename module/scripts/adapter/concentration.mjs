@@ -23,10 +23,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { fromTrusted } from "../core/requests.mjs";
 import { chooseRoller } from "../core/roller.mjs";
-import { closeRollDialogAfter, inLine } from "./dialogs.mjs";
+import { closeRollDialogAfter, inLine, timedWait } from "./dialogs.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
-import { concentrationRuleOf } from "../core/concentration.mjs";
+import { asksEmptyConcentration, concentrationRuleOf } from "../core/concentration.mjs";
 
 /** §141 : la requête « sauvegarde de concentration » envoyée au joueur connecté ; sa réponse. */
 export const CONCENTRATION_QUERY = `${MODULE_ID}.concentration`;
@@ -212,4 +212,72 @@ export async function removeRegionsOf(effectUuid) {
     removed += ids.length;
   }
   return removed;
+}
+
+/* -------------------------------------------- */
+/*  §626: a concentration left with nothing      */
+/* -------------------------------------------- */
+
+/** §626: the question "end this concentration?" sent to the caster's connected player; the answer is true to end it. */
+export const EMPTY_CONCENTRATION_QUERY = `${MODULE_ID}.emptyConcentration`;
+export const EMPTY_CONCENTRATION_TIMEOUT = 40000;
+
+/**
+ * §626: the caster's concentration effect a removed effect depended on (`flags.dnd5e.dependentOn`, set by dnd5e's effect application
+ * and by `placeItemEffect`), when it still exists; null otherwise (not a dependent, or the concentration is the one going).
+ * @param {ActiveEffect} effect  The effect that has just been deleted.
+ * @returns {ActiveEffect|null}
+ */
+export function concentrationOfDependent(effect) {
+  const uuid = effect?.getFlag?.("dnd5e", "dependentOn");
+  if ( !uuid || (typeof uuid !== "string") || (uuid.length <= 16) ) return null;
+  const concentration = fromUuidSync(uuid, { strict: false });
+  if ( !concentration || !isConcentrationEffect(concentration) || !concentration.parent?.effects?.has(concentration.id) ) return null;
+  return concentration;
+}
+
+/**
+ * §626: does this concentration sustain nothing any more, so that its caster is asked whether to end it? Counted: dnd5e's dependents
+ * (effects, enchantments, granted items), the areas and summoned creatures the engine ties to it, the caster's traces.
+ * @param {ActiveEffect} concentration
+ * @returns {boolean}
+ */
+export function concentrationHoldsNothing(concentration) {
+  const uuid = concentration.uuid;
+  const item = originItemOf(concentration);
+  const count = (list, test) => Array.from(list ?? []).filter(test).length;
+  return asksEmptyConcentration({
+    dependents: (concentration.getDependents?.() ?? []).length,
+    regions: game.scenes.reduce((n, s) => n + count(s.regions, r => r.getFlag(MODULE_ID, "concentration") === uuid), 0),
+    summons: game.scenes.reduce((n, s) => n + count(s.tokens, t => t.getFlag(MODULE_ID, "summonedBy") === uuid), 0),
+    traces: count(concentration.parent?.effects, e => e.getFlag(MODULE_ID, "traceConcentration") === uuid),
+    followUp: Array.from(item?.system?.activities ?? []).some(a => a.consumption?.spellSlot === false),
+    expired: concentration.duration?.expired === true
+  });
+}
+
+/**
+ * §626: the window "nothing is sustained any more: end the concentration?", on this client. Without an answer in the delay of the
+ * combat windows: it is kept (what dnd5e does by itself).
+ * @returns {Promise<boolean>}  true: end it.
+ */
+export async function askEmptyConcentration(actor, spell) {
+  const t = (key, data) => game.i18n.format(`DND5ECOMBAT.ConcentrationVide.${key}`, data ?? {});
+  const esc = foundry.utils.escapeHTML;
+  const answer = await timedWait({
+    window: { title: t("Titre") },
+    content: `<p>${t("Question", { name: esc(actor.name), spell: esc(spell) })}</p>`,
+    buttons: [
+      { action: "end", label: t("Finir"), icon: "fa-solid fa-xmark", default: true },
+      { action: "keep", label: t("Garder"), icon: "fa-solid fa-hourglass-half" }
+    ]
+  }, { fallback: "keep", awaiting: { actor, kind: "choice" } });
+  return answer === "end";
+}
+
+/** §626: on the player's client — the same window. Only a GM sends this query in play. */
+export async function handleEmptyConcentrationQuery({ actor: actorUuid, spell="" }={}, { user=null }={}) {
+  if ( !fromTrusted(user) ) { console.warn(`${MODULE_ID} | emptyConcentration query from ${user.name} refused: only a GM sends it`); return false; }
+  const actor = await fromUuid(actorUuid);
+  return actor ? askEmptyConcentration(actor, spell) : false;
 }

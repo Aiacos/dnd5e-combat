@@ -42,3 +42,16 @@ export function replacesConcentration(held, limit) {
   const max = Number(limit);
   return (Number.isFinite(max) && (max > 0)) ? ((Number(held) || 0) >= max) : false;
 }
+
+/**
+ * §626: an effect that depended on a concentration has just been removed. dnd5e only links one way (ending concentration removes its
+ * dependents); nothing looks at a concentration left with nothing to sustain. Is the caster asked whether to end it?
+ * Never when something is still held (another bearer, an area, a summoned creature, a trace), when the spell keeps an activity that
+ * costs no slot (the mark can be moved: Hunter's Mark, Hex), or when the concentration is itself running out.
+ * @param {{dependents: number, regions: number, summons: number, traces: number, followUp: boolean, expired: boolean}} held
+ * @returns {boolean}
+ */
+export function asksEmptyConcentration({ dependents=0, regions=0, summons=0, traces=0, followUp=false, expired=false }={}) {
+  if ( expired || followUp ) return false;
+  return !((Number(dependents) || 0) + (Number(regions) || 0) + (Number(summons) || 0) + (Number(traces) || 0));
+}
