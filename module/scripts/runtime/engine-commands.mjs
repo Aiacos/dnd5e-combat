@@ -30,6 +30,7 @@ import { isObjectToken } from "../adapter/bodies.mjs";
 import { dodge as takeDodge } from "../core/turn.mjs";
 import { tallyAfter, stageAfter } from "../core/tally.mjs";
 import { noteAttack } from "../adapter/attacked-this-turn.mjs";
+import { windowAttackOutcome, windowDealsDamage } from "./reactions.mjs";
 import { askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions } from "./reactions.mjs";
 import { markConcentrationBreaker, resistanceIgnoredBy, fortifiedExtra } from "./feats.mjs";
 import { liftToken } from "./elevation-spells.mjs";
@@ -550,6 +551,10 @@ export const COMMANDS = {
       const missed = resolution.targets.filter(t => (t.hit === false) && !t.unaffected).map(t => t.token);
       if ( missed.length ) windowIsMissed(missed, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
         { activity: resolution.activity, auto: autoReactOf(carrier, resolution), resolution });
+      // Arcana lot 8 (F12): the attacker's own windows — its attack hit (Spell Duelist's Trophy) or missed (Curving Shot).
+      const struck = resolution.targets.filter(t => !t.unaffected);
+      windowAttackOutcome(speakerTokenUuid(carrier), { hit: struck.find(t => t.hit === true)?.token ?? null, missed: struck.find(t => t.hit === false)?.token ?? null },
+        { activity: resolution.activity, auto: autoReactOf(carrier, resolution) });
       // Core#26: a natural 1 may draw the fumble table (house rule, off by default) — without waiting, the miss unchanged.
       offerFumbleTable(resolution, carrier);
       // §236 : « une créature hostile vient d'attaquer » (Âme de la vengeance), touché ou raté.
@@ -576,6 +581,9 @@ export const COMMANDS = {
     const damageTypes = [...new Set((resolution?.damageRoll?.damages ?? []).map(d => d.type).filter(Boolean))];
     if ( command.window === "isDamaged" ) windowIsDamaged(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
       { activity: resolution?.activity ?? null, damageTypes, auto: autoReactOf(carrier, resolution) });
+    // Arcana lot 8 (F12): the author dealt that damage (Blood Amulet).
+    if ( command.window === "isDamaged" ) windowDealsDamage(speakerTokenUuid(carrier), command.tokens,
+      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });
     // §487 : « réussit une sauvegarde contre » (Représailles du mage).
     if ( command.window === "savesAgainst" ) windowSavesAgainst(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
       { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });

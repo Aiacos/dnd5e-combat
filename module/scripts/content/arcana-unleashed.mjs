@@ -181,7 +181,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Seeking Shot: part of the attack, not an action of its own (the other Arcane Shot options have no activation either).
   "seeking-shot": {
-    dataFixes: [{ path: "system.activities.Bfjr6gQxrMknU9yG.activation.type", from: "action", value: "" }]
+    dataFixes: [{ path: "system.activities.Bfjr6gQxrMknU9yG.activation.type", from: "action", value: "" }],
+    weaponDamage: { activity: "Bfjr6gQxrMknU9yG", ammunition: true }   // lot 8 (F13): the weapon's damage in the save
   },
   // Focused Strike (Monk, Warrior of the Mystic Arts): the activity places an effect the item does not carry. Created here: the target
   // has Disadvantage on its saving throws against the monk's spells (`spellSaveDisadvantage`) until the start of the monk's next turn.
@@ -223,7 +224,19 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Grave Power (Necromancer 6), Overwhelming Necrosis: the necrotic damage of the wizard's spells ignores Resistance. "While holding
   // the spellbook" is not read. Its data fix and Exhaustion part: lot 8.
-  "grave-power": { ignoresResistance: { types: ["necrotic"], if: { "activity.classSpell": "wizard" } } },
+  // Grave Power, Resilience (lot 8, F8): Arcane Recovery removes one level of Exhaustion if there is one — not consumed as the data has
+  // it (the use was refused at 0 Exhaustion). « While holding your spellbook »: left to the table.
+  "grave-power": { ignoresResistance: { types: ["necrotic"], if: { "activity.classSpell": "wizard" } },
+    exhaustionOnUse: { item: "arcane-recovery" } },
+  // Harvest Undead (lot 8, F12): the Reaction when the wizard becomes Bloodied (heals by the wizard level). Reducing a controlled
+  // undead to 0 Hit Points, the cost of it: left to the table.
+  "harvest-undead": { triggers: [{ on: "becomesBloodied", do: [{ type: "use", activity: "yNLxr1dWbnuQfz7Z", target: "self" }] }] },
+  // Curving Shot (lot 8, F12): right after an attack with ammunition misses, a Bonus Action — the attack again against another
+  // creature seen within 60 feet of the original target.
+  "curving-shot": { triggers: [{ on: "attackMisses", free: true, if: { "activity.hasProperty": "amm" },
+    do: [{ type: "use", activity: "TKCw9zTHRTkIqnAB", cost: "bonus" }, { type: "retarget", within: 60, units: "ft" }] }] },
+  // Piercing Shot (lot 8, F13): the weapon's damage too, in the save that replaces the attack roll.
+  "piercing-shot": { weaponDamage: { activity: "4T2fd50VRxYAoUdm", ammunition: true } },
   // Vestige Companion (Vestige patron 3): acts right after the warlock, a new one replaces the former, vanishes at 0 Hit Points or with
   // the warlock (as the Primal Companion). Its orders (Dodge by default, Bonus Action command): no command activity in the data, later lot.
   "vestige-companion": { summon: { initiative: "after", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } },
@@ -419,7 +432,14 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "illusion-adept": { spellComponents: { waive: ["vocal", "somatic", "material"], school: "ill", slot: true } },
   // Spell Duelist's Trophy (attuned): a spell cast with a slot needs no Somatic component. Its Dispel Magic offered on a melee spell
   // attack hit: lot 9 (N9).
-  "spell-duelists-trophy": { spellComponents: { waive: ["somatic"], slot: true } },
+  // Spell Duelist's Trophy: also (lot 8, F12) Dispelling Touch offered when a melee spell attack hits, on the creature hit.
+  "spell-duelists-trophy": { spellComponents: { waive: ["somatic"], slot: true },
+    triggers: [{ on: "attackHits", free: true, if: { "activity.isSpell": true, "activity.isMelee": true },
+      do: [{ type: "use", activity: "7gtG4FmzNdUmm5JY", target: "source", free: true }] }] },
+  // Blood Amulet (lot 8, F12): a charge offered when the wearer deals damage — the creature damaged makes the save.
+  "blood-amulet": { triggers: [{ on: "dealsDamage", free: true, do: [{ type: "use", activity: "6YuTh2XgNq7F2fpA", target: "source", free: true }] }] },
+  // Iron Body (lot 8, F8): the creature under the spell gains no Exhaustion level.
+  "iron-body": { locksExhaustion: true },
   ...MASTERED_SCHOOLS,
   ...AMMUNITION
 });

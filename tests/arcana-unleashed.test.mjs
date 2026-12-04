@@ -12,7 +12,7 @@ const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).fil
 
 /** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
 const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
-  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost"].map(k => [k, true]));
+  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee"].map(k => [k, true]));
 
 describe("Arcana Unleashed module: groundwork (lot 0)", () => {
   it("its table is one of the shipped entry tables", () => {
@@ -505,5 +505,54 @@ describe("Arcana Unleashed module: moves and areas (lot 7)", () => {
     expect(entry.zoneGroup).toBe(true);
     expect(entry.triggers).toEqual([{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "jwIXpaU9TwBpzu84" }] }]);
     valid("grave-ground");
+  });
+});
+
+describe("Arcana Unleashed module: Exhaustion, moments, damage (lot 8)", () => {
+  const valid = id => expect(validateEntry(ARCANA_UNLEASHED[id], { facts }), id).toEqual([]);
+
+  it("Iron Body: no Exhaustion gained under the spell", () => {
+    expect(CONTENT["iron-body"].locksExhaustion).toBe(true);
+    valid("iron-body");
+  });
+
+  it("Grave Power: Arcane Recovery removes one level of Exhaustion, necrotic Resistance still ignored", () => {
+    expect(CONTENT["grave-power"].exhaustionOnUse).toEqual({ item: "arcane-recovery" });
+    expect(CONTENT["grave-power"].ignoresResistance.types).toEqual(["necrotic"]);
+    valid("grave-power");
+  });
+
+  it("Harvest Undead: its Reaction when the wizard becomes Bloodied", () => {
+    expect(CONTENT["harvest-undead"].triggers).toEqual([{ on: "becomesBloodied", do: [{ type: "use", activity: "yNLxr1dWbnuQfz7Z", target: "self" }] }]);
+    valid("harvest-undead");
+  });
+
+  it("Curving Shot: after an ammunition attack misses, a Bonus Action, the attack again within 60 feet", () => {
+    const [d] = CONTENT["curving-shot"].triggers;
+    expect(d).toMatchObject({ on: "attackMisses", free: true, if: { "activity.hasProperty": "amm" } });
+    expect(d.do).toEqual([{ type: "use", activity: "TKCw9zTHRTkIqnAB", cost: "bonus" }, { type: "retarget", within: 60, units: "ft" }]);
+    valid("curving-shot");
+  });
+
+  it("Piercing Shot and Seeking Shot: the weapon's damage in their save", () => {
+    expect(CONTENT["piercing-shot"].weaponDamage).toEqual({ activity: "4T2fd50VRxYAoUdm", ammunition: true });
+    expect(CONTENT["seeking-shot"].weaponDamage).toEqual({ activity: "Bfjr6gQxrMknU9yG", ammunition: true });
+    expect(CONTENT["seeking-shot"].dataFixes).toHaveLength(1);
+    valid("piercing-shot");
+    valid("seeking-shot");
+  });
+
+  it("Spell Duelist's Trophy: Dispelling Touch offered on a melee spell attack hit, components rule kept", () => {
+    const [d] = CONTENT["spell-duelists-trophy"].triggers;
+    expect(d).toMatchObject({ on: "attackHits", free: true, if: { "activity.isSpell": true, "activity.isMelee": true } });
+    expect(d.do).toEqual([{ type: "use", activity: "7gtG4FmzNdUmm5JY", target: "source", free: true }]);
+    expect(CONTENT["spell-duelists-trophy"].spellComponents).toEqual({ waive: ["somatic"], slot: true });
+    valid("spell-duelists-trophy");
+  });
+
+  it("Blood Amulet: a charge offered when the wearer deals damage, the save on the creature damaged", () => {
+    expect(CONTENT["blood-amulet"].triggers).toEqual([{ on: "dealsDamage", free: true,
+      do: [{ type: "use", activity: "6YuTh2XgNq7F2fpA", target: "source", free: true }] }]);
+    valid("blood-amulet");
   });
 });

@@ -23,6 +23,8 @@ import { validateAfterCast } from "../after-cast.mjs";
 import { validateOnSummon } from "../on-summon.mjs";
 import { validateAmmunitionHit } from "../ammunition-hit.mjs";
 import { validateSwapPlaces } from "../swap.mjs";
+import { validateExhaustionOnUse } from "../hp-moments.mjs";
+import { validateWeaponDamage } from "../weapon-damage.mjs";
 import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
@@ -682,6 +684,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( ("zoneAffects" in entry) && !["enemy", "ally"].includes(entry.zoneAffects) ) errors.push(`${at}zoneAffects: enemy, ally`);
   if ( ("zoneGroup" in entry) && (entry.zoneGroup !== true) ) errors.push(`${at}zoneGroup: true or absent`);
+  // Arcana lot 8 (F8, F13): Exhaustion locked / lowered on use; the weapon's damage in a replacing save.
+  if ( ("locksExhaustion" in entry) && (entry.locksExhaustion !== true) ) errors.push(`${at}locksExhaustion: true or absent`);
+  if ( "exhaustionOnUse" in entry ) errors.push(...validateExhaustionOnUse(entry.exhaustionOnUse, at));
+  if ( "weaponDamage" in entry ) errors.push(...validateWeaponDamage(entry.weaponDamage, at));
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
   }

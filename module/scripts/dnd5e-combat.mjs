@@ -100,6 +100,7 @@ import { registerAfterSneak } from "./runtime/after-sneak.mjs";
 import { registerAfterCast } from "./runtime/after-cast.mjs";
 import { registerOnSummon } from "./runtime/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/ammunition-hit.mjs";
+import { registerHpMoments } from "./runtime/hp-moments.mjs";
 import { registerSwallow } from "./runtime/swallow.mjs";
 import { registerBasics } from "./runtime/basics.mjs";
 import { registerFamiliars } from "./runtime/familiar.mjs";
@@ -522,6 +523,7 @@ Hooks.once("init", () => {
   gated(registerAfterSneak);     // §95 : après une Attaque sournoise (Lamentations d'outre-tombe)
   gated(registerAfterCast);      // Arcana F1: right after casting one's own spell (Abjuration Adept, Undead Vitality…)
   gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
+  gated(registerHpMoments);  // Arcana F8/F12/F13: Bloodied / drop windows, Exhaustion lock and lowering, weapon damage in a shot
   gated(registerAmmunitionHit);  // Arcana F7: the rule of the ammunition an attack fired (Dispelling, Goading Ammunition)
   gated(registerActivityChoice);   // §42.1 : le choix d'activité de dnd5e, répondu quand il n'y a rien à choisir
   gated(registerCantrips);   // §23 : tours de magie (durées, soins bloqués, Glas, Frappe assurée)

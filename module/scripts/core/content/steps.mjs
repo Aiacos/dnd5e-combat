@@ -47,6 +47,11 @@ function validateStep(step, at, errors) {
   if ( (step.type === "use") && ("consume" in step) && (step.consume !== false) ) errors.push(`${at}.consume: false or absent`);
   // §489 : une utilisation qui ne coûte rien au budget (la riposte d'une Parade, partie de la réaction déjà prise).
   if ( (step.type === "use") && ("free" in step) && (step.free !== true) ) errors.push(`${at}.free: true or absent`);
+  // Arcana lot 8 (F12): a window's use paid with another part of the budget than the Reaction (Curving Shot: a Bonus Action).
+  if ( (step.type === "use") && ("cost" in step) && (!["action", "bonus"].includes(step.cost) || (step.free === true)) ) errors.push(`${at}.cost: "action" or "bonus", without free`);
+  // Arcana lot 8 (F12): `retarget` — the missed attack again, against another creature within `within` of the one missed.
+  if ( (step.type === "retarget") && !(Number.isFinite(step.within) && (step.within > 0) && (typeof step.units === "string") && step.units
+    && Object.keys(step).every(k => ["type", "within", "units"].includes(k))) ) errors.push(`${at}: "retarget" takes { within, units }`);
   // §489 : la relance forcée n'a pas d'option.
   if ( (step.type === "reroll") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "reroll" takes no option`);
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
@@ -243,6 +248,7 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "absorb") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "absorb" requires the allyIsDamaged moment and a "use" reaction`);
       // §375 : `redirect` — sur un coup raté, l'attaquant refait la même attaque contre une créature que le réacteur agrippe.
       if ( isObject(s) && (s.type === "redirect") && !(d.on.includes("isMissed") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "redirect" requires the isMissed moment and a "use" reaction`);
+      if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);
       if ( isObject(s) && (s.type === "interpose") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "interpose" requires the allyIsDamaged moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "bonus") && !(d.on.includes("allyAttacks") && preAttackReaction) ) errors.push(`${at}.do: "bonus" requires the allyAttacks moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "endCondition") && (!d.on.includes("gainsCondition") || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "endCondition" requires the gainsCondition moment and a "use" reaction`);

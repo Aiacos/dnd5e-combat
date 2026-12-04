@@ -8,7 +8,7 @@ const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activit
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
   "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
   "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "activity.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "source.hasEffectFromTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater"].map(k => [k, true]));
-const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea";
+const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop";
 
 describe("validation d'une entrée", () => {
   it("accepte une entrée complète et bien formée", () => {
@@ -28,7 +28,7 @@ describe("validation d'une entrée", () => {
     const errors = validateEntry({ triggers: [{ on: "onHit", if: { "moon.phase": "full" }, do: [{ type: "smite" }] }] }, { facts });
     expect(errors).toEqual([
       `triggers[0].on: unknown moment "onHit" (${MOMENTS_LIST})`,
-      "triggers[0].do[0].type: unknown \"smite\" (lift, disarm, use, replay, damage, move, status, resave, remove, halve, uncrit, consume, advantage, disadvantage, ward, attackBonus, endCondition, reduce, miss, penalty, bonus, absorb, interpose, mark, save, breakConcentration, cancel, intercept, redirect, banish, revertForm, reroll, cancelForSelf, resist)",
+      "triggers[0].do[0].type: unknown \"smite\" (lift, disarm, use, replay, damage, move, status, resave, remove, halve, uncrit, consume, advantage, disadvantage, ward, attackBonus, endCondition, reduce, miss, penalty, bonus, absorb, interpose, mark, save, breakConcentration, cancel, intercept, redirect, retarget, banish, revertForm, reroll, cancelForSelf, resist)",
       "triggers[0].if: unknown fact \"moon.phase\""
     ]);
     expect(validateEntry({ triggers: [{ on: "isHit" }] }, { facts })).toEqual(["triggers[0].do: at least one step"]);
@@ -203,7 +203,7 @@ describe("contenu livré", () => {
       "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "blazing-movement", "blessed-healer", "blessed-strikes",
       "blessed-strikes-potent-spellcasting", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
-      "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance",
+      "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance",
       "boon-of-fate", "boon-of-fortitude", "boon-of-irresistible-offense", "boon-of-recovery", "boon-of-speed", "boon-of-spell-recall",
       "boon-of-the-iron-mind", "boon-of-the-night-spirit", "boots-of-elvenkind", "boots-of-speed", "boots-of-striding-and-springing",
       "bowl-of-commanding-water-elementals", "bracers-of-archery", "bracers-of-defense", "brass-horn-of-valhalla", "brave",
@@ -223,7 +223,7 @@ describe("contenu livré", () => {
       "contact-other-plane", "contagion", "continual-flame",
       "control-water", "cordon-of-arrows", "corrosive-form", "cosmic-omen", "countercharm",
       "counterspell", "coward-spirit", "crawler-mucus", "create-undead", "crossbow-expert", "crown-of-madness", "crusher",
-      "cunning-action", "cunning-strike", "cutting-words", "dagger-of-venom", "dancing-lights",
+      "cunning-action", "cunning-strike", "curving-shot", "cutting-words", "dagger-of-venom", "dancing-lights",
       "dancing-sword", "dark-ones-blessing",
       "dark-ones-own-luck", "darkness", "darkness-aura", "daylight", "death-burst", "death-curse", "death-throes", "death-ward",
       "deathless-agility", "deathly-stench", "deathly-teleport", "deaths-friend", "decanter-of-endless-water",
@@ -263,7 +263,7 @@ describe("contenu livré", () => {
       "greater-absorption-ioun-stone",
       "greater-magic-resistance", "greater-portent", "greater-restoration", "grenade-smoke", "guardian-of-faith", "guidance",
       "guiding-bolt", "gust-of-wind", "hail-of-thorns", "hammer-of-thunderbolts", "hammer-of-thunderbolts-enchanted", "hand-of-healing",
-      "hand-of-ultimate-mercy", "harkons-bite", "haste", "heal", "healer", "healers-kit", "heat-aura", "heat-metal",
+      "hand-of-ultimate-mercy", "harkons-bite", "harvest-undead", "haste", "heal", "healer", "healers-kit", "heat-aura", "heat-metal",
       "heavy-armor-master", "heightened-focus", "heightened-spell", "hellish-rebuke", "helm-of-brilliance",
       "helm-of-brilliance-enchanted", "helm-of-telepathy",
       "heroes-feast", "heroic-warrior", "heroism", "hex", "hideous-laughter", "hills-tumble",
@@ -274,7 +274,7 @@ describe("contenu livré", () => {
       "improved-circle-forms", "improved-cunning-strike", "improved-elemental-fury", "improved-illusions", "improved-war-magic",
       "improved-warding-flare", "incendiary-cloud", "indomitable", "indomitable-might", "indomitable-teleport", "inflict-doubt", "innate-sorcery", "insect-plague",
       "inspiring-smite", "instinctive-charm", "instinctive-pounce", "interception", "intimidating-presence", "investment-of-the-chain-master",
-      "invisibility", "invoke-duplicity", "iron-bands", "iron-bands-of-bilarro", "iron-flask",
+      "invisibility", "invoke-duplicity", "iron-bands", "iron-bands-of-bilarro", "iron-body", "iron-flask",
       "iron-horn-of-valhalla", "ivory-goats", "jallarzis-storm-of-radiance",
       "jester", "jolt-to-life", "jump", "keoghtoms-ointment", "keyholes-dagger", "knowledge-from-a-past-life", "lamp", "lantern-bullseye",
       "lantern-hooded", "lantern-of-revealing", "large-form", "laser-pistol", "laser-rifle", "lay-on-hands", "leading-evasion",
@@ -302,7 +302,7 @@ describe("contenu livré", () => {
       "overwhelming-radiance", "pack-tactics", "pact-of-the-blade", "pact-of-the-chain", "pale-tincture", "parry", "parry-maneuver", "pass-without-trace",
       "path-to-the-grave", "peerless-skill", "perfect-focus",
       "periapt-of-health", "periapt-of-wound-closure", "persistent-rage", "phantasmal-creatures", "phantasmal-force",
-      "phantasmal-killer", "phantom-steed", "philter-of-love", "physicians-touch", "piercer", "pipes-of-haunting",
+      "phantasmal-killer", "phantom-steed", "philter-of-love", "physicians-touch", "piercer", "piercing-shot", "pipes-of-haunting",
       "pipes-of-the-sewers", "plant-growth", "poison-basic",
       "poisoned-darts", "poisoned-needle", "poisoner", "polearm-master", "polymorph", "portal-jumper", "portent", "possession", "potent-cantrip",
       "potion-of-animal-friendship", "potion-of-climbing", "potion-of-diminution", "potion-of-dragons-breath-black", "potion-of-dragons-breath-blue", "potion-of-dragons-breath-green", "potion-of-dragons-breath-red", "potion-of-dragons-breath-white", "potion-of-flying", "potion-of-growth",

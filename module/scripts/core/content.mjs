@@ -238,6 +238,14 @@
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/inspiration.mjs)
+ *     locksExhaustion?: true                    Arcana lot 8 (F8): a creature that carries an effect of this item gains no Exhaustion
+ *                                               level (Iron Body); a raise is refused, with a notice
+ *     exhaustionOnUse?: { item, by? }           Arcana lot 8 (F8): using an activity of the item `item` (identifier) removes `by` (1)
+ *                                               Exhaustion levels if any; the Exhaustion the data makes it consume is not consumed
+ *                                               (Grave Power on Arcane Recovery)
+ *     weaponDamage?: { activity, ammunition? }  Arcana lot 8 (F13): the activity's damage roll adds the damage of an equipped weapon
+ *                                               (that fires ammunition, with `ammunition`) — a save replacing the attack roll
+ *                                               (Piercing Shot, Seeking Shot)
  *     zoneGroup?: true                          Arcana lot 7 (F11): the areas one cast places (several templates, Grave Ground:
  *                                               four 10-foot squares) are one area — a creature is affected once per turn across them
  *     ammunitionHit?: { activity, wounds? }     Arcana Unleashed (F7): on an ammunition item — when an attack that fired it hits,
@@ -1278,6 +1286,10 @@
  *   { type: "use", …, consume: false }                  la réaction s'utilise sans rien consommer d'elle-même (la réserve paie)
  *   { type: "bonus", formula }                           avec une réaction `use` avant le jet d'attaque d'un allié (allyAttacks) :
  *                                                        le dé, lancé en clair, ajouté au jet (Présage cosmique, Fortune)
+ *   { type: "retarget", within, units }                 Arcana lot 8 (F12): with a `use` at the attackMisses moment — the same attack again,
+ *                                                        free, against another creature the attacker sees within `within` of the one missed
+ *                                                        (Curving Shot). A `use` step may carry `cost: "bonus"|"action"` (paid with that
+ *                                                        instead of the Reaction)
  *   { type: "ward", activity? }                          l'attaquant doit réussir la sauvegarde de l'item (activité
  *                                                        sœur par id, sinon la première de sauvegarde) ou perd son
  *                                                        attaque (moment isAttacked, avec `via: "effect"`)

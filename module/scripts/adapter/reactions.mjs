@@ -108,6 +108,9 @@ export function reactionOptions(actor, window, declarations) {
     absorb: stepsOf(d, "absorb").length > 0,
     interpose: stepsOf(d, "interpose").length > 0,
     redirect: stepsOf(d, "redirect").length > 0,   // §375 : Bouclier de chair
+    // Arcana lot 8 (F12): the missed attack again, against another creature (Curving Shot); a use paid with a Bonus Action.
+    retarget: stepsOf(d, "retarget")[0] ? { within: stepsOf(d, "retarget")[0].within, units: stepsOf(d, "retarget")[0].units } : null,
+    cost: step.cost ?? null,
     // §485 : Indomptable — après la réaction, la sauvegarde d'un effet porté, au choix (runtime/resave-choice.mjs).
     resave: ownResave(d),
     consume: step.consume !== false,
@@ -410,7 +413,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   const results = await activity.use({ [MODULE_ID]: { confirmed: true }, ...(option.template ? {} : { create: { measuredTemplate: false } }),
     ...(option.consume === false ? { consume: false } : {}), ...(option.usage ?? {}),
     ...(aimed ? { subsequentActions: false } : {}) }, { configure: false }, {
-    data: { flags: { [MODULE_ID]: { cost: option.free ? "free" : "reaction", reaction: true, ...(option.reduce ? { reduceOnly: true } : {}), ...(option.flags ?? {}) } } }
+    data: { flags: { [MODULE_ID]: { cost: option.free ? "free" : (option.cost ?? "reaction"), reaction: !option.cost, ...(option.reduce ? { reduceOnly: true } : {}), ...(option.flags ?? {}) } } }
   });
   if ( results && aimed ) activity.rollAttack({}, {}, { data: { system: { origin: results.message?.id, targets: aimed } } });
   // §24 : Parade — le jet de l'activité (un soin dans les données, que le moteur n'applique pas : `reduceOnly`) est le montant retiré

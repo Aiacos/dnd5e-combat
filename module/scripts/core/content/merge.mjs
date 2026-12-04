@@ -43,7 +43,7 @@ export const MERGE = Object.freeze({
   storm: "copy", stableAtZero: "replace", wardsAtZero: "replace", zoneCharges: "replace", noDamage: "list", dropsEffects: "list",
   selfZone: "deep", zoneAffects: "replace", pendingDie: "copy", maxDamage: "copy", maxNextHit: "replace", weaponDamageTypes: "copy", grappleSize: "copy", inescapable: "replace", grappleCover: "replace", rolledAc: "copy", swapPlaces: "copy", sweep: "copy",
   commandStrike: "copy", zoneEnd: "copy", onNatural1: "copy", casterPulse: "deep", searchBonus: "copy", lifesteal: "copy",
-  rerollInitiative: "copy", effectStatuses: "deep", atZero: "deep", afterSneak: "copy", afterCast: "deep", onSummon: "deep", afterRollBonus: "replace", ammunitionHit: "replace", zoneGroup: "replace", spellComponents: "replace", saveDamage: "shallow",
+  rerollInitiative: "copy", effectStatuses: "deep", atZero: "deep", afterSneak: "copy", afterCast: "deep", onSummon: "deep", afterRollBonus: "replace", ammunitionHit: "replace", zoneGroup: "replace", locksExhaustion: "replace", exhaustionOnUse: "replace", weaponDamage: "replace", spellComponents: "replace", saveDamage: "shallow",
   afterTeleport: "deep", effectsIf: "replace", contest: "copy", forOneAttack: "replace", basicActions: "shallow",
   secondPhase: "shallow", changesForm: "shallow", grapples: "shallow", afterUse: "copy", empower: "shallow", discharge: "shallow", healsDownedMax: "replace",
   sneakAttack: "replace", evasion: "replace", avoidance: "replace", elusive: "replace", holdsStill: "replace", cunningStrikeMax: "replace",

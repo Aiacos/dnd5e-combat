@@ -97,6 +97,11 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `allyFalls` | another creature is about to take falling damage (Feather Fall: reaction window, before application) |
 | `savesAgainst` | the creature just succeeded on a saving throw against a hostile creature's activity (Mage's Retaliation: reaction window; it is the source) |
 | `inArea` | the creature, caught in another creature's area activity, is about to take its damage (Insect Shield: reaction window, before application; the author is the source) |
+| `attackHits` | the creature's own attack just hit (Spell Duelist's Trophy: window for the attacker; the creature hit is the source) |
+| `attackMisses` | the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source) |
+| `dealsDamage` | the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source) |
+| `becomesBloodied` | the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window) |
+| `seesDrop` | another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source) |
 
 ## Hooks d'autres espaces émis par le moteur
 
@@ -726,30 +731,32 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 20. Boon of Spell Recall
 21. Use Magic Device: charges
 22. maneuver: promised die or AC not applied
-23. spell ended by a special function: not ended
-24. escape
-25. jump: Step of the Wind doubling not noted
-26. Ready: readied action not chosen
-27. improvised weapon: not requested
-28. effect ending on spell or damage not removed
-29. potion: conditions not removed
-30. healer's kit: stabilization
-31. hide
-32. search
-33. light object: the caster does not shed light
-34. caster light: not lit
-35. light source: not lit
-36. Wild Shape: transformation not done
-37. enchantment: weapon not enchanted
-38. summon permissions / data: caster not told
-39. ethereal: Ethereal Jaunt / Stride not applied
-40. Arcane Vigor: Hit Point Dice not spent
-41. restoration: condition not removed
-42. tinderbox: nothing lit
+23. Exhaustion not lowered on use
+24. spell ended by a special function: not ended
+25. escape
+26. jump: Step of the Wind doubling not noted
+27. Ready: readied action not chosen
+28. improvised weapon: not requested
+29. effect ending on spell or damage not removed
+30. potion: conditions not removed
+31. healer's kit: stabilization
+32. hide
+33. search
+34. light object: the caster does not shed light
+35. caster light: not lit
+36. light source: not lit
+37. Wild Shape: transformation not done
+38. enchantment: weapon not enchanted
+39. summon permissions / data: caster not told
+40. ethereal: Ethereal Jaunt / Stride not applied
+41. Arcane Vigor: Hit Point Dice not spent
+42. restoration: condition not removed
+43. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
-1. spell without Concentration at a higher level _(stop)_
+1. Exhaustion consumption not left out _(stop)_
+2. spell without Concentration at a higher level _(stop)_
 
 ### `dnd5e.preApplyDamage`
 
@@ -833,8 +840,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 16. Martial Arts: Dexterity with a Monk weapon (damage) _(stop)_
 17. smite _(stop)_
 18. maneuver: promised die _(stop)_
-19. Toll the Dead: target's dice _(stop)_
-20. off hand: Two-Weapon Fighting _(stop)_
+19. weapon damage not added to the shot _(stop)_
+20. Toll the Dead: target's dice _(stop)_
+21. off hand: Two-Weapon Fighting _(stop)_
 
 ### `dnd5e.preRollDeathSaveV2`
 
@@ -1077,6 +1085,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `preUpdateActor`
 
 1. weapon mastery choice not checked _(stop)_
+2. Exhaustion lock not applied _(stop)_
 
 ### `preUpdateCombatant`
 
@@ -1234,17 +1243,18 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. Undead Fortitude: saving throw not rolled _(MJ)_
 8. feat effect not synced _(MJ)_
 9. rise at 0 Hit Points not played _(MJ)_
-10. effect end at 0 HP: not played _(MJ)_
-11. Relentless Rage not played _(MJ)_
-12. knocked out: not woken up _(MJ)_
-13. armor training: shield AC not updated _(MJ)_
-14. granted speed not synced _(MJ)_
-15. hearing: ranges to read again
-16. Wild Shape: end at 0 Hit Points _(MJ)_
-17. floating texts: hit points changed by the engine
-18. perception: Devil's Sight or blind hearing not granted after an update
-19. weapon mastery window not refreshed
-20. sneak: cones redrawn
+10. Bloodied / drop to 0 windows not opened _(MJ)_
+11. effect end at 0 HP: not played _(MJ)_
+12. Relentless Rage not played _(MJ)_
+13. knocked out: not woken up _(MJ)_
+14. armor training: shield AC not updated _(MJ)_
+15. granted speed not synced _(MJ)_
+16. hearing: ranges to read again
+17. Wild Shape: end at 0 Hit Points _(MJ)_
+18. floating texts: hit points changed by the engine
+19. perception: Devil's Sight or blind hearing not granted after an update
+20. weapon mastery window not refreshed
+21. sneak: cones redrawn
 
 ### `updateAmbientLight`
 

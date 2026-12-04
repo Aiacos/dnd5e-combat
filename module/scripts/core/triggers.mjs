@@ -101,7 +101,13 @@ export const MOMENTS = Object.freeze({
   // §493 (B13) : la créature, prise dans la zone d'une activité d'une AUTRE créature (cône, ligne… : `activity.areaShape`), va en subir
   // les dégâts, montant connu, avant leur application. Les faits voient le réacteur en `target` et `self`, l'auteur en `source`. Une
   // réaction peut alors les annuler pour elle seule (`cancelForSelf`), au besoin seulement si l'auteur rate la sauvegarde qu'elle impose.
-  inArea: "the creature, caught in another creature's area activity, is about to take its damage (Insect Shield: reaction window, before application; the author is the source)"
+  inArea: "the creature, caught in another creature's area activity, is about to take its damage (Insect Shield: reaction window, before application; the author is the source)",
+  // Arcana lot 8 (F12): attacker-side and hit-point moments, all windows opened after the fact, without waiting (as isMissed).
+  attackHits: "the creature's own attack just hit (Spell Duelist's Trophy: window for the attacker; the creature hit is the source)",
+  attackMisses: "the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source)",
+  dealsDamage: "the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source)",
+  becomesBloodied: "the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window)",
+  seesDrop: "another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source)"
 });
 
 /** Les moments dont les déclarations sont portées par les EFFETS de la créature concernée (`via: "effect"`). */

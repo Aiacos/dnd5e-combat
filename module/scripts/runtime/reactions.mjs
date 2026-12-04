@@ -372,7 +372,63 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
       auto: auto === "first"
     });
     if ( answer?.redirect ) await redirectAttack(used, attackerToken, tokenDocument);
+    if ( answer?.retarget ) await retargetAttack(used, tokenDocument, attackerToken, answer.retarget);
   })().catch(err => console.error(`${MODULE_ID} | "${what}" window interrupted`, err));
+}
+
+/**
+ * Arcana lot 8 (F12): Curving Shot — « a new attack roll against a different creature within 60 feet of the original target ». The same
+ * activity, used by the active GM for the attacker, free (the window's use paid the Bonus Action), against a creature it sees within
+ * `within` of the creature missed, other than it; several: the attacker chooses (no answer: the first).
+ */
+async function retargetAttack(activity, attacker, missed, { within, units }) {
+  if ( (activity?.type !== "attack") || !attacker?.actor || !missed?.parent ) return;
+  const reach = lengthIn(within, units, missed.parent.grid.units, readUnitFactors());
+  const others = missed.parent.tokens.filter(t => (t !== attacker) && (t !== missed) && t.actor && !t.hidden && !isObjectToken(t)
+    && ((t.actor.system.attributes?.hp?.value ?? 0) > 0) && (distanceBetween(missed, t).value <= reach + 1e-6) && (canSee(attacker, t) !== false));
+  if ( !others.length ) { notice(attacker, loc("Reciblage.Personne", { item: activity.item?.name ?? "" })); return; }
+  let victim = others[0];
+  if ( others.length > 1 ) {
+    const answer = await askChoice(attacker.actor, { actor: attacker.actor.uuid, item: activity.item?.name ?? "",
+      prompt: loc("Reciblage.Question", { name: missed.name }), options: others.map((t, i) => ({ id: `t${i}`, label: t.name })) });
+    victim = others[Number(String(answer?.id ?? "t0").slice(1))] ?? others[0];
+  }
+  log(`${attacker.name}: the missed attack again, against ${victim.name}`);
+  const results = await activity.use({ [MODULE_ID]: { confirmed: true }, consume: false, subsequentActions: false, create: { measuredTemplate: false } },
+    { configure: false }, { data: { flags: { [MODULE_ID]: { cost: "free", retargeted: missed.uuid } } } });
+  if ( results ) await activity.rollAttack({}, { configure: false }, { data: { system: { origin: results.message?.id, targets: targetDescriptorsOf([victim]) } } });
+}
+
+/**
+ * Arcana lot 8 (F12): windows for the attacker after the verdict — `attackHits` (the first creature hit) and `attackMisses` (the first
+ * creature missed); the creature hit or missed is the source. Without waiting.
+ */
+export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { activity=null, auto=null }={}) {
+  if ( !attackerUuid ) return;
+  const nameOf = uuid => fromUuidSync(uuid ?? "", { strict: false })?.name ?? "";
+  if ( hit ) fireTargetWindow("attackHits", [attackerUuid], hit, nameOf(hit), { activity, auto, promptKey: "ReactionToucheSienne", what: "hitting" });
+  if ( missed ) fireTargetWindow("attackMisses", [attackerUuid], missed, nameOf(missed), { activity, auto, promptKey: "ReactionRateSienne", what: "missing" });
+}
+
+/** Arcana lot 8 (F12): `dealsDamage` — a window for the author of damage the engine applied; the creature damaged is the source. */
+export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null }={}) {
+  const victim = (hurt ?? []).find(u => u && (u !== authorUuid));
+  if ( !authorUuid || !victim ) return;
+  fireTargetWindow("dealsDamage", [authorUuid], victim, fromUuidSync(victim, { strict: false })?.name ?? "",
+    { activity, auto, promptKey: "ReactionInflige", what: "dealing damage" });
+}
+
+/** Arcana lot 8 (F12): `becomesBloodied` — a reaction window for the creature itself. */
+export function windowBecomesBloodied(tokenUuid) {
+  if ( tokenUuid ) fireTargetWindow("becomesBloodied", [tokenUuid], null, "", { promptKey: "ReactionEnsanglante", what: "bloodied" });
+}
+
+/** Arcana lot 8 (F12): `seesDrop` — every other creature of the scene that sees the one that dropped to 0; it is the source. */
+export function windowSeesDrop(droppedToken) {
+  if ( !droppedToken?.parent ) return;
+  const reactors = droppedToken.parent.tokens.filter(t => (t !== droppedToken) && t.actor && !isObjectToken(t) && samePlane(t, droppedToken)
+    && (canSee(t, droppedToken) !== false)).map(t => t.uuid);
+  if ( reactors.length ) fireTargetWindow("seesDrop", reactors, droppedToken.uuid, droppedToken.name, { promptKey: "ReactionTombe", what: "seeing a creature drop" });
 }
 
 /**
