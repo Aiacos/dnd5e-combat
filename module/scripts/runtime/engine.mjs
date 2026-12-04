@@ -24,7 +24,8 @@ import { currentAc } from "../adapter/reactions.mjs";
 import { CHOICE_QUERY, handleChoiceQuery, askChoice } from "../adapter/choices.mjs";
 import { ALLOCATION_QUERY, handleAllocationQuery } from "../adapter/projectiles.mjs";
 import { ZONE_CHOICE_QUERY, handleZoneChoiceQuery, registerZoneChoiceSetting } from "../adapter/zone-choice.mjs";
-import { canJudgeCover, isCoverAvailable } from "../adapter/cover.mjs";
+import { canJudgeCover, isCoverAvailable, conditionCoverOf } from "../adapter/cover.mjs";
+import { coverAcBonus } from "../core/cover.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { createDispatcher } from "./dispatcher.mjs";
 import { canReactToHit } from "./reactions.mjs";
@@ -241,10 +242,18 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
     const statuses = statusesOf(token);
     // P1 (b) : l'abri corrige la CA avant le verdict — rien n'est posé sur la cible (SPEC §14.1, tranché).
     // §131 : un don de tir (Tireur d'élite, Sniper de sorts) ignore l'abri partiel ou aux trois quarts.
-    const cover = (origin && token && (target.ac !== null) && (target.ac !== undefined)) ? coverAgainst(origin, token, activity, attackMode, { forced }) : null;
+    // §624: a cover condition on the target is the cover (no calculation). dnd5e describes a target carrying Total Cover with no AC
+    // (targets-field.mjs:38): its sheet's AC is read back when the condition does not leave it untouchable ("No cover" on top of it,
+    // or a forced attack — three-quarters, §518).
+    const stated = (origin && token && isCoverAvailable()) ? conditionCoverOf(token) : null;
+    const known = (target.ac !== null) && (target.ac !== undefined);
+    const cover = (origin && token && (known || stated)) ? coverAgainst(origin, token, activity, attackMode, { forced }) : null;
+    const sheetAc = known ? target.ac : (stated ? (token.actor.system?.attributes?.ac?.value ?? null) : null);
     // O8d (§347) : un bonus de CA contre les seules attaques à distance (Bouclier antiprojectiles).
     const shield = (origin && activity && token && isRangedAttack(activity, attackMode)) ? rangedAcBonus(token.actor) : 0;
-    let ac = cover ? ((cover.bonus === null) ? null : target.ac + cover.bonus) : target.ac;
+    const added = coverAcBonus(cover);   // null: total cover
+    let ac = target.ac;
+    if ( cover ) ac = ((added === null) || !Number.isFinite(sheetAc)) ? null : sheetAc + added;
     if ( shield && (ac !== null) && (ac !== undefined) ) ac += shield;
     // §16.8 : type de créature, règle du contenu, immunité à tous les effets — la cible reste lisible, hors d'atteinte.
     const unaffected = await unaffectedBy(activity, plan, token, { castLevel });
@@ -476,7 +485,7 @@ async function resume() {
     }
     for ( const { token } of resolution.pending ) {
       const target = resolution.targets.find(t => t.token === token);
-      const ac = await currentAc(token) + (target?.cover?.bonus ?? 0);   // l'abri du verdict reste acquis
+      const ac = await currentAc(token, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0);   // l'abri du verdict reste acquis
       const before = target?.ac;
       await dispatcher.send(message.id, { type: "reactionResolved", token, ac, used: (ac !== before) ? game.i18n.localize("DND5ECOMBAT.ReactionReprise") : null });
     }

@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-46 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+47 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -45,6 +45,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.playerWaits` |  | `playerWaits()` | `adapter/player-wait.mjs` | §290 | §290 : sur le client qui pose une question à un joueur (en général le MJ actif), quand une attente commence ou finit : `(waits)`, `[{ id, userId, userName, actor, actorName, img, label, since }]`. Lecture seule ; la mêm… |
 | `dnd5e-combat.refreshAuras` |  |  | `runtime/auras.mjs` |  | Sur chaque client, quand le réglage `aurasOnlyInCombat` change (sans argument) : les auras se recalculent. Un voisin peut l'émettre pour le même effet. |
 | `dnd5e-combat.registerContent` |  | `(source, table, options) => registerExternal(source, table, options)` | `runtime/content.mjs` |  | Le hook par lequel le moteur demande leur contenu aux autres modules (à `setup`). |
+| `dnd5e-combat.registerStatuses` |  | `(source, definitions) => registerStatuses(source, definitions)` | `runtime/statuses.mjs` |  | The hook by which the engine asks other modules for their statuses (at its `init`). |
 | `dnd5e-combat.resolution` |  | `resolution, event` | `runtime/engine.mjs` | §5.6 | SPEC §5.6 : à chaque étape d'une résolution (verdict, sauvegardes, dégâts, effets…), sur le client qui l'exécute (le MJ actif) : `(resolution, event)` — l'état de la résolution et ce qui l'a fait avancer. Sortie en lect… |
 | `dnd5e-combat.sneak` |  | `tokensOf(actor)[0] ?? null, false`<br>`tokensOf(actor)[0] ?? null, true`<br>`t, true` | `runtime/hide.mjs` | §183 | §183 : sur le client qui change l'état caché d'une créature : `(token, hidden)` — son premier token (TokenDocument, ou null) et le nouvel état. Lecture seule. |
 | `dnd5e-combat.spellWeapon` |  | `{ ...weapon, effect, active }` | `runtime/spell-weapons.mjs` | §554 §567 | Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration lost, duration over, ended by hand, cast again): `({ actor, item, activity, effect, active… |
@@ -109,7 +110,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-153 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+154 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -984,6 +985,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `hoverToken`
 
 1. perception: hearing mark not drawn
+
+### `i18nInit`
+
+1. statuses: dnd5e's list is built
 
 ### `initializePointVisionSourceShaders`
 

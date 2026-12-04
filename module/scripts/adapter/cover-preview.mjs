@@ -2,14 +2,14 @@
  * #33 : l'aperçu de l'abri avant une attaque — ce que la pastille au curseur affiche (ui/hitchance.mjs) et ce que publie
  * `api.ui.cover`. Le calcul est celui du verdict (`coverFor`, `coverAgainst`) ; trois différences, toutes d'affichage :
  *  - « Dégagé » est un résultat (degré « none »), pas un silence ;
- *  - un état d'abri posé à la main (`coverHalf`…) est rendu comme tel, source « manual » (le verdict l'a déjà dans la CA) ;
+ *  - a cover condition on the target (`coverNone`, `coverHalf`…) is shown as such, source "manual" (§624: it replaces the calculation,
+ *    in the verdict too; "No cover" reads degree "none" with `manual: true`) ;
  *  - un abri ignoré (Tireur d'élite…) est rendu avec ce qui l'ignore.
  * Côté joueur, seules les créatures que ce client voit comptent (`seenOnly`) : l'aperçu ne trahit pas une créature invisible
  * ou cachée. Il peut alors différer du verdict, qui reste la vérité (calculé par le MJ actif). Le MJ voit tout.
  */
 
-import { COVER } from "../core/cover.mjs";
-import { coverFor, manualCoverOf, canJudgeCover } from "./cover.mjs";
+import { coverFor, conditionCoverOf, canJudgeCover } from "./cover.mjs";
 import { coverIgnoredBy } from "./conditions.mjs";
 
 /**
@@ -35,13 +35,14 @@ import { coverIgnoredBy } from "./conditions.mjs";
  */
 export function coverPreviewOf(attacker, target, activity, { posA, attackMode=null }={}) {
   if ( (activity?.type !== "attack") || !attacker?.parent || (attacker.parent !== target?.parent) ) return null;
-  if ( !canJudgeCover(attacker.parent) ) return null;
   const base = { degree: "none", bonus: 0, sources: [], zone: null, manual: false, ignored: null };
-  const manual = manualCoverOf(target);
-  if ( manual ) return { ...base, degree: manual, bonus: COVER[manual].bonus, sources: ["manual"], manual: true };
-  const cover = coverFor(attacker, target, { posA, quiet: true, activity, attackMode, seenOnly: !game.user?.isGM });
+  // §624: a cover condition needs no canvas; the calculation does.
+  const stated = conditionCoverOf(target);
+  if ( !stated && !canJudgeCover(attacker.parent) ) return null;
+  const cover = stated ?? coverFor(attacker, target, { posA, quiet: true, activity, attackMode, seenOnly: !game.user?.isGM });
   if ( !cover ) return base;
-  const by = (cover.degree !== "total") ? coverIgnoredBy(attacker, target, activity, attackMode, cover.degree) : null;
-  if ( by ) return { ...base, ignored: { degree: cover.degree, by } };
-  return { ...base, degree: cover.degree, bonus: cover.bonus, sources: cover.sources, zone: cover.zone };
+  const manual = cover.manual === true;
+  const by = !["total", "none"].includes(cover.degree) ? coverIgnoredBy(attacker, target, activity, attackMode, cover.degree) : null;
+  if ( by ) return { ...base, manual, ignored: { degree: cover.degree, by } };
+  return { ...base, degree: cover.degree, bonus: cover.bonus, sources: cover.sources, zone: cover.zone, manual };
 }

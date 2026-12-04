@@ -223,7 +223,7 @@ export function onPointerUp(event) {
   }
   if ( hover && (hover === me) && hasSelfMenu(me) ) {
     if ( start.me !== me.id ) return;   // le cœur a pris ce clic : sélection et HUD
-    return openMenu(event, selfEntries(me));
+    return openMenu(event, selfEntries(me), null, me);
   }
   if ( hover && (hover !== me) ) return openTokenMenu(event, me, hover);
   const door = hover ? null : hoveredDoor();

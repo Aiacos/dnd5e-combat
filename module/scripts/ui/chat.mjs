@@ -416,6 +416,15 @@ function unaffectedText({ reason, detail }) {
   return loc("NonAffecte.content");
 }
 
+/** §624: the cover note of a verdict — "Half Cover +2", and "…, from a condition" when a condition on the target states it. */
+function coverNoteOf(cover) {
+  if ( !cover ) return null;
+  const from = text => cover.manual ? loc("Abri.DEtat", { cover: text }) : text;
+  if ( cover.bonus === null ) return cover.manual ? loc("Abri.Etat") : null;   // total cover: the verdict itself says it
+  if ( cover.degree === "none" ) return (cover.manual && !cover.ignoredDegree) ? from(loc("Abri.none")) : null;
+  return from(`${loc(`Abri.${cover.degree}`)} +${cover.bonus}`);
+}
+
 /** Le verdict d'une cible, en clair. La CA n'est jamais affichée. */
 function verdictText(t) {
   const key = t.critical ? "Critique" : t.hit ? "Touche" : (t.reason === "cover" ? "AbriTotal" : "Rate");
@@ -426,7 +435,9 @@ function verdictText(t) {
   else if ( t.reason === "beatsAc" ) notes.push(loc("CritOption.Ecart", { margin: critMargin() }));   // §207
   else if ( t.reason === "atCost" ) notes.push(loc("APrix.Note"));   // issue #32 : succès à un prix
   // P1 (b) : l'abri calculé par le moteur, sans la CA.
-  if ( t.cover && (t.cover.bonus !== null) ) notes.push(`${loc(`Abri.${t.cover.degree}`)} +${t.cover.bonus}`);
+  // §624: a cover that comes from a condition on the target says so ("No cover" included); an ignored one says nothing.
+  const coverNote = coverNoteOf(t.cover);
+  if ( coverNote ) notes.push(coverNote);
   return `${loc(key)}${notes.length ? ` (${notes.join(", ")})` : ""}`;
 }
 

@@ -8,6 +8,7 @@ import {
 import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../adapter/turn.mjs";
 import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
 import { hasLineOfEffect } from "../adapter/cover.mjs";
+import { coverAcBonus } from "../core/cover.mjs";
 import { canSee } from "../adapter/vision.mjs";
 import { victimsOf } from "../adapter/grapple.mjs";
 import { pilotOf } from "../adapter/pilot.mjs";
@@ -185,10 +186,10 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     }
     // Relevé des trous : Inspiration de combat, Défense — si rien d'autre n'a réagi, le dé du barde de la vaillance ajouté à la CA.
     const inspired = (!answer && (auto !== "none")) ? await offerCombatInspirationDefense(actor, { total: resolution.attack?.roll?.total,
-      ac: await currentAc(tokenUuid) + (target?.cover?.bonus ?? 0), critical: target?.critical === true, auto: auto === "first" }) : 0;
+      ac: await currentAc(tokenUuid, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0), critical: target?.critical === true, auto: auto === "first" }) : 0;
     if ( inspired ) { answer = { name: game.i18n.localize("DND5ECOMBAT.Inspiration.Nom"), penalty: inspired }; log(`${target?.name}: Combat Inspiration, +${inspired} AC`); }
     // §33 : Mots cinglants — le dé retiré au jet vaut autant de CA pour ce rejugement.
-    const ac = await currentAc(tokenUuid) + (target?.cover?.bonus ?? 0) + (Number(answer?.penalty) || 0);   // l'abri du verdict reste acquis
+    const ac = await currentAc(tokenUuid, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0) + (Number(answer?.penalty) || 0);   // l'abri du verdict reste acquis
     if ( answer?.penalty ) log(`${target?.name}: ${answer.name}, -${answer.penalty} to the attack roll`);
     // §19.6 : Parade — +5 à la CA contre UNE seule attaque : la CA relue, les effets de l'item tombent (`forOneAttack`).
     if ( answer?.used ) await dropOneAttackEffects(actor, answer.used);

@@ -26,6 +26,7 @@ import { conditionImmunitiesOf } from "./facts.mjs";
 import { attackContext, coverAgainst } from "./conditions.mjs";
 import { rangedAcBonus } from "./defenses.mjs";
 import { coverFor } from "./cover.mjs";
+import { coverAcBonus } from "../core/cover.mjs";
 import { readUnitFactors } from "./units.mjs";
 import { effectOfProfile } from "./usage.mjs";
 import { ammoState } from "./ammo.mjs";
@@ -116,7 +117,9 @@ export function hitChanceOf(attacker, target, activity, { attackMode=null, posA,
     seenOnly: !game.user?.isGM });   // §131 ; #33 : un joueur ne compte que les créatures qu'il voit
   // O8d (§347) : bonus de CA contre les attaques à distance (Bouclier antiprojectiles).
   const shield = context.ranged ? rangedAcBonus(target.actor) : 0;
-  const ac = cover ? ((cover.bonus === null) ? null : baseAc + cover.bonus + shield) : baseAc + shield;
+  // §624: `coverAcBonus` — a cover condition's bonus is already in the sheet's AC (and is taken back when the attack ignores it).
+  const added = coverAcBonus(cover);
+  const ac = (added === null) ? null : baseAc + added + shield;
   const chance = hitChance({
     ac, bonus: bonus.flat, dice: bonus.dice, mode,
     critical: activity.criticalThreshold ?? 20,

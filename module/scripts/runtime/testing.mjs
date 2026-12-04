@@ -337,6 +337,72 @@ function menu({ tokenId, targetId, run=null }) {
 }
 
 /**
+ * The GM's quick-conditions drawer of a token's context menu, driven as the GM does: the menu of `targetId` (absent: `tokenId`'s
+ * own) is opened for `tokenId` through the public `api.ui.showTokenMenu` (kept open from one call to the next), then, in order:
+ * `open` (true / false: the drawer's toggle), `picker` (true / false: the star), `click` (a status id: its button of the cover or
+ * favourites row), `pick` (a status id: its button in the picker — favourite or not), `unfavourite` (a status id: right-click on
+ * its favourite button). Returns what the drawer shows and what is stored; `close`: the menu is closed (Escape) before returning.
+ */
+async function quickConditions({ tokenId, targetId=null, open=null, picker=null, click=null, pick=null, unfavourite=null, close=false }) {
+  gmOnly();
+  const token = viewedToken({ tokenId });
+  const target = targetId ? viewedToken({ tokenId: targetId }) : token;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let menu = document.querySelector(".dnd5e-combat-menu");
+  if ( !menu ) {
+    token.object.control({ releaseOthers: true });
+    menu = game.modules.get(MODULE_ID).api.ui.showTokenMenu(target);
+  }
+  const drawer = menu?.querySelector(".quick-conditions") ?? null;
+  const shut = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  if ( !drawer ) {
+    const out = { menu: !!menu, drawer: false, entries: menu ? menu.querySelectorAll(":scope > button").length : 0 };
+    if ( close && menu ) shut();
+    return out;
+  }
+  const settle = async () => {
+    await wait(30);
+    for ( const end = Date.now() + 8000; drawer.classList.contains("pending") && (Date.now() < end); ) await wait(50);
+    await wait(30);
+  };
+  const button = (rows, id) => {
+    const found = drawer.querySelector(`:is(${rows}) button[data-status="${CSS.escape(id)}"]`);
+    if ( !found ) throw new Error(`no drawer button for « ${id} » in ${rows}`);
+    return found;
+  };
+  if ( (open !== null) && (drawer.classList.contains("open") !== open) ) { drawer.querySelector(".drawer-toggle").click(); await settle(); }
+  if ( picker !== null ) {
+    const edit = drawer.querySelector("button[data-edit]");
+    if ( !edit ) throw new Error("the drawer is closed: no star");
+    if ( (edit.getAttribute("aria-expanded") === "true") !== picker ) { edit.click(); await settle(); }
+  }
+  if ( click ) { button(".condition-row.cover, .condition-row.favourites", click).click(); await settle(); }
+  if ( pick ) { button(".condition-row.all", pick).click(); await settle(); }
+  if ( unfavourite ) {
+    button(".condition-row.favourites", unfavourite).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+    await settle();
+  }
+  const rows = kind => Array.from(drawer.querySelectorAll(`.condition-row.${kind} button[data-status]`), b => ({ id: b.dataset.status,
+    name: b.getAttribute("aria-label"), pressed: b.getAttribute("aria-pressed") === "true", img: b.querySelector("img")?.getAttribute("src") ?? null }));
+  const rect = menu.getBoundingClientRect();
+  const toggle = drawer.querySelector(".drawer-toggle");
+  const out = {
+    menu: true, drawer: true, open: drawer.classList.contains("open"), expanded: toggle.getAttribute("aria-expanded"),
+    title: toggle.textContent.trim(), entries: menu.querySelectorAll(":scope > button").length,
+    last: menu.lastElementChild === drawer,
+    cover: rows("cover"), favourites: rows("favourites"), picker: !!drawer.querySelector(".picker"), all: rows("all"),
+    star: drawer.querySelector("button[data-edit]")?.getAttribute("aria-label") ?? null,
+    statuses: Array.from(target.actor?.statuses ?? []),
+    stored: { open: game.settings.get(MODULE_ID, "quickConditionsOpen"), favourites: game.settings.get(MODULE_ID, "quickConditionFavourites") },
+    classes: Array.from(menu.classList),
+    rect: { left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) },
+    inside: (rect.left >= 0) && (rect.top >= 0) && (rect.right <= window.innerWidth) && (rect.bottom <= window.innerHeight)
+  };
+  if ( close ) { shut(); await wait(30); out.closed = !document.querySelector(".dnd5e-combat-menu"); }
+  return out;
+}
+
+/**
  * §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique
  * (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai ajoutée le temps de la lecture par
  * le hook du menu (`doorMenu` / `groundMenu`), pour vérifier qu'un voisin y est entendu ; le contexte reçu est rendu.
@@ -686,4 +752,4 @@ async function combatOutcome({ action="read", combatId=null, tokenId=null }={}) 
   return { heard };
 }
 
-export const testApi = Object.freeze({ combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });
+export const testApi = Object.freeze({ combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });

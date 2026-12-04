@@ -27,6 +27,8 @@ import { summonGaps } from "../../core/summon-permissions.mjs";
 import { summonFacts } from "../../adapter/summon-permissions.mjs";
 import { brokenSourceLinks } from "../../core/source-links.mjs";
 import { invalidEffectIds, hasInvalidEffects } from "../../core/invalid-effects.mjs";
+import { unknownStatusEffects } from "../../core/statuses.mjs";
+import { isKnownStatus, actorEffectHolders } from "../../adapter/statuses.mjs";
 
 /**
  * §202 : les effets d'une référence du compendium, prêts à recopier — un effet au nom d'origine (anglais) de l'objet prend le nom
@@ -1163,9 +1165,39 @@ const sourceLinks = {
   }
 };
 
+/* -------------------------------------------- */
+/*  Unknown statuses (§625)                     */
+/* -------------------------------------------- */
+
+/**
+ * Effects on creatures that carry a status nobody declares any more (a module switched off, a pack removed, a deleted custom
+ * condition — core/statuses.mjs). Such an effect is an ordinary ActiveEffect: it stays, but the token HUD no longer removes it and
+ * what the status did has stopped. Nothing is preselected: the status may come back with its module. The repair deletes the effect.
+ */
+const unknownStatuses = {
+  id: "unknown-statuses", icon: "fa-solid fa-circle-question",
+  async scan() {
+    const tasks = [];
+    for ( const { actor, token, effects } of actorEffectHolders() ) {
+      const root = rootOf(actor);
+      if ( !root ) continue;
+      for ( const found of unknownStatusEffects(effects, isKnownStatus) ) {
+        const where = token ? `${token.name} (${token.parent?.name ?? ""})` : actor.name;
+        tasks.push({ root, where: `<b>${esc(where)}</b>`, text: esc(`${found.name} — ${found.statuses.join(", ")}`), preselect: false,
+          apply: async () => {
+            const now = fresh(actor);
+            if ( now.effects.has(found.id) ) await now.deleteEmbeddedDocuments("ActiveEffect", [found.id]);
+            return esc(found.name);
+          } });
+      }
+    }
+    return tasks;
+  }
+};
+
 /** Les vérifications, dans l'ordre où les macros les proposaient. */
 export const CHECKS = Object.freeze([cleanMidi, phbEffects, lostEffects, scrolls, ddb, pileBasics, creatures,
-  retranslate, dataFixes, magicalEffects, phb3Subclasses, phb3Items, spellDuplicatesCheck, modifyItemCheck, sourceLinks, summonPermissions]);
+  retranslate, dataFixes, magicalEffects, phb3Subclasses, phb3Items, spellDuplicatesCheck, modifyItemCheck, sourceLinks, summonPermissions, unknownStatuses]);
 
 /** Les vérifications du moment : celles du moteur, et, après « ddb », celle de chaque importeur déclaré par un autre module. */
 export function allChecks() {

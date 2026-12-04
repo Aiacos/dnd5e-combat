@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-475 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+478 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -13,6 +13,7 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `a-terre` |  | §17.1 | Mort / Inconscient à 0 PV, même hors combat |
+| `abri-etat` |  | §624 | "No cover", and a hand-set cover replaces the calculation (§624) |
 | `abri-grille` |  | §468 §200 §476 | un sort et une attaque passent à travers des barreaux (§468, §476) |
 | `abri-grotte` |  | §239 | case coupée par un mur de grotte : pas d'abri derrière soi |
 | `abri-ignore-objet` |  | §521 | attackIgnoresCover (#245) |
@@ -30,7 +31,7 @@ la sélection sans rien jouer.
 | `antimagie-forcage` |  | §436 | sort forcé depuis la Barre de Combat UI et depuis la fiche |
 | `antimagie-srd` |  | §436 | Champ antimagie du SRD de dnd5e 6.1 |
 | `antimagie` |  | §436 | statut lu, effets suspendus, sort refusé et forçable, attaque ordinaire |
-| `apercu-abri` |  |  | sources, état posé à la main, cohérence avec le verdict |
+| `apercu-abri` |  | §624 | sources, état posé à la main, cohérence avec le verdict |
 | `appel-de-la-foudre` |  | §70 | nuage qui reste, éclair visé dessous, orage déjà là, relance |
 | `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
@@ -156,6 +157,7 @@ la sélection sans rien jouer.
 | `especes` |  | §31 §295 | Acharnement, Ascendance gigante, Révélation céleste, Poussée d'adrénaline, Forme de géant |
 | `esprits-gardiens-vol` |  | §551 | l'émanation suit l'élévation du lanceur |
 | `esprits-gardiens` |  | §438 §531 | rien à la pose, puis fin de tour du Zombi dans l'émanation |
+| `etats-declares` |  | §625 | live on the HUD, counts as Restrained, unregistered, listed by the diagnostic |
 | `ethere-interrupteur` |  | §225 | l'interrupteur du MJ coupe toute la gestion, sans rien déplacer |
 | `ethere-murs` |  | §225 | les murs se traversent, sauf les murs de force ; pas de chute |
 | `ethere-retour` |  | §225 | retour sur une case occupée (repoussé, dégâts de force), chute au retour, Saut éthéré |
@@ -457,6 +459,7 @@ la sélection sans rien jouer.
 | `theme-theatre` |  |  | a themed window keeps its theme while Theater of the Mind is on (release notes) |
 | `theme-tour` |  |  | right-click menu (on the map), timed and untimed engine windows, countdown bar |
 | `tir-au-contact-jet` |  |  | the close-combat Disadvantage is the one rolled |
+| `tiroir-etats` |  | §620 | GM token menu: cover conditions exclusive, favourites picked and remembered, none for a player |
 | `tours-de-magie` |  | §23 | Rayon de givre, Contact glacial, Éclat mental, Poigne électrique, Glas, Amitié, Frappe assurée |
 | `traction` |  |  | Fouet d'épines attire le Zombi de 10 ft au toucher |
 | `traduction-creation` |  | §204 | objets et créatures restés en anglais |

@@ -9,6 +9,7 @@
  *    (dnd5e.mjs:447-467, 545) : y ajouter une entrée à `init` suffit à créer un état de token.
  */
 
+import { MODULE_ID } from "../constants.mjs";
 import { armorHampers } from "./armor-training.mjs";
 import { rangeIssue } from "../core/range.mjs";
 import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING } from "../core/conditions.mjs";
@@ -27,7 +28,7 @@ import { isObjectToken } from "./bodies.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { rangedFeatsFor, coverLeft, coverIgnoreOf, CROSSBOWS } from "../core/feats.mjs";
-import { forcedCover } from "../core/cover.mjs";
+import { forcedCover, COVER_STATUS } from "../core/cover.mjs";
 import { coverFor } from "./cover.mjs";
 import { areEnemies } from "./factions.mjs";
 
@@ -129,10 +130,21 @@ export const MODE_STATUSES = Object.freeze({
     changes: [{ key: "system.traits.ci.value", mode: 2, value: "falling" }] }
 });
 
+/**
+ * §624: "No cover", next to dnd5e's Half / Three-Quarters / Total Cover statuses and in their exclusive group (`exclusiveGroup`:
+ * toggling one by hand removes the others, documents/actor/actor.mjs `toggleStatusEffect`). A creature carrying it has no cover at all,
+ * whatever the calculation says (adapter/cover.mjs, `conditionCoverOf`). `order` puts it just before Half Cover (2) on the token HUD.
+ */
+export const COVER_STATUSES = Object.freeze({
+  [COVER_STATUS.none]: { id: COVER_STATUS.none, name: "DND5ECOMBAT.Etat.coverNone", img: `modules/${MODULE_ID}/assets/statuses/cover-none.svg`,
+    order: 1.5, exclusiveGroup: "cover" }
+});
+
 /** À appeler à `init`, avant que le système ne fige sa liste d'états. */
 export function registerTurnStatuses() {
-  for ( const status of [...Object.values(TURN_STATUSES), ...Object.values(MODE_STATUSES)] ) {
-    CONFIG.DND5E.statusEffects[status.id] ??= { name: status.name, img: status.img, order: 90, ...(status.changes ? { changes: status.changes } : {}) };
+  for ( const status of [...Object.values(TURN_STATUSES), ...Object.values(MODE_STATUSES), ...Object.values(COVER_STATUSES)] ) {
+    CONFIG.DND5E.statusEffects[status.id] ??= { name: status.name, img: status.img, order: status.order ?? 90,
+      ...(status.changes ? { changes: status.changes } : {}), ...(status.exclusiveGroup ? { exclusiveGroup: status.exclusiveGroup } : {}) };
   }
 }
 

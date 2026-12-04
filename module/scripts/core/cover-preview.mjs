@@ -6,7 +6,7 @@
  */
 
 /** L'ordre d'affichage des sources. */
-const ORDER = ["manual", "wall", "surface", "creature", "grapple", "zone"];
+const ORDER = ["manual", "wall", "surface", "creature", "grapple", "zone", "earth"];
 
 /**
  * @param {import("../adapter/cover-preview.mjs").CoverPreview} preview
@@ -17,6 +17,10 @@ export function coverPreviewText(preview, t) {
   if ( !preview ) return null;
   if ( preview.ignored ) {
     return { css: "ignored", main: t("Apercu.Ignore", { cover: t(`Apercu.Nom.${preview.ignored.degree}`), by: preview.ignored.by }), sub: null };
+  }
+  // §624: the "No cover" condition — said as such, with its source, instead of "Clear".
+  if ( (preview.degree === "none") && preview.manual ) {
+    return { css: "clear", main: t("Apercu.Aucun"), sub: t("Apercu.Par", { sources: t("Apercu.Source.manual") }) };
   }
   if ( preview.degree === "none" ) return { css: "clear", main: t("Apercu.Degage"), sub: null };
   const main = (preview.bonus === null) ? t("Apercu.Total") : t("Apercu.Bonus", { cover: t(`Apercu.Nom.${preview.degree}`), bonus: preview.bonus });

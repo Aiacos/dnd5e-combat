@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-372 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+382 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -359,6 +359,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.planning` | `()` | `runtime/testing-areas.mjs` | La visée d'une téléportation en cours sur ce client : celle du moteur, et la planification du cœur (`_movementPlanningContext`). |
 | `api.mcp.portent` | `({ tokenId, roll=false, rolls=null, clear=false })` | `runtime/testing-rules.mjs` | §36 : les jets notés du Présage d'un token — `roll: true` les lance comme au Repos long ; `rolls: [n…]` les fixe (scénario : des valeurs connues) ; `clear: true` les efface. Rend le nombre de d20 du devin et son état. |
 | `api.mcp.potionOptions` | `({ tokenId, itemId })` | `runtime/testing-rules.mjs` | Issue #31 : ce que la Combat UI lirait pour la potion `itemId` du token (`api.ui.potion`), ou null. |
+| `api.mcp.quickConditions` | `({ tokenId, targetId=null, open=null, picker=null, click=null, pick=null, unfavourite=null, close=false })` | `runtime/testing.mjs` | The GM's quick-conditions drawer of a token's context menu, driven as the GM does: the menu of `targetId` (absent: `tokenId`'s own) is opened for `tokenId` through the public `api.ui.showTokenMenu` (kept open from one c… |
 | `api.mcp.range` | `({ tokenId, itemId, activityType=null })` | `runtime/testing-rules.mjs` | §236 : la portée que le moteur applique à une activité (règles de contenu comprises : Sniper de sorts, Fureur élémentaire améliorée). |
 | `api.mcp.rangeCheck` | `({ tokenId, itemId, targetIds=[], activityType=null })` | `runtime/testing-rules.mjs` | O8h (§351) : les soucis de portée (hors de portée, portée longue, trop près) d'une activité contre ces cibles, désignées ici. |
 | `api.mcp.rangedPlacement` | `({ tokenId, itemId, shapes })` | `runtime/testing-areas.mjs` | §286 : ce que la pose refuserait pour ces formes de l'activité de zone de l'item (`far`, `hidden`, `apart` — cubes non contigus), ou null ; sans ouvrir la pose de dnd5e. `shapes` : formes de région en pixels (`circle` {… |
@@ -501,6 +502,19 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.sneak.spottedBy` | `(token)` | `adapter/stealth.mjs` | Les tokens qui ont repéré ce token caché (ids, règles BG3). |
 | `api.sneak.toggle` | `(token)` | `runtime/stealth.mjs` | Bascule l'action Furtivité du token (caché ↔ visible), comme le raccourci Alt+C → `{ hidden, … }` (le résultat de `set`). |
 
+## `api.statuses`
+
+| Chemin | Signature | Fichier | Description |
+|---|---|---|---|
+| `api.statuses.effectId` | `(id)` | `core/statuses.mjs` | dnd5e's static effect id for a status (dnd5e.mjs `staticID`): "dnd5e" + id, cut or padded with "0" to 16 characters. |
+| `api.statuses.effects` | `()` | `adapter/statuses.mjs` | The keys of dnd5e's `conditionEffects` a status can join ("noMovement", "attackDisadvantage"…). |
+| `api.statuses.isReserved` | `(id)` | `adapter/statuses.mjs` | Is this id a status of dnd5e, of Foundry or of the engine — anything this file did not write itself? |
+| `api.statuses.kinds` | _liste (2)_ |  |  |
+| `api.statuses.list` | `()` | `runtime/statuses.mjs` | The declared statuses, in registration order: each definition with its `source`, where dnd5e holds it (`placement`), its effect id (`effectId`), and `inForce` (false: another source registered the same id later). |
+| `api.statuses.register` | `(source, definitions)` | `runtime/statuses.mjs` | Registers the statuses of a module (see the file header). Registering a source again replaces what it declared. @param {string} source The id of the module that brings them. @param {object[]\|Record<string, object>} defi… |
+| `api.statuses.unregister` | `(source)` | `runtime/statuses.mjs` | Removes what a module declared. @returns {boolean} Whether it had registered anything. |
+| `api.statuses.validate` | `(definition, { source="", beside=[] }={})` | `runtime/statuses.mjs` | `validate(definition, { source?, beside? })`: the errors of a definition (`string[]`, empty = valid), as `register` would judge it now — for `source`, whose own ids are not held against it; `beside`: the ids declared in… |
+
 ## `api.theater`
 
 | Chemin | Signature | Fichier | Description |
@@ -530,7 +544,9 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.movement` | `(token)` | `ui/api.mjs` | Le déplacement du tour d'un token en combat, dans l'unité de la grille : dépensé (escaliers et relevé compris, téléportations exclues), permis (vitesse, Foncer, déplacement ouvert par un effet), et ce qui reste **réelle… |
 | `api.ui.multiattackLeft` | `(actor)` | `ui/api.mjs` | §18.19 : ce qui reste des Attaques multiples ouvertes ce tour par cet acteur — uuids des items encore jouables (`left`), de ceux du plan qui n'ont plus rien (`spent`), noms des premiers. null sans plan ouvert. @param {A… |
 | `api.ui.potion` | `(activity)` | `ui/api.mjs` | Issue #31 : `potion(activity)` — la règle maison des potions de soins (réglage `potionHealing`) : null si elle ne s'applique pas (réglage coupé, autre chose qu'une potion de soins en action Bonus) ; sinon `{ ask, mode,… |
+| `api.ui.quickConditions` | `(target)` | `ui/quick-conditions.mjs` | The public reading of the drawer (`api.ui.quickConditions(token)`), for an interface that offers it elsewhere than on the map: the same rows, plus `toggle(id)` (sets or removes the condition on that token; a cover condi… |
 | `api.ui.ritual` | `(activity)` | `ui/api.mjs` | §139 : comment ce sort se lancerait maintenant — « ritual » : en rituel d'office (sans emplacement, même non préparé avec Savoir rituel) ; « ask » : le joueur choisira rituel ou emplacement ; « none » : comme d'habitude… |
+| `api.ui.showTokenMenu` | `(target, point=null)` | `ui/pointer-menu.mjs` | Opens the engine's context menu of `target` for the token in hand, as a right-click on it does (its own menu on itself), at `point` (`{ clientX, clientY }`; absent: on the token). Returns the menu's element, or null whe… |
 | `api.ui.spellWeapons` | `(actor)` | `ui/api.mjs` | §554: the actor's active spell weapons (a spell that puts an attack in hand while it lasts: Flame Blade, Produce Flame) — `[{ uuid, item, itemId, activityId, effect, name, img, level, favorite }]`, `uuid` the attack act… |
 | `api.ui.targeting` | `()` | `ui/pointer.mjs` | §118 : la visée que ce client attend, pour les modules voisins (`api.ui.targeting()`) — tant qu'elle est ouverte, le clic gauche est au moteur, quel que soit ce qu'il y a sous la souris (cadavre, coffre, marchand). `{ t… |
 | `api.ui.theme` | `()` | `ui/theme.mjs` | The theme this user sees: `{ id, scheme, interfaceScheme }`. `id`: `dnd5e-auto` \| `dnd5e-light` \| `dnd5e-dark` \| `bg3` (the user's choice, else the table's); `scheme`: what windows wear (`light` \| `dark`; « dnd5e auto »… |

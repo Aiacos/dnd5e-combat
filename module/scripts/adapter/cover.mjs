@@ -15,12 +15,16 @@
  * pieds + moitié de la hauteur). Un plancher plein entre deux créatures est un abri total.
  *
  * Calculé sur le MJ actif, au moment du verdict (runtime/engine.mjs, enrich) : une paire par cible.
- * Un état d'abri posé à la main par le MJ (`coverHalf`…) l'emporte : dnd5e l'a déjà compté dans
- * la CA, on ne recalcule pas.
+ * §624: a cover CONDITION on the target (`coverNone`, `coverHalf`, `coverThreeQuarters`, `coverTotal`) replaces the calculation:
+ * `coverFor` returns it as the cover (`manual: true`, source "manual") and reads no wall, body, zone or earth. Several at once
+ * (effects may stack them): "No cover" wins, otherwise the highest (core/cover.mjs, `statusCoverOf`). dnd5e already adds the bonus of
+ * its Half / Three-Quarters statuses to the sheet's AC: the object says how much (`inAc`), and whoever adds a cover to an AC goes
+ * through `coverAcBonus`. The line of effect (`hasLineOfEffect`, `clearPathTo`) stays physical: a condition changes nothing there.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen } from "../core/cover.mjs";
+import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen,
+  statusCoverOf, conditionCover } from "../core/cover.mjs";
 import { crossesWall } from "../core/wall.mjs";
 import { verticalExtent } from "../core/space.mjs";
 import { contentOf } from "./content.mjs";
@@ -35,7 +39,6 @@ import { mountOf, riderOf } from "./mount.mjs";
 import { groundUnder } from "./altitude.mjs";
 import { placementOf } from "../core/altitude.mjs";
 
-const COVER_STATUSES = ["coverHalf", "coverThreeQuarters", "coverTotal"];
 /** Retrait des coins, en fraction d'une case : une ligne qui longe un mur ne compte pas. */
 const INSET_FRACTION = 0.1;
 
@@ -278,8 +281,22 @@ function zoneCoverDetail(attacker, target, posA, activity=null, attackMode=null)
 }
 
 /**
- * L'abri de la cible contre l'attaquant, ou null s'il n'y a rien à ajouter (pas d'abri, abri déjà
- * posé à la main, calcul impossible).
+ * §624: the cover a condition on this token states, as a cover object (`manual: true`), or null when it carries none.
+ * `inAc`: what dnd5e already put in the sheet's AC for it (`Actor5e#coverBonus`, added to `attributes.ac.cover` then to `ac.value`
+ * unless the AC is overridden — data/actor/templates/attributes.mjs, `prepareArmorClass`).
+ * @param {TokenDocument} target
+ */
+export function conditionCoverOf(target) {
+  const actor = target?.actor;
+  const degree = statusCoverOf(actor?.statuses);
+  if ( !degree ) return null;
+  const overridden = Number.isFinite(actor.system?.attributes?.ac?.override);
+  return conditionCover(degree, overridden ? 0 : actor.coverBonus);
+}
+
+/**
+ * L'abri de la cible contre l'attaquant, ou null s'il n'y a rien à ajouter (pas d'abri, calcul impossible).
+ * §624: a cover condition on the target is returned as is (`manual: true`, degree "none" for "No cover"), without any calculation.
  * @param {TokenDocument} attacker
  * @param {TokenDocument} target
  * @param {object} [options]
@@ -288,12 +305,19 @@ function zoneCoverDetail(attacker, target, posA, activity=null, attackMode=null)
  * @param {Activity} [options.activity]   §173 : l'attaque (un abri de zone peut ne valoir que contre les armes à distance).
  * @param {string} [options.attackMode]
  * @param {boolean} [options.seenOnly]  #33 : ne compter que les créatures que ce client voit (aperçu côté joueur).
- * @returns {{degree: string, bonus: number|null, byCreature: boolean, sources: string[], zone: string|null}|null}
- *          #33 : `sources` — « wall », « surface », « creature », « zone » (`zone` : le nom du sort), « grapple », « earth » (§589).
+ * @returns {{degree: string, bonus: number|null, byCreature: boolean, sources: string[], zone: string|null, manual?: boolean, inAc?: number}|null}
+ *          #33 : `sources` — « wall », « surface », « creature », « zone » (`zone` : le nom du sort), « grapple », « earth » (§589),
+ *          « manual » (§624: a cover condition).
  */
 export function coverFor(attacker, target, { posA, quiet=false, activity=null, attackMode=null, seenOnly=false }={}) {
-  if ( !attacker?.parent || (attacker.parent !== target?.parent) || !canJudgeCover(attacker.parent) ) return null;
-  if ( COVER_STATUSES.some(s => target.actor?.statuses.has(s)) ) return null;
+  if ( !attacker?.parent || (attacker.parent !== target?.parent) || !available ) return null;
+  // §624: a cover condition on the target is the cover — no canvas needed, nothing calculated.
+  const stated = conditionCoverOf(target);
+  if ( stated ) {
+    if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${stated.degree} (condition on the target, not calculated)`);
+    return stated;
+  }
+  if ( !canJudgeCover(attacker.parent) ) return null;
   // §589: one of them buried in the ground, the other not: the earth is a total cover.
   if ( earthBetween(isBuried(attacker, posA), isBuried(target)) ) {
     if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — total (earth: one of them is buried)`);
@@ -330,13 +354,9 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   return { degree: cover.degree, bonus: cover.bonus, byCreature: cover.byCreature, sources: cover.sources ?? [], zone };
 }
 
-/** #33 : l'état d'abri posé à la main sur la cible (`coverHalf`…), en degré, ou null. Le plus fort s'il y en a plusieurs. */
+/** #33, §624: the degree a cover condition on the target states ("none" for "No cover"), or null. See `statusCoverOf` for several. */
 export function manualCoverOf(target) {
-  const statuses = target?.actor?.statuses;
-  if ( !statuses ) return null;
-  if ( statuses.has("coverTotal") ) return "total";
-  if ( statuses.has("coverThreeQuarters") ) return "threeQuarters";
-  return statuses.has("coverHalf") ? "half" : null;
+  return statusCoverOf(target?.actor?.statuses);
 }
 
 /**

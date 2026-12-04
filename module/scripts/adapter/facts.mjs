@@ -11,6 +11,7 @@
  */
 
 import { areaShapeOf } from "../core/area-shield.mjs";
+import { coverAcBonus } from "../core/cover.mjs";
 import { seesBetween, canSee } from "./vision.mjs";
 import { chargedFeet } from "./variants.mjs";
 import { lightOnToken, inSunlight } from "./illumination.mjs";
@@ -559,7 +560,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
       if ( !hit || !Number.isFinite(total) ) return true;
       if ( hit.critical ) return false;
       const ac = Number.isFinite(hit.ac) ? hit.ac : (target?.system?.attributes?.ac?.value ?? 0);
-      return total < ac + (hit.cover?.bonus ?? 0) + Number(n);
+      return total < ac + (coverAcBonus(hit.cover) ?? 0) + Number(n);
     },
     // O5c (§341) : le coup qui vient de toucher `target` est un critique (Épée acérée : « sur un 20 au d20 »).
     "hit.critical": want => {
