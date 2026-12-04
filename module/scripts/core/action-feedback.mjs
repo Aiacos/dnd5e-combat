@@ -89,7 +89,9 @@ const DEFAULTS = Object.freeze({
   // Arcana family 4: an attack turned aside (Instinctive Charm) — the chime when it misses, the dull sound when the hit stands.
   deflect: { success: CORE_SOUNDS.chime, failure: CORE_SOUNDS.dull },
   // Arcana family 4: a reaction's move away from an attacker (Masterful Shots).
-  withdraw: { success: CORE_SOUNDS.dull, failure: null }
+  withdraw: { success: CORE_SOUNDS.dull, failure: null },
+  // Arcana lot 9: a creature knocked down by a surging spell's damage (Erupting Spellpower) — the heavy thud.
+  surge: { success: CORE_SOUNDS.thud, failure: null }
 });
 
 /** Le son par défaut de cette action et de cette issue (null : aucun). */

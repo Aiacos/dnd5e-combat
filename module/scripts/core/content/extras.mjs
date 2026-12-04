@@ -342,9 +342,10 @@ export function validateExtras(entry, at, errors) {
     if ( ("magic" in rb) && !((rb.magic === true) && Array.isArray(rb.on) && rb.on.includes("save")) ) errors.push(`${at}rollBonus.magic: true, with on: ["save"]`);
     if ( ("withItem" in rb) && !((rb.withItem === true) && Array.isArray(rb.on) && rb.on.includes("attack")) ) errors.push(`${at}rollBonus.withItem: true, with on: ["attack"]`);
     if ( ("others" in rb) && !(isObject(rb.others) && (Number(rb.others.range) > 0) && (typeof rb.others.units === "string") && rb.others.units
-      && Object.keys(rb.others).every(k => ["range", "units"].includes(k)) && isId(rb.activity)
+      && Object.keys(rb.others).every(k => ["range", "units", "allies"].includes(k)) && (!("allies" in rb.others) || (rb.others.allies === true))
+      && isId(rb.activity)
       && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack"].includes(k))) ) {
-      errors.push(`${at}rollBonus.others: { range, units }, with an activity, on save / check / attack only`);
+      errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack only`);
     }
     if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
   }

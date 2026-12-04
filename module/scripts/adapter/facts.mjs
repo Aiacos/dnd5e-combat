@@ -37,6 +37,7 @@ import { isVanilla } from "./vanilla-state.mjs";
 import { wearsArmor } from "../core/armor.mjs";
 import { attackedMatches } from "../core/attacked-this-turn.mjs";
 import { attackedDuring } from "./attacked-this-turn.mjs";
+import { isFamiliarToken, masterOf } from "./familiar.mjs";
 
 /** §484 : ce token se tient-il en lumière vive (torche, sort, jour) ? Sans token : non. */
 const isBright = doc => !!doc && (lightOnToken(doc)?.level === LIGHT.BRIGHT);
@@ -133,6 +134,32 @@ export function originItemOf(effect) {
 
 /** The flag that names the creature an effect comes from, when `chosenOrigin` let its caster choose it (runtime/chosen-origin.mjs). */
 export const ORIGIN_ACTOR_FLAG = "originActor";
+
+/**
+ * Arcana lot 9: the flag that keeps, on an effect a consumable placed on an actor, that consumable's identifier and owner
+ * (`{ id, actor }`). A potion drunk to its last dose is deleted (`autoDestroy`); once the usage card that kept a copy of it is gone,
+ * `originItemOf` finds nothing — `*.hasEffect` still recognises the effect by this flag (Potion of Tirelessness: "magic can't put you
+ * to sleep" for 24 hours).
+ */
+export const ORIGIN_IDENTIFIER_FLAG = "originIdentifier";
+
+/**
+ * Arcana lot 9: at the creation of an effect on an actor (`preCreateActiveEffect`, on the client that writes it), the identifier of
+ * the consumable it comes from, written on the effect. Other items are left alone: they stay on the sheet. Returns what was written,
+ * or null.
+ * @param {ActiveEffect} effect
+ * @returns {{id: string, actor: string|null}|null}
+ */
+export function stampOriginIdentifier(effect) {
+  if ( (effect?.parent?.documentName !== "Actor") || effect.flags?.[MODULE_ID]?.[ORIGIN_IDENTIFIER_FLAG] ) return null;
+  const item = originItemOf(effect);
+  if ( item?.type !== "consumable" ) return null;
+  const id = identifierOf(item).id;
+  if ( !id ) return null;
+  const value = { id, actor: item.actor?.uuid ?? null };
+  effect.updateSource({ [`flags.${MODULE_ID}.${ORIGIN_IDENTIFIER_FLAG}`]: value });
+  return value;
+}
 
 /**
  * The actor an effect comes from: the creature its caster chose (`chosenOrigin`, Beguiling Shot: "you or an ally"), else the owner
@@ -299,7 +326,13 @@ function hasEffectFrom(actor, spec, source=null, { bearer=false }={}) {
     if ( effect.disabled || effect.isSuppressed ) continue;
     if ( effectId && !comesFromItemEffect(effect, effectId) ) continue;
     const item = originItemOf(effect);
-    if ( !item || (identifierOf(item).id !== identifier) ) continue;
+    // Arcana lot 9: a consumable gone with its usage card — its identifier was kept on the effect (`stampOriginIdentifier`).
+    if ( !item ) {
+      const kept = effect.flags?.[MODULE_ID]?.[ORIGIN_IDENTIFIER_FLAG];
+      if ( (kept?.id === identifier) && (!source || (kept.actor === source.uuid)) ) return true;
+      continue;
+    }
+    if ( identifierOf(item).id !== identifier ) continue;
     if ( bearer && isConcentration(effect) && ((item.effects?.size ?? item.effects?.length ?? 0) > 0) ) continue;
     if ( !source || (item.actor?.uuid === source.uuid) ) return true;
   }
@@ -322,6 +355,13 @@ function within(a, b, { distance, units }) {
   if ( !a || !b || (a.parent !== b.parent) ) return null;
   try { return isWithinRange(distanceBetween(a, b), { value: distance, units }, readUnitFactors()); }
   catch { return null; }
+}
+
+/** Arcana lot 9: is a familiar of this token's actor (adapter/familiar.mjs `masterOf`), alive, within range of it? Null without token. */
+function familiarNear(token, range) {
+  if ( !token?.parent || !token.actor ) return null;
+  return token.parent.tokens.some(t => (t !== token) && isFamiliarToken(t) && (masterOf(t) === token.actor)
+    && ((t.actor?.system.attributes?.hp?.value ?? 1) > 0) && (within(token, t, range) === true));
 }
 
 /**
@@ -713,6 +753,8 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "self.seesSource": want => ((seesBetween(self, source) ?? true) === want),
     // §447 : le réacteur porte un effet de l'item (Représailles rôdeuses : seulement transformé par le Courroux sauvage).
     "self.hasEffect": id => hasEffectFrom(self, id, null, BEARER),
+    // Arcana lot 9: one of the creature's familiars is within this range of it (Familiar Friend, Helpful Friend: within 5 feet).
+    "self.familiarNear": range => familiarNear(tokenOf(self, selfToken), range ?? {}) === true,
     // The bearer has this status, or one of a list (`rollAdvantage`: "while Bloodied").
     "self.hasStatus": id => [id].flat().some(s => self?.statuses?.has(s) === true),
     // §485 : le réacteur porte un effet dont il peut rejouer la sauvegarde (Indomptable) — `savableEffectsOf`.

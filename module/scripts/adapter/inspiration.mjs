@@ -18,6 +18,7 @@ import { rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedT
 import { distanceBetween } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { seesBetween } from "./vision.mjs";
+import { areEnemies } from "./factions.mjs";
 import { lowerSaveOffered } from "../core/lowers-save.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
@@ -356,11 +357,16 @@ function sceneTokenOf(actor) {
   return tokens.find(t => t.parent === canvas?.scene) ?? tokens[0] ?? null;
 }
 
-/** Arcana lot 5 (F3): can the helper reach the creature it helps — within `others` (range, units), and seen (unknown sight: yes)? */
+/**
+ * Arcana lot 5 (F3): can the helper reach the creature it helps — within `others` (range, units), and seen (unknown sight: yes)? Arcana
+ * lot 9: with `others.allies`, an ally only.
+ */
 function helpReaches(helper, helped, others) {
   const from = sceneTokenOf(helper);
   const to = sceneTokenOf(helped);
   if ( !from || !to || (from.parent !== to.parent) || !others ) return false;
+  // Arcana lot 9: `allies` — only a creature that is not hostile to the helper (Defensive Divination: "an ally").
+  if ( (others.allies === true) && ((from === to) || areEnemies(from, to)) ) return false;
   const units = from.parent.grid?.units;
   const reach = lengthIn(Number(others.range) || 0, others.units ?? units, units);
   return (distanceBetween(from, to).value <= reach + 1e-6) && ((seesBetween(helper, helped) ?? true) === true);

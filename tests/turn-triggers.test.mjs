@@ -16,7 +16,8 @@ vi.mock("../module/scripts/adapter/triggers.mjs", () => ({
   declarationsOf: actor => actor.own ?? [], declarationsOfEffects: actor => actor.declarations ?? [], factsFor: context => { contexts.push(context); return {}; },
   tokenOf: () => null, consumedMarks: () => [], bonusTurnKey: () => null, bonusSpent: () => false, bonusKeyOf: () => null,
   declaredRollDisadvantage: actor => actor.disadvantaged ?? [],
-  declaredRollAdvantage: actor => actor.favoured ?? []
+  declaredRollAdvantage: actor => actor.favoured ?? [],
+  paidRollAdvantage: () => []
 }));
 const contexts = [];
 

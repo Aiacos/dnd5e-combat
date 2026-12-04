@@ -426,6 +426,14 @@ export async function handleSaveQuery({ usage, token: tokenUuid, ability, abilit
  * @param {boolean} [options.askGM]       Idem pour une cible jetée par le MJ (PNJ, PJ sans joueur connecté).
  * @param {string|null} [options.auto]    L'outil de scénario `autoReact` (§36 : Présage — "none" : personne ; "first" : sans fenêtre).
  */
+/**
+ * Arcana lot 9: the reaction windows before a saving throw (`allySaves`, `enemySaves`: Prescient Intervention), played by the runtime
+ * (runtime/reactions.mjs `askSaveReactions`, registered at start: an adapter does not import the runtime). Resolves to
+ * `{ advantage, disadvantage, names }` or null.
+ */
+let saveReactions = null;
+export function setSaveReactions(fn) { saveReactions = fn; }
+
 export async function requestSaves(usageMessage, save, targets, { askPlayers=true, askGM=false, auto=null }={}) {
   const activity = activityFor(usageMessage, save.activity);
   if ( !activity ) return;
@@ -437,6 +445,8 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
   const asked = [];
   // §36 : un devin qui décline le Présage pour une cible n'est plus consulté pour les autres (Boule de feu : une question, pas cinq).
   const declined = new Set();
+  // Arcana lot 9: likewise, a reactor that lets one save go is not asked again for the others of this request.
+  const declinedReactors = new Set();
   let ability = save.ability;
 
   for ( const target of targets ) {
@@ -460,8 +470,14 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
     // Armure démoniaque : un objet porté donne le Désavantage contre les sauvegardes d'une créature d'un sous-type.
     const cursed = saveDisadvantageAgainst(actor, activity.actor);
     if ( cursed ) console.log(`${MODULE_ID} | ${cursed.name}: ${token.name} has Disadvantage against ${activity.item.name}`);
-    const disadvantage = heightenedNow || byType || inescapable || !!imposed || !!cursed || mode.disadvantage;
-    const advantage = mode.advantage;
+    // Arcana lot 9: a creature that sees the one saving may react before the roll (Prescient Intervention: Advantage to an ally,
+    // Disadvantage to an enemy). Not for a scenario that declines every reaction.
+    const reacted = (saveReactions && (auto !== "none"))
+      ? await saveReactions(token, activity, { auto, declined: declinedReactors }).catch(err => { console.error(`${MODULE_ID} | reactions before a save`, err); return null; })
+      : null;
+    if ( reacted ) console.log(`${MODULE_ID} | ${reacted.names.join(", ")}: ${token.name}'s saving throw has ${reacted.advantage ? "Advantage" : ""}${reacted.advantage && reacted.disadvantage ? " and " : ""}${reacted.disadvantage ? "Disadvantage" : ""}`);
+    const disadvantage = heightenedNow || byType || inescapable || !!imposed || !!cursed || mode.disadvantage || (reacted?.disadvantage === true);
+    const advantage = mode.advantage || (reacted?.advantage === true);
     if ( given?.[token.uuid] ) console.log(`${MODULE_ID} | ${activity.item.name}: ${token.name} has ${given[token.uuid]} on its saving throw (given by the user)`);
     if ( heightenedNow ) console.log(`${MODULE_ID} | Heightened Spell: ${token.name} has Disadvantage on its saving throw`);
     else if ( byType ) console.log(`${MODULE_ID} | ${activity.item.name}: ${token.name} (${creatureTypeOf(actor)}) has Disadvantage on its saving throw`);

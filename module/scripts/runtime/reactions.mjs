@@ -20,6 +20,7 @@ import { duplicatesAgainst } from "../adapter/duplicates.mjs";
 import { announce, matching } from "./triggers.mjs";
 import { route } from "./router.mjs";
 import { log, loc, sleep, notice, say } from "./shared.mjs";
+import { setSaveReactions } from "../adapter/saves.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { reactionApproach, withdrawFrom, weaponAttacks, reachCells, gapCells } from "./actions.mjs";
 import { missHolds, deflectTargets } from "../core/deflect.mjs";
@@ -206,7 +207,7 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     if ( answer?.reduce ) log(`${target?.name}: ${answer.name}, the attack's damage is reduced by ${answer.reduce}`);
     if ( answer?.miss ) log(`${target?.name}: ${answer.name}, the attack automatically misses`);
     // §489 : Parade d'un monstre — l'attaquant relance son jet et garde le nouveau ; le cœur rejuge ce coup avec lui.
-    const roll = (answer?.reroll && !answer?.miss) ? await forceReroll(resolution, target, reactor, answer.name, ac) : null;
+    const roll = (answer?.reroll && !answer?.miss) ? await forceReroll(resolution, target, reactor, answer.name, ac, { keep: answer.rerollKeep ?? null }) : null;
     // Arcana family 4: Instinctive Charm (`deflect`) — the attack made to miss lands on another creature; after this verdict, not waited.
     if ( answer?.miss && answer.deflect ) {
       const reactorToken = await fromUuid(tokenUuid);
@@ -639,6 +640,13 @@ export function attackReactors(activity, origin, targets) {
       if ( options.length && !out.some(o => o.token === other) ) out.push({ token: other, target, options });
     }
   }
+  // Arcana lot 9: the attacker's own window before its roll (`attacks`: Trip), against its first living target.
+  const first = targets.find(alive);
+  if ( first && alive(origin) ) {
+    const own = reactionsOf(origin.actor, "attacks", { source: origin.actor, target: first.actor, activity, self: origin.actor,
+      selfToken: origin, sourceToken: origin, targetToken: first }, { publish: true });
+    if ( own.length ) out.push({ token: origin, target: first, options: own });
+  }
   // §36 : le pendant — toute créature de la scène du même camp que l'attaquant (autre que lui) et hostile à une cible (`allyAttacks` :
   // Présage cosmique, Fortune). Une fenêtre par réacteur, contre la première cible qui lui est hostile. Un neutre n'a pas d'alliés.
   for ( const other of origin.parent?.tokens ?? [] ) {
@@ -658,11 +666,13 @@ export function attackReactors(activity, origin, targets) {
  * retirés (`penalty`), dés ajoutés (`bonus`, §36) et les noms —, ou null si personne n'a réagi.
  */
 export async function askAttackReactions(activity, origin, reactors, { auto=null }={}) {
-  const mods = { disadvantage: false, penalty: 0, bonus: 0, names: [] };
+  const mods = { disadvantage: false, advantage: false, penalty: 0, bonus: 0, names: [] };
   for ( const { token, target, options } of reactors ) {
+    // Arcana lot 9: the attacker's own window (`attacks`) has its own question.
+    const key = (token === origin) ? "ReactionAvantPropreAttaque" : (token === target) ? "ReactionAvantAttaque" : "ReactionAvantAttaqueAllie";
     const answer = await askReaction(token.actor, {
       actor: token.actor.uuid,
-      prompt: { key: (token === target) ? "ReactionAvantAttaque" : "ReactionAvantAttaqueAllie", data: { attacker: origin.name, name: target.name } },
+      prompt: { key, data: { attacker: origin.name, name: target.name } },
       options,
       // §133 : une réaction qui vise la créature attaquée (Protection : l'effet « Protégé » sur l'allié).
       target: options.some(o => o.targetSource) ? origin.uuid : (options.some(o => o.targetTarget) ? target.uuid : null),
@@ -677,10 +687,43 @@ export async function askAttackReactions(activity, origin, reactors, { auto=null
       continue;
     }
     if ( answer.disadvantage ) mods.disadvantage = true;
+    if ( answer.grantsAdvantage ) mods.advantage = true;
     mods.penalty += Number(answer.penalty) || 0;
     mods.bonus += Number(answer.bonus) || 0;
     mods.names.push(answer.name);
-    log(`${token.name} reacts before ${origin.name}'s attack: ${answer.name}${answer.disadvantage ? " (Disadvantage)" : ""}${answer.penalty ? ` (-${answer.penalty})` : ""}${answer.bonus ? ` (+${answer.bonus})` : ""}`);
+    log(`${token.name} reacts before ${origin.name}'s attack: ${answer.name}${answer.disadvantage ? " (Disadvantage)" : ""}${answer.grantsAdvantage ? " (Advantage)" : ""}${answer.penalty ? ` (-${answer.penalty})` : ""}${answer.bonus ? ` (+${answer.bonus})` : ""}`);
+  }
+  return mods.names.length ? mods : null;
+}
+
+/**
+ * Arcana lot 9: the reaction windows before a saving throw the engine requests (adapter/saves.mjs `requestSaves`, active GM). Each living,
+ * visible creature of the scene other than the one saving: allied to it (`allySaves`) or hostile to it (`enemySaves`). Reactor after
+ * reactor; a reactor that declines is added to `declined` and not asked again for the other saves of the same request.
+ * @returns {Promise<{advantage: boolean, disadvantage: boolean, names: string[]}|null>}
+ */
+export async function askSaveReactions(token, activity, { auto=null, declined=new Set() }={}) {
+  if ( !token?.actor || !token.parent ) return null;
+  const mods = { advantage: false, disadvantage: false, names: [] };
+  for ( const other of token.parent.tokens ) {
+    if ( (other === token) || !other.actor || other.hidden || isObjectToken(other) || declined.has(other.uuid) ) continue;
+    if ( (other.actor.system.attributes?.hp?.value ?? 1) <= 0 ) continue;
+    const window = areEnemies(other, token) ? "enemySaves" : areSworn(other, token) ? "allySaves" : null;
+    if ( !window ) continue;
+    const options = reactionsOf(other.actor, window, { source: token.actor, target: token.actor, activity, self: other.actor,
+      selfToken: other, sourceToken: token, targetToken: token }, { publish: true });
+    if ( !options.length ) continue;
+    const answer = await askReaction(other.actor, { actor: other.actor.uuid, options, target: token.uuid, auto: auto === "first",
+      prompt: { key: "ReactionAvantSauvegarde", data: { name: token.name, item: activity?.item?.name ?? "" } } });
+    if ( !answer ) {
+      declined.add(other.uuid);
+      continue;
+    }
+    if ( answer.grantsAdvantage ) mods.advantage = true;
+    if ( answer.disadvantage ) mods.disadvantage = true;
+    mods.names.push(answer.name);
+    notice(token, answer.name, answer.disadvantage ? "refused" : "gain", { all: true, action: "deflect", outcome: answer.disadvantage ? "failure" : "success" });
+    log(`${other.name} reacts before ${token.name}'s saving throw: ${answer.name}${answer.grantsAdvantage ? " (Advantage)" : ""}${answer.disadvantage ? " (Disadvantage)" : ""}`);
   }
   return mods.names.length ? mods : null;
 }
@@ -1061,7 +1104,8 @@ export function registerReactions() {
   route("combatTurnChange", (combat, prior) => onEnemyTurnEnd(combat, prior), { executor: true, label: "\"enemy's end of turn\" window not opened" });
   // Sur tous les clients : c'est celui qui réagit qui répond à la requête.
   CONFIG.queries[REACTION_QUERY] = handleReactionQuery;
-  setReactionApproach(reactionApproach);   // §67 : la réaction qui rejoint d'abord sa source
+  setReactionApproach(reactionApproach);
+  setSaveReactions(askSaveReactions);   // Arcana lot 9: reaction windows before a saving throw   // §67 : la réaction qui rejoint d'abord sa source
 
   // Les attaques d'opportunité se règlent avant le déplacement (runtime/actions.mjs, preMoveToken).
   CONFIG.queries[OPPORTUNITY_QUERY] = handleOpportunityQuery;

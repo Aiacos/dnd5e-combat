@@ -24,9 +24,12 @@ const RESAVE_AT_TURN_END = Object.freeze({ on: "endOfTurn", via: "effect", do: [
  */
 const arcaneShot = save => ({ pays: "arcane-shot", save, ammunition: true, oncePerTurn: "arcane-shot" });
 
-/** Magical sleep (as the Sleep spell): no effect on a creature immune to Exhaustion, or that a feature keeps awake. */
+/**
+ * Magical sleep (as the Sleep spell): no effect on a creature immune to Exhaustion, that a feature keeps awake, or under a Potion of
+ * Tirelessness (lot 9: its effect keeps the potion's identifier once the potion is drunk and gone).
+ */
 const SLEEPLESS = Object.freeze({ any: [{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" },
-  { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }] });
+  { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }, { "target.hasEffect": "potion-of-tirelessness" }] });
 
 /**
  * Lot 6 (F7): Dispelling and Goading Ammunition, five pieces each (arrow, bolt, sling bullet, firearm bullet, needle), the same activity
@@ -88,6 +91,12 @@ const withoutProperty = (shipped, property) => [
   { path: "system.properties", from: shipped, value: shipped.filter(p => p !== property) },
   { path: "system.properties", from: [...shipped, "gear"], value: [...shipped.filter(p => p !== property), "gear"] }
 ];
+
+/** Lot 9: Prescient Intervention's reach — a creature the adept sees within 60 feet. */
+const PRESCIENT_REACH = Object.freeze({ "source.nearSelf": { distance: 60, units: "ft" }, "self.seesSource": true });
+/** Lot 9: Martialist's Quarterstaff, the Trip activity the data lacks and the mark it leaves until the end of the wielder's turn. */
+const TRIP = "dasMartialTrip00";
+const TRIP_MARK = "dasMartialTripMk";
 
 /** Pact Bond of the vestige companions: proficiency on ability checks and saving throws (the effect of the three others). */
 /** Family 5: the Vestige Companion's command, an activity the data lacks (added by a data fix, cited by `summon.commanded`). */
@@ -343,9 +352,13 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Abjuration Adept, Protective Ward: after an Abjuration spell cast with a slot, Temporary Hit Points (twice the slot's level) offered
   // to the caster or a creature it sees within 30 feet.
   "abjuration-adept": { afterCast: { activity: "fnMTCyaHQHia4qsV", school: "abj", slot: true, target: "creature", scaling: "slot" } },
-  // Divination Adept: Prescient Intervention's use comes back after a Divination spell cast with a slot. The Reaction itself
-  // (Advantage or Disadvantage on another creature's d20): lot 5.
-  "divination-adept": { afterCast: { regain: true, school: "div", slot: true } },
+  // Divination Adept: Prescient Intervention's use comes back after a Divination spell cast with a slot. Lot 9, the Reaction itself: on a
+  // creature the adept sees within 60 feet, before its attack roll or a saving throw the engine requests — Advantage for an ally,
+  // Disadvantage for an enemy. Ability checks (no pause possible before them) are left to the table.
+  "divination-adept": { afterCast: { regain: true, school: "div", slot: true }, triggers: [
+    ...[["allyAttacks", "advantage"], ["enemyAttacks", "disadvantage"], ["allySaves", "advantage"], ["enemySaves", "disadvantage"]]
+      .map(([on, mode]) => ({ on, if: PRESCIENT_REACH, do: [{ type: "use", activity: "by2JLzKfAEQAb3Bx", target: "source" }, { type: mode }] }))
+  ] },
   // Necromancy Adept, Life Manipulation: after a Necromancy spell cast with a slot, Hit Dice spent to heal (smallest or largest, one
   // question); family 5, the slot's level added to that healing (`healBonus`, absent from the data). The activity is used without its
   // window: one Hit Point Die, not "up to two".
@@ -387,7 +400,30 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Martialist's Quarterstaff: the staff already has Thrown, so "Make Throwable" (an enchantment that adds it) changed nothing and the
   // staff could always be thrown. The range 20/60 stays, for the enchantment.
-  "martialists-quarterstaff": { dataFixes: withoutProperty(["foc", "mgc", "thr", "ver"], "thr") },
+  // Lot 9, Trip: before an attack roll with the staff, a charge for Advantage — offered in the attacker's own window (`attacks`); the
+  // data has no activity for it: one is added ("Trip", one charge, marks the wielder until the end of its turn). A hit while marked
+  // offers Trip Save (Strength DC 13 or Prone) on the creature hit, its charge already paid. The mark lasts the turn: a second hit that
+  // turn offers the save again (the player declines).
+  "martialists-quarterstaff": {
+    dataFixes: [...withoutProperty(["foc", "mgc", "thr", "ver"], "thr"),
+      { effect: TRIP_MARK, create: { name: "Trip", type: "base", transfer: false, disabled: false, statuses: [], system: { changes: [] } } },
+      { path: `system.activities.${TRIP}`, value: {
+        _id: TRIP, type: "utility", name: "Trip", sort: 100000,
+        activation: { type: "special", value: null, override: false, condition: "" },
+        consumption: { scaling: { allowed: false }, spellSlot: true, targets: [{ type: "itemUses", value: "1", target: "", scaling: {} }] },
+        uses: { spent: 0, recovery: [], max: "" }, range: { override: false, units: "self" },
+        target: { template: { contiguous: false, units: "ft", type: "" }, affects: { choice: false, count: "", type: "self" }, override: false, prompt: false },
+        duration: { units: "inst", concentration: false, override: false }, effects: [{ _id: TRIP_MARK }],
+        roll: { prompt: false, visible: false, name: "", formula: "" }
+      } }],
+    effectEnds: { [TRIP_MARK]: "bearerTurnEnd" },
+    triggers: [
+      { on: "attacks", free: true, if: { "activity.id": "eu63YZWkNRH8HtRa" },
+        do: [{ type: "use", activity: TRIP, target: "self", free: true }, { type: "advantage" }] },
+      { on: "attackHits", free: true, if: { "activity.id": "eu63YZWkNRH8HtRa", "self.hasEffect": { item: "martialists-quarterstaff", effect: TRIP_MARK } },
+        do: [{ type: "use", activity: "26xBb5chqoRcepbZ", target: "source", free: true, consume: false }] }
+    ]
+  },
   // Lot 2 — Bellows of Strangulation: the Incapacitated creature repeats the Constitution save at the end of each of its turns.
   "bellows-of-strangulation": { triggers: [RESAVE_AT_TURN_END] },
   // Diamond Staff, Stunning Hit: offered on a melee hit with the staff, for 2 of its charges; the Constitution save then played.
@@ -540,6 +576,25 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Heist Planning Chamber (bastion): the six Advantage effects (from dnd5e's effects compendium) last 7 days. The one-mile limit: GM.
   "heist-planning-chamber": { effectDurations: Object.fromEntries(["5HlJv9a1SWS0VAgk", "7JnP4TMIbonHe8bY", "1KYRLxls2nXAaKPk",
     "diFA6M9qKuhlvR1S", "DSYSCP3ffRtZLezA", "s4VzIMyPYq0UNmbB"].map(id => [id, { seconds: 604800 }])) },
+  // Lot 9 — items to decide.
+  // Familiar Friend, Helpful Friend: a check with a skill or tool the bearer is proficient in, while one of its familiars is within 5
+  // feet — the roll's dialog preselects Advantage, and a use is spent if the check is made with it.
+  "familiar-friend": { rollAdvantage: { on: ["check"], proficient: true, uses: "kZXZPVtaZFN11gvM",
+    if: { "self.familiarNear": { distance: 5, units: "ft" } } } },
+  // Spellguard, Defensive Divination: an ally within 5 feet is hit by an attack — the attacker's roll is rerolled and the lower one stands;
+  // an ally within 5 feet fails a saving throw against magic — a d20 rerolled, the better one stands (the Reaction is spent).
+  "defensive-divination": {
+    triggers: [{ on: "allyIsHit", if: { "target.nearSelf": { distance: 5, units: "ft" }, "target.isSelf": false },
+      do: [{ type: "use", activity: "qV9PCczh8BQfHtag" }, { type: "reroll", keep: "lower" }] }],
+    rollBonus: { activity: "qV9PCczh8BQfHtag", on: ["save"], luck: true, magic: true, others: { range: 5, units: "ft", allies: true } }
+  },
+  // Boon of Erupting Spellpower, Spell Overload: offered before the damage roll of a spell cast with a spell slot, paid with the
+  // feature's use: every damage die counts 1 and 2 as 3, and each creature that roll damages falls Prone. One damage roll per use.
+  "boon-of-erupting-spellpower": { greatWeaponFighting: { spells: "slot", uses: "vVqhSmWBRTawJwTJ", status: "prone" } },
+  // Detonate: once the target's save is resolved and it took damage, the explosion (Dexterity save) is played on every other creature
+  // within 60 feet of it, with Disadvantage when the target fell to 0 Hit Points. A target that took no damage (immune) sets nothing off.
+  "detonate": { burst: { activity: "d6Ijp0rgJgYpV8gc", radius: 60, units: "ft", from: ["gzd1pO9UqWXZQjmv"], excludesOrigin: true,
+    fallenDisadvantage: true } },
   ...MASTERED_SCHOOLS,
   ...AMMUNITION
 });

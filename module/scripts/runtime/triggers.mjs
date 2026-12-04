@@ -6,7 +6,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { select, stepsOf, BEARER_MOMENTS, damagedByOriginSide, sameActivity, spareBearer } from "../core/triggers.mjs";
-import { declarationsOf, declarationsOfEffects, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage } from "../adapter/triggers.mjs";
+import { declarationsOf, declarationsOfEffects, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/triggers.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
@@ -527,13 +527,21 @@ async function onEffectMarked(effect) {
  * déclare sous condition (`rollDisadvantage` : « au soleil, Désavantage aux tests de caractéristique »). La fenêtre de jet de dnd5e le
  * montre ; le MJ peut l'écarter à la main.
  */
-const onPreRollDisadvantage = kind => config => {
+const onPreRollDisadvantage = kind => (config, dialog) => {
   const actor = config?.subject;
   const roll = config?.rolls?.[0];
   if ( (actor?.documentName !== "Actor") || !roll ) return true;
-  const names = declaredRollDisadvantage(actor, kind);
+  const traits = { skill: config.skill ?? null, tool: config.tool ?? null };
+  const names = declaredRollDisadvantage(actor, kind, null, traits);
   // The counterpart (`rollAdvantage`): dnd5e itself combines both when the roll has one and the other.
-  const favoured = declaredRollAdvantage(actor, kind);
+  const favoured = declaredRollAdvantage(actor, kind, null, traits);
+  // Arcana lot 9 (Helpful Friend): a paid Advantage is offered only through dnd5e's roll dialog (Advantage preselected, the player may
+  // pick Normal); the use is spent after the roll, if it was made with Advantage (`onRolledPaidAdvantage`).
+  const paid = (dialog?.configure !== false) ? paidRollAdvantage(actor, kind, null, traits) : [];
+  if ( paid.length ) {
+    paidPending.set(actor.uuid, { name: paid[0].name, activity: paid[0].activity.uuid, at: Date.now() });
+    favoured.push(paid[0].name);
+  } else paidPending.delete(actor.uuid);
   if ( !names.length && !favoured.length ) return true;
   roll.options ??= {};
   if ( names.length ) roll.options.disadvantage = true;
@@ -544,9 +552,36 @@ const onPreRollDisadvantage = kind => config => {
   return true;
 };
 
+/** Arcana lot 9: the paid Advantage offered to the roll an actor is configuring (one at a time per actor, forgotten after 10 minutes). */
+const paidPending = new Map();
+const PAID_TTL = 600000;
+
+/**
+ * Arcana lot 9 (Helpful Friend): after a check, the use of the paid Advantage offered for it is spent if the roll was made with
+ * Advantage; a visual and sound feedback for the whole table.
+ */
+async function onRolledPaidAdvantage(rolls, data) {
+  const actor = data?.subject;
+  const pending = actor ? paidPending.get(actor.uuid) : null;
+  if ( !pending ) return;
+  paidPending.delete(actor.uuid);
+  if ( (Date.now() - pending.at > PAID_TTL) || (rolls?.[0]?.hasAdvantage !== true) ) return;
+  const activity = await fromUuid(pending.activity);
+  const holder = activity ? usesHolderOf(activity) : null;
+  if ( !holder?.left ) return;
+  await holder.spend();
+  const token = actor.token ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
+  if ( token ) notice(token, pending.name, "gain", { all: true, action: "command", outcome: "success" });
+  log(`${actor.name}: ${pending.name}, a use spent for Advantage on the check`);
+}
+
 export function registerTriggers() {
   route("dnd5e.preRollAbilityCheckV2", onPreRollDisadvantage("check"), { label: "declared Disadvantage on ability checks" });
   route("dnd5e.preRollSavingThrowV2", onPreRollDisadvantage("save"), { label: "declared Disadvantage on saving throws" });
+  // Arcana lot 9 (Helpful Friend): the paid Advantage's use, spent after the check (skills and tools fire their own hook).
+  for ( const hook of ["dnd5e.rollAbilityCheck", "dnd5e.rollSkill", "dnd5e.rollToolCheck"] ) {
+    route(hook, onRolledPaidAdvantage, { label: "paid Advantage: use not spent" });
+  }
   route("createActiveEffect", onEffectMarked, { executor: true, label: "Warding Bond: foreign damage sharing not disarmed" });
   route("updateActiveEffect", onEffectMarked, { executor: true, label: "Warding Bond: foreign damage sharing not disarmed" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "trigger bonus damage" });

@@ -51,6 +51,8 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
   // §34 : ce que les réactions d'avant le jet ont décidé (Esquive des ombres, Éclat protecteur : Désavantage ; dé retiré).
   const reacted = takeAttackMods(activity.uuid);
   if ( reacted?.disadvantage ) for ( const p of perTarget ) p.disadvantage = [...p.disadvantage, { who: "reaction", key: reacted.names.join(", ") }];
+  // Arcana lot 9: Advantage given before the roll (Prescient Intervention on an ally, Trip on one's own attack).
+  if ( reacted?.advantage ) for ( const p of perTarget ) p.advantage = [...p.advantage, { who: "reaction", key: reacted.names.join(", ") }];
   if ( reacted?.penalty ) {
     roll.parts ??= [];
     roll.parts.push(`-${reacted.penalty}`);

@@ -28,9 +28,11 @@ function rollFacts(roll, from) {
  * @param {Actor} reactor            Celui qui force la relance.
  * @param {string} name              Le nom de la réaction (« Parade »).
  * @param {number} ac                La CA de la cible pour ce rejugement (abri compris).
- * @returns {Promise<object|null>}   Le nouveau jet (`AttackRoll` + `from`), ou null si le jet d'origine est introuvable.
+ * @param {{keep?: "lower"|null}} [options]  Arcana lot 9 (Defensive Divination): `keep: "lower"` — the lower of the two rolls stands
+ *                                   (the reactor's choice); when the first roll is the lower one, it stands and null is returned.
+ * @returns {Promise<object|null>}   Le nouveau jet (`AttackRoll` + `from`), ou null si le jet d'origine est introuvable (ou gardé).
  */
-export async function forceReroll(resolution, target, reactor, name, ac) {
+export async function forceReroll(resolution, target, reactor, name, ac, { keep=null }={}) {
   const message = game.messages.get(resolution?.attack?.messageId ?? "");
   const roll = message?.rolls?.[0];
   if ( !roll?.reroll ) {
@@ -41,7 +43,9 @@ export async function forceReroll(resolution, target, reactor, name, ac) {
   const again = await roll.reroll();
   const facts = rollFacts(again, from);
   const attacker = message.speaker?.alias ?? message.getAssociatedActor?.()?.name ?? "";
-  const lands = !facts.isFumble && (facts.isCritical || (Number.isFinite(ac) && (facts.total >= ac)));
+  const kept = (keep === "lower") && (facts.total >= from);
+  const lands = kept ? (resolution.attack.roll?.isCritical === true) || (Number.isFinite(ac) && (from >= ac))
+    : !facts.isFumble && (facts.isCritical || (Number.isFinite(ac) && (facts.total >= ac)));
   const card = await again.toMessage({ speaker: message.speaker,
     flavor: esc(loc("RelanceForcee.Carte", { name: reactor.name, item: name, attacker, before: from, after: facts.total })),
     flags: { [MODULE_ID]: { forcedReroll: { reactor: reactor.uuid, item: name, target: target?.token ?? null, from, total: facts.total,
@@ -50,6 +54,6 @@ export async function forceReroll(resolution, target, reactor, name, ac) {
   const token = tokenOf(reactor);
   if ( token ) notice(token, { key: lands ? "RelanceForcee.AvisTouche" : "RelanceForcee.AvisPare", data: { item: name, before: from, after: facts.total } },
     "strike", { all: true, action: "reroll", outcome: lands ? "failure" : "success" });
-  log(`${reactor.name}: ${name}, ${attacker} rerolls the attack ${from} → ${facts.total}${facts.isFumble ? " (natural 1)" : ""}`);
-  return facts;
+  log(`${reactor.name}: ${name}, ${attacker} rerolls the attack ${from} → ${facts.total}${facts.isFumble ? " (natural 1)" : ""}${kept ? ", the first roll stands (lower)" : ""}`);
+  return kept ? null : facts;
 }

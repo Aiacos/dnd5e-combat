@@ -15,6 +15,7 @@ import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { lengthIn } from "../adapter/units.mjs";
+import { burstCaught, burstSaveModes } from "../core/burst.mjs";
 
 /**
  * Les créatures touchées par l'éclat : la cible, et toute créature à `radius` d'elle (ni cachée, ni objet piloté). C12-b : `affects:
@@ -44,10 +45,15 @@ async function onResolution(resolution) {
   const center = resolution.targets?.[0]?.token ? fromUuidSync(resolution.targets[0].token, { strict: false }) : null;
   if ( !sibling || !center ) return;
   await usage.setFlag(MODULE_ID, "burst", true);
-  const caught = caughtAround(center, rule, speakerTokenOf(usage));
+  // Arcana lot 9 (Detonate): `excludesOrigin` — the explosion starts from the creature without catching it.
+  const caught = burstCaught(caughtAround(center, rule, speakerTokenOf(usage)), center, rule);
   if ( !caught.length ) { log(`${activity.item.name}: no creature caught by the burst`); return; }
   log(`${activity.item.name}: ${resolution.step === STEPS.MISSED ? "miss" : "hit"}, the burst explodes on ${caught.map(t => t.name).join(", ")}`);
-  await burstAround(usage, caught, sibling, center);
+  // Arcana lot 9 (Detonate): `fallenDisadvantage` — Disadvantage on the burst's save when this activity dropped the origin to 0.
+  const fell = ((resolution.targets?.[0]?.damage?.applied ?? 0) > 0) && ((center.actor?.system?.attributes?.hp?.value ?? 1) <= 0);
+  const modes = burstSaveModes(caught.map(t => t.uuid), rule, { fell });
+  if ( modes.length ) log(`${activity.item.name}: ${center.name} fell, the burst's saving throws have Disadvantage`);
+  await burstAround(usage, caught, sibling, center, { modes });
 }
 
 export function registerBursts() {

@@ -32,8 +32,9 @@ export const TARGETS = Object.freeze({
   // réussissent automatiquement leurs sauvegardes contre ce sort ». L'immunité se lit ; « ne dort pas » (elfes) non.
   // §302 : les elfes (Transe, Elfe éternel) se lisent par leur trait.
   // §447 : Ravenloft — « la magie ne peut pas vous endormir » (Marqué par la tombe, Impérissable du Né-de-nouveau).
+  // Arcana lot 9: Potion of Tirelessness — « magic can't put you to sleep » for 24 hours (its effect, the potion drunk and gone).
   "sleep": { unaffectedIf: { any: [{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" },
-    { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }] } },
+    { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }, { "target.hasEffect": "potion-of-tirelessness" }] } },
   // §302 : Motif hypnotique — « chaque créature dans le cube qui voit le motif » : une créature Aveuglée n'est pas affectée.
   "hypnotic-pattern": { unaffectedIf: { "target.hasStatus": "blinded" } },
   // §16.47 : Stabilisation — « une créature à 0 point de vie et qui n'est pas morte ».

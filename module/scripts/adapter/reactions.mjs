@@ -111,6 +111,10 @@ export function reactionOptions(actor, window, declarations) {
     penalty: stepsOf(d, "penalty")[0]?.formula ?? null,
     bonus: stepsOf(d, "bonus")[0]?.formula ?? null,
     disadvantage: stepsOf(d, "disadvantage").length > 0,
+    // Arcana lot 9: Advantage given to the roll the window comes before (an ally's attack or save, one's own attack).
+    grantsAdvantage: stepsOf(d, "advantage").length > 0,
+    // Arcana lot 9: the reroll forced on a hit keeps the lower of the two rolls (Defensive Divination).
+    rerollKeep: stepsOf(d, "reroll")[0]?.keep ?? null,
     absorb: stepsOf(d, "absorb").length > 0,
     interpose: stepsOf(d, "interpose").length > 0,
     redirect: stepsOf(d, "redirect").length > 0,   // §375 : Bouclier de chair
@@ -465,7 +469,8 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // §66 : contresort à la manière de 2014 (`counter`) — c'est celui qui contre qui fait son test, ici, avec ses dés ; la porte
   // (runtime/gates.mjs) lit la réponse au lieu d'attendre une sauvegarde du lanceur.
   const counter = (results && (castLevel !== null)) ? await resolveCounter(actor, activity.item, castLevel) : null;
-  return results ? { counter, reduce, penalty, bonus, disadvantage: option.disadvantage === true, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
+  return results ? { counter, reduce, penalty, bonus, disadvantage: option.disadvantage === true,
+    grantsAdvantage: option.grantsAdvantage === true, rerollKeep: (option.rerollKeep === "lower") ? "lower" : null, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
     resist: option.resist === true,
     uncrit: option.uncrit === true, miss: option.miss === true, missIfSourceFails: option.missIfSourceFails === true, deflect: option.deflect === true,
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,

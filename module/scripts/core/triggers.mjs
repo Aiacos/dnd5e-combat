@@ -77,6 +77,14 @@ export const MOMENTS = Object.freeze({
   // Le pendant : une créature alliée du réacteur (autre que lui) s'apprête à attaquer une créature qui lui est hostile (Présage
   // cosmique, Fortune : un dé ajouté au jet). Mêmes faits : le réacteur en `self`, l'attaquant en `source`, la cible en `target`.
   allyAttacks: "an allied creature is about to make an attack roll against an enemy (Cosmic Omen, Weal: reaction window, before the roll)",
+  // Arcana lot 9: the attacker's own window before its attack roll (Martialist's Quarterstaff, Trip: a charge for Advantage). Facts: the
+  // attacker in `self` and `source`, the creature attacked in `target`.
+  attacks: "the creature is about to make an attack roll (Trip: its own window before the roll, Advantage paid with a use)",
+  // Arcana lot 9: before a creature's saving throw the engine requests, a creature allied (allySaves) or hostile (enemySaves) to it may
+  // react (Divination Adept, Prescient Intervention: Advantage or Disadvantage). Facts: the reactor in `self`, the creature saving in
+  // `source` and `target`, the save's author's activity in `activity`.
+  allySaves: "an allied creature is about to make a saving throw the engine requests (Prescient Intervention: reaction window, before the roll)",
+  enemySaves: "a hostile creature is about to make a saving throw the engine requests (Prescient Intervention: reaction window, before the roll)",
   // §19.8 : fenêtre sans attente, comme « blessé » ; le fait `condition.gained` dit quel état.
   gainsCondition: "the creature just gained a condition (reflexive shape-change: reaction window)",
   // Domaine de la Tombe : une AUTRE créature que celle qui réagit vient d'être touchée, avant les dégâts. Les faits voient
@@ -113,7 +121,10 @@ export const MOMENTS = Object.freeze({
 
 /** Les moments dont les déclarations sont portées par les EFFETS de la créature concernée (`via: "effect"`). */
 /** §34 : les fenêtres de réaction avant un jet d'attaque (Désavantage, dé retiré). */
-export const PRE_ATTACK_WINDOWS = Object.freeze(["isAttacked", "enemyAttacks", "allyAttacks"]);
+export const PRE_ATTACK_WINDOWS = Object.freeze(["isAttacked", "enemyAttacks", "allyAttacks", "attacks"]);
+
+/** Arcana lot 9: the reaction windows before a saving throw (Advantage or Disadvantage given to the creature saving). */
+export const PRE_SAVE_WINDOWS = Object.freeze(["allySaves", "enemySaves"]);
 
 export const BEARER_MOMENTS = Object.freeze(["startOfTurn", "endOfTurn", "isAttacked", "isDamaged", "isHit", "originTurnStart", "movesWillingly"]);
 

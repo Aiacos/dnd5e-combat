@@ -190,7 +190,7 @@ export async function replayAgainst(usageMessage, token, tick, { activity: sibli
  * @param {Activity} sibling
  * @param {TokenDocument} center       La cible de l'attaque.
  */
-export async function burstAround(usageMessage, tokens, sibling, center) {
+export async function burstAround(usageMessage, tokens, sibling, center, { modes=[] }={}) {
   const system = { ...usageMessage.system.toObject(), targets: tokens.map(describeTarget) };
   system.activity = { ...(system.activity ?? {}), ...sibling.messageSources.activity };
   return ChatMessage.implementation.create({
@@ -200,7 +200,8 @@ export async function burstAround(usageMessage, tokens, sibling, center) {
     system,
     flags: {
       dnd5e: foundry.utils.deepClone(usageMessage.flags?.dnd5e ?? {}),
-      [MODULE_ID]: { areaTick: { event: "burst", origin: usageMessage.id, token: center.uuid } }
+      // Arcana lot 9: a save mode per creature caught (`targetModes`, core/target-modes.mjs: Detonate's Disadvantage).
+      [MODULE_ID]: { areaTick: { event: "burst", origin: usageMessage.id, token: center.uuid }, ...(modes.length ? { targetModes: modes } : {}) }
     }
   });
 }

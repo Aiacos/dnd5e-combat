@@ -38,7 +38,9 @@ describe("§489 : validation de reroll", () => {
     expect(v({ triggers: [{ on: "isMissed", do: [{ type: "use" }, { type: "reroll" }] }] })).toEqual([misplaced]);
     expect(v({ triggers: [{ on: "allyIsHit", do: [{ type: "use" }, { type: "reroll" }] }] })).toEqual([]);
     expect(v({ triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "reroll", keep: "best" }] }] }))
-      .toEqual(["triggers[0].do[1]: \"reroll\" takes no option"]);
+      .toEqual(["triggers[0].do[1]: \"reroll\" takes only keep: \"lower\""]);
+    // Arcana lot 9: `keep: "lower"` is the one option (Defensive Divination).
+    expect(v({ triggers: [{ on: "allyIsHit", do: [{ type: "use" }, { type: "reroll", keep: "lower" }] }] })).toEqual([]);
   });
   it("use free : true ou absent", () => {
     expect(v({ triggers: [{ on: "isMissed", do: [{ type: "use", free: false }] }] })).toEqual(["triggers[0].do[0].free: true or absent"]);

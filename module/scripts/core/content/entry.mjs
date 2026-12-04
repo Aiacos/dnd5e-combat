@@ -30,6 +30,7 @@ import { validateWeaponDamage } from "../weapon-damage.mjs";
 import { validateSculpt } from "../sculpt.mjs";
 import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
+import { validateGreatWeaponFighting } from "../surge.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
 import { validateRegeneration } from "../regeneration.mjs";
 import { validateFormLock, validateSuspends } from "../form-lock.mjs";
@@ -414,7 +415,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       && (!("activities" in k) || (Array.isArray(k.activities) && k.activities.length && k.activities.every(isId)));
     if ( !ok ) errors.push(`${at}killsAtZero: true or { types?, sizeAtMost?, activities? }`);
   }
-  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "wardsAtZero", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "greatWeaponFighting", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
+  // Arcana lot 9: `greatWeaponFighting` — true (the fighting style), or the spell form (Erupting Spellpower, core/surge.mjs).
+  if ( "greatWeaponFighting" in entry ) errors.push(...validateGreatWeaponFighting(entry.greatWeaponFighting).map(e => `${at}${e}`));
+  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "wardsAtZero", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
   // Comme `saveIgnoresCover` pour une sauvegarde : les attaques de l'item ignorent l'abri partiel et aux trois quarts (`"half"` : le
   // partiel seul).
   if ( ("attackIgnoresCover" in entry) && ![true, "half"].includes(entry.attackIgnoresCover) ) {
@@ -783,7 +786,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       if ( (typeof b.units !== "string") || !b.units ) errors.push(`${at}burst.units: unit required`);
       if ( ("from" in b) && (!Array.isArray(b.from) || !b.from.length || !b.from.every(isId)) ) errors.push(`${at}burst.from: list of activity ids`);
       if ( ("affects" in b) && (b.affects !== "enemy") ) errors.push(`${at}burst.affects: "enemy" or absent`);
-      for ( const key of Object.keys(b) ) if ( !["activity", "radius", "units", "from", "affects"].includes(key) ) errors.push(`${at}burst.${key}: unknown key`);
+      // Arcana lot 9 (Detonate): the origin left out of the burst; Disadvantage on its save when the origin fell.
+      for ( const key of ["excludesOrigin", "fallenDisadvantage"] ) if ( (key in b) && (b[key] !== true) ) errors.push(`${at}burst.${key}: true or absent`);
+      if ( ("fallenDisadvantage" in b) && !Array.isArray(b.from) ) errors.push(`${at}burst.fallenDisadvantage: with from (the burst follows damage)`);
+      for ( const key of Object.keys(b) ) if ( !["activity", "radius", "units", "from", "affects", "excludesOrigin", "fallenDisadvantage"].includes(key) ) errors.push(`${at}burst.${key}: unknown key`);
     }
   }
   if ( ("recast" in entry) && (entry.recast !== true) ) errors.push(`${at}recast: true or absent`);
@@ -975,10 +981,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( "rollAdvantage" in entry ) {
     // The counterpart: the bearer makes these rolls with Advantage when the condition holds on it (Bloodied Frenzy: Bloodied).
+    // Arcana lot 9: `uses` — paid with a use of this activity of the item, offered (the roll's dialog preselects Advantage); `proficient`
+    // — only a check with a skill or tool the bearer is proficient in (Familiar Friend, Helpful Friend).
     const r = entry.rollAdvantage;
     if ( !(isObject(r) && Array.isArray(r.on) && r.on.length && r.on.every(o => ROLL_DISADVANTAGE_ON.includes(o))
-      && (!("if" in r) || isObject(r.if)) && Object.keys(r).every(k => ["on", "if"].includes(k))) ) {
-      errors.push(`${at}rollAdvantage: { on: [${ROLL_DISADVANTAGE_ON.join(", ")}], if?: condition }`);
+      && (!("if" in r) || isObject(r.if)) && (!("uses" in r) || isId(r.uses)) && (!("proficient" in r) || (r.proficient === true))
+      && Object.keys(r).every(k => ["on", "if", "uses", "proficient"].includes(k))) ) {
+      errors.push(`${at}rollAdvantage: { on: [${ROLL_DISADVANTAGE_ON.join(", ")}], if?: condition, uses?: activity id, proficient?: true }`);
     }
     else if ( r.if ) for ( const key of unknownFacts(r.if, facts) ) errors.push(`${at}rollAdvantage.if: unknown fact "${key}"`);
   }

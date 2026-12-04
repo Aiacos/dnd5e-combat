@@ -49,6 +49,8 @@ export function rollBonusAnswers(rule, { magical=false, withItem=false, helping=
   if ( (rule.magic === true) && !magical ) return false;
   if ( (rule.withItem === true) && !withItem ) return false;
   if ( helping && !rule.others ) return false;
+  // Arcana lot 9: `others.allies` — an ally's roll only, never the bearer's own (Defensive Divination).
+  if ( !helping && (rule.others?.allies === true) ) return false;
   return true;
 }
 

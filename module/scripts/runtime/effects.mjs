@@ -1,6 +1,7 @@
 /** Les effets posés par un item, complétés selon son contenu (SPEC §16.38, adapter/effects.mjs). */
 
 import { setRestExpiry, setTextExpiry } from "../adapter/effects.mjs";
+import { stampOriginIdentifier } from "../adapter/facts.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 
@@ -32,6 +33,11 @@ function freshStart(effect) {
 
 export function registerEffects() {
   route("preCreateActiveEffect", freshStart, { label: "effect: stale start not reset" });
+  // Arcana lot 9: the identifier of the consumable an effect comes from, kept on it (a potion drunk to its last dose is deleted).
+  route("preCreateActiveEffect", effect => {
+    const kept = stampOriginIdentifier(effect);
+    if ( kept ) log(`${effect.parent?.name ?? "?"}: ${effect.name} keeps its origin (${kept.id})`);
+  }, { label: "effect: consumable origin not kept" });
   route("preCreateActiveEffect", effect => {
     const rest = setRestExpiry(effect);
     if ( rest ) log(`${effect.parent?.name ?? "?"}: ${effect.name} ends on a ${rest === "longRest" ? "Long Rest" : "Short Rest"}`);

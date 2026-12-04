@@ -10,7 +10,9 @@
  *  - Style Armes de jet : +2 à la part de l'arme d'une attaque lancée qui touche.
  */
 
+import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "../adapter/content.mjs";
+import { minThree, weaponStyle } from "../core/surge.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
@@ -28,19 +30,25 @@ function onTurnStart(combat, prior, current) {
   });
 }
 
-/** Une part d'arme : ses dés deviennent « min3 » (pas ceux qui ont déjà un modificateur de ce genre). */
-const minThree = part => String(part).replace(/(\d*d\d+)(?![\dmrxk])/g, "$1min3");
-
-function onPreRollDamage(config) {
+function onPreRollDamage(config, dialog, message) {
   const activity = config.subject;
   const actor = activity?.actor;
   const weapon = activity?.item;
+  // Arcana lot 9 (Erupting Spellpower): the surge chosen before this spell damage roll (adapter/surge.mjs) — every die "min3", and the
+  // card remembers it for the condition given to the creatures it damages (runtime/engine-commands.mjs).
+  const surge = config?.[MODULE_ID]?.surge;
+  if ( surge && config.rolls?.length ) {
+    for ( const roll of config.rolls ) roll.parts = (roll.parts ?? []).map(minThree);
+    if ( message ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.surge`, surge);
+    log(`${surge.name}: ${config.rolls.map(r => (r.parts ?? []).join(" + ")).join(", ")}`);
+  }
   if ( !actor || (activity.type !== "attack") || (weapon?.type !== "weapon") || !config.rolls?.length ) return true;
   const mode = config.attackMode ?? "";
   const base = config.rolls.find(r => r.base) ?? config.rolls[0];
   const props = weapon.system.properties;
   const melee = (activity.attack?.type?.value === "melee") && !mode.startsWith("thrown");
-  if ( melee && hasRule(actor, "greatWeaponFighting") && (props?.has("two") || (props?.has("ver") && (mode === "twoHanded"))) ) {
+  // Arcana lot 9: only the style itself (`true`) — the spell form of the key (Erupting Spellpower) is asked before a spell's damage.
+  if ( melee && Array.from(actor.items ?? []).some(i => weaponStyle(contentOf(i).entry?.greatWeaponFighting)) && (props?.has("two") || (props?.has("ver") && (mode === "twoHanded"))) ) {
     base.parts = (base.parts ?? []).map((p, i) => (i === 0 ? minThree(p) : p));
     log(`Great Weapon Fighting: ${base.parts[0]}`);
   }

@@ -89,6 +89,9 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `isAttacked` | a creature is about to attack the bearer (Sanctuary: the attacker's saving throw, via an effect; §34: the target's reaction window, before the roll — Shadowy Dodge) |
 | `enemyAttacks` | a hostile creature is about to make an attack roll (Warding Flare: reaction window, before the roll) |
 | `allyAttacks` | an allied creature is about to make an attack roll against an enemy (Cosmic Omen, Weal: reaction window, before the roll) |
+| `attacks` | the creature is about to make an attack roll (Trip: its own window before the roll, Advantage paid with a use) |
+| `allySaves` | an allied creature is about to make a saving throw the engine requests (Prescient Intervention: reaction window, before the roll) |
+| `enemySaves` | a hostile creature is about to make a saving throw the engine requests (Prescient Intervention: reaction window, before the roll) |
 | `gainsCondition` | the creature just gained a condition (reflexive shape-change: reaction window) |
 | `allyIsHit` | another creature was just hit (Sentinel at Death's Door: reaction window, before damage) |
 | `allyIsDamaged` | another creature is about to take damage (Projected Ward: reaction window, before application) |
@@ -925,10 +928,11 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.rollAbilityCheck`
 
-1. empowerment not consumed
-2. Heroic Inspiration not offered on a check
-3. check die not offered
-4. natural 1: check not read
+1. paid Advantage: use not spent
+2. empowerment not consumed
+3. Heroic Inspiration not offered on a check
+4. check die not offered
+5. natural 1: check not read
 
 ### `dnd5e.rollAttack`
 
@@ -956,17 +960,19 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.rollSkill`
 
-1. empowerment not consumed
-2. Heroic Inspiration not offered on a check
-3. check die not offered
-4. natural 1: check not read
+1. paid Advantage: use not spent
+2. empowerment not consumed
+3. Heroic Inspiration not offered on a check
+4. check die not offered
+5. natural 1: check not read
 
 ### `dnd5e.rollToolCheck`
 
-1. empowerment not consumed
-2. Heroic Inspiration not offered on a check
-3. check die not offered
-4. natural 1: check not read
+1. paid Advantage: use not spent
+2. empowerment not consumed
+3. Heroic Inspiration not offered on a check
+4. check die not offered
+5. natural 1: check not read
 
 ### `dnd5e.summonToken`
 
@@ -1046,9 +1052,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. invisibility: not suspended
 6. light effect not completed
 7. effect: stale start not reset
-8. effect: end on rest or next turn not applied
-9. antimagic: applied effect not marked magical
-10. size: change not added
+8. effect: consumable origin not kept
+9. effect: end on rest or next turn not applied
+10. antimagic: applied effect not marked magical
+11. size: change not added
 
 ### `preCreateItem`
 

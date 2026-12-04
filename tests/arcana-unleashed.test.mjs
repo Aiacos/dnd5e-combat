@@ -20,7 +20,8 @@ const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).fil
 
 /** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
 const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
-  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee", "target.within", "target.seesSource"].map(k => [k, true]));
+  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee", "target.within", "target.seesSource",
+  "source.nearSelf", "self.seesSource", "self.familiarNear", "target.nearSelf", "target.isSelf", "self.hasEffect"].map(k => [k, true]));
 
 describe("Arcana Unleashed module: groundwork (lot 0)", () => {
   it("its table is one of the shipped entry tables", () => {
@@ -139,7 +140,8 @@ describe("Arcana Unleashed module: what the data plays wrong (lot 1)", () => {
   });
 
   it("Martialist's Quarterstaff loses its permanent Thrown, on a PC and on an NPC", () => {
-    const fixes = CONTENT["martialists-quarterstaff"].dataFixes;
+    // Lot 9 adds the Trip activity and its mark (tests/arcana-lot9-d20.test.mjs): the property fixes alone here.
+    const fixes = CONTENT["martialists-quarterstaff"].dataFixes.filter(f => f.path === "system.properties");
     expect(dataFixPlan({ system: { properties: ["foc", "mgc", "thr", "ver"] } }, fixes).item).toEqual({ "system.properties": ["foc", "mgc", "ver"] });
     expect(dataFixPlan({ system: { properties: ["foc", "mgc", "thr", "ver", "gear"] } }, fixes).item)
       .toEqual({ "system.properties": ["foc", "mgc", "ver", "gear"] });

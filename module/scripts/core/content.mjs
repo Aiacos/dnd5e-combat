@@ -105,12 +105,16 @@
  *                                               alors pour le tour, Sphère de feu), une fois par tour et par
  *                                               créature ; `affects: "enemy"` : seulement les ennemis du lanceur ;
  *                                               `seenBy: "caster"` : seulement une créature que le lanceur voit (§368)
- *     burst?: { activity, radius, units, from?, affects? } après le jet d'attaque, touché ou raté, le moteur joue l'activité sœur
+ *     burst?: { activity, radius, units, from?, affects?, excludesOrigin?, fallenDisadvantage? }
+ *                                               après le jet d'attaque, touché ou raté, le moteur joue l'activité sœur
  *                                               `activity` sur la cible et chaque créature à `radius` d'elle (§16.19 :
  *                                               l'explosion du Couteau de glace) ; `from` : après ces activités-là
  *                                               (ids), et sur une cible qui a subi des dégâts (Métal brûlant, §16.21) — ou qui a été
  *                                               soignée, après un soin (C12-b : Choc de vie) ; `affects: "enemy"` : les ennemis du
- *                                               lanceur seulement, la cible exclue
+ *                                               lanceur seulement, la cible exclue. Arcana lot 9 (Detonate): `excludesOrigin:
+ *                                               true` — the creature the burst starts from is not caught; `fallenDisadvantage:
+ *                                               true` (with `from`) — the creatures caught save with Disadvantage when the
+ *                                               activity dropped that creature to 0 Hit Points
  *     recast?: true                             relancer le sort tant que sa concentration tient le réutilise, sans
  *                                               emplacement ni nouvelle concentration (Appel de la foudre, §16.21)
  *     obscures?: true | { fromPulse }           la zone posée par l'item obscurcit fortement (Nappe de brouillard, §16.24) —
@@ -304,8 +308,12 @@
  *                                               (Toucher de la mort) ; `if` : une condition sur l'auteur (`source`) et l'activité
  *     rollDisadvantage?: { on, if? }            §484 : le porteur fait ces jets (`on` : "check" — tests, compétences et initiative
  *                                               comprises —, "save") avec le Désavantage quand `if` tient sur lui (`self.inSunlight`)
- *     rollAdvantage?: { on, if? }               the same, with Advantage (Bloodied Frenzy: "while Bloodied, Advantage on saving
- *                                               throws", `self.hasStatus: "bloodied"`)
+ *     rollAdvantage?: { on, if?, uses?, proficient? }
+ *                                               the same, with Advantage (Bloodied Frenzy: "while Bloodied, Advantage on saving
+ *                                               throws", `self.hasStatus: "bloodied"`). Arcana lot 9: `uses` (activity id) — paid with
+ *                                               one of its uses, offered (the roll's dialog preselects Advantage, the use is spent if the
+ *                                               roll is made with it); `proficient: true` — a check with a skill or tool the bearer is
+ *                                               proficient in (Helpful Friend, with `self.familiarNear`)
  *     fleeOnFailedSave?: true                   §147 : sauvegarde ratée → la cible fuit le lanceur par sa Réaction (Murmures dissonants)
  *     ritualAdept?: {class: string}           §139 : Savoir rituel — les sorts rituels de ce grimoire, non préparés, en rituel hors combat
  *     slotRecovery?: {class: string, maxLevel?: number, activity?: id}
@@ -793,6 +801,9 @@
  *                                               fin du prochain tour (Attaques avisées, §21)
  *     heroicWarrior?: true                      en combat, l'Inspiration héroïque au début de son tour s'il ne l'a pas (§21)
  *     greatWeaponFighting?: true                dés de dégâts d'une arme de corps à corps à deux mains : 1 et 2 comptent 3 (§21)
+ *       | { spells: "slot", uses?, status? }    Arcana lot 9 (Erupting Spellpower): offered before the damage roll of a spell cast with a
+ *                                               spell slot, paid with a use of `uses`: every die counts 1 and 2 as 3, and each creature
+ *                                               the roll damages gains the condition `status` (core/surge.mjs)
  *     thrownDamage?: number                     bonus aux dégâts d'une attaque à distance avec une arme de lancer (§21)
  *     effectEnds?: { <id d'effet> | "status:<état>": "casterTurnStart"|"casterTurnEnd"|"bearerTurnStart"|"bearerTurnEnd"
  *                    |"currentTurnEnd" }
@@ -1011,8 +1022,9 @@
  *                                               Bangle) ; `reroll.natural: n` — offered on that natural d20 only (Lucky Foot: 1) ;
  *                                               `magic: true` — a save against a spell or a magical effect (Spell Resistant) ;
  *                                               `withItem: true` — an attack made with this item (Keyholes Dagger) ; `others: { range,
- *                                               units }` — also another creature's failed roll, a creature the bearer sees within range
- *                                               (Arcane Omens, Reweave Fate; a Reaction is spent when the activity is one) ; `then:
+ *                                               units, allies? }` — also another creature's failed roll, a creature the bearer sees within
+ *                                               range (Arcane Omens, Reweave Fate; a Reaction is spent when the activity is one; Arcana
+ *                                               lot 9, `allies: true`: an ally's roll only, not the bearer's own — Defensive Divination) ; `then:
  *                                               <activity>` — used on the creature whose roll it was once the roll succeeds (Reweave Fate)
  *     transpose?: { summon }                    échanger sa place avec l'invocation pilotée de l'item `summon` (identifiant),
  *                                               quand l'action Bonus la crée ou la déplace (§38.2, Troc du filou ; core/pilot.mjs)
@@ -1268,6 +1280,7 @@
  *                                                        coup critique » : { "hit.critical": false }. La riposte sur un
  *                                                        échec critique du nouveau jet : isMissed, `free`, faits
  *                                                        { "attack.rerolled": true, "attack.fumble": true }
+ *   { type: "reroll", keep: "lower" }                    Arcana lot 9: the lower of the two rolls stands (Defensive Divination, allyIsHit)
  *   { type: "use", …, free: true }                       §489 : l'utilisation ne coûte rien au budget (la riposte qui fait
  *                                                        partie d'une réaction déjà prise)
  *   { type: "endCondition" }                             avec une réaction `use` au moment gainsCondition : si elle est
@@ -1304,6 +1317,10 @@
  *                                                        moment preAttackRoll)
  *   { type: "advantage" } · { type: "disadvantage" }     une raison d'avantage ou de désavantage à l'attaque
  *                                                        (moment preAttackRoll ; core/conditions.mjs, `declared`)
+ *                                                        Arcana lot 9: also with a `use` reaction before an attack roll
+ *                                                        (enemyAttacks, allyAttacks, attacks: the attacker's own window — Trip) or
+ *                                                        before a saving throw (allySaves, enemySaves: Prescient Intervention), given
+ *                                                        to that roll
  *   { type: "interpose" }                                avec une réaction `use` au moment allyIsDamaged : le réacteur prend les dégâts
  *                                                        à la place de la créature (§78, Interposition d'un garou ; les effets restent à elle)
  *   { type: "redirect" }                                 §375 : avec une réaction `use` au moment isMissed : l'attaquant refait la même

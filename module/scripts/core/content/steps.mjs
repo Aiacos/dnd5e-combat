@@ -3,7 +3,7 @@
  */
 
 import { CREATURE_TYPES } from "../eligibility.mjs";
-import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, DAMAGED_BY } from "../triggers.mjs";
+import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../triggers.mjs";
 import { ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
 import { SAME_DAMAGE } from "../damage-return.mjs";
@@ -68,7 +68,10 @@ function validateStep(step, at, errors) {
   if ( (step.type === "miss") && ("ifSourceFails" in step) && (step.ifSourceFails !== true) ) errors.push(`${at}.ifSourceFails: true or absent`);
   if ( (step.type === "miss") && Object.keys(step).some(k => !["type", "ifSourceFails"].includes(k)) ) errors.push(`${at}: "miss" takes only ifSourceFails`);
   // §489 : la relance forcée n'a pas d'option.
-  if ( (step.type === "reroll") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "reroll" takes no option`);
+  // Arcana lot 9: `keep: "lower"` — the reactor's choice between the two rolls is the lower one (Defensive Divination: a hit on an ally).
+  if ( (step.type === "reroll") && (Object.keys(step).some(k => !["type", "keep"].includes(k)) || (("keep" in step) && (step.keep !== "lower"))) ) {
+    errors.push(`${at}: "reroll" takes only keep: "lower"`);
+  }
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
   // §88 : attaque avec une arme de corps à corps de l'acteur (Riposte).
   if ( (step.type === "use") && ("weapon" in step) && ((step.weapon !== true) || (step.target !== "source")) ) errors.push(`${at}.weapon: true, with target: "source"`);
@@ -238,7 +241,12 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "remove") && (!bearer || (d.via !== "effect")) ) errors.push(`${at}.do: "remove" requires bearer moments (${BEARER_MOMENTS.join(", ")}) and via: "effect"`);
       // §34 : le Désavantage peut aussi venir d'une réaction avant le jet (Esquive des ombres, Éclat protecteur).
       const preAttackReaction = d.on.some(m => PRE_ATTACK_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
-      if ( isObject(s) && ATTACK_STEPS.includes(s.type) && !d.on.includes("preAttackRoll") && !((s.type === "disadvantage") && preAttackReaction) ) errors.push(`${at}.do: "${s.type}" requires the preAttackRoll moment`);
+      // Arcana lot 9: Advantage given by a reaction before an attack roll (Prescient Intervention on an ally, Trip on one's own attack),
+      // and Advantage or Disadvantage before a saving throw (allySaves, enemySaves).
+      const preSaveReaction = d.on.some(m => PRE_SAVE_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
+      const reactionRollMode = ["disadvantage", "advantage"].includes(s?.type) && (preAttackReaction || preSaveReaction);
+      if ( isObject(s) && ATTACK_STEPS.includes(s.type) && !d.on.includes("preAttackRoll") && !reactionRollMode ) errors.push(`${at}.do: "${s.type}" requires the preAttackRoll moment`);
+      if ( preSaveReaction && isObject(s) && !["use", "advantage", "disadvantage"].includes(s.type) ) errors.push(`${at}.do: before a saving throw (${PRE_SAVE_WINDOWS.join(", ")}), only "use", "advantage" and "disadvantage"`);
       if ( isObject(s) && (s.type === "consume") && (!d.on.includes("preAttackRoll") || (d.via !== "effect")) ) errors.push(`${at}.do: "consume" requires the preAttackRoll moment and via: "effect"`);
       if ( isObject(s) && (s.type === "ward") && (!d.on.includes("isAttacked") || (d.via !== "effect")) ) errors.push(`${at}.do: "ward" requires the isAttacked moment and via: "effect"`);
       if ( isObject(s) && (s.type === "damage") && (s.to === "source") && !("same" in s) && ((d.on.length !== 1) || (d.on[0] !== "isHit")) ) errors.push(`${at}.do: a riposte (to: "source") requires isHit as the only moment`);

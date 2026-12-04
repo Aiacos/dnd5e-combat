@@ -46,6 +46,24 @@ import { promptWait } from "../adapter/dialogs.mjs";
  * §419 : la fenêtre du MJ avant l'application — qui, quoi, combien (le jet, avant résistances et sauvegardes), sur qui. Sans délai : c'est
  * le MJ qui a demandé à valider. Fermée sans choix : rien n'est appliqué.
  */
+/**
+ * Arcana lot 9 (Erupting Spellpower): the damage card of a surging spell roll carries `surge` (runtime/fighter.mjs); each creature it
+ * damaged gains the rule's condition, with the spell as origin. Seen and heard by every client.
+ */
+async function surgeStatus(tokens, carrier, resolution) {
+  const damageMessage = game.messages.get(resolution?.damageRoll?.messageId ?? "");
+  const surge = damageMessage?.getFlag?.(MODULE_ID, "surge");
+  if ( !surge?.status ) return;
+  for ( const uuid of tokens ?? [] ) {
+    const placed = await applyStatusToToken(carrier, uuid, surge.status);
+    if ( !placed ) continue;
+    const label = CONFIG.statusEffects.find(s => s.id === surge.status)?.name ?? surge.status;
+    notice(uuid, { key: "Surge.Status", data: { item: surge.name, status: label } }, "refused",
+      { all: true, action: "surge", outcome: "success" });
+    log(`${surge.name}: ${fromUuidSync(uuid, { strict: false })?.name ?? uuid} gains ${surge.status}`);
+  }
+}
+
 async function confirmApplication(command, resolution, activity, source) {
   const damages = deserializeDamages(resolution.damageRoll?.damages ?? []);
   const total = damages.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
@@ -598,6 +616,9 @@ export const COMMANDS = {
     // Arcana lot 8 (F12): the author dealt that damage (Blood Amulet).
     if ( command.window === "isDamaged" ) windowDealsDamage(speakerTokenUuid(carrier), command.tokens,
       { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });
+    // Arcana lot 9 (Erupting Spellpower): each creature damaged by a surging spell roll gains the rule's condition (Prone).
+    if ( command.window === "isDamaged" ) surgeStatus(command.tokens, carrier, resolution)
+      .catch(err => console.warn(`${MODULE_ID} | surge: condition not given`, err));
     // §487 : « réussit une sauvegarde contre » (Représailles du mage).
     if ( command.window === "savesAgainst" ) windowSavesAgainst(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
       { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });

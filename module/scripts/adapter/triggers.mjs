@@ -52,23 +52,44 @@ export function wornOrNotEquipment(item) {
  * @param {TokenDocument|null} [token]
  * @returns {string[]}
  */
-export function declaredRollDisadvantage(actor, kind, token=null) {
-  return declaredRollMode(actor, kind, token, "rollDisadvantage");
+export function declaredRollDisadvantage(actor, kind, token=null, roll=null) {
+  return declaredRollMode(actor, kind, token, "rollDisadvantage", roll).filter(r => !r.uses).map(r => r.name);
 }
 
 /** The counterpart, for Advantage (`rollAdvantage`: Bloodied Frenzy, "while Bloodied, Advantage on saving throws"). */
-export function declaredRollAdvantage(actor, kind, token=null) {
-  return declaredRollMode(actor, kind, token, "rollAdvantage");
+export function declaredRollAdvantage(actor, kind, token=null, roll=null) {
+  return declaredRollMode(actor, kind, token, "rollAdvantage", roll).filter(r => !r.uses).map(r => r.name);
 }
 
-function declaredRollMode(actor, kind, token, key) {
+/**
+ * Arcana lot 9 (Familiar Friend, Helpful Friend): the `rollAdvantage` rules paid with a use of an activity of their item (`uses`) that
+ * hold for this roll and still have a use. The roll is offered with Advantage; the use is spent only if it is made with it.
+ * @param {{skill?: string, tool?: string}|null} roll  The roll's configuration (`proficient`: the skill or tool used).
+ * @returns {Array<{name: string, item: Item, activity: Activity, holder: {left: number, spend: Function}}>}
+ */
+export function paidRollAdvantage(actor, kind, token=null, roll=null) {
+  return declaredRollMode(actor, kind, token, "rollAdvantage", roll).filter(r => r.uses).flatMap(r => {
+    const activity = r.item.system?.activities?.get?.(r.uses) ?? null;
+    const holder = activity ? usesHolderOf(activity) : null;
+    return (holder?.left > 0) ? [{ name: r.name, item: r.item, activity, holder }] : [];
+  });
+}
+
+/** Arcana lot 9: `proficient` — a check made with a skill or a tool the creature is proficient in (not a plain ability check). */
+function proficientRoll(actor, roll) {
+  const trait = roll?.skill ? actor?.system?.skills?.[roll.skill] : roll?.tool ? actor?.system?.tools?.[roll.tool] : null;
+  return !!trait && ((Number(trait.value ?? trait.effectValue ?? trait.proficient) || 0) >= 1);
+}
+
+function declaredRollMode(actor, kind, token, key, roll=null) {
   const out = [];
   let facts = null;
   for ( const item of actor?.items ?? [] ) {
     const rule = contentOf(item).entry?.[key];
     if ( !rule?.on?.includes?.(kind) || !wornOrNotEquipment(item) ) continue;
+    if ( (rule.proficient === true) && !proficientRoll(actor, roll) ) continue;
     facts ??= factsFor({ self: actor, selfToken: tokenOf(actor, token) });
-    if ( holds(rule.if ?? null, facts) ) out.push(item.name);
+    if ( holds(rule.if ?? null, facts) ) out.push({ name: item.name, item, uses: rule.uses ?? null });
   }
   return out;
 }
