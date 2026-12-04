@@ -37,7 +37,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `bonusAttack` | 1 | `great-weapon-master` |
 | `breaksOn` | 10 | `boon-of-the-night-spirit`, `dust-of-disappearance`, `invisibility`, `mind-sliver`, `mislead`, `potion-of-invisibility`, … |
 | `breaksOnActivity` | 1 | `steps-of-the-fey` |
-| `breaksOnOrigin` | 1 | `friends` |
+| `breaksOnOrigin` | 2 | `beguiling-shot`, `friends` |
 | `breathAdvantage` | 1 | `dragon-scale-mail-enchanted` |
 | `brutalStrike` | 3 | `brutal-strike`, `improved-brutal-strike`, `improved-brutal-strike-2` |
 | `burns` | 1 | `alchemists-fire` |
@@ -55,6 +55,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `chain` | 1 | `chain-lightning` |
 | `checkPoses` | 1 | `maze` |
 | `choice` | 24 | `antipathy-sympathy`, `beguiling-magic`, `bestow-curse`, `blindness-deafness`, `blur`, `broom-of-flying`, … |
+| `chosenOrigin` | 1 | `beguiling-shot` |
 | `climbsOnTurn` | 1 | `acrobatic-movement` |
 | `coats` | 1 | `poison-basic` |
 | `combatInspiration` | 1 | `combat-inspiration` |
@@ -106,7 +107,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `endsCurses` | 2 | `greater-restoration`, `remove-curse` |
 | `endsOnUse` | 1 | `dispel-evil-and-good` |
 | `endsOwnConditions` | 1 | `self-restoration` |
-| `endsWhen` | 36 | `animated-shield`, `banishment`, `bestow-curse`, `channel-divinity`, `channel-divinity-cleric`, `compelled-duel`, … |
+| `endsWhen` | 37 | `animated-shield`, `banishment`, `bestow-curse`, `channel-divinity`, `channel-divinity-cleric`, `compelled-duel`, … |
 | `endurance` | 1 | `relentless-endurance` |
 | `enterOnPose` | 1 | `conjure-celestial` |
 | `etherealShift` | 2 | `ethereal-jaunt`, `ethereal-stride` |
@@ -428,14 +429,14 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (267 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (268 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |
 |---|---|---|
-| `copy` | an object replaced whole | `afterSneak`, `afterUse`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `zoneEnd` |
+| `copy` | an object replaced whole | `afterSneak`, `afterUse`, `chosenOrigin`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `zoneEnd` |
 | `deep` | a nested object replaced whole | `afterCast`, `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `onSummon`, `selfZone` |
-| `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `breaksOnOrigin`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects` |
+| `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects` |
 | `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
 | `trace` | an object merged field by field, or a plain value that replaces it | `trace` |
 | `triggers` | the list of declarations replaced whole (a single declaration counts as a list of one) | `triggers` |

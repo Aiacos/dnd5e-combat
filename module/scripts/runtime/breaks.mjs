@@ -12,7 +12,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { breakMoments, effectBreakMoments } from "../core/conditions.mjs";
 import { contentOf } from "../adapter/content.mjs";
-import { originActivityIdOf, originItemOf } from "../adapter/facts.mjs";
+import { originActivityIdOf, originActorOf, originItemOf } from "../adapter/facts.mjs";
+import { originBreaks } from "../core/endings.mjs";
 import { tokenOnViewedScene } from "../adapter/vision.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
@@ -42,6 +43,8 @@ async function breakEffects(actor, moments, exceptItem=null, { before=null }={})
 /**
  * §366 : `breaksOnOrigin` — sur le MJ actif, à chaque carte d'attaque, de dégâts (pas de soins) ou d'utilisation à sauvegarde : les
  * effets que l'auteur de la carte a posés (par un autre item) et dont l'item déclare ce moment tombent, sur toute créature de la scène.
+ * `against: "bearer"`: only on the creature the card aims at; the author is the effect's chosen origin when there is one
+ * (`chosenOrigin`, adapter/facts.mjs `originActorOf`).
  */
 async function breakOnOrigin(message) {
   let moment = null;
@@ -56,13 +59,18 @@ async function breakOnOrigin(message) {
   const item = activity?.item ?? read(() => message.getAssociatedItem?.());
   const caster = read(() => message.getAssociatedActor?.()) ?? item?.actor ?? null;
   if ( !caster ) return;
+  // Who the gesture aims at (`system.targets` of attack, damage and usage cards): for `against: "bearer"` (Beguiling Shot).
+  const aimed = (message.system?.targets ?? []).flatMap(t => [t.token, t.actor]).filter(Boolean);
   for ( const token of canvas.scene?.tokens ?? [] ) {
     const actor = token.actor;
     if ( !actor ) continue;
+    const aimsAtBearer = aimed.includes(token.uuid) || aimed.includes(actor.uuid);
     const broken = actor.effects.filter(e => {
       const source = originItemOf(e);
-      if ( !source || (source.actor?.uuid !== caster.uuid) || (item && (source.uuid === item.uuid)) ) return false;
-      return (contentOf(source).entry?.breaksOnOrigin ?? []).includes(moment);
+      if ( !source || (item && (source.uuid === item.uuid)) ) return false;
+      // The origin is the creature `chosenOrigin` named (an ally of the archer), else the item's owner.
+      if ( originActorOf(e)?.uuid !== caster.uuid ) return false;
+      return originBreaks(contentOf(source).entry?.breaksOnOrigin, moment, { aimsAtBearer });
     });
     if ( !broken.length ) continue;
     await actor.deleteEmbeddedDocuments("ActiveEffect", broken.map(e => e.id));

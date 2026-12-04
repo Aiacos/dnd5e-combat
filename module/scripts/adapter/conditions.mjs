@@ -16,7 +16,7 @@ import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requi
 import { distanceBetween, rangeOf } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "./vision.mjs";
-import { originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "./facts.mjs";
+import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "./facts.mjs";
 import { grappledElsewhere } from "./grapple.mjs";
 import { helpedAgainst } from "./help.mjs";
 import { flankingAlly } from "./flanking.mjs";
@@ -79,12 +79,15 @@ export function leashesOf(token) {
   return out;
 }
 
-/** §17.3 : les uuids des acteurs qui ont charmé cet acteur (origine des effets Charmé). */
+/**
+ * §17.3 : les uuids des acteurs qui ont charmé cet acteur (origine des effets Charmé). The charmer a `chosenOrigin` item let its owner
+ * choose (Beguiling Shot: an ally) counts in place of that owner.
+ */
 export function charmersOf(actor) {
   const out = new Set();
   for ( const effect of actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed || !effect.statuses?.has("charmed") ) continue;
-    const source = originItemOf(effect)?.actor;
+    const source = originActorOf(effect);
     if ( source && (source !== actor) ) out.add(source.uuid);
   }
   return out;

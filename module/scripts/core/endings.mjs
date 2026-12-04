@@ -8,6 +8,7 @@
  *    le sort n'a plus rien à tenir (Immobilisation de personne, Bannissement…). Confort de table, réglage de monde.
  *
  *  - §495 `healedByMagic` : le porteur reçoit un soin magique (« jusqu'à ce qu'elle reçoive des soins magiques »).
+ *  - `unperceived`: the bearer can neither see nor hear the caster; `reused`: the activity that placed the effect is used again.
  *
  * Pur : aucune dépendance à Foundry.
  */
@@ -99,4 +100,52 @@ export function healsMagically(amount, use) {
  */
 export function isEndableEnchantment({ type, disabled = false, applied = null, ownProfile = false } = {}) {
   return (type === "enchantment") && !disabled && ((applied ?? true) || (ownProfile === true));
+}
+
+/**
+ * `endsWhen.unperceived`: the bearer can neither see nor hear the creature the effect comes from (Hypnotic Presence, Arcana Unleashed:
+ * "can't see or hear the wizard"). `sees`: null when the vision can't tell (no canvas, token not drawn) — nothing is decided then.
+ * @param {{sees: boolean|null, hears: boolean}} senses
+ */
+export function unperceivedEnds({ sees, hears }) {
+  return (sees === false) && (hears === false);
+}
+
+/**
+ * `endsWhen.reused`: a new use of the activity that placed the effect ends it ("…or until you use this option again"). `placedBy`: the
+ * id of the activity that placed the effect, null when it can't be read back; `used`: the id of the activity now used; `usedPlaces`: that
+ * activity places effects. Unknown origin: any activity of the item that places effects counts (an escape check of the same item does
+ * not).
+ * @param {{placedBy: string|null, used: string, usedPlaces?: boolean}} use
+ */
+export function reusedEnds({ placedBy, used, usedPlaces = false }) {
+  if ( !used ) return false;
+  return placedBy ? (placedBy === used) : usedPlaces;
+}
+
+/** `breaksOnOrigin.against`: whom the origin's gesture must aim at — anyone (Friends: "force anyone to make a saving throw"), or the bearer. */
+export const ORIGIN_BREAK_AGAINST = Object.freeze(["any", "bearer"]);
+
+/**
+ * `breaksOnOrigin`, as a list of moments (any creature) or `{ on, against }`, read as `{ on, against }`.
+ * @param {string[]|{on: string[], against?: string}|null} value
+ * @returns {{on: string[], against: string}}
+ */
+export function originBreakRule(value) {
+  if ( Array.isArray(value) ) return { on: value, against: "any" };
+  if ( value && (typeof value === "object") ) return { on: Array.isArray(value.on) ? value.on : [], against: value.against ?? "any" };
+  return { on: [], against: "any" };
+}
+
+/**
+ * Does this gesture of the effect's origin end it? `moment`: "attack", "damage" or "forcesSave"; `aimsAtBearer`: the gesture's targets
+ * include the bearer (Beguiling Shot: "attacks, damages or forces a saving throw on the target" — not on anyone else).
+ * @param {string[]|{on: string[], against?: string}|null} value   The item's `breaksOnOrigin`.
+ * @param {string} moment
+ * @param {{aimsAtBearer?: boolean}} [gesture]
+ */
+export function originBreaks(value, moment, { aimsAtBearer = false } = {}) {
+  const rule = originBreakRule(value);
+  if ( !rule.on.includes(moment) ) return false;
+  return (rule.against !== "bearer") || aimsAtBearer;
 }

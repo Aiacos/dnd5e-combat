@@ -553,6 +553,14 @@
  *                                               §366 : les effets de l'item cessent sur toute créature quand celui qui les a
  *                                               posés fait un jet d'attaque, un jet de dégâts ou impose une sauvegarde par un AUTRE
  *                                               item (Amitié) — runtime/breaks.mjs, MJ actif
+ *     breaksOnOrigin?: { on: ("attack"|"damage"|"forcesSave")[], against?: "any"|"bearer" }
+ *                                               the same, written as an object: `against: "bearer"` — only a gesture whose targets
+ *                                               include the bearer ends its effect (Beguiling Shot, Arcana Unleashed). The origin is
+ *                                               the creature `chosenOrigin` named, when it did
+ *     chosenOrigin?: { distance, units }        Arcana Unleashed (Beguiling Shot): when an effect of the item is placed on another
+ *                                               creature, the item's owner chooses the creature it comes from — itself, or an ally
+ *                                               within `distance` of the bearer (flag `originActor` on the effect). Read as the charmer
+ *                                               of a Charmed effect and as the origin of `breaksOnOrigin` (runtime/chosen-origin.mjs)
  *     noReactions?: true                        le porteur d'un effet de l'item ne peut pas prendre de Réaction (Tentacules de
  *                                               Hadar, §16.47)
  *     actionOrBonus?: true                      le porteur d'un effet de l'item ne prend qu'une action OU une action Bonus à son
@@ -824,7 +832,7 @@
  *                                               libre) quand ils tombent (Bannissement, Châtiment bannissant)
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true, tempHpGone?: true }
+ *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true }
  *                                               §258 : fins génériques (core/endings.mjs, runtime/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
@@ -836,7 +844,10 @@
  *                                               un autre ennemi ; `allyDamages` : un allié du lanceur blesse le porteur (Duel forcé) ;
  *                                               §495 `healedByMagic` : le porteur reçoit un soin magique (sort, objet magique, potion,
  *                                               capacité dite `magical`) ; Arcana lot 4 `tempHpGone`: the bearer's Temporary Hit
- *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons)
+ *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons);
+ *                                               `unperceived`: the bearer can neither see nor hear the caster, judged when a token
+ *                                               moves and at each turn change (Hypnotic Presence); `reused`: the activity that placed
+ *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again")
  *     effectThen?: { <id d'effet>: <id d'effet> }
  *                                               quand le premier effet de l'item cesse sur une créature, le second y est posé
  *                                               (Hâte : « quand le sort prend fin, la cible est Neutralisée… », §42.2)

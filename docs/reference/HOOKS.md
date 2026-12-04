@@ -249,21 +249,22 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 29. climbing: fall not triggered _(MJ)_
 30. fall: not triggered automatically _(MJ)_
 31. burning: flammable zone not ignited on catching fire _(MJ)_
-32. Exhaustion: level not raised by an item effect _(MJ)_
-33. Blink: permanent Ethereal not removed _(MJ)_
-34. Levitate: not lifted _(MJ)_
-35. passive perception _(MJ)_
-36. hearing: ranges to read again
-37. enchanted weapon: light not updated _(MJ)_
-38. invisibility: not suspended _(MJ)_
-39. Wild Shape: end if Incapacitated _(MJ)_
-40. floating texts: effect
-41. perception: Devil's Sight or blind hearing not granted after an update
-42. perception: hearing mark not drawn
-43. perception: display not refreshed
-44. ethereal: view not updated
-45. ethereal: movement action not switched _(MJ)_
-46. sneak: cones redrawn
+32. chosen origin of an effect: not asked _(MJ)_
+33. Exhaustion: level not raised by an item effect _(MJ)_
+34. Blink: permanent Ethereal not removed _(MJ)_
+35. Levitate: not lifted _(MJ)_
+36. passive perception _(MJ)_
+37. hearing: ranges to read again
+38. enchanted weapon: light not updated _(MJ)_
+39. invisibility: not suspended _(MJ)_
+40. Wild Shape: end if Incapacitated _(MJ)_
+41. floating texts: effect
+42. perception: Devil's Sight or blind hearing not granted after an update
+43. perception: hearing mark not drawn
+44. perception: display not refreshed
+45. ethereal: view not updated
+46. ethereal: movement action not switched _(MJ)_
+47. sneak: cones redrawn
 
 ### `createActor`
 

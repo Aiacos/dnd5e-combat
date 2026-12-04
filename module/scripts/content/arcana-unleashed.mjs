@@ -219,23 +219,28 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Lot 6: an attack that fires ammunition, and once per turn across the options. Bursting, Piercing and Seeking Shot are not riders
   // (an area centred on the creature hit, or a save that replaces the attack roll and adds the weapon's damage): lot 9.
   "banishing-shot": { hitRider: arcaneShot("GapxhFx9rRDVJx6N"), banishes: ["ntOgCY2MQYnFamTw"] },
-  // Beguiling Shot: the charmer chosen among the archer's allies, and the early end, are a later lot (`breaksOnOrigin` ends it on any
-  // creature, the book on the target only).
-  "beguiling-shot": { hitRider: arcaneShot("P0uGMIBD8jkL3KHH") },
+  // Beguiling Shot: the archer chooses the charmer, itself or an ally within 30 feet of the creature hit (`chosenOrigin`: the Charmed
+  // effect then counts as coming from that creature). The charm ends early when the charmer attacks the charmed creature, damages it or
+  // forces it to make a saving throw — that creature only (`breaksOnOrigin` with `against: "bearer"`; Friends ends on any creature).
+  "beguiling-shot": { hitRider: arcaneShot("P0uGMIBD8jkL3KHH"), chosenOrigin: { distance: 30, units: "ft" },
+    breaksOnOrigin: { on: ["attack", "damage", "forcesSave"], against: "bearer" } },
   // Enfeebling Shot: its four effects are filtered by level in the data (dnd5e `applicableEffects`).
   "enfeebling-shot": { hitRider: arcaneShot("pTMUeFzrvQANbp3t") },
-  // Grasping Shot: the restrained creature escapes with an action (the item's "Escape Check"). Its end when the option is used again:
-  // later lot (`endsOnUse` ends a Concentration, not the effect of a former use).
-  "grasping-shot": { hitRider: arcaneShot("mobpmrt8tFt5gDPp"), actionEnds: { "4Jp3GPgCrdWibAr0": { by: "bearer", roll: "check" } } },
+  // Grasping Shot: the restrained creature escapes with an action (the item's "Escape Check"). A new use of the option ends the effect
+  // of the former one (`endsWhen.reused`: the save activity used again; the Escape Check, another activity, does not count).
+  "grasping-shot": { hitRider: arcaneShot("mobpmrt8tFt5gDPp"), actionEnds: { "4Jp3GPgCrdWibAr0": { by: "bearer", roll: "check" } },
+    endsWhen: { reused: true } },
   "shadow-shot": { hitRider: arcaneShot("sCVI6TttohLcAngc") },
   // Masterful Shots (Arcane Archer 18): the Reaction is offered when an attack misses the archer. The half-Speed move without
   // Opportunity Attacks and the ranged attack that follows: by hand (a later lot).
   "masterful-shots": { triggers: [{ on: "isMissed", do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }] }] },
-  // Hypnotic Presence (Enchanter 3): the effect ends when the creature takes damage, or when it is more than 10 feet from the wizard.
-  // "Can't see or hear the wizard" is not an ending the Core reads: later lot.
+  // Hypnotic Presence (Enchanter 3): the effect ends when the creature takes damage, when it is more than 10 feet from the wizard, or
+  // when it can neither see nor hear the wizard (`endsWhen.unperceived`). Approximated: sight is the Core's vision at committed
+  // positions (walls, light, senses, Invisible, Blinded), hearing its sound test (sound-blocking walls and surfaces, Deafened, Silence,
+  // a hidden wizard), judged when either of them moves and at each turn change — not at the very moment a light goes out between turns.
   "hypnotic-presence": {
     triggers: [{ on: "isDamaged", via: "effect", fromEffect: "zLMsPn4iL2ErHfkb", do: [{ type: "remove" }] }],
-    endsWhen: { apart: { distance: 10, units: "ft" } }
+    endsWhen: { apart: { distance: 10, units: "ft" }, unperceived: true }
   },
   // Necromancy Spellbook (Necromancer 3): the undead familiar enters combat as a familiar (as Find Familiar). Lot 3, Undead Vitality:
   // after a Necromancy spell cast with a slot, healing offered to an Undead the wizard sees within 60 feet, at the slot's level (the

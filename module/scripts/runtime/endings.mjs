@@ -6,7 +6,8 @@
  *    Vitesse est de 0 jusqu'à la fin de son prochain tour » (l'effet « Lethargy », que `effectEnds` fait tomber à la fin du
  *    prochain tour du porteur, runtime/cantrips.mjs).
  *  - §258 `endsWhen` (MJ actif) : les fins génériques relevées par l'audit CAT / CPR (core/endings.mjs) — armure enfilée, porteur et
- *    lanceur trop éloignés, 0 PV, et la concentration qui tombe quand l'utilisation n'a affecté personne (réglage `endUnaffected`).
+ *    lanceur trop éloignés, 0 PV, et la concentration qui tombe quand l'utilisation n'a affecté personne (réglage `endUnaffected`) ;
+ *    the bearer who can neither see nor hear the caster (`unperceived`), a new use of the activity that placed the effect (`reused`).
  * Les autres fins vivent avec leur brique : sauvegarde répétée et dégâts au tour du porteur (runtime/triggers.mjs), effet rompu
  * par ce que fait son porteur (`breaksOn`, runtime/breaks.mjs), fin à un tour précis (`effectEnds`, runtime/cantrips.mjs).
  */
@@ -18,12 +19,15 @@ import { itemFacts } from "../adapter/antimagic.mjs";
 import { areEnemies, sideOf } from "../adapter/factions.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import {
-  ARMOR_WEIGHTS, armorEnds, healsMagically, isEndableEnchantment, isReplayUsage, nobodyAffected, tooFarApart, zeroHpEnds
+  ARMOR_WEIGHTS, armorEnds, healsMagically, isEndableEnchantment, isReplayUsage, nobodyAffected, reusedEnds, tooFarApart, unperceivedEnds,
+  zeroHpEnds
 } from "../core/endings.mjs";
 import { INCAPACITATING } from "../core/conditions.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { placeItemEffect } from "../adapter/effects.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
+import { originActivityIdOf, originItemOf } from "../adapter/facts.mjs";
+import { canHear } from "../adapter/hearing.mjs";
+import { canSee } from "../adapter/vision.mjs";
 import { potionOfCast } from "../adapter/potions.mjs";
 import { risingAtZero } from "../adapter/rise.mjs";
 import { concentrationOn } from "../adapter/summons.mjs";
@@ -166,7 +170,7 @@ export async function switchOffProfile(effect) {
  * Met fin à l'effet — ou, `spell`, au sort entier : sa concentration (dnd5e retire alors les effets qui en dépendent), sinon ses
  * effets sur chaque créature de la scène. Une carte de chat le dit à toute la table.
  * @param {{actor, effect, item, rule}} entry
- * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"} reason
+ * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"|"unperceived"|"reused"|string} reason
  * @param {Set<string>} done  Les sorts déjà terminés pendant ce passage.
  */
 async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
@@ -297,6 +301,7 @@ async function onUsage(message) {
   if ( message.type !== "usage" ) return;
   const activity = message.getAssociatedActivity?.();
   const caster = activity?.actor;
+  if ( caster && !replaysUse(message.flags?.[MODULE_ID]) ) await onReused(activity, caster);
   const targets = (message.system?.targets ?? []).map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean);
   if ( !caster || !targets.length ) return;
   const scene = targets[0].parent;
@@ -315,6 +320,44 @@ async function onUsage(message) {
   });
 }
 
+/**
+ * A replay of a former use — a repeated save, a zone tick, a recast under Concentration — is not a new use. A save the Core plays on a
+ * hit (`hitRider`, `smite`: adapter/areas.mjs `strikeAgainst`, flagged as a "cunningStrike" tick) is one: the option is used again.
+ */
+function replaysUse(flags) {
+  return isReplayUsage(flags) && (flags?.areaTick?.event !== "cunningStrike");
+}
+
+/**
+ * `reused`: the activity that placed the effect is used again by its owner — its former effects end, on every creature of the scene
+ * (Grasping Shot: "…or until you use this option again"). Read on the new use's card, before that use places anything: only the
+ * former effects are there.
+ */
+async function onReused(activity, caster) {
+  const scene = tokenIn(caster, canvas?.scene) ? canvas.scene
+    : (caster.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
+  const usedPlaces = (activity.effects?.length ?? 0) > 0;
+  const entries = endingEffects(sceneActorsOf(scene)).filter(e => e.rule.reused && (e.item === activity.item) && (e.item.actor === caster)
+    && reusedEnds({ placedBy: originActivityIdOf(e.effect, e.item), used: activity.id, usedPlaces }));
+  if ( !entries.length ) return;
+  return enqueue(`endsWhen:${caster.uuid}`, async () => {
+    const done = new Set();
+    for ( const e of entries ) await endEntry(e, "reused", scene, done);
+  });
+}
+
+/**
+ * `unperceived`: the bearer can neither see nor hear the caster (Hypnotic Presence). Sight: the Core's vision at committed positions
+ * (adapter/vision.mjs `canSee`: walls, light, senses, Invisible, Blinded); hearing: walls and surfaces that stop sound, Deafened,
+ * Silence, a hidden caster (adapter/hearing.mjs `canHear`). Caster off the scene, or a vision that can't tell: nothing is judged.
+ */
+function unperceivedBy({ actor, item }, scene) {
+  const bearer = tokenIn(actor, scene);
+  const caster = tokenIn(item.actor, scene);
+  if ( !bearer || !caster || (bearer === caster) ) return false;
+  return unperceivedEnds({ sees: canSee(bearer, caster), hears: canHear(bearer, caster) });
+}
+
 /** Porteur et lanceur sont-ils trop éloignés ? Lanceur absent de la scène : on ne juge pas. */
 function apartTooFar({ actor, item, rule }, scene) {
   const bearer = tokenIn(actor, scene);
@@ -329,25 +372,35 @@ async function onMoveToken(tokenDoc) {
   const scene = tokenDoc.parent;
   const moved = tokenDoc.actor;
   if ( !moved ) return;
-  const entries = endingEffects(sceneActorsOf(scene)).filter(e => e.rule.apart && ((e.rule.apart.at ?? "move") === "move")
+  const entries = endingEffects(sceneActorsOf(scene)).filter(e => (e.rule.apart || e.rule.unperceived)
     && ((e.actor === moved) || (e.item.actor === moved)));
   if ( !entries.length ) return;
   return enqueue(`endsWhen:apart:${scene.id}`, async () => {
     const done = new Set();
-    for ( const e of entries ) if ( apartTooFar(e, scene) ) await endEntry(e, "apart", scene, done);
+    for ( const e of entries ) {
+      if ( e.rule.apart && ((e.rule.apart.at ?? "move") === "move") && apartTooFar(e, scene) ) await endEntry(e, "apart", scene, done);
+      // Only when the bearer or the caster moves: walls stand still, and a creature in between blocks neither sight nor sound.
+      else if ( e.rule.unperceived && unperceivedBy(e, scene) ) await endEntry(e, "unperceived", scene, done);
+    }
   });
 }
 
 /** La fin du tour du lanceur : les liens jugés à ce moment (`apart.at: "casterTurnEnd"`, Duel forcé). */
 async function onTurnChange(combat, prior) {
-  const caster = combat.combatants.get(prior?.combatantId)?.actor;
+  const caster = combat.combatants.get(prior?.combatantId)?.actor ?? null;
   const scene = combat.scene ?? canvas?.scene;
-  if ( !caster || !scene ) return;
-  const entries = endingEffects(sceneActorsOf(scene)).filter(e => (e.rule.apart?.at === "casterTurnEnd") && (e.item.actor === caster));
+  if ( !scene ) return;
+  // `unperceived` is judged at every turn change, whoever's turn ends: the caster may have turned Invisible, a light gone out, a
+  // Silence been cast, without anyone moving.
+  const entries = endingEffects(sceneActorsOf(scene)).filter(e => ((e.rule.apart?.at === "casterTurnEnd") && (e.item.actor === caster))
+    || e.rule.unperceived);
   if ( !entries.length ) return;
   return enqueue(`endsWhen:apart:${scene.id}`, async () => {
     const done = new Set();
-    for ( const e of entries ) if ( apartTooFar(e, scene) ) await endEntry(e, "apart", scene, done);
+    for ( const e of entries ) {
+      if ( (e.rule.apart?.at === "casterTurnEnd") && (e.item.actor === caster) && apartTooFar(e, scene) ) await endEntry(e, "apart", scene, done);
+      else if ( e.rule.unperceived && unperceivedBy(e, scene) ) await endEntry(e, "unperceived", scene, done);
+    }
   });
 }
 

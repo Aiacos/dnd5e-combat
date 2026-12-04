@@ -10,6 +10,7 @@
  *    effet, donc son identifiant et son acteur.
  */
 
+import { MODULE_ID } from "../constants.mjs";
 import { areaShapeOf } from "../core/area-shield.mjs";
 import { coverAcBonus } from "../core/cover.mjs";
 import { seesBetween, canSee } from "./vision.mjs";
@@ -128,6 +129,22 @@ export function originItemOf(effect) {
   }
   // Un effet transféré par un item de l'acteur (don, objet équipé) vit sur l'item lui-même.
   return effect.parent?.documentName === "Item" ? effect.parent : null;
+}
+
+/** The flag that names the creature an effect comes from, when `chosenOrigin` let its caster choose it (runtime/chosen-origin.mjs). */
+export const ORIGIN_ACTOR_FLAG = "originActor";
+
+/**
+ * The actor an effect comes from: the creature its caster chose (`chosenOrigin`, Beguiling Shot: "you or an ally"), else the owner
+ * of its origin item. null when neither is known.
+ * @param {ActiveEffect} effect
+ * @returns {Actor|null}
+ */
+export function originActorOf(effect) {
+  const chosen = effect?.flags?.[MODULE_ID]?.[ORIGIN_ACTOR_FLAG];
+  const actor = chosen ? fromUuidSync(chosen, { strict: false }) : null;
+  if ( actor?.documentName === "Actor" ) return actor;
+  return originItemOf(effect)?.actor ?? null;
 }
 
 /**
