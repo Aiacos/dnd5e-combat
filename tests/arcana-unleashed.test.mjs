@@ -197,7 +197,7 @@ const LOT_2 = [
   ["mystic-fighting-style", { spellsInAttack: { maxLevel: 0, class: "sorcerer" } }],
   ["arcane-overload", { triggers: [{ on: "preDamageRoll", oncePerCast: true, ask: { uses: "nxDZvcsS6wIcEVXJ" },
     if: { "activity.isSpell": true, "activity.school": "evo" }, do: [{ type: "damage", formula: "@prof", damageType: "weapon" }] }] }],
-  ["arcane-omens", { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"] } }],
+  ["arcane-omens", { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"], others: { range: 30, units: "ft" } } }],
   ["transmuted-anatomy", { rollBonus: { activity: "7xhPWk70XHRpFMlp", on: ["save"], abilities: ["con"] } }],
   ["portal-jumper", { usageLimits: { Fc2kkq313ZM4xd7K: { oncePerTurn: true } } }],
   ["bellows-of-strangulation", { triggers: [resave()] }],
@@ -335,5 +335,74 @@ describe("Arcana Unleashed module: summons and familiars (lot 4)", () => {
   it("Elemental Familiar: Energy Pulse knocks Prone only a Medium or smaller creature", () => {
     expect(CONTENT["elemental-familiar"].effectsIf).toEqual({ "target.sizeAtMost": "med" });
     expect(validateEntry(ARCANA_UNLEASHED["elemental-familiar"], { facts })).toEqual([]);
+  });
+});
+
+describe("Arcana Unleashed module: d20 windows and concentration (lot 5)", () => {
+  const valid = id => expect(validateEntry(ARCANA_UNLEASHED[id], { facts }), id).toEqual([]);
+
+  it("Lucky Foot: a reroll on a natural 1, check or save", () => {
+    expect(CONTENT["lucky-foot"].rollBonus).toEqual({ activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 } });
+    valid("lucky-foot");
+  });
+
+  it("Keyholes Dagger: a missed attack with the dagger, rerolled", () => {
+    expect(CONTENT["keyholes-dagger"].rollBonus).toEqual({ activity: "qfmc0Sg3JfofU8f4", on: ["attack"], reroll: {}, withItem: true });
+    valid("keyholes-dagger");
+  });
+
+  it("Moment of Prescience: a failed d20 test becomes a 20", () => {
+    expect(CONTENT["moment-of-prescience"].rollBonus.reroll).toEqual({ sets: 20 });
+    expect(CONTENT["moment-of-prescience"].rollBonus.on).toEqual(["attack", "check", "save"]);
+    valid("moment-of-prescience");
+  });
+
+  it("Reweave Fate: another creature's reroll with Advantage within 60 feet, then the Temporary Hit Points", () => {
+    expect(CONTENT["reweave-fate"].rollBonus).toEqual({ activity: "hdtTKLPgZ5afXwZ1", on: ["attack", "check", "save"],
+      reroll: { advantage: true }, others: { range: 60, units: "ft" }, then: "lBoe8BJsaaF3iNPQ" });
+    valid("reweave-fate");
+  });
+
+  it("Indomitable Teleport: offered after Indomitable's successful reroll", () => {
+    expect(CONTENT["indomitable-teleport"].afterRollBonus).toEqual({ item: "indomitable", activity: "Qxkm4V8hWyaPedUk" });
+    expect(CONTENT["indomitable"].rollBonus.reroll).toBeTruthy();
+    valid("indomitable-teleport");
+  });
+
+  it("Arcane Omens: its own failed save, or a creature's within 30 feet", () => {
+    expect(CONTENT["arcane-omens"].rollBonus.others).toEqual({ range: 30, units: "ft" });
+    valid("arcane-omens");
+  });
+
+  it("Spell Resistant: a failed save against magic only", () => {
+    expect(CONTENT["spell-resistant"].rollBonus).toEqual({ activity: "3hHMWJwBlFk01osh", on: ["save"], magic: true });
+    valid("spell-resistant");
+  });
+
+  it("Ring of Dedicated Focus: a die after a failed Concentration save", () => {
+    expect(CONTENT["ring-of-dedicated-focus"].rollBonus).toEqual({ activity: "htzz9YEvVe8r1c94", on: ["concentration"] });
+    valid("ring-of-dedicated-focus");
+  });
+
+  it("Scholar's Anchoring Bangle: a failed Concentration save succeeds instead", () => {
+    expect(CONTENT["scholars-anchoring-bangle"].rollBonus).toEqual({ activity: "FWKcXIQmN0TqolAD", on: ["concentration"], succeed: true });
+    valid("scholars-anchoring-bangle");
+  });
+
+  it("Boon of the Iron Mind: damage breaks no concentration", () => {
+    expect(CONTENT["boon-of-the-iron-mind"].keepsConcentration).toBe(true);
+    valid("boon-of-the-iron-mind");
+  });
+
+  it("Focused Conjuration: damage breaks no concentration on a Conjuration spell", () => {
+    expect(CONTENT["focused-conjuration"].keepsConcentration).toEqual({ school: "con" });
+    valid("focused-conjuration");
+  });
+
+  it("Conjuration Adept: the effect of the raised ability, while concentrating on a Conjuration spell", () => {
+    const rules = CONTENT["conjuration-adept"].effectWhile;
+    expect(Object.values(rules).map(r => r.if.boosted)).toEqual(["int", "wis", "cha"]);
+    expect(Object.values(rules).every(r => r.if.concentratingOn.includes("con"))).toBe(true);
+    valid("conjuration-adept");
   });
 });

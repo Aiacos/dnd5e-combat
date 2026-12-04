@@ -8,7 +8,10 @@ import { STEPS } from "../core/action.mjs";
 import { readAttackMessage, readDamageMessage, isCriticalExtra } from "../adapter/messages.mjs";
 import { readSaveMessage, repairSaveAbility } from "../adapter/saves.mjs";
 import { resolveAttack, hitsRegardless } from "../core/attack.mjs";
-import { offerInspiration, offerRollBonus, keptD20 } from "../adapter/inspiration.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../adapter/inspiration.mjs";
+import { itemFacts } from "../adapter/antimagic.mjs";
+import { isMagicalUse } from "../core/antimagic.mjs";
+import { isSpellCast } from "../adapter/scrolls.mjs";
 import { readUsage } from "../adapter/usage.mjs";
 import { canResistSave, askLegendary, resistSave, legendaryLeft } from "../adapter/legendary.mjs";
 import { offerInterpose, offerPeerlessAim, offerSpellDamageRerolls, offerOverchannel } from "./feats.mjs";
@@ -74,9 +77,12 @@ async function inspiredAttack(message, roll, targets) {
   // §90 : Attaque précise — encore ratée, l'attaquant peut ajouter son propre dé (`rollBonus` sur "attack").
   const total = roll.total + bonus;
   const rules = actor.items.some(i => contentOf(i).entry?.rollBonus?.on?.includes("attack"));
-  const precise = (rules && (total < needed))
-    ? await offerRollBonus(actor, { kind: "attack", what: loc("Inspiration.Attaque"), total, needed,
-      d20: roll.heroic?.kept ?? keptD20(message.rolls?.[0]), spell: message.getAssociatedActivity?.()?.item?.type === "spell" }) : 0;
+  const attackItem = message.getAssociatedActivity?.()?.item ?? null;
+  const attackContext = { kind: "attack", what: loc("Inspiration.Attaque"), total, needed,
+    d20: roll.heroic?.kept ?? keptD20(message.rolls?.[0]), spell: attackItem?.type === "spell", weapon: attackItem };
+  let precise = (rules && (total < needed)) ? await offerRollBonus(actor, attackContext) : 0;
+  // Arcana lot 5 (F3): still missed — a creature nearby may help (`rollBonus.others`: Reweave Fate).
+  if ( !precise && (total < needed) && othersMayHelp(actor, "attack") ) precise = await offerOthersRollBonus(actor, attackContext);
   if ( precise ) log(`${actor.name}: die added to their attack, ${total} + ${precise} = ${total + precise}`);
   // §135 : Faveur de prouesse martiale, Visée sans pareille — encore ratée : « vous pouvez toucher à la place ».
   const peerless = ((total + precise) < needed) && await offerPeerlessAim(actor, { total: total + precise, needed }) ? needed - (total + precise) : 0;
@@ -221,8 +227,16 @@ export async function onSaveMessage(message) {
     const bonus = actor ? await offerInspiration(actor, { what: loc("Inspiration.Sauvegarde"), total, needed: dc }) : 0;
     if ( bonus ) { log(`${actor.name}: Bardic Inspiration, saving throw ${total} + ${bonus} = ${total + bonus}`); total += bonus; }
     // §38 : Chance du ténébreux — encore ratée, la créature peut ajouter son propre dé (`rollBonus`).
-    const luck = (actor && (total < dc)) ? await offerRollBonus(actor, { kind: "save", what: loc("Inspiration.Sauvegarde"), total, needed: dc, statuses: saveStatuses(carrier, resolution), d20: heroic?.kept ?? keptD20(message.rolls?.[0]), ability: resolution.plan?.save?.ability ?? null }) : 0;
+    // Arcana lot 5 (F3): `magical` — the save is against a spell or a magical effect (Spell Resistant's `rollBonus.magic`).
+    const saveContext = { kind: "save", what: loc("Inspiration.Sauvegarde"), total, needed: dc, statuses: saveStatuses(carrier, resolution),
+      d20: heroic?.kept ?? keptD20(message.rolls?.[0]), ability: resolution.plan?.save?.ability ?? null, magical: magicalSave(carrier) };
+    const luck = (actor && (total < dc)) ? await offerRollBonus(actor, saveContext) : 0;
     if ( luck ) { log(`${actor.name}: die added to their saving throw, ${total} + ${luck} = ${total + luck}`); total += luck; }
+    // Arcana lot 5 (F3): still failed — a creature nearby may help (`rollBonus.others`: Arcane Omens, Reweave Fate).
+    if ( actor && (total < dc) && othersMayHelp(actor, "save") ) {
+      const helped = await offerOthersRollBonus(actor, { ...saveContext, total });
+      if ( helped ) { log(`${actor.name}: helped on their saving throw, ${total} + ${helped} = ${total + helped}`); total += helped; }
+    }
   }
   // Issue #32 : succès à un prix — encore ratée de 1 ou 2 après les aides : la pause du MJ, avant que rien ne soit appliqué.
   let atCost = null;
@@ -351,4 +365,12 @@ async function legendaryResistance(message, { dc, item, forced=null }) {
   await resistSave(message);
   log(`${actor.name}: Legendary Resistance — failed saving throw (${total} vs DC ${dc}) turned into a success, ${legendaryLeft(actor)} left`);
   return true;
+}
+
+/** Arcana lot 5 (F3): is the saving throw against a spell or a magical effect? The usage the resolution carries (core/antimagic.mjs). */
+function magicalSave(carrier) {
+  const activity = carrier?.getAssociatedActivity?.() ?? null;
+  if ( !activity?.item ) return false;
+  return isMagicalUse({ spellCast: isSpellCast(activity.item), item: itemFacts(activity.item), activityType: activity.type,
+    magical: contentOf(activity.item).entry?.magical === true });
 }

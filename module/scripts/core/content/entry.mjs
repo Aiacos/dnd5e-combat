@@ -9,7 +9,7 @@ import { validateAbsorb, validateCarriedLight, validateChoice, validateEmanation
 import { BASIC_ACTION_KINDS, BONUS_ATTACK_AFTER, BREAK_MOMENTS, EFFECT_EXPIRIES, ENDS_APART_AT, ENDS_ARMOR, ENDS_UNAFFECTED, ENTRY_KEYS, SIZES, WEAPON_KINDS, DAMAGE_TYPES, ROLL_DISADVANTAGE_ON } from "./enums.mjs";
 import { hasPaidForm } from "../basic-kinds.mjs";
 import { validateExtras } from "./extras.mjs";
-import { validateConcentrationRule } from "../concentration.mjs";
+import { validateConcentrationRule, validateKeepsConcentration } from "../concentration.mjs";
 import { SPELL_COMPONENTS } from "../spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
 import { validateDataFixes } from "../data-fixes.mjs";
@@ -434,8 +434,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     errors.push(`${at}cures: list of condition identifiers`);
   }
   // Relevé des trous (2026-10-22) : les sorts dont les dégâts ne rompent pas la concentration (Chasseur implacable : Marque du chasseur).
-  if ( ("keepsConcentration" in entry) && (!Array.isArray(entry.keepsConcentration) || !entry.keepsConcentration.length
-    || !entry.keepsConcentration.every(s => (typeof s === "string") && s)) ) errors.push(`${at}keepsConcentration: list of item identifiers`);
+  // Arcana lot 5 (F5): or `true` (Iron Mind), or `{ school }` (Focused Conjuration).
+  if ( "keepsConcentration" in entry ) errors.push(...validateKeepsConcentration(entry.keepsConcentration).map(e => `${at}${e}`));
   // §494 (brique B14) : plusieurs concentrations à la fois, perdues ensemble.
   if ( "concentration" in entry ) errors.push(...validateConcentrationRule(entry.concentration).map(e => `${at}${e}`));
   // Relevé des trous : les sorts de cette classe qui infligent des dégâts peuvent prendre ces types (Sorts psychiques : psychique).
@@ -877,6 +877,11 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // Arcana Unleashed lot 3 (F1): after casting one's own spell, an activity offered or played, or a use regained (core/after-cast.mjs).
   if ( "afterCast" in entry ) errors.push(...validateAfterCast(entry.afterCast, at, CREATURE_TYPES));
   if ( "onSummon" in entry ) errors.push(...validateOnSummon(entry.onSummon, at));
+  // Arcana lot 5 (F3): after another item's die or reroll turned a failure into a success, this item's activity is offered.
+  if ( ("afterRollBonus" in entry) && !(isObject(entry.afterRollBonus) && (typeof entry.afterRollBonus.item === "string") && entry.afterRollBonus.item
+    && isId(entry.afterRollBonus.activity) && Object.keys(entry.afterRollBonus).every(k => ["item", "activity"].includes(k))) ) {
+    errors.push(`${at}afterRollBonus: { item: identifier of the item whose rollBonus it follows, activity }`);
+  }
   // §120
   if ( ("lifesteal" in entry) && !(isObject(entry.lifesteal)
     && (!("damageType" in entry.lifesteal) || ((typeof entry.lifesteal.damageType === "string") && entry.lifesteal.damageType))
@@ -968,7 +973,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // §130 : effets de don conditionnels.
   if ( "effectWhile" in entry ) {
     const ARMORS = ["light", "medium", "heavy"];
-    const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored"].includes(k))
+    const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored", "concentratingOn", "boosted"].includes(k))
+      && (!("concentratingOn" in c) || (Array.isArray(c.concentratingOn) && c.concentratingOn.length
+        && c.concentratingOn.every(x => ["abj", "con", "div", "enc", "evo", "ill", "nec", "trs"].includes(x))))
+      && (!("boosted" in c) || ["str", "dex", "con", "int", "wis", "cha"].includes(c.boosted))
       && (!("notArmor" in c) || (Array.isArray(c.notArmor) && c.notArmor.length && c.notArmor.every(a => ARMORS.includes(a))))
       && (!("unarmored" in c) || (c.unarmored === true))
       && (!("wildShaped" in c) || (c.wildShaped === true)) && (!("hasEffect" in c) || ((typeof c.hasEffect === "string") && c.hasEffect))

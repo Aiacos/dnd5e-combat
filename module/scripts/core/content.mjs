@@ -233,6 +233,9 @@
  *                                               the slot's level), school?, slot? (cast with a spell slot), minLevel?, castTime?
  *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/after-cast.mjs)
+ *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
+ *                                               turns a failed roll into a success (DC known), this item's activity is offered
+ *                                               (Indomitable Teleport after Indomitable — adapter/inspiration.mjs)
  *     onSummon?: rule | rule[]                  Arcana Unleashed (F2): when a spell of the bearer summons creatures, the item's
  *                                               `activity` is used, without a question, on each creature placed (its healing rolled,
  *                                               its effects applied). Rule: `{ activity, school?, slot?, minLevel? }`, filters read on
@@ -248,7 +251,9 @@
  *     initiativeSwap?: true                     §129 : juste après son jet d'initiative, la créature peut échanger son initiative avec celle
  *                                               d'un allié du combat (Vigilant) — runtime/roll-bonus.mjs
  *     healingRerolls?: true                     §129 : aux dés de soins d'un sort de la créature, un 1 est relancé une fois (Guérisseur)
- *     effectWhile?: { <id d'effet>: { if: { armor?, notArmor?, oneHanded?, inCombat?, abilityAtLeast? }, changes? } }
+ *     effectWhile?: { <id d'effet>: { if: { armor?, notArmor?, oneHanded?, inCombat?, abilityAtLeast?, concentratingOn?, boosted? }, changes? } }
+ *                                               Arcana lot 5: `concentratingOn: [schools]` — concentrating on a spell of one of them ;
+ *                                               `boosted: ability` — the item's Ability Score Improvement raised it (Conjuration Adept)
  *                                               §130 : l'effet transféré de l'item n'est actif que si la condition tient pour le porteur
  *                                               (Défense, Duel…) ; `changes` réécrit les changements de l'effet (données cassées) ; sans
  *                                               `if` (§295), seuls les changements sont réécrits, l'effet reste actif ou non au choix du joueur —
@@ -431,9 +436,11 @@
  *                                               touchée (Inspiration de combat, Collège de la vaillance ; adapter/inspiration.mjs)
  *     critMove?: true                           relevé des trous : sitôt un coup critique porté, à son tour, la moitié de sa Vitesse
  *                                               en plus sans attaque d'opportunité (Athlète remarquable)
- *     keepsConcentration?: string[]             relevé des trous : subir des dégâts ne rompt pas la concentration sur ces items
+ *     keepsConcentration?: string[] | true | { school }  relevé des trous : subir des dégâts ne rompt pas la concentration sur ces items
  *                                               (identifiants) — pas de jet de concentration quand toute la concentration du porteur
- *                                               vient d'eux (Chasseur implacable : Marque du chasseur)
+ *                                               vient d'eux (Chasseur implacable : Marque du chasseur) ; Arcana lot 5: `true` — any
+ *                                               concentration (Boon of the Iron Mind) ; `{ school }` — on spells of that school (or a
+ *                                               list), Focused Conjuration
  *     concentration?: { limit, loseAll?: true } §494 (B14) : la créature tient jusqu'à `limit` concentrations à la fois (effet tenu sur
  *                                               l'acteur, runtime/speed-grants.mjs) ; `loseAll` : un jet raté, Neutralisé, 0 PV les font
  *                                               toutes tomber (déjà la règle de dnd5e et du moteur : la clé le déclare, la perte est annoncée)
@@ -944,6 +951,14 @@
  *                                               (DD connu) : ce que l'activité a coûté revient, l'item perd une utilisation (Fanfaronnade) ;
  *                                               `abilities` vaut aussi pour les tests (caractéristique du test)
  *                                               `spellAttack: true` — seulement le jet d'attaque d'un sort (Sort chercheur)
+ *                                               Arcana lot 5 (F3/F5), every option opt-in: `on: ["concentration"]` — a failed
+ *                                               Concentration saving throw (Ring of Dedicated Focus; with `succeed`: Scholar's Anchoring
+ *                                               Bangle) ; `reroll.natural: n` — offered on that natural d20 only (Lucky Foot: 1) ;
+ *                                               `magic: true` — a save against a spell or a magical effect (Spell Resistant) ;
+ *                                               `withItem: true` — an attack made with this item (Keyholes Dagger) ; `others: { range,
+ *                                               units }` — also another creature's failed roll, a creature the bearer sees within range
+ *                                               (Arcane Omens, Reweave Fate; a Reaction is spent when the activity is one) ; `then:
+ *                                               <activity>` — used on the creature whose roll it was once the roll succeeds (Reweave Fate)
  *     transpose?: { summon }                    échanger sa place avec l'invocation pilotée de l'item `summon` (identifiant),
  *                                               quand l'action Bonus la crée ou la déplace (§38.2, Troc du filou ; core/pilot.mjs)
  *     portent?: { dice }                        Présage (§36) : `dice` d20 notés à chaque Repos long (Présage : 2 ; Présage

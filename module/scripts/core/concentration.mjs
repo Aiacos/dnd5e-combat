@@ -55,3 +55,38 @@ export function asksEmptyConcentration({ dependents=0, regions=0, summons=0, tra
   if ( expired || followUp ) return false;
   return !((Number(dependents) || 0) + (Number(regions) || 0) + (Number(summons) || 0) + (Number(traces) || 0));
 }
+
+/** The spell schools, as dnd5e names them (`keepsConcentration: { school }`). */
+const SCHOOLS = Object.freeze(["abj", "con", "div", "enc", "evo", "ill", "nec", "trs"]);
+
+/**
+ * The errors of a `keepsConcentration` value. A list of item identifiers (Relentless Hunter: Hunter's Mark); Arcana Unleashed lot 5
+ * (F5): `true` — every concentration (Boon of the Iron Mind); `{ school }` — a school or a list of them, only the concentration on
+ * spells of those schools (Focused Conjuration: Conjuration).
+ * @returns {string[]}
+ */
+export function validateKeepsConcentration(value) {
+  if ( value === true ) return [];
+  if ( Array.isArray(value) && value.length && value.every(s => (typeof s === "string") && s) ) return [];
+  if ( (value !== null) && (typeof value === "object") && !Array.isArray(value) && Object.keys(value).every(k => k === "school") ) {
+    const list = [value.school].flat();
+    if ( list.length && list.every(x => SCHOOLS.includes(x)) && (new Set(list).size === list.length) ) return [];
+  }
+  return [`keepsConcentration: list of item identifiers, true, or { school: ${SCHOOLS.join(" | ")} (one or a list) }`];
+}
+
+/**
+ * Does this rule keep the whole concentration of the creature? `sources`: one per concentration it holds, `{ id, school }` (the
+ * identifier of the item it comes from and that item's spell school, or null). Damage then asks no saving throw — only when EVERY
+ * concentration is kept (dnd5e asks one save for all of them).
+ * @param {true|string[]|{school: string|string[]}} rule
+ * @param {Array<{id: string|null, school: string|null}>} sources
+ * @returns {boolean}
+ */
+export function keepsAllConcentration(rule, sources) {
+  if ( !rule || !sources?.length ) return false;
+  if ( rule === true ) return true;
+  if ( Array.isArray(rule) ) return sources.every(s => s.id && rule.includes(s.id));
+  const schools = [rule.school].flat();
+  return sources.every(s => s.school && schools.includes(s.school));
+}

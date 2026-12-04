@@ -90,6 +90,10 @@ export function effectHolds(rule, facts) {
   for ( const [ability, min] of Object.entries(rule.abilityAtLeast ?? {}) ) {
     if ( !((facts.abilities?.[ability] ?? 0) >= min) ) return false;
   }
+  // Arcana lot 5 (F5): `concentratingOn` — concentrating on a spell of one of these schools (Conjuration Adept: Conjuration);
+  // `boosted` — the ability the item's own Ability Score Improvement raised (the one effect among three that matches the choice).
+  if ( rule.concentratingOn && !rule.concentratingOn.some(s => facts.concentrationSchools?.includes?.(s)) ) return false;
+  if ( rule.boosted && (facts.boosted !== rule.boosted) ) return false;
   return true;
 }
 

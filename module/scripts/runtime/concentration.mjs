@@ -11,6 +11,8 @@ import { expiresByItself } from "../adapter/traces.mjs";
 import { route } from "./router.mjs";
 import { log, notice, sleep, tokenOfActor, waitForDice } from "./shared.mjs";
 import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
+import { offerRollBonus, keptD20 } from "../adapter/inspiration.mjs";
+import { contentOf } from "../adapter/content.mjs";
 
 /**
  * §494 (brique B14) : la concentration est perdue (jet raté, Neutralisé). dnd5e met fin à toutes (`endConcentration()`) ; une créature
@@ -84,6 +86,17 @@ async function onSave(message) {
   const save = readConcentrationSave(message);
   if ( !save ) return;
   await waitForDice(message);
+  // Arcana lot 5 (F5): a die, or a success, the creature may add after the failed save (Ring of Dedicated Focus, Scholar's Anchoring
+  // Bangle) — only when one of its items declares `rollBonus.on: ["concentration"]`.
+  if ( save.failed && Number.isFinite(save.total) && Number.isFinite(save.dc) && save.actor.items.some(i => contentOf(i).entry?.rollBonus?.on?.includes("concentration")) ) {
+    const added = await offerRollBonus(save.actor, { kind: "concentration", what: game.i18n.localize("DND5ECOMBAT.RollBonus.Concentration"),
+      total: save.total, needed: save.dc, d20: keptD20(save.roll) });
+    if ( (save.total + added) >= save.dc ) {
+      log(`${save.actor.name}: concentration saving throw ${save.total} + ${added} = ${save.total + added}, concentration maintained`);
+      if ( save.prompt ) await game.messages.get(save.prompt)?.delete();
+      return;
+    }
+  }
   if ( save.failed ) {
     const ended = await loseConcentration(save.actor, message);
     log(`${save.actor.name}: concentration saving throw failed${ended.length ? `, ${ended.map(e => e.name).join(", ")} ended` : ""}`);

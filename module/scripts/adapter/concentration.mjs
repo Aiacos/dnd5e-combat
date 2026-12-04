@@ -26,7 +26,8 @@ import { chooseRoller } from "../core/roller.mjs";
 import { closeRollDialogAfter, inLine, timedWait } from "./dialogs.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
-import { asksEmptyConcentration, concentrationRuleOf } from "../core/concentration.mjs";
+import { asksEmptyConcentration, concentrationRuleOf, keepsAllConcentration } from "../core/concentration.mjs";
+import { spellSchoolOf } from "./scrolls.mjs";
 
 /** §141 : la requête « sauvegarde de concentration » envoyée au joueur connecté ; sa réponse. */
 export const CONCENTRATION_QUERY = `${MODULE_ID}.concentration`;
@@ -40,11 +41,12 @@ export const CONCENTRATION_TIMEOUT = 40000;   // la fenêtre du jet est bornée 
 export function concentrationKeptBy(actor) {
   const effects = Array.from(actor?.concentration?.effects ?? []);
   if ( !effects.length ) return null;
-  const from = effects.map(e => identifierOf(originItemOf(e) ?? {}).id);
-  return actor.items.find(i => {
-    const kept = contentOf(i).entry?.keepsConcentration;
-    return Array.isArray(kept) && from.every(id => id && kept.includes(id));
-  }) ?? null;
+  // Arcana lot 5 (F5): with the spell school of each, for `keepsConcentration: true | { school }` (core/concentration.mjs).
+  const sources = effects.map(e => {
+    const item = originItemOf(e);
+    return { id: identifierOf(item ?? {}).id, school: (item?.type === "spell") ? spellSchoolOf(item) : null };
+  });
+  return actor.items.find(i => keepsAllConcentration(contentOf(i).entry?.keepsConcentration, sources)) ?? null;
 }
 
 /** §494 (B14) : la règle de concentration que portent les items de l'acteur (`concentration: { limit, loseAll }`), ou null. */
@@ -141,10 +143,15 @@ export function readConcentrationSave(message) {
   if ( message.system?.type !== "concentration" ) return null;
   const actor = message.getAssociatedActor?.();
   if ( !actor ) return null;
+  const roll = message.rolls?.[0];
   return {
     actor,
     failed: message.rolls.some(r => r.isFailure) && !message.system.forceSuccess,
-    prompt: message.getFlag(MODULE_ID, "concentrationPrompt") ?? null
+    prompt: message.getFlag(MODULE_ID, "concentrationPrompt") ?? null,
+    // Arcana lot 5 (F5): what a die after the failed save needs (`rollBonus.on: ["concentration"]`).
+    total: Number.isFinite(roll?.total) ? roll.total : null,
+    dc: Number.isFinite(roll?.options?.target) ? roll.options.target : null,
+    roll
   };
 }
 

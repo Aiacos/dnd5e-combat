@@ -1497,6 +1497,8 @@
   "DND5ECOMBAT.Lamentations.Question": "{item} : une seconde créature à 9 m de {name} ?",
   "DND5ECOMBAT.AfterCast.Question": "{item} : {activity}, juste après {spell} ?",
   "DND5ECOMBAT.AfterCast.Yes": "Oui",
+  "DND5ECOMBAT.RollBonus.After": "{source} a changé le jet en réussite. Utiliser {activity} ({item}) maintenant ?",
+  "DND5ECOMBAT.RollBonus.Concentration": "Jet de sauvegarde de concentration",
   "DND5ECOMBAT.Foulee.Question": "Foulée brumeuse ({spell}) : un effet de plus ?",
   "DND5ECOMBAT.Foulee.Aucun": "Aucun",
   "DND5ECOMBAT.Foulee.Depart": "{name} (case quittée)",

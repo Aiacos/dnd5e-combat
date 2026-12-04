@@ -14,11 +14,13 @@ export function rerollFormula(reroll) {
 /**
  * Cette relance se propose-t-elle ? Un jet raté contre un DD connu ; et, pour un d20 fixé (`sets`), aussi un test dont le moteur ne
  * connaît pas le DD (au joueur de juger, « après l'avoir vu ») — jamais quand le d20 vaut déjà autant. Fonction pure.
- * @param {{sets?: number}|null} reroll
+ * @param {{sets?: number, natural?: number}|null} reroll
  * @param {{d20: number|null, total: number, needed: number|null}} roll
  */
 export function rerollOffered(reroll, { d20, total, needed }) {
   if ( !Number.isInteger(d20) ) return false;
+  // Arcana lot 5 (F3): `natural` — offered on that natural d20 only, whatever the DC (Lucky Foot: "when you roll a 1 on the d20").
+  if ( Number.isInteger(reroll?.natural) ) return d20 === reroll.natural;
   const fixed = Number.isInteger(reroll?.sets);
   if ( fixed && (d20 >= reroll.sets) ) return false;
   return Number.isFinite(needed) ? (total < needed) : fixed;
@@ -28,4 +30,29 @@ export function rerollOffered(reroll, { d20, total, needed }) {
 export function rerollQuestion(reroll, needed) {
   if ( Number.isInteger(reroll?.sets) ) return Number.isFinite(needed) ? "QuestionFixe" : "QuestionFixeTest";
   return (reroll?.advantage === true) ? "QuestionAvantage" : "QuestionPayee";
+}
+
+/**
+ * Arcana Unleashed lot 5 (F3): the filters a `rollBonus` rule adds to the roll it may answer. Pure. Every filter is opt-in: a rule
+ * without them answers as before.
+ *  - `magic: true` — only a saving throw against a spell or a magical effect (Spell Resistant);
+ *  - `withItem: true` — only an attack made with the item that carries the rule (Keyholes Dagger);
+ *  - `others: { range, units }` — the bearer may also use it for another creature's roll (Arcane Omens, Reweave Fate); a rule
+ *    without `others` never answers another creature's roll.
+ * @param {object} rule
+ * @param {{magical?: boolean, withItem?: boolean, helping?: boolean}} roll  `withItem`: the attack is made with the rule's item;
+ *   `helping`: the roll is another creature's.
+ * @returns {boolean}
+ */
+export function rollBonusAnswers(rule, { magical=false, withItem=false, helping=false }={}) {
+  if ( !rule ) return false;
+  if ( (rule.magic === true) && !magical ) return false;
+  if ( (rule.withItem === true) && !withItem ) return false;
+  if ( helping && !rule.others ) return false;
+  return true;
+}
+
+/** Did the die (or reroll) turn a failure against a known DC into a success? What `then` and `afterRollBonus` wait for. Pure. */
+export function turnedToSuccess({ total, added, needed }) {
+  return Number.isFinite(needed) && Number.isFinite(total) && (total < needed) && ((total + (Number(added) || 0)) >= needed);
 }

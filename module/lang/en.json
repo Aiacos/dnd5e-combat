@@ -1497,6 +1497,8 @@
   "DND5ECOMBAT.Lamentations.Question": "{item}: a second creature within 30 feet of {name}?",
   "DND5ECOMBAT.AfterCast.Question": "{item}: {activity}, right after {spell}?",
   "DND5ECOMBAT.AfterCast.Yes": "Yes",
+  "DND5ECOMBAT.RollBonus.After": "{source} turned the roll into a success. Use {activity} ({item}) now?",
+  "DND5ECOMBAT.RollBonus.Concentration": "Concentration saving throw",
   "DND5ECOMBAT.Foulee.Question": "Misty Step ({spell}): an extra effect?",
   "DND5ECOMBAT.Foulee.Aucun": "None",
   "DND5ECOMBAT.Foulee.Depart": "{name} (space vacated)",

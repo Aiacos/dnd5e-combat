@@ -240,8 +240,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
     triggers: [{ on: "preDamageRoll", oncePerCast: true, ask: { uses: "nxDZvcsS6wIcEVXJ" }, if: { "activity.isSpell": true, "activity.school": "evo" },
       do: [{ type: "damage", formula: "@prof", damageType: "weapon" }] }]
   },
-  // Arcane Omens, Helpful Premonition: 1d4 added to the feat holder's own failed save, by Reaction. A creature's within 30 feet: lot 5.
-  "arcane-omens": { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"] } },
+  // Arcane Omens, Helpful Premonition: 1d4 added to a failed save, by Reaction — the feat holder's own, or (lot 5) that of a creature
+  // it sees within 30 feet.
+  "arcane-omens": { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"], others: { range: 30, units: "ft" } } },
   // Transmuted Anatomy, Resilient Anatomy: 1d4 added to a failed Constitution save, by Reaction.
   "transmuted-anatomy": { rollBonus: { activity: "7xhPWk70XHRpFMlp", on: ["save"], abilities: ["con"] } },
   // Portal Jumper, Portal Step: once per turn. Its cost in movement (15 feet): lot 7.
@@ -328,5 +329,37 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "durable-summons": { onSummon: { activity: "DtYfx2U0H0qg3kz1", school: "con", slot: true }, endsWhen: { tempHpGone: true } },
   // Elemental Familiar: Energy Pulse knocks Prone only a Medium or smaller creature. The emanation is placed on the familiar by the
   // player (template of the activity); the familiar's Reaction is not counted (lot 9).
-  "elemental-familiar": { effectsIf: { "target.sizeAtMost": "med" } }
+  "elemental-familiar": { effectsIf: { "target.sizeAtMost": "med" } },
+
+  // --- Lot 5 (F3: d20 windows; F5: concentration) ---
+  // Lucky Foot: a 1 on the d20 of a check or a save — reroll it, the new roll stands; the item's one use pays it.
+  "lucky-foot": { rollBonus: { activity: "0OM65R2LfmOAeqKx", on: ["check", "save"], reroll: { natural: 1 } } },
+  // Keyholes Dagger (third evolution): a missed attack made with the dagger is rerolled, once per dawn (its "Reroll Miss" activity).
+  "keyholes-dagger": { rollBonus: { activity: "qfmc0Sg3JfofU8f4", on: ["attack"], reroll: {}, withItem: true } },
+  // Moment of Prescience: after the caster fails a d20 test, the d20 becomes a 20. The second use (an attack that hits the caster: its
+  // d20 becomes a 1) is left to the table (lot 9).
+  "moment-of-prescience": { rollBonus: { activity: "HEiET7mobxKzYYfF", on: ["attack", "check", "save"], reroll: { sets: 20 } } },
+  // Reweave Fate: a creature the caster sees within 60 feet fails a d20 test — it rerolls with Advantage and must use the new roll;
+  // if it then succeeds, it gains the Temporary Hit Points of "Strengthened Fate".
+  "reweave-fate": { rollBonus: { activity: "hdtTKLPgZ5afXwZ1", on: ["attack", "check", "save"], reroll: { advantage: true },
+    others: { range: 60, units: "ft" }, then: "lBoe8BJsaaF3iNPQ" } },
+  // Indomitable Teleport (Fighter): when Indomitable's reroll succeeds, the teleport of up to 60 feet is offered.
+  "indomitable-teleport": { afterRollBonus: { item: "indomitable", activity: "Qxkm4V8hWyaPedUk" } },
+  // Spell Resistant: 1d6 added to a failed save against a spell or a magical effect.
+  "spell-resistant": { rollBonus: { activity: "3hHMWJwBlFk01osh", on: ["save"], magic: true } },
+  // Ring of Dedicated Focus: after a failed Concentration save, Hit Dice spent and rolled, added to the save (the largest Hit Die;
+  // the activity for the smallest stays on the sheet).
+  "ring-of-dedicated-focus": { rollBonus: { activity: "htzz9YEvVe8r1c94", on: ["concentration"] } },
+  // Scholar's Anchoring Bangle, Single-Minded Focus: a failed Concentration save succeeds instead, by Reaction, once per dawn.
+  "scholars-anchoring-bangle": { rollBonus: { activity: "FWKcXIQmN0TqolAD", on: ["concentration"], succeed: true } },
+  // Boon of the Iron Mind: damage can't break the bearer's concentration (no saving throw).
+  "boon-of-the-iron-mind": { keepsConcentration: true },
+  // Focused Conjuration (Conjurer 10): damage can't break the concentration on a Conjuration spell.
+  "focused-conjuration": { keepsConcentration: { school: "con" } },
+  // Conjuration Adept: the Concentration bonus of the ability the feat raised, only while concentrating on a Conjuration spell.
+  "conjuration-adept": { effectWhile: {
+    WJfdyURr8FrC18XC: { if: { concentratingOn: ["con"], boosted: "int" } },
+    XkoHVPJbLjYx61qU: { if: { concentratingOn: ["con"], boosted: "wis" } },
+    wPIPil5BMBLyC8cY: { if: { concentratingOn: ["con"], boosted: "cha" } }
+  } }
 });

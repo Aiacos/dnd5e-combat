@@ -8,6 +8,8 @@ import { combatantFor } from "./turn.mjs";
 import { identifierOf } from "./content.mjs";
 import { lightAt } from "./illumination.mjs";
 import { LIGHT_NAMES } from "../core/illumination.mjs";
+import { originItemOf } from "./facts.mjs";
+import { spellSchoolOf } from "./scrolls.mjs";
 
 /** §135 : la lumière au centre du token du porteur (« dark », « dim », « bright »), ou null sans token ni canevas. */
 export function lightOfActor(actor) {
@@ -48,5 +50,25 @@ export function effectFacts(actor) {
   return { armor, shield, weapons, inCombat: !!combatantFor(actor)?.parent?.started, abilities, get light() { return lightOfActor(actor); },
     // C12-c : sous une Forme sauvage (l'acteur métamorphosé de dnd5e) ; les identifiants des items d'où viennent ses effets actifs.
     wildShaped: !!actor?.isPolymorphed,
-    get effectsFrom() { return effectOrigins(actor); } };
+    get effectsFrom() { return effectOrigins(actor); },
+    // Arcana lot 5 (F5): the schools of the spells the actor concentrates on.
+    get concentrationSchools() { return concentrationSchools(actor); } };
+}
+
+/** Arcana lot 5 (F5): the spell schools of the concentrations the actor holds. */
+function concentrationSchools(actor) {
+  return Array.from(actor?.concentration?.effects ?? []).map(e => originItemOf(e)).filter(i => i?.type === "spell")
+    .map(spellSchoolOf).filter(Boolean);
+}
+
+/**
+ * Arcana lot 5 (F5): the ability the item's Ability Score Improvement step raised (as runtime/feats.mjs `boostedAbility`), for
+ * `effectWhile.if.boosted` (Conjuration Adept: three effects, one per ability the feat may raise).
+ */
+export function boostedAbilityOf(item) {
+  for ( const adv of item?.system?.advancement ?? [] ) {
+    const assigned = Object.entries(adv.value?.assignments ?? {}).find(([, n]) => n > 0);
+    if ( (adv.type === "AbilityScoreImprovement") && assigned ) return assigned[0];
+  }
+  return null;
 }

@@ -17,7 +17,7 @@
 
 import { d20Keep } from "../core/d20.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { offerInspiration, offerRollBonus, keptD20 } from "../adapter/inspiration.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../adapter/inspiration.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { initiativeReroll, rerolledInitiative } from "../core/initiative.mjs";
@@ -50,7 +50,10 @@ async function onCheckRolled(rolls, { skill=null, tool=null, ability=null, subje
   const rolled = heroic?.total ?? total;
   // §280 : la caractéristique du test et son DD, quand le jet les porte (une règle limitée à certaines caractéristiques, « quand vous ratez »).
   const used = ability ?? rolls?.[0]?.data?.abilityId ?? (skill ? actor.system?.skills?.[skill]?.ability : null) ?? null;
-  const added = await offerRollBonus(actor, { kind: "check", what, total: rolled, skill, d20: heroic?.kept ?? keptD20(rolls?.[0]), needed: dc, ability: used });
+  const checkContext = { kind: "check", what, total: rolled, skill, d20: heroic?.kept ?? keptD20(rolls?.[0]), needed: dc, ability: used };
+  let added = await offerRollBonus(actor, checkContext);
+  // Arcana lot 5 (F3): a creature nearby may help (`rollBonus.others`: Reweave Fate) — on a check known to fail only.
+  if ( !added && Number.isFinite(dc) && (rolled < dc) && othersMayHelp(actor, "check") ) added = await offerOthersRollBonus(actor, checkContext);
   if ( added ) log(`${actor.name}: die added to their check, ${rolled} + ${added} = ${rolled + added}`);
   // §113 : l'Inspiration bardique sur un test (« quand la créature rate un Test d20 ») — sans DD connu, au joueur de juger ; §148 : avec
   // le DD, la question le dit, et rien sur une réussite ni quand le dé ne pourrait pas suffire.

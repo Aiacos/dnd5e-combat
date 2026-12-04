@@ -326,13 +326,28 @@ export function validateExtras(entry, at, errors) {
   const reroll = entry.rollBonus?.reroll;
   const paid = isId(entry.rollBonus?.activity);
   // `sets` : le d20 prend cette valeur au lieu d'être relancé (Coup de chance), payé par une activité, sans Avantage.
-  const rerollKeys = ["bonus", "during", "advantage", "sets"];
+  const rerollKeys = ["bonus", "during", "advantage", "sets", "natural"];
   const rerollOk = (reroll === undefined) || (isObject(reroll) && Object.keys(reroll).every(k => rerollKeys.includes(k))
     && (!("advantage" in reroll) || ((reroll.advantage === true) && paid))
     && (!("sets" in reroll) || (Number.isInteger(reroll.sets) && (reroll.sets >= 1) && (reroll.sets <= 20) && paid
       && !("advantage" in reroll)))
+    && (!("natural" in reroll) || (Number.isInteger(reroll.natural) && (reroll.natural >= 1) && (reroll.natural <= 20) && paid
+      && !("sets" in reroll)))
     && (!("bonus" in reroll) || ((typeof reroll.bonus === "string") && !!reroll.bonus.trim()))
     && (paid ? !("during" in reroll) : ((typeof reroll.bonus === "string") && (typeof reroll.during === "string") && !!reroll.during)));
+  // Arcana Unleashed lot 5 (F3): `magic` (a save against magic), `withItem` (an attack with this item), `others` (another creature's
+  // roll, within range), `then` (an activity of the item once the roll succeeds).
+  if ( isObject(entry.rollBonus) ) {
+    const rb = entry.rollBonus;
+    if ( ("magic" in rb) && !((rb.magic === true) && Array.isArray(rb.on) && rb.on.includes("save")) ) errors.push(`${at}rollBonus.magic: true, with on: ["save"]`);
+    if ( ("withItem" in rb) && !((rb.withItem === true) && Array.isArray(rb.on) && rb.on.includes("attack")) ) errors.push(`${at}rollBonus.withItem: true, with on: ["attack"]`);
+    if ( ("others" in rb) && !(isObject(rb.others) && (Number(rb.others.range) > 0) && (typeof rb.others.units === "string") && rb.others.units
+      && Object.keys(rb.others).every(k => ["range", "units"].includes(k)) && isId(rb.activity)
+      && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack"].includes(k))) ) {
+      errors.push(`${at}rollBonus.others: { range, units }, with an activity, on save / check / attack only`);
+    }
+    if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
+  }
   const refundOk = !isObject(entry.rollBonus) || !("failRefund" in entry.rollBonus) || ((entry.rollBonus.failRefund === true) && paid && !reroll && !entry.rollBonus.luck);
   if ( ("rollBonus" in entry) && !(isObject(entry.rollBonus) && (paid || (!!reroll && !("activity" in entry.rollBonus)))
     && rerollOk && refundOk && Array.isArray(entry.rollBonus.on)
@@ -341,7 +356,7 @@ export function validateExtras(entry, at, errors) {
     && (!("luck" in entry.rollBonus) || (entry.rollBonus.luck === true))
     && (!("succeed" in entry.rollBonus) || (entry.rollBonus.succeed === true))
     && (!("abilities" in entry.rollBonus) || (Array.isArray(entry.rollBonus.abilities) && entry.rollBonus.abilities.length && entry.rollBonus.abilities.every(a => (typeof a === "string") && a)))
-    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
+    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
   // Utilisation d'objets magiques : un d`die` à chaque propriété d'objet magique qui dépense des charges ; à `on` ou plus, elles
   // ne sont pas dépensées (core/charges.mjs).
   if ( ("savesCharges" in entry) && !(isObject(entry.savesCharges) && Number.isInteger(entry.savesCharges.die)

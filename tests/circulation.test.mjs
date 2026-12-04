@@ -43,6 +43,7 @@ const CAST_LEVEL_EXCEPTIONS = {
     + "lancé ; réserves d'aptitudes (Survivance, Châtiment exaltant…) et Guérison de groupe (niveau 9, ne monte pas)",
   "runtime/felled.mjs#onResolution": "soin d'une aptitude déclenché par une créature qui tombe (`fellRule`) : aucun sort, aucune montée",
   "runtime/after-cast.mjs#useOn": "a feature's healing after casting one's own spell (`afterCast`): not a spell; `scaling: \"slot\"` is given to its use",
+  "adapter/inspiration.mjs#useActivityOn": "the healing that follows a successful reroll (`rollBonus.then`, Reweave Fate's Temporary Hit Points): a fixed formula, no upcast",
   "runtime/maneuver-dice.mjs#onPostUse": "dé de supériorité (Maître de guerre) : la taille suit le niveau de classe, pas un emplacement",
   "runtime/maneuver-dice.mjs#chosenAc": "dé de supériorité (Parade) : même raison"
 };

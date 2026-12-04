@@ -14,7 +14,10 @@ import { identifierOf, contentOf } from "./content.mjs";
 import { askChoice } from "./choices.mjs";
 import { combatantFor, readBudget, writeBudget } from "./turn.mjs";
 import { inspirationOffer } from "../core/inspiration.mjs";
-import { rerollFormula, rerollOffered, rerollQuestion } from "../core/reroll.mjs";
+import { rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedToSuccess } from "../core/reroll.mjs";
+import { distanceBetween } from "./turn.mjs";
+import { lengthIn } from "./units.mjs";
+import { seesBetween } from "./vision.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
 
@@ -212,10 +215,15 @@ async function refundFailed(activity, item) {
 }
 
 export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, ability=null,
-  seconds=null, spell=false }) {
+  seconds=null, spell=false, magical=false, weapon=null, helping=null }) {
+  // Arcana lot 5 (F3): after the die, a roll that now succeeds plays what follows it (`then`, `afterRollBonus`).
+  const done = (item, rule, added) => followUp(actor, item, rule, { total, added, needed, helping });
   for ( const item of actor?.items ?? [] ) {
     const rule = contentOf(item).entry?.rollBonus;
     if ( !rule || !(rule.on ?? []).includes(kind) ) continue;
+    // Arcana lot 5 (F3): `magic`, `withItem`, `others` (core/reroll.mjs) — opt-in filters, a rule without them answers as before.
+    if ( !rollBonusAnswers(rule, { magical, withItem: !!weapon && (weapon === item), helping: !!helping }) ) continue;
+    if ( helping && !helpReaches(actor, helping, rule.others) ) continue;
     // O6 (§342) : un anneau ou un objet merveilleux ne joue que porté, et harmonisé s'il l'exige.
     if ( (item.type === "equipment") && ((item.system?.equipped === false) || ((item.system?.attunement === "required") && !item.system?.attuned)) ) continue;
     // Sort chercheur : « si vous faites un jet d'attaque pour un sort et ratez » — pas une attaque d'arme.
@@ -240,7 +248,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
       await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         content: `<p>${game.i18n.format("DND5ECOMBAT.EspritGarde.Carte", { item: item.name, name: actor.name, what })}</p>`,
         flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added: needed - total, succeed: true } } } });
-      return needed - total;
+      return done(item, rule, needed - total);
     }
     // Relevé des trous (2026-10-22) : Concentration fanatique — « une fois par Rage active, si vous ratez un jet de sauvegarde, vous pouvez
     // le relancer avec un bonus égal à vos dégâts de Rage ; vous devez utiliser le nouveau jet ». Ce qui s'ajoute peut être négatif.
@@ -248,6 +256,9 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     if ( rule.reroll && !rule.reroll.during ) {
       const left = usesLeftFor(activity);
       if ( !activity || !(left > 0) || !rerollOffered(rule.reroll, { d20, total, needed }) ) continue;
+      // Arcana lot 5 (F3): a reroll that may answer another creature's roll (`others`: Reweave Fate) is a Reaction when its activity is one.
+      const reacting = (rule.others && (activity.activation?.type === "reaction")) ? combatantFor(actor) : null;
+      if ( reacting && !((readBudget(reacting).reaction ?? 1) >= 1) ) continue;
       const bonus = rule.reroll.bonus ?? "0";
       const fixed = Number.isInteger(rule.reroll.sets);
       const answer = await askChoice(actor, {
@@ -272,7 +283,8 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
         flavor: game.i18n.format(`DND5ECOMBAT.Relance.${fixed ? "CarteFixe" : "Carte"}`,
           { item: item.name, name: actor.name, what, sum: total + added, sets: rule.reroll.sets }),
         flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: d20, new: roll.total } } } } });
-      return added;
+      if ( reacting ) { const budget = readBudget(reacting); await writeBudget(reacting, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) }); }
+      return done(item, rule, added);
     }
     if ( rule.reroll ) {
       const during = (actor.appliedEffects ?? actor.effects ?? []).find(e => !e.disabled && (identifierOf(originItemOf(e) ?? {}).id === rule.reroll.during));
@@ -331,7 +343,108 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     // §280 : encore raté (DD connu) — ce que l'activité a coûté revient, et l'item perd une utilisation : « vous regagnez le point dépensé
     // et ne pouvez plus utiliser cette aptitude avant un repos ».
     if ( rule.failRefund && Number.isFinite(needed) && ((total + added) < needed) ) await refundFailed(activity, item);
-    return added;
+    return done(item, rule, added);
   }
   return 0;
+}
+
+/** The token of an actor on the current scene (its own for a synthetic actor), or null. */
+function sceneTokenOf(actor) {
+  if ( actor?.isToken ) return actor.token ?? null;
+  const tokens = actor?.getActiveTokens?.(false, true) ?? [];
+  return tokens.find(t => t.parent === canvas?.scene) ?? tokens[0] ?? null;
+}
+
+/** Arcana lot 5 (F3): can the helper reach the creature it helps — within `others` (range, units), and seen (unknown sight: yes)? */
+function helpReaches(helper, helped, others) {
+  const from = sceneTokenOf(helper);
+  const to = sceneTokenOf(helped);
+  if ( !from || !to || (from.parent !== to.parent) || !others ) return false;
+  const units = from.parent.grid?.units;
+  const reach = lengthIn(Number(others.range) || 0, others.units ?? units, units);
+  return (distanceBetween(from, to).value <= reach + 1e-6) && ((seesBetween(helper, helped) ?? true) === true);
+}
+
+/** Incapacitated, or out of Hit Points: cannot help (a Reaction). */
+const cannotHelp = actor => !!(actor?.statuses?.has("incapacitated") || actor?.statuses?.has("unconscious") || actor?.statuses?.has("dead")
+  || ((actor?.system?.attributes?.hp?.value ?? 1) <= 0));
+
+/** Does one of the creature's items declare `rollBonus.others` for this kind of roll? */
+const helpsWith = (actor, kind) => actor.items.some(i => {
+  const r = contentOf(i).entry?.rollBonus;
+  return !!r?.others && (r.on ?? []).includes(kind);
+});
+
+/**
+ * Arcana lot 5 (F3): are there, on the roller's scene, creatures that may help with this kind of roll? Read before anything is
+ * asked, so that a table without such content behaves exactly as before.
+ */
+export function othersMayHelp(roller, kind) {
+  const own = sceneTokenOf(roller);
+  return !!own?.parent?.tokens?.some(t => t.actor && (t !== own) && helpsWith(t.actor, kind));
+}
+
+/**
+ * Arcana lot 5 (F3): another creature's die or reroll on a roll that just failed (`rollBonus.others`: Arcane Omens on a failed save
+ * of a creature it sees within 30 feet; Reweave Fate on a failed d20 test within 60 feet). Each creature of the scene whose item
+ * declares it, in turn, until one adds something; asked to its own owner. Returns what is added, or 0.
+ * @param {Actor} roller  The creature whose roll failed.
+ * @param {object} context  As `offerRollBonus`.
+ */
+export async function offerOthersRollBonus(roller, context) {
+  const own = sceneTokenOf(roller);
+  if ( !own?.parent ) return 0;
+  for ( const token of own.parent.tokens ) {
+    const helper = token.actor;
+    if ( !helper || (token === own) || (helper === roller) || token.hidden || cannotHelp(helper) || !helpsWith(helper, context.kind) ) continue;
+    const added = await offerRollBonus(helper, { ...context, what: `${context.what} (${roller.name})`, helping: roller });
+    if ( added ) return added;
+  }
+  return 0;
+}
+
+/**
+ * Arcana lot 5 (F3): the activity used, without dnd5e's window, on a creature (its token targeted; a healing rolled here, as
+ * runtime/felled.mjs). Returns true when the activity was used.
+ */
+async function useActivityOn(activity, actor) {
+  const token = sceneTokenOf(actor);
+  if ( token?.object && canvas?.ready ) canvas.tokens.setTargets([token.id]);
+  const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true } }, { configure: false },
+    { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: activity.actor }) } }).catch(() => null);
+  if ( used?.message && (activity.type === "heal") ) {
+    await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+  }
+  return !!used;
+}
+
+/**
+ * Arcana lot 5 (F3): what follows a die or a reroll that turned a failure into a success (DC known) — the rule's own `then` activity,
+ * used on the creature whose roll it was, without asking (Reweave Fate: Temporary Hit Points "if the creature succeeds"); then, on the
+ * bearer, each item whose `afterRollBonus.item` names this one offers its activity (Indomitable Teleport after Indomitable). Returns
+ * `added`, unchanged.
+ */
+async function followUp(actor, item, rule, { total, added, needed, helping }) {
+  if ( !turnedToSuccess({ total, added, needed }) ) return added;
+  const then = rule.then ? item.system.activities?.get(rule.then) : null;
+  if ( then ) {
+    const ok = await useActivityOn(then, helping ?? actor).catch(err => { console.error(`${MODULE_ID} | ${item.name}`, err); return false; });
+    if ( ok ) console.log(`${MODULE_ID} | ${item.name}: ${then.name || then.id} after a successful roll`);
+  }
+  const id = identifierOf(item).id;
+  for ( const other of actor.items ) {
+    const after = contentOf(other).entry?.afterRollBonus;
+    if ( !id || (after?.item !== id) ) continue;
+    const activity = other.system.activities?.get(after.activity);
+    if ( !activity || !(usesLeftFor(activity) > 0) ) continue;
+    const answer = await askChoice(actor, {
+      actor: actor.uuid, item: other.name,
+      prompt: game.i18n.format("DND5ECOMBAT.RollBonus.After", { item: other.name, activity: activity.name || other.name, source: item.name }),
+      options: [{ id: "no", label: game.i18n.localize("DND5ECOMBAT.BonusJet.Non") }, { id: "yes", label: game.i18n.localize("DND5ECOMBAT.AfterCast.Yes") }]
+    });
+    if ( answer?.id !== "yes" ) continue;
+    await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(err => console.error(`${MODULE_ID} | ${other.name}`, err));
+    console.log(`${MODULE_ID} | ${other.name}: ${activity.name || activity.id} after ${item.name}`);
+  }
+  return added;
 }

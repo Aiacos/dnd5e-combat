@@ -10,7 +10,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { effectHolds, sameChanges } from "../core/feats.mjs";
-import { effectFacts } from "../adapter/effect-while.mjs";
+import { effectFacts, boostedAbilityOf } from "../adapter/effect-while.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
@@ -37,7 +37,9 @@ async function sync(actor) {
   for ( const { item, effect, rule } of list ) {
     const update = {};
     // §295 : sans `if`, l'effet garde l'état que le joueur lui donne (choix de l'Aspect des fauves) ; seuls ses changements sont réécrits.
-    const disabled = rule.if ? !effectHolds(rule.if, facts) : effect.disabled;
+    // Arcana lot 5 (F5): `boosted` is read on the item that carries the effect.
+    const disabled = rule.if ? !effectHolds(rule.if, rule.if.boosted ? { ...facts, boosted: boostedAbilityOf(item),
+      concentrationSchools: facts.concentrationSchools } : facts) : effect.disabled;
     if ( effect.disabled !== disabled ) update.disabled = disabled;
     if ( rule.changes && !sameChanges(effect.system?.changes ?? effect.changes ?? [], rule.changes) ) update["system.changes"] = rule.changes;
     if ( !Object.keys(update).length ) continue;
@@ -71,7 +73,7 @@ export function registerEffectWhile() {
   // (pas nos propres écritures, faites sur les effets des items).
   const byEffects = effect => {
     const actor = (effect.parent?.documentName === "Actor") ? effect.parent : effect.parent?.parent;
-    if ( (actor?.documentName !== "Actor") || !watched(actor).some(w => w.rule.if?.hasEffect || w.rule.if?.wildShaped) ) return null;
+    if ( (actor?.documentName !== "Actor") || !watched(actor).some(w => w.rule.if?.hasEffect || w.rule.if?.wildShaped || w.rule.if?.concentratingOn) ) return null;
     return later(actor);
   };
   for ( const hook of ["createActiveEffect", "deleteActiveEffect"] ) route(hook, byEffects, opts);
