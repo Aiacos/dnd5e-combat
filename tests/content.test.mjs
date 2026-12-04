@@ -191,7 +191,7 @@ describe("contenu livré", () => {
       "ancient-might", "animal-friendship", "animate-dead", "animate-objects", "animate-trees", "animated-shield",
       "antilife-shell", "antimagic-cone", "antimagic-field", "antimatter-rifle", "antipathy-sympathy", "antitoxin",
       "arcane-apotheosis", "arcane-artist", "arcane-eye", "arcane-gate", "arcane-hand", "arcane-omens", "arcane-overload", "arcane-recovery", "arcane-safeguard", "arcane-sword", "arcane-undertaker", "arcane-vigor",
-      "arcane-ward", "archdruid", "armor-of-agathys", "armor-of-vulnerability", "arms-of-hadar",
+      "arcane-ward", "arcanists-bestiary", "archdruid", "armor-of-agathys", "armor-of-vulnerability", "arms-of-hadar",
       "arrow-catching-shield", "aspect-of-the-wilds", "assassinate", "athlete", "aun-benign-transposition", "aura-of-alacrity", "aura-of-authority",
       "aura-of-bravery", "aura-of-courage", "aura-of-devotion", "aura-of-evasion", "aura-of-life", "aura-of-protection", "aura-of-purity",
       "aura-of-vitality", "aura-of-warding", "avatar-of-battle", "avenger-spirit", "avenging-angel",

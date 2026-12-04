@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-499 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+504 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -46,6 +46,11 @@ la sélection sans rien jouer.
 | `arcana-c1-evocation-adept` |  |  | Evocation Adept : dés de vie ajoutés aux dégâts d'un sort d'évocation, une fois par tour |
 | `arcana-c1-tirs-arcaniques` |  |  | Tirs arcaniques : une utilisation, une option par tour, seulement avec des munitions |
 | `arcana-c1-vestige` |  |  | Vestige Companion : « Command » ajouté, le vestige agit après l'occultiste et seulement sur ordre |
+| `arcana-c2-familier-elementaire` |  | §107 | Elemental Familiar : cinq familiers reconnus, Energy Pulse posée sur le familier (Réaction, distance) |
+| `arcana-c2-familiers-allies` |  |  | Warlike Familiar (interception, aussi par un Battle Familiar) et Soothing Familiar (dés de soin min3) |
+| `arcana-c2-invocations` |  |  | invocations : attaques selon le niveau (Battle Familiar, dinosaure), Durable Summons |
+| `arcana-c2-objets` |  |  | collier du familier bestial (forme, PV temporaires ; retour : N11) et Arcanist's Bestiary (Désavantage hors Humanoïde) |
+| `arcana-c2-vestige` |  |  | Vestige Power (résistances du vestige à 30 ft) et Vestige Recovery (vestige retenu à 0 PV) |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |

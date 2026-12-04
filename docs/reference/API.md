@@ -109,7 +109,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1139 clés)_ |  |  |
+| `api.content.builtin` | _données (1140 clés)_ |  |  |
 | `api.content.facts` | _liste (101)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
@@ -132,7 +132,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
-| `api.content.shipped` | _données (1139 clés)_ |  |  |
+| `api.content.shipped` | _données (1140 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
@@ -402,7 +402,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.storm` | `({ tokenId, itemId })` | `runtime/testing-areas.mjs` | §70 : l'orage d'un item sur la scène (nuage, « déjà là », visée en cours). |
 | `api.mcp.stormStrike` | `({ x, y })` | `runtime/testing-areas.mjs` | §70 : le clic de la visée de l'éclair (un point de la scène) : la pose du cœur est fermée, l'éclair posé au point. |
 | `api.mcp.summonAlert` | `()` | `dnd5e-combat.mjs` | §542: the load-time summon permissions check, as at `ready` → `{ gaps, opened, windowId }` (the window opened, or not). |
-| `api.mcp.summonAt` | `({ tokenId, itemId, activityId=null, profile=null, actorUuid=null, x, y })` | `runtime/testing-areas.mjs` | MJ : utilise l'activité d'invocation de l'item (`activityId`, sinon la première) sans rien consommer, puis pose les créatures du profil (`profile`, sinon le premier) à la case `x`, `y` → `{ messageId, tokens: [{ id, nam… |
+| `api.mcp.summonAt` | `({ tokenId, itemId, activityId=null, profile=null, actorUuid=null, level=null, x, y })` | `runtime/testing-areas.mjs` | MJ : utilise l'activité d'invocation de l'item (`activityId`, sinon la première) sans rien consommer, puis pose les créatures du profil (`profile`, sinon le premier) à la case `x`, `y` → `{ messageId, tokens: [{ id, nam… |
 | `api.mcp.summonBlocked` | `({ userId, tokenId, itemId, activityId=null, tell=true }={})` | `runtime/testing.mjs` | §542: what would happen if the user `userId` (a player) used this summon activity — the bench has no player client. Rights are read for that user (`User#can` reads the role table for any user); with `tell: true` (defaul… |
 | `api.mcp.summonCaptured` | `()` | `runtime/testing-areas.mjs` | §383 : ce que la dernière `castFromBar` a invoqué (profil reçu par dnd5e, tokens posés), ou null tant que rien n'est parti. |
 | `api.mcp.takeStairs` | `({ tokenId, point, levelId })` | `runtime/testing-moves.mjs` | §41.2 : prendre l'escalier sous ce point jusqu'à `levelId`, comme un clic dessus (sans le dialogue du cœur). |
