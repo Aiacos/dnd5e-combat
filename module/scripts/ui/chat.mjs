@@ -416,7 +416,7 @@ function unaffectedText({ reason, detail }) {
   return loc("NonAffecte.content");
 }
 
-/** §623: the cover note of a verdict — "Half Cover +2", and "…, from a condition" when a condition on the target states it. */
+/** §624: the cover note of a verdict — "Half Cover +2", and "…, from a condition" when a condition on the target states it. */
 function coverNoteOf(cover) {
   if ( !cover ) return null;
   const from = text => cover.manual ? loc("Abri.DEtat", { cover: text }) : text;
@@ -435,7 +435,7 @@ function verdictText(t) {
   else if ( t.reason === "beatsAc" ) notes.push(loc("CritOption.Ecart", { margin: critMargin() }));   // §207
   else if ( t.reason === "atCost" ) notes.push(loc("APrix.Note"));   // issue #32 : succès à un prix
   // P1 (b) : l'abri calculé par le moteur, sans la CA.
-  // §623: a cover that comes from a condition on the target says so ("No cover" included); an ignored one says nothing.
+  // §624: a cover that comes from a condition on the target says so ("No cover" included); an ignored one says nothing.
   const coverNote = coverNoteOf(t.cover);
   if ( coverNote ) notes.push(coverNote);
   return `${loc(key)}${notes.length ? ` (${notes.join(", ")})` : ""}`;

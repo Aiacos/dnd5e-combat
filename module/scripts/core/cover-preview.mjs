@@ -18,7 +18,7 @@ export function coverPreviewText(preview, t) {
   if ( preview.ignored ) {
     return { css: "ignored", main: t("Apercu.Ignore", { cover: t(`Apercu.Nom.${preview.ignored.degree}`), by: preview.ignored.by }), sub: null };
   }
-  // §623: the "No cover" condition — said as such, with its source, instead of "Clear".
+  // §624: the "No cover" condition — said as such, with its source, instead of "Clear".
   if ( (preview.degree === "none") && preview.manual ) {
     return { css: "clear", main: t("Apercu.Aucun"), sub: t("Apercu.Par", { sources: t("Apercu.Source.manual") }) };
   }

@@ -242,7 +242,7 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
     const statuses = statusesOf(token);
     // P1 (b) : l'abri corrige la CA avant le verdict — rien n'est posé sur la cible (SPEC §14.1, tranché).
     // §131 : un don de tir (Tireur d'élite, Sniper de sorts) ignore l'abri partiel ou aux trois quarts.
-    // §623: a cover condition on the target is the cover (no calculation). dnd5e describes a target carrying Total Cover with no AC
+    // §624: a cover condition on the target is the cover (no calculation). dnd5e describes a target carrying Total Cover with no AC
     // (targets-field.mjs:38): its sheet's AC is read back when the condition does not leave it untouchable ("No cover" on top of it,
     // or a forced attack — three-quarters, §518).
     const stated = (origin && token && isCoverAvailable()) ? conditionCoverOf(token) : null;

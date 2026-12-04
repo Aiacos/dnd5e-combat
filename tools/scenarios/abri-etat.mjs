@@ -1,5 +1,5 @@
 /**
- * §623: a cover CONDITION on the target replaces the automatic cover calculation, and the engine's own "No cover" (`coverNone`) means
+ * §624: a cover CONDITION on the target replaces the automatic cover calculation, and the engine's own "No cover" (`coverNone`) means
  * none at all. Arena: the Sorcerer, the Zombie 4 squares east of him.
  *  - "No cover" is a registered status, in dnd5e's exclusive "cover" group, with a translated name and its icon;
  *  - behind a solid wall (calculated: total cover), "No cover" on the Zombie: the verdict, the preview and the attack use no cover,
@@ -16,7 +16,7 @@ const COVER = ["coverNone", "coverHalf", "coverThreeQuarters", "coverTotal"];
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "cover conditions — \"No cover\", and a hand-set cover replaces the calculation (§623)",
+  name: "cover conditions — \"No cover\", and a hand-set cover replaces the calculation (§624)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
