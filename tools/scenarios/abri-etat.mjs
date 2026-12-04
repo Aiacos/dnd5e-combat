@@ -61,7 +61,7 @@ export default {
       const card = await script(`return game.messages.contents.slice(-8).map(m => {
         const li = document.querySelector('#chat .chat-message[data-message-id="' + m.id + '"]');
         return li ? [li.textContent, ...[...li.querySelectorAll("[data-tooltip-text]")].map(e => e.dataset.tooltipText)].join(" ") : "";
-      }).join(" | ").replace(/\s+/g, " ");`) ?? "";
+      }).join(" | ").replace(/[ \t\n\r]+/g, " ");`) ?? "";
       ctx.log(`${label}: verdict AC ${t.ac}, cover ${t.cover?.degree ?? "—"}${t.cover?.manual ? " (condition)" : ""}, ${t.hit ? "hit" : `miss (${t.reason ?? "roll"})`}`);
       await ctx.setHp(zombi, hp0);
       return { ac: t.ac, cover: t.cover, hit: t.hit, reason: t.reason, total: r.attack?.roll?.total, card };
