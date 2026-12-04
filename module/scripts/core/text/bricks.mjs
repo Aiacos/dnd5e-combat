@@ -107,6 +107,10 @@ export const BRICKS = Object.freeze({
   saveHalf:        { native: true },
   upcast:          { native: true },
   cantripScaling:  { native: true },
+  // §620: the creatures a spell picks and how far (`affects.count`, range); an attack's critical threshold and critical damage.
+  target:          { native: true },
+  critThreshold:   { native: true },
+  critExtra:       { native: true },
   activeEffect:    { native: true },
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
@@ -117,7 +121,13 @@ export const BRICKS = Object.freeze({
   commandedTurn:   {},
   obscuredSelf:    {},
   lightChange:     {},
-  sceneEffect:     {}
+  sceneEffect:     {},
+  // §620: an object the spell creates, moving it, passing through barriers, a second target, damage under a further condition.
+  conjured:        {},
+  movesConjured:   {},
+  passesBarriers:  {},
+  secondaryTarget: {},
+  conditionalDamage: {}
 });
 
 /** Every mechanic the reader can name. Each has its label, `DND5ECOMBAT.Lecture.Mecanique.<kind>` (lang/). */

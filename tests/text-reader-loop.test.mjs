@@ -282,3 +282,65 @@ describe("family 8: choice modes", () => {
     expect(read("Until the spell ends, you gain the following benefits:\nYou have Resistance to Cold damage.").mechanics.some(m => m.kind === "choice")).toBe(false);
   });
 });
+
+describe("§620: every rule clause has a status (bench pastes, invented texts)", () => {
+  const SELF = (radius, body, level="Evocation cantrip") => readText({ text: ["Static Hook", level, "Casting Time: 1 action", `Range: Self (${radius}-foot radius)`,
+    "Components: V", "Duration: Instantaneous", body].join("\n"), language: "fr" });
+  const kinds = r => r.mechanics.map(m => `${m.kind}:${m.status}`);
+
+  it("reads a pull toward the caster as forced movement, and damage only within 5 feet as by hand", () => {
+    const r = SELF(15, "A crackling hook lashes out at one creature of your choice that you can see within 15 feet of you. The target must succeed on a Strength saving throw or be pulled up to 10 feet in a straight line toward you and then take 1d8 thunder damage if it is within 5 feet of you.");
+    expect(r.mechanics.find(m => m.kind === "forcedMove")).toMatchObject({ status: "recipe", values: { on: "failedSave", mode: "pull", distance: 10 } });
+    expect(r.mechanics.find(m => m.kind === "conditionalDamage")).toMatchObject({ status: "manual", reason: "engineCannot", fragment: "if it is within 5 feet of you" });
+    expect(r.unread).toEqual([]);
+  });
+
+  it("reads « Self (15-foot radius) » with one creature of your choice within 15 feet as a target range, not an Emanation", () => {
+    const r = SELF(15, "A crackling hook lashes out at one creature of your choice that you can see within 15 feet of you. The target must succeed on a Strength saving throw or take 1d8 thunder damage.");
+    expect(r.statements.areas).toEqual([]);
+    expect(r.statements.target).toMatchObject({ count: 1, range: 15, fromRange: true });
+    expect(kinds(r)).toContain("target:native");
+  });
+
+  it("keeps the Emanation when the text affects each creature in the radius", () => {
+    const r = SELF(5, "Each creature within 5 feet of you must succeed on a Dexterity saving throw or take 1d6 force damage.");
+    expect(r.statements.areas.map(a => [a.shape, a.size])).toEqual([["radius", 5]]);
+    expect(r.statements.target).toBeNull();
+  });
+
+  it("never reads a save from « Advantage on … saving throws », and builds both traits of one bearer", () => {
+    const r = read("For the duration, you or one willing creature you can see within range has Resistance to Thunder damage, as well as Advantage on Strength, Dexterity, and Constitution saving throws.");
+    expect(r.statements.saves).toEqual([]);
+    const effects = r.mechanics.filter(m => m.kind === "activeEffect").map(m => [m.values.what, m.confidence]);
+    expect(effects).toEqual([["resistance", "exact"], ["saveMode", "exact"]]);
+    expect(r.mechanics.find(m => m.values?.what === "saveMode").values.abilities).toEqual(["str", "dex", "con"]);
+  });
+
+  it("reads several melee spell attacks, the critical threshold and critical damage, and not a total as damage", () => {
+    const r = read("You conjure a spinning orb of shards in an unoccupied space you can see within range. When you cast this spell, you can make up to two melee spell attacks with the orb against creatures within 5 feet of it. On a hit, the target takes 3d10 piercing damage. This attack scores a critical hit if the number on the d20 is 19 or higher. On a critical hit, the orb deals an extra 6d10 piercing damage (for a total of 9d10 piercing damage).\nAs a Bonus Action on your turn, you can move the orb up to 20 feet and make the attacks again.\nThe orb can pass through any barrier.");
+    expect(r.statements.attacks.map(a => [a.range, a.spell])).toEqual([["melee", true]]);
+    expect(r.statements.damage.map(d => d.formula)).toEqual(["3d10"]);
+    expect(r.mechanics.find(m => m.kind === "critThreshold")).toMatchObject({ status: "native", values: { threshold: 19 } });
+    expect(r.mechanics.find(m => m.kind === "critExtra")).toMatchObject({ status: "native", values: { formula: "6d10", damageType: "piercing" } });
+    expect(r.mechanics.some(m => m.kind === "bonusDamage")).toBe(false);
+    for ( const kind of ["conjured", "movesConjured", "passesBarriers"] ) expect(r.mechanics.find(m => m.kind === kind)).toMatchObject({ status: "manual" });
+    expect(r.unread).toEqual([]);
+  });
+
+  it("puts the damage that leaps to a second creature by hand, its modifier damage read as @mod", () => {
+    const r = SELF(5, "You swing the weapon used in the spell's casting and make a melee attack with it against one creature within 5 feet of you. On a hit, the target suffers the attack's normal effects, and you can cause sparks to leap from the target to a different creature of your choice within 5 feet of it. The second creature takes lightning damage equal to your spellcasting ability modifier.\nThis spell's damage increases when you reach certain levels. At 5th level, the melee attack deals an extra 1d8 lightning damage to the target on a hit. Both damage rolls increase by 1d8 at 11th level and 17th level.");
+    expect(r.statements.areas).toEqual([]);
+    const second = r.mechanics.filter(m => m.kind === "secondaryTarget");
+    expect(second.map(m => m.status)).toEqual(["manual", "manual"]);
+    expect(second[1].values).toEqual({ formula: "@mod", damageType: "lightning" });
+    expect(r.scaling.end).toBe(r.body.end);
+    expect(r.unread).toEqual([]);
+  });
+
+  it("reports a clause no reader took beside a read one, instead of keeping it silent", () => {
+    const r = read("The target must succeed on a Strength saving throw or have the Prone condition, and a barrier of wind then rolls it aside.");
+    expect(r.mechanics.find(m => m.kind === "outcomeStatus")).toMatchObject({ status: "recipe" });
+    expect(r.unread.filter(u => u.residue).map(u => u.fragment)).toEqual([expect.stringMatching(/a barrier of wind then rolls it aside.$/)]);
+    expect(r.sentences.every(s => ["recipe", "native", "manual", "unread"].includes(s.status))).toBe(true);
+  });
+});

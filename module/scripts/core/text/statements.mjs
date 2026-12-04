@@ -37,10 +37,27 @@ export function readSaves(text) {
       const dc = (i === 0) ? (m[1] ?? m[3]) : m[2];
       const ability = keyOf("ability", word);
       if ( !ability || out.some(o => (o.start <= m.index) && (o.end > m.index)) ) continue;
+      // §620: "Advantage on Intelligence, Wisdom, and Charisma saving throws", "a +1 bonus to Wisdom saving throws": the bearer's
+      // rolls (an effect), not a save the spell imposes.
+      const before = text.slice(Math.max(0, m.index - 120), m.index);
+      if ( (i === 0) && new RegExp(String.raw`\b(?:Advantage|Disadvantage|bonus|penalty|proficiency) (?:on|to|in|with) (?:(?:all |its |your |their )?(?:${ABILITY})(?:,| and| or|, and|, or)? ?)*$`, "i").test(before) ) continue;
       out.push({ ability, ...(dc ? { dc: Number(dc) } : {}), ...at(m) });
     }
   }
   return out.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * §620: who the spell picks, and how far: "one creature of your choice that you can see within 15 feet of you", "against one
+ * creature within 5 feet of you", "up to three creatures … within 30 feet of you" → `{ count, type: "creature", range, units: "ft" }`.
+ * dnd5e's target (`affects.count`) and range hold it.
+ */
+export function readTarget(text) {
+  const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+  const m = /\b(?:(up to) )?(a|an|one|two|three|four|five|six|\d+) (creature|target)s?(?: or object)?(?: of your choice)?(?: that you can see)?(?: and)? within (\d+) feet of you\b/i.exec(text);
+  if ( !m ) return null;
+  const count = WORDS[m[2].toLowerCase()] ?? Number(m[2]);
+  return { count, type: "creature", range: Number(m[4]), units: "ft", ...(m[1] ? { upTo: true } : {}), ...at(m) };
 }
 
 /** An attack roll: `{ range: "melee"|"ranged", spell: boolean, bonus? }`. */
@@ -48,6 +65,8 @@ export function readAttacks(text) {
   const out = [];
   const patterns = [
     [/\b(melee|ranged) (spell|weapon) attack\b(?:\s*:\s*\+(\d+) to hit)?/gi, m => ({ range: m[1].toLowerCase(), spell: /spell/i.test(m[2]), bonus: m[3] })],
+    // §620: "make up to two melee spell attacks": several attacks of one activity.
+    [/\bmake (?:up to )?(?:two|three|four|\d+) (melee|ranged) (spell|weapon) attacks\b/gi, m => ({ range: m[1].toLowerCase(), spell: /spell/i.test(m[2]) })],
     [/\b(Melee|Ranged) Attack Roll\s*:\s*\+(\d+)/g, m => ({ range: m[1].toLowerCase(), spell: false, bonus: m[2] })],
     // "make a melee attack with it", "make one melee attack with the weapon used in the spell's casting": a weapon attack.
     [/\bmakes? (?:a|an|one) (melee|ranged) attack (?:roll )?with (?:it|the weapon|that weapon|a weapon)\b/gi, m => ({ range: m[1].toLowerCase(), spell: false, weapon: true })],
@@ -90,6 +109,8 @@ export function readDamage(text) {
     for ( const m of text.matchAll(re) ) {
       const before = text.slice(Math.max(0, m.index - 40), m.index);
       if ( /\b(?:increases? by|augmentent? de)\s*$/i.test(before) ) continue;
+      // §620: "(for a total of 12d12 force damage)" sums damage already read.
+      if ( /\bfor a total of\s*$/i.test(before) ) continue;
       const type = keyOf("damageType", m[2]);
       if ( !type ) continue;
       // §614: dice summed before the type ("1d6 + 2d6 Fire damage") are one formula.
