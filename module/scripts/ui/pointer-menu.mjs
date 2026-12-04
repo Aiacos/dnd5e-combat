@@ -48,6 +48,7 @@ import { down, startRecall, clearPreview, previewMenuAttack, refusalFor } from "
 import { hideHitChance } from "./hitchance.mjs";
 import { groupRollEntry } from "./group-roll.mjs";
 import { debugMenuEntry } from "./debug-report.mjs";
+import { effectApplierEntry } from "./effect-applier.mjs";
 import { setHeroic } from "../runtime/heroic.mjs";
 import { atCostMenuEntry } from "./success-at-cost.mjs";
 import { armCatalyst, catalystArmed, catalystOf } from "../runtime/catalyst.mjs";
@@ -646,6 +647,9 @@ function pushGroupRoll(entries, target) {
   if ( atCost ) entries.unshift(atCost);
   const entry = groupRollEntry(target);
   if ( entry ) entries.push(entry);
+  // §628: GM — « Apply an effect… »: the effect applier on this token and the selection (removed by the setting `effectApplierMenu`).
+  const applier = effectApplierEntry(target);
+  if ( applier ) entries.push(applier);
   // §282 : MJ, sur un personnage joueur — donner ou retirer l'Inspiration héroïque.
   const heroic = heroicEntry(target);
   if ( heroic ) entries.push(heroic);

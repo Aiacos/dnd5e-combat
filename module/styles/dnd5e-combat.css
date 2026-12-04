@@ -1129,3 +1129,47 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 .das-settings__row .ctl color-picker { width: 160px; flex: 0 0 160px; display: flex; gap: 6px; align-items: center; }
 .das-settings__row .ctl color-picker input[type=text] { flex: 1; min-width: 0; width: auto; }
 .das-settings__row .ctl color-picker input[type=color] { flex: 0 0 28px; width: 28px; height: 26px; }
+
+/* ---------- §628: the GM's effect applier (ui/effect-applier.mjs) ---------- */
+.das-effect-applier .window-content { padding: 0; overflow: hidden; }
+.das-effect-applier__body { display: flex; flex-direction: column; gap: 0.5em; padding: 0.8em 1em; height: 100%; min-height: 0; }
+.das-effect-applier__targets { margin: 0; color: var(--das-muted); font-size: 0.92em; }
+.das-effect-applier__targets.none { color: var(--das-warn, #c9772f); }
+.das-effect-applier__search { display: flex; gap: 0.4em; align-items: center; }
+.das-effect-applier__search input { flex: 1; }
+.das-effect-applier__search .das-button { width: auto; padding: 0.35em 0.6em; }
+.das-effect-applier__filters { display: flex; gap: 0.8em; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.das-effect-applier__filters label.check, .das-effect-applier__detail label.check { display: flex; align-items: center; gap: 0.35em; font-size: 0.9em; }
+.das-effect-applier__chips { display: flex; gap: 0.3em; flex-wrap: wrap; }
+.das-effect-applier__chip { width: auto; border: 1px solid var(--das-line); border-radius: 999px; background: transparent; color: var(--das-ink); padding: 0.15em 0.7em;
+  font-size: 0.88em; line-height: 1.5; cursor: pointer; }
+.das-effect-applier__chip:hover { border-color: var(--das-accent); }
+.das-effect-applier__chip.on { background: var(--das-accent-soft); border-color: var(--das-accent); }
+.das-effect-applier__list { flex: 1; min-height: 6em; overflow-y: auto; border: 1px solid var(--das-line); border-radius: 8px; padding: 0.2em; display: flex;
+  flex-direction: column; gap: 1px; }
+.das-effect-applier__row { display: flex; align-items: center; gap: 0.55em; width: 100%; height: auto; min-height: 2.5em; flex: none; border: none; border-radius: 6px;
+  background: transparent; color: var(--das-ink); padding: 0.2em 0.45em; text-align: left; cursor: pointer; line-height: 1.2; }
+.das-effect-applier__row:hover { background: var(--das-surface); }
+.das-effect-applier__row.on { background: var(--das-accent-soft); }
+.das-effect-applier__row img, .das-effect-applier__picked img { width: 28px; height: 28px; border: none; border-radius: 4px; object-fit: cover; flex: none; }
+.das-effect-applier__row > i { width: 28px; text-align: center; color: var(--das-muted); flex: none; }
+.das-effect-applier__row .name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.das-effect-applier__row .name small, .das-effect-applier__picked small { color: var(--das-muted); font-size: 0.82em; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.das-effect-applier__row .duration { color: var(--das-muted); font-size: 0.85em; white-space: nowrap; }
+.das-effect-applier__note { margin: 0.6em; text-align: center; }
+.das-effect-applier__detail { flex: none; display: flex; flex-direction: column; gap: 0.4em; border-top: 1px solid var(--das-line); padding-top: 0.5em; }
+.das-effect-applier__detail p { margin: 0; }
+.das-effect-applier__picked { display: flex; align-items: center; gap: 0.5em; margin: 0; border: none; font-size: 1.1em; }
+.das-effect-applier__picked span { display: flex; flex-direction: column; min-width: 0; }
+.das-effect-applier__warning { font-size: 0.88em; color: var(--das-ink); background: var(--das-surface); border-left: 3px solid var(--das-warn, #c9772f);
+  border-radius: 4px; padding: 0.3em 0.5em; }
+.das-effect-applier__warning i { color: var(--das-warn, #c9772f); margin-right: 0.3em; }
+.das-effect-applier__label { color: var(--das-muted); font-size: 0.85em; }
+.das-effect-applier__custom { display: flex; gap: 0.4em; align-items: center; }
+.das-effect-applier__custom input[type=number] { width: 5em; }
+.das-effect-applier__custom select { width: auto; }
+.das-effect-applier__foot { display: flex; align-items: center; gap: 0.8em; justify-content: flex-end; }
+.das-effect-applier__last { flex: 1; font-size: 0.88em; color: var(--das-muted); }
+.das-effect-applier__foot .das-button { width: auto; }
+.das-effect-applier__foot .das-button i { margin-right: 0.4em; }

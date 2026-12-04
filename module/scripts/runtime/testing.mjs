@@ -752,4 +752,81 @@ async function combatOutcome({ action="read", combatId=null, tokenId=null }={}) 
   return { heard };
 }
 
-export const testApi = Object.freeze({ combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });
+/**
+ * §628 — The GM's effect applier, driven as the GM does through its window (opened by the public `api.ui.effectApplier`, kept open
+ * from one call to the next). `open`: a new window on `tokenIds`; then, in order: `refresh`, `search` (the text typed), `kind` (a
+ * chip: a kind of `ROW_KINDS`, null for « All »), `passive` (the checkbox), `pick` (a row: its key, its name, or `{ name, from }`
+ * where `from` is part of its source line), `preset` (a duration button), `custom` (`{ value, units, expiry }` typed for the preset
+ * `custom`), `force` (the immune checkbox), `doubleClick` (a row, as `pick`: applies it with its own duration), `apply`, `undo`.
+ * Returns what the window shows; `close`: it is closed before returning.
+ */
+async function effectApplier({ tokenIds=null, open=false, refresh=false, search=null, kind, passive=null, pick=null, preset=null, custom=null,
+  force=null, doubleClick=null, apply=false, undo=false, close=false }={}) {
+  gmOnly();
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const until = async (test, what) => {
+    for ( const end = Date.now() + 20000; Date.now() < end; ) { if ( test() ) return; await wait(40); }
+    throw new Error(`effect applier: ${what} did not happen`);
+  };
+  let app = foundry.applications.instances.get("das-effect-applier") ?? null;
+  if ( open || !app ) app = game.modules.get(MODULE_ID).api.ui.effectApplier((tokenIds ?? []).map(id => viewedToken({ tokenId: id })));
+  if ( !app ) return { window: false };
+  await until(() => app.rendered && (app.state.rows !== null), "the index");
+  const root = app.element.querySelector(".das-effect-applier__body");
+  const idle = async () => { await wait(30); await until(() => !app.state.busy && (app.state.rows !== null), "the end of the gesture"); await wait(30); };
+  const rowOf = wanted => {
+    const rows = Array.from(root.querySelectorAll(".das-effect-applier__row"));
+    const name = el => el.querySelector(".name").firstChild?.textContent ?? "";
+    const from = el => el.querySelector(".name small")?.textContent ?? "";
+    const found = (typeof wanted === "string")
+      ? (rows.find(el => el.dataset.key === wanted) ?? rows.find(el => name(el) === wanted))
+      : rows.find(el => (name(el) === wanted.name) && from(el).includes(wanted.from ?? ""));
+    if ( !found ) throw new Error(`effect applier: no row for ${JSON.stringify(wanted)} among ${rows.length}`);
+    return found;
+  };
+  const type = (input, value) => { input.value = String(value); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); };
+  if ( refresh ) { root.querySelector("[data-do=refresh]").click(); await idle(); }
+  if ( search !== null ) type(root.querySelector("input[name=query]"), search);
+  if ( kind !== undefined ) root.querySelector(`[data-kind="${kind ?? ""}"]`).click();
+  if ( passive !== null ) { const box = root.querySelector("input[name=passive]"); if ( box.checked !== passive ) box.click(); }
+  if ( pick ) { rowOf(pick).click(); await until(() => app.state.read, "the reading of the picked effect"); }
+  if ( preset ) root.querySelector(`[data-preset="${preset}"]`).click();
+  if ( custom ) {
+    if ( "units" in custom ) type(root.querySelector("select[name=customUnits]"), custom.units);
+    if ( "expiry" in custom ) type(root.querySelector("select[name=customExpiry]"), custom.expiry);
+    if ( "value" in custom ) type(root.querySelector("input[name=customValue]"), custom.value);
+  }
+  if ( force !== null ) { const box = root.querySelector("input[name=force]"); if ( box && (box.checked !== force) ) box.click(); }
+  let applyRefused = false;
+  if ( doubleClick ) {
+    const before = app.state.last;
+    rowOf(doubleClick).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await until(() => (app.state.last !== before) && !app.state.busy, "the application by double-click");
+  }
+  if ( apply ) {
+    const button = root.querySelector("[data-do=apply]");
+    if ( !button || button.disabled ) applyRefused = true;
+    else { button.click(); await idle(); }
+  }
+  if ( undo ) { root.querySelector("[data-do=undo]").click(); await idle(); }
+  const list = root.querySelector(".das-effect-applier__list");
+  const button = root.querySelector("[data-do=apply]");
+  const state = app.state;
+  const out = {
+    window: true, title: app.title, classes: Array.from(app.element.classList), targets: root.querySelector(".das-effect-applier__targets").textContent.trim(),
+    indexed: state.rows, info: state.info, total: Number(list.dataset.total ?? 0),
+    rows: Array.from(list.querySelectorAll(".das-effect-applier__row"), el => ({ key: el.dataset.key, name: el.querySelector(".name").firstChild?.textContent ?? "",
+      from: el.querySelector(".name small")?.textContent ?? "", duration: el.querySelector(".duration").textContent, on: el.classList.contains("on") })).slice(0, 40),
+    kind: state.kind, passive: state.passive, selected: state.selected, preset: state.preset, custom: state.custom, force: state.force,
+    warnings: Array.from(root.querySelectorAll(".das-effect-applier__warning"), el => el.textContent.trim()),
+    forceBox: !!root.querySelector("input[name=force]"),
+    presets: Array.from(root.querySelectorAll("[data-preset]"), el => ({ id: el.dataset.preset, label: el.textContent.trim(), on: el.classList.contains("on") })),
+    apply: button ? { label: button.textContent.trim(), disabled: button.disabled } : null, applyRefused,
+    last: state.last ? { name: state.last.row.name, applied: state.last.applied, skipped: state.last.skipped } : null,
+    lastLine: root.querySelector(".das-effect-applier__last")?.textContent.replace(/\s+/g, " ").trim() ?? null
+  };
+  if ( close ) await app.close();
+  return out;
+}
+
+export const testApi = Object.freeze({ effectApplier, combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright });
