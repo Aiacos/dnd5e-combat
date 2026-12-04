@@ -235,7 +235,16 @@ export async function enchant({ tokenId, itemId, activityId, targetItemId, profi
   }
   // O8e (§348) : sans carte de chat, dnd5e ne crée pas les « riders » (activités et effets ajoutés par l'enchantement : « Swear Oath »
   // de l'Arc du serment) ; ils sont demandés ici comme la carte le ferait (`collectRiders`, chemin enchantmentProfile + activityId).
-  const riders = effect ? (await effect.system?.collectRiders?.({ dnd5e: { enchantmentProfile: profileId, activityId } }) ?? []) : [];
+  // Arcana bench C2: dnd5e 6.x collects them itself when the enchantment is created (`ActiveEffect5e._onCreateOperation`, from the
+  // effect's `origin.activity` / `origin.profile`) — asked again only when none came, else every rider activity was there twice.
+  const dependent = () => target.system.activities?.some(a => a.flags?.dnd5e?.dependentOn === effect.id)
+    || target.effects.some(e => (e.id !== effect.id) && (e.flags?.dnd5e?.dependentOn === effect.id));
+  let made = effect ? dependent() : false;
+  for ( let n = 0; effect && !made && (n < 5); n++ ) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    made = dependent();
+  }
+  const riders = (effect && !made) ? (await effect.system?.collectRiders?.({ dnd5e: { enchantmentProfile: profileId, activityId } }) ?? []) : [];
   if ( riders.length ) await foundry.documents.modifyBatch(riders);
   return { effectId: effect?.id ?? null, riders: riders.length };
 }

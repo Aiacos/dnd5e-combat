@@ -80,18 +80,23 @@ export function owners({ tokenId }) {
 /**
  * MJ : utilise l'activité d'invocation de l'item (`activityId`, sinon la première) sans rien consommer, puis pose les créatures du
  * profil (`profile`, sinon le premier) à la case `x`, `y` → `{ messageId, tokens: [{ id, name, actorId }] }`. `actorUuid` : la créature
- * d'une invocation « par FP » (§107).
+ * d'une invocation « par FP » (§107). `level` (Arcana bench C2): a spell cast with a higher slot — the usage names that slot and the
+ * creatures are placed from a clone of the spell scaled to it, as dnd5e's `Activity#use` does (`flags.dnd5e.scaling`), so they carry
+ * that level in `flags.dnd5e.summon.level`.
  */
-export async function summonAt({ tokenId, itemId, activityId=null, profile=null, actorUuid=null, x, y }) {
+export async function summonAt({ tokenId, itemId, activityId=null, profile=null, actorUuid=null, level=null, x, y }) {
   gmOnly();
   const token = canvas.scene?.tokens.get(tokenId);
   const item = token?.actor?.items.get(itemId);
-  const activity = activityId ? item?.system.activities.get(activityId) : item?.system.activities.find(a => a.type === "summon");
-  if ( !activity || (activity.type !== "summon") ) throw new Error("summon activity not found");
+  const base = activityId ? item?.system.activities.get(activityId) : item?.system.activities.find(a => a.type === "summon");
+  if ( !base || (base.type !== "summon") ) throw new Error("summon activity not found");
+  const scaling = ((item.type === "spell") && (Number(level) > item.system.level)) ? Number(level) - item.system.level : 0;
+  const activity = scaling ? item.clone({ "flags.dnd5e.scaling": scaling }, { keepId: true }).system.activities.get(base.id) : base;
   // §84 : sans rien consommer, comme `use` par défaut — un lanceur sans emplacement ouvrait « Plus de charge » chez le MJ (§77).
   // O8f (§349) : une activité « rider » (Parchemin d'invocation de titan : elle n'apparaît qu'avec l'enchantement qui nomme le titan) ne
   // s'utilise pas telle quelle — seule la pose est faite.
-  const used = activity.isHidden ? null : await activity.use({ consume: false, create: { summons: false }, [MODULE_ID]: { confirmed: true, autoReact: "none", placeSummons: false } },
+  const used = activity.isHidden ? null : await base.use({ consume: false, create: { summons: false }, ...(scaling ? { spell: { slot: `spell${level}` } } : {}),
+    [MODULE_ID]: { confirmed: true, autoReact: "none", placeSummons: false } },
     { configure: false });
   activity.getPlacement = async () => [{ x, y, elevation: token.elevation ?? 0, rotation: 0 }];
   // §107 : une invocation « par FP » (Appel de familier) demande la créature au joueur (summon.mjs, `queryActor`) — fournie ici.
