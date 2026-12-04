@@ -10,7 +10,7 @@ import { normalizeText, fingerprint } from "../core/text/normalize.mjs";
 import { contentOf } from "./content.mjs";
 import { verdictOf } from "./verdict.mjs";
 
-/** An item's activities and effects as the plain data the reader takes. */
+/** An item's activities, effects and range as the plain data the reader takes. */
 export function readerDataOf(item) {
   const activities = Array.from(item?.system?.activities ?? []).map(a => ({
     id: a.id, type: a.type, name: a.name ?? "",
@@ -19,7 +19,10 @@ export function readerDataOf(item) {
     template: !!(a._source ?? a).target?.template?.type
   }));
   const effects = (item?.effects?.contents ?? Array.from(item?.effects ?? [])).map(e => ({ id: e.id, statuses: [...(e.statuses ?? [])] }));
-  return { activities, effects };
+  // The item's range: a description has no header, and "teleport to a space within range" reads its distance from it (§621).
+  const r = item?.system?.range;
+  const range = (r?.units && (r.value !== null) && (r.value !== undefined) && (r.value !== "")) ? { value: r.value, units: r.units } : null;
+  return { activities, effects, range };
 }
 
 /** The text the reader reads for an item: the untranslated description a translation module kept, else the description. */

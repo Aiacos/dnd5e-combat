@@ -748,6 +748,8 @@ function readReaction(condition, body) {
  * @param {Array<{id: string, type?: string, name?: string, effects?: string[], onSave?: string|null,
  *   activation?: {type?: string, condition?: string}}>} [input.activities]   the item's activities, as plain data.
  * @param {Array<{id: string, statuses?: string[]}>} [input.effects]          the item's effects, as plain data.
+ * @param {{value: number|string, units: string}|null} [input.range]   the item's range, as plain data: what a rule "within range"
+ *   reads when the text has no header (an item's description). A header's range wins.
  * @param {object|null} [input.entry]     the content the engine already reads for the item (merged layers), to tell what a rule covers.
  * @param {object} [input.recipes]        the recipe catalogue (default: the engine's, as it is now).
  * @returns {{
@@ -770,7 +772,7 @@ function readReaction(condition, body) {
  *   `body`: where the description starts and ends in `text`; `trailer`: the metadata a page prints after it ("Classes: …"), not
  *   read as rules.
  */
-export function readText({ html=null, text=null, language=null, header=null, activities=[], effects=[], entry=null, recipes=RECIPES }={}) {
+export function readText({ html=null, text=null, language=null, header=null, activities=[], effects=[], range=null, entry=null, recipes=RECIPES }={}) {
   const raw = html ?? text ?? "";
   const cleaned = normalizeText(raw);
   const lang = detectLanguage(cleaned.text, language);
@@ -874,7 +876,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( rulesRead && (head.nature !== "creature") ) {
     // `nature`: a spell, a feat, an item… (who carries a rule); `self`: a "Self" range (the caster bears the effect); `statuses`: the
     // conditions read so far (a later "A Restrained creature can…" or "The target … can make a check" speaks of them).
-    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration, range: head.fields.range ?? null, name: head.name?.value ?? "",
+    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration, range: head.fields.range ?? range ?? null, name: head.name?.value ?? "",
       get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) }, area: statements.areas[0] ?? null };

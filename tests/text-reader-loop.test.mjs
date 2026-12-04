@@ -357,6 +357,13 @@ describe("family 9: teleportation and forced movement", () => {
     expect(of(loose, "teleport")).toMatchObject([{ status: "recipe", confidence: "guess", values: { distance: 400 } }]);
   });
 
+  it("reads an item's description (no header) with the item's range as the teleport's distance", () => {
+    const html = "<p>With a crack of thunder, you teleport yourself to an unoccupied space you can see within range.</p>";
+    const item = readText({ html, language: "en", range: { value: "120", units: "ft" } });
+    expect(of(item, "teleport")).toMatchObject([{ status: "recipe", confidence: "exact", values: { distance: 120, units: "ft" } }]);
+    expect(of(readText({ html, language: "en" }), "teleport")).toEqual([]);
+  });
+
   it("puts by hand the teleports the recipe cannot place, and a ban on teleporting", () => {
     expect(of(withRange("60 feet", "You teleport each affected target to an unoccupied space that you can see within 60 feet of you."), "teleportOther")).toMatchObject([{ status: "manual" }]);
     expect(of(withRange("30 feet", "You then teleport to an unoccupied space you can see within 5 feet of one of the targets."), "teleportOther")).toMatchObject([{ status: "manual" }]);
