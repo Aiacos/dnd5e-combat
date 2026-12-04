@@ -119,7 +119,8 @@ export const isApplicable = row => !!row && (row.type !== "enchantment");
  * @param {string} [filter.lang]          the locale of the sort
  * @returns {{ rows: object[], total: number }}  `total`: how many matched before the limit
  */
-export function filterRows(rows, { query="", kind=null, passive=false, limit=150, lang=undefined }={}) {
+export function filterRows(rows, { query="", kind=null, passive=false, limit=150, lang=undefined, favourites=[] }={}) {
+  const starred = new Set(favourites ?? []);
   const words = searchable(query).split(" ").filter(Boolean);
   const first = words[0] ?? "";
   const found = [];
@@ -130,9 +131,9 @@ export function filterRows(rows, { query="", kind=null, passive=false, limit=150
     const name = searchable(row.name);
     const hay = row.itemName ? `${name} ${searchable(row.itemName)}` : name;
     if ( !words.every(w => hay.includes(w)) ) continue;
-    found.push({ row, starts: first && name.startsWith(first) ? 0 : 1 });
+    found.push({ row, starts: first && name.startsWith(first) ? 0 : 1, star: starred.has(row.key) ? 0 : 1 });
   }
-  found.sort((a, b) => (a.starts - b.starts) || a.row.name.localeCompare(b.row.name, lang)
+  found.sort((a, b) => (a.star - b.star) || (a.starts - b.starts) || a.row.name.localeCompare(b.row.name, lang)
     || String(a.row.itemName ?? "").localeCompare(String(b.row.itemName ?? ""), lang) || String(a.row.key).localeCompare(String(b.row.key)));
   return { rows: found.slice(0, Math.max(0, limit)).map(f => f.row), total: found.length };
 }
@@ -283,4 +284,72 @@ export function recipients(targets, forced=false) {
   const skipped = [];
   for ( const t of targets ?? [] ) ((t.immune?.length && !forced) ? skipped : apply).push(t.actor);
   return { apply, skipped };
+}
+
+/* ---------- Favourites and recents (lot 2) ---------- */
+
+/** How many recently applied rows are remembered. */
+export const RECENT_MAX = 8;
+
+/** The key of a status row, as favourites and recents name it. */
+export const statusKey = id => `status:${id}`;
+
+/** What is remembered of a row: its key, and enough to show it when its source is gone (a disabled book): name, icon, item. */
+export const memoOf = row => ({ key: String(row.key), name: String(row.name ?? ""), img: String(row.img ?? ""), itemName: row.itemName ?? null });
+
+/** A stored list of remembered rows made safe: entries with a key, no duplicate, order kept, `max` at most. */
+export function cleanMemos(list, max=Infinity) {
+  const out = [];
+  for ( const entry of Array.isArray(list) ? list : [] ) {
+    if ( !entry || (typeof entry.key !== "string") || !entry.key || out.some(e => e.key === entry.key) ) continue;
+    out.push(memoOf(entry));
+    if ( out.length >= max ) break;
+  }
+  return out;
+}
+
+/**
+ * The effect favourites after adding or removing a row (`on` absent: the opposite of what it is). A new favourite goes last.
+ * Statuses are not kept here: their favourites are the quick-conditions drawer's.
+ * @returns {object[]}  a new list
+ */
+export function toggleEffectFavourite(list, row, on=undefined) {
+  const current = cleanMemos(list);
+  if ( !row?.key || row.status ) return current;
+  const has = current.some(e => e.key === row.key);
+  const wanted = (on === undefined) ? !has : !!on;
+  if ( wanted === has ) return current;
+  return wanted ? [...current, memoOf(row)] : current.filter(e => e.key !== row.key);
+}
+
+/** The recents after applying a row: it comes first, once, `RECENT_MAX` at most. */
+export function pushRecent(list, row, max=RECENT_MAX) {
+  if ( !row?.key ) return cleanMemos(list, max);
+  return cleanMemos([memoOf(row), ...cleanMemos(list).filter(e => e.key !== row.key)], max);
+}
+
+/**
+ * What the window shows before the GM types anything: the favourites (the drawer's favourite statuses, then the favourite
+ * effects), then the recently applied rows that are not favourites. A remembered effect whose source is not in the index (its
+ * compendium is disabled) is shown from what was remembered, `missing: true`; a remembered status that no longer exists is left out,
+ * and so is a missing recent.
+ * @param {object[]} rows                      every row of the index
+ * @param {object} memory
+ * @param {string[]} [memory.statuses]         the favourite status ids
+ * @param {object[]} [memory.effects]          the favourite effects (memos)
+ * @param {object[]} [memory.recents]          the recently applied rows (memos)
+ * @returns {{ favourites: object[], recents: object[], keys: string[] }}  `keys`: every favourite key
+ */
+export function openingRows(rows, { statuses=[], effects=[], recents=[] }={}) {
+  const byKey = new Map((rows ?? []).map(row => [row.key, row]));
+  const favourites = [];
+  for ( const id of statuses ?? [] ) { const row = byKey.get(statusKey(id)); if ( row ) favourites.push(row); }
+  for ( const memo of cleanMemos(effects) ) {
+    const row = byKey.get(memo.key);
+    if ( row && !isApplicable(row) ) continue;
+    favourites.push(row ?? { ...memo, missing: true });
+  }
+  const keys = favourites.map(row => row.key);
+  const recent = cleanMemos(recents, RECENT_MAX).map(memo => byKey.get(memo.key)).filter(row => row && isApplicable(row) && !keys.includes(row.key));
+  return { favourites, recents: recent, keys };
 }

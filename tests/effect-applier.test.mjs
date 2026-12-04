@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ROW_KINDS, DURATION_PRESETS, bareCopy, distinctActors, durationData, durationSummary, filterRows, isAppliedCopy, isApplicable,
-  kindOfItemType, recipients, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems, searchable, validCustom, warningsOf
+  kindOfItemType, recipients, RECENT_MAX, cleanMemos, memoOf, openingRows, pushRecent, statusKey, toggleEffectFavourite, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems, searchable, validCustom, warningsOf
 } from "../module/scripts/core/effect-applier.mjs";
 
 const SPELLS = { id: "any.spells", type: "Item", label: "Spells", source: "Any Book" };
@@ -178,5 +178,48 @@ describe("effect applier: who receives it", () => {
     const targets = [{ actor: "a", immune: [] }, { actor: "b", immune: ["charmed"] }];
     expect(recipients(targets)).toEqual({ apply: ["a"], skipped: ["b"] });
     expect(recipients(targets, true)).toEqual({ apply: ["a", "b"], skipped: [] });
+  });
+});
+
+describe("effect applier: favourites and recents", () => {
+  const rows = [...rowsFromStatuses([{ id: "blinded", name: "Blinded", img: "" }, { id: "prone", name: "Prone", img: "" }]), ...rowsFromIndex(SPELLS, ENTRIES)];
+  const blessed = rows.find(r => r.name === "Blessed");
+  const held = rows.find(r => r.name === "Held");
+
+  it("adds and removes an effect favourite, never a status", () => {
+    let list = toggleEffectFavourite([], blessed);
+    expect(list).toEqual([{ key: blessed.key, name: "Blessed", img: "bless.webp", itemName: "Blessing of Test" }]);
+    list = toggleEffectFavourite(list, held);
+    expect(list.map(e => e.name)).toEqual(["Blessed", "Held"]);
+    expect(toggleEffectFavourite(list, blessed, true)).toEqual(list);
+    expect(toggleEffectFavourite(list, blessed).map(e => e.name)).toEqual(["Held"]);
+    expect(toggleEffectFavourite(list, rows[0])).toEqual(list);
+    expect(cleanMemos([null, { key: 3 }, { key: "a", name: "A" }, { key: "a" }, "x"])).toEqual([{ key: "a", name: "A", img: "", itemName: null }]);
+  });
+
+  it("keeps the last rows applied, the latest first, each once", () => {
+    let list = pushRecent([], blessed);
+    list = pushRecent(list, rows[1]);
+    list = pushRecent(list, blessed);
+    expect(list.map(e => e.name)).toEqual(["Blessed", "Prone"]);
+    for ( let i = 0; i < 20; i++ ) list = pushRecent(list, { key: `k${i}`, name: `N${i}` });
+    expect(list).toHaveLength(RECENT_MAX);
+    expect(list[0].key).toBe("k19");
+  });
+
+  it("opens on the favourites (statuses, then effects), then the recents that are not favourites", () => {
+    const gone = { key: "Compendium.gone.Item.x.ActiveEffect.y", name: "Gone", img: "g.webp", itemName: "Lost Book Spell" };
+    const opening = openingRows(rows, { statuses: ["prone", "nope"], effects: [memoOf(blessed), gone],
+      recents: [memoOf(held), memoOf(blessed), { key: "Compendium.gone.Item.z.ActiveEffect.w", name: "Also gone" }, memoOf(rows[0])] });
+    expect(opening.favourites.map(r => r.name)).toEqual(["Prone", "Blessed", "Gone"]);
+    expect(opening.favourites[2]).toMatchObject({ missing: true, itemName: "Lost Book Spell" });
+    expect(opening.recents.map(r => r.name)).toEqual(["Held", "Blinded"]);
+    expect(opening.keys).toEqual([statusKey("prone"), blessed.key, gone.key]);
+    expect(openingRows(rows)).toEqual({ favourites: [], recents: [], keys: [] });
+  });
+
+  it("puts the favourites first in a search", () => {
+    expect(filterRows(rows, { query: "b" }).rows.map(r => r.name)).toEqual(["Blessed", "Blinded"]);
+    expect(filterRows(rows, { query: "b", favourites: [statusKey("blinded")] }).rows.map(r => r.name)).toEqual(["Blinded", "Blessed"]);
   });
 });

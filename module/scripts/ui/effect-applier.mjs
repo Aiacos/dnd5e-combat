@@ -4,20 +4,29 @@
  *  - **Window** (GM): a search field over every status and every effect the world's compendiums and items hold, filters by kind,
  *    the picked effect with what the GM must know before applying it (a passive effect, a mere marker, an item's effect whose
  *    automations do not follow, immune creatures), the duration — the effect's own, presets, or a custom one — and « Apply ». The
- *    window stays open after applying; its last application can be taken back.
+ *    window stays open after applying; its last application can be taken back. Before anything is typed, the list opens on this
+ *    GM's favourites (a star on each row: the favourite statuses are the quick-conditions drawer's, the favourite effects are kept
+ *    per user) and on the last rows applied.
  *  - **Where it opens**: the entry « Apply an effect… » of the engine's menu on a creature (GM; removed by the world setting
  *    `effectApplierMenu`), and `api.ui.effectApplier(tokens)`.
  * The window decides nothing: it reads the rows (adapter/effect-applier.mjs) and asks runtime/effect-applier.mjs to apply.
  */
 import { MODULE_ID } from "../constants.mjs";
 import {
-  CUSTOM_EXPIRIES, CUSTOM_UNITS, DURATION_PRESETS, ROW_KINDS, durationSummary, filterRows, validCustom, warningsOf
+  CUSTOM_EXPIRIES, CUSTOM_UNITS, DURATION_PRESETS, ROW_KINDS, durationSummary, filterRows, openingRows, pushRecent, toggleEffectFavourite,
+  validCustom, warningsOf
 } from "../core/effect-applier.mjs";
 import { effectRows, loadRowEffect } from "../adapter/effect-applier.mjs";
 import { actorsOfTokens, applyEffectRow, immunitiesFor, removeApplied } from "../runtime/effect-applier.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
+import { favouriteConditions, setFavouriteCondition } from "./quick-conditions.mjs";
 
 export const EFFECT_APPLIER_MENU_SETTING = "effectApplierMenu";
+/** Per user (each GM their own, found on any machine): the favourite effects and the last rows applied, as `{ key, name, img, itemName }`. */
+export const FAVOURITES_SETTING = "effectApplierFavourites";
+export const RECENT_SETTING = "effectApplierRecent";
+
+const read = (key, fallback) => { try { return game.settings.get(MODULE_ID, key); } catch { return fallback; } };
 
 const windowId = "das-effect-applier";
 const LIMIT = 150;
@@ -111,9 +120,10 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       else if ( input.name === "customExpiry" ) this.custom.expiry = input.value;
     });
     root.addEventListener("click", event => {
-      const target = event.target.closest("[data-kind], [data-key], [data-preset], [data-do]");
+      const target = event.target.closest("[data-star], [data-kind], [data-key], [data-preset], [data-do]");
       if ( !target || !root.contains(target) ) return;
-      if ( "kind" in target.dataset ) { this.kind = target.dataset.kind || null; this.#paintFilters(); this.#paintList(); }
+      if ( target.dataset.star ) this.#star(target.dataset.star);
+      else if ( "kind" in target.dataset ) { this.kind = target.dataset.kind || null; this.#paintFilters(); this.#paintList(); }
       else if ( target.dataset.key ) this.#pick(target.dataset.key);
       else if ( target.dataset.preset ) { this.preset = target.dataset.preset; this.#paintDetail(); }
       else if ( target.dataset.do === "refresh" ) this.#load({ refresh: true });
@@ -121,7 +131,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       else if ( target.dataset.do === "undo" ) this.#undo();
     });
     root.addEventListener("dblclick", event => {
-      const row = event.target.closest("[data-key]");
+      const row = event.target.closest("[data-star]") ? null : event.target.closest("[data-key]");
       if ( row ) this.#pick(row.dataset.key).then(() => this.#apply({ preset: "own" }));
     });
     root.querySelector("input[name=query]").addEventListener("keydown", event => {
@@ -130,6 +140,12 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       if ( this.selected ) return this.#apply();
       const first = root.querySelector(".das-effect-applier__list [data-key]");
       if ( first ) this.#pick(first.dataset.key);
+    });
+    // A row is not a button (it holds the star's): Enter or Space picks it.
+    root.querySelector(".das-effect-applier__list").addEventListener("keydown", event => {
+      if ( !["Enter", " "].includes(event.key) || !event.target.matches?.(".das-effect-applier__row[data-key]") ) return;
+      event.preventDefault();
+      this.#pick(event.target.dataset.key);
     });
     this.#paintFilters();
     this.#paintList();
@@ -174,24 +190,51 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
     root.querySelector("input[name=passive]").checked = this.passive;
   }
 
+  /** One row of the list: a star (favourite or not), then what a click picks. A favourite whose source is gone can only be unstarred. */
+  #rowHtml(row, starred) {
+    const from = row.status ? loc("Applicateur.Sorte.status") : [row.itemName, row.missing ? loc("Applicateur.Favori.Absent") : row.source].filter(Boolean).join(" · ");
+    const on = !row.missing && (this.selected?.key === row.key);
+    const star = starred.has(row.key);
+    const label = loc(star ? "Applicateur.Favori.Retirer" : "Applicateur.Favori.Ajouter", { name: row.name });
+    return `<div class="das-effect-applier__row${on ? " on" : ""}${row.missing ? " missing" : ""}" role="option" aria-selected="${on}" ${row.missing ? "" : `tabindex="0" data-key="${esc(row.key)}"`}>
+        <button type="button" class="star${star ? " on" : ""}" data-star="${esc(row.key)}" aria-pressed="${star}" aria-label="${esc(label)}" data-tooltip="${esc(label)}"><i class="${star ? "fa-solid" : "fa-regular"} fa-star"></i></button>
+        ${row.img ? `<img src="${esc(row.img)}" alt="" loading="lazy">` : `<i class="fa-solid fa-circle-question"></i>`}
+        <span class="name">${esc(row.name)}<small>${esc(from)}</small></span>
+        <span class="duration">${(row.status || row.missing) ? "" : esc(durationText(row.duration))}</span>
+      </div>`;
+  }
+
+  /** What this GM remembers: the favourite statuses (the quick-conditions drawer's), the favourite effects, the recents. */
+  #memory() {
+    return { statuses: favouriteConditions(), effects: read(FAVOURITES_SETTING, []), recents: read(RECENT_SETTING, []) };
+  }
+
   #paintList() {
     const list = this.#root?.querySelector(".das-effect-applier__list");
     if ( !list ) return;
     if ( !this.rows ) { list.innerHTML = `<p class="das-muted das-effect-applier__note"><i class="fa-solid fa-spinner fa-spin"></i> ${esc(loc("Applicateur.Chargement"))}</p>`; return; }
-    const { rows, total } = filterRows(this.rows, { query: this.query, kind: this.kind, passive: this.passive, limit: LIMIT, lang: game.i18n.lang });
+    const opening = openingRows(this.rows, this.#memory());
+    this.memos = new Map(opening.favourites.map(row => [row.key, row]));
+    const starred = new Set(opening.keys);
+    const { rows, total } = filterRows(this.rows, { query: this.query, kind: this.kind, passive: this.passive, limit: LIMIT, lang: game.i18n.lang, favourites: opening.keys });
     list.dataset.total = String(total);
-    if ( !rows.length ) { list.innerHTML = `<p class="das-muted das-effect-applier__note">${esc(loc("Applicateur.Rien"))}</p>`; return; }
-    const html = rows.map(row => {
-      const from = row.status ? loc("Applicateur.Sorte.status") : [row.itemName, row.source].filter(Boolean).join(" · ");
-      const on = this.selected?.key === row.key;
-      return `<button type="button" class="das-effect-applier__row${on ? " on" : ""}" role="option" aria-selected="${on}" data-key="${esc(row.key)}">
-        ${row.img ? `<img src="${esc(row.img)}" alt="" loading="lazy">` : `<i class="fa-solid fa-circle-question"></i>`}
-        <span class="name">${esc(row.name)}<small>${esc(from)}</small></span>
-        <span class="duration">${row.status ? "" : esc(durationText(row.duration))}</span>
-      </button>`;
-    }).join("");
+    const section = (id, title, items) => items.length ? `<h4 class="das-effect-applier__section" data-section="${id}">${esc(loc(title))}</h4>${items.map(row => this.#rowHtml(row, starred)).join("")}` : "";
+    // Nothing typed, no kind chosen: the favourites, the recents, then everything.
+    const plain = !this.query.trim() && !this.kind;
+    const head = plain ? section("favourites", "Applicateur.Favori.Titre", opening.favourites) + section("recents", "Applicateur.Recents", opening.recents) : "";
+    if ( !rows.length && !head ) { list.innerHTML = `<p class="das-muted das-effect-applier__note">${esc(loc("Applicateur.Rien"))}</p>`; return; }
+    const all = head ? section("all", "Applicateur.Tous", rows) : rows.map(row => this.#rowHtml(row, starred)).join("");
     const more = (total > rows.length) ? `<p class="das-muted das-effect-applier__note">${esc(loc("Applicateur.Compte", { shown: rows.length, total }))}</p>` : "";
-    list.innerHTML = html + more;
+    list.innerHTML = head + all + more;
+  }
+
+  /** The star of a row: a status goes to the drawer's favourites (the same favourite), an effect to the effect favourites. */
+  async #star(key) {
+    const row = this.rows?.find(r => r.key === key) ?? this.memos?.get(key) ?? null;
+    if ( !row ) return;
+    if ( row.status ) await setFavouriteCondition(row.status);
+    else await game.settings.set(MODULE_ID, FAVOURITES_SETTING, toggleEffectFavourite(read(FAVOURITES_SETTING, []), row));
+    if ( this.element?.isConnected ) this.#paintList();
   }
 
   async #pick(key) {
@@ -201,7 +244,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
     this.loaded = null;
     this.force = false;
     for ( const el of this.#root.querySelectorAll(".das-effect-applier__row") ) {
-      const on = el.dataset.key === key;
+      const on = el.dataset.key === key;   // a favourite or recent row shown twice is lit twice
       el.classList.toggle("on", on);
       el.setAttribute("aria-selected", String(on));
     }
@@ -273,6 +316,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       if ( !result ) ui.notifications.warn(loc("Applicateur.Introuvable"));
       else if ( result.applied.length ) {
         this.last = result;
+        await game.settings.set(MODULE_ID, RECENT_SETTING, pushRecent(read(RECENT_SETTING, []), this.selected)).catch(() => {});
         remembered = { preset: this.preset, custom: { ...this.custom }, kind: this.kind, passive: this.passive };
       }
     } catch(err) {
@@ -280,7 +324,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       ui.notifications.error(loc("Applicateur.Erreur"));
     } finally {
       this.busy = false;
-      if ( this.element?.isConnected ) this.#paintDetail();
+      if ( this.element?.isConnected ) { this.#paintList(); this.#paintDetail(); }
     }
   }
 
@@ -344,4 +388,6 @@ export function registerEffectApplierUI() {
     name: `DND5ECOMBAT.Reglage.${EFFECT_APPLIER_MENU_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${EFFECT_APPLIER_MENU_SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
   });
+  game.settings.register(MODULE_ID, FAVOURITES_SETTING, { scope: "user", config: false, type: Array, default: [] });
+  game.settings.register(MODULE_ID, RECENT_SETTING, { scope: "user", config: false, type: Array, default: [] });
 }
