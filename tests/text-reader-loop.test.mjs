@@ -344,3 +344,40 @@ describe("§620: every rule clause has a status (bench pastes, invented texts)",
     expect(r.sentences.every(s => ["recipe", "native", "manual", "unread"].includes(s.status))).toBe(true);
   });
 });
+
+describe("family 9: teleportation and forced movement", () => {
+  const withRange = (range, body) => readText({ text: ["Rift Hop", "3rd-level conjuration", "Casting Time: 1 action", `Range: ${range}`, "Components: V",
+    "Duration: Instantaneous", body].join("\n"), language: "fr" });
+  const of = (r, kind) => r.mechanics.filter(m => m.kind === kind);
+
+  it("reads a teleport anywhere within range as the teleport recipe, the range as its distance", () => {
+    const r = withRange("120 feet", "With a crack of thunder, you teleport yourself to an unoccupied space you can see within range.");
+    expect(of(r, "teleport")).toMatchObject([{ status: "recipe", confidence: "exact", values: { distance: 120, units: "ft" } }]);
+    const loose = withRange("400 feet", "You teleport to a location within range.");
+    expect(of(loose, "teleport")).toMatchObject([{ status: "recipe", confidence: "guess", values: { distance: 400 } }]);
+  });
+
+  it("puts by hand the teleports the recipe cannot place, and a ban on teleporting", () => {
+    expect(of(withRange("60 feet", "You teleport each affected target to an unoccupied space that you can see within 60 feet of you."), "teleportOther")).toMatchObject([{ status: "manual" }]);
+    expect(of(withRange("30 feet", "You then teleport to an unoccupied space you can see within 5 feet of one of the targets."), "teleportOther")).toMatchObject([{ status: "manual" }]);
+    expect(of(withRange("60 feet", "Nothing can teleport into or out of the warded area."), "blocksTeleport")).toMatchObject([{ status: "manual", reason: "engineCannot" }]);
+    const again = withRange("Self", "You teleport up to 40 feet to an unoccupied space you can see. On each of your turns before the spell ends, you can use a bonus action to teleport in this way again.");
+    expect(of(again, "teleport")).toHaveLength(1);
+    expect(of(again, "laterTurnsAction")).toHaveLength(1);
+    expect(of(again, "teleportOther")).toEqual([]);
+    expect(again.unread).toEqual([]);
+  });
+
+  it("reads « you can pull it up to 10 feet closer to you » on a hit, with its size condition", () => {
+    const r = withRange("30 feet", "Make a melee spell attack against the target. On a hit, the target takes 1d6 piercing damage, and if it is Large or smaller, you can pull it up to 10 feet closer to you.");
+    expect(of(r, "forcedMove")).toMatchObject([{ status: "recipe", confidence: "guess", values: { on: "hit", mode: "pull", distance: 10, condition: [{ fact: "target.sizeAtMost", arg: "lg" }] } }]);
+  });
+
+  it("puts by hand the forced movement the recipe cannot place, and takes « isn't pushed » as the end of the push", () => {
+    expect(of(withRange("60 feet", "If a Large or smaller creature fails the save, that creature is also pushed up to 10 feet away from the center of the cube."), "forcedMoveOther")).toHaveLength(1);
+    expect(of(withRange("60 feet", "If the wall cuts through a creature's space when it appears, the creature is pushed to one side of the wall."), "forcedMoveOther")).toHaveLength(1);
+    expect(of(withRange("Self (15-foot cube)", "In addition, unsecured objects that are entirely within the Cube are pushed 10 feet away from you."), "forcedMoveOther")).toHaveLength(1);
+    const r = withRange("60 feet", "Each creature in a 10-foot-radius Sphere makes a Strength saving throw. On a failed save, a creature takes 2d8 bludgeoning damage and is pushed 10 feet away from the center. On a successful save, the creature takes half as much damage and isn't pushed.");
+    expect(r.unread).toEqual([]);
+  });
+});

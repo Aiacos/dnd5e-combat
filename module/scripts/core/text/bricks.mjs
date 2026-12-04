@@ -127,7 +127,12 @@ export const BRICKS = Object.freeze({
   movesConjured:   {},
   passesBarriers:  {},
   secondaryTarget: {},
-  conditionalDamage: {}
+  conditionalDamage: {},
+  // §621: a teleport the recipe cannot place (another creature, beside a target), forced movement it cannot place (an area's centre,
+  // upward, to one side, a distance by formula, an object).
+  teleportOther:   {},
+  forcedMoveOther: {},
+  blocksTeleport:  {}
 });
 
 /** Every mechanic the reader can name. Each has its label, `DND5ECOMBAT.Lecture.Mecanique.<kind>` (lang/). */

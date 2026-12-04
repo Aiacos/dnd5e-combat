@@ -49,7 +49,7 @@ const SCENE_EFFECT = /\bextinguish[a-z]* [^.]*?\bflames?\b[^.,;]*|\b(?:ignites?|
 const RESIDUE = /\b(?:push(?:ed|es)?|pull(?:ed|s)?|teleport(?:s|ed)?|leaps?|melee|ranged|critical hit|bonus action|barriers?|ability modifier|knocked|if (?:it|the target|the creature) is (?:within|more than) \d+ feet)\b/i;
 
 /** Sentences that only finish a rule read in the sentence before: never reported as not understood. */
-const TAILS = /^On a successful save, the spell ends(?: on (?:that|the) (?:creature|target))?\.?$|^On a failed save, the spell continues\.?$|\bmakes this save only once per turn\b/i;
+const TAILS = /\bisn't (?:pushed|pulled)\b[^.]*\.?$|^On a successful save, the spell ends(?: on (?:that|the) (?:creature|target))?\.?$|^On a failed save, the spell continues\.?$|\bmakes this save only once per turn\b/i;
 
 
 /**
@@ -150,6 +150,16 @@ const RULE_READERS = [
 
   // Pushed, pulled. The parsing of the move itself is the stat-block reader's (monsterPushes); when it happens is the spell's.
   function forcedMove(s, ctx) {
+    // §621: "you can pull it up to 10 feet closer to you", "you can push it up to 10 feet away": the caster moves the target.
+    const active = /\byou can (pull|push) (?:it|the target|that creature|the creature) (?:up to )?(\d+) feet (?:closer to you|toward you|away(?: from you)?)\b/i.exec(s);
+    if ( active ) {
+      const moment = momentOf(s, ctx);
+      if ( !moment.on ) return [];
+      const size = /\bif (?:it|the target) is (Tiny|Small|Medium|Large|Huge) or smaller\b/i.exec(s)?.[1];
+      const sizeAtMost = size ? { tiny: "tiny", small: "sm", medium: "med", large: "lg", huge: "huge" }[size.toLowerCase()] : null;
+      return [{ kind: "forcedMove", confidence: "guess", fragment: active[0],
+        values: { on: moment.on, mode: active[1].toLowerCase(), distance: Number(active[2]), units: "ft", ...(sizeAtMost ? { condition: [{ fact: "target.sizeAtMost", arg: sizeAtMost }] } : {}) } }];
+    }
     if ( !/\b(?:pushed|pulled|pushes|pulls)\b/i.test(s) || /\bobjects?\b[^.]*\b(?:are|is) (?:pushed|pulled)\b/i.test(s) ) return [];
     const [move] = monsterPushes(s, { attack: true });
     if ( !move ) return [];
@@ -185,11 +195,35 @@ const RULE_READERS = [
   },
 
   // Teleporting oneself.
-  function teleport(s) {
+  function teleport(s, ctx) {
     const m = /\b(?:you )?teleport(?:s|ing)? up to (\d+) feet to an unoccupied space (?:that )?(?:you|it) can see\b/i.exec(s);
     if ( m ) return [{ kind: "teleport", values: { distance: Number(m[1]), units: "ft" }, confidence: "exact", fragment: m[0] }];
     const loose = /\b(?:you|it) (?:can )?teleports? up to (\d+) feet\b/i.exec(s);
-    return loose ? [{ kind: "teleport", values: { distance: Number(loose[1]), units: "ft" }, confidence: "guess", fragment: loose[0] }] : [];
+    if ( loose ) return [{ kind: "teleport", values: { distance: Number(loose[1]), units: "ft" }, confidence: "guess", fragment: loose[0] }];
+    // §621: the caster teleports anywhere within the spell's range ("You teleport yourself to an unoccupied space you can see within
+    // range"): the range is the distance. Word for word only for a space the caster sees.
+    const within = /\bYou (?:can )?teleport(?: yourself)? to (an unoccupied space (?:that )?you can see|a location|a spot|an unoccupied space) within range\b/i.exec(s);
+    const range = ctx?.range;
+    if ( within && (range?.units === "ft") && Number(range.value) ) {
+      return [{ kind: "teleport", values: { distance: Number(range.value), units: "ft" }, confidence: /you can see/i.test(within[1]) ? "exact" : "guess", fragment: within[0] }];
+    }
+    // Teleports the recipe cannot place: another creature, a destination beside a target — by hand.
+    const other = /\bteleports? (?:each|one|the|that|a|every) (?:affected |other |willing )*(?:targets?|creatures?|objects?)\b[^.]*|\b(?:it|the creature|the target|that creature) teleports? to\b[^.]*|\bteleport to an unoccupied space (?:that )?you can see within \d+ feet of (?:one of )?the targets?\b[^.]*/i.exec(s);
+    if ( other ) return [{ kind: "teleportOther", values: {}, confidence: "exact" }];
+    // Teleportation forbidden in or out of an area ("Nothing can teleport into or out of the warded area").
+    const blocked = /\b(?:can(?:'|no)t|cannot|no one can|Nothing can|creatures can't) (?:enter or exit the area using )?teleport(?:ation)?\b|\busing teleportation\b/i.exec(s);
+    if ( blocked ) return [{ kind: "blocksTeleport", values: {}, confidence: "exact" }];
+    // Any other teleport the text describes (a group, a destination prepared beforehand): by hand.
+    // Not a teleport on later turns or of the spell's own area or creature (`laterTurnsAction`, `movableZone` read those).
+    if ( /\bteleport(?:s|ed|ing)?\b/i.test(s) && !/\bteleportation circle\b|\blater turns\b|\bin this way again\b|\bteleport (?:the|it|this) (?!target\b|creature\b)/i.test(s) ) return [{ kind: "teleportOther", values: {}, confidence: "guess" }];
+    return [];
+  },
+
+  // §621: forced movement the recipe cannot place — from or toward an area's centre, upward, to one side, a distance by formula, an
+  // object moved: understood, played by hand.
+  function forcedMoveOther(s) {
+    const m = /\b(?:pushed|pulled) (?:up to \d+ feet )?(?:\d+ feet )?(?:away from|toward) the cent(?:er|re)\b[^.,;]*|\bpulled \d+ feet higher\b[^.,;]*|\bpushed to one side\b[^.]*|\bpush(?:es)? the target up to \d+ feet plus\b[^.]*|\b(?:(?:The|An?|Each) )?(?:unsecured )?objects?\b[^.]*?\b(?:is|are) (?:pushed|pulled)\b[^.]*|\battempts to push\b[^.]*|\bpull the object\b[^.]*/i.exec(s);
+    return m ? [{ kind: "forcedMoveOther", values: {}, confidence: "exact", fragment: m[0].trim() }] : [];
   },
 
   // Extra damage on the bearer's hits.
@@ -417,7 +451,8 @@ const RULE_READERS = [
     return [{ kind: "difficultTerrain", values, confidence: (ctx.has.area && !option) ? "exact" : "guess", fragment: m[0] }];
   },
   function movableZone(s) {
-    const m = /\bmove (?:the|it|this) (?:Cylinder|Cube|Sphere|Emanation|Cone|Line|area|cloud|fog|beam|wall) up to (\d+) feet\b/.exec(s);
+    // §621: also "teleport the Cube up to 30 feet".
+    const m = /\b(?:move|teleport) (?:the|it|this) (?:Cylinder|Cube|Sphere|Emanation|Cone|Line|area|cloud|fog|beam|wall) up to (\d+) feet\b/.exec(s);
     return m ? [{ kind: "movableZone", values: { distance: Number(m[1]), units: "ft" }, confidence: "guess", fragment: m[0] }] : [];
   },
   function obscures(s, ctx) {
@@ -500,7 +535,8 @@ const RULE_READERS = [
         ...(/\b(?:the spell|the effect|it) ends\b/i.test(s.slice(willing.index)) ? { ends: true } : {}) };
       out.push({ kind: "willinglyMoves", values, confidence: (far && hurt) ? "exact" : "guess" });
     }
-    const later = /\b(?:take|use) an? (?:Bonus Action|Magic action|action) on (?:each of )?(?:your |a )?(?:later|subsequent) turns?\b|\bAs an? (?:Bonus Action|Magic action|action) on (?:each of )?your later turns\b/i.exec(s);
+    // §621: also "On each of your turns before the spell ends, you can use a bonus action to teleport in this way again".
+    const later = /\b(?:take|use) an? (?:Bonus Action|Magic action|action) on (?:each of )?(?:your |a )?(?:later|subsequent) turns?\b|\bAs an? (?:Bonus Action|Magic action|action) on (?:each of )?your later turns\b|\bOn each of your turns\b[^.]*?\b(?:use|take) an? (?:Bonus Action|Magic action|action)\b[^.]*\bagain\b/i.exec(s);
     if ( later && !/\bmove the [A-Za-z]+ up to \d+ feet\b/i.test(s) ) out.push({ kind: "laterTurnsAction", values: {}, confidence: "exact" });
     // The bearer hidden from sight: "you are heavily obscured to creatures more than 10 feet away".
     const hidden = SELF_OBSCURED.exec(s);
@@ -822,7 +858,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( rulesRead && (head.nature !== "creature") ) {
     // `nature`: a spell, a feat, an item… (who carries a rule); `self`: a "Self" range (the caster bears the effect); `statuses`: the
     // conditions read so far (a later "A Restrained creature can…" or "The target … can make a check" speaks of them).
-    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration,
+    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration, range: head.fields.range ?? null,
       get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) }, area: statements.areas[0] ?? null };
