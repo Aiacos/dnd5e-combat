@@ -44,7 +44,7 @@ export function replacesConcentration(held, limit) {
 }
 
 /**
- * §626: an effect that depended on a concentration has just been removed. dnd5e only links one way (ending concentration removes its
+ * §627: an effect that depended on a concentration has just been removed. dnd5e only links one way (ending concentration removes its
  * dependents); nothing looks at a concentration left with nothing to sustain. Is the caster asked whether to end it?
  * Never when something is still held (another bearer, an area, a summoned creature, a trace), when the spell keeps an activity that
  * costs no slot (the mark can be moved: Hunter's Mark, Hex), or when the concentration is itself running out.

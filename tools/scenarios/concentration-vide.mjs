@@ -1,5 +1,5 @@
 /**
- * §626: dnd5e links concentration to its effects one way only — ending concentration removes them, removing them never ends it. When
+ * §627: dnd5e links concentration to its effects one way only — ending concentration removes them, removing them never ends it. When
  * the LAST effect a concentration sustained is removed (by hand from Combat UI's effect strip, by a repeated save, by a death), the
  * engine asks the caster (here the GM: no player is connected) whether to end it; without an answer it stays.
  *  1. Bless on two allies: removing it from the first asks nothing (the other still bears it); removing it from the last opens the
@@ -13,7 +13,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 
 export default {
-  name: "concentration with nothing left to sustain — the caster is asked whether to end it (§626)",
+  name: "concentration with nothing left to sustain — the caster is asked whether to end it (§627)",
 
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();

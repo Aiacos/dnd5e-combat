@@ -92,13 +92,13 @@ async function onSave(message) {
   if ( save.prompt ) await game.messages.get(save.prompt)?.delete();
 }
 
-/** §626: the concentrations whose question is pending or open (one question each, however many effects go together). */
+/** §627: the concentrations whose question is pending or open (one question each, however many effects go together). */
 const emptyAsked = new Set();
-/** §626: several effects of one spell go together (a batch, one per target): the count is read once they are all gone. */
+/** §627: several effects of one spell go together (a batch, one per target): the count is read once they are all gone. */
 const EMPTY_SETTLE_MS = 400;
 
 /**
- * §626: the last effect a concentration sustained has been removed (by hand, a repeated save, a death): its caster — the connected
+ * §627: the last effect a concentration sustained has been removed (by hand, a repeated save, a death): its caster — the connected
  * player, otherwise the GM — is asked whether to end it. No answer: it stays, as dnd5e leaves it.
  * @param {ActiveEffect} concentration
  */
@@ -132,7 +132,7 @@ async function onEmptied(concentration) {
 
 export function registerConcentration() {
   CONFIG.queries[CONCENTRATION_QUERY] = handleConcentrationQuery;   // sur tous les clients : c'est le joueur qui répond
-  CONFIG.queries[EMPTY_CONCENTRATION_QUERY] = handleEmptyConcentrationQuery;   // §626, on every client: the player answers
+  CONFIG.queries[EMPTY_CONCENTRATION_QUERY] = handleEmptyConcentrationQuery;   // §627, on every client: the player answers
   route("createChatMessage", message => {
     if ( message.type === "prompt" ) return onPrompt(message);
     if ( message.type === "save" ) return onSave(message);
@@ -142,7 +142,7 @@ export function registerConcentration() {
   // sauvegarde ratée, mort, effet supprimé à la main) : la suppression de l'effet est vue par tous les
   // clients, le MJ actif retire les zones. Pas `dnd5e.endConcentration` : hook local au client qui a mis fin.
   route("deleteActiveEffect", async effect => {
-    // §626: an effect the concentration sustained goes; if it was the last, its caster is asked (not awaited: a window may stay open).
+    // §627: an effect the concentration sustained goes; if it was the last, its caster is asked (not awaited: a window may stay open).
     const sustaining = concentrationOfDependent(effect);
     if ( sustaining ) onEmptied(sustaining).catch(err => console.error(`${MODULE_ID} | empty concentration`, err));
     if ( !isConcentrationEffect(effect) ) return;

@@ -215,15 +215,15 @@ export async function removeRegionsOf(effectUuid) {
 }
 
 /* -------------------------------------------- */
-/*  §626: a concentration left with nothing      */
+/*  §627: a concentration left with nothing      */
 /* -------------------------------------------- */
 
-/** §626: the question "end this concentration?" sent to the caster's connected player; the answer is true to end it. */
+/** §627: the question "end this concentration?" sent to the caster's connected player; the answer is true to end it. */
 export const EMPTY_CONCENTRATION_QUERY = `${MODULE_ID}.emptyConcentration`;
 export const EMPTY_CONCENTRATION_TIMEOUT = 40000;
 
 /**
- * §626: the caster's concentration effect a removed effect depended on (`flags.dnd5e.dependentOn`, set by dnd5e's effect application
+ * §627: the caster's concentration effect a removed effect depended on (`flags.dnd5e.dependentOn`, set by dnd5e's effect application
  * and by `placeItemEffect`), when it still exists; null otherwise (not a dependent, or the concentration is the one going).
  * @param {ActiveEffect} effect  The effect that has just been deleted.
  * @returns {ActiveEffect|null}
@@ -237,7 +237,7 @@ export function concentrationOfDependent(effect) {
 }
 
 /**
- * §626: does this concentration sustain nothing any more, so that its caster is asked whether to end it? Counted: dnd5e's dependents
+ * §627: does this concentration sustain nothing any more, so that its caster is asked whether to end it? Counted: dnd5e's dependents
  * (effects, enchantments, granted items), the areas and summoned creatures the engine ties to it, the caster's traces.
  * @param {ActiveEffect} concentration
  * @returns {boolean}
@@ -257,7 +257,7 @@ export function concentrationHoldsNothing(concentration) {
 }
 
 /**
- * §626: the window "nothing is sustained any more: end the concentration?", on this client. Without an answer in the delay of the
+ * §627: the window "nothing is sustained any more: end the concentration?", on this client. Without an answer in the delay of the
  * combat windows: it is kept (what dnd5e does by itself).
  * @returns {Promise<boolean>}  true: end it.
  */
@@ -275,7 +275,7 @@ export async function askEmptyConcentration(actor, spell) {
   return answer === "end";
 }
 
-/** §626: on the player's client — the same window. Only a GM sends this query in play. */
+/** §627: on the player's client — the same window. Only a GM sends this query in play. */
 export async function handleEmptyConcentrationQuery({ actor: actorUuid, spell="" }={}, { user=null }={}) {
   if ( !fromTrusted(user) ) { console.warn(`${MODULE_ID} | emptyConcentration query from ${user.name} refused: only a GM sends it`); return false; }
   const actor = await fromUuid(actorUuid);

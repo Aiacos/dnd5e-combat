@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { asksEmptyConcentration } from "../module/scripts/core/concentration.mjs";
 
-describe("§626: a concentration left with nothing to sustain", () => {
+describe("§627: a concentration left with nothing to sustain", () => {
   it("asks when nothing is held any more", () => {
     expect(asksEmptyConcentration({})).toBe(true);
     expect(asksEmptyConcentration({ dependents: 0, regions: 0, summons: 0, traces: 0 })).toBe(true);
