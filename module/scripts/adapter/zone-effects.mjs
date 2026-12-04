@@ -34,6 +34,16 @@ export async function holdDifficultTerrain(region) {
     for ( const behavior of own ) if ( behavior.disabled === due ) await behavior.update({ disabled: !due });
     if ( !due ) return null;
   }
+  // Arcana lot 7 (F11): the data already brings the behavior (an activity behavior of dnd5e 6, Grave Ground) — `enemiesOnly` still
+  // spares the caster's side (`ignoredDispositions`, as below).
+  if ( own.length && rule.enemiesOnly ) {
+    const caster = activity.actor?.token ?? activity.actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+    for ( const behavior of own ) {
+      const ignored = Array.from(behavior.system?.ignoredDispositions ?? []);
+      if ( (behavior.type !== "dnd5e.difficultTerrain") || !caster || ignored.includes(caster.disposition) ) continue;
+      await behavior.update({ "system.ignoredDispositions": [...ignored, caster.disposition] });
+    }
+  }
   if ( own.length ) return null;
   // §172 : un autre multiplicateur que ×2 (Mur d'épines : ×4) — le comportement « coût de déplacement » du cœur V14
   // (client/data/region-behaviors/increase-movement-cost.mjs, `difficulties`). Tous les modes : le schéma ne garde que les siens (il

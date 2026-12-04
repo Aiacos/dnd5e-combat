@@ -244,6 +244,17 @@ export function pulseTargets(tokens, casterDisposition, max) {
   return max ? ordered.slice(0, max) : ordered;
 }
 
+/**
+ * Arcana lot 7 (F11): `zoneGroup` — has this creature already been affected this turn by another area of the same cast (Grave Ground's
+ * four squares)? Each movement (`moves`) still counts.
+ * @param {Array<AreaState|null>} siblings  The states of the cast's other areas.
+ * @param {{event: string, token: string, turnKey: string}} context
+ */
+export function hitInGroup(siblings, { event, token, turnKey }) {
+  if ( event === "moves" ) return false;
+  return (siblings ?? []).some(s => !!s && (s.turnKey === turnKey) && (s.hit ?? []).includes(token));
+}
+
 /** Note qu'un token vient d'être touché. Changer de tour de jeu efface la mémoire du précédent. */
 export function markHit(area, { token, turnKey }) {
   const hit = area.turnKey === turnKey ? area.hit : [];

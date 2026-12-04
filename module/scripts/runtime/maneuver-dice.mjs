@@ -19,6 +19,8 @@
  *  - `swapPlaces` (Chassé-croisé) : l'auteur et la créature visée, à 1,50 m, échangent leurs places — elle par une téléportation,
  *    lui par un pas (1,50 m de son déplacement), tous deux sans attaque d'opportunité ; `rolledAc.to: "choose"` : le dé à la CA de
  *    l'un ou de l'autre, au choix de l'auteur.
+ *    Arcana lot 7 (F6): `swapPlaces.teleport` — a teleport swap, as far as the activity reaches, no movement spent, from a teleport
+ *    activity (Benign Transposition, Fiendish Swap); no creature targeted: no swap (core/swap.mjs).
  *  - `commandStrike` (Frappe commandée) : la créature visée reçoit l'ordre (`commanded` dans le budget de son tour : sa prochaine
  *    attaque d'arme ce tour-ci se paie par sa Réaction, runtime/turn.mjs) et le dé promis à ses dégâts (`pendingDie`, `against: "any"`).
  *
@@ -44,6 +46,9 @@ import { payWithoutUse } from "../adapter/reactions.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { movementCap } from "./actions.mjs";
+import { askAnyway } from "./turn.mjs";
+import { swapActivities, swapIssues } from "../core/swap.mjs";
+import { lengthIn } from "../adapter/units.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, sleep, say, locEsc } from "./shared.mjs";
 
@@ -235,6 +240,45 @@ async function sweep(resolution, actor, attacker) {
   }
 }
 
+/**
+ * Arcana lot 7 (F6): how far a teleport swap reaches, in the scene's units — the activity's teleport distance (a teleport activity),
+ * else its range; null when neither is a length (no limit).
+ */
+function swapReach(activity, scene) {
+  const own = (activity?.type === "teleport") ? activity.teleport : null;
+  const source = (own && Number.isFinite(Number(own.value)) && (Number(own.value) > 0)) ? own : activity?.range;
+  const value = Number(source?.value);
+  if ( !Number.isFinite(value) || (value <= 0) || !(source?.units in (CONFIG.DND5E.movementUnits ?? {})) ) return null;
+  return lengthIn(value, source.units, scene.grid.units);
+}
+
+/**
+ * Arcana lot 7 (F6): a teleport swap (`swapPlaces.teleport`) — both creatures teleport (`blink`: no movement spent, no opportunity
+ * attack). No creature targeted: nothing (the activity's own teleport stays). Too far, or too large: the reason, and it can be forced.
+ * True when done.
+ */
+async function teleportSwap(activity, rule, self, other) {
+  if ( !other?.actor || (other === self) ) return false;
+  const scene = self.parent;
+  const reach = swapReach(activity, scene);
+  const issues = swapIssues(rule, { distance: distanceBetween(self, other).value, reach, size: other.actor.system?.traits?.size ?? null,
+    sizes: Object.keys(CONFIG.DND5E.actorSizes ?? {}) });
+  if ( issues.length ) {
+    const lines = issues.map(i => loc(`Echange.${i}`, { name: other.name, distance: Math.round((reach ?? 0) * 10) / 10, units: scene.grid.units,
+      size: CONFIG.DND5E.actorSizes?.[rule.maxSize]?.label ?? rule.maxSize ?? "" }));
+    if ( !(await askAnyway(`${activity.item.name} — ${other.name}`, lines, { actor: activity.actor, item: activity.item, token: self })) ) return false;
+  }
+  const at = t => { const p = t._source; return { x: p.x, y: p.y, elevation: p.elevation ?? 0, level: p.level ?? null }; };
+  const from = at(self), to = at(other);
+  const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true } };
+  await other.move([{ ...from, snapped: true, action: "blink" }], options);
+  await self.move([{ ...to, snapped: true, action: "blink" }], options);
+  // The table sees and hears it (DAS rule: feedback seen and heard by every client).
+  notice(self, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });
+  log(`${activity.item.name}: ${self.name} and ${other.name} swap places (teleport)`);
+  return true;
+}
+
 /** Chassé-croisé : les places échangées ; true si c'est fait. */
 async function swapPlaces(item, self, other) {
   const grid = self.parent.grid;
@@ -291,7 +335,11 @@ async function onUsageCard(message) {
   const self = speakerTokenOf(message) ?? tokenOf(activity.actor);
   const other = fromUuidSync(message.system?.targets?.[0]?.token ?? "", { strict: false });
   if ( entry.commandStrike?.activity === activity.id ) await commandStrike(activity, activity.actor, other);
-  const swapped = (entry.swapPlaces?.activity === activity.id) && self ? await swapPlaces(activity.item, self, other) : true;
+  const swaps = swapActivities(entry.swapPlaces).includes(activity.id) && !!self;
+  // A teleport swap: the first creature targeted other than the user (Fiendish Swap targets two creatures, the vestige among them).
+  const partner = () => (message.system?.targets ?? []).map(t => fromUuidSync(t?.token ?? "", { strict: false })).find(t => t && (t !== self)) ?? null;
+  const swapped = !swaps ? true
+    : (entry.swapPlaces.teleport ? await teleportSwap(activity, entry.swapPlaces, self, partner()) : await swapPlaces(activity.item, self, other));
   if ( swapped && (entry.rolledAc?.activity === activity.id) && (entry.rolledAc.to === "choose") && self ) await chosenAc(activity, entry.rolledAc, self, other);
 }
 

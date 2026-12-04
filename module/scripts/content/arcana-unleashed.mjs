@@ -279,8 +279,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "arcane-omens": { rollBonus: { activity: "MBWXpknHLq8lJqfW", on: ["save"], others: { range: 30, units: "ft" } } },
   // Transmuted Anatomy, Resilient Anatomy: 1d4 added to a failed Constitution save, by Reaction.
   "transmuted-anatomy": { rollBonus: { activity: "7xhPWk70XHRpFMlp", on: ["save"], abilities: ["con"] } },
-  // Portal Jumper, Portal Step: once per turn. Its cost in movement (15 feet): lot 7.
-  "portal-jumper": { usageLimits: { Fc2kkq313ZM4xd7K: { oncePerTurn: true } } },
+  // Portal Jumper, Portal Step: once per turn, and it costs 15 feet of the turn's movement (lot 7, F6).
+  "portal-jumper": { usageLimits: { Fc2kkq313ZM4xd7K: { oncePerTurn: true, movement: { distance: 15, units: "ft" } } } },
 
   // --- Magic items ---
   "potion-of-dragons-breath-black": dragonBreath(DRAGON_BREATH.black),
@@ -344,7 +344,17 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "recuperative-teleport": { teleport: { activity: "OKgvnqHKGFdxGbGX", then: "icCchVlCMFtRBHLr" } },
   // Healing Touch (Celestial and generic Vestige, under the shared `divine-power`): the healing ends one condition among Blinded,
   // Deafened and Poisoned, for that activity only (another module's "Divine Power" has no such activity).
-  "divine-power": { cures: ["blinded", "deafened", "poisoned"], curesOn: "RgLGwyjSIVJY9JkJ" },
+  // Fiendish Swap (Fiendish and generic Vestige, same item): the vestige and the creature targeted with it swap places by teleport (lot 7, F6).
+  "divine-power": { cures: ["blinded", "deafened", "poisoned"], curesOn: "RgLGwyjSIVJY9JkJ",
+    swapPlaces: { activity: "5PvwWn8gYFEYvlRb", teleport: true } },
+  // Benign Transposition (Conjuration subclass, one teleport activity per level band): or swap places with a creature targeted at use,
+  // at most Medium (lot 7, F6). The Conjurer Archmage's (its own identifier, content/sources.mjs): no size in its stat block.
+  "benign-transposition": { swapPlaces: { activity: ["XGlCM8g2WBOVrBsa", "X0xlrwpdQWfBfJTv"], teleport: true, maxSize: "med" } },
+  "aun-benign-transposition": { swapPlaces: { activity: "FM1jx9iCe8ufCsfg", teleport: true } },
+  // Grave Ground: difficult terrain for the caster's enemies only (the data's activity behavior applies to every creature), the save
+  // again on entering and at the end of a turn, once per turn across the four squares of the cast (lot 7, F11).
+  "grave-ground": { difficultTerrain: { enemiesOnly: true }, zoneGroup: true,
+    triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "jwIXpaU9TwBpzu84" }] }] },
   // Pact Bond of the Celestial Vestige: the three other vestiges' feature carries its effect, this one has none (its own identifier,
   // content/sources.mjs).
   "celestial-pact-bond": {

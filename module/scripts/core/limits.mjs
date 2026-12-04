@@ -24,7 +24,7 @@
  *   « wrongLight ».
  */
 export function usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remaining, moved=false, underEffect=null, barredByEffect=null,
-  light=null }) {
+  light=null, movementLeft=null, movementCost=null }) {
   const issues = [];
   if ( rule?.oncePerTurn && inCombat ) {
     if ( !ownTurn ) issues.push("notOwnTurn");
@@ -38,6 +38,10 @@ export function usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remain
   // `automatic` : le moteur joue déjà cette activité de lui-même (un déclencheur du même item) ; la lancer en plus à la main la jouerait
   // deux fois (Marteau de tonnerre, Guide 3.0.0 : « Thunderclap »). Refus forçable, en combat ou non.
   if ( rule?.automatic ) issues.push("automatic");
+  // Arcana lot 7 (F6): `movement` — the use costs movement (Portal Jumper); less left this turn than it costs. Out of combat: nothing.
+  if ( rule?.movement && inCombat && Number.isFinite(movementLeft) && Number.isFinite(movementCost) && (movementLeft < movementCost - 1e-6) ) {
+    issues.push("movementCost");
+  }
   return issues;
 }
 

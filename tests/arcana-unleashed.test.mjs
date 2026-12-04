@@ -473,3 +473,37 @@ describe("Arcana Unleashed module: ammunition and spell components (lot 6)", () 
     });
   }
 });
+
+describe("Arcana Unleashed module: moves and areas (lot 7)", () => {
+  const valid = id => expect(validateEntry(ARCANA_UNLEASHED[id], { facts }), id).toEqual([]);
+
+  it("Benign Transposition (subclass): both activities, a teleport swap with a creature at most Medium", () => {
+    expect(CONTENT["benign-transposition"].swapPlaces).toEqual({ activity: ["XGlCM8g2WBOVrBsa", "X0xlrwpdQWfBfJTv"], teleport: true, maxSize: "med" });
+    valid("benign-transposition");
+  });
+
+  it("Benign Transposition (Conjurer Archmage): its pinned identifier, a teleport swap, no size limit", () => {
+    expect(SOURCE_IDENTIFIERS["aunConjurerArchm.IrxKBDlaxHMHyHMP"]).toBe("aun-benign-transposition");
+    expect(CONTENT["aun-benign-transposition"].swapPlaces).toEqual({ activity: "FM1jx9iCe8ufCsfg", teleport: true });
+    valid("aun-benign-transposition");
+  });
+
+  it("Fiendish Swap (Fiendish and generic Vestige): a teleport swap, Healing Touch's cure kept", () => {
+    expect(CONTENT["divine-power"].swapPlaces).toEqual({ activity: "5PvwWn8gYFEYvlRb", teleport: true });
+    expect(CONTENT["divine-power"].curesOn).toBe("RgLGwyjSIVJY9JkJ");
+    valid("divine-power");
+  });
+
+  it("Portal Jumper: once per turn, and 15 feet of movement", () => {
+    expect(CONTENT["portal-jumper"].usageLimits.Fc2kkq313ZM4xd7K).toEqual({ oncePerTurn: true, movement: { distance: 15, units: "ft" } });
+    valid("portal-jumper");
+  });
+
+  it("Grave Ground: difficult terrain for enemies only, the save again on entering and at turn end, one area across its squares", () => {
+    const entry = CONTENT["grave-ground"];
+    expect(entry.difficultTerrain).toEqual({ enemiesOnly: true });
+    expect(entry.zoneGroup).toBe(true);
+    expect(entry.triggers).toEqual([{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "jwIXpaU9TwBpzu84" }] }]);
+    valid("grave-ground");
+  });
+});

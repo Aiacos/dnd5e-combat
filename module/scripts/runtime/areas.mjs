@@ -1,4 +1,4 @@
-import { turnKeyOf, shouldTrigger, markHit, entersArea, positionBeforeAreaMove, sliceOf, stepsInside, siblingFor, hitKey, pulseFor, pulseTargets, pickedAtPose } from "../core/area.mjs";
+import { turnKeyOf, shouldTrigger, hitInGroup, markHit, entersArea, positionBeforeAreaMove, sliceOf, stepsInside, siblingFor, hitKey, pulseFor, pulseTargets, pickedAtPose } from "../core/area.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { spellRetypes } from "../adapter/messages.mjs";
 import { contentOf } from "../adapter/content.mjs";
@@ -49,8 +49,24 @@ function isAffectable(token, state) {
  * La zone agit sur un token, si ses règles le veulent et s'il n'a pas déjà été touché ce tour.
  * Les écritures de la mémoire « déjà touché » sont mises en série par région.
  */
+/**
+ * Arcana lot 7 (F11): the usage message id when the region is one of the areas of a cast declared `zoneGroup` (several templates, one
+ * area), else null.
+ */
+function groupOf(region) {
+  const usage = readAreaState(region)?.usage ?? null;
+  const item = usage ? game.messages.get(usage)?.getAssociatedActivity?.()?.item : null;
+  return (item && (contentOf(item).entry?.zoneGroup === true)) ? usage : null;
+}
+
+/** Arcana lot 7 (F11): the states of the other areas of the same cast. */
+const groupSiblings = (region, usage) => (region.parent?.regions ?? []).filter(r => r !== region).map(r => readAreaState(r))
+  .filter(s => s?.usage === usage);
+
 function tick(region, token, event, turnKey=currentTurnKey(), { times=1 }={}) {
-  return enqueue(`area:${region.id}`, async () => {
+  // Arcana lot 7 (F11): the areas of one `zoneGroup` cast share one queue, so a creature in two of them is affected once.
+  const group = groupOf(region);
+  return enqueue(group ? `area-group:${group}` : `area:${region.id}`, async () => {
     const state = readAreaState(region);
     if ( !state?.usage || !isAffectable(token, state) ) return;
     // §187 : hors combat, chaque entrée sur des chausse-trapes compte (pas de « tour » qui remettrait la mémoire à zéro).
@@ -60,6 +76,7 @@ function tick(region, token, event, turnKey=currentTurnKey(), { times=1 }={}) {
     if ( !shouldTrigger(state, context) ) return;
     const usageMessage = game.messages.get(state.usage);
     if ( !usageMessage ) return;
+    if ( group && hitInGroup(groupSiblings(region, state.usage), context) ) return;
     await writeAreaState(region, { ...state, ...markHit(state, context) });
     log(`${region.name}: ${token.name} (${event})`);
     announce(event, { actor: token.actor, target: token.actor, region: region.uuid, usage: state.usage });

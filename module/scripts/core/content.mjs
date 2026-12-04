@@ -121,7 +121,7 @@
  *                                               naît ni ne la traverse — on n'entend ni ce qui est dedans, ni à travers
  *                                               (adapter/hearing.mjs)
  *     usageLimits?: { <id d'activité>: { oncePerTurn?, whenEmpty?, lowestSlot?, noDialog?, cost?, unmoved?, whileEffect?, unlessEffect?,
- *                                               automatic?, light? } }
+ *                                               automatic?, light?, movement? } }
  *                                               limites d'utilisation que dnd5e ne contrôle pas (§16.40, core/limits.mjs) :
  *                                               une fois à chacun de vos tours ; seulement si l'item `whenEmpty` n'a plus
  *                                               d'utilisation ; `lowestSlot` : l'emplacement le plus bas, sans fenêtre ;
@@ -136,7 +136,9 @@
  *                                               (forçable). Une activité ajoutée par un enchantement (id tiré au hasard) se
  *                                               lit sous l'id de l'activité d'origine (adapter/limits.mjs, `riderOriginId`) ;
  *                                               `light` : ["dim", "dark"]… — seulement dans l'une de ces lumières (Ne faire
- *                                               qu'un avec les ombres)
+ *                                               qu'un avec les ombres) ; Arcana lot 7 (F6): `movement: { distance, units }` —
+ *                                               in combat, the use costs that much of the turn's movement (Portal Jumper: 15 ft),
+ *                                               refused (forceable) when less is left
  *     effectsExpire?: "longRest"|"shortRest"    les effets que l'item pose prennent fin à ce repos du porteur (expiration
  *                                               native de dnd5e, `duration.expiry`) — Prière de guérison, §16.38
  *     revealsInvisible?: true                   le porteur d'un effet de l'item « ne peut pas bénéficier de l'état
@@ -236,6 +238,8 @@
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/inspiration.mjs)
+ *     zoneGroup?: true                          Arcana lot 7 (F11): the areas one cast places (several templates, Grave Ground:
+ *                                               four 10-foot squares) are one area — a creature is affected once per turn across them
  *     ammunitionHit?: { activity, wounds? }     Arcana Unleashed (F7): on an ammunition item — when an attack that fired it hits,
  *                                               its activity is played on each creature hit (a save activity: its saving throw;
  *                                               another: used on the creature, so the item's `dispel`, `noReactions`… apply);
@@ -900,8 +904,12 @@
  *     rolledAc?: { activity, effect, to? }      §89 : l'activité lance le dé de son `roll` et pose l'effet de l'item sur l'auteur, le
  *                                               bonus de CA écrit dedans (Jeu de jambes évasif) ; §90 `to: "choose"` : sur l'auteur
  *                                               ou sur la créature visée, au choix de l'auteur (Chassé-croisé)
- *     swapPlaces?: { activity }                 §90 : l'activité échange les places de l'auteur et de la créature visée (Chassé-croisé :
- *                                               1,50 m de déplacement de l'auteur, sans attaque d'opportunité)
+ *     swapPlaces?: { activity, teleport?, maxSize? }
+ *                                               §90 : l'activité échange les places de l'auteur et de la créature visée (Chassé-croisé :
+ *                                               1,50 m de déplacement de l'auteur, sans attaque d'opportunité). Arcana lot 7 (F6):
+ *                                               `activity` may be a list; `teleport: true` — a teleport swap as far as the activity
+ *                                               reaches, no movement spent, nothing without a target (Benign Transposition, Fiendish
+ *                                               Swap); `maxSize` (with `teleport`): the other creature is at most this size (forceable)
  *     sweep?: { activity }                      §90 : après un coup au corps à corps (arme, mains nues), l'auteur peut infliger le dé
  *                                               de l'activité, du type du coup, à une autre créature à 1,50 m de la cible et à son
  *                                               allonge, si le jet l'aurait touchée (Balayage) ; l'activité paie

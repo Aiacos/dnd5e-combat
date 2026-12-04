@@ -9,8 +9,9 @@ import { usageLimitIssues, lowestSlotLevel, effectRefs } from "../core/limits.mj
 import { resourceFeedback } from "../core/feedback.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { carriesEffectFrom, comesFromItemEffect } from "./facts.mjs";
-import { combatantFor, movementOf, currentTurnKey } from "./turn.mjs";
-import { readUnitFactors } from "./units.mjs";
+import { combatantFor, movementOf, currentTurnKey, readBudget, writeBudget } from "./turn.mjs";
+import { readUnitFactors, lengthIn } from "./units.mjs";
+import { movementAllowance } from "../core/turn.mjs";
 import { lightOfActor } from "./effect-while.mjs";
 
 /**
@@ -100,8 +101,10 @@ export function usageLimitProblems(activity, { inCombat, ownTurn }) {
   const barredBy = barring.find(r => carriesRef(activity.actor, r)) ?? null;
   // La lumière là où se tient l'utilisateur, pour une activité qui n'est permise que dans la pénombre ou les ténèbres.
   const light = rule.light ? lightOfActor(activity.actor) : null;
+  // Arcana lot 7 (F6): the movement the use costs, and what is left of the turn's (in the scene's units).
+  const paid = (rule.movement && inCombat) ? movementCostOf(activity, rule) : null;
   const issues = usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remaining, moved, underEffect,
-    barredByEffect: barring.length ? !!barredBy : null, light });
+    barredByEffect: barring.length ? !!barredBy : null, light, movementLeft: paid?.left ?? null, movementCost: paid?.cost ?? null });
   const effect = issues.includes("needsEffect") ? needed.map(r => refName(activity.actor, r)).join(" / ")
     : (barredBy ? refName(activity.actor, barredBy) : null);
   return { issues, item, effect };
@@ -157,11 +160,36 @@ export function resourceChangesOf(message) {
   return resourceFeedback(targets);
 }
 
-/** Après l'utilisation : la marque « utilisée ce tour » (sur le client de l'utilisateur, qui possède l'acteur). */
+/**
+ * Arcana lot 7 (F6): `usageLimits.movement` — `{ combatant, cost, left }`: what the use costs and what is left of the turn's movement,
+ * in the units of the token's scene; null out of combat or without a token.
+ */
+function movementCostOf(activity, rule) {
+  const combatant = combatantFor(activity.actor);
+  const scene = combatant?.token?.parent;
+  if ( !combatant || !scene ) return null;
+  const movement = movementOf(combatant, readUnitFactors());
+  if ( !movement ) return null;
+  const cost = lengthIn(rule.movement.distance, rule.movement.units, scene.grid.units);
+  return { combatant, cost, left: movementAllowance(readBudget(combatant), movement.speed) - movement.spent };
+}
+
+/**
+ * Après l'utilisation : la marque « utilisée ce tour » (sur le client de l'utilisateur, qui possède l'acteur). Arcana lot 7 (F6): and the
+ * movement the use costs, spent from the turn's (budget `stood`, the movement spent outside the token's path, as standing up).
+ */
 export async function markUsedThisTurn(activity) {
   const rule = usageLimitOf(activity);
+  if ( !rule || !activity.actor?.isOwner ) return false;
+  if ( rule.movement ) {
+    const paid = movementCostOf(activity, rule);
+    if ( paid?.cost > 0 ) {
+      const budget = readBudget(paid.combatant);
+      await writeBudget(paid.combatant, { ...budget, stood: (Number(budget.stood) || 0) + paid.cost });
+    }
+  }
   const key = currentTurnKey();
-  if ( !rule?.oncePerTurn || !key || !activity.actor?.isOwner ) return false;
+  if ( !rule.oncePerTurn || !key ) return !!rule.movement;
   await activity.actor.setFlag(MODULE_ID, `usedOnTurn.${activity.id}`, key);
   return true;
 }

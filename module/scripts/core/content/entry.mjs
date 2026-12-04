@@ -22,6 +22,7 @@ import { validateCastFromBearer } from "../cast-from-bearer.mjs";
 import { validateAfterCast } from "../after-cast.mjs";
 import { validateOnSummon } from "../on-summon.mjs";
 import { validateAmmunitionHit } from "../ammunition-hit.mjs";
+import { validateSwapPlaces } from "../swap.mjs";
 import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
@@ -674,10 +675,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( ("rolledAc" in entry) && !(isObject(entry.rolledAc) && isId(entry.rolledAc.activity) && isId(entry.rolledAc.effect)
     && (!("to" in entry.rolledAc) || (entry.rolledAc.to === "choose"))
     && Object.keys(entry.rolledAc).every(k => ["activity", "effect", "to"].includes(k))) ) errors.push(`${at}rolledAc: { activity, effect, to?: "choose" }`);
-  for ( const key of ["swapPlaces", "sweep", "commandStrike", "zoneEnd", "onNatural1"] ) {
+  // Arcana lot 7 (F6): `swapPlaces` also from a teleport activity (core/swap.mjs).
+  if ( "swapPlaces" in entry ) errors.push(...validateSwapPlaces(entry.swapPlaces, at));
+  for ( const key of ["sweep", "commandStrike", "zoneEnd", "onNatural1"] ) {
     if ( (key in entry) && !(isObject(entry[key]) && isId(entry[key].activity) && (Object.keys(entry[key]).length === 1)) ) errors.push(`${at}${key}: { activity }`);
   }
   if ( ("zoneAffects" in entry) && !["enemy", "ally"].includes(entry.zoneAffects) ) errors.push(`${at}zoneAffects: enemy, ally`);
+  if ( ("zoneGroup" in entry) && (entry.zoneGroup !== true) ) errors.push(`${at}zoneGroup: true or absent`);
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
   }
@@ -784,7 +788,12 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
         const ok = ((typeof v === "string") && v) || (Array.isArray(v) && v.length && v.every(x => (typeof x === "string") && x));
         if ( !ok ) errors.push(`${at}usageLimits.${id}.${key}: item identifier or effect id, or a non-empty list of them`);
       }
-      for ( const key of Object.keys(rule) ) if ( !["oncePerTurn", "whenEmpty", "lowestSlot", "noDialog", "cost", "unmoved", "whileEffect", "unlessEffect", "automatic", "light"].includes(key) ) errors.push(`${at}usageLimits.${id}.${key}: unknown key`);
+      // Arcana lot 7 (F6): the use costs movement (Portal Jumper).
+      if ( ("movement" in rule) && !(isObject(rule.movement) && Number.isFinite(rule.movement.distance) && (rule.movement.distance > 0)
+        && (typeof rule.movement.units === "string") && rule.movement.units && Object.keys(rule.movement).every(k => ["distance", "units"].includes(k))) ) {
+        errors.push(`${at}usageLimits.${id}.movement: { distance, units }`);
+      }
+      for ( const key of Object.keys(rule) ) if ( !["oncePerTurn", "whenEmpty", "lowestSlot", "noDialog", "cost", "unmoved", "whileEffect", "unlessEffect", "automatic", "light", "movement"].includes(key) ) errors.push(`${at}usageLimits.${id}.${key}: unknown key`);
     }
   }
   if ( ("effectsExpire" in entry) && !EFFECT_EXPIRIES.includes(entry.effectsExpire) ) errors.push(`${at}effectsExpire: ${EFFECT_EXPIRIES.join(", ")}`);
