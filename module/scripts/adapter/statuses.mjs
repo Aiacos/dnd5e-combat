@@ -28,12 +28,18 @@ export function statusListBuilt() {
   for ( const [id, status] of WRITTEN ) if ( !CONFIG.statusEffects.some(s => s.id === id) ) writeFoundry(status);
 }
 
+/**
+ * The statuses dnd5e puts on creatures by itself without listing them anywhere a status is chosen: "bloodied" (its effect is
+ * created from `CONFIG.DND5E.bloodied`, `Actor5e#updateBloodied`).
+ */
+const SYSTEM_ONLY = Object.freeze(["bloodied"]);
+
 /** Is this id a status of dnd5e, of Foundry or of the engine — anything this file did not write itself? */
 export function isReservedStatus(id) {
   if ( WRITTEN.has(id) ) return false;
   const dnd5e = CONFIG.DND5E ?? {};
   return (id in (dnd5e.conditionTypes ?? {})) || (id in (dnd5e.statusEffects ?? {})) || (id in (dnd5e.encumbrance?.effects ?? {}))
-    || CONFIG.statusEffects.some(s => s.id === id);
+    || SYSTEM_ONLY.some(key => (key === id) && (key in dnd5e)) || CONFIG.statusEffects.some(s => s.id === id);
 }
 
 /** Does a status with this id exist right now (to imply it, or to apply it beside another)? */
@@ -47,6 +53,7 @@ export function reservedStaticIds() {
   for ( const table of [dnd5e.conditionTypes, dnd5e.statusEffects, dnd5e.encumbrance?.effects] ) {
     for ( const id of Object.keys(table ?? {}) ) if ( !WRITTEN.has(id) ) out.add(staticIdOf(id));
   }
+  for ( const id of SYSTEM_ONLY ) if ( (id in dnd5e) && !WRITTEN.has(id) ) out.add(staticIdOf(id));
   return out;
 }
 

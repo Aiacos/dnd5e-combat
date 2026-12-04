@@ -105,7 +105,9 @@ export default {
     const orphans = named(scan["unknown-statuses"] ?? []);
     ctx.expect(orphans.length === 1, `the world diagnostic lists the effect left behind (${orphans.map(t => `${t.where}: ${t.text}`).join(" ; ") || "none"})`);
     ctx.expect(orphans.every(t => t.fixable && !t.preselect), "it can be removed, and nothing is preselected");
-    ctx.log(`unknown-statuses on this world: ${(scan["unknown-statuses"] ?? []).length} task(s) in all`);
+    const others = (scan["unknown-statuses"] ?? []).filter(t => !t.text.includes(GLUED));
+    ctx.expect(!others.some(t => /bloodied$/.test(t.text)), "dnd5e's own Bloodied effect is not listed as unknown");
+    ctx.log(`unknown-statuses on this world besides it: ${others.length}${others.length ? ` (${others.map(t => `${t.where}: ${t.text}`).join(" ; ").slice(0, 600)})` : ""}`);
 
     await script(`game.modules.get("${MODULE_ID}").api.statuses.register(args.source, args.definitions); return true;`, { source: SOURCE, definitions });
     const again = await ctx.engine("diagnosticScan", { checks: ["unknown-statuses"] });
