@@ -56,7 +56,12 @@ export default {
       const used = await ctx.use({ tokenId: sorc.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
       const r = await ctx.settle(used.usageMessageId);
       const t = r.targets[0];
-      const card = (await ctx.engine("chatCards", { count: 8 })).flatMap(c => c.verdict ?? []).join(" | ");
+      await pause(600);
+      // The verdict as the chat shows it: the lines of the result, or the tooltip of a compact row (`chatRows`).
+      const card = await script(`return game.messages.contents.slice(-8).map(m => {
+        const li = document.querySelector('#chat .chat-message[data-message-id="' + m.id + '"]');
+        return li ? [li.textContent, ...[...li.querySelectorAll("[data-tooltip-text]")].map(e => e.dataset.tooltipText)].join(" ") : "";
+      }).join(" | ").replace(/\s+/g, " ");`) ?? "";
       ctx.log(`${label}: verdict AC ${t.ac}, cover ${t.cover?.degree ?? "—"}${t.cover?.manual ? " (condition)" : ""}, ${t.hit ? "hit" : `miss (${t.reason ?? "roll"})`}`);
       await ctx.setHp(zombi, hp0);
       return { ac: t.ac, cover: t.cover, hit: t.hit, reason: t.reason, total: r.attack?.roll?.total, card };
@@ -93,7 +98,7 @@ export default {
     let shot = await shoot("\"No cover\" behind the wall");
     ctx.expect((shot.cover?.degree === "none") && (shot.cover?.manual === true) && (shot.ac === baseAc), `the attack is judged against the sheet's AC (${baseAc}), no cover`);
     ctx.expect(shot.reason !== "cover", "the attack is not stopped by the calculated total cover");
-    ctx.expect(shot.card.includes(fromCondition), `the card says the cover comes from a condition (« ${fromCondition} » in: ${shot.card})`);
+    ctx.expect(shot.card.includes(fromCondition), `the card says the cover comes from a condition (« ${fromCondition} » in: ${shot.card.slice(-300)})`);
 
     // 4. Half Cover by hand replaces "No cover" (exclusive group) and is the cover used, still behind the wall.
     await put("coverHalf");
