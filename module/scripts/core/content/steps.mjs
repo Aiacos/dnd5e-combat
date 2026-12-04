@@ -62,6 +62,8 @@ function validateStep(step, at, errors) {
   }
   // Arcana family 4: `deflect` — the attack made to miss lands on another creature within its range, with the same roll. No option.
   if ( (step.type === "deflect") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "deflect" takes no option`);
+  // Arcana family 5: `crit` — a hit the author chooses (before the damage roll) to turn into a Critical Hit (Namer's Needle). No option.
+  if ( (step.type === "crit") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "crit" takes no option`);
   // Arcana family 4: `miss.ifSourceFails` — the attack misses only if the attacker fails the reaction's saving throw.
   if ( (step.type === "miss") && ("ifSourceFails" in step) && (step.ifSourceFails !== true) ) errors.push(`${at}.ifSourceFails: true or absent`);
   if ( (step.type === "miss") && Object.keys(step).some(k => !["type", "ifSourceFails"].includes(k)) ) errors.push(`${at}: "miss" takes only ifSourceFails`);
@@ -268,6 +270,10 @@ export function validateTrigger(declaration, at, facts, errors) {
       // Arcana family 4: `withdraw` and `strike` follow a reaction taken when an attack misses the reactor (Masterful Shots).
       if ( isObject(s) && ["withdraw", "strike"].includes(s.type) && !(d.on.includes("isMissed") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isMissed moment and a "use" reaction`);
       // Arcana family 4: `deflect` sends the attack the reaction made miss onto another creature (Instinctive Charm).
+      // Arcana family 5: `crit` is chosen by the author before its damage roll (`ask`), alone in its declaration (the use it spends is
+      // spent with the choice, not with a bonus damage part).
+      if ( isObject(s) && (s.type === "crit") && !(("ask" in declaration) && (d.on.length === 1) && (d.on[0] === "preDamageRoll")
+        && d.do.every(x => isObject(x) && (x.type === "crit"))) ) errors.push(`${at}.do: "crit" requires preDamageRoll as the only moment, "ask", and no other step`);
       if ( isObject(s) && (s.type === "deflect") && !(d.on.includes("isHit") && d.do.some(x => isObject(x) && (x.type === "miss"))) ) errors.push(`${at}.do: "deflect" requires the isHit moment and a "miss" step`);
       if ( isObject(s) && (s.type === "miss") && (s.ifSourceFails === true) && !d.do.some(x => isObject(x) && (x.type === "use") && (x.target === "source")) ) errors.push(`${at}.do: "miss" with ifSourceFails requires a "use" reaction with target: "source"`);
       if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);

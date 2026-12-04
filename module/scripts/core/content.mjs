@@ -236,7 +236,8 @@
  *                                               asking), or one expended use regained (`regain: true`). Rule: `{ activity (or a list,
  *                                               on the caster: one chosen) | regain,
  *                                               ask?, target? (self | spellTarget | creature), creatureTypes?, scaling? ("slot": at
- *                                               the slot's level), school?, slot? (cast with a spell slot), minLevel?, castTime?
+ *                                               the slot's level), healBonus? ("slot": the slot's level added to the activity's
+ *                                               healing), school?, slot? (cast with a spell slot), minLevel?, castTime?
  *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/after-cast.mjs)
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
@@ -1340,6 +1341,11 @@
  *                                                        lands on another creature within its range (not the attacker, not the
  *                                                        reactor), with the same natural d20; several: the reactor chooses; none:
  *                                                        the attack is lost (Instinctive Charm)
+ *   { type: "crit" }                                     Arcana family 5: alone in a `preDamageRoll` declaration with `ask` — the author
+ *                                                        chooses, in the window before its damage roll (one target), to turn the hit
+ *                                                        into a Critical Hit; `ask.uses` is spent with that choice (Namer's Needle).
+ *                                                        Not offered on a hit already critical, nor on a target that can't be
+ *                                                        critically hit
  *   { type: "ward", activity? }                          l'attaquant doit réussir la sauvegarde de l'item (activité
  *                                                        sœur par id, sinon la première de sauvegarde) ou perd son
  *                                                        attaque (moment isAttacked, avec `via: "effect"`)

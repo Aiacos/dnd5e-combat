@@ -1271,6 +1271,7 @@
   "DND5ECOMBAT.Sournoise.QuestionBonus": "Dégâts en plus contre {name}, au choix :",
   "DND5ECOMBAT.Sournoise.Restantes": "{n} restante(s)",
   "DND5ECOMBAT.Sournoise.Rien": "Rien de tout cela",
+  "DND5ECOMBAT.Sournoise.Critique": "Coup critique",
   "DND5ECOMBAT.Sournoise.ActiviteAuto": "L'Attaque sournoise s'ajoute d'elle-même à votre prochain coup éligible (une fois par tour) : rien à lancer.",
   "DND5ECOMBAT.Sournoise.ActiviteReservee": "Attaque sournoise réservée : elle s'ajoutera à votre prochain coup éligible de ce tour, sans question.",
   "DND5ECOMBAT.Sournoise.ActiviteLiberee": "Attaque sournoise : réservation annulée, la question reviendra au prochain coup éligible.",

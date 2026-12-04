@@ -217,7 +217,7 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
   if ( bonuses.length ) {
     const type = d => (d ? game.i18n.localize(CONFIG.DND5E.damageTypes[d]?.label ?? d) : "");
     parts.push(`<p>${t("QuestionBonus", { name: target.name })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
-      [`+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", ")))));
+      [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", ")))));
   }
   const checked = (dialog, button, name) => !!(dialog.element ?? button.form)?.querySelector(`input[name="${name}"]`)?.checked;
   const picked = await timedWait({

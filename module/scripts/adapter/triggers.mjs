@@ -254,7 +254,8 @@ export const bonusKeyOf = d => d.identifier ?? d.name;
  * §223 (#12) : les dégâts bonus `preDamageRoll` que l'auteur choisit de mettre ou non sur ce coup (`ask`, Frappe effroyable) — ceux
  * dont la condition tient contre cette cible, pas encore pris à ce tour, et dont l'activité qui en tient le compte a encore une
  * utilisation. Sans cible, aucun.
- * @returns {Array<{key: string, name: string, formula: string, damageType: string|null, uses: Activity|null, left: number}>}
+ * @returns {Array<{key: string, name: string, formula: string, damageType: string|null, uses: Activity|null, left: number,
+ *   crit?: true}>}  `crit`: the choice makes the hit a Critical Hit (step `crit`), no damage part.
  */
 export function optionalBonusesFor({ actor, activity, sourceToken, targetToken }) {
   if ( !actor || !targetToken?.actor ) return [];
@@ -271,7 +272,9 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken }
       try { return tidyDice(Roll.replaceFormulaData(s.formula, (item ?? activity.item)?.getRollData?.() ?? {}, { missing: "0" })); } catch { return s.formula; }
     }).join(" + ");
     const damageType = [stepsOf(d, "damage")[0]?.damageType].flat()[0] ?? null;
-    out.push({ key: bonusKeyOf(d), name: d.name, formula, damageType, uses, left });
+    // Arcana family 5: `crit` — the choice turns the hit into a Critical Hit instead of adding damage (adapter/messages.mjs).
+    const crit = stepsOf(d, "crit").length > 0;
+    out.push({ key: bonusKeyOf(d), name: d.name, formula, damageType, uses, left, ...(crit ? { crit: true } : {}) });
   }
   return out;
 }

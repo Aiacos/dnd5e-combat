@@ -2,13 +2,14 @@
  * After casting one's own spell (content key `afterCast`, core/after-cast.mjs; Arcana Unleashed lot 3, family F1). On the active
  * GM, at the usage message of a spell: each item of the caster that carries a matching rule either regains one expended use, or
  * offers its activity to the caster's owner ("No" first) — or plays it without asking (`ask: false`) — on the caster, on one of
- * the spell's targets, or on a creature the caster sees within the activity's range. `scaling: "slot"` uses it at the slot's level.
+ * the spell's targets, or on a creature the caster sees within the activity's range. `scaling: "slot"` uses it at the slot's level,
+ * `healBonus: "slot"` adds that level to its healing.
  * The activity's use is dnd5e's: its consumption (uses, Channel Divinity, Hit Dice) is paid there, its card and animation shown to
  * everyone.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { afterCastRules, afterCastAction, afterCastActivities, scalingFor } from "../core/after-cast.mjs";
+import { afterCastRules, afterCastAction, afterCastActivities, scalingFor, healBonusFor } from "../core/after-cast.mjs";
 import { castOf, afterCastCandidates } from "../adapter/after-cast.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
@@ -38,7 +39,11 @@ export async function useOn(activity, token, rule, cast) {
     { configure: false },
     { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: cast.actor, token: cast.token ?? undefined }) } });
   if ( used?.message && (activity.type === "heal") ) {
-    await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+    // `healBonus: "slot"`: the slot's level, a flat part of the same healing (Necromancy Adept).
+    const bonus = healBonusFor(rule, cast);
+    const types = Array.from(activity.healing?.types ?? []);
+    const extra = bonus ? { rolls: [{ parts: [String(bonus)], options: { type: types[0] ?? "healing", types: types.length ? types : ["healing"] } }] } : {};
+    await activity.rollDamage(extra, { configure: false }, { data: { system: { origin: used.message.id } } });
   }
   return !!used;
 }

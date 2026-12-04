@@ -1271,6 +1271,7 @@
   "DND5ECOMBAT.Sournoise.QuestionBonus": "Extra damage against {name}, your choice:",
   "DND5ECOMBAT.Sournoise.Restantes": "{n} left",
   "DND5ECOMBAT.Sournoise.Rien": "None of these",
+  "DND5ECOMBAT.Sournoise.Critique": "Critical Hit",
   "DND5ECOMBAT.Sournoise.ActiviteAuto": "Sneak Attack is added on its own to your next eligible hit (once per turn): nothing to roll.",
   "DND5ECOMBAT.Sournoise.ActiviteReservee": "Sneak Attack reserved: it will be added to your next eligible hit this turn, without asking.",
   "DND5ECOMBAT.Sournoise.ActiviteLiberee": "Sneak Attack: reservation cancelled, you will be asked again on your next eligible hit.",

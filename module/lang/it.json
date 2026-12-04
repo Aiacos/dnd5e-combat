@@ -1194,6 +1194,7 @@
   "DND5ECOMBAT.Sournoise.QuestionBonus": "Danni aggiuntivi contro {name}, a scelta:",
   "DND5ECOMBAT.Sournoise.Restantes": "{n} rimasti",
   "DND5ECOMBAT.Sournoise.Rien": "Niente di tutto questo",
+  "DND5ECOMBAT.Sournoise.Critique": "Colpo critico",
   "DND5ECOMBAT.Sournoise.ActiviteAuto": "L'Attacco Furtivo si aggiunge da solo al tuo prossimo colpo idoneo (una volta per turno): niente da tirare.",
   "DND5ECOMBAT.Sournoise.ActiviteReservee": "Attacco Furtivo riservato: verrà aggiunto al tuo prossimo colpo idoneo di questo turno, senza chiedere.",
   "DND5ECOMBAT.Sournoise.ActiviteLiberee": "Attacco Furtivo: prenotazione annullata, ti verrà chiesto di nuovo al prossimo colpo idoneo.",

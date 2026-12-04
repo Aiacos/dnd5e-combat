@@ -14,6 +14,8 @@
  *                 (a creature the bearer sees, within the activity's range, chosen)
  *     creatureTypes?  with target "creature" or "spellTarget": only these creature types are offered (Undead Vitality: undead)
  *     scaling?    "slot": the activity is used at the spell slot's level (`@scaling` = that level)
+ *     healBonus?  "slot": the healing the activity rolls gains the spell slot's level (Necromancy Adept: "the total rolled plus the
+ *                 level of spell slot expended", where `@scaling` already counts the Hit Point Dice spent)
  *     school?     a spell school or a list of them ("abj", "con", "div", "enc", "evo", "ill", "nec", "trs")
  *     slot?       true: only a spell cast with a spell slot (no cantrip, ritual, innate or item spell)
  *     minLevel?   the cast level at least (1–9)
@@ -32,7 +34,7 @@ export const AFTER_CAST_DOES = Object.freeze(["heal", "cure", "summon"]);
 export const AFTER_CAST_TIMES = Object.freeze(["action", "bonus", "reaction"]);
 export const AFTER_CAST_TARGETS = Object.freeze(["self", "spellTarget", "creature"]);
 
-const RULE_KEYS = Object.freeze(["activity", "ask", "regain", "target", "creatureTypes", "scaling", "school", "slot", "minLevel", "castTime", "does", "ownTurn"]);
+const RULE_KEYS = Object.freeze(["activity", "ask", "regain", "target", "creatureTypes", "scaling", "healBonus", "school", "slot", "minLevel", "castTime", "does", "ownTurn"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 const oneOrList = (v, allowed) => {
   const list = [v].flat();
@@ -74,13 +76,14 @@ export function validateAfterCast(value, at="", creatureTypes=null) {
       else if ( !["spellTarget", "creature"].includes(r.target) ) errors.push(`${p}.creatureTypes: only with target "spellTarget" or "creature"`);
     }
     if ( ("scaling" in r) && (r.scaling !== "slot") ) errors.push(`${p}.scaling: "slot" or absent`);
+    if ( ("healBonus" in r) && (r.healBonus !== "slot") ) errors.push(`${p}.healBonus: "slot" or absent`);
     if ( ("school" in r) && !oneOrList(r.school, SPELL_SCHOOLS) ) errors.push(`${p}.school: ${SPELL_SCHOOLS.join(", ")} (one or a list)`);
     if ( ("slot" in r) && (r.slot !== true) ) errors.push(`${p}.slot: true or absent`);
     if ( ("minLevel" in r) && !(Number.isInteger(r.minLevel) && (r.minLevel >= 1) && (r.minLevel <= 9)) ) errors.push(`${p}.minLevel: an integer from 1 to 9`);
     if ( ("castTime" in r) && !oneOrList(r.castTime, AFTER_CAST_TIMES) ) errors.push(`${p}.castTime: ${AFTER_CAST_TIMES.join(", ")} (one or a list)`);
     if ( ("does" in r) && !oneOrList(r.does, AFTER_CAST_DOES) ) errors.push(`${p}.does: ${AFTER_CAST_DOES.join(", ")} (one or a list)`);
     if ( ("ownTurn" in r) && (r.ownTurn !== true) ) errors.push(`${p}.ownTurn: true or absent`);
-    if ( (r.regain === true) && ["ask", "target", "creatureTypes", "scaling"].some(k => k in r) ) errors.push(`${p}: regain takes no ask, target, creatureTypes or scaling`);
+    if ( (r.regain === true) && ["ask", "target", "creatureTypes", "scaling", "healBonus"].some(k => k in r) ) errors.push(`${p}: regain takes no ask, target, creatureTypes, scaling or healBonus`);
   });
   return errors;
 }
@@ -119,6 +122,14 @@ export function afterCastActivities(rule) {
 export function scalingFor(rule, cast) {
   if ( rule?.scaling !== "slot" ) return undefined;
   return Math.max(0, (Number(cast?.level) || 1) - 1);
+}
+
+/**
+ * The flat amount added to the healing the activity rolls (`healBonus: "slot"`: the cast's slot level), 0 when none.
+ */
+export function healBonusFor(rule, cast) {
+  if ( rule?.healBonus !== "slot" ) return 0;
+  return Math.max(0, Number(cast?.level) || 0);
 }
 
 /**

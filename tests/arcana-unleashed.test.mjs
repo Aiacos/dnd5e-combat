@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { validateSources, validateTable, validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, validateDataFixes, withDataFixes } from "../module/scripts/core/data-fixes.mjs";
 import { ARCANA_UNLEASHED } from "../module/scripts/content/arcana-unleashed.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
-import { afterCastRules, afterCastAction, scalingFor } from "../module/scripts/core/after-cast.mjs";
+import { afterCastRules, afterCastAction, scalingFor, healBonusFor, validateAfterCast } from "../module/scripts/core/after-cast.mjs";
 import { onSummonRules, summonMatches } from "../module/scripts/core/on-summon.mjs";
 import { hasEvasion } from "../module/scripts/core/conditions.mjs";
 import { exhaustionAfterFailure } from "../module/scripts/core/hp-moments.mjs";
@@ -266,7 +266,7 @@ const LOT_3 = [
   ["arcane-artist", { activity: "A0knmPb3QQHbFO5C", school: "ill", target: "creature" }],
   ["abjuration-adept", { activity: "fnMTCyaHQHia4qsV", school: "abj", slot: true, target: "creature", scaling: "slot" }],
   ["divination-adept", { regain: true, school: "div", slot: true }],
-  ["necromancy-adept", { activity: ["Jfp93ByzrF0FbARE", "ZQY4aoUzOWHsJ6Bc"], school: "nec", slot: true }],
+  ["necromancy-adept", { activity: ["Jfp93ByzrF0FbARE", "ZQY4aoUzOWHsJ6Bc"], school: "nec", slot: true, healBonus: "slot" }],
   ["transmutation-adept", { activity: "BmtWEXRxnysWQCYy", school: "trs", slot: true, ownTurn: true, scaling: "slot" }]
 ];
 
@@ -893,6 +893,76 @@ describe("Arcana Unleashed module: reactions and movement (family 4)", () => {
       let start = at;
       while ( lines[start - 1]?.trim().startsWith("//") ) start--;
       expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot|left to the table/);
+    }
+  });
+});
+
+describe("Arcana Unleashed module: small additions (family 5)", () => {
+  const ok = entry => expect(validateEntry(entry, { facts })).toEqual([]);
+
+  it("Necromancy Adept: the slot's level added to the Hit Dice healing (`healBonus`)", () => {
+    const [rule] = afterCastRules(CONTENT["necromancy-adept"].afterCast);
+    expect(rule.healBonus).toBe("slot");
+    expect(healBonusFor(rule, cast("nec", { level: 3 }))).toBe(3);
+    expect(healBonusFor(rule, cast("nec", { level: 1 }))).toBe(1);
+    // `@scaling` keeps counting the Hit Point Dice: no `scaling: "slot"`.
+    expect(scalingFor(rule, cast("nec", { level: 3 }))).toBeUndefined();
+    ok(CONTENT["necromancy-adept"]);
+  });
+
+  it("validates `healBonus`: \"slot\" only, never with regain", () => {
+    const base = { activity: "Jfp93ByzrF0FbARE", school: "nec", slot: true };
+    expect(validateAfterCast({ ...base, healBonus: "slot" })).toEqual([]);
+    expect(validateAfterCast({ ...base, healBonus: 2 }).length).toBeGreaterThan(0);
+    expect(validateAfterCast({ regain: true, healBonus: "slot" }).length).toBeGreaterThan(0);
+    expect(healBonusFor({ activity: "Jfp93ByzrF0FbARE" }, cast("nec", { level: 4 }))).toBe(0);
+  });
+
+  it("Namer's Needle: on a hit with its attack, the wielder may make it a Critical Hit, paid with Named Target's use", () => {
+    const entry = CONTENT["namers-needle"];
+    expect(entry.savedEffects).toEqual(["oLg9Mqd8qOPet8yA"]);
+    expect(entry.triggers).toEqual([{ on: "preDamageRoll", ask: { uses: "ChyuAZKFIpEACmYs" }, if: { "activity.id": "1dtpibOzLkKSeZjc" },
+      do: [{ type: "crit" }] }]);
+    ok(entry);
+  });
+
+  it("validates `crit`: alone, at preDamageRoll, chosen (`ask`), no option", () => {
+    const errs = d => validateEntry({ triggers: [d] }, { facts });
+    expect(errs({ on: "preDamageRoll", ask: true, do: [{ type: "crit" }] })).toEqual([]);
+    expect(errs({ on: "preDamageRoll", do: [{ type: "crit" }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "isHit", ask: true, do: [{ type: "crit" }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "preDamageRoll", ask: true, do: [{ type: "crit" }, { type: "damage", formula: "1d6", damageType: "fire" }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "preDamageRoll", ask: true, do: [{ type: "crit", times: 2 }] }).length).toBeGreaterThan(0);
+  });
+
+  it("Vestige Companion: Dodge unless commanded, through a Command activity (Bonus Action) the data lacks", () => {
+    const entry = CONTENT["vestige-companion"];
+    expect(entry.summon).toEqual({ initiative: "after", replaces: true, vanishesAtZero: true, vanishesWithCaster: true,
+      commanded: { activity: "dasVestigeComman" } });
+    const [fix] = entry.dataFixes;
+    expect(fix.path).toBe("system.activities.dasVestigeComman");
+    expect(fix.value).toMatchObject({ _id: "dasVestigeComman", type: "utility", activation: { type: "bonus" } });
+    expect(validateDataFixes(entry.dataFixes)).toEqual([]);
+    ok(entry);
+  });
+
+  it("the Command is added to the shipped feature, once", () => {
+    const item = { system: { identifier: "vestige-companion", activities: { XJC90pq5QL1ogyZk: { _id: "XJC90pq5QL1ogyZk", type: "summon" } } } };
+    const fixes = CONTENT["vestige-companion"].dataFixes;
+    expect(dataFixPlan(item, fixes).item).toHaveProperty(["system.activities.dasVestigeComman"]);
+    const { data } = withDataFixes(item, fixes);
+    expect(Object.keys(data.system.activities)).toEqual(["XJC90pq5QL1ogyZk", "dasVestigeComman"]);
+    expect(planIsEmpty(dataFixPlan(data, fixes))).toBe(true);
+  });
+
+  it("no comment of the module's table leaves these three for a later lot", async () => {
+    const fs = await import("node:fs");
+    const lines = fs.readFileSync(new URL("../module/scripts/content/arcana-unleashed.mjs", import.meta.url), "utf8").split(/\r?\n/);
+    for ( const name of ["necromancy-adept", "namers-needle", "vestige-companion"] ) {
+      const at = lines.findIndex(l => l.startsWith(`  "${name}":`));
+      let start = at;
+      while ( lines[start - 1]?.trim().startsWith("//") ) start--;
+      expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot/);
     }
   });
 });

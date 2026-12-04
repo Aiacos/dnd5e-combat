@@ -32,6 +32,7 @@ import { retypeOffers } from "../core/retype.mjs";
 // §279 : déplacé dans facts.mjs (fait `activity.weaponKind`) ; réexporté pour les appelants existants.
 export { weaponKind };
 import { offerCombatInspirationDamage, usesLeftFor } from "./inspiration.mjs";
+import { usesHolderOf } from "./uses.mjs";
 
 const SETTLED_STEPS = new Set([STEPS.DONE, STEPS.MISSED, STEPS.UNDONE]);
 
@@ -217,6 +218,27 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const { ability, ammunitionItem: ammunition, mode: attackMode } = attackMessage.system;
   // Le verdict du moteur prime : un coup qui touche une cible paralysée à 5 ft est critique sans 20 naturel.
   let isCritical = critical ?? (attackMessage.rolls[0]?.isCritical === true);
+  const damageType = await chosenDamageType(game.messages.get(origin ?? "") ?? attackMessage, activity);
+  // §20 : Frappes rusées — choisies avant le jet, elles retirent des dés à l'Attaque sournoise (runtime/sneak.mjs). §223 : dans la même
+  // fenêtre, l'Attaque sournoise elle-même (réglage « demander ») et les dégâts bonus au choix (Frappe effroyable, runtime/triggers.mjs).
+  const sneak = sneakAttackFor(used, attackMessage);
+  const target = sneak?.target ?? fromUuidSync(attackMessage.system?.targets?.[0]?.token ?? "", { strict: false });
+  // Arcana family 5: a choice that makes the hit a Critical Hit (`crit`, Namer's Needle) is offered only on a hit that isn't one yet, on a
+  // target that can be critically hit.
+  const optional = ((attackMessage.system?.targets ?? []).length === 1)
+    ? optionalBonusesFor({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage), targetToken: target })
+      .filter(b => !b.crit || (!isCritical && !noCritical)) : [];
+  // §516 : la Sauvagerie martiale au choix (réglage « ask »), dans la même fenêtre.
+  const hitOptions = await askHitOptions(used.actor, target, sneak, optional, { savage: savageToAsk(used) });
+  const forced = optional.filter(b => b.crit && hitOptions.bonuses.includes(b.key));
+  if ( forced.length ) {
+    isCritical = true;
+    for ( const b of forced ) {
+      const holder = b.uses ? usesHolderOf(b.uses) : null;
+      if ( holder ) await holder.spend().catch(err => console.warn(`${MODULE_ID} | ${b.name}: use not spent`, err));
+      console.log(`${MODULE_ID} | ${b.name}: the hit becomes a Critical Hit`);
+    }
+  }
   // §207 : critique standard, table de critiques (dégâts normaux) ou un voisin qui s'en charge — avant les châtiments, dont les dés
   // ne sont doublés que sur un critique standard. Le coup reste un critique (jets de mort : `criticalHit` sur les dégâts).
   let criticalTable = null;
@@ -235,15 +257,6 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
       criticalExtra = { tokens: criticalFor, names };
     }
   }
-  const damageType = await chosenDamageType(game.messages.get(origin ?? "") ?? attackMessage, activity);
-  // §20 : Frappes rusées — choisies avant le jet, elles retirent des dés à l'Attaque sournoise (runtime/sneak.mjs). §223 : dans la même
-  // fenêtre, l'Attaque sournoise elle-même (réglage « demander ») et les dégâts bonus au choix (Frappe effroyable, runtime/triggers.mjs).
-  const sneak = sneakAttackFor(used, attackMessage);
-  const target = sneak?.target ?? fromUuidSync(attackMessage.system?.targets?.[0]?.token ?? "", { strict: false });
-  const optional = ((attackMessage.system?.targets ?? []).length === 1)
-    ? optionalBonusesFor({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage), targetToken: target }) : [];
-  // §516 : la Sauvagerie martiale au choix (réglage « ask »), dans la même fenêtre.
-  const hitOptions = await askHitOptions(used.actor, target, sneak, optional, { savage: savageToAsk(used) });
   const strikes = hitOptions.strikes;
   // Relevé des trous : Inspiration de combat, Attaque — le dé du barde de la vaillance, ajouté aux dégâts (runtime/feats.mjs).
   const inspired = await offerCombatInspirationDamage(used.actor);

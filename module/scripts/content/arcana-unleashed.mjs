@@ -90,6 +90,8 @@ const withoutProperty = (shipped, property) => [
 ];
 
 /** Pact Bond of the vestige companions: proficiency on ability checks and saving throws (the effect of the three others). */
+/** Family 5: the Vestige Companion's command, an activity the data lacks (added by a data fix, cited by `summon.commanded`). */
+const VESTIGE_COMMAND = "dasVestigeComman";
 const PACT_BOND = [change("system.rolls.ability.check.proficiency", "override", 1), change("system.rolls.ability.save.proficiency", "override", 1)];
 
 /**
@@ -286,8 +288,21 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Piercing Shot (lot 8, F13): the weapon's damage too, in the save that replaces the attack roll.
   "piercing-shot": { weaponDamage: { activity: "4T2fd50VRxYAoUdm", ammunition: true } },
   // Vestige Companion (Vestige patron 3): acts right after the warlock, a new one replaces the former, vanishes at 0 Hit Points or with
-  // the warlock (as the Primal Companion). Its orders (Dodge by default, Bonus Action command): no command activity in the data, later lot.
-  "vestige-companion": { summon: { initiative: "after", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } },
+  // the warlock (as the Primal Companion). Family 5, its orders: its only action is Dodge unless the warlock commands it this round with
+  // a Bonus Action (`commanded`, as the Primal Companion) — the data has no command activity: one is added ("Command", Bonus Action).
+  // Sacrificing an attack for the Vestige's Strike, and acting freely while the warlock is Incapacitated: the player's.
+  "vestige-companion": {
+    summon: { initiative: "after", replaces: true, vanishesAtZero: true, vanishesWithCaster: true, commanded: { activity: VESTIGE_COMMAND } },
+    dataFixes: [{ path: `system.activities.${VESTIGE_COMMAND}`, value: {
+      _id: VESTIGE_COMMAND, type: "utility", name: "Command", sort: 100000,
+      activation: { type: "bonus", value: null, override: false, condition: "" },
+      consumption: { scaling: { allowed: false }, spellSlot: true, targets: [] }, uses: { spent: 0, recovery: [], max: "" },
+      range: { override: false, units: "self" },
+      target: { template: { contiguous: false, units: "ft", type: "" }, affects: { choice: false, count: "", type: "" }, override: false, prompt: false },
+      duration: { units: "inst", concentration: false, override: false }, effects: [],
+      roll: { prompt: false, visible: false, name: "", formula: "" }
+    } }]
+  },
   // Mystic Fighting Style (Warrior of the Mystic Arts 6): a Sorcerer cantrip of one action instead of one attack of the Attack action
   // (as War Magic; the book names an Unarmed Strike, the Core any attack).
   "mystic-fighting-style": { spellsInAttack: { maxLevel: 0, class: "sorcerer" } },
@@ -332,8 +347,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // (Advantage or Disadvantage on another creature's d20): lot 5.
   "divination-adept": { afterCast: { regain: true, school: "div", slot: true } },
   // Necromancy Adept, Life Manipulation: after a Necromancy spell cast with a slot, Hit Dice spent to heal (smallest or largest, one
-  // question). Adding the slot's level to the healing (absent from the data): a later lot.
-  "necromancy-adept": { afterCast: { activity: ["Jfp93ByzrF0FbARE", "ZQY4aoUzOWHsJ6Bc"], school: "nec", slot: true } },
+  // question); family 5, the slot's level added to that healing (`healBonus`, absent from the data). The activity is used without its
+  // window: one Hit Point Die, not "up to two".
+  "necromancy-adept": { afterCast: { activity: ["Jfp93ByzrF0FbARE", "ZQY4aoUzOWHsJ6Bc"], school: "nec", slot: true, healBonus: "slot" } },
   // Transmutation Adept, Magical Augmentation: on the caster's turn, after a Transmutation spell cast with a slot, +5 feet of Speed per
   // slot level until the end of the turn (the effect's `@scaling * 5`).
   "transmutation-adept": { afterCast: { activity: "BmtWEXRxnysWQCYy", school: "trs", slot: true, ownTurn: true, scaling: "slot" } },
@@ -360,8 +376,11 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Mage Breaker: the attack placed an endless effect on every creature hit. The Disadvantage on the Concentration save of a creature
   // it damages is the Core's (`concentrationBreaker: "item"`, as the Mage Slayer feat), the effect is dropped.
   "mage-breaker": { concentrationBreaker: "item", dropsEffects: ["zyLTMfmrrP8ceB7Q"] },
-  // Namer's Needle: the 24-hour immunity follows a successful save, not a failed one. (The chosen Critical Hit: later lot.)
-  "namers-needle": { savedEffects: ["oLg9Mqd8qOPet8yA"] },
+  // Namer's Needle: the 24-hour immunity follows a successful save, not a failed one. Family 5, Named Target (`crit`): on a hit with the
+  // needle's attack, before the damage roll, its wielder may turn the hit into a Critical Hit, paid with the "Named Target" activity's
+  // use (the item's, once per dawn). Saying the target's name is the player's.
+  "namers-needle": { savedEffects: ["oLg9Mqd8qOPet8yA"],
+    triggers: [{ on: "preDamageRoll", ask: { uses: "ChyuAZKFIpEACmYs" }, if: { "activity.id": "1dtpibOzLkKSeZjc" }, do: [{ type: "crit" }] }] },
   // Staff of the Lost: a quarterstaff whose damage has no type.
   "staff-of-the-lost": {
     dataFixes: [{ path: "system.damage.base.types", from: [], value: ["bludgeoning"] }]

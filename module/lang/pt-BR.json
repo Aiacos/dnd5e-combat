@@ -1931,6 +1931,7 @@
   "DND5ECOMBAT.Sournoise.QuestionBonus": "Dano adicional contra {name}, à sua escolha:",
   "DND5ECOMBAT.Sournoise.Restantes": "{n} restantes",
   "DND5ECOMBAT.Sournoise.Rien": "Nenhuma dessas opções",
+  "DND5ECOMBAT.Sournoise.Critique": "Acerto crítico",
   "DND5ECOMBAT.Sournoise.ActiviteAuto": "O Ataque Furtivo é adicionado automaticamente ao próximo acerto válido (uma vez por turno): não é necessário rolar.",
   "DND5ECOMBAT.Sournoise.ActiviteReservee": "Ataque Furtivo reservado: será adicionado ao próximo acerto válido neste turno, sem perguntar.",
   "DND5ECOMBAT.Sournoise.ActiviteLiberee": "Ataque Furtivo: reserva cancelada. Você poderá escolher novamente no próximo acerto válido.",
