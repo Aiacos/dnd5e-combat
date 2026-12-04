@@ -291,23 +291,24 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 13. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
 14. Heroic Inspiration not offered on Initiative _(MJ)_
 15. Initiative d20 not rerolled _(MJ)_
-16. effect end when the caster targets another creature: not judged _(MJ)_
-17. Rage: upkeep not recorded _(MJ)_
-18. swallow / engulf: action not tracked _(MJ)_
-19. GM queue: not refreshed (new message)
-20. fall damage not applied _(MJ)_
-21. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
-22. effect ending on the caster's action not removed _(MJ)_
-23. help _(MJ)_
-24. group roll: result not processed
-25. tether: not recorded _(MJ)_
-26. single card: roll not folded
-27. GM alert: not posted _(MJ)_
-28. HP cost: not paid _(MJ)_
-29. GM alert: banner not shown
-30. chat log purge _(MJ)_
-31. visual feedback: effect ending
-32. group roll: tracker not opened
+16. after casting one's own spell: nothing offered _(MJ)_
+17. effect end when the caster targets another creature: not judged _(MJ)_
+18. Rage: upkeep not recorded _(MJ)_
+19. swallow / engulf: action not tracked _(MJ)_
+20. GM queue: not refreshed (new message)
+21. fall damage not applied _(MJ)_
+22. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
+23. effect ending on the caster's action not removed _(MJ)_
+24. help _(MJ)_
+25. group roll: result not processed
+26. tether: not recorded _(MJ)_
+27. single card: roll not folded
+28. GM alert: not posted _(MJ)_
+29. HP cost: not paid _(MJ)_
+30. GM alert: banner not shown
+31. chat log purge _(MJ)_
+32. visual feedback: effect ending
+33. group roll: tracker not opened
 
 ### `createCombatant`
 

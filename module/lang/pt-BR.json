@@ -1115,6 +1115,8 @@
   "DND5ECOMBAT.Relever.Non": "Não",
   "DND5ECOMBAT.Relever.Carte": "{item}: salvaguarda de {name} (CD {dc})",
   "DND5ECOMBAT.Lamentations.Question": "{item}: uma segunda criatura a até 9 m de {name}?",
+  "DND5ECOMBAT.AfterCast.Question": "{item}: {activity}, logo após {spell}?",
+  "DND5ECOMBAT.AfterCast.Yes": "Sim",
   "DND5ECOMBAT.Foulee.Question": "Passo Nebuloso ({spell}): um efeito adicional?",
   "DND5ECOMBAT.Foulee.Aucun": "Nenhum",
   "DND5ECOMBAT.Foulee.Depart": "{name} (espaço deixado)",

@@ -42,6 +42,7 @@ const CAST_LEVEL_EXCEPTIONS = {
   "runtime/cure.mjs#sharePool": "repli quand le jet de dnd5e manque : le chemin normal lit le message `healing` de dnd5e, déjà au niveau "
     + "lancé ; réserves d'aptitudes (Survivance, Châtiment exaltant…) et Guérison de groupe (niveau 9, ne monte pas)",
   "runtime/felled.mjs#onResolution": "soin d'une aptitude déclenché par une créature qui tombe (`fellRule`) : aucun sort, aucune montée",
+  "runtime/after-cast.mjs#useOn": "a feature's healing after casting one's own spell (`afterCast`): not a spell; `scaling: \"slot\"` is given to its use",
   "runtime/maneuver-dice.mjs#onPostUse": "dé de supériorité (Maître de guerre) : la taille suit le niveau de classe, pas un emplacement",
   "runtime/maneuver-dice.mjs#chosenAc": "dé de supériorité (Parade) : même raison"
 };

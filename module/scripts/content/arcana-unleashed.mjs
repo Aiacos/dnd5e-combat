@@ -180,9 +180,13 @@ export const ARCANA_UNLEASHED = Object.freeze({
     triggers: [{ on: "isDamaged", via: "effect", fromEffect: "zLMsPn4iL2ErHfkb", do: [{ type: "remove" }] }],
     endsWhen: { apart: { distance: 10, units: "ft" } }
   },
-  // Necromancy Spellbook (Necromancer 3): the undead familiar enters combat as a familiar (as Find Familiar). Undead Vitality after a
-  // Necromancy spell: later lot ("after casting one's own spell").
-  "necromancy-spellbook": { summon: { initiative: "own", familiar: true } },
+  // Necromancy Spellbook (Necromancer 3): the undead familiar enters combat as a familiar (as Find Familiar). Lot 3, Undead Vitality:
+  // after a Necromancy spell cast with a slot, healing offered to an Undead the wizard sees within 60 feet, at the slot's level (the
+  // data's formula is `@scaling + @classes.wizard.levels`).
+  "necromancy-spellbook": {
+    summon: { initiative: "own", familiar: true },
+    afterCast: { activity: "pay6yoSHjWKNaGrI", school: "nec", slot: true, target: "creature", creatureTypes: ["undead"], scaling: "slot" }
+  },
   // Grave Power (Necromancer 6), Overwhelming Necrosis: the necrotic damage of the wizard's spells ignores Resistance. "While holding
   // the spellbook" is not read. Its data fix and Exhaustion part: lot 8.
   "grave-power": { ignoresResistance: { types: ["necrotic"], if: { "activity.classSpell": "wizard" } } },
@@ -193,12 +197,43 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // (as War Magic; the book names an Unarmed Strike, the Core any attack).
   "mystic-fighting-style": { spellsInAttack: { maxLevel: 0, class: "sorcerer" } },
 
+  // Lot 3 — after casting one's own spell (`afterCast`, family F1).
+  // Modify Magic (Arcana Domain 3), Fortifying Spell: Temporary Hit Points offered to one of the spell's targets, paid with Channel
+  // Divinity by the activity. Tenacious Spell (1d6 off that creature's next save against the same spell): a later lot.
+  "modify-magic": { afterCast: { activity: "ZR5vb5qEtDJMKLE6", target: "spellTarget" } },
+  // Dispelling Recovery (Arcana Domain 6): right after a spell cast with a slot that restores Hit Points or ends a condition, Dispel
+  // Magic offered (the item's "cast" activity, once per Short Rest), on one of that spell's targets.
+  "dispelling-recovery": { afterCast: { activity: "bEenmR1UsBlHEDBf", slot: true, does: ["heal", "cure"], target: "spellTarget" } },
+  // Instinctive Charm (Enchanter 10): its expended use comes back when the wizard casts an Enchantment spell with a slot. The
+  // redirected attack: a later lot.
+  "instinctive-charm": { afterCast: { regain: true, school: "enc", slot: true } },
+
   // --- Feats ---
   // Spell Subterfuge: its uses are 0. The book counts the modifier of the score the feat increased (Intelligence, Wisdom or Charisma),
   // which no formula can read: the highest of the three, the caster's own as a rule.
+  // Lot 3: after a spell of one action cast with a slot, Shrouding Spells offered (its Bonus Action: Dash and Hide together). Casting
+  // without being revealed behind cover: a later lot.
   "spell-subterfuge": {
-    dataFixes: [{ path: "system.uses.max", from: "0", value: "max(@abilities.int.mod, @abilities.wis.mod, @abilities.cha.mod, 0)" }]
+    dataFixes: [{ path: "system.uses.max", from: "0", value: "max(@abilities.int.mod, @abilities.wis.mod, @abilities.cha.mod, 0)" }],
+    afterCast: { activity: "royV4grZQK516z6j", slot: true, castTime: "action" },
+    basicActions: { royV4grZQK516z6j: ["dash", "hide"] }
   },
+  // Lot 3 — origin and general feats answering one's own spells (`afterCast`).
+  // Arcane Artist, Inspiring Magic: after an Illusion spell (cantrips too), offered to an ally the caster sees within 30 feet. The Heroic
+  // Inspiration it gives is not automated yet (family F15, lot 9): granted by hand from the card.
+  "arcane-artist": { afterCast: { activity: "A0knmPb3QQHbFO5C", school: "ill", target: "creature" } },
+  // Abjuration Adept, Protective Ward: after an Abjuration spell cast with a slot, Temporary Hit Points (twice the slot's level) offered
+  // to the caster or a creature it sees within 30 feet.
+  "abjuration-adept": { afterCast: { activity: "fnMTCyaHQHia4qsV", school: "abj", slot: true, target: "creature", scaling: "slot" } },
+  // Divination Adept: Prescient Intervention's use comes back after a Divination spell cast with a slot. The Reaction itself
+  // (Advantage or Disadvantage on another creature's d20): lot 5.
+  "divination-adept": { afterCast: { regain: true, school: "div", slot: true } },
+  // Necromancy Adept, Life Manipulation: after a Necromancy spell cast with a slot, Hit Dice spent to heal (smallest or largest, one
+  // question). Adding the slot's level to the healing (absent from the data): a later lot.
+  "necromancy-adept": { afterCast: { activity: ["Jfp93ByzrF0FbARE", "ZQY4aoUzOWHsJ6Bc"], school: "nec", slot: true } },
+  // Transmutation Adept, Magical Augmentation: on the caster's turn, after a Transmutation spell cast with a slot, +5 feet of Speed per
+  // slot level until the end of the turn (the effect's `@scaling * 5`).
+  "transmutation-adept": { afterCast: { activity: "BmtWEXRxnysWQCYy", school: "trs", slot: true, ownTurn: true, scaling: "slot" } },
   // Lot 2 — Arcane Overload, Power Surge: the Proficiency Bonus added to one damage roll of an Evocation spell, once per cast, asked
   // before the roll and paid with the activity's use (once per Long Rest), at the spell's damage type (as Empowered Evocation).
   "arcane-overload": {

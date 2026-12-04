@@ -4,6 +4,7 @@ import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/c
 import { ARCANA_UNLEASHED } from "../module/scripts/content/arcana-unleashed.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
+import { afterCastRules, afterCastAction, scalingFor } from "../module/scripts/core/after-cast.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
@@ -232,5 +233,81 @@ describe("Arcana Unleashed module: declarations on existing bricks (lot 2)", () 
   it("the Blossom Rod's sleep spares whoever magic can't put to sleep, as Sleep does", () => {
     const sleepless = CONTENT["blossom-rod"].targets.unaffectedIf.any;
     expect(sleepless).toEqual(expect.arrayContaining([{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" }]));
+  });
+});
+
+/** A cast as adapter/after-cast.mjs describes it: a 2nd-level spell of one action, with a slot, on the caster's turn. */
+const cast = (school, more={}) => ({ isSpell: true, school, level: 2, slot: true, castTime: "action", does: [], ownTurn: true, ...more });
+/** What each rule of an item does for a cast ("offer", "play", "regain" or null). */
+const actionsFor = (id, c) => afterCastRules(CONTENT[id].afterCast).map(r => afterCastAction(r, c));
+
+/** Lot 3: after casting one's own spell (`afterCast`), one declaration per element. */
+const LOT_3 = [
+  ["modify-magic", { activity: "ZR5vb5qEtDJMKLE6", target: "spellTarget" }],
+  ["dispelling-recovery", { activity: "bEenmR1UsBlHEDBf", slot: true, does: ["heal", "cure"], target: "spellTarget" }],
+  ["necromancy-spellbook", { activity: "pay6yoSHjWKNaGrI", school: "nec", slot: true, target: "creature", creatureTypes: ["undead"], scaling: "slot" }],
+  ["instinctive-charm", { regain: true, school: "enc", slot: true }],
+  ["spell-subterfuge", { activity: "royV4grZQK516z6j", slot: true, castTime: "action" }],
+  ["arcane-artist", { activity: "A0knmPb3QQHbFO5C", school: "ill", target: "creature" }],
+  ["abjuration-adept", { activity: "fnMTCyaHQHia4qsV", school: "abj", slot: true, target: "creature", scaling: "slot" }],
+  ["divination-adept", { regain: true, school: "div", slot: true }],
+  ["necromancy-adept", { activity: ["Jfp93ByzrF0FbARE", "ZQY4aoUzOWHsJ6Bc"], school: "nec", slot: true }],
+  ["transmutation-adept", { activity: "BmtWEXRxnysWQCYy", school: "trs", slot: true, ownTurn: true, scaling: "slot" }]
+];
+
+describe("Arcana Unleashed module: after casting one's own spell (lot 3)", () => {
+  it("every entry is valid content", () => {
+    expect(validateTable(ARCANA_UNLEASHED, { facts })).toEqual([]);
+    for ( const [id] of LOT_3 ) expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
+  });
+
+  it.each(LOT_3)("%s", (id, rule) => {
+    expect(CONTENT[id].afterCast).toEqual(rule);
+  });
+
+  it("Modify Magic: offered after any spell, on one of its targets (Channel Divinity is the activity's cost)", () => {
+    expect(actionsFor("modify-magic", cast("evo", { level: 0, slot: false }))).toEqual(["offer"]);
+  });
+
+  it("Dispelling Recovery: only after a spell with a slot that heals or ends a condition", () => {
+    expect(actionsFor("dispelling-recovery", cast("abj", { does: ["heal"] }))).toEqual(["offer"]);
+    expect(actionsFor("dispelling-recovery", cast("abj", { does: ["cure"] }))).toEqual(["offer"]);
+    expect(actionsFor("dispelling-recovery", cast("evo"))).toEqual([null]);
+    expect(actionsFor("dispelling-recovery", cast("evo", { does: ["heal"], level: 0, slot: false }))).toEqual([null]);
+  });
+
+  it("Undead Vitality: Necromancy with a slot, at the slot's level (@scaling = 3 at level 3)", () => {
+    expect(actionsFor("necromancy-spellbook", cast("nec"))).toEqual(["offer"]);
+    expect(actionsFor("necromancy-spellbook", cast("evo"))).toEqual([null]);
+    expect(scalingFor(CONTENT["necromancy-spellbook"].afterCast, cast("nec", { level: 3 }))).toBe(2);
+    // Its familiar stays declared (lot 2).
+    expect(CONTENT["necromancy-spellbook"].summon).toEqual({ initiative: "own", familiar: true });
+  });
+
+  it("Instinctive Charm and Divination Adept regain their use after a spell of their school with a slot", () => {
+    expect(actionsFor("instinctive-charm", cast("enc"))).toEqual(["regain"]);
+    expect(actionsFor("instinctive-charm", cast("enc", { level: 0, slot: false }))).toEqual([null]);
+    expect(actionsFor("divination-adept", cast("div"))).toEqual(["regain"]);
+    expect(actionsFor("divination-adept", cast("enc"))).toEqual([null]);
+  });
+
+  it("Spell Subterfuge: after a one-action spell with a slot; its Bonus Action Dashes and Hides", () => {
+    expect(actionsFor("spell-subterfuge", cast("ill"))).toEqual(["offer"]);
+    expect(actionsFor("spell-subterfuge", cast("ill", { castTime: "bonus" }))).toEqual([null]);
+    expect(CONTENT["spell-subterfuge"].basicActions).toEqual({ royV4grZQK516z6j: ["dash", "hide"] });
+    expect(CONTENT["spell-subterfuge"].dataFixes).toHaveLength(1);
+  });
+
+  it("Arcane Artist: after an Illusion spell, cantrips included", () => {
+    expect(actionsFor("arcane-artist", cast("ill", { level: 0, slot: false }))).toEqual(["offer"]);
+    expect(actionsFor("arcane-artist", cast("enc"))).toEqual([null]);
+  });
+
+  it("Abjuration, Necromancy, Transmutation Adept: their school, with a slot; Transmutation on the caster's turn only", () => {
+    expect(actionsFor("abjuration-adept", cast("abj"))).toEqual(["offer"]);
+    expect(scalingFor(CONTENT["abjuration-adept"].afterCast, cast("abj", { level: 4 }))).toBe(3);
+    expect(actionsFor("necromancy-adept", cast("nec"))).toEqual(["offer"]);
+    expect(actionsFor("transmutation-adept", cast("trs"))).toEqual(["offer"]);
+    expect(actionsFor("transmutation-adept", cast("trs", { ownTurn: false }))).toEqual([null]);
   });
 });

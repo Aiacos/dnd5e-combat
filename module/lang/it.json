@@ -1418,6 +1418,8 @@
   "DND5ECOMBAT.Relever.Non": "No",
   "DND5ECOMBAT.Relever.Carte": "{item}: tiro salvezza di {name} (CD {dc})",
   "DND5ECOMBAT.Lamentations.Question": "{item}: una seconda creatura entro 9 m da {name}?",
+  "DND5ECOMBAT.AfterCast.Question": "{item}: {activity}, subito dopo {spell}?",
+  "DND5ECOMBAT.AfterCast.Yes": "Sì",
   "DND5ECOMBAT.Foulee.Question": "Passo Velato ({spell}): un effetto aggiuntivo?",
   "DND5ECOMBAT.Foulee.Aucun": "Nessuno",
   "DND5ECOMBAT.Foulee.Depart": "{name} (casella lasciata)",

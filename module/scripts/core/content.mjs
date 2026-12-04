@@ -225,6 +225,14 @@
  *                                               effet de l'item de cet identifiant (transformé par Courroux sauvage)
  *     afterSneak?: { activity, radius, units }  §95 : juste après des dégâts d'Attaque sournoise à son tour, l'activité (dégâts) sur une
  *                                               AUTRE créature à `radius` de la première (Lamentations d'outre-tombe)
+ *     afterCast?: rule | rule[]                 Arcana Unleashed (F1): right after the bearer casts one of its own spells, the
+ *                                               item's `activity` offered to its owner ("No" first; `ask: false`: played without
+ *                                               asking), or one expended use regained (`regain: true`). Rule: `{ activity (or a list,
+ *                                               on the caster: one chosen) | regain,
+ *                                               ask?, target? (self | spellTarget | creature), creatureTypes?, scaling? ("slot": at
+ *                                               the slot's level), school?, slot? (cast with a spell slot), minLevel?, castTime?
+ *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`
+ *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/after-cast.mjs)
  *     searchBonus?: { formula?, advantage? }    §94 : à l'action Chercher (runtime/search.mjs), un dé ajouté au test (`formula` :
  *                                               Guetteurs, 1d4) ou l'Avantage (`advantage` : Œil vif — une utilisation de l'item,
  *                                               dépensée seulement si le test trouve quelqu'un)

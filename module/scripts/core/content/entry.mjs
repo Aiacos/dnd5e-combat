@@ -19,6 +19,7 @@ import { validateOnDamageTaken } from "../damage-traits.mjs";
 import { validateReducesForcedMove } from "../forced-move.mjs";
 import { validateSaveResist } from "../save-resist.mjs";
 import { validateCastFromBearer } from "../cast-from-bearer.mjs";
+import { validateAfterCast } from "../after-cast.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
 import { validateRegeneration } from "../regeneration.mjs";
@@ -872,6 +873,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && Object.keys(entry.atZero).every(k => ["activity", "save", "whileEffect"].includes(k))) ) errors.push(`${at}atZero: { activity, save?: { ability, dc }, whileEffect? }`);
   if ( ("afterSneak" in entry) && !(isObject(entry.afterSneak) && isId(entry.afterSneak.activity) && Number.isFinite(entry.afterSneak.radius)
     && (entry.afterSneak.radius > 0) && (typeof entry.afterSneak.units === "string") && (Object.keys(entry.afterSneak).length === 3)) ) errors.push(`${at}afterSneak: { activity, radius, units }`);
+  // Arcana Unleashed lot 3 (F1): after casting one's own spell, an activity offered or played, or a use regained (core/after-cast.mjs).
+  if ( "afterCast" in entry ) errors.push(...validateAfterCast(entry.afterCast, at, CREATURE_TYPES));
   // §120
   if ( ("lifesteal" in entry) && !(isObject(entry.lifesteal)
     && (!("damageType" in entry.lifesteal) || ((typeof entry.lifesteal.damageType === "string") && entry.lifesteal.damageType))
