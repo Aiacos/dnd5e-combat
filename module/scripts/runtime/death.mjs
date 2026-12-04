@@ -11,6 +11,7 @@ import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { log, loc, notice } from "./shared.mjs";
+import { settleHeldWard } from "./ward.mjs";
 
 /** Le tour d'une créature à 0 PV commence : elle lance son jet contre la mort. */
 function onTurnChange(combat, prior, current) {
@@ -40,6 +41,9 @@ export function registerDeath() {
       const token = actor.token ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
       if ( token ) notice(token, loc("Espece.Acharnement", { item: endured }), "gain");
     }
+    // Arcana lot 9 (6b): held at 1 HP by a paid ward (Vestige Recovery) — the reactor decides, without holding up this hook.
+    const held = options?.[MODULE_ID]?.heldAtZero;
+    if ( held ) settleHeldWard(actor, held).catch(err => console.error(`${MODULE_ID} | paid ward not settled`, err));
     const outcome = await settleDamageAtZero(actor, amount, options);
     if ( outcome ) log(`${actor.name}: damage at 0 HP → ${outcome.stable ? "stabilized by the weapon" : outcome.dead ? `dead (${outcome.reason})` : `${outcome.failures} failure(s)`}`);
   }, { label: "0 HP: death or failure not applied" });

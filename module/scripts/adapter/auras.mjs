@@ -15,6 +15,8 @@ import { MODULE_ID } from "../constants.mjs";
 import { AURA_AFFECTS } from "../core/content.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
+import { summonInfoOf } from "./triggers.mjs";
+import { summonAnswers } from "../core/summon-source.mjs";
 
 /** Un effet de cet item (pas une copie d'aura) sur l'acteur. `concentration` : la concentration du sort compte. */
 function ownEffectsFrom(actor, item, { concentration=true }={}) {
@@ -59,42 +61,84 @@ function systemAura(item) {
   return false;
 }
 
-/** Les auras portées par un acteur. */
+/** Les auras portées par un acteur. Arcana lot 9 (6b): not those its summons carry (`carrier`: carriedAurasOf). */
 export function aurasOf(actor) {
   const auras = [];
   for ( const item of actor?.items ?? [] ) {
     // Couches combinées (adapter/content.mjs) : contenu du module, surcouche du monde, flag de l'item.
     const declared = contentOf(item).entry?.aura;
-    if ( !declared ) continue;
-    // §16.47 : une aura de sort n'existe que tant que le lanceur en porte un effet (concentration comprise).
-    if ( declared.whileActive && !ownEffectsFrom(actor, item).length ) continue;
-    const known = { ...declared };
-    const merged = { includeSelf: false, affects: "ally", units: "ft", ...known };
-    // Ordre de confiance : ce que le monde ou l'item disent explicitement, puis le gabarit de
-    // l'activité, puis l'échelle de classe, puis la valeur par défaut du contenu livré.
-    const fromItem = fromActivity(item);
-    const flagged = { ...(contentOf(item).layers.world ? worldAura(item) : {}), ...(item.getFlag(MODULE_ID, "aura") ?? {}) };
-    if ( !("radius" in flagged) ) {
-      const scaled = known.radiusFormula ? Number(dnd5e.utils.simplifyBonus(known.radiusFormula, actor.getRollData())) : NaN;
-      if ( Number.isFinite(fromItem.radius) ) Object.assign(merged, { radius: fromItem.radius, units: fromItem.units });
-      else if ( Number.isFinite(scaled) && (scaled > 0) ) merged.radius = scaled;
-    }
-    if ( !("affects" in flagged) && fromItem.affects ) merged.affects = fromItem.affects;
-    // §18.12 : des changements déclarés remplacent l'effet de l'item (absent, vide ou faux dans le Monster Manual).
-    const effect = merged.changes ? null
-      : ((merged.effect ? item.effects.get(merged.effect) : null) ?? item.effects.find(e => e.transfer) ?? item.effects.contents[0]);
-    // §438 (décision de l'utilisateur, 2026-11-14) : un sort du Manuel 3.0.0 qui n'a plus d'effet à lui mais une activité à comportement
-    // `applyActiveEffect` (Manteau du croisé, Aura de vie, Aura de pureté, Cercle de pouvoir : effet du compendium du Manuel posé par la
-    // région de dnd5e 6.1, dnd5e.mjs:14159-14205) — dnd5e tient l'aura lui-même : le moteur n'en fait pas une seconde.
-    if ( !effect && !merged.changes && systemAura(item) ) continue;
-    if ( (!effect && !merged.changes) || !Number.isFinite(merged.radius) ) {
-      console.warn(`${MODULE_ID} | aura "${item.name}" of ${actor.name} ignored: ${(effect || merged.changes) ? "unknown radius" : "no effect to copy"}`);
-      continue;
-    }
-    // §159 : `effect` (l'id du contenu, dans `merged`) ne doit pas remplacer l'effet trouvé.
-    auras.push({ item, key: item.system.identifier ?? item.id, ...merged, effect });
+    if ( !declared || declared.carrier ) continue;
+    const aura = auraOfItem(item, actor, declared);
+    if ( aura ) auras.push(aura);
   }
   return auras;
+}
+
+/**
+ * Arcana lot 9 (6b): the auras a summoned creature carries for its summoner — an `aura` with `carrier` on an item of the summoner that
+ * names it (`summonedBy`): Soothing Familiar, Vestige Power. Read with the summoner's data (radius formula, frozen values); `within` and
+ * the summoner's tokens come along for the recalculation (runtime/auras.mjs); `copiesResistances`: the carrier's damage resistances,
+ * as changes of the copy.
+ * @param {TokenDocument} token  The summon's token.
+ */
+export function carriedAurasOf(token) {
+  const info = summonInfoOf(token?.actor);
+  if ( !info ) return [];
+  const auras = [];
+  for ( const item of info.summoner.items ?? [] ) {
+    const declared = contentOf(item).entry?.aura;
+    if ( !declared?.carrier || !summonAnswers(declared.carrier, declared.summonedBy ?? null, info) ) continue;
+    const resisted = declared.copiesResistances ? Array.from(token.actor.system?.traits?.dr?.value ?? []) : null;
+    if ( resisted && !resisted.length ) continue;
+    const effective = resisted ? { ...declared, changes: resisted.map(type => ({ key: "system.traits.dr.value", value: type, type: "add" })) }
+      : (Number.isInteger(declared.healingDiceMin) && !declared.changes && !declared.effect && !item.effects?.size)
+        ? { ...declared, changes: [] } : declared;
+    const aura = auraOfItem(item, info.summoner, effective);
+    if ( aura ) auras.push({ ...aura, summoner: info.summoner });
+  }
+  return auras;
+}
+
+/** Arcana lot 9 (6b): the smallest healing die a creature in a `healingDiceMin` aura treats its healing dice as (0: none). */
+export function healingDiceMinOf(actor) {
+  let min = 0;
+  for ( const effect of actor?.effects ?? [] ) {
+    if ( effect.disabled || !effect.getFlag(MODULE_ID, "aura") ) continue;
+    const n = contentOf(originItemOf(effect)).entry?.aura?.healingDiceMin;
+    if ( Number.isInteger(n) && (n > min) ) min = n;
+  }
+  return min;
+}
+
+/** One aura of an item, resolved against the data of the actor it is read with; null when it is ignored. */
+function auraOfItem(item, actor, declared) {
+  // §16.47 : une aura de sort n'existe que tant que le lanceur en porte un effet (concentration comprise).
+  if ( declared.whileActive && !ownEffectsFrom(actor, item).length ) return null;
+  const known = { ...declared };
+  const merged = { includeSelf: false, affects: "ally", units: "ft", ...known };
+  // Ordre de confiance : ce que le monde ou l'item disent explicitement, puis le gabarit de
+  // l'activité, puis l'échelle de classe, puis la valeur par défaut du contenu livré.
+  const fromItem = fromActivity(item);
+  const flagged = { ...(contentOf(item).layers.world ? worldAura(item) : {}), ...(item.getFlag(MODULE_ID, "aura") ?? {}) };
+  if ( !("radius" in flagged) ) {
+    const scaled = known.radiusFormula ? Number(dnd5e.utils.simplifyBonus(known.radiusFormula, actor.getRollData())) : NaN;
+    if ( Number.isFinite(fromItem.radius) ) Object.assign(merged, { radius: fromItem.radius, units: fromItem.units });
+    else if ( Number.isFinite(scaled) && (scaled > 0) ) merged.radius = scaled;
+  }
+  if ( !("affects" in flagged) && fromItem.affects ) merged.affects = fromItem.affects;
+  // §18.12 : des changements déclarés remplacent l'effet de l'item (absent, vide ou faux dans le Monster Manual).
+  const effect = merged.changes ? null
+    : ((merged.effect ? item.effects.get(merged.effect) : null) ?? item.effects.find(e => e.transfer) ?? item.effects.contents[0]);
+  // §438 (décision de l'utilisateur, 2026-11-14) : un sort du Manuel 3.0.0 qui n'a plus d'effet à lui mais une activité à comportement
+  // `applyActiveEffect` (Manteau du croisé, Aura de vie, Aura de pureté, Cercle de pouvoir : effet du compendium du Manuel posé par la
+  // région de dnd5e 6.1, dnd5e.mjs:14159-14205) — dnd5e tient l'aura lui-même : le moteur n'en fait pas une seconde.
+  if ( !effect && !merged.changes && systemAura(item) ) return null;
+  if ( (!effect && !merged.changes) || !Number.isFinite(merged.radius) ) {
+    console.warn(`${MODULE_ID} | aura "${item.name}" of ${actor.name} ignored: ${(effect || merged.changes) ? "unknown radius" : "no effect to copy"}`);
+    return null;
+  }
+  // §159 : `effect` (l'id du contenu, dans `merged`) ne doit pas remplacer l'effet trouvé.
+  return { item, key: item.system.identifier ?? item.id, ...merged, effect };
 }
 
 const changesOf = data => data.system?.changes ?? data.changes ?? [];
@@ -121,7 +165,8 @@ function baseEffectData(aura) {
 
 /** Force d'une aura : la somme de ses valeurs numériques une fois figées (départage deux auras de même nom). */
 export function auraValue(aura, sourceActor) {
-  return frozenChanges(baseEffectData(aura), sourceActor)
+  // Arcana lot 9 (6b): an aura a summon carries for its summoner is frozen with the summoner's data.
+  return frozenChanges(baseEffectData(aura), aura.summoner ?? sourceActor)
     .reduce((sum, c) => sum + (Number.isFinite(Number(c.value)) ? Number(c.value) : 0), 0);
 }
 
@@ -144,7 +189,7 @@ function copyData(aura, sourceToken, value) {
   const data = baseEffectData(aura);
   delete data._id;
   if ( data.changes === undefined ) delete data.changes;
-  const changes = frozenChanges(data, sourceToken.actor);
+  const changes = frozenChanges(data, aura.summoner ?? sourceToken.actor);
   if ( data.system?.changes ) data.system.changes = changes;
   else data.changes = changes;
   return foundry.utils.mergeObject(data, {

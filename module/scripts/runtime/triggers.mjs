@@ -5,8 +5,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { select, stepsOf, BEARER_MOMENTS, damagedByOriginSide, sameActivity, spareBearer } from "../core/triggers.mjs";
-import { declarationsOf, declarationsOfEffects, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/triggers.mjs";
+import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../core/triggers.mjs";
+import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/triggers.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
@@ -62,9 +62,12 @@ export function matching(moment, context) {
   const others = [context.source ?? context.sourceToken, context.target ?? context.targetToken].filter(Boolean);
   if ( others.some(other => !samePlane(context.actor, other)) ) return [];
   // O9h (§363) : un effet porté par l'auteur ajoute aussi ses dégâts bonus (Potion des pugilistes : la potion bue n'existe plus).
-  const declarations = (BEARER_MOMENTS.includes(moment) || (moment === "preDamageRoll"))
+  // Arcana lot 9 (6b): Heat Tolerant, a reaction carried by an effect, before one's own damage (`takesDamage`).
+  const own = (BEARER_MOMENTS.includes(moment) || (moment === "preDamageRoll") || SELF_DAMAGE_WINDOWS.includes(moment))
     ? [...declarationsOf(context.actor), ...declarationsOfEffects(context.actor)]
     : declarationsOf(context.actor);
+  // Arcana lot 9 (6b): a summon reacts with its summoner's declarations that name it (`reactor`: Warlike Familiar, Intercept Attack).
+  const declarations = [...own, ...summonerDeclarations(context.actor)];
   return select(declarations, moment, factsFor(context));
 }
 

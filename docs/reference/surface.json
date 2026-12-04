@@ -494,6 +494,7 @@
     "savesAgainst",
     "seesDrop",
     "startOfTurn",
+    "takesDamage",
     "turnEnd",
     "turnStart"
   ],

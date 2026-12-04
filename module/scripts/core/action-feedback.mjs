@@ -91,7 +91,11 @@ const DEFAULTS = Object.freeze({
   // Arcana family 4: a reaction's move away from an attacker (Masterful Shots).
   withdraw: { success: CORE_SOUNDS.dull, failure: null },
   // Arcana lot 9: a creature knocked down by a surging spell's damage (Erupting Spellpower) — the heavy thud.
-  surge: { success: CORE_SOUNDS.thud, failure: null }
+  surge: { success: CORE_SOUNDS.thud, failure: null },
+  // Arcana lot 9 (6b): one's own damage reduced by a reaction before it lands (Heat Tolerant) — the chime.
+  reduce: { success: CORE_SOUNDS.chime, failure: null },
+  // Arcana lot 9 (6b): a creature that would drop to 0 is saved by a paid reaction (Vestige Recovery) — the chime; declined, it fades.
+  wardAtZero: { success: CORE_SOUNDS.chime, failure: CORE_SOUNDS.fade }
 });
 
 /** Le son par défaut de cette action et de cette issue (null : aucun). */

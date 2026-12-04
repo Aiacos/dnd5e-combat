@@ -32,7 +32,7 @@ import { tallyAfter, stageAfter } from "../core/tally.mjs";
 import { exhaustionAfterFailure } from "../core/hp-moments.mjs";
 import { noteAttack } from "../adapter/attacked-this-turn.mjs";
 import { windowAttackOutcome, windowDealsDamage } from "./reactions.mjs";
-import { askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions } from "./reactions.mjs";
+import { askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions, askOwnDamageReactions } from "./reactions.mjs";
 import { markConcentrationBreaker, resistanceIgnoredBy, fortifiedExtra } from "./feats.mjs";
 import { liftToken } from "./elevation-spells.mjs";
 import { requestSave } from "./neighbours.mjs";
@@ -264,6 +264,9 @@ export const COMMANDS = {
       // §493 (B13) : prise dans une zone, la créature peut réagir (Bouclier d'insectes) — épargnée, elle seule ne subit pas les dégâts.
       const shielded = hurting ? await askAreaReactions(entry.token, source?.uuid ?? null, activity, { auto: autoReactOf(carrier, resolution) }) : null;
       if ( shielded?.spared ) rolled = [];
+      // Arcana lot 9 (6b): the creature itself may reduce damage of some types with a reaction, before it lands (Heat Tolerant).
+      const lessened = (hurting && !shielded?.spared) ? await askOwnDamageReactions(entry.token, source?.uuid ?? null, activity, rolled, { auto: autoReactOf(carrier, resolution) }) : null;
+      if ( lessened ) rolled = lessened.rolled;
       const ward = (hurting && !shielded?.spared) ? await askDamageGuardians(entry.token, source?.uuid ?? null, activity, { auto: autoReactOf(carrier, resolution) }) : null;
       if ( ward?.item ) log(`${ward.reactor}: Projected Ward, their Arcane Ward takes ${entry.token}'s damage`);
       // §78 : Interposition — les dégâts passent sur le réacteur ; les effets restent à la cible.

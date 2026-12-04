@@ -3110,5 +3110,13 @@
   "DND5ECOMBAT.Deviation.Retour": "{item}: o ataque se volta para {name}",
   "DND5ECOMBAT.Repli.Retour": "{item}: recua",
   "DND5ECOMBAT.Repli.HorsPortee": "{item}: {name} está fora de alcance",
-  "DND5ECOMBAT.Repli.SansArme": "{item}: nenhuma arma para atacar {name}"
+  "DND5ECOMBAT.Repli.SansArme": "{item}: nenhuma arma para atacar {name}",
+  "DND5ECOMBAT.Reduction": "{item}: dano reduzido",
+  "DND5ECOMBAT.ReactionSubirDegats": "Você está prestes a sofrer {damage} de dano ({types}). Reagir?",
+  "DND5ECOMBAT.ReactionTomberaitZero": "{name} cairia a 0 pontos de vida. Usar {item}?",
+  "DND5ECOMBAT.Retour.GardeTenue": "{item}: resistiu",
+  "DND5ECOMBAT.Retour.GardeRefusee": "{item}: não usado",
+  "DND5ECOMBAT.Souci.summonAbsent": "{item}: a criatura de onde parte não está na cena.",
+  "DND5ECOMBAT.Souci.summonFar": "{item}: a criatura de onde parte está longe demais de você.",
+  "DND5ECOMBAT.Souci.summonNoReaction": "{item}: a criatura de onde parte não tem mais Reação."
 }

@@ -504,9 +504,11 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Durable Summons (Conjurer 6): each creature a Conjuration spell cast with a slot summons gets the Temporary Hit Points and the
   // Resistances on arrival; the Resistances end when the Temporary Hit Points run out.
   "durable-summons": { onSummon: { activity: "DtYfx2U0H0qg3kz1", school: "con", slot: true }, endsWhen: { tempHpGone: true } },
-  // Elemental Familiar: Energy Pulse knocks Prone only a Medium or smaller creature. The emanation is placed on the familiar by the
-  // player (template of the activity); the familiar's Reaction is not counted (lot 9).
-  "elemental-familiar": { effectsIf: { "target.sizeAtMost": "med" } },
+  // Elemental Familiar: Energy Pulse knocks Prone only a Medium or smaller creature. Lot 9 (6b): its 5-foot emanation is laid on the
+  // familiar (`summonZone`), refused (forceable) when the familiar is absent, more than 120 feet away or without its Reaction, which the
+  // pulse spends.
+  "elemental-familiar": { effectsIf: { "target.sizeAtMost": "med" },
+    summonZone: { t5cMcYfW4Cq6gy1N: { carrier: "familiar", within: { distance: 120, units: "ft" }, reaction: true } } },
 
   // --- Lot 5 (F3: d20 windows; F5: concentration) ---
   // Lucky Foot: a 1 on the d20 of a check or a save — reroll it, the new roll stands; the item's one use pays it.
@@ -595,6 +597,33 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // within 60 feet of it, with Disadvantage when the target fell to 0 Hit Points. A target that took no damage (immune) sets nothing off.
   "detonate": { burst: { activity: "d6Ijp0rgJgYpV8gc", radius: 60, units: "ft", from: ["gzd1pO9UqWXZQjmv"], excludesOrigin: true,
     fallenDisadvantage: true } },
+
+  // --- Lot 9, sub-session 6b (a summon as the source; "would drop to 0"; reducing one's own damage) ---
+  // Vestige Recovery (Vestige patron 10): the vestige would drop to 0 Hit Points — it is held at 1 while the warlock decides; with its
+  // Reaction and the "heal" activity (a Pact Magic slot), the vestige goes to its Hit Point maximum, then may teleport within 30 feet
+  // (its controller picks the space). Declined: the rest of the damage is applied.
+  "vestige-recovery": { wardsAtZero: { activity: "6sSoAqztnXEkZfz5", for: "summon", summonedBy: "vestige-companion",
+    teleport: { distance: 30, units: "ft" } } },
+  // Vestige Power (Vestige patron 6): within 30 feet of its vestige, the warlock has the vestige's damage Resistances (copied when the aura
+  // is laid on, not refreshed if the vestige's change later).
+  "vestige-power": { aura: { carrier: "summon", summonedBy: "vestige-companion", radius: 30, units: "ft", affects: "summoner",
+    copiesResistances: true } },
+  // Warlike Familiar, Intercept Attack: a creature within 5 feet of the familiar (or of a Battle Familiar) is hit — the familiar takes its
+  // Reaction, the bonus to AC (the master's Proficiency Bonus) is taken off the attack roll. The master's activity is used, the familiar's
+  // Reaction spent.
+  "warlike-familiar": {
+    triggers: ["familiar", "summon"].map(reactor => ({ on: "allyIsHit", reactor, ...(reactor === "summon" ? { summonedBy: "battle-familiar" } : {}),
+      if: { "target.nearSelf": { distance: 5, units: "ft" }, "target.isSelf": false },
+      do: [{ type: "use", activity: "65EGMTI3WhPdRg1M", target: "target" }, { type: "penalty", formula: "@prof" }] }))
+  },
+  // Soothing Familiar, Healing Beacon: a 5-foot emanation on the familiar while it is within 120 feet of its master; an ally in it treats
+  // 1s and 2s on its healing dice as 3s (healing rolls of "heal" activities).
+  "soothing-familiar": { aura: { carrier: "familiar", within: { distance: 120, units: "ft" }, radius: 5, units: "ft", affects: "ally",
+    healingDiceMin: 3 } },
+  // Geothermal Vent, Heat Tolerant: the bearer of the facility's effect is about to take Fire damage — with its Reaction, 1d4 plus its level
+  // comes off the Fire damage (before saves, Resistances and Vulnerabilities; damage the engine applies only).
+  "geothermal-vent": { triggers: [{ on: "takesDamage", via: "effect", fromEffect: "RpGILXK4HSplSubE", damageTypes: ["fire"],
+    do: [{ type: "reduce", formula: "1d4 + @details.level" }] }] },
   ...MASTERED_SCHOOLS,
   ...AMMUNITION
 });

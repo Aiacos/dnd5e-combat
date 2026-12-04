@@ -28,6 +28,7 @@ import { validateSwapPlaces } from "../swap.mjs";
 import { validateExhaustionOnUse } from "../hp-moments.mjs";
 import { validateWeaponDamage } from "../weapon-damage.mjs";
 import { validateSculpt } from "../sculpt.mjs";
+import { validateWardsAtZero, validateSummonZone } from "../summon-source.mjs";
 import { validateSpellComponents } from "../components.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateGreatWeaponFighting } from "../surge.mjs";
@@ -417,7 +418,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   // Arcana lot 9: `greatWeaponFighting` — true (the fighting style), or the spell form (Erupting Spellpower, core/surge.mjs).
   if ( "greatWeaponFighting" in entry ) errors.push(...validateGreatWeaponFighting(entry.greatWeaponFighting).map(e => `${at}${e}`));
-  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "wardsAtZero", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
+  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
   // Comme `saveIgnoresCover` pour une sauvegarde : les attaques de l'item ignorent l'abri partiel et aux trois quarts (`"half"` : le
   // partiel seul).
   if ( ("attackIgnoresCover" in entry) && ![true, "half"].includes(entry.attackIgnoresCover) ) {
@@ -706,6 +707,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( "exhaustionOnUse" in entry ) errors.push(...validateExhaustionOnUse(entry.exhaustionOnUse, at));
   if ( "weaponDamage" in entry ) errors.push(...validateWeaponDamage(entry.weaponDamage, at));
   if ( "sculptSpells" in entry ) errors.push(...validateSculpt(entry.sculptSpells, `${at}sculptSpells`));
+  // Arcana lot 9 (6b): `wardsAtZero` keeps `true` (Death Ward) and takes a paid reaction's object (Vestige Recovery); `summonZone`.
+  if ( "wardsAtZero" in entry ) errors.push(...validateWardsAtZero(entry.wardsAtZero, `${at}wardsAtZero`));
+  if ( "summonZone" in entry ) errors.push(...validateSummonZone(entry.summonZone, `${at}summonZone`));
   // Arcana lot 9 (F15): the activity whose use gives Heroic Inspiration.
   if ( ("givesInspiration" in entry) && !(isObject(entry.givesInspiration) && isId(entry.givesInspiration.activity)
     && Object.keys(entry.givesInspiration).every(k => ["activity", "self"].includes(k))

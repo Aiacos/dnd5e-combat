@@ -6,7 +6,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { normalize, select, stepsOf, holds } from "../core/triggers.mjs";
-import { contentOf, identifierOf } from "./content.mjs";
+import { contentOf, identifierOf, summonRuleOf } from "./content.mjs";
+import { summonAnswers } from "../core/summon-source.mjs";
 import { unpreparedSpell } from "./resources.mjs";
 import { originItemOf, factsFor, comesFromItemEffect, weaponKind, swornEnemyOf, tokenOf } from "./facts.mjs";
 import { hasReactionAdvantage, takeReactionAdvantage, hasReactionDisadvantage, takeReactionDisadvantage } from "./marks.mjs";
@@ -31,7 +32,41 @@ export function declarationsOfItem(item, { all=false }={}) {
     item: item.uuid, name: item.name, img: item.img,
     identifier: identifierOf(item).id,
     activity: reaction?.uuid ?? null
-  })).filter(d => all || (d.via === null));
+  // Arcana lot 9 (6b): a declaration taken by a summon (`reactor`) is not the item's actor's own (summonerDeclarations).
+  })).filter(d => all || ((d.via === null) && !d.reactor));
+}
+
+/**
+ * Arcana lot 9 (6b): what a summoned creature is, for the rules that name a summon (`reactor`, an aura's `carrier`, `summonZone`,
+ * `wardsAtZero.for`) — its summoner (the actor of the item that summoned it, `flags.dnd5e.summon.origin`), whether it is a familiar
+ * (`summon.familiar` on that item), and that item's identifier. Null for a creature nobody summoned.
+ * @returns {{summoner: Actor, familiar: boolean, identifier: string|null, item: Item}|null}
+ */
+export function summonInfoOf(actor) {
+  const origin = actor?.getFlag?.("dnd5e", "summon")?.origin;
+  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  const summoner = item?.actor ?? null;
+  if ( !summoner || (summoner === actor) ) return null;
+  return { summoner, item, familiar: summonRuleOf(item)?.familiar === true, identifier: identifierOf(item).id ?? null };
+}
+
+/**
+ * Arcana lot 9 (6b): the declarations of a summon's summoner that this summon takes as its own reactions (`reactor: "familiar"` or
+ * `"summon"`, `summonedBy`): Warlike Familiar, Intercept Attack. Each carries `payer`, the summoner's uuid — the summon's Reaction is
+ * spent, the activity (the summoner's) is used and paid by the summoner.
+ */
+export function summonerDeclarations(actor) {
+  const info = summonInfoOf(actor);
+  if ( !info ) return [];
+  const out = [];
+  for ( const item of info.summoner.items ?? [] ) {
+    if ( !wornOrNotEquipment(item) || !preparedOrNotSpell(item) ) continue;
+    for ( const d of declarationsOfItem(item, { all: true }) ) {
+      if ( !d.reactor || (d.via !== null) || !summonAnswers(d.reactor, d.summonedBy ?? null, info) ) continue;
+      out.push({ ...d, payer: info.summoner.uuid });
+    }
+  }
+  return out;
 }
 
 /**

@@ -1,7 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../core/aura.mjs";
+import { withinLeash } from "../core/summon-source.mjs";
 import {
-  aurasOf, auraValue, auraCopiesOn, createAuraCopy, updateAuraCopy, removeAuraCopy, showAuraIcon, carriesOriginal
+  aurasOf, carriedAurasOf, auraValue, auraCopiesOn, createAuraCopy, updateAuraCopy, removeAuraCopy, showAuraIcon, carriesOriginal
 } from "../adapter/auras.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";
 import { hasLineOfEffect } from "../adapter/cover.mjs";
@@ -52,11 +53,16 @@ async function refreshScene(scene) {
   const auraBySlot = new Map();   // `${source}|${key}` -> { aura, sourceToken }
 
   const auras = [];
-  for ( const sourceToken of (active ? sources : []) ) for ( const aura of aurasOf(sourceToken.actor) ) {
+  // Arcana lot 9 (6b): a summon also carries the auras its summoner's items declare for it (`carrier`: Soothing Familiar, Vestige Power).
+  for ( const sourceToken of (active ? sources : []) ) for ( const aura of [...aurasOf(sourceToken.actor), ...carriedAurasOf(sourceToken)] ) {
     let radius = lengthIn(aura.radius, aura.units, gridUnits, factors);
+    // `within`: off while the summon is farther than that from its summoner ("as long as it is within 120 feet of you").
+    const leashed = aura.within ? !withinLeash(summonerTokens(sourceToken).map(u => fromUuidSync(u, { strict: false }))
+      .filter(t => t && (t.parent === scene)).map(t => distanceBetween(sourceToken, t).value),
+      lengthIn(aura.within.distance, aura.within.units, gridUnits, factors)) : false;
     const source = {
       ...sideOf(sourceToken), token: sourceToken.uuid, key: aura.key,
-      inactive: isInactive(sourceToken.actor), radius, affects: aura.affects,
+      inactive: isInactive(sourceToken.actor) || leashed, radius, affects: aura.affects,
       includeSelf: aura.includeSelf === true, value: auraValue(aura, sourceToken.actor), types: aura.types ?? null,
       ...(aura.affects === "summoner" ? { summoners: summonerTokens(sourceToken) } : {})
     };

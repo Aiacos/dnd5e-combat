@@ -84,7 +84,18 @@ export function reactionState(actor) {
  * que l'étape nomme ; `targetSource` = la réaction vise qui a provoqué la fenêtre.
  */
 export function reactionOptions(actor, window, declarations) {
-  return eligibleReactions(declarations, window, reactionState(actor)).flatMap(d => stepsOf(d, "use").map(step => ({
+  const eligible = eligibleReactions(declarations, window, reactionState(actor));
+  // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity, paid with the Reaction alone (Heat Tolerant, carried by an
+  // effect: the effect's item has no activity of its own for it).
+  const rolled = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula)).map(d => ({
+    activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula).formula,
+    damageTypes: d.damageTypes ?? null, free: d.free === true, consume: false, payer: null
+  }));
+  return [...rolled, ...reactionOptionsOf(actor, eligible)];
+}
+
+function reactionOptionsOf(actor, eligible) {
+  return eligible.flatMap(d => stepsOf(d, "use").map(step => ({
     activity: step.activity ? `${d.item}.Activity.${step.activity}` : d.activity,
     // §72 : une activité nommée de l'item (Bracelet de charme : un sort par activité) — le bouton porte son nom.
     name: activityLabel(d, step), img: d.img, targetSource: step.target === "source", targetSelf: step.target === "self",
@@ -124,6 +135,9 @@ export function reactionOptions(actor, window, declarations) {
     // §485 : Indomptable — après la réaction, la sauvegarde d'un effet porté, au choix (runtime/resave-choice.mjs).
     resave: ownResave(d),
     consume: step.consume !== false,
+    // Arcana lot 9 (6b): the summoner whose activity a summon uses as its own reaction (`reactor`); the summon's Reaction is spent.
+    payer: d.payer ?? null,
+    damageTypes: d.damageTypes ?? null,
     approach: step.approach === true,
     advantage: step.advantage === true,
     // §88 : l'attaque se fait avec une arme de corps à corps de l'acteur ; l'activité de l'item paie et donne le dé (Riposte).
@@ -148,7 +162,7 @@ function ownResave(d) {
  * Manual 2024, qui lance Contresort ou Bouclier) ne prend pas d'emplacement — dnd5e fait payer l'activité qui la lance
  * (activity/mixin.mjs:609, `spellSlot: false`) : ce sont SES utilisations qui comptent.
  */
-function affordable(activityUuid) {
+export function affordable(activityUuid) {
   const activity = fromUuidSync(activityUuid, { strict: false });
   if ( levelHidden(activity) ) return false;
   // §301 : une activité nommée que l'item n'a pas (deux items de même identifiant : l'Énergie psionique du guerrier et du roublard).
@@ -389,9 +403,17 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     const token = (await fromUuid(target))?.object;
     token?.setTarget(true, { releaseOthers: true });
   }
+  // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity (Heat Tolerant) — the die in clear, nothing used; the asking
+  // side spends the Reaction (runtime/reactions.mjs, `askOwnDamageReactions`).
+  if ( !option.activity && option.reduceFormula ) {
+    const reduce = Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name));
+    return { reduce, reduceTypes: option.damageTypes ?? null, formulaOnly: true, free: option.free === true, name: option.name, used: null, message: null };
+  }
   let activity = option.activity ? await fromUuid(option.activity) : null;
+  // Arcana lot 9 (6b): a summon reacting with its summoner's activity (`payer`) — only if this actor really is that summoner's summon.
+  const payer = (activity && option.payer && (activity.actor?.uuid === option.payer) && summonedBy(actor, option.payer)) ? activity.actor : null;
   // §471 : l'activité est celle du réacteur (ses ressources, ses dés), d'où que vienne la question.
-  if ( activity && (activity.actor?.uuid !== actor?.uuid) ) {
+  if ( activity && !payer && (activity.actor?.uuid !== actor?.uuid) ) {
     console.warn(`${MODULE_ID} | reaction of ${actor?.name}: activity ${option.activity} is not theirs, refused`);
     return null;
   }
@@ -443,7 +465,8 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   const results = await activity.use({ [MODULE_ID]: { confirmed: true }, ...(option.template ? {} : { create: { measuredTemplate: false } }),
     ...(option.consume === false ? { consume: false } : {}), ...(option.usage ?? {}),
     ...(aimed ? { subsequentActions: false } : {}) }, { configure: false }, {
-    data: { flags: { [MODULE_ID]: { cost: option.free ? "free" : (option.cost ?? "reaction"), reaction: !option.cost, ...(option.reduce ? { reduceOnly: true } : {}), ...(option.flags ?? {}) } } }
+    data: { flags: { [MODULE_ID]: { cost: option.free ? "free" : (option.cost ?? "reaction"), reaction: !option.cost, ...(option.reduce ? { reduceOnly: true } : {}),
+      ...(payer ? { reactor: actor.uuid } : {}), ...(option.flags ?? {}) } } }
   });
   if ( results && aimed ) activity.rollAttack({}, {}, { data: { system: { origin: results.message?.id, targets: aimed } } });
   // §24 : Parade — le jet de l'activité (un soin dans les données, que le moteur n'applique pas : `reduceOnly`) est le montant retiré
@@ -464,18 +487,27 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   }
   // §33 : Mots cinglants — le dé retiré au jet d'attaque (runtime/reactions.mjs l'ajoute à la CA pour rejuger) ; §36 : Présage cosmique,
   // Fortune — le dé ajouté au jet d'attaque de l'allié.
-  const penalty = (results && option.penalty) ? await rollInClear(actor, option.penalty, "DND5ECOMBAT.Penalite", option.name) : 0;
-  const bonus = (results && option.bonus) ? await rollInClear(actor, option.bonus, "DND5ECOMBAT.Bonus", option.name) : 0;
+  // Arcana lot 9 (6b): with a summon reacting for its summoner, the dice are the summoner's (Intercept Attack: its Proficiency Bonus).
+  const roller = payer ?? actor;
+  const penalty = (results && option.penalty) ? await rollInClear(roller, option.penalty, "DND5ECOMBAT.Penalite", option.name) : 0;
+  const bonus = (results && option.bonus) ? await rollInClear(roller, option.bonus, "DND5ECOMBAT.Bonus", option.name) : 0;
   // §66 : contresort à la manière de 2014 (`counter`) — c'est celui qui contre qui fait son test, ici, avec ses dés ; la porte
   // (runtime/gates.mjs) lit la réponse au lieu d'attendre une sauvegarde du lanceur.
   const counter = (results && (castLevel !== null)) ? await resolveCounter(actor, activity.item, castLevel) : null;
-  return results ? { counter, reduce, penalty, bonus, disadvantage: option.disadvantage === true,
+  return results ? { counter, reduce, reduceTypes: option.damageTypes ?? null, penalty, bonus, disadvantage: option.disadvantage === true,
     grantsAdvantage: option.grantsAdvantage === true, rerollKeep: (option.rerollKeep === "lower") ? "lower" : null, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
     resist: option.resist === true,
     uncrit: option.uncrit === true, miss: option.miss === true, missIfSourceFails: option.missIfSourceFails === true, deflect: option.deflect === true,
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,
     cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true } : null;
+}
+
+/** Arcana lot 9 (6b): was this actor summoned by the actor of that uuid (`flags.dnd5e.summon.origin`: an item of the summoner)? */
+function summonedBy(actor, summonerUuid) {
+  const origin = actor?.getFlag?.("dnd5e", "summon")?.origin;
+  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  return !!item?.actor && (item.actor.uuid === summonerUuid) && (item.actor !== actor);
 }
 
 /** §88 : dépense ce que l'activité consomme d'utilisations d'items (Riposte : un dé de supériorité), sans l'utiliser. */

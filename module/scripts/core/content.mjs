@@ -8,11 +8,23 @@
  *   {
  *     triggers?: [{ on, if?, do, via? }]        déclarations du registre (core/triggers.mjs) ; `via: "effect"` :
  *                                               portée par les effets que l'item pose (sauvegarde répétée) ; #291 (§569):
- *                                               `oncePerCast: true` on a `preDamageRoll` bonus — one damage roll per cast
+ *                                               `oncePerCast: true` on a `preDamageRoll` bonus — one damage roll per cast ;
+ *                                               Arcana lot 9 (6b, core/summon-source.mjs): `reactor: "familiar" | "summon"`
+ *                                               (+ `summonedBy?: <item identifier(s)>`) — a creature the item's actor summoned
+ *                                               reacts with the item's "use" activity (its Reaction spent, the item's actor
+ *                                               pays; Warlike Familiar); moment `takesDamage` + `damageTypes?: [types]` — the
+ *                                               creature itself before damage it takes, `reduce` by a "use" or a `formula`
+ *                                               rolled from its own data (Heat Tolerant)
  *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive? }
  *                                               `changes` : les changements de la copie, à la place de l'effet de l'item
  *                                               (effet absent, vide ou faux dans le Monster Manual, §18.12) — la copie ne
- *                                               porte alors aucun état ; `types` : seulement ces types de créature
+ *                                               porte alors aucun état ; `types` : seulement ces types de créature ;
+ *                                               Arcana lot 9 (6b): `carrier: "familiar" | "summon"` (+ `summonedBy?`) — centred
+ *                                               on that summon of the item's actor, `affects: "summoner"` then the actor;
+ *                                               `within?: { distance, units }` — off while the summon is farther from its
+ *                                               summoner; `copiesResistances: true` — the copy carries the summon's damage
+ *                                               Resistances (Vestige Power); `healingDiceMin: n` — healing dice of "heal"
+ *                                               activities rolled under n count n (Soothing Familiar)
  *     onHit?: { save: <id d'activité> | "sole" } attaque qui impose une sauvegarde (adapter/usage.mjs) ; `"sole"` : la seule
  *                                               sauvegarde de l'item, quand son id n'est pas fixe (activité ajoutée par un
  *                                               enchantement : Épée de blessure)
@@ -973,6 +985,16 @@
  *                                               donnée en met sur la sauvegarde, le texte n'en donne qu'au début des tours)
  *     wardsAtZero?: true                        l'effet du sort fait tomber à 1 PV au lieu de 0, puis prend fin (§73,
  *                                               Protection contre la mort)
+ *     wardsAtZero?: { activity, for, summonedBy?, teleport? }
+ *                                               Arcana lot 9 (6b): `for: "self" | "familiar" | "summon"` would drop to 0 HP —
+ *                                               held at 1 while the item's actor decides; its Reaction + that activity (paid,
+ *                                               `reduceOnly`): back to its HP maximum, then `teleport: { distance, units }`
+ *                                               optional; declined: the rest of the damage (Vestige Recovery)
+ *     summonZone?: { <activity id>: { carrier, summonedBy?, within?, reaction? } }
+ *                                               Arcana lot 9 (6b): that activity's emanation comes from the summon
+ *                                               (`carrier`), refused (forceable) when absent, farther than `within` or, with
+ *                                               `reaction: true`, without its Reaction — which the use spends (Elemental
+ *                                               Familiar, Energy Pulse)
  *     stableAtZero?: true                       une cible que l'attaque fait tomber à 0 PV est Stabilisée : ni jet contre
  *                                               la mort ni mort, même un PNJ (§71, Dague des ombres du Familier de vampire)
  *     effectsIf?: condition                     les effets de l'attaque ne passent que si la condition tient pour la cible,
@@ -1285,6 +1307,9 @@
  *                                                        partie d'une réaction déjà prise)
  *   { type: "endCondition" }                             avec une réaction `use` au moment gainsCondition : si elle est
  *                                                        prise, l'état subi cesse (§19.8)
+ *   { type: "reduce", formula }                          Arcana lot 9 (6b), takesDamage only: the bearer's Reaction rolls the
+ *                                                        formula (its own roll data) and takes it off the damage of the
+ *                                                        declaration's `damageTypes`, before application (Heat Tolerant)
  *   { type: "halve" }                                    avec une réaction `use` au moment isHit : si elle est prise, la
  *                                                        cible ne subit que la moitié des dégâts de l'attaque (§16.11,
  *                                                        B14 : Esquive instinctive)

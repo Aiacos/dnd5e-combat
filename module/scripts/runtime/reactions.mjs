@@ -40,6 +40,8 @@ import { settledResolution } from "../adapter/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../core/area-shield.mjs";
 import { turnResistanceChanges } from "../core/turn-resistance.mjs";
 import { attackDamageTypes } from "../adapter/smite.mjs";
+import { reduceParts, hurtsWith } from "../core/summon-source.mjs";
+import { spendReactionOf } from "./turn.mjs";
 
 /** §134 : Rapide — le nom de l'item qui donne le Désavantage aux attaques d'opportunité contre cet acteur, ou null. */
 export function hamperedBy(actor) {
@@ -256,6 +258,42 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
     if ( answer?.interpose ) return { interpose: other.uuid, reactor: other.name };
   }
   return null;
+}
+
+/**
+ * Arcana lot 9 (6b): the `takesDamage` window — before the engine applies damage to a creature, the creature itself may react to reduce
+ * it (Heat Tolerant: Fire damage from any source, 1d4 + level, from an effect it carries). Its declarations (its items, the effects it
+ * carries) whose `damageTypes` match a damaged part are offered; the first accepted reduction comes off the parts of those types, before
+ * resistances (reductions first, PHB 2024). A reduction rolled without an activity spends the Reaction here. The card of the die, a
+ * floating text and a sound tell every client. Active GM; `auto`: the scenario tool `autoReact`.
+ * @param {Array<{type: string, value: number}>} rolled  The damage parts about to be applied.
+ * @returns {Promise<{rolled: object[], reduced: number, by: string}|null>}  null: no reaction.
+ */
+export async function askOwnDamageReactions(targetUuid, sourceUuid, activity, rolled, { auto=null }={}) {
+  if ( auto === "none" ) return null;
+  const hurtToken = await fromUuid(targetUuid ?? "");
+  const target = hurtToken?.actor;
+  if ( !target || ((target.system.attributes?.hp?.value ?? 0) <= 0) || !hurtsWith(rolled, null) ) return null;
+  const author = sourceUuid ? await fromUuid(sourceUuid) : null;
+  const options = reactionsOf(target, "takesDamage", { source: author?.actor ?? activity?.actor ?? null, target, activity, self: target,
+    selfToken: hurtToken, sourceToken: author, targetToken: hurtToken }, { publish: true }).filter(o => o.reduce && hurtsWith(rolled, o.damageTypes));
+  if ( !options.length ) return null;
+  const types = [...new Set(rolled.filter(p => (Number(p.value) || 0) > 0).map(p => p.type))];
+  const damage = rolled.reduce((sum, p) => sum + (["healing", "temphp"].includes(p.type) ? 0 : (Number(p.value) || 0)), 0);
+  log(`${hurtToken.name} is about to take ${damage} damage (${types.join(", ")}): reaction window (${options.map(o => o.name).join(", ")})`);
+  const answer = await askReaction(target, {
+    actor: target.uuid,
+    prompt: { key: "ReactionSubirDegats", data: { damage, types: types.map(t => CONFIG.DND5E?.damageTypes?.[t]?.label ?? t).join(", ") } },
+    options,
+    target: author?.uuid ?? null,
+    auto: auto === "first"
+  });
+  if ( !answer?.reduce ) return null;
+  if ( answer.formulaOnly && !answer.free ) await spendReactionOf(target, answer.name);
+  const { parts, reduced } = reduceParts(rolled, answer.reduceTypes ?? null, answer.reduce);
+  log(`${hurtToken.name} reacts (${answer.name}): damage reduced by ${reduced}`);
+  notice(hurtToken, { key: "Retour.Reduit", data: { item: answer.name ?? "", n: reduced } }, "gain", { all: true, action: "reduce", outcome: "success" });
+  return { rolled: parts, reduced, by: answer.name ?? "" };
 }
 
 /**

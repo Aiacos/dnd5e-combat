@@ -28,6 +28,7 @@ import { hiddenDcOf } from "../adapter/search.mjs";
 import { locationUnknown } from "../core/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../adapter/eligibility.mjs";
 import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../adapter/pilot.mjs";
+import { summonZoneCarrier } from "../adapter/summon-source.mjs";
 import { freesMovement } from "../adapter/opportunity.mjs";
 import { takePendingAttack } from "./actions.mjs";
 import { pilotUsage, refundCommand, spellCommandUsage } from "./pilot.mjs";
@@ -191,6 +192,27 @@ export async function askAnyway(title, lines, forced={}) {
 }
 
 /**
+ * Arcana lot 9 (6b): spends an actor's Reaction outside a usage message of its own — a reduction rolled without an activity (Heat
+ * Tolerant), the Reaction of the summon an activity's area came from (`summonZone.reaction`). Out of combat: nothing to spend.
+ * @returns {Promise<boolean>}  true if a budget was written.
+ */
+export async function spendReactionOf(actor, label="") {
+  const combatant = combatantFor(actor);
+  if ( !combatant ) return false;
+  const before = readBudget(combatant);
+  const after = spendUse(before, { cost: "reaction" }, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: 1, turnKey: currentTurnKey() });
+  await writeBudget(combatant, after);
+  log(`${combatant.name}: Reaction spent (${label})`);
+  return true;
+}
+
+/** Arcana lot 9 (6b): the Reaction of the summon an activity's area came from (`summonZone.reaction`), spent with the summoner's use. */
+async function spendSummonReaction(summonUuid, activity) {
+  const summon = fromUuidSync(summonUuid, { strict: false });
+  await spendReactionOf(summon?.actor ?? summon, activity?.item?.name ?? "");
+}
+
+/**
  * Clic droit (§15.1) : une utilisation suspendue par le contrôle de légalité est abandonnée, comme
  * « Renoncer » — le dialogue se ferme sans choix, `wait` rend null. true si un dialogue était ouvert.
  */
@@ -305,6 +327,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const bright = (!pilot && usageToken(activity) && selfTeleportOf(activity)) ? (tooBrightFor(activity, usageToken(activity)) === "from") : false;
   // Arcana family 3: `noDash` — the bearer of the effect can't take the Dash action (Uncertain Footing); forceable as any refusal.
   const dashBan = (!pilot && takesDash(basicActionOf(activity.item), declaredBasicsOf(activity))) ? ruleEffectItem(activity.actor, "noDash") : null;
+  // Arcana lot 9 (6b): an area from a summon (`summonZone`, Energy Pulse) — none on the scene, too far, or its Reaction already taken.
+  const fromSummon = pilot ? null : summonZoneCarrier(activity);
   const budgetLines = issues.map(i => loc(`Souci.${i}`));
   const lines = [
     ...budgetLines,
@@ -322,6 +346,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(metaFull ? [loc("Souci.metamagicLimit", { item: activity.item.name, n: metaLimit })] : []),
     ...(secondOption ? [loc("Souci.rageOneOption", { item: activity.item.name, effect: optionsTaken.map(e => e.name).join(", ") })] : []),
     ...(familiarAttack ? [loc("Souci.familiarAttack")] : []),
+    ...(fromSummon?.issues ?? []).map(k => loc(`Souci.${k}`, { item: activity.item.name })),
     ...(uncommanded ? [loc("Souci.notCommanded")] : []),
     ...(mountUncommanded ? [loc("Souci.mountNotCommanded")] : []),
     ...(commandFar ? [loc("Souci.commandFar", commandFar)] : []),
@@ -805,7 +830,12 @@ async function onUsageMessage(message) {
   if ( pilot ) return activity ? pilotUsage(message, pilot) : undefined;
   const ordered = spellCommandOf(activity);
   if ( ordered ) return spellCommandUsage(message, ordered);
-  const combatant = combatantFor(message.getAssociatedActor?.());
+  // Arcana lot 9 (6b): a summon's reaction with its summoner's activity (`reactor`: Intercept Attack) — the summon's Reaction is spent;
+  // `summonReaction`: an activity of the summoner whose area comes from the summon and takes its Reaction (Energy Pulse) — both budgets.
+  const reactor = message.getFlag(MODULE_ID, "reactor");
+  const combatant = combatantFor(reactor ? fromUuidSync(reactor, { strict: false }) : message.getAssociatedActor?.());
+  const summonReactor = reactor ? null : message.getFlag(MODULE_ID, "summonReaction");
+  if ( summonReactor ) await spendSummonReaction(summonReactor, activity);
   if ( !activity || !combatant ) return;
   const before = readBudget(combatant);
   // Action de base par son item (§15.2) : l'action est dépensée et l'état du tour posé (Pointe double le déplacement…).

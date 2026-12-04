@@ -37,6 +37,8 @@ import { overchannelApplies, maximizedDeltas, backlashDice } from "../core/overc
 import { currentTurnKey } from "../adapter/turn.mjs";
 import { damageDice } from "../adapter/heroic.mjs";
 import { usesLeftFor } from "../adapter/inspiration.mjs";
+import { healingDiceMinOf } from "../adapter/auras.mjs";
+import { minDice } from "../core/summon-source.mjs";
 
 const hasRule = (actor, key) => Array.from(actor?.items ?? []).some(i => contentOf(i).entry?.[key] === true);
 
@@ -67,6 +69,12 @@ function onPreRollDamage(config, dialog, message) {
     const base = config.rolls.find(r => r.base) ?? config.rolls[0];
     config.rolls.push({ data: base.data ?? {}, parts: [String(inspired)], options: { type: base.options?.type, types: base.options?.types ?? [], properties: [] } });
     log(`Combat Inspiration: +${inspired} damage`);
+  }
+  // Arcana lot 9 (6b): Soothing Familiar, Healing Beacon — a healer in a `healingDiceMin` aura treats its healing dice under N as N.
+  const healingMin = (activity.type === "heal") ? healingDiceMinOf(actor) : 0;
+  if ( healingMin ) {
+    for ( const roll of config.rolls ) roll.parts = (roll.parts ?? []).map(p => minDice(p, healingMin));
+    log(`${actor.name}: healing dice under ${healingMin} count as ${healingMin} (aura)`);
   }
   // Guérisseur : les dés de soins d'un sort.
   if ( (activity.type === "heal") && (activity.item?.type === "spell") && hasRule(actor, "healingRerolls") ) {

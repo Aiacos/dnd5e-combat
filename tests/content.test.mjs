@@ -8,7 +8,7 @@ const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activit
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
   "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
   "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "activity.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "source.hasEffectFromTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater", "self.familiarNear"].map(k => [k, true]));
-const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, helpsCheck";
+const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, helpsCheck, takesDamage";
 
 describe("validation d'une entrée", () => {
   it("accepte une entrée complète et bien formée", () => {
@@ -256,7 +256,7 @@ describe("contenu livré", () => {
       "form-of-dread", "fortitude-ioun-stone", "fortune-teller-spirit", "fount-of-moonlight", "fractured-awareness", "freedom-of-movement", "freeze",
       "freezing-sphere", "frenzied-rush", "frenzy", "friends", "frightening-appearance", "frosts-chill", "gaseous-form", "gate",
       "gathered-whispers", "gaze-of-two-minds", "geas", "gem-of-brightness",
-      "gem-of-seeing", "ghost-walk", "giant-insect", "giant-slayer-enchanted", "gibbering", "globe-of-invulnerability",
+      "gem-of-seeing", "geothermal-vent", "ghost-walk", "giant-insect", "giant-slayer-enchanted", "gibbering", "globe-of-invulnerability",
       "gloves-of-missile-snaring", "gloves-of-swimming-and-climbing",
       "glyph-of-warding", "go-to-ground", "goading-ammunition-arrow", "goading-ammunition-bolt", "goading-ammunition-bullet-firearm", "goading-ammunition-bullet-sling", "goading-ammunition-needle", "goading-attack", "golden-lions-rare", "grant-save-advantage",
       "grappler", "grasping-hand", "grasping-shot", "grasping-vine", "grave-dust-flight", "grave-ground", "grave-power", "grave-touched", "grease", "great-weapon-fighting", "great-weapon-master",
@@ -341,7 +341,7 @@ describe("contenu livré", () => {
       "sickening-vapors", "silence", "silent-image", "silver-hemmed-cape",
       "silver-horn-of-valhalla", "silver-needle", "silver-raven-uncommon", "skulker", "skull", "slam", "slasher", "sleep",
       "sleet-storm", "slippers-of-spider-climbing", "slow", "slow-fall", "smelting-charge", "smite-of-protection", "sneak-attack",
-      "soldier-feature", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "speedy", "spell-duelists-trophy", "spell-resistance",
+      "soldier-feature", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "speedy", "spell-duelists-trophy", "spell-resistance",
       "spell-resistant", "spell-sniper", "spell-subterfuge", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-shroud",
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-lost", "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
@@ -364,12 +364,12 @@ describe("contenu livré", () => {
       "true-seeing-crystal-ball-of", "true-strike", "truth-serum", "tsunami",
       "twinned-spell", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
       "uncanny-dodge", "uncanny-metabolism", "uncertain-footing", "undead-fortitude", "unraveling-flesh", "unseen-servant", "use-magic-device",
-      "valor-extra-attack", "vampire-weakness", "vampiric-bite", "vampiric-touch", "vestige-companion", "vicious-mockery", "vile-appearance",
+      "valor-extra-attack", "vampire-weakness", "vampiric-bite", "vampiric-touch", "vestige-companion", "vestige-power", "vestige-recovery", "vicious-mockery", "vile-appearance",
       "vine-attack", "viral-aura",
       "vision-of-elapsing-eons", "vitality-of-the-tree", "vitriolic-sphere", "vorpal-sword-enchanted", "vow-of-enmity", "wail-of-the-banshee", "wails-from-the-grave",
       "wall-of-fire", "wall-of-force", "wall-of-ice", "wall-of-stone", "wall-of-thorns", "wand-of-fear", "wand-of-paralysis",
       "wand-of-polymorph", "wand-of-web",
-      "wand-of-wonder", "war-caster", "war-magic", "war-priest", "warding-bond", "warding-charm", "warding-flare", "warp-body",
+      "wand-of-wonder", "war-caster", "war-magic", "war-priest", "warding-bond", "warding-charm", "warding-flare", "warlike-familiar", "warp-body",
       "watchers", "water-element", "water-form", "watery-rush", "weakening-breath", "weapon-of-warning-enchanted", "web", "weird",
       "weird-insight", "whelm", "whip-feather-token", "whirling-form", "wild-companion", "wild-resurgence", "wind-walk",
       "wind-wall", "witch-bolt", "word-of-radiance", "wrath-of-the-sea", "wrath-of-the-wild", "wrathful-smite",

@@ -4,7 +4,8 @@
 
 import { CREATURE_TYPES } from "../eligibility.mjs";
 import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../triggers.mjs";
-import { ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
+import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summon-source.mjs";
+import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
 import { SAME_DAMAGE } from "../damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../willing-move.mjs";
@@ -167,6 +168,8 @@ function validateStep(step, at, errors) {
   // §33 : un dé retiré au jet d'attaque (Mots cinglants : « soustrayez le résultat du jet ») — l'attaque est rejugée.
   if ( ["penalty", "bonus"].includes(step.type) && ((typeof step.formula !== "string") || !step.formula.trim()) ) errors.push(`${at}.formula: formula required`);
   if ( (step.type === "reduce") && ("bonus" in step) && ((typeof step.bonus !== "string") || !step.bonus.trim()) ) errors.push(`${at}.bonus: formula`);
+  // Arcana lot 9 (6b): `formula` — the reduction rolled without an activity, paid with the Reaction alone (Heat Tolerant, takesDamage).
+  if ( (step.type === "reduce") && ("formula" in step) && ((typeof step.formula !== "string") || !step.formula.trim()) ) errors.push(`${at}.formula: formula`);
   // §493 (B13) : `cancelForSelf` — les dégâts de la zone ne sont pas appliqués au réacteur ; `ifSourceFails` : seulement si l'auteur
   // rate la sauvegarde que la réaction lui impose.
   if ( step.type === "cancelForSelf" ) {
@@ -259,7 +262,10 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "damage") && ("onSave" in s) && ((d.on.length !== 1) || (d.on[0] !== "failedSave") || ("to" in s)) ) errors.push(`${at}.do: "onSave" requires failedSave as the only moment, without "to"`);
       // §301 : `reduce` aussi aux fenêtres de chute (Chute ralentie), comme `cancel` (Feuille morte).
       const fallReaction = d.on.some(m => FALL_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
-      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && fallReaction) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      // Arcana lot 9 (6b): `reduce` before one's own damage (takesDamage) — with a "use" reaction, or rolled from its own `formula`.
+      const selfDamage = (d.on.length === 1) && (d.on[0] === "takesDamage") && (d.do.some(x => isObject(x) && (x.type === "use")) || (isObject(s) && !!s.formula));
+      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      if ( isObject(s) && (s.type === "reduce") && ("formula" in s) && !selfDamage ) errors.push(`${at}.do: "reduce" with a formula requires takesDamage as the only moment`);
       // §344 : `cancel` aussi à la fenêtre `isTargeted` (Sceptre d'absorption : le sort qui vise le porteur est annulé).
       const targetedReaction = d.on.includes("isTargeted") && d.do.some(x => isObject(x) && (x.type === "use"));
       if ( isObject(s) && (s.type === "cancel") && !fallReaction && !targetedReaction ) errors.push(`${at}.do: "cancel" requires the falls, allyFalls or isTargeted moment and a "use" reaction`);
@@ -290,6 +296,11 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "endCondition") && (!d.on.includes("gainsCondition") || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "endCondition" requires the gainsCondition moment and a "use" reaction`);
     }
   }
+  // Arcana lot 9 (6b): `reactor` — a summon of the item's actor takes the reaction; `damageTypes` — takesDamage only for these types.
+  const reactionWindow = Array.isArray(d.do) && d.do.some(x => isObject(x) && ((x.type === "use") || ((x.type === "reduce") && !!x.formula)));
+  errors.push(...validateReactor(declaration, at, { reactionWindow }));
+  errors.push(...validateDamageTypes(declaration, at, { moments: d.on, damageTypes: DAMAGE_TYPES }));
+  if ( ("reactor" in declaration) && d.do.some(x => isObject(x) && (x.type === "reduce") && x.formula) ) errors.push(`${at}.reactor: a "use" reaction, not a formula`);
   for ( const key of unknownFacts(d.if, facts) ) errors.push(`${at}.if: unknown fact "${key}"`);
 }
 
@@ -310,7 +321,9 @@ export function validateAura(aura, at, errors) {
   if ( ("types" in aura) && (!Array.isArray(aura.types) || !aura.types.length || !aura.types.every(t => CREATURE_TYPES.includes(t))) ) {
     errors.push(`${at}.types: creature types (${CREATURE_TYPES.join(", ")})`);
   }
+  // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summon-source.mjs).
+  errors.push(...validateCarriedAura(aura, at));
   for ( const key of Object.keys(aura) ) {
-    if ( !["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }

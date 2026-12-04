@@ -3402,5 +3402,13 @@
   "DND5ECOMBAT.Deviation.Retour": "{item} : l'attaque se tourne vers {name}",
   "DND5ECOMBAT.Repli.Retour": "{item} : se replie",
   "DND5ECOMBAT.Repli.HorsPortee": "{item} : {name} est hors de portée",
-  "DND5ECOMBAT.Repli.SansArme": "{item} : aucune arme pour attaquer {name}"
+  "DND5ECOMBAT.Repli.SansArme": "{item} : aucune arme pour attaquer {name}",
+  "DND5ECOMBAT.Reduction": "{item} : dégâts réduits",
+  "DND5ECOMBAT.ReactionSubirDegats": "Vous allez subir {damage} dégâts ({types}). Réagir ?",
+  "DND5ECOMBAT.ReactionTomberaitZero": "{name} tomberait à 0 point de vie. Utiliser {item} ?",
+  "DND5ECOMBAT.Retour.GardeTenue": "{item} : tenu",
+  "DND5ECOMBAT.Retour.GardeRefusee": "{item} : non utilisé",
+  "DND5ECOMBAT.Souci.summonAbsent": "{item} : la créature d'où l'effet part n'est pas sur la scène.",
+  "DND5ECOMBAT.Souci.summonFar": "{item} : la créature d'où l'effet part est trop loin de vous.",
+  "DND5ECOMBAT.Souci.summonNoReaction": "{item} : la créature d'où l'effet part n'a plus de Réaction."
 }

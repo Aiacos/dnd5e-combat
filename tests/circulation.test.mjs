@@ -174,7 +174,8 @@ describe("circulation 3 — position validée (`_source`), pas animée", () => {
  */
 const TYPED_DAMAGE_EXCEPTIONS = {
   "runtime/engine-commands.mjs#COMMANDS": "« elle tombe à 0 PV » (Regard mortel, K2 §323) : des dégâts égaux à ses PV, sans type ni résistance",
-  "runtime/triggers.mjs#onDamaged": "Lien protecteur sans formule (§156) : le lanceur subit le même montant que le porteur, déjà après ses résistances, sans type"
+  "runtime/triggers.mjs#onDamaged": "Lien protecteur sans formule (§156) : le lanceur subit le même montant que le porteur, déjà après ses résistances, sans type",
+  "runtime/ward.mjs#settleHeldWard": "Arcana lot 9 (6b), Vestige Recovery declined: the rest of damage already reduced by the creature's resistances at preApplyDamage, without type"
 };
 
 describe("circulation 4 — applyDamage reçoit des dégâts typés", () => {

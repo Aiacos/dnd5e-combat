@@ -106,6 +106,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `becomesBloodied` | the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window) |
 | `seesDrop` | another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source) |
 | `helpsCheck` | the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source) |
+| `takesDamage` | the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too) |
 
 ## Hooks d'autres espaces émis par le moteur
 

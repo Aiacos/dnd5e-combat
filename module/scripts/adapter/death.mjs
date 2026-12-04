@@ -27,7 +27,7 @@ import { regenerationOf } from "./regeneration.mjs";
 import { relentlessAtZero } from "./rage.mjs";
 import { knockOutAtZero, KNOCKED_OUT_FLAG } from "./knockout.mjs";
 import { endureAtZero } from "./species.mjs";
-import { wardAtZero } from "./ward.mjs";
+import { wardAtZero, holdForPaidWard } from "./ward.mjs";
 import { planFortitude, pendingFortitude } from "./fortitude.mjs";
 import { risingAtZero } from "./rise.mjs";
 import { isWildShaped } from "./wildshape.mjs";
@@ -215,6 +215,13 @@ export function planDamageAtZero(actor, amount, updates, options) {
   const warded = wardAtZero(actor, through, updates);
   if ( warded ) {
     options[MODULE_ID] = { ...(options[MODULE_ID] ?? {}), endured: warded.name };
+    return;
+  }
+  // Arcana lot 9 (6b): a paid ward (Vestige Recovery) — held at 1 HP while its reactor decides (runtime/ward.mjs); declined, the rest of
+  // the damage comes back with `noHold`.
+  const held = options?.[MODULE_ID]?.noHold ? null : holdForPaidWard(actor, through, updates);
+  if ( held ) {
+    options[MODULE_ID] = { ...(options[MODULE_ID] ?? {}), heldAtZero: held };
     return;
   }
   // §31 : Acharnement (Orc) — à 1 PV au lieu de 0, sans échec ni mort (sauf tué sur le coup).

@@ -21,6 +21,7 @@ import { lengthIn } from "./units.mjs";
 import { carriedLightOf } from "./carried-lights.mjs";
 import { clearPathTo } from "./cover.mjs";
 import { contiguousRects, rectOfShape } from "../core/space.mjs";
+import { summonZoneCarrier } from "./summon-source.mjs";
 
 /**
  * La forme et le token d'une zone à poser d'office, ou null (dnd5e pose comme d'habitude) : portée personnelle, zone
@@ -33,6 +34,13 @@ export function selfAreaOf(activity) {
   // sur le token (§121) — pas une zone : la région suivait le porteur partout.
   if ( carriedLightOf(activity?.item) ) return null;
   const template = templateOf(activity);   // §86 : ou celui que le contenu fournit
+  // Arcana lot 9 (6b): `summonZone` — the emanation originates from a summon of the user (Energy Pulse), whatever the activity's range.
+  const fromSummon = summonZoneCarrier(activity);
+  if ( fromSummon ) {
+    const shape = fromSummon.token ? departureAreaShape({ type: template?.type, count: template?.count, size: template?.size }) : null;
+    if ( !shape || (fromSummon.token.parent !== canvas?.scene) || !game.user.can("REGION_CREATE") ) return null;
+    return { shape, token: fromSummon.token };
+  }
   // §462 : une téléportation dont la zone frappe l'espace quitté — émanation fixe autour du lanceur, posée avant qu'il ne parte.
   const left = leavesArea(activity);
   const shape = left ? departureAreaShape({ type: template?.type, count: template?.count, size: template?.size })

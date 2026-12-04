@@ -3402,5 +3402,13 @@
   "DND5ECOMBAT.Deviation.Retour": "{item}: the attack turns onto {name}",
   "DND5ECOMBAT.Repli.Retour": "{item}: falls back",
   "DND5ECOMBAT.Repli.HorsPortee": "{item}: {name} is out of range",
-  "DND5ECOMBAT.Repli.SansArme": "{item}: no weapon to attack {name}"
+  "DND5ECOMBAT.Repli.SansArme": "{item}: no weapon to attack {name}",
+  "DND5ECOMBAT.Reduction": "{item}: damage reduced",
+  "DND5ECOMBAT.ReactionSubirDegats": "You are about to take {damage} damage ({types}). React?",
+  "DND5ECOMBAT.ReactionTomberaitZero": "{name} would drop to 0 Hit Points. Use {item}?",
+  "DND5ECOMBAT.Retour.GardeTenue": "{item}: held",
+  "DND5ECOMBAT.Retour.GardeRefusee": "{item}: not taken",
+  "DND5ECOMBAT.Souci.summonAbsent": "{item}: the creature it comes from isn't on the scene.",
+  "DND5ECOMBAT.Souci.summonFar": "{item}: the creature it comes from is too far from you.",
+  "DND5ECOMBAT.Souci.summonNoReaction": "{item}: the creature it comes from has no Reaction left."
 }

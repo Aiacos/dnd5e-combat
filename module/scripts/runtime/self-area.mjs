@@ -23,6 +23,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { selfAreaOf, placeSelfArea, aimedAreaOf, placeAimedArea, wallAreaOf, placeWallArea, teleportAreaOf, placeArrivalArea } from "../adapter/self-area.mjs";
 import { carriedLightOf } from "../adapter/carried-lights.mjs";
 import { suppliesTemplate, withTemplate } from "../adapter/template.mjs";
+import { summonZoneCarrier } from "../adapter/summon-source.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { relaunchUse } from "./relaunch.mjs";
@@ -36,7 +37,13 @@ function place(activity, area) {
   });
 }
 
-function onPreUse(activity, usageConfig, dialogConfig) {
+function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
+  // Arcana lot 9 (6b): an area from a summon that takes its Reaction (`summonZone.reaction`) — noted on the card; the budget is written
+  // with the usage (runtime/turn.mjs).
+  const fromSummon = summonZoneCarrier(activity);
+  if ( fromSummon?.rule.reaction && fromSummon.token && messageConfig ) {
+    foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.summonReaction`, fromSummon.token.uuid);
+  }
   // §463 : la zone d'une téléportation « à l'arrivée » ne se pose pas à l'utilisation : après le saut (runtime/teleport.mjs,
   // `afterTeleport`), autour de la créature arrivée.
   if ( teleportAreaOf(activity) === "arrival" ) {

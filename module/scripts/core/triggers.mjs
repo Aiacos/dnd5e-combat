@@ -116,8 +116,15 @@ export const MOMENTS = Object.freeze({
   dealsDamage: "the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source)",
   becomesBloodied: "the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window)",
   seesDrop: "another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source)",
-  helpsCheck: "the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source)"
+  helpsCheck: "the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source)",
+  // Arcana lot 9 (6b): the creature itself is about to take damage the engine applies, amount known, before application (Heat Tolerant:
+  // a Reaction reduces Fire damage). Facts: the creature in `self` and `target`, the author in `source`. Declarations may come from an
+  // effect the creature carries (`via: "effect"`); `damageTypes` filters on the damage's types.
+  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)"
 });
+
+/** Arcana lot 9 (6b): the moments whose declarations may also come from effects the creature carries, besides BEARER_MOMENTS. */
+export const SELF_DAMAGE_WINDOWS = Object.freeze(["takesDamage"]);
 
 /** Les moments dont les déclarations sont portées par les EFFETS de la créature concernée (`via: "effect"`). */
 /** §34 : les fenêtres de réaction avant un jet d'attaque (Désavantage, dé retiré). */
