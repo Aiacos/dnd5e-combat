@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-492 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+499 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -39,6 +39,13 @@ la sélection sans rien jouer.
 | `applicateur-favoris` |  | §629 | Gone effect |
 | `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
 | `arcana-benign-transposition` |  |  | Benign Transposition échange les places par téléportation (V2) |
+| `arcana-c1-aiguille` |  |  | Namer's Needle : Named Target rend le coup critique, une fois, avec l'aiguille, pas contre l'adamantium |
+| `arcana-c1-apres-sort` |  |  | après son sort : Modify Magic (Conduit divin) et Dispelling Recovery (soin, état retiré, cible) |
+| `arcana-c1-consommation` |  |  | consommation sans fenêtre : Grave Power (Épuisement), Ring of Dedicated Focus (dé de vie), Diamond Staff (2 charges) |
+| `arcana-c1-echelle` |  |  | échelle : Abjuration Adept, Undead Vitality, Necromancy Adept, Transmutation Adept au niveau de l'emplacement |
+| `arcana-c1-evocation-adept` |  |  | Evocation Adept : dés de vie ajoutés aux dégâts d'un sort d'évocation, une fois par tour |
+| `arcana-c1-tirs-arcaniques` |  |  | Tirs arcaniques : une utilisation, une option par tour, seulement avec des munitions |
+| `arcana-c1-vestige` |  |  | Vestige Companion : « Command » ajouté, le vestige agit après l'occultiste et seulement sur ordre |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |

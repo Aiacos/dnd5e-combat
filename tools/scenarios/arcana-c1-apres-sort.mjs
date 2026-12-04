@@ -8,7 +8,8 @@
  *  2. Dispelling Recovery (checks 8 and 10): Lesser Restoration (a Core `cures` entry) on the Guerrier → the question comes ("Nobody");
  *     Bless (neither heals nor cures) → none; Cure Wounds without a target → none; Cure Wounds on the Guerrier → the Guerrier offered,
  *     chosen → Dispel Magic used (its card), the feature's use spent; once more → none (no use left).
- * Check 9 (targets set by the GM, `setTargets`, seen on the player's card) needs a player client: not played here.
+ * Check 9 (targets set by the GM, `setTargets`): the Fortifying Spell card's `system.targets` names the Guerrier (the data every client
+ * renders); the card as a player sees it needs a player client that owns Alara: not played here.
  * Arène de test: Alara (cleric 5), Guerrier, Bandit. Features and spells lent, slots set for the scenario.
  * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, emplacements, PV
  * temporaires, Conduit divin, effets des sorts.
@@ -59,6 +60,12 @@ export default {
     const m = await cast(cure, 1, [fighter], /Modify Magic/, buttonLike(/^Guerrier$/));
     ctx.log(`Modify Magic : ${JSON.stringify(m.asked)}`);
     ctx.expect(!!m.asked && (m.asked.buttons ?? []).includes("Guerrier"), "Modify Magic : après Soins, la cible du sort est proposée");
+    // Check 9, data side: the feature's usage card names the creature chosen (targets set by the GM, `setTargets`).
+    const card = (await ctx.call("run-script", { code: `const ms = game.messages.contents.slice(-15).filter(m => (m.type === "usage")
+        && (m.getAssociatedItem?.()?.system.identifier === "modify-magic"));
+      const m = ms.at(-1);
+      return m ? (m.system.targets ?? []).map(t => t.name) : null;` }))?.result ?? null;
+    ctx.expect(Array.isArray(card) && (card.length === 1) && (card[0] === "Guerrier"), `la carte de Fortifying Spell vise le Guerrier (${JSON.stringify(card)})`);
     const temp = (await vitals(ctx, fighter))?.temp ?? 0;
     ctx.expect((temp >= 7) && (temp <= 21), `Fortifying Spell : 2d8 + 5 PV temporaires au Guerrier (${temp})`);
     ctx.expect((await readItem(ctx, alara, cd))?.uses?.spent === 1, `une utilisation de Conduit divin dépensée (${(await readItem(ctx, alara, cd))?.uses?.spent})`);
