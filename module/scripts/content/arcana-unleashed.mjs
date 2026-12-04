@@ -697,13 +697,13 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Splintered Summons (several summons from one cast), Semblance of Life, the effective spell level of Split Enchantment and
   // Empowered Transmutation (F9), Distorted Distance, Dueling Ground: left to the GM. Battle Familiar on an existing familiar: see its
   // entry. Mordenkainen's Lucubration (slots back at rest), Wither and Bloom (another creature's Hit Dice), Workshop Wrecker (size back
-  // at turn start), Master Transmuter's Panacea, Wondrous Alteration, Catnap's Short Rest, Uncertain Footing's "no Dash", Beguiling
-  // Shot's end against the one target, Grasping Shot's end on the next use, Hypnotic Presence's end on senses, Negative Energy Flood's
-  // activity by creature type, Seeking Shot's "seen in the last minute", Grave Ground's contiguous squares, Harvest Undead on a
-  // controlled Undead, "holding the spellbook" (Grave Power, Death's Master), Otherworldly Familiar's spectral walk, Spore Spray and the
-  // Vestige Companion's orders beyond Dodge, the vestige's Divine Power back at a Short Rest, Ring of Dedicated Focus's die choice,
-  // Arcane Undertaker's "stabilize with Help" moment, Heist Planning Chamber's mile, Evocation Barrage, Mounted Adept, Mage's Manacle's
-  // follow, Dream Weaver's distance, Power Word Pain's Constitution save to cast, Darkening Ammunition's area: left to the GM.
+  // at turn start), Master Transmuter's Panacea, Wondrous Alteration, Catnap's Short Rest, Negative Energy Flood's activity by creature
+  // type, Seeking Shot's "seen in the last minute", Grave Ground's contiguous squares, Harvest Undead on a controlled Undead, "holding
+  // the spellbook" (Grave Power, Death's Master), Otherworldly Familiar's spectral walk, Spore Spray, the vestige's Divine Power back at
+  // a Short Rest, Ring of Dedicated Focus's die choice, Arcane Undertaker's "stabilize with Help" moment, Heist Planning Chamber's mile,
+  // Evocation Barrage, Mounted Adept, Mage's Manacle's follow, Dream Weaver's distance, Darkening Ammunition's area: left to the GM.
+  // (Coded since the lot 9 notes, see their entries: Uncertain Footing's "no Dash", Beguiling and Grasping Shot's endings, Hypnotic
+  // Presence's end on senses, Power Word Pain's save to cast, the Vestige Companion's command.)
   // Thief's Thimble: to decide with the Loot & Trade session (stealing belongs to that module).
   ...MASTERED_SCHOOLS,
   ...AMMUNITION
