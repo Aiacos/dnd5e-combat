@@ -97,13 +97,14 @@ describe("a Prone creature in between (§626, house rule)", () => {
     expect(bodyGivesCover({ dead: false, size: "med", prone: true }, med)).toBe(true);
     expect(bodyGivesCover({ dead: false, size: "med", prone: true })).toBe(true);
   });
-  it("gives no cover with the rule on, unless larger than the attacker or the target", () => {
+  it("gives no cover with the rule on, unless larger than both the attacker and the target", () => {
     const on = { proneRule: true, ...med };
     expect(bodyGivesCover({ dead: false, size: "med", prone: true }, on)).toBe(false);
     expect(bodyGivesCover({ dead: false, size: "sm", prone: true }, on)).toBe(false);
     expect(bodyGivesCover({ dead: false, size: "lg", prone: true }, on)).toBe(true);
-    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "sm", targetSize: "lg" })).toBe(true);
-    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "lg", targetSize: "sm" })).toBe(true);
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "sm", targetSize: "lg" })).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "lg", targetSize: "sm" })).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "lg", prone: true }, { proneRule: true, attackerSize: "sm", targetSize: "med" })).toBe(true);
     expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "lg", targetSize: "lg" })).toBe(false);
   });
   it("leaves a standing creature and a corpse to their own rules", () => {

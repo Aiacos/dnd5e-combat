@@ -16,7 +16,7 @@ import { log } from "./shared.mjs";
 
 export const VISION_SETTING = "vision";
 export const COVER_SETTING = "cover";
-/** §626: house rule — a Prone creature gives no cover unless it is larger than the attacker or the target. Off by default. */
+/** §626: house rule — a Prone creature gives no cover unless it is larger than both the attacker and the target. Off by default. */
 export const COVER_PRONE_SETTING = "coverProne";
 
 function refresh() {

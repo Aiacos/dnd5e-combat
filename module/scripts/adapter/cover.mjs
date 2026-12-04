@@ -46,7 +46,7 @@ let available = false;
 export function setCoverAvailable(value) { available = !!value; }
 export function isCoverAvailable() { return available; }
 
-/** §626: the house rule "a Prone creature gives no cover unless larger than the attacker or the target" (world setting, set by runtime/vision.mjs). */
+/** §626: the house rule "a Prone creature gives no cover unless larger than both the attacker and the target" (world setting, set by runtime/vision.mjs). */
 let proneRule = false;
 export function setProneCoverRule(value) { proneRule = !!value; }
 

@@ -1,10 +1,11 @@
 /**
- * §626: house rule `coverProne` — a Prone creature gives no cover to others, unless it is larger than the attacker or the target.
+ * §626: house rule `coverProne` — a Prone creature gives no cover to others, unless it is larger than both the attacker and the target.
  * Arena: the Sorcerer, the Zombie 4 squares east of him, the Fighter standing on the line between them (all Medium).
  *  - rule off, Fighter standing or Prone: Half Cover from a creature (2024 rules);
  *  - rule on, Fighter standing: Half Cover; Fighter Prone: no cover, in the verdict of an attack too;
- *  - rule on, Fighter Prone and made Large (larger than both): Half Cover again.
- * Restores positions, hit points, the Prone condition, the Fighter's size and both settings.
+ *  - rule on, Fighter Prone and made Large (larger than both): Half Cover again;
+ *  - the Zombie made Large too (the Fighter is larger than the attacker only): no cover.
+ * Restores positions, hit points, the Prone condition, the sizes and both settings.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -42,8 +43,9 @@ export default {
     ctx.restore(() => ctx.call("set-status", { tokenId: fighter.id, statusId: "prone", active: !!wasProne }).catch(() => {}));
     const sizes = await script(`return ["${sorc.id}", "${zombi.id}", "${fighter.id}"].map(id => canvas.scene.tokens.get(id).actor.system.traits.size);`);
     if ( sizes.some(x => x !== "med") ) { ctx.log(`the three creatures must be Medium (${sizes.join(", ")}): not applicable`); return; }
-    const resize = size => script(`await canvas.scene.tokens.get("${fighter.id}").actor.update({ "system.traits.size": "${size}" }); return true;`);
+    const resize = (size, token=fighter) => script(`await canvas.scene.tokens.get("${token.id}").actor.update({ "system.traits.size": "${size}" }); return true;`);
     ctx.restore(() => resize("med").catch(() => {}));
+    ctx.restore(() => resize("med", zombi).catch(() => {}));
 
     const computed = () => ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id, itemId });
     const half = c => (c?.degree === "half") && (c.byCreature === true);
@@ -76,5 +78,11 @@ export default {
     await pause(500);
     c = await computed();
     ctx.expect(half(c), `rule on, Fighter Prone and Large: Half Cover again (${JSON.stringify(c)})`);
+
+    // 4. Larger than the attacker only (the target is Large too): not enough.
+    await resize("lg", zombi);
+    await pause(500);
+    c = await computed();
+    ctx.expect(none(c), `rule on, Fighter Prone and Large, target Large too: no cover (${JSON.stringify(c)})`);
   }
 };

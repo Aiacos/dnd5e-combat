@@ -22,13 +22,13 @@ const sizeRank = size => BODY_SIZES.indexOf(BODY_SIZES.includes(size) ? size : "
  * Le corps d'une créature interposée donne-t-il l'abri ? Vivante, toujours ; morte, seulement si elle est Grande ou plus
  * (un cadavre de taille moyenne ou moins, couché au sol, ne couvre pas).
  * §626 (house rule, world setting `coverProne`, user's request 2026-12-04): with `proneRule`, a living creature lying Prone gives
- * cover only when it is larger than the attacker or larger than the target.
+ * cover only when it is larger than both the attacker and the target (user's choice, same day: larger than one is not enough).
  * @param {{dead: boolean, size?: string, prone?: boolean}} body
  * @param {{proneRule?: boolean, attackerSize?: string, targetSize?: string}} [between]
  */
 export function bodyGivesCover({ dead, size, prone=false }, { proneRule=false, attackerSize, targetSize }={}) {
   if ( dead ) return CORPSE_COVER_SIZES.includes(size);
-  if ( proneRule && prone ) return (sizeRank(size) > sizeRank(attackerSize)) || (sizeRank(size) > sizeRank(targetSize));
+  if ( proneRule && prone ) return (sizeRank(size) > sizeRank(attackerSize)) && (sizeRank(size) > sizeRank(targetSize));
   return true;
 }
 
