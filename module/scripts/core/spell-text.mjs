@@ -19,7 +19,7 @@ import { RECIPES } from "./recipes.mjs";
 import { normalizeText, detectLanguage, detectDamage, fingerprint, sentencesOf } from "./text/normalize.mjs";
 import { alternation, keyOf, tidyFormula as tidy } from "./text/lexicon.mjs";
 import { readHeader, secondItemAt } from "./text/header.mjs";
-import { readSaves, readAttacks, readDamage, readAreas, readHalf, readHealing, readUpcast, readCantripScaling } from "./text/statements.mjs";
+import { readSaves, readAttacks, readDamage, readAreas, readHalf, readHealing, readUpcast, readCantripScaling, readTarget } from "./text/statements.mjs";
 import { brickFor, declaredIn } from "./text/bricks.mjs";
 import { readStatBlock, looksLikeStatBlock } from "./text/statblock.mjs";
 
@@ -44,6 +44,9 @@ const SELF_OBSCURED = /\b(?:you|the target|it) (?:to )?(?:are|is|become|becomes)
 const LIGHT_CHANGE = /\b(?:Bright|Dim) ?Light\b[^.]*?\b(?:becomes?|turns? into|is replaced by) (?:Dim ?Light|Darkness|Bright ?Light)\b|\bturns? (?:Bright|Dim) ?Light\b[^.]*?\binto (?:Dim ?Light|Darkness|Bright ?Light)\b[^.]*|\b(?:sheds?|emits?|gives? off) (?:Bright|Dim) ?Light\b[^.]*|\bmagical Darkness\b[^.]*|\b(?:douses?|snuffs? out|extinguish[a-z]*) [^.]*?\b(?:lights?|light sources|torches|candles)\b/i;
 /** The scene itself: flames put out or lit, objects set on fire. */
 const SCENE_EFFECT = /\bextinguish[a-z]* [^.]*?\bflames?\b[^.,;]*|\b(?:ignites?|igniting|sets? on fire|catch(?:es)? fire)\b[^.,;]*|\bflammable objects?\b[^.,;]*/i;
+
+/** §620: rule words of a clause left beside what a sentence's readers took (targeting, movement, attacks, criticals, conditions). */
+const RESIDUE = /\b(?:push(?:ed|es)?|pull(?:ed|s)?|teleport(?:s|ed)?|leaps?|melee|ranged|critical hit|bonus action|barriers?|ability modifier|knocked|if (?:it|the target|the creature) is (?:within|more than) \d+ feet)\b/i;
 
 /** Sentences that only finish a rule read in the sentence before: never reported as not understood. */
 const TAILS = /^On a successful save, the spell ends(?: on (?:that|the) (?:creature|target))?\.?$|^On a failed save, the spell continues\.?$|\bmakes this save only once per turn\b/i;
@@ -154,8 +157,11 @@ const RULE_READERS = [
     const moment = momentOf(s, ctx);
     if ( !moment.on ) return [];
     const size = move.if?.["target.sizeAtMost"];
+    // §620: the fragment is the move itself, so a clause beside it ("… if it is within 5 feet of you") keeps its own status.
+    const said = /\b(?:be )?(?:pushed|pulled|pushes|pulls) (?:the target |it )?(?:up to )?\d+ feet(?: straight| in a straight line)? (?:away from|toward) (?:you|it|itself|the [a-z]+)\b/i.exec(s);
     return [{ kind: "forcedMove", confidence: (moment.sure && !step.upTo && !step.toward) ? "exact" : "guess",
-      values: { on: moment.on, mode: step.mode, distance: step.distance, units: step.units, ...(size ? { condition: [{ fact: "target.sizeAtMost", arg: size }] } : {}) } }];
+      values: { on: moment.on, mode: step.mode, distance: step.distance, units: step.units, ...(size ? { condition: [{ fact: "target.sizeAtMost", arg: size }] } : {}) },
+      ...(said ? { fragment: said[0] } : {}) }];
   },
 
   // Damage at the start (end) of each of the bearer's turns.
@@ -189,7 +195,21 @@ const RULE_READERS = [
   // Extra damage on the bearer's hits.
   function bonusDamage(s) {
     const m = new RegExp(String.raw`\b(?:deals?|dealing|takes?) an extra (${DICE}) (${TYPE}) damage\b`, "i").exec(s);
+    // §620: extra damage on a critical hit is the attack's critical damage (below), not damage on every hit.
+    if ( m && /\bcritical hit\b/i.test(s) ) return [];
     return m ? [{ kind: "bonusDamage", values: { formula: tidy(m[1]).trim(), damageType: m[2].toLowerCase(), scope: "all" }, confidence: "guess" }] : [];
+  },
+
+  // §620: the attack's critical hit — its threshold ("scores a critical hit if the number on the d20 is 18 or higher": dnd5e's
+  // `attack.critical.threshold`) and its extra damage ("On a critical hit, … an extra 8d12 force damage": `damage.critical.bonus`).
+  function critical(s) {
+    const out = [];
+    const range = /\bscores? a critical hit (?:if|when|on) (?:the (?:number on the )?d20 (?:roll )?is |a roll of )(\d+) or higher\b/i.exec(s)
+      ?? /\bcritical hit (?:range|on a roll of) (\d+)[–-]20\b/i.exec(s);
+    if ( range ) out.push({ kind: "critThreshold", values: { threshold: Number(range[1]) }, confidence: "exact", fragment: range[0] });
+    const extra = new RegExp(String.raw`\bOn a critical hit, [^.]*?\b(?:deals?|takes?|dealing) an extra (${DICE}) (${TYPE}) damage\b`, "i").exec(s);
+    if ( extra ) out.push({ kind: "critExtra", values: { formula: tidy(extra[1]).trim(), damageType: extra[2].toLowerCase() }, confidence: "exact", fragment: extra[0] });
+    return out;
   },
 
   // Advantage or Disadvantage on attack rolls against the affected creature.
@@ -452,7 +472,8 @@ const RULE_READERS = [
     }
     const fly = /\b(?:gains?|has|have|grants? (?:you|it|the target)) a (?:Fly(?:ing)? Speed|flying speed) of (\d+) feet\b/i.exec(s);
     if ( fly ) push("speed", fly, { movement: "fly", op: "upgrade", value: Number(fly[1]) });
-    const roll = /\b(?:has|have) (Advantage|Disadvantage) on ((?:(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)(?:,| and| or|, and|, or)? ?)*)saving throws\b(?! (?:to|against|made|that|you make))/i.exec(s);
+    // §620: also a second trait of the same bearer ("has Resistance to Psychic damage, as well as Advantage on … saving throws").
+    const roll = /\b(?:has|have|as well as|and) (Advantage|Disadvantage) on ((?:(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)(?:,| and| or|, and|, or)? ?)*)saving throws\b(?! (?:to|against|made|that|you make))/i.exec(s);
     if ( roll ) {
       const abilities = [...roll[2].matchAll(/Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma/gi)].map(x => keyOf("ability", x[0], "en")).filter(Boolean);
       push("saveMode", roll, { abilities: abilities.length ? abilities : ["str", "dex", "con", "int", "wis", "cha"], mode: /^adv/i.test(roll[1]) ? 1 : -1 }, !/\bor\b/i.test(roll[2]));
@@ -494,6 +515,26 @@ const RULE_READERS = [
     }
     const commanded =/\bfollow the command\b|\bmust use its (?:action|movement|turn)\b|\btakes the Dash action and moves away\b|\bspends its turn moving away\b/i.exec(s);
     if ( commanded ) out.push({ kind: "commandedTurn", values: {}, confidence: "exact" });
+    // §620: clauses understood and played by hand (nothing in the engine or dnd5e's data holds them).
+    // An object the spell creates and the caster then uses (a blade, a hand, a rift): placed by the GM.
+    const made = /\bYou (?:create|conjure) an? (?:[a-z-]+ ){0,4}?(?:blade|weapon|sword|hand|orb|rift|construct|object)\b[^.]*/i.exec(s);
+    if ( made ) out.push({ kind: "conjured", values: {}, confidence: "exact", fragment: made[0].trim() });
+    // Moving what the spell created ("you can move the blade up to 30 feet"), not an area (`movableZone`).
+    const moved = /\b(?:you can )?move (?:the|it|this) (?!Cylinder|Cube|Sphere|Emanation|Cone|Line|area|cloud|fog|beam|wall\b)([a-z]+) up to (\d+) feet\b/i.exec(s);
+    // The whole sentence: what the caster does with it again ("… and then make up to two melee spell attacks with it again").
+    if ( moved && !/^(?:target|creature)$/i.test(moved[1]) ) out.push({ kind: "movesConjured", values: { distance: Number(moved[2]), units: "ft" }, confidence: "exact" });
+    const through = /\b(?:can )?(?:harmlessly )?pass(?:es)? through (?:any )?(?:barriers?|walls?|objects?)\b[^.]*/i.exec(s);
+    if ( through ) out.push({ kind: "passesBarriers", values: {}, confidence: "exact", fragment: through[0].trim() });
+    // A second creature hit by what leaps from the first ("leap from the target to a different creature … within 5 feet of it"),
+    // and the damage it takes ("The second creature takes fire damage equal to your spellcasting ability modifier": `@mod`).
+    const leap = /\b(?:leap|jump|arc|spread)s? from (?:the|that|its) (?:first )?(?:target|creature) to (?:a|one|another|a different) (?:different )?(?:creature|target)\b[^.]*/i.exec(s);
+    const second = new RegExp(String.raw`\b(?:The|That|This) (?:second|other) (?:creature|target) takes (?:(${DICE}) )?(${TYPE}) damage(?: equal to (?:your )?(?:spellcasting ability modifier|the [a-z]+ modifier))?`, "i").exec(s);
+    if ( leap ) out.push({ kind: "secondaryTarget", values: {}, confidence: "exact", fragment: leap[0].trim() });
+    else if ( second ) out.push({ kind: "secondaryTarget", values: { formula: second[1] ? tidy(second[1]).trim() : (/modifier/i.test(second[0]) ? "@mod" : null), damageType: second[2].toLowerCase() },
+      confidence: "exact", fragment: second[0] });
+    // Damage dealt only when a further condition holds ("… and then take 1d8 lightning damage if it is within 5 feet of you").
+    const only = /\b(?:damage|it takes the damage)\b[^.]*?\b(if (?:it|the target|the creature) is (?:within|more than) \d+ feet of (?:you|it)|only if [^.,]+)/i.exec(s);
+    if ( only ) out.push({ kind: "conditionalDamage", values: {}, confidence: "exact", fragment: only[1] });
     return out;
   }
 ];
@@ -528,6 +569,32 @@ function readLight(s, ctx) {
     return mechanic({ on: "area", ...values, units: "ft" }, !!fills[2], fills[0]);
   }
   return null;
+}
+
+/**
+ * §619: a text that offers options ("one of the following effects", "choose one of the following forms"). Only one option applies
+ * when the item is used: what is read inside an option is that option's, never the item's whole effect.
+ */
+const CHOICE_INTRO = /\bone of the following\b|\bchoose (?:one|which|an?) (?:of the following|effect|option|form|mode|benefit)s?\b|\bthe following (?:options|effects|forms|modes|benefits) of your choice\b/i;
+// An option's heading on its own: "Primal Beast." — one to five words, capitalized (small words allowed inside), nothing else.
+const OPTION_LABEL = /^([A-Z][\w'’-]*(?: (?:of|the|and|or|to|a|an|in|on|[A-Z][\w'’-]*)){0,4})\.$/;
+
+/**
+ * The options of a text, or null: `{ intro: sentence, groups: [{ index, label, start, end }] }` (positions in `body`). Options come
+ * after the sentence that announces them, up to `cut` (the scaling part). Labelled options ("Primal Beast. …") are one group each;
+ * without labels the options cannot be told apart and form one group, `label: null`.
+ */
+function choiceOptionsOf(body, sentences, cut) {
+  const i = sentences.findIndex(x => (x.start < cut) && CHOICE_INTRO.test(x.text));
+  if ( i < 0 ) return null;
+  const region = sentences.slice(i + 1).filter(x => x.start < cut);
+  if ( !region.length ) return null;
+  const end = Math.min(cut, body.length, region.at(-1).end);
+  const labels = region.filter(x => OPTION_LABEL.test(x.text) && (x.text.length <= 40) && /[A-Z][\w'’-]*\.$/.test(x.text));
+  const groups = (labels.length >= 2)
+    ? labels.map((x, k) => ({ index: k, label: x.text.slice(0, -1), start: x.start, end: labels[k + 1]?.start ?? end }))
+    : [{ index: 0, label: null, start: region[0].start, end }];
+  return { intro: sentences[i], groups };
 }
 
 /** Does an activity of the kind that resolves at this moment already carry an effect with this condition? */
@@ -691,13 +758,22 @@ export function readText({ html=null, text=null, language=null, header=null, act
   const cut = sentences.find(x => (x.start + offset <= scalingAt) && (x.end + offset > scalingAt))?.start ?? Infinity;
   const beforeCut = x => (x.start - offset) < cut;
   for ( const key of ["saves", "attacks", "damage", "areas"] ) statements[key] = statements[key].filter(beforeCut);
+  // §620: the extra damage of a critical hit is the attack's critical damage (`critExtra`), not the spell's damage.
+  statements.damage = statements.damage.filter(d => !/\bOn a critical hit\b[^.]*$/i.test(body.slice(0, d.start - offset)));
   for ( const key of ["half", "healing"] ) if ( statements[key] && !beforeCut(statements[key]) ) statements[key] = null;
+  const target = readTarget(body);
+  statements.target = (target && beforeCut(shift(target))) ? shift(target) : null;
   if ( head.fields.range?.area ) {
     // §614: "Self (15-foot radius)" (2014): an area centred on the caster, dnd5e's `radius` (an Emanation); "(15-foot cone)" reads
     // as any area.
     const ring = /^(\d+)-foot(?:-| )radius$/i.exec(head.fields.range.area.trim());
     const [area] = ring ? [{ shape: "radius", size: Number(ring[1]), units: "ft", converted: false }] : readAreas(head.fields.range.area);
-    if ( area && !statements.areas.length ) statements.areas.push({ ...area, start: head.fields.range.start, end: head.fields.range.end, fragment: head.fields.range.fragment });
+    // §620: "Self (15-foot radius)" with "one creature of your choice … within 15 feet of you": the radius is how far the spell
+    // reaches a creature it picks (a range), not an area — unless the text affects each creature in it.
+    const picks = ring && statements.target && (statements.target.range <= Number(ring[1]))
+      && !/\b(?:each|every|all|any) (?:other )?creatures?\b[^.]*\bwithin\b/i.test(body.slice(0, Math.max(0, cut)));
+    if ( picks ) statements.target.fromRange = true;
+    if ( area && !picks && !statements.areas.length ) statements.areas.push({ ...area, start: head.fields.range.start, end: head.fields.range.end, fragment: head.fields.range.fragment });
   }
 
   const mechanics = [];
@@ -717,6 +793,8 @@ export function readText({ html=null, text=null, language=null, header=null, act
   for ( const s of statements.attacks.slice(0, 1) ) native("attack", s, { range: s.range, spell: s.spell, ...(s.weapon ? { weapon: true } : {}) }, "exact", activities.some(a => a.type === "attack") ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.damage ) native("damage", s, { formula: s.formula, type: s.type }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   for ( const s of statements.areas.slice(0, 1) ) native("area", s, { shape: s.shape, size: s.size, units: s.units, ...(s.width ? { width: s.width } : {}), ...(s.height ? { height: s.height } : {}), ...(s.fit ? { fit: s.fit } : {}) }, s.fit ? "guess" : "exact", activities.length ? { by: "data", reason: "activity" } : null);
+  if ( statements.target ) native("target", statements.target, { count: statements.target.count, type: statements.target.type, range: statements.target.range,
+    units: statements.target.units, ...(statements.target.upTo ? { upTo: true } : {}) }, "exact", activities.length ? { by: "data", reason: "activity" } : null);
   if ( statements.healing ) native("healing", statements.healing, { formula: statements.healing.formula, modifier: statements.healing.modifier }, "exact", activities.some(a => a.type === "heal") ? { by: "data", reason: "activity" } : null);
   if ( statements.half ) {
     // The text gives half damage on a save and the data gives none: a rule of the engine (`saveDamage`), not a data statement.
@@ -767,9 +845,54 @@ export function readText({ html=null, text=null, language=null, header=null, act
       const end = start + sentence.text.length;
       const residue = mechanics.filter(x => (x.support === "native") && (x.start < end) && (x.end > start))
         .reduce((t, x) => t.slice(0, Math.max(0, x.start - start)) + " ".repeat(Math.max(0, Math.min(end, x.end) - Math.max(start, x.start))) + t.slice(Math.min(t.length, x.end - start)), sentence.text);
-      if ( !found && CUES.test(residue) && !TAILS.test(sentence.text) ) unread.push({ fragment: sentence.text, start, end });
+      if ( !found && (CUES.test(residue) || RESIDUE.test(residue)) && !TAILS.test(sentence.text) ) unread.push({ fragment: sentence.text, start, end });
       ctx.previous = sentence.text;
     }
+    // §619: options. The announcing sentence is the choice itself (the engine's `choice` key, no recipe: by hand); every rule read
+    // inside an option is that option's — `option: { index, label }`; the GM ticks the option this item keeps.
+    const options = choiceOptionsOf(body, sentences, cut);
+    if ( options ) {
+      const intro = options.intro;
+      const u = unread.findIndex(x => x.start === intro.start + offset);
+      if ( u >= 0 ) unread.splice(u, 1);
+      add({ kind: "choice", values: { options: options.groups.length, labels: options.groups.map(g => g.label).filter(Boolean) }, confidence: "exact" },
+        intro.start + offset, intro.end + offset, intro.text);
+      for ( const m of mechanics ) {
+        if ( (m.support === "native") && (m.kind !== "activeEffect") ) continue;
+        const g = options.groups.find(x => (m.start >= x.start + offset) && (m.start < x.end + offset));
+        if ( !g ) continue;
+        // Tagged only: what was read keeps its confidence (a workshop shows the options apart, the GM unticks the ones the item
+        // does not keep). Options that cannot be told apart (no labels) are one group.
+        m.option = { index: g.index, label: g.label };
+      }
+    }
+    // §620: every rule clause has a status. A sentence partly read (a save and its damage, a status) can keep a clause no reader
+    // took ("… or be pulled up to 10 feet toward you", "if it is within 5 feet of you"): it is reported as not understood, the
+    // clause alone (`residue: true`), instead of staying silent beside what was read.
+    for ( const sentence of sentences ) {
+      if ( sentence.start >= cut ) continue;
+      const start = sentence.start + offset;
+      const end = start + sentence.text.length;
+      if ( unread.some(u => (u.start >= start) && (u.start < end)) || TAILS.test(sentence.text) ) continue;
+      const inside = mechanics.filter(x => (x.start < end) && (x.end > start));
+      if ( !inside.length ) continue;
+      const covered = new Uint8Array(sentence.text.length);
+      for ( const x of inside ) covered.fill(1, Math.max(0, x.start - start), Math.min(sentence.text.length, x.end - start));
+      const pieces = [];
+      for ( let i = 0; i < covered.length; ) {
+        if ( covered[i] ) { i++; continue; }
+        let j = i;
+        while ( (j < covered.length) && !covered[j] ) j++;
+        const piece = sentence.text.slice(i, j);
+        if ( RESIDUE.test(piece) ) pieces.push({ from: i, to: j, text: piece.trim() });
+        i = j;
+      }
+      if ( !pieces.length ) continue;
+      const from = pieces[0].from + sentence.text.slice(pieces[0].from).search(/\S/);
+      const to = pieces.at(-1).to;
+      unread.push({ fragment: pieces.map(p => p.text).filter(Boolean).join(" … "), start: start + from, end: start + to, residue: true });
+    }
+    unread.sort((a, b) => a.start - b.start);
     // A reaction's window: the header's casting time, or the condition of a reaction activity.
     const conditions = [head.fields.activation?.type === "reaction" ? head.fields.activation : null,
       ...activities.filter(a => a.activation?.type === "reaction").map(a => ({ condition: a.activation.condition ?? "" }))].filter(Boolean);
@@ -832,7 +955,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
     const start = sentence.start + offset;
     const end = start + sentence.text.length;
     const inside = mechanics.map((m, i) => [m, i]).filter(([m]) => (m.start < end) && (m.end > start) && (m.start >= start - 1));
-    const lost = unread.some(u => u.start === start);
+    const lost = unread.some(u => (u.start >= start) && (u.start < end));
     if ( !inside.length && !lost ) continue;
     const statuses = inside.map(([m]) => m.status);
     const status = lost ? "unread" : (statuses.includes("manual") ? "manual" : (statuses.includes("recipe") ? "recipe" : "native"));
@@ -843,6 +966,8 @@ export function readText({ html=null, text=null, language=null, header=null, act
     language: { ...lang, rules: RULES_LANGUAGE, rulesRead },
     warnings, nature: head.nature, natureSure: head.sure, name: head.name, header: head.fields, body: { start: offset, end: offset + head.body.text.length },
     trailer: head.trailer ?? [], statements, mechanics, unread, sentences: ruled,
+    // §620: the scaling part (from the sentence that starts it to the end of the rules): data, never a rule.
+    scaling: Number.isFinite(cut) ? { start: offset + cut, end: offset + body.length } : null,
     statBlock: block ? { start: offset + block.start, end: offset + head.body.text.length, name: block.name, text: block.text, reading: statBlock } : null
   };
 }
