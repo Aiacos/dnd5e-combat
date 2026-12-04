@@ -3,7 +3,7 @@
  *
  *  1. Declared live (no reload): a real condition "scenarioGlued" that counts as Restrained and stops movement, and a marker
  *     "scenarioMark". dnd5e holds each where it belongs, Foundry's list has them with their effect id. A dnd5e id, an id with a
- *     dash and an unknown implied status are refused, the others of the batch are taken.
+ *     dash and an unknown implied status would be refused (`validate`).
  *  2. Applied the way the token HUD does (`toggleStatusEffect`): the Zombi carries the condition and counts as Restrained; its
  *     speed is 0; the engine gives the Advantage to an attack against it, for the reason it gives against a Restrained target.
  *  3. Unregistered: dnd5e and Foundry no longer hold it, the effect stays on the Zombi, and the world diagnostic lists it
@@ -44,10 +44,12 @@ export default {
 
     // --- 1. Declared live ---------------------------------------------------------------------------------------------------------
     const declared = await script(`const api = game.modules.get("${MODULE_ID}").api.statuses;
-      const r = api.register(args.source, [...args.definitions,
-        { id: "prone", name: "Taken" }, { id: "with-dash", name: "Dash" }, { id: "scenarioLost", name: "Lost", statuses: ["scenarioNowhere"] }]);
+      const r = api.register(args.source, args.definitions);
+      // What would be refused, asked without registering (a refused registration is a console error, by design).
+      const refused = [{ id: "prone", name: "Taken" }, { id: "with-dash", name: "Dash" }, { id: "scenarioLost", name: "Lost", statuses: ["scenarioNowhere"] }]
+        .filter(d => api.validate(d, { source: args.source }).length).map(d => d.id);
       const inList = id => CONFIG.statusEffects.find(s => s.id === id) ?? null;
-      return { accepted: r.accepted, rejected: Object.keys(r.rejected),
+      return { accepted: r.accepted, rejected: [...Object.keys(r.rejected), ...refused],
         glued: { condition: args.glued in CONFIG.DND5E.conditionTypes, list: !!inList(args.glued), effectId: inList(args.glued)?._id ?? null,
           expected: api.effectId(args.glued), noMovement: CONFIG.DND5E.conditionEffects.noMovement.has(args.glued) },
         mark: { status: args.mark in CONFIG.DND5E.statusEffects, condition: args.mark in CONFIG.DND5E.conditionTypes, list: !!inList(args.mark) },
