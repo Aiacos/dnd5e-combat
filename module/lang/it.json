@@ -3040,5 +3040,13 @@
   "DND5ECOMBAT.Retour.GardeRefusee": "{item}: non usato",
   "DND5ECOMBAT.Souci.summonAbsent": "{item}: la creatura da cui parte non è sulla scena.",
   "DND5ECOMBAT.Souci.summonFar": "{item}: la creatura da cui parte è troppo lontana da te.",
-  "DND5ECOMBAT.Souci.summonNoReaction": "{item}: la creatura da cui parte non ha più Reazione."
+  "DND5ECOMBAT.Souci.summonNoReaction": "{item}: la creatura da cui parte non ha più Reazione.",
+  "DND5ECOMBAT.Retour.EmplacementDraine": "{item}: slot incantesimo di livello {level} perso",
+  "DND5ECOMBAT.Retour.EpuisementPlafond": "{item}: Sfinimento già a {max}",
+  "DND5ECOMBAT.Retour.EpuisementLeve": "Fine di {item}: {n} livello/i di Sfinimento in meno",
+  "DND5ECOMBAT.Retour.Explosion": "{item}: {name} esplode",
+  "DND5ECOMBAT.Retour.ActiviteJouee": "{item}: {activity}",
+  "DND5ECOMBAT.DesDeVie.Question": "{item}: aggiungere Dadi Vita ai danni di {spell}? Vengono spesi.",
+  "DND5ECOMBAT.DesDeVie.Non": "Non questa volta",
+  "DND5ECOMBAT.DesDeVie.Option": "Aggiungi {formula}"
 }

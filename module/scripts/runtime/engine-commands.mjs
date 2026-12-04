@@ -30,6 +30,7 @@ import { isObjectToken } from "../adapter/bodies.mjs";
 import { dodge as takeDodge } from "../core/turn.mjs";
 import { tallyAfter, stageAfter } from "../core/tally.mjs";
 import { exhaustionAfterFailure } from "../core/hp-moments.mjs";
+import { highestSlot } from "../core/slot-drain.mjs";
 import { noteAttack } from "../adapter/attacked-this-turn.mjs";
 import { windowAttackOutcome, windowDealsDamage } from "./reactions.mjs";
 import { askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions, askOwnDamageReactions } from "./reactions.mjs";
@@ -396,6 +397,17 @@ export const COMMANDS = {
             await target.actor.endConcentration();
             log(`${step.name ?? "concentration"}: ${target.name}'s is broken`);
           }
+        }
+        else if ( step.type === "drainSlot" ) {
+          // Arcana lot 9 (Taisus, Brain Drain): "its highest-level unexpended spell slot is expended" (core/slot-drain.mjs).
+          const slot = highestSlot(target?.actor?.system?.spells);
+          if ( slot ) {
+            const value = Number(target.actor.system.spells[slot.key]?.value) || 0;
+            await target.actor.update({ [`system.spells.${slot.key}.value`]: Math.max(0, value - 1) });
+            notice(target, { key: "Retour.EmplacementDraine", data: { item: step.name ?? activity?.item?.name ?? "", level: slot.level } }, "refused",
+              { all: true, action: "spellFails", outcome: "failure" });
+            log(`${step.name ?? "drain"}: ${target.name} loses a level ${slot.level} slot (${slot.key})`);
+          } else log(`${step.name ?? "drain"}: ${target?.name} has no unexpended spell slot`);
         }
         else if ( step.type === "lift" ) {
           // §164 : Inversion de la gravité — la zone de cette utilisation (la plus récente de l'activité) chute avec elle.

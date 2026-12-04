@@ -200,9 +200,12 @@
  *     saveReflect?: { activity, schools?, singleTarget? }
  *                                               la même forme, pour une sauvegarde réussie : la Réaction et 1 charge de l'objet
  *                                               retournent le sort contre son lanceur, comme si le porteur l'avait lancé
- *     onFell?: { activity?, radius, units }     quand un ennemi tombe à 0 PV sous les coups du porteur, ou à `radius` de
+ *     onFell?: { activity?, radius, units, whileEffect?, nearOnly? }
+ *                                               quand un ennemi tombe à 0 PV sous les coups du porteur, ou à `radius` de
  *                                               lui, l'activité (défaut : le premier soin de l'item) joue (Bénédiction du
- *                                               Ténébreux, §16.25)
+ *                                               Ténébreux, §16.25). Arcana lot 9 (6c, Spirit Lantern): `whileEffect` — only while
+ *                                               the bearer carries that effect of the item; `nearOnly` — only within `radius`.
+ *                                               Several items with `onFell` on one creature each play.
  *     bonusAttack?: { after, melee? }          après une attaque d'arme de l'auteur qui `after` ("critical" : un coup
  *                                               critique ; "felled" : une cible tombée à 0 PV) — au corps à corps si
  *                                               `melee` —, la même arme attaque de nouveau pour une action Bonus, à son tour
@@ -264,6 +267,13 @@
  *     exhaustionOnUse?: { item, by? }           Arcana lot 8 (F8): using an activity of the item `item` (identifier) removes `by` (1)
  *                                               Exhaustion levels if any; the Exhaustion the data makes it consume is not consumed
  *                                               (Grave Power on Arcane Recovery)
+ *     temporaryExhaustion?: true | { max? }     Arcana lot 9 (6c): the Exhaustion an effect of this item gives never goes above `max`
+ *                                               (1–6; a notice at the cap), and the levels it gave are taken back when the caster's
+ *                                               concentration on the item ends (Waves of Exhaustion)
+ *     hitDiceDamage?: { school?, max?, oncePerTurn? }
+ *                                               Arcana lot 9 (6c): before the damage roll of a spell the bearer casts (of `school`),
+ *                                               up to `max` (2) unexpended Hit Point Dice of one size are offered, spent and added to
+ *                                               the roll; `oncePerTurn` (Evocation Adept, Fueled Evocation — core/hit-dice-damage.mjs)
  *     weaponDamage?: { activity, ammunition? }  Arcana lot 8 (F13): the activity's damage roll adds the damage of an equipped weapon
  *                                               (that fires ammunition, with `ammunition`) — a save replacing the attack roll
  *                                               (Piercing Shot, Seeking Shot)
@@ -1388,6 +1398,14 @@
  *                                                        into a Critical Hit; `ask.uses` is spent with that choice (Namer's Needle).
  *                                                        Not offered on a hit already critical, nor on a target that can't be
  *                                                        critically hit
+ *   { type: "drainSlot" }                                Arcana lot 9 (6c): outcome step (hit, failedSave, savedSave) — the target's
+ *                                                        highest-level unexpended spell slot (a Pact Magic slot at its level, after
+ *                                                        a spell slot of the same level) is expended (Taisus, Brain Drain)
+ *   { type: "explode", activity }                        Arcana lot 9 (6c): `seesDrop` only, without via — the creature that dropped
+ *                                                        explodes: the item's activity on every creature within its template's
+ *                                                        radius of it (not it), `@scaling` its unexpended Hit Point Dice; with a
+ *                                                        `use` step first (a cost), or alone (`free`, or paid with the Reaction).
+ *                                                        Death's Master
  *   { type: "ward", activity? }                          l'attaquant doit réussir la sauvegarde de l'item (activité
  *                                                        sœur par id, sinon la première de sauvegarde) ou perd son
  *                                                        attaque (moment isAttacked, avec `via: "effect"`)

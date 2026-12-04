@@ -3410,5 +3410,13 @@
   "DND5ECOMBAT.Retour.GardeRefusee": "{item} : non utilisé",
   "DND5ECOMBAT.Souci.summonAbsent": "{item} : la créature d'où l'effet part n'est pas sur la scène.",
   "DND5ECOMBAT.Souci.summonFar": "{item} : la créature d'où l'effet part est trop loin de vous.",
-  "DND5ECOMBAT.Souci.summonNoReaction": "{item} : la créature d'où l'effet part n'a plus de Réaction."
+  "DND5ECOMBAT.Souci.summonNoReaction": "{item} : la créature d'où l'effet part n'a plus de Réaction.",
+  "DND5ECOMBAT.Retour.EmplacementDraine": "{item} : emplacement de sort de niveau {level} perdu",
+  "DND5ECOMBAT.Retour.EpuisementPlafond": "{item} : Épuisement déjà à {max}",
+  "DND5ECOMBAT.Retour.EpuisementLeve": "Fin de {item} : {n} niveau(x) d’Épuisement en moins",
+  "DND5ECOMBAT.Retour.Explosion": "{item} : {name} explose",
+  "DND5ECOMBAT.Retour.ActiviteJouee": "{item} : {activity}",
+  "DND5ECOMBAT.DesDeVie.Question": "{item} : ajouter des dés de vie aux dégâts de {spell} ? Ils sont dépensés.",
+  "DND5ECOMBAT.DesDeVie.Non": "Pas cette fois",
+  "DND5ECOMBAT.DesDeVie.Option": "Ajouter {formula}"
 }

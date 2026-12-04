@@ -419,20 +419,21 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 21. climbing: fall not triggered _(MJ)_
 22. fall: not triggered automatically _(MJ)_
 23. Ready: broken concentration not noted _(MJ)_
-24. Levitate: not brought down _(MJ)_
-25. passive perception _(MJ)_
-26. hearing: ranges to read again
-27. enchanted weapon: light not updated _(MJ)_
-28. invisibility: not restored _(MJ)_
-29. light source: remaining time not kept _(MJ)_
-30. tether: not forgotten _(MJ)_
-31. floating texts: effect
-32. perception: Devil's Sight or blind hearing not granted after an update
-33. perception: hearing mark not drawn
-34. perception: display not refreshed
-35. ethereal: view not updated
-36. ethereal: movement action not switched _(MJ)_
-37. sneak: cones redrawn
+24. temporary Exhaustion not taken back _(MJ)_
+25. Levitate: not brought down _(MJ)_
+26. passive perception _(MJ)_
+27. hearing: ranges to read again
+28. enchanted weapon: light not updated _(MJ)_
+29. invisibility: not restored _(MJ)_
+30. light source: remaining time not kept _(MJ)_
+31. tether: not forgotten _(MJ)_
+32. floating texts: effect
+33. perception: Devil's Sight or blind hearing not granted after an update
+34. perception: hearing mark not drawn
+35. perception: display not refreshed
+36. ethereal: view not updated
+37. ethereal: movement action not switched _(MJ)_
+38. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 

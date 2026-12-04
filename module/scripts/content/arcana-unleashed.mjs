@@ -12,8 +12,16 @@
  * effects read from a copy of the module's LevelDB packs (1.0.2, dnd5e 6.1.2).
  *
  * Lot 2: declarations on the Core's existing keys only (repeated saves, hit riders, summons, auras, tethers, cures…). What needs a
- * new brick is left out and named in the comment of its entry; the full list, with the lot it goes to, is in the private notes.
+ * new brick is left out and named in the comment of its entry; the full list is in the private notes.
+ *
+ * Lot 9 closed the module (6c, 2026-12-04): every part not played by the Core is either left to the GM by the user's decision (named
+ * in its entry's comment, or in the block "Left to the GM" at the end of the table) or waits for another module's session (Thief's
+ * Thimble, with Loot & Trade). Nothing waits for another lot.
  */
+
+/** Lot 9 (6c): the ids the Core adds to the module's data — Waves of Exhaustion's cast activity, Spell Mimicry's lingering acid. */
+const WAVES_CAST = "dasWavesCast0000";
+const VITRIOL_ACID = "dasVitriolAcid00";
 
 /** A saving throw repeated at the end of each of the bearer's turns: the save of the activity that placed the effect. */
 const RESAVE_AT_TURN_END = Object.freeze({ on: "endOfTurn", via: "effect", do: [{ type: "resave" }] });
@@ -243,7 +251,7 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Lot 2 — Arcane Shot options (Arcane Archer): offered on a hit with a ranged weapon, paid with an Arcane Shot use (as the Battle
   // Master's maneuvers), the option's save then played on the creature hit (its dice are in the save: no die added to the hit).
   // Lot 6: an attack that fires ammunition, and once per turn across the options. Bursting, Piercing and Seeking Shot are not riders
-  // (an area centred on the creature hit, or a save that replaces the attack roll and adds the weapon's damage): lot 9.
+  // (an area centred on the creature hit, or a save that replaces the attack roll and adds the weapon's damage): see their own entries.
   "banishing-shot": { hitRider: arcaneShot("GapxhFx9rRDVJx6N"), banishes: ["ntOgCY2MQYnFamTw"] },
   // Beguiling Shot: the archer chooses the charmer, itself or an ally within 30 feet of the creature hit (`chosenOrigin`: the Charmed
   // effect then counts as coming from that creature). The charm ends early when the charmer attacks the charmed creature, damages it or
@@ -478,8 +486,12 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Healing Touch (Celestial and generic Vestige, under the shared `divine-power`): the healing ends one condition among Blinded,
   // Deafened and Poisoned, for that activity only (another module's "Divine Power" has no such activity).
   // Fiendish Swap (Fiendish and generic Vestige, same item): the vestige and the creature targeted with it swap places by teleport (lot 7, F6).
+  // Cursed Invocation (Undead and generic Vestige, same item; lot 9, 6c): the creature cursed by the vestige has Disadvantage on attacks
+  // against the vestige and against its warlock.
   "divine-power": { cures: ["blinded", "deafened", "poisoned"], curesOn: "RgLGwyjSIVJY9JkJ",
-    swapPlaces: { activity: "5PvwWn8gYFEYvlRb", teleport: true } },
+    swapPlaces: { activity: "5PvwWn8gYFEYvlRb", teleport: true },
+    triggers: [{ on: "preAttackRoll", via: "effect", fromEffect: "88izIamYdf7hlzLq",
+      if: { "source.hasEffectFromTargetOrSummon": { item: "divine-power", effect: "88izIamYdf7hlzLq" } }, do: [{ type: "disadvantage" }] }] },
   // Benign Transposition (Conjuration subclass, one teleport activity per level band): or swap places with a creature targeted at use,
   // at most Medium (lot 7, F6). The Conjurer Archmage's (its own identifier, content/sources.mjs): no size in its stat block.
   "benign-transposition": { swapPlaces: { activity: ["XGlCM8g2WBOVrBsa", "X0xlrwpdQWfBfJTv"], teleport: true, maxSize: "med" } },
@@ -499,7 +511,7 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // The number of attacks of Battle Familiar, Summon Plant and Summon Dinosaur follows the summon level: read in their Multiattack
   // text (core/multiattack.mjs `atSummonLevel`), nothing to declare.
   // Battle Familiar: its own Initiative; one at a time (a new one sends the previous one back); it vanishes at 0 Hit Points and when
-  // its caster dies. Strengthening an existing Find Familiar familiar instead: left to the table (lot 9).
+  // its caster dies. Strengthening an existing Find Familiar familiar instead: left to the GM (user's decision, lot 9).
   "battle-familiar": { summon: { initiative: "own", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } },
   // Durable Summons (Conjurer 6): each creature a Conjuration spell cast with a slot summons gets the Temporary Hit Points and the
   // Resistances on arrival; the Resistances end when the Temporary Hit Points run out.
@@ -554,9 +566,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // component with a cost, or consumed, stays).
   "enchantment-adept": { spellComponents: { waive: ["vocal", "somatic", "material"], school: "enc", slot: true } },
   "illusion-adept": { spellComponents: { waive: ["vocal", "somatic", "material"], school: "ill", slot: true } },
-  // Spell Duelist's Trophy (attuned): a spell cast with a slot needs no Somatic component. Its Dispel Magic offered on a melee spell
-  // attack hit: lot 9 (N9).
-  // Spell Duelist's Trophy: also (lot 8, F12) Dispelling Touch offered when a melee spell attack hits, on the creature hit.
+  // Spell Duelist's Trophy (attuned): a spell cast with a slot needs no Somatic component; and (lot 8, F12) Dispelling Touch offered
+  // when a melee spell attack hits, on the creature hit.
   "spell-duelists-trophy": { spellComponents: { waive: ["somatic"], slot: true },
     triggers: [{ on: "attackHits", free: true, if: { "activity.isSpell": true, "activity.isMelee": true },
       do: [{ type: "use", activity: "7gtG4FmzNdUmm5JY", target: "source", free: true }] }] },
@@ -624,6 +635,76 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // comes off the Fire damage (before saves, Resistances and Vulnerabilities; damage the engine applies only).
   "geothermal-vent": { triggers: [{ on: "takesDamage", via: "effect", fromEffect: "RpGILXK4HSplSubE", damageTypes: ["fire"],
     do: [{ type: "reduce", formula: "1d4 + @details.level" }] }] },
+
+  // --- Lot 9, sub-session 6c (the last items to decide) ---
+  // Death's Master, Extinguish Undead: an Undead the wizard sees drops to 0 Hit Points — it explodes (the save activity on each creature
+  // in 10 feet of it, not it; half its unexpended Hit Dice in d6, rounded up, at least 1d6: its `@scaling` is those Hit Dice). Free for
+  // an Undead the wizard summoned (approximation of "you control"); any other costs the Reaction and a level 5+ slot (the item's
+  // "Expend Reaction/Slot"). Holding the spellbook is not checked. A creature that fails can't take Reactions until its next turn.
+  "deaths-master": { noReactions: true, triggers: [
+    { on: "seesDrop", free: true, if: { "source.creatureType": "undead", "source.summonedByTarget": true },
+      do: [{ type: "explode", activity: "OaOwBzkJrZOGVUsK" }] },
+    { on: "seesDrop", if: { "source.creatureType": "undead", "source.summonedByTarget": false },
+      do: [{ type: "use", activity: "jixCMOH0vsVcMDkk", target: "self" }, { type: "explode", activity: "OaOwBzkJrZOGVUsK" }] }
+  ] },
+  // Waves of Exhaustion: the spell is cast with a Bonus Action (an added "Cast Spell" activity: the slot and the concentration); each wave
+  // is a Magic action that spends no slot and starts no concentration. A wave can't raise Exhaustion above 4, and the levels it gave are
+  // taken back when the concentration ends.
+  "waves-of-exhaustion": { temporaryExhaustion: { max: 4 },
+    dataFixes: [
+      { path: `system.activities.${WAVES_CAST}`, value: {
+        _id: WAVES_CAST, type: "utility", name: "Cast Spell", sort: 0,
+        activation: { type: "bonus", value: null, override: false, condition: "" },
+        consumption: { scaling: { allowed: false }, spellSlot: true, targets: [] }, uses: { spent: 0, recovery: [], max: "" },
+        range: { override: false, units: "self" },
+        target: { template: { contiguous: false, units: "ft", type: "" }, affects: { choice: false, count: "", type: "" }, override: true, prompt: false },
+        duration: { override: false }, effects: [],
+        roll: { prompt: false, visible: false, name: "", formula: "" }
+      } },
+      { path: "system.activities.GRYAmtjbmqTjVCtA.activation", from: { type: "bonus", override: true },
+        value: { type: "action", value: null, override: true, condition: "" } },
+      { path: "system.activities.GRYAmtjbmqTjVCtA.consumption.spellSlot", from: true, value: false },
+      { path: "system.activities.GRYAmtjbmqTjVCtA.duration", from: { units: "inst", override: false },
+        value: { units: "inst", concentration: false, override: true } }
+    ] },
+  // Evocation Adept, Fueled Evocation: once per turn, before the damage roll of an Evocation spell, up to two unexpended Hit Point Dice
+  // added to it (one die size per use; the data's two activities stay for a roll made by hand).
+  "evocation-adept": { hitDiceDamage: { school: "evo", max: 2, oncePerTurn: true } },
+  // Spirit Lantern: an enemy that drops to 0 Hit Points (not "dies": a creature with death saves counts too) within the lantern's 60-foot
+  // Dim Light, while it is lit, gives a soul fragment back (Capture Soul). Ward Ally: Disadvantage on attacks against the warded
+  // creature. Repair Undead heals an Undead only. The fragments left when the spell ends: the table's.
+  "spirit-lantern": {
+    onFell: { activity: "zdxmL8SDXy3CoYio", radius: 60, units: "ft", whileEffect: "FJXl8MeHlYXfromV", nearOnly: true },
+    triggers: [{ on: "preAttackRoll", via: "effect", fromEffect: "QaUMr6W5LmvlKejb",
+      if: { "target.hasEffect": { item: "spirit-lantern", effect: "QaUMr6W5LmvlKejb" } }, do: [{ type: "disadvantage" }] }],
+    targets: { unaffectedIf: { "activity.id": "ES0ZDNTqVOnWYJDi", not: { "target.creatureType": "undead" } } }
+  },
+  // Taisus, Brain Drain: a creature that fails the save loses its highest unexpended spell slot.
+  "brain-drain": { triggers: [{ on: "failedSave", if: { "activity.id": "EDnYhkZo9t8uEw1d" }, do: [{ type: "drainSlot" }] }] },
+  // Living Vitriolic Sphere, Spell Mimicry: as the spell, a failed save leaves acid that deals the follow-up damage at the end of the
+  // target's next turn — the data has no such effect: one is added to the save, played like the spell's.
+  "spell-mimicry-vitriolic-sphere": {
+    dataFixes: [
+      { effect: VITRIOL_ACID, create: { name: "Lingering Acid", type: "base", transfer: false, disabled: false, statuses: [],
+        duration: { value: 1, units: "turns", expiry: "turnStart" }, system: { changes: [] } } },
+      { path: "system.activities.CvW0tKkSbKydWPqF.effects", from: [], value: [{ _id: VITRIOL_ACID, onSave: false }] }
+    ],
+    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: VITRIOL_ACID,
+      do: [{ type: "damage", to: "bearer", activity: "uiyCDT7ZnaPoiKrz" }, { type: "remove" }] }]
+  },
+
+  // --- Left to the GM (user's decision, lot 9): no entry, or only what the Core plays above ---
+  // Splintered Summons (several summons from one cast), Semblance of Life, the effective spell level of Split Enchantment and
+  // Empowered Transmutation (F9), Distorted Distance, Dueling Ground: left to the GM. Battle Familiar on an existing familiar: see its
+  // entry. Mordenkainen's Lucubration (slots back at rest), Wither and Bloom (another creature's Hit Dice), Workshop Wrecker (size back
+  // at turn start), Master Transmuter's Panacea, Wondrous Alteration, Catnap's Short Rest, Uncertain Footing's "no Dash", Beguiling
+  // Shot's end against the one target, Grasping Shot's end on the next use, Hypnotic Presence's end on senses, Negative Energy Flood's
+  // activity by creature type, Seeking Shot's "seen in the last minute", Grave Ground's contiguous squares, Harvest Undead on a
+  // controlled Undead, "holding the spellbook" (Grave Power, Death's Master), Otherworldly Familiar's spectral walk, Spore Spray and the
+  // Vestige Companion's orders beyond Dodge, the vestige's Divine Power back at a Short Rest, Ring of Dedicated Focus's die choice,
+  // Arcane Undertaker's "stabilize with Help" moment, Heist Planning Chamber's mile, Evocation Barrage, Mounted Adept, Mage's Manacle's
+  // follow, Dream Weaver's distance, Power Word Pain's Constitution save to cast, Darkening Ammunition's area: left to the GM.
+  // Thief's Thimble: to decide with the Loot & Trade session (stealing belongs to that module).
   ...MASTERED_SCHOOLS,
   ...AMMUNITION
 });

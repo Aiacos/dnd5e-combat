@@ -21,7 +21,7 @@ const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).fil
 /** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
 const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
   "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee", "target.within", "target.seesSource",
-  "source.nearSelf", "self.seesSource", "self.familiarNear", "target.nearSelf", "target.isSelf", "self.hasEffect"].map(k => [k, true]));
+  "source.nearSelf", "self.seesSource", "self.familiarNear", "target.nearSelf", "target.isSelf", "self.hasEffect", "source.creatureType", "source.summonedByTarget", "source.hasEffectFromTargetOrSummon"].map(k => [k, true]));
 
 describe("Arcana Unleashed module: groundwork (lot 0)", () => {
   it("its table is one of the shipped entry tables", () => {

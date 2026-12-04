@@ -207,6 +207,27 @@ export async function burstAround(usageMessage, tokens, sibling, center, { modes
 }
 
 /**
+ * Arcana lot 9 (6c, Death's Master): the reaction step `explode` — a fresh usage card of the reactor's activity (`getCardData`, as
+ * `pulseAgainst`), its speaker the reactor, on the creatures caught around the creature that dropped, its `system.scaling` set so that
+ * `@scaling` is the Hit Point Dice that creature had left. Marked `areaTick` (`event: "explode"`): nothing is spent, no area to wait for.
+ * @param {Activity} activity
+ * @param {TokenDocument} reactor
+ * @param {TokenDocument} origin       The creature that exploded.
+ * @param {TokenDocument[]} tokens     The creatures caught.
+ * @param {{scaling?: number}} [options]
+ */
+export async function explodeAround(activity, reactor, origin, tokens, { scaling=0 }={}) {
+  const card = await activity.item.system.getCardData({ activity });
+  return ChatMessage.implementation.create({
+    type: "usage",
+    speaker: ChatMessage.implementation.getSpeaker({ token: reactor }),
+    flavor: game.i18n.format("DND5ECOMBAT.Eclat", { item: activity.item.name, name: origin.name }),
+    system: { ...card, targets: tokens.map(describeTarget), scaling },
+    flags: { core: { canPopout: true }, [MODULE_ID]: { areaTick: { event: "explode", source: reactor.uuid, token: origin.uuid } } }
+  });
+}
+
+/**
  * §91 : rejeu au tour du lanceur (`casterPulse`) — une copie du message d'utilisation de la pose (même niveau de sort, même DD),
  * activité remplacée par la sœur, toutes ces cibles à la fois, marquée `areaTick` (rien de dépensé, pas de zone à attendre).
  * MJ actif uniquement.

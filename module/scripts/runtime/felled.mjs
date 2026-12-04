@@ -7,25 +7,37 @@
  */
 
 import { STEPS } from "../core/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf, identifierOf } from "../adapter/content.mjs";
+import { comesFromItemEffect } from "../adapter/facts.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
-import { log } from "./shared.mjs";
+import { log, notice } from "./shared.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 
 const seen = new Set();
 
-/** L'item `onFell` de l'acteur et sa règle — un seul par créature (une fiche peut en porter deux copies). */
-function fellRuleOf(actor) {
+/**
+ * The `onFell` items of the actor and their rules — one per identifier (a sheet may carry two copies of the same item), but every
+ * distinct item plays (Arcana lot 9: Dark One's Blessing and a Spirit Lantern on one creature).
+ */
+function fellRulesOf(actor) {
+  const found = new Map();
   for ( const item of actor?.items ?? [] ) {
     const rule = contentOf(item).entry?.onFell;
-    if ( rule ) return { item, rule };
+    const key = identifierOf(item).id ?? item.id;
+    if ( rule && !found.has(key) ) found.set(key, { item, rule });
   }
-  return null;
+  return [...found.values()];
+}
+
+/** Arcana lot 9 (6c): `whileEffect` — does the bearer carry that effect of the item, enabled (the item's own, or a copy on the actor)? */
+function carriesItemEffect(actor, item, id) {
+  if ( item.effects?.get?.(id)?.disabled === false ) return true;
+  return Array.from(actor?.appliedEffects ?? actor?.effects ?? []).some(e => !e.disabled && comesFromItemEffect(e, id));
 }
 
 async function onResolution(resolution) {
@@ -38,20 +50,28 @@ async function onResolution(resolution) {
     if ( !victim?.parent ) continue;
     for ( const token of victim.parent.tokens ) {
       if ( (token === victim) || !token.actor || isObjectToken(token) || ((token.actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
-      const found = fellRuleOf(token.actor);
-      if ( !found || !areEnemies(token, victim) ) continue;
-      const mine = !!resolution.source && (token.actor.uuid === resolution.source);
-      let limit = lengthIn(found.rule.radius, found.rule.units, victim.parent.grid.units);
-      if ( !mine && !(distanceBetween(token, victim).value <= limit + 1e-6) ) continue;
-      const activities = found.item.system.activities;
-      const activity = activities?.get(found.rule.activity ?? "") ?? activities?.find(a => a.type === "heal");
-      if ( !activity ) continue;
-      log(`${found.item.name}: ${victim.name} falls ${mine ? "to the blows of" : "near"} ${token.name}`);
-      // Le soin se lance ici, sans fenêtre : l'action enchaînée de dnd5e (heal.mjs:60) ouvrirait la fenêtre du jet chez le
-      // MJ, faute d'évènement. Rattaché à sa carte (`system.origin`), il suit le chemin commun du moteur.
-      const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true } }, { configure: false },
-        { data: { speaker: ChatMessage.getSpeaker({ token }) } });
-      if ( used?.message ) await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+      for ( const found of fellRulesOf(token.actor) ) {
+        if ( !areEnemies(token, victim) ) continue;
+        if ( found.rule.whileEffect && !carriesItemEffect(token.actor, found.item, found.rule.whileEffect) ) continue;
+        const mine = !found.rule.nearOnly && !!resolution.source && (token.actor.uuid === resolution.source);
+        const limit = lengthIn(found.rule.radius, found.rule.units, victim.parent.grid.units);
+        if ( !mine && !(distanceBetween(token, victim).value <= limit + 1e-6) ) continue;
+        const activities = found.item.system.activities;
+        const activity = activities?.get(found.rule.activity ?? "") ?? activities?.find(a => a.type === "heal");
+        if ( !activity ) continue;
+        log(`${found.item.name}: ${victim.name} falls ${mine ? "to the blows of" : "near"} ${token.name}`);
+        // Le soin se lance ici, sans fenêtre : l'action enchaînée de dnd5e (heal.mjs:60) ouvrirait la fenêtre du jet chez le
+        // MJ, faute d'évènement. Rattaché à sa carte (`system.origin`), il suit le chemin commun du moteur.
+        const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true } }, { configure: false },
+          { data: { speaker: ChatMessage.getSpeaker({ token }) } });
+        // Arcana lot 9 (6c): an activity without a damage or healing roll (Spirit Lantern's Capture Soul gives a use back) is only used.
+        if ( used?.message && (typeof activity.rollDamage === "function") ) {
+          await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+        } else if ( used ) {
+          notice(token, { key: "Retour.ActiviteJouee", data: { item: found.item.name, activity: activity.name || found.item.name } }, "gain",
+            { all: true, action: "stage", outcome: "success" });
+        }
+      }
     }
   }
 }

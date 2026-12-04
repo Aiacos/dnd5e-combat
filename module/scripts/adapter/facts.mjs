@@ -307,6 +307,17 @@ export const carriesEffectFrom = (actor, identifier) => hasEffectFrom(actor, ide
 export const isConcentration = effect => (effect.statuses?.has?.("concentrating") === true) || (effect.system?.type === "concentrating")
   || (effect.getFlag?.("dnd5e", "type") === "concentration");
 
+/**
+ * Arcana lot 9 (6c): the creature that summoned this actor (dnd5e `flags.dnd5e.summon.origin`: an item of the summoner), or null.
+ * @param {Actor|null} actor
+ * @returns {Actor|null}
+ */
+export function summonerOf(actor) {
+  const origin = actor?.getFlag?.("dnd5e", "summon")?.origin;
+  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  return (item?.actor && (item.actor !== actor)) ? item.actor : null;
+}
+
 /** The option the `*.hasEffect` facts pass (§616). */
 const BEARER = Object.freeze({ bearer: true });
 
@@ -317,7 +328,7 @@ const BEARER = Object.freeze({ bearer: true });
  * a copy of it. A spell with none (Conjure Minor Elementals) is still "on" its caster through his concentration. `carriesEffectFrom`
  * ("is the spell up", whileActive users) keeps counting the concentration effect.
  */
-function hasEffectFrom(actor, spec, source=null, { bearer=false }={}) {
+function hasEffectFrom(actor, spec, source=null, { bearer=false, summons=false }={}) {
   const identifier = (typeof spec === "string") ? spec : spec?.item;
   const effectId = (typeof spec === "string") ? null : (spec?.effect ?? null);
   // `appliedEffects` (cœur) : les effets de l'acteur ET ceux que ses items lui transfèrent — dnd5e 6 ne recopie plus
@@ -335,6 +346,8 @@ function hasEffectFrom(actor, spec, source=null, { bearer=false }={}) {
     if ( identifierOf(item).id !== identifier ) continue;
     if ( bearer && isConcentration(effect) && ((item.effects?.size ?? item.effects?.length ?? 0) > 0) ) continue;
     if ( !source || (item.actor?.uuid === source.uuid) ) return true;
+    // Arcana lot 9 (6c): `summons` — an effect placed by a creature the source summoned counts as the source's (Cursed Invocation).
+    if ( summons && item.actor && (summonerOf(item.actor)?.uuid === source.uuid) ) return true;
   }
   // §447 : un enchantement actif sur un item de l'acteur compte aussi (Courroux sauvage : le profil de transformation, activé sur l'item
   // lui-même, runtime/enchant.mjs — dnd5e ne transfère jamais un effet cité par une activité, il n'est pas dans `appliedEffects`).
@@ -676,6 +689,11 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "source.grappledByTarget": want => ((source?.effects ?? []).some(e => e.statuses?.has?.("grappled") && (grapplerOf(e) === target)) === want),
     // §37 : l'attaquant porte un effet que la CIBLE a posé (Malédiction : « Désavantage aux jets d'attaque contre vous »).
     "source.hasEffectFromTarget": id => hasEffectFrom(source, id, target, BEARER),
+    // Arcana lot 9 (6c): the same, or placed by a creature the target summoned (Cursed Invocation: "against you or your vestige").
+    "source.hasEffectFromTargetOrSummon": id => hasEffectFrom(source, id, target, { bearer: true, summons: true }),
+    // Arcana lot 9 (6c): the source was summoned by the target (at `seesDrop`, the creature that falls was summoned by the one that sees
+    // it: Death's Master — "an Undead you control").
+    "source.summonedByTarget": want => ((!!source && !!target && (summonerOf(source)?.uuid === target.uuid)) === want),
     // Type de créature de l'attaquant (Protection contre le mal et le bien : aberration, céleste, élémentaire, fée, fiélon, mort-vivant).
     "source.creatureType": creatureTypeOf(source),
     // §157 : l'attaquant a l'un de ces sens (`senses.ranges` de dnd5e, data/shared/senses-field.mjs:15) — Flou : « une créature

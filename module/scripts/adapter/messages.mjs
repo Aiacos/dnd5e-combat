@@ -19,6 +19,7 @@ import { sneakAttackFor, askHitOptions } from "./sneak.mjs";
 import { savageToAsk } from "./savage.mjs";
 import { optionalBonusesFor } from "./triggers.mjs";
 import { askSpellSurge } from "./surge.mjs";
+import { askHitDiceDamage } from "./hit-dice-damage.mjs";
 import { speakerTokenOf } from "./turn.mjs";
 import { chooseSmite } from "./smite.mjs";
 import { criticalChoice, drawCriticalTable } from "./criticals.mjs";
@@ -172,8 +173,10 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   const damageType = await chosenDamageType(carrier, activity);
   // Arcana lot 9 (Erupting Spellpower): asked before the damage of a spell cast with a slot.
   const surge = await askSpellSurge(carrier);
+  // Arcana lot 9 (Evocation Adept): Hit Point Dice added to the spell's damage.
+  const hitDice = await askHitDiceDamage(carrier);
   const ours = { ...(times > 1 ? { times } : {}), ...(damageType ? { damageType } : {}), ...(dialog ? { dialog } : {}),
-    ...(surge ? { surge } : {}) };
+    ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}) };
   // Les modules d'animation (BLFX, `_afterAttackOrDamageRoll`) prennent les cibles de l'utilisateur au hook du jet, à défaut les
   // tokens qu'il contrôle : pour une zone ou une aura (Esprits gardiens à l'entrée, en début de tour), ce ne sont pas les créatures
   // touchées. Le temps du jet, les cibles de l'auteur sont celles de la résolution, puis on remet les siennes (§55).
@@ -268,11 +271,12 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const smite = await chooseSmite(used, attackMessage);
   // Arcana lot 9 (Erupting Spellpower): a spell attack cast with a slot.
   const surge = await askSpellSurge(game.messages.get(origin ?? "") ?? null);
+  const hitDice = await askHitDiceDamage(game.messages.get(origin ?? "") ?? null);
   const ours = { ...(damageType ? { damageType } : {}), ...(strikes.length ? { strikes } : {}), ...(smite ? { smite } : {}),
     ...(typeof hitOptions.sneak === "boolean" ? { sneak: hitOptions.sneak } : {}), ...(hitOptions.bonuses.length ? { acceptedBonuses: hitOptions.bonuses } : {}),
     ...(criticalTable ? { criticalHit: criticalTable } : {}), ...(inspired ? { combatInspiration: inspired } : {}),
     ...(typeof hitOptions.savage === "boolean" ? { savageAttacker: hitOptions.savage } : {}),
-    ...(criticalExtra ? { criticalExtra } : {}), ...(surge ? { surge } : {}), ...(dialog ? { dialog } : {}), ...((dialog && noCritical) ? { noCritical } : {}) };
+    ...(criticalExtra ? { criticalExtra } : {}), ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}), ...(dialog ? { dialog } : {}), ...((dialog && noCritical) ? { noCritical } : {}) };
   // §373 : les cibles de l'attaque sur la carte de dégâts — dnd5e les lirait dans la sélection de l'utilisateur au moment du jet
   // (`TargetsField.getDescriptors()`), qu'une autre résolution (une prise après le coup) a pu relâcher entre-temps.
   const targets = attackMessage?.system?.targets?.length ? attackMessage.system.targets : null;

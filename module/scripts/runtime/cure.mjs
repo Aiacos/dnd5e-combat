@@ -14,6 +14,8 @@ import { askAllocation } from "../adapter/projectiles.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { budgetIssues, spendBudget } from "./neighbours.mjs";
 import { log, loc, notice, viaOwnerOrGM } from "./shared.mjs";
+import { enqueue } from "./queue.mjs";
+import { temporaryExhaustionGain, exhaustionAfterRelease } from "../core/hp-moments.mjs";
 import { needsCheck, cureAllowed, healedHp, grantedTempHp } from "../core/requests.mjs";
 
 export const CURE_QUERY = `${MODULE_ID}.cure`;
@@ -250,14 +252,65 @@ async function onExhaustionEffect(effect) {
   const actor = effect.parent;
   if ( !(actor instanceof Actor) || (effect.id === "dnd5eexhaustion0") || !effect.statuses?.has("exhaustion") ) return;
   const level = Number(actor.system?.attributes?.exhaustion) || 0;
+  // Arcana lot 9 (`temporaryExhaustion`, Waves of Exhaustion): capped, and the levels it really adds are counted to be taken back.
+  const item = originItemOf(effect);
+  const rule = item ? contentOf(item).entry?.temporaryExhaustion : null;
+  const { next, gained } = rule ? temporaryExhaustionGain(level, rule) : { next: Math.min(6, level + 1), gained: 1 };
   if ( effect.changes?.length || (effect.statuses.size > 1) ) await effect.update({ statuses: [...effect.statuses].filter(s => s !== "exhaustion") });
   else await effect.delete();
-  await actor.update({ "system.attributes.exhaustion": Math.min(6, level + 1) });
-  log(`${actor.name}: ${effect.name} — Exhaustion ${level} → ${Math.min(6, level + 1)}`);
+  if ( rule && !gained ) {
+    notice(tokenOf(actor), { key: "Retour.EpuisementPlafond", data: { item: item.name, max: next } }, "refused", { all: true, action: "spellFails", outcome: "failure" });
+    log(`${actor.name}: ${effect.name} — Exhaustion stays at ${level} (${item.name}'s cap)`);
+    return;
+  }
+  await actor.update({ "system.attributes.exhaustion": next });
+  if ( rule ) {
+    const counted = Array.from(actor.getFlag(MODULE_ID, TEMPORARY_EXHAUSTION) ?? []);
+    const row = counted.find(c => c.origin === item.uuid);
+    if ( row ) row.levels += gained;
+    else counted.push({ origin: item.uuid, levels: gained });
+    await actor.setFlag(MODULE_ID, TEMPORARY_EXHAUSTION, counted);
+  }
+  log(`${actor.name}: ${effect.name} — Exhaustion ${level} → ${next}`);
+}
+
+/** The flag that counts, per item (uuid), the Exhaustion levels a `temporaryExhaustion` spell gave the creature. */
+const TEMPORARY_EXHAUSTION = "temporaryExhaustion";
+
+/** A token of the actor on the scene, for a notice. */
+const tokenOf = actor => actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+
+/**
+ * Arcana lot 9 (`temporaryExhaustion`): the caster's concentration on such a spell ends (or the spell's last effect on it, for a spell
+ * without concentration) — every creature takes back the levels the spell gave it. Active GM.
+ */
+async function onTemporaryExhaustionEnds(effect) {
+  if ( !effect.statuses?.has?.("concentrating") ) return;
+  const caster = effect.parent;
+  const data = effect.getFlag("dnd5e", "item") ?? {};
+  const itemId = data.id ?? data.data?._id;
+  const item = (caster && itemId) ? caster.items?.get(itemId) : null;
+  if ( !item || !contentOf(item).entry?.temporaryExhaustion ) return;
+  const actors = new Set([...game.actors, ...(canvas?.scene?.tokens ?? []).filter(t => !t.actorLink).map(t => t.actor)].filter(Boolean));
+  for ( const actor of actors ) {
+    const counted = Array.from(actor.getFlag(MODULE_ID, TEMPORARY_EXHAUSTION) ?? []);
+    const row = counted.find(c => c.origin === item.uuid);
+    if ( !row ) continue;
+    const level = Number(actor.system?.attributes?.exhaustion) || 0;
+    const after = exhaustionAfterRelease(level, row.levels);
+    const rest = counted.filter(c => c !== row);
+    if ( rest.length ) await actor.setFlag(MODULE_ID, TEMPORARY_EXHAUSTION, rest);
+    else await actor.unsetFlag(MODULE_ID, TEMPORARY_EXHAUSTION);
+    if ( after !== level ) await actor.update({ "system.attributes.exhaustion": after });
+    notice(tokenOf(actor), { key: "Retour.EpuisementLeve", data: { item: item.name, n: level - after } }, "ended", { all: true, action: "spellEnds", outcome: "success" });
+    log(`${actor.name}: ${item.name} ends — Exhaustion ${level} → ${after}`);
+  }
 }
 
 export function registerCure() {
   CONFIG.queries[CURE_QUERY] = handleCure;
   route("dnd5e.postUseActivity", onPostUseAll, { label: "potion: conditions not removed" });
   route("createActiveEffect", onExhaustionEffect, { executor: true, label: "Exhaustion: level not raised by an item effect" });
+  route("deleteActiveEffect", effect => enqueue(`temporary-exhaustion:${effect.id}`, () => onTemporaryExhaustionEnds(effect)),
+    { executor: true, label: "temporary Exhaustion not taken back" });
 }

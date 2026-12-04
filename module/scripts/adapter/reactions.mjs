@@ -91,7 +91,17 @@ export function reactionOptions(actor, window, declarations) {
     activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula).formula,
     damageTypes: d.damageTypes ?? null, free: d.free === true, consume: false, payer: null
   }));
-  return [...rolled, ...reactionOptionsOf(actor, eligible)];
+  // Arcana lot 9 (6c): an explosion without a paying activity (Death's Master on an Undead the reactor controls: free).
+  const exploding = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "explode").length).map(d => ({
+    activity: null, name: d.name, img: d.img, explode: explodeOf(d), free: d.free === true, consume: false, payer: null
+  })).filter(o => o.explode);
+  return [...rolled, ...exploding, ...reactionOptionsOf(actor, eligible)];
+}
+
+/** Arcana lot 9 (6c): the activity (uuid) the declaration's `explode` step plays around the source, or null. */
+function explodeOf(d) {
+  const step = stepsOf(d, "explode")[0];
+  return (step?.activity && d.item) ? `${d.item}.Activity.${step.activity}` : null;
 }
 
 function reactionOptionsOf(actor, eligible) {
@@ -141,7 +151,9 @@ function reactionOptionsOf(actor, eligible) {
     approach: step.approach === true,
     advantage: step.advantage === true,
     // §88 : l'attaque se fait avec une arme de corps à corps de l'acteur ; l'activité de l'item paie et donne le dé (Riposte).
-    weapon: step.weapon === true
+    weapon: step.weapon === true,
+    // Arcana lot 9 (6c): after the use, the declaration's explosion around the source (Death's Master, paid with a Reaction and a slot).
+    explode: explodeOf(d)
   // §133 : une attaque d'arme en réaction n'a pas besoin d'une activité de l'item qui paie (Sentinelle n'en a aucune).
   })).filter(o => (o.activity || o.weapon) && (!o.activity || affordable(o.activity)) && (!o.weapon || meleeAttacksOf(actor).options.length)
     // §375 : une attaque à détourner vers… personne — seulement si le réacteur agrippe une créature.
@@ -409,6 +421,10 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     const reduce = Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name));
     return { reduce, reduceTypes: option.damageTypes ?? null, formulaOnly: true, free: option.free === true, name: option.name, used: null, message: null };
   }
+  // Arcana lot 9 (6c): an explosion with nothing to use first (free, or paid with the Reaction alone by the asking side).
+  if ( !option.activity && option.explode ) {
+    return { explode: option.explode, formulaOnly: true, free: option.free === true, name: option.name, used: null, message: null };
+  }
   let activity = option.activity ? await fromUuid(option.activity) : null;
   // Arcana lot 9 (6b): a summon reacting with its summoner's activity (`payer`) — only if this actor really is that summoner's summon.
   const payer = (activity && option.payer && (activity.actor?.uuid === option.payer) && summonedBy(actor, option.payer)) ? activity.actor : null;
@@ -500,7 +516,8 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     uncrit: option.uncrit === true, miss: option.miss === true, missIfSourceFails: option.missIfSourceFails === true, deflect: option.deflect === true,
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,
-    cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true } : null;
+    cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true,
+    explode: (typeof option.explode === "string") ? option.explode : null } : null;
 }
 
 /** Arcana lot 9 (6b): was this actor summoned by the actor of that uuid (`flags.dnd5e.summon.origin`: an item of the summoner)? */

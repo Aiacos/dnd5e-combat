@@ -3118,5 +3118,13 @@
   "DND5ECOMBAT.Retour.GardeRefusee": "{item}: não usado",
   "DND5ECOMBAT.Souci.summonAbsent": "{item}: a criatura de onde parte não está na cena.",
   "DND5ECOMBAT.Souci.summonFar": "{item}: a criatura de onde parte está longe demais de você.",
-  "DND5ECOMBAT.Souci.summonNoReaction": "{item}: a criatura de onde parte não tem mais Reação."
+  "DND5ECOMBAT.Souci.summonNoReaction": "{item}: a criatura de onde parte não tem mais Reação.",
+  "DND5ECOMBAT.Retour.EmplacementDraine": "{item}: espaço de magia de nível {level} perdido",
+  "DND5ECOMBAT.Retour.EpuisementPlafond": "{item}: Exaustão já em {max}",
+  "DND5ECOMBAT.Retour.EpuisementLeve": "Fim de {item}: {n} nível(is) de Exaustão a menos",
+  "DND5ECOMBAT.Retour.Explosion": "{item}: {name} explode",
+  "DND5ECOMBAT.Retour.ActiviteJouee": "{item}: {activity}",
+  "DND5ECOMBAT.DesDeVie.Question": "{item}: adicionar Dados de Vida ao dano de {spell}? Eles são gastos.",
+  "DND5ECOMBAT.DesDeVie.Non": "Não desta vez",
+  "DND5ECOMBAT.DesDeVie.Option": "Adicionar {formula}"
 }

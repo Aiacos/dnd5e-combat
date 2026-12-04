@@ -42,6 +42,14 @@ function onPreRollDamage(config, dialog, message) {
     if ( message ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.surge`, surge);
     log(`${surge.name}: ${config.rolls.map(r => (r.parts ?? []).join(" + ")).join(", ")}`);
   }
+  // Arcana lot 9 (Evocation Adept): the Hit Point Dice spent before this spell damage roll (adapter/hit-dice-damage.mjs), added to the
+  // first roll, at its damage type.
+  const hitDice = config?.[MODULE_ID]?.hitDice;
+  if ( hitDice?.formula && config.rolls?.length ) {
+    const first = config.rolls[0];
+    first.parts = [...(first.parts ?? []), hitDice.formula];
+    log(`${hitDice.name}: +${hitDice.formula}`);
+  }
   if ( !actor || (activity.type !== "attack") || (weapon?.type !== "weapon") || !config.rolls?.length ) return true;
   const mode = config.attackMode ?? "";
   const base = config.rolls.find(r => r.base) ?? config.rolls[0];

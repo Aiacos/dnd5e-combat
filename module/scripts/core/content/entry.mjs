@@ -25,7 +25,8 @@ import { validateAfterCast } from "../after-cast.mjs";
 import { validateOnSummon } from "../on-summon.mjs";
 import { validateAmmunitionHit } from "../ammunition-hit.mjs";
 import { validateSwapPlaces } from "../swap.mjs";
-import { validateExhaustionOnUse } from "../hp-moments.mjs";
+import { validateExhaustionOnUse, validateTemporaryExhaustion } from "../hp-moments.mjs";
+import { validateHitDiceDamage } from "../hit-dice-damage.mjs";
 import { validateWeaponDamage } from "../weapon-damage.mjs";
 import { validateSculpt } from "../sculpt.mjs";
 import { validateWardsAtZero, validateSummonZone } from "../summon-source.mjs";
@@ -705,6 +706,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // Arcana lot 8 (F8, F13): Exhaustion locked / lowered on use; the weapon's damage in a replacing save.
   if ( ("locksExhaustion" in entry) && (entry.locksExhaustion !== true) ) errors.push(`${at}locksExhaustion: true or absent`);
   if ( "exhaustionOnUse" in entry ) errors.push(...validateExhaustionOnUse(entry.exhaustionOnUse, at));
+  // Arcana lot 9 (6c): Exhaustion given by the item's effects, capped and taken back when the spell ends; Hit Dice added to spell damage.
+  if ( "temporaryExhaustion" in entry ) errors.push(...validateTemporaryExhaustion(entry.temporaryExhaustion, at));
+  if ( "hitDiceDamage" in entry ) errors.push(...validateHitDiceDamage(entry.hitDiceDamage, at));
   if ( "weaponDamage" in entry ) errors.push(...validateWeaponDamage(entry.weaponDamage, at));
   if ( "sculptSpells" in entry ) errors.push(...validateSculpt(entry.sculptSpells, `${at}sculptSpells`));
   // Arcana lot 9 (6b): `wardsAtZero` keeps `true` (Death Ward) and takes a paid reaction's object (Vestige Recovery); `summonZone`.
@@ -902,7 +906,11 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       if ( ("activity" in f) && !isId(f.activity) ) errors.push(`${at}onFell.activity: activity id (16 characters) expected`);
       if ( !(Number.isFinite(f.radius) && (f.radius >= 0)) ) errors.push(`${at}onFell.radius: non-negative number`);
       if ( (typeof f.units !== "string") || !f.units ) errors.push(`${at}onFell.units: unit required`);
-      for ( const key of Object.keys(f) ) if ( !["activity", "radius", "units"].includes(key) ) errors.push(`${at}onFell.${key}: unknown key`);
+      // Arcana lot 9 (6c, Spirit Lantern): `whileEffect` — only while the bearer carries that effect of the item (the lantern lit);
+      // `nearOnly` — only a creature that falls within `radius`, not one the bearer felled farther.
+      if ( ("whileEffect" in f) && !isId(f.whileEffect) ) errors.push(`${at}onFell.whileEffect: effect id (16 characters) expected`);
+      if ( ("nearOnly" in f) && (f.nearOnly !== true) ) errors.push(`${at}onFell.nearOnly: true or absent`);
+      for ( const key of Object.keys(f) ) if ( !["activity", "radius", "units", "whileEffect", "nearOnly"].includes(key) ) errors.push(`${at}onFell.${key}: unknown key`);
     }
   }
   if ( ("saveDamage" in entry) && !(isObject(entry.saveDamage) && Object.keys(entry.saveDamage).length

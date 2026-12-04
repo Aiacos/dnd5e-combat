@@ -65,6 +65,10 @@ function validateStep(step, at, errors) {
   if ( (step.type === "deflect") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "deflect" takes no option`);
   // Arcana family 5: `crit` — a hit the author chooses (before the damage roll) to turn into a Critical Hit (Namer's Needle). No option.
   if ( (step.type === "crit") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "crit" takes no option`);
+  // Arcana lot 9 (Taisus): the target's highest unexpended spell slot is expended (outcome moments).
+  if ( (step.type === "drainSlot") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "drainSlot" takes no option`);
+  // Arcana lot 9 (Death's Master): the source explodes — the item's activity played around it (its template radius), scaled by its Hit Dice.
+  if ( (step.type === "explode") && !(isId(step.activity) && Object.keys(step).every(k => ["type", "activity"].includes(k))) ) errors.push(`${at}: "explode" takes { activity } (id, 16 characters)`);
   // Arcana family 4: `miss.ifSourceFails` — the attack misses only if the attacker fails the reaction's saving throw.
   if ( (step.type === "miss") && ("ifSourceFails" in step) && (step.ifSourceFails !== true) ) errors.push(`${at}.ifSourceFails: true or absent`);
   if ( (step.type === "miss") && Object.keys(step).some(k => !["type", "ifSourceFails"].includes(k)) ) errors.push(`${at}: "miss" takes only ifSourceFails`);
@@ -294,10 +298,11 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "interpose") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "interpose" requires the allyIsDamaged moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "bonus") && !(d.on.includes("allyAttacks") && preAttackReaction) ) errors.push(`${at}.do: "bonus" requires the allyAttacks moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "endCondition") && (!d.on.includes("gainsCondition") || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "endCondition" requires the gainsCondition moment and a "use" reaction`);
+      if ( isObject(s) && (s.type === "explode") && ((d.on.length !== 1) || (d.on[0] !== "seesDrop") || (d.via !== null)) ) errors.push(`${at}.do: "explode" requires seesDrop as the only moment, without via`);
     }
   }
   // Arcana lot 9 (6b): `reactor` — a summon of the item's actor takes the reaction; `damageTypes` — takesDamage only for these types.
-  const reactionWindow = Array.isArray(d.do) && d.do.some(x => isObject(x) && ((x.type === "use") || ((x.type === "reduce") && !!x.formula)));
+  const reactionWindow = Array.isArray(d.do) && d.do.some(x => isObject(x) && ((x.type === "use") || ((x.type === "reduce") && !!x.formula) || (x.type === "explode")));
   errors.push(...validateReactor(declaration, at, { reactionWindow }));
   errors.push(...validateDamageTypes(declaration, at, { moments: d.on, damageTypes: DAMAGE_TYPES }));
   if ( ("reactor" in declaration) && d.do.some(x => isObject(x) && (x.type === "reduce") && x.formula) ) errors.push(`${at}.reactor: a "use" reaction, not a formula`);

@@ -42,6 +42,9 @@ import { turnResistanceChanges } from "../core/turn-resistance.mjs";
 import { attackDamageTypes } from "../adapter/smite.mjs";
 import { reduceParts, hurtsWith } from "../core/summon-source.mjs";
 import { spendReactionOf } from "./turn.mjs";
+import { caughtAround } from "./bursts.mjs";
+import { burstCaught, explosionRadius, explosionScaling } from "../core/burst.mjs";
+import { explodeAround } from "../adapter/areas.mjs";
 
 /** §134 : Rapide — le nom de l'item qui donne le Désavantage aux attaques d'opportunité contre cet acteur, ou null. */
 export function hamperedBy(actor) {
@@ -424,7 +427,29 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     // Arcana family 4: Masterful Shots — a move away from the attacker without Opportunity Attacks, then a weapon attack against it.
     if ( answer?.withdraw ) await withdrawAfterReaction(tokenDocument, attackerToken, answer.withdraw, answer.name);
     if ( answer?.strike ) await strikeSource(tokenDocument, attackerToken, answer.strike, answer.name);
+    // Arcana lot 9 (6c): Death's Master — the source explodes; an explosion with nothing used first spends the Reaction unless free.
+    if ( answer?.explode ) {
+      if ( answer.formulaOnly && !answer.free ) await spendReactionOf(tokenDocument, answer.name);
+      await explodeSource(answer.explode, tokenDocument, attackerToken, answer.name);
+    }
   })().catch(err => console.error(`${MODULE_ID} | "${what}" window interrupted`, err));
+}
+
+/**
+ * Arcana lot 9 (6c, `explode`): the creature that dropped explodes — the reactor's activity on every creature within its template's
+ * radius of it (not it), dice scaled by the Hit Point Dice it had left (core/burst.mjs). Every client sees and hears it.
+ */
+async function explodeSource(activityUuid, reactor, origin, name) {
+  const activity = await fromUuid(activityUuid);
+  if ( !activity?.item || !origin?.parent || !reactor ) return;
+  const reach = explosionRadius(activity.target?.template);
+  if ( !reach ) { log(`${name}: ${activity.name || activity.item.name} has no template radius, no explosion`); return; }
+  const caught = burstCaught(caughtAround(origin, reach), origin, { excludesOrigin: true });
+  const hitDice = Number(origin.actor?.system?.attributes?.hd?.value) || 0;
+  notice(origin, { key: "Retour.Explosion", data: { item: name ?? activity.item.name, name: origin.name } }, "gain", { all: true, action: "force", outcome: "success" });
+  if ( !caught.length ) { log(`${name}: ${origin.name} explodes, no creature caught`); return; }
+  log(`${name}: ${origin.name} explodes (${hitDice} Hit Dice left) on ${caught.map(t => t.name).join(", ")}`);
+  await explodeAround(activity, reactor, origin, caught, { scaling: explosionScaling(hitDice) });
 }
 
 /**

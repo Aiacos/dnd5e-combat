@@ -21,7 +21,7 @@ import { burstCaught, burstSaveModes } from "../core/burst.mjs";
  * Les créatures touchées par l'éclat : la cible, et toute créature à `radius` d'elle (ni cachée, ni objet piloté). C12-b : `affects:
  * "enemy"` — seulement les ennemis du lanceur, la cible exclue (Choc de vie : la foudre jaillit de la créature ranimée).
  */
-function caughtAround(center, { radius, units, affects=null }, caster=null) {
+export function caughtAround(center, { radius, units, affects=null }, caster=null) {
   let limit = lengthIn(radius, units, center.parent.grid.units);
   const all = center.parent.tokens.filter(t => (t === center) || (t.actor && !t.hidden && !isObjectToken(t)
     && (t._source.level === center._source.level) && (distanceBetween(center, t).value <= limit + 1e-6)));
