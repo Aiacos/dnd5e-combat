@@ -530,6 +530,32 @@ function readLight(s, ctx) {
   return null;
 }
 
+/**
+ * §619: a text that offers options ("one of the following effects", "choose one of the following forms"). Only one option applies
+ * when the item is used: what is read inside an option is that option's, never the item's whole effect.
+ */
+const CHOICE_INTRO = /\bone of the following\b|\bchoose (?:one|which|an?) (?:of the following|effect|option|form|mode|benefit)s?\b|\bthe following (?:options|effects|forms|modes|benefits) of your choice\b/i;
+// An option's heading on its own: "Primal Beast." — one to five words, capitalized (small words allowed inside), nothing else.
+const OPTION_LABEL = /^([A-Z][\w'’-]*(?: (?:of|the|and|or|to|a|an|in|on|[A-Z][\w'’-]*)){0,4})\.$/;
+
+/**
+ * The options of a text, or null: `{ intro: sentence, groups: [{ index, label, start, end }] }` (positions in `body`). Options come
+ * after the sentence that announces them, up to `cut` (the scaling part). Labelled options ("Primal Beast. …") are one group each;
+ * without labels the options cannot be told apart and form one group, `label: null`.
+ */
+function choiceOptionsOf(body, sentences, cut) {
+  const i = sentences.findIndex(x => (x.start < cut) && CHOICE_INTRO.test(x.text));
+  if ( i < 0 ) return null;
+  const region = sentences.slice(i + 1).filter(x => x.start < cut);
+  if ( !region.length ) return null;
+  const end = Math.min(cut, body.length, region.at(-1).end);
+  const labels = region.filter(x => OPTION_LABEL.test(x.text) && (x.text.length <= 40) && /[A-Z][\w'’-]*\.$/.test(x.text));
+  const groups = (labels.length >= 2)
+    ? labels.map((x, k) => ({ index: k, label: x.text.slice(0, -1), start: x.start, end: labels[k + 1]?.start ?? end }))
+    : [{ index: 0, label: null, start: region[0].start, end }];
+  return { intro: sentences[i], groups };
+}
+
 /** Does an activity of the kind that resolves at this moment already carry an effect with this condition? */
 function statusCarried(ctx, on, status) {
   const type = (on === "hit") ? "attack" : "save";
@@ -769,6 +795,24 @@ export function readText({ html=null, text=null, language=null, header=null, act
         .reduce((t, x) => t.slice(0, Math.max(0, x.start - start)) + " ".repeat(Math.max(0, Math.min(end, x.end) - Math.max(start, x.start))) + t.slice(Math.min(t.length, x.end - start)), sentence.text);
       if ( !found && CUES.test(residue) && !TAILS.test(sentence.text) ) unread.push({ fragment: sentence.text, start, end });
       ctx.previous = sentence.text;
+    }
+    // §619: options. The announcing sentence is the choice itself (the engine's `choice` key, no recipe: by hand); every rule read
+    // inside an option is that option's — `option: { index, label }`; the GM ticks the option this item keeps.
+    const options = choiceOptionsOf(body, sentences, cut);
+    if ( options ) {
+      const intro = options.intro;
+      const u = unread.findIndex(x => x.start === intro.start + offset);
+      if ( u >= 0 ) unread.splice(u, 1);
+      add({ kind: "choice", values: { options: options.groups.length, labels: options.groups.map(g => g.label).filter(Boolean) }, confidence: "exact" },
+        intro.start + offset, intro.end + offset, intro.text);
+      for ( const m of mechanics ) {
+        if ( (m.support === "native") && (m.kind !== "activeEffect") ) continue;
+        const g = options.groups.find(x => (m.start >= x.start + offset) && (m.start < x.end + offset));
+        if ( !g ) continue;
+        // Tagged only: what was read keeps its confidence (a workshop shows the options apart, the GM unticks the ones the item
+        // does not keep). Options that cannot be told apart (no labels) are one group.
+        m.option = { index: g.index, label: g.label };
+      }
     }
     // A reaction's window: the header's casting time, or the condition of a reaction activity.
     const conditions = [head.fields.activation?.type === "reaction" ? head.fields.activation : null,

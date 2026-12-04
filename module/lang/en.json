@@ -46,6 +46,7 @@
   "DND5ECOMBAT.Lecture.Mecanique.unaffectedTypes": "Some creature types are not affected",
   "DND5ECOMBAT.Lecture.Mecanique.saveByCreatureType": "Some creature types save differently (Disadvantage, automatic failure or success)",
   "DND5ECOMBAT.Lecture.Mecanique.obscuredSelf": "The bearer is hidden from sight (obscured)",
+  "DND5ECOMBAT.Lecture.Mecanique.choice": "The caster picks one of several options (only one applies)",
   "DND5ECOMBAT.Lecture.Mecanique.lightChange": "The light around changes (dimmed, darkened, lit)",
   "DND5ECOMBAT.Lecture.Mecanique.sceneEffect": "An effect on the scene itself (flames put out or lit, objects)",
   "DND5ECOMBAT.Lecture.Mecanique.saveAdvantage": "Advantage on saving throws against conditions or magic",

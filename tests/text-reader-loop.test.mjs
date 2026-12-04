@@ -262,3 +262,23 @@ describe("family 7: area wordings", () => {
     expect(areas("A glyph fills one 5-foot square; a creature that enters it is warned.")).toEqual([]);
   });
 });
+
+describe("family 8: choice modes", () => {
+  const OPTIONS = "When you cast the spell, choose one of the following effects.\nAshen Veil. Each creature in a 20-foot-radius Sphere must succeed on a Wisdom saving throw or have the Blinded condition until the end of your next turn.\nIron Weight. Each creature in the Sphere must succeed on a Strength saving throw or have the Prone condition.";
+  it("reads the choice as by hand and tags each labelled option's rules", () => {
+    const r = read(OPTIONS);
+    const choice = r.mechanics.find(m => m.kind === "choice");
+    expect(choice).toMatchObject({ status: "manual", reason: "noRecipe", values: { options: 2, labels: ["Ashen Veil", "Iron Weight"] } });
+    const tags = r.mechanics.filter(m => m.option).map(m => `${m.option.label}:${m.kind}`);
+    expect(tags).toContain("Ashen Veil:outcomeStatus");
+    expect(tags).toContain("Iron Weight:outcomeStatus");
+    expect(r.unread.map(u => u.fragment)).not.toContain("When you cast the spell, choose one of the following effects.");
+  });
+  it("makes unlabelled options one group, and leaves a list of benefits that all apply alone", () => {
+    const r = read("You choose one of the following effects at a point within range: a creature makes a Strength saving throw or is pushed up to 10 feet away from you; or a gust rustles leaves.");
+    expect(r.mechanics.find(m => m.kind === "choice")).toBeUndefined();
+    const s = read("Pick one of the following effects.\nA creature you can see makes a Strength saving throw. On a failed save, it is pushed 10 feet away from you.");
+    expect(s.mechanics.filter(m => m.option).map(m => [m.kind, m.option.label])).toEqual([["forcedMove", null]]);
+    expect(read("Until the spell ends, you gain the following benefits:\nYou have Resistance to Cold damage.").mechanics.some(m => m.kind === "choice")).toBe(false);
+  });
+});

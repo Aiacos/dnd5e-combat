@@ -46,6 +46,7 @@
   "DND5ECOMBAT.Lecture.Mecanique.unaffectedTypes": "Certains types de créature ne sont pas affectés",
   "DND5ECOMBAT.Lecture.Mecanique.saveByCreatureType": "Certains types de créature font la sauvegarde autrement (Désavantage, échec ou réussite d'office)",
   "DND5ECOMBAT.Lecture.Mecanique.obscuredSelf": "Le porteur est caché à la vue (zone à visibilité réduite)",
+  "DND5ECOMBAT.Lecture.Mecanique.choice": "Le lanceur choisit une option parmi plusieurs (une seule s'applique)",
   "DND5ECOMBAT.Lecture.Mecanique.lightChange": "La lumière alentour change (atténuée, obscurcie, allumée)",
   "DND5ECOMBAT.Lecture.Mecanique.sceneEffect": "Un effet sur la scène elle-même (flammes éteintes ou allumées, objets)",
   "DND5ECOMBAT.Lecture.Mecanique.saveAdvantage": "Avantage aux jets de sauvegarde contre des états ou la magie",
