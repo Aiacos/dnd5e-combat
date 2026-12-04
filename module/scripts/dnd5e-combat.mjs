@@ -195,6 +195,7 @@ import { registerMasteryUI, masteryApi } from "./ui/mastery.mjs";
 import { registerSpellWeaponsUI } from "./ui/spell-weapons.mjs";
 import { uiApi } from "./ui/api.mjs";
 import { registerTheme } from "./ui/theme.mjs";
+import { registerQuickConditions } from "./ui/quick-conditions.mjs";
 import { scrollSpellOf } from "./adapter/scrolls.mjs";
 import { registerStabilize } from "./runtime/stabilize.mjs";
 import { registerPotions } from "./runtime/potions.mjs";
@@ -430,6 +431,7 @@ Hooks.once("init", () => {
   gated(registerSkipDefeated);   // 2026-11-28: the turn passes defeated NPCs (setting, on by default)
   gated(registerRecast);   // avant la souris : une relance repasse par la visée et la légalité
   gated(registerPointer);
+  gated(registerQuickConditions);   // the GM's quick-conditions drawer of the token menu: its two memories (open, favourites)
   gated(registerProjectiles);   // après la visée (les cibles sont désignées), avant la légalité
   gated(registerUsage);   // §68 : avant la métamagie et la légalité — l'emplacement choisi est celui qu'elles liront
   gated(registerMetamagic);   // §32 : avant registerTurn — le Sort accéléré change le coût que la légalité lit

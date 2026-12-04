@@ -54,6 +54,7 @@ import { armCatalyst, catalystArmed, catalystOf } from "../runtime/catalyst.mjs"
 import { forceWait, waitsOf } from "../runtime/player-waits.mjs";
 import { commandActivitiesFor, mountEntry } from "../runtime/mount.mjs";
 import { applyTheme } from "./theme.mjs";
+import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -67,10 +68,13 @@ export let menu = null;
 let menuSource = null;
 /** #33 : une attaque du menu est survolée — sa pastille (chance de toucher, abri) et sa ligne sont affichées. */
 let menuPreview = false;
+/** The token the open menu is about (a token's menu, the GM's own included), or null: the GM's quick-conditions drawer is for it. */
+let menuTarget = null;
 export function closeMenu() {
   menu?.remove();
   menu = null;
   menuSource = null;
+  menuTarget = null;
   endMenuPreview();
 }
 
@@ -83,10 +87,17 @@ function endMenuPreview() {
 /** La ligne d'aide d'un menu dont les actions offensives sont cachées. */
 const shiftHint = () => ({ hint: true, icon: "fa-solid fa-keyboard", label: loc("Menu.MajOffensives") });
 
-export function openMenu(event, entries, source=null) {
+/**
+ * @param {{ clientX: number, clientY: number }} event
+ * @param {object[]} entries
+ * @param {object|null} [source]         §16.44: how to rebuild the menu when Shift shows the offensive actions
+ * @param {TokenDocument|null} [target]  the token this menu is about: the GM gets the quick-conditions drawer under its entries
+ */
+export function openMenu(event, entries, source=null, target=null) {
   closeMenu();
   if ( !entries.length ) return;
   clearPreview();   // #33 : la pastille et la ligne du survol du canevas laissent place à celles du menu
+  menuTarget = target;
   renderMenu({ clientX: event.clientX, clientY: event.clientY }, entries);
   menuSource = source;
 }
@@ -134,10 +145,19 @@ function renderMenu(point, entries) {
     }
     menu.append(button);
   }
+  // Kept inside the window, again each time the drawer changes height.
+  const element = menu;
+  const place = () => {
+    if ( !element.isConnected ) return;
+    const { offsetWidth: w, offsetHeight: h } = element;
+    element.style.left = `${Math.max(4, Math.min(point.clientX, window.innerWidth - w - 4))}px`;
+    element.style.top = `${Math.max(4, Math.min(point.clientY, window.innerHeight - h - 4))}px`;
+  };
+  // GM, on a token: the quick-conditions drawer (cover, favourite conditions) under the entries.
+  const drawer = menuTarget ? buildQuickConditionsDrawer(menuTarget, { onResize: place }) : null;
+  if ( drawer ) menu.append(drawer);
   document.body.append(menu);
-  const { offsetWidth: w, offsetHeight: h } = menu;
-  menu.style.left = `${Math.min(point.clientX, window.innerWidth - w - 4)}px`;
-  menu.style.top = `${Math.min(point.clientY, window.innerHeight - h - 4)}px`;
+  place();
 }
 
 /**
@@ -151,7 +171,29 @@ export function openTokenMenu(event, me, target) {
   const calm = build(false);
   const hidden = !hostile && (build(true).length > calm.length);
   const point = { clientX: event.clientX, clientY: event.clientY };
-  openMenu(event, hidden ? [...calm, shiftHint()] : calm, hidden ? { point, build, hidden, shown: false } : null);
+  openMenu(event, hidden ? [...calm, shiftHint()] : calm, hidden ? { point, build, hidden, shown: false } : null, target);
+}
+
+/**
+ * Opens the engine's context menu of `target` for the token in hand, as a right-click on it does (its own menu on itself), at
+ * `point` (`{ clientX, clientY }`; absent: on the token). Returns the menu's element, or null when there is none (no token in
+ * hand, another scene, nothing to offer). For an interface that opens the menu without the mouse.
+ * @param {Token|TokenDocument} target
+ * @param {{ clientX: number, clientY: number }} [point]
+ * @returns {HTMLElement|null}
+ */
+export function showTokenMenu(target, point=null) {
+  const me = actingToken();
+  const doc = target?.document ?? target;
+  if ( !me || !doc?.parent || (doc.parent !== me.parent) || !doc.object ) return null;
+  let at = point;
+  if ( !Number.isFinite(at?.clientX) || !Number.isFinite(at?.clientY) ) {
+    const { x, y } = canvas.clientCoordinatesFromCanvas(doc.object.center);
+    at = { clientX: x, clientY: y };
+  }
+  if ( doc === me ) openMenu(at, selfEntries(me), null, me);
+  else openTokenMenu(at, me, doc);
+  return menu;
 }
 
 /**
@@ -218,11 +260,13 @@ export function onMenuShift(event) {
   const shown = event.type === "keydown";
   if ( shown === menuSource.shown ) return;
   const source = menuSource;
+  const target = menuTarget;
   menu.remove();
   endMenuPreview();   // l'entrée survolée disparaît avec l'ancien menu
   renderMenu(source.point, shown ? source.build(true) : [...source.build(false), shiftHint()]);
   source.shown = shown;
   menuSource = source;
+  menuTarget = target;
 }
 
 /**

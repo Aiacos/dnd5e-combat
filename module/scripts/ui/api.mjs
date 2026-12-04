@@ -14,7 +14,8 @@ import { movementCap } from "../runtime/actions.mjs";
 import { useIssues, gripOf } from "../runtime/turn.mjs";
 import { refusal } from "../runtime/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
-import { menuEntriesFor, doorMenuFor, groundMenuFor, pendingTargeting } from "./pointer.mjs";
+import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
+import { quickConditionsFor } from "./quick-conditions.mjs";
 import { poolsOf } from "../adapter/absorb.mjs";
 import { movableZoneOf } from "../runtime/zones.mjs";
 import { carriedLightsOf, carriedLightState } from "../adapter/lights.mjs";
@@ -235,6 +236,19 @@ export const uiApi = {
   potion: activity => { try { return potionOptions(activity); } catch { return null; } },
   /** §41.4 : `tokenMenu(token)` — les entrées du menu contextuel de ce token pour le token en main (ui/pointer.mjs). */
   tokenMenu: menuEntriesFor,
+  /**
+   * `showTokenMenu(token, { clientX, clientY }?)` — opens the engine's context menu of this token for the token in hand, as a
+   * right-click on it does (without a point: on the token); returns the menu's element, or null when there is none.
+   */
+  showTokenMenu,
+  /**
+   * `quickConditions(token)` — GM: the quick-conditions drawer of this token's menu, to offer it elsewhere: `{ cover, favourites,
+   * others, toggle(id), favourite(id, on?) }`; each row `{ id, name, img, active, favourite? }`. `cover`: the cover conditions
+   * (exclusive of each other); `favourites`: this GM's favourite conditions; `others`: every other status of
+   * `CONFIG.statusEffects`. `toggle(id)` sets or removes the condition on the token; `favourite(id, on?)` adds a status to this
+   * GM's favourites or removes it. Null for a player or a token without an actor.
+   */
+  quickConditions: quickConditionsFor,
   /** `doorMenu(wall)`, `groundMenu({ x, y })` — le menu d'une porte, d'une case, pour le token en main (ui/pointer-menu.mjs). */
   doorMenu: doorMenuFor,
   groundMenu: groundMenuFor,
