@@ -1,5 +1,5 @@
 /**
- * §629: the Export and Import buttons of the DAS settings window (GM), and the import confirmation window. An import never writes
+ * §630: the Export and Import buttons of the DAS settings window (GM), and the import confirmation window. An import never writes
  * before the GM confirms: the window lists what changes (setting, current → new), what is ignored and why, and warns when a module's
  * version differs from the file's. The work itself is runtime/settings-transfer.mjs, the same path as the bench's.
  */

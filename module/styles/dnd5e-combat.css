@@ -542,7 +542,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__empty { color: var(--das-muted); text-align: center; padding: 30px 0; }
 .das-settings__footer { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--das-line); background: var(--das-surface); }
 .das-settings__footer .spacer { flex: 1; }
-/* §629: export / import of the DAS settings (GM) — in the footer, then the import confirmation window. */
+/* §630: export / import of the DAS settings (GM) — in the footer, then the import confirmation window. */
 .das-settings__transfer { display: flex; align-items: center; gap: 6px; }
 .das-settings__transfer label, .das-settings-import__client { display: flex; align-items: center; gap: 4px; font-size: 0.9em; color: var(--das-muted); white-space: nowrap; }
 .das-settings-import__body { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 0; }

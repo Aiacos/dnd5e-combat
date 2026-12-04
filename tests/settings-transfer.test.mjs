@@ -6,7 +6,7 @@ import { validateWindow } from "../module/scripts/core/settings-layout.mjs";
 const header = { now: "2026-12-04T10:00:00.000Z", world: { id: "dev-world", title: "Dev world" }, coreVersion: "14.371",
   system: { id: "dnd5e", version: "6.1.2" } };
 
-describe("§629 settings transfer — what travels", () => {
+describe("§630 settings transfer — what travels", () => {
   test("shown and declared keys travel, if registered and not secret-looking", () => {
     expect(portableKeys({ shown: ["b", "a"], portable: ["theme", "missing"], registered: ["a", "b", "theme", "seenMarker"] }))
       .toEqual(["a", "b", "theme"]);
@@ -29,7 +29,7 @@ describe("§629 settings transfer — what travels", () => {
   });
 });
 
-describe("§629 settings transfer — values", () => {
+describe("§630 settings transfer — values", () => {
   test("deep equality ignores key order", () => {
     expect(sameValue({ a: 1, b: [1, { c: 2 }] }, { b: [1, { c: 2 }], a: 1 })).toBe(true);
     expect(sameValue({ a: 1 }, { a: 1, b: undefined })).toBe(false);
@@ -57,7 +57,7 @@ describe("§629 settings transfer — values", () => {
   });
 });
 
-describe("§629 settings transfer — the file", () => {
+describe("§630 settings transfer — the file", () => {
   const modules = [
     { id: "core", title: "DAS · Core", version: "0.299.0", settings: [
       { key: "level", scope: "world", value: "full" }, { key: "theme", scope: "world", value: { hit: { color: "#ff0000" } } },
@@ -98,7 +98,7 @@ describe("§629 settings transfer — the file", () => {
   });
 });
 
-describe("§629 settings transfer — import plan", () => {
+describe("§630 settings transfer — import plan", () => {
   const here = {
     core: { version: "0.299.0", settings: {
       level: { scope: "world", kind: "String", choices: ["essentials", "assisted", "full"], value: "full", requiresReload: true },

@@ -713,7 +713,7 @@ async function sceneBright({ check=null }={}) {
 }
 
 /**
- * §629: the export / import of the DAS settings, by the window's own path (runtime/settings-transfer.mjs) without its file dialog and
+ * §630: the export / import of the DAS settings, by the window's own path (runtime/settings-transfer.mjs) without its file dialog and
  * confirmation window. `action`: « keys » (the keys that travel, per module and scope), « export » (`{ file, name }`), « import »
  * (`json`: the file, as text or object — reads it, plans, and with `apply` (default true) writes the plan: `{ error }` or `{ plan,
  * applied, failed, reload }`).

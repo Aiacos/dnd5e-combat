@@ -1,5 +1,5 @@
 /**
- * §629: export and import of the DAS settings as one JSON file — the path shared by the settings window (ui/settings.mjs, its Export /
+ * §630: export and import of the DAS settings as one JSON file — the path shared by the settings window (ui/settings.mjs, its Export /
  * Import buttons and the confirmation window ui/settings-transfer.mjs) and the bench (runtime/testing.mjs, `settingsTransfer`).
  *
  * Which modules and keys travel is the settings window's knowledge (its registry of DAS modules, found by their public title and their
