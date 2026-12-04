@@ -151,9 +151,11 @@ export function coverIgnoreOf(...values) {
  * seul l'abri partiel est ignoré : l'abri aux trois quarts reste alors aussi.
  */
 export function coverLeft(cover, ignores) {
-  if ( !cover || !ignores ) return cover;
-  if ( ignores === "half" ) return (cover.degree === "half") ? null : cover;
-  return (cover.degree === "total") ? cover : null;
+  if ( !cover || !ignores || (cover.degree === "none") ) return cover;
+  const kept = (ignores === "half") ? (cover.degree !== "half") : (cover.degree === "total");
+  if ( kept ) return cover;
+  // §620: an ignored cover CONDITION whose bonus the sheet's AC already holds stays as a "none" cover, so that the bonus is taken back.
+  return cover.inAc ? { ...cover, degree: "none", bonus: 0, ignoredDegree: cover.degree } : null;
 }
 
 /**

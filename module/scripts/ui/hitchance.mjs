@@ -72,7 +72,7 @@ export function hitChanceShown() {
 }
 
 function coverText(cover) {
-  if ( !cover ) return null;
+  if ( !cover || (cover.degree === "none") ) return null;
   return (cover.bonus === null) ? loc("AbriTotal") : `${loc(`Abri.${cover.degree}`)} (+${cover.bonus})`;
 }
 
