@@ -60,7 +60,10 @@ export const LEXICON = Object.freeze({
     cone: { en: ["cone"], fr: ["cône"] },
     cube: { en: ["cube"], fr: ["cube"] },
     cylinder: { en: ["cylinder"], fr: ["cylindre"] },
-    line: { en: ["line"], fr: ["ligne"] }
+    line: { en: ["line"], fr: ["ligne"] },
+    // dnd5e's `square` (a rect template on the ground: Entangle, Grease) and `circle` (a flat circle: Earthquake).
+    square: { en: ["square"], fr: ["carré"] },
+    circle: { en: ["circle"], fr: ["cercle"] }
   },
   school: {
     abj: { en: ["abjuration"], fr: ["abjuration"] },

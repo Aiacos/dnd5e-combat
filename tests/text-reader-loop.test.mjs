@@ -236,3 +236,111 @@ describe("family 6: paste hygiene", () => {
     expect(dmg("On a hit, the target takes 1d6 + 1d8 Fire damage.")).toEqual([["1d6 + 1d8", "fire"]]);
   });
 });
+
+describe("family 7: area wordings", () => {
+  const areas = body => read(body).statements.areas.map(a => [a.shape, a.size, ...(a.width ? [a.width] : []), ...(a.fit ? [a.fit] : [])]);
+  const terrain = body => read(body).mechanics.filter(m => m.kind === "difficultTerrain").map(m => m.confidence);
+  it("reads a square and a flat circle, and difficult terrain on them is no longer a guess", () => {
+    expect(areas("Thorny vines sprout in a 15-foot square within range. For the duration, they turn the ground in the area into Difficult Terrain.")).toEqual([["square", 15]]);
+    expect(terrain("Thorny vines sprout in a 15-foot square within range. For the duration, they turn the ground in the area into Difficult Terrain.")).toEqual(["exact"]);
+    expect(areas("The ground shakes in a 50-foot-radius circle centered on a point you choose. The area is Difficult Terrain.")).toEqual([["circle", 50]]);
+    expect(areas("Slime covers a 20-foot-square area of the floor.")).toEqual([["square", 20]]);
+  });
+  it("reads a radius said with « with a N-foot radius » and a bare 2014 radius", () => {
+    expect(areas("You create a ring with a 5-foot radius on the ground.")).toEqual([]);
+    expect(areas("You weave a circle with a 5-foot radius on the ground.")).toEqual([["circle", 5]]);
+    expect(areas("Frost spreads on the ground in a 10-foot radius around you.")).toEqual([["radius", 10]]);
+    expect(areas("Mud wells up in a 20-foot radius centered on a point you can see.")).toEqual([["sphere", 20, "nearest"]]);
+    expect(areas("The stone sheds bright light in a 20-foot radius centered on you.")).toEqual([]);
+  });
+  it("reads a line given width first", () => {
+    expect(areas("A beam of heat shoots out in a 5-foot-wide, 60-foot-long Line.")).toEqual([["line", 60, 5]]);
+  });
+  it("does not take an example, one shape among several, or a single 5-foot square for the spell's area", () => {
+    expect(areas("You shape the area as one 40-foot square, one hundred 5-foot squares, or sixteen 10-foot squares.")).toEqual([]);
+    expect(areas("For example, if you affect a 40-foot square, you can raise a pillar.")).toEqual([]);
+    expect(areas("A glyph fills one 5-foot square; a creature that enters it is warned.")).toEqual([]);
+  });
+});
+
+describe("family 8: choice modes", () => {
+  const OPTIONS = "When you cast the spell, choose one of the following effects.\nAshen Veil. Each creature in a 20-foot-radius Sphere must succeed on a Wisdom saving throw or have the Blinded condition until the end of your next turn.\nIron Weight. Each creature in the Sphere must succeed on a Strength saving throw or have the Prone condition.";
+  it("reads the choice as by hand and tags each labelled option's rules", () => {
+    const r = read(OPTIONS);
+    const choice = r.mechanics.find(m => m.kind === "choice");
+    expect(choice).toMatchObject({ status: "manual", reason: "noRecipe", values: { options: 2, labels: ["Ashen Veil", "Iron Weight"] } });
+    const tags = r.mechanics.filter(m => m.option).map(m => `${m.option.label}:${m.kind}`);
+    expect(tags).toContain("Ashen Veil:outcomeStatus");
+    expect(tags).toContain("Iron Weight:outcomeStatus");
+    expect(r.unread.map(u => u.fragment)).not.toContain("When you cast the spell, choose one of the following effects.");
+  });
+  it("makes unlabelled options one group, and leaves a list of benefits that all apply alone", () => {
+    const r = read("You choose one of the following effects at a point within range: a creature makes a Strength saving throw or is pushed up to 10 feet away from you; or a gust rustles leaves.");
+    expect(r.mechanics.find(m => m.kind === "choice")).toBeUndefined();
+    const s = read("Pick one of the following effects.\nA creature you can see makes a Strength saving throw. On a failed save, it is pushed 10 feet away from you.");
+    expect(s.mechanics.filter(m => m.option).map(m => [m.kind, m.option.label])).toEqual([["forcedMove", null]]);
+    expect(read("Until the spell ends, you gain the following benefits:\nYou have Resistance to Cold damage.").mechanics.some(m => m.kind === "choice")).toBe(false);
+  });
+});
+
+describe("§620: every rule clause has a status (bench pastes, invented texts)", () => {
+  const SELF = (radius, body, level="Evocation cantrip") => readText({ text: ["Static Hook", level, "Casting Time: 1 action", `Range: Self (${radius}-foot radius)`,
+    "Components: V", "Duration: Instantaneous", body].join("\n"), language: "fr" });
+  const kinds = r => r.mechanics.map(m => `${m.kind}:${m.status}`);
+
+  it("reads a pull toward the caster as forced movement, and damage only within 5 feet as by hand", () => {
+    const r = SELF(15, "A crackling hook lashes out at one creature of your choice that you can see within 15 feet of you. The target must succeed on a Strength saving throw or be pulled up to 10 feet in a straight line toward you and then take 1d8 thunder damage if it is within 5 feet of you.");
+    expect(r.mechanics.find(m => m.kind === "forcedMove")).toMatchObject({ status: "recipe", values: { on: "failedSave", mode: "pull", distance: 10 } });
+    expect(r.mechanics.find(m => m.kind === "conditionalDamage")).toMatchObject({ status: "manual", reason: "engineCannot", fragment: "if it is within 5 feet of you" });
+    expect(r.unread).toEqual([]);
+  });
+
+  it("reads « Self (15-foot radius) » with one creature of your choice within 15 feet as a target range, not an Emanation", () => {
+    const r = SELF(15, "A crackling hook lashes out at one creature of your choice that you can see within 15 feet of you. The target must succeed on a Strength saving throw or take 1d8 thunder damage.");
+    expect(r.statements.areas).toEqual([]);
+    expect(r.statements.target).toMatchObject({ count: 1, range: 15, fromRange: true });
+    expect(kinds(r)).toContain("target:native");
+  });
+
+  it("keeps the Emanation when the text affects each creature in the radius", () => {
+    const r = SELF(5, "Each creature within 5 feet of you must succeed on a Dexterity saving throw or take 1d6 force damage.");
+    expect(r.statements.areas.map(a => [a.shape, a.size])).toEqual([["radius", 5]]);
+    expect(r.statements.target).toBeNull();
+  });
+
+  it("never reads a save from « Advantage on … saving throws », and builds both traits of one bearer", () => {
+    const r = read("For the duration, you or one willing creature you can see within range has Resistance to Thunder damage, as well as Advantage on Strength, Dexterity, and Constitution saving throws.");
+    expect(r.statements.saves).toEqual([]);
+    const effects = r.mechanics.filter(m => m.kind === "activeEffect").map(m => [m.values.what, m.confidence]);
+    expect(effects).toEqual([["resistance", "exact"], ["saveMode", "exact"]]);
+    expect(r.mechanics.find(m => m.values?.what === "saveMode").values.abilities).toEqual(["str", "dex", "con"]);
+  });
+
+  it("reads several melee spell attacks, the critical threshold and critical damage, and not a total as damage", () => {
+    const r = read("You conjure a spinning orb of shards in an unoccupied space you can see within range. When you cast this spell, you can make up to two melee spell attacks with the orb against creatures within 5 feet of it. On a hit, the target takes 3d10 piercing damage. This attack scores a critical hit if the number on the d20 is 19 or higher. On a critical hit, the orb deals an extra 6d10 piercing damage (for a total of 9d10 piercing damage).\nAs a Bonus Action on your turn, you can move the orb up to 20 feet and make the attacks again.\nThe orb can pass through any barrier.");
+    expect(r.statements.attacks.map(a => [a.range, a.spell])).toEqual([["melee", true]]);
+    expect(r.statements.damage.map(d => d.formula)).toEqual(["3d10"]);
+    expect(r.mechanics.find(m => m.kind === "critThreshold")).toMatchObject({ status: "native", values: { threshold: 19 } });
+    expect(r.mechanics.find(m => m.kind === "critExtra")).toMatchObject({ status: "native", values: { formula: "6d10", damageType: "piercing" } });
+    expect(r.mechanics.some(m => m.kind === "bonusDamage")).toBe(false);
+    for ( const kind of ["conjured", "movesConjured", "passesBarriers"] ) expect(r.mechanics.find(m => m.kind === kind)).toMatchObject({ status: "manual" });
+    expect(r.unread).toEqual([]);
+  });
+
+  it("puts the damage that leaps to a second creature by hand, its modifier damage read as @mod", () => {
+    const r = SELF(5, "You swing the weapon used in the spell's casting and make a melee attack with it against one creature within 5 feet of you. On a hit, the target suffers the attack's normal effects, and you can cause sparks to leap from the target to a different creature of your choice within 5 feet of it. The second creature takes lightning damage equal to your spellcasting ability modifier.\nThis spell's damage increases when you reach certain levels. At 5th level, the melee attack deals an extra 1d8 lightning damage to the target on a hit. Both damage rolls increase by 1d8 at 11th level and 17th level.");
+    expect(r.statements.areas).toEqual([]);
+    const second = r.mechanics.filter(m => m.kind === "secondaryTarget");
+    expect(second.map(m => m.status)).toEqual(["manual", "manual"]);
+    expect(second[1].values).toEqual({ formula: "@mod", damageType: "lightning" });
+    expect(r.scaling.end).toBe(r.body.end);
+    expect(r.unread).toEqual([]);
+  });
+
+  it("reports a clause no reader took beside a read one, instead of keeping it silent", () => {
+    const r = read("The target must succeed on a Strength saving throw or have the Prone condition, and a barrier of wind then rolls it aside.");
+    expect(r.mechanics.find(m => m.kind === "outcomeStatus")).toMatchObject({ status: "recipe" });
+    expect(r.unread.filter(u => u.residue).map(u => u.fragment)).toEqual([expect.stringMatching(/a barrier of wind then rolls it aside.$/)]);
+    expect(r.sentences.every(s => ["recipe", "native", "manual", "unread"].includes(s.status))).toBe(true);
+  });
+});

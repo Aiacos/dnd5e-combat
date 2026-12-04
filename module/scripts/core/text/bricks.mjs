@@ -89,6 +89,9 @@ export const BRICKS = Object.freeze({
   saveDamage:      { key: "saveDamage", declared: e => !!e?.saveDamage },
   movableZone:     { key: "movable", declared: e => !!e?.movable },
   effectEnds:      { key: "effectEnds", recipe: "effectEnds", declared: e => !!e?.effectEnds },
+  // §619: the caster picks one of several options ("one of the following effects"). The engine's `choice` picks one of the item's
+  // effects; a pasted text has no effect per option, and no recipe writes it: by hand.
+  choice:          { key: "choice", declared: e => !!e?.choice },
   // §612: a summoning spell's creature, read from the stat block it prints. The recipe writes how the engine plays it (initiative);
   // the creature and its summon activity are the item's data (a workshop builds them from `reading.statBlock`).
   summon:          { key: "summon", recipe: "summon", values: v => ({ initiative: v.initiative ?? "after" }), declared: e => !!e?.summon },
@@ -104,6 +107,10 @@ export const BRICKS = Object.freeze({
   saveHalf:        { native: true },
   upcast:          { native: true },
   cantripScaling:  { native: true },
+  // §620: the creatures a spell picks and how far (`affects.count`, range); an attack's critical threshold and critical damage.
+  target:          { native: true },
+  critThreshold:   { native: true },
+  critExtra:       { native: true },
   activeEffect:    { native: true },
   upcastOther:     { native: true },
   // --- nothing in the engine -----------------------------------------------------------------------------------------------------
@@ -114,7 +121,13 @@ export const BRICKS = Object.freeze({
   commandedTurn:   {},
   obscuredSelf:    {},
   lightChange:     {},
-  sceneEffect:     {}
+  sceneEffect:     {},
+  // §620: an object the spell creates, moving it, passing through barriers, a second target, damage under a further condition.
+  conjured:        {},
+  movesConjured:   {},
+  passesBarriers:  {},
+  secondaryTarget: {},
+  conditionalDamage: {}
 });
 
 /** Every mechanic the reader can name. Each has its label, `DND5ECOMBAT.Lecture.Mecanique.<kind>` (lang/). */

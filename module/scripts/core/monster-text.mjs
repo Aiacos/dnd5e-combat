@@ -280,7 +280,8 @@ export function monsterPushes(html, { save=false, attack=false, area=false }={})
     // §334 : aussi « the hook horror pulls (pushes, moves) the target up to 15 feet straight toward (away from) itself ».
     // §466 : « the squid can pull the target up to 10 feet straight toward itself » — `can`, « up to » : l'auteur choisit.
     const active = sentence.match(/\b(can )?(pulls?|push(?:es)?|moves?) the target (up to )?(\d+) feet(?: straight)? (toward|away from) (?:itself|it|him|her)\b/i);
-    const passive = sentence.match(/\b(pushed|pulled) (?:up to )?(\d+) feet(?: straight)? (?:away from|toward)\b/i);
+    // §620: also "pulled up to 10 feet in a straight line toward you".
+    const passive = sentence.match(/\b(pushed|pulled) (?:up to )?(\d+) feet(?: straight| in a straight line)? (?:away from|toward)\b/i);
     const m = passive ?? (active ? [active[0], (/^push/i.test(active[2]) || /^away/i.test(active[5])) ? "pushed" : "pulled", active[4]] : null);
     const upTo = !passive && !!active?.[1] && !!active?.[3];
     // Ni « pushed or pulled » / « toward or away » (au choix). §466 : vers le centre d'une zone (Implosion) — seulement une traction, sur une

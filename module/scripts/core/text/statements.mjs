@@ -37,10 +37,27 @@ export function readSaves(text) {
       const dc = (i === 0) ? (m[1] ?? m[3]) : m[2];
       const ability = keyOf("ability", word);
       if ( !ability || out.some(o => (o.start <= m.index) && (o.end > m.index)) ) continue;
+      // §620: "Advantage on Intelligence, Wisdom, and Charisma saving throws", "a +1 bonus to Wisdom saving throws": the bearer's
+      // rolls (an effect), not a save the spell imposes.
+      const before = text.slice(Math.max(0, m.index - 120), m.index);
+      if ( (i === 0) && new RegExp(String.raw`\b(?:Advantage|Disadvantage|bonus|penalty|proficiency) (?:on|to|in|with) (?:(?:all |its |your |their )?(?:${ABILITY})(?:,| and| or|, and|, or)? ?)*$`, "i").test(before) ) continue;
       out.push({ ability, ...(dc ? { dc: Number(dc) } : {}), ...at(m) });
     }
   }
   return out.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * §620: who the spell picks, and how far: "one creature of your choice that you can see within 15 feet of you", "against one
+ * creature within 5 feet of you", "up to three creatures … within 30 feet of you" → `{ count, type: "creature", range, units: "ft" }`.
+ * dnd5e's target (`affects.count`) and range hold it.
+ */
+export function readTarget(text) {
+  const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+  const m = /\b(?:(up to) )?(a|an|one|two|three|four|five|six|\d+) (creature|target)s?(?: or object)?(?: of your choice)?(?: that you can see)?(?: and)? within (\d+) feet of you\b/i.exec(text);
+  if ( !m ) return null;
+  const count = WORDS[m[2].toLowerCase()] ?? Number(m[2]);
+  return { count, type: "creature", range: Number(m[4]), units: "ft", ...(m[1] ? { upTo: true } : {}), ...at(m) };
 }
 
 /** An attack roll: `{ range: "melee"|"ranged", spell: boolean, bonus? }`. */
@@ -48,6 +65,8 @@ export function readAttacks(text) {
   const out = [];
   const patterns = [
     [/\b(melee|ranged) (spell|weapon) attack\b(?:\s*:\s*\+(\d+) to hit)?/gi, m => ({ range: m[1].toLowerCase(), spell: /spell/i.test(m[2]), bonus: m[3] })],
+    // §620: "make up to two melee spell attacks": several attacks of one activity.
+    [/\bmake (?:up to )?(?:two|three|four|\d+) (melee|ranged) (spell|weapon) attacks\b/gi, m => ({ range: m[1].toLowerCase(), spell: /spell/i.test(m[2]) })],
     [/\b(Melee|Ranged) Attack Roll\s*:\s*\+(\d+)/g, m => ({ range: m[1].toLowerCase(), spell: false, bonus: m[2] })],
     // "make a melee attack with it", "make one melee attack with the weapon used in the spell's casting": a weapon attack.
     [/\bmakes? (?:a|an|one) (melee|ranged) attack (?:roll )?with (?:it|the weapon|that weapon|a weapon)\b/gi, m => ({ range: m[1].toLowerCase(), spell: false, weapon: true })],
@@ -90,6 +109,8 @@ export function readDamage(text) {
     for ( const m of text.matchAll(re) ) {
       const before = text.slice(Math.max(0, m.index - 40), m.index);
       if ( /\b(?:increases? by|augmentent? de)\s*$/i.test(before) ) continue;
+      // §620: "(for a total of 12d12 force damage)" sums damage already read.
+      if ( /\bfor a total of\s*$/i.test(before) ) continue;
       const type = keyOf("damageType", m[2]);
       if ( !type ) continue;
       // §614: dice summed before the type ("1d6 + 2d6 Fire damage") are one formula.
@@ -121,6 +142,15 @@ export function readAreas(text) {
     const shape = keyOf("shape", shapeWord);
     const feet = toFeet(size, unit);
     if ( !shape || !feet || out.some(o => (o.start <= m.index) && (o.end > m.index)) ) return;
+    // An example or one shape among several the caster picks ("one 50-foot square, … or twenty-five 10-foot squares", "For example,
+    // if you affect a 40-foot square") is not the spell's area.
+    const sentenceBefore = text.slice(Math.max(0, m.index - 120), m.index).split(/[.!?]\s/).at(-1);
+    const sentenceAfter = text.slice(m.index + m[0].length, m.index + m[0].length + 160).split(/[.!?](?:\s|$)/)[0];
+    if ( /\b(?:for example|such as)\b/i.test(sentenceBefore) ) return;
+    // "one 5-foot square" is one space of the grid (where a creature stands), not an area to place.
+    if ( (shape === "square") && (feet.feet <= 5) ) return;
+    if ( new RegExp(String.raw`(?:,|\bor) (?:[a-z-]+ ){0,3}${NUM}-(?:foot|feet)\b`, "i").test(sentenceAfter) ) return;
+    if ( new RegExp(String.raw`${NUM}-(?:foot|feet)\b[^.]*(?:,|\bor) (?:[a-z-]+ ){1,3}$`, "i").test(sentenceBefore) ) return;
     const more = {};
     for ( const [k, v] of Object.entries(extra) ) {
       const f = v ? toFeet(v[0], v[1]) : null;
@@ -137,12 +167,32 @@ export function readAreas(text) {
   for ( const m of text.matchAll(new RegExp(String.raw`\b(${SHAPE}) that is (${NUM}) (?:feet|foot) (?:tall|high) with a (${NUM})-foot radius\b`, "gi")) ) {
     add(m, m[1], m[3], "ft", { height: [m[2], "ft"] });
   }
+  // "a circle with a 5-foot radius", "a sphere of water with a 5-foot radius".
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${SHAPE})(?: of [a-z]+)? with an? (${NUM})-foot radius\b`, "gi")) ) {
+    add(m, m[1], m[2], "ft");
+  }
+  // "a 20-foot-square area" (the hyphenated form; "a 20-foot square" is read above). Not "a 5-foot-square space / section / panel":
+  // a place or a piece of something, not the spell's area.
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-square area\b`, "gi")) ) add(m, "square", m[1], "ft");
+  // A bare radius (2014): "in a 10-foot radius around you" is an Emanation; "in a 30-foot radius centered on a point" has no shape
+  // word, the nearest is a Sphere (a guess). Never a light's radius ("Bright Light in a 20-foot radius" is not an area).
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(?:in|within) an? (${NUM})-foot radius (around you|centered on you|centered on (?:a|that|the) point)\b`, "gi")) ) {
+    if ( /\blight\b[^.,;]*$/i.test(text.slice(Math.max(0, m.index - 40), m.index)) ) continue;
+    const self = /you$/i.test(m[2]);
+    const before = out.length;
+    add(m, self ? "emanation" : "sphere", m[1], "ft");
+    if ( !self && (out.length > before) ) out.at(-1).fit = "nearest";
+  }
   // "a Line 100 feet long and 5 feet wide", "100-foot-long, 5-foot-wide Line".
   for ( const m of text.matchAll(new RegExp(String.raw`\bLine(?: of [a-z ]+?)? (${NUM}) (?:feet|foot) long and (${NUM}) (?:feet|foot) wide`, "gi")) ) {
     add(m, "line", m[1], "ft", { width: [m[2], "ft"] });
   }
   for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-long,? (?:and )?(${NUM})-foot-wide Line\b`, "gi")) ) {
     add(m, "line", m[1], "ft", { width: [m[2], "ft"] });
+  }
+  // The width first: "a 5-foot-wide, 60-foot-long Line".
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-wide,? (?:and )?(${NUM})-foot-long Line\b`, "gi")) ) {
+    add(m, "line", m[2], "ft", { width: [m[1], "ft"] });
   }
   // An area given as box dimensions, with no shape word: "The area can be up to 30 feet long, up to 10 feet wide, and up to 10 feet
   // tall". dnd5e has no box: the nearest of its areas is a Line (length and width), the height kept (`fit: "nearest"`, a guess).
