@@ -157,6 +157,7 @@ la sélection sans rien jouer.
 | `especes` |  | §31 §295 | Acharnement, Ascendance gigante, Révélation céleste, Poussée d'adrénaline, Forme de géant |
 | `esprits-gardiens-vol` |  | §551 | l'émanation suit l'élévation du lanceur |
 | `esprits-gardiens` |  | §438 §531 | rien à la pose, puis fin de tour du Zombi dans l'émanation |
+| `etats-declares` |  | §625 | live on the HUD, counts as Restrained, unregistered, listed by the diagnostic |
 | `ethere-interrupteur` |  | §225 | l'interrupteur du MJ coupe toute la gestion, sans rien déplacer |
 | `ethere-murs` |  | §225 | les murs se traversent, sauf les murs de force ; pas de chute |
 | `ethere-retour` |  | §225 | retour sur une case occupée (repoussé, dégâts de force), chute au retour, Saut éthéré |
