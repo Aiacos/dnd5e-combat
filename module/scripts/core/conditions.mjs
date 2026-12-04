@@ -307,3 +307,16 @@ export function typeAutoSave({ success=[], fail=[] }={}, type) {
   if ( (success ?? []).includes(type) ) return { autoSucceed: `type:${type}` };
   return null;
 }
+
+/**
+ * Evasion (§20) and where it comes from: an item the creature owns (`evasion: true`, Rogue, Monk), or — Arcana family 2 — an
+ * effect it bears that an `evasion: "effect"` item placed (its own effect or an aura copy: Aura of Evasion). Either way, not while
+ * Incapacitated ("a creature with the Incapacitated condition doesn't gain any benefit").
+ * @param {{statuses?: string[], items?: Array<true|string|undefined>, effects?: Array<true|string|undefined>}} facts
+ *   `items`: the `evasion` rule of each item owned; `effects`: the `evasion` rule of the item each active effect comes from.
+ * @returns {boolean}
+ */
+export function hasEvasion({ statuses=[], items=[], effects=[] }={}) {
+  if ( statuses.some(s => INCAPACITATING.includes(s)) ) return false;
+  return items.includes(true) || effects.includes("effect");
+}

@@ -308,6 +308,10 @@
  *                                               `activity` : l'activité de l'item qui compte l'utilisation, quand
  *                                               l'item n'en a pas lui-même (Ressourcement du Druide)
  *     reactiveStrike?: true                     §136 : Attaque réactive (Maître d'hast) contre qui entre dans l'allonge de l'arme d'hast tenue
+ *     onApproach?: { activity, distance, units? }  Arcana family 2: when a hostile creature enters a space within `distance` of the
+ *                                               bearer (`units`, feet by default), its move stops there and the bearer is offered
+ *                                               `activity` of the item as a Reaction (its area posed on the bearer); worn and attuned
+ *                                               items only (Dissuader, Repel)
  *     opportunityDisadvantage?: true | { whileEffect }  §134 : les attaques d'opportunité contre le porteur ont le Désavantage (Rapide) ;
  *                                               O9g (§362) `whileEffect` : tant que cet effet venu de l'item est sur le porteur (Bottes de rapidité)
  *     quickStand?: { value, units }             §134 : se relever coûte ce déplacement (au plus la moitié de la Vitesse ; Athlète)
@@ -757,6 +761,8 @@
  *     cunningStrikeMax?: number                 nombre de Frappes rusées par Attaque sournoise (Frappe rusée améliorée : 2)
  *     evasion?: true                            Dérobade (§20) : sauvegarde de Dextérité pour la moitié des dégâts — rien sur une
  *                                               réussite, la moitié sur un échec ; pas si le porteur est Neutralisé
+ *     evasion: "effect"                         Arcana family 2: the same Evasion, for whoever bears an effect the item placed (its own
+ *                                               effect or an aura copy), not for the item's owner as such (Aura of Evasion)
  *     avoidance?: true                          §334 : Esquive (Bête éclipsante) — comme `evasion`, pour toute sauvegarde à moitié des dégâts
  *     elusive?: true                            Insaisissable (§20) : aucun jet d'attaque n'a l'Avantage contre le porteur, sauf
  *                                               s'il est Neutralisé

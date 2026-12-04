@@ -75,7 +75,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `curesOn` | 6 | `dispel-evil-and-good`, `divine-power`, `hand-of-healing`, `lay-on-hands`, `physicians-touch`, `restoring-touch` |
 | `damageByCount` | 1 | `ring-of-shooting-stars` |
 | `damageShield` | 2 | `resistance`, `ring-of-warmth` |
-| `dataFixes` | 135 | `animate-dead`, `antilife-shell`, `antimatter-rifle`, `antitoxin`, `armor-of-vulnerability`, `aversion-to-fire`, … |
+| `dataFixes` | 136 | `animate-dead`, `antilife-shell`, `antimatter-rifle`, `antitoxin`, `armor-of-vulnerability`, `aversion-to-fire`, … |
 | `deathSaveCritical` | 1 | `survivor` |
 | `devours` | 1 | `blackrazor` |
 | `difficultTerrain` | 17 | `black-tentacles`, `blade-barrier`, `conjure-minor-elementals`, `earthquake`, `entangle`, `evards-black-tentacles`, … |
@@ -111,7 +111,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `endurance` | 1 | `relentless-endurance` |
 | `enterOnPose` | 1 | `conjure-celestial` |
 | `etherealShift` | 2 | `ethereal-jaunt`, `ethereal-stride` |
-| `evasion` | 2 | `evasion`, `leading-evasion` |
+| `evasion` | 3 | `aura-of-evasion`, `evasion`, `leading-evasion` |
 | `exclusiveWeapon` | 3 | `berserker-axe-enchanted`, `oathbow-enchanted`, `sword-of-vengeance-enchanted` |
 | `exhaustionOnUse` | 1 | `grave-power` |
 | `extraFirstTurn` | 1 | `thiefs-reflexes` |
@@ -197,6 +197,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `noTeleport` | 1 | `dimensional-shackles` |
 | `notOnSlippery` | 1 | `slippers-of-spider-climbing` |
 | `obscures` | 9 | `cloudkill`, `eversmoking-bottle`, `fog-cloud`, `grenade-smoke`, `incendiary-cloud`, `sleet-storm`, … |
+| `onApproach` | 1 | `dissuader` |
 | `oncePerCastRules` | 5 | `elemental-affinity-acid`, `elemental-affinity-cold`, `elemental-affinity-fire`, `elemental-affinity-lightning`, `elemental-affinity-poison` |
 | `onDamageTaken` | 2 | `aversion-to-fire`, `freeze` |
 | `oneAttack` | 2 | `booming-blade`, `true-strike` |
@@ -377,7 +378,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `failedSave → disarm` | 3 | `disarming-attack`, `frightening-appearance`, `heat-metal` |
 | `failedSave → lift` | 1 | `reverse-gravity` |
 | `failedSave → mark` | 1 | `oil` |
-| `failedSave → move` | 10 | `elemental-attunement`, `forceful-hand`, `gust-of-wind`, `open-hand-technique`, `pushing-attack`, `telekinetic`, … |
+| `failedSave → move` | 11 | `dissuader`, `elemental-attunement`, `forceful-hand`, `gust-of-wind`, `open-hand-technique`, `pushing-attack`, … |
 | `failedSave → revertForm` | 1 | `moonbeam` |
 | `failedSave → status` | 16 | `brute-spirit`, `decanter-of-endless-water`, `earthquake`, `grasping-hand`, `grease`, `mace-of-disruption`, … |
 | `falls → cancel` | 1 | `ring-of-feather-falling` |
@@ -429,7 +430,7 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (268 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (269 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |

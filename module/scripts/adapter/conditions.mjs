@@ -12,7 +12,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { armorHampers } from "./armor-training.mjs";
 import { rangeIssue } from "../core/range.mjs";
-import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING } from "../core/conditions.mjs";
+import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING, hasEvasion } from "../core/conditions.mjs";
 import { distanceBetween, rangeOf } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "./vision.mjs";
@@ -207,8 +207,18 @@ function activeRule(actor, key) {
   return Array.from(actor.items ?? []).some(i => contentOf(i).entry?.[key] === true);
 }
 
-/** §20 : Esquive totale — « vous ne pouvez pas utiliser cette aptitude si vous avez l'état Neutralisé ». */
-export const evades = actor => activeRule(actor, "evasion");
+/**
+ * §20: Evasion — "you can't use this feature if you have the Incapacitated condition". From an item the actor owns, or (Arcana
+ * family 2) from an active effect whose item declares `evasion: "effect"` (Aura of Evasion: the caster's effect and the aura copies).
+ */
+export function evades(actor) {
+  if ( !actor ) return false;
+  return hasEvasion({
+    statuses: Array.from(actor.statuses ?? []),
+    items: Array.from(actor.items ?? []).map(i => contentOf(i).entry?.evasion),
+    effects: Array.from(actor.effects ?? []).filter(e => !e.disabled && !e.isSuppressed).map(e => contentOf(originItemOf(e)).entry?.evasion)
+  });
+}
 
 /** §334 : Esquive (Bête éclipsante) — la Dérobade pour toute sauvegarde à moitié des dégâts, pas seulement de Dextérité. */
 export const avoids = actor => activeRule(actor, "avoidance");

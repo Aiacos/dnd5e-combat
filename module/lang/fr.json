@@ -145,6 +145,7 @@
   "DND5ECOMBAT.Restauration.Fini": "C'est tout",
   "DND5ECOMBAT.Restauration.Faite": "{item} : emplacement(s) récupéré(s), niveau {levels}",
   "DND5ECOMBAT.ReactionAllonge": "{mover} entre dans votre allonge. Attaque réactive ?",
+  "DND5ECOMBAT.ReactionApproche": "{mover} s'approche de vous. Réagir ?",
   "DND5ECOMBAT.ChoixTitre": "{item} — {name}",
   "DND5ECOMBAT.ChoixEffet": "Quel effet appliquez-vous ?",
   "DND5ECOMBAT.ChoixEnAttente": "Choix du lanceur en attente…",

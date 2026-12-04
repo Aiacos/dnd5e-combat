@@ -231,6 +231,26 @@ export function reactiveStrikesOf(actor) {
 }
 
 /**
+ * Arcana family 2: the reactions an actor's items offer when a hostile creature comes within a distance of it (`onApproach`:
+ * Dissuader, Repel) — worn items only (equipped, and attuned when required), activities it can still pay for. One entry per item,
+ * with its distance; the option poses the activity's area (an Emanation on the bearer).
+ * @returns {Array<{distance: number, units: string, option: object}>}
+ */
+export function approachReactionsOf(actor) {
+  const out = [];
+  for ( const item of actor?.items ?? [] ) {
+    const rule = contentOf(item).entry?.onApproach;
+    if ( !rule ) continue;
+    if ( (item.system?.equipped === false) || ((item.system?.attunement === "required") && (item.system?.attuned !== true)) ) continue;
+    const activity = item.system.activities?.get?.(rule.activity);
+    if ( !activity || !affordable(activity.uuid) ) continue;
+    out.push({ distance: rule.distance, units: rule.units ?? "ft",
+      option: { activity: activity.uuid, name: activity.name ? `${item.name} : ${activity.name}` : item.name, img: item.img, template: true } });
+  }
+  return out;
+}
+
+/**
  * §16.26 : Sort réactif (Mage de guerre) — les sorts qu'un acteur peut lancer à la place d'une attaque d'opportunité, s'il
  * porte un item `reactiveSpell` : une action d'incantation, une seule créature visée, sans zone, qui fait quelque chose à
  * la cible (attaque, sauvegarde, dégâts), à portée autre que personnelle ; préparé, ou toujours disponible (sort mineur, pacte, inné, à volonté).

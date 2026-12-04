@@ -62,6 +62,9 @@ const KEYHOLES_FORMS = Object.freeze(Object.fromEntries([
 /** A change of an effect, in the dnd5e 6 format (V14: `system.changes`). */
 const change = (key, type, value) => ({ key, type, value, phase: "initial", priority: null });
 
+/** A dnd5e 6.1 change condition (a `Filter`, stored as JSON): the roll is one of the skills of the Influence action. */
+const INFLUENCE_CHECKS = JSON.stringify({ k: "roll.skill", o: "in", v: ["dec", "itm", "prf", "per", "ani"] });
+
 /**
  * Potions of Dragon's Breath: the breath ("Exhale") is usable without drinking and never ends. Drinking now places a one-minute
  * effect on the drinker (one effect id per colour: a black potion's effect does not open a red potion's breath), and the breath is
@@ -122,13 +125,17 @@ export const ARCANA_UNLEASHED = Object.freeze({
     triggers: [RESAVE_AT_TURN_END]
   },
   // Zone of Amicability: its effect is a disabled passive one, and no activity places it. Placed by casting, on the caster (an
-  // Emanation on self). Still too wide: every ability check, not only influence checks against a creature in the Emanation (noted
-  // for a later lot, `scoreFloor` with a zone condition).
+  // Emanation on self). Its d20 floor of 10 (a dnd5e 6.1 `dnd5e.minimum` rule on every check) is narrowed to influence checks by the
+  // change's own condition, read by dnd5e when it rolls (`roll.skill` among Deception, Intimidation, Performance, Persuasion and
+  // Animal Handling, the skills of the Influence action). "A creature in the Emanation" is left to the table: an influence check
+  // names no target in Foundry.
   "zone-of-amicability": {
     dataFixes: [
       { effect: "xMfVFUtbWjFfsElv", path: "transfer", from: true, value: false },
       { effect: "xMfVFUtbWjFfsElv", path: "disabled", from: true, value: false },
-      { path: "system.activities.pqmJKh0aNpDcsNW3.effects", from: [], value: [{ _id: "xMfVFUtbWjFfsElv" }] }
+      { path: "system.activities.pqmJKh0aNpDcsNW3.effects", from: [], value: [{ _id: "xMfVFUtbWjFfsElv" }] },
+      { effect: "xMfVFUtbWjFfsElv", path: "system.changes", from: [{ key: "check", type: "dnd5e.minimum", value: 10, conditions: "{}" }],
+        value: [{ ...change("check", "dnd5e.minimum", 10), _id: "0PD5nhnGmBpLzTxq", conditions: INFLUENCE_CHECKS, replacement: "" }] }
     ]
   },
   // Power Word Pain: the damage always lands; the effect (Charmed and the rest) only on a target with 100 Hit Points or fewer, read
@@ -171,8 +178,12 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // (once per turn, as Spirit Guardians). The Deafened condition lasts its minute outside the ring too: not zone-bound.
   "lightning-ring": { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }] },
   // Aura of Evasion: the effect (Advantage on Dexterity saves) on the caster and allies within 30 feet while the spell lasts (as Aura
-  // of Purity). Evasion inside the aura is not `evasion` (read from the bearer's own items, not from an aura's effect): later lot.
-  "aura-of-evasion": { aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" } },
+  // of Purity). Evasion inside the aura: whoever bears the spell's effect or its aura copy has it (`evasion: "effect"`), not while
+  // Incapacitated.
+  "aura-of-evasion": {
+    aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" },
+    evasion: "effect"
+  },
   // Enervation: the creature that the first activity targets stays tethered (out of 60 feet or behind Total Cover, the spell ends);
   // "Drain Life" targets it alone, offered at the start of each of the caster's turns; the spell ends when the first save succeeds
   // (nobody affected); the caster regains half the necrotic damage dealt (as Vampiric Touch).
@@ -347,9 +358,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "bellows-of-strangulation": { triggers: [RESAVE_AT_TURN_END] },
   // Diamond Staff, Stunning Hit: offered on a melee hit with the staff, for 2 of its charges; the Constitution save then played.
   "diamond-staff": { hitRider: { pays: "diamond-staff", cost: 2, save: "Z9F6LU9LgiiCdB2m", item: "diamond-staff", melee: true } },
-  // Dissuader, Dissuading Aura: a creature entering the Emanation or ending its turn in it makes the Wisdom save (once per turn). The
-  // Repel Reaction (a creature coming within 5 feet): later lot.
-  "dissuader": { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "4ONLGaqWtXgAdhUH" }] }] },
+  // Dissuader, Dissuading Aura: a creature entering the Emanation or ending its turn in it makes the Wisdom save (once per turn).
+  // Repel: when a hostile creature enters a space within 5 feet of the bearer, its move stops there and the Reaction is offered
+  // (`onApproach`); the 30-foot Emanation is posed on the bearer (its range, 5 feet in the data, is the trigger's: made "self"), the
+  // Strength save played by the creatures of the bearer's choice, and a failure pushes the creature 30 feet away (up to).
+  "dissuader": {
+    triggers: [
+      { on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "4ONLGaqWtXgAdhUH" }] },
+      { on: "failedSave", if: { "activity.id": "KvHAPfJlexViNI2O" }, do: [{ type: "move", mode: "push", distance: 30, units: "ft", upTo: true }] }
+    ],
+    onApproach: { activity: "KvHAPfJlexViNI2O", distance: 5, units: "ft" },
+    dataFixes: [{ path: "system.activities.KvHAPfJlexViNI2O.range", from: { units: "ft", value: "5" }, value: { units: "self", override: true, special: "" } }]
+  },
   // Blossom Rod (Somniferous), Sleep-Inducing Pollen: the sleep ends on damage or when another creature wakes the sleeper, and the
   // pollen doesn't put to sleep a creature that magic can't put to sleep (as Sleep).
   "blossom-rod": {

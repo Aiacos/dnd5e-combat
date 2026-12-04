@@ -145,6 +145,7 @@
   "DND5ECOMBAT.Restauration.Fini": "That's all",
   "DND5ECOMBAT.Restauration.Faite": "{item}: spell slot(s) recovered, level {levels}",
   "DND5ECOMBAT.ReactionAllonge": "{mover} enters your reach. Reactive Strike?",
+  "DND5ECOMBAT.ReactionApproche": "{mover} comes close to you. React?",
   "DND5ECOMBAT.ChoixTitre": "{item} — {name}",
   "DND5ECOMBAT.ChoixEffet": "Which effect do you apply?",
   "DND5ECOMBAT.ChoixEnAttente": "Waiting for the caster's choice…",

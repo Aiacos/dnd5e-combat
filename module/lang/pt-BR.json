@@ -74,6 +74,7 @@
   "DND5ECOMBAT.Restauration.Fini": "Concluir",
   "DND5ECOMBAT.Restauration.Faite": "{item}: espaço(s) de magia recuperado(s), nível(is) {levels}",
   "DND5ECOMBAT.ReactionAllonge": "{mover} entra no seu alcance. Golpe Reativo?",
+  "DND5ECOMBAT.ReactionApproche": "{mover} chega ao seu alcance. Reagir?",
   "DND5ECOMBAT.ChoixTitre": "{item} — {name}",
   "DND5ECOMBAT.ChoixEffet": "Qual efeito você aplica?",
   "DND5ECOMBAT.ChoixEnAttente": "Aguardando a escolha do conjurador…",

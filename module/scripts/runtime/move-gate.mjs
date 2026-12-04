@@ -12,7 +12,7 @@ import { lengthIn } from "../adapter/units.mjs";
 import { continuedFlags, walkOptions } from "../adapter/movement.mjs";
 import { fearSources, leashesOf } from "../adapter/conditions.mjs";
 import { movesCloser } from "../core/conditions.mjs";
-import { opportunityThreats, resolveOpportunity, splitForReady } from "./reactions.mjs";
+import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { scatterStop } from "./scatter.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { loc, log } from "./shared.mjs";
@@ -121,6 +121,7 @@ function opportunityFirst(token, movement, operation) {
     // la suite repart comme un nouveau déplacement (ses menaces revues depuis là).
     const split = splitForReady(token, waypoints, threats);
     if ( split ) {
+      const start = { x: token._source.x, y: token._source.y };
       if ( !(await resolveOpportunity(token, split.before)) ) return;
       if ( split.first.length ) {
         await token.move(split.first, { ...walkOptions(movement), [MODULE_ID]: { cleared: true } });
@@ -128,6 +129,7 @@ function opportunityFirst(token, movement, operation) {
         if ( animation ) await Promise.race([animation, new Promise(resolve => setTimeout(resolve, 10000))]);
       }
       if ( !(await resolveOpportunity(token, [split.ready])) ) return;
+      if ( movedByReaction(token, split, start) ) return;   // Arcana family 2: pushed away by the reaction (Repel)
       if ( split.rest.length ) await token.move(split.rest, walkOptions(movement));
       return;
     }

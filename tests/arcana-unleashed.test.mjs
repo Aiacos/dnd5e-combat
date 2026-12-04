@@ -6,6 +6,7 @@ import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
 import { afterCastRules, afterCastAction, scalingFor } from "../module/scripts/core/after-cast.mjs";
 import { onSummonRules, summonMatches } from "../module/scripts/core/on-summon.mjs";
+import { hasEvasion } from "../module/scripts/core/conditions.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
@@ -176,7 +177,8 @@ const LOT_2 = [
   ["wail-of-the-banshee", { hpTiers: [{ atMost: 50, damage: false, statuses: ["dead"] }, {}],
     targets: { unaffectedIf: { "target.hasStatus": "deafened" } } }],
   ["lightning-ring", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }] }],
-  ["aura-of-evasion", { aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" } }],
+  ["aura-of-evasion", { aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" },
+    evasion: "effect" }],
   ["enervation", { tether: { attack: "Wz1G6ehApCxRIGxV", activity: "nBroxslQNb4EYmwW", range: { value: 60, units: "ft" } },
     atTurnStart: { activity: "nBroxslQNb4EYmwW" }, endsWhen: { unaffected: "failedSave" }, lifesteal: { damageType: "necrotic", fraction: 0.5 } }],
   ["summon-plant", { summon: { initiative: "after", vanishesAtZero: true } }],
@@ -204,7 +206,9 @@ const LOT_2 = [
   ["portal-jumper", { usageLimits: { Fc2kkq313ZM4xd7K: { oncePerTurn: true } } }],
   ["bellows-of-strangulation", { triggers: [resave()] }],
   ["diamond-staff", { hitRider: { pays: "diamond-staff", cost: 2, save: "Z9F6LU9LgiiCdB2m", item: "diamond-staff", melee: true } }],
-  ["dissuader", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "4ONLGaqWtXgAdhUH" }] }] }],
+  ["dissuader", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "4ONLGaqWtXgAdhUH" }] },
+    { on: "failedSave", if: { "activity.id": "KvHAPfJlexViNI2O" }, do: [{ type: "move", mode: "push", distance: 30, units: "ft", upTo: true }] }],
+    onApproach: { activity: "KvHAPfJlexViNI2O", distance: 5, units: "ft" } }],
   ["blossom-rod", { actionEnds: { twZvAYRkNW9k9Qnb: { by: "other", verb: "wake" } },
     triggers: [{ on: "isDamaged", via: "effect", fromEffect: "twZvAYRkNW9k9Qnb", do: [{ type: "remove" }] }] }],
   ["frightening-appearance", { triggers: [{ on: "failedSave", do: [{ type: "disarm" }] },
@@ -610,5 +614,70 @@ describe("Arcana Unleashed module: sculpting, Help, bastions (lot 9)", () => {
     expect(Object.keys(d)).toHaveLength(6);
     for ( const v of Object.values(d) ) expect(v).toEqual({ seconds: 604800 });
     valid("heist-planning-chamber");
+  });
+});
+
+describe("Arcana Unleashed module: zones and auras (family 2)", () => {
+  it("Zone of Amicability: its d20 floor of 10 holds only for the skills of the Influence action (a dnd5e 6.1 change condition)", () => {
+    const shipped = { key: "check", type: "dnd5e.minimum", value: 10, phase: "initial", _id: "0PD5nhnGmBpLzTxq", conditions: "{}",
+      replacement: "", priority: null };
+    const spell = { system: { activities: { pqmJKh0aNpDcsNW3: { effects: [{ _id: "xMfVFUtbWjFfsElv" }] } } },
+      effects: [{ _id: "xMfVFUtbWjFfsElv", transfer: false, disabled: false, system: { changes: [shipped] } }] };
+    const plan = dataFixPlan(spell, CONTENT["zone-of-amicability"].dataFixes);
+    const [fixed] = plan.effects[0]["system.changes"];
+    expect(fixed).toMatchObject({ key: "check", type: "dnd5e.minimum", value: 10, _id: "0PD5nhnGmBpLzTxq" });
+    expect(JSON.parse(fixed.conditions)).toEqual({ k: "roll.skill", o: "in", v: ["dec", "itm", "prf", "per", "ani"] });
+    // Applied once: the fixed change is left alone; one edited by hand (another value) too.
+    spell.effects[0].system.changes = [fixed];
+    expect(planIsEmpty(dataFixPlan(spell, CONTENT["zone-of-amicability"].dataFixes))).toBe(true);
+    spell.effects[0].system.changes = [{ ...shipped, value: 12 }];
+    expect(planIsEmpty(dataFixPlan(spell, CONTENT["zone-of-amicability"].dataFixes))).toBe(true);
+  });
+
+  it("Evasion: from an owned item (`true`) or from an effect an `evasion: \"effect\"` item placed, never while Incapacitated", () => {
+    expect(hasEvasion({ items: [true] })).toBe(true);
+    expect(hasEvasion({ effects: ["effect"] })).toBe(true);
+    // The spell on the caster's sheet does not give it: only its effect, or the aura copy, does.
+    expect(hasEvasion({ items: ["effect"] })).toBe(false);
+    expect(hasEvasion({ effects: [true] })).toBe(false);
+    expect(hasEvasion({ items: [undefined], effects: [undefined] })).toBe(false);
+    expect(hasEvasion({ statuses: ["stunned"], effects: ["effect"] })).toBe(false);
+    expect(hasEvasion({ statuses: ["incapacitated"], items: [true] })).toBe(false);
+    expect(hasEvasion()).toBe(false);
+  });
+
+  it("`evasion` takes true or \"effect\"", () => {
+    expect(validateEntry({ evasion: true })).toEqual([]);
+    expect(validateEntry({ evasion: "effect" })).toEqual([]);
+    expect(validateEntry({ evasion: "any" }).length).toBeGreaterThan(0);
+    expect(validateEntry({ evasion: false }).length).toBeGreaterThan(0);
+  });
+
+  it("`onApproach` takes an activity id and a distance (units optional)", () => {
+    expect(validateEntry({ onApproach: { activity: "KvHAPfJlexViNI2O", distance: 5 } })).toEqual([]);
+    expect(validateEntry({ onApproach: { activity: "KvHAPfJlexViNI2O", distance: 5, units: "ft" } })).toEqual([]);
+    expect(validateEntry({ onApproach: { activity: "short", distance: 5 } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ onApproach: { activity: "KvHAPfJlexViNI2O", distance: 0 } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ onApproach: { activity: "KvHAPfJlexViNI2O", distance: 5, within: 5 } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ onApproach: true }).length).toBeGreaterThan(0);
+  });
+
+  it("Dissuader, Repel: its Emanation is posed on the bearer (the 5-foot range of the data is the trigger's)", () => {
+    const staff = { system: { activities: { KvHAPfJlexViNI2O: { range: { units: "ft", override: true, special: "", value: "5" } } } } };
+    const plan = dataFixPlan(staff, CONTENT.dissuader.dataFixes);
+    expect(plan.item).toEqual({ "system.activities.KvHAPfJlexViNI2O.range": { units: "self", override: true, special: "" } });
+    staff.system.activities.KvHAPfJlexViNI2O.range = { units: "self", override: true, special: "", value: "5" };
+    expect(planIsEmpty(dataFixPlan(staff, CONTENT.dissuader.dataFixes))).toBe(true);
+  });
+
+  it("no comment of the module's table leaves these three for a later lot", async () => {
+    const fs = await import("node:fs");
+    const lines = fs.readFileSync(new URL("../module/scripts/content/arcana-unleashed.mjs", import.meta.url), "utf8").split(/\r?\n/);
+    for ( const name of ["zone-of-amicability", "aura-of-evasion", "dissuader"] ) {
+      const at = lines.findIndex(l => l.startsWith(`  "${name}":`));
+      let start = at;
+      while ( lines[start - 1]?.trim().startsWith("//") ) start--;
+      expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot/);
+    }
   });
 });

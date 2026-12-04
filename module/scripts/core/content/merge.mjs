@@ -59,7 +59,7 @@ export const MERGE = Object.freeze({
   critMark: "replace", grappleDamage: "replace", haltOnReaction: "replace", concentrationBreaker: "replace",
   interposeShield: "replace", elementalAdept: "replace", ignoresResistance: "replace", rollDisadvantage: "replace", rollAdvantage: "replace", quickStand: "replace",
   quickSearch: "replace", opportunityDisadvantage: "replace", peerlessAim: "replace", fortifiedHealing: "replace",
-  overwhelmingStrike: "replace", spellRecall: "replace", savesCharges: "replace", lastStandHeal: "replace", reactiveStrike: "replace",
+  onApproach: "replace", overwhelmingStrike: "replace", spellRecall: "replace", savesCharges: "replace", lastStandHeal: "replace", reactiveStrike: "replace",
   ritualAdept: "replace", slotRecovery: "replace", fleeOnFailedSave: "replace", halfOnMiss: "replace",
   saveDisadvantageAgainst: "replace", hpCost: "shallow",
   saveDisadvantageFor: "replace", spellSaveDisadvantage: "replace", limitedAction: "replace", oneThingPerTurn: "replace", noActions: "replace", hpTiers: "replace",

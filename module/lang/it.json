@@ -73,6 +73,7 @@
   "DND5ECOMBAT.Restauration.Fini": "Basta così",
   "DND5ECOMBAT.Restauration.Faite": "{item}: slot incantesimo recuperato/i, livello {levels}",
   "DND5ECOMBAT.ReactionAllonge": "{mover} entra nella tua portata. Colpo Reattivo?",
+  "DND5ECOMBAT.ReactionApproche": "{mover} arriva alla tua portata. Reagire?",
   "DND5ECOMBAT.ChoixTitre": "{item} — {name}",
   "DND5ECOMBAT.ChoixEffet": "Quale effetto applichi?",
   "DND5ECOMBAT.ChoixEnAttente": "In attesa della scelta dell'incantatore…",

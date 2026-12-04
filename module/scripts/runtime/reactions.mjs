@@ -3,7 +3,7 @@ import { actsFor, needsCheck } from "../core/requests.mjs";
 import { opportunityAttackers, opportunityMisses, entersAt, reachStrikers } from "../core/reaction.mjs";
 import { alertGM } from "./gm-alert.mjs";
 import {
-  REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
+  REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../adapter/reactions.mjs";
 import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../adapter/turn.mjs";
 import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
@@ -694,6 +694,7 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
 
   const others = [];
   const strikers = [];
+  const approached = [];
   const readied = [];
   const dragged = victimsOf(token);
   for ( const combatant of game.combat.combatants ) {
@@ -711,6 +712,14 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
       const enters = entersAt(path.map(pos => distanceBetween(other, token, { posB: pos }).value), strikeReach);
       strikers.push({ ...sideOf(other), token: other.uuid, enters,
         hasLineOfEffect: (enters >= 0) ? hasLineOfEffect(other, token, { posB: path[enters] }) : null, ...reactionState(other.actor) });
+    }
+    // Arcana family 2: a reaction of an item when a hostile creature comes within its distance (Dissuader, Repel) — the move stops
+    // where it arrives (as a readied action), the reaction is offered there.
+    if ( !teleported ) {
+      for ( const approach of approachReactionsOf(other.actor) ) {
+        const enters = entersAt(path.map(pos => distanceBetween(other, token, { posB: pos }).value), lengthIn(approach.distance, approach.units, gridUnits, factors));
+        if ( enters >= 0 ) { approached.push({ ...sideOf(other), token: other.uuid, enters, ...reactionState(other.actor) }); break; }
+      }
     }
     // §211 : une action préparée « quand un ennemi arrive à portée » — l'allonge ou la portée de l'action préparée.
     const plan = readyPlanOf(readBudget(combatant));
@@ -748,11 +757,30 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
   if ( explain ) explainMisses(token, lastMisses);
   const strikes = reachStrikers({ ...sideOf(token), teleported }, strikers)
     .map(uuid => ({ uuid, enters: true, at: strikers.find(o => o.token === uuid).enters - 1 }));
+  // Arcana family 2: as Reactive Strike, a hostile creature that enters (`reachStrikers`: Reaction left, not Incapacitated, not a
+  // teleport); the window opens at the first square within the distance, like a readied action.
+  for ( const uuid of reachStrikers({ ...sideOf(token), teleported }, approached) ) {
+    readied.push({ token: uuid, approach: true, at: approached.find(o => o.token === uuid).enters });
+  }
   if ( !strikes.length && !readied.length ) return attacks.map(a => a.uuid);
   // §211 : une action préparée se joue quand la créature est arrivée (`at` : la première case à portée) — le déplacement est coupé là
   // (`splitForReady`) ; elle passe après ce qui vient avant sur le chemin.
   return [...strikes, ...attacks, ...readied.map(r => ({ ...r, uuid: r.token, at: r.at - 0.5 }))].sort((a, b) => a.at - b.at)
-    .map(a => (a.ready ? { token: a.uuid, ready: true, at: a.at + 0.5 } : a.enters ? { token: a.uuid, enters: true } : a.uuid));
+    .map(a => (a.approach ? { token: a.uuid, approach: true, at: a.at + 0.5 } : a.ready ? { token: a.uuid, ready: true, at: a.at + 0.5 }
+      : a.enters ? { token: a.uuid, enters: true } : a.uuid));
+}
+
+/**
+ * Arcana family 2: after a reaction on approach (Repel), was the creature moved away from the square where its move was cut (a push,
+ * a teleport)? Then the rest of its move is not played: it is no longer where that path starts (the player moves again if they want).
+ * @param {TokenDocument} token
+ * @param {{ready: object, first: object[]}} split   `splitForReady`'s cut.
+ * @param {{x: number, y: number}} start             Where the token stood before the cut move.
+ */
+export function movedByReaction(token, split, start) {
+  if ( !split?.ready?.approach ) return false;
+  const arrival = split.first.at(-1) ?? start;
+  return (Math.round(token._source.x) !== Math.round(arrival.x)) || (Math.round(token._source.y) !== Math.round(arrival.y));
 }
 
 /** §479 : les raisons du dernier chemin jugé (scénarios : `api.mcp.missedOpportunities`). */
@@ -787,7 +815,8 @@ function explainMisses(token, misses) {
  * Les points sont ceux du chemin complet du cœur, case par case (`getCompleteMovementPath`). Null sans action préparée.
  */
 export function splitForReady(token, waypoints, threats) {
-  const at = threats.findIndex(t => t?.ready);
+  // Arcana family 2: a reaction on approach (`onApproach`) cuts the move the same way.
+  const at = threats.findIndex(t => t?.ready || t?.approach);
   if ( at < 0 ) return null;
   const ready = threats[at];
   const complete = token.getCompleteMovementPath([position(token._source), ...waypoints]);
@@ -827,6 +856,20 @@ async function handleOpportunityQuery({ token: tokenUuid, attackers }, { user=nu
     asked = true;
     if ( (typeof entry === "object") && entry.ready ) {
       await releaseReady(attacker, token, "enters");
+      continue;
+    }
+    if ( (typeof entry === "object") && entry.approach ) {
+      // Arcana family 2: the creature has just arrived within the distance — the item's reaction (its area posed on the reactor).
+      const options = approachReactionsOf(attacker.actor).map(a => a.option);
+      if ( !options.length ) continue;
+      log(`${token.name} comes within reach of ${attacker.name}'s ${options.map(o => o.name).join(", ")}: reaction offered`);
+      const answer = await askReaction(attacker.actor, {
+        actor: attacker.actor.uuid,
+        prompt: { key: "ReactionApproche", data: { mover: token.name } },
+        options,
+        target: null
+      });
+      if ( answer?.message ) await attackSettled(answer.message);
       continue;
     }
     if ( enters ) {
