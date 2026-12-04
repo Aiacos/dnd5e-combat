@@ -7,6 +7,7 @@ import { ACTION_END_BY, ACTION_END_ROLLS, ACTION_END_STATUSES, ACTION_END_VERBS,
 import { isId, isObject } from "./shared.mjs";
 import { validatePlan } from "../multiattack.mjs";
 import { validateHpCost } from "../hp-cost.mjs";
+import { STATUS_REFERENCE } from "../statuses.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -251,7 +252,7 @@ export function validateExtras(entry, at, errors) {
     if ( !isObject(e) || !Object.keys(e).length ) errors.push(`${at}effectEnds: { effect id: ${EFFECT_ENDS.join(" | ")} }`);
     else for ( const [id, when] of Object.entries(e) ) {
       // §594: `mark:<name>` — the engine's mark of that name placed by the item (step `mark`).
-      if ( !isId(id) && !/^status:[a-z]+$/.test(id) && !/^mark:[a-z0-9-]+$/.test(id) ) errors.push(`${at}effectEnds.${id}: effect id (16 characters), status:<condition> or mark:<name>`);
+      if ( !isId(id) && !STATUS_REFERENCE.test(id) && !/^mark:[a-z0-9-]+$/.test(id) ) errors.push(`${at}effectEnds.${id}: effect id (16 characters), status:<condition> or mark:<name>`);
       if ( !EFFECT_ENDS.includes(when) ) errors.push(`${at}effectEnds.${id}: ${EFFECT_ENDS.join(", ")}`);
     }
   }
@@ -259,7 +260,7 @@ export function validateExtras(entry, at, errors) {
     const e = entry.actionEnds;
     if ( !isObject(e) || !Object.keys(e).length ) errors.push(`${at}actionEnds: { effect id: { by, roll?, verb? } }`);
     else for ( const [id, rule] of Object.entries(e) ) {
-      const ok = (isId(id) || /^status:[a-z]+$/.test(id)) && isObject(rule) && ACTION_END_BY.includes(rule.by)
+      const ok = (isId(id) || STATUS_REFERENCE.test(id)) && isObject(rule) && ACTION_END_BY.includes(rule.by)
         && (!("roll" in rule) || ACTION_END_ROLLS.includes(rule.roll)) && !((rule.by === "other") && (rule.roll === "save"))
         && (!("verb" in rule) || ACTION_END_VERBS.includes(rule.verb))
         && (!("status" in rule) || ((rule.by === "bearer") && ACTION_END_STATUSES.includes(rule.status)))

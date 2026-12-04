@@ -1985,6 +1985,8 @@
   "DND5ECOMBAT.Diagnostic.LienNonRestaure": "{name}: source link not written back, Foundry refuses it ({value}); the backup still keeps it",
   "DND5ECOMBAT.Diagnostic.Verif.source-links.Nom": "Broken source links",
   "DND5ECOMBAT.Diagnostic.Verif.source-links.Aide": "Items or effects whose \"source\" (the compendium entry they came from) is a link Foundry refuses, often left by an old import. Foundry may hide such an item and refuses any copy of the sheet. The repair clears the link; the item itself is kept. Reload the world afterwards to see a hidden item again.",
+  "DND5ECOMBAT.Diagnostic.Verif.unknown-statuses.Nom": "Unknown conditions",
+  "DND5ECOMBAT.Diagnostic.Verif.unknown-statuses.Aide": "Effects on creatures that carry a condition no module declares any more: a module switched off, a pack removed, a deleted custom condition. The effect is still on the creature, but the token HUD can no longer remove it and what the condition did has stopped. Nothing is ticked: the condition may come back with its module. The repair deletes the effect.",
   "DND5ECOMBAT.Diagnostic.ReparationEchec": "failed: {error}",
   "DND5ECOMBAT.Diagnostic.ReparationDisparu": "skipped: this document no longer exists (an earlier repair replaced it)",
   "DND5ECOMBAT.Diagnostic.AnalyseEchec": "This check could not run: {error}",

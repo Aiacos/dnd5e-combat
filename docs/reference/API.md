@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-375 fonctions dans 35 groupes, relevées sur l'objet réel du module chargé. La description est le
+382 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -501,6 +501,19 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.sneak.set` | `(token, on=undefined)` | `runtime/stealth.mjs` | Se cacher ou ne plus l'être (`on` absent : basculer). |
 | `api.sneak.spottedBy` | `(token)` | `adapter/stealth.mjs` | Les tokens qui ont repéré ce token caché (ids, règles BG3). |
 | `api.sneak.toggle` | `(token)` | `runtime/stealth.mjs` | Bascule l'action Furtivité du token (caché ↔ visible), comme le raccourci Alt+C → `{ hidden, … }` (le résultat de `set`). |
+
+## `api.statuses`
+
+| Chemin | Signature | Fichier | Description |
+|---|---|---|---|
+| `api.statuses.effectId` | `(id)` | `core/statuses.mjs` | dnd5e's static effect id for a status (dnd5e.mjs `staticID`): "dnd5e" + id, cut or padded with "0" to 16 characters. |
+| `api.statuses.effects` | `()` | `adapter/statuses.mjs` | The keys of dnd5e's `conditionEffects` a status can join ("noMovement", "attackDisadvantage"…). |
+| `api.statuses.isReserved` | `(id)` | `adapter/statuses.mjs` | Is this id a status of dnd5e, of Foundry or of the engine — anything this file did not write itself? |
+| `api.statuses.kinds` | _liste (2)_ |  |  |
+| `api.statuses.list` | `()` | `runtime/statuses.mjs` | The declared statuses, in registration order: each definition with its `source`, where dnd5e holds it (`placement`), its effect id (`effectId`), and `inForce` (false: another source registered the same id later). |
+| `api.statuses.register` | `(source, definitions)` | `runtime/statuses.mjs` | Registers the statuses of a module (see the file header). Registering a source again replaces what it declared. @param {string} source The id of the module that brings them. @param {object[]\|Record<string, object>} defi… |
+| `api.statuses.unregister` | `(source)` | `runtime/statuses.mjs` | Removes what a module declared. @returns {boolean} Whether it had registered anything. |
+| `api.statuses.validate` | `(definition, { source="" }={})` | `runtime/statuses.mjs` | `validate(definition, { source? })`: the errors of a definition (`string[]`, empty = valid), as `register` would judge it now — for `source`, whose own ids are not held against it. Changes nothing. |
 
 ## `api.theater`
 

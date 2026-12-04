@@ -41,6 +41,7 @@ import { registerTriggers } from "./runtime/triggers.mjs";
 import { registerWillingMove } from "./runtime/willing-move.mjs";
 import { registerOncePerCast } from "./runtime/once-per-cast.mjs";
 import { registerContent, contentApi } from "./runtime/content.mjs";
+import { registerStatusesApi, statusesApi } from "./runtime/statuses.mjs";
 import { registerIcons } from "./runtime/icons.mjs";
 import { registerConditions } from "./runtime/conditions.mjs";
 import { registerVision } from "./runtime/vision.mjs";
@@ -223,6 +224,8 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
  * État global du module, exposé sur game.modules.get(MODULE_ID).api pour l'inspection.
  * `routes()` : qui écoute quel hook, dans quel ordre (runtime/router.mjs).
  * `content` : contenu livré, surcouche du monde (`set`), ce qu'un acteur déclare (`inspect`).
+ * `statuses`: statuses declared by other modules (§625, runtime/statuses.mjs) — `register(source, definitions)`, `unregister(source)`,
+ *   `list()`, `validate(definition)`, `effects()`, `isReserved(id)`, `effectId(id)`.
  * `reports` : les items signalés en partie par le MJ, et le panneau du bilan (ui/automation.mjs, SPEC §9.2).
  * `perf` : le relevé des temps du moteur sur ce client (§98, runtime/perf.mjs) — `table()`, `report()`, `longTasks()`, `reset()`.
  * `mcp` : fonctions de test appelées par le connecteur (`call-module-api`), arguments et résultats en JSON (runtime/testing.mjs).
@@ -271,7 +274,7 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
  *   pas et les remplace par l'objet officiel ; `diagnostic.unregisterImporter(id)`.
  */
 const state = {
-  active: false, reason: null, unitFactors: null, routes: describeRoutes, content: contentApi, reports: reportsApi, mastery: masteryApi,
+  active: false, reason: null, unitFactors: null, routes: describeRoutes, content: contentApi, statuses: statusesApi, reports: reportsApi, mastery: masteryApi,
   // §272 : la minuterie se lance aussi par le connecteur (`timer` : token de la scène affichée, secondes, libellé) — elle vit dans ui/.
   mcp: Object.freeze({ ...testApi,
     /** Lance chez tous les clients une minuterie de `seconds` s au-dessus du token `tokenId` de la scène affichée → `{ id }`. */
@@ -408,6 +411,7 @@ Hooks.once("init", () => {
   gated(registerFlow);   // §418 : les réglages du cadre « Déroulement » (réactions)
   gated(registerPerf);   // §98 : le seuil du relevé des temps, avant que les hooks ne tournent
   gated(registerContent);
+  gated(registerStatusesApi);   // §625: statuses declared by other modules — asked now, before dnd5e builds its list (i18nInit)
   gated(registerFactions);   // §181 : la table des factions, avant toute règle qui juge ami / ennemi
   gated(registerStealthMode);   // §183 : mode furtif des PJ (sort du mode à l'entrée en combat)
   gated(registerIcons);
