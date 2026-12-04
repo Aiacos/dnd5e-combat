@@ -2,7 +2,7 @@
  * #33 : l'aperçu de l'abri avant une attaque — ce que la pastille au curseur affiche (ui/hitchance.mjs) et ce que publie
  * `api.ui.cover`. Le calcul est celui du verdict (`coverFor`, `coverAgainst`) ; trois différences, toutes d'affichage :
  *  - « Dégagé » est un résultat (degré « none »), pas un silence ;
- *  - a cover condition on the target (`coverNone`, `coverHalf`…) is shown as such, source "manual" (§620: it replaces the calculation,
+ *  - a cover condition on the target (`coverNone`, `coverHalf`…) is shown as such, source "manual" (§623: it replaces the calculation,
  *    in the verdict too; "No cover" reads degree "none" with `manual: true`) ;
  *  - un abri ignoré (Tireur d'élite…) est rendu avec ce qui l'ignore.
  * Côté joueur, seules les créatures que ce client voit comptent (`seenOnly`) : l'aperçu ne trahit pas une créature invisible
@@ -36,7 +36,7 @@ import { coverIgnoredBy } from "./conditions.mjs";
 export function coverPreviewOf(attacker, target, activity, { posA, attackMode=null }={}) {
   if ( (activity?.type !== "attack") || !attacker?.parent || (attacker.parent !== target?.parent) ) return null;
   const base = { degree: "none", bonus: 0, sources: [], zone: null, manual: false, ignored: null };
-  // §620: a cover condition needs no canvas; the calculation does.
+  // §623: a cover condition needs no canvas; the calculation does.
   const stated = conditionCoverOf(target);
   if ( !stated && !canJudgeCover(attacker.parent) ) return null;
   const cover = stated ?? coverFor(attacker, target, { posA, quiet: true, activity, attackMode, seenOnly: !game.user?.isGM });

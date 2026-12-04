@@ -4,7 +4,7 @@ import { coverLeft } from "../module/scripts/core/feats.mjs";
 import { coverSaveBonus } from "../module/scripts/core/save-cover.mjs";
 import { coverPreviewText } from "../module/scripts/core/cover-preview.mjs";
 
-// §620: a cover condition on the target replaces the calculation; "No cover" means none at all.
+// §623: a cover condition on the target replaces the calculation; "No cover" means none at all.
 describe("cover conditions: which one counts", () => {
   it("no cover condition: nothing stated, the calculation runs", () => {
     expect(statusCoverOf(null)).toBe(null);

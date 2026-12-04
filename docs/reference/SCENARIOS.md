@@ -13,7 +13,7 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `a-terre` |  | §17.1 | Mort / Inconscient à 0 PV, même hors combat |
-| `abri-etat` |  | §620 | "No cover", and a hand-set cover replaces the calculation (§620) |
+| `abri-etat` |  | §623 | "No cover", and a hand-set cover replaces the calculation (§623) |
 | `abri-grille` |  | §468 §200 §476 | un sort et une attaque passent à travers des barreaux (§468, §476) |
 | `abri-grotte` |  | §239 | case coupée par un mur de grotte : pas d'abri derrière soi |
 | `abri-ignore-objet` |  | §521 | attackIgnoresCover (#245) |
@@ -31,7 +31,7 @@ la sélection sans rien jouer.
 | `antimagie-forcage` |  | §436 | sort forcé depuis la Barre de Combat UI et depuis la fiche |
 | `antimagie-srd` |  | §436 | Champ antimagie du SRD de dnd5e 6.1 |
 | `antimagie` |  | §436 | statut lu, effets suspendus, sort refusé et forçable, attaque ordinaire |
-| `apercu-abri` |  | §620 | sources, état posé à la main, cohérence avec le verdict |
+| `apercu-abri` |  | §623 | sources, état posé à la main, cohérence avec le verdict |
 | `appel-de-la-foudre` |  | §70 | nuage qui reste, éclair visé dessous, orage déjà là, relance |
 | `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |

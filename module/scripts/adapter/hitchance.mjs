@@ -117,7 +117,7 @@ export function hitChanceOf(attacker, target, activity, { attackMode=null, posA,
     seenOnly: !game.user?.isGM });   // §131 ; #33 : un joueur ne compte que les créatures qu'il voit
   // O8d (§347) : bonus de CA contre les attaques à distance (Bouclier antiprojectiles).
   const shield = context.ranged ? rangedAcBonus(target.actor) : 0;
-  // §620: `coverAcBonus` — a cover condition's bonus is already in the sheet's AC (and is taken back when the attack ignores it).
+  // §623: `coverAcBonus` — a cover condition's bonus is already in the sheet's AC (and is taken back when the attack ignores it).
   const added = coverAcBonus(cover);
   const ac = (added === null) ? null : baseAc + added + shield;
   const chance = hitChance({

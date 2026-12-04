@@ -1,7 +1,7 @@
 /**
  * #33 : aperçu de l'abri (`api.ui.cover`, pastille au curseur). Lu côté MJ, il doit dire la même chose que le calcul du verdict
  * (`cover`), et en plus : « none » quand il n'y a rien, la source (« creature » pour un Guerrier interposé), l'état d'abri posé
- * à la main (source « manual » ; §620: the verdict uses the same condition instead of calculating). Le filtre côté joueur (créatures invisibles non comptées) ne se
+ * à la main (source « manual » ; §623: the verdict uses the same condition instead of calculating). Le filtre côté joueur (créatures invisibles non comptées) ne se
  * vérifie pas d'ici : à essayer avec `claude player`.
  */
 import { coveringCell } from "./abri.mjs";
@@ -52,7 +52,7 @@ export default {
     p = await preview();
     ctx.expect(p?.manual === true && p.degree === "threeQuarters" && p.bonus === 5 && p.sources[0] === "manual",
       `état posé : abri supérieur +5, posé par le MJ (${JSON.stringify(p)})`);
-    // §620: the verdict reads the same condition (it replaces the calculation); dnd5e already has its +5 in the sheet's AC (`inAc`).
+    // §623: the verdict reads the same condition (it replaces the calculation); dnd5e already has its +5 in the sheet's AC (`inAc`).
     v = await verdict();
     ctx.expect((v?.manual === true) && (v.degree === "threeQuarters") && (v.inAc === 5), `condition: the verdict uses it, nothing added twice (${JSON.stringify(v)})`);
   }

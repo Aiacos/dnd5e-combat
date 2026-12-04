@@ -131,7 +131,7 @@ export const MODE_STATUSES = Object.freeze({
 });
 
 /**
- * §620: "No cover", next to dnd5e's Half / Three-Quarters / Total Cover statuses and in their exclusive group (`exclusiveGroup`:
+ * §623: "No cover", next to dnd5e's Half / Three-Quarters / Total Cover statuses and in their exclusive group (`exclusiveGroup`:
  * toggling one by hand removes the others, documents/actor/actor.mjs `toggleStatusEffect`). A creature carrying it has no cover at all,
  * whatever the calculation says (adapter/cover.mjs, `conditionCoverOf`). `order` puts it just before Half Cover (2) on the token HUD.
  */
