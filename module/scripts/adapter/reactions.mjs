@@ -17,7 +17,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { levelHidden } from "./level-gate.mjs";
 import { offersReaction } from "../core/flow.mjs";
 import { reactionAvailable } from "../core/turn.mjs";
-import { eligibleReactions } from "../core/reaction.mjs";
+import { eligibleReactions, attributeTargetsAffordable } from "../core/reaction.mjs";
 import { stepsOf } from "../core/triggers.mjs";
 import { rollerFor } from "./concentration.mjs";
 import { timedWait } from "./dialogs.mjs";
@@ -192,6 +192,8 @@ export function affordable(activityUuid) {
     });
     if ( !slot ) return false;
   }
+  // Arcana bench C2: an attribute the activity spends (Vestige Recovery: a Pact Magic slot, `spells.pact.value`) — none left, not offered.
+  if ( !attributeTargetsAffordable(activity.consumption?.targets, path => foundry.utils.getProperty(item.actor?.system ?? {}, path)) ) return false;
   const ownUses = (activity.consumption?.targets ?? []).some(t => (t.type === "itemUses") && !t.target);
   if ( ownUses && Number(item.system.uses?.max) && !((Number(item.system.uses.value) || 0) > 0) ) return false;
   // §94 : les utilisations de l'activité elle-même (Cri surnaturel : bonus de maîtrise par repos long).

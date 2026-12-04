@@ -100,3 +100,22 @@ export function opportunityMisses(mover, others) {
   }
   return out;
 }
+
+/**
+ * Arcana bench C2: can the activity's "attribute" consumption targets be paid (dnd5e `type: "attribute"`, e.g. Vestige Recovery's
+ * `spells.pact.value`)? Each target with a fixed positive cost needs that much left at its path; a formula or a negative value (a
+ * refund) is not judged here. `valueAt(path)` reads the actor's `system` at `path` (a number, or anything else when absent).
+ * @param {Array<{type: string, target: string, value: string|number}>} targets
+ * @param {(path: string) => *} valueAt
+ * @returns {boolean}
+ */
+export function attributeTargetsAffordable(targets, valueAt) {
+  for ( const t of targets ?? [] ) {
+    if ( (t?.type !== "attribute") || !t.target ) continue;
+    const cost = Number(t.value);
+    if ( !Number.isFinite(cost) || (cost <= 0) ) continue;
+    const left = Number(valueAt(t.target));
+    if ( Number.isFinite(left) && (left < cost) ) return false;
+  }
+  return true;
+}

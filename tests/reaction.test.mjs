@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eligibleReactions, areHostile, opportunityAttackers } from "../module/scripts/core/reaction.mjs";
+import { eligibleReactions, areHostile, opportunityAttackers, attributeTargetsAffordable } from "../module/scripts/core/reaction.mjs";
 import { resolveAttack } from "../module/scripts/core/attack.mjs";
 
 describe("fenêtres de réaction", () => {
@@ -82,5 +82,20 @@ describe("opportunityAttackers — ligne d'effet (P2)", () => {
     expect(opportunityAttackers(pj, [{ ...zombi, hasLineOfEffect: false }])).toEqual([]);
     expect(opportunityAttackers(pj, [{ ...zombi, hasLineOfEffect: true }])).toEqual(["T.z"]);
     expect(opportunityAttackers(pj, [{ ...zombi, hasLineOfEffect: null }])).toEqual(["T.z"]);
+  });
+});
+
+describe("attribute consumption of a reaction (Arcana bench C2, Vestige Recovery)", () => {
+  const pact = [{ type: "attribute", target: "spells.pact.value", value: "1" }, { type: "itemUses", target: "", value: "1" }];
+  it("a Pact Magic slot left: affordable", () => {
+    expect(attributeTargetsAffordable(pact, () => 1)).toBe(true);
+  });
+  it("no Pact Magic slot left: not affordable", () => {
+    expect(attributeTargetsAffordable(pact, () => 0)).toBe(false);
+  });
+  it("a formula, a refund or an unreadable path is not judged", () => {
+    expect(attributeTargetsAffordable([{ type: "attribute", target: "x", value: "@prof" }], () => 0)).toBe(true);
+    expect(attributeTargetsAffordable([{ type: "attribute", target: "x", value: "-1" }], () => 0)).toBe(true);
+    expect(attributeTargetsAffordable([{ type: "attribute", target: "x", value: "1" }], () => undefined)).toBe(true);
   });
 });
