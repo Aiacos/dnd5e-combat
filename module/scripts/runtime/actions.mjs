@@ -27,7 +27,7 @@ import { victimsOf, sizeRankOf } from "../adapter/grapple.mjs";
 import { grappleRulesOf } from "../adapter/grapple-rules.mjs";
 import { basicActionOf, unarmedAttackOf } from "../adapter/basics.mjs";
 import { cellsAtGap, footprintDistance } from "../core/orders.mjs";
-import { fleeGaps } from "../core/flee.mjs";
+import { fleeGaps, withdrawCells } from "../core/flee.mjs";
 import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { route } from "./router.mjs";
 import { loc, notice, log, rolledAndShown } from "./shared.mjs";
@@ -611,6 +611,42 @@ export async function fleeFrom(token, anchor, { extra=0, dryRun=false }={}) {
     if ( !plan?.arrives || !plan.waypoints?.length ) continue;
     if ( dryRun ) return { moved: false, from, to: gap, possible: true };
     await walkSafely(token, plan);
+    const to = gapBetween(token, anchor);
+    return { moved: to !== from, from, to };
+  }
+  return { moved: false, from, to: from, reason: "cornered" };
+}
+
+/**
+ * Arcana family 4 (`withdraw`, Masterful Shots): move away from `anchor` with the movement a reaction gives — `fraction` of the Speed,
+ * outside the turn's budget —, as far as the engine's path reaches (`fleeGaps`: the farthest reachable gap first), without provoking
+ * Opportunity Attacks (`cleared`). Resolves to `{ moved, from, to, reason? }` (`reason`: `notOwner` | `grappled` | `noMovement` |
+ * `cornered`).
+ */
+export async function withdrawFrom(token, anchor, fraction) {
+  token = token?.document ?? token;
+  anchor = anchor?.document ?? anchor;
+  if ( !token?.isOwner || !anchor ) return { moved: false, reason: "notOwner" };
+  const from = gapBetween(token, anchor);
+  if ( isGrappled(token) ) return { moved: false, from, to: from, reason: "grappled" };
+  const distance = token.parent.grid.distance || 5;
+  const speed = speedOf(token.actor, readUnitFactors(), token._source?.movementAction ?? null, token.parent)?.speed ?? 0;
+  const cells = withdrawCells(speed, fraction, distance);
+  if ( cells <= 0 ) return { moved: false, from, to: from, reason: "noMovement" };
+  // The reaction gives the move: the cap counts from the Core's history as it is, plus the share of the Speed.
+  const history = historyCosts(token);
+  const maxCost = history.spent + history.excluded + (speed * fraction);
+  const grid = token.parent.grid;
+  const { sceneX, sceneY, sceneWidth, sceneHeight } = token.parent.dimensions;
+  const top = grid.getOffset({ x: sceneX + 1, y: sceneY + 1 });
+  const bottom = grid.getOffset({ x: sceneX + sceneWidth - 1, y: sceneY + sceneHeight - 1 });
+  const bounds = { i0: top.i, j0: top.j, i1: bottom.i, j1: bottom.j };
+  for ( const gap of fleeGaps(from, cells) ) {
+    const goal = cellsAtGap(footprintOf(anchor), sizeOf(token), gap, bounds);
+    if ( !goal.length ) continue;
+    const plan = planPath(token, { cells: goal, level: token._source.level ?? undefined }, { maxCost });
+    if ( !plan?.arrives || !plan.waypoints?.length ) continue;
+    await walk(token, plan, { cleared: true });
     const to = gapBetween(token, anchor);
     return { moved: to !== from, from, to };
   }

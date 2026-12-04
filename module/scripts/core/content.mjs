@@ -406,6 +406,9 @@
  *     regainOnShortRest?: string[]              C12-j : au Repos court, les utilisations de ces items (identifiants) reviennent (Source
  *                                               d'inspiration, Éclat protecteur amélioré ; runtime/grimoire.mjs)
  *     sniper?: true                             C12-i : caché, un jet d'attaque raté ne révèle pas le porteur (Discret, runtime/hide.mjs)
+ *     hiddenCasting?: true                      Arcana family 4: hidden, casting a spell with a Verbal component or making a spell
+ *                                               attack does not end the Hide condition if the bearer ends its turn behind
+ *                                               Three-Quarters or Total Cover from every enemy (Spell Subterfuge, runtime/hide.mjs)
  *     hidesBehindLarger?: true                  Discrétion naturelle (Halfelin) : un ennemi dont la vue passe par une créature
  *                                               d'au moins une taille de plus que le porteur ne l'empêche pas de se cacher
  *     summonEffectsOnCaster?: true              C12-g : les effets de l'activité d'invocation vont au lanceur, liés à sa concentration,
@@ -1325,6 +1328,18 @@
  *                                                        free, against another creature the attacker sees within `within` of the one missed
  *                                                        (Curving Shot). A `use` step may carry `cost: "bonus"|"action"` (paid with that
  *                                                        instead of the Reaction)
+ *   { type: "withdraw", fraction }                     Arcana family 4: with a `use` at the isMissed moment — the reactor moves away
+ *                                                        from the source, up to `fraction` of its Speed, without provoking Opportunity
+ *                                                        Attacks (as far as it can, the engine's path; Masterful Shots: 0.5)
+ *   { type: "strike", attack: "ranged"|"melee" }       Arcana family 4: with a `use` at the isMissed moment, after `withdraw` — a free
+ *                                                        attack with a held weapon of that kind against the source, if the source is
+ *                                                        within the weapon's range (long range included) (Masterful Shots)
+ *   { type: "miss", ifSourceFails: true }               Arcana family 4: the attack misses only if the attacker fails the saving
+ *                                                        throw of the reaction's activity (a `use` with target: "source")
+ *   { type: "deflect" }                                  Arcana family 4: with a `miss` at the isHit moment — the attack made to miss
+ *                                                        lands on another creature within its range (not the attacker, not the
+ *                                                        reactor), with the same natural d20; several: the reactor chooses; none:
+ *                                                        the attack is lost (Instinctive Charm)
  *   { type: "ward", activity? }                          l'attaquant doit réussir la sauvegarde de l'item (activité
  *                                                        sœur par id, sinon la première de sauvegarde) ou perd son
  *                                                        attaque (moment isAttacked, avec `via: "effect"`)

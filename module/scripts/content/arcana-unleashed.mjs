@@ -246,9 +246,12 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "grasping-shot": { hitRider: arcaneShot("mobpmrt8tFt5gDPp"), actionEnds: { "4Jp3GPgCrdWibAr0": { by: "bearer", roll: "check" } },
     endsWhen: { reused: true } },
   "shadow-shot": { hitRider: arcaneShot("sCVI6TttohLcAngc") },
-  // Masterful Shots (Arcane Archer 18): the Reaction is offered when an attack misses the archer. The half-Speed move without
-  // Opportunity Attacks and the ranged attack that follows: by hand (a later lot).
-  "masterful-shots": { triggers: [{ on: "isMissed", do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }] }] },
+  // Masterful Shots (Arcane Archer 18): the Reaction is offered when a creature the archer sees misses it. Family 4: the archer then moves
+  // away from the attacker, up to half its Speed, without provoking Opportunity Attacks (`withdraw`: as far as the engine's path reaches —
+  // where exactly is not asked), then a ranged attack with its first held ranged weapon against the attacker if it is within that
+  // weapon's range, long range included (`strike`).
+  "masterful-shots": { triggers: [{ on: "isMissed", if: { "target.seesSource": true },
+    do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }, { type: "withdraw", fraction: 0.5 }, { type: "strike", attack: "ranged" }] }] },
   // Hypnotic Presence (Enchanter 3): the effect ends when the creature takes damage, when it is more than 10 feet from the wizard, or
   // when it can neither see nor hear the wizard (`endsWhen.unperceived`). Approximated: sight is the Core's vision at committed
   // positions (walls, light, senses, Invisible, Blinded), hearing its sound test (sound-blocking walls and surfaces, Deafened, Silence,
@@ -298,16 +301,22 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Dispelling Recovery (Arcana Domain 6): right after a spell cast with a slot that restores Hit Points or ends a condition, Dispel
   // Magic offered (the item's "cast" activity, once per Short Rest), on one of that spell's targets.
   "dispelling-recovery": { afterCast: { activity: "bEenmR1UsBlHEDBf", slot: true, does: ["heal", "cure"], target: "spellTarget" } },
-  // Instinctive Charm (Enchanter 10): its expended use comes back when the wizard casts an Enchantment spell with a slot. The
-  // redirected attack: a later lot.
-  "instinctive-charm": { afterCast: { regain: true, school: "enc", slot: true } },
+  // Instinctive Charm (Enchanter 10): its expended use comes back when the wizard casts an Enchantment spell with a slot. Family 4: when
+  // a creature the wizard sees within 30 feet hits it, the Reaction (the item's save activity, once per Long Rest) makes the attacker
+  // save; failed, the attack misses (`miss.ifSourceFails`) and lands on another creature within the attack's range, the wizard's choice
+  // (`deflect`), with the same natural d20 — a die added to the first roll is rolled again; nobody else in range: the attack is lost.
+  "instinctive-charm": { afterCast: { regain: true, school: "enc", slot: true },
+    triggers: [{ on: "isHit", if: { "target.within": { distance: 30, units: "ft" }, "target.seesSource": true },
+      do: [{ type: "use", activity: "JdC3A5X7ka74d5oH", target: "source" }, { type: "miss", ifSourceFails: true }, { type: "deflect" }] }] },
 
   // --- Feats ---
   // Spell Subterfuge: its uses are 0. The book counts the modifier of the score the feat increased (Intelligence, Wisdom or Charisma),
   // which no formula can read: the highest of the three, the caster's own as a rule.
-  // Lot 3: after a spell of one action cast with a slot, Shrouding Spells offered (its Bonus Action: Dash and Hide together). Casting
-  // without being revealed behind cover: a later lot.
+  // Lot 3: after a spell of one action cast with a slot, Shrouding Spells offered (its Bonus Action: Dash and Hide together). Family 4,
+  // Sneaky Casting (`hiddenCasting`): hidden, a spell with a Verbal component or a spell attack keeps the hidden state; at the end of the
+  // turn it needs Three-Quarters or Total Cover from every living enemy on the scene (judged as the Rogue's Stealth Attack), or it ends.
   "spell-subterfuge": {
+    hiddenCasting: true,
     dataFixes: [{ path: "system.uses.max", from: "0", value: "max(@abilities.int.mod, @abilities.wis.mod, @abilities.cha.mod, 0)" }],
     afterCast: { activity: "royV4grZQK516z6j", slot: true, castTime: "action" },
     basicActions: { royV4grZQK516z6j: ["dash", "hide"] }
@@ -452,9 +461,11 @@ export const ARCANA_UNLEASHED = Object.freeze({
     // Lot 6 (F4): each weapon form (the enchantment profiles of its three "Transform Weapon" activities) ends at the start of the
     // wielder's next turn; the data gives them no duration. The two "Evolve" enchantments are permanent and not listed.
     effectEnds: KEYHOLES_FORMS },
-  // Moment of Prescience: after the caster fails a d20 test, the d20 becomes a 20. The second use (an attack that hits the caster: its
-  // d20 becomes a 1) is left to the table (lot 9).
-  "moment-of-prescience": { rollBonus: { activity: "HEiET7mobxKzYYfF", on: ["attack", "check", "save"], reroll: { sets: 20 } } },
+  // Moment of Prescience: after the caster fails a d20 test, the d20 becomes a 20. Family 4, the second use: when an attack hits the
+  // caster, the Reaction (the same activity, its 8th-level slot) — the attack misses (`miss`). Approximated: an automatic miss, not a
+  // natural 1 (what answers a natural 1 — a riposte on a fumble — does not follow).
+  "moment-of-prescience": { rollBonus: { activity: "HEiET7mobxKzYYfF", on: ["attack", "check", "save"], reroll: { sets: 20 } },
+    triggers: [{ on: "isHit", do: [{ type: "use", activity: "HEiET7mobxKzYYfF" }, { type: "miss" }] }] },
   // Reweave Fate: a creature the caster sees within 60 feet fails a d20 test — it rerolls with Advantage and must use the new roll;
   // if it then succeeds, it gains the Temporary Hit Points of "Strengthened Fate".
   "reweave-fate": { rollBonus: { activity: "hdtTKLPgZ5afXwZ1", on: ["attack", "check", "save"], reroll: { advantage: true },

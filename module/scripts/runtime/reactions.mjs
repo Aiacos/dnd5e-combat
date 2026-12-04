@@ -21,7 +21,8 @@ import { announce, matching } from "./triggers.mjs";
 import { route } from "./router.mjs";
 import { log, loc, sleep, notice, say } from "./shared.mjs";
 import { levelAtLeast } from "./levels.mjs";
-import { reactionApproach } from "./actions.mjs";
+import { reactionApproach, withdrawFrom, weaponAttacks, reachCells, gapCells } from "./actions.mjs";
+import { missHolds, deflectTargets } from "../core/deflect.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { poolsOf } from "../adapter/absorb.mjs";
 import { takeReactionDamage, noteReactionAttack } from "../adapter/marks.mjs";
@@ -161,6 +162,8 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     // C12-f : Défenses envoûtantes (`retort`) — l'attaquant qui a raté la sauvegarde de la réaction subira, à l'application, des dégâts égaux
     // à ceux que le porteur aura subis (après la moitié) : noté sur le porteur pour cette résolution (runtime/engine-commands.mjs).
     if ( answer?.message && actor ) await noteRetort(actor, resolution, answer.message, source);
+    // Arcana family 4: Instinctive Charm (`miss.ifSourceFails`) — the attack misses only if the attacker failed the reaction's save.
+    if ( answer?.miss && answer.missIfSourceFails ) answer = await sourceFailedSave(answer, source, target);
     // §19.9 : si elle n'a pas elle-même réduit les dégâts, un allié peut le faire pour elle (Sentinelle au seuil de la mort) —
     // le premier qui accepte ; sa réaction, ses utilisations.
     if ( !answer?.halve && !answer?.reduce && (auto !== "none") ) {
@@ -204,6 +207,12 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     if ( answer?.miss ) log(`${target?.name}: ${answer.name}, the attack automatically misses`);
     // §489 : Parade d'un monstre — l'attaquant relance son jet et garde le nouveau ; le cœur rejuge ce coup avec lui.
     const roll = (answer?.reroll && !answer?.miss) ? await forceReroll(resolution, target, reactor, answer.name, ac) : null;
+    // Arcana family 4: Instinctive Charm (`deflect`) — the attack made to miss lands on another creature; after this verdict, not waited.
+    if ( answer?.miss && answer.deflect ) {
+      const reactorToken = await fromUuid(tokenUuid);
+      deflectAttack(activity, tokenOf(source), reactorToken, naturalOf(resolution), answer.name)
+        .catch(err => console.error(`${MODULE_ID} | deflected attack not played`, err));
+    }
     events.push({ type: "reactionResolved", token: tokenUuid, used: answer?.name ?? null, ac, halve: answer?.halve === true,
       miss: answer?.miss === true,
       reduce: Number(answer?.reduce) || 0,
@@ -373,6 +382,9 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     });
     if ( answer?.redirect ) await redirectAttack(used, attackerToken, tokenDocument);
     if ( answer?.retarget ) await retargetAttack(used, tokenDocument, attackerToken, answer.retarget);
+    // Arcana family 4: Masterful Shots — a move away from the attacker without Opportunity Attacks, then a weapon attack against it.
+    if ( answer?.withdraw ) await withdrawAfterReaction(tokenDocument, attackerToken, answer.withdraw, answer.name);
+    if ( answer?.strike ) await strikeSource(tokenDocument, attackerToken, answer.strike, answer.name);
   })().catch(err => console.error(`${MODULE_ID} | "${what}" window interrupted`, err));
 }
 
@@ -397,6 +409,96 @@ async function retargetAttack(activity, attacker, missed, { within, units }) {
   const results = await activity.use({ [MODULE_ID]: { confirmed: true }, consume: false, subsequentActions: false, create: { measuredTemplate: false } },
     { configure: false }, { data: { flags: { [MODULE_ID]: { cost: "free", retargeted: missed.uuid } } } });
   if ( results ) await activity.rollAttack({}, { configure: false }, { data: { system: { origin: results.message?.id, targets: targetDescriptorsOf([victim]) } } });
+}
+
+/**
+ * Arcana family 4 (`miss.ifSourceFails`): reads the attacker's saving throw against the reaction's activity (its resolution, already
+ * drained) — failed, the reaction's `miss` holds; succeeded or unread, the hit stands (the reaction was still taken). Every client is
+ * told the outcome. Resolves to the answer, its `miss` and `deflect` dropped when the hit stands.
+ */
+async function sourceFailedSave(answer, source, target) {
+  const reaction = answer.message ? await settledResolution(answer.message) : null;
+  const attacker = tokenOf(source);
+  const entry = reaction?.targets?.find(t => t.token === attacker?.uuid) ?? reaction?.targets?.[0] ?? null;
+  const holds = missHolds({ ifSourceFails: true, sourceSave: entry?.save ?? null });
+  log(`${target?.name}: ${answer.name}, ${attacker?.name ?? "the attacker"}'s saving throw ${entry?.save?.total ?? "?"} -> `
+    + `${holds ? "the attack misses" : "the hit stands"}`);
+  if ( attacker ) notice(attacker, { key: holds ? "Deviation.SauvegardeRatee" : "Deviation.SauvegardeReussie", data: { item: answer.name ?? "" } },
+    holds ? "refused" : "gain", { all: true, action: "deflect", outcome: holds ? "success" : "failure" });
+  return holds ? answer : { ...answer, miss: false, deflect: false };
+}
+
+/** The natural d20 of a resolution's attack roll (the message's die, else the roll facts), or null. */
+function naturalOf(resolution) {
+  const die = game.messages.get(resolution?.attack?.messageId ?? "")?.rolls?.[0]?.d20?.total;
+  const natural = Number.isFinite(die) ? die : resolution?.attack?.roll?.natural;
+  return Number.isInteger(natural) && (natural >= 1) && (natural <= 20) ? natural : null;
+}
+
+/**
+ * Arcana family 4 (`deflect`, Instinctive Charm): « the attacker targets that creature with the triggering attack, using the same attack
+ * roll ». The same activity, used by the active GM for the attacker, free, against a creature within the attack's range of the attacker
+ * (not it, not the reactor); several: the reactor chooses (no answer: the first); none: the attack is lost. « The same roll » is the same
+ * natural d20 (its range fixed: Advantage cannot change it) with the activity's bonuses — a die added to the first roll (Bless) is rolled
+ * again.
+ */
+async function deflectAttack(activity, attacker, reactor, natural, name) {
+  if ( (activity?.type !== "attack") || !attacker?.actor || !reactor?.parent ) return;
+  const reach = reachCells(activity);
+  const candidates = reactor.parent.tokens.filter(t => t.actor && !t.hidden && !isObjectToken(t) && samePlane(attacker, t))
+    .map(t => ({ id: t.uuid, token: t, gap: gapCells(attacker, t), alive: (t.actor.system.attributes?.hp?.value ?? 0) > 0 }));
+  const ids = deflectTargets(candidates, { attacker: attacker.uuid, reactor: reactor.uuid, reach: reach?.long ?? 0 });
+  const others = ids.map(id => candidates.find(c => c.id === id).token);
+  if ( !others.length ) {
+    log(`${attacker.name}: ${name}, no other creature within the attack's range — the attack is lost`);
+    notice(reactor, { key: "Deviation.Perdue", data: { item: name ?? "" } }, "gain", { all: true, action: "deflect", outcome: "success" });
+    return;
+  }
+  let victim = others[0];
+  if ( others.length > 1 ) {
+    const answer = await askChoice(reactor.actor, { actor: reactor.actor.uuid, item: name ?? "",
+      prompt: loc("Deviation.Question", { attacker: attacker.name }), options: others.map((t, i) => ({ id: `t${i}`, label: t.name })) });
+    victim = others[Number(String(answer?.id ?? "t0").slice(1))] ?? others[0];
+  }
+  log(`${attacker.name}: ${name}, the attack turns onto ${victim.name}${natural ? ` (natural ${natural} kept)` : ""}`);
+  notice(reactor, { key: "Deviation.Retour", data: { item: name ?? "", name: victim.name } }, "gain", { all: true, action: "deflect", outcome: "success" });
+  const results = await activity.use({ [MODULE_ID]: { confirmed: true }, consume: false, subsequentActions: false, create: { measuredTemplate: false } },
+    { configure: false }, { data: { flags: { [MODULE_ID]: { cost: "free", deflected: reactor.uuid } } } });
+  const fixed = natural ? { rolls: [{ options: { minimum: natural, maximum: natural } }] } : {};
+  if ( results ) await activity.rollAttack(fixed, { configure: false }, { data: { system: { origin: results.message?.id, targets: targetDescriptorsOf([victim]) } } });
+}
+
+/**
+ * Arcana family 4 (`withdraw`, Masterful Shots): after the reaction, the reactor moves away from the attacker, up to its share of the
+ * Speed, without provoking Opportunity Attacks (runtime/actions.mjs, `withdrawFrom`: as far as the path reaches; where exactly stays the
+ * player's to adjust). Seen by every client.
+ */
+async function withdrawAfterReaction(reactor, attacker, fraction, name) {
+  if ( !reactor || !attacker ) return;
+  const out = await withdrawFrom(reactor, attacker, fraction);
+  log(`${reactor.name}: ${name}, ${out.moved ? `moves away from ${attacker.name} (${out.from} → ${out.to} squares)` : `does not move (${out.reason ?? "no farther square"})`}`);
+  if ( out.moved ) notice(reactor, { key: "Repli.Retour", data: { item: name ?? "" } }, "gain", { all: true, action: "withdraw", outcome: "success" });
+}
+
+/**
+ * Arcana family 4 (`strike`, Masterful Shots): « a ranged attack roll against the attacker as part of this Reaction if the attacker is
+ * within the weapon's range » — the first held weapon of that kind (`weaponAttacks`), free (the Reaction is paid), its long range
+ * included, used by the active GM for the reactor. No such weapon, or the attacker out of range: nothing, said to everyone.
+ */
+async function strikeSource(reactor, attacker, kind, name) {
+  if ( !reactor?.actor || !attacker?.actor || ((attacker.actor.system.attributes?.hp?.value ?? 0) <= 0) ) return;
+  const weapon = weaponAttacks(reactor.actor).sort((a, b) => a.sort - b.sort).find(w => (kind === "ranged") ? !w.melee : w.melee);
+  const reach = weapon ? reachCells(weapon.activity) : null;
+  if ( !weapon || !reach || (gapCells(reactor, attacker) > reach.long) ) {
+    log(`${reactor.name}: ${name}, ${weapon ? `${attacker.name} is out of range of ${weapon.activity.item?.name}` : `no ${kind} weapon held`} — no attack`);
+    notice(reactor, { key: weapon ? "Repli.HorsPortee" : "Repli.SansArme", data: { item: name ?? "", name: attacker.name } }, "refused", { all: true });
+    return;
+  }
+  log(`${reactor.name}: ${name}, ${weapon.activity.item?.name} attack against ${attacker.name}`);
+  const activity = weapon.activity;
+  const results = await activity.use({ [MODULE_ID]: { confirmed: true }, subsequentActions: false, create: { measuredTemplate: false } },
+    { configure: false }, { data: { flags: { [MODULE_ID]: { cost: "free", reactionStrike: name ?? true } } } });
+  if ( results ) await activity.rollAttack({}, { configure: false }, { data: { system: { origin: results.message?.id, targets: targetDescriptorsOf([attacker]) } } });
 }
 
 /**

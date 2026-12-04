@@ -3095,5 +3095,13 @@
   "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} passa na salvaguarda contra {spell} ({total} contra CD {needed}). Usar {activity} ({left} restantes) para subtrair {formula}?",
   "DND5ECOMBAT.AbaisserSauvegarde.Non": "Deixar",
   "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Subtrair {formula}",
-  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: salvaguarda de {name} contra {spell}, {total} → {sum} (CD {needed})"
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: salvaguarda de {name} contra {spell}, {total} → {sum} (CD {needed})",
+  "DND5ECOMBAT.Deviation.SauvegardeRatee": "{item}: o ataque erra",
+  "DND5ECOMBAT.Deviation.SauvegardeReussie": "{item}: resistiu, o golpe acerta",
+  "DND5ECOMBAT.Deviation.Perdue": "{item}: o ataque é perdido",
+  "DND5ECOMBAT.Deviation.Question": "O ataque de {attacker} é desviado: para qual criatura?",
+  "DND5ECOMBAT.Deviation.Retour": "{item}: o ataque se volta para {name}",
+  "DND5ECOMBAT.Repli.Retour": "{item}: recua",
+  "DND5ECOMBAT.Repli.HorsPortee": "{item}: {name} está fora de alcance",
+  "DND5ECOMBAT.Repli.SansArme": "{item}: nenhuma arma para atacar {name}"
 }

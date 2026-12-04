@@ -11,13 +11,16 @@ import { exhaustionAfterFailure } from "../module/scripts/core/hp-moments.mjs";
 import { savesToCast, failureFor, validateSpellFailure } from "../module/scripts/core/spell-failure.mjs";
 import { lowerSaveOffered, validateLowersSave } from "../module/scripts/core/lowers-save.mjs";
 import { takesDash } from "../module/scripts/core/turn.mjs";
+import { missHolds, deflectTargets } from "../module/scripts/core/deflect.mjs";
+import { withdrawCells } from "../module/scripts/core/flee.mjs";
+import { actionSound } from "../module/scripts/core/action-feedback.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
 
 /** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
 const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
-  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee"].map(k => [k, true]));
+  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee", "target.within", "target.seesSource"].map(k => [k, true]));
 
 describe("Arcana Unleashed module: groundwork (lot 0)", () => {
   it("its table is one of the shipped entry tables", () => {
@@ -196,7 +199,8 @@ const LOT_2 = [
   ["grasping-shot", { hitRider: shot("mobpmrt8tFt5gDPp"), actionEnds: { "4Jp3GPgCrdWibAr0": { by: "bearer", roll: "check" } },
     endsWhen: { reused: true } }],
   ["shadow-shot", { hitRider: shot("sCVI6TttohLcAngc") }],
-  ["masterful-shots", { triggers: [{ on: "isMissed", do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }] }] }],
+  ["masterful-shots", { triggers: [{ on: "isMissed", if: { "target.seesSource": true },
+    do: [{ type: "use", activity: "mtTbIrpj3QeIsFPL" }, { type: "withdraw", fraction: 0.5 }, { type: "strike", attack: "ranged" }] }] }],
   ["hypnotic-presence", { triggers: [{ on: "isDamaged", via: "effect", fromEffect: "zLMsPn4iL2ErHfkb", do: [{ type: "remove" }] }],
     endsWhen: { apart: { distance: 10, units: "ft" }, unperceived: true } }],
   ["necromancy-spellbook", { summon: { initiative: "own", familiar: true } }],
@@ -788,6 +792,107 @@ describe("Arcana Unleashed module: saves and Exhaustion (family 3)", () => {
       let start = at;
       while ( lines[start - 1]?.trim().startsWith("//") ) start--;
       expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot/);
+    }
+  });
+});
+
+describe("Arcana Unleashed module: reactions and movement (family 4)", () => {
+  const ok = entry => expect(validateEntry(entry, { facts })).toEqual([]);
+
+  it("Masterful Shots: seen missing the archer — move away by half the Speed, then a ranged attack against the attacker", () => {
+    const [d] = CONTENT["masterful-shots"].triggers;
+    expect(d.on).toBe("isMissed");
+    expect(d.if).toEqual({ "target.seesSource": true });
+    expect(d.do).toEqual([{ type: "use", activity: "mtTbIrpj3QeIsFPL" }, { type: "withdraw", fraction: 0.5 }, { type: "strike", attack: "ranged" }]);
+    ok(CONTENT["masterful-shots"]);
+  });
+
+  it("Instinctive Charm: a hit from within 30 feet — the attacker's save, a miss if failed, the attack turned onto another creature", () => {
+    const entry = CONTENT["instinctive-charm"];
+    expect(entry.afterCast).toEqual({ regain: true, school: "enc", slot: true });
+    const [d] = entry.triggers;
+    expect(d.on).toBe("isHit");
+    expect(d.if).toEqual({ "target.within": { distance: 30, units: "ft" }, "target.seesSource": true });
+    expect(d.do).toEqual([{ type: "use", activity: "JdC3A5X7ka74d5oH", target: "source" }, { type: "miss", ifSourceFails: true }, { type: "deflect" }]);
+    ok(entry);
+  });
+
+  it("Moment of Prescience: the second use — an attack that hits the caster misses", () => {
+    const entry = CONTENT["moment-of-prescience"];
+    expect(entry.rollBonus.reroll).toEqual({ sets: 20 });
+    expect(entry.triggers).toEqual([{ on: "isHit", do: [{ type: "use", activity: "HEiET7mobxKzYYfF" }, { type: "miss" }] }]);
+    ok(entry);
+  });
+
+  it("Spell Subterfuge: Sneaky Casting keeps the caster hidden (`hiddenCasting`)", () => {
+    expect(CONTENT["spell-subterfuge"].hiddenCasting).toBe(true);
+    ok(CONTENT["spell-subterfuge"]);
+    expect(validateEntry({ hiddenCasting: 1 }).length).toBeGreaterThan(0);
+  });
+
+  it("validates `withdraw` and `strike`: options, the isMissed moment, a use", () => {
+    const use = { type: "use", activity: "mtTbIrpj3QeIsFPL" };
+    ok({ triggers: [{ on: "isMissed", do: [use, { type: "withdraw", fraction: 1 }, { type: "strike", attack: "melee" }] }] });
+    for ( const bad of [{ type: "withdraw" }, { type: "withdraw", fraction: 0 }, { type: "withdraw", fraction: 1.5 }, { type: "withdraw", fraction: 0.5, extra: 1 },
+      { type: "strike" }, { type: "strike", attack: "spell" }] ) {
+      expect(validateEntry({ triggers: [{ on: "isMissed", do: [use, bad] }] }).length, JSON.stringify(bad)).toBeGreaterThan(0);
+    }
+    expect(validateEntry({ triggers: [{ on: "isHit", do: [use, { type: "withdraw", fraction: 0.5 }] }] }).length).toBeGreaterThan(0);
+    expect(validateEntry({ triggers: [{ on: "isMissed", do: [{ type: "strike", attack: "ranged" }] }] }).length).toBeGreaterThan(0);
+  });
+
+  it("validates `miss.ifSourceFails` (a use aimed at the source) and `deflect` (isHit, with a miss)", () => {
+    const aimed = { type: "use", activity: "JdC3A5X7ka74d5oH", target: "source" };
+    ok({ triggers: [{ on: "isHit", do: [aimed, { type: "miss", ifSourceFails: true }, { type: "deflect" }] }] });
+    ok({ triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "miss" }, { type: "deflect" }] }] });
+    const errs = d => validateEntry({ triggers: [d] });
+    expect(errs({ on: "isHit", do: [{ type: "use" }, { type: "miss", ifSourceFails: true }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "isHit", do: [aimed, { type: "miss", ifSourceFails: "yes" }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "isHit", do: [aimed, { type: "miss", other: true }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "isHit", do: [aimed, { type: "deflect" }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "isMissed", do: [aimed, { type: "miss" }, { type: "deflect" }] }).length).toBeGreaterThan(0);
+    expect(errs({ on: "isHit", do: [aimed, { type: "miss" }, { type: "deflect", to: "any" }] }).length).toBeGreaterThan(0);
+  });
+
+  it("the miss holds without condition, or only on the attacker's failed save", () => {
+    expect(missHolds()).toBe(true);
+    expect(missHolds({ ifSourceFails: false })).toBe(true);
+    expect(missHolds({ ifSourceFails: true, sourceSave: { success: false } })).toBe(true);
+    expect(missHolds({ ifSourceFails: true, sourceSave: { success: true } })).toBe(false);
+    expect(missHolds({ ifSourceFails: true, sourceSave: null })).toBe(false);
+  });
+
+  it("the deflected attack lands on a living creature within range, neither the attacker nor the reactor", () => {
+    const candidates = [{ id: "A", gap: 0, alive: true }, { id: "R", gap: 1, alive: true }, { id: "near", gap: 1, alive: true },
+      { id: "far", gap: 7, alive: true }, { id: "dead", gap: 1, alive: false }, { id: "edge", gap: 6, alive: true }];
+    expect(deflectTargets(candidates, { attacker: "A", reactor: "R", reach: 6 })).toEqual(["near", "edge"]);
+    expect(deflectTargets(candidates, { attacker: "A", reactor: "R", reach: 1 })).toEqual(["near"]);
+    expect(deflectTargets(candidates, { attacker: "A", reactor: "R", reach: 0 })).toEqual([]);
+    expect(deflectTargets([], { attacker: "A", reactor: "R", reach: 6 })).toEqual([]);
+  });
+
+  it("the move away is a share of the Speed in whole squares", () => {
+    expect(withdrawCells(30, 0.5, 5)).toBe(3);
+    expect(withdrawCells(35, 0.5, 5)).toBe(3);
+    expect(withdrawCells(30, 1, 5)).toBe(6);
+    expect(withdrawCells(0, 0.5, 5)).toBe(0);
+    expect(withdrawCells(30, 0.5, 0)).toBe(0);
+  });
+
+  it("every client hears the outcome: the attack turned aside, the move away", () => {
+    expect(actionSound("deflect", "success")).toBeTruthy();
+    expect(actionSound("deflect", "failure")).toBeTruthy();
+    expect(actionSound("withdraw", "success")).toBeTruthy();
+  });
+
+  it("no comment of the module's table leaves these four for a later lot or the table", async () => {
+    const fs = await import("node:fs");
+    const lines = fs.readFileSync(new URL("../module/scripts/content/arcana-unleashed.mjs", import.meta.url), "utf8").split(/\r?\n/);
+    for ( const name of ["masterful-shots", "instinctive-charm", "moment-of-prescience", "spell-subterfuge"] ) {
+      const at = lines.findIndex(l => l.startsWith(`  "${name}":`));
+      let start = at;
+      while ( lines[start - 1]?.trim().startsWith("//") ) start--;
+      expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot|left to the table/);
     }
   });
 });

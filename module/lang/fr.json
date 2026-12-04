@@ -3387,5 +3387,13 @@
   "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} réussit sa sauvegarde contre {spell} ({total} contre DD {needed}). Utiliser {activity} ({left} restant) pour lui retirer {formula} ?",
   "DND5ECOMBAT.AbaisserSauvegarde.Non": "Laisser",
   "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Retirer {formula}",
-  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity} : sauvegarde de {name} contre {spell}, {total} → {sum} (DD {needed})"
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity} : sauvegarde de {name} contre {spell}, {total} → {sum} (DD {needed})",
+  "DND5ECOMBAT.Deviation.SauvegardeRatee": "{item} : l'attaque rate",
+  "DND5ECOMBAT.Deviation.SauvegardeReussie": "{item} : résisté, le coup porte",
+  "DND5ECOMBAT.Deviation.Perdue": "{item} : l'attaque est perdue",
+  "DND5ECOMBAT.Deviation.Question": "L'attaque de {attacker} est détournée : vers quelle créature ?",
+  "DND5ECOMBAT.Deviation.Retour": "{item} : l'attaque se tourne vers {name}",
+  "DND5ECOMBAT.Repli.Retour": "{item} : se replie",
+  "DND5ECOMBAT.Repli.HorsPortee": "{item} : {name} est hors de portée",
+  "DND5ECOMBAT.Repli.SansArme": "{item} : aucune arme pour attaquer {name}"
 }

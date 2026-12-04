@@ -3017,5 +3017,13 @@
   "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} supera il tiro salvezza contro {spell} ({total} contro CD {needed}). Usare {activity} ({left} rimasti) per sottrarre {formula}?",
   "DND5ECOMBAT.AbaisserSauvegarde.Non": "Lascia",
   "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Sottrai {formula}",
-  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: tiro salvezza di {name} contro {spell}, {total} → {sum} (CD {needed})"
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: tiro salvezza di {name} contro {spell}, {total} → {sum} (CD {needed})",
+  "DND5ECOMBAT.Deviation.SauvegardeRatee": "{item}: l'attacco manca",
+  "DND5ECOMBAT.Deviation.SauvegardeReussie": "{item}: resistito, il colpo va a segno",
+  "DND5ECOMBAT.Deviation.Perdue": "{item}: l'attacco è perso",
+  "DND5ECOMBAT.Deviation.Question": "L'attacco di {attacker} viene deviato: verso quale creatura?",
+  "DND5ECOMBAT.Deviation.Retour": "{item}: l'attacco si volge verso {name}",
+  "DND5ECOMBAT.Repli.Retour": "{item}: si ritira",
+  "DND5ECOMBAT.Repli.HorsPortee": "{item}: {name} è fuori portata",
+  "DND5ECOMBAT.Repli.SansArme": "{item}: nessuna arma per attaccare {name}"
 }

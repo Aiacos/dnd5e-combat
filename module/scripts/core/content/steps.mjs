@@ -52,6 +52,19 @@ function validateStep(step, at, errors) {
   // Arcana lot 8 (F12): `retarget` — the missed attack again, against another creature within `within` of the one missed.
   if ( (step.type === "retarget") && !(Number.isFinite(step.within) && (step.within > 0) && (typeof step.units === "string") && step.units
     && Object.keys(step).every(k => ["type", "within", "units"].includes(k))) ) errors.push(`${at}: "retarget" takes { within, units }`);
+  // Arcana family 4: `withdraw` — the reactor moves away from the source, up to `fraction` of its Speed, without provoking Opportunity
+  // Attacks (Masterful Shots: "half your Speed").
+  if ( (step.type === "withdraw") && !(Number.isFinite(step.fraction) && (step.fraction > 0) && (step.fraction <= 1)
+    && Object.keys(step).every(k => ["type", "fraction"].includes(k))) ) errors.push(`${at}: "withdraw" takes { fraction } (0 < fraction ≤ 1)`);
+  // Arcana family 4: `strike` — then a free weapon attack of that kind against the source, if it is within the weapon's range.
+  if ( (step.type === "strike") && !(["ranged", "melee"].includes(step.attack) && Object.keys(step).every(k => ["type", "attack"].includes(k))) ) {
+    errors.push(`${at}: "strike" takes { attack: "ranged"|"melee" }`);
+  }
+  // Arcana family 4: `deflect` — the attack made to miss lands on another creature within its range, with the same roll. No option.
+  if ( (step.type === "deflect") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "deflect" takes no option`);
+  // Arcana family 4: `miss.ifSourceFails` — the attack misses only if the attacker fails the reaction's saving throw.
+  if ( (step.type === "miss") && ("ifSourceFails" in step) && (step.ifSourceFails !== true) ) errors.push(`${at}.ifSourceFails: true or absent`);
+  if ( (step.type === "miss") && Object.keys(step).some(k => !["type", "ifSourceFails"].includes(k)) ) errors.push(`${at}: "miss" takes only ifSourceFails`);
   // §489 : la relance forcée n'a pas d'option.
   if ( (step.type === "reroll") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "reroll" takes no option`);
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
@@ -252,6 +265,11 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "absorb") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "absorb" requires the allyIsDamaged moment and a "use" reaction`);
       // §375 : `redirect` — sur un coup raté, l'attaquant refait la même attaque contre une créature que le réacteur agrippe.
       if ( isObject(s) && (s.type === "redirect") && !(d.on.includes("isMissed") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "redirect" requires the isMissed moment and a "use" reaction`);
+      // Arcana family 4: `withdraw` and `strike` follow a reaction taken when an attack misses the reactor (Masterful Shots).
+      if ( isObject(s) && ["withdraw", "strike"].includes(s.type) && !(d.on.includes("isMissed") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isMissed moment and a "use" reaction`);
+      // Arcana family 4: `deflect` sends the attack the reaction made miss onto another creature (Instinctive Charm).
+      if ( isObject(s) && (s.type === "deflect") && !(d.on.includes("isHit") && d.do.some(x => isObject(x) && (x.type === "miss"))) ) errors.push(`${at}.do: "deflect" requires the isHit moment and a "miss" step`);
+      if ( isObject(s) && (s.type === "miss") && (s.ifSourceFails === true) && !d.do.some(x => isObject(x) && (x.type === "use") && (x.target === "source")) ) errors.push(`${at}.do: "miss" with ifSourceFails requires a "use" reaction with target: "source"`);
       if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);
       if ( isObject(s) && (s.type === "interpose") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "interpose" requires the allyIsDamaged moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "bonus") && !(d.on.includes("allyAttacks") && preAttackReaction) ) errors.push(`${at}.do: "bonus" requires the allyAttacks moment and a "use" reaction`);

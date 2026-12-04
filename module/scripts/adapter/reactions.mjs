@@ -100,6 +100,12 @@ export function reactionOptions(actor, window, declarations) {
     intercept: stepsOf(d, "intercept").length > 0,   // O8d (§347) : Bouclier antiprojectiles
     reduceBonus: stepsOf(d, "reduce")[0]?.bonus ?? null,
     miss: stepsOf(d, "miss").length > 0,
+    // Arcana family 4: the miss holds only if the attacker fails the reaction's save; the attack then lands on another creature.
+    missIfSourceFails: stepsOf(d, "miss")[0]?.ifSourceFails === true,
+    deflect: stepsOf(d, "deflect").length > 0,
+    // Arcana family 4: after a reaction to a miss, a move away from the source (share of the Speed), then a weapon attack against it.
+    withdraw: stepsOf(d, "withdraw")[0]?.fraction ?? null,
+    strike: stepsOf(d, "strike")[0]?.attack ?? null,
     reroll: stepsOf(d, "reroll").length > 0,   // §489 : Parade d'un monstre — l'attaquant relance son jet
     free: step.free === true,   // §489 : la riposte d'une Parade ne coûte rien au budget
     penalty: stepsOf(d, "penalty")[0]?.formula ?? null,
@@ -461,7 +467,8 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   const counter = (results && (castLevel !== null)) ? await resolveCounter(actor, activity.item, castLevel) : null;
   return results ? { counter, reduce, penalty, bonus, disadvantage: option.disadvantage === true, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
     resist: option.resist === true,
-    uncrit: option.uncrit === true, miss: option.miss === true, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
+    uncrit: option.uncrit === true, miss: option.miss === true, missIfSourceFails: option.missIfSourceFails === true, deflect: option.deflect === true,
+    withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,
     cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true } : null;
 }

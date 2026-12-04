@@ -85,7 +85,11 @@ const DEFAULTS = Object.freeze({
   // §537 : a standing weapon mastery chosen (Tactical Master).
   standingMastery: { success: CORE_SOUNDS.tools, failure: null },
   // §594: the bearer of an effect moved willingly and the effect went off (the heavy thud, the damage card follows).
-  willingMove: { success: CORE_SOUNDS.thud, failure: null }
+  willingMove: { success: CORE_SOUNDS.thud, failure: null },
+  // Arcana family 4: an attack turned aside (Instinctive Charm) — the chime when it misses, the dull sound when the hit stands.
+  deflect: { success: CORE_SOUNDS.chime, failure: CORE_SOUNDS.dull },
+  // Arcana family 4: a reaction's move away from an attacker (Masterful Shots).
+  withdraw: { success: CORE_SOUNDS.dull, failure: null }
 });
 
 /** Le son par défaut de cette action et de cette issue (null : aucun). */

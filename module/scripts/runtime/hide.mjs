@@ -72,6 +72,23 @@ const hasStealthAttack = actor => actor.items.some(i => Object.values(contentOf(
 /** C12-i : Discret, Tireur embusqué — « si vous êtes caché et ratez un jet d'attaque, l'attaque ne vous révèle pas » (`sniper`). */
 const hasSniper = actor => actor.items.some(i => contentOf(i).entry?.sniper === true);
 
+/** Arcana family 4: Spell Subterfuge, Sneaky Casting — a rule of the actor's (`hiddenCasting`) that keeps it hidden when it casts. */
+const hasHiddenCasting = actor => actor.items.some(i => contentOf(i).entry?.hiddenCasting === true);
+
+/**
+ * Arcana family 4 (`hiddenCasting`): « casting a spell with a Verbal component or making a spell attack doesn't end that condition on you
+ * if you end the turn behind Three-Quarters Cover or Total Cover ». The hidden state stays, marked as the Stealth Attack's is: the end of
+ * the turn judges the cover (`stealthAttackCheck`). Out of combat there is no turn to end: it stays. Resolves to true if kept.
+ */
+async function keepHidingWhileCasting(actor, why) {
+  const effects = hiddenEffectsOf(actor);
+  if ( !effects.length || !actor.isOwner ) return false;
+  const fresh = effects.filter(e => !e.getFlag(MODULE_ID, "stealthAttack"));
+  if ( fresh.length ) await actor.updateEmbeddedDocuments("ActiveEffect", fresh.map(e => ({ _id: e.id, [`flags.${MODULE_ID}.stealthAttack`]: true })));
+  log(`hide: ${actor.name} stays hidden after a ${why} (Sneaky Casting: cover is judged at the end of the turn)`);
+  return true;
+}
+
 /**
  * §236 : rend l'état caché qu'un jet d'attaque a retiré (Attaque furtive) ; la fin du tour jugera l'abri. Rend true si rendu.
  * C12-i : `plain` — rendu tel quel, sans jugement d'abri en fin de tour (Tireur embusqué : le tir a raté).
@@ -184,7 +201,9 @@ async function onPostUse(activity, usageConfig) {
   // Un sort à composante verbale trahit la cachette.
   // Arcana lot 6: not when a rule of the caster waives it (`spellComponents`).
   if ( isSpellCast(activity.item) && activity.item.system.properties?.has("vocal") && !waivedFor(activity, usageConfig).has("vocal") ) {
-    await endHiding(actor, "spell with a Verbal component");
+    // Arcana family 4: Sneaky Casting (`hiddenCasting`) — kept until the end of the turn, where the cover is judged.
+    if ( hasHiddenCasting(actor) ) await keepHidingWhileCasting(actor, "spell with a Verbal component");
+    else await endHiding(actor, "spell with a Verbal component");
   }
 }
 
@@ -214,7 +233,10 @@ export function registerHide() {
   // « Vous cessez d'être caché aussitôt après… un jet d'attaque » : après le jet, qui a profité de l'invisibilité.
   route("dnd5e.rollAttackV2", (rolls, { subject }={}) => {
     const actor = subject?.actor;
-    if ( actor ) endHiding(actor, "attack roll").catch(err => console.error(`${MODULE_ID} | hide`, err));
+    // Arcana family 4: Sneaky Casting (`hiddenCasting`) — a spell attack keeps the hidden state until the end of the turn.
+    const spellAttack = subject?.attack?.type?.classification === "spell";
+    if ( actor && spellAttack && hasHiddenCasting(actor) ) keepHidingWhileCasting(actor, "spell attack").catch(err => console.error(`${MODULE_ID} | hide`, err));
+    else if ( actor ) endHiding(actor, "attack roll").catch(err => console.error(`${MODULE_ID} | hide`, err));
   }, { label: "hide: ends on attack roll" });
   route("combatTurnChange", (combat, prior) => enqueue(`stealthAttack:${prior?.combatantId}`, async () => { await stealthAttackCheck(combat, prior); await forgetKeptHiding(combat, prior); }),
     { executor: true, label: "Stealth Attack: cover not judged" });

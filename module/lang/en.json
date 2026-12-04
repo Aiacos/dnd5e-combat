@@ -3387,5 +3387,13 @@
   "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} succeeds on its saving throw against {spell} ({total} vs DC {needed}). Use {activity} ({left} left) to subtract {formula} from it?",
   "DND5ECOMBAT.AbaisserSauvegarde.Non": "Leave it",
   "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Subtract {formula}",
-  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: {name}'s saving throw against {spell}, {total} → {sum} (DC {needed})"
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: {name}'s saving throw against {spell}, {total} → {sum} (DC {needed})",
+  "DND5ECOMBAT.Deviation.SauvegardeRatee": "{item}: the attack misses",
+  "DND5ECOMBAT.Deviation.SauvegardeReussie": "{item}: resisted, the hit stands",
+  "DND5ECOMBAT.Deviation.Perdue": "{item}: the attack is lost",
+  "DND5ECOMBAT.Deviation.Question": "{attacker}'s attack turns aside: onto which creature?",
+  "DND5ECOMBAT.Deviation.Retour": "{item}: the attack turns onto {name}",
+  "DND5ECOMBAT.Repli.Retour": "{item}: falls back",
+  "DND5ECOMBAT.Repli.HorsPortee": "{item}: {name} is out of range",
+  "DND5ECOMBAT.Repli.SansArme": "{item}: no weapon to attack {name}"
 }
