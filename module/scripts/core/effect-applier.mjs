@@ -12,7 +12,7 @@
  */
 
 /** The kinds a row can be of — also the filter chips of the window, in this order. */
-export const ROW_KINDS = Object.freeze(["status", "spell", "feat", "equipment", "world", "other"]);
+export const ROW_KINDS = Object.freeze(["status", "spell", "feat", "equipment", "creature", "world", "other"]);
 
 /** dnd5e item types gathered under each kind (anything else: "other"). */
 const ITEM_KINDS = Object.freeze({
@@ -76,6 +76,40 @@ export function rowsFromIndex(pack, entries) {
 }
 
 /**
+ * The rows of one Actor compendium (a bestiary), from its index entries: the effects of each creature's items, and the creature's
+ * own. Kind `creature`: the window lists them only when the GM asks for the bestiaries.
+ * @param {{ id: string, label?: string, source?: string }} pack
+ * @param {object[]} entries   index entries: `{ _id, name, effects: [effect], items: [{ _id, name, type, effects: [effect] }] }`
+ * @returns {object[]}
+ */
+export function rowsFromActorIndex(pack, entries) {
+  const out = [];
+  const where = { pack: pack.id, packLabel: pack.label ?? pack.id, source: pack.source ?? "", kind: "creature" };
+  for ( const entry of entries ?? [] ) {
+    if ( !entry?._id ) continue;
+    const actor = `Compendium.${pack.id}.Actor.${entry._id}`;
+    const actorName = String(entry.name ?? "");
+    for ( const effect of Array.isArray(entry.effects) ? entry.effects : [] ) {
+      const uuid = `${actor}.ActiveEffect.${effect?._id}`;
+      const row = effectRow(effect, { key: uuid, uuid, itemName: null, itemType: null, actorName, ...where });
+      if ( row ) out.push(row);
+    }
+    for ( const item of Array.isArray(entry.items) ? entry.items : [] ) {
+      if ( !item?._id ) continue;
+      for ( const effect of Array.isArray(item.effects) ? item.effects : [] ) {
+        const uuid = `${actor}.Item.${item._id}.ActiveEffect.${effect?._id}`;
+        const row = effectRow(effect, { key: uuid, uuid, itemName: String(item.name ?? ""), itemType: item.type ?? null, actorName, ...where });
+        if ( row ) out.push(row);
+      }
+    }
+  }
+  return out;
+}
+
+/** Is this the key of a bestiary row (an effect inside an Actor compendium)? */
+export const isCreatureKey = key => /^Compendium\.[^.]+\.[^.]+\.Actor\./.test(String(key ?? ""));
+
+/**
  * The rows of the world's own items.
  * @param {{ uuid: string, name: string, type: string, effects: object[] }[]} items   each effect with its own `uuid`
  * @param {string} [label]   how the world is named in the source column
@@ -119,7 +153,7 @@ export const isApplicable = row => !!row && (row.type !== "enchantment");
  * @param {string} [filter.lang]          the locale of the sort
  * @returns {{ rows: object[], total: number }}  `total`: how many matched before the limit
  */
-export function filterRows(rows, { query="", kind=null, passive=false, limit=150, lang=undefined, favourites=[] }={}) {
+export function filterRows(rows, { query="", kind=null, passive=false, limit=150, lang=undefined, favourites=[], creatures=false }={}) {
   const starred = new Set(favourites ?? []);
   const words = searchable(query).split(" ").filter(Boolean);
   const first = words[0] ?? "";
@@ -127,14 +161,16 @@ export function filterRows(rows, { query="", kind=null, passive=false, limit=150
   for ( const row of rows ?? [] ) {
     if ( !isApplicable(row) ) continue;
     if ( row.transfer && !passive ) continue;
+    if ( (row.kind === "creature") && !creatures ) continue;
     if ( kind && (row.kind !== kind) ) continue;
     const name = searchable(row.name);
-    const hay = row.itemName ? `${name} ${searchable(row.itemName)}` : name;
+    const hay = [name, row.itemName ? searchable(row.itemName) : "", row.actorName ? searchable(row.actorName) : ""].join(" ");
     if ( !words.every(w => hay.includes(w)) ) continue;
     found.push({ row, starts: first && name.startsWith(first) ? 0 : 1, star: starred.has(row.key) ? 0 : 1 });
   }
   found.sort((a, b) => (a.star - b.star) || (a.starts - b.starts) || a.row.name.localeCompare(b.row.name, lang)
-    || String(a.row.itemName ?? "").localeCompare(String(b.row.itemName ?? ""), lang) || String(a.row.key).localeCompare(String(b.row.key)));
+    || String(a.row.itemName ?? "").localeCompare(String(b.row.itemName ?? ""), lang)
+    || String(a.row.actorName ?? "").localeCompare(String(b.row.actorName ?? ""), lang) || String(a.row.key).localeCompare(String(b.row.key)));
   return { rows: found.slice(0, Math.max(0, limit)).map(f => f.row), total: found.length };
 }
 
@@ -150,7 +186,7 @@ export function warningsOf(row, loaded=null) {
   if ( !row || row.status ) return out;
   if ( row.transfer ) out.push("passive");
   if ( loaded && !loaded.changes && !row.statuses.length ) out.push("marker");
-  if ( row.itemName ) out.push("bare");
+  if ( row.itemName || row.actorName ) out.push("bare");
   return out;
 }
 

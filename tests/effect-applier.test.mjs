@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ROW_KINDS, DURATION_PRESETS, bareCopy, distinctActors, durationData, durationSummary, filterRows, isAppliedCopy, isApplicable,
-  kindOfItemType, recipients, RECENT_MAX, cleanMemos, memoOf, openingRows, pushRecent, statusKey, toggleEffectFavourite, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems, searchable, validCustom, warningsOf
+  isCreatureKey, kindOfItemType, recipients, rowsFromActorIndex, RECENT_MAX, cleanMemos, memoOf, openingRows, pushRecent, statusKey, toggleEffectFavourite, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems, searchable, validCustom, warningsOf
 } from "../module/scripts/core/effect-applier.mjs";
 
 const SPELLS = { id: "any.spells", type: "Item", label: "Spells", source: "Any Book" };
@@ -178,6 +178,36 @@ describe("effect applier: who receives it", () => {
     const targets = [{ actor: "a", immune: [] }, { actor: "b", immune: ["charmed"] }];
     expect(recipients(targets)).toEqual({ apply: ["a"], skipped: ["b"] });
     expect(recipients(targets, true)).toEqual({ apply: ["a", "b"], skipped: [] });
+  });
+});
+
+describe("effect applier: bestiaries", () => {
+  const BEASTS = { id: "any.beasts", label: "Beasts", source: "Any Bestiary" };
+  const creatures = rowsFromActorIndex(BEASTS, [
+    { _id: "actor00000000001", name: "Test Griffon", effects: [{ _id: "eff00000000000a1", name: "Keen Sight", img: "k.webp", transfer: true }],
+      items: [{ _id: "item0000000000a1", name: "Rend", type: "weapon", effects: [{ _id: "eff00000000000a2", name: "Gripped", img: "g.webp", statuses: ["grappled"] }, { name: "no id" }] },
+        { name: "no id" }, { _id: "item0000000000a2", name: "Empty", effects: [] }] },
+    { name: "broken" }
+  ]);
+
+  it("reads the effects of a creature's items and its own", () => {
+    expect(creatures.map(r => r.name)).toEqual(["Keen Sight", "Gripped"]);
+    expect(creatures[0]).toMatchObject({ uuid: "Compendium.any.beasts.Actor.actor00000000001.ActiveEffect.eff00000000000a1", kind: "creature", actorName: "Test Griffon", itemName: null, transfer: true });
+    expect(creatures[1]).toMatchObject({ uuid: "Compendium.any.beasts.Actor.actor00000000001.Item.item0000000000a1.ActiveEffect.eff00000000000a2", itemName: "Rend",
+      actorName: "Test Griffon", source: "Any Bestiary", statuses: ["grappled"] });
+    expect(isCreatureKey(creatures[1].key)).toBe(true);
+    expect(isCreatureKey("Compendium.any.spells.Item.item000000000001.ActiveEffect.eff0000000000001")).toBe(false);
+    expect(isCreatureKey("status:prone")).toBe(false);
+  });
+
+  it("lists them only when asked, and finds them by the creature's name", () => {
+    const rows = [...rowsFromIndex(SPELLS, ENTRIES), ...creatures];
+    expect(filterRows(rows).rows.map(r => r.name)).toEqual(["Blessed", "Held"]);
+    expect(filterRows(rows, { creatures: true }).rows.map(r => r.name)).toEqual(["Blessed", "Gripped", "Held"]);
+    expect(filterRows(rows, { creatures: true, query: "griffon" }).rows.map(r => r.name)).toEqual(["Gripped"]);
+    expect(filterRows(rows, { creatures: true, kind: "creature", passive: true }).rows.map(r => r.name)).toEqual(["Gripped", "Keen Sight"]);
+    expect(filterRows(rows, { kind: "creature" }).rows).toEqual([]);
+    expect(warningsOf(creatures[0])).toEqual(["passive", "bare"]);
   });
 });
 

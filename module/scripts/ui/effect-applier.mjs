@@ -13,7 +13,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import {
-  CUSTOM_EXPIRIES, CUSTOM_UNITS, DURATION_PRESETS, ROW_KINDS, durationSummary, filterRows, openingRows, pushRecent, toggleEffectFavourite,
+  CUSTOM_EXPIRIES, CUSTOM_UNITS, DURATION_PRESETS, ROW_KINDS, durationSummary, filterRows, isCreatureKey, openingRows, pushRecent, toggleEffectFavourite,
   validCustom, warningsOf
 } from "../core/effect-applier.mjs";
 import { effectRows, loadRowEffect } from "../adapter/effect-applier.mjs";
@@ -32,7 +32,7 @@ const windowId = "das-effect-applier";
 const LIMIT = 150;
 
 /** What the GM chose last on this client, offered again at the next opening (the tokens and the search are not kept). */
-let remembered = { preset: "own", custom: { value: 1, units: "rounds", expiry: "turnStart" }, kind: null, passive: false };
+let remembered = { preset: "own", custom: { value: 1, units: "rounds", expiry: "turnStart" }, kind: null, passive: false, creatures: false };
 
 /** A stored duration in words: « 1 min », « until the end of its next turn », « — ». */
 function durationText(duration) {
@@ -62,6 +62,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
     this.query = "";
     this.kind = remembered.kind;
     this.passive = remembered.passive;
+    this.creatures = remembered.creatures;   // the bestiaries' effects too
     this.selected = null;      // the picked row
     this.loaded = null;        // { key, changes } of the picked row once read
     this.preset = remembered.preset;
@@ -98,6 +99,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       <div class="das-effect-applier__filters">
         <div class="das-effect-applier__chips" role="group">${kinds}</div>
         <label class="check"><input type="checkbox" name="passive"> ${esc(loc("Applicateur.Passifs"))}</label>
+        <label class="check" data-tooltip="${esc(loc("Applicateur.BestiairesAide"))}"><input type="checkbox" name="creatures"> ${esc(loc("Applicateur.Bestiaires"))}</label>
       </div>
       <div class="das-effect-applier__list" role="listbox" aria-label="${esc(loc("Applicateur.Titre"))}"></div>
       <section class="das-effect-applier__detail"></section>
@@ -115,6 +117,14 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
     root.addEventListener("change", event => {
       const input = event.target;
       if ( input.name === "passive" ) { this.passive = input.checked; this.#paintList(); }
+      else if ( input.name === "creatures" ) {
+        this.creatures = input.checked;
+        remembered.creatures = this.creatures;
+        if ( !this.creatures && (this.kind === "creature") ) this.kind = null;
+        this.#paintFilters();
+        if ( this.creatures && !this.info?.creatures ) this.#load();
+        else this.#paintList();
+      }
       else if ( input.name === "force" ) { this.force = input.checked; this.#paintApply(); }
       else if ( input.name === "customUnits" ) this.custom.units = input.value;
       else if ( input.name === "customExpiry" ) this.custom.expiry = input.value;
@@ -166,7 +176,10 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
     this.rows = null;
     this.#paintList();
     try {
-      const { rows, ...info } = await effectRows({ refresh });
+      // The bestiaries are read when the GM asks for them, or when a favourite or a recent row comes from one.
+      const memory = this.#memory();
+      const creatures = this.creatures || [...memory.effects, ...memory.recents].some(memo => isCreatureKey(memo?.key));
+      const { rows, ...info } = await effectRows({ refresh, creatures });
       this.rows = rows;
       this.info = { ...info, rows: rows.length };
     } catch(err) {
@@ -186,13 +199,15 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       chip.textContent = loc(`Applicateur.Sorte.${kind ?? "all"}`);
       chip.classList.toggle("on", kind === this.kind);
       chip.setAttribute("aria-pressed", String(kind === this.kind));
+      if ( kind === "creature" ) chip.hidden = !this.creatures;
     }
     root.querySelector("input[name=passive]").checked = this.passive;
+    root.querySelector("input[name=creatures]").checked = this.creatures;
   }
 
   /** One row of the list: a star (favourite or not), then what a click picks. A favourite whose source is gone can only be unstarred. */
   #rowHtml(row, starred) {
-    const from = row.status ? loc("Applicateur.Sorte.status") : [row.itemName, row.missing ? loc("Applicateur.Favori.Absent") : row.source].filter(Boolean).join(" · ");
+    const from = row.status ? loc("Applicateur.Sorte.status") : [row.itemName, row.actorName, row.missing ? loc("Applicateur.Favori.Absent") : row.source].filter(Boolean).join(" · ");
     const on = !row.missing && (this.selected?.key === row.key);
     const star = starred.has(row.key);
     const label = loc(star ? "Applicateur.Favori.Retirer" : "Applicateur.Favori.Ajouter", { name: row.name });
@@ -216,7 +231,8 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
     const opening = openingRows(this.rows, this.#memory());
     this.memos = new Map(opening.favourites.map(row => [row.key, row]));
     const starred = new Set(opening.keys);
-    const { rows, total } = filterRows(this.rows, { query: this.query, kind: this.kind, passive: this.passive, limit: LIMIT, lang: game.i18n.lang, favourites: opening.keys });
+    const { rows, total } = filterRows(this.rows, { query: this.query, kind: this.kind, passive: this.passive, limit: LIMIT, lang: game.i18n.lang, favourites: opening.keys,
+      creatures: this.creatures });
     list.dataset.total = String(total);
     const section = (id, title, items) => items.length ? `<h4 class="das-effect-applier__section" data-section="${id}">${esc(loc(title))}</h4>${items.map(row => this.#rowHtml(row, starred)).join("")}` : "";
     // Nothing typed, no kind chosen: the favourites, the recents, then everything.
@@ -271,7 +287,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       <button type="button" class="das-link" data-do="undo">${esc(loc("Applicateur.Retirer"))}</button></p>` : "";
     if ( !row ) { detail.innerHTML = `<p class="das-muted">${esc(loc("Applicateur.Choisir"))}</p>${last}`; return; }
     const warnings = this.loaded?.missing ? [loc("Applicateur.Introuvable")]
-      : warningsOf(row, this.loaded).map(code => loc(`Applicateur.Avert.${code}`, { item: row.itemName ?? "" }));
+      : warningsOf(row, this.loaded).map(code => loc(`Applicateur.Avert.${code}`, { item: row.itemName ?? row.actorName ?? "" }));
     const immune = this.#immune();
     const names = id => game.i18n.localize(CONFIG.statusEffects.find(s => s.id === id)?.name ?? id);
     const immunity = immune.length ? `<p class="das-effect-applier__warning"><i class="fa-solid fa-shield-halved"></i> ${esc(loc("Applicateur.Avert.immune", {
@@ -317,7 +333,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       else if ( result.applied.length ) {
         this.last = result;
         await game.settings.set(MODULE_ID, RECENT_SETTING, pushRecent(read(RECENT_SETTING, []), this.selected)).catch(() => {});
-        remembered = { preset: this.preset, custom: { ...this.custom }, kind: this.kind, passive: this.passive };
+        remembered = { preset: this.preset, custom: { ...this.custom }, kind: this.kind, passive: this.passive, creatures: this.creatures };
       }
     } catch(err) {
       console.error(`${MODULE_ID} | effect applier`, err);
@@ -345,7 +361,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
 
   /** For tests and for `api.ui.effectApplier`: what the window holds now. */
   get state() {
-    return { rows: this.rows?.length ?? null, info: this.info, query: this.query, kind: this.kind, passive: this.passive,
+    return { rows: this.rows?.length ?? null, info: this.info, query: this.query, kind: this.kind, passive: this.passive, creatures: this.creatures,
       selected: this.selected?.key ?? null, read: !!this.selected && (!!this.selected.status || (this.loaded?.key === this.selected.key)),
       busy: this.busy, force: this.force, custom: { ...this.custom }, preset: this.preset, last: this.last, targets: this.targets.map(t => t.actor.uuid) };
   }

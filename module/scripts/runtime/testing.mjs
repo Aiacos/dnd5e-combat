@@ -779,13 +779,13 @@ async function combatOutcome({ action="read", combatId=null, tokenId=null }={}) 
 /**
  * §628 — The GM's effect applier, driven as the GM does through its window (opened by the public `api.ui.effectApplier`, kept open
  * from one call to the next). `open`: a new window on `tokenIds`; then, in order: `refresh`, `search` (the text typed), `kind` (a
- * chip: a kind of `ROW_KINDS`, null for « All »), `passive` (the checkbox), `pick` (a row: its key, its name, or `{ name, from }`
+ * chip: a kind of `ROW_KINDS`, null for « All »), `passive` and `creatures` (the checkboxes: passive effects, bestiaries), `pick` (a row: its key, its name, or `{ name, from }`
  * where `from` is part of its source line), `preset` (a duration button), `custom` (`{ value, units, expiry }` typed for the preset
  * `custom`), `force` (the immune checkbox), `doubleClick` (a row, as `pick`: applies it with its own duration), `apply`, `undo`,
  * `star` (a row, as `pick`, or the key of a favourite whose source is gone: its star is clicked).
  * Returns what the window shows; `close`: it is closed before returning.
  */
-async function effectApplier({ tokenIds=null, open=false, refresh=false, search=null, kind, passive=null, pick=null, preset=null, custom=null,
+async function effectApplier({ tokenIds=null, open=false, refresh=false, search=null, kind, passive=null, creatures=null, pick=null, preset=null, custom=null,
   force=null, doubleClick=null, apply=false, undo=false, star=null, close=false }={}) {
   gmOnly();
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -814,6 +814,7 @@ async function effectApplier({ tokenIds=null, open=false, refresh=false, search=
   if ( search !== null ) type(root.querySelector("input[name=query]"), search);
   if ( kind !== undefined ) root.querySelector(`[data-kind="${kind ?? ""}"]`).click();
   if ( passive !== null ) { const box = root.querySelector("input[name=passive]"); if ( box.checked !== passive ) box.click(); }
+  if ( creatures !== null ) { const box = root.querySelector("input[name=creatures]"); if ( box.checked !== creatures ) { box.click(); await idle(); } }
   if ( pick ) { rowOf(pick).click(); await until(() => app.state.read, "the reading of the picked effect"); }
   if ( preset ) root.querySelector(`[data-preset="${preset}"]`).click();
   if ( custom ) {
@@ -855,7 +856,8 @@ async function effectApplier({ tokenIds=null, open=false, refresh=false, search=
     sections: Array.from(list.querySelectorAll(".das-effect-applier__section"), el => ({ id: el.dataset.section, title: el.textContent.trim() })),
     stored: { favourites: game.settings.get(MODULE_ID, "effectApplierFavourites"), recents: game.settings.get(MODULE_ID, "effectApplierRecent"),
       statuses: game.settings.get(MODULE_ID, "quickConditionFavourites") },
-    kind: state.kind, passive: state.passive, selected: state.selected, preset: state.preset, custom: state.custom, force: state.force,
+    kind: state.kind, passive: state.passive, creatures: state.creatures, chips: Array.from(root.querySelectorAll("[data-kind]")).filter(el => !el.hidden).map(el => el.dataset.kind),
+    selected: state.selected, preset: state.preset, custom: state.custom, force: state.force,
     warnings: Array.from(root.querySelectorAll(".das-effect-applier__warning"), el => el.textContent.trim()),
     forceBox: !!root.querySelector("input[name=force]"),
     presets: Array.from(root.querySelectorAll("[data-preset]"), el => ({ id: el.dataset.preset, label: el.textContent.trim(), on: el.classList.contains("on") })),

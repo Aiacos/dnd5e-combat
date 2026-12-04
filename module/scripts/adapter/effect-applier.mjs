@@ -8,13 +8,15 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { eligibleStatuses } from "../core/quick-conditions.mjs";
-import { bareCopy, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems } from "../core/effect-applier.mjs";
+import { bareCopy, rowsFromActorIndex, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems } from "../core/effect-applier.mjs";
 
 /** The index fields that describe an embedded effect (client/documents/collections/compendium-collection.mjs `getIndex`). */
 const EFFECT_FIELDS = ["name", "img", "type", "transfer", "statuses", "duration"];
 
 let cache = null;      // { rows, at }
 let building = null;   // the promise of the index being built
+let creatureCache = null;      // the same for the bestiaries, read only when the GM asks for them
+let creatureBuilding = null;
 
 /** The title of the package a compendium comes from. */
 function sourceOf(pack) {
@@ -47,6 +49,21 @@ async function rowsOfPack(pack) {
   }
 }
 
+/**
+ * The rows of one bestiary (measured on 2026-12-04, Foundry 14.371: the effects of the actors' items come through the index too —
+ * 16 Actor compendiums, 5 858 effects, 0.8 s; 2 481 = 2 481 against the documents of one of them).
+ */
+async function rowsOfActorPack(pack) {
+  const meta = { id: pack.collection, label: pack.title ?? pack.metadata?.label ?? pack.collection, source: sourceOf(pack) };
+  try {
+    const index = await pack.getIndex({ fields: [...EFFECT_FIELDS.map(f => `effects.${f}`), ...EFFECT_FIELDS.map(f => `items.effects.${f}`), "items.name", "items.type"] });
+    return rowsFromActorIndex(meta, Array.from(index, e => ({ _id: e._id, name: e.name, effects: e.effects ?? [], items: e.items ?? [] })));
+  } catch(err) {
+    console.warn(`${MODULE_ID} | effect applier: bestiary ${pack.collection} not indexed`, err);
+    return [];
+  }
+}
+
 /** The rows of the statuses, read at each call: a module may declare one while the world runs. */
 export function statusRows() {
   const statuses = eligibleStatuses(CONFIG.statusEffects).map(s => ({ ...s, name: game.i18n.localize(s.name) }));
@@ -62,11 +79,21 @@ function worldRows() {
 
 /**
  * Every row the applier can offer: statuses (fresh), then the effects of the world's items and of the Item and ActiveEffect
- * compendiums (from the session's index). `{ refresh: true }` rebuilds the index.
- * @returns {Promise<{ rows: object[], packs: number, ms: number, at: number }>}
+ * compendiums (from the session's index). `{ refresh: true }` rebuilds the index. `{ creatures: true }`: the effects of the Actor
+ * compendiums (the bestiaries) too, last, from their own index.
+ * @returns {Promise<{ rows: object[], packs: number, ms: number, at: number, creatures: { rows: number, packs: number, ms: number }|null }>}
  */
-export async function effectRows({ refresh=false }={}) {
-  if ( refresh ) cache = null;
+export async function effectRows({ refresh=false, creatures=false }={}) {
+  if ( refresh ) { cache = null; creatureCache = null; }
+  if ( creatures && !creatureCache ) {
+    creatureBuilding ??= (async () => {
+      const started = performance.now();
+      const packs = game.packs.filter(p => p.documentName === "Actor");
+      const lists = await Promise.all(packs.map(rowsOfActorPack));
+      return { rows: lists.flat(), packs: packs.length, ms: Math.round(performance.now() - started) };
+    })().finally(() => { creatureBuilding = null; });
+    creatureCache = await creatureBuilding;
+  }
   if ( !cache ) {
     building ??= (async () => {
       const started = performance.now();
@@ -76,12 +103,15 @@ export async function effectRows({ refresh=false }={}) {
     })().finally(() => { building = null; });
     cache = await building;
   }
-  return { ...cache, rows: [...statusRows(), ...worldRows(), ...cache.rows] };
+  const beasts = creatures ? creatureCache : null;
+  return { ...cache, rows: [...statusRows(), ...worldRows(), ...cache.rows, ...(beasts?.rows ?? [])],
+    creatures: beasts ? { rows: beasts.rows.length, packs: beasts.packs, ms: beasts.ms } : null };
 }
 
 /** Forgets the index: the next opening rebuilds it (a compendium changed). */
 export function forgetEffectIndex() {
   cache = null;
+  creatureCache = null;
 }
 
 /**
