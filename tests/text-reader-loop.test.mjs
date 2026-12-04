@@ -236,3 +236,29 @@ describe("family 6: paste hygiene", () => {
     expect(dmg("On a hit, the target takes 1d6 + 1d8 Fire damage.")).toEqual([["1d6 + 1d8", "fire"]]);
   });
 });
+
+describe("family 7: area wordings", () => {
+  const areas = body => read(body).statements.areas.map(a => [a.shape, a.size, ...(a.width ? [a.width] : []), ...(a.fit ? [a.fit] : [])]);
+  const terrain = body => read(body).mechanics.filter(m => m.kind === "difficultTerrain").map(m => m.confidence);
+  it("reads a square and a flat circle, and difficult terrain on them is no longer a guess", () => {
+    expect(areas("Thorny vines sprout in a 15-foot square within range. For the duration, they turn the ground in the area into Difficult Terrain.")).toEqual([["square", 15]]);
+    expect(terrain("Thorny vines sprout in a 15-foot square within range. For the duration, they turn the ground in the area into Difficult Terrain.")).toEqual(["exact"]);
+    expect(areas("The ground shakes in a 50-foot-radius circle centered on a point you choose. The area is Difficult Terrain.")).toEqual([["circle", 50]]);
+    expect(areas("Slime covers a 20-foot-square area of the floor.")).toEqual([["square", 20]]);
+  });
+  it("reads a radius said with « with a N-foot radius » and a bare 2014 radius", () => {
+    expect(areas("You create a ring with a 5-foot radius on the ground.")).toEqual([]);
+    expect(areas("You weave a circle with a 5-foot radius on the ground.")).toEqual([["circle", 5]]);
+    expect(areas("Frost spreads on the ground in a 10-foot radius around you.")).toEqual([["radius", 10]]);
+    expect(areas("Mud wells up in a 20-foot radius centered on a point you can see.")).toEqual([["sphere", 20, "nearest"]]);
+    expect(areas("The stone sheds bright light in a 20-foot radius centered on you.")).toEqual([]);
+  });
+  it("reads a line given width first", () => {
+    expect(areas("A beam of heat shoots out in a 5-foot-wide, 60-foot-long Line.")).toEqual([["line", 60, 5]]);
+  });
+  it("does not take an example, one shape among several, or a single 5-foot square for the spell's area", () => {
+    expect(areas("You shape the area as one 40-foot square, one hundred 5-foot squares, or sixteen 10-foot squares.")).toEqual([]);
+    expect(areas("For example, if you affect a 40-foot square, you can raise a pillar.")).toEqual([]);
+    expect(areas("A glyph fills one 5-foot square; a creature that enters it is warned.")).toEqual([]);
+  });
+});

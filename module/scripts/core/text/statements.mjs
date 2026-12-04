@@ -121,6 +121,15 @@ export function readAreas(text) {
     const shape = keyOf("shape", shapeWord);
     const feet = toFeet(size, unit);
     if ( !shape || !feet || out.some(o => (o.start <= m.index) && (o.end > m.index)) ) return;
+    // An example or one shape among several the caster picks ("one 50-foot square, … or twenty-five 10-foot squares", "For example,
+    // if you affect a 40-foot square") is not the spell's area.
+    const sentenceBefore = text.slice(Math.max(0, m.index - 120), m.index).split(/[.!?]\s/).at(-1);
+    const sentenceAfter = text.slice(m.index + m[0].length, m.index + m[0].length + 160).split(/[.!?](?:\s|$)/)[0];
+    if ( /\b(?:for example|such as)\b/i.test(sentenceBefore) ) return;
+    // "one 5-foot square" is one space of the grid (where a creature stands), not an area to place.
+    if ( (shape === "square") && (feet.feet <= 5) ) return;
+    if ( new RegExp(String.raw`(?:,|\bor) (?:[a-z-]+ ){0,3}${NUM}-(?:foot|feet)\b`, "i").test(sentenceAfter) ) return;
+    if ( new RegExp(String.raw`${NUM}-(?:foot|feet)\b[^.]*(?:,|\bor) (?:[a-z-]+ ){1,3}$`, "i").test(sentenceBefore) ) return;
     const more = {};
     for ( const [k, v] of Object.entries(extra) ) {
       const f = v ? toFeet(v[0], v[1]) : null;
@@ -137,12 +146,32 @@ export function readAreas(text) {
   for ( const m of text.matchAll(new RegExp(String.raw`\b(${SHAPE}) that is (${NUM}) (?:feet|foot) (?:tall|high) with a (${NUM})-foot radius\b`, "gi")) ) {
     add(m, m[1], m[3], "ft", { height: [m[2], "ft"] });
   }
+  // "a circle with a 5-foot radius", "a sphere of water with a 5-foot radius".
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${SHAPE})(?: of [a-z]+)? with an? (${NUM})-foot radius\b`, "gi")) ) {
+    add(m, m[1], m[2], "ft");
+  }
+  // "a 20-foot-square area" (the hyphenated form; "a 20-foot square" is read above). Not "a 5-foot-square space / section / panel":
+  // a place or a piece of something, not the spell's area.
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-square area\b`, "gi")) ) add(m, "square", m[1], "ft");
+  // A bare radius (2014): "in a 10-foot radius around you" is an Emanation; "in a 30-foot radius centered on a point" has no shape
+  // word, the nearest is a Sphere (a guess). Never a light's radius ("Bright Light in a 20-foot radius" is not an area).
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(?:in|within) an? (${NUM})-foot radius (around you|centered on you|centered on (?:a|that|the) point)\b`, "gi")) ) {
+    if ( /\blight\b[^.,;]*$/i.test(text.slice(Math.max(0, m.index - 40), m.index)) ) continue;
+    const self = /you$/i.test(m[2]);
+    const before = out.length;
+    add(m, self ? "emanation" : "sphere", m[1], "ft");
+    if ( !self && (out.length > before) ) out.at(-1).fit = "nearest";
+  }
   // "a Line 100 feet long and 5 feet wide", "100-foot-long, 5-foot-wide Line".
   for ( const m of text.matchAll(new RegExp(String.raw`\bLine(?: of [a-z ]+?)? (${NUM}) (?:feet|foot) long and (${NUM}) (?:feet|foot) wide`, "gi")) ) {
     add(m, "line", m[1], "ft", { width: [m[2], "ft"] });
   }
   for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-long,? (?:and )?(${NUM})-foot-wide Line\b`, "gi")) ) {
     add(m, "line", m[1], "ft", { width: [m[2], "ft"] });
+  }
+  // The width first: "a 5-foot-wide, 60-foot-long Line".
+  for ( const m of text.matchAll(new RegExp(String.raw`\b(${NUM})-foot-wide,? (?:and )?(${NUM})-foot-long Line\b`, "gi")) ) {
+    add(m, "line", m[2], "ft", { width: [m[1], "ft"] });
   }
   // An area given as box dimensions, with no shape word: "The area can be up to 30 feet long, up to 10 feet wide, and up to 10 feet
   // tall". dnd5e has no box: the nearest of its areas is a Line (length and width), the height kept (`fit: "nearest"`, a guess).
