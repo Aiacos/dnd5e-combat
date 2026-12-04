@@ -443,7 +443,8 @@ const RULE_READERS = [
     const m = /\b(?:is|are|becomes?|into|counts? as) Difficult ?Terrain\b(?: (?:for (?:your enemies|creatures (?:other than you|hostile to you))))?/i.exec(s);
     if ( !m ) return [];
     if ( /\b(?:move across|moving across|as if (?:they|it) were|unaffected by|without it counting|into (?:ordinary|normal) terrain|already Difficult ?Terrain)\b/i.test(s) ) return [];
-    const zone = /\b(?:the|that|its|this) (?:area|ground|Sphere|Cube|Cylinder|Emanation|square|circle)\b|\bthe ground\b/i.test(s.slice(0, m.index + m[0].length));
+    // §622: also a wall's space ("The wall's space is Difficult Terrain").
+    const zone = /\b(?:the|that|its|this) (?:area|ground|Sphere|Cube|Cylinder|Emanation|square|circle)\b|\bthe ground\b|\b(?:the wall's|its) space\b/i.test(s.slice(0, m.index + m[0].length));
     if ( !ctx.has.area && !zone ) return [];
     const values = /\bfor (?:your enemies|creatures (?:other than you|hostile to you))/i.test(m[0]) ? { enemiesOnly: true } : {};
     // Something the caster may do ("you can turn…", "or vice versa"), not what the area is: a guess.
@@ -551,6 +552,21 @@ const RULE_READERS = [
     }
     const commanded =/\bfollow the command\b|\bmust use its (?:action|movement|turn)\b|\btakes the Dash action and moves away\b|\bspends its turn moving away\b/i.exec(s);
     if ( commanded ) out.push({ kind: "commandedTurn", values: {}, confidence: "exact" });
+    // §622: a wall the spell raises (the engine plays walls — `thinWall`, `cellWall`, `walls` — and no recipe writes them yet), and
+    // what the text says of it afterwards ("The wall provides Three-Quarters Cover", "The wall can have any shape").
+    const raised = /\b(?:An?|One) (?:[A-Za-z-]+ ){0,4}wall\b[^.]*?\b(?:appears|springs into existence|rises|forms)\b|\bYou (?:create|conjure|raise|make) (?:an?|one) (?:[A-Za-z-]+ ){0,4}wall\b|\bwall of [a-z]+ (?:appears|springs into existence)\b/i.exec(s);
+    if ( raised ) ctx.wall = true;
+    const said = !raised && (ctx.wall || /\bwall\b/i.test(ctx.name ?? "")) && /^(?:[^.]*?\b)?(?:The|the|this) wall\b(?:'s)?/.test(s)
+      && !/\b(?:walls or trees|sections? of wall|floor, wall, or ceiling)\b/i.test(s);
+    if ( raised || said ) out.push({ kind: "wall", values: {}, confidence: "exact" });
+    // §622: the caster commands creatures it made or controls ("you can take a Bonus Action to mentally command any creature you
+    // made", "the demon continues to obey you", "command the target to take a Reaction"): by hand.
+    const command = /\b(?:mentally )?command (?:the|any|a|each|that) (?:creatures?|target|servant|undead|devil|demon|spirit)\b|\b(?:continues to |must )?obeys? (?:you|any command|your commands?)\b|\bimmune to your (?:verbal )?commands\b|\bcarry out your commands?\b/i.exec(s);
+    if ( command && !commanded ) out.push({ kind: "commandCreature", values: {}, confidence: "exact" });
+    // §622: what a Charmed or Frightened creature does, or what ends it, beyond the condition itself ("If the target damages the
+    // Charmed creature, …", "While Charmed in this way, …", "regards you as a friendly acquaintance").
+    const behaves = /\b(?:the|that|a|an?|each) (?:Frightened or Charmed|Charmed or Frightened|Charmed|Frightened) (?:creature|target)\b|\bWhile (?:Charmed|Frightened)\b|\bregards? you as (?:a |its )?friendly\b|\bcan(?:'|no)t willingly move (?:closer to|toward)\b/i.exec(s);
+    if ( behaves ) out.push({ kind: "conditionBehaviour", values: {}, confidence: "exact" });
     // §620: clauses understood and played by hand (nothing in the engine or dnd5e's data holds them).
     // An object the spell creates and the caster then uses (a blade, a hand, a rift): placed by the GM.
     const made = /\bYou (?:create|conjure) an? (?:[a-z-]+ ){0,4}?(?:blade|weapon|sword|hand|orb|rift|construct|object)\b[^.]*/i.exec(s);
@@ -858,7 +874,7 @@ export function readText({ html=null, text=null, language=null, header=null, act
   if ( rulesRead && (head.nature !== "creature") ) {
     // `nature`: a spell, a feat, an item… (who carries a rule); `self`: a "Self" range (the caster bears the effect); `statuses`: the
     // conditions read so far (a later "A Restrained creature can…" or "The target … can make a check" speaks of them).
-    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration, range: head.fields.range ?? null,
+    const ctx = { activities, effects, previous: "", nature: head.nature, self: head.fields.range?.units === "self", concentration: !!head.fields.concentration, range: head.fields.range ?? null, name: head.name?.value ?? "",
       get statuses() { return [...new Set(mechanics.filter(m => m.kind === "outcomeStatus").map(m => m.values.status))]; },
       has: { save: !!statements.saves.length || saveActivities.length > 0, attack: !!statements.attacks.length || activities.some(a => a.type === "attack"),
         area: !!statements.areas.length || activities.some(a => a.template) }, area: statements.areas[0] ?? null };

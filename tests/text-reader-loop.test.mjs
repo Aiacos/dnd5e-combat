@@ -381,3 +381,29 @@ describe("family 9: teleportation and forced movement", () => {
     expect(r.unread).toEqual([]);
   });
 });
+
+describe("family 10: walls and mind control", () => {
+  const named = (name, body) => readText({ text: [name, "4th-level evocation", "Casting Time: 1 action", "Range: 120 feet", "Components: V, S",
+    "Duration: Concentration, up to 10 minutes", body].join("\n"), language: "fr" });
+  const of = (r, kind) => r.mechanics.filter(m => m.kind === kind);
+
+  it("reads a wall the spell raises, and what the text says of it, as by hand with no recipe (the engine plays walls)", () => {
+    const r = named("Wall of Embers", "A glowing wall of embers springs into existence at a point you choose within range. The wall can be up to 60 feet long and 10 feet high. The wall provides Three-Quarters Cover, and its space is Difficult Terrain.");
+    expect(of(r, "wall").map(m => [m.status, m.reason])).toEqual([["manual", "noRecipe"], ["manual", "noRecipe"], ["manual", "noRecipe"]]);
+    expect(of(r, "difficultTerrain")).toHaveLength(1);
+    expect(r.unread).toEqual([]);
+  });
+
+  it("does not take a wall named in passing for the spell's wall", () => {
+    const r = named("Sticky Strands", "If the strands aren't anchored between two solid masses (such as walls or trees) or layered across a floor, wall, or ceiling, the strands collapse.");
+    expect(of(r, "wall")).toEqual([]);
+  });
+
+  it("puts commanding a made creature and a Charmed creature's behaviour by hand", () => {
+    const r = named("Bone Legion", "As a Bonus Action on each of your turns, you can mentally command any creature you made with this spell if it is within 60 feet of you. On a failed save, the spirit continues to obey you.");
+    expect(of(r, "commandCreature").length).toBe(2);
+    const c = named("Velvet Bond", "A creature you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. While Charmed in this way, the target regards you as a friendly acquaintance. If you or your companions damage the Charmed creature, it can repeat the saving throw.");
+    expect(of(c, "conditionBehaviour").map(m => m.status)).toEqual(["manual", "manual"]);
+    expect(c.unread).toEqual([]);
+  });
+});
