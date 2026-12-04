@@ -177,6 +177,10 @@
  *                                               le porteur de l'objet peut changer en réussite une sauvegarde ratée contre un
  *                                               sort (de ces écoles ; qui ne cible que lui), sur les utilisations de cette
  *                                               activité de l'objet — demandé, jamais d'office (Bâton d'envoûtement)
+ *     lowersSave?: { activity }                 Arcana family 3: when a creature the bearer sees succeeds on the first save of a
+ *                                               spell the bearer cast, the bearer may use this activity (paid as its data says)
+ *                                               and subtract its roll from that save, once per cast (Tenacious Spell;
+ *                                               core/lowers-save.mjs)
  *     saveReflect?: { activity, schools?, singleTarget? }
  *                                               la même forme, pour une sauvegarde réussie : la Réaction et 1 charge de l'objet
  *                                               retournent le sort contre son lanceur, comme si le porteur l'avait lancé
@@ -831,6 +835,9 @@
  *     spellFailure?: { chance, component? }     §283 : un sort lancé par le porteur d'un effet de l'item échoue sur un d100 ≤ chance
  *                                               (seulement s'il a la composante nommée : Lenteur, 25 % pour « somatic ») — rien
  *                                               n'est lancé ni dépensé, comme un sort contré (runtime/gates.mjs)
+ *     spellFailure?: { save, component? }       Arcana family 3: instead of the d100, a saving throw of this ability (`con`)
+ *                                               against the spell save DC of the effect's origin; failed, the spell is lost
+ *                                               before anything is spent (slot kept, action lost), as above (Power Word Pain)
  *     untypedDamage?: <type>                    §283 : un jet de dégâts de l'item que la donnée laisse sans type prend celui-ci, avant le
  *                                               jet (Sphère glacée d'Otiluke : 10d6 sans type → froid ; résistances et immunités jouent)
  *     banishes?: [ids d'effet]                  §265 : ces effets de l'item transportent leur porteur dans un demi-plan — token et
@@ -1129,6 +1136,9 @@
  *     noActions?: <id d'effet>                    §158 : le porteur de cet effet de l'item n'a ni action ni action Bonus (Nuage nauséabond)
  *     oneThingPerTurn?: <id d'effet>              Hébétement : le porteur de cet effet de l'item ne fait à son tour qu'une chose —
  *                                               se déplacer, une action ou une action Bonus (core/one-thing.mjs)
+ *     noDash?: <effect id>                      Arcana family 3: the bearer of this effect of the item can't take the Dash action
+ *                                               (a forceable refusal of the activities that take it, and of `takeBasicAction`;
+ *                                               Uncertain Footing)
  *     limitedAction?: <id d'effet>                §157 : le porteur de cet effet de l'item a, à chacun de ses tours, une action limitée (Hâte :
  *                                               une seule attaque d'arme, Foncer, Se désengager ou Se cacher) — core/turn.mjs
  *     saveDisadvantageFor?: string[]            §157 : les cibles de ces types de créature font la sauvegarde de l'item avec le Désavantage
@@ -1234,6 +1244,8 @@
  *                                                        `unlessSeesOrigin: true` : seulement si elle ne voit pas le lanceur
  *                                                        (Terreur : « termine son tour sans ligne de vue sur vous », §42.2) ;
  *                                                        `ifCompelled: true` : seulement après la marche imposée (§403, Compulsion)
+ *                                                        `exhaustion: n` (1–6): each failed save also adds n levels of
+ *                                                        Exhaustion to the bearer (Arcana, Vision of Elapsing Eons)
  *                                                        (moments startOfTurn, endOfTurn, isDamaged, avec `via: "effect"`)
  *   { type: "resave", own: "choose", advantage? }        §485 : réaction de l'item (pas de `via`, avec son étape `use`, moment
  *                                                        enemyTurnEnd seul) — le réacteur rejoue la sauvegarde d'un effet qu'il

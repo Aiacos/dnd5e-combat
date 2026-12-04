@@ -48,6 +48,13 @@ export function validateExhaustionOnUse(value, at="") {
 export const exhaustionAfterUse = (current, rule) => Math.max(0, (Number(current) || 0) - (Number(rule?.by) || 1));
 
 /**
+ * Arcana family 3 (`resave.exhaustion`, Vision of Elapsing Eons): the Exhaustion level after a failed repeated saving throw adds
+ * `levels`, never above `max` (dnd5e's last level, 6).
+ */
+export const exhaustionAfterFailure = (current, levels, max=6) => Math.min(Math.max(0, Number(max) || 6),
+  Math.max(0, Number(current) || 0) + Math.max(0, Math.trunc(Number(levels) || 0)));
+
+/**
  * `exhaustionOnUse`: the indexes of the consumption targets to keep — all but those that consume Exhaustion
  * (`attribute` → `attributes.exhaustion`). `chosen`: dnd5e's `consume.resources` (true: all, a list: these).
  * @param {Array<{type: string, target: string}>} targets

@@ -16,6 +16,8 @@
  *  - §283 : `spellFailure` (Lenteur) — avant même le Contresort, un sort lancé par le porteur d'un effet qui le gêne (composante
  *    somatique) échoue sur un d100 ≤ la chance : rien n'est lancé ni dépensé, comme un sort contré (même limite : l'action n'est pas
  *    comptée). Le jet est montré dans le chat, attendu (Dice So Nice), l'échec vu et entendu de toute la table.
+ *    Arcana family 3: `spellFailure.save` (Power Word Pain) — a saving throw instead of the d100, against the spell save DC of the
+ *    effect's origin; failed, the same outcome (nothing cast, slot kept, action lost).
  */
 
 import { waivedFor } from "../adapter/components.mjs";
@@ -41,8 +43,8 @@ import { areEnemies } from "../adapter/factions.mjs";
 import { settledResolution } from "../adapter/messages.mjs";
 import { suspendUse } from "./suspended-uses.mjs";
 import { identifierOf, contentOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { failureFor, spellFailed } from "../core/spell-failure.mjs";
+import { originItemOf, originActorOf } from "../adapter/facts.mjs";
+import { failureFor, savesToCast, spellFailed } from "../core/spell-failure.mjs";
 import { attractorOf } from "../core/defenses.mjs";
 import { rangedDefensesOf } from "../adapter/defenses.mjs";
 import { isRangedWeaponAttack } from "../adapter/cover.mjs";
@@ -177,16 +179,49 @@ async function passTargeted(activity, origin, candidates, { auto }) {
 /*  §283 : échec d'un sort (Lenteur)             */
 /* -------------------------------------------- */
 
-/** La règle d'échec que les effets du lanceur opposent à ce sort, ou null. */
+/**
+ * Ce que les effets du lanceur opposent à ce sort, ou null : `{ chance, saves }` — la règle d'échec au d100 (Lenteur) et, Arcana
+ * family 3, the saving throws to cast (`spellFailure.save`, Power Word Pain: DC of the effect's origin).
+ */
 function failureAgainst(activity, actor) {
   const rules = [];
   for ( const effect of actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed ) continue;
     const item = originItemOf(effect);
     const rule = item ? contentOf(item).entry?.spellFailure : null;
-    if ( rule ) rules.push({ ...rule, name: item.name });
+    if ( !rule ) continue;
+    const dc = rule.save ? Number(originActorOf(effect)?.system?.attributes?.spell?.dc) : null;
+    rules.push({ ...rule, name: item.name, ...(rule.save ? { dc } : {}) });
   }
-  return rules.length ? failureFor(rules, activity.item.system?.properties) : null;
+  if ( !rules.length ) return null;
+  const properties = activity.item.system?.properties;
+  const chance = failureFor(rules, properties);
+  const saves = savesToCast(rules, properties);
+  return (chance || saves.length) ? { chance, saves } : null;
+}
+
+/**
+ * Arcana family 3 (`spellFailure.save`, Power Word Pain): the caster's saving throw to cast, shown and awaited; true if the spell goes
+ * through. Failed: the spell is lost before anything is spent (the slot is kept).
+ */
+async function passSaveToCast(activity, origin, rule) {
+  const rolls = await origin.actor.rollSavingThrow({ ability: rule.save, target: rule.dc }, { configure: false },
+    { data: { flavor: loc("PorteSauvegardeLancer", { item: rule.name, spell: activity.item.name }) } });
+  const roll = rolls?.[0] ?? null;
+  const total = roll?.total ?? null;
+  const failed = !Number.isFinite(total) || (total < rule.dc);
+  log(`${origin.name} casts ${activity.item.name} under ${rule.name}: ${rule.save} saving throw ${total ?? "?"} vs DC ${rule.dc} -> ${failed ? "the spell is lost" : "the spell goes through"}`);
+  await tell(origin.actor, failed ? "PorteSortPerduSauvegarde" : "PorteSortTenuSauvegarde", { name: origin.name, spell: activity.item.name, item: rule.name, total: total ?? "—", dc: rule.dc },
+    { kind: "spellFailure", spell: identifierOf(activity.item).id, caster: origin.uuid, save: rule.save, total, dc: rule.dc, failed });
+  if ( failed ) notice(origin, { key: "Retour.SortRate", data: { spell: activity.item.name } }, "refused", { all: true, action: "spellFails", outcome: "failure" });
+  return !failed;
+}
+
+/** The d100 (Slow) then each saving throw to cast (Power Word Pain); true if the spell goes through. */
+async function passFailures(activity, origin, failure) {
+  if ( failure.chance && !(await passFailure(activity, origin, failure.chance)) ) return false;
+  for ( const rule of failure.saves ) if ( !(await passSaveToCast(activity, origin, rule)) ) return false;
+  return true;
 }
 
 /** Le d100 de l'échec, montré et attendu ; true si le sort passe. */
@@ -397,7 +432,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   suspendUse(activity.uuid, (async () => {
     if ( scrollCheck && !(await passScrollCheck(activity, origin, scrollCheck)) ) return;
     // §298 : le sort raté (Lenteur) ou contré ne part pas, mais son action est perdue.
-    if ( failure && !(await passFailure(activity, origin, failure)) ) return wasteUse(activity);
+    if ( failure && !(await passFailures(activity, origin, failure)) ) return wasteUse(activity);
     if ( wards.length && !(await passWards(activity, origin, wards)) ) return;
     if ( candidates.length && !(await passCounters(activity, origin, candidates, { auto, castLevel })) ) return wasteUse(activity);
     // §344 : le sort absorbé se dissipe ; les ressources engagées sont perdues.

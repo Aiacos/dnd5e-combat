@@ -1,10 +1,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor } from "../core/requests.mjs";
-import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash } from "../core/turn.mjs";
+import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash, takesDash } from "../core/turn.mjs";
 import { rangeIssue, tooClose } from "../core/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../core/attack.mjs";
 import {
-  combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
+  combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../adapter/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../adapter/limits.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
@@ -303,6 +303,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // B09 (§488) : un objet porté verrouille la forme (collier) — les étapes de la tentative : runtime/form-lock.mjs.
   const wornLock = formAttemptLock(activity);
   const bright = (!pilot && usageToken(activity) && selfTeleportOf(activity)) ? (tooBrightFor(activity, usageToken(activity)) === "from") : false;
+  // Arcana family 3: `noDash` — the bearer of the effect can't take the Dash action (Uncertain Footing); forceable as any refusal.
+  const dashBan = (!pilot && takesDash(basicActionOf(activity.item), declaredBasicsOf(activity))) ? ruleEffectItem(activity.actor, "noDash") : null;
   const budgetLines = issues.map(i => loc(`Souci.${i}`));
   const lines = [
     ...budgetLines,
@@ -310,6 +312,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(formLocked ? [loc("Souci.formLocked", { item: formLocked.name })] : []),
     ...(wornLock ? [loc("Souci.formLockedWorn", { item: wornLock.item.name })] : []),
     ...(bright ? [loc("Souci.tooBright", { item: activity.item.name })] : []),
+    ...(dashBan ? [loc("Souci.noDash", { item: dashBan.name })] : []),
     ...(outOfAmmunition(activity, attackMode) ? [loc("Souci.noAmmunition", { item: activity.item.name })] : []),
     ...(silenced ? [loc("Souci.silenced")] : []),
     ...(handsFull ? [loc("Souci.noFreeHand", { items: handsFull.items.join(", ") })] : []),

@@ -3378,5 +3378,14 @@
   "DND5ECOMBAT.Applicateur.Unite.days": "{n} j",
   "DND5ECOMBAT.Applicateur.Unite.weeks": "{n} sem.",
   "DND5ECOMBAT.Applicateur.Unite.months": "{n} mois",
-  "DND5ECOMBAT.Applicateur.Unite.years": "{n} an(s)"
+  "DND5ECOMBAT.Applicateur.Unite.years": "{n} an(s)",
+  "DND5ECOMBAT.Retour.EpuisementGagne": "Épuisement {level}",
+  "DND5ECOMBAT.PorteSauvegardeLancer": "{item} : sauvegarde pour lancer {spell}",
+  "DND5ECOMBAT.PorteSortPerduSauvegarde": "{spell} de {name} est perdu : {item} (sauvegarde {total} contre DD {dc}). L'emplacement de sort n'est pas dépensé.",
+  "DND5ECOMBAT.PorteSortTenuSauvegarde": "{name} lance {spell} malgré {item} (sauvegarde {total} contre DD {dc}).",
+  "DND5ECOMBAT.Souci.noDash": "{item} : vous ne pouvez pas prendre l'action Foncer.",
+  "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} réussit sa sauvegarde contre {spell} ({total} contre DD {needed}). Utiliser {activity} ({left} restant) pour lui retirer {formula} ?",
+  "DND5ECOMBAT.AbaisserSauvegarde.Non": "Laisser",
+  "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Retirer {formula}",
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity} : sauvegarde de {name} contre {spell}, {total} → {sum} (DD {needed})"
 }

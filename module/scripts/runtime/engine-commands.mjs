@@ -29,6 +29,7 @@ import { rangeIssue } from "../core/range.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { dodge as takeDodge } from "../core/turn.mjs";
 import { tallyAfter, stageAfter } from "../core/tally.mjs";
+import { exhaustionAfterFailure } from "../core/hp-moments.mjs";
 import { noteAttack } from "../adapter/attacked-this-turn.mjs";
 import { windowAttackOutcome, windowDealsDamage } from "./reactions.mjs";
 import { askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions } from "./reactions.mjs";
@@ -448,6 +449,19 @@ export const COMMANDS = {
           if ( logged ) { extra.push({ ...logged, name: resave.onFail.name }); log(`${resave.onFail.name}: saving throw failed, ${t.name} takes its damage`); }
         }
       };
+      /** Arcana family 3 (`resave.exhaustion`): a failed repeated save adds levels of Exhaustion (Vision of Elapsing Eons). */
+      const failExhaustion = async t => {
+        if ( !(resave.exhaustion > 0) || !t.save || (t.save.success === true) ) return;
+        const actor = (await fromUuid(t.token ?? ""))?.actor;
+        if ( !actor?.system?.attributes || !("exhaustion" in actor.system.attributes) ) return;
+        const current = Number(actor.system.attributes.exhaustion) || 0;
+        const next = exhaustionAfterFailure(current, resave.exhaustion, CONFIG.DND5E?.conditionTypes?.exhaustion?.levels ?? 6);
+        if ( next === current ) return;
+        await actor.update({ "system.attributes.exhaustion": next });
+        log(`repeated saving throw failed: ${t.name} gains Exhaustion (${current} -> ${next})`);
+        notice(t.token, { key: "Retour.EpuisementGagne", data: { level: next } }, "refused", { all: true, action: "stage", outcome: "failure" });
+      };
+      const onFailure = async t => { await failDamage(t); await failExhaustion(t); };
       for ( const t of resolution.targets ) {
         // §495 (brique B15) : échelle d'états — un échec monte d'un palier, une réussite en redescend ; au palier 0, l'effet tombe.
         if ( resave.stages && t.save ) {
@@ -470,7 +484,7 @@ export const COMMANDS = {
           log(`stages: ${t.name} — "${effect.name}" ${after.outcome} to stage ${after.level}/${rule.stages.length} (${label})`);
           notice(t.token, { key: `DND5ECOMBAT.${key}`, data: { item: effect.name, stage: label } }, (after.outcome === "down") ? "prompt" : "refused",
             { all: true, action: "stage", outcome: (after.outcome === "down") ? "success" : "failure" });
-          await failDamage(t);
+          await onFailure(t);
           continue;
         }
         // §43.1 : compteur — l'effet ne tombe qu'au seuil de réussites ; au seuil d'échecs, il reste et plus rien n'est rejoué.
@@ -491,13 +505,13 @@ export const COMMANDS = {
           log(`tally: ${t.name} — ${said}${after.settled ? `; settled, "${effect.name}" remains${resave.tally.status ? ` (${resave.tally.status})` : ""}` : ""}`);
           notice(t.token, after.settled ? loc("Compteur.Clos", { item: effect.name }) : said, after.settled ? "refused" : "prompt");
           // O9h (§363) : un compteur avec des dégâts d'échec (Fumées d'othur : « à chaque nouvel échec, 1d6 dégâts de poison »).
-          await failDamage(t);
+          await onFailure(t);
           continue;
         }
         if ( t.save?.success !== true ) {
           // §37 : Malédiction, « Cursed Actions » — ratée, la créature prend l'action Esquiver ce tour.
           if ( resave.dodge && t.save ) await forceDodge(t.token);
-          await failDamage(t);
+          await onFailure(t);
           continue;
         }
         if ( resave.keep ) { log(`repeated saving throw succeeded: ${t.name} keeps the effect (it does not end on a success)`); continue; }

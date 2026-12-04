@@ -11,7 +11,7 @@ import { hasPaidForm } from "../basic-kinds.mjs";
 import { validateExtras } from "./extras.mjs";
 import { ORIGIN_BREAK_AGAINST } from "../endings.mjs";
 import { validateConcentrationRule, validateKeepsConcentration } from "../concentration.mjs";
-import { SPELL_COMPONENTS } from "../spell-failure.mjs";
+import { validateSpellFailure } from "../spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
 import { validateDataFixes } from "../data-fixes.mjs";
 import { validateRoles } from "./roles.mjs";
@@ -19,6 +19,7 @@ import { validateSaveDisadvantageAgainst } from "../eligibility.mjs";
 import { validateOnDamageTaken } from "../damage-traits.mjs";
 import { validateReducesForcedMove } from "../forced-move.mjs";
 import { validateSaveResist } from "../save-resist.mjs";
+import { validateLowersSave } from "../lowers-save.mjs";
 import { validateCastFromBearer } from "../cast-from-bearer.mjs";
 import { validateAfterCast } from "../after-cast.mjs";
 import { validateOnSummon } from "../on-summon.mjs";
@@ -129,6 +130,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( "onDamageTaken" in entry ) errors.push(...validateOnDamageTaken(entry.onDamageTaken, at, DAMAGE_TYPES, isId));
   if ( "reducesForcedMove" in entry ) errors.push(...validateReducesForcedMove(entry.reducesForcedMove, at));
   if ( "saveResist" in entry ) errors.push(...validateSaveResist(entry.saveResist, at, isId));
+  if ( "lowersSave" in entry ) errors.push(...validateLowersSave(entry.lowersSave, at, isId));
   if ( "saveReflect" in entry ) errors.push(...validateSaveResist(entry.saveReflect, at, isId, "saveReflect"));
   if ( "castFromBearer" in entry ) errors.push(...validateCastFromBearer(entry.castFromBearer, at));
   if ( "extraTurns" in entry ) errors.push(...validateExtraTurns(entry.extraTurns, at));
@@ -847,11 +849,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // §212 : les effets de l'item qui valent « En feu » (feu grégeois) — ids d'effet, au format d'un `_id`.
   if ( ("burns" in entry) && !(Array.isArray(entry.burns) && entry.burns.length && entry.burns.every(isId)) ) errors.push(`${at}burns: [effect ids]`);
   if ( ("untypedDamage" in entry) && !DAMAGE_TYPES.includes(entry.untypedDamage) ) errors.push(`${at}untypedDamage: one of ${DAMAGE_TYPES.join(", ")}`);
-  if ( "spellFailure" in entry ) {
-    const f = entry.spellFailure;
-    if ( !isObject(f) || !Number.isInteger(f.chance) || (f.chance < 1) || (f.chance > 100) ) errors.push(`${at}spellFailure: { chance: 1–100, component? }`);
-    else if ( ("component" in f) && !SPELL_COMPONENTS.includes(f.component) ) errors.push(`${at}spellFailure.component: one of ${SPELL_COMPONENTS.join(", ")}`);
-  }
+  if ( "spellFailure" in entry ) errors.push(...validateSpellFailure(entry.spellFailure, at));
   if ( ("saveAdvantageSize" in entry) && !SIZES.includes(entry.saveAdvantageSize) ) errors.push(`${at}saveAdvantageSize: one of ${SIZES.join(", ")}`);
   if ( "chain" in entry ) {
     const c = entry.chain;

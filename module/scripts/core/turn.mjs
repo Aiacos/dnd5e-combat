@@ -279,6 +279,14 @@ export function refundUse(current, before, after) {
   return next;
 }
 
+/**
+ * Arcana family 3 (`noDash`): does a use take the Dash action? `kinds`: the item's basic action and what the activity declares
+ * (`basicActions`: a kind, a list of kinds, or `{ choose }` — a choice is judged once made, not here).
+ */
+export function takesDash(...kinds) {
+  return kinds.some(k => (k === "dash") || (Array.isArray(k) && k.includes("dash")));
+}
+
 /** L'état du tour que pose chaque action de base qui en pose un. */
 export const BASIC_ACTION_FLAGS = Object.freeze({ dash: "dashed", disengage: "disengaged", dodge: "dodging", ready: "readied" });
 

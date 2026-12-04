@@ -133,6 +133,10 @@ function validateStep(step, at, errors) {
   // sorts du lanceur.
   if ( (step.type === "resave") && ("ability" in step) && !ABILITIES.includes(step.ability) ) errors.push(`${at}.ability: ${ABILITIES.join(", ")}`);
   if ( (step.type === "resave") && ("onFail" in step) && !RESAVE_ON_FAIL.includes(step.onFail) ) errors.push(`${at}.onFail: ${RESAVE_ON_FAIL.join(", ")}`);
+  // Arcana family 3: `exhaustion` — each failed repeated save adds that many levels of Exhaustion (Vision of Elapsing Eons).
+  if ( (step.type === "resave") && ("exhaustion" in step) && !(Number.isInteger(step.exhaustion) && (step.exhaustion >= 1) && (step.exhaustion <= 6)) ) {
+    errors.push(`${at}.exhaustion: integer 1–6`);
+  }
   // §485 : `own: "choose"` — le réacteur rejoue la sauvegarde d'un effet qu'il porte, choisi par son joueur (Indomptable). Seule
   // `advantage` l'accompagne : le reste (compteur, caractéristique déclarée, issue) appartient à l'effet, pas à la réaction.
   if ( (step.type === "resave") && ("own" in step) ) {

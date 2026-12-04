@@ -121,8 +121,10 @@ export const ARCANA_UNLEASHED = Object.freeze({
     dataFixes: [{ effect: "AnCCtvz0Cgz1YOrj", path: "system.changes",
       from: [{ key: "system.attributes.movement.multiplier", type: "add", value: 0.5 }],
       value: [change("system.attributes.movement.multiplier", "multiply", 0.5)] }],
-    // Lot 2: the Intelligence save repeated at the end of each of the target's turns. No Dash while hampered: a later lot.
-    triggers: [RESAVE_AT_TURN_END]
+    // Lot 2: the Intelligence save repeated at the end of each of the target's turns. Family 3: no Dash while hampered (`noDash`:
+    // a forceable refusal of the Dash action).
+    triggers: [RESAVE_AT_TURN_END],
+    noDash: "AnCCtvz0Cgz1YOrj"
   },
   // Zone of Amicability: its effect is a disabled passive one, and no activity places it. Placed by casting, on the caster (an
   // Emanation on self). Its d20 floor of 10 (a dnd5e 6.1 `dnd5e.minimum` rule on every check) is narrowed to influence checks by the
@@ -141,10 +143,12 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Power Word Pain: the damage always lands; the effect (Charmed and the rest) only on a target with 100 Hit Points or fewer, read
   // before the damage. The two other activities (save to cast, repeated save) are left out of the tiers.
   // Lot 2: a Constitution save at the end of each of its turns ends the effect (placed by the damage activity: the save is declared,
-  // as Power Word Stun's). The Constitution save to cast a spell (spell lost, slot kept) is not `spellFailure` (a percentage): later lot.
+  // as Power Word Stun's). Family 3: a Constitution save to cast a spell while affected, against the caster's spell save DC
+  // (`spellFailure.save`); failed, the spell is lost before anything is spent — slot kept, action lost (as a countered spell).
   "power-word-pain": {
     hpTiers: [{ atMost: 100, activities: ["ac0OI2jWxjQy6Rji"] }, { effects: [], activities: ["ac0OI2jWxjQy6Rji"] }],
-    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }]
+    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }],
+    spellFailure: { save: "con" }
   },
   // Lot 2 — spells whose effect ends on a saving throw repeated at the end of each of the target's turns.
   // Inflict Doubt, Fractured Awareness, Entrancing Mirrors: the save of the casting activity.
@@ -160,9 +164,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
     ]
   },
   // Vision of Elapsing Eons: the paralysis ends on a successful save at the end of the turn, or when another creature shakes the target
-  // out of it (an action, as waking a sleeper). The level of Exhaustion each failure adds is a later lot (Exhaustion bricks).
+  // out of it (an action, as waking a sleeper). Family 3: each failed save adds one level of Exhaustion (`resave.exhaustion`).
   "vision-of-elapsing-eons": {
-    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "aZLt7tuRmlrHcqgx", do: [{ type: "resave" }] }],
+    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "aZLt7tuRmlrHcqgx", do: [{ type: "resave", exhaustion: 1 }] }],
     actionEnds: { aZLt7tuRmlrHcqgx: { by: "other", verb: "wake" } }
   },
   // Disruptive Tune: a creature that fails the save loses the Concentration it holds (as Tavern Brawler's shove), on top of the
@@ -287,8 +291,10 @@ export const ARCANA_UNLEASHED = Object.freeze({
 
   // Lot 3 — after casting one's own spell (`afterCast`, family F1).
   // Modify Magic (Arcana Domain 3), Fortifying Spell: Temporary Hit Points offered to one of the spell's targets, paid with Channel
-  // Divinity by the activity. Tenacious Spell (1d6 off that creature's next save against the same spell): a later lot.
-  "modify-magic": { afterCast: { activity: "ZR5vb5qEtDJMKLE6", target: "spellTarget" } },
+  // Divinity by the activity. Family 3, Tenacious Spell (`lowersSave`): when a creature the cleric sees succeeds on the save of the
+  // cleric's spell, the "Tenacious Spell" activity (Channel Divinity) subtracts its 1d6 from that save, once per cast. Not checked:
+  // that Fortifying Spell was not already used on the same cast (one change per spell).
+  "modify-magic": { afterCast: { activity: "ZR5vb5qEtDJMKLE6", target: "spellTarget" }, lowersSave: { activity: "1zzz89hBFGmH3XRl" } },
   // Dispelling Recovery (Arcana Domain 6): right after a spell cast with a slot that restores Hit Points or ends a condition, Dispel
   // Magic offered (the item's "cast" activity, once per Short Rest), on one of that spell's targets.
   "dispelling-recovery": { afterCast: { activity: "bEenmR1UsBlHEDBf", slot: true, does: ["heal", "cure"], target: "spellTarget" } },

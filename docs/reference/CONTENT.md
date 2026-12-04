@@ -175,6 +175,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `light` | 14 | `continual-flame`, `darkness`, `daylight`, `faerie-fire`, `fire-shield`, `flame-blade`, … |
 | `limitedAction` | 1 | `haste` |
 | `locksExhaustion` | 1 | `iron-body` |
+| `lowersSave` | 1 | `modify-magic` |
 | `magical` | 22 | `animate-trees`, `captains-charm`, `darkness-aura`, `deathly-teleport`, `ethereal-jaunt`, `ethereal-stride`, … |
 | `magicEvasion` | 1 | `circle-of-power` |
 | `markSplash` | 1 | `superior-hunters-prey` |
@@ -189,6 +190,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `noAttacksOrSpells` | 2 | `gaseous-form`, `wind-walk` |
 | `noBonus` | 2 | `confusion`, `ice-spear` |
 | `noDamage` | 10 | `avenger-spirit`, `bestow-curse`, `commanders-strike`, `ensnaring-strike`, `feinting-attack`, `geas`, … |
+| `noDash` | 1 | `uncertain-footing` |
 | `noOpportunity` | 18 | `agile`, `blazing-movement`, `bubble-dash`, `charging-horn`, `engulf`, `entangling-trail`, … |
 | `noOpportunityAttacks` | 4 | `brutal-strike`, `improved-brutal-strike`, `open-hand-technique`, `shocking-grasp` |
 | `noRangedWeapons` | 1 | `storm-of-vengeance` |
@@ -290,7 +292,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `spellComponents` | 11 | `enchantment-adept`, `illusion-adept`, `mastered-abjuration`, `mastered-conjuration`, `mastered-divination`, `mastered-enchantment`, … |
 | `spellDamageRerolls` | 1 | `empowered-spell` |
 | `spellDamageTypes` | 3 | `grave-touched`, `psychic-spells`, `transmuted-spell` |
-| `spellFailure` | 1 | `slow` |
+| `spellFailure` | 2 | `power-word-pain`, `slow` |
 | `spellFixes` | 1 | `wand-of-fear` |
 | `spellRecall` | 1 | `boon-of-spell-recall` |
 | `spellSaveDisadvantage` | 1 | `focused-strike` |
@@ -430,7 +432,7 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (269 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (271 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |

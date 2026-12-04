@@ -103,6 +103,20 @@ export function carriesRuleEffect(actor, key, effect=null) {
   });
 }
 
+/**
+ * The item whose content names, under `key`, an effect the actor carries (as `carriesRuleEffect`), or null — for a refusal that names
+ * it (Arcana family 3, `noDash`: Uncertain Footing).
+ */
+export function ruleEffectItem(actor, key) {
+  for ( const e of actor?.effects ?? [] ) {
+    if ( e.disabled || e.isSuppressed ) continue;
+    const item = originItemOf(e);
+    const id = contentOf(item).entry?.[key];
+    if ( id && comesFromItemEffect(e, id) ) return item;
+  }
+  return null;
+}
+
 export function isOwnTurn(combatant) {
   return game.combat?.combatant?.id === combatant.id;
 }

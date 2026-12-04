@@ -3378,5 +3378,14 @@
   "DND5ECOMBAT.Applicateur.Unite.days": "{n} d",
   "DND5ECOMBAT.Applicateur.Unite.weeks": "{n} wk",
   "DND5ECOMBAT.Applicateur.Unite.months": "{n} mo",
-  "DND5ECOMBAT.Applicateur.Unite.years": "{n} yr"
+  "DND5ECOMBAT.Applicateur.Unite.years": "{n} yr",
+  "DND5ECOMBAT.Retour.EpuisementGagne": "Exhaustion {level}",
+  "DND5ECOMBAT.PorteSauvegardeLancer": "{item}: saving throw to cast {spell}",
+  "DND5ECOMBAT.PorteSortPerduSauvegarde": "{name}'s {spell} is lost: {item} (saving throw {total} vs DC {dc}). The spell slot is not spent.",
+  "DND5ECOMBAT.PorteSortTenuSauvegarde": "{name} casts {spell} despite {item} (saving throw {total} vs DC {dc}).",
+  "DND5ECOMBAT.Souci.noDash": "{item}: you can't take the Dash action.",
+  "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} succeeds on its saving throw against {spell} ({total} vs DC {needed}). Use {activity} ({left} left) to subtract {formula} from it?",
+  "DND5ECOMBAT.AbaisserSauvegarde.Non": "Leave it",
+  "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Subtract {formula}",
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: {name}'s saving throw against {spell}, {total} → {sum} (DC {needed})"
 }

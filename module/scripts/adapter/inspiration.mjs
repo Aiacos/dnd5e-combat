@@ -18,6 +18,7 @@ import { rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedT
 import { distanceBetween } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { seesBetween } from "./vision.mjs";
+import { lowerSaveOffered } from "../core/lowers-save.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
 
@@ -447,4 +448,45 @@ async function followUp(actor, item, rule, { total, added, needed, helping }) {
     console.log(`${MODULE_ID} | ${other.name}: ${activity.name || activity.id} after ${item.name}`);
   }
   return added;
+}
+
+/**
+ * Arcana family 3 (`lowersSave`, Tenacious Spell): a creature succeeded on the first save of a spell cast by `caster` — each item of
+ * the caster that declares `lowersSave` offers its activity (paid by dnd5e: Channel Divinity), its roll subtracted from the save.
+ * Asked to the caster's owner; "Keep" first, so no answer spends nothing. Returns what is subtracted, or 0.
+ * @param {Actor} caster
+ * @param {{saver: Actor, spell: Item, total: number, needed: number, repeated?: boolean, done?: boolean}} context
+ */
+export async function offerSaveLowering(caster, { saver, spell, total, needed, repeated=false, done=false }) {
+  if ( !caster || !saver || (caster === saver) || !Number.isFinite(needed) ) return 0;
+  for ( const item of caster.items ?? [] ) {
+    const rule = contentOf(item).entry?.lowersSave;
+    if ( !rule ) continue;
+    const offered = lowerSaveOffered({ succeeded: total >= needed, isSpell: spell?.type === "spell", repeated,
+      sees: seesBetween(caster, saver), done });
+    if ( !offered ) return 0;
+    const activity = item.system.activities?.get(rule.activity);
+    const raw = rollFormulaOf(activity);
+    const left = usesLeftFor(activity);
+    if ( !activity || !raw || !(left > 0) ) continue;
+    const formula = formulaShown(raw, activity.getRollData?.() ?? caster.getRollData());
+    const name = activity.name || item.name;
+    const answer = await askChoice(caster, {
+      actor: caster.uuid, item: item.name,
+      prompt: game.i18n.format("DND5ECOMBAT.AbaisserSauvegarde.Question", { name: saver.name, spell: spell.name, total, needed, formula,
+        activity: name, left: Number.isFinite(left) ? left : "∞" }),
+      options: [{ id: "no", label: game.i18n.localize("DND5ECOMBAT.AbaisserSauvegarde.Non") },
+        { id: "yes", label: game.i18n.format("DND5ECOMBAT.AbaisserSauvegarde.Oui", { formula }) }]
+    });
+    if ( answer?.id !== "yes" ) continue;
+    const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(() => null);
+    if ( !used ) return 0;
+    const roll = await new Roll(formula, activity.getRollData?.() ?? caster.getRollData()).evaluate();
+    await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor: caster }),
+      flavor: game.i18n.format("DND5ECOMBAT.AbaisserSauvegarde.Carte", { activity: name, name: saver.name, spell: spell.name, total,
+        sum: total - roll.total, needed }),
+      flags: { [MODULE_ID]: { lowersSave: { item: identifierOf(item).id, saver: saver.uuid, spell: spell.uuid, subtracted: roll.total } } } });
+    return roll.total;
+  }
+  return 0;
 }

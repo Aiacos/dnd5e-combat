@@ -8,7 +8,7 @@ import { STEPS } from "../core/action.mjs";
 import { readAttackMessage, readDamageMessage, isCriticalExtra } from "../adapter/messages.mjs";
 import { readSaveMessage, repairSaveAbility } from "../adapter/saves.mjs";
 import { resolveAttack, hitsRegardless } from "../core/attack.mjs";
-import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../adapter/inspiration.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20, offerSaveLowering } from "../adapter/inspiration.mjs";
 import { itemFacts } from "../adapter/antimagic.mjs";
 import { isMagicalUse } from "../core/antimagic.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
@@ -201,6 +201,9 @@ function carrierOfSave(save) {
   return save.origin;
 }
 
+/** Arcana family 3: the casts (usage message ids) whose save was already lowered by `lowersSave` — once per cast. */
+const loweredCasts = new Set();
+
 export async function onSaveMessage(message) {
   const save = readSaveMessage(message);
   const carrierId = save?.actor ? carrierOfSave(save) : null;
@@ -213,6 +216,19 @@ export async function onSaveMessage(message) {
   const saver = await fromUuid(save.actor);
   const heroic = hasHeroic(saver) ? await offerHeroicD20(saver, { roll: message.rolls?.[0], what: loc("Inspiration.Sauvegarde"), needed: dc }) : null;
   if ( heroic ) save.total = heroic.total;
+  // Arcana family 3 (`lowersSave`, Tenacious Spell): a success against a spell — its caster may subtract a die from it, once per cast,
+  // before anything else decides on the save (Legendary Resistance and the helps below then see the lowered total).
+  if ( Number.isFinite(dc) && (save.total >= dc) ) {
+    const spell = carrier.getAssociatedActivity?.()?.item ?? null;
+    const repeated = !!(carrier.getFlag(MODULE_ID, "resave") || carrier.getFlag(MODULE_ID, "areaTick"));
+    const lowered = (spell?.actor && saver) ? await offerSaveLowering(spell.actor, { saver, spell, total: save.total, needed: dc, repeated,
+      done: loweredCasts.has(carrier.id) }) : 0;
+    if ( lowered ) {
+      loweredCasts.add(carrier.id);
+      log(`${spell.name}: ${spell.actor.name} lowers ${saver.name}'s saving throw, ${save.total} - ${lowered} = ${save.total - lowered} vs DC ${dc}`);
+      save.total -= lowered;
+    }
+  }
   const failed = Number.isFinite(dc) && (save.total < dc);
   // Une intention peut imposer le choix (`legendary: "always" | "never"` sur l'utilisation : scénarios, macros), comme `saveChoice`.
   const forced = game.messages.get(resolution.origin ?? carrierId)?.getFlag(MODULE_ID, "legendary") ?? carrier.getFlag(MODULE_ID, "legendary");

@@ -3086,5 +3086,14 @@
   "DND5ECOMBAT.SpellWeaponHand.Question": "{weapon} surge em uma mão livre, e suas duas mãos estão ocupadas. O que você guarda? O objeto volta à mão quando a magia termina.",
   "DND5ECOMBAT.SpellWeaponHand.PutAway": "Guardar {name}",
   "DND5ECOMBAT.SpellWeaponHand.Cancel": "Não conjurar",
-  "DND5ECOMBAT.Nouveautes.Point.applicateurEffets": "Mestre: nova opção « Aplicar um efeito… » no menu sobre uma criatura. Uma janela busca entre todas as condições e todos os efeitos dos itens do mundo e dos compêndios, e aplica o efeito escolhido ao token e à seleção com a duração desejada (a do próprio efeito, até o fim do próximo turno, 1 minuto, até o próximo descanso…). Uma estrela mantém seus favoritos no topo, com os últimos efeitos aplicados. Um ajuste remove a opção."
+  "DND5ECOMBAT.Nouveautes.Point.applicateurEffets": "Mestre: nova opção « Aplicar um efeito… » no menu sobre uma criatura. Uma janela busca entre todas as condições e todos os efeitos dos itens do mundo e dos compêndios, e aplica o efeito escolhido ao token e à seleção com a duração desejada (a do próprio efeito, até o fim do próximo turno, 1 minuto, até o próximo descanso…). Uma estrela mantém seus favoritos no topo, com os últimos efeitos aplicados. Um ajuste remove a opção.",
+  "DND5ECOMBAT.Retour.EpuisementGagne": "Exaustão {level}",
+  "DND5ECOMBAT.PorteSauvegardeLancer": "{item}: salvaguarda para conjurar {spell}",
+  "DND5ECOMBAT.PorteSortPerduSauvegarde": "{spell} de {name} é perdida: {item} (salvaguarda {total} contra CD {dc}). O espaço de magia não é gasto.",
+  "DND5ECOMBAT.PorteSortTenuSauvegarde": "{name} conjura {spell} apesar de {item} (salvaguarda {total} contra CD {dc}).",
+  "DND5ECOMBAT.Souci.noDash": "{item}: você não pode realizar a ação Disparada.",
+  "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} passa na salvaguarda contra {spell} ({total} contra CD {needed}). Usar {activity} ({left} restantes) para subtrair {formula}?",
+  "DND5ECOMBAT.AbaisserSauvegarde.Non": "Deixar",
+  "DND5ECOMBAT.AbaisserSauvegarde.Oui": "Subtrair {formula}",
+  "DND5ECOMBAT.AbaisserSauvegarde.Carte": "{activity}: salvaguarda de {name} contra {spell}, {total} → {sum} (CD {needed})"
 }

@@ -7,6 +7,10 @@ import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
 import { afterCastRules, afterCastAction, scalingFor } from "../module/scripts/core/after-cast.mjs";
 import { onSummonRules, summonMatches } from "../module/scripts/core/on-summon.mjs";
 import { hasEvasion } from "../module/scripts/core/conditions.mjs";
+import { exhaustionAfterFailure } from "../module/scripts/core/hp-moments.mjs";
+import { savesToCast, failureFor, validateSpellFailure } from "../module/scripts/core/spell-failure.mjs";
+import { lowerSaveOffered, validateLowersSave } from "../module/scripts/core/lowers-save.mjs";
+import { takesDash } from "../module/scripts/core/turn.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
@@ -674,6 +678,112 @@ describe("Arcana Unleashed module: zones and auras (family 2)", () => {
     const fs = await import("node:fs");
     const lines = fs.readFileSync(new URL("../module/scripts/content/arcana-unleashed.mjs", import.meta.url), "utf8").split(/\r?\n/);
     for ( const name of ["zone-of-amicability", "aura-of-evasion", "dissuader"] ) {
+      const at = lines.findIndex(l => l.startsWith(`  "${name}":`));
+      let start = at;
+      while ( lines[start - 1]?.trim().startsWith("//") ) start--;
+      expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot/);
+    }
+  });
+});
+
+describe("Arcana Unleashed module: saves and Exhaustion (family 3)", () => {
+  it("Vision of Elapsing Eons: its repeated save adds one level of Exhaustion on a failure", () => {
+    const [trigger] = CONTENT["vision-of-elapsing-eons"].triggers;
+    expect(trigger).toMatchObject({ on: "endOfTurn", via: "effect", fromEffect: "aZLt7tuRmlrHcqgx", do: [{ type: "resave", exhaustion: 1 }] });
+    expect(validateEntry(CONTENT["vision-of-elapsing-eons"], { facts })).toEqual([]);
+  });
+
+  it("`resave.exhaustion` takes an integer from 1 to 6", () => {
+    const entry = n => ({ triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", exhaustion: n }] }] });
+    expect(validateEntry(entry(1))).toEqual([]);
+    expect(validateEntry(entry(6))).toEqual([]);
+    for ( const bad of [0, 7, 1.5, "1", true] ) expect(validateEntry(entry(bad)).length, String(bad)).toBeGreaterThan(0);
+  });
+
+  it("the Exhaustion after a failure: added, never above the last level", () => {
+    expect(exhaustionAfterFailure(0, 1)).toBe(1);
+    expect(exhaustionAfterFailure(2, 2)).toBe(4);
+    expect(exhaustionAfterFailure(5, 1)).toBe(6);
+    expect(exhaustionAfterFailure(6, 1)).toBe(6);
+    expect(exhaustionAfterFailure(5, 3, 6)).toBe(6);
+    expect(exhaustionAfterFailure(undefined, 1)).toBe(1);
+    expect(exhaustionAfterFailure(3, 0)).toBe(3);
+  });
+
+  it("Power Word Pain: a Constitution save to cast a spell (`spellFailure.save`)", () => {
+    expect(CONTENT["power-word-pain"].spellFailure).toEqual({ save: "con" });
+    expect(validateEntry(CONTENT["power-word-pain"], { facts })).toEqual([]);
+  });
+
+  it("`spellFailure` takes a chance or a save, not both, not neither", () => {
+    expect(validateSpellFailure({ save: "con" })).toEqual([]);
+    expect(validateSpellFailure({ save: "wis", component: "somatic" })).toEqual([]);
+    expect(validateSpellFailure({ chance: 25, component: "somatic" })).toEqual([]);
+    expect(validateSpellFailure({ save: "luck" }).length).toBeGreaterThan(0);
+    expect(validateSpellFailure({ chance: 25, save: "con" }).length).toBeGreaterThan(0);
+    expect(validateSpellFailure({ component: "somatic" }).length).toBeGreaterThan(0);
+    expect(validateSpellFailure({ save: "con", dc: 15 }).length).toBeGreaterThan(0);
+    expect(validateEntry({ spellFailure: { save: "con" } })).toEqual([]);
+  });
+
+  it("the saves to cast: one per spell (highest DC), its component respected, none without a DC; the d100 ignores them", () => {
+    const pain = { save: "con", dc: 15, name: "Power Word Pain" };
+    expect(savesToCast([pain], ["vocal"])).toEqual([pain]);
+    expect(savesToCast([pain, { ...pain, dc: 17 }], [])).toEqual([{ ...pain, dc: 17 }]);
+    expect(savesToCast([pain, { save: "wis", dc: 13, name: "Other" }], [])).toHaveLength(2);
+    expect(savesToCast([{ ...pain, component: "somatic" }], ["vocal"])).toEqual([]);
+    expect(savesToCast([{ ...pain, dc: NaN }], [])).toEqual([]);
+    expect(savesToCast([{ chance: 25, name: "Slow" }], [])).toEqual([]);
+    expect(failureFor([pain], [])).toBeNull();
+    expect(failureFor([pain, { chance: 25, name: "Slow" }], [])).toMatchObject({ chance: 25 });
+  });
+
+  it("Modify Magic, Tenacious Spell: its activity lowers a successful save against the cleric's spell (`lowersSave`)", () => {
+    expect(CONTENT["modify-magic"].lowersSave).toEqual({ activity: "1zzz89hBFGmH3XRl" });
+    expect(CONTENT["modify-magic"].afterCast).toMatchObject({ activity: "ZR5vb5qEtDJMKLE6" });
+    expect(validateEntry(CONTENT["modify-magic"], { facts })).toEqual([]);
+  });
+
+  it("`lowersSave` takes an activity id only", () => {
+    const isId = v => (typeof v === "string") && /^[A-Za-z0-9]{16}$/.test(v);
+    expect(validateLowersSave({ activity: "1zzz89hBFGmH3XRl" }, "", isId)).toEqual([]);
+    expect(validateLowersSave({ activity: "short" }, "", isId).length).toBeGreaterThan(0);
+    expect(validateLowersSave({ activity: "1zzz89hBFGmH3XRl", formula: "1d6" }, "", isId).length).toBeGreaterThan(0);
+    expect(validateLowersSave(true, "", isId).length).toBeGreaterThan(0);
+    expect(validateEntry({ lowersSave: { activity: "short" } }).length).toBeGreaterThan(0);
+  });
+
+  it("the lowering is offered on a success against a spell, seen, first save only, once per cast", () => {
+    const base = { succeeded: true, isSpell: true };
+    expect(lowerSaveOffered(base)).toBe(true);
+    expect(lowerSaveOffered({ ...base, sees: true })).toBe(true);
+    expect(lowerSaveOffered({ ...base, sees: false })).toBe(false);
+    expect(lowerSaveOffered({ ...base, succeeded: false })).toBe(false);
+    expect(lowerSaveOffered({ ...base, isSpell: false })).toBe(false);
+    expect(lowerSaveOffered({ ...base, repeated: true })).toBe(false);
+    expect(lowerSaveOffered({ ...base, done: true })).toBe(false);
+  });
+
+  it("Uncertain Footing: no Dash while hampered (`noDash` on its effect)", () => {
+    expect(CONTENT["uncertain-footing"].noDash).toBe("AnCCtvz0Cgz1YOrj");
+    expect(validateEntry(CONTENT["uncertain-footing"], { facts })).toEqual([]);
+    expect(validateEntry({ noDash: "short" }).length).toBeGreaterThan(0);
+    expect(validateEntry({ noDash: true }).length).toBeGreaterThan(0);
+  });
+
+  it("a use takes the Dash action through its item's basic action or what its activity declares, not a choice", () => {
+    expect(takesDash("dash", null)).toBe(true);
+    expect(takesDash(null, "dash")).toBe(true);
+    expect(takesDash(null, ["disengage", "dash"])).toBe(true);
+    expect(takesDash("dodge", null)).toBe(false);
+    expect(takesDash(null, { choose: ["dash", "disengage"] })).toBe(false);
+    expect(takesDash(null, null)).toBe(false);
+  });
+
+  it("no comment of the module's table leaves these four for a later lot", async () => {
+    const fs = await import("node:fs");
+    const lines = fs.readFileSync(new URL("../module/scripts/content/arcana-unleashed.mjs", import.meta.url), "utf8").split(/\r?\n/);
+    for ( const name of ["vision-of-elapsing-eons", "power-word-pain", "modify-magic", "uncertain-footing"] ) {
       const at = lines.findIndex(l => l.startsWith(`  "${name}":`));
       let start = at;
       while ( lines[start - 1]?.trim().startsWith("//") ) start--;

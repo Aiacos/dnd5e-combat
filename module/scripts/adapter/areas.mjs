@@ -253,8 +253,9 @@ export function cardScaling(activity, effect=null) {
  * @param {TokenDocument} token      La créature.
  * @param {string} moment            "startOfTurn" | "endOfTurn" | "isDamaged"
  * @param {object} [options.stages]  §495 : l'échelle d'états `{ item, stages, onSuccess, critEnds }` (runtime/engine-commands.mjs).
+ * @param {number} [options.exhaustion]  Arcana family 3: levels of Exhaustion a failure adds (runtime/engine-commands.mjs).
  */
-export async function resaveAgainst(effect, activity, token, moment, { onFail=null, keep=false, dodge=false, tally=null, advantage=false, save=null, stages=null }={}) {
+export async function resaveAgainst(effect, activity, token, moment, { onFail=null, keep=false, dodge=false, tally=null, advantage=false, save=null, stages=null, exhaustion=0 }={}) {
   const caster = activity.item?.actor ?? null;
   const card = await activity.item.system.getCardData({ activity });
   // §43.1 : le compteur d'avant ce jet, dit sur la carte.
@@ -271,7 +272,8 @@ export async function resaveAgainst(effect, activity, token, moment, { onFail=nu
       core: { canPopout: true },
       // §19.6 : `onFail` — des dégâts du porteur qui ne valent que si la sauvegarde est ratée (saignement d'Épine).
       // §37 : `keep` — réussie, l'effet reste ; `dodge` — ratée, la créature prend l'action Esquiver (Malédiction).
-      [MODULE_ID]: { resave: { effect: effect.uuid, token: token.uuid, moment, ...(onFail ? { onFail } : {}), ...(keep ? { keep } : {}), ...(dodge ? { dodge } : {}), ...(tally ? { tally } : {}), ...(stages ? { stages } : {}), ...(save ? { save } : {}) },
+      [MODULE_ID]: { resave: { effect: effect.uuid, token: token.uuid, moment, ...(onFail ? { onFail } : {}), ...(keep ? { keep } : {}), ...(dodge ? { dodge } : {}), ...(tally ? { tally } : {}), ...(stages ? { stages } : {}), ...(save ? { save } : {}),
+        ...(exhaustion > 0 ? { exhaustion } : {}) },
         // §285 : Fou rire de Tasha — « l'Avantage à la sauvegarde quand elle est déclenchée par des dégâts » (mode par cible, §249).
         ...(advantage ? { targetModes: [{ token: token.uuid, mode: "advantage" }] } : {}) }
     }
