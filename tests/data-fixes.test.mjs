@@ -125,3 +125,35 @@ describe("dataFixes : un effet que le module a ajouté depuis (`unless`)", () =>
     expect(validateDataFixes([{ effect: "dasRobeOfStars00", create: {}, unless: "short" }])).toHaveLength(1);
   });
 });
+
+describe("dataFixes `effectSource` : un effet copié d'un effet de compendium (Arcana Unleashed, Undead Thralls)", () => {
+  const SRC = "WyUCK5w0TSWq7i7N";
+  const withCopies = () => ({ system: {}, effects: [
+    { _id: "copy000000000001", _stats: { compendiumSource: `Compendium.dnd-arcana-unleashed.effects.ActiveEffect.${SRC}` },
+      system: { changes: [{ key: "k", value: "broken" }] } },
+    { _id: "copy000000000002", flags: { dnd5e: { sourceId: `Compendium.dnd-arcana-unleashed.effects.ActiveEffect.${SRC}` } },
+      system: { changes: [{ key: "k", value: "broken" }] } },
+    { _id: "other00000000001", _stats: { compendiumSource: "Compendium.x.effects.ActiveEffect.aaaaaaaaaaaaaaaa" },
+      system: { changes: [{ key: "k", value: "broken" }] } }
+  ] });
+  const fix = { effectSource: SRC, path: "system.changes", from: [{ key: "k", value: "broken" }], value: [{ key: "k", value: "fixed" }] };
+
+  it("corrige chaque copie, par sa source ou par flags.dnd5e.sourceId, et rien d'autre", () => {
+    const plan = dataFixPlan(withCopies(), [fix]);
+    expect(plan.effects.map(e => e._id)).toEqual(["copy000000000001", "copy000000000002"]);
+    expect(plan.effects[0]["system.changes"]).toEqual([{ key: "k", value: "fixed" }]);
+  });
+
+  it("laisse une copie modifiée à la main ou déjà juste", () => {
+    const data = withCopies();
+    data.effects[0].system.changes[0].value = "edited";
+    data.effects[1].system.changes[0].value = "fixed";
+    expect(planIsEmpty(dataFixPlan(data, [fix]))).toBe(true);
+  });
+
+  it("se valide (id à 16 caractères, pas de `create`)", () => {
+    expect(validateDataFixes([fix])).toEqual([]);
+    expect(validateDataFixes([{ ...fix, effectSource: "short" }])).toHaveLength(1);
+    expect(validateDataFixes([{ ...fix, create: {} }])).toHaveLength(1);
+  });
+});

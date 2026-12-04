@@ -420,6 +420,23 @@ describe("Arcana Unleashed module: ammunition and spell components (lot 6)", () 
     }
   });
 
+  it("Undead Thralls on Animate Dead: the spell keeps its profiles, their counts 3 + 2 per level (bench V3)", () => {
+    const fixes = CONTENT["animate-dead"].dataFixes;
+    expect(fixes).toHaveLength(1);
+    const [fix] = fixes;
+    expect(fix.effectSource).toBe("WyUCK5w0TSWq7i7N");
+    expect(() => JSON.parse(fix.from[0].value)).toThrow();
+    // No whole-array override (Foundry V14 does not parse it): one count per profile.
+    expect(fix.value.map(c => [c._id, c.key, c.type, c.value])).toEqual([
+      ["PV2hVc5dtRXKLe0X", "activities[summon].profiles.0.count", "override", "3 + @scaling.increase * 2"],
+      ["dasThrallsCount1", "activities[summon].profiles.1.count", "override", "3 + @scaling.increase * 2"],
+      ["fac2h4juQ87upznL", "activities[summon].bonuses.hp", "add", "@abilities.int.mod + floor(@classes.wizard.levels / 2)"],
+      ["gfacPbTwdB3GP2JP", "activities[summon].bonuses.attackDamage", "add", "max(@abilities.int.mod,1)[necrotic]"]]);
+    // The summons brick still gives the Player's Handbook profiles (no count of their own) their formula.
+    expect(CONTENT["animate-dead"].summon.chooseCount).toBe("@item.level * 2 - 5");
+    valid("animate-dead");
+  });
+
   it("Ever-Ready Shot: no entry, the module's ModifyItem recovery gives the Initiative use (a DAS rule doubled it, bench V4)", () => {
     expect(CONTENT["ever-ready-shot"]).toBeUndefined();
   });

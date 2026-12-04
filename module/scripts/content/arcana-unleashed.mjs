@@ -89,6 +89,28 @@ const withoutProperty = (shipped, property) => [
 /** Pact Bond of the vestige companions: proficiency on ability checks and saving throws (the effect of the three others). */
 const PACT_BOND = [change("system.rolls.ability.check.proficiency", "override", 1), change("system.rolls.ability.save.proficiency", "override", 1)];
 
+/**
+ * Undead Thralls (Necromancer 6): its ModifyItem advancement puts on Animate Dead the remote enchantment `WyUCK5w0TSWq7i7N`, whose
+ * override of the summon profiles is not valid JSON (a comma is missing between the two profiles). And even valid, an override of a
+ * whole array from a string does not work under Foundry V14 (`ArrayField#_castChangeDelta` wraps the string as one element, it does
+ * not parse it): dnd5e left one empty profile and the spell animated nothing (bench, V3, 2026-12-04). The fix: the spell keeps its
+ * own profiles (Skeleton and Zombie) and only their counts are overridden, one change per profile, 3 undead at a level 3 slot and 2
+ * more per level above (the feature raises the spell's effective level by 1; the data's `2 + …` gave 2 and 4). Animate Dead (PHB
+ * and SRD) has its two profiles in that order.
+ */
+const THRALLS_PROFILES_FROM = "[     {\"count\":\"2 + @scaling.increase * 2\",\"name\":\"Skeleton (bones)\",\"_id\": \"l3jb6CSvoMCwcgt6\",\"uuid\":\"Compendium.dnd5e.actors24.Actor.mmSkeleton000000\",\"types\": [],\"level\": {\"min\": null,\"max\": null}}     {\"count\":\"2 + @scaling.increase * 2\",\"name\":\"Zombie\",\"_id\": \"pZwDbNd78btaIk1A\",\"uuid\":\"Compendium.dnd5e.actors24.Actor.mmZombie00000000\",\"types\": [],\"level\": {\"min\": null,\"max\": null}} ]";
+const THRALLS_COUNT = "3 + @scaling.increase * 2";
+const THRALLS_CHANGE = (_id, key, type, value) => ({ key, type, value, phase: "initial", _id, conditions: "{}", priority: null });
+const UNDEAD_THRALLS_FIX = Object.freeze({ effectSource: "WyUCK5w0TSWq7i7N", path: "system.changes",
+  from: [{ key: "activities[summon].profiles", value: THRALLS_PROFILES_FROM }, { key: "activities[summon].bonuses.hp" },
+    { key: "activities[summon].bonuses.attackDamage" }],
+  value: [
+    THRALLS_CHANGE("PV2hVc5dtRXKLe0X", "activities[summon].profiles.0.count", "override", THRALLS_COUNT),
+    THRALLS_CHANGE("dasThrallsCount1", "activities[summon].profiles.1.count", "override", THRALLS_COUNT),
+    THRALLS_CHANGE("fac2h4juQ87upznL", "activities[summon].bonuses.hp", "add", "@abilities.int.mod + floor(@classes.wizard.levels / 2)"),
+    THRALLS_CHANGE("gfacPbTwdB3GP2JP", "activities[summon].bonuses.attackDamage", "add", "max(@abilities.int.mod,1)[necrotic]")
+  ] });
+
 export const ARCANA_UNLEASHED = Object.freeze({
   // --- Spells ---
   // Uncertain Footing: the effect adds 0.5 to the movement multiplier (Speed ×1.5) where it should halve it (as Entrancing Mirrors does).
@@ -222,6 +244,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
     summon: { initiative: "own", familiar: true },
     afterCast: { activity: "pay6yoSHjWKNaGrI", school: "nec", slot: true, target: "creature", creatureTypes: ["undead"], scaling: "slot" }
   },
+  // Animate Dead (Player's Handbook): the Undead Thralls enchantment's data fixed on the spell (see UNDEAD_THRALLS_FIX). The count DAS
+  // offers then reads the fixed profiles (`summonCountFormula`: the profile's own count before the content's `chooseCount`).
+  "animate-dead": { dataFixes: [UNDEAD_THRALLS_FIX] },
   // Grave Power (Necromancer 6), Overwhelming Necrosis: the necrotic damage of the wizard's spells ignores Resistance. "While holding
   // the spellbook" is not read. Its data fix and Exhaustion part: lot 8.
   // Grave Power, Resilience (lot 8, F8): Arcane Recovery removes one level of Exhaustion if there is one — not consumed as the data has

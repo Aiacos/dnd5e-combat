@@ -13,7 +13,7 @@ import { initiativeAfter } from "../core/turn.mjs";
 import { summonRuleOf } from "./content.mjs";
 import { expiryTime } from "../core/area.mjs";
 import { readTimeFactors } from "./areas.mjs";
-import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf } from "../core/summon.mjs";
+import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../core/summon.mjs";
 
 /**
  * §383 : ce qu'une activité « summon » laisse choisir à la pose (profils disponibles à ce niveau — `availableProfiles`,
@@ -99,9 +99,11 @@ export function applyPreferredActors(activity) {
 export function summonCountAt(activity, profile, level, formula=null) {
   try {
     const data = activity.getRollData?.() ?? {};
-    const rollData = { ...data, item: { ...(data.item ?? {}), level } };
-    // §387 : une formule du contenu (`summon.chooseCount`) passe avant celle du profil.
-    const roll = new Roll(String(formula || profile?.count || "1"), rollData);
+    // §387 : the profile's own count, read with `@scaling` at that level; the content's formula (`summon.chooseCount`) for a profile
+    // without one (Arcana Unleashed, Undead Thralls: its fixed profiles count 3 and 5 undead where the content's formula says 1 and 3).
+    const count = summonCountFormula(profile?.count, formula, level, activity?.item?.system?.level);
+    const rollData = { ...data, item: { ...(data.item ?? {}), level }, scaling: count.scaling };
+    const roll = new Roll(count.formula, rollData);
     if ( !roll.isDeterministic ) return null;
     return Math.max(0, Math.floor(Number(roll.evaluateSync().total) || 0));
   } catch(err) { return null; }

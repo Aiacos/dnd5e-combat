@@ -69,6 +69,19 @@ export function profilesAtLevel(profiles, level) {
   });
 }
 
+/**
+ * §387, Arcana Unleashed (Undead Thralls): the count formula of a profile at a cast level. The profile's own count first when it has
+ * one (the SRD's `1 + @scaling.increase * 2`, or Undead Thralls' `3 + @scaling.increase * 2` once its data is fixed); the content's
+ * formula (`summon.chooseCount`, Animate Dead: `@item.level * 2 - 5`) only for a profile with none (the Player's Handbook's).
+ * `scaling`: what dnd5e gives `@scaling` for that level (`increase` = levels above the spell's, `value` = increase + 1).
+ * @returns {{ formula: string, scaling: { increase: number, value: number } }}
+ */
+export function summonCountFormula(profileCount, contentFormula, level, baseLevel) {
+  const own = String(profileCount ?? "").trim();
+  const increase = Math.max(0, (Number(level) || 0) - (Number(baseLevel) || 0));
+  return { formula: own || String(contentFormula ?? "").trim() || "1", scaling: { increase, value: increase + 1 } };
+}
+
 /** §385 : les nombres proposés, de 1 à `max` (rien à choisir sous 2). */
 export function countChoices(max) {
   const n = Math.floor(Number(max) || 0);

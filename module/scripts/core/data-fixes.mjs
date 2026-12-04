@@ -4,6 +4,9 @@
  *   [{ path, value, from? }]                    un champ de l'item (`system.activities.<id>.activation.type` pour une activité)
  *   [{ effect, path, value, from? }]            un champ d'un effet de l'item (`system.changes`, `transfer`, `disabled`, `duration`)
  *   [{ effect, create }]                        l'effet manquant, créé avec cet id (`create` : ses données, sans `_id`)
+ *   [{ effectSource, path, value, from? }]      un champ de chaque effet de l'item copié de cet effet de compendium (id à 16 caractères,
+ *                                               lu dans `_stats.compendiumSource` ou `flags.dnd5e.sourceId`) : un effet qu'un avancement
+ *                                               ModifyItem pose avec un id neuf (Arcana Unleashed, Undead Thralls sur Animation des morts)
  * Une correction ne s'applique que si sa cible existe (l'activité, l'effet), que le champ diffère déjà de `value`, et, avec `from`,
  * qu'il vaut encore exactement `from` : une donnée modifiée à la main ne bouge pas. Un tableau se remplace en entier.
  * Écrit par le MJ actif à la création de l'objet (runtime/data-fixes.mjs) et par le diagnostic pour ce qui existe déjà.
@@ -40,6 +43,12 @@ export function matchesFrom(current, from) {
   return Object.entries(from).every(([k, v]) => matchesFrom(current[k], v));
 }
 
+/** L'effet (donnée source) est-il copié de l'effet de compendium d'id `id` ? */
+export function effectCopiedFrom(effect, id) {
+  const tail = `.ActiveEffect.${id}`;
+  return [effect?._stats?.compendiumSource, effect?.flags?.dnd5e?.sourceId].some(u => (typeof u === "string") && u.endsWith(tail));
+}
+
 /** La correction vaut-elle pour ce champ ? (valeur différente, `from` respecté) */
 function wanted(current, fix) {
   if ( ("from" in fix) ? !matchesFrom(current, fix.from) : false ) return false;
@@ -65,7 +74,16 @@ export function dataFixPlan(source, fixes) {
   if ( !Array.isArray(fixes) || !source ) return plan;
   const effects = new Map((source.effects ?? []).map(e => [e._id, e]));
   const effectUpdates = new Map();
+  const updateOf = id => effectUpdates.get(id) ?? effectUpdates.set(id, { _id: id }).get(id);
   for ( const fix of fixes ) {
+    if ( fix.effectSource ) {
+      for ( const effect of effects.values() ) {
+        if ( !effectCopiedFrom(effect, fix.effectSource) || !wanted(getPath(effect, fix.path), fix) ) continue;
+        updateOf(effect._id)[fix.path] = structuredClone(fix.value);
+        plan.fields.push(`effect ${effect._id} (from ${fix.effectSource}): ${fix.path}`);
+      }
+      continue;
+    }
     if ( fix.effect ) {
       const effect = effects.get(fix.effect);
       if ( fix.create ) {
@@ -77,8 +95,7 @@ export function dataFixPlan(source, fixes) {
         continue;
       }
       if ( !effect || !wanted(getPath(effect, fix.path), fix) ) continue;
-      const update = effectUpdates.get(fix.effect) ?? effectUpdates.set(fix.effect, { _id: fix.effect }).get(fix.effect);
-      update[fix.path] = structuredClone(fix.value);
+      updateOf(fix.effect)[fix.path] = structuredClone(fix.value);
       plan.fields.push(`effect ${fix.effect}: ${fix.path}`);
       continue;
     }
@@ -134,9 +151,13 @@ export function validateDataFixes(fixes, at="") {
         && !Array.isArray(f.create) && (!("unless" in f) || ((typeof f.unless === "string") && /^[A-Za-z0-9]{16}$/.test(f.unless)))
         && keys.every(k => ["effect", "create", "unless"].includes(k));
     }
+    if ( "effectSource" in f ) {
+      return (typeof f.effectSource === "string") && /^[A-Za-z0-9]{16}$/.test(f.effectSource) && (typeof f.path === "string")
+        && /^[\w.]+$/.test(f.path) && ("value" in f) && keys.every(k => ["effectSource", "path", "value", "from"].includes(k));
+    }
     if ( ("effect" in f) && !((typeof f.effect === "string") && /^[A-Za-z0-9]{16}$/.test(f.effect)) ) return false;
     return (typeof f.path === "string") && /^[\w.]+$/.test(f.path) && ("value" in f) && (f.effect || /^(system|name)\b/.test(f.path))
       && keys.every(k => ["effect", "path", "value", "from"].includes(k));
   });
-  return ok ? [] : [`${at}dataFixes: [{ path, value, from? } | { effect, path, value, from? } | { effect, create, unless? }]`];
+  return ok ? [] : [`${at}dataFixes: [{ path, value, from? } | { effect, path, value, from? } | { effectSource, path, value, from? } | { effect, create, unless? }]`];
 }

@@ -286,3 +286,16 @@ describe("invocations d'objets magiques du SRD 5.2 : leur place au combat", () =
     }
   });
 });
+
+describe("summonCountFormula (§387, Arcana Unleashed Undead Thralls)", async () => {
+  const { summonCountFormula } = await import("../module/scripts/core/summon.mjs");
+  it("the profile's own count first, the content's formula for a profile without one", () => {
+    expect(summonCountFormula("3 + @scaling.increase * 2", "@item.level * 2 - 5", 4, 3).formula).toBe("3 + @scaling.increase * 2");
+    expect(summonCountFormula("", "@item.level * 2 - 5", 4, 3).formula).toBe("@item.level * 2 - 5");
+    expect(summonCountFormula(null, null, 3, 3).formula).toBe("1");
+  });
+  it("@scaling at the cast level: increase = levels above the spell's, value = increase + 1", () => {
+    expect(summonCountFormula("x", null, 5, 3).scaling).toEqual({ increase: 2, value: 3 });
+    expect(summonCountFormula("x", null, 3, 3).scaling).toEqual({ increase: 0, value: 1 });
+  });
+});
