@@ -22,7 +22,8 @@ import { effectOfProfile } from "./usage.mjs";
 import { timedWait, closeRollDialogAfter, inLine } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";
 import { originItemOf, creatureTypeOf, comesFromItemEffect } from "./facts.mjs";
-import { contentOf, identifierOf } from "./content.mjs";
+import { contentOf, identifierOf, castItemOf } from "./content.mjs";
+import { disadvantagedByType } from "../core/eligibility.mjs";
 import { hiddenFrom } from "./stealth.mjs";
 import { inescapableFor } from "./grapple-rules.mjs";
 import { fightingAdvantage } from "../core/conditions.mjs";
@@ -456,7 +457,9 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
     const abilities = save.abilities ?? [save.ability];
     ability = bestSaveAbility(actor, abilities);
     // §157 : « une Créature artificielle a le Désavantage au jet de sauvegarde » (Fracassement) — `saveDisadvantageFor` du contenu.
-    const byType = (contentOf(activity.item).entry?.saveDisadvantageFor ?? []).includes(creatureTypeOf(actor));
+    // Arcana bench C2: also what the item that cast this spell's copy declares (Arcanist's Bestiary).
+    const castBy = castItemOf(activity.item);
+    const byType = disadvantagedByType([contentOf(activity.item).entry, castBy ? contentOf(castBy).entry : null], creatureTypeOf(actor));
     // §281 : Inexorable — les sauvegardes contre la Lutte et la Bousculade d'un agrippeur qui l'a (Frappe à mains nues) ont le Désavantage.
     const inescapable = unarmedSave(activity) && await inescapableFor(activity.actor, token.name);
     if ( inescapable ) console.log(`${MODULE_ID} | ${activity.item.name}: ${token.name} has Disadvantage against the grapple or shove`);

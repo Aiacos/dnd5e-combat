@@ -24,6 +24,16 @@ export const CREATURE_TYPES = Object.freeze([
 ]);
 
 /**
+ * §157 / Arcana bench C2: does a creature of this type make the save with Disadvantage (`saveDisadvantageFor`)? `entries`: the content
+ * of the saving activity's item, and of the item that cast it when it is a spell's copy (Arcanist's Bestiary: its Charm Monster).
+ * @param {Array<object|null|undefined>} entries
+ * @param {string|null} creatureType
+ */
+export function disadvantagedByType(entries, creatureType) {
+  return !!creatureType && (entries ?? []).some(e => Array.isArray(e?.saveDisadvantageFor) && e.saveDisadvantageFor.includes(creatureType));
+}
+
+/**
  * Le type de la créature est-il permis ? Pas de restriction, ou type inconnu (fiche sans type) : oui — on ne refuse
  * jamais par ignorance.
  * @param {string[]|null|undefined} types  Types permis (contenu `targets.types`).

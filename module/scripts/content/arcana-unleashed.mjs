@@ -631,6 +631,10 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // 1s and 2s on its healing dice as 3s (healing rolls of "heal" activities).
   "soothing-familiar": { aura: { carrier: "familiar", within: { distance: 120, units: "ft" }, radius: 5, units: "ft", affects: "ally",
     healingDiceMin: 3 } },
+  // Arcanist's Bestiary (bench C2, N12): the Charm Monster it casts — a target that isn't a Humanoid makes the save with Disadvantage. Read
+  // on the spell's copy through the item that cast it (adapter/saves.mjs, `castItemOf`).
+  "arcanists-bestiary": { saveDisadvantageFor: ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant",
+    "monstrosity", "ooze", "plant", "undead"] },
   // Geothermal Vent, Heat Tolerant: the bearer of the facility's effect is about to take Fire damage — with its Reaction, 1d4 plus its level
   // comes off the Fire damage (before saves, Resistances and Vulnerabilities; damage the engine applies only).
   "geothermal-vent": { triggers: [{ on: "takesDamage", via: "effect", fromEffect: "RpGILXK4HSplSubE", damageTypes: ["fire"],

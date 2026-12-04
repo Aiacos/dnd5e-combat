@@ -14,6 +14,7 @@ import { takesDash } from "../module/scripts/core/turn.mjs";
 import { missHolds, deflectTargets } from "../module/scripts/core/deflect.mjs";
 import { withdrawCells } from "../module/scripts/core/flee.mjs";
 import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { disadvantagedByType, CREATURE_TYPES } from "../module/scripts/core/eligibility.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
@@ -966,5 +967,21 @@ describe("Arcana Unleashed module: small additions (family 5)", () => {
       while ( lines[start - 1]?.trim().startsWith("//") ) start--;
       expect(lines.slice(start, at).join(" "), name).not.toMatch(/later lot/);
     }
+  });
+});
+
+describe("Arcana Unleashed module: bench campaign C2", () => {
+  it("Arcanist's Bestiary: every creature type but Humanoid saves against its Charm Monster with Disadvantage", () => {
+    const entry = CONTENT["arcanists-bestiary"];
+    expect(validateEntry(entry, { facts })).toEqual([]);
+    expect(entry.saveDisadvantageFor).toEqual(CREATURE_TYPES.filter(t => t !== "humanoid"));
+  });
+  it("the rule is read on the spell's copy and on the item that cast it", () => {
+    const book = CONTENT["arcanists-bestiary"];
+    expect(disadvantagedByType([{}, book], "undead")).toBe(true);
+    expect(disadvantagedByType([{}, book], "humanoid")).toBe(false);
+    expect(disadvantagedByType([{ saveDisadvantageFor: ["construct"] }, null], "construct")).toBe(true);
+    expect(disadvantagedByType([null, undefined], "undead")).toBe(false);
+    expect(disadvantagedByType([book], null)).toBe(false);
   });
 });
