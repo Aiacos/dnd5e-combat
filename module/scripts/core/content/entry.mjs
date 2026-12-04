@@ -20,6 +20,7 @@ import { validateReducesForcedMove } from "../forced-move.mjs";
 import { validateSaveResist } from "../save-resist.mjs";
 import { validateCastFromBearer } from "../cast-from-bearer.mjs";
 import { validateAfterCast } from "../after-cast.mjs";
+import { validateOnSummon } from "../on-summon.mjs";
 import { validateExtraTurns } from "../extra-turns.mjs";
 import { validateDamageByCount } from "../damage-by-count.mjs";
 import { validateRegeneration } from "../regeneration.mjs";
@@ -875,6 +876,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (entry.afterSneak.radius > 0) && (typeof entry.afterSneak.units === "string") && (Object.keys(entry.afterSneak).length === 3)) ) errors.push(`${at}afterSneak: { activity, radius, units }`);
   // Arcana Unleashed lot 3 (F1): after casting one's own spell, an activity offered or played, or a use regained (core/after-cast.mjs).
   if ( "afterCast" in entry ) errors.push(...validateAfterCast(entry.afterCast, at, CREATURE_TYPES));
+  if ( "onSummon" in entry ) errors.push(...validateOnSummon(entry.onSummon, at));
   // §120
   if ( ("lifesteal" in entry) && !(isObject(entry.lifesteal)
     && (!("damageType" in entry.lifesteal) || ((typeof entry.lifesteal.damageType === "string") && entry.lifesteal.damageType))
@@ -1153,7 +1155,7 @@ export function aliasConflicts(aliases, registered) {
 /** §258 : `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic? }` (§495) — les fins génériques d'un sort ou d'un effet (core/endings.mjs). */
 function validateEndsWhen(w, at, errors) {
   if ( !isObject(w) || !Object.keys(w).length ) return errors.push(`${at}: { armor?, apart?, zeroHp?, unaffected?, spell? }`);
-  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) ) errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}`);
   if ( "apart" in w ) {
     const a = w.apart;
@@ -1167,5 +1169,5 @@ function validateEndsWhen(w, at, errors) {
   // §299 : Neutralisé (ou mort) — le porteur, le lanceur, ou l'un ou l'autre.
   if ( ("incapacitated" in w) && !["bearer", "caster", "either"].includes(w.incapacitated) ) errors.push(`${at}.incapacitated: bearer, caster, either`);
   if ( ("unaffected" in w) && !ENDS_UNAFFECTED.includes(w.unaffected) ) errors.push(`${at}.unaffected: ${ENDS_UNAFFECTED.join(", ")}`);
-  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
+  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "tempHpGone"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
 }

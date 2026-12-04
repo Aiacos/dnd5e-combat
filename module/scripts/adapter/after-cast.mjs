@@ -74,3 +74,21 @@ export function afterCastCandidates(rule, cast, activity, message) {
   return origin.parent.tokens.filter(t => t.actor && !t.hidden && !isObjectToken(t) && typed(t) && alive(t)
     && ((t === origin) || ((distanceBetween(origin, t).value <= reach + 1e-6) && ((seesBetween(cast.actor, t.actor) ?? true) === true))));
 }
+
+/**
+ * Lot 4 (`onSummon`, core/on-summon.mjs): the spell a summon activity belongs to, read as a cast, at the level the creature was
+ * summoned at (`flags.dnd5e.summon.level`, set by dnd5e on the summoned actor); null when the activity is not a spell's.
+ * @param {Activity} activity  The summon activity (`dnd5e.postSummon`).
+ * @param {number|null} level  The summon level read on a summoned actor; the spell's base level when absent.
+ */
+export function summonCastOf(activity, level=null) {
+  const spell = activity?.item ?? null;
+  if ( !spell || (spell.type !== "spell") ) return null;
+  const base = Number(spell.system?.level) || 0;
+  const cast = base ? Math.max(base, Number(level) || base) : 0;
+  const method = spell.system?.method ?? spell.system?.preparation?.mode ?? null;
+  return {
+    isSpell: true, school: spellSchoolOf(spell), level: cast, slot: (cast >= 1) && (!method || SLOT_METHODS.includes(method)),
+    castTime: activity.activation?.type ?? null, does: ["summon"], ownTurn: true, spell, activity, actor: spell.actor ?? null
+  };
+}

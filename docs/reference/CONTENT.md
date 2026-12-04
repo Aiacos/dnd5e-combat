@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1076 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
+1079 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -90,7 +90,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `effectEnds` | 54 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `brutal-strike`, `celestial-revelation`, `chill-touch`, … |
 | `effectsExpire` | 2 | `blessing-of-the-trickster`, `prayer-of-healing` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |
-| `effectsIf` | 11 | `esoteric-ward`, `hammer-of-thunderbolts-enchanted`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, `mm-weretiger-bite`, … |
+| `effectsIf` | 12 | `elemental-familiar`, `esoteric-ward`, `hammer-of-thunderbolts-enchanted`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, … |
 | `effectStatuses` | 6 | `coward-spirit`, `death-curse`, `divine-word`, `mm-beholder-eye-rays`, `mm-pseudodragon-sting`, `poisoned-needle` |
 | `effectThen` | 1 | `haste` |
 | `effectWhile` | 12 | `aspect-of-the-wilds`, `boon-of-the-night-spirit`, `bracers-of-defense`, `defense`, `dueling`, `fast-movement`, … |
@@ -104,7 +104,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `endsCurses` | 2 | `greater-restoration`, `remove-curse` |
 | `endsOnUse` | 1 | `dispel-evil-and-good` |
 | `endsOwnConditions` | 1 | `self-restoration` |
-| `endsWhen` | 35 | `animated-shield`, `banishment`, `bestow-curse`, `channel-divinity`, `channel-divinity-cleric`, `compelled-duel`, … |
+| `endsWhen` | 36 | `animated-shield`, `banishment`, `bestow-curse`, `channel-divinity`, `channel-divinity-cleric`, `compelled-duel`, … |
 | `endurance` | 1 | `relentless-endurance` |
 | `enterOnPose` | 1 | `conjure-celestial` |
 | `etherealShift` | 2 | `ethereal-jaunt`, `ethereal-stride` |
@@ -198,6 +198,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `onFell` | 1 | `dark-ones-blessing` |
 | `onHit` | 2 | `dagger-of-venom`, `sword-of-wounding-enchanted` |
 | `onNatural1` | 6 | `aberrant-anatomy`, `echoing-soul`, `gathered-whispers`, `living-shadow`, `symbiotic-being`, `watchers` |
+| `onSummon` | 1 | `durable-summons` |
 | `onUsesSpent` | 6 | `manual-of-bodily-health`, `manual-of-gainful-exercise`, `manual-of-quickness-of-action`, `tome-of-clear-thought`, `tome-of-leadership-and-influence`, `tome-of-understanding` |
 | `openHand` | 1 | `open-hand-technique` |
 | `opportunityDisadvantage` | 2 | `boots-of-speed`, `speedy` |
@@ -293,7 +294,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `storm` | 1 | `call-lightning` |
 | `studiedAttacks` | 1 | `studied-attacks` |
 | `stunningStrike` | 1 | `stunning-strike` |
-| `summon` | 93 | `animate-dead`, `animate-objects`, `arcane-eye`, `arcane-hand`, `arcane-sword`, `baba-yagas-dancing-broom`, … |
+| `summon` | 94 | `animate-dead`, `animate-objects`, `arcane-eye`, `arcane-hand`, `arcane-sword`, `baba-yagas-dancing-broom`, … |
 | `summonEffectsOnCaster` | 1 | `mislead` |
 | `supremeHealing` | 1 | `supreme-healing` |
 | `swallow` | 2 | `engulf`, `swallow` |
@@ -419,7 +420,7 @@ flags. Layers are not merged "key by key" in one way: each key has its strategy 
 | Strategy | What the upper layer does | Keys |
 |---|---|---|
 | `copy` | an object replaced whole | `afterSneak`, `afterUse`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `zoneEnd` |
-| `deep` | a nested object replaced whole | `afterCast`, `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `selfZone` |
+| `deep` | a nested object replaced whole | `afterCast`, `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `onSummon`, `selfZone` |
 | `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `breaksOnOrigin`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects` |
 | `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
 | `trace` | an object merged field by field, or a plain value that replaces it | `trace` |

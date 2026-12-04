@@ -87,7 +87,9 @@ export function multiattackOf(actor) {
   // Le nom affiché et, sous Babele, le nom anglais d'origine (le texte d'origine dit « Thorn », la fiche « Épine »).
   const names = actor.items.filter(i => i !== item).flatMap(i => [[i.name, `id:${i.id}`],
     ...(i.flags?.babele?.originalName ? [[i.flags.babele.originalName, `id:${i.id}`]] : [])]);
-  return expandPlan(parseMultiattack(englishDescription(item), { names }), catalogOf(actor));
+  // Lot 4 (F2): a summoned creature counts its attacks at the level it was summoned at (`flags.dnd5e.summon.level`).
+  const summonLevel = Number(actor.flags?.dnd5e?.summon?.level) || null;
+  return expandPlan(parseMultiattack(englishDescription(item), { names, summonLevel }), catalogOf(actor));
 }
 
 /**

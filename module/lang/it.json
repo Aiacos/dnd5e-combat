@@ -2467,6 +2467,7 @@
   "DND5ECOMBAT.FinGenerique.casterTargetsOther": "{item} termina: l'incantatore si è rivolto contro un'altra creatura.",
   "DND5ECOMBAT.FinGenerique.incapacitated": "{item} termina: {name} o la sua fonte è Incapacitato.",
   "DND5ECOMBAT.FinGenerique.healedByMagic": "{item} termina per {name}, curato dalla magia.",
+  "DND5ECOMBAT.FinGenerique.tempHpGone": "{item} termina per {name}, che ha esaurito i punti ferita temporanei.",
   "DND5ECOMBAT.FinGenerique.allyDamages": "{item} termina: un alleato dell'incantatore ha ferito {name}.",
   "DND5ECOMBAT.Minuterie.Secondes": "s",
   "DND5ECOMBAT.Reglage.timerHideSeconds.Nom": "Timer senza i secondi",

@@ -233,6 +233,10 @@
  *                                               the slot's level), school?, slot? (cast with a spell slot), minLevel?, castTime?
  *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/after-cast.mjs)
+ *     onSummon?: rule | rule[]                  Arcana Unleashed (F2): when a spell of the bearer summons creatures, the item's
+ *                                               `activity` is used, without a question, on each creature placed (its healing rolled,
+ *                                               its effects applied). Rule: `{ activity, school?, slot?, minLevel? }`, filters read on
+ *                                               the summoning spell at the summon level (Durable Summons — core/on-summon.mjs)
  *     searchBonus?: { formula?, advantage? }    §94 : à l'action Chercher (runtime/search.mjs), un dé ajouté au test (`formula` :
  *                                               Guetteurs, 1d4) ou l'Avantage (`advantage` : Œil vif — une utilisation de l'item,
  *                                               dépensée seulement si le test trouve quelqu'un)
@@ -790,7 +794,7 @@
  *                                               libre) quand ils tombent (Bannissement, Châtiment bannissant)
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true }
+ *                  healedByMagic?: true, tempHpGone?: true }
  *                                               §258 : fins génériques (core/endings.mjs, runtime/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
@@ -801,7 +805,8 @@
  *                                               §270 `casterTargetsOther` : le lanceur attaque une autre créature, ou lance un sort sur
  *                                               un autre ennemi ; `allyDamages` : un allié du lanceur blesse le porteur (Duel forcé) ;
  *                                               §495 `healedByMagic` : le porteur reçoit un soin magique (sort, objet magique, potion,
- *                                               capacité dite `magical`)
+ *                                               capacité dite `magical`) ; Arcana lot 4 `tempHpGone`: the bearer's Temporary Hit
+ *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons)
  *     effectThen?: { <id d'effet>: <id d'effet> }
  *                                               quand le premier effet de l'item cesse sur une créature, le second y est posé
  *                                               (Hâte : « quand le sort prend fin, la cible est Neutralisée… », §42.2)

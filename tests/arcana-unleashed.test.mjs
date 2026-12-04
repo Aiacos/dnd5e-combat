@@ -5,13 +5,14 @@ import { ARCANA_UNLEASHED } from "../module/scripts/content/arcana-unleashed.mjs
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
 import { afterCastRules, afterCastAction, scalingFor } from "../module/scripts/core/after-cast.mjs";
+import { onSummonRules, summonMatches } from "../module/scripts/core/on-summon.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
 
 /** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
 const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
-  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType"].map(k => [k, true]));
+  "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost"].map(k => [k, true]));
 
 describe("Arcana Unleashed module: groundwork (lot 0)", () => {
   it("its table is one of the shipped entry tables", () => {
@@ -309,5 +310,30 @@ describe("Arcana Unleashed module: after casting one's own spell (lot 3)", () =>
     expect(actionsFor("necromancy-adept", cast("nec"))).toEqual(["offer"]);
     expect(actionsFor("transmutation-adept", cast("trs"))).toEqual(["offer"]);
     expect(actionsFor("transmutation-adept", cast("trs", { ownTurn: false }))).toEqual([null]);
+  });
+});
+
+describe("Arcana Unleashed module: summons and familiars (lot 4)", () => {
+  /** A summon as adapter/after-cast.mjs `summonCastOf` describes it: a Conjuration spell cast with a slot. */
+  const summon = (school, more={}) => ({ isSpell: true, school, level: 3, slot: true, castTime: "action", does: ["summon"], ownTurn: true, ...more });
+
+  it("Battle Familiar: its own Initiative, one at a time, gone at 0 Hit Points or with its caster", () => {
+    expect(CONTENT["battle-familiar"].summon).toEqual({ initiative: "own", replaces: true, vanishesAtZero: true, vanishesWithCaster: true });
+    expect(validateEntry(ARCANA_UNLEASHED["battle-familiar"], { facts })).toEqual([]);
+  });
+
+  it("Durable Summons: its healing on each creature a Conjuration spell with a slot summons, ending with the Temporary Hit Points", () => {
+    const rules = onSummonRules(CONTENT["durable-summons"].onSummon);
+    expect(rules).toEqual([{ activity: "DtYfx2U0H0qg3kz1", school: "con", slot: true }]);
+    expect(summonMatches(rules[0], summon("con"))).toBe(true);
+    expect(summonMatches(rules[0], summon("nec"))).toBe(false);
+    expect(summonMatches(rules[0], summon("con", { slot: false }))).toBe(false);
+    expect(CONTENT["durable-summons"].endsWhen).toEqual({ tempHpGone: true });
+    expect(validateEntry(ARCANA_UNLEASHED["durable-summons"], { facts })).toEqual([]);
+  });
+
+  it("Elemental Familiar: Energy Pulse knocks Prone only a Medium or smaller creature", () => {
+    expect(CONTENT["elemental-familiar"].effectsIf).toEqual({ "target.sizeAtMost": "med" });
+    expect(validateEntry(ARCANA_UNLEASHED["elemental-familiar"], { facts })).toEqual([]);
   });
 });

@@ -30,8 +30,8 @@ async function regainUse(item, cast) {
   return true;
 }
 
-/** The activity used on `token`, without dnd5e's window; a healing is rolled here (as runtime/felled.mjs). */
-async function useOn(activity, token, rule, cast) {
+/** The activity used on `token`, without dnd5e's window; a healing is rolled here (as runtime/felled.mjs). Also runtime/on-summon.mjs. */
+export async function useOn(activity, token, rule, cast) {
   if ( token?.object && canvas?.ready ) canvas.tokens.setTargets([token.id]);
   const scaling = scalingFor(rule, cast);
   const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true }, ...(scaling !== undefined ? { scaling } : {}) },

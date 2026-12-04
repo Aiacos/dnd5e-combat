@@ -2690,6 +2690,7 @@
   "DND5ECOMBAT.FinGenerique.casterTargetsOther": "{item} prend fin : le lanceur s'en est pris à une autre créature.",
   "DND5ECOMBAT.FinGenerique.incapacitated": "{item} prend fin : {name} ou celui qui l'a posé est Neutralisé.",
   "DND5ECOMBAT.FinGenerique.healedByMagic": "{item} cesse pour {name}, guéri par la magie.",
+  "DND5ECOMBAT.FinGenerique.tempHpGone": "{item} cesse pour {name}, qui n'a plus de points de vie temporaires.",
   "DND5ECOMBAT.FinGenerique.allyDamages": "{item} prend fin : un allié du lanceur a blessé {name}.",
   "DND5ECOMBAT.Minuterie.Secondes": "s",
   "DND5ECOMBAT.Reglage.timerHideSeconds.Nom": "Minuteries sans les secondes",

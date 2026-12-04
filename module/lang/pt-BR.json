@@ -2465,6 +2465,7 @@
   "DND5ECOMBAT.Reglage.floatChecks.Aide": "O total de um teste de atributo, perícia ou ferramenta acima de quem o realizou (\"15 · Atletismo\"), com Sucesso ou Falha quando a rolagem inclui uma CD visível. A Iniciativa tem seu próprio ajuste; uma rolagem privada ou cega só é exibida para quem pode lê-la.",
   "DND5ECOMBAT.FinGenerique.incapacitated": "{item} termina: {name} ou sua fonte está Incapacitado.",
   "DND5ECOMBAT.FinGenerique.healedByMagic": "{item} termina para {name} após receber cura mágica.",
+  "DND5ECOMBAT.FinGenerique.tempHpGone": "{item} termina para {name}, cujos pontos de vida temporários acabaram.",
   "DND5ECOMBAT.Marque.Immunite": "Imune (sucesso na salvaguarda)",
   "DND5ECOMBAT.Souci.legendaryOwnTurn": "{name}: uma ação lendária é realizada após o turno de outra criatura, não durante o próprio turno.",
   "DND5ECOMBAT.Souci.legendarySpent": "{name}: não há ações lendárias restantes ({left}).",

@@ -315,5 +315,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
   "celestial-pact-bond": {
     dataFixes: [{ effect: "dasPactBondCeles", create: { name: "Pact Bond", type: "base", transfer: true, disabled: false, statuses: [],
       system: { changes: PACT_BOND } } }]
-  }
+  },
+
+  // --- Lot 4 (F2: summons and familiars) ---
+  // The number of attacks of Battle Familiar, Summon Plant and Summon Dinosaur follows the summon level: read in their Multiattack
+  // text (core/multiattack.mjs `atSummonLevel`), nothing to declare.
+  // Battle Familiar: its own Initiative; one at a time (a new one sends the previous one back); it vanishes at 0 Hit Points and when
+  // its caster dies. Strengthening an existing Find Familiar familiar instead: left to the table (lot 9).
+  "battle-familiar": { summon: { initiative: "own", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } },
+  // Durable Summons (Conjurer 6): each creature a Conjuration spell cast with a slot summons gets the Temporary Hit Points and the
+  // Resistances on arrival; the Resistances end when the Temporary Hit Points run out.
+  "durable-summons": { onSummon: { activity: "DtYfx2U0H0qg3kz1", school: "con", slot: true }, endsWhen: { tempHpGone: true } },
+  // Elemental Familiar: Energy Pulse knocks Prone only a Medium or smaller creature. The emanation is placed on the familiar by the
+  // player (template of the activity); the familiar's Reaction is not counted (lot 9).
+  "elemental-familiar": { effectsIf: { "target.sizeAtMost": "med" } }
 });

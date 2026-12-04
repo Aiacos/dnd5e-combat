@@ -699,6 +699,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. summon: the caster's players not made owners
 2. summon effects not moved to the caster
+3. summoned creature: feature not applied on arrival
 
 ### `dnd5e.postUseActivity`
 

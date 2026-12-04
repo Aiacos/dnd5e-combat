@@ -140,13 +140,50 @@ function groupsOf(option, refs) {
   return groups.length ? groups : null;
 }
 
+const ORDINAL_LEVEL = /(\d+)(?:st|nd|rd|th)\b/gi;
+
+/**
+ * Arcana Unleashed lot 4 (F2): a summoned creature whose number of attacks follows the level it was summoned at — "makes a number
+ * of Rend attacks equal to half the spell's level (round down)", "makes 3 attacks when summoned with a 6th- or 7th-level spell slot,
+ * or 4 attacks when summoned with an 8th- or 9th-level spell slot". With the summon level (`flags.dnd5e.summon.level`), the text is
+ * rewritten to the plain count ("makes 2 Rend attacks") that the reader knows; without it, left as is (no plan read).
+ * @param {string} html
+ * @param {number|null} level
+ * @returns {string}
+ */
+export function atSummonLevel(html, level) {
+  const L = Number(level);
+  if ( !Number.isInteger(L) || (L < 1) ) return String(html ?? "");
+  let text = String(html ?? "")
+    // The inline roll that shows the count (`[[floor(@flags.dnd5e.summon.level / 2)]]`), and the "(round down …)" around it.
+    .replace(/\[\[(?!\/item)[^\]]*\]\]/g, " ")
+    .replace(/\(\s*round(?:ed)? (?:down|up)[^)]*\)/gi, " ");
+  // "a number of [X] attacks equal to (half) the spell's level"
+  text = text.replace(/\ba number of\s+((?:\[\[\/item[^\]]*\]\](?:\{[^}]*\})?\s+)?)attacks equal to (half )?(?:the spell's|its spell) level/gi,
+    (_, ref, half) => `${Math.max(1, half ? Math.floor(L / 2) : L)} ${ref}attacks`);
+  // "N attacks when summoned with a Xth- or Yth-level spell slot, or M attacks when summoned with …": the clause of that level.
+  text = text.replace(/\b(\w+) attacks when summoned with[\s\S]*?spell slots?(?:,?\s*or\s+\w+ attacks when summoned with[\s\S]*?spell slots?)*/gi, clauses => {
+    const parts = [...clauses.matchAll(/(\w+) attacks when summoned with ([\s\S]*?)spell slots?/gi)]
+      .map(m => ({ n: NUMBERS[m[1].toLowerCase()] ?? Number(m[1]), levels: [...m[2].matchAll(ORDINAL_LEVEL)].map(x => Number(x[1])) }))
+      .filter(p => Number.isInteger(p.n) && (p.n > 0) && p.levels.length);
+    if ( !parts.length ) return clauses;
+    const exact = parts.find(p => p.levels.includes(L));
+    const below = parts.filter(p => Math.min(...p.levels) <= L).sort((a, b) => Math.max(...b.levels) - Math.max(...a.levels))[0];
+    return `${(exact ?? below ?? parts[0]).n} attacks`;
+  });
+  return text;
+}
+
 /**
  * Le plan d'Attaques multiples, ou null si le texte ne se laisse pas lire.
  * @param {string} html  description anglaise de l'item
+ * @param {{names?: Array<[string, string]>, summonLevel?: number|null}} [options]  `summonLevel` (lot 4) : le niveau auquel la créature
+ *   a été invoquée, pour un nombre d'attaques qui en dépend (`atSummonLevel`).
  * @returns {{options: Array<Array<{n: number, refs: string[]}>>, replace: Array<{n: number, refs: string[], of: string[]|null}>,
  *   extra: Array<{refs: string[]}>}|null}
  */
-export function parseMultiattack(html, { names=[] }={}) {
+export function parseMultiattack(html, { names=[], summonLevel=null }={}) {
+  html = atSummonLevel(html, summonLevel);
   const english = parseEnglish(html);
   const plain = parseTranslated(html, names);
   if ( !english ) return plain;

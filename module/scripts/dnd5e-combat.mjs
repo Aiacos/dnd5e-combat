@@ -97,6 +97,7 @@ import { registerNaturalOne } from "./runtime/natural-one.mjs";
 import { registerRise } from "./runtime/rise.mjs";
 import { registerAfterSneak } from "./runtime/after-sneak.mjs";
 import { registerAfterCast } from "./runtime/after-cast.mjs";
+import { registerOnSummon } from "./runtime/on-summon.mjs";
 import { registerSwallow } from "./runtime/swallow.mjs";
 import { registerBasics } from "./runtime/basics.mjs";
 import { registerFamiliars } from "./runtime/familiar.mjs";
@@ -517,6 +518,7 @@ Hooks.once("init", () => {
   gated(registerRise);           // §95 : se relever à 0 PV (Cosse nécrotique, Force du tombeau, Courroux persistant)
   gated(registerAfterSneak);     // §95 : après une Attaque sournoise (Lamentations d'outre-tombe)
   gated(registerAfterCast);      // Arcana F1: right after casting one's own spell (Abjuration Adept, Undead Vitality…)
+  gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
   gated(registerActivityChoice);   // §42.1 : le choix d'activité de dnd5e, répondu quand il n'y a rien à choisir
   gated(registerCantrips);   // §23 : tours de magie (durées, soins bloqués, Glas, Frappe assurée)
   gated(registerEndings);   // §42.2 : ce qui suit la fin d'un effet (léthargie de Hâte)

@@ -166,7 +166,7 @@ async function switchOffProfile(effect) {
  * Met fin à l'effet — ou, `spell`, au sort entier : sa concentration (dnd5e retire alors les effets qui en dépendent), sinon ses
  * effets sur chaque créature de la scène. Une carte de chat le dit à toute la table.
  * @param {{actor, effect, item, rule}} entry
- * @param {"armor"|"apart"|"zeroHp"} reason
+ * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"} reason
  * @param {Set<string>} done  Les sorts déjà terminés pendant ce passage.
  */
 async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
@@ -253,6 +253,8 @@ async function onIncapacitated(effect) {
 
 /** 0 HP: the bearer and/or the caster whose effects run on others, as `zeroHp` says (Warding Bond: the caster only, issue #150) ; §270 : blessé par un allié du lanceur. */
 async function onUpdateActor(actor, changes) {
+  const temp = foundry.utils.getProperty(changes, "system.attributes.hp.temp");
+  if ( (temp !== undefined) && !(Number(temp) > 0) ) await onTempHpGone(actor);
   const hp = foundry.utils.getProperty(changes, "system.attributes.hp.value");
   if ( hp === undefined ) return;
   if ( hp > 0 ) return onHurt(actor);
@@ -262,6 +264,17 @@ async function onUpdateActor(actor, changes) {
   return enqueue(`endsWhen:${actor.uuid}`, async () => {
     const done = new Set();
     for ( const e of entries ) await endEntry(e, "zeroHp", scene, done);
+  });
+}
+
+/** Arcana lot 4: the bearer's Temporary Hit Points ran out — its effects whose rule says `tempHpGone` end (Durable Summons). */
+async function onTempHpGone(actor) {
+  const entries = endingEffects([actor]).filter(e => e.rule.tempHpGone && (e.actor === actor));
+  if ( !entries.length ) return;
+  const scene = actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
+  return enqueue(`endsWhen:${actor.uuid}`, async () => {
+    const done = new Set();
+    for ( const e of entries ) await endEntry(e, "tempHpGone", scene, done);
   });
 }
 
