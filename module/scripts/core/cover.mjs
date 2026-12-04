@@ -14,13 +14,22 @@
 /** Tailles dont le corps, même mort, reste un obstacle (demande de l'utilisateur 2026-09-26). */
 const CORPSE_COVER_SIZES = Object.freeze(["lg", "huge", "grg"]);
 
+/** Creature sizes, smallest first (dnd5e keys); an unknown size counts as Medium. */
+const BODY_SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
+const sizeRank = size => BODY_SIZES.indexOf(BODY_SIZES.includes(size) ? size : "med");
+
 /**
  * Le corps d'une créature interposée donne-t-il l'abri ? Vivante, toujours ; morte, seulement si elle est Grande ou plus
  * (un cadavre de taille moyenne ou moins, couché au sol, ne couvre pas).
- * @param {{dead: boolean, size?: string}} body
+ * §626 (house rule, world setting `coverProne`, user's request 2026-12-04): with `proneRule`, a living creature lying Prone gives
+ * cover only when it is larger than the attacker or larger than the target.
+ * @param {{dead: boolean, size?: string, prone?: boolean}} body
+ * @param {{proneRule?: boolean, attackerSize?: string, targetSize?: string}} [between]
  */
-export function bodyGivesCover({ dead, size }) {
-  return !dead || CORPSE_COVER_SIZES.includes(size);
+export function bodyGivesCover({ dead, size, prone=false }, { proneRule=false, attackerSize, targetSize }={}) {
+  if ( dead ) return CORPSE_COVER_SIZES.includes(size);
+  if ( proneRule && prone ) return (sizeRank(size) > sizeRank(attackerSize)) || (sizeRank(size) > sizeRank(targetSize));
+  return true;
 }
 
 /**

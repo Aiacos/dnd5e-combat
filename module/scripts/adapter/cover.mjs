@@ -46,6 +46,10 @@ let available = false;
 export function setCoverAvailable(value) { available = !!value; }
 export function isCoverAvailable() { return available; }
 
+/** §626: the house rule "a Prone creature gives no cover unless larger than the attacker or the target" (world setting, set by runtime/vision.mjs). */
+let proneRule = false;
+export function setProneCoverRule(value) { proneRule = !!value; }
+
 /** Ce que ce fichier demande au cœur, contrôlé une fois à `ready`. */
 export function checkCoverApi() {
   return (typeof CONFIG.Canvas?.polygonBackends?.move?.testCollision === "function") ? [] : ["CONFIG.Canvas.polygonBackends.move.testCollision"];
@@ -240,11 +244,12 @@ export function coverBodies(attacker, target, seenOnly=false, { posA }={}) {
   const own = new Set([...mountGroup(attacker, mountOf, riderOf), ...mountGroup(target, mountOf, riderOf)]);
   const attackerLevel = posA?.level ?? attacker._source?.level ?? null;
   const targetLevel = target._source?.level ?? null;
+  const between = { proneRule, attackerSize: attacker.actor?.system?.traits?.size, targetSize: target.actor?.system?.traits?.size };
   return attacker.parent.tokens
     .filter(t => !own.has(t) && (t !== attacker) && (t !== target) && t.actor && !t.hidden && !isObjectToken(t)
       && bodyLevelCounts(t._source?.level ?? null, attackerLevel, targetLevel)
       && (!seenOnly || (t.object?.isVisible === true))
-      && bodyGivesCover({ dead: isDeadActor(t.actor), size: t.actor.system?.traits?.size }));
+      && bodyGivesCover({ dead: isDeadActor(t.actor), size: t.actor.system?.traits?.size, prone: t.actor.statuses?.has("prone") === true }, between));
 }
 
 /** Une attaque à distance avec une arme (tir, ou arme lancée) ? */

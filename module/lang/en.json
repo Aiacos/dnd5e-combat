@@ -177,6 +177,8 @@
   "DND5ECOMBAT.Abri.Etat": "from a condition",
   "DND5ECOMBAT.Reglage.cover.Nom": "Cover",
   "DND5ECOMBAT.Reglage.cover.Aide": "The engine works out cover for every attack (lines from the attacker's corners to the target's corners, against walls that block movement and creatures in between — Half Cover at most): +2 AC for Half Cover, +5 for Three-Quarters Cover, and Total Cover makes the target impossible to hit. Nothing is placed on the token; a cover condition on the target (No Cover, Half Cover, Three-Quarters Cover, Total Cover) replaces the calculation: that is the cover used, and No Cover means none at all.",
+  "DND5ECOMBAT.Reglage.coverProne.Nom": "Prone creatures give no cover (house rule)",
+  "DND5ECOMBAT.Reglage.coverProne.Aide": "Off: 2024 rules, a creature in between gives Half Cover whether it stands or lies. On: a creature that has the Prone condition gives no cover to others, unless it is larger than the attacker or larger than the target.",
   "DND5ECOMBAT.Reglage.vision.Nom": "Simulated vision",
   "DND5ECOMBAT.Reglage.vision.Aide": "The engine judges who sees whom (vision, light, walls, senses): attacking a target you cannot see gives Disadvantage, attacking while unseen gives Advantage; Blinded and Invisible are judged through the observer's senses. Off: those conditions keep their flat effect.",
   "DND5ECOMBAT.VisionHorsService": "dnd5e-combat: simulated vision is unavailable, the core API changed ({missing}). Conditions keep their flat effect.",

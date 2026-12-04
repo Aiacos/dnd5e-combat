@@ -524,6 +524,7 @@
     "contentOverrides",
     "cover",
     "coverPreview",
+    "coverProne",
     "critMargin",
     "criticalMode",
     "criticalNpc",

@@ -9,17 +9,20 @@
 import { MODULE_ID } from "../constants.mjs";
 import { checkVisionApi, invalidateVision, disposeVision, setVisionAvailable } from "../adapter/vision.mjs";
 import { forgetSenses } from "../adapter/senses.mjs";
-import { checkCoverApi, setCoverAvailable } from "../adapter/cover.mjs";
+import { checkCoverApi, setCoverAvailable, setProneCoverRule } from "../adapter/cover.mjs";
 import { CONES_SETTING, ANGLES_SETTING, DEFAULT_ANGLES_TEXT } from "../adapter/cone.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 
 export const VISION_SETTING = "vision";
 export const COVER_SETTING = "cover";
+/** §626: house rule — a Prone creature gives no cover unless it is larger than the attacker or the target. Off by default. */
+export const COVER_PRONE_SETTING = "coverProne";
 
 function refresh() {
   setVisionAvailable(game.settings.get(MODULE_ID, VISION_SETTING) && !checkVisionApi().length);
   setCoverAvailable(game.settings.get(MODULE_ID, COVER_SETTING) && !checkCoverApi().length);
+  setProneCoverRule(game.settings.get(MODULE_ID, COVER_PRONE_SETTING));
 }
 
 export function registerVision() {
@@ -29,6 +32,7 @@ export function registerVision() {
   });
   world(VISION_SETTING);
   world(COVER_SETTING);
+  world(COVER_PRONE_SETTING, { default: false });
   // §182 : sur chaque client, quand le réglage des cônes de vision hors combat (créatures du MJ) ou celui de leurs angles par type de
   // créature change : `dnd5e-combat.conesChanged`, sans argument — les cônes affichés se redessinent.
   world(CONES_SETTING, { onChange: () => Hooks.callAll(`${MODULE_ID}.conesChanged`) });

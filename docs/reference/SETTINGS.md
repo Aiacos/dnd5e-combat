@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-149 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+150 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 
@@ -37,6 +37,7 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `combatWindowSeconds` | Délai des fenêtres du combat (secondes) | world | Number | `10` |  | `runtime/basics.mjs` |
 | `combatWindowUnlimited` | Fenêtres du combat sans délai | world | Boolean | `false` |  | `runtime/player-waits.mjs` |
 | `cover` | Abri | world | Boolean | `true` |  | `runtime/vision.mjs` |
+| `coverProne` | Une créature À terre ne donne pas d'abri (règle maison) | world | Boolean | `false` |  | `runtime/vision.mjs` |
 | `criticalMode` | Coups critiques | world | String | `"standard"` | standard, choice, table | `runtime/criticals.mjs` |
 | `criticalNpc` | Table de critiques pour les PNJ aussi | world | Boolean | `false` |  | `runtime/criticals.mjs` |
 | `criticalTable` | Table de critiques | world | String | `""` |  | `runtime/criticals.mjs` |

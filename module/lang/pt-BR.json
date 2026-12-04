@@ -106,6 +106,8 @@
   "DND5ECOMBAT.Abri.Etat": "por uma condição",
   "DND5ECOMBAT.Reglage.cover.Nom": "Cobertura",
   "DND5ECOMBAT.Reglage.cover.Aide": "O sistema calcula a cobertura para cada ataque (linhas dos cantos do atacante aos cantos do alvo, considerando paredes que bloqueiam movimento e criaturas no caminho — no máximo Meia Cobertura): +2 na CA para Meia Cobertura, +5 para Três Quartos de Cobertura; Cobertura Total impede o ataque. Nenhum estado é aplicado ao token; uma condição de cobertura no alvo (Nenhuma Cobertura, Meia Cobertura, Três Quartos de Cobertura, Cobertura Total) substitui o cálculo: é a cobertura usada, e Nenhuma Cobertura significa nenhuma.",
+  "DND5ECOMBAT.Reglage.coverProne.Nom": "Uma criatura Caída não fornece cobertura (regra da casa)",
+  "DND5ECOMBAT.Reglage.coverProne.Aide": "Desativada: regras de 2024, uma criatura no caminho fornece Meia Cobertura, em pé ou caída. Ativada: uma criatura com a condição Caído não fornece cobertura aos outros, a menos que seja maior que o atacante ou maior que o alvo.",
   "DND5ECOMBAT.Reglage.vision.Nom": "Visão simulada",
   "DND5ECOMBAT.Reglage.vision.Aide": "O sistema avalia quem consegue ver quem (visão, luz, paredes e sentidos): atacar um alvo que você não vê causa Desvantagem; atacar sem ser visto concede Vantagem. Cegueira e Invisibilidade são avaliadas pelos sentidos do observador. Desativado: essas condições mantêm seus efeitos fixos.",
   "DND5ECOMBAT.VisionHorsService": "dnd5e-combat: visão simulada indisponível; a API principal mudou ({missing}). As condições mantêm seus efeitos fixos.",
