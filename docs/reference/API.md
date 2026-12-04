@@ -513,7 +513,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.statuses.list` | `()` | `runtime/statuses.mjs` | The declared statuses, in registration order: each definition with its `source`, where dnd5e holds it (`placement`), its effect id (`effectId`), and `inForce` (false: another source registered the same id later). |
 | `api.statuses.register` | `(source, definitions)` | `runtime/statuses.mjs` | Registers the statuses of a module (see the file header). Registering a source again replaces what it declared. @param {string} source The id of the module that brings them. @param {object[]\|Record<string, object>} defi… |
 | `api.statuses.unregister` | `(source)` | `runtime/statuses.mjs` | Removes what a module declared. @returns {boolean} Whether it had registered anything. |
-| `api.statuses.validate` | `(definition, { source="" }={})` | `runtime/statuses.mjs` | `validate(definition, { source? })`: the errors of a definition (`string[]`, empty = valid), as `register` would judge it now — for `source`, whose own ids are not held against it. Changes nothing. |
+| `api.statuses.validate` | `(definition, { source="", beside=[] }={})` | `runtime/statuses.mjs` | `validate(definition, { source?, beside? })`: the errors of a definition (`string[]`, empty = valid), as `register` would judge it now — for `source`, whose own ids are not held against it; `beside`: the ids declared in… |
 
 ## `api.theater`
 

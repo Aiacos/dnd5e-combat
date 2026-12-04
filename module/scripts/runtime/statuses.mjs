@@ -155,10 +155,11 @@ export const statusesApi = Object.freeze({
   /** `list()`: every declared status, with its source and whether it is in force. */
   list: listStatuses,
   /**
-   * `validate(definition, { source? })`: the errors of a definition (`string[]`, empty = valid), as `register` would judge it now —
-   * for `source`, whose own ids are not held against it. Changes nothing.
+   * `validate(definition, { source?, beside? })`: the errors of a definition (`string[]`, empty = valid), as `register` would judge
+   * it now — for `source`, whose own ids are not held against it; `beside`: the ids declared in the same call (it may cite them).
+   * Changes nothing.
    */
-  validate: (definition, { source="" }={}) => validateStatus(definition, contextFor(source, new Set())),
+  validate: (definition, { source="", beside=[] }={}) => validateStatus(definition, contextFor(source, new Set(beside))),
   /** `effects()`: the keys of dnd5e's `conditionEffects` a status may join ("noMovement", "halfMovement", "attackDisadvantage"…). */
   effects: conditionEffectKeys,
   /** `isReserved(id)`: is this id a status of dnd5e, of Foundry or of the engine (never one a module declared here)? */
