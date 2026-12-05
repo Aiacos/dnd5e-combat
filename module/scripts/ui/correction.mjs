@@ -7,7 +7,8 @@
 
 import { applyCorrection, correctionShape, correctionTargets, undoCorrection, undoOf, DAMAGE_MODES, ATTACK_OUTCOMES, SAVE_OUTCOMES } from "../runtime/correction.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { useWithoutDas } from "../runtime/vanilla.mjs";
+import { useWithoutDas, addWithoutDas, removeWithoutDas, listableWithoutDas } from "../runtime/vanilla.mjs";
+import { withoutDasOf } from "../adapter/content.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { tokenArt } from "../adapter/token-art.mjs";
@@ -146,17 +147,37 @@ export function openCorrection(subject) {
   return new (CorrectionApp())(subject).render({ force: true });
 }
 
-/** Les deux entrées du menu d'un objet de la fiche. */
+/**
+ * The entries of the menu of a sheet's item: "Use without DAS" (owner, this use only) and "GM correction". The GM's toggle of the
+ * world's "without DAS" list is `onItemContextList`.
+ */
 function onItemContext(item, options) {
-  if ( !Array.isArray(options) || !item?.actor || !usable(item).length ) return;
-  if ( item.isOwner ) {
+  if ( !Array.isArray(options) || !item ) return;
+  const playable = !!item.actor && (usable(item).length > 0);
+  const listed = withoutDasOf(item);
+  // A listed item is always used without DAS: the one-use entry would say nothing.
+  if ( playable && item.isOwner && !listed ) {
     options.push({ label: loc("SansDAS.Menu"), icon: "fa-solid fa-dice-d20", group: "action",
       onClick: event => { useWithoutDas(item, { event }); } });
   }
-  if ( game.user.isGM ) {
+  if ( playable && game.user.isGM ) {
     options.push({ label: loc("Correction.Menu"), icon: "fa-solid fa-screwdriver-wrench", group: "action",
       onClick: () => { openCorrection(item); } });
   }
+}
+
+/**
+ * The GM's toggle of the world's "without DAS" list. Its own inscription, `always`: the router skips the hooks of an item used
+ * without DAS in the last two minutes (adapter/vanilla-state.mjs) — a listed item just used would have lost the entry that takes
+ * it off the list.
+ */
+function onItemContextList(item, options) {
+  if ( !Array.isArray(options) || !item || !game.user.isGM ) return;
+  const listed = withoutDasOf(item);
+  if ( !listed && !listableWithoutDas(item) ) return;
+  options.push({ label: loc(listed ? "SansDAS.Liste.MenuRetirer" : "SansDAS.Liste.MenuAjouter"),
+    icon: listed ? "fa-solid fa-wand-magic-sparkles" : "fa-solid fa-ban", group: "action",
+    onClick: () => { (listed ? removeWithoutDas(item) : addWithoutDas(item)); } });
 }
 
 /**
@@ -193,6 +214,7 @@ function onRenderCard(message, html) {
 
 export function registerCorrectionUi() {
   route("dnd5e.getItemContextOptions", onItemContext, { label: "correction / without DAS: no menu entry" });
+  route("dnd5e.getItemContextOptions", onItemContextList, { always: true, label: "without DAS list: no menu entry" });
   route("dnd5e.renderChatMessage", onRenderCard, { always: true, label: "correction: undo button not shown" });
 }
 

@@ -49,14 +49,17 @@ function canonical(value) {
  * @param {number} [input.effects]        How many effects the item carries.
  * @param {boolean} [input.applies]       Whether per-item content applies at the current automation level.
  * @param {string[]} [input.handled]      What the engine handles for the item in its own code (`HANDLED_CODES`).
+ * @param {boolean} [input.withoutDas]    The item is on the world's "without DAS" list: nothing below is read in play.
  * @returns {{
- *   status: "rules"|"engine"|"data"|"none", applies: boolean, handled: string[], identifier: string|null, identifierFrom: string|null, alias: string|null,
+ *   status: "rules"|"engine"|"data"|"none", applies: boolean, withoutDas: boolean, handled: string[], identifier: string|null, identifierFrom: string|null, alias: string|null,
  *   layers: Array<{layer: string, source: string|null, keys: string[], redundant: string[], unresolved: string[]}>,
  *   keys: string[], dataOnly: boolean, data: {activities: Record<string, number>, effects: number},
  *   unresolved: Array<{layer: string, source: string|null, key: string, selector: string, reason: string|null}>,
  *   selectors: Array<{layer: string, source: string|null, key: string, selector: string, id: string}>,
  *   roles: Array<{layer: string, source: string|null, id: string, selector: string, via: "id"|"selector"|"none", to: string|null, reason: string|null}>
  * }}
+ *   `withoutDas`: the item is on the world's "without DAS" list — the status and the layers say what the engine WOULD read; in
+ *   play it reads none of it and the item is used by dnd5e alone.
  *   `roles` (§597): for each id a table's rule cites with a fallback (core/content/roles.mjs), which of the two designated it on this
  *   item — `id` (the item carries it), `selector` (it was missing, the selector designates `to`), `none` (missing, rule read as written).
  *   `alias`: the identifier the item carries, when it is read under another one through an alias.
@@ -66,7 +69,7 @@ function canonical(value) {
  *   already give the same reading (for the author of a table: a rule the engine now covers by itself).
  *   `keys`: the keys of the merged entry. `dataOnly`: the entry only repairs data (see `DATA_ONLY_KEYS`).
  */
-export function verdictFrom({ identifier, layers=[], activities=[], effects=0, applies=true, handled=[] }={}) {
+export function verdictFrom({ identifier, layers=[], activities=[], effects=0, applies=true, handled=[], withoutDas=false }={}) {
   const read = [];
   let below = null;
   const unresolved = [];
@@ -95,7 +98,7 @@ export function verdictFrom({ identifier, layers=[], activities=[], effects=0, a
   const engine = Array.isArray(handled) ? [...new Set(handled.filter(code => typeof code === "string"))] : [];
   const status = ruleKeys.length ? "rules" : (engine.length ? "engine" : (Object.keys(counts).length ? "data" : "none"));
   return {
-    status, applies: !!applies, handled: engine, identifier: identifier?.id ?? null, identifierFrom: identifier?.from ?? null,
+    status, applies: !!applies, withoutDas: !!withoutDas, handled: engine, identifier: identifier?.id ?? null, identifierFrom: identifier?.from ?? null,
     alias: (identifier?.from === "alias") ? (identifier.alias ?? null) : null,
     layers: read, keys, dataOnly: !!keys.length && !ruleKeys.length,
     data: { activities: counts, effects: Number(effects) || 0 }, unresolved, selectors, roles

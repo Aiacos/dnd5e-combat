@@ -4,14 +4,15 @@
  */
 
 import { verdictFrom } from "../core/content/verdict.mjs";
-import { layersOf, contentApplies } from "./content.mjs";
+import { layersOf, contentApplies, withoutDasOf } from "./content.mjs";
 import { engineHandledOf } from "./automation.mjs";
 
 /**
  * What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module
  * registered, world override, the item's own flags — what the engine handles for it in its own code — and, with no rule at all,
  * what its dnd5e data leaves to the general rules.
- * It says what is declared, never that it was played.
+ * It says what is declared, never that it was played. `withoutDas`: the item is on the world's "without DAS" list — none of the
+ * layers shown is read in play, the item is used by dnd5e alone.
  * @param {Item} item
  * @returns {ReturnType<typeof verdictFrom>|null}  null without an item.
  */
@@ -25,6 +26,7 @@ export function verdictOf(item) {
     activities: Array.from(item.system?.activities ?? [], a => a.type),
     effects: item.effects?.size ?? 0,
     applies: contentApplies(),
+    withoutDas: withoutDasOf(identifier?.id ?? null),
     handled: engineHandledOf(item, identifier?.id ?? null)
   });
 }

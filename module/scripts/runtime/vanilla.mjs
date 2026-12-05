@@ -11,12 +11,21 @@
  *    (`preCreateRegion` / `preCreateMeasuredTemplate` : `flags.dnd5e.activity`, `origin`, `item`) et la créature invoquée
  *    (`dnd5e.preSummonToken`, summon.mjs:178 : les données du token) reçoivent le drapeau tant que l'activité est notée.
  * Ces inscriptions sont `always` (elles marquent même quand la suite du hook se tait) et `marks` (les suivantes relisent l'état).
+ *
+ * The world's "without DAS" list (world setting `withoutDas`, core/vanilla-list.mjs): dnd5e identifiers whose items ALWAYS go that
+ * way, for the GM and the players, whoever uses them and from wherever (sheet, bar, click, macro) — `onPreUse` marks the use itself
+ * when the item is listed, and everything above follows. Their passive rules are cut where content is read (adapter/content.mjs
+ * `contentOf`). Managed through `api.vanilla` (`list`, `listed`, `add`, `remove`); the hook `dnd5e-combat.withoutDasList` tells
+ * every client the list changed.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
-import { log } from "./shared.mjs";
+import { log, loc, locEsc, say } from "./shared.mjs";
 import { markPending, clearPending, isPending, isVanilla } from "../adapter/vanilla-state.mjs";
+import { WITHOUT_DAS_SETTING, withoutDasList, forgetWithoutDasList, writeWithoutDasList } from "../adapter/vanilla-list.mjs";
+import { identifierOf, withoutDasOf } from "../adapter/content.mjs";
+import { addToList, removeFromList } from "../core/vanilla-list.mjs";
 
 const FLAG = `flags.${MODULE_ID}.vanilla`;
 
@@ -36,6 +45,11 @@ export async function useWithoutDas(subject, { event=null }={}) {
 
 function onPreUse(activity, usageConfig, _dialogConfig, messageConfig) {
   const uuids = [activity?.uuid, activity?.item?.uuid];
+  // An item on the world's list: this use is marked here, as the "Use without DAS" entry would have marked it.
+  if ( usageConfig && !usageConfig[MODULE_ID]?.vanilla && withoutDasOf(activity?.item) ) {
+    usageConfig[MODULE_ID] = { ...usageConfig[MODULE_ID], vanilla: true };
+    log(`${activity.item.name}: on the world's "without DAS" list — used by dnd5e alone`);
+  }
   if ( !usageConfig?.[MODULE_ID]?.vanilla ) { clearPending(uuids); return; }
   markPending(uuids);
   if ( messageConfig ) foundry.utils.setProperty(messageConfig, `data.${FLAG}`, true);
@@ -56,9 +70,94 @@ function onPreSummonToken(activity, _profile, tokenData) {
   if ( tokenData && isPending(activity?.uuid) ) foundry.utils.setProperty(tokenData, FLAG, true);
 }
 
-export const vanillaApi = Object.freeze({ use: useWithoutDas, is: isVanilla });
+/** The identifiers designated by items or identifiers, each once; what designates nothing is kept as it is (it will be refused). */
+const identifiersOf = subjects => [...new Set([subjects].flat().map(s => ((s && (typeof s === "object")) ? identifierOf(s).id : s)))];
+
+/** The engine's own basic actions (their items carry the module's prefix): they are the engine, they cannot be listed. */
+const reserved = id => id.startsWith(`${MODULE_ID}-`);
+
+/** Whether this item can be put on the list: it has an identifier, and is not one of the engine's own actions. */
+export function listableWithoutDas(item) {
+  const id = item ? identifierOf(item).id : null;
+  return !!id && !reserved(id);
+}
+
+/** One line in the chat, seen by the whole table: which items changed side. */
+function announce(key, ids, names) {
+  if ( !ids.length ) return;
+  const label = id => names.get(id) ?? id;
+  say({ alias: loc("SansDAS.Liste.Titre") }, locEsc(key, { items: ids.map(label).join(", ") }), { withoutDasList: true });
+}
+
+/** The name an item gave to each identifier it designated: what the table reads, where an identifier means nothing to players. */
+function namesOf(subjects) {
+  const names = new Map();
+  for ( const s of [subjects].flat() ) if ( s && (typeof s === "object") && s.name ) names.set(identifierOf(s).id, s.name);
+  return names;
+}
+
+/**
+ * Puts items on the world's "without DAS" list: from now on every item read under these identifiers is used by dnd5e alone and
+ * the engine reads no rule for it. GM only.
+ * @param {Item|string|Array<Item|string>} subjects  Items, or dnd5e identifiers.
+ * @param {object} [options]
+ * @param {boolean} [options.announce=true]  A chat line seen by the whole table.
+ * @returns {Promise<{list: string[], added: string[], refused: Array<{id: unknown, reason: "invalid"|"reserved"}>}>}
+ */
+export async function addWithoutDas(subjects, { announce: tell=true }={}) {
+  if ( !game.user.isGM ) throw new Error(`${MODULE_ID} | vanilla.add: only a GM changes the "without DAS" list`);
+  const result = addToList(withoutDasList(), identifiersOf(subjects), reserved);
+  if ( result.added.length ) {
+    await writeWithoutDasList(result.list);
+    log(`"without DAS" list: added ${result.added.join(", ")}`);
+    if ( tell ) announce("SansDAS.Liste.Ajoute", result.added, namesOf(subjects));
+  }
+  return result;
+}
+
+/**
+ * Takes items off the world's "without DAS" list: DAS automates them again. GM only.
+ * @param {Item|string|Array<Item|string>} subjects  Items, or dnd5e identifiers.
+ * @param {object} [options]
+ * @param {boolean} [options.announce=true]  A chat line seen by the whole table.
+ * @returns {Promise<{list: string[], removed: string[]}>}
+ */
+export async function removeWithoutDas(subjects, { announce: tell=true }={}) {
+  if ( !game.user.isGM ) throw new Error(`${MODULE_ID} | vanilla.remove: only a GM changes the "without DAS" list`);
+  const result = removeFromList(withoutDasList(), identifiersOf(subjects));
+  if ( result.removed.length ) {
+    await writeWithoutDasList(result.list);
+    log(`"without DAS" list: removed ${result.removed.join(", ")}`);
+    if ( tell ) announce("SansDAS.Liste.Retire", result.removed, namesOf(subjects));
+  }
+  return result;
+}
+
+/** The hook every client gets when the list changes: `(identifiers: string[])`. */
+export const WITHOUT_DAS_HOOK = `${MODULE_ID}.withoutDasList`;
+
+export const vanillaApi = Object.freeze({
+  use: useWithoutDas,
+  is: isVanilla,
+  /** `list()`: the dnd5e identifiers on the world's "without DAS" list, sorted. */
+  list: withoutDasList,
+  /** `listed(itemOrIdentifier)`: is this item (or this identifier) on the list — always used by dnd5e alone, no rule read? */
+  listed: withoutDasOf,
+  /** `add(itemsOrIdentifiers, { announce? })`: GM only. `{ list, added, refused }`. */
+  add: addWithoutDas,
+  /** `remove(itemsOrIdentifiers, { announce? })`: GM only. `{ list, removed }`. */
+  remove: removeWithoutDas
+});
 
 export function registerVanilla() {
+  // `onChange`: on every client when the GM writes the list — what was read of it is forgotten, and who shows it is told.
+  game.settings.register(MODULE_ID, WITHOUT_DAS_SETTING, { scope: "world", config: false, type: Array, default: [],
+    onChange: () => {
+      forgetWithoutDasList();
+      Hooks.callAll(WITHOUT_DAS_HOOK, withoutDasList());
+      // What an aura gave from a listed item falls now (and comes back when it is taken off), without waiting for a token to move.
+      Hooks.callAll(`${MODULE_ID}.refreshAuras`);
+    } });
   const opts = label => ({ always: true, marks: true, label: `without DAS: ${label}` });
   route("dnd5e.preUseActivity", onPreUse, opts("usage not marked"));
   route("dnd5e.preBeginConcentrating", onPreConcentrate, opts("concentration not marked"));

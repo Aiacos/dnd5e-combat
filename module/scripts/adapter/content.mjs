@@ -19,6 +19,7 @@ import { scrollSpellOf } from "./scrolls.mjs";
 import { isObjectToken } from "./bodies.mjs";
 import { monsterTextLayer } from "../core/monster-layer.mjs";
 import { sourceKeys } from "../core/source-keys.mjs";
+import { withoutDasSet } from "./vanilla-list.mjs";
 
 export const OVERRIDES_SETTING = "contentOverrides";
 
@@ -180,7 +181,9 @@ export function enchantmentSourcesOf(item) {
  * de dragons, Vengeresse sacrée…). Un nom à part : l'objet qui pose l'enchantement, s'il reste sur la fiche, ne déclenche rien lui-même.
  */
 function enchantmentLayer(item) {
-  const entries = enchantmentSourcesOf(item).map(id => CONTENT[`${id}-enchanted`]).filter(Boolean);
+  // An enchanting item on the world's "without DAS" list brings nothing to what it enchants either.
+  const listed = withoutDasSet();
+  const entries = enchantmentSourcesOf(item).filter(id => !listed.has(id)).map(id => CONTENT[`${id}-enchanted`]).filter(Boolean);
   return entries.length ? mergeEntries(entries) : null;
 }
 
@@ -365,11 +368,30 @@ function worldLayer(item, id) {
 }
 
 /**
+ * Whether an item (or an identifier) is on the world's "without DAS" list (adapter/vanilla-list.mjs): always used by dnd5e alone,
+ * no rule read. By identifier, the one `identifierOf` reads the item under (alias followed, a scroll under its spell): every copy
+ * of the item in the world, on every sheet.
+ * @param {Item|string} subject
+ */
+export function withoutDasOf(subject) {
+  const listed = withoutDasSet();
+  if ( !listed.size || !subject ) return false;
+  const id = (typeof subject === "string") ? subject : identifierOf(subject).id;
+  return !!id && listed.has(id);
+}
+
+const NO_LAYERS = Object.freeze({ text: false, enchant: false, module: false, world: false, item: false });
+
+/**
  * L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part.
- * @returns {{entry: object|null, identifier: string|null, layers: {module: boolean, world: boolean, item: boolean}}}
+ * `withoutDas`: the item is on the world's "without DAS" list — THE point where its passive rules are cut: no layer is read (NPC
+ * text, enchantment, tables, world override, item flags), so nothing that reads an item's content (auras, bonuses, reactions and
+ * triggers, data fixes, zones…) finds anything. `layersOf` still shows what would be read (the verdict says both).
+ * @returns {{entry: object|null, identifier: string|null, layers: {module: boolean, world: boolean, item: boolean}, withoutDas?: boolean}}
  */
 export function contentOf(item) {
   const { id } = identifierOf(item);
+  if ( id && withoutDasSet().has(id) ) return { identifier: id, entry: null, layers: NO_LAYERS, withoutDas: true };
   if ( !contentEnabled ) {
     // §416 : une action de base du moteur est une règle générale (niveau Assisté), pas le contenu d'un objet — sans le choix exclusif de
     // l'Attaque à mains nues, une Lutte ratée posait À terre ET Agrippé à ce niveau.
@@ -430,6 +452,7 @@ const carries = (layer, key) => !!layer && (typeof layer === "object") && (key i
  */
 export function declaresKey(item, key, overrides=worldOverrides()) {
   const { id } = identifierOf(item);
+  if ( id && withoutDasSet().has(id) ) return false;
   if ( id && (carries(CONTENT[id], key) || carries(overrides[id], key)) ) return true;
   if ( carries(item?.flags?.[MODULE_ID], key) ) return true;
   if ( enchantmentSourcesOf(item).some(source => carries(CONTENT[`${source}-enchanted`], key)) ) return true;
@@ -470,7 +493,7 @@ function textLayer(item) {
 /** §53 : l'entrée d'un identifiant sans item (une potion détruite en étant bue) : contenu du module < surcouche du monde. */
 export function entryOfIdentifier(id) {
   if ( !contentEnabled ) return null;
-  if ( !id ) return null;
+  if ( !id || withoutDasSet().has(id) ) return null;
   const world = worldOverrides()[id] ?? null;
   // §580: no item, so no activity a role selector could designate — what cites one is left out.
   const NOTHING = { activities: [], effects: [] };

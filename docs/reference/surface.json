@@ -393,7 +393,11 @@
     "ui.tokenMenu",
     "ui.wards",
     "unitFactors",
+    "vanilla.add",
     "vanilla.is",
+    "vanilla.list",
+    "vanilla.listed",
+    "vanilla.remove",
     "vanilla.use",
     "vision.canHear",
     "vision.canSee",
@@ -452,7 +456,8 @@
     "dnd5e-combat.targeting",
     "dnd5e-combat.theater",
     "dnd5e-combat.themeChanged",
-    "dnd5e-combat.tokenMenu"
+    "dnd5e-combat.tokenMenu",
+    "dnd5e-combat.withoutDasList"
   ],
   "moments": [
     "allyAttacks",
@@ -651,6 +656,7 @@
     "visionCones",
     "volumes",
     "welcomeSeen",
+    "withoutDas",
     "zoneChoice"
   ]
 }

@@ -36,7 +36,8 @@ import { onTeleport } from "./teleport.mjs";
 import { askAnyway } from "./turn.mjs";
 import { onDashTemplate, onDashUsed } from "./dash.mjs";
 import { onPreMoveToken, noteWindward } from "./move-gate.mjs";
-import { identifierOf } from "../adapter/content.mjs";
+import { identifierOf, withoutDasOf } from "../adapter/content.mjs";
+import { useWithoutDas } from "./vanilla.mjs";
 import { samePlane } from "../adapter/plane.mjs";
 import { enclosureBetween } from "../adapter/facts.mjs";
 import { useDespiteAntimagic } from "./antimagic.mjs";
@@ -772,6 +773,11 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
   // §150 : le mode qu'un voisin a mis dans la configuration d'utilisation (`{ "dnd5e-combat": { attackMode } }` : la main secondaire de la
   // Barre) — sans lui, il se perdait entre la visée et le jet.
   mode ??= usage?.[0]?.[MODULE_ID]?.attackMode ?? null;
+  // An item on the world's "without DAS" list: the target is set, then dnd5e alone — no approach, no legality, nothing of the engine.
+  if ( withoutDasOf(activity?.item) ) {
+    target?.object?.setTarget(true, { releaseOthers: true });
+    return void await useWithoutDas(activity, { event });
+  }
   // §411 (issue #44, lot 4) : un refus n'est plus sec. Ce qui cloche est dit dans la fenêtre de légalité (runtime/turn.mjs, `issues`), comme
   // pour la même attaque lancée depuis la fiche ; forcé, on attaque d'où l'on est, sans s'approcher. `coverRange` : la raison dit déjà la
   // portée (la légalité ne la redit pas).

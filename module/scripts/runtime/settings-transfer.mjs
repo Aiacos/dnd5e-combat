@@ -10,8 +10,11 @@ import { MODULE_ID } from "../constants.mjs";
 import { buildSettingsFile, readSettingsFile, planImport, settingsFileName } from "../core/settings-transfer.mjs";
 import { readModules, exportHeader, writeSettings } from "../adapter/settings-transfer.mjs";
 
-/** The Core's own object settings edited in its windows that are plain configuration: the floating-text theme, the faction table. */
-export const CORE_PORTABLE = Object.freeze(["floatTheme", "factions"]);
+/**
+ * The Core's own object settings edited in its windows that are plain configuration: the floating-text theme, the faction table,
+ * the list of items that never go through DAS (dnd5e identifiers, nothing tied to a document of the world).
+ */
+export const CORE_PORTABLE = Object.freeze(["floatTheme", "factions", "withoutDas"]);
 
 let source = () => [{ namespace: MODULE_ID, shown: [], portable: CORE_PORTABLE }];
 

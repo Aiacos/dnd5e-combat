@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-385 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+389 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -113,7 +113,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.facts` | _liste (101)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
-| `api.content.of` | `(item)` | `adapter/content.mjs` | L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part. @returns {{entry: object\|null, identifier: string\|null, layers: {module: boolean, world: boolean, item: boolean}}} |
+| `api.content.of` | `(item)` | `adapter/content.mjs` | L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part. `withoutDas`: the item is on the world's "without DAS" list — THE point where its passive rules are cut: no layer is read (NPC te… |
 | `api.content.reading` | `(item, { language=null }={})` | `adapter/reading.mjs` | What an item's text asks for, read now: the description (the original English a translation module kept, when there is one), the mechanics understood in it, and for each whether the item's data or a rule the engine alre… |
 | `api.content.readStatBlock` | `(raw, { language=null }={})` | `core/text/statblock.mjs` | Reads a pasted stat block. @param {string} raw the pasted text (plain, Markdown or HTML) @param {{language?: string\|null}} [options] a hint ("en", "fr") used only when the text does not decide @returns {object} see the… |
 | `api.content.readsText` | `({ html="", identifier=null, name="", activities=[], effects=[] }={})` | `core/text/npc-feature.mjs` | @param {object} input @param {string} input.html the feature's description, as it will be on the item (its ENGLISH text: the layer reads English only) @param {string\|null} [input.identifier] the feature's identifier @pa… |
@@ -563,7 +563,11 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
+| `api.vanilla.add` | `(subjects, { announce: tell=true }={})` | `runtime/vanilla.mjs` | Puts items on the world's "without DAS" list: from now on every item read under these identifiers is used by dnd5e alone and the engine reads no rule for it. GM only. @param {Item\|string\|Array<Item\|string>} subjects Ite… |
 | `api.vanilla.is` | `(x)` | `adapter/vanilla-state.mjs` | Ce document, ces données ou cette configuration viennent-ils d'une action lancée sans DAS ? Suit les liens de dnd5e vers la carte d'origine ou la concentration (un niveau, pas de chaîne). |
+| `api.vanilla.list` | `()` | `adapter/vanilla-list.mjs` | The listed identifiers, sorted. |
+| `api.vanilla.listed` | `(subject)` | `adapter/content.mjs` | Whether an item (or an identifier) is on the world's "without DAS" list (adapter/vanilla-list.mjs): always used by dnd5e alone, no rule read. By identifier, the one `identifierOf` reads the item under (alias followed, a… |
+| `api.vanilla.remove` | `(subjects, { announce: tell=true }={})` | `runtime/vanilla.mjs` | Takes items off the world's "without DAS" list: DAS automates them again. GM only. @param {Item\|string\|Array<Item\|string>} subjects Items, or dnd5e identifiers. @param {object} [options] @param {boolean} [options.announ… |
 | `api.vanilla.use` | `(subject, { event=null }={})` | `runtime/vanilla.mjs` | Utilise un objet ou une activité par dnd5e seul (§395). Un objet à plusieurs activités ouvre le choix de dnd5e. @param {Item\|object} subject Item5e ou activité. @param {object} [options] @param {Event} [options.event] L… |
 
 ## `api.vision`

@@ -10,7 +10,7 @@
  */
 
 import { activityToUse } from "../core/activity-choice.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf, withoutDasOf } from "../adapter/content.mjs";
 import { originItemOf, isWounded } from "../adapter/facts.mjs";
 import { swallowOf } from "../adapter/swallow.mjs";
 import { slotLeft } from "../adapter/grimoire.mjs";
@@ -66,7 +66,8 @@ function onRenderActivityChoice(app, element) {
   const item = app?.item;
   if ( !item ) return;
   // §611: "Use without DAS" — dnd5e's own choice, shown to the player as dnd5e alone would.
-  if ( isPending(item.uuid) ) return;
+  // The same for an item on the world's "without DAS" list: every use of it is dnd5e's.
+  if ( isPending(item.uuid) || withoutDasOf(item) ) return;
   const entry = contentOf(item).entry;
   const buttons = [...element.querySelectorAll('[data-action="choose"][data-activity-id]')];
   const activities = buttons.map(b => item.system.activities?.get(b.dataset.activityId)).filter(Boolean)

@@ -49,11 +49,12 @@ const GEAR = new Set(["equipment", "loot", "container", "consumable", "tool", "w
 
 /** Ce que le moteur fait de cet item. */
 export function automationOfItem(item) {
-  const { identifier, entry, layers } = contentOf(item);
+  const { identifier, entry, layers, withoutDas=false } = contentOf(item);
   const rules = entry ? Object.keys(entry) : [];
   // Handled in the engine's code: the same reading as the verdict. A spellcasting feature that only casts stays "auto" here
   // (the badge already says the common path resolves it).
-  if ( item ) rules.push(...engineHandledOf(item, identifier ?? "").filter(code => code !== "castSpells"));
+  // On the world's "without DAS" list: used by dnd5e alone, so what the engine's code would do at use does not count either.
+  if ( item && !withoutDas ) rules.push(...engineHandledOf(item, identifier ?? "").filter(code => code !== "castSpells"));
   const activities = Array.from(item?.system?.activities?.values?.() ?? []).map(a => ({
     type: a.type, roll: !!a.roll?.formula, effects: a.effects?.length ?? 0
   }));
@@ -61,7 +62,7 @@ export function automationOfItem(item) {
   const armor = (item?.type === "equipment") && ((item.system.type?.value ?? "") in (CONFIG.DND5E?.armorTypes ?? {}));
   const passiveEffects = (item?.effects ?? []).filter(e => e.transfer && !e.disabled).length + (armor ? 1 : 0);
   const gear = GEAR.has(item?.type);
-  return { ...automationOf({ rules, activities, passiveEffects, gear }), identifier, layers };
+  return { ...automationOf({ rules, activities, passiveEffects, gear }), identifier, layers, withoutDas };
 }
 
 /** Les signalements du monde : `{ uuid de l'item: { actor, actorUuid, item, identifier, note, at } }`. */
