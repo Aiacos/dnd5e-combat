@@ -56,3 +56,63 @@ export function segmentEntry(a, b, rect) {
   }
   return (t1 - t0 > 1e-9) ? t0 : null;
 }
+
+/**
+ * How far a curved line bows away from its straight axis, at its middle (the sagitta), in the units of the points. A gentle arc:
+ * a share of the length, capped by the grid so a long shot does not balloon. `slot` (0, 1, 2…) widens the arc for a further line
+ * sharing both ends, so they fan out instead of overlapping.
+ * @param {number} length   Length of the straight axis.
+ * @param {number} size     Grid square size.
+ * @param {number} [slot]
+ */
+export function lineSagitta(length, size, slot=0) {
+  if ( !(length > 0) ) return 0;
+  return Math.min(length * 0.09, size * 0.8) * (1 + (0.6 * Math.max(0, slot)));
+}
+
+/**
+ * The point at fraction `t` (0: attacker, 1: target) of a line bowed by `sagitta` — a quadratic curve whose projection on the
+ * straight axis stays `t`, so a fraction found on the axis (an obstacle, the end of the range) is the same fraction on the curve.
+ * Every line bows to the same side of its own direction (its left): lines converging on one target arrive as a pinwheel and do not
+ * cross each other near it. `sagitta` 0: the straight line.
+ * @param {{x: number, y: number}} from
+ * @param {{x: number, y: number}} to
+ * @param {number} t
+ * @param {number} [sagitta]
+ */
+export function linePoint(from, to, t, sagitta=0) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const x = from.x + (dx * t), y = from.y + (dy * t);
+  const length = Math.hypot(dx, dy);
+  if ( !sagitta || (length < 1e-6) ) return { x, y };
+  const bow = 4 * sagitta * t * (1 - t);
+  return { x: x + ((dy / length) * bow), y: y - ((dx / length) * bow) };
+}
+
+/**
+ * The coloured segments cut into short pieces of at most `step` (a fraction of the line), each keeping its kind: what the pulse
+ * animates, one opacity per piece.
+ * @param {Array<{from: number, to: number, kind: string}>} segments
+ * @param {number} step
+ */
+export function linePieces(segments, step) {
+  const pieces = [];
+  for ( const s of segments ) {
+    const n = Math.max(1, Math.ceil(((s.to - s.from) / step) - 1e-9));
+    for ( let i = 0; i < n; i++ ) {
+      pieces.push({ from: s.from + (((s.to - s.from) * i) / n), to: s.from + (((s.to - s.from) * (i + 1)) / n), kind: s.kind });
+    }
+  }
+  return pieces;
+}
+
+/**
+ * The opacity of a piece of a pulsing line: a soft crest travelling from the attacker to the target. `phase` counts wavelengths —
+ * the place along the line minus the time elapsed — so the crest moves towards larger places.
+ * @param {number} phase
+ * @param {number} [low]   Opacity between two crests.
+ */
+export function pulseAlpha(phase, low=0.3) {
+  const crest = 0.5 + (0.5 * Math.cos(2 * Math.PI * phase));
+  return low + ((1 - low) * crest * crest);
+}
