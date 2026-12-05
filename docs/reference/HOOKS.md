@@ -931,6 +931,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 3. group roll: card
 4. success at a cost: card
 5. correction: undo button not shown
+6. without DAS mark: use card not marked
 
 ### `dnd5e.restCompleted`
 

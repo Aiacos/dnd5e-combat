@@ -667,6 +667,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 }
 .das-without-das-mark i { font-size: 0.6rem; }
 .sheet-header .das-without-das-mark { align-self: center; margin: 2px 0 0; }
+/* §634: on a use card, at the end of the subtitle line — smaller still, it adds no line and moves nothing. */
+.chat-message .card-header .das-without-das-mark { align-self: flex-start; vertical-align: baseline; font-size: 0.6rem; line-height: 12px; padding: 0 5px; opacity: 0.75; }
+.chat-message .card-header .name-stacked > .das-without-das-mark { margin: 1px 0 0; }
 .das-mastery__body { padding: 1em 1.2em; display: flex; flex-direction: column; gap: 0.6em; }
 .das-mastery__head { display: flex; align-items: center; gap: 1em; }
 .das-mastery__count {

@@ -7,11 +7,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler, options) => routes.set(hook, { handler, options }) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
-vi.mock("../module/scripts/runtime/vanilla.mjs", () => ({ WITHOUT_DAS_HOOK: "test.withoutDasList" }));
+vi.mock("../module/scripts/runtime/vanilla.mjs", () => ({ WITHOUT_DAS_HOOK: "test.withoutDasList", usedFromList: message => message?.fromList === true }));
 const listed = new Set();
 vi.mock("../module/scripts/adapter/content.mjs", () => ({ withoutDasOf: item => listed.has(item.identifier) }));
 
-const { markRows, markItemSheet, registerVanillaMark, MARK } = await import("../module/scripts/ui/vanilla-mark.mjs");
+const { markRows, markItemSheet, markCard, registerVanillaMark, MARK } = await import("../module/scripts/ui/vanilla-mark.mjs");
 
 /** The little of the DOM the marks need: nodes with a class, children, `after`, `append`, `remove`. */
 class Node {
@@ -45,6 +45,18 @@ function itemSheet() {
   header.append(name); root.append(header);
   root.querySelectorAll = () => root.marks();
   root.querySelector = () => name;
+  return root;
+}
+
+/** A use card: `.card-header > .name-stacked > .title [+ .subtitle]`. */
+function card({ subtitle=true, header=true }={}) {
+  const root = new Node("chat-message"); const names = new Node("name-stacked"); const sub = new Node("subtitle");
+  names.append(new Node("title"));
+  if ( subtitle ) names.append(sub);
+  if ( header ) root.append(names);
+  root.querySelectorAll = () => root.marks();
+  root.querySelector = () => (header ? names : null);
+  names.querySelector = () => (subtitle ? sub : null);
   return root;
 }
 
@@ -95,9 +107,31 @@ describe("§633: the mark of an item on the world's \"without DAS\" list", () =>
     expect(sheet.marks()).toHaveLength(0);
   });
 
+  it("§634 — a use card made from the list: one mark at the end of its subtitle line, however often it is drawn", () => {
+    const html = card();
+    markCard({ fromList: true }, html);
+    markCard({ fromList: true }, [html]);
+    expect(html.marks()).toHaveLength(1);
+    expect(html.marks()[0].parent.className).toBe("subtitle");
+    expect(html.marks()[0].dataset.tooltipText).toBe("SansDAS.Marque.Aide");
+  });
+
+  it("§634 — no subtitle: under the title; no header, or a card not made from the list (a one-off use): nothing", () => {
+    const bare = card({ subtitle: false });
+    markCard({ fromList: true }, bare);
+    expect(bare.marks()[0].parent.children.map(c => c.className)).toEqual(["title", MARK]);
+    const other = card({ header: false });
+    markCard({ fromList: true }, other);
+    expect(other.marks()).toHaveLength(0);
+    const oneOff = card();
+    markCard({ flags: { "dnd5e-combat": { vanilla: true } } }, oneOff);
+    markCard(null, oneOff);
+    expect(oneOff.marks()).toHaveLength(0);
+  });
+
   it("the list changes: the open sheets take and lose their marks in place, and no inscription can be skipped", () => {
     registerVanillaMark();
-    expect([...routes.keys()].sort()).toEqual(["renderBaseActorSheet", "renderItemSheet5e", "test.withoutDasList"]);
+    expect([...routes.keys()].sort()).toEqual(["dnd5e.renderChatMessage", "renderBaseActorSheet", "renderItemSheet5e", "test.withoutDasList"]);
     for ( const { options } of routes.values() ) expect(options.always).toBe(true);
     const rows = actorSheet(["a"]);
     const own = itemSheet();

@@ -7,12 +7,17 @@
  * The list is a world setting: its `onChange` runs on every client and calls the hook `dnd5e-combat.withoutDasList`, on which
  * the open sheets are decorated again, in place (nothing is rendered again: a field being typed keeps its text).
  *
+ * §634: the use card of a listed item wears the same mark, at the end of its subtitle line (dnd5e's card header:
+ * `.card-header .name-stacked > .subtitle`), for every user who sees the card. The card carries its own flag, written when it was
+ * made (runtime/vanilla.mjs `usedFromList`): a one-off "Use without DAS" has none, and a card keeps its mark when the item is later
+ * taken off the list — it says how that use was played.
+ *
  * `renderBaseActorSheet` / `renderItemSheet5e`: ApplicationV2 calls `render<Class>` for each class of the chain, so every dnd5e
  * actor sheet and item sheet (containers included).
  */
 
 import { withoutDasOf } from "../adapter/content.mjs";
-import { WITHOUT_DAS_HOOK } from "../runtime/vanilla.mjs";
+import { WITHOUT_DAS_HOOK, usedFromList } from "../runtime/vanilla.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 
@@ -57,6 +62,17 @@ export function markItemSheet(app, element) {
   element.querySelector(".sheet-header .document-name")?.after(mark());
 }
 
+/** The use card of an item that was listed when it was used: one mark in the card's header, on its subtitle line. */
+export function markCard(message, html) {
+  const root = (html?.querySelector) ? html : html?.[0];
+  if ( !root?.querySelectorAll ) return;
+  root.querySelectorAll(`.${MARK}`).forEach(n => n.remove());
+  if ( !usedFromList(message) ) return;
+  const names = root.querySelector(".card-header .name-stacked");
+  if ( !names ) return;
+  (names.querySelector(":scope > .subtitle") ?? names).append(mark());
+}
+
 /** The list changed: the open sheets take or lose their marks. */
 function refresh() {
   for ( const app of foundry.applications.instances.values() ) {
@@ -72,5 +88,6 @@ export function registerVanillaMark() {
   const opts = label => ({ always: true, level: "warn", label: `without DAS mark: ${label}` });
   route("renderBaseActorSheet", (app, element) => markRows(app, element), opts("sheet rows not marked"));
   route("renderItemSheet5e", (app, element) => markItemSheet(app, element), opts("item sheet not marked"));
+  route("dnd5e.renderChatMessage", (message, html) => markCard(message, html), opts("use card not marked"));
   route(WITHOUT_DAS_HOOK, () => refresh(), opts("open sheets not refreshed"));
 }

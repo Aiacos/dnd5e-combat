@@ -7,10 +7,12 @@
  *  1. not listed: no mark, on the GM's sheets and on the player's;
  *  2. the GM lists the weapon: the player's open sheets take the mark at once (row and item sheet), with the tooltip in plain
  *     words; the GM's too; a sheet rendered again carries one mark, not two;
- *  3. the GM takes it off: the marks are gone on both clients.
- * Screenshots (optional, read-only): with `DAS_CAPTURE_DIR` set, the player's two sheets are captured through the debugging port
+ *  3. used while listed: the use card wears the mark on its subtitle line, on the GM's client and on the player's (§634);
+ *  4. the GM takes it off: the marks are gone from the sheets on both clients; the card made while listed keeps its mark (it says
+ *     how that use was played); a one-off "without DAS" use of the item, now off the list, makes a card without the mark.
+ * Screenshots (optional, read-only): with `DAS_CAPTURE_DIR` set, the player's two sheets and the use card are captured through the debugging port
  * of the bench's player Chrome (`DAS_CAPTURE_CDP`, else the GM's port + 10, read from the bench's connector port).
- * Put back: the list, the sheets closed.
+ * Put back: the list, the sheets closed, the cards deleted.
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -68,6 +70,46 @@ const LOOK = `
     otherMarks: sheet.element.querySelectorAll(".${MARK}").length - rowMarks.length,
     listed: game.modules.get("${MODULE_ID}").api.vanilla.listed(item),
     sheetRect: rect(sheet.element), ownRect: rect(own.element) };`;
+
+/** One use of the item on the GM's client, by dnd5e's own path (no dialog); `oneOff`: as the "Use without DAS" entry does. */
+const USE = `
+  const item = await fromUuid(args.item);
+  const activity = item.system.activities.find(a => a.type === "attack") ?? item.system.activities.contents[0];
+  const before = new Set(game.messages.contents.map(m => m.id));
+  const das = args.oneOff ? { "${MODULE_ID}": { vanilla: true } } : {};
+  await activity.use({ ...das }, { configure: false }, args.oneOff ? { data: { flags: das } } : {});
+  await new Promise(r => setTimeout(r, 2500));
+  const made = game.messages.contents.filter(m => !before.has(m.id));
+  const usage = made.find(m => m.type === "usage") ?? made[0] ?? null;
+  const f = usage?.flags?.["${MODULE_ID}"] ?? {};
+  return { id: usage?.id ?? null, made: made.map(m => m.id), vanilla: f.vanilla === true, listed: f.vanillaListed === true };`;
+
+/** What a client shows of a chat card: its copies in the page (log, notifications), the marks they carry, where the mark sits. */
+const CARD = `
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const sheets = () => [...foundry.applications.instances.values()].filter(a => a.document && a.element);
+  if ( args.front ) {
+    // For the picture: the chat tab in front, the open sheets veiled (they may sit over the sidebar).
+    try { ui.sidebar.expand?.(); } catch {}
+    try { ui.sidebar.changeTab?.("chat", "primary"); } catch {}
+    for ( const a of sheets() ) a.element.style.visibility = "hidden";
+    await wait(800);
+  }
+  if ( args.unveil ) for ( const a of sheets() ) a.element.style.visibility = "";
+  const copies = [...document.querySelectorAll('.chat-message[data-message-id="' + args.message + '"]')];
+  const marks = copies.flatMap(c => [...c.querySelectorAll(".${MARK}")]);
+  const seen = c => { const r = c.getBoundingClientRect(); return (r.width > 0) && (r.height > 0); };
+  const inLog = copies.find(c => seen(c) && c.closest("#sidebar")) ?? copies.find(seen) ?? copies[0];
+  if ( args.front ) { inLog?.scrollIntoView({ block: "center" }); await wait(400); }
+  const mark = inLog?.querySelector(".${MARK}");
+  const r = inLog?.getBoundingClientRect();
+  const m = mark?.getBoundingClientRect();
+  const title = inLog?.querySelector(".card-header .title")?.getBoundingClientRect();
+  return { user: game.user.name, copies: copies.length, marks: marks.length, known: !!game.messages.get(args.message),
+    inSubtitle: mark?.parentElement?.classList.contains("subtitle") ?? null, inHeader: !!mark?.closest(".card-header .name-stacked"),
+    tooltip: mark?.dataset.tooltipText ?? null, help: game.i18n.localize("DND5ECOMBAT.SansDAS.Marque.Aide"),
+    markHeight: m?.height ?? null, titleHeight: title?.height ?? null,
+    rect: (r && r.width && r.height) ? { x: Math.max(0, r.x - 6), y: Math.max(0, r.y - 6), width: r.width + 12, height: r.height + 12 } : null };`;
 
 const CLOSE = `
   const item = await fromUuid(args.item);
@@ -143,12 +185,48 @@ export default {
     const pl2 = await asPlayer(LOOK, { again: true });
     ctx.expect((pl2.rowMarks === 1) && (pl2.ownMarks === 1), `rendered again: still one mark on the row and one on the item sheet (${pl2.rowMarks}, ${pl2.ownMarks})`);
 
-    // 3. Taken off the list: gone everywhere.
+    // 3. Used while listed: the use card wears the mark, on both clients.
+    const cards = [];
+    ctx.restore(() => asGm(`await ChatMessage.deleteDocuments(args.ids.filter(id => game.messages.get(id))); return true;`, { ids: cards }).catch(() => {}));
+    const used = await asGm(USE);
+    cards.push(...(used.made ?? []));
+    if ( ctx.expect(!!used.id && used.vanilla && used.listed, `used while listed: a use card, marked "without DAS" and "from the list" (${JSON.stringify(used)})`) ) {
+      await pause(1000);
+      const gmCard = await asGm(CARD, { message: used.id });
+      const plCard = await asPlayer(CARD, { message: used.id, front: true });
+      ctx.expect((gmCard.copies > 0) && (gmCard.marks === gmCard.copies) && gmCard.inHeader, `the GM's card wears one mark in its header (${gmCard.marks} for ${gmCard.copies} cop(ies))`);
+      ctx.expect(plCard.known && (plCard.copies > 0) && (plCard.marks === plCard.copies) && plCard.inHeader, `the player's card wears one mark in its header (${plCard.marks} for ${plCard.copies} cop(ies))`);
+      ctx.expect(plCard.inSubtitle === true, "the mark sits at the end of the card's subtitle line: no line added");
+      ctx.expect(!!plCard.tooltip && (plCard.tooltip === plCard.help), `the card's mark has the same tooltip ("${plCard.tooltip}")`);
+      ctx.log(`card: mark ${plCard.markHeight}px high, title ${plCard.titleHeight}px`);
+      await capture(ctx, "carte-joueur", plCard.rect);
+      await asPlayer(CARD, { message: used.id, unveil: true });
+    }
+
+    // 4. Taken off the list: gone from the sheets everywhere.
     await asGm(`return game.modules.get("${MODULE_ID}").api.vanilla.remove(await fromUuid(args.item), { announce: false });`);
     await pause(1500);
     const pl3 = await asPlayer(LOOK);
     const gm3 = await asGm(LOOK);
     ctx.expect((pl3.rowMarks === 0) && (pl3.ownMarks === 0) && !pl3.listed, "taken off: the marks are gone on the player's open sheets");
     ctx.expect((gm3.rowMarks === 0) && (gm3.ownMarks === 0), "taken off: the marks are gone on the GM's sheets");
+    if ( used.id ) {
+      // The card made while listed is history: it keeps its mark, even drawn again.
+      await asGm(`ui.chat.updateMessage?.(game.messages.get(args.message)); await new Promise(r => setTimeout(r, 500)); return true;`, { message: used.id });
+      const gmOld = await asGm(CARD, { message: used.id });
+      const plOld = await asPlayer(CARD, { message: used.id });
+      ctx.expect((gmOld.marks === gmOld.copies) && (gmOld.copies > 0) && (plOld.marks === plOld.copies) && (plOld.copies > 0),
+        `taken off: the card made while listed keeps its mark on both clients (GM ${gmOld.marks}/${gmOld.copies}, player ${plOld.marks}/${plOld.copies})`);
+    }
+    // Off the list, a one-off "without DAS" use: a card without the mark.
+    const once = await asGm(USE, { oneOff: true });
+    cards.push(...(once.made ?? []));
+    if ( ctx.expect(!!once.id && once.vanilla && !once.listed, `off the list, a one-off use without DAS: its card is not "from the list" (${JSON.stringify(once)})`) ) {
+      await pause(1000);
+      const gmOnce = await asGm(CARD, { message: once.id });
+      const plOnce = await asPlayer(CARD, { message: once.id });
+      ctx.expect((gmOnce.copies > 0) && (gmOnce.marks === 0), `that card has no mark on the GM's client (${gmOnce.marks})`);
+      ctx.expect(plOnce.known && (plOnce.copies > 0) && (plOnce.marks === 0), `that card has no mark on the player's client (${plOnce.marks})`);
+    }
   }
 };
