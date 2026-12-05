@@ -14,6 +14,7 @@ import { validateConcentrationRule, validateKeepsConcentration } from "../spells
 import { validateSpellFailure } from "../spells/spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
 import { validateDataFixes } from "./data-fixes.mjs";
+import { WEAPON_MATERIALS, WEAPON_FOCUS_WEAPONS } from "../spells/hands.mjs";
 import { validateRoles } from "./roles.mjs";
 import { validateSaveDisadvantageAgainst } from "../engine/eligibility.mjs";
 import { validateOnDamageTaken } from "../damage/damage-traits.mjs";
@@ -829,6 +830,16 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   const fogFromPulse = isObject(fog) && (Object.keys(fog).length === 1) && Number.isInteger(fog.fromPulse) && (fog.fromPulse > 0);
   if ( ("obscures" in entry) && (fog !== true) && !fogFromPulse ) errors.push(`${at}obscures: true or { fromPulse }`);
   for ( const flag of ["silences", "healMax", "duplicates", "reactiveSpell", "revealsInvisible", "freeSomatic"] ) if ( (flag in entry) && (entry[flag] !== true) ) errors.push(`${at}${flag}: true or absent`);
+  // #320: the spell's Material component is a weapon; a feature makes a held weapon a Spellcasting Focus.
+  if ( ("weaponMaterial" in entry) && !WEAPON_MATERIALS.includes(entry.weaponMaterial) ) errors.push(`${at}weaponMaterial: ${WEAPON_MATERIALS.join(" | ")}`);
+  if ( "weaponFocus" in entry ) {
+    const f = entry.weaponFocus;
+    if ( !isObject(f) || !WEAPON_FOCUS_WEAPONS.includes(f.weapons) || (("proficient" in f) && (f.proficient !== true))
+      || (("class" in f) && ((typeof f.class !== "string") || !f.class))
+      || Object.keys(f).some(key => !["weapons", "proficient", "class"].includes(key)) ) {
+      errors.push(`${at}weaponFocus: { weapons: ${WEAPON_FOCUS_WEAPONS.join(" | ")}, proficient?: true, class?: class identifier }`);
+    }
+  }
   if ( "light" in entry ) validateLight(entry.light, `${at}light`, errors);
   if ( "carriedLight" in entry ) validateCarriedLight(entry.carriedLight, `${at}carriedLight`, errors);
   if ( "usageLimits" in entry ) {

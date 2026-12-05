@@ -14,9 +14,10 @@ import { carriedLightOf, carriedLightEffect } from "../vision/carried-lights.mjs
 import { pendingMetamagic } from "../characters/metamagic.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { waivedFor } from "./components.mjs";
-import { somaticBlocked, handsCheckedFor, spellWeaponGrip, allHeld, replacedSpellWeapon, stackHands } from "../../core/spells/hands.mjs";
+import { somaticBlocked, handsCheckedFor, spellWeaponGrip, allHeld, replacedSpellWeapon, stackHands, weaponIsFocus } from "../../core/spells/hands.mjs";
 import { traceRuleOf, spellWeapons } from "../effects/traces.mjs";
 import { grapplingMarksOf, grapplesByHand } from "../attack/grapple.mjs";
+import { spellClassOf } from "./spell-class.mjs";
 
 /** Réglage de monde : à qui s'applique le contrôle des mains — "pc" (défaut), "all", "off". */
 export const SOMATIC_HANDS_SETTING = "somaticHands";
@@ -79,7 +80,11 @@ export function castingHands(actor) {
       const twoHanded = !!props?.has?.("two");
       let hands = twoHanded ? 2 : 1;
       if ( !twoHanded && ((Number(item.system.quantity) || 0) >= 2) ) hands = stackHands(item.id, item.system.quantity, inSet ??= uiHands(actor));
-      held.push({ id: item.id, name: item.name, hands, twoHanded, focus: !!props?.has?.("foc"), armament: true });
+      // #320: what a `weaponFocus` rule and a `weaponMaterial` spell read — Melee (dnd5e's `attackType`), Simple or Martial, proficiency.
+      const kind = String(item.system.type?.value ?? "");
+      held.push({ id: item.id, name: item.name, hands, twoHanded, focus: !!props?.has?.("foc"), armament: true, weapon: true,
+        melee: (item.system.attackType ?? (kind.endsWith("M") ? "melee" : null)) === "melee", standard: /^(simple|martial)[MR]$/.test(kind),
+        proficient: (Number(item.system.prof?.multiplier ?? item.system.proficiencyMultiplier) || 0) > 0 });
     }
     else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ id: item.id, name: item.name, hands: 1, armament: true, ...((emblem ??= bearsEmblem(actor)) ? { focus: true } : {}) });
     else if ( carriedLightOf(item) && carriedLightEffect(item) ) held.push({ id: item.id, name: item.name, hands: 1 });
@@ -104,6 +109,23 @@ export function handsHeld(actor, { except=null }={}) {
     grapples: grapplingMarksOf(actor).filter(grapplesByHand).map(mark => ({ id: mark.id, name: mark.name })),
     except
   });
+}
+
+/**
+ * #320: the held weapons a feature of the caster makes a Spellcasting Focus for this spell (content key `weaponFocus`: Valor Bard's
+ * Martial Training, the Bladesinger's Training in War and Song, the Battle Smith's Battle Ready). The spell's class is the one it is
+ * filed under (`spellClassOf`), or the rule's own when the spell names none and the caster has that class (as `spellRetypeOffers`).
+ * @param {Actor5e} actor
+ * @param {Item5e} spell
+ * @param {import("../../core/spells/hands.mjs").Held[]} held
+ */
+export function withWeaponFoci(actor, spell, held) {
+  const declared = Array.from(actor?.items ?? []).flatMap(i => [contentOf(i).entry?.weaponFocus ?? []].flat());
+  if ( !declared.length ) return held;
+  const filed = spellClassOf(spell);
+  const rules = declared.filter(rule => !rule.class || (filed ? (filed === rule.class) : !!actor.classes?.[rule.class]))
+    .map(rule => ({ ...rule, class: undefined }));
+  return held.map(h => (!h.focus && weaponIsFocus(rules, h)) ? { ...h, focus: true } : h);
 }
 
 function settingOf() {
@@ -133,7 +155,8 @@ export function somaticBlockOf(activity, { setAside=null, usageConfig=null }={})
     spell: true,
     somatic: !!props?.has?.("somatic"),
     material: !!props?.has?.("material"),
-    held: handsHeld(actor, { except: item.id }).filter(h => !setAside || (h.id !== setAside)),
+    weaponMaterial: contentOf(item).entry?.weaponMaterial ?? null,
+    held: withWeaponFoci(actor, item, handsHeld(actor, { except: item.id }).filter(h => !setAside || (h.id !== setAside))),
     freeSomatic: (actor.items ?? []).some(i => contentOf(i).entry?.freeSomatic === true),
     // Sort subtil : « sans composante verbale, somatique ni matérielle » (Métamagie, retenue sur l'ensorceleur jusqu'au sort suivant).
     waived: ((item.type === "spell") && pendingMetamagic(actor).includes("subtle"))

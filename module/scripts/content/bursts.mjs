@@ -72,6 +72,27 @@ export const REACTIVE_SPELLS = Object.freeze(["war-caster"]);
 export const FREE_SOMATIC = Object.freeze(["war-caster"]);
 
 /**
+ * #320 (`weaponMaterial`): spells whose Material component is a weapon — the hand that holds it performs the Somatic component too
+ * (PHB 2024 p. 237, « Material (M) »). "melee": a Melee weapon (Booming Blade, Tasha's p. 106; Steel Wind Strike); "weapon": any
+ * (True Strike, Conjure Barrage, Conjure Volley). The weapon's worth is not checked.
+ */
+export const WEAPON_MATERIALS = Object.freeze({ "booming-blade": "melee", "steel-wind-strike": "melee",
+  "true-strike": "weapon", "conjure-barrage": "weapon", "conjure-volley": "weapon" });
+
+/**
+ * #320 (`weaponFocus`): features that make a held weapon a Spellcasting Focus for the spells of a class — the official modules give
+ * these features no data for it (the weapons keep their properties). College of Valor, Martial Training (PHB 2024 p. 67): a Simple or
+ * Martial weapon, Bard spells. Bladesinger, Training in War and Song (Heroes of Faerûn p. 27): a Melee weapon the caster is proficient
+ * with, Wizard spells. Battle Smith, Battle Ready (Eberron: Forge of the Artificer p. 18): a weapon the caster is proficient with,
+ * Artificer spells. (Pact of the Blade needs none: its enchantment gives the weapon the Focus property.)
+ */
+export const WEAPON_FOCI = Object.freeze({
+  "martial-training": { weapons: "standard", class: "bard" },
+  "training-in-war-and-song": { weapons: "melee", proficient: true, class: "wizard" },
+  "battle-ready": { weapons: "any", proficient: true, class: "artificer" }
+});
+
+/**
  * Plusieurs projectiles par lancement (§16.27, `projectiles`) ; dnd5e 6 n'en fait qu'un, le nombre n'est que dans la
  * description (spells24 : « [[2 + @item.level]] », « [[@item.level + 1]]{Total Rays} », « [[(floor((@details.level+1)/6)+1)]] »).
  */
