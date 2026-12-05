@@ -302,7 +302,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const summonRule = summonRuleOf(activity.actor);
   const familiarAttack = !!summonRule?.familiar && (activity.type === "attack");
   const uncommanded = !!summonRule?.commanded && !!combatant && (activity.activation?.type === "action")
-    && (basicActionOfActivity(activity) !== "dodge") && (activity.actor.getFlag(MODULE_ID, "commanded") !== (game.combat?.round ?? null));
+    && !takesBasicAction(activity, "dodge") && (activity.actor.getFlag(MODULE_ID, "commanded") !== (game.combat?.round ?? null));
   // §490 (B08) : une monture contrôlée, montée, ne prend que Foncer / Se désengager / Esquiver sans l'ordre de ce round ; un ordre
   // (`commands`) sans compagnon désigné à portée.
   const mountUncommanded = !summonRule?.commanded && controlledMountUncommanded(activity, !!combatant);

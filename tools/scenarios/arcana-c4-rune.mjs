@@ -6,8 +6,8 @@
  *  25b. Its Cold profile is put on Burning Hands (as dnd5e does when the enchantment is dropped on the spell): the enchantment carries its
  *       profile, the spell's damage parts read cold.
  *  25c. Burning Hands cast on the Bandit: the damage roll on the card is cold, not fire.
- *  25d. Logged only (a brick the lot 9 notes leave to decide): after the casting, the enchantment is still on the spell — the data's note
- *       says to remove it when the casting ends; nothing removes it yet.
+ *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/spent-enchantments.mjs — the data's
+ *       note says so; user's decision 2026-12-05).
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
  * Remis en état : items prêtés, PV du Bandit.
  */
@@ -67,11 +67,14 @@ export default {
     const hp1 = await ctx.hp(bandit);
     ctx.expect((hp1?.value ?? hp1) < 200, `le Bandit a pris les dégâts (${hp1?.value ?? hp1} / 200)`);
 
-    // 25d. After the casting.
-    await pause(1500);
-    const after = await script(`return canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.effects.some(e => e.id === args.e) ?? null;`,
-      { t: mage.id, i: burning, e: put?.effectId });
-    ctx.log(`après le lancer, l'enchantement est ${after ? "toujours sur le sort (rien ne le retire : brique à décider)" : "retiré"}`);
+    // 25d. After the casting: the conversion is spent.
+    let after = true;
+    for ( let n = 0; after && (n < 10); n++ ) {
+      await pause(1000);
+      after = await script(`return canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.effects.some(e => e.id === args.e) ?? null;`,
+        { t: mage.id, i: burning, e: put?.effectId });
+    }
+    ctx.expect(after === false, `après le lancer, l'enchantement est retiré du sort (${after === null ? "sort introuvable" : after ? "toujours là" : "retiré"})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

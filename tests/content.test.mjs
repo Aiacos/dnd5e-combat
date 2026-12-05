@@ -310,7 +310,7 @@ describe("contenu livré", () => {
       "potion-of-mind-reading", "potion-of-pugilism",
       "potion-of-resistance", "potion-of-vitality", "power-of-shadow", "power-word-fortify", "power-word-heal", "power-word-kill",
       "power-word-pain", "power-word-stun", "prayer-of-healing", "precise-hunter", "precision-attack", "preserve-life", "priest-spirit",
-      "primal-companion", "primal-knowledge", "prismatic-spray", "prismatic-wall", "proboscis", "produce-flame",
+      "primal-companion", "primal-knowledge", "prismatic-rune", "prismatic-spray", "prismatic-wall", "proboscis", "produce-flame",
       "programmed-illusion", "project-image",
       "projected-ward", "protection", "protection-from-energy", "protection-from-evil-and-good", "protection-from-poison", "prowl",
       "psionic-power", "psychic-defenses", "psychic-skewer", "psychic-spells", "psychic-veil", "pushing-attack",

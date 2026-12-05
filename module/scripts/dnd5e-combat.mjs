@@ -60,6 +60,7 @@ import { registerFelled } from "./runtime/felled.mjs";
 import { registerWeaponFeed } from "./runtime/weapon-feed.mjs";
 import { registerWrath } from "./runtime/wrath.mjs";
 import { registerBackfire } from "./runtime/backfire.mjs";
+import { registerSpentEnchantments } from "./runtime/spent-enchantments.mjs";
 import { registerProtection } from "./runtime/protection.mjs";
 import { registerProjectiles } from "./runtime/projectiles.mjs";
 import { registerAuras } from "./runtime/auras.mjs";
@@ -496,6 +497,7 @@ Hooks.once("init", () => {
   gated(registerWeaponFeed);
   gated(registerWrath);
   gated(registerBackfire);   // O9h (§363) : Cor de dévastation
+  gated(registerSpentEnchantments);   // Arcana: Prismatic Rune, an enchantment spent by one casting
   gated(registerProtection);   // O9h (§363) : Parchemin de protection
   gated(registerZones);
   gated(registerAuras);

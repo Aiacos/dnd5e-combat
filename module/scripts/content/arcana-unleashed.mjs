@@ -413,6 +413,9 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // use (the item's, once per dawn). Saying the target's name is the player's.
   "namers-needle": { savedEffects: ["oLg9Mqd8qOPet8yA"],
     triggers: [{ on: "preDamageRoll", ask: { uses: "ChyuAZKFIpEACmYs" }, if: { "activity.id": "1dtpibOzLkKSeZjc" }, do: [{ type: "crit" }] }] },
+  // Prismatic Rune: its conversion lasts one casting — the enchantment it puts on the spell is removed once that casting is settled
+  // (the module's data note says so; user's decision after bench C4). The damage rolled in that casting keeps the converted type.
+  "prismatic-rune": { enchantmentSpent: true },
   // Staff of the Lost: a quarterstaff whose damage has no type.
   "staff-of-the-lost": {
     dataFixes: [{ path: "system.damage.base.types", from: [], value: ["bludgeoning"] }]
