@@ -40,6 +40,7 @@ import { somaticBlockOf, spellWeaponHandOf, registerSomaticHandsSetting, handsHe
 import { otherHandBusy as handsOtherBusy } from "../core/hands.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { missingResources } from "../adapter/resources.mjs";
+import { lackingAfterWaivers } from "../core/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "./forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
@@ -265,7 +266,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // §410 (issue #44, lot 3) : ce qui manque — emplacement, utilisations, quantité, préparation (forcer = ne pas le dépenser).
   const missing = (pilot || ordered) ? missingResources(null) : missingResources(activity, usageConfig, { recast });
   // Ce que runtime/usage.mjs a trouvé en manque (§77 : l'emplacement corrigé, les utilisations relues sur la copie réparée de l'item).
-  const lacking = usageConfig?.[MODULE_ID]?.lacking ?? null;
+  // Arcana F10: a spell cast at will (consume.spellSlot false, set after usage.mjs) no longer lacks its slot.
+  const lacking = lackingAfterWaivers(usageConfig?.[MODULE_ID]?.lacking ?? null, usageConfig?.consume);
   if ( lacking && !missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k)) ) missing.keys.unshift(lacking);
   // §409 (issue #44) : composante somatique sans main libre.
   // §567: the object put away for a spell weapon (asked before the cast) frees its hand for the somatic component too.

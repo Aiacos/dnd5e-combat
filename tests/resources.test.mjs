@@ -88,3 +88,17 @@ describe("awaitsPreparation — un sort qui attend d'être préparé", () => {
     expect(read("triggers.mjs")).toMatch(/if \( wornOrNotEquipment\(item\) && preparedOrNotSpell\(item\) \) out\.push\(/);
   });
 });
+
+// Arcana F10: a Mastered School spell cast at will with no slot left — usage.mjs marked `noSlot` before the at-will route waived it.
+import { lackingAfterWaivers } from "../module/scripts/core/resources.mjs";
+describe("lackingAfterWaivers", () => {
+  it("a slot waived by the at-will route is no longer lacking", () => {
+    expect(lackingAfterWaivers("noSlot", { spellSlot: false })).toBe(null);
+  });
+  it("otherwise what usage.mjs found stays", () => {
+    expect(lackingAfterWaivers("noSlot", { spellSlot: true })).toBe("noSlot");
+    expect(lackingAfterWaivers("noSlot", undefined)).toBe("noSlot");
+    expect(lackingAfterWaivers("noUses", { spellSlot: false })).toBe("noUses");
+    expect(lackingAfterWaivers(null, {})).toBe(null);
+  });
+});
