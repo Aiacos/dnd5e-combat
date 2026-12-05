@@ -19,6 +19,23 @@ import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 
+/**
+ * Full pass 2026-12-05: removes the effects still on the actor and returns those it removed. Two endings can take the same effect at
+ * once (Friends: the caster's attack card and the end of its concentration): the one that comes second finds it gone, without an error.
+ */
+async function endEffects(actor, broken) {
+  const live = broken.filter(e => actor.effects.has(e.id));
+  if ( !live.length ) return [];
+  try {
+    await actor.deleteEmbeddedDocuments("ActiveEffect", live.map(e => e.id));
+  } catch ( err ) {
+    if ( !/does not exist/i.test(err?.message ?? "") ) throw err;
+    const rest = live.filter(e => actor.effects.has(e.id));
+    if ( rest.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", rest.map(e => e.id)).catch(() => {});
+  }
+  return live;
+}
+
 async function breakEffects(actor, moments, exceptItem=null, { before=null }={}) {
   if ( !actor?.isOwner || !moments.length ) return;
   const broken = actor.effects.filter(e => {
@@ -32,9 +49,9 @@ async function breakEffects(actor, moments, exceptItem=null, { before=null }={})
     return moments.some(m => on.includes(m));
   });
   if ( !broken.length ) return;
-  await actor.deleteEmbeddedDocuments("ActiveEffect", broken.map(e => e.id));
+  const ended = await endEffects(actor, broken);
   const token = tokenOnViewedScene(actor);
-  for ( const e of broken ) {
+  for ( const e of ended ) {
     log(`${actor.name}: ${e.name} ends (${moments.join(", ")})`);
     if ( token ) notice(token, e.name, "effectOff");
   }
@@ -73,8 +90,8 @@ async function breakOnOrigin(message) {
       return originBreaks(contentOf(source).entry?.breaksOnOrigin, moment, { aimsAtBearer });
     });
     if ( !broken.length ) continue;
-    await actor.deleteEmbeddedDocuments("ActiveEffect", broken.map(e => e.id));
-    for ( const e of broken ) {
+    const ended = await endEffects(actor, broken);
+    for ( const e of ended ) {
       log(`${actor.name}: ${e.name} ends (${caster.name}: ${moment})`);
       if ( token.object ) notice(token.object, e.name, "effectOff");
     }
