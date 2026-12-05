@@ -7,7 +7,7 @@
  *  1. not listed: no mark, on the GM's sheets and on the player's;
  *  2. the GM lists the weapon: the player's open sheets take the mark at once (row and item sheet), with the tooltip in plain
  *     words; the GM's too; a sheet rendered again carries one mark, not two;
- *  3. used while listed: the use card wears the mark on its subtitle line, on the GM's client and on the player's (§634);
+ *  3. used while listed: the use card wears the mark on its subtitle line, on the GM's client and on the player's (§635);
  *  4. the GM takes it off: the marks are gone from the sheets on both clients; the card made while listed keeps its mark (it says
  *     how that use was played); a one-off "without DAS" use of the item, now off the list, makes a card without the mark.
  * Screenshots (optional, read-only): with `DAS_CAPTURE_DIR` set, the player's two sheets and the use card are captured through the debugging port

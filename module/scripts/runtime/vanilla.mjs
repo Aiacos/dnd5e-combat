@@ -30,7 +30,7 @@ import { addToList, removeFromList } from "../core/vanilla-list.mjs";
 const FLAG = `flags.${MODULE_ID}.vanilla`;
 const LISTED_FLAG = `flags.${MODULE_ID}.vanillaListed`;
 
-/** Whether this use card was made by an item that was on the world's "without DAS" list at the time (§634). */
+/** Whether this use card was made by an item that was on the world's "without DAS" list at the time (§635). */
 export const usedFromList = message => message?.flags?.[MODULE_ID]?.vanillaListed === true;
 
 /**
@@ -58,7 +58,7 @@ function onPreUse(activity, usageConfig, _dialogConfig, messageConfig) {
   if ( !usageConfig?.[MODULE_ID]?.vanilla ) { clearPending(uuids); return; }
   markPending(uuids);
   if ( messageConfig ) foundry.utils.setProperty(messageConfig, `data.${FLAG}`, true);
-  // §634: the card remembers the use went that way because of the list (not a one-off "Use without DAS"): its pill, ui/vanilla-mark.mjs.
+  // §635: the card remembers the use went that way because of the list (not a one-off "Use without DAS"): its pill, ui/vanilla-mark.mjs.
   if ( messageConfig && listed ) foundry.utils.setProperty(messageConfig, `data.${LISTED_FLAG}`, true);
 }
 

@@ -107,7 +107,7 @@ describe("§633: the mark of an item on the world's \"without DAS\" list", () =>
     expect(sheet.marks()).toHaveLength(0);
   });
 
-  it("§634 — a use card made from the list: one mark at the end of its subtitle line, however often it is drawn", () => {
+  it("§635 — a use card made from the list: one mark at the end of its subtitle line, however often it is drawn", () => {
     const html = card();
     markCard({ fromList: true }, html);
     markCard({ fromList: true }, [html]);
@@ -116,7 +116,7 @@ describe("§633: the mark of an item on the world's \"without DAS\" list", () =>
     expect(html.marks()[0].dataset.tooltipText).toBe("SansDAS.Marque.Aide");
   });
 
-  it("§634 — no subtitle: under the title; no header, or a card not made from the list (a one-off use): nothing", () => {
+  it("§635 — no subtitle: under the title; no header, or a card not made from the list (a one-off use): nothing", () => {
     const bare = card({ subtitle: false });
     markCard({ fromList: true }, bare);
     expect(bare.marks()[0].parent.children.map(c => c.className)).toEqual(["title", MARK]);

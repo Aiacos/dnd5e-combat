@@ -7,7 +7,7 @@
  * The list is a world setting: its `onChange` runs on every client and calls the hook `dnd5e-combat.withoutDasList`, on which
  * the open sheets are decorated again, in place (nothing is rendered again: a field being typed keeps its text).
  *
- * §634: the use card of a listed item wears the same mark, at the end of its subtitle line (dnd5e's card header:
+ * §635: the use card of a listed item wears the same mark, at the end of its subtitle line (dnd5e's card header:
  * `.card-header .name-stacked > .subtitle`), for every user who sees the card. The card carries its own flag, written when it was
  * made (runtime/vanilla.mjs `usedFromList`): a one-off "Use without DAS" has none, and a card keeps its mark when the item is later
  * taken off the list — it says how that use was played.
