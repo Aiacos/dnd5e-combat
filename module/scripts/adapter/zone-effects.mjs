@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
-import { fromPulseReached } from "../core/area.mjs";
+import { dataBringsDifficultTerrain, fromPulseReached } from "../core/area.mjs";
 
 /** L'activité qui a posé la région (`flags.dnd5e.activity`), ou null. */
 const activityOf = region => {
@@ -26,7 +26,15 @@ export async function holdDifficultTerrain(region) {
   const activity = activityOf(region);
   const rule = contentOf(activity?.item).entry?.difficultTerrain;
   if ( !rule ) return null;
-  const own = region.behaviors.filter(b => ["dnd5e.difficultTerrain", "modifyMovementCost"].includes(b.type));
+  const ownOf = () => region.behaviors.filter(b => ["dnd5e.difficultTerrain", "modifyMovementCost"].includes(b.type));
+  let own = ownOf();
+  // Bench C5: the data's behavior is laid by dnd5e on the same `createRegion` — waited for (3 s at most), never doubled by ours.
+  if ( !own.length && dataBringsDifficultTerrain(activity?.applicableBehaviors) ) {
+    for ( let i = 0; (i < 30) && !own.length && region.parent?.regions.has(region.id); i++ ) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      own = ownOf();
+    }
+  }
   // `fromPulse` (Tempête vengeresse : « tours 5 à 10 ») : pas encore — le comportement que la donnée porterait déjà est suspendu ;
   // le moment venu (runtime/areas.mjs, au rejeu du lanceur), il est rétabli, ou posé ci-dessous.
   if ( rule.fromPulse ) {

@@ -245,6 +245,16 @@ export function pulseTargets(tokens, casterDisposition, max) {
 }
 
 /**
+ * Bench C5 (Grave Ground): does the activity's own data bring a difficult-terrain behavior (dnd5e 6 activity `behaviors`, which dnd5e
+ * lays on the region it creates, `placeTemplateBehaviors` at `createRegion`)? Then the engine waits for that one instead of adding its own
+ * — both hooks run at the region's creation, and the engine's used to win the race: two behaviors on one square.
+ * @param {Array<{type?: string}>|null|undefined} behaviors  `activity.applicableBehaviors` (or the data's `behaviors`).
+ */
+export function dataBringsDifficultTerrain(behaviors) {
+  return Array.from(behaviors ?? []).some(b => b?.type === "difficultTerrain");
+}
+
+/**
  * Arcana lot 7 (F11): `zoneGroup` — has this creature already been affected this turn by another area of the same cast (Grave Ground's
  * four squares)? Each movement (`moves`) still counts.
  * @param {Array<AreaState|null>} siblings  The states of the cast's other areas.
