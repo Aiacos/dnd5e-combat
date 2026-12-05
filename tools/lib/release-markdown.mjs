@@ -9,6 +9,7 @@ export const DISPLAY_NAMES = Object.freeze({
   "dnd-monster-manual": "Monster Manual (2024)",
   "dnd-dungeon-masters-guide": "Dungeon Master's Guide (2024)",
   "dnd-ravenloft-horrors-within": "Ravenloft: The Horrors Within",
+  "dnd-arcana-unleashed": "Arcana Unleashed",
   "darsh-dnd-ui": "DAS · Combat UI",
   "darsh-loot": "DAS · Loot & Trade",
   "dnd5e-lumiere": "DAS · Shadows & Ambience",
