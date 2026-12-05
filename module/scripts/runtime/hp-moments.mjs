@@ -21,7 +21,9 @@ import { windowBecomesBloodied, windowSeesDrop } from "./reactions.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
 
-const tokenOfActor = actor => actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0]?.document ?? null;
+// Arcana bench C6: `getActiveTokens(false, true)` already gives TokenDocuments — reading `.document` on one gave undefined, so a linked
+// actor (a player character) never got its Bloodied / drop-to-0 window nor the Iron Body notice.
+const tokenOfActor = actor => actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
 
 /* -------------------------------------------- */
 /*  Hit-point moments (F12)                     */
@@ -44,7 +46,7 @@ function onUpdateActor(actor, changed, options) {
 /* -------------------------------------------- */
 
 /** The item, among those whose effects the actor carries, that locks its Exhaustion, or null. */
-function exhaustionLockOf(actor) {
+export function exhaustionLockOf(actor) {
   for ( const effect of Array.from(actor?.appliedEffects ?? actor?.effects ?? []) ) {
     if ( effect.disabled || effect.isSuppressed ) continue;
     const item = originItemOf(effect);

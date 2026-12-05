@@ -519,6 +519,8 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,
     cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true,
+    // Arcana bench C6: Curving Shot's new attack (runtime/reactions.mjs reads `answer.retarget`; the answer used to leave it out).
+    retarget: option.retarget ? { within: option.retarget.within, units: option.retarget.units } : null,
     explode: (typeof option.explode === "string") ? option.explode : null } : null;
 }
 

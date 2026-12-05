@@ -34,10 +34,14 @@ function fellRulesOf(actor) {
   return [...found.values()];
 }
 
-/** Arcana lot 9 (6c): `whileEffect` — does the bearer carry that effect of the item, enabled (the item's own, or a copy on the actor)? */
+/**
+ * Arcana lot 9 (6c): `whileEffect` — does the bearer carry that effect of the item, enabled? Only what is applied to the actor counts
+ * (`appliedEffects`: a copy on the actor, or the item's own effect when it really transfers). Arcana bench C6: the item's own effect
+ * was enough before, but a spell's is never applied and reads `disabled: false` — Spirit Lantern counted as lit as soon as the
+ * spell was on the sheet.
+ */
 function carriesItemEffect(actor, item, id) {
-  if ( item.effects?.get?.(id)?.disabled === false ) return true;
-  return Array.from(actor?.appliedEffects ?? actor?.effects ?? []).some(e => !e.disabled && comesFromItemEffect(e, id));
+  return Array.from(actor?.appliedEffects ?? actor?.effects ?? []).some(e => !e.disabled && !e.isSuppressed && comesFromItemEffect(e, id));
 }
 
 async function onResolution(resolution) {
