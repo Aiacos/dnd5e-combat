@@ -164,3 +164,34 @@ describe("dégâts du porteur à son tour (issue #40)", () => {
     expect(spareBearer({ dead: false, heals: true })).toBe(false);
   });
 });
+
+import { typeChoicesOf, rolledTypes } from "../module/scripts/core/triggers.mjs";
+import { SPELL_RULES } from "../module/scripts/content/spell-rules.mjs";
+
+describe("#321: bonus damage whose type is the author's choice", () => {
+  const four = ["acid", "cold", "fire", "lightning"];
+  it("typeChoicesOf: a list of two or more types is a choice; one type, a one-type list, \"weapon\" or nothing is not", () => {
+    expect(typeChoicesOf({ type: "damage", formula: "2d8", damageType: four })).toEqual(four);
+    expect(typeChoicesOf({ type: "damage", formula: "1d6", damageType: "necrotic" })).toBeNull();
+    expect(typeChoicesOf({ type: "damage", formula: "1d6", damageType: ["fire"] })).toBeNull();
+    expect(typeChoicesOf({ type: "damage", formula: "1d6", damageType: "weapon" })).toBeNull();
+    expect(typeChoicesOf({ type: "damage", formula: "1d6" })).toBeNull();
+    expect(typeChoicesOf(null)).toBeNull();
+  });
+  it("rolledTypes: the chosen type alone when it is one of the list; else the step's own types, first by default", () => {
+    expect(rolledTypes(four, "fire")).toEqual(["fire"]);
+    expect(rolledTypes(four, "radiant")).toEqual(four);
+    expect(rolledTypes(four, null)).toEqual(four);
+    expect(rolledTypes(four)).toEqual(four);
+    expect(rolledTypes("necrotic", "fire")).toEqual(["necrotic"]);
+    expect(rolledTypes("necrotic")).toEqual(["necrotic"]);
+  });
+  it("rolledTypes: \"weapon\" (already resolved to the weapon's type by the caller) is kept as given", () => {
+    expect(rolledTypes("weapon", "fire")).toEqual(["weapon"]);
+    expect(rolledTypes("slashing", "fire")).toEqual(["slashing"]);
+  });
+  it("the shipped Conjure Minor Elementals declares its four types as a choice", () => {
+    const [cme] = SPELL_RULES["conjure-minor-elementals"].triggers;
+    expect(stepsOf(normalize(cme), "damage").map(typeChoicesOf)).toEqual([four]);
+  });
+});
