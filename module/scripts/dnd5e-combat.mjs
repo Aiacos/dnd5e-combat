@@ -167,6 +167,7 @@ import { registerTheater, theaterApi } from "./runtime/theater.mjs";
 import { registerVanilla, vanillaApi } from "./runtime/vanilla.mjs";
 import { registerCorrection, correctionApi } from "./runtime/correction.mjs";
 import { registerCorrectionUi, openCorrection } from "./ui/correction.mjs";
+import { registerVanillaMark } from "./ui/vanilla-mark.mjs";
 import { registerCombatLaunch, launchApi } from "./runtime/combat-launch.mjs";
 import { registerCombatLaunchUI, openCombatLaunch } from "./ui/combat-launch.mjs";
 import { registerClimbSystem } from "./runtime/climb-system.mjs";
@@ -610,6 +611,7 @@ Hooks.once("init", () => {
   gated(registerPlayerWaitsUI);   // §290 : fenêtre de suivi du MJ (qui il attend, forcer)
   gated(registerCombatLaunchUI);   // §397 : fenêtre « Lancer un combat » et son bouton
   gated(registerCorrectionUi);   // §395 / §396 : « Lancer sans DAS » et « Correction du MJ » dans le menu d'un objet de la fiche
+  gated(registerVanillaMark);   // §633: the mark every user sees on an item of the world's "without DAS" list
   gated(registerGroupRollTracker);   // §242 : fenêtre de suivi du MJ (jets en cours, lancer pour un joueur qui tarde)
   gated(registerAutomation);
   gated(registerSpellWeaponsUI);   // §560: a spell weapon's favorite wears the spell's icon

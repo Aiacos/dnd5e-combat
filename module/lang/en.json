@@ -2944,6 +2944,8 @@
   "DND5ECOMBAT.SansDAS.Liste.MenuRetirer": "Automate with DAS again",
   "DND5ECOMBAT.SansDAS.Liste.Ajoute": "Now always used without DAS, by dnd5e alone: {items}.",
   "DND5ECOMBAT.SansDAS.Liste.Retire": "Automated by DAS again: {items}.",
+  "DND5ECOMBAT.SansDAS.Marque.Court": "no DAS",
+  "DND5ECOMBAT.SansDAS.Marque.Aide": "Not automated by DAS in this world: plain dnd5e is used.",
   "DND5ECOMBAT.Correction.Menu": "GM correction",
   "DND5ECOMBAT.Correction.Titre": "GM correction: {name}",
   "DND5ECOMBAT.Correction.SansActivite": "This item has no activity to apply.",

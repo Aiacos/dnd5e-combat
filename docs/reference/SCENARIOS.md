@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-510 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+511 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -445,6 +445,7 @@ la sélection sans rien jouer.
 | `sans-charge` |  | §77 §410 | Nuage fétide du Dretch, le MJ lance quand même |
 | `sans-das-choix` | Arène de l'abjuration | §611 | dnd5e's activity choice is left to the player (Arcane Ward) |
 | `sans-das-liste` |  | §395 | the world's list: used by dnd5e alone, no passive rule, back when taken off |
+| `sans-das-marque` | Arène des refus |  | the mark every user sees on a listed item: sheet row, item sheet, live on the player's client |
 | `sans-opportunite` |  | §18.15 | Agile, Rôder |
 | `saut-vaincus` |  |  | turn skips defeated NPCs (setting skipDefeatedNpcs) |
 | `saut` |  | §208 | longueur avec et sans élan, Bottes, atterrissage, chute automatique |

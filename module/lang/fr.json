@@ -2944,6 +2944,8 @@
   "DND5ECOMBAT.SansDAS.Liste.MenuRetirer": "Automatiser de nouveau avec DAS",
   "DND5ECOMBAT.SansDAS.Liste.Ajoute": "Désormais toujours lancés sans DAS, par dnd5e seul : {items}.",
   "DND5ECOMBAT.SansDAS.Liste.Retire": "De nouveau automatisés par DAS : {items}.",
+  "DND5ECOMBAT.SansDAS.Marque.Court": "sans DAS",
+  "DND5ECOMBAT.SansDAS.Marque.Aide": "Sans automatisation DAS dans ce monde : dnd5e seul s'en charge.",
   "DND5ECOMBAT.Correction.Menu": "Correction du MJ",
   "DND5ECOMBAT.Correction.Titre": "Correction du MJ : {name}",
   "DND5ECOMBAT.Correction.SansActivite": "Cet objet n'a aucune activité à appliquer.",

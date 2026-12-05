@@ -121,7 +121,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-155 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+157 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -636,6 +636,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e-combat.theater`
 
 1. theatre of the mind: path preview cleared
+
+### `dnd5e-combat.withoutDasList`
+
+1. without DAS mark: open sheets not refreshed
 
 ### `dnd5e.applyDamage`
 
@@ -1169,13 +1173,18 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `renderBaseActorSheet`
 
-1. automation badges
-2. spell weapon: favorite icon
-3. weapon mastery badges
+1. without DAS mark: sheet rows not marked
+2. automation badges
+3. spell weapon: favorite icon
+4. weapon mastery badges
 
 ### `renderCombatTracker`
 
 1. budget in the tracker
+
+### `renderItemSheet5e`
+
+1. without DAS mark: item sheet not marked
 
 ### `renderSceneConfig`
 

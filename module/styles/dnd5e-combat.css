@@ -657,6 +657,16 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-mastery-badge.active { border: 1px solid var(--dnd5e-color-gold, #9f9275); color: var(--color-text-primary, #191813); opacity: 1;
   background: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 28%, transparent); }
 .das-mastery-badge:hover { filter: brightness(1.05); opacity: 1; }
+/* §633: the mark of an item on the world's "without DAS" list (ui/vanilla-mark.mjs) — the quiet look of the inactive mastery
+   badge, in the sheet's own text colour (light and dark). */
+.das-without-das-mark {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px; border-radius: 8px; flex: none;
+  font-family: var(--dnd5e-font-roboto, var(--font-primary)); font-size: 0.65rem; line-height: 14px; font-weight: 600;
+  white-space: nowrap; cursor: help; text-transform: none; letter-spacing: 0;
+  border: 1px dashed var(--color-text-secondary, #8a8478); color: var(--color-text-secondary, #8a8478); background: transparent; opacity: 0.85;
+}
+.das-without-das-mark i { font-size: 0.6rem; }
+.sheet-header .das-without-das-mark { align-self: center; margin: 2px 0 0; }
 .das-mastery__body { padding: 1em 1.2em; display: flex; flex-direction: column; gap: 0.6em; }
 .das-mastery__head { display: flex; align-items: center; gap: 1em; }
 .das-mastery__count {
