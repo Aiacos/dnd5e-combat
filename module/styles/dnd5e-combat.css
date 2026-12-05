@@ -497,7 +497,11 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 #token-hud .das-faction-hud i { color: var(--faction, inherit); }
 
 /* ---------- Fenêtre de réglages DAS · Core (maquette validée le 2026-10-18, prive/maquettes/) ---------- */
-.das-settings:not(.das-themed) { --das-world: var(--das-accent); --das-client: #5fb0e0; }
+/* Scope colours: the DAS pink for « the whole table », the light blue for « this computer », whatever the theme (the user,
+ * 2026-12-05: the theme's maroon and blue-gray left the options without contrast, above all in dark). The theme tokens
+ * (`.das-themed.theme-dark`, BG3) are overridden here only, with a higher specificity; the light theme takes deeper shades. */
+.das-screen.das-settings, .das-screen.das-settings.das-themed { --das-world: #ff4d8d; --das-client: #5fb0e0; }
+.das-screen.das-settings.das-themed.theme-light { --das-world: #d6246a; --das-client: #2a7fb8; }
 .das-settings .window-content { display: flex; flex-direction: column; }
 .das-settings__body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .das-settings__bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--das-line); }
@@ -519,12 +523,16 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-screen .das-settings__section { display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 0.85em; text-transform: uppercase;
   letter-spacing: 0.08em; color: var(--das-muted); margin: 16px 0 6px; }
 .das-settings__section span { text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 10px; font-size: 0.95em; }
-.das-settings__section.world span { background: var(--das-accent-soft); color: var(--das-world); }
-.das-settings__section.client span { background: color-mix(in srgb, var(--das-client) 15%, transparent); color: var(--das-client); }
+.das-settings__section.world span { background: color-mix(in srgb, var(--das-world) 16%, transparent); color: var(--das-world); }
+.das-settings__section.client span { background: color-mix(in srgb, var(--das-client) 16%, transparent); color: var(--das-client); }
 .das-screen .das-settings__group { font-family: inherit; font-size: 1em; margin: 16px 0 6px; }
 .das-settings__row, .das-settings__tool { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 9px 12px;
   border: 1px solid var(--das-line); border-radius: 6px; background: var(--das-surface); margin-bottom: 7px; }
-.das-settings__row.world { border-left: 3px solid var(--das-world); } .das-settings__row.client { border-left: 3px solid var(--das-client); }
+/* An option wears its scope colour: a 4px edge, a tinted card and a tinted outline. */
+.das-settings__row.world { border-color: color-mix(in srgb, var(--das-world) 35%, var(--das-line)); border-left: 4px solid var(--das-world);
+  background: color-mix(in srgb, var(--das-world) 9%, var(--das-surface)); }
+.das-settings__row.client { border-color: color-mix(in srgb, var(--das-client) 35%, var(--das-line)); border-left: 4px solid var(--das-client);
+  background: color-mix(in srgb, var(--das-client) 9%, var(--das-surface)); }
 .das-settings__tool { border-style: dashed; background: transparent; }
 .das-settings__row .name, .das-settings__tool .name { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .das-settings__row .hint, .das-settings__tool .hint { color: var(--das-muted); font-size: 0.9em; margin: 4px 0 0; }
