@@ -204,9 +204,9 @@ export function registerAttackLine() {
     name: "DND5ECOMBAT.Reglage.attackLine.Nom", hint: "DND5ECOMBAT.Reglage.attackLine.Aide" });
   game.settings.register(MODULE_ID, "attackLineMelee", { scope: "world", config: true, type: Boolean, default: true,
     name: "DND5ECOMBAT.Reglage.attackLineMelee.Nom", hint: "DND5ECOMBAT.Reglage.attackLineMelee.Aide" });
-  // §634: the two looks of the line, each on its own.
+  // §634: the two looks of the line, each on its own; the pulse is on by default (user's choice, 2026-12-05).
   game.settings.register(MODULE_ID, "attackLineCurve", { scope: "world", config: true, type: Boolean, default: false,
     name: "DND5ECOMBAT.Reglage.attackLineCurve.Nom", hint: "DND5ECOMBAT.Reglage.attackLineCurve.Aide" });
-  game.settings.register(MODULE_ID, "attackLinePulse", { scope: "world", config: true, type: Boolean, default: false,
+  game.settings.register(MODULE_ID, "attackLinePulse", { scope: "world", config: true, type: Boolean, default: true,
     name: "DND5ECOMBAT.Reglage.attackLinePulse.Nom", hint: "DND5ECOMBAT.Reglage.attackLinePulse.Aide" });
 }

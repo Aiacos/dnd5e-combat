@@ -109,7 +109,7 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `attackLine` | Ligne de visée | world | Boolean | `false` |  | `ui/attack-line.mjs` |
 | `attackLineCurve` | Ligne de visée courbe | world | Boolean | `false` |  | `ui/attack-line.mjs` |
 | `attackLineMelee` | Ligne de visée au contact | world | Boolean | `true` |  | `ui/attack-line.mjs` |
-| `attackLinePulse` | Ligne de visée animée | world | Boolean | `false` |  | `ui/attack-line.mjs` |
+| `attackLinePulse` | Ligne de visée animée | world | Boolean | `true` |  | `ui/attack-line.mjs` |
 | `clickToAttack` | Attaque de base au clic sur un ennemi | client | String | `"off"` | always, combat, off | `ui/pointer.mjs` |
 | `closeSheetOnUse` | Fermer la fiche en choisissant une attaque ou un sort | client | Boolean | `true` |  | `ui/pointer.mjs` |
 | `coverPreview` | Aperçu de l'abri | world | Boolean | `false` |  | `ui/hitchance.mjs` |
