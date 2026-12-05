@@ -55,3 +55,16 @@ export function resourceIssues({ slotMissing=false, usesShort=false, quantitySho
 
 /** Une consommation qui manque : coût positif, plus que ce qui reste. */
 export const isShort = t => (t.cost > 0) && (t.available < t.cost);
+
+/**
+ * Arcana F10: what runtime/usage.mjs found lacking, unless a later route waived it. usage.mjs runs before the at-will route
+ * (runtime/components.mjs), so a spell cast at will with no slot left was first marked `noSlot`; the at-will route then sets
+ * `consume.spellSlot` to false, and the slot is no longer missing.
+ * @param {string|null} lacking         `noSlot` or `noUses`, as usage.mjs put it.
+ * @param {object} [consume]            The usage config's `consume`.
+ * @returns {string|null}
+ */
+export function lackingAfterWaivers(lacking, consume) {
+  if ( (lacking === "noSlot") && (consume?.spellSlot === false) ) return null;
+  return lacking ?? null;
+}

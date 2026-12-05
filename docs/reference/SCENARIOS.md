@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-513 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+519 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -56,6 +56,12 @@ la sélection sans rien jouer.
 | `arcana-c3-divination` |  | §4 | divination : Divination Adept, Moment of Prescience, Diviner Foresight |
 | `arcana-c3-objets` |  |  | objets : Martialist's Quarterstaff (Trip), Familiar Friend |
 | `arcana-c3-relances` |  |  | relances : Spell Resistant, Indomitable Teleport, Keyholes Dagger, Lucky Foot |
+| `arcana-c4-composantes` |  |  | composantes : Adepte d'Enchantement, Trophée du duelliste, école maîtrisée |
+| `arcana-c4-dague` |  |  | Keyholes Dagger : forme d'arme hors combat (profil distant, rien ne la fait tomber) |
+| `arcana-c4-erupting` |  |  | Boon of Erupting Spellpower : dés min3 et À terre, seulement avec un emplacement |
+| `arcana-c4-fins-effet` |  |  | fins d'effet : Hypnotic Presence, Grasping Shot, Beguiling Shot |
+| `arcana-c4-munitions` |  |  | munitions : Dispelling et Goading Ammunition au toucher |
+| `arcana-c4-rune` |  |  | Prismatic Rune : la conversion change le type des dégâts du sort |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
