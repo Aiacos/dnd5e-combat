@@ -304,29 +304,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 9. manual roll mode: GM not told _(MJ)_
 10. granted activity not given _(MJ)_
 11. backfire: explosion chance not rolled _(MJ)_
-12. weapon mastery: mark not used up _(MJ)_
-13. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
-14. Heroic Inspiration not given by the activity _(MJ)_
-15. Heroic Inspiration not offered on Initiative _(MJ)_
-16. Initiative d20 not rerolled _(MJ)_
-17. after casting one's own spell: nothing offered _(MJ)_
-18. effect end when the caster targets another creature: not judged _(MJ)_
-19. Rage: upkeep not recorded _(MJ)_
-20. swallow / engulf: action not tracked _(MJ)_
-21. GM queue: not refreshed (new message)
-22. fall damage not applied _(MJ)_
-23. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
-24. effect ending on the caster's action not removed _(MJ)_
-25. help _(MJ)_
-26. group roll: result not processed
-27. tether: not recorded _(MJ)_
-28. single card: roll not folded
-29. GM alert: not posted _(MJ)_
-30. HP cost: not paid _(MJ)_
-31. GM alert: banner not shown
-32. chat log purge _(MJ)_
-33. visual feedback: effect ending
-34. group roll: tracker not opened
+12. spent enchantment not removed _(MJ)_
+13. weapon mastery: mark not used up _(MJ)_
+14. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
+15. Heroic Inspiration not given by the activity _(MJ)_
+16. Heroic Inspiration not offered on Initiative _(MJ)_
+17. Initiative d20 not rerolled _(MJ)_
+18. after casting one's own spell: nothing offered _(MJ)_
+19. effect end when the caster targets another creature: not judged _(MJ)_
+20. Rage: upkeep not recorded _(MJ)_
+21. swallow / engulf: action not tracked _(MJ)_
+22. GM queue: not refreshed (new message)
+23. fall damage not applied _(MJ)_
+24. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
+25. effect ending on the caster's action not removed _(MJ)_
+26. help _(MJ)_
+27. group roll: result not processed
+28. tether: not recorded _(MJ)_
+29. single card: roll not folded
+30. GM alert: not posted _(MJ)_
+31. HP cost: not paid _(MJ)_
+32. GM alert: banner not shown
+33. chat log purge _(MJ)_
+34. visual feedback: effect ending
+35. group roll: tracker not opened
 
 ### `createCombatant`
 
@@ -603,28 +604,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. felled enemy: blessing not played _(MJ)_
 8. weapon feeding its wielder: temporary Hit Points not given _(MJ)_
 9. backfire: explosion chance not rolled _(MJ)_
-10. emanation: immunity after saving throw _(MJ)_
-11. drain on save or on hit: effect not applied _(MJ)_
-12. curse: early end not offered _(MJ)_
-13. weapon mastery not played _(MJ)_
-14. Cunning Strikes not played _(MJ)_
-15. Superior Hunter's Prey: extra damage not offered _(MJ)_
-16. critical mark not placed _(MJ)_
-17. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
-18. Quivering Palm: vibrations not ended _(MJ)_
-19. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
-20. smite: saving throw not played _(MJ)_
-21. hit follow-up not offered _(MJ)_
-22. maneuver: promised die not cleared _(MJ)_
-23. Wails from the Grave not offered _(MJ)_
-24. ammunition rule not played _(MJ)_
-25. attack enchantment not removed _(MJ)_
-26. concentration end when nobody is affected: not played _(MJ)_
-27. Brutal Strike: effects not applied _(MJ)_
-28. swallow: the frog doesn't spit out _(MJ)_
-29. Skulker: hiding not kept _(MJ)_
-30. imposed command: effect not placed _(MJ)_
-31. control spells: dropped items not handled _(MJ)_
+10. spent enchantment not removed _(MJ)_
+11. emanation: immunity after saving throw _(MJ)_
+12. drain on save or on hit: effect not applied _(MJ)_
+13. curse: early end not offered _(MJ)_
+14. weapon mastery not played _(MJ)_
+15. Cunning Strikes not played _(MJ)_
+16. Superior Hunter's Prey: extra damage not offered _(MJ)_
+17. critical mark not placed _(MJ)_
+18. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
+19. Quivering Palm: vibrations not ended _(MJ)_
+20. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
+21. smite: saving throw not played _(MJ)_
+22. hit follow-up not offered _(MJ)_
+23. maneuver: promised die not cleared _(MJ)_
+24. Wails from the Grave not offered _(MJ)_
+25. ammunition rule not played _(MJ)_
+26. attack enchantment not removed _(MJ)_
+27. concentration end when nobody is affected: not played _(MJ)_
+28. Brutal Strike: effects not applied _(MJ)_
+29. swallow: the frog doesn't spit out _(MJ)_
+30. Skulker: hiding not kept _(MJ)_
+31. imposed command: effect not placed _(MJ)_
+32. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 

@@ -262,6 +262,8 @@
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/inspiration.mjs)
+ *     enchantmentSpent?: true                   Arcana (Prismatic Rune): an enchantment this item places on another item is spent by
+ *                                               that item's use — removed once the use is settled (runtime/spent-enchantments.mjs)
  *     locksExhaustion?: true                    Arcana lot 8 (F8): a creature that carries an effect of this item gains no Exhaustion
  *                                               level (Iron Body); a raise is refused, with a notice
  *     exhaustionOnUse?: { item, by? }           Arcana lot 8 (F8): using an activity of the item `item` (identifier) removes `by` (1)

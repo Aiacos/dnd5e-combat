@@ -1005,3 +1005,11 @@ describe("Arcana Unleashed module: bench campaign C2", () => {
     expect(disadvantagedByType([book], null)).toBe(false);
   });
 });
+
+describe("Arcana Unleashed: Prismatic Rune, an enchantment spent by one casting", () => {
+  it("the rune declares it, the key is known and only takes true", () => {
+    expect(CONTENT["prismatic-rune"].enchantmentSpent).toBe(true);
+    expect(validateEntry(CONTENT["prismatic-rune"], "prismatic-rune")).toEqual([]);
+    expect(validateEntry({ enchantmentSpent: "yes" }, "x").join(" ")).toContain("enchantmentSpent: true or absent");
+  });
+});

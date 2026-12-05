@@ -38,6 +38,11 @@ describe("takesKind — a use takes a basic action, alone or in a list", () => {
     expect(takesKind("dash", "hide")).toBe(false);
     expect(takesKind(null, "hide")).toBe(false);
   });
+  it("a commanded summon without its order: a list that holds Dodge is Dodge (turn.mjs, 2026-12-05)", () => {
+    expect(takesKind(["disengage", "dodge"], "dodge")).toBe(true);
+    expect(takesKind("dodge", "dodge")).toBe(true);
+    expect(takesKind(["dash", "disengage"], "dodge")).toBe(false);
+  });
 });
 
 describe("le schéma et le contenu", () => {
