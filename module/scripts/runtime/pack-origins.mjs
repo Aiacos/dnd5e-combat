@@ -23,7 +23,7 @@ async function load(origins) {
 
 export function registerPackOrigins() {
   const opts = { label: "effect origins not loaded" };
-  route("canvasReady", () => load((canvas?.scene?.tokens ?? []).flatMap(t => originsOf(t.actor))), opts);
+  route("canvasReady", () => load(Array.from(canvas?.scene?.tokens ?? []).flatMap(t => originsOf(t.actor))), opts);
   route("createToken", tokenDoc => load(originsOf(tokenDoc.actor)), opts);
   route("createActiveEffect", effect => load([effect._source?.origin, effect.origin]), opts);
 }
