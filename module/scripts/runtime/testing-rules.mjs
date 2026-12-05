@@ -237,16 +237,17 @@ export async function enchant({ tokenId, itemId, activityId, targetItemId, profi
   // de l'Arc du serment) ; ils sont demandés ici comme la carte le ferait (`collectRiders`, chemin enchantmentProfile + activityId).
   // Arcana bench C2: dnd5e 6.x collects them itself when the enchantment is created (`ActiveEffect5e._onCreateOperation`, from the
   // effect's `origin.activity` / `origin.profile`) — asked again only when none came, else every rider activity was there twice.
-  const dependent = () => target.system.activities?.some(a => a.flags?.dnd5e?.dependentOn === effect.id)
-    || target.effects.some(e => (e.id !== effect.id) && (e.flags?.dnd5e?.dependentOn === effect.id));
-  let made = effect ? dependent() : false;
+  // Full pass 2026-12-05: the riders dnd5e made count too (Hammer of Thunderbolts read « 0 added » once dnd5e made them itself).
+  const dependent = () => (target.system.activities?.filter(a => a.flags?.dnd5e?.dependentOn === effect.id).length ?? 0)
+    + target.effects.filter(e => (e.id !== effect.id) && (e.flags?.dnd5e?.dependentOn === effect.id)).length;
+  let made = effect ? dependent() : 0;
   for ( let n = 0; effect && !made && (n < 5); n++ ) {
     await new Promise(resolve => setTimeout(resolve, 200));
     made = dependent();
   }
   const riders = (effect && !made) ? (await effect.system?.collectRiders?.({ dnd5e: { enchantmentProfile: profileId, activityId } }) ?? []) : [];
   if ( riders.length ) await foundry.documents.modifyBatch(riders);
-  return { effectId: effect?.id ?? null, riders: riders.length };
+  return { effectId: effect?.id ?? null, riders: made || riders.length };
 }
 
 /** §23 : soigne un token comme le ferait un sort (`applyDamage` de type « healing ») ; rend ses PV avant et après. */
