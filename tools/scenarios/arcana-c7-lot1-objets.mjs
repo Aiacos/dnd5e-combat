@@ -183,8 +183,9 @@ export default {
       const line = (res?.targets ?? []).find(x => x.name === grunt.name) ?? null;
       const lost = hp0 - (await ctx.hp(grunt));
       const rolls = (await damageSince(tg)).filter(x => x.speaker === ranger.name);
-      // The damage roll is read twice (the usage card and the damage card carry the same roll): the last one counts.
-      const rolled = Number(rolls.at(-1)?.total) || 0;
+      // The first damage roll is the one the engine applied (its chained roll); `rollCard` above, a no-op when the damage is already
+      // rolled, may post a second one that nothing applies (bench C7, official pass: 7 applied, 9 rolled after).
+      const rolled = Number(rolls[0]?.total) || 0;
       const traits = await script(`const a = canvas.tokens.get(args.t)?.actor; return { dr: [...(a?.system.traits.dr.value ?? [])], di: [...(a?.system.traits.di.value ?? [])] };`, { t: grunt.id });
       ctx.log(`jets de dégâts : ${JSON.stringify({ rolls, traits })}`);
       ctx.log(`Go to Ground : ${JSON.stringify({ error: g?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, hit: line?.hit ?? null, damage: line?.damage ?? null, reaction: line?.reaction ?? null, lost, rolled })}`);
