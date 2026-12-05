@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-533 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+539 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -76,6 +76,12 @@ la sélection sans rien jouer.
 | `arcana-c6-necromancie` |  |  | nécromancie : Death's Master (explosion, gratuite ou non), Spirit Lantern, Cursed Invocation |
 | `arcana-c6-sauvegardes` |  |  | sauvegardes : Tenacious Spell (1d6 ôté d'une sauvegarde réussie), Power Word Pain (sauvegarde pour lancer), Uncertain Footing (pas de Foncer) |
 | `arcana-c6-tirs` |  |  | tirs arcaniques : Curving Shot (action bonus, nouvelle cible), dégâts de l'arme dans Piercing / Seeking Shot |
+| `arcana-c7-bastion` |  |  | bastion et potion : Heist Planning Chamber (7 jours), Potion of Tirelessness (Sommeil sans effet) |
+| `arcana-c7-faconnage` |  |  | façonnage : Evocation Sculptor (lui et 5 alliés), Sculpt Spells inchangé, Boon Companions' Bands (sort et aptitude) |
+| `arcana-c7-lot1-aptitudes` |  |  | lot 1 en jeu : Bursting Shot (gabarit posé sur la cible), Focused Strike (Désavantage aux sauvegardes) |
+| `arcana-c7-lot1-donnees` |  |  | lot 1 : correctifs de données relus (création, vestige céleste, diagnostic du monde) |
+| `arcana-c7-lot1-objets` |  |  | lot 1 en jeu : Potion of Dragon's Breath, Mage Breaker, Staff of the Lost, Go to Ground |
+| `arcana-c7-soutien` |  |  | soutien et inspiration : Arcane Safeguard (Sheltering Aid), Arcane Artist, Arcane Undertaker |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |

@@ -200,3 +200,21 @@ export async function keepVitals(ctx, token) {
     if ( args.saved.hdSpent !== null ) update["system.attributes.hd.spent"] = args.saved.hdSpent;
     await a.update(update);`, args: { tokenId: token.id, saved } }).catch(() => {}));
 }
+
+/**
+ * Captures, in the GM client, the console lines of the engine (and any error) from now on — `ctx.engineLog` misses some (C4). Rend
+ * `{ lines(n), clear() }`: the last `n` lines, cut to 600 characters each. Installed once per client page.
+ */
+export async function captureConsole(ctx) {
+  const run = async code => (await ctx.call("run-script", { code, waitMs: 10000 }))?.result;
+  await run(`if ( !window.__dasArcanaLog ) { window.__dasArcanaLog = [];
+    for ( const k of ["log", "warn", "error"] ) { const f = console[k].bind(console);
+      console[k] = (...a) => { try { const t = a.map(x => (x instanceof Error) ? (x.message + " " + (x.stack ?? "")) : ((typeof x === "string") ? x : JSON.stringify(x))).join(" ");
+        if ( /dnd5e-combat|Error/.test(t) ) { window.__dasArcanaLog.push(k + ": " + t.slice(0, 600)); if ( window.__dasArcanaLog.length > 400 ) window.__dasArcanaLog.shift(); } } catch(e) {}
+        return f(...a); }; } }
+    window.__dasArcanaLog.length = 0; return true;`);
+  return {
+    lines: (n=40) => run(`return (window.__dasArcanaLog ?? []).slice(-${Number(n) || 40});`),
+    clear: () => run(`if ( window.__dasArcanaLog ) window.__dasArcanaLog.length = 0; return true;`)
+  };
+}
