@@ -134,9 +134,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 6. regions: polygons not prepared
 7. auras: recalculation requested
 8. granted speed not synced _(MJ)_
-9. awaiting: hourglass not redrawn with the canvas
-10. ethereal: view not updated
-11. sneak: cones redrawn
+9. effect origins not loaded
+10. awaiting: hourglass not redrawn with the canvas
+11. ethereal: view not updated
+12. sneak: cones redrawn
 
 ### `canvasTearDown`
 
@@ -253,22 +254,23 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 29. climbing: fall not triggered _(MJ)_
 30. fall: not triggered automatically _(MJ)_
 31. burning: flammable zone not ignited on catching fire _(MJ)_
-32. chosen origin of an effect: not asked _(MJ)_
-33. Exhaustion: level not raised by an item effect _(MJ)_
-34. Blink: permanent Ethereal not removed _(MJ)_
-35. Levitate: not lifted _(MJ)_
-36. passive perception _(MJ)_
-37. hearing: ranges to read again
-38. enchanted weapon: light not updated _(MJ)_
-39. invisibility: not suspended _(MJ)_
-40. Wild Shape: end if Incapacitated _(MJ)_
-41. floating texts: effect
-42. perception: Devil's Sight or blind hearing not granted after an update
-43. perception: hearing mark not drawn
-44. perception: display not refreshed
-45. ethereal: view not updated
-46. ethereal: movement action not switched _(MJ)_
-47. sneak: cones redrawn
+32. effect origins not loaded
+33. chosen origin of an effect: not asked _(MJ)_
+34. Exhaustion: level not raised by an item effect _(MJ)_
+35. Blink: permanent Ethereal not removed _(MJ)_
+36. Levitate: not lifted _(MJ)_
+37. passive perception _(MJ)_
+38. hearing: ranges to read again
+39. enchanted weapon: light not updated _(MJ)_
+40. invisibility: not suspended _(MJ)_
+41. Wild Shape: end if Incapacitated _(MJ)_
+42. floating texts: effect
+43. perception: Devil's Sight or blind hearing not granted after an update
+44. perception: hearing mark not drawn
+45. perception: display not refreshed
+46. ethereal: view not updated
+47. ethereal: movement action not switched _(MJ)_
+48. sneak: cones redrawn
 
 ### `createActor`
 
@@ -385,9 +387,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 6. feat effect not synced _(MJ)_
 7. basic actions added _(MJ)_
 8. familiar: pocket not emptied _(MJ)_
-9. light object not handled _(MJ)_
-10. perception: Devil's Sight or blind hearing not granted after an update
-11. sneak: cones redrawn
+9. effect origins not loaded
+10. light object not handled _(MJ)_
+11. perception: Devil's Sight or blind hearing not granted after an update
+12. sneak: cones redrawn
 
 ### `createWall`
 

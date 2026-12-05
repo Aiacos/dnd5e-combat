@@ -54,6 +54,36 @@ export function rollBonusAnswers(rule, { magical=false, withItem=false, helping=
   return true;
 }
 
+/**
+ * Arcana bench C3: can the rule's activity be offered at all? An activity dnd5e hides (`canUse` false: a rider activity whose
+ * enchantment is not on the item yet — the Keyholes Dagger's "Reroll Miss" before "Evolve to Many" —, a hidden item) is not, as
+ * dnd5e would refuse its use. A rule without an activity, or an activity that does not say, answers as before. Pure.
+ * @param {{canUse?: boolean}|null|undefined} activity
+ * @returns {boolean}
+ */
+export function activityOffered(activity) {
+  return activity?.canUse !== false;
+}
+
+/**
+ * Arcana bench C3: the activity a rule names, as the item offers it now. A rider activity (`isRider`: the Keyholes Dagger's "Reroll
+ * Miss", unlocked by "Evolve to Many") stays hidden under its own id; the enchantment that unlocks it adds a copy with a new id and
+ * `flags.dnd5e.dependentOn` (dnd5e, `EnchantmentData`: `activity.toObject()`, `randomID()`), which keeps its type and name. Returns
+ * that copy when the named activity is such a rider and the copy is there, else the named activity (null when absent). Pure.
+ * @param {object|null|undefined} named  The activity under the rule's id.
+ * @param {Iterable<object>} activities  The item's activities.
+ * @returns {object|null}
+ */
+export function riderActivity(named, activities) {
+  if ( !named ) return null;
+  if ( named.isRider !== true ) return named;
+  for ( const a of activities ?? [] ) {
+    if ( (a === named) || (a?.id === named.id) || !a?.flags?.dnd5e?.dependentOn ) continue;
+    if ( (a.type === named.type) && (a.name === named.name) ) return a;
+  }
+  return named;
+}
+
 /** Did the die (or reroll) turn a failure against a known DC into a success? What `then` and `afterRollBonus` wait for. Pure. */
 export function turnedToSuccess({ total, added, needed }) {
   return Number.isFinite(needed) && Number.isFinite(total) && (total < needed) && ((total + (Number(added) || 0)) >= needed);

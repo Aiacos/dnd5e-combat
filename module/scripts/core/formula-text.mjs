@@ -6,11 +6,13 @@
  * @returns {string}
  */
 export function formulaShown(formula, data) {
-  return String(formula ?? "").replace(/@([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)/g, (whole, path) => {
+  const shown = String(formula ?? "").replace(/@([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)/g, (whole, path) => {
     let value = data;
     for ( const key of path.split(".") ) value = (value === null || value === undefined) ? undefined : value[key];
     if ( (value === null) || (value === undefined) ) return whole;
     const text = String(value);
     return (text && (text !== "[object Object]")) ? text : whole;
   });
+  // Arcana bench C3: a parenthesised plain number (Ring of Dedicated Focus: "(@hd)d(@faces)" → "(1)d(6)") is shown bare, "1d6".
+  return shown.replace(/\((\d+)\)/g, "$1");
 }

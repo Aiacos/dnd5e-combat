@@ -1521,6 +1521,7 @@
   "DND5ECOMBAT.AfterCast.Yes": "Oui",
   "DND5ECOMBAT.AfterCast.No": "Non",
   "DND5ECOMBAT.RollBonus.After": "{source} a changé le jet en réussite. Utiliser {activity} ({item}) maintenant ?",
+  "DND5ECOMBAT.RollBonus.Destroyed": "{item} se désintègre : {name} en a dépensé la dernière utilisation.",
   "DND5ECOMBAT.RollBonus.Concentration": "Jet de sauvegarde de concentration",
   "DND5ECOMBAT.Foulee.Question": "Foulée brumeuse ({spell}) : un effet de plus ?",
   "DND5ECOMBAT.Foulee.Aucun": "Aucun",

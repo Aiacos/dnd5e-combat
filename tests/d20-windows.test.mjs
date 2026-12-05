@@ -1,5 +1,6 @@
+import { ownReactionSettlesFirst, targetWindowContext } from "../module/scripts/core/triggers.mjs";
 import { describe, it, expect } from "vitest";
-import { rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/reroll.mjs";
+import { activityOffered, riderActivity, rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/reroll.mjs";
 import { keepsAllConcentration, validateKeepsConcentration } from "../module/scripts/core/concentration.mjs";
 import { effectHolds } from "../module/scripts/core/feats.mjs";
 import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
@@ -13,6 +14,12 @@ describe("rollBonus (Arcana lot 5): validation of the new options", () => {
     expect(ROLL_BONUS_ON).toContain("concentration");
     expect(validateEntry({ rollBonus: { activity: ACT, on: ["concentration"] } })).toEqual([]);
     expect(validateEntry({ rollBonus: { activity: ACT, on: ["concentration"], succeed: true } })).toEqual([]);
+  });
+
+  it("destroys: true, with an activity (bench C3, Lucky Foot)", () => {
+    expect(validateEntry({ rollBonus: { activity: ACT, on: ["check"], reroll: { natural: 1 }, destroys: true } })).toEqual([]);
+    expect(validateEntry({ rollBonus: { activity: ACT, on: ["check"], destroys: "yes" } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ rollBonus: { reroll: { bonus: "1", during: "rage" }, on: ["save"], destroys: true } }).length).toBeGreaterThan(0);
   });
 
   it("reroll.natural: 1–20, paid by an activity, not with sets", () => {
@@ -86,6 +93,34 @@ describe("reroll.natural (Arcana lot 5)", () => {
   });
 });
 
+describe("activityOffered (Arcana bench C3)", () => {
+  it("an activity dnd5e hides (a rider not unlocked yet) is not offered", () => {
+    expect(activityOffered({ canUse: false })).toBe(false);
+    expect(activityOffered({ canUse: true })).toBe(true);
+  });
+  it("no activity, or one that does not say, answers as before", () => {
+    expect(activityOffered(undefined)).toBe(true);
+    expect(activityOffered({})).toBe(true);
+  });
+});
+
+describe("riderActivity (Arcana bench C3, Keyholes Dagger's Reroll Miss)", () => {
+  const original = { id: "qfmc0Sg3JfofU8f4", type: "utility", name: "Reroll Miss", isRider: true, flags: {} };
+  const copy = { id: "EuKPInPog5sl0Q4M", type: "utility", name: "Reroll Miss", isRider: false, flags: { dnd5e: { dependentOn: "p3hD0sXi9Z71qp4V" } } };
+  const other = { id: "sDQSxCglb00a4wqc0", type: "enchant", name: "Transform Weapon (Many)", isRider: false, flags: { dnd5e: { dependentOn: "p3hD0sXi9Z71qp4V" } } };
+  it("a rider unlocked by its enchantment: the copy", () => {
+    expect(riderActivity(original, [original, other, copy])).toBe(copy);
+  });
+  it("a rider not unlocked yet: the hidden original", () => {
+    expect(riderActivity(original, [original, other])).toBe(original);
+  });
+  it("an ordinary activity, or none: unchanged", () => {
+    const plain = { id: "a", type: "utility", name: "Reroll Miss", isRider: false };
+    expect(riderActivity(plain, [plain, copy])).toBe(plain);
+    expect(riderActivity(undefined, [copy])).toBe(null);
+  });
+});
+
 describe("turnedToSuccess (then, afterRollBonus)", () => {
   it("a failure that the die turns into a success, DC known", () => {
     expect(turnedToSuccess({ total: 8, added: 3, needed: 10 })).toBe(true);
@@ -139,5 +174,27 @@ describe("effectWhile (Arcana lot 5): concentratingOn, boosted", () => {
     expect(validateEntry({ effectWhile: { WJfdyURr8FrC18XC: { if: { concentratingOn: ["con"], boosted: "int" } } } })).toEqual([]);
     expect(validateEntry({ effectWhile: { WJfdyURr8FrC18XC: { if: { concentratingOn: ["nope"] } } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ effectWhile: { WJfdyURr8FrC18XC: { if: { boosted: "luck" } } } }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("ownReactionSettlesFirst (Arcana bench C3, Martialist's Quarterstaff Trip)", () => {
+  it("the attacker's own reaction with a usage card: waited for", () => {
+    expect(ownReactionSettlesFirst({ own: true, message: "EYQm8xqBdcyVtRpl" })).toBe(true);
+  });
+  it("another creature's reaction, or no card: not waited for", () => {
+    expect(ownReactionSettlesFirst({ own: false, message: "EYQm8xqBdcyVtRpl" })).toBe(false);
+    expect(ownReactionSettlesFirst({ own: true, message: null })).toBe(false);
+    expect(ownReactionSettlesFirst()).toBe(false);
+  });
+});
+
+describe("targetWindowContext (Arcana bench C3, Trip Save on the hit)", () => {
+  it("the reactor is the window's target and its self", () => {
+    const actor = { name: "Magicien" }, token = { id: "w" }, source = { name: "Bandit" }, sourceToken = { id: "b" };
+    const c = targetWindowContext({ actor, token, source, sourceToken, activity: "act" });
+    expect(c).toMatchObject({ target: actor, targetToken: token, self: actor, selfToken: token, source, sourceToken, activity: "act" });
+  });
+  it("a window's own facts come last", () => {
+    expect(targetWindowContext({ actor: {}, extra: { resolution: "r" } }).resolution).toBe("r");
   });
 });

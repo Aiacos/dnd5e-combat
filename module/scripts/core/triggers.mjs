@@ -130,6 +130,25 @@ export const SELF_DAMAGE_WINDOWS = Object.freeze(["takesDamage"]);
 /** §34 : les fenêtres de réaction avant un jet d'attaque (Désavantage, dé retiré). */
 export const PRE_ATTACK_WINDOWS = Object.freeze(["isAttacked", "enemyAttacks", "allyAttacks", "attacks"]);
 
+/**
+ * Arcana bench C3 (Martialist's Quarterstaff, Trip): does the attack wait for this reaction's own resolution before its roll? Only the
+ * attacker's own window (`own`: the `attacks` moment) with a usage card — what the reaction places on the attacker (the Trip mark) must
+ * be there when the attack's verdict opens the hit window, which reads it. Others' reactions are not waited for. Pure.
+ * @param {{own: boolean, message?: string|null}} reaction
+ */
+export function ownReactionSettlesFirst({ own=false, message=null }={}) {
+  return (own === true) && (typeof message === "string") && (message.length > 0);
+}
+
+/**
+ * Arcana bench C3 (Martialist's Quarterstaff, Trip Save): the context of a window fired for a creature about another one (`attackHits`,
+ * `isMissed`, `savesAgainst`…): the creature that may react is the window's `target` and also its `self` — without `self`, a condition
+ * on the reactor (`self.hasEffect`: the Trip mark on the attacker) never held. `extra` comes last (a window's own facts). Pure.
+ */
+export function targetWindowContext({ actor, token=null, source=null, sourceToken=null, activity=null, extra={} }) {
+  return { source, target: actor, activity, sourceToken, targetToken: token, self: actor, selfToken: token, ...extra };
+}
+
 /** Arcana lot 9: the reaction windows before a saving throw (Advantage or Disadvantage given to the creature saving). */
 export const PRE_SAVE_WINDOWS = Object.freeze(["allySaves", "enemySaves"]);
 

@@ -14,7 +14,7 @@ import { identifierOf, contentOf } from "./content.mjs";
 import { askChoice } from "./choices.mjs";
 import { combatantFor, readBudget, writeBudget } from "./turn.mjs";
 import { inspirationOffer } from "../core/inspiration.mjs";
-import { rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedToSuccess } from "../core/reroll.mjs";
+import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedToSuccess } from "../core/reroll.mjs";
 import { distanceBetween } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { seesBetween } from "./vision.mjs";
@@ -219,7 +219,10 @@ async function refundFailed(activity, item) {
 export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, ability=null,
   seconds=null, spell=false, magical=false, weapon=null, helping=null }) {
   // Arcana lot 5 (F3): after the die, a roll that now succeeds plays what follows it (`then`, `afterRollBonus`).
-  const done = (item, rule, added) => followUp(actor, item, rule, { total, added, needed, helping });
+  const done = async (item, rule, added) => {
+    await destroyWhenSpent(actor, item, rule);
+    return followUp(actor, item, rule, { total, added, needed, helping });
+  };
   for ( const item of actor?.items ?? [] ) {
     const rule = contentOf(item).entry?.rollBonus;
     if ( !rule || !(rule.on ?? []).includes(kind) ) continue;
@@ -234,7 +237,10 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     if ( rule.statuses && !rule.statuses.some(s => statuses.includes(s)) ) continue;
     // §133 : seulement une sauvegarde de ces caractéristiques (Tueur de mages, Esprit gardé : Intelligence, Sagesse, Charisme).
     if ( rule.abilities && !rule.abilities.includes(ability) ) continue;
-    const activity = item.system.activities?.get(rule.activity);
+    // Arcana bench C3: a rider activity is offered through the copy its enchantment added; still hidden (not unlocked), not at all.
+    const activity = riderActivity(item.system.activities?.get(rule.activity), item.system.activities);
+    // Arcana bench C3: an activity dnd5e hides (a rider not unlocked yet) is not offered — its use would be refused.
+    if ( !activityOffered(activity) ) continue;
     // §133 : `succeed` — la sauvegarde ratée devient une réussite (Tueur de mages, Esprit gardé) : ce qui s'ajoute est l'écart au DD.
     if ( rule.succeed ) {
       const left = usesLeftFor(activity);
@@ -262,12 +268,14 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
       const reacting = (rule.others && (activity.activation?.type === "reaction")) ? combatantFor(actor) : null;
       if ( reacting && !((readBudget(reacting).reaction ?? 1) >= 1) ) continue;
       const bonus = rule.reroll.bonus ?? "0";
+      // Arcana bench C3: the question shows the bonus resolved ("+1", not "+@classes.fighter.levels").
+      const bonusShown = formulaShown(bonus, actor.getRollData());
       const fixed = Number.isInteger(rule.reroll.sets);
       const answer = await askChoice(actor, {
         actor: actor.uuid, item: item.name, ...(Number(seconds) > 0 ? { seconds } : {}),
         // La relance qu'une activité paie n'est pas « une fois par Rage » : sa propre question, qui dit l'Avantage s'il y en a un.
         prompt: game.i18n.format(`DND5ECOMBAT.Relance.${rerollQuestion(rule.reroll, needed)}`,
-          { what, total, needed, d20, bonus, item: item.name, sets: rule.reroll.sets }),
+          { what, total, needed, d20, bonus: bonusShown, item: item.name, sets: rule.reroll.sets }),
         options: [{ id: "no", label: game.i18n.localize("DND5ECOMBAT.BonusJet.Non") },
           { id: "yes", label: fixed ? game.i18n.format("DND5ECOMBAT.Relance.OuiFixe", { sets: rule.reroll.sets })
             : game.i18n.localize("DND5ECOMBAT.Relance.Oui") }]
@@ -348,6 +356,20 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     return done(item, rule, added);
   }
   return 0;
+}
+
+/**
+ * Arcana bench C3 (`rollBonus.destroys`, Lucky Foot: "the foot disintegrates"): once the rule's activity has spent the item's last use,
+ * the item is removed, with a card for the whole table. dnd5e's own `autoDestroy` exists on consumables only.
+ */
+async function destroyWhenSpent(actor, item, rule) {
+  if ( (rule?.destroys !== true) || !item?.parent ) return;
+  const max = Number(item.system.uses?.max) || 0;
+  if ( max && ((Number(item.system.uses?.spent) || 0) < max) ) return;
+  await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
+    content: `<p>${game.i18n.format("DND5ECOMBAT.RollBonus.Destroyed", { item: item.name, name: actor.name })}</p>` });
+  await item.delete();
+  console.log(`${MODULE_ID} | ${item.name}: last use spent, the item is gone`);
 }
 
 /** The token of an actor on the current scene (its own for a synthetic actor), or null. */
@@ -442,8 +464,8 @@ async function followUp(actor, item, rule, { total, added, needed, helping }) {
   for ( const other of actor.items ) {
     const after = contentOf(other).entry?.afterRollBonus;
     if ( !id || (after?.item !== id) ) continue;
-    const activity = other.system.activities?.get(after.activity);
-    if ( !activity || !(usesLeftFor(activity) > 0) ) continue;
+    const activity = riderActivity(other.system.activities?.get(after.activity), other.system.activities);
+    if ( !activity || !activityOffered(activity) || !(usesLeftFor(activity) > 0) ) continue;
     const answer = await askChoice(actor, {
       actor: actor.uuid, item: other.name,
       prompt: game.i18n.format("DND5ECOMBAT.RollBonus.After", { item: other.name, activity: activity.name || other.name, source: item.name }),
