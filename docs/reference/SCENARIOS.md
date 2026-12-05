@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-527 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+533 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -70,6 +70,12 @@ la sélection sans rien jouer.
 | `arcana-c5-subterfuge` |  |  | Spell Subterfuge : Shrouding Spells (Foncer et se Cacher après un sort), Sneaky Casting (caché en lançant) |
 | `arcana-c5-vestige` |  |  | Vestige Recovery : la téléportation de 9 m proposée (rester ou choisir), pas imposée |
 | `arcana-c5-zones` |  |  | zones : Grave Ground, Lightning Ring, Enervation |
+| `arcana-c6-creatures` |  |  | créatures : Brain Drain, Spell Mimicry, regard du Baelnorn, Frightening Appearance |
+| `arcana-c6-epuisement` |  |  | Épuisement : Vision of Elapsing Eons (+1 par échec), Waves of Exhaustion (plafond 4, rendu), Iron Body, Blood Amulet |
+| `arcana-c6-moments` |  |  | moments : Spell Duelist's Trophy, Arcane Overload, Heat Tolerant, Harvest Undead, Detonate |
+| `arcana-c6-necromancie` |  |  | nécromancie : Death's Master (explosion, gratuite ou non), Spirit Lantern, Cursed Invocation |
+| `arcana-c6-sauvegardes` |  |  | sauvegardes : Tenacious Spell (1d6 ôté d'une sauvegarde réussie), Power Word Pain (sauvegarde pour lancer), Uncertain Footing (pas de Foncer) |
+| `arcana-c6-tirs` |  |  | tirs arcaniques : Curving Shot (action bonus, nouvelle cible), dégâts de l'arme dans Piercing / Seeking Shot |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |

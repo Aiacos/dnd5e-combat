@@ -16,6 +16,7 @@ import { budgetIssues, spendBudget } from "./neighbours.mjs";
 import { log, loc, notice, viaOwnerOrGM } from "./shared.mjs";
 import { enqueue } from "./queue.mjs";
 import { temporaryExhaustionGain, exhaustionAfterRelease } from "../core/hp-moments.mjs";
+import { exhaustionLockOf } from "./hp-moments.mjs";
 import { needsCheck, cureAllowed, healedHp, grantedTempHp } from "../core/requests.mjs";
 
 export const CURE_QUERY = `${MODULE_ID}.cure`;
@@ -264,11 +265,14 @@ async function onExhaustionEffect(effect) {
     return;
   }
   await actor.update({ "system.attributes.exhaustion": next });
-  if ( rule ) {
+  // Arcana bench C6: a lock (Iron Body, `locksExhaustion`, runtime/hp-moments.mjs) keeps the level — the spell gave nothing, and its end
+  // must not take back a level it never gave.
+  const real = exhaustionLockOf(actor) ? 0 : gained;
+  if ( rule && real ) {
     const counted = Array.from(actor.getFlag(MODULE_ID, TEMPORARY_EXHAUSTION) ?? []);
     const row = counted.find(c => c.origin === item.uuid);
-    if ( row ) row.levels += gained;
-    else counted.push({ origin: item.uuid, levels: gained });
+    if ( row ) row.levels += real;
+    else counted.push({ origin: item.uuid, levels: real });
     await actor.setFlag(MODULE_ID, TEMPORARY_EXHAUSTION, counted);
   }
   log(`${actor.name}: ${effect.name} — Exhaustion ${level} → ${next}`);

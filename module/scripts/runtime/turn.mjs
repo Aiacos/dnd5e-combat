@@ -10,7 +10,7 @@ import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../adapte
 import { readUnitFactors } from "../adapter/units.mjs";
 import { promptWait, timedWait, htmlText } from "../adapter/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../adapter/basics.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
+import { castItemOf, contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { linkedBearers } from "../adapter/cast-from.mjs";
 import { isRaging, rageOptionsTaken } from "../adapter/rage.mjs";
@@ -422,8 +422,10 @@ export function legendaryIssues(activity, combatant, own) {
   if ( own ) out.push(loc("Souci.legendaryOwnTurn", { name }));
   if ( (legact.value ?? 0) < cost ) out.push(loc("Souci.legendarySpent", { name, left: legact.value ?? 0 }));
   if ( activity.actor.getFlag(MODULE_ID, "legendaryTurn") === currentTurnKey() ) out.push(loc("Souci.legendaryOnce", { name }));
-  // K12 (§333) : « can't take this action again until the start of its next turn ».
-  if ( activity.actor.getFlag(MODULE_ID, `legendaryLocked.${activity.item.id}`) ) out.push(loc("Souci.legendaryAgain", { name, item: activity.item.name }));
+  // K12 (§333) : « can't take this action again until the start of its next turn ». Arcana bench C6: the lock is the creature's own
+  // feature's, also when the use is the spell its "cast" activity casts (Baelnorn, Frightening Glance → Fear: a cached copy of Fear).
+  const owner = legendaryOwnerOf(activity);
+  if ( activity.actor.getFlag(MODULE_ID, `legendaryLocked.${owner.id}`) ) out.push(loc("Souci.legendaryAgain", { name, item: owner.name }));
   return out;
 }
 
@@ -432,6 +434,12 @@ function legendaryWindowOpen(actor) {
   const w = actor?.getFlag?.(MODULE_ID, "legendaryWindow");
   return !!w && (w.turn === currentTurnKey()) && (w.left > 0);
 }
+
+/**
+ * Arcana bench C6: the item a legendary use belongs to — the creature's feature, not the spell copy its "cast" activity casts
+ * (`castItemOf`: Frightening Glance, not Fear, whose text does not hold the "can't take this action again" sentence).
+ */
+const legendaryOwnerOf = activity => castItemOf(activity?.item) ?? activity?.item;
 
 /** K12 (§333) : une action légendaire qui ne revient qu'au début du prochain tour de la créature. */
 const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?:action|ability)? ?again until the start of (?:its|their|his|her) next turn/i;
@@ -450,13 +458,14 @@ async function onLegendaryUsed(activity) {
   if ( !legact?.max ) return;
   const cost = Number(activity.activation?.value) || 1;
   const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact"));
-  const text = String(activity.item?.flags?.babele?.originalPayload?.description ?? activity.item?.system?.description?.value ?? "")
+  const owner = legendaryOwnerOf(activity);
+  const text = String(owner?.flags?.babele?.originalPayload?.description ?? owner?.system?.description?.value ?? "")
     .replace(/<[^>]+>/g, " ").replace(/\[\[[^\]]*\]\]/g, "…");
   const m = text.match(/\bmakes? (one|an?|two|three|\d) [^.]*?\battacks?\b/i);
   const left = m ? (COUNT_WORDS[m[1].toLowerCase()] ?? (Number(m[1]) || 1)) : 0;
   const turn = currentTurnKey();
   const update = { [`flags.${MODULE_ID}.legendaryTurn`]: turn, [`flags.${MODULE_ID}.legendaryWindow`]: { turn, left } };
-  if ( LEGENDARY_AGAIN.test(text) ) update[`flags.${MODULE_ID}.legendaryLocked.${activity.item.id}`] = true;
+  if ( LEGENDARY_AGAIN.test(text) ) update[`flags.${MODULE_ID}.legendaryLocked.${owner.id}`] = true;
   if ( !consumes ) update["system.resources.legact.spent"] = Math.min(legact.max, (Number(legact.spent) || 0) + cost);
   await actor.update(update);
   log(`${actor.name}: legendary action ${activity.item.name} (${cost}), ${Math.max(0, (legact.value ?? 0) - (consumes ? 0 : cost))} left${left ? `, ${left} attack(s) to follow` : ""}`);
