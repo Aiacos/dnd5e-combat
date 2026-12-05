@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-519 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+527 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -62,6 +62,14 @@ la sélection sans rien jouer.
 | `arcana-c4-fins-effet` |  |  | fins d'effet : Hypnotic Presence, Grasping Shot, Beguiling Shot |
 | `arcana-c4-munitions` |  |  | munitions : Dispelling et Goading Ammunition au toucher |
 | `arcana-c4-rune` |  |  | Prismatic Rune : la conversion change le type des dégâts du sort |
+| `arcana-c5-auras` |  |  | auras : Zone of Amicability (plancher 10 en influence), Aura of Evasion (Dérobade dans l'aura) |
+| `arcana-c5-dissuader` |  |  | Dissuader : l'aura suit le porteur, Effrayé activé, Repel à l'approche |
+| `arcana-c5-echanges` |  |  | échanges et téléportations : Benign Transposition, Fiendish Swap, Taisus, Recuperative Teleport |
+| `arcana-c5-portail` |  |  | Portal Jumper : 4,50 m de déplacement, une fois par tour, refus forçable |
+| `arcana-c5-reactions` |  |  | réactions de mouvement : Masterful Shots (recul puis tir), Instinctive Charm (attaque détournée) |
+| `arcana-c5-subterfuge` |  |  | Spell Subterfuge : Shrouding Spells (Foncer et se Cacher après un sort), Sneaky Casting (caché en lançant) |
+| `arcana-c5-vestige` |  |  | Vestige Recovery : la téléportation de 9 m proposée (rester ou choisir), pas imposée |
+| `arcana-c5-zones` |  |  | zones : Grave Ground, Lightning Ring, Enervation |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |

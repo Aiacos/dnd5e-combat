@@ -13,6 +13,7 @@ import { lowerSaveOffered, validateLowersSave } from "../module/scripts/core/low
 import { takesDash } from "../module/scripts/core/turn.mjs";
 import { missHolds, deflectTargets } from "../module/scripts/core/deflect.mjs";
 import { withdrawCells } from "../module/scripts/core/flee.mjs";
+import { dataBringsDifficultTerrain } from "../module/scripts/core/area.mjs";
 import { actionSound } from "../module/scripts/core/action-feedback.mjs";
 import { disadvantagedByType, CREATURE_TYPES } from "../module/scripts/core/eligibility.mjs";
 
@@ -80,6 +81,23 @@ describe("Arcana Unleashed module: what the data plays wrong (lot 1)", () => {
     const plan = dataFixPlan(spell, CONTENT["zone-of-amicability"].dataFixes);
     expect(plan.item).toEqual({ "system.activities.pqmJKh0aNpDcsNW3.effects": [{ _id: "xMfVFUtbWjFfsElv" }] });
     expect(plan.effects).toEqual([{ _id: "xMfVFUtbWjFfsElv", transfer: false, disabled: false }]);
+  });
+
+  it("Grave Ground: its data brings the difficult terrain, the engine adds no second one (bench C5)", () => {
+    expect(dataBringsDifficultTerrain([{ type: "difficultTerrain" }])).toBe(true);
+    expect(dataBringsDifficultTerrain([{ type: "applyActiveEffect" }])).toBe(false);
+    expect(dataBringsDifficultTerrain(undefined)).toBe(false);
+    expect(dataBringsDifficultTerrain(new Set([{ type: "difficultTerrain" }]))).toBe(true);
+  });
+
+  it("Lightning Ring: its Emanation is posed at the cast, its line is instantaneous (bench C5)", () => {
+    const spell = { system: { activities: { Yhx2AFaGBY6MwU7K: { target: { prompt: false } },
+      shTMZl9XHsTOkcmx: { duration: { units: "inst", override: false } } } } };
+    expect(dataFixPlan(spell, CONTENT["lightning-ring"].dataFixes).item).toEqual({ "system.activities.Yhx2AFaGBY6MwU7K.target.prompt": true,
+      "system.activities.shTMZl9XHsTOkcmx.duration.override": true });
+    spell.system.activities.Yhx2AFaGBY6MwU7K.target.prompt = true;
+    spell.system.activities.shTMZl9XHsTOkcmx.duration.override = true;
+    expect(planIsEmpty(dataFixPlan(spell, CONTENT["lightning-ring"].dataFixes))).toBe(true);
   });
 
   it("Power Word Pain: damage always, its effect only at 100 Hit Points or fewer, on the casting activity only", () => {
@@ -186,7 +204,9 @@ const LOT_2 = [
   ["disruptive-tune", { triggers: [{ on: "failedSave", do: [{ type: "breakConcentration" }] }] }],
   ["wail-of-the-banshee", { hpTiers: [{ atMost: 50, damage: false, statuses: ["dead"] }, {}],
     targets: { unaffectedIf: { "target.hasStatus": "deafened" } } }],
-  ["lightning-ring", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }] }],
+  ["lightning-ring", { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }],
+    dataFixes: [{ path: "system.activities.Yhx2AFaGBY6MwU7K.target.prompt", from: false, value: true },
+      { path: "system.activities.shTMZl9XHsTOkcmx.duration.override", from: false, value: true }] }],
   ["aura-of-evasion", { aura: { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "C0XlEAeomui5ugVN" },
     evasion: "effect" }],
   ["enervation", { tether: { attack: "Wz1G6ehApCxRIGxV", activity: "nBroxslQNb4EYmwW", range: { value: 60, units: "ft" } },

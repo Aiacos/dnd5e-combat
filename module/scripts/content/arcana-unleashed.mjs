@@ -199,7 +199,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
   },
   // Lightning Ring: the Emanation follows the caster; a creature entering it or ending its turn in it makes the "Emanation Save"
   // (once per turn, as Spirit Guardians). The Deafened condition lasts its minute outside the ring too: not zone-bound.
-  "lightning-ring": { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }] },
+  // Bench C5: the spell has no activity that places its Emanation — "Emanation Save" (the one cast) inherits the item's 10-foot radius
+  // but ships with `target.prompt: false`, so neither dnd5e nor the engine posed any area and nothing ever replayed. Made true: the
+  // Emanation is posed on the caster at the cast (engine's self area, SPEC §47). "Lightning Line" (instantaneous in its own data) does not
+  // override the spell's 10-minute duration: its line stayed on the map as a lasting area replaying the Emanation Save at whoever walked
+  // into it. Its own duration made to count (`override`).
+  "lightning-ring": {
+    triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "Yhx2AFaGBY6MwU7K" }] }],
+    dataFixes: [
+      { path: "system.activities.Yhx2AFaGBY6MwU7K.target.prompt", from: false, value: true },
+      { path: "system.activities.shTMZl9XHsTOkcmx.duration.override", from: false, value: true }
+    ]
+  },
   // Aura of Evasion: the effect (Advantage on Dexterity saves) on the caster and allies within 30 feet while the spell lasts (as Aura
   // of Purity). Evasion inside the aura: whoever bears the spell's effect or its aura copy has it (`evasion: "effect"`), not while
   // Incapacitated.

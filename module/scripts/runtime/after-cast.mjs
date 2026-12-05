@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { afterCastRules, afterCastAction, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../core/after-cast.mjs";
+import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../core/after-cast.mjs";
 import { castOf, afterCastCandidates } from "../adapter/after-cast.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
@@ -79,7 +79,7 @@ async function offer(item, rule, cast, message, action) {
 }
 
 async function onUsage(message) {
-  if ( message.getFlag?.(MODULE_ID, "areaTick") || message.getFlag?.(MODULE_ID, "resave") ) return;
+  if ( !startsCast(message.flags?.[MODULE_ID]) ) return;
   const cast = castOf(message);
   if ( !cast ) return;
   for ( const item of Array.from(cast.actor.items) ) {
