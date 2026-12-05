@@ -39,6 +39,7 @@ import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/for
 import { somaticBlockOf, spellWeaponHandOf, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
 import { otherHandBusy as handsOtherBusy } from "../core/hands.mjs";
 import { levelAtLeast } from "./levels.mjs";
+import { endUsage } from "./lifecycle.mjs";
 import { missingResources } from "../adapter/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "./forced.mjs";
 
@@ -818,6 +819,7 @@ async function handleWasteUse({ activity: uuid }, { user=null }={}) {
 
 /** §298 : l'action d'une utilisation qui n'a pas eu lieu est perdue (Contresort, échec sous Lenteur). */
 export function wasteUse(activity) {
+  endUsage(activity, "wasted");   // §636
   return viaActiveGM(WASTE_QUERY, handleWasteUse, { activity: activity.uuid }, { fallback: false });
 }
 

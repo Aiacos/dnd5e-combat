@@ -178,7 +178,8 @@ import { registerArmorTraining } from "./runtime/armor-training.mjs";
 import { isNonLethal, setNonLethal, isKnockedOut } from "./adapter/knockout.mjs";
 import { describeRoutes, skippedRoutes } from "./runtime/router.mjs";
 import { testApi } from "./runtime/testing.mjs";
-import { registerPointer } from "./ui/pointer.mjs";
+import { registerPointer, pendingTargeting } from "./ui/pointer.mjs";
+import { registerLifecycle, usageTargetingSource } from "./runtime/lifecycle.mjs";
 import { registerAmmo } from "./runtime/ammo.mjs";
 import { ammoState, setAmmo } from "./adapter/ammo.mjs";
 import { registerRecast } from "./runtime/recast.mjs";
@@ -443,6 +444,8 @@ Hooks.once("init", () => {
   gated(registerCombatEvents);   // §250 : évènements dans l'initiative (un piège à son initiative)
   gated(registerCombatOutcome);   // §555: combatEnded / creatureDefeated signals — Essentials, they only observe
   gated(registerSkipDefeated);   // 2026-11-28: the turn passes defeated NPCs (setting, on by default)
+  usageTargetingSource(pendingTargeting);
+  gated(registerLifecycle);   // §636: first of the preUseActivity listeners — a use begins before anything suspends it
   gated(registerRecast);   // avant la souris : une relance repasse par la visée et la légalité
   gated(registerPointer);
   gated(registerEffectApplier);   // §628: the GM's effect applier — its index is forgotten when a compendium changes

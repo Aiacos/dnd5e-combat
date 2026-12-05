@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-389 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+390 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -557,6 +557,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.timer` | `({ token, seconds, label="", icon="gear", id=null }={})` | `ui/timers.mjs` | Lance une minuterie au-dessus d'un token, chez tous les clients connectés. @param {{token: TokenDocument\|Token\|string, seconds: number, label?: string, icon?: string, id?: string}} options @returns {{id: string, done: P… |
 | `api.ui.toggleLight` | `(item, on=null)` | `ui/api.mjs` | §121 : allume ou éteint une source portée (item ou uuid ; `on` absent : l'inverse), sur le client du porteur → `{ changed, lit?, left?, refilled?, reason? }`. |
 | `api.ui.tokenMenu` | `(target)` | `ui/pointer-menu.mjs` | §41.4 : les entrées du menu contextuel d'un token, pour une interface qui veut les offrir ailleurs que sur le canevas (le portrait du Groupe de Darsh UI DnD5) : ce que le token en main (le seul contrôlé, à soi) peut fai… |
+| `api.ui.usages` | `()` | `runtime/lifecycle.mjs` | The uses open on this client: `[{ id, kind, activity, item, actor, token, since }]` (uuids). |
 | `api.ui.wards` | `(actor)` | `ui/api.mjs` | §108 : les réserves qui absorbent les dégâts de cet acteur, actives (Égide arcanique créée depuis le dernier repos long) : points restants et maximum (les utilisations de l'item, adapter/absorb.mjs). Vide sans réserve a… |
 
 ## `api.vanilla`

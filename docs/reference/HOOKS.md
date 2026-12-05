@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-48 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+49 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -57,6 +57,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.theater` |  | `!!on` | `runtime/theater.mjs` | §220 | §220 : sur chaque client, quand le MJ allume ou éteint le Théâtre de l'esprit (réglage de monde `theaterOfMind`) : `(active)`, booléen — allumé, le moteur n'automatise plus rien. Lecture seule. |
 | `dnd5e-combat.themeChanged` |  | `theme` | `ui/theme.mjs` |  | On every client, when the theme this user sees changes (their choice, the table's, or Foundry's light / dark setting under « dnd5e auto »): `({ id, scheme, interfaceScheme })`, as `api.ui.theme()` gives it. Themed windo… |
 | `dnd5e-combat.tokenMenu` |  | `entries, { token, target, aggressive }` | `ui/pointer-menu.mjs` | §39.4 | §39.4 : sur le client qui construit le menu d'un autre token (clic droit, `api.ui.tokenMenu`) : `(entries, { token, target, aggressive })` — pousser `{ icon, label, run(event) }` dans `entries` ; rien d'autre (le hook p… |
+| `dnd5e-combat.usage` |  | `event` | `runtime/lifecycle.mjs` | §636 | §636: on the client that uses an activity, when the use begins and when it ends: `({ id, phase: "begin"\|"end", reason, kind, activity, item, actor, token, user })` — `reason` (end only) `used` / `cancelled` / `wasted` /… |
 | `dnd5e-combat.withoutDasList` |  | `withoutDasList()` | `runtime/vanilla.mjs` |  | The hook every client gets when the list changes: `(identifiers: string[])`. |
 
 ## Moments
@@ -142,15 +143,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `canvasTearDown`
 
-1. mouse: reset
-2. vision: sources destroyed
-3. success at a cost: not cleared
-4. awaiting: hourglass not cleared with the canvas
-5. timers: not cleared with the canvas
-6. perception: hearing mark not drawn
+1. use lifecycle: open uses not closed
+2. mouse: reset
+3. vision: sources destroyed
+4. success at a cost: not cleared
+5. awaiting: hourglass not cleared with the canvas
+6. timers: not cleared with the canvas
 7. perception: hearing mark not drawn
-8. ethereal: gray filter removed
-9. sneak: layer removed
+8. perception: hearing mark not drawn
+9. ethereal: gray filter removed
+10. sneak: layer removed
 
 ### `clientSettingChanged`
 
@@ -733,43 +735,44 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. last stand: effects not removed _(MJ)_
 5. straight-line dash: movement
 6. command: companion not commanded
-7. teleportation: targeting not opened
-8. metamagic not held
-9. free cast not held
-10. healing potion: maximum healing not noted
-11. summon command not recorded
-12. "once per turn" limit not recorded
-13. legendary action not spent
-14. summon on targets: neighbour summons
-15. contest not played
-16. self area: automatic placement
-17. coating: weapon not coated
-18. turns in a row: number not rolled
-19. damage by count: number not noted
-20. Boon of Spell Recall
-21. Use Magic Device: charges
-22. maneuver: promised die or AC not applied
-23. Exhaustion not lowered on use
-24. spell ended by a special function: not ended
-25. escape
-26. jump: Step of the Wind doubling not noted
-27. Ready: readied action not chosen
-28. improvised weapon: not requested
-29. effect ending on spell or damage not removed
-30. potion: conditions not removed
-31. healer's kit: stabilization
-32. hide
-33. search
-34. light object: the caster does not shed light
-35. caster light: not lit
-36. light source: not lit
-37. Wild Shape: transformation not done
-38. enchantment: weapon not enchanted
-39. summon permissions / data: caster not told
-40. ethereal: Ethereal Jaunt / Stride not applied
-41. Arcane Vigor: Hit Point Dice not spent
-42. restoration: condition not removed
-43. tinderbox: nothing lit
+7. use lifecycle: end not published
+8. teleportation: targeting not opened
+9. metamagic not held
+10. free cast not held
+11. healing potion: maximum healing not noted
+12. summon command not recorded
+13. "once per turn" limit not recorded
+14. legendary action not spent
+15. summon on targets: neighbour summons
+16. contest not played
+17. self area: automatic placement
+18. coating: weapon not coated
+19. turns in a row: number not rolled
+20. damage by count: number not noted
+21. Boon of Spell Recall
+22. Use Magic Device: charges
+23. maneuver: promised die or AC not applied
+24. Exhaustion not lowered on use
+25. spell ended by a special function: not ended
+26. escape
+27. jump: Step of the Wind doubling not noted
+28. Ready: readied action not chosen
+29. improvised weapon: not requested
+30. effect ending on spell or damage not removed
+31. potion: conditions not removed
+32. healer's kit: stabilization
+33. hide
+34. search
+35. light object: the caster does not shed light
+36. caster light: not lit
+37. light source: not lit
+38. Wild Shape: transformation not done
+39. enchantment: weapon not enchanted
+40. summon permissions / data: caster not told
+41. ethereal: Ethereal Jaunt / Stride not applied
+42. Arcane Vigor: Hit Point Dice not spent
+43. restoration: condition not removed
+44. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -893,28 +896,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. without DAS: usage not marked
 2. correction: quiet zone not marked
-3. recast of a lasting spell _(stop)_
-4. targeting: target expected _(stop)_
-5. projectiles: one per target, the rest chained _(stop)_
-6. use without dialog _(stop)_
-7. metamagic: spell not modified _(stop)_
-8. at-will spell: slot not lifted _(stop)_
-9. free cast: spell not modified _(stop)_
-10. healing potion: Bonus Action or action not chosen _(stop)_
-11. worn form lock: attempt not punished
-12. use legality _(stop)_
-13. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-14. summon on targets: neighbours asked
-15. Ritual: cast without a spell slot _(stop)_
-16. self area: without the "Place Template" box _(stop)_
-17. Sneak Attack: item activity not redirected _(stop)_
-18. Use Magic Device: charges not noted _(stop)_
-19. Reckless Attack: prompt _(stop)_
-20. swallow: Bite not refused _(stop)_
-21. potion: concentration not removed
-22. ground item: area placed on use, copy kept
-23. light object: placed on cast _(stop)_
-24. light source: dnd5e consumption not skipped
+3. use lifecycle: begin not published
+4. recast of a lasting spell _(stop)_
+5. targeting: target expected _(stop)_
+6. projectiles: one per target, the rest chained _(stop)_
+7. use without dialog _(stop)_
+8. metamagic: spell not modified _(stop)_
+9. at-will spell: slot not lifted _(stop)_
+10. free cast: spell not modified _(stop)_
+11. healing potion: Bonus Action or action not chosen _(stop)_
+12. worn form lock: attempt not punished
+13. use legality _(stop)_
+14. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+15. summon on targets: neighbours asked
+16. Ritual: cast without a spell slot _(stop)_
+17. self area: without the "Place Template" box _(stop)_
+18. Sneak Attack: item activity not redirected _(stop)_
+19. Use Magic Device: charges not noted _(stop)_
+20. Reckless Attack: prompt _(stop)_
+21. swallow: Bite not refused _(stop)_
+22. potion: concentration not removed
+23. ground item: area placed on use, copy kept
+24. light object: placed on cast _(stop)_
+25. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 

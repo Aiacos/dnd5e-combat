@@ -391,6 +391,7 @@
     "ui.timer",
     "ui.toggleLight",
     "ui.tokenMenu",
+    "ui.usages",
     "ui.wards",
     "unitFactors",
     "vanilla.add",
@@ -457,6 +458,7 @@
     "dnd5e-combat.theater",
     "dnd5e-combat.themeChanged",
     "dnd5e-combat.tokenMenu",
+    "dnd5e-combat.usage",
     "dnd5e-combat.withoutDasList"
   ],
   "moments": [

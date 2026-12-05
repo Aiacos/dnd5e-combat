@@ -14,6 +14,7 @@ import { movementCap } from "../runtime/actions.mjs";
 import { useIssues, gripOf } from "../runtime/turn.mjs";
 import { refusal } from "../runtime/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
+import { openUsages } from "../runtime/lifecycle.mjs";
 import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
 import { quickConditionsFor } from "./quick-conditions.mjs";
 import { openEffectApplier } from "./effect-applier.mjs";
@@ -268,6 +269,12 @@ export const uiApi = {
   /** #33 : `cover(attacker, target, activity, { posA?, attackMode? })` — l'aperçu de l'abri pour ce client (voir plus haut). */
   cover,
   targeting: pendingTargeting,
+  /**
+   * §636: `usages()` — the uses open on this client, from the first `dnd5e.preUseActivity` of an activity to its card or its giving
+   * up: `[{ id, kind, activity, item, actor, token, since }]` (uuids; `kind` `spell` / `attack` / `other`). Their beginning and end
+   * are published by the hook `dnd5e-combat.usage` (runtime/lifecycle.mjs).
+   */
+  usages: openUsages,
   /**
    * §121 : `carriedLights(actor)` — les sources de lumière portées de l'acteur : `{ uuid, name, img, lit, left, full, fuel }` (`left`,
    * `full` en secondes ou null ; `fuel` : `{ identifier, name, quantity }` ou null). `toggleLight(item, on?)` — allumer ou éteindre

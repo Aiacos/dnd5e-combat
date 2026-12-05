@@ -20,11 +20,12 @@ import { doorState, setDoorOpen } from "../runtime/doors.mjs";
 import { cleaveCandidates } from "../adapter/mastery.mjs";
 import { cancelPendingRoll, pendingRoll } from "../runtime/cancel.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { endUsage } from "../runtime/lifecycle.mjs";
 import { fireTargetAt, igniteWithActivity } from "../runtime/flammable.mjs";
 import { showHitChance, showSaveChance, hideHitChance, showBadge, hitChanceShown } from "./hitchance.mjs";
 import { showAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
-import { actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
+import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 
@@ -95,6 +96,9 @@ const aimingByClick = () => !!(targeting || picking || dashing || recalling);
 
 /** Fermer la visée en cours ; une visée multiple relâche aussi les cibles déjà choisies. */
 function cancelAiming() {
+  // §636: the use this aiming belonged to is given up, at once.
+  const aimed = pendingTargeting()?.activity;
+  if ( aimed ) endUsage(aimed, "cancelled");
   if ( picking ) clearTargets();
   stopTargeting();
 }
