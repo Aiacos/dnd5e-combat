@@ -214,6 +214,13 @@
  *                                               qui ne vise que la créature qui s'en va (Mage de guerre, §16.26)
  *     freeSomatic?: true                        le porteur fait les composantes somatiques avec armes ou bouclier en main (Mage de
  *                                               guerre, §409 : le contrôle de main libre ne le refuse pas)
+ *     weaponMaterial?: "weapon" | "melee"       #320: on a spell — its Material component is a weapon ("melee": a Melee one); the
+ *                                               hand that holds such a weapon suffices for the Somatic component (Booming Blade,
+ *                                               True Strike)
+ *     weaponFocus?: { weapons, proficient?, class? }   #320: on a feature — a held weapon is a Spellcasting Focus for its bearer:
+ *                                               `weapons` "any" | "melee" | "standard" (Simple or Martial), `proficient`: only a
+ *                                               weapon the bearer is proficient with, `class`: only for the spells of that class
+ *                                               (Training in War and Song, Martial Training, Battle Ready)
  *     projectiles?: { count, attack }           plusieurs projectiles par lancement (§16.27) — `count` : formule (données de
  *                                               l'activité mise à l'échelle : `@item.level`, `@details.level`) ; `attack` :
  *                                               false = ils touchent d'office, répartis entre les cibles (Projectile

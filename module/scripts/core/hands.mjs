@@ -16,7 +16,31 @@
  * @property {boolean} [twoHanded] Arme « à deux mains » (propriété `two` de dnd5e).
  * @property {boolean} [focus]     Un focaliseur d'incantation tenu (bâton, baguette, orbe…).
  * @property {boolean} [armament]  Une arme ou un bouclier (ce que Mage de guerre couvre).
+ * @property {boolean} [weapon]    #320: a weapon (not a shield).
+ * @property {boolean} [melee]     #320: a Melee weapon.
+ * @property {boolean} [standard]  #320: a Simple or Martial weapon (not an improvised one).
+ * @property {boolean} [proficient] #320: the creature is proficient with this weapon.
  */
+
+/** #320: what a spell's Material component can be when it is a weapon (content key `weaponMaterial`). */
+export const WEAPON_MATERIALS = Object.freeze(["weapon", "melee"]);
+
+/** #320: the weapons a feature makes a Spellcasting Focus (content key `weaponFocus`, `weapons`). */
+export const WEAPON_FOCUS_WEAPONS = Object.freeze(["any", "melee", "standard"]);
+
+/**
+ * #320: does one of the caster's `weaponFocus` rules make this held weapon a Spellcasting Focus for a spell of this class?
+ * « You can use a Melee weapon with which you have proficiency as a Spellcasting Focus for your Wizard spells » (Bladesinger).
+ * @param {Array<{weapons: string, proficient?: boolean, class?: string}>} rules
+ * @param {Held} held
+ * @param {string} [spellClass]  The identifier of the class the spell is cast as ("" when unknown).
+ */
+export function weaponIsFocus(rules, held, spellClass="") {
+  if ( !held?.weapon ) return false;
+  return (rules ?? []).some(rule => (!rule.class || (rule.class === spellClass))
+    && ((rule.weapons === "any") || ((rule.weapons === "melee") && !!held.melee) || ((rule.weapons === "standard") && !!held.standard))
+    && (!rule.proficient || !!held.proficient));
+}
 
 /** Mains prises pour incanter : une arme « à deux mains » n'en prend qu'une hors de l'attaque. */
 export function handsUsed(held) {
@@ -29,15 +53,19 @@ export function handsUsed(held) {
  * @param {boolean} use.spell          L'utilisation lance un sort.
  * @param {boolean} use.somatic        Il garde sa composante S (une copie « cast » d'un objet qui en dispense ne l'a plus).
  * @param {boolean} [use.material]     Il a une composante M (la main du focaliseur suffit alors).
+ * @param {string|null} [use.weaponMaterial]  #320: its Material component is a weapon ("weapon": any, "melee": a Melee one) — the hand
+ *                                     that holds such a weapon suffices, like the hand of a focus (« it can be the same hand used to
+ *                                     perform Somatic components », PHB 2024 p. 237).
  * @param {Held[]} use.held            Ce que la créature tient.
  * @param {boolean} [use.freeSomatic]  Mage de guerre (contenu `freeSomatic`).
  * @param {boolean} [use.waived]       Composante S levée pour ce lancement (Sort subtil).
  * @returns {{items: string[]}|null}
  */
-export function somaticBlocked({ spell, somatic, material=false, held=[], freeSomatic=false, waived=false }) {
+export function somaticBlocked({ spell, somatic, material=false, weaponMaterial=null, held=[], freeSomatic=false, waived=false }) {
   if ( !spell || !somatic || waived ) return null;
   if ( handsUsed(held) < 2 ) return null;
   if ( material && held.some(h => h.focus) ) return null;
+  if ( material && weaponMaterial && held.some(h => h.weapon && ((weaponMaterial !== "melee") || h.melee)) ) return null;
   if ( freeSomatic && held.every(h => h.armament) ) return null;
   return { items: held.map(h => h.name) };
 }

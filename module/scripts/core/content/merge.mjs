@@ -29,7 +29,7 @@ export const MERGE = Object.freeze({
   enchantTarget: "replace", ranges: "shallow", tether: "shallow", pact: "shallow", damageShield: "shallow", rangedDefense: "replace", exclusiveWeapon: "replace", minRange: "replace", swornEnemy: "replace", markSplash: "replace", devours: "replace", critFeeds: "replace", maxSpellDamageVs: "replace", wrath: "replace", hardToPerceive: "replace", coats: "replace", castDuration: "replace", backfire: "replace", gmAlert: "replace", hitFollowUp: "replace",
   hitDiceHeal: "shallow", teleport: "shallow", lineDash: "shallow", absorb: "shallow", summon: "shallow",
   movable: "shallow", burst: "shallow", recast: "replace", obscures: "replace", silences: "replace", revealsInvisible: "replace",
-  effectsExpire: "replace", usageLimits: "shallow", healMax: "replace", duplicates: "replace", reactiveSpell: "replace", freeSomatic: "replace",
+  effectsExpire: "replace", usageLimits: "shallow", healMax: "replace", duplicates: "replace", reactiveSpell: "replace", freeSomatic: "replace", weaponMaterial: "replace", weaponFocus: "copy",
   saveAdvantage: "list", onFell: "shallow", bonusAttack: "shallow", projectiles: "shallow", leap: "shallow", chain: "replace", curesOn: "replace", endsOnUse: "replace", drawsOnEnd: "shallow", endActivity: "shallow", noRangedWeapons: "replace", catalyst: "replace",
   bolt: "shallow", light: "shallow", atTurnStart: "shallow", breaksOn: "list", breaksOnActivity: "shallow", breaksOnOrigin: "replace", chosenOrigin: "copy", noReactions: "replace",
   saveReflect: "replace",
