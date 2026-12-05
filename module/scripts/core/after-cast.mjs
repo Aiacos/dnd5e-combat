@@ -158,6 +158,15 @@ export function healBonusRoll(bonus, types, data) {
 }
 
 /**
+ * Is this usage card the cast itself, not a card that follows it: a zone's replay (`areaTick`), a save asked again (`resave`), or one
+ * more projectile of the same cast (`projectileOf`: Magic Missile's darts — bench C5, Shrouding Spells was asked once per dart).
+ * @param {object|null|undefined} flags  the card's engine flags
+ */
+export function startsCast(flags) {
+  return !flags?.areaTick && !flags?.resave && !flags?.projectileOf;
+}
+
+/**
  * What the rule does for this cast: "regain", "play" (no question), "offer" (asked first), or null (the cast doesn't count).
  */
 export function afterCastAction(rule, cast) {

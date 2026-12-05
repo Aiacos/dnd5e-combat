@@ -4,7 +4,7 @@
  * dans le SRD 5.2 : vu en jeu avec l'item du SRD, la version gratuite donnait Foncer, Se désengager et le saut doublé.
  */
 import { describe, it, expect } from "vitest";
-import { basicKindsFor, hasPaidForm } from "../module/scripts/core/basic-kinds.mjs";
+import { basicKindsFor, hasPaidForm, takesKind } from "../module/scripts/core/basic-kinds.mjs";
 import { validateEntry } from "../module/scripts/core/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
@@ -26,6 +26,17 @@ describe("basicKindsFor — la forme payée ou gratuite d'une déclaration", () 
     }
     expect(basicKindsFor(undefined, true)).toBeNull();
     expect(hasPaidForm(step)).toBe(true);
+  });
+});
+
+describe("takesKind — a use takes a basic action, alone or in a list", () => {
+  it("one kind, or a list that holds it (Shrouding Spells: Dash and Hide, bench C5)", () => {
+    expect(takesKind("hide", "hide")).toBe(true);
+    expect(takesKind(["dash", "hide"], "hide")).toBe(true);
+    expect(takesKind(["dash", "hide"], "dash")).toBe(true);
+    expect(takesKind(["dash", "disengage"], "hide")).toBe(false);
+    expect(takesKind("dash", "hide")).toBe(false);
+    expect(takesKind(null, "hide")).toBe(false);
   });
 });
 

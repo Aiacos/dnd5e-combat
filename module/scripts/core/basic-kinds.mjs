@@ -20,3 +20,13 @@ export function basicKindsFor(declared, spends) {
   if ( !hasPaidForm(declared) ) return declared ?? null;
   return (spends ? declared.paid : declared.free) ?? null;
 }
+
+/**
+ * Does a use take this basic action? `basic` is one kind or a list of them (Spell Subterfuge, Shrouding Spells: Dash and Hide —
+ * bench C5: a list never played its Hide, the hook compared it to "hide").
+ * @param {string|string[]|null} basic
+ * @param {string} kind
+ */
+export function takesKind(basic, kind) {
+  return Array.isArray(basic) ? basic.includes(kind) : (basic === kind);
+}

@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { basicActionOfActivity } from "../adapter/basics.mjs";
+import { takesBasicAction } from "../adapter/basics.mjs";
 import { hiddenEffectsOf, hiddenEffectData, enemiesSeeing } from "../adapter/hide.mjs";
 import { stealthRules } from "../adapter/stealth.mjs";
 import { route } from "./router.mjs";
@@ -197,7 +197,7 @@ async function onPostUse(activity, usageConfig) {
   const actor = activity.actor;
   if ( !actor ) return;
   // L'item Furtivité, ou une activité qui prend l'action Se cacher (Ruse du Roublard, par une action Bonus : §20).
-  if ( basicActionOfActivity(activity, usageConfig?.[MODULE_ID]?.basicChoice) === "hide" ) return attemptHide(actor);
+  if ( takesBasicAction(activity, "hide", usageConfig?.[MODULE_ID]?.basicChoice) ) return attemptHide(actor);
   // Un sort à composante verbale trahit la cachette.
   // Arcana lot 6: not when a rule of the caster waives it (`spellComponents`).
   if ( isSpellCast(activity.item) && activity.item.system.properties?.has("vocal") && !waivedFor(activity, usageConfig).has("vocal") ) {

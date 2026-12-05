@@ -9,7 +9,7 @@ import {
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../adapter/limits.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { promptWait, timedWait, htmlText } from "../adapter/dialogs.mjs";
-import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf } from "../adapter/basics.mjs";
+import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../adapter/basics.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { linkedBearers } from "../adapter/cast-from.mjs";
@@ -525,7 +525,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   const legend = legendaryIssues(activity, combatant, own);
   const range = assessRange(activity);
   // Furtivité : il faut être hors du champ de vision de tout ennemi (règle 2024, adapter/hide.mjs) — sauf Furtivité non gérée (issue #65).
-  const seenBy = ((basicActionOfActivity(activity, usageConfig[MODULE_ID]?.basicChoice) === "hide") && (stealthRules() !== "off"))
+  const seenBy = (takesBasicAction(activity, "hide", usageConfig[MODULE_ID]?.basicChoice) && (stealthRules() !== "off"))
     ? (enemiesSeeing(usageToken(activity)) ?? []) : [];
   // §16.8 : « choisissez un Humanoïde » — les cibles désignées d'un autre type ne seront pas affectées.
   const origin = usageToken(activity);

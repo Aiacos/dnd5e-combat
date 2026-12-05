@@ -8,7 +8,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { BASIC_ACTIONS } from "../content/actions.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
-import { basicKindsFor, hasPaidForm } from "../core/basic-kinds.mjs";
+import { basicKindsFor, hasPaidForm, takesKind } from "../core/basic-kinds.mjs";
 import { familiarBasicKinds } from "../core/familiar.mjs";
 
 /** La clé d'action de base d'un item (« dash »…), ou null. */
@@ -45,6 +45,11 @@ export function basicActionOfActivity(activity, chosen=null) {
   // §65 : une action au choix (Échappée agile) — celle que l'auteur a choisie à l'utilisation, sinon aucune.
   if ( declared?.choose ) return declared.choose.includes(chosen) ? chosen : null;
   return basicActionOf(activity.item) ?? declared;
+}
+
+/** Does this use of `activity` take the basic action `kind` (alone or among a declared list)? */
+export function takesBasicAction(activity, kind, chosen=null) {
+  return takesKind(basicActionOfActivity(activity, chosen), kind);
 }
 
 /** §65 : les actions de base parmi lesquelles l'auteur choisit à l'utilisation de cette activité, ou null. */

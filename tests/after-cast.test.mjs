@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, scalingFor, healBonusRoll, rolledActivity, SPELL_SCHOOLS } from "../module/scripts/core/after-cast.mjs";
+import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, startsCast, scalingFor, healBonusRoll, rolledActivity, SPELL_SCHOOLS } from "../module/scripts/core/after-cast.mjs";
 import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
 
 const ACT = "fnMTCyaHQHia4qsV";
@@ -138,5 +138,18 @@ describe("afterCast: the healing is rolled at the use's level", () => {
     const base = { id: "base" };
     expect(rolledActivity({ message: {} }, base)).toBe(base);
     expect(rolledActivity(null, base)).toBe(base);
+  });
+});
+
+describe("startsCast — the cast's own card, not one that follows it", () => {
+  it("a plain usage card starts the cast", () => {
+    expect(startsCast({})).toBe(true);
+    expect(startsCast(undefined)).toBe(true);
+    expect(startsCast({ resolution: {}, spent: {} })).toBe(true);
+  });
+  it("a zone's replay, a save asked again, one more dart of Magic Missile: not a new cast (bench C5)", () => {
+    expect(startsCast({ areaTick: { event: "enter" } })).toBe(false);
+    expect(startsCast({ resave: true })).toBe(false);
+    expect(startsCast({ projectileOf: "saSniHIFiKkQR1o9" })).toBe(false);
   });
 });
