@@ -3034,6 +3034,8 @@
   "DND5ECOMBAT.Nouveautes.Point.sansDasListe": "Mestre: « Always use without DAS » em um item o coloca numa lista do mundo, dos itens que o DAS deixa só para o dnd5e. Todos veem uma marca nesse item e no seu cartão de uso.",
   "DND5ECOMBAT.Nouveautes.Point.ligneAttaque": "A linha de ataque está mais fina e uma onda de luz a percorre. Duas configurações: uma linha curva, e a pulsação (ativa por padrão, oculta no modo fotossensível do Foundry).",
   "DND5ECOMBAT.Nouveautes.Point.sortsAVolonte": "Uma magia que uma característica permite conjurar à vontade, sem espaço, não é mais recusada quando você não tem mais espaços.",
+  "DND5ECOMBAT.Nouveautes.Point.runePrismatique": "Arcana Unleashed, Prismatic Rune: a conversão dura uma conjuração. O dano da magia assume o tipo escolhido, depois o encantamento deixa a magia.",
+  "DND5ECOMBAT.Nouveautes.Point.compagnonEsquive": "Um companheiro que só pode Esquivar sem a ordem de seu mestre (Companheiro Primal, Vestige Companion) agora pode usar uma ação que inclui Esquivar entre outras.",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Titre": "As alterações manuais de PV do mestre são silenciosas",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Texte": "Com a nova configuração « Alterações manuais do Mestre em silêncio » (ligada por padrão), uma mudança de pontos de vida feita à mão por um mestre, na ficha ou na barra de PV do token, não mostra número flutuante para ninguém. Desmarque-a para vê-los como antes.",
   "DND5ECOMBAT.Nouveautes.Risque.secoursImport.Titre": "Itens importados agora podem ser automatizados",

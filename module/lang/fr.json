@@ -3250,6 +3250,8 @@
   "DND5ECOMBAT.Nouveautes.Point.sansDasListe": "MJ : « Toujours lancer sans DAS » sur un objet le met dans une liste du monde, des objets que DAS laisse à dnd5e seul. Tout le monde voit une marque sur un tel objet et sur sa carte d'utilisation.",
   "DND5ECOMBAT.Nouveautes.Point.ligneAttaque": "La ligne de visée est plus fine et une vague de lumière la parcourt. Deux réglages : une ligne courbe, et la pulsation (active par défaut, masquée en mode photosensible de Foundry).",
   "DND5ECOMBAT.Nouveautes.Point.sortsAVolonte": "Un sort qu'une aptitude permet de lancer à volonté, sans emplacement, n'est plus refusé quand il ne vous reste aucun emplacement.",
+  "DND5ECOMBAT.Nouveautes.Point.runePrismatique": "Arcana Unleashed, Prismatic Rune : la conversion dure un lancer. Les dégâts du sort prennent le type choisi, puis l'enchantement quitte le sort.",
+  "DND5ECOMBAT.Nouveautes.Point.compagnonEsquive": "Un compagnon qui ne prend que l'action Esquiver sans l'ordre de son maître (Compagnon primitif, Vestige Companion) peut maintenant utiliser une action qui comprend Esquiver parmi d'autres.",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Titre": "Les modifications manuelles de PV du MJ sont muettes",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Texte": "Avec le nouveau réglage « Modifications manuelles du MJ silencieuses » (coché par défaut), un changement de points de vie fait à la main par un MJ, sur une fiche ou sur la barre de PV du token, n'affiche aucun nombre flottant, pour personne. Décochez-le pour les voir comme avant.",
   "DND5ECOMBAT.Nouveautes.Risque.secoursImport.Titre": "Des objets importés peuvent maintenant être automatisés",

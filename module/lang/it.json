@@ -2988,6 +2988,8 @@
   "DND5ECOMBAT.Nouveautes.Point.sansDasListe": "GM: «Always use without DAS» su un oggetto lo aggiunge a un elenco del mondo, gli oggetti che DAS lascia al solo dnd5e. Tutti vedono un segno su tale oggetto e sulla sua scheda d'uso.",
   "DND5ECOMBAT.Nouveautes.Point.ligneAttaque": "La linea di attacco è più sottile e un'onda di luce la percorre. Due impostazioni: una linea curva e la pulsazione (attiva di default, nascosta nella modalità fotosensibile di Foundry).",
   "DND5ECOMBAT.Nouveautes.Point.sortsAVolonte": "Un incantesimo che un privilegio permette di lanciare a volontà, senza slot, non viene più rifiutato quando non ti restano slot.",
+  "DND5ECOMBAT.Nouveautes.Point.runePrismatique": "Arcana Unleashed, Prismatic Rune: la conversione dura un lancio. I danni dell'incantesimo prendono il tipo scelto, poi l'incanto lascia l'incantesimo.",
+  "DND5ECOMBAT.Nouveautes.Point.compagnonEsquive": "Un compagno che senza l'ordine del suo padrone può solo Schivare (Compagno primordiale, Vestige Companion) ora può usare un'azione che comprende Schivare insieme ad altre.",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Titre": "Le modifiche manuali dei PF del master sono silenziose",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Texte": "Con la nuova impostazione « Modifiche manuali del GM silenziose » (attiva per impostazione predefinita), un cambiamento dei punti ferita fatto a mano da un master, su una scheda o sulla barra dei PF del token, non mostra alcun numero fluttuante a nessuno. Disattivala per vederli come prima.",
   "DND5ECOMBAT.Nouveautes.Risque.secoursImport.Titre": "Gli oggetti importati ora possono essere automatizzati",

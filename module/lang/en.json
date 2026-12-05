@@ -3250,6 +3250,8 @@
   "DND5ECOMBAT.Nouveautes.Point.sansDasListe": "GM: « Always use without DAS » on an item puts it on a world list of items DAS leaves to dnd5e alone. Everyone sees a mark on such an item and on its use card.",
   "DND5ECOMBAT.Nouveautes.Point.ligneAttaque": "The line of attack is thinner and a wave of light runs along it. Two settings: a curved line, and the pulse (on by default, hidden in Foundry's photosensitive mode).",
   "DND5ECOMBAT.Nouveautes.Point.sortsAVolonte": "A spell a feature lets you cast at will, without a slot, is no longer refused when you have no slot left.",
+  "DND5ECOMBAT.Nouveautes.Point.runePrismatique": "Arcana Unleashed, Prismatic Rune: the conversion lasts one casting. The spell's damage takes the chosen type, then the enchantment leaves the spell.",
+  "DND5ECOMBAT.Nouveautes.Point.compagnonEsquive": "A companion that only takes the Dodge action without its master's command (Primal Companion, Vestige Companion) may now use an action that includes Dodge among others.",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Titre": "The GM's manual hit point changes are silent",
   "DND5ECOMBAT.Nouveautes.Risque.pvMjMuets.Texte": "With the new setting « GM's manual changes stay silent » (on by default), a hit point change a GM makes by hand, on a sheet or on the token's HP bar, shows no floating number for anyone. Untick it to see them as before.",
   "DND5ECOMBAT.Nouveautes.Risque.secoursImport.Titre": "Imported items may now be automated",
