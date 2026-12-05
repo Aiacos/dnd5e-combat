@@ -1,3 +1,4 @@
+import { ownReactionSettlesFirst, targetWindowContext } from "../module/scripts/core/triggers.mjs";
 import { describe, it, expect } from "vitest";
 import { activityOffered, riderActivity, rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/reroll.mjs";
 import { keepsAllConcentration, validateKeepsConcentration } from "../module/scripts/core/concentration.mjs";
@@ -173,5 +174,27 @@ describe("effectWhile (Arcana lot 5): concentratingOn, boosted", () => {
     expect(validateEntry({ effectWhile: { WJfdyURr8FrC18XC: { if: { concentratingOn: ["con"], boosted: "int" } } } })).toEqual([]);
     expect(validateEntry({ effectWhile: { WJfdyURr8FrC18XC: { if: { concentratingOn: ["nope"] } } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ effectWhile: { WJfdyURr8FrC18XC: { if: { boosted: "luck" } } } }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("ownReactionSettlesFirst (Arcana bench C3, Martialist's Quarterstaff Trip)", () => {
+  it("the attacker's own reaction with a usage card: waited for", () => {
+    expect(ownReactionSettlesFirst({ own: true, message: "EYQm8xqBdcyVtRpl" })).toBe(true);
+  });
+  it("another creature's reaction, or no card: not waited for", () => {
+    expect(ownReactionSettlesFirst({ own: false, message: "EYQm8xqBdcyVtRpl" })).toBe(false);
+    expect(ownReactionSettlesFirst({ own: true, message: null })).toBe(false);
+    expect(ownReactionSettlesFirst()).toBe(false);
+  });
+});
+
+describe("targetWindowContext (Arcana bench C3, Trip Save on the hit)", () => {
+  it("the reactor is the window's target and its self", () => {
+    const actor = { name: "Magicien" }, token = { id: "w" }, source = { name: "Bandit" }, sourceToken = { id: "b" };
+    const c = targetWindowContext({ actor, token, source, sourceToken, activity: "act" });
+    expect(c).toMatchObject({ target: actor, targetToken: token, self: actor, selfToken: token, source, sourceToken, activity: "act" });
+  });
+  it("a window's own facts come last", () => {
+    expect(targetWindowContext({ actor: {}, extra: { resolution: "r" } }).resolution).toBe("r");
   });
 });

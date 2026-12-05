@@ -424,7 +424,8 @@ export const ARCANA_UNLEASHED = Object.freeze({
         duration: { units: "inst", concentration: false, override: false }, effects: [{ _id: TRIP_MARK }],
         roll: { prompt: false, visible: false, name: "", formula: "" }
       } }],
-    effectEnds: { [TRIP_MARK]: "bearerTurnEnd" },
+    // Bench C3: "currentTurnEnd" — the mark ends with the turn it was placed in ("bearerTurnEnd" waited for the wielder's NEXT turn).
+    effectEnds: { [TRIP_MARK]: "currentTurnEnd" },
     triggers: [
       { on: "attacks", free: true, if: { "activity.id": "eu63YZWkNRH8HtRa" },
         do: [{ type: "use", activity: TRIP, target: "self", free: true }, { type: "advantage" }] },

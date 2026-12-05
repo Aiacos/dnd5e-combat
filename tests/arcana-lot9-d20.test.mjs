@@ -160,7 +160,7 @@ describe("Divination Adept, Familiar Friend, Spellguard, Martialist's Quartersta
     const trip = plan.item["system.activities.dasMartialTrip00"];
     expect(trip).toMatchObject({ type: "utility", effects: [{ _id: "dasMartialTripMk" }] });
     expect(trip.consumption.targets).toEqual([{ type: "itemUses", value: "1", target: "", scaling: {} }]);
-    expect(entry.effectEnds).toEqual({ dasMartialTripMk: "bearerTurnEnd" });
+    expect(entry.effectEnds).toEqual({ dasMartialTripMk: "currentTurnEnd" });
     expect(entry.triggers[0]).toMatchObject({ on: "attacks", do: [{ type: "use", activity: "dasMartialTrip00", target: "self", free: true }, { type: "advantage" }] });
     expect(entry.triggers[1]).toMatchObject({ on: "attackHits",
       do: [{ type: "use", activity: "26xBb5chqoRcepbZ", target: "source", free: true, consume: false }] });

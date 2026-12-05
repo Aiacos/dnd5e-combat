@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-508 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+509 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -54,6 +54,7 @@ la sélection sans rien jouer.
 | `arcana-c3-aide` |  |  | aide d'autrui : Arcane Omens, Reweave Fate, Spellguard (sauvegarde et coup porté) |
 | `arcana-c3-concentration` |  |  | concentration : DD sur la carte, Scholar's Anchoring Bangle, Ring of Dedicated Focus, Conjuration Adept |
 | `arcana-c3-divination` |  | §4 | divination : Divination Adept, Moment of Prescience, Diviner Foresight |
+| `arcana-c3-objets` |  |  | objets : Martialist's Quarterstaff (Trip), Familiar Friend |
 | `arcana-c3-relances` |  |  | relances : Spell Resistant, Indomitable Teleport, Keyholes Dagger, Lucky Foot |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |

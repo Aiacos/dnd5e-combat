@@ -38,6 +38,7 @@ import { resaveChosen } from "./resave-choice.mjs";
 import { forceReroll } from "./forced-reroll.mjs";
 import { settledResolution } from "../adapter/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../core/area-shield.mjs";
+import { ownReactionSettlesFirst, targetWindowContext } from "../core/triggers.mjs";
 import { turnResistanceChanges } from "../core/turn-resistance.mjs";
 import { attackDamageTypes } from "../adapter/smite.mjs";
 import { reduceParts, hurtsWith } from "../core/summon-source.mjs";
@@ -410,9 +411,8 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     // §487 : `hostile` — seulement contre une autre créature qui lui est hostile (la sauvegarde imposée par un allié n'ouvre rien).
     if ( hostile && (!attackerToken || (attackerToken === tokenDocument) || !areEnemies(tokenDocument, attackerToken)) ) return;
     const used = activity ? await fromUuid(activity) : null;
-    const options = reactionsOf(actor, window,
-      { source: attackerToken?.actor ?? null, target: actor, activity: used, sourceToken: attackerToken, targetToken: tokenDocument, ...extra },
-      { publish: true });
+    const options = reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
+      sourceToken: attackerToken, activity: used, extra }), { publish: true });
     if ( !options.length ) return;
     log(`${actor.name} is ${what}: reaction window (${options.map(o => o.name).join(", ")})`);
     const answer = await askReaction(actor, {
@@ -749,6 +749,8 @@ export async function askAttackReactions(activity, origin, reactors, { auto=null
       mods.names.push(answer.name);
       continue;
     }
+    // Arcana bench C3: the attacker's own reaction (Trip) is resolved before the roll — its mark is read by the hit window.
+    if ( ownReactionSettlesFirst({ own: token === origin, message: answer.message }) ) await settledResolution(answer.message, { timeout: 10000 });
     if ( answer.disadvantage ) mods.disadvantage = true;
     if ( answer.grantsAdvantage ) mods.advantage = true;
     mods.penalty += Number(answer.penalty) || 0;

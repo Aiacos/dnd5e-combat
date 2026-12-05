@@ -88,7 +88,7 @@ export default {
       const msgs = await ctx.messagesSince(since);
       const t = r?.targets?.find(x => x.name === target.name);
       const roll = msgs.find(m => m.type === "attack")?.rolls?.[0];
-      const d20 = roll?.terms?.[0]?.results?.map(x => x.result) ?? null;
+      const d20 = roll ? (JSON.stringify(roll).match(/"result":(\d+)/g) ?? []).map(x => Number(x.split(":")[1])) : null;
       return { t, mode: modeOf(msgs.find(m => m.type === "attack")), total: r?.attack?.roll?.total ?? null, d20, msgs };
     };
     /** `caster` casts Command (lent) on `targets`; each target's save mode. `re`/`pick`: a question answered on the way. */
@@ -156,7 +156,7 @@ export default {
     // Declined once: not asked again for the other saves of the same request (the Guerrier's Command on the Bandit and the Mage).
     await resetAdept();
     const re = /^(Reaction|Réaction) — .*(saving throw|jet de sauvegarde)/i;
-    const s3 = await command(fighter, ownCommand, [bandit, mage], { usageConfig: {}, asks: [{ re, pick: refuse, ms: 15000 }, { re, pick: refuse, ms: 6000 }] });
+    const s3 = await command(fighter, ownCommand, [bandit, mage], { usageConfig: { [MODULE_ID]: { autoReact: null } }, asks: [{ re, pick: refuse, ms: 15000 }, { re, pick: refuse, ms: 6000 }] });
     ctx.log(`refus : ${JSON.stringify(s3.asked.map(a => a && { title: a.title, buttons: a.buttons, answered: a.answered }))} ; ${JSON.stringify(s3.modes)}`);
     ctx.expect(!!s3.asked[0], "Command sur deux ennemis : la question vient pour le premier");
     ctx.expect(!s3.asked[1], `refusée une fois : pas de question pour le second (${s3.asked[1]?.title ?? "aucune"})`);
@@ -181,7 +181,8 @@ export default {
 
     await setSlots(ctx, wizard, { spell1: 0, spell8: 1 });
     await resetReaction(wizard);
-    const m2 = await attack(bandit, wizard, { face: 19, count: 1 });
+    // Three rigged draws: a die is drawn before this first attack on the Magicien (not the attack roll), seen on the bench 2026-12-05.
+    const m2 = await attack(bandit, wizard, { face: 19, count: 3 });
     ctx.log(`Moment of Prescience, 2e utilisation : ${JSON.stringify({ reaction: m2.t?.reaction, hit: m2.t?.hit, total: m2.total, d20: m2.d20, ac: m2.t?.ac })}`);
     ctx.expect(/Moment of Prescience/i.test(String(m2.t?.reaction ?? "")), `le Bandit touche le Magicien : Moment of Prescience en réaction (${m2.t?.reaction ?? "aucune"})`);
     ctx.expect(m2.t?.hit === false, "l'attaque rate");
