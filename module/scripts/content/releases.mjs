@@ -20,6 +20,26 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: as 0.300.0 (full two-bench pass of 2026-12-05) — the two changes replayed in double bench on c2dab0f6 (arcana-c4-rune,
+    // arcana-c1-vestige, repasse-c12c: 3/3 held first try).
+    version: "0.300.1",
+    highlights: ["runePrismatique", "compagnonEsquive"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-arcana-unleashed": "1.0.2"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.5.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
     // `tested`: full two-bench pass of 2026-12-05 on 1c533abf (522 scenarios, Arcana Unleashed active; two failed twice, both fixed in
     // 3a0685d0 and replayed). No risk and no recommended check: Arcana's rules only play when its module is active.
     version: "0.300.0",
