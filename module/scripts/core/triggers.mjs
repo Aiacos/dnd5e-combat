@@ -247,6 +247,29 @@ export function select(declarations, moment, facts={}) {
   return declarations.filter(d => d.on.includes(moment) && holds(d.if, facts));
 }
 
+/**
+ * #321: the damage types a step leaves to its author — a list of two or more (« Acid, Cold, Fire, or Lightning (your choice when you
+ * make the attack) », Conjure Minor Elementals) —, else null.
+ * @param {{damageType?: string|string[]}} step
+ * @returns {string[]|null}
+ */
+export function typeChoicesOf(step) {
+  const types = [step?.damageType].flat().filter(t => typeof t === "string");
+  return (types.length > 1) ? types : null;
+}
+
+/**
+ * #321: the types a bonus damage part is rolled with — the author's choice alone when it is one of the step's types, else the step's
+ * own (dnd5e keeps the first, and offers the others in its damage dialog when it shows).
+ * @param {string|string[]} damageType
+ * @param {string|null} [chosen]
+ * @returns {string[]}
+ */
+export function rolledTypes(damageType, chosen=null) {
+  const types = [damageType].flat();
+  return ((types.length > 1) && types.includes(chosen)) ? [chosen] : types;
+}
+
 /** Les étapes d'un type donné d'une déclaration. */
 export function stepsOf(declaration, type) {
   return declaration.do.filter(s => s.type === type);

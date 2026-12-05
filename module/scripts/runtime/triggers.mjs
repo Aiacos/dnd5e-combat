@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../core/triggers.mjs";
+import { select, stepsOf, rolledTypes, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../core/triggers.mjs";
 import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/triggers.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
@@ -164,7 +164,10 @@ function onPreRollDamage(config, dialog, message) {
     // Même forme qu'une part du système (data/activity/base-activity.mjs:933-939) ; le critique
     // s'applique à toutes les parts du jet, dés bonus compris (règle 2024).
     // §161 : une liste de types — dnd5e en propose le choix au jet (Invocation d'élémentaires mineurs : acide, froid, feu, foudre).
-    const types = [s.damageType].flat();
+    // #321: the engine rolls without that dialog — the author's choice, asked before the roll (adapter/messages.mjs,
+    // `chosenBonusTypes`), is then the part's only type, and what the card says of it.
+    const types = rolledTypes(s.damageType, config[MODULE_ID]?.bonusTypes?.[s.key] ?? null);
+    if ( types.length < [s.damageType].flat().length ) s.damageType = types[0];
     config.rolls.push({ data, parts: [s.formula], options: { type: types[0], types, properties: [] } });
     log(`bonus damage: ${s.name} +${s.formula} ${types.join("/")}`);
   }

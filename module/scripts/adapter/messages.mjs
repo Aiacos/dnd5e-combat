@@ -17,7 +17,7 @@ import { applyDamageShields, resistRangedWeapon } from "./defenses.mjs";
 import { damageVariant } from "./variants.mjs";
 import { sneakAttackFor, askHitOptions } from "./sneak.mjs";
 import { savageToAsk } from "./savage.mjs";
-import { optionalBonusesFor } from "./triggers.mjs";
+import { optionalBonusesFor, typedBonusesFor } from "./triggers.mjs";
 import { askSpellSurge } from "./surge.mjs";
 import { askHitDiceDamage } from "./hit-dice-damage.mjs";
 import { speakerTokenOf } from "./turn.mjs";
@@ -238,6 +238,10 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
       .filter(b => !b.crit || (!isCritical && !noCritical)) : [];
   // §516 : la Sauvagerie martiale au choix (réglage « ask »), dans la même fenêtre.
   const hitOptions = await askHitOptions(used.actor, target, sneak, optional, { savage: savageToAsk(used) });
+  // #321: a bonus part whose type is the author's choice (Conjure Minor Elementals), asked before the roll like the activity's own.
+  const bonusTypes = await chosenBonusTypes(used.actor, typedBonusesFor({ actor: used.actor, activity,
+    sourceToken: sneak?.source ?? speakerTokenOf(attackMessage), accepted: hitOptions.bonuses,
+    targetTokens: (attackMessage.system?.targets ?? []).map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean) }));
   const forced = optional.filter(b => b.crit && hitOptions.bonuses.includes(b.key));
   if ( forced.length ) {
     isCritical = true;
@@ -275,6 +279,7 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const hitDice = await askHitDiceDamage(game.messages.get(origin ?? "") ?? null);
   const ours = { ...(damageType ? { damageType } : {}), ...(strikes.length ? { strikes } : {}), ...(smite ? { smite } : {}),
     ...(typeof hitOptions.sneak === "boolean" ? { sneak: hitOptions.sneak } : {}), ...(hitOptions.bonuses.length ? { acceptedBonuses: hitOptions.bonuses } : {}),
+    ...(bonusTypes ? { bonusTypes } : {}),
     ...(criticalTable ? { criticalHit: criticalTable } : {}), ...(inspired ? { combatInspiration: inspired } : {}),
     ...(typeof hitOptions.savage === "boolean" ? { savageAttacker: hitOptions.savage } : {}),
     ...(criticalExtra ? { criticalExtra } : {}), ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}), ...(dialog ? { dialog } : {}), ...((dialog && noCritical) ? { noCritical } : {}) };
@@ -390,6 +395,35 @@ async function chosenDamageType(carrier, activity) {
   }
   if ( carrier?.isOwner ) await carrier.setFlag(MODULE_ID, "damageType", type).catch(() => {});
   return type;
+}
+
+/** #321: the last type each author gave a bonus part on this client, offered first the next time (« actor uuid|part key » → type). */
+const lastBonusType = new Map();
+
+/**
+ * #321: the type the author gives each bonus damage part that leaves it to them (`typedBonusesFor`), on their client, before the roll:
+ * one question per part, the type taken the last time first. Without an answer: that one. null when no part asks.
+ * @param {Actor5e} actor
+ * @param {Array<{key: string, name: string, types: string[]}>} parts
+ * @returns {Promise<Record<string, string>|null>}  Part key → damage type.
+ */
+async function chosenBonusTypes(actor, parts) {
+  if ( !parts.length ) return null;
+  const label = t => game.i18n.localize(CONFIG.DND5E.damageTypes[t]?.label ?? t);
+  const out = {};
+  for ( const part of parts ) {
+    const memo = `${actor?.uuid ?? ""}|${part.key}`;
+    const first = part.types.includes(lastBonusType.get(memo)) ? lastBonusType.get(memo) : part.types[0];
+    const choice = await timedWait({
+      window: { title: game.i18n.format("DND5ECOMBAT.TypeDegats.Titre", { item: part.name ?? "" }) },
+      content: `<p>${game.i18n.localize("DND5ECOMBAT.TypeDegats.Texte")}</p>`,
+      buttons: part.types.map(t => ({ action: t, label: label(t), default: t === first }))
+    }, { fallback: first, awaiting: { actor: actor ?? null, kind: "choice" } });
+    out[part.key] = part.types.includes(choice) ? choice : first;
+    lastBonusType.set(memo, out[part.key]);
+    console.log(`${MODULE_ID} | ${actor?.name}: ${part.name} deals ${out[part.key]} damage`);
+  }
+  return out;
 }
 
 function readHp(actor) {

@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { normalize, select, stepsOf, holds } from "../core/triggers.mjs";
+import { normalize, select, stepsOf, holds, typeChoicesOf } from "../core/triggers.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "./content.mjs";
 import { summonAnswers } from "../core/summon-source.mjs";
 import { unpreparedSpell } from "./resources.mjs";
@@ -305,6 +305,35 @@ export function bonusSpent(actor, once) {
 
 /** La clé d'une déclaration de dégâts bonus : ce qui la marque « une fois par tour » et ce que l'auteur accepte (`ask`). */
 export const bonusKeyOf = d => d.identifier ?? d.name;
+
+/**
+ * #321: the bonus damage of this hit whose type is the author's choice (`damageType`: a list — Conjure Minor Elementals), to be asked
+ * before the roll like the activity's own types: the engine rolls without dnd5e's dialog, which alone offered them (the first type
+ * was always dealt). Like `onPreRollDamage` (runtime/triggers.mjs): a part every target justifies, not already used this turn; a part
+ * left to the author (`ask`) only once accepted.
+ * @param {object} hit
+ * @param {Actor5e} hit.actor
+ * @param {Activity} hit.activity
+ * @param {TokenDocument|null} hit.sourceToken
+ * @param {TokenDocument[]} hit.targetTokens
+ * @param {string[]} [hit.accepted]  The keys of the optional parts the author took.
+ * @returns {Array<{key: string, name: string, types: string[]}>}
+ */
+export function typedBonusesFor({ actor, activity, sourceToken, targetTokens, accepted=[] }) {
+  const targets = (targetTokens ?? []).filter(t => t?.actor);
+  if ( !actor || !targets.length ) return [];
+  const perTarget = targets.map(targetToken => select(declarationsOf(actor), "preDamageRoll",
+    factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken })));
+  const out = new Map();
+  for ( const d of perTarget[0] ) {
+    const key = bonusKeyOf(d);
+    if ( out.has(key) || (d.ask && !accepted.includes(key)) || ((d.oncePerTurn === true) && bonusSpent(actor, key)) ) continue;
+    if ( !perTarget.every(list => list.some(o => bonusKeyOf(o) === key)) ) continue;
+    const types = stepsOf(d, "damage").map(typeChoicesOf).find(Boolean);
+    if ( types ) out.set(key, { key, name: d.name, types });
+  }
+  return Array.from(out.values());
+}
 
 /**
  * §223 (#12) : les dégâts bonus `preDamageRoll` que l'auteur choisit de mettre ou non sur ce coup (`ask`, Frappe effroyable) — ceux
