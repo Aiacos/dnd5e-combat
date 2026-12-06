@@ -25,7 +25,9 @@ export const LIGHTS = Object.freeze({
   "darkness": { on: "area", darkness: true, dispels: 2 },
   // §158 : Faim de Hadar — « la Sphère est emplie de Ténèbres magiques » (qui y est entièrement ne voit rien : la vision le juge).
   "hunger-of-hadar": { on: "area", darkness: true },
-  "daylight": { on: "area", bright: 60, dim: 120, units: "ft", dispels: 3 },
+  // Core#289: SRD 5.2 — "sunlight spreads from a point […] The sunlight's area is Bright Light and sheds Dim Light for an additional
+  // 60 feet": only the Bright Light is sunlight.
+  "daylight": { on: "area", bright: 60, dim: 120, units: "ft", dispels: 3, sunlight: "bright" },
   "starry-wisp": { on: "effect", dim: 10, units: "ft" },
   "faerie-fire": { on: "effect", dim: 10, units: "ft" },
   // §157 : Châtiment de révélation — « la cible émet une Lumière vive dans un rayon de 1,50 m ».
@@ -43,7 +45,8 @@ export const LIGHTS = Object.freeze({
   "prismatic-wall": { on: "wall", bright: 100, dim: 200, units: "ft" },
   // §287 : Rayon de soleil — « un point de rayonnement éclatant brille au-dessus de vous : Lumière vive dans un rayon de 9 m et Lumière
   // faible sur 9 m de plus. Cette lumière est la lumière du soleil » — à l'« Initial Cast » (o3kffaumfNGjVvg9), pas au nouveau rayon.
-  "sunbeam": { on: "caster", activity: "o3kffaumfNGjVvg9", bright: 30, dim: 60, units: "ft", color: "#fff1c4" },
+  // Core#289: "This light is sunlight" — all of it, Dim Light included.
+  "sunbeam": { on: "caster", activity: "o3kffaumfNGjVvg9", bright: 30, dim: 60, units: "ft", color: "#fff1c4", sunlight: true },
   "light": { on: "summon", carried: true, single: true },
   "continual-flame": { on: "summon", carried: true }
 });

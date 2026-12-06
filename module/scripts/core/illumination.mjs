@@ -100,3 +100,20 @@ export function globalLightLevel({ active, bright, darkness: range = {} }, darkn
   if ( !(bright > 0) ) return LIGHT.DIM;
   return (darkness >= twilight) ? LIGHT.DIM : LIGHT.BRIGHT;
 }
+
+/**
+ * Core#289: is a point in sunlight? The scene's global light shining brightly there (the day, as `globalLightLevel` gives it), or a
+ * light that is sunlight covering it (Daylight's Bright Light, Sunbeam's mote, the Sun Blade) and not put out there by darkness of
+ * a higher priority — the same test as `lightLevel`. A torch or a Light spell is never sunlight.
+ * @param {object} input
+ * @param {number|null} [input.global]   Level given by the global light at the point, or null.
+ * @param {Array<{priority: number, sunlight: boolean}>} [input.lights]  The lights covering the point; `sunlight`: their sunlight
+ *                                                                       reaches it (inside the Bright radius for Daylight).
+ * @param {Array<{priority: number}>} [input.darkness]                   The darkness sources covering the point.
+ * @returns {boolean}
+ */
+export function sunlit({ global=null, lights=[], darkness=[] }={}) {
+  if ( global === LIGHT.BRIGHT ) return true;
+  const strongest = darkness.reduce((max, d) => Math.max(max, d.priority ?? 0), -Infinity);
+  return lights.some(l => l.sunlight && ((darkness.length === 0) || ((l.priority ?? 0) > strongest)));
+}

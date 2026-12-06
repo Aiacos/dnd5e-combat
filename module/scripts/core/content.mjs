@@ -160,7 +160,7 @@
  *     revealsInvisible?: true                   le porteur d'un effet de l'item « ne peut pas bénéficier de l'état
  *                                               Invisible » (Poussière d'étoile, Lueurs féeriques, §16.36) : la vision
  *                                               simulée et l'état forfaitaire le jugent comme s'il ne l'était pas
- *     light?: { on, bright?, dim?, units?, darkness?, dispels?, carried?, single?, color?, animation?, activity? }
+ *     light?: { on, bright?, dim?, units?, darkness?, dispels?, carried?, single?, color?, animation?, activity?, sunlight? }
  *                                               lumière ou ténèbres du sort (§16.31, core/light.mjs). `on` : « area » = une
  *                                               source sur la zone posée, qui la suit et part avec elle (`darkness: true` :
  *                                               ténèbres magiques du rayon de la zone, qui bloquent la vue comme la brume,
@@ -176,7 +176,10 @@
  *                                               `dispels: n` : les ténèbres dissipent les lumières de sort de niveau ≤ n
  *                                               qu'elles recouvrent (Ténèbres) ;
  *                                               `single` : relancer le sort éteint le précédent. Rayons en convention de
- *                                               Foundry (`dim` = rayon extérieur de la lumière faible)
+ *                                               Foundry (`dim` = rayon extérieur de la lumière faible).
+ *                                               Core#289 `sunlight`: the light is sunlight (`self.inSunlight`, Sunlight
+ *                                               Sensitivity, Vampire Weakness) — `"bright"`: only its Bright Light (Daylight:
+ *                                               "The sunlight's area is Bright Light"), `true`: all of it (Sunbeam)
  *     saveAdvantage?: string[]                  le porteur de l'item a l'avantage aux sauvegardes contre une activité qui
  *                                               pose l'un de ces états (Ascendance féerique : `charmed`, §16.25) ;
  *                                               `"magic"` : contre un sort ou un effet magique (Résistance à la magie, §18.9)
@@ -1221,9 +1224,10 @@
  *                                               to the user, the targets ignored)
  *     supremeHealing?: true                     le porteur soigne au maximum des dés avec un sort ou une Conduit divin (§27)
  *     stabilizes?: true                         utiliser l'item stabilise la cible à 0 PV, sans test (trousse de soins, §50)
- *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel? }
+ *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel?, sunlight? }
  *                                               une source de lumière que l'on porte (§52 : lampe, lanternes, torche, bougie) —
- *                                               son activité utilitaire l'allume ou l'éteint ; `angle` : un cône (lanterne sourde)
+ *                                               son activité utilitaire l'allume ou l'éteint ; `angle` : un cône (lanterne sourde) ;
+ *                                               `sunlight` (Core#289): its light is sunlight, as `light.sunlight` (Sun Blade)
  *     kindles?: true                            l'item allume ou éteint une source portée, au choix (boîte à amadou, §52)
  *     scatter?: true                            §187 : un objet qu'on répand au sol (chausse-trapes, billes) — sa zone dure sans durée,
  *                                               n'agit pas à la pose, arrête qui y entre sur sa première case et se ramasse hors combat

@@ -18,7 +18,8 @@
 
 import { tokenCenter } from "./turn.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { globalLightLevel, lightLevel, perceivedLight, obscurement } from "../core/illumination.mjs";
+import { globalLightLevel, lightLevel, perceivedLight, obscurement, sunlit } from "../core/illumination.mjs";
+import { contentOf } from "./content.mjs";
 import { devilsSightRange, inOwnDarkness } from "./vision.mjs";
 import { lengthIn } from "./units.mjs";
 
@@ -109,13 +110,69 @@ export const tokenPoint = doc => tokenCenter(doc);
 /**
  * §334 : ce token est-il au soleil ? La lumière globale de la scène (le jour) l'éclaire vivement là où il se tient — régions « Ajuster
  * l'obscurité » et crépuscule compris ; une torche ou un sort de lumière n'est pas le soleil (Sensibilité au soleil, faiblesses du vampire).
+ * Core#289: so does a light that is sunlight (`light.sunlight`, `carriedLight.sunlight`: Daylight's Bright Light, Sunbeam, the Sun
+ * Blade, or an ambient light the GM flagged `flags.dnd5e-combat.sunlight`) whose area holds the token — walls stop it as they stop
+ * the light (`testPoint`), darkness of a higher priority puts it out (`sunlit`).
  */
 export function inSunlight(doc) {
-  const globalSource = canvas?.ready ? canvas.environment.globalLightSource : null;
-  if ( !doc?.parent || !globalSource ) return false;
-  const p = tokenPoint(doc);
-  return globalLightLevel({ active: globalSource.active, bright: globalSource.data.bright, darkness: globalSource.data.darkness },
-    darknessLevelAt({ x: p.x, y: p.y, elevation: p.elevation ?? 0 }), twilightThreshold()) === 2;
+  if ( !doc?.parent || !canvas?.ready ) return false;
+  const tp = tokenPoint(doc);
+  const p = { x: tp.x, y: tp.y, elevation: tp.elevation ?? 0 };
+  const globalSource = canvas.environment.globalLightSource;
+  const global = globalSource ? globalLightLevel({ active: globalSource.active, bright: globalSource.data.bright,
+    darkness: globalSource.data.darkness }, darknessLevelAt(p), twilightThreshold()) : null;
+  const lights = [];
+  const darkness = [];
+  // The light sources on the canvas are the displayed scene's.
+  if ( doc.parent === canvas.scene ) {
+    for ( const source of canvas.effects.lightSources ) {
+      if ( (source === globalSource) || (source instanceof foundry.canvas.sources.GlobalLightSource) ) continue;
+      if ( !source.active || source.isPreview ) continue;
+      const kind = sunlightOf(source);
+      if ( !kind || !source.testPoint(p) ) continue;
+      lights.push({ priority: source.data.priority ?? 0, sunlight: (kind === "bright") ? inBright(source, p) : true });
+    }
+    if ( lights.length ) {
+      for ( const source of canvas.effects.darknessSources ) {
+        if ( !source.active || source.isPreview || !source.testPoint(p) ) continue;
+        darkness.push({ priority: source.data.priority ?? 0 });
+      }
+    }
+  }
+  return sunlit({ global, lights, darkness });
+}
+
+/**
+ * Core#289: is this light source sunlight? `"bright"` (only its Bright Light), `true` (all of it) or false. An ambient light: its
+ * own flag (set when a spell's area lights up, or by the GM), else the light rule of the spell whose area it belongs to. A token's
+ * light: a light effect it bears from a spell (`lightOf`) or a carried source (`carriedLightOf`) whose rule says so.
+ */
+function sunlightOf(source) {
+  const doc = source.object?.document;
+  if ( !doc ) return false;
+  if ( doc.documentName === "AmbientLight" ) {
+    const own = doc.getFlag(MODULE_ID, "sunlight");
+    if ( own ) return own === "bright" ? "bright" : true;
+    const region = doc.parent?.regions?.get(doc.getFlag(MODULE_ID, "region") ?? "");
+    const uuid = region?.getFlag?.("dnd5e", "activity");
+    const rule = uuid ? ruleOf(fromUuidSync(uuid, { strict: false })?.item, "light") : null;
+    return ((rule?.on === "area") && rule.sunlight) ? rule.sunlight : false;
+  }
+  if ( doc.documentName !== "Token" ) return false;
+  for ( const effect of doc.actor?.appliedEffects ?? [] ) {
+    const spell = effect.getFlag?.(MODULE_ID, "lightOf");
+    const carried = effect.getFlag?.(MODULE_ID, "carriedLightOf");
+    const uuid = spell ?? carried;
+    if ( !uuid ) continue;
+    const rule = ruleOf(fromUuidSync(uuid, { strict: false }), spell ? "light" : "carriedLight");
+    if ( rule?.sunlight ) return rule.sunlight;
+  }
+  return false;
+}
+
+/** The `light` or `carriedLight` rule of an item's content entry, or null. */
+function ruleOf(item, key) {
+  return item ? (contentOf(item)?.entry?.[key] ?? null) : null;
 }
 
 /** Le niveau de lumière là où se tient ce token. */

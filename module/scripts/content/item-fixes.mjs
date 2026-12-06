@@ -610,7 +610,7 @@ export const ITEM_FIXES = Object.freeze({
   },
   // §346 : « la lame lumineuse émet une Lumière vive sur 4,50 m et faible sur 4,50 m de plus » (la lame apparaît et disparaît : menu de
   // l'objet ; régler le rayon par une action Magie reste au MJ).
-  "sun-blade": { ...BANE("sun-blade", ["undead"], "1d8", "radiant"), carriedLight: { bright: 15, dim: 30, units: "ft" } },
+  "sun-blade": { ...BANE("sun-blade", ["undead"], "1d8", "radiant"), carriedLight: { bright: 15, dim: 30, units: "ft", sunlight: true } },  // Core#289: "The light is sunlight"
   "sword-of-kas": BANE("sword-of-kas", ["undead"], "2d10", "slashing"),
 
   /* ---- O5c (§341) : options au toucher, critiques ---- */

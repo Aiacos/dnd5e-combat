@@ -186,8 +186,11 @@ export function validateLight(l, at, errors) {
   if ( l.darkness && (l.on !== "area") ) errors.push(`${at}.darkness: only on an area`);
   if ( ("dispels" in l) && !(Number.isInteger(l.dispels) && (l.dispels >= 0)) ) errors.push(`${at}.dispels: spell level (integer)`);
   if ( (l.carried || l.single) && (l.on !== "summon") ) errors.push(`${at}: carried and single only apply to a summon`);
+  // Core#289: the light is sunlight — `"bright"`: its Bright Light only (Daylight), `true`: all of it (Sunbeam). Never darkness.
+  if ( ("sunlight" in l) && !((l.sunlight === true) || (l.sunlight === "bright")) ) errors.push(`${at}.sunlight: true or "bright"`);
+  if ( l.sunlight && l.darkness ) errors.push(`${at}.sunlight: not on darkness`);
   for ( const key of Object.keys(l) ) {
-    if ( !["on", "bright", "dim", "units", "darkness", "dispels", "carried", "single", "color", "animation", "activity"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( !["on", "bright", "dim", "units", "darkness", "dispels", "carried", "single", "color", "animation", "activity", "sunlight"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }
 
@@ -208,7 +211,9 @@ export function validateCarriedLight(l, at, errors) {
   if ( ("hooded" in l) && !(isObject(l.hooded) && ["bright", "dim"].every(k => Number.isFinite(l.hooded[k]) && (l.hooded[k] >= 0))
     && Object.keys(l.hooded).every(k => ["bright", "dim"].includes(k))) ) errors.push(`${at}.hooded: { bright, dim }`);
   if ( ("whileEnchanted" in l) && !isId(l.whileEnchanted) ) errors.push(`${at}.whileEnchanted: effect id (16 characters)`);
-  for ( const key of Object.keys(l) ) if ( !["bright", "dim", "units", "angle", "animation", "burn", "fuel", "hooded", "whileEnchanted"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  // Core#289: its light is sunlight (Sun Blade).
+  if ( ("sunlight" in l) && (l.sunlight !== true) ) errors.push(`${at}.sunlight: true or absent`);
+  for ( const key of Object.keys(l) ) if ( !["bright", "dim", "units", "angle", "animation", "burn", "fuel", "hooded", "whileEnchanted", "sunlight"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateEmanation(e, at, errors) {

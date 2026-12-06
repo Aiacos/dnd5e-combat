@@ -99,7 +99,7 @@ export async function lightUpRegion(region) {
     x: Math.round(center.x), y: Math.round(center.y), elevation: regionElevation(region),
     levels: Array.from(region.levels ?? []), walls: true, vision: false,
     config: { bright: radii.bright, dim: radii.dim, negative: radii.negative },
-    flags: { [MODULE_ID]: { region: region.id, darkness: radii.negative } }
+    flags: { [MODULE_ID]: { region: region.id, darkness: radii.negative, ...((rule.sunlight && !radii.negative) ? { sunlight: rule.sunlight } : {}) } }
   }]);
   // Après la pose : un défaut en dissipant ne laisse pas la zone sans sa lumière.
   // §287 : des ténèbres qui dissipent (Ténèbres) visent les lumières de sort ; une lumière (Lumière du jour), les ténèbres.
