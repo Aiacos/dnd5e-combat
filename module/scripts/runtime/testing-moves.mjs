@@ -289,14 +289,30 @@ export async function dash({ tokenId, itemId, x, y, preview=false }) {
 
 /**
  * §152 : ouvrir ou fermer une porte comme l'entrée « Ouvrir / Fermer » du menu (`setDoorOpen` : s'avancer au contact par
- * `approachDoor`, puis agir). Rend l'état de la porte et la position du token après coup.
+ * `approachDoor`, puis agir). Rend l'état de la porte et la position du token après coup, and (Core#319) how many core door clicks
+ * (`DoorControl#_onMouseDown`) and `ds` updates the call made.
  */
 export async function door({ tokenId, wallId, open=true }) {
   const token = viewedToken({ tokenId });
   const wall = canvas.walls.get(wallId);
   if ( !wall?.isDoor ) throw new Error(`wall ${wallId} is not a door of the viewed scene`);
-  await setDoorOpen(token, wall, open);
-  return { state: doorState(wall), x: token._source.x, y: token._source.y };
+  // Core#319: a temporary wrapper on this door's core click (an own property of its DoorControl, defined so that a prototype wrapper such as
+  // Monk's Active Tiles' still runs underneath) counts the clicks the engine makes; `updateWall` counts the state writes. Both are removed
+  // at the end of the call.
+  const control = wall.doorControl;
+  const inherited = control?._onMouseDown;
+  let coreClicks = 0;
+  let wallUpdates = 0;
+  if ( control && inherited ) Object.defineProperty(control, "_onMouseDown", { configurable: true, writable: true,
+    value: function(...args) { coreClicks++; return inherited.apply(this, args); } });
+  const onUpdate = (doc, change) => { if ( (doc.id === wallId) && ("ds" in change) ) wallUpdates++; };
+  const hook = Hooks.on("updateWall", onUpdate);
+  try { await setDoorOpen(token, wall, open); }
+  finally {
+    if ( control ) delete control._onMouseDown;
+    Hooks.off("updateWall", hook);
+  }
+  return { state: doorState(wall), x: token._source.x, y: token._source.y, coreClicks, wallUpdates };
 }
 
 /**

@@ -1,0 +1,64 @@
+/**
+ * Core#319: the engine opens and closes doors through the core's own door click, `DoorControl#_onMouseDown`
+ * (client/canvas/containers/elements/door-control.mjs), never by writing `ds` itself. Modules that react to a door being used wrap that
+ * method rather than listen to `updateWall`: Monk's Active Tiles fires its door triggers (open, close, "check lock") only from its wrapper
+ * of `_onMouseDown` (monks-active-tiles.js, `doorControl` → `triggerDoor`). A plain `wall.document.update({ ds })` changes the door but
+ * leaves those modules blind — the tile that swaps a door's picture never fired when DAS opened the door for a selected token.
+ *
+ * The core method toggles: it is called only when the door must change, and it keeps the core's checks (WALL_DOORS permission, pause for
+ * players, the "test" sound on a locked door, no sound for a GM holding Alt). Without a drawn door control (no canvas, a door on a level that
+ * is not drawn), the state is written directly, as before.
+ */
+
+/** A left click on the door control, as the core's pointer handler receives it. */
+function leftClickOn(control) {
+  let event = null;
+  try {
+    const Federated = globalThis.PIXI?.FederatedPointerEvent;
+    const boundary = globalThis.canvas?.app?.renderer?.events?.rootBoundary;
+    if ( Federated && boundary ) event = new Federated(boundary);
+  } catch { event = null; }
+  event ??= { stopPropagation() {}, preventDefault() {} };
+  for ( const [key, value] of Object.entries({ button: 0, type: "pointerdown", target: control, currentTarget: control }) ) {
+    try { event[key] = value; }
+    catch { Object.defineProperty(event, key, { value, configurable: true }); }
+  }
+  return event;
+}
+
+/** The drawn door control of a wall (placeable or document), or null. */
+function controlOf(wall) {
+  const placeable = (wall?.documentName === "Wall") ? wall.object : (wall?.document ? wall : null);
+  const control = placeable?.doorControl;
+  return (control && !control.destroyed && (typeof control._onMouseDown === "function")) ? control : null;
+}
+
+/**
+ * Click a door the way a player clicks its icon: open a closed door, close an open one, test the lock of a locked one (the core plays the
+ * handle sound; Monk's Active Tiles fires its "check lock" trigger).
+ * @param {Wall|WallDocument} wall
+ * @returns {Promise<boolean>}  true when the core click ran, false when the door has no drawn control
+ */
+export async function clickDoor(wall) {
+  const control = controlOf(wall);
+  if ( !control ) return false;
+  await control._onMouseDown(leftClickOn(control));
+  return true;
+}
+
+/**
+ * Bring a door to an open or closed state through the core's door click (see the file header). A locked door is left locked.
+ * @param {Wall|WallDocument} wall
+ * @param {boolean} open
+ * @returns {Promise<boolean>}  whether the door is now in the wanted state
+ */
+export async function setDoorState(wall, open) {
+  const doc = wall?.document ?? wall;
+  if ( !doc ) return false;
+  const states = CONST.WALL_DOOR_STATES;
+  const wanted = open ? states.OPEN : states.CLOSED;
+  if ( doc.ds === wanted ) return true;
+  if ( doc.ds === states.LOCKED ) return false;
+  if ( !(await clickDoor(wall)) ) await doc.update({ ds: wanted });
+  return doc.ds === wanted;
+}

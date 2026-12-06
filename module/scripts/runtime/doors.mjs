@@ -1,7 +1,7 @@
 /**
  * Portes (SPEC §18.24) : ouvrir, fermer, et devant une porte verrouillée, la crocheter, la forcer ou l'ouvrir à la clé.
- * L'état se lit et s'écrit comme le fait le cœur au clic sur l'icône de porte (canvas/containers/elements/door-control.mjs,
- * `_onMouseDown` / `_onRightDown`) : `wall.document.ds`, mis à jour par le client, droit « WALL_DOORS » requis.
+ * L'état se lit comme le fait le cœur au clic sur l'icône de porte (canvas/containers/elements/door-control.mjs) : `wall.document.ds`.
+ * Opening and closing go through that click itself (adapter/door-click.mjs, Core#319), so modules wrapping it see DAS's door use.
  *
  * §244 (issue #22) : la serrure réglée par le MJ (adapter/locks.mjs, core/locks.mjs). Le test se lance chez le joueur, visible ; le
  * MJ actif le juge contre le DD, qui reste caché, et déverrouille (crocheter, clé : fermée) ou ouvre (forcer). Sans DD : le MJ tranche,
@@ -19,6 +19,7 @@ import { identifierOf } from "../adapter/content.mjs";
 import { GRATE_SETTING } from "../adapter/cover.mjs";
 import { payAction } from "./action-end.mjs";
 import { approachDoor } from "./actions.mjs";
+import { clickDoor, setDoorState } from "../adapter/door-click.mjs";
 import { log, loc, notice, say, esc, viaActiveGM, rolledAndShown } from "./shared.mjs";
 
 export const LOCK_QUERY = `${MODULE_ID}.doorLock`;
@@ -80,10 +81,12 @@ export async function setDoorOpen(token, wall, open) {
   if ( !mayUse() ) return;
   if ( !(await approachDoor(token, wall)) ) return;
   if ( doorState(wall) === "locked" ) {
-    wall._playDoorSound?.("test");
+    // Core#319: the core's click on a locked door plays the handle sound, and modules that wrap it see the try (Monk's Active Tiles'
+    // "check lock" trigger).
+    if ( !(await clickDoor(wall)) ) wall._playDoorSound?.("test");
     return ui.notifications.info(loc("Porte.Verrouillee"));
   }
-  await wall.document.update({ ds: open ? states().OPEN : states().CLOSED });
+  await setDoorState(wall, open);
 }
 
 /** MJ : verrouiller une porte fermée, ou la déverrouiller. Les essais déjà faits sur la serrure repartent de zéro. */

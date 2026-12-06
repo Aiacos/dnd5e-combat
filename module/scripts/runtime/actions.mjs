@@ -41,6 +41,7 @@ import { useWithoutDas } from "./vanilla.mjs";
 import { samePlane } from "../adapter/plane.mjs";
 import { enclosureBetween } from "../adapter/facts.mjs";
 import { useDespiteAntimagic } from "./antimagic.mjs";
+import { setDoorState } from "../adapter/door-click.mjs";
 export { afterTeleport, currentTeleport, selfTeleportOf, teleportClick, teleportSelf, teleportTo } from "./teleport.mjs";
 export { dashLimit, dashPreview, dashProblem, dashRefusal, dashStrike, dashTargets, lineDashOf, transpose } from "./dash.mjs";
 
@@ -252,7 +253,7 @@ export async function moveTo(token, point, { action=null, level=null, forced=fal
     if ( plan.waypoints.length && !(await walkSafely(token, plan, forced ? { forcedMove: true } : {})) ) return;
     // Pas de porte, ou le déplacement du tour s'épuise avant elle : on s'arrête là.
     if ( !plan.door || !plan.arrives ) return;
-    await plan.door.update({ ds: CONST.WALL_DOOR_STATES.OPEN });
+    await setDoorState(plan.door, true);   // Core#319: through the core door click
   }
 }
 
@@ -288,7 +289,7 @@ export async function approach(token, { cells, level=null, target=null, reachCel
     if ( plan.waypoints.length && !(await walkSafely(token, plan)) ) return { arrived: false, reason: "stopped" };
     if ( !plan.door ) return onGoal() ? { arrived: true } : { arrived: false, reason: "exhausted" };
     if ( !plan.arrives ) return { arrived: false, reason: "exhausted" };
-    await plan.door.update({ ds: CONST.WALL_DOOR_STATES.OPEN });
+    await setDoorState(plan.door, true);   // Core#319: through the core door click
   }
   return onGoal() ? { arrived: true } : { arrived: false, reason: "noPath" };
 }
@@ -314,7 +315,7 @@ async function approachTarget(token, target, { reachCells=1, seeing=false }={}) 
     if ( plan.waypoints.length && !(await walkSafely(token, plan)) ) return { arrived: false, reason: "stopped" };
     if ( !plan.door ) return (there() || plan.arrives) ? { arrived: true } : { arrived: false, reason: "exhausted" };
     if ( !plan.arrives ) return { arrived: false, reason: "exhausted" };
-    await plan.door.update({ ds: CONST.WALL_DOOR_STATES.OPEN });
+    await setDoorState(plan.door, true);   // Core#319: through the core door click
   }
   return there() ? { arrived: true } : { arrived: false, reason: "noPath" };
 }
@@ -356,7 +357,7 @@ export async function joinToken(token, target, flags={}) {
     if ( plan.waypoints.length && !(await walkSafely(token, plan, flags)) ) return { arrived: false, reason: "stopped" };
     if ( !plan.door ) return there() ? { arrived: true } : { arrived: false, reason: "exhausted" };
     if ( !plan.arrives ) return { arrived: false, reason: "exhausted" };
-    await plan.door.update({ ds: CONST.WALL_DOOR_STATES.OPEN });
+    await setDoorState(plan.door, true);   // Core#319: through the core door click
   }
   return there() ? { arrived: true } : { arrived: false, reason: "noPath" };
 }
