@@ -20,7 +20,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { feedbackBetween } from "../core/feedback.mjs";
 import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatLabel, floatFrame, floatDelays, checkKind, floatStyleOf, floatOffset,
   floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName, HP_AUDIENCES,
-  hpFloatShown, isBarEdit } from "../core/float-text.mjs";
+  hpFloatShown, hpChangeSilent, isBarEdit } from "../core/float-text.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor } from "../runtime/shared.mjs";
 import { resourceChangesOf } from "../adapter/limits.mjs";
@@ -642,6 +642,14 @@ function onUpdateMessage(message, changes) {
 }
 
 /**
+ * On every client, a short moment after each hit point change (the time to learn how it came): `({ actor, kind, value, source, byGM,
+ * silent })` — `kind` "damage", "healing" or "temp", `value` the signed change, `source` "applied" (dnd5e's `applyDamage` from a card or a
+ * rule), "bar" (the token's HP bar), "engine" (an engine update) or null (an edit by hand), `byGM` whether a GM made it, `silent` whether it
+ * is one of the GM's manual changes the table must not notice (world setting `floatHpGmSilent`). Read only.
+ */
+export const HP_CHANGE_HOOK = `${MODULE_ID}.hpChange`;
+
+/**
  * §400 : les PV perdus, rendus ou temporaires, à la place du texte de dnd5e (documents/actor/actor.mjs:3532, `_displayTokenEffect`, coupé
  * avec le réglage du cœur) : même choix de sorte et de taille (`hpFloat`), chez chaque client — le hook est publié par la mise à jour de
  * l'acteur partout (data/actor/templates/attributes.mjs:715). dnd5e fait toujours luire l'anneau du token.
@@ -651,9 +659,11 @@ function onUpdateMessage(message, changes) {
  * `applyDamage` from a card or a rule nor from an engine update marked `hpByEngine`) shows nothing. dnd5e gives the user as the hook's
  * 4th argument (dnd5e.mjs, `onUpdateHP`); how the change came is told by the marker of `onPreApplyDamage` (relayed to every client before
  * the update) or by the update options (`onUpdateActor`) — both read a short moment after the hook, which can come first.
+ *
+ * Every client then publishes the verdict with `dnd5e-combat.hpChange` (2026-12-06, Discord report: Combat UI's initiative cards flashed
+ * on the GM's silent changes), whether or not floating texts are on, so an interface that animates hit point changes keeps quiet too.
  */
 function onHpChange(actor, changes, update, userId) {
-  if ( !floatsActive() || !canvas?.ready || !game.settings.get(MODULE_ID, "feedbackText") ) return;
   const max = actor?.system?.attributes?.hp?.max;
   const hp = hpFloat(changes, max);
   if ( !hp ) return;
@@ -661,11 +671,15 @@ function onHpChange(actor, changes, update, userId) {
     const entry = freshEntry(pendingDamage, actor.uuid);
     const engine = freshEntry(engineUpdates, actor.uuid);
     const source = entry ? (entry.bar ? "bar" : "applied") : (engine ? "engine" : null);
+    const byGM = !!game.users.get(userId)?.isGM;
+    const gmSilent = !!game.settings.get(MODULE_ID, "floatHpGmSilent");
+    const silent = hpChangeSilent({ byGM, source, gmSilent });
+    Hooks.callAll(HP_CHANGE_HOOK, { actor, kind: hp.kind, value: hp.value, source, byGM, silent });
+    if ( !floatsActive() || !canvas?.ready || !game.settings.get(MODULE_ID, "feedbackText") ) return;
     const pc = !!actor.hasPlayerOwner;
     const audience = hpAudience(pc ? "floatHpPc" : "floatHpNpc");
-    const shown = hpFloatShown({ audience, viewerIsGM: game.user.isGM, byGM: !!game.users.get(userId)?.isGM, source,
-      gmSilent: !!game.settings.get(MODULE_ID, "floatHpGmSilent") });
-    traceHp({ actor: actor.uuid, name: actor.name, kind: hp.kind, value: hp.value, user: userId ?? null, pc, audience, source, shown });
+    const shown = hpFloatShown({ audience, viewerIsGM: game.user.isGM, byGM, source, gmSilent });
+    traceHp({ actor: actor.uuid, name: actor.name, kind: hp.kind, value: hp.value, user: userId ?? null, pc, audience, source, shown, silent });
     if ( !shown ) return;
     const tokens = (actor.isToken ? [actor.token] : actor.getActiveTokens(true, true)).filter(Boolean);
     // §400, lot 3 : des dégâts — le détail par type, relayé par le client qui les a appliqués. Sans détail (dégâts saisis à la main, détail
@@ -705,7 +719,7 @@ function traceHp(record) {
 }
 
 /**
- * The last hit point changes this client decided about, oldest first: `{ actor, name, kind, value, user, pc, audience, source, shown, at }`
+ * The last hit point changes this client decided about, oldest first: `{ actor, name, kind, value, user, pc, audience, source, shown, silent, at }`
  * (`source`: "applied", "bar", "engine" or null for a change by hand). For the bench and the debugger (`api.floats.hpTrace()`).
  */
 export function hpFloatTrace() {

@@ -360,8 +360,21 @@ export function isBarEdit(options) {
 export function hpFloatShown({ audience="all", viewerIsGM=false, byGM=false, source=null, gmSilent=true }={}) {
   if ( audience === "none" ) return false;
   if ( (audience === "gm") && !viewerIsGM ) return false;
-  if ( gmSilent && byGM && ((source === null) || (source === "bar")) ) return false;
-  return true;
+  return !hpChangeSilent({ byGM, source, gmSilent });
+}
+
+/**
+ * Whether a hit point change is one of the GM's manual changes the table must not notice (world setting `floatHpGmSilent`): made by a GM
+ * user, by hand (sheet, token HP bar, any update neither applied from a card or a rule nor marked `hpByEngine`). The same answer on every
+ * client; published with the hook `dnd5e-combat.hpChange` so the interfaces stay as quiet as the floating number.
+ * @param {object} change
+ * @param {boolean} [change.byGM=false]                         The change was made by a GM user.
+ * @param {"applied"|"bar"|"engine"|null} [change.source=null]  How it came (see `hpFloatShown`).
+ * @param {boolean} [change.gmSilent=true]                      The world setting `floatHpGmSilent`.
+ * @returns {boolean}
+ */
+export function hpChangeSilent({ byGM=false, source=null, gmSilent=true }={}) {
+  return !!gmSilent && !!byGM && ((source === null) || (source === "bar"));
 }
 
 /**

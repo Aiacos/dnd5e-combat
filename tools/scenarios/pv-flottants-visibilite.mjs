@@ -14,6 +14,7 @@
  *  6. NPCs « nobody » → neither;
  *  7. the switch off: the GM's sheet edit shows again (NPCs back to « everyone »);
  *  8. the player edits their own creature's HP by hand → shown (only a GM's manual change is silent).
+ * Each trace record also carries `silent`, the verdict the hook `dnd5e-combat.hpChange` publishes (2026-12-06: Combat UI's cards).
  * Put back: the settings, the scene and actors, the active and viewed scene.
  */
 
@@ -112,16 +113,19 @@ export default {
     ctx.expect(r.playerOnScene, `the player client shows the test scene (${r.playerOnScene})`);
     ctx.expect(r.gm && (r.gm.source === null) && (r.gm.shown === false), `GM sheet edit: no number on the GM's client (${show(r.gm)})`);
     ctx.expect(r.player && (r.player.shown === false), `GM sheet edit: no number on the player's client (${show(r.player)})`);
+    ctx.expect(r.gm?.silent === true && r.player?.silent === true, `GM sheet edit: told silent on both clients (hook hpChange) (${show(r)})`);
 
     // 2. The GM uses the token HP bar.
     r = await step("GM token bar, NPC", `const a = game.actors.get(args.npc); await a.modifyTokenAttribute("attributes.hp", -2, true, true); return true;`, npc);
     ctx.expect(r.gm?.source === "bar" && r.gm.shown === false, `GM token bar: no number on the GM's client (${show(r.gm)})`);
     ctx.expect(r.player?.source === "bar" && r.player.shown === false, `GM token bar: no number on the player's client (${show(r.player)})`);
+    ctx.expect(r.player?.silent === true, `GM token bar: told silent on the player's client (${show(r.player)})`);
 
     // 3. Damage, then healing, from a chat card.
     r = await step("card damage, NPC", card("npc", 4, "fire"), npc);
     ctx.expect(r.gm?.source === "applied" && r.gm.shown === true && r.gm.value === -4, `card damage: shown on the GM's client (${show(r.gm)})`);
     ctx.expect(r.player?.source === "applied" && r.player.shown === true, `card damage: shown on the player's client (${show(r.player)})`);
+    ctx.expect(r.gm?.silent === false && r.player?.silent === false, `card damage: not silent (${show(r)})`);
     r = await step("card healing, NPC", card("npc", 3, "healing"), npc);
     ctx.expect(r.gm?.kind === "healing" && r.gm.shown === true && r.player?.shown === true,
       `card healing: shown on both clients (${show(r)})`);
@@ -150,6 +154,7 @@ export default {
     await set("floatHpGmSilent", false);
     r = await step("switch off, GM sheet edit, NPC", hpDown("npc", 3), npc);
     ctx.expect(r.gm?.shown === true && r.player?.shown === true, `GM's manual changes not silent: shown on both clients (${show(r)})`);
+    ctx.expect(r.player?.silent === false, `switch off: the GM's manual change is not silent (${show(r.player)})`);
     await set("floatHpGmSilent", true);
 
     // 8. The player edits their own creature by hand.
