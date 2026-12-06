@@ -75,7 +75,8 @@ async function onResolution(resolution) {
     const lines = [locEsc("Controle.Lache", { name: token.name, item: item.name })];
     if ( dropped.items.length ) lines.push(locEsc(dropped.pile ? "Ordre.LacheTas" : "Ordre.LacheInventaire", { items: dropped.items.join(", ") }));
     if ( dropped.kept?.length ) lines.push(locEsc("Ordre.LacheGarde", { items: dropped.kept.join(", ") }));
-    if ( !dropped.items.length && !dropped.kept?.length ) lines.push(locEsc("Ordre.RienEnMain", { name: token.name }));
+    if ( dropped.vanished?.length ) lines.push(locEsc("Ordre.LacheSort", { items: dropped.vanished.join(", ") }));   // §643
+    if ( !dropped.items.length && !dropped.kept?.length && !dropped.vanished?.length ) lines.push(locEsc("Ordre.RienEnMain", { name: token.name }));
     log(`${item.name}: ${token.name} drops what it holds (${dropped.items.join(", ") || "nothing"})`);
     await say({ token }, lines, { control: { kind: "drop", item: item.name, token: token.uuid, items: dropped.items } });
   }

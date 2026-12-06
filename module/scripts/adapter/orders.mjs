@@ -8,6 +8,9 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { identifierOf } from "./content.mjs";
+import { handsHeld } from "./hands.mjs";
+import { traceOn, traceRuleOf } from "./traces.mjs";
+import { carriedLightEffect, setCarriedLight } from "./carried-lights.mjs";
 
 /** L'ordre qu'un acteur doit suivre : `{ effect, order, from }` (from : uuid du token du lanceur), ou null. */
 export function orderOn(actor) {
@@ -34,9 +37,30 @@ export function orderEffectData({ item, activity, order, label, fromToken, messa
  * Frappe à mains nues, qu'une classe pose équipée (Injonction « Lâche » ne fait pas lâcher ses poings).
  */
 export function heldItemsOf(actor) {
+  // §643: and what else takes a hand in the one list of what is held (adapter/hands.mjs `handsHeld`) — a held focus, a lit light.
+  const others = new Set(handsHeld(actor).filter(h => !h.spellWeapon && !h.grapple).map(h => h.id));
   return (actor?.items ?? []).filter(i => (i.system?.equipped === true)
     && (((i.type === "weapon") && (i.system.type?.value !== "natural") && (identifierOf(i).id !== "unarmed-strike"))
-      || ((i.type === "equipment") && (i.system.type?.value === "shield"))));
+      || ((i.type === "equipment") && (i.system.type?.value === "shield"))
+      || ((i.type !== "weapon") && (i.type !== "spell") && others.has(i.id))));
+}
+
+/** §643: the spell weapons in hand (Flame Blade, Produce Flame) — `{ item, trace }`. */
+export function heldSpellWeaponsOf(actor) {
+  return (actor?.items ?? []).filter(i => traceRuleOf(i)?.attack).map(item => ({ item, trace: traceOn(actor, item) })).filter(w => w.trace);
+}
+
+/**
+ * §643: a spell weapon let go disappears — its trace ends, and the object it had made the creature put away stays away (`handedOver`:
+ * nothing comes back in a hand that has just been told to open). The spell itself goes on (a concentration is kept). Resolves to names.
+ */
+async function letGoSpellWeapons(actor) {
+  const gone = [];
+  for ( const { item, trace } of heldSpellWeaponsOf(actor) ) {
+    await trace.delete({ [MODULE_ID]: { handedOver: true } }).catch(() => {});
+    gone.push(item.name);
+  }
+  return gone;
 }
 
 /**
@@ -60,15 +84,18 @@ export async function droppedByNeighbour(token, items) {
 }
 
 /**
- * Lâche ce que la créature tient. Rend `{ items: [noms], pile: boolean, kept: [noms] }` — `items` : ce qui est au sol (avec un
+ * §643: `vanished` — the spell weapons let go (they disappear). A lit light that stays on the sheet is put out.
+ * Lâche ce que la créature tient. Rend `{ items: [noms], pile: boolean, kept: [noms], vanished: [noms] }` — `items` : ce qui est au sol (avec un
  * voisin) ou lâché dans l'inventaire (sans) ; `kept` (§122) : avec un voisin, ce qui est resté sur la fiche (l'attaque d'une
  * créature, que Butin et commerce ne pose pas au sol), déséquipé.
  * @param {TokenDocument} token
  */
 export async function dropHeld(token) {
   const actor = token?.actor;
+  // Read before the spell weapons go: an object put away for one of them is not held, whatever comes back in hand afterwards.
   const held = heldItemsOf(actor);
-  if ( !held.length ) return { items: [], pile: false, kept: [] };
+  const vanished = await letGoSpellWeapons(actor);
+  if ( !held.length ) return { items: [], pile: false, kept: [], vanished };
   const names = held.map(i => i.name);
   // Au sol, l'objet porte le nom de sa version « équipement » (dnd5e `gearPresentationData`, physical-item.mjs:413 : « Dague »
   // plutôt que la « Dague ombrale » du Familier vampire), comme la fiche PNJ de dnd5e l'affiche.
@@ -77,8 +104,10 @@ export async function dropHeld(token) {
     const stayed = held.filter(i => actor.items.has(i.id));
     const stillHeld = stayed.filter(i => actor.items.get(i.id)?.system?.equipped);
     if ( stillHeld.length ) await actor.updateEmbeddedDocuments("Item", stillHeld.map(i => ({ _id: i.id, "system.equipped": false })));
-    return { items: held.filter(i => !actor.items.has(i.id)).map(gearName), pile: true, kept: stayed.map(i => i.name) };
+    for ( const i of stayed ) if ( carriedLightEffect(i) ) await setCarriedLight(i, false);
+    return { items: held.filter(i => !actor.items.has(i.id)).map(gearName), pile: true, kept: stayed.map(i => i.name), vanished };
   }
+  for ( const i of held ) if ( carriedLightEffect(i) ) await setCarriedLight(i, false);
   await actor.updateEmbeddedDocuments("Item", held.map(i => ({ _id: i.id, "system.equipped": false })));
-  return { items: names, pile: false, kept: [] };
+  return { items: names, pile: false, kept: [], vanished };
 }

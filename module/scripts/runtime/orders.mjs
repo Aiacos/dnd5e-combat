@@ -72,7 +72,8 @@ async function obey(combatant) {
     if ( dropped.items.length ) lines.push(loc(dropped.pile ? "Ordre.LacheTas" : "Ordre.LacheInventaire", { items: dropped.items.join(", ") }));
     // §122 : ce qui n'est pas tombé (une attaque de créature) — lâché quand même, déséquipé.
     if ( dropped.kept?.length ) lines.push(loc("Ordre.LacheGarde", { items: dropped.kept.join(", ") }));
-    if ( !dropped.items.length && !dropped.kept?.length ) lines.push(loc("Ordre.RienEnMain", { name: token.name }));
+    if ( dropped.vanished?.length ) lines.push(loc("Ordre.LacheSort", { items: dropped.vanished.join(", ") }));   // §643
+    if ( !dropped.items.length && !dropped.kept?.length && !dropped.vanished?.length ) lines.push(loc("Ordre.RienEnMain", { name: token.name }));
   }
   let arrived = false;
   if ( plan.move && caster ) {

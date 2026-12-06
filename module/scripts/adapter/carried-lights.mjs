@@ -102,10 +102,11 @@ export function carriedLightState(item) {
  * d'huile au porteur. Éteindre note sur l'item le temps restant, que le rallumage reprend.
  * §642: `held` — what the bearer holds beside this source (adapter/hands.mjs `handsHeld`: a spell weapon, a held focus, a creature
  * grappled by hand take a hand too); without it, `heldItems`.
- * @param {{held?: ((actor: Actor, except: Item) => {name: string, hands: number}[])|null}} [options]
+ * §643: `force` — lit without a free hand (the bearer chose to, runtime/lights.mjs).
+ * @param {{held?: ((actor: Actor, except: Item) => {name: string, hands: number}[])|null, force?: boolean}} [options]
  * @returns {Promise<{changed: boolean, lit?: boolean, left?: number|null, refilled?: string|null, reason?: string}>}
  */
-export async function setCarriedLight(item, on, { held: heldOf=null }={}) {
+export async function setCarriedLight(item, on, { held: heldOf=null, force=false }={}) {
   const rule = carriedLightOf(item);
   const actor = item?.actor;
   if ( !rule || !actor ) return { changed: false, reason: "notLight" };
@@ -121,7 +122,7 @@ export async function setCarriedLight(item, on, { held: heldOf=null }={}) {
   if ( lit ) return { changed: false, reason: "alreadyLit" };
   // §121 : une source allumée se tient en main — il en faut une de libre, sauf si elle est déjà équipée (torche d'un jeu d'armes).
   const wasEquipped = !!item.system.equipped;
-  if ( !wasEquipped ) {
+  if ( !wasEquipped && !force ) {
     const held = heldOf ? heldOf(actor, item) : heldItems(actor, item);
     if ( handsOf(held).free < 1 ) return { changed: false, reason: "noHand", held: held.map(h => h.name) };
   }

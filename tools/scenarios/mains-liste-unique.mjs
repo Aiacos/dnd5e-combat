@@ -79,7 +79,7 @@ export default {
       await reset();
       // Everything this scenario added to the sheet goes (objects, lent spells, feat, emblem, torch); what was equipped comes back.
       await script(`${actorJs}
-        const lights = actor.effects.filter(e => e.getFlag("${MODULE_ID}", "carriedLight")).map(e => e.id);
+        const lights = actor.effects.filter(e => e.getFlag("${MODULE_ID}", "carriedLightOf")).map(e => e.id);
         if ( lights.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", lights);
         const gone = actor.items.filter(i => !A.before.includes(i.id) && (i.id !== A.bladeId)).map(i => i.id);
         if ( gone.length ) await actor.deleteEmbeddedDocuments("Item", gone);
@@ -191,9 +191,42 @@ export default {
     const torch = await ctx.ensureItem(druid, TORCH).catch(() => null);
     if ( !torch ) ctx.log("torch not found: step 4 skipped");
     else {
-      const lit = await script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(A.torch), true);`, { torch });
+      const lit = await script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(A.torch), true, { force: false });`, { torch });
       ctx.expect((lit?.changed === false) && (lit?.reason === "noHand"), `4. shield + flame: the torch is not lit, no free hand (${JSON.stringify(lit)})`);
       ctx.expect((lit?.held ?? []).some(n => /Produce Flame|Flammes/.test(n)), `4. … the flame is among what is held: ${JSON.stringify(lit?.held)}`);
+      // §643: asked like any refusal — given up, then lit anyway.
+      const anywayLine = () => script(`const q = game.modules.get("${MODULE_ID}").api.queue.list();
+        const line = (q.mine ?? []).find(l => l.prompt && (l.prompt.buttons ?? []).some(b => b.action === "go") && (l.prompt.buttons ?? []).some(b => b.action === "cancel"));
+        return line ? { id: line.id, buttons: line.prompt.buttons.map(b => b.action) } : null;`);
+      const waitAnyway = async (ms=8000) => {
+        for ( let t = 0; t < ms; t += 400 ) { const l = await anywayLine(); if ( l ) return l; await pause(400); }
+        return null;
+      };
+      const light = () => script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(A.torch), true);`, { torch });
+      const torchState = () => script(`${actorJs} const t = actor.items.get(A.torch);
+        return { equipped: !!t?.system?.equipped, lit: actor.effects.some(e => e.getFlag("${MODULE_ID}", "carriedLightOf") === t?.uuid) };`, { torch });
+      let asked = light();
+      let anyway = await waitAnyway();
+      ctx.expect(!!anyway, `4. the torch with no free hand: « use anyway » is offered (${JSON.stringify(anyway?.buttons)})`);
+      if ( anyway ) {
+        await answerLine(anyway.id, "cancel");
+        const given = await asked;
+        const t = await torchState();
+        ctx.expect((given?.changed === false) && !t.lit && !t.equipped, `4. given up: the torch is not lit (${JSON.stringify(given)})`);
+        asked = light();
+        anyway = await waitAnyway();
+        if ( ctx.expect(!!anyway, "4. asked again") ) {
+          await answerLine(anyway.id, "go");
+          const forced = await asked;
+          await pause(1500);
+          const lt = await torchState();
+          ctx.expect((forced?.changed === true) && (forced?.forced === true) && lt.lit && lt.equipped, `4. lit anyway: the torch burns in hand (${JSON.stringify(forced)} ${JSON.stringify(lt)})`);
+        }
+        else await asked;
+      }
+      else await asked;
+      // Out again: the next steps start with free hands.
+      await script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(A.torch), false);`, { torch });
     }
 
     // ---- 5. The hands rule off: the new spell weapon replaces the other ----
@@ -241,6 +274,29 @@ export default {
       const m = game.messages.contents.findLast(m => (m.getAssociatedItem?.()?.id === A.bladeId) && m.getFlag("${MODULE_ID}", "overridden"));
       return m ? m.getFlag("${MODULE_ID}", "overridden") : null;`, ids);
     ctx.expect(Array.isArray(overridden) && overridden.some(l => FREE_HAND.test(l)), `6. … its usage card says the rule was overridden: ${JSON.stringify(overridden)}`);
+
+    // ---- 7. §643: told to drop — the shield and the torch leave the hands, the flame disappears ----
+    // Last: with a neighbour that makes a pile, the dropped objects leave the sheet.
+    if ( torch ) {
+      await reset();
+      await inHand([setup.shield], [null, SHIELD]);
+      await pause(1000);
+      await castFlame();
+      await pause(3500);
+      const lit = await script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(A.torch), true, { force: true });`, { torch });
+      s = await state();
+      ctx.expect(s.flame && s.shield && (lit?.changed === true), `7. shield + flame + torch lit anyway (${JSON.stringify(lit)})`);
+      const dropped = await script(`${actorJs} const token = actor.getActiveTokens(false, true)[0];
+        return await game.modules.get("${MODULE_ID}").api.drop(token);`);
+      await pause(3000);
+      s = await state();
+      const after = await script(`${actorJs} const t = actor.items.get(A.torch);
+        return { onSheet: !!t, equipped: !!t?.system?.equipped, lit: actor.effects.some(e => e.getFlag("${MODULE_ID}", "carriedLightOf")) };`, { torch });
+      const fell = [...(dropped?.items ?? []), ...(dropped?.kept ?? [])];
+      ctx.expect((dropped?.vanished ?? []).some(n => /Produce Flame|Flammes/.test(n)) && !s.flame, `7. dropped: the flame disappears (${JSON.stringify(dropped)})`);
+      ctx.expect((fell.length >= 2) && !s.shield, `7. … the shield and the torch are let go (shield in hand: ${s.shield})`);
+      ctx.expect(!after.lit && !after.equipped, `7. … no light left on the bearer (${JSON.stringify(after)})`);
+    }
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);

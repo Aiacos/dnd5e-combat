@@ -91,11 +91,12 @@ async function rollCard({ messageId }) {
  * §121 : allumer ou éteindre une source portée sans passer par son activité (la Torche n'en a pas), comme le menu de l'inventaire ;
  * rend le résultat et l'état de la source. `on` absent : l'inverse.
  */
-async function toggleLight({ actorId, itemId, on=null }) {
+async function toggleLight({ actorId, itemId, on=null, force=false }) {
   gmOnly();
   const item = game.actors.get(actorId)?.items.get(itemId);
   if ( !item ) throw new Error("item not found");
-  const result = await toggleCarriedLight(item, on);
+  // §643: a scenario gets the refusal, not the « use anyway » window, unless it asks for it (`force: null`).
+  const result = await toggleCarriedLight(item, on, { force });
   return { ...result, state: item.actor?.items.get(itemId) ? carriedLightState(item) : null };
 }
 

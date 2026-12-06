@@ -18,6 +18,7 @@ import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice, viaActiveGM, say, locEsc } from "./shared.mjs";
 import { relaunchUse } from "./relaunch.mjs";
+import { askAnyway } from "./turn.mjs";
 
 export const EXTINGUISH_QUERY = `${MODULE_ID}.extinguish`;
 
@@ -75,13 +76,17 @@ export function burnLabel(seconds) {
 /**
  * §121 : allumer ou éteindre une source portée (`on` absent : l'inverse de son état), sur le client du porteur — activité de
  * la source, boîte à amadou, menu de l'inventaire, HUD. Le porteur voit ce qui s'est passé au-dessus de son token.
- * @returns {Promise<{changed: boolean, lit?: boolean, left?: number|null, refilled?: string|null, reason?: string}>}
+ * §643: no free hand — the refusal can be forced like any other (`askAnyway`: the reason, « use anyway », the GM and the table told).
+ * `force`: true lights without asking, false refuses without asking (a caller that only wants the answer), absent: the bearer decides.
+ * @param {{force?: boolean|null}} [options]
+ * @returns {Promise<{changed: boolean, lit?: boolean, left?: number|null, refilled?: string|null, reason?: string, forced?: boolean}>}
  */
-export async function toggleCarriedLight(item, on=null) {
+export async function toggleCarriedLight(item, on=null, { force=null }={}) {
   if ( !item?.actor?.isOwner || !carriedLightOf(item) ) return { changed: false, reason: "notLight" };
   const want = (on === null) ? !carriedLightEffect(item) : on;
   // §642: the one list of what is held — a spell weapon, a held focus, a creature grappled by hand take a hand too.
-  const result = await setCarriedLight(item, want, { held: (actor, except) => handsHeld(actor).filter(h => h.id !== except?.id) });
+  const held = (actor, except) => handsHeld(actor).filter(h => h.id !== except?.id);
+  let result = await setCarriedLight(item, want, { held, force: force === true });
   const token = tokenOf(item.actor);
   if ( result.reason === "noFuel" ) {
     notice(token, loc("Lumiere.PasDeCombustible", { item: item.name }));
@@ -89,8 +94,16 @@ export async function toggleCarriedLight(item, on=null) {
   }
   if ( result.reason === "noHand" ) {
     const text = loc("Lumiere.PasDeMain", { item: item.name, held: result.held.join(", ") });
-    notice(token, loc("Lumiere.PasDeMainCourt"));
-    ui.notifications?.warn(text);
+    const names = result.held;
+    if ( (force === null) && await askAnyway(`${item.name} — ${item.actor.name}`, [locEsc("Lumiere.PasDeMainRaison", { held: names.join(", ") })],
+      { actor: item.actor, item, token }) ) {
+      result = { ...(await setCarriedLight(item, want, { held, force: true })), forced: true, held: names };
+      if ( result.changed ) log(`${item.actor.name}: ${item.name} lit without a free hand (${names.join(", ")})`);
+    }
+    else {
+      notice(token, loc("Lumiere.PasDeMainCourt"));
+      if ( force === false ) ui.notifications?.warn(text);
+    }
   }
   if ( !result.changed ) return result;
   const left = burnLabel(result.left);

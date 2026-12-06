@@ -303,4 +303,4 @@ export const uiApi = {
    * §121 : allume ou éteint une source portée (item ou uuid ; `on` absent : l'inverse), sur le client du porteur → `{ changed, lit?, left?,
    * refilled?, reason? }`.
    */
-  toggleLight: (item, on=null) => toggleCarriedLight(typeof item === "string" ? fromUuidSync(item, { strict: false }) : item, on) };
+  toggleLight: (item, on=null, options={}) => toggleCarriedLight(typeof item === "string" ? fromUuidSync(item, { strict: false }) : item, on, options) };
