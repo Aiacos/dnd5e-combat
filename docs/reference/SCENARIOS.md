@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-555 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+557 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -88,6 +88,7 @@ la sélection sans rien jouer.
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
+| `armes-de-sort-mains-pleines` |  | §641 §640 §567 §76 | Spell weapons chained with both hands full: the new one takes the hand of the one put away and inherits its object (Core §641, §640, §567, Combat UI §76) |
 | `armes-de-sort` |  | §16.41 | Lame de feu, Arme élémentaire |
 | `armure-sans-formation` |  | §214 | Désavantage Force/Dextérité, pas de sorts, bouclier sans bonus |
 | `ascendance` |  | §16.25 | Ascendance féerique |
@@ -299,6 +300,7 @@ la sélection sans rien jouer.
 | `lycanthropes-nuee` |  | §521 | #252, #248 |
 | `magicien` |  | §28 | Sort mineur appuyé, Façonneur de sorts, Évocation améliorée, Calque illusoire |
 | `main-libre` | Arène des refus | §409 | composante somatique, Mage de guerre, Neutralisé et sort long |
+| `mains-liste-unique` |  | §642 §409 §567 §584 | One list of held hands: Somatic component with a spell weapon in hand, War Caster, emblem on the Shield, torch, hands rule off, cast anyway (Core §642) |
 | `maitre-de-guerre-2` |  | §90 | Attaque précise, Embuscade, Frappe commandée, Chassé-croisé, Balayage |
 | `maitre-de-guerre` |  | §87 | Croc-en-jambe, Attaque provocante (dé de supériorité, sauvegarde) |
 | `maitre-tacticien` |  | §537 | standing mastery per weapon, chosen from the token menu (issue #160) |

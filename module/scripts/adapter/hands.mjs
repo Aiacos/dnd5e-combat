@@ -14,7 +14,7 @@ import { carriedLightOf, carriedLightEffect } from "./carried-lights.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { waivedFor } from "./components.mjs";
-import { somaticBlocked, handsCheckedFor, spellWeaponGrip, spellWeaponHeld, stackHands } from "../core/hands.mjs";
+import { somaticBlocked, handsCheckedFor, spellWeaponGrip, allHeld, replacedSpellWeapon, stackHands } from "../core/hands.mjs";
 import { traceRuleOf, spellWeapons } from "./traces.mjs";
 import { grapplingMarksOf, grapplesByHand } from "./grapple.mjs";
 
@@ -35,6 +35,18 @@ function heldFocusIds() {
   return ids;
 }
 
+/**
+ * §642: does the actor carry a holy symbol in the form of an emblem (« borne on fabric or a Shield », 2024)? The Shield in hand then
+ * bears it and is a held focus. Read like the held foci: dnd5e's own emblem document (`CONFIG.DND5E.focusTypes.<type>.itemIds.emblem`).
+ */
+function bearsEmblem(actor) {
+  const ids = new Set();
+  for ( const type of Object.values(CONFIG.DND5E?.focusTypes ?? {}) ) {
+    if ( type.itemIds?.emblem ) ids.add(String(type.itemIds.emblem).split(".").pop());
+  }
+  return ids.size ? (actor?.items ?? []).some(i => ids.has(sourceId(i)) && ((Number(i.system?.quantity ?? 1) || 0) > 0)) : false;
+}
+
 /** L'id du document de compendium d'où vient l'item (« phbafcCrystal000 »), ou null. */
 function sourceId(item) {
   const source = item?._stats?.compendiumSource ?? item?.flags?.core?.sourceId ?? null;
@@ -51,11 +63,12 @@ function uiHands(actor) {
 
 /**
  * Ce que l'acteur tient en main, pour incanter (core/hands.mjs `Held`). §592: a stack of two or more that Combat UI holds in both hands
- * takes both (`stackHands`).
+ * takes both (`stackHands`). §642: the Shield of a creature that carries an emblem bears it — a held focus.
  * @param {Actor5e} actor
  */
 export function castingHands(actor) {
   const foci = heldFocusIds();
+  let emblem;   // read once, when a shield is met
   const held = [];
   let inSet;   // read once, when a stack is met
   for ( const item of actor?.items ?? [] ) {
@@ -68,7 +81,7 @@ export function castingHands(actor) {
       if ( !twoHanded && ((Number(item.system.quantity) || 0) >= 2) ) hands = stackHands(item.id, item.system.quantity, inSet ??= uiHands(actor));
       held.push({ id: item.id, name: item.name, hands, twoHanded, focus: !!props?.has?.("foc"), armament: true });
     }
-    else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ id: item.id, name: item.name, hands: 1, armament: true });
+    else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ id: item.id, name: item.name, hands: 1, armament: true, ...((emblem ??= bearsEmblem(actor)) ? { focus: true } : {}) });
     else if ( carriedLightOf(item) && carriedLightEffect(item) ) held.push({ id: item.id, name: item.name, hands: 1 });
     else if ( foci.has(sourceId(item)) ) held.push({ id: item.id, name: item.name, hands: 1, focus: true });
   }
@@ -76,29 +89,36 @@ export function castingHands(actor) {
 }
 
 /**
- * §149, §584: everything that takes a hand, for the grip of a Versatile weapon — what is held for casting (`castingHands`: weapons,
- * shield, lit light, held focus), plus a spell weapon in hand (Flame Blade, Produce Flame: its trace) and a creature grappled by hand.
- * The casting check keeps `castingHands` alone: a spell weapon recast takes no new hand (§567), and the casting rules were not asked to
- * change.
+ * §149, §584, §642: everything that takes a hand, the one list every hand rule reads (core/hands.mjs `allHeld`) — what is held for
+ * casting (`castingHands`: weapons, shield, lit light, held focus), a spell weapon in hand (Flame Blade, Produce Flame: its trace) and
+ * a creature grappled by hand. Read by the grip of a Versatile weapon, the Somatic component, the hand question of a spell weapon, the
+ * return of the object put away, the lighting of a carried light. `except`: the item id of the spell being cast or used — its own
+ * spell weapon is left out (cast again, it takes no new hand, §567).
  * @param {Actor5e} actor
+ * @param {{except?: string|null}} [options]
  */
-export function handsHeld(actor) {
-  const held = castingHands(actor);
-  for ( const w of spellWeapons(actor) ) held.push({ id: w.itemId, name: w.name, hands: 1 });
-  for ( const mark of grapplingMarksOf(actor) ) {
-    if ( grapplesByHand(mark) ) held.push({ id: mark.id, name: mark.name, hands: 1 });
-  }
-  return held;
+export function handsHeld(actor, { except=null }={}) {
+  return allHeld({
+    casting: castingHands(actor),
+    weapons: spellWeapons(actor),
+    grapples: grapplingMarksOf(actor).filter(grapplesByHand).map(mark => ({ id: mark.id, name: mark.name })),
+    except
+  });
 }
 
 function settingOf() {
   try { return game.settings.get(MODULE_ID, SOMATIC_HANDS_SETTING) ?? "pc"; } catch { return "pc"; }
 }
 
+/** Is the hands rule on for this actor (world setting `somaticHands`)? */
+export const handsChecked = actor => !!actor && handsCheckedFor(settingOf(), actor.type === "character");
+
 /**
  * Le refus « pas de main libre » de cette utilisation, ou null. Lancer un sort par un objet qui en dispense : la copie « cast » de dnd5e
  * ne garde que les composantes restantes (`spell.properties`, dnd5e.mjs:21874, :22118) — elle n'a plus `somatic`.
  * §567: `setAside` — the id of an object put away for a spell weapon (chosen before the cast): it no longer takes a hand.
+ * §642 (user's decision, 2026-12-06): another spell weapon in hand and a creature grappled by hand take a hand too (`handsHeld`); a
+ * spell weapon counts as a weapon for War Caster, a grappled creature does not.
  * @param {Activity} activity
  * @param {{setAside?: string|null, usageConfig?: object|null}} [options]  `usageConfig`: whether this use spends a slot (lot 6).
  * @returns {{items: string[]}|null}
@@ -113,7 +133,7 @@ export function somaticBlockOf(activity, { setAside=null, usageConfig=null }={})
     spell: true,
     somatic: !!props?.has?.("somatic"),
     material: !!props?.has?.("material"),
-    held: castingHands(actor).filter(h => !setAside || (h.id !== setAside)),
+    held: handsHeld(actor, { except: item.id }).filter(h => !setAside || (h.id !== setAside)),
     freeSomatic: (actor.items ?? []).some(i => contentOf(i).entry?.freeSomatic === true),
     // Sort subtil : « sans composante verbale, somatique ni matérielle » (Métamagie, retenue sur l'ensorceleur jusqu'au sort suivant).
     waived: ((item.type === "spell") && pendingMetamagic(actor).includes("subtle"))
@@ -137,6 +157,7 @@ export function castsSpellWeapon(activity) {
  * this actor, a hand already free), else `{ choices }`: the held objects that can be put away for the blade, `{ id, name }`. A spell
  * weapon of the same spell already in hand (cast again) takes no new hand: nothing is asked. §640: another spell weapon in hand (a
  * Produce Flame flame when Flame Blade is cast) holds a hand too, and is one of the choices: put away, its spell ends (`leaveTrace`).
+ * §642: a creature grappled by hand holds a hand too and is never a choice — `choices` may be empty (cast anyway, or not at all).
  * @param {Activity} activity
  * @returns {{choices: {id: string, name: string}[]}|null}
  */
@@ -144,8 +165,20 @@ export function spellWeaponHandOf(activity) {
   const actor = activity?.actor;
   if ( !actor || !castsSpellWeapon(activity) ) return null;
   if ( !handsCheckedFor(settingOf(), actor.type === "character") ) return null;
-  const grip = spellWeaponGrip(spellWeaponHeld(castingHands(actor), spellWeapons(actor), activity.item?.id ?? null));
+  const grip = spellWeaponGrip(handsHeld(actor, { except: activity.item?.id ?? null }));
   return grip.free ? null : { choices: grip.choices.map(h => ({ id: h.id, name: h.name })) };
+}
+
+/**
+ * §642: the hands rule is off for this caster (an NPC by default) and a spell weapon is cast with both hands full — the id of the
+ * spell whose spell weapon the new one replaces (it ends, `leaveTrace`), or null. Nothing is asked.
+ * @param {Activity} activity
+ * @returns {string|null}
+ */
+export function spellWeaponReplacedBy(activity) {
+  const actor = activity?.actor;
+  if ( !actor || !castsSpellWeapon(activity) || handsChecked(actor) ) return null;
+  return replacedSpellWeapon(handsHeld(actor, { except: activity.item?.id ?? null }));
 }
 
 export function registerSomaticHandsSetting() {

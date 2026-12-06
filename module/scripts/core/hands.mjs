@@ -15,7 +15,11 @@
  *                                 objets ou plus tenue des deux mains, `stackHands`).
  * @property {boolean} [twoHanded] Arme « à deux mains » (propriété `two` de dnd5e).
  * @property {boolean} [focus]     Un focaliseur d'incantation tenu (bâton, baguette, orbe…).
- * @property {boolean} [armament]  Une arme ou un bouclier (ce que Mage de guerre couvre).
+ * @property {boolean} [armament]  Une arme ou un bouclier (ce que Mage de guerre couvre). §642: a spell weapon in hand too (Flame
+ *                                 Blade, the flame of Produce Flame: the user's decision, 2026-12-06).
+ * @property {boolean} [spellWeapon] §640: a spell weapon in hand (its `id` is the spell's item id).
+ * @property {boolean} [grapple]   §642: a creature grappled by hand.
+ * @property {boolean} [fixed]     §642: cannot be put away to free a hand (a grappled creature).
  */
 
 /** Mains prises pour incanter : une arme « à deux mains » n'en prend qu'une hors de l'attaque. */
@@ -58,29 +62,48 @@ export const wieldingHands = h => (h.twoHanded ? 2 : Math.max(0, Number(h.hands)
 
 /**
  * §567: does a spell weapon find a free hand, and if not, what can be put away to free one? `free`: a hand is free (nothing to ask).
- * `choices`: the held objects whose putting away frees a hand (a two-handed weapon; either of two one-handed objects). Pure.
+ * `choices`: the held objects whose putting away frees a hand (a two-handed weapon; either of two one-handed objects) — never what is
+ * `fixed` (§642: a creature grappled by hand). Pure.
  * @param {Held[]} held
  * @returns {{free: boolean, choices: Held[]}}
  */
 export function spellWeaponGrip(held=[]) {
   const used = (held ?? []).reduce((n, h) => n + wieldingHands(h), 0);
   if ( used < 2 ) return { free: true, choices: [] };
-  return { free: false, choices: held.filter(h => used - wieldingHands(h) < 2) };
+  return { free: false, choices: held.filter(h => !h.fixed && (used - wieldingHands(h) < 2)) };
 }
 
 /**
- * §640: what holds a hand when a spell weapon is cast — what is held for casting, plus the creature's other active spell weapons (a
- * Produce Flame flame in hand when Flame Blade is cast), marked `spellWeapon: true`. A spell weapon of the spell being cast is left out:
- * cast again, it takes no new hand (§567). Pure.
- * @param {Held[]} casting                              What is held for casting (adapter/hands.mjs `castingHands`).
- * @param {{itemId: string, name: string}[]} weapons    The active spell weapons (adapter/traces.mjs `spellWeapons`).
- * @param {string|null} castItemId                      The id of the spell being cast.
+ * §642 (on §584, §640): the one list of what holds a hand — what is held for casting (weapons, shield, lit light, held focus), the
+ * active spell weapons (a Flame Blade, the flame of Produce Flame: one hand each, `spellWeapon`, counted as a weapon in hand,
+ * `armament`), the creatures grappled by hand (`grapple`, `fixed`). `except`: the spell being cast or used — its own spell weapon is
+ * left out (cast again, it takes no new hand, §567; its attack is made with it). Pure.
+ * @param {object} lists
+ * @param {Held[]} [lists.casting]                              What is held for casting (adapter/hands.mjs `castingHands`).
+ * @param {{itemId: string, name: string}[]} [lists.weapons]    The active spell weapons (adapter/traces.mjs `spellWeapons`).
+ * @param {{id: string, name: string}[]} [lists.grapples]       The creatures grappled by hand.
+ * @param {string|null} [lists.except]                          The item id of the spell being cast.
  * @returns {Held[]}
  */
-export function spellWeaponHeld(casting, weapons, castItemId) {
-  const others = (weapons ?? []).filter(w => w?.itemId && (w.itemId !== castItemId))
-    .map(w => ({ id: w.itemId, name: w.name, hands: 1, spellWeapon: true }));
-  return [...(casting ?? []), ...others];
+export function allHeld({ casting=[], weapons=[], grapples=[], except=null }={}) {
+  return [
+    ...(casting ?? []),
+    ...(weapons ?? []).filter(w => w?.itemId && (w.itemId !== except))
+      .map(w => ({ id: w.itemId, name: w.name, hands: 1, armament: true, spellWeapon: true })),
+    ...(grapples ?? []).map(g => ({ id: g.id, name: g.name, hands: 1, grapple: true, fixed: true }))
+  ];
+}
+
+/**
+ * §642: the hands rule is off for this creature and a spell weapon is cast with both hands full — nothing is asked, but another spell
+ * weapon in hand cannot stay active without a hand: the id of the one the new weapon replaces (its spell ends), or null (a hand is
+ * free, or no other spell weapon is held: the interface picks a hand, as before). Pure.
+ * @param {Held[]} held
+ * @returns {string|null}
+ */
+export function replacedSpellWeapon(held=[]) {
+  if ( spellWeaponGrip(held).free ) return null;
+  return (held ?? []).find(h => h.spellWeapon && h.id)?.id ?? null;
 }
 
 /**

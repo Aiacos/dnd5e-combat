@@ -100,9 +100,12 @@ export function carriedLightState(item) {
  * ses changements `token.light.*` (rayons convertis dans l'unité de la scène) et, §121, la durée qui lui reste : le cœur V14 le
  * marque expiré quand le temps du monde l'atteint (runtime/lights.mjs le consume alors). Une lampe vide prend d'abord une flasque
  * d'huile au porteur. Éteindre note sur l'item le temps restant, que le rallumage reprend.
+ * §642: `held` — what the bearer holds beside this source (adapter/hands.mjs `handsHeld`: a spell weapon, a held focus, a creature
+ * grappled by hand take a hand too); without it, `heldItems`.
+ * @param {{held?: ((actor: Actor, except: Item) => {name: string, hands: number}[])|null}} [options]
  * @returns {Promise<{changed: boolean, lit?: boolean, left?: number|null, refilled?: string|null, reason?: string}>}
  */
-export async function setCarriedLight(item, on) {
+export async function setCarriedLight(item, on, { held: heldOf=null }={}) {
   const rule = carriedLightOf(item);
   const actor = item?.actor;
   if ( !rule || !actor ) return { changed: false, reason: "notLight" };
@@ -119,7 +122,7 @@ export async function setCarriedLight(item, on) {
   // §121 : une source allumée se tient en main — il en faut une de libre, sauf si elle est déjà équipée (torche d'un jeu d'armes).
   const wasEquipped = !!item.system.equipped;
   if ( !wasEquipped ) {
-    const held = heldItems(actor, item);
+    const held = heldOf ? heldOf(actor, item) : heldItems(actor, item);
     if ( handsOf(held).free < 1 ) return { changed: false, reason: "noHand", held: held.map(h => h.name) };
   }
   const full = burnSeconds(rule.burn);

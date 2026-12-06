@@ -11,6 +11,7 @@ import { lightUpRegion, followRegion, extinguishRegion, addEffectLight, placeLig
 import { burnParts } from "../core/light.mjs";
 import { concentrationEffectOf } from "../adapter/concentration.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
+import { handsHeld } from "../adapter/hands.mjs";
 import { invalidateVision } from "../adapter/vision.mjs";
 import { veilOnCreate, veilExisting, unveil, isRevealEffect } from "../adapter/reveal.mjs";
 import { route } from "./router.mjs";
@@ -79,7 +80,8 @@ export function burnLabel(seconds) {
 export async function toggleCarriedLight(item, on=null) {
   if ( !item?.actor?.isOwner || !carriedLightOf(item) ) return { changed: false, reason: "notLight" };
   const want = (on === null) ? !carriedLightEffect(item) : on;
-  const result = await setCarriedLight(item, want);
+  // §642: the one list of what is held — a spell weapon, a held focus, a creature grappled by hand take a hand too.
+  const result = await setCarriedLight(item, want, { held: (actor, except) => handsHeld(actor).filter(h => h.id !== except?.id) });
   const token = tokenOf(item.actor);
   if ( result.reason === "noFuel" ) {
     notice(token, loc("Lumiere.PasDeCombustible", { item: item.name }));

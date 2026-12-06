@@ -156,19 +156,24 @@ function durationOf(item) {
 /**
  * §640: ends another spell weapon put away for a new one (its hand chosen before the cast) — its trace goes the ordinary way (no
  * `replaced`: neighbours are told, the favorite DAS added is released), then its concentration if it has one. Active GM.
- * Resolves to true when `aside` was an active spell weapon (other than `cast`) and it was ended.
+ * §641: the object that spell weapon had itself put away (the sword put away for the flame) does not come back when it ends this way
+ * (`handedOver`, read by `bringBackSetAside`): the new spell weapon takes the same hand, and inherits that object to bring back at its
+ * own end. Resolves to the id of that inherited object, or null (none, gone from the sheet, or back in hand since).
  * @param {Actor} actor
- * @param {Item|null} aside   The item chosen to be put away.
- * @param {Item} cast         The spell being cast.
+ * @param {Item} aside   The spell of the spell weapon chosen to be put away.
+ * @returns {Promise<string|null>}
  */
-async function endSpellWeapon(actor, aside, cast) {
-  if ( !aside || (aside.id === cast?.id) || !traceRuleOf(aside)?.attack ) return false;
+async function endSpellWeapon(actor, aside) {
   const trace = traceOn(actor, aside);
-  if ( !trace ) return false;
+  if ( !trace ) return null;
+  // Read before anything is deleted: an interface puts its own set back in hand as soon as the trace goes.
+  const kept = trace.getFlag(MODULE_ID, "traceSetAside") ?? null;
+  const object = kept ? actor.items.get(kept) : null;
+  const inherited = (object && !traceRuleOf(object)?.attack && !object.system?.equipped) ? kept : null;
   const concentration = fromUuidSync(trace.getFlag(MODULE_ID, "traceConcentration") ?? "", { strict: false });
-  await trace.delete().catch(() => {});
+  await trace.delete({ [MODULE_ID]: { handedOver: true } }).catch(() => {});
   if ( concentration && actor.effects.has(concentration.id) ) await concentration.delete().catch(() => {});
-  return true;
+  return inherited;
 }
 
 /**
@@ -197,8 +202,10 @@ export async function leaveTrace(message) {
   let setAside = rule.attack ? (message.getFlag?.(MODULE_ID, "spellHand")?.setAside
     ?? previousEffects.map(e => e.getFlag(MODULE_ID, "traceSetAside")).find(Boolean) ?? null) : null;
   // §640: what was put away is another spell weapon (a Produce Flame flame when Flame Blade is cast) — its spell ends, before the new
-  // trace appears (an interface sees the flame leave the hand, then the blade come in it); nothing comes back at the end.
-  if ( setAside && await endSpellWeapon(actor, actor.items.get(setAside), item) ) setAside = null;
+  // trace appears (an interface sees the flame leave the hand, then the blade come in it). §641: the new trace inherits the object the
+  // ended one had put away (it takes the same hand), else keeps nothing — never a spell (the flame ended while the question was open).
+  const chosen = setAside ? actor.items.get(setAside) : null;
+  if ( chosen && traceRuleOf(chosen)?.attack ) setAside = (chosen.id === item.id) ? null : await endSpellWeapon(actor, chosen);
   if ( previous.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", previous, { [MODULE_ID]: { replaced: true } });
   const seconds = durationOf(item);
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [{
@@ -226,15 +233,16 @@ export async function leaveTrace(message) {
 /**
  * §567: a spell weapon's trace has ended — the object put away for it comes back in hand (equipped) when its hands are free again.
  * Not when the spell is cast again (the new trace keeps it), nor when the creature took something else in the meantime (switched to
- * its bow: the object stays away). Active GM. Resolves to the object brought back, or null.
+ * its bow: the object stays away), nor (§641) when the spell weapon was itself put away for another one (`handedOver`: that one takes
+ * its hand and inherits the object). Active GM. Resolves to the object brought back, or null.
  * @param {ActiveEffect} effect   The deleted trace.
- * @param {object} [options]      The deletion options (`{ "dnd5e-combat": { replaced } }`).
+ * @param {object} [options]      The deletion options (`{ "dnd5e-combat": { replaced, handedOver } }`).
  * @param {(actor: Actor) => object[]} held  What the creature holds now (adapter/hands.mjs `handsHeld`: §640, another spell weapon still in hand counts).
  */
 export async function bringBackSetAside(effect, options, held) {
   const id = effect?.getFlag?.(MODULE_ID, "traceSetAside");
   const actor = effect?.parent;
-  if ( !id || options?.[MODULE_ID]?.replaced || (actor?.documentName !== "Actor") ) return null;
+  if ( !id || options?.[MODULE_ID]?.replaced || options?.[MODULE_ID]?.handedOver || (actor?.documentName !== "Actor") ) return null;
   const item = actor.items.get(id);
   if ( !item || item.system?.equipped ) return null;
   const own = ((item.type === "weapon") && item.system.properties?.has?.("two")) ? 2 : 1;

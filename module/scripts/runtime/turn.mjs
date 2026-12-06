@@ -36,7 +36,7 @@ import { route } from "./router.mjs";
 import { log, loc, sleep, viaActiveGM } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/forced.mjs";
-import { somaticBlockOf, spellWeaponHandOf, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
+import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWeapon, handsChecked, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
 import { otherHandBusy as handsOtherBusy } from "../core/hands.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { endUsage } from "./lifecycle.mjs";
@@ -272,7 +272,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   if ( lacking && !missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k)) ) missing.keys.unshift(lacking);
   // §409 (issue #44) : composante somatique sans main libre.
   // §567: the object put away for a spell weapon (asked before the cast) frees its hand for the somatic component too.
-  const handsFull = (casting && !pilot) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null, usageConfig }) : null;
+  // §642: a spell weapon cast anyway with no hand to free — the rule is already overridden, no second window for the same hands.
+  const handsFull = (casting && !pilot && !usageConfig?.[MODULE_ID]?.spellHand?.forced) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null, usageConfig }) : null;
   // §22 : « en Rage, vous ne pouvez pas lancer de sorts ».
   const raging = isSpellCast(activity.item) && isRaging(activity.actor);   // §48 : lire un parchemin aussi
   // §163, §436 : Champ antimagie — aucun sort ne s'y lance ; §436 : ni activité d'objet magique (hors attaque d'arme : dnd5e retire déjà
@@ -501,16 +502,34 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   }
   // §567: a spell weapon (Flame Blade, Produce Flame) appears « in your free hand » — with both hands full, the caster first chooses
   // what to put away, or does not cast (nothing spent). Asked before anything else, then the use starts again with the answer.
-  if ( !usageConfig[MODULE_ID]?.spellHand ) {
-    const hand = spellWeaponHandOf(activity);
-    if ( hand ) {
-      askSpellWeaponHand(activity, hand.choices).then(setAside => {
-        if ( !setAside ) return;
-        relaunchUse(activity, { ...usageConfig, [MODULE_ID]: { ...(usageConfig?.[MODULE_ID] ?? {}), spellHand: { setAside } } },
-          dialogConfig, messageConfig);
+  // §641: an answer that no longer matches the hands (the flame chosen to be put away ended while the window was open, the object left
+  // the hand) is asked again — else the weapon would come into a hand that is not free.
+  // §642: nothing held can be put away (three objects, a creature grappled by hand) — cast anyway (the GM and the table are told), or not.
+  const answered = usageConfig[MODULE_ID]?.spellHand ?? null;
+  if ( castsSpellWeapon(activity) && handsChecked(activity.actor) ) {
+    const hand = (!answered || (typeof answered.setAside === "string")) ? spellWeaponHandOf(activity) : null;
+    if ( hand && (!answered || !hand.choices.some(c => c.id === answered.setAside)) ) {
+      askSpellWeaponHand(activity, hand.choices).then(answer => {
+        if ( !answer ) return;
+        const mine = { ...(usageConfig?.[MODULE_ID] ?? {}), spellHand: { setAside: answer.setAside, ...(answer.forced ? { forced: true } : {}) } };
+        if ( answer.forced ) {
+          const reasons = [loc("SpellWeaponHand.NoHand", { weapon: activity.item.name })];
+          mine.overridden = overriddenFlag([...(mine.overridden ?? []), ...reasons]);
+          reportForced({ actor: activity.actor, item: activity.item, reasons, token: usageToken(activity) })
+            .catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
+        }
+        relaunchUse(activity, { ...usageConfig, [MODULE_ID]: mine }, dialogConfig, messageConfig);
       }).catch(err => console.error(`${MODULE_ID} | spell weapon hand`, err));
       return false;
     }
+    // §641: a hand is free now — the answer has nothing left to put away.
+    if ( !hand && (typeof answered?.setAside === "string") ) usageConfig[MODULE_ID].spellHand = { setAside: null };
+  }
+  // §642: the hands rule is off for this caster (an NPC by default) — nothing is asked, but another spell weapon in the hands the new
+  // one fills ends with it (it would stay active without a hand).
+  else if ( !answered ) {
+    const replaced = spellWeaponReplacedBy(activity);
+    if ( replaced ) usageConfig[MODULE_ID] = { ...(usageConfig[MODULE_ID] ?? {}), spellHand: { setAside: replaced } };
   }
   for ( const key of ["choice", "attackMode", "saveChoice", "legendary", "autoReact", "recast", "cost", "damageType", "order", "cleave", "metamagic", "basicChoice", "ammunition", "overridden", "forcedThrough", "potionMode", "administer", "spellHand"] ) {
     const value = usageConfig[MODULE_ID]?.[key];
@@ -619,10 +638,10 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
  * §567: the window « what do you put away? » before a spell weapon is cast with both hands full — one button per object that frees a
  * hand, and « do not cast ». A combat window like the others: its countdown (the world's window delay, or none), its line in the GM
  * queue (`awaiting`: the player's line, forceable; the GM's own line, answerable from the queue). At the end of the delay, or forced:
- * not cast — nothing is spent.
+ * not cast — nothing is spent. §642: when nothing held can be put away (`choices` empty), « cast anyway » — the rule is overridden.
  * @param {Activity} activity
  * @param {{id: string, name: string}[]} choices
- * @returns {Promise<string|null>}  The id of the object put away, or null (not cast).
+ * @returns {Promise<{setAside: string|null, forced: boolean}|null>}  The object put away (its id; none when forced), or null (not cast).
  */
 async function askSpellWeaponHand(activity, choices) {
   const actor = activity.actor;
@@ -630,15 +649,17 @@ async function askSpellWeaponHand(activity, choices) {
   const title = `${activity.item.name} — ${actor?.name ?? ""}`;
   const buttons = choices.map((c, i) => ({ action: `aside-${c.id}`, label: loc("SpellWeaponHand.PutAway", { name: c.name }),
     icon: "fa-solid fa-hand", default: i === 0 }));
-  buttons.push({ action: "cancel", label: loc("SpellWeaponHand.Cancel"), icon: "fa-solid fa-xmark" });
+  if ( !choices.length ) buttons.push({ action: "force", label: loc("SpellWeaponHand.Anyway"), icon: "fa-solid fa-triangle-exclamation" });
+  buttons.push({ action: "cancel", label: loc("SpellWeaponHand.Cancel"), icon: "fa-solid fa-xmark", default: !choices.length });
   const choice = await timedWait({
     window: { title },
-    content: `<p>${esc(loc("SpellWeaponHand.Question", { weapon: activity.item.name }))}</p>`,
+    content: `<p>${esc(loc(choices.length ? "SpellWeaponHand.Question" : "SpellWeaponHand.NoChoice", { weapon: activity.item.name }))}</p>`,
     buttons
   }, { fallback: "cancel", awaiting: { actor, kind: "choice" } });
   const id = (typeof choice === "string") && choice.startsWith("aside-") ? choice.slice(6) : null;
-  log(`${actor?.name ?? "?"}: ${activity.item.name} — ${id ? `${actor?.items.get(id)?.name ?? id} put away` : "not cast (no free hand)"}`);
-  return id;
+  const forced = choice === "force";
+  log(`${actor?.name ?? "?"}: ${activity.item.name} — ${id ? `${actor?.items.get(id)?.name ?? id} put away` : (forced ? "cast anyway, no free hand" : "not cast (no free hand)")}`);
+  return (id || forced) ? { setAside: id, forced } : null;
 }
 
 /**
