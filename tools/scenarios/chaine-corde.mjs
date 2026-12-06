@@ -27,8 +27,9 @@ export default {
       { identifier: "chain", uuid: GEAR + "phbagChain000000", dc: 13, escapeDc: 18, skill: "ath" },
       { identifier: "rope", uuid: GEAR + "phbagRope0000000", dc: 10, escapeDc: 15, skill: "slt" }
     ] ) {
-      await ctx.ensureItem(fighter, uuid);
-      const itemId = await ctx.itemId(fighter.id, identifier);
+      // A fresh copy, lent by its uuid: a Rope already on the sheet (an Explorer's Pack) predates the engine's data fix and has no
+      // "Bound" effect until the world diagnostic fixes it.
+      const itemId = await ctx.ensureItem(fighter, uuid, { byUuid: true });
       const activityId = (identifier === "chain") ? "nkqvEiPdXCyiJ9ub" : "Y0LvyxjfVHNbp4CG";
 
       // 1. Bind, until the check succeeds. The engine logs "<item>: <actor> <skill> <total> vs DC <dc> → win|lose".
