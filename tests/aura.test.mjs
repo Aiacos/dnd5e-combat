@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../module/scripts/core/aura.mjs";
+import { auraRecipients, wantedAuraEffects, planAuraChanges, bearerGetsCopy } from "../module/scripts/core/aura.mjs";
 import { AURAS } from "../module/scripts/content/auras.mjs";
 import { validateEntry } from "../module/scripts/core/content.mjs";
 
@@ -121,5 +121,26 @@ describe("Arme d'alerte (SRD 5.2) : l'Avantage à l'Initiative va aussi aux alli
   });
   it("l'entrée est valide", () => {
     expect(validateEntry({ aura })).toEqual([]);
+  });
+});
+
+describe("bearerGetsCopy — an activity effect is never transferred to the bearer (Aura of Warding)", () => {
+  it("an ally aura whose effect an activity names covers its bearer", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, true)).toBe(true);
+    expect(bearerGetsCopy({ includeSelf: false }, true)).toBe(true);
+  });
+  it("a transferred effect keeps the bearer out of its own copies (Aura of Protection)", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, false)).toBe(false);
+  });
+  it("includeSelf stays true whatever the effect", () => {
+    expect(bearerGetsCopy({ includeSelf: true, affects: "ally" }, false)).toBe(true);
+  });
+  it("an aura for the summoner or for enemies does not reach its bearer", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "summoner" }, true)).toBe(false);
+    expect(bearerGetsCopy({ includeSelf: false, affects: "enemy" }, true)).toBe(false);
+  });
+  it("the Paladin then receives the Aura of Warding with his allies", () => {
+    const source = paladin({ key: "aura-of-warding", includeSelf: bearerGetsCopy({ includeSelf: false, affects: "ally" }, true) });
+    expect(auraRecipients(source, [at("T.pal", 0), at("T.mage", 5), at("T.loin", 15)])).toEqual(["T.pal", "T.mage"]);
   });
 });

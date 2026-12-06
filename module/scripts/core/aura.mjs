@@ -22,6 +22,19 @@ import { alliedSides } from "./factions.mjs";
  */
 
 /**
+ * Does the bearer get a copy of its own aura? `includeSelf: false` means the bearer already has the item's effect, transferred by
+ * dnd5e. An effect that one of the item's activities names is an "activity effect": dnd5e never transfers it (6.1.2, `dnd5e.mjs:7093`,
+ * `prepareBaseData` / `isOnActivity`), so an ally aura copies it on its bearer too — Aura of Warding of the Player's Handbook 3.0.0,
+ * whose resistances sit in the effect of its "Grant Resistances" activity (Discord, Ceddy, 2026-12-05).
+ * @param {{includeSelf?: boolean, affects?: string}} aura
+ * @param {boolean} activityEffect  The copied effect is an activity effect of the item.
+ */
+export function bearerGetsCopy(aura, activityEffect) {
+  if ( aura.includeSelf === true ) return true;
+  return !!activityEffect && ((aura.affects ?? "ally") === "ally");
+}
+
+/**
  * Qui reçoit l'aura d'une source, parmi des tokens dont on connaît la distance à cette source.
  * `lineOfEffect` : false exclut (abri total entre les deux), null ou absent n'exclut pas ; `type` : type de créature.
  */

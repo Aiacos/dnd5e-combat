@@ -13,6 +13,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { AURA_AFFECTS } from "../core/content.mjs";
+import { bearerGetsCopy } from "../core/aura.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { summonInfoOf } from "./triggers.mjs";
@@ -137,8 +138,10 @@ function auraOfItem(item, actor, declared) {
     console.warn(`${MODULE_ID} | aura "${item.name}" of ${actor.name} ignored: ${(effect || merged.changes) ? "unknown radius" : "no effect to copy"}`);
     return null;
   }
+  // An activity effect is never transferred to the bearer by dnd5e: the bearer of an ally aura gets the copy too (Aura of Warding).
+  const includeSelf = bearerGetsCopy(merged, !!effect && (effect.system?.isOnActivity === true));
   // §159 : `effect` (l'id du contenu, dans `merged`) ne doit pas remplacer l'effet trouvé.
-  return { item, key: item.system.identifier ?? item.id, ...merged, effect };
+  return { item, key: item.system.identifier ?? item.id, ...merged, includeSelf, effect };
 }
 
 const changesOf = data => data.system?.changes ?? data.changes ?? [];
