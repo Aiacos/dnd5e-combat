@@ -2503,6 +2503,7 @@
   "DND5ECOMBAT.FinGenerique.allyDamages": "{item} termina: un alleato dell'incantatore ha ferito {name}.",
   "DND5ECOMBAT.FinGenerique.unperceived": "{item} termina: {name} non può più né vedere né sentire la sua fonte.",
   "DND5ECOMBAT.FinGenerique.reused": "{item} termina per {name}: è stato usato di nuovo.",
+  "DND5ECOMBAT.FinGenerique.leavesArea": "{item} termina: {name} ha lasciato la sua area.",
   "DND5ECOMBAT.OrigineChoisie.Question": "Da chi proviene {effect} su {name}?",
   "DND5ECOMBAT.OrigineChoisie.Carte": "{effect} su {name} proviene da {origin}.",
   "DND5ECOMBAT.Minuterie.Secondes": "s",

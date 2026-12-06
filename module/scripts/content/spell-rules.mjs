@@ -503,7 +503,10 @@ export const SPELL_RULES = Object.freeze({
   // Petite hutte (SRD 5.2) : « les sorts de niveau 3 ou moins ne peuvent pas être lancés à travers elle, et les effets de tels
   // sorts ne peuvent pas s'y étendre » — le même `globe`, au niveau 3. Le sort n'a ni concentration ni effet dans la donnée : une
   // marque créée, reliée à l'activité et posée sur le lanceur (`ranges` : sur soi) tient le globe, pour la durée du sort.
+  // Discord 2026-12-06 (Buck): the mark also holds the Emanation (adapter/held-areas.mjs) — removing one removes the other. "The spell
+  // ends early if you leave the Emanation or if you cast it again": `leavesArea`, `reused`.
   "tiny-hut": { globe: { radius: 10, units: "ft", maxLevel: 3 }, ranges: { dnd5eactivity000: { units: "self" } },
+    endsWhen: { leavesArea: true, reused: true },
     dataFixes: [{ effect: "dasTinyHut000000", create: { name: "Tiny Hut", type: "base", transfer: false, disabled: false,
       statuses: [], duration: { value: 8, units: "hours" }, system: { changes: [] } } },
     { path: "system.activities.dnd5eactivity000.effects", from: [], value: [{ _id: "dasTinyHut000000" }] }] },

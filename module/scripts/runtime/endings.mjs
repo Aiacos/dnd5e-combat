@@ -33,6 +33,8 @@ import { risingAtZero } from "../adapter/rise.mjs";
 import { concentrationOn } from "../adapter/summons.mjs";
 import { comesFromItemEffect } from "../adapter/triggers.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";
+import { isInside } from "../adapter/areas.mjs";
+import { leftHeldAreas } from "../adapter/held-areas.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
@@ -170,7 +172,7 @@ export async function switchOffProfile(effect) {
  * Met fin à l'effet — ou, `spell`, au sort entier : sa concentration (dnd5e retire alors les effets qui en dépendent), sinon ses
  * effets sur chaque créature de la scène. Une carte de chat le dit à toute la table.
  * @param {{actor, effect, item, rule}} entry
- * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"|"unperceived"|"reused"|string} reason
+ * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"|"unperceived"|"reused"|"leavesArea"|string} reason
  * @param {Set<string>} done  Les sorts déjà terminés pendant ce passage.
  */
 async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
@@ -372,13 +374,16 @@ async function onMoveToken(tokenDoc) {
   const scene = tokenDoc.parent;
   const moved = tokenDoc.actor;
   if ( !moved ) return;
-  const entries = endingEffects(sceneActorsOf(scene)).filter(e => (e.rule.apart || e.rule.unperceived)
-    && ((e.actor === moved) || (e.item.actor === moved)));
+  const entries = endingEffects(sceneActorsOf(scene)).filter(e => ((e.rule.apart || e.rule.unperceived)
+    && ((e.actor === moved) || (e.item.actor === moved))) || (e.rule.leavesArea && (e.actor === moved)));
   if ( !entries.length ) return;
   return enqueue(`endsWhen:apart:${scene.id}`, async () => {
     const done = new Set();
     for ( const e of entries ) {
-      if ( e.rule.apart && ((e.rule.apart.at ?? "move") === "move") && apartTooFar(e, scene) ) await endEntry(e, "apart", scene, done);
+      // `leavesArea`: the bearer now stands outside every area its mark holds (Tiny Hut), judged once the move is laid down.
+      if ( e.rule.leavesArea && (e.actor === moved) && (tokenDoc.movement?.state !== "pending")
+        && leftHeldAreas(e.effect, tokenDoc, isInside) ) await endEntry(e, "leavesArea", scene, done);
+      else if ( e.rule.apart && ((e.rule.apart.at ?? "move") === "move") && apartTooFar(e, scene) ) await endEntry(e, "apart", scene, done);
       // Only when the bearer or the caster moves: walls stand still, and a creature in between blocks neither sight nor sound.
       else if ( e.rule.unperceived && unperceivedBy(e, scene) ) await endEntry(e, "unperceived", scene, done);
     }

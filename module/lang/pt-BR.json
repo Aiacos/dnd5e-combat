@@ -2500,6 +2500,7 @@
   "DND5ECOMBAT.FinGenerique.tempHpGone": "{item} termina para {name}, cujos pontos de vida temporários acabaram.",
   "DND5ECOMBAT.FinGenerique.unperceived": "{item} termina: {name} não pode mais ver nem ouvir sua fonte.",
   "DND5ECOMBAT.FinGenerique.reused": "{item} termina para {name}: foi usado novamente.",
+  "DND5ECOMBAT.FinGenerique.leavesArea": "{item} termina: {name} saiu da sua área.",
   "DND5ECOMBAT.OrigineChoisie.Question": "De quem vem {effect} sobre {name}?",
   "DND5ECOMBAT.OrigineChoisie.Carte": "{effect} sobre {name} vem de {origin}.",
   "DND5ECOMBAT.Marque.Immunite": "Imune (sucesso na salvaguarda)",

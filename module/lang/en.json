@@ -2727,6 +2727,7 @@
   "DND5ECOMBAT.FinGenerique.allyDamages": "{item} ends: an ally of the caster hurt {name}.",
   "DND5ECOMBAT.FinGenerique.unperceived": "{item} ends: {name} can neither see nor hear its source.",
   "DND5ECOMBAT.FinGenerique.reused": "{item} ends for {name}: it was used again.",
+  "DND5ECOMBAT.FinGenerique.leavesArea": "{item} ends: {name} left its area.",
   "DND5ECOMBAT.OrigineChoisie.Question": "Who does {effect} on {name} come from?",
   "DND5ECOMBAT.OrigineChoisie.Carte": "{effect} on {name} comes from {origin}.",
   "DND5ECOMBAT.Minuterie.Secondes": "s",

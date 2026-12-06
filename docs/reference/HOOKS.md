@@ -241,40 +241,41 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 12. Warding Bond: foreign damage sharing not disarmed _(MJ)_
 13. vision: sources to rebuild
 14. vision: declared senses to read again
-15. banishment: target not removed from the scene _(MJ)_
-16. auras: recalculation requested
-17. emanation on death _(MJ)_
-18. regeneration: automatic Dead removed _(MJ)_
-19. Quivering Palm: one creature at a time _(MJ)_
-20. feat effect not synced _(MJ)_
-21. effect end when Incapacitated: not played _(MJ)_
-22. features held by Rage not synced _(MJ)_
-23. Rage: end on condition not evaluated _(MJ)_
-24. swallow: effect not tracked _(MJ)_
-25. grapple: does it still hold? _(MJ)_
-26. grapple: grappler's mark _(MJ)_
-27. grapple: only one creature at a time not enforced _(MJ)_
-28. Prone: crawl mode not set or not removed _(MJ)_
-29. climbing: fall not triggered _(MJ)_
-30. fall: not triggered automatically _(MJ)_
-31. burning: flammable zone not ignited on catching fire _(MJ)_
-32. effect origins not loaded
-33. chosen origin of an effect: not asked _(MJ)_
-34. Exhaustion: level not raised by an item effect _(MJ)_
-35. Blink: permanent Ethereal not removed _(MJ)_
-36. Levitate: not lifted _(MJ)_
-37. passive perception _(MJ)_
-38. hearing: ranges to read again
-39. enchanted weapon: light not updated _(MJ)_
-40. invisibility: not suspended _(MJ)_
-41. Wild Shape: end if Incapacitated _(MJ)_
-42. floating texts: effect
-43. perception: Devil's Sight or blind hearing not granted after an update
-44. perception: hearing mark not drawn
-45. perception: display not refreshed
-46. ethereal: view not updated
-47. ethereal: movement action not switched _(MJ)_
-48. sneak: cones redrawn
+15. area: not tied to its caster's mark _(MJ)_
+16. banishment: target not removed from the scene _(MJ)_
+17. auras: recalculation requested
+18. emanation on death _(MJ)_
+19. regeneration: automatic Dead removed _(MJ)_
+20. Quivering Palm: one creature at a time _(MJ)_
+21. feat effect not synced _(MJ)_
+22. effect end when Incapacitated: not played _(MJ)_
+23. features held by Rage not synced _(MJ)_
+24. Rage: end on condition not evaluated _(MJ)_
+25. swallow: effect not tracked _(MJ)_
+26. grapple: does it still hold? _(MJ)_
+27. grapple: grappler's mark _(MJ)_
+28. grapple: only one creature at a time not enforced _(MJ)_
+29. Prone: crawl mode not set or not removed _(MJ)_
+30. climbing: fall not triggered _(MJ)_
+31. fall: not triggered automatically _(MJ)_
+32. burning: flammable zone not ignited on catching fire _(MJ)_
+33. effect origins not loaded
+34. chosen origin of an effect: not asked _(MJ)_
+35. Exhaustion: level not raised by an item effect _(MJ)_
+36. Blink: permanent Ethereal not removed _(MJ)_
+37. Levitate: not lifted _(MJ)_
+38. passive perception _(MJ)_
+39. hearing: ranges to read again
+40. enchanted weapon: light not updated _(MJ)_
+41. invisibility: not suspended _(MJ)_
+42. Wild Shape: end if Incapacitated _(MJ)_
+43. floating texts: effect
+44. perception: Devil's Sight or blind hearing not granted after an update
+45. perception: hearing mark not drawn
+46. perception: display not refreshed
+47. ethereal: view not updated
+48. ethereal: movement action not switched _(MJ)_
+49. sneak: cones redrawn
 
 ### `createActor`
 
@@ -414,34 +415,35 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. cover preview: not refreshed after a cover status
 9. vision: sources to rebuild
 10. vision: declared senses to read again
-11. banishment: target not returned _(MJ)_
-12. granted activity not removed _(MJ)_
-13. auras: recalculation requested
-14. feat effect not synced _(MJ)_
-15. effect end: next effect not applied _(MJ)_
-16. features held by Rage not synced _(MJ)_
-17. swallow: the swallowed creature doesn't leave _(MJ)_
-18. grapple: does it still hold? _(MJ)_
-19. grapple: grappler's mark _(MJ)_
-20. Prone: crawl mode not set or not removed _(MJ)_
-21. climbing: fall not triggered _(MJ)_
-22. fall: not triggered automatically _(MJ)_
-23. Ready: broken concentration not noted _(MJ)_
-24. temporary Exhaustion not taken back _(MJ)_
-25. Levitate: not brought down _(MJ)_
-26. passive perception _(MJ)_
-27. hearing: ranges to read again
-28. enchanted weapon: light not updated _(MJ)_
-29. invisibility: not restored _(MJ)_
-30. light source: remaining time not kept _(MJ)_
-31. tether: not forgotten _(MJ)_
-32. floating texts: effect
-33. perception: Devil's Sight or blind hearing not granted after an update
-34. perception: hearing mark not drawn
-35. perception: display not refreshed
-36. ethereal: view not updated
-37. ethereal: movement action not switched _(MJ)_
-38. sneak: cones redrawn
+11. area: not removed with its caster's mark _(MJ)_
+12. banishment: target not returned _(MJ)_
+13. granted activity not removed _(MJ)_
+14. auras: recalculation requested
+15. feat effect not synced _(MJ)_
+16. effect end: next effect not applied _(MJ)_
+17. features held by Rage not synced _(MJ)_
+18. swallow: the swallowed creature doesn't leave _(MJ)_
+19. grapple: does it still hold? _(MJ)_
+20. grapple: grappler's mark _(MJ)_
+21. Prone: crawl mode not set or not removed _(MJ)_
+22. climbing: fall not triggered _(MJ)_
+23. fall: not triggered automatically _(MJ)_
+24. Ready: broken concentration not noted _(MJ)_
+25. temporary Exhaustion not taken back _(MJ)_
+26. Levitate: not brought down _(MJ)_
+27. passive perception _(MJ)_
+28. hearing: ranges to read again
+29. enchanted weapon: light not updated _(MJ)_
+30. invisibility: not restored _(MJ)_
+31. light source: remaining time not kept _(MJ)_
+32. tether: not forgotten _(MJ)_
+33. floating texts: effect
+34. perception: Devil's Sight or blind hearing not granted after an update
+35. perception: hearing mark not drawn
+36. perception: display not refreshed
+37. ethereal: view not updated
+38. ethereal: movement action not switched _(MJ)_
+39. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 
@@ -509,15 +511,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. area: ended without its activity (zoneEnd) _(MJ)_
 2. area: bound effects not removed _(MJ)_
-3. area: walls not removed _(MJ)_
-4. wall: burning side not removed _(MJ)_
-5. Reverse Gravity: fall not applied _(MJ)_
-6. ground item: tile not removed _(MJ)_
-7. flammable: light or held creatures left behind _(MJ)_
-8. zone light not extinguished _(MJ)_
-9. vision: sources to rebuild
-10. perception: Devil's Sight or blind hearing not granted after an update
-11. perception: display not refreshed
+3. area: its caster's mark not removed _(MJ)_
+4. area: walls not removed _(MJ)_
+5. wall: burning side not removed _(MJ)_
+6. Reverse Gravity: fall not applied _(MJ)_
+7. ground item: tile not removed _(MJ)_
+8. flammable: light or held creatures left behind _(MJ)_
+9. zone light not extinguished _(MJ)_
+10. vision: sources to rebuild
+11. perception: Devil's Sight or blind hearing not granted after an update
+12. perception: display not refreshed
 
 ### `deleteTile`
 

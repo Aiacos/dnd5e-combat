@@ -891,7 +891,7 @@
  *                                               libre) quand ils tombent (Bannissement, Châtiment bannissant)
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true }
+ *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true, leavesArea?: true }
  *                                               §258 : fins génériques (core/endings.mjs, runtime/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
@@ -906,7 +906,9 @@
  *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons);
  *                                               `unperceived`: the bearer can neither see nor hear the caster, judged when a token
  *                                               moves and at each turn change (Hypnotic Presence); `reused`: the activity that placed
- *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again")
+ *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again"); `leavesArea`: the
+ *                                               bearer of a caster mark stands outside every area the mark holds (Tiny Hut: "the
+ *                                               spell ends if you leave the Emanation"; adapter/held-areas.mjs)
  *     effectThen?: { <id d'effet>: <id d'effet> }
  *                                               quand le premier effet de l'item cesse sur une créature, le second y est posé
  *                                               (Hâte : « quand le sort prend fin, la cible est Neutralisée… », §42.2)

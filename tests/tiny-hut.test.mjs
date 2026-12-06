@@ -15,6 +15,10 @@ describe("Petite hutte (SRD 5.2) : les sorts de niveau 3 ou moins n'y entrent pa
     expect(plan.create[0]).toMatchObject({ _id: "dasTinyHut000000", name: "Tiny Hut", duration: { value: 8, units: "hours" } });
     expect(plan.item).toEqual({ "system.activities.dnd5eactivity000.effects": [{ _id: "dasTinyHut000000" }] });
   });
+  it("ends when its caster leaves the Emanation or casts it again (Discord 2026-12-06)", () => {
+    expect(entry.endsWhen).toEqual({ leavesArea: true, reused: true });
+    expect(validateEntry({ endsWhen: { leavesArea: "yes" } }).join()).toMatch(/leavesArea: true or absent/);
+  });
   it("l'entrée est valide", () => {
     expect(validateEntry(entry)).toEqual([]);
   });

@@ -2727,6 +2727,7 @@
   "DND5ECOMBAT.FinGenerique.allyDamages": "{item} prend fin : un allié du lanceur a blessé {name}.",
   "DND5ECOMBAT.FinGenerique.unperceived": "{item} prend fin : {name} ne voit ni n'entend plus sa source.",
   "DND5ECOMBAT.FinGenerique.reused": "{item} cesse pour {name} : il vient d'être utilisé de nouveau.",
+  "DND5ECOMBAT.FinGenerique.leavesArea": "{item} prend fin : {name} a quitté sa zone.",
   "DND5ECOMBAT.OrigineChoisie.Question": "De qui vient {effect} sur {name} ?",
   "DND5ECOMBAT.OrigineChoisie.Carte": "{effect} sur {name} vient de {origin}.",
   "DND5ECOMBAT.Minuterie.Secondes": "s",

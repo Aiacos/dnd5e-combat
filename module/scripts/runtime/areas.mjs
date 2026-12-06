@@ -26,6 +26,7 @@ import { burnTick } from "./flammable.mjs";
 import { samePlane } from "../adapter/plane.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { tokenArt } from "../adapter/token-art.mjs";
+import { tieHeldRegions, removeHeldRegions, releaseHeldMark } from "../adapter/held-areas.mjs";
 const currentTurnKey = () => turnKeyOf(game.combat?.started ? game.combat.round : null, game.combat?.turn);
 
 /** Le token peut-il subir la zone ? Pas celui qui l'a posée depuis lui-même, pas un mort. */
@@ -431,6 +432,20 @@ export function registerAreas() {
   route("deleteRegion", onZoneEnd, { executor: true, label: "area: ended without its activity (zoneEnd)" });
   // §300 : les effets tenus par une zone (`zoneBound`) tombent hors d'elle.
   route("deleteRegion", region => releaseZoneBound(region.parent), { executor: true, label: "area: bound effects not removed" });
+  // Areas held by a caster mark, without concentration (Tiny Hut): the mark holds them, the mark going takes them, the last of them
+  // going takes the mark (adapter/held-areas.mjs).
+  route("createActiveEffect", async effect => {
+    const tied = await tieHeldRegions(effect);
+    if ( tied.length ) log(`${effect.parent?.name ?? "?"}: ${tied.length} area(s) held by "${effect.name}"`);
+  }, { executor: true, label: "area: not tied to its caster's mark" });
+  route("deleteActiveEffect", async effect => {
+    const removed = await removeHeldRegions(effect);
+    if ( removed ) log(`${effect.parent?.name ?? "?"}: ${removed} area(s) removed with "${effect.name}"`);
+  }, { executor: true, label: "area: not removed with its caster's mark" });
+  route("deleteRegion", async region => {
+    const mark = await releaseHeldMark(region);
+    if ( mark ) log(`area "${region.name}" gone: "${mark.name}" ends on ${mark.parent?.name ?? "?"}`);
+  }, { executor: true, label: "area: its caster's mark not removed" });
   route("moveToken", token => {
     if ( (token.movement?.state === "pending") || !lastingRegions(token.parent).length ) return;
     // Comme `syncZoneEffects` : une seconde plus tard, le déplacement est tout à fait posé.
