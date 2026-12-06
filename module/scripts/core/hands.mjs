@@ -69,6 +69,21 @@ export function spellWeaponGrip(held=[]) {
 }
 
 /**
+ * §640: what holds a hand when a spell weapon is cast — what is held for casting, plus the creature's other active spell weapons (a
+ * Produce Flame flame in hand when Flame Blade is cast), marked `spellWeapon: true`. A spell weapon of the spell being cast is left out:
+ * cast again, it takes no new hand (§567). Pure.
+ * @param {Held[]} casting                              What is held for casting (adapter/hands.mjs `castingHands`).
+ * @param {{itemId: string, name: string}[]} weapons    The active spell weapons (adapter/traces.mjs `spellWeapons`).
+ * @param {string|null} castItemId                      The id of the spell being cast.
+ * @returns {Held[]}
+ */
+export function spellWeaponHeld(casting, weapons, castItemId) {
+  const others = (weapons ?? []).filter(w => w?.itemId && (w.itemId !== castItemId))
+    .map(w => ({ id: w.itemId, name: w.name, hands: 1, spellWeapon: true }));
+  return [...(casting ?? []), ...others];
+}
+
+/**
  * §149, §584: is the other hand busy for an attack with the weapon `weaponId`? Anything else held takes a hand — a weapon, a
  * shield, a lit light, a held focus, a spell weapon, a creature grappled by hand (`handsHeld`, adapter/hands.mjs): the same list as for
  * casting, so a torch or an orb in the other hand keeps a Versatile weapon in one hand. Pure.

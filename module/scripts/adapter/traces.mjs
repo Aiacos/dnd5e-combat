@@ -154,6 +154,24 @@ function durationOf(item) {
 }
 
 /**
+ * §640: ends another spell weapon put away for a new one (its hand chosen before the cast) — its trace goes the ordinary way (no
+ * `replaced`: neighbours are told, the favorite DAS added is released), then its concentration if it has one. Active GM.
+ * Resolves to true when `aside` was an active spell weapon (other than `cast`) and it was ended.
+ * @param {Actor} actor
+ * @param {Item|null} aside   The item chosen to be put away.
+ * @param {Item} cast         The spell being cast.
+ */
+async function endSpellWeapon(actor, aside, cast) {
+  if ( !aside || (aside.id === cast?.id) || !traceRuleOf(aside)?.attack ) return false;
+  const trace = traceOn(actor, aside);
+  if ( !trace ) return false;
+  const concentration = fromUuidSync(trace.getFlag(MODULE_ID, "traceConcentration") ?? "", { strict: false });
+  await trace.delete().catch(() => {});
+  if ( concentration && actor.effects.has(concentration.id) ) await concentration.delete().catch(() => {});
+  return true;
+}
+
+/**
  * Pose la trace d'une utilisation, si le contenu de l'item la demande. MJ actif uniquement.
  * @param {ChatMessage} message  Le message d'utilisation (`type: "usage"`).
  * @returns {Promise<ActiveEffect|null>}
@@ -176,8 +194,11 @@ export async function leaveTrace(message) {
   const inherited = previousEffects.some(e => !!e.getFlag(MODULE_ID, "traceFavorite"));
   // §567: the object put away for a spell weapon — chosen before the cast (usage card flag `spellHand`), or kept from the trace this
   // one replaces (cast again: the blade is already in hand, the object still waits to come back).
-  const setAside = rule.attack ? (message.getFlag?.(MODULE_ID, "spellHand")?.setAside
+  let setAside = rule.attack ? (message.getFlag?.(MODULE_ID, "spellHand")?.setAside
     ?? previousEffects.map(e => e.getFlag(MODULE_ID, "traceSetAside")).find(Boolean) ?? null) : null;
+  // §640: what was put away is another spell weapon (a Produce Flame flame when Flame Blade is cast) — its spell ends, before the new
+  // trace appears (an interface sees the flame leave the hand, then the blade come in it); nothing comes back at the end.
+  if ( setAside && await endSpellWeapon(actor, actor.items.get(setAside), item) ) setAside = null;
   if ( previous.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", previous, { [MODULE_ID]: { replaced: true } });
   const seconds = durationOf(item);
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [{
@@ -208,7 +229,7 @@ export async function leaveTrace(message) {
  * its bow: the object stays away). Active GM. Resolves to the object brought back, or null.
  * @param {ActiveEffect} effect   The deleted trace.
  * @param {object} [options]      The deletion options (`{ "dnd5e-combat": { replaced } }`).
- * @param {(actor: Actor) => object[]} held  What the creature holds now (adapter/hands.mjs `castingHands`).
+ * @param {(actor: Actor) => object[]} held  What the creature holds now (adapter/hands.mjs `handsHeld`: §640, another spell weapon still in hand counts).
  */
 export async function bringBackSetAside(effect, options, held) {
   const id = effect?.getFlag?.(MODULE_ID, "traceSetAside");

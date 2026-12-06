@@ -12,7 +12,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { spellWeaponOfEffect, releaseFavorite, expiresByItself, bringBackSetAside } from "../adapter/traces.mjs";
-import { castingHands } from "../adapter/hands.mjs";
+import { handsHeld } from "../adapter/hands.mjs";
 
 /**
  * Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration
@@ -39,7 +39,7 @@ export function registerSpellWeapons() {
   }, { executor: true, label: "spell weapon: favorite not removed" });
   // §567: the object put away for the blade comes back in hand when the spell ends.
   route("deleteActiveEffect", async (effect, options) => {
-    const back = await bringBackSetAside(effect, options, castingHands);
+    const back = await bringBackSetAside(effect, options, handsHeld);
     if ( back ) log(`${effect.parent?.name ?? "?"}: ${back.name} back in hand, ${effect.name} ended`);
   }, { executor: true, label: "spell weapon: object put away not brought back" });
   route("updateActiveEffect", async (effect, changes) => {

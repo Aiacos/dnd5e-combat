@@ -14,7 +14,7 @@ import { carriedLightOf, carriedLightEffect } from "./carried-lights.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { waivedFor } from "./components.mjs";
-import { somaticBlocked, handsCheckedFor, spellWeaponGrip, stackHands } from "../core/hands.mjs";
+import { somaticBlocked, handsCheckedFor, spellWeaponGrip, spellWeaponHeld, stackHands } from "../core/hands.mjs";
 import { traceRuleOf, spellWeapons } from "./traces.mjs";
 import { grapplingMarksOf, grapplesByHand } from "./grapple.mjs";
 
@@ -135,7 +135,8 @@ export function castsSpellWeapon(activity) {
 /**
  * §567: the hand question before a spell weapon is cast — null when nothing is to be asked (not a spell weapon, the hands rule off for
  * this actor, a hand already free), else `{ choices }`: the held objects that can be put away for the blade, `{ id, name }`. A spell
- * weapon of the same spell already in hand (cast again) takes no new hand: nothing is asked.
+ * weapon of the same spell already in hand (cast again) takes no new hand: nothing is asked. §640: another spell weapon in hand (a
+ * Produce Flame flame when Flame Blade is cast) holds a hand too, and is one of the choices: put away, its spell ends (`leaveTrace`).
  * @param {Activity} activity
  * @returns {{choices: {id: string, name: string}[]}|null}
  */
@@ -143,7 +144,7 @@ export function spellWeaponHandOf(activity) {
   const actor = activity?.actor;
   if ( !actor || !castsSpellWeapon(activity) ) return null;
   if ( !handsCheckedFor(settingOf(), actor.type === "character") ) return null;
-  const grip = spellWeaponGrip(castingHands(actor));
+  const grip = spellWeaponGrip(spellWeaponHeld(castingHands(actor), spellWeapons(actor), activity.item?.id ?? null));
   return grip.free ? null : { choices: grip.choices.map(h => ({ id: h.id, name: h.name })) };
 }
 
