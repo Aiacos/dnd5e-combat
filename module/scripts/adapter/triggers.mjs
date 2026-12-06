@@ -307,6 +307,29 @@ export function bonusSpent(actor, once) {
 export const bonusKeyOf = d => d.identifier ?? d.name;
 
 /**
+ * Core#321: the `preDamageRoll` bonus damage parts that leave their type to the author (a list of types, Conjure Minor Elementals: acid,
+ * cold, fire or lightning) and hold against at least one of these targets — the engine asks which type before the roll
+ * (adapter/messages.mjs), runtime/triggers.mjs puts it on the part. Same declarations as `matching` reads at that moment: the author's
+ * items, the effects they carry, and their summoner's.
+ * @param {{actor: Actor, activity: Activity, sourceToken: TokenDocument|null, targetTokens: TokenDocument[]}} context
+ * @returns {Array<{key: string, name: string, types: string[], ask: boolean}>}  `ask`: a part the author may also leave out (§223).
+ */
+export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens }) {
+  if ( !actor || !activity ) return [];
+  const declarations = [...declarationsOf(actor), ...declarationsOfEffects(actor), ...summonerDeclarations(actor)];
+  const out = new Map();
+  for ( const targetToken of targetTokens ?? [] ) {
+    if ( !targetToken?.actor ) continue;
+    const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken });
+    for ( const d of select(declarations, "preDamageRoll", facts) ) {
+      const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
+      if ( (types.length > 1) && !out.has(bonusKeyOf(d)) ) out.set(bonusKeyOf(d), { key: bonusKeyOf(d), name: d.name, types, ask: !!d.ask });
+    }
+  }
+  return Array.from(out.values());
+}
+
+/**
  * §223 (#12) : les dégâts bonus `preDamageRoll` que l'auteur choisit de mettre ou non sur ce coup (`ask`, Frappe effroyable) — ceux
  * dont la condition tient contre cette cible, pas encore pris à ce tour, et dont l'activité qui en tient le compte a encore une
  * utilisation. Sans cible, aucun.

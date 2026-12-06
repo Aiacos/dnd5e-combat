@@ -39,6 +39,7 @@ import { damageDice } from "../adapter/heroic.mjs";
 import { usesLeftFor } from "../adapter/inspiration.mjs";
 import { healingDiceMinOf } from "../adapter/auras.mjs";
 import { minDice } from "../core/summon-source.mjs";
+import { rollDamageType, adeptModifiers } from "../core/damage-type.mjs";
 
 const hasRule = (actor, key) => Array.from(actor?.items ?? []).some(i => contentOf(i).entry?.[key] === true);
 
@@ -94,16 +95,7 @@ function onPreRollDamage(config, dialog, message) {
     if ( turn ) actor.setFlag(MODULE_ID, "savageAttacker", turn).catch(() => null);
     log(`Savage Attacker: ${base.parts[0]}`);
   }
-  // §134 : Expert élémentaire — « quand vous lancez les dégâts d'un sort de ce type, un 1 sur un dé compte comme un 2 ».
-  if ( activity.item?.type === "spell" ) {
-    const types = elementalTypes(actor);
-    for ( const roll of types.length ? config.rolls : [] ) {
-      const rt = [roll.options?.type, ...(roll.options?.types ?? [])].filter(Boolean);
-      if ( !rt.some(t => types.includes(t)) ) continue;
-      roll.parts = (roll.parts ?? []).map(p => String(p).replace(/(\d*d\d+)((?:[a-z]+\d*)*)/g, (term, dice, mods) => (/min/.test(mods) ? term : `${dice}min2${mods}`)));
-      log(`Elemental Adept: ${roll.parts.join(" + ")}`);
-    }
-  }
+  // §134: Elemental Adept — applied once the rolls are built (`onPostDamageConfiguration`), when their type is final.
   // §135 : Faveur d'attaque irrésistible, Frappe écrasante — « quand vous obtenez un 20 au d20 d'un jet d'attaque, des dégâts en plus
   // égaux à la valeur de la caractéristique augmentée par la faveur, du type de l'attaque ». Le moteur lit le critique (un seuil abaissé
   // compte aussi).
@@ -132,6 +124,28 @@ function onPreRollDamage(config, dialog, message) {
       if ( (base.parts[0] !== before) && turn ) actor.setFlag(MODULE_ID, "piercer", turn).catch(() => null);
       log(`Piercer: ${base.parts[0]} (one more die on a critical hit)`);
     }
+  }
+  return true;
+}
+
+/**
+ * §134: Elemental Adept — "when you roll damage for a spell of that type, you can treat any 1 on a damage die as a 2". Read on the built
+ * rolls (`dnd5e.postDamageRollConfiguration`), after dnd5e's damage dialog: a part that offers several types (Chromatic Orb, Sorcerous
+ * Burst, Conjure Minor Elementals' bonus) deals only the one chosen there or in the engine's window (`options.type`, core/damage-type.mjs),
+ * and only that type counts — not every type the part could have dealt.
+ */
+function onPostDamageConfiguration(rolls, config) {
+  const activity = config?.subject;
+  const actor = activity?.actor;
+  if ( !Array.isArray(rolls) || !rolls.length || (activity?.item?.type !== "spell") ) return true;
+  const adept = elementalTypes(actor);
+  if ( !adept.length ) return true;
+  for ( const roll of rolls ) {
+    const type = rollDamageType(roll.options);
+    if ( !adept.includes(type) ) continue;
+    for ( const die of roll.dice ?? [] ) die.modifiers = adeptModifiers(die.modifiers);
+    roll.resetFormula();
+    log(`Elemental Adept (${type}): ${roll.formula}`);
   }
   return true;
 }
@@ -755,6 +769,7 @@ export function registerFeats() {
   route(`${MODULE_ID}.resolution`, resolution => enqueue(`markSplash:${resolution?.id}`, () => onMarkSplashResolution(resolution)),
     { executor: true, label: "Superior Hunter's Prey: extra damage not offered" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "origin feats (damage)" });
+  route("dnd5e.postDamageRollConfiguration", onPostDamageConfiguration, { cancellable: true, label: "Elemental Adept: 1s not counted as 2s" });
   route(`${MODULE_ID}.resolution`, resolution => enqueue(`critMark:${resolution?.id}`, () => onResolution(resolution)), { executor: true, label: "critical mark not placed" });
   route("combatTurnChange", onTurnChange, { executor: true, label: "feat turn start" });
   route(`${MODULE_ID}.resolution`, resolution => enqueue(`vitality:${resolution?.id}`, () => onVitalityResolution(resolution)),

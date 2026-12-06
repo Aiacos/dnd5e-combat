@@ -310,6 +310,8 @@ function onPreRollDamage(config) {
   // Relevé des trous : Sorts psychiques — le type en plus remplace celui des parts du sort (pas des dégâts bonus ajoutés ensuite).
   const retyped = damageType && spellRetypes(config.subject).includes(damageType);
   if ( damageType ) for ( const roll of config.rolls ?? [] ) {
+    // Core#321: a bonus part (runtime/triggers.mjs) keeps its own type — Conjure Minor Elementals' 2d8 is chosen apart from the spell's.
+    if ( roll.options?.[MODULE_ID]?.bonusPart ) continue;
     const types = roll.options?.types ?? [];
     if ( retyped && !types.includes(damageType) ) roll.options.types = [...types, damageType];
     if ( retyped || types.includes(damageType) ) roll.options.type = damageType;

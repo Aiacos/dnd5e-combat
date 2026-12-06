@@ -17,7 +17,8 @@ import { applyDamageShields, resistRangedWeapon } from "./defenses.mjs";
 import { damageVariant } from "./variants.mjs";
 import { sneakAttackFor, askHitOptions } from "./sneak.mjs";
 import { savageToAsk } from "./savage.mjs";
-import { optionalBonusesFor } from "./triggers.mjs";
+import { optionalBonusesFor, bonusTypeChoicesFor } from "./triggers.mjs";
+import { pickedType } from "../core/damage-type.mjs";
 import { askSpellSurge } from "./surge.mjs";
 import { askHitDiceDamage } from "./hit-dice-damage.mjs";
 import { speakerTokenOf } from "./turn.mjs";
@@ -176,7 +177,11 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   const surge = await askSpellSurge(carrier);
   // Arcana lot 9 (Evocation Adept): Hit Point Dice added to the spell's damage.
   const hitDice = await askHitDiceDamage(carrier);
-  const ours = { ...(times > 1 ? { times } : {}), ...(damageType ? { damageType } : {}), ...(dialog ? { dialog } : {}),
+  // Core#321: the type of a bonus part that leaves it to the author.
+  const bonusTypes = await chosenBonusTypes({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier),
+    targetTokens: resolution.targets.map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean) });
+  const ours = { ...(times > 1 ? { times } : {}), ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
+    ...(dialog ? { dialog } : {}),
     ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}) };
   // Les modules d'animation (BLFX, `_afterAttackOrDamageRoll`) prennent les cibles de l'utilisateur au hook du jet, à défaut les
   // tokens qu'il contrôle : pour une zone ou une aura (Esprits gardiens à l'entrée, en début de tour), ce ne sont pas les créatures
@@ -273,7 +278,12 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   // Arcana lot 9 (Erupting Spellpower): a spell attack cast with a slot.
   const surge = await askSpellSurge(game.messages.get(origin ?? "") ?? null);
   const hitDice = await askHitDiceDamage(game.messages.get(origin ?? "") ?? null);
-  const ours = { ...(damageType ? { damageType } : {}), ...(strikes.length ? { strikes } : {}), ...(smite ? { smite } : {}),
+  // Core#321: the type of a bonus part that leaves it to the author (Conjure Minor Elementals).
+  const bonusTypes = await chosenBonusTypes({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage),
+    targetTokens: (attackMessage.system?.targets ?? []).map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean),
+    accepted: hitOptions.bonuses });
+  const ours = { ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
+    ...(strikes.length ? { strikes } : {}), ...(smite ? { smite } : {}),
     ...(typeof hitOptions.sneak === "boolean" ? { sneak: hitOptions.sneak } : {}), ...(hitOptions.bonuses.length ? { acceptedBonuses: hitOptions.bonuses } : {}),
     ...(criticalTable ? { criticalHit: criticalTable } : {}), ...(inspired ? { combatInspiration: inspired } : {}),
     ...(typeof hitOptions.savage === "boolean" ? { savageAttacker: hitOptions.savage } : {}),
@@ -374,13 +384,7 @@ async function chosenDamageType(carrier, activity) {
   if ( types.length < 2 ) return null;
   const known = carrier?.getFlag?.(MODULE_ID, "damageType");
   if ( types.includes(known) ) return known;
-  const label = t => game.i18n.localize(CONFIG.DND5E.damageTypes[t]?.label ?? t);
-  const choice = await timedWait({
-    window: { title: game.i18n.format("DND5ECOMBAT.TypeDegats.Titre", { item: activity.item?.name ?? "" }) },
-    content: `<p>${game.i18n.localize("DND5ECOMBAT.TypeDegats.Texte")}</p>`,
-    buttons: types.map((t, i) => ({ action: t, label: label(t), default: i === 0 }))
-  }, { fallback: types[0], awaiting: { actor: activity.actor ?? null, kind: "choice" } });
-  let type = types.includes(choice) ? choice : types[0];
+  let type = await askDamageType(activity.item?.name ?? "", types, activity.actor);
   // Un type qui se paie (Sort transmuté) : l'activité de l'item le règle, une fois, au moment du choix ; sans quoi le type du sort.
   const payer = spellRetypeOffers(activity).find(o => o.type === type)?.cost ?? null;
   if ( payer ) {
@@ -390,6 +394,38 @@ async function chosenDamageType(carrier, activity) {
   }
   if ( carrier?.isOwner ) await carrier.setFlag(MODULE_ID, "damageType", type).catch(() => {});
   return type;
+}
+
+/**
+ * The damage type window (§16.27), on the author's client: one button per type, the first by default and taken without an answer.
+ * @param {string} name  What deals the damage (the item, or the bonus part).
+ * @param {string[]} types
+ * @param {Actor|null} actor  Who is asked (the hourglass over their token).
+ * @returns {Promise<string>}
+ */
+async function askDamageType(name, types, actor) {
+  const label = t => game.i18n.localize(CONFIG.DND5E.damageTypes[t]?.label ?? t);
+  const choice = await timedWait({
+    window: { title: game.i18n.format("DND5ECOMBAT.TypeDegats.Titre", { item: name }) },
+    content: `<p>${game.i18n.localize("DND5ECOMBAT.TypeDegats.Texte")}</p>`,
+    buttons: types.map((t, i) => ({ action: t, label: label(t), default: i === 0 }))
+  }, { fallback: types[0], awaiting: { actor: actor ?? null, kind: "choice" } });
+  return pickedType(types, choice);
+}
+
+/**
+ * Core#321: the type of each bonus damage part that leaves it to the author (Conjure Minor Elementals: acid, cold, fire or lightning),
+ * asked before the roll, one window per part — runtime/triggers.mjs gives that part this type. Without an answer, the first.
+ * @returns {Promise<Record<string, string>>}  Bonus key (`bonusKeyOf`) → chosen type; empty when no part offers a choice.
+ */
+async function chosenBonusTypes({ actor, activity, sourceToken, targetTokens, accepted=[] }) {
+  const out = {};
+  for ( const choice of bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens }) ) {
+    if ( choice.ask && !accepted.includes(choice.key) ) continue;   // §223: a part left out of this hit has no type to choose
+    out[choice.key] = await askDamageType(choice.name, choice.types, actor);
+    console.log(`${MODULE_ID} | ${actor?.name}: ${choice.name} deals ${out[choice.key]} damage`);
+  }
+  return out;
 }
 
 function readHp(actor) {

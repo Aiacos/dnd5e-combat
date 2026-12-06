@@ -723,6 +723,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. critical hit: extra dice apart for the critical targets (#269) _(stop)_
 2. once per cast: bonus not marked _(stop)_
+3. Elemental Adept: 1s not counted as 2s _(stop)_
 
 ### `dnd5e.postSummon`
 

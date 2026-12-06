@@ -27,6 +27,7 @@ import { samePlane } from "../adapter/plane.mjs";
 import { shownActivityOf, usesHolderOf } from "../adapter/uses.mjs";
 import { tidyDice } from "../core/formula-tidy.mjs";
 import { castOfDamageRoll, spendInCast, spentInCast } from "../adapter/once-per-cast.mjs";
+import { pickedType } from "../core/damage-type.mjs";
 
 /**
  * L'activité de sauvegarde à rejouer : celle d'où vient l'effet, ou, pour un effet posé par une attaque dont la sauvegarde est
@@ -163,10 +164,14 @@ function onPreRollDamage(config, dialog, message) {
   for ( const s of agreed ) {
     // Même forme qu'une part du système (data/activity/base-activity.mjs:933-939) ; le critique
     // s'applique à toutes les parts du jet, dés bonus compris (règle 2024).
-    // §161 : une liste de types — dnd5e en propose le choix au jet (Invocation d'élémentaires mineurs : acide, froid, feu, foudre).
+    // §161: a list of types (Conjure Minor Elementals: acid, cold, fire, lightning). Core#321: the part deals the one the author chose
+    // before the roll (adapter/messages.mjs, `bonusTypes`), else the first; the list stays, for dnd5e's dialog when it is shown.
     const types = [s.damageType].flat();
-    config.rolls.push({ data, parts: [s.formula], options: { type: types[0], types, properties: [] } });
-    log(`bonus damage: ${s.name} +${s.formula} ${types.join("/")}`);
+    const type = pickedType(types, config[MODULE_ID]?.bonusTypes?.[s.key]);
+    if ( types.length > 1 ) s.chosenType = type;
+    // `bonusPart`: the type of the spell's own parts (runtime/areas.mjs, §16.27) does not overwrite it.
+    config.rolls.push({ data, parts: [s.formula], options: { type, types, properties: [], [MODULE_ID]: { bonusPart: s.key } } });
+    log(`bonus damage: ${s.name} +${s.formula} ${type}${types.length > 1 ? ` (of ${types.join("/")})` : ""}`);
   }
   if ( agreed.length ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.bonuses`, agreed);
   return true;
