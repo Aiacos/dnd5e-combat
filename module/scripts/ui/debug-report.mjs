@@ -243,21 +243,24 @@ export function debugMenuEntry(target) {
  * Cachée à zéro.
  */
 export function updateBadge() {
-  const button = document.querySelector(".das-sidebar-settings");
-  if ( !button ) return;
+  // Every copy of the button: the sidebar's, and the popped-out Settings window's when there is one.
+  const buttons = document.querySelectorAll(".das-sidebar-settings");
+  if ( !buttons.length ) return;
   const suite = debugApi.total("suite");
   const others = debugApi.total("others");
-  let badge = button.querySelector(".das-debug-badge");
-  if ( !suite && !others ) { badge?.remove(); return; }
-  if ( !badge ) {
-    badge = document.createElement("span");
-    badge.className = "das-debug-badge";
-    button.append(badge);
-  }
   const count = suite || others;
-  badge.classList.toggle("das-debug-badge--others", !suite);
-  badge.textContent = count > 99 ? "99+" : String(count);
-  badge.dataset.tooltip = suite ? loc("Debogueur.Pastille", { count }) : loc("Debogueur.PastilleHorsSuite", { count });
+  for ( const button of buttons ) {
+    let badge = button.querySelector(".das-debug-badge");
+    if ( !count ) { badge?.remove(); continue; }
+    if ( !badge ) {
+      badge = document.createElement("span");
+      badge.className = "das-debug-badge";
+      button.append(badge);
+    }
+    badge.classList.toggle("das-debug-badge--others", !suite);
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.dataset.tooltip = suite ? loc("Debogueur.Pastille", { count }) : loc("Debogueur.PastilleHorsSuite", { count });
+  }
 }
 
 function onError(group, isNew) {
@@ -288,5 +291,7 @@ export function registerDebugReport() {
     updateBadge();
     if ( debugApi.total("suite") ) onError(null, true);
   }, { always: true, label: "debug report: errors raised during loading not shown" });
-  route("renderSettings", () => updateBadge(), { always: true, label: "debug report: sidebar badge not updated" });
+  // Next tick: this hook is registered before the settings window's, which adds the button on the same render (a popped-out Settings
+  // tab got no badge).
+  route("renderSettings", () => setTimeout(updateBadge, 0), { always: true, label: "debug report: sidebar badge not updated" });
 }

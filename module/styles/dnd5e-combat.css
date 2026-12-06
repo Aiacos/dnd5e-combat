@@ -587,8 +587,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__card strong { font-size: 1.05em; }
 .das-settings__card span { color: var(--das-muted); font-size: 0.9em; font-weight: normal; }
 .das-settings__card em { margin-top: auto; padding-top: 6px; font-style: normal; font-weight: 600; color: var(--das-accent); }
-/* §291 : le bouton « DAS » de l'onglet Réglages de la barre latérale (réglage de poste `sidebarButton`). */
-#sidebar .das-sidebar-settings img { width: 16px; height: 16px; border: none; vertical-align: middle; margin-right: 2px; }
+/* §291: the "DAS" button of the Settings tab (client setting `sidebarButton`). Not scoped to `#sidebar`: the tab can also be popped
+   out (`#settings-popout`), where the logo kept its natural size (Discord, 2026-12-05). */
+.das-sidebar-settings img { width: 16px; height: 16px; flex: 0 0 16px; border: none; vertical-align: middle; margin-right: 2px; }
 /* Champs de la fenêtre de réglages : les couleurs du thème DAS, pas celles des champs du cœur (texte sombre sur fond sombre selon le
    thème de l'interface — vu par l'utilisateur le 2026-10-18). */
 .das-screen:not(.das-themed) .das-settings__row .ctl select, .das-screen:not(.das-themed) .das-settings__row .ctl input[type=text], .das-screen:not(.das-themed) .das-settings__row .ctl input[type=number], .das-screen:not(.das-themed) .das-settings__search input {
@@ -944,7 +945,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__row.off .ctl { pointer-events: none; }
 
 /* §380 : rapport de bug DAS */
-#sidebar .das-sidebar-settings { position: relative; }
+.das-sidebar-settings { position: relative; }
 .das-debug-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
   background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; pointer-events: auto; }
 .das-debug-badge--others { background: #6b6b6b; opacity: 0.75; font-weight: 600; }
