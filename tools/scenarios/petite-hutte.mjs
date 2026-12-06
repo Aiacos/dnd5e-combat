@@ -52,6 +52,9 @@ export default {
       const used = await ctx.engine("use", { tokenId: mage.id, itemId: id });
       if ( used.messageId ) await ctx.settle(used.messageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(2000);
+      // The mark is applied after the area is placed, sometimes a few seconds later.
+      for ( let i = 0; (i < 10) && !(await marks()).length; i++ ) await pause(500);
+      await pause(500);
       return used;
     };
     const state = async () => ({ marks: (await marks()).length, huts: ((await huts()) ?? []).length });

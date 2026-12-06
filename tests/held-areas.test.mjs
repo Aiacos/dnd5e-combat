@@ -119,6 +119,22 @@ describe("held areas: the mark and its area end together", () => {
     expect(await held.releaseHeldMark(b)).toBe(m);
     expect(wizard.effects.has("m")).toBe(false);
   });
+  it("area and mark run out together (8 hours): the mark is left to its own expiry, no second delete", async () => {
+    const wizard = actor("Wizard");
+    const hut = item(wizard, "hut");
+    const m = mark(wizard, "m", hut);
+    m.start = { time: 0 };
+    m.duration = { seconds: 8 * 3600 };
+    const a = region("R1", hut, { heldBy: m.uuid });
+    scene();
+    expect(held.timeRanOut(m, 8 * 3600)).toBe(true);
+    expect(held.timeRanOut(m, 3600)).toBe(false);
+    expect(held.timeRanOut({ duration: { expired: true } }, 0)).toBe(true);
+    globalThis.game.time = { worldTime: 8 * 3600 + 60 };
+    expect(await held.releaseHeldMark(a)).toBe(null);
+    expect(wizard.effects.has("m")).toBe(true);
+    delete globalThis.game.time;
+  });
   it("leavesArea: outside every held area of the token's scene; nothing held, nothing to leave", () => {
     const wizard = actor("Wizard");
     const hut = item(wizard, "hut");

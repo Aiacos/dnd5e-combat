@@ -41,6 +41,13 @@ function regionsOfItem(item) {
   return out;
 }
 
+/** Has the effect's time-based duration run out (start + seconds reached by the world time)? */
+export function timeRanOut(effect, now=game.time?.worldTime) {
+  if ( effect?.duration?.expired === true ) return true;
+  const end = Number(effect?.start?.time) + Number(effect?.duration?.seconds);
+  return Number.isFinite(end) && Number.isFinite(now) && (end <= now);
+}
+
 /** The regions a mark holds, on every scene. */
 export function regionsHeldBy(effect) {
   const out = [];
@@ -96,6 +103,8 @@ export async function releaseHeldMark(region) {
   const effect = uuid ? fromUuidSync(uuid, { strict: false }) : null;
   if ( !effect?.parent?.effects?.has?.(effect.id) ) return null;
   if ( regionsHeldBy(effect).some(r => r.id !== region.id) ) return null;
+  // Both ran out together (8 hours): the mark's own expiry removes it at the same moment — a second delete would fail on the server.
+  if ( timeRanOut(effect) ) return null;
   await effect.delete().catch(() => null);
   return effect;
 }
