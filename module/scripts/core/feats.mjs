@@ -37,6 +37,23 @@ export function twiceKeepHighest(part) {
 }
 
 /**
+ * Savage Attacker on a weapon damage roll (§516): what happens to it.
+ *  - "declined": unticked or "None of these" in the On hit window — kept for another hit;
+ *  - "spent": already used this combat turn (out of combat, never);
+ *  - "unasked": "ask" mode and the roll carries no answer from the window (dnd5e's Damage button on the chat card, a re-roll) — the
+ *    choice belongs to the window, so such a roll does not take it (Discord, Slagmoth: it came back after being unticked);
+ *  - "apply": ticked in the window, or "auto" mode on a roll that carries no answer.
+ * @param {{answer?: boolean|null, mode: string, spent: boolean}} state  `answer`: the window's answer, if the roll carries one.
+ * @returns {"declined"|"spent"|"unasked"|"apply"}
+ */
+export function savageVerdict({ answer=null, mode, spent }) {
+  if ( answer === false ) return "declined";
+  if ( spent ) return "spent";
+  if ( (answer !== true) && (mode === "ask") ) return "unasked";
+  return "apply";
+}
+
+/**
  * Guérisseur : « vous pouvez relancer le dé s'il fait 1, et vous devez utiliser le nouveau résultat » — une fois (« r1 » : Foundry relance une fois, « rr » relancerait sans fin). Un terme
  * qui relance déjà n'est pas touché.
  * @param {string} part

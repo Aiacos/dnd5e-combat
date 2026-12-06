@@ -1,6 +1,6 @@
 import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
 import { describe, it, expect } from "vitest";
-import { twiceKeepHighest, rerollOnesOnce, swapPartners } from "../module/scripts/core/feats.mjs";
+import { twiceKeepHighest, rerollOnesOnce, swapPartners, savageVerdict } from "../module/scripts/core/feats.mjs";
 import { validateEntry } from "../module/scripts/core/content.mjs";
 import { eligibleReactions } from "../module/scripts/core/reaction.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
@@ -9,6 +9,20 @@ describe("§129 : Sauvagerie martiale", () => {
   it("chaque terme de dés lancé deux fois, le meilleur gardé ; le modificateur ne bouge pas", () => {
     expect(twiceKeepHighest("1d12 + @mod")).toBe("{1d12,1d12}kh + @mod");
     expect(twiceKeepHighest("2d6min3 + 3")).toBe("{2d6min3,2d6min3}kh + 3");
+  });
+  it("§516: declined in the window, it is kept; already spent this turn, nothing", () => {
+    expect(savageVerdict({ answer: false, mode: "ask", spent: false })).toBe("declined");
+    expect(savageVerdict({ answer: false, mode: "auto", spent: false })).toBe("declined");
+    expect(savageVerdict({ answer: true, mode: "ask", spent: true })).toBe("spent");
+    expect(savageVerdict({ answer: null, mode: "auto", spent: true })).toBe("spent");
+  });
+  it("§516: ticked in the window, it applies; a roll without an answer applies in auto mode only (Slagmoth)", () => {
+    expect(savageVerdict({ answer: true, mode: "ask", spent: false })).toBe("apply");
+    expect(savageVerdict({ answer: null, mode: "auto", spent: false })).toBe("apply");
+    expect(savageVerdict({ mode: "auto", spent: false })).toBe("apply");
+    // dnd5e's Damage button on the card after an unticked hit: no answer, "ask" mode.
+    expect(savageVerdict({ answer: null, mode: "ask", spent: false })).toBe("unasked");
+    expect(savageVerdict({ mode: "ask", spent: false })).toBe("unasked");
   });
 });
 

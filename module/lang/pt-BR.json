@@ -1953,7 +1953,7 @@
   "DND5ECOMBAT.Reglage.sneakAttackMode.auto": "Automático",
   "DND5ECOMBAT.Reglage.sneakAttackMode.ask": "Perguntar",
   "DND5ECOMBAT.Reglage.savageAttackerMode.Nom": "Atacante Selvagem",
-  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Perguntar: a cada acerto com arma enquanto Atacante Selvagem ainda estiver disponível neste turno, o atacante escolhe na própria tela (janela Ao acertar) se o usa; se recusar, ele continua disponível para outro acerto neste turno. Automático: é usado no primeiro acerto com arma do turno, como antes. Dano rolado pelo botão Dano do cartão de chat sempre o usa automaticamente.",
+  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Perguntar: a cada acerto com arma enquanto Atacante Selvagem ainda estiver disponível neste turno, o atacante escolhe na própria tela (janela Ao acertar) se o usa; se recusar, ele continua disponível para outro acerto neste turno. Automático: é usado no primeiro acerto com arma do turno, como antes. Dano rolado pelo botão Dano do cartão de chat o usa automaticamente apenas no modo Automático; no modo Perguntar, só a janela Ao acertar o concede.",
   "DND5ECOMBAT.Reglage.savageAttackerMode.ask": "Perguntar",
   "DND5ECOMBAT.Reglage.savageAttackerMode.auto": "Automático",
   "DND5ECOMBAT.Sauvagerie.Utiliser": "Atacante Selvagem neste acerto",

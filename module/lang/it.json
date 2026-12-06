@@ -1209,7 +1209,7 @@
   "DND5ECOMBAT.Reglage.sneakAttackMode.auto": "Automatico",
   "DND5ECOMBAT.Reglage.sneakAttackMode.ask": "Chiedi",
   "DND5ECOMBAT.Reglage.savageAttackerMode.Nom": "Attaccante Selvaggio",
-  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Chiedi: a ogni colpo con un'arma finché Attaccante Selvaggio è ancora disponibile in questo turno, l'attaccante sceglie sul proprio schermo (finestra Al colpo) se usarlo; se rifiuta, resta disponibile per un altro colpo del turno. Automatico: viene usato al primo colpo con un'arma del turno, come prima. I danni tirati dal pulsante Danni della scheda in chat lo usano sempre automaticamente.",
+  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Chiedi: a ogni colpo con un'arma finché Attaccante Selvaggio è ancora disponibile in questo turno, l'attaccante sceglie sul proprio schermo (finestra Al colpo) se usarlo; se rifiuta, resta disponibile per un altro colpo del turno. Automatico: viene usato al primo colpo con un'arma del turno, come prima. I danni tirati dal pulsante Danni della scheda in chat lo usano automaticamente solo in modalità Automatico; in modalità Chiedi, solo la finestra Al colpo lo concede.",
   "DND5ECOMBAT.Reglage.savageAttackerMode.ask": "Chiedi",
   "DND5ECOMBAT.Reglage.savageAttackerMode.auto": "Automatico",
   "DND5ECOMBAT.Sauvagerie.Utiliser": "Attaccante Selvaggio su questo colpo",

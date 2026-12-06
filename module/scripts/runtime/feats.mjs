@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { twiceKeepHighest, rerollOnesOnce, oneMoreKeepBest, resistanceRuleCovers } from "../core/feats.mjs";
+import { twiceKeepHighest, rerollOnesOnce, oneMoreKeepBest, resistanceRuleCovers, savageVerdict } from "../core/feats.mjs";
 import { ownConditionsRule, pickOwnCondition, turnStartHealDue, deathSaveCriticalOf } from "../core/self-care.mjs";
 import { spendsCharges, chargesKept } from "../core/charges.mjs";
 import { STEPS } from "../core/action.mjs";
@@ -28,7 +28,7 @@ import { holds } from "../core/triggers.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { askChoice } from "../adapter/choices.mjs";
-import { savageApplies, savageSpent, savageTurnOf, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../adapter/savage.mjs";
+import { savageApplies, savageSpent, savageTurnOf, savageMode, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../adapter/savage.mjs";
 import { breaksConcentration } from "../core/concentration-breaker.mjs";
 import { route } from "./router.mjs";
 import { log, loc, say, locEsc, waitForDice } from "./shared.mjs";
@@ -82,12 +82,14 @@ function onPreRollDamage(config, dialog, message) {
     for ( const roll of config.rolls ) roll.parts = (roll.parts ?? []).map(rerollOnesOnce);
     log(`Healer: 1s rerolled once on ${activity.item.name}'s healing dice`);
   }
-  // Sauvagerie martiale : la part de l'arme d'un coup d'arme, une fois par tour. §516 : refusée dans la fenêtre « au toucher »
-  // (`savageAttacker: false`, adapter/savage.mjs), elle reste pour un autre coup du tour ; sans réponse (jet du bouton de la carte,
-  // mode « auto »), elle se met d'office au premier coup du tour.
-  const savage = config[MODULE_ID]?.savageAttacker;
-  if ( (savage === false) && savageApplies(activity) ) log(`Savage Attacker: kept for another hit (${actor.name})`);
-  else if ( savageApplies(activity) && !savageSpent(actor) ) {
+  // Savage Attacker: the weapon part of a weapon hit, once per turn (core/feats.mjs, `savageVerdict`). §516: declined in the On hit
+  // window (`savageAttacker: false`, adapter/savage.mjs), it stays for another hit of the turn. A roll without an answer (dnd5e's Damage
+  // button on the card, a re-roll) takes it in "auto" mode only: in "ask" mode the window decides.
+  const savage = savageApplies(activity)
+    ? savageVerdict({ answer: config[MODULE_ID]?.savageAttacker ?? null, mode: savageMode(), spent: savageSpent(actor) }) : null;
+  if ( savage === "declined" ) log(`Savage Attacker: kept for another hit (${actor.name})`);
+  else if ( savage === "unasked" ) log(`Savage Attacker: not asked on this roll ("ask" mode), not used (${actor.name})`);
+  else if ( savage === "apply" ) {
     const turn = savageTurnOf(actor);
     const base = config.rolls.find(r => r.base) ?? config.rolls[0];
     base.parts = (base.parts ?? []).map((p, i) => (i === 0 ? twiceKeepHighest(p) : p));

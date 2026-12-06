@@ -1287,7 +1287,7 @@
   "DND5ECOMBAT.Reglage.sneakAttackMode.auto": "Automatique",
   "DND5ECOMBAT.Reglage.sneakAttackMode.ask": "Demander",
   "DND5ECOMBAT.Reglage.savageAttackerMode.Nom": "Sauvagerie martiale",
-  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Demander : à chaque coup d'arme tant que la Sauvagerie martiale n'a pas servi ce tour, l'attaquant choisit sur son écran (fenêtre « Au toucher ») s'il l'utilise ; refusée, elle reste pour un autre coup du tour. Automatique : elle sert au premier coup d'arme du tour, comme avant. Des dégâts lancés par le bouton Dégâts de la carte la prennent toujours d'office.",
+  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Demander : à chaque coup d'arme tant que la Sauvagerie martiale n'a pas servi ce tour, l'attaquant choisit sur son écran (fenêtre « Au toucher ») s'il l'utilise ; refusée, elle reste pour un autre coup du tour. Automatique : elle sert au premier coup d'arme du tour, comme avant. Des dégâts lancés par le bouton Dégâts de la carte la prennent d'office en mode Automatique seulement ; en mode Demander, seule la fenêtre « Au toucher » l'accorde.",
   "DND5ECOMBAT.Reglage.savageAttackerMode.ask": "Demander",
   "DND5ECOMBAT.Reglage.savageAttackerMode.auto": "Automatique",
   "DND5ECOMBAT.Sauvagerie.Utiliser": "Sauvagerie martiale sur ce coup",

@@ -1287,7 +1287,7 @@
   "DND5ECOMBAT.Reglage.sneakAttackMode.auto": "Automatic",
   "DND5ECOMBAT.Reglage.sneakAttackMode.ask": "Ask",
   "DND5ECOMBAT.Reglage.savageAttackerMode.Nom": "Savage Attacker",
-  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Ask: on each weapon hit while Savage Attacker is still available this turn, the attacker chooses on their screen (in the On hit window) whether to use it; if declined, it stays available for another hit this turn. Automatic: it is used on the first weapon hit of the turn, as before. Damage rolled from the chat card's Damage button always uses it automatically.",
+  "DND5ECOMBAT.Reglage.savageAttackerMode.Aide": "Ask: on each weapon hit while Savage Attacker is still available this turn, the attacker chooses on their screen (in the On hit window) whether to use it; if declined, it stays available for another hit this turn. Automatic: it is used on the first weapon hit of the turn, as before. Damage rolled from the chat card's Damage button uses it automatically in Automatic mode only; in Ask mode, only the On hit window grants it.",
   "DND5ECOMBAT.Reglage.savageAttackerMode.ask": "Ask",
   "DND5ECOMBAT.Reglage.savageAttackerMode.auto": "Automatic",
   "DND5ECOMBAT.Sauvagerie.Utiliser": "Savage Attacker on this hit",
