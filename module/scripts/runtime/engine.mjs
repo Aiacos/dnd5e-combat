@@ -31,7 +31,7 @@ import { createDispatcher } from "./dispatcher.mjs";
 import { canReactToHit } from "./reactions.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
+import { borneItemOf } from "../adapter/facts.mjs";
 import { contentOf, identifierOf, enchantmentSourcesOf } from "../adapter/content.mjs";
 import { duplicatesAgainst } from "../adapter/duplicates.mjs";
 import { log, loc, isExecutor, whenCanvasReady } from "./shared.mjs";
@@ -122,7 +122,7 @@ export async function prismaticFor(item, entry, activity=null, plan=null) {
 
 export function healsMax(actor) {
   for ( const effect of actor?.appliedEffects ?? [] ) {
-    const item = originItemOf(effect);
+    const item = borneItemOf(effect);
     if ( item && (contentOf(item).entry?.healMax === true) ) return true;
   }
   return false;

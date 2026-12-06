@@ -11,7 +11,7 @@ import { readUnitFactors } from "../adapter/units.mjs";
 import { promptWait, timedWait, htmlText } from "../adapter/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../adapter/basics.mjs";
 import { castItemOf, contentOf, identifierOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
+import { borneItemOf } from "../adapter/facts.mjs";
 import { linkedBearers } from "../adapter/cast-from.mjs";
 import { isRaging, rageOptionsTaken } from "../adapter/rage.mjs";
 import { secondRageOption } from "../core/limits.mjs";
@@ -282,19 +282,19 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const antimagic = (antimagicArea && (antimagicArea.status || isSpellCast(activity.item))) ? antimagicArea : null;
   // §269 : Forme gazeuse — « la cible ne peut ni attaquer ni lancer de sorts » (l'action qui y met fin reste permise).
   const shapeless = ((activity.type === "attack") || isSpellCast(activity.item))
-    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? originItemOf(e) : null)
+    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (item !== activity.item) && (contentOf(item).entry?.noAttacksOrSpells === true)) ?? null
     : null;
   // Entraves dimensionnelles : le porteur d'un effet de l'item ne se téléporte pas (`noTeleport`) — les téléportations que le
   // moteur connaît (activité « teleport » de dnd5e, `teleport` du contenu).
   const shackled = selfTeleportOf(activity)
-    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? originItemOf(e) : null)
+    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (contentOf(item).entry?.noTeleport === true)) ?? null
     : null;
   // §284 : Aliénation — « ne peut pas lancer de sorts ni prendre l'action Magie » (sorts, parchemins, objets magiques).
   const magicUse = isSpellCast(activity.item) || (activity.item?.system?.properties?.has?.("mgc") && (activity.activation?.type === "action"));
   const befuddled = magicUse
-    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? originItemOf(e) : null)
+    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (item !== activity.item) && (contentOf(item).entry?.noSpells === true)) ?? null
     : null;
   // C12-c : une invocation qui n'agit pas librement — le familier n'attaque pas (§107 ne retirait que l'attaque de base) ; le Compagnon

@@ -44,7 +44,7 @@ import { settledResolution } from "../adapter/messages.mjs";
 import { suspendUse } from "./suspended-uses.mjs";
 import { holdUsage } from "./lifecycle.mjs";
 import { identifierOf, contentOf } from "../adapter/content.mjs";
-import { originItemOf, originActorOf } from "../adapter/facts.mjs";
+import { originActorOf, borneItemOf } from "../adapter/facts.mjs";
 import { failureFor, savesToCast, spellFailed } from "../core/spell-failure.mjs";
 import { attractorOf } from "../core/defenses.mjs";
 import { rangedDefensesOf } from "../adapter/defenses.mjs";
@@ -184,11 +184,12 @@ async function passTargeted(activity, origin, candidates, { auto }) {
  * Ce que les effets du lanceur opposent à ce sort, ou null : `{ chance, saves }` — la règle d'échec au d100 (Lenteur) et, Arcana
  * family 3, the saving throws to cast (`spellFailure.save`, Power Word Pain: DC of the effect's origin).
  */
-function failureAgainst(activity, actor) {
+export function failureAgainst(activity, actor) {
   const rules = [];
   for ( const effect of actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed ) continue;
-    const item = originItemOf(effect);
+    // Not the caster's concentration on Slow: only the creatures it slows (`borneItemOf`).
+    const item = borneItemOf(effect);
     const rule = item ? contentOf(item).entry?.spellFailure : null;
     if ( !rule ) continue;
     const dc = rule.save ? Number(originActorOf(effect)?.system?.attributes?.spell?.dc) : null;

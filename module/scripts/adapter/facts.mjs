@@ -210,7 +210,7 @@ export function revealedInvisible(actor, observer=null) {
   if ( knownTo(actor, observer) ) return true;   // §284 : Épine mentale, contre son lanceur seul
   for ( const effect of actor.appliedEffects ?? actor.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed ) continue;
-    const item = originItemOf(effect);
+    const item = borneItemOf(effect);
     if ( item && (contentOf(item).entry?.revealsInvisible === true) ) return true;
   }
   return false;
@@ -239,7 +239,7 @@ export function seesInvisible(actor) {
   if ( /invisib/i.test(actor?.system?.attributes?.senses?.special ?? "") ) return true;
   for ( const effect of actor?.appliedEffects ?? actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed ) continue;
-    const item = originItemOf(effect);
+    const item = borneItemOf(effect);
     if ( item && (contentOf(item).entry?.seesInvisible === true) ) return true;
   }
   return false;
@@ -307,6 +307,22 @@ export const carriesEffectFrom = (actor, identifier) => hasEffectFrom(actor, ide
 export const isConcentration = effect => (effect.statuses?.has?.("concentrating") === true) || (effect.system?.type === "concentrating")
   || (effect.getFlag?.("dnd5e", "type") === "concentration");
 
+/** Does the item embed an effect of its own (one a real bearer of the spell carries a copy of)? */
+const hasOwnEffects = item => (item?.effects?.size ?? item?.effects?.length ?? 0) > 0;
+
+/**
+ * The item whose rules an active effect puts on the actor carrying it, or null: `originItemOf`, except the caster's concentration
+ * effect when the spell has an effect of its own (§616: dnd5e gives that effect the spell as origin). Without it the concentrating
+ * caster of Slow lost his Reactions, was held to an action or a Bonus Action and to one attack, and risked a d100 on his own somatic
+ * spells (Discord, 2026-12). A caster who targets himself still carries a copy of the spell's effect, which counts.
+ * @param {ActiveEffect} effect
+ * @returns {Item|null}
+ */
+export function borneItemOf(effect) {
+  const item = originItemOf(effect);
+  return (item && isConcentration(effect) && hasOwnEffects(item)) ? null : item;
+}
+
 /**
  * Arcana lot 9 (6c): the creature that summoned this actor (dnd5e `flags.dnd5e.summon.origin`: an item of the summoner), or null.
  * @param {Actor|null} actor
@@ -344,7 +360,7 @@ function hasEffectFrom(actor, spec, source=null, { bearer=false, summons=false }
       continue;
     }
     if ( identifierOf(item).id !== identifier ) continue;
-    if ( bearer && isConcentration(effect) && ((item.effects?.size ?? item.effects?.length ?? 0) > 0) ) continue;
+    if ( bearer && isConcentration(effect) && hasOwnEffects(item) ) continue;
     if ( !source || (item.actor?.uuid === source.uuid) ) return true;
     // Arcana lot 9 (6c): `summons` — an effect placed by a creature the source summoned counts as the source's (Cursed Invocation).
     if ( summons && item.actor && (summonerOf(item.actor)?.uuid === source.uuid) ) return true;

@@ -26,7 +26,7 @@ import { contentOf, identifierOf } from "./content.mjs";
 import { markReactionAdvantage, markReactionDamage, markReactionDisadvantage } from "./marks.mjs";
 import { combatantFor, readBudget, currentTurnKey, losesOnlyOneReaction } from "./turn.mjs";
 import { cannotReact } from "../core/reaction-loss.mjs";
-import { originItemOf, comesFromItemEffect } from "./facts.mjs";
+import { borneItemOf, comesFromItemEffect } from "./facts.mjs";
 import { resolveCounter } from "./counter.mjs";
 import { polearmFits } from "../core/feats.mjs";
 import { spendItemUses } from "./uses.mjs";
@@ -46,7 +46,7 @@ export function reactionsBlocked(actor) {
 
 /** §501 : cet effet actif interdit-il les Réactions (`noReactions` de son item d'origine) ? */
 export function blocksReactions(e) {
-  return !!e && !e.disabled && !e.isSuppressed && effectRule(e, contentOf(originItemOf(e))?.entry?.noReactions);
+  return !!e && !e.disabled && !e.isSuppressed && effectRule(e, contentOf(borneItemOf(e))?.entry?.noReactions);
 }
 
 /** §334 : une règle d'effet vraie pour tous les effets de l'item (`true`), ou pour ceux de la liste (Rayon ralentissant). */
@@ -54,7 +54,7 @@ const effectRule = (e, rule) => (rule === true) || (Array.isArray(rule) && rule.
 
 /** §77 : l'acteur porte-t-il un effet qui ne laisse qu'une action OU une action Bonus par tour (`actionOrBonus` : Nuage fétide) ? */
 export function actionOrBonusOnly(actor) {
-  return (actor?.effects ?? []).some(e => !e.disabled && !e.isSuppressed && effectRule(e, contentOf(originItemOf(e))?.entry?.actionOrBonus));
+  return (actor?.effects ?? []).some(e => !e.disabled && !e.isSuppressed && effectRule(e, contentOf(borneItemOf(e))?.entry?.actionOrBonus));
 }
 
 /** §23 : le porteur d'un effet d'item `noOpportunityAttacks` (Poigne électrique) ne fait pas d'attaque d'opportunité. */
@@ -62,7 +62,7 @@ export function opportunityBlocked(actor) {
   // C12-e : une liste d'effets de l'item — seuls ceux-là (Coup chancelant, pas Coup fendant).
   return (actor?.effects ?? []).some(e => {
     if ( e.disabled || e.isSuppressed ) return false;
-    const rule = contentOf(originItemOf(e))?.entry?.noOpportunityAttacks;
+    const rule = contentOf(borneItemOf(e))?.entry?.noOpportunityAttacks;
     return (rule === true) || (Array.isArray(rule) && rule.some(id => comesFromItemEffect(e, id)));
   });
 }

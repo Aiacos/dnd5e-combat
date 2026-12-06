@@ -15,7 +15,7 @@ import { oneThingBudget, oneThingStopsMove } from "../core/one-thing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf, identifierOf, hasClassFeature } from "./content.mjs";
 import { basicActionOf, declaredBasicsOf } from "./basics.mjs";
-import { originItemOf, comesFromItemEffect } from "./facts.mjs";
+import { originItemOf, comesFromItemEffect, borneItemOf } from "./facts.mjs";
 import { spellClassOf } from "./spell-class.mjs";
 import { freshBudget, costOf } from "../core/turn.mjs";
 import { convertLength } from "../core/units.mjs";
@@ -282,7 +282,7 @@ export function isUtilize(activity) {
  */
 export function attacksPerAction(actor) {
   // §267 : Lenteur — « elle ne peut faire qu'une attaque si elle prend l'action Attaquer ».
-  if ( (actor?.effects ?? []).some(e => !e.disabled && !e.isSuppressed && (contentOf(originItemOf(e))?.entry?.singleAttack === true)) ) return 1;
+  if ( (actor?.effects ?? []).some(e => !e.disabled && !e.isSuppressed && (contentOf(borneItemOf(e))?.entry?.singleAttack === true)) ) return 1;
   // Par `identifierOf` : un item d'un module premium traduit, ou créé sans identifiant, porte un identifiant tiré de son nom
   // traduit (§19.9) — lu brut, « Attaque supplémentaire » n'était pas reconnue et l'action ne donnait qu'une attaque.
   const identifiers = new Set(actor.items.map(i => identifierOf(i).id));
