@@ -21,8 +21,8 @@ vi.mock("../module/scripts/adapter/player-wait.mjs", () => ({
 vi.mock("../module/scripts/adapter/dialogs.mjs", () => ({
   combatWindowSeconds: () => 10, windowsUnlimited: () => false, PROMPTS_HOOK: "test.prompts", localPrompts: () => [], answerPrompt: vi.fn()
 }));
-vi.mock("../module/scripts/adapter/group-roll.mjs", () => ({ requestOf: () => null, viewOf: () => null, testTitle: () => "" }));
-vi.mock("../module/scripts/runtime/group-roll.mjs", () => ({ forceGroupRoll: vi.fn() }));
+vi.mock("../module/scripts/adapter/group-roll.mjs", () => ({ requestOf: () => null, viewOf: () => null, testTitle: () => "", isClosed: () => false }));
+vi.mock("../module/scripts/runtime/group-roll.mjs", () => ({ forceGroupRoll: vi.fn(), closeGroupRoll: vi.fn() }));
 vi.mock("../module/scripts/runtime/engine.mjs", () => ({ blockedRolls: () => state.blocked, rollForAbsent: vi.fn() }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, notice: () => {}, tokenOfActor: () => null, isExecutor: () => true }));
 

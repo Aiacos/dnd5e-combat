@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-552 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+553 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -277,6 +277,7 @@ la sélection sans rien jouer.
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
+| `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-joueur` |  | §554 §106 §603 §567 | Flame Blade cast by a player: the slot level window opens (§554) |

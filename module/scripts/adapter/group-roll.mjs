@@ -13,6 +13,11 @@ import { tally } from "../core/group-roll.mjs";
 import { inspirationOf } from "./inspiration.mjs";
 
 export const GROUP_FLAG = "groupRoll";
+/** §638: set by the GM on a request nobody will roll any more — it leaves the GM queue and the tracker, and no roll counts on it. */
+export const CLOSED_FLAG = "groupRollClosed";
+
+/** True when the GM closed this request card (§638). */
+export const isClosed = message => message?.getFlag?.(MODULE_ID, CLOSED_FLAG) === true;
 /** La clé du gestionnaire dans `CONFIG.DND5E.requests` (le champ `handler` de la carte). */
 export const GROUP_HANDLER = `${MODULE_ID}.groupRoll`;
 
@@ -330,5 +335,5 @@ export function viewOf(message) {
       atCost: result?.getFlag?.(MODULE_ID, "atCost") ?? null,
       by: result?.author?.id ?? null };
   });
-  return { id: message.id, request, ...tally(request, entries) };
+  return { id: message.id, request, closed: isClosed(message), ...tally(request, entries) };
 }

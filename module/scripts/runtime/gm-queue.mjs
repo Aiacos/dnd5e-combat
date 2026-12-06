@@ -15,8 +15,8 @@ import { gmQueue, queueSignature } from "../core/gm-queue.mjs";
 import { AWAITING_HOOK, awaitingList, awaitingLabels } from "../adapter/awaiting.mjs";
 import { FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK, forcePlayerWait, playerWaits } from "../adapter/player-wait.mjs";
 import { combatWindowSeconds, windowsUnlimited, PROMPTS_HOOK, localPrompts, answerPrompt } from "../adapter/dialogs.mjs";
-import { requestOf, viewOf, testTitle } from "../adapter/group-roll.mjs";
-import { forceGroupRoll } from "./group-roll.mjs";
+import { requestOf, viewOf, testTitle, isClosed } from "../adapter/group-roll.mjs";
+import { forceGroupRoll, closeGroupRoll } from "./group-roll.mjs";
 import { blockedRolls, rollForAbsent } from "./engine.mjs";
 import { route } from "./router.mjs";
 import { log, notice, tokenOfActor, isExecutor } from "./shared.mjs";
@@ -45,7 +45,8 @@ export function queue() {
 function pendingGroupRolls() {
   const pending = [];
   for ( const message of game.messages?.contents.slice(-GROUP_LOOKBACK) ?? [] ) {
-    if ( !requestOf(message) ) continue;
+    // §638: a request the GM closed waits for no one.
+    if ( !requestOf(message) || isClosed(message) ) continue;
     const view = viewOf(message);
     for ( const entry of view?.entries ?? [] ) {
       if ( entry.status !== "rolled" ) pending.push({ messageId: view.id, actor: entry.uuid, label: testTitle(view.request), since: message.timestamp ?? 0 });
@@ -118,6 +119,20 @@ export async function forceLine(id) {
   try { if ( user?.active ) await user.query(FORCE_WINDOWS_QUERY, {}, { timeout: FORCE_GRACE_MS }); }
   catch(err) { console.warn(`${MODULE_ID} | forcing ${line.userName}'s windows`, err); }
   return true;
+}
+
+/**
+ * §638 (Fanarie): the GM closes the requested-roll line `id` of « Waiting for a player » (`group:<card id>`): nobody is waited for
+ * any more (`api.rolls.close`). Returns false when the line is not a request any more, or at a player.
+ * @param {string} id
+ */
+export async function closeLine(id) {
+  if ( !game.user.isGM ) return false;
+  const line = queue().players.find(l => l.id === id);
+  if ( !line?.groupRoll || (line.source !== "group") ) return false;
+  const closed = await closeGroupRoll(line.groupRoll);
+  changed();
+  return closed;
 }
 
 /**

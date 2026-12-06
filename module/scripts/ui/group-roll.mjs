@@ -274,6 +274,11 @@ function onRenderCard(message, html) {
   if ( request.bonus ) tags.push(`${request.bonus > 0 ? "+" : ""}${request.bonus}`);
   if ( request.group ) tags.push(loc("JetGroupe.CarteGroupe"));
   if ( tags.length ) lines.push(`<p class="das-group-roll__tags">${tags.map(esc).join(" · ")}</p>`);
+  // §638: closed by the GM — nobody is waited for, the button does nothing any more.
+  if ( view.closed ) {
+    root.classList.add("das-group-roll--closed");
+    lines.push(`<p class="das-group-roll__closed"><i class="fa-solid fa-ban"></i> ${esc(loc("JetGroupe.Clore.Carte"))}</p>`);
+  }
   const content = root.querySelector(".message-content") ?? root;
   content.querySelector(".das-group-roll__head")?.remove();
   const head = document.createElement("div");

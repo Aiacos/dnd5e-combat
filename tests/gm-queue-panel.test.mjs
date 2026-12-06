@@ -12,7 +12,7 @@ const state = { q: null };
 const empty = () => ({ mine: [], players: [], blocked: [], count: 0 });
 vi.mock("../module/scripts/runtime/gm-queue.mjs", () => ({
   GM_QUEUE_HOOK: "test.queue", queue: () => state.q, refreshQueue: () => state.q,
-  forceLine: vi.fn(), rollBlocked: vi.fn(), answerLine: vi.fn()
+  forceLine: vi.fn(), rollBlocked: vi.fn(), answerLine: vi.fn(), closeLine: vi.fn()
 }));
 vi.mock("../module/scripts/adapter/dialogs.mjs", () => ({ combatWindowSeconds: () => 10, windowsUnlimited: () => true }));
 vi.mock("../module/scripts/ui/group-roll-tracker.mjs", () => ({ openTracker: vi.fn() }));
@@ -98,5 +98,18 @@ describe("§568 GM queue panel — stays open when empty, faded", () => {
     await settle();
     await app.close();
     expect(instances.has("das-player-waits")).toBe(false);
+  });
+});
+
+describe("GM queue panel — a requested roll can be closed (Fanarie, 2026-12-06)", () => {
+  it("a requested-roll line carries a « Close » button aimed at its line; a single player's line does not", async () => {
+    const group = { id: "group:card1", source: "group", groupRoll: "card1", label: "Athletics", count: 1, actors: ["Actor.a"], since: Date.now(), userName: "" };
+    state.q = { ...empty(), players: [group, line], count: 2 };
+    const app = openPlayerWaits();
+    await settle();
+    expect(app.html).toContain('data-action="closeRequest" data-id="group:card1"');
+    expect(app.html).toContain("JetGroupe.Clore.Bouton");
+    expect(app.html.match(/data-action="closeRequest"/g)).toHaveLength(1);
+    expect(typeof app.options.actions.closeRequest).toBe("function");
   });
 });

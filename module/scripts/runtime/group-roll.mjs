@@ -25,7 +25,8 @@ import { MODULE_ID } from "../constants.mjs";
 import { fromTrusted } from "../core/requests.mjs";
 import { normalizeRequest, visibleTo } from "../core/group-roll.mjs";
 import {
-  GROUP_FLAG, GROUP_HANDLER, rollArguments, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf
+  GROUP_FLAG, GROUP_HANDLER, rollArguments, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf,
+  CLOSED_FLAG, isClosed
 } from "../adapter/group-roll.mjs";
 import { rollerFor } from "../adapter/concentration.mjs";
 import { closeRollDialogAfter, inLine } from "../adapter/dialogs.mjs";
@@ -263,6 +264,7 @@ async function untilApplied(test, ms=10000) {
  * @returns {Promise<"rolled"|"cancelled">}
  */
 export async function promptGroupRoll(message, actor) {
+  if ( isClosed(game.messages.get(message?.id) ?? message) ) return "cancelled";
   if ( !requestOf(message) || !actor || resultOf(message, actor) ) return promptGroupRollNow(message, actor);
   // §381 : la table voit qu'on attend ce jet (sablier au-dessus du token) jusqu'à ce qu'il parte, soit pris ailleurs ou expire.
   const seconds = answerSeconds();
@@ -273,6 +275,7 @@ export async function promptGroupRoll(message, actor) {
   return inLine.after(() => {
     // Lancé ailleurs pendant l'attente (le MJ a lancé pour lui) : rien à ouvrir.
     if ( resultOf(game.messages.get(message.id) ?? message, actor) ) return "rolled";
+    if ( isClosed(game.messages.get(message.id)) ) return "cancelled";
     // §425 : l'attente (le sablier, la ligne de la File du MJ) tombe dès que les dés sont partis, pas quand la fenêtre se ferme — une
     // interface voisine garde la sienne ouverte sur le verdict, et le joueur n'est alors plus attendu. Une question posée après le jet
     // (Inspiration héroïque, Inspiration bardique) pose sa propre attente.
@@ -421,11 +424,18 @@ function link(result) {
   linking = linking.then(async () => {
     const message = game.messages.get(flag);
     if ( !message ) return;
+    // §638: a request the GM closed takes no roll any more.
+    if ( isClosed(message) ) {
+      log(`group roll: ${fromUuidSync(actorUuid)?.name ?? actorUuid} rolled on a closed request, not counted`);
+      return;
+    }
     const targets = message.system.toObject().targets ?? [];
     const index = targets.findIndex(t => t.actor === actorUuid);
     if ( (index < 0) || (targets[index].result === result.id) ) return;
     // Le premier jet compte : un second (le MJ a cliqué la carte pendant que le joueur lançait) ne remplace pas le premier.
-    if ( targets[index].result ) {
+    // §638 (Fanarie): only while the first one still exists — a roll deleted from the chat left its id on the card, and every later roll
+    // was ignored as a « second » one: the line waited forever.
+    if ( targets[index].result && game.messages.has(targets[index].result) ) {
       log(`group roll: a second roll for ${fromUuidSync(actorUuid)?.name ?? actorUuid} is ignored (the first one counts)`);
       return;
     }
@@ -452,10 +462,51 @@ async function initiativeFrom(message, actorUuid, result) {
   log(`group roll: ${mine[0].name}'s initiative is ${total}`);
 }
 
+/**
+ * §638 (Fanarie): active GM — a roll message deleted from the chat (a wrong roll wiped) frees its line on the request card: the line
+ * waits again, and the next roll (card button, « Roll for them ») counts. Before, the card kept the dead id and refused every new roll.
+ */
+function unlink(deleted) {
+  const cardId = deleted.getFlag(MODULE_ID, "groupRollResult");
+  if ( !cardId ) return;
+  linking = linking.then(async () => {
+    const message = game.messages.get(cardId);
+    if ( !message ) return;
+    const targets = message.system.toObject().targets ?? [];
+    let freed = false;
+    for ( const target of targets ) {
+      if ( target.result !== deleted.id ) continue;
+      target.result = null;
+      freed = true;
+    }
+    if ( !freed ) return;
+    await message.update({ "system.targets": targets });
+    log(`group roll: a roll was deleted, its line waits again (${testTitle(requestOf(message))})`);
+  }).catch(err => console.error(`${MODULE_ID} | group roll: deleted roll not unlinked`, err));
+}
+
+/**
+ * §638 (Fanarie): GM — closes a request nobody will roll any more (wrong test, Advantage mis-clicked, a player gone). It leaves the GM
+ * queue and the tracker, the card says it is closed, the roll windows still open on it close, and a later roll does not count. The
+ * card stays in the chat with the rolls already made.
+ * @param {string} messageId  The request card.
+ * @returns {Promise<boolean>}  false when it is not a request, already closed, or at a player.
+ */
+export async function closeGroupRoll(messageId) {
+  if ( !game.user.isGM ) return false;
+  const message = game.messages.get(messageId);
+  if ( !requestOf(message) || isClosed(message) ) return false;
+  await message.setFlag(MODULE_ID, CLOSED_FLAG, true);
+  log(`group roll: ${testTitle(requestOf(message))} closed by the GM`);
+  return true;
+}
+
 /** Le point d'une carte, annoncé sur ce client. */
 function announce(message, { cancelled=false }={}) {
   const view = viewOf(message);
   if ( !view ) return;
+  // §638: a request the GM closed ends like a deleted card (once).
+  if ( view.closed && !announced.has(message.id) ) cancelled = true;
   const final = cancelled || (view.done && !announced.has(message.id));
   if ( final ) announced.add(message.id);
   const shown = visibleTo(view, { gm: game.user.isGM });
@@ -478,7 +529,7 @@ export async function forceGroupRoll(messageId, actorUuid) {
   if ( !game.user.isGM ) return false;
   const message = game.messages.get(messageId);
   const actor = await fromUuid(actorUuid);
-  if ( !message || !actor || resultOf(message, actor) ) return false;
+  if ( !message || !actor || isClosed(message) || resultOf(message, actor) ) return false;
   const rolled = await rollFor(message, actor, { configure: false });
   if ( rolled ) log(`group roll: ${actor.name} rolled by the GM (forced)`);
   return !!rolled;
@@ -494,6 +545,7 @@ export const rollsApi = Object.freeze({
   request: requestGroupRoll,
   view: groupRollView,
   force: forceGroupRoll,
+  close: closeGroupRoll,
   /**
    * Les tuiles du bonus d'un acteur pour une demande (`{ type, key, … }` comme `request`) : `[{ kind, label, value, … }]`, indicatives ; []
    * si la demande est invalide.
@@ -547,13 +599,20 @@ export function registerGroupRoll() {
     }
     if ( !requestOf(message) ) return;
     // Une demande ouverte ici dont le jet vient d'arriver d'ailleurs : sa fenêtre se ferme.
+    // §638: a request the GM closed closes every roll window still open on it.
+    const closed = isClosed(message);
     for ( const target of message.system?.targets ?? [] ) {
       const entry = open.get(openKey(message.id, target.actor));
-      if ( entry && target.result && !entry.rolling ) entry.taken();
+      if ( entry && (target.result || closed) && !entry.rolling ) entry.taken();
     }
     announce(message);
   }, { always: true, label: "group roll: progress not announced" });
   route("deleteChatMessage", message => {
+    // §638: a roll deleted from the chat frees its line on the request card.
+    if ( message.getFlag(MODULE_ID, "groupRollResult") ) {
+      if ( isExecutor() ) unlink(message);
+      return;
+    }
     if ( !requestOf(message) ) return;
     if ( !announced.has(message.id) || pending.has(message.id) ) announce(message, { cancelled: true });
   }, { always: true, label: "group roll: cancellation not announced" });

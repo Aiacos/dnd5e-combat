@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-391 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+393 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -448,6 +448,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.queue.answer` | `(id, action)` | `runtime/gm-queue.mjs` | §422 : le MJ répond depuis sa file à ce que le moteur lui demande — le bouton `action` de la fenêtre de la ligne `id` de `mine`, comme s'il l'avait cliqué dans la fenêtre. Rend false si la ligne n'a pas (ou plus) de fen… |
+| `api.queue.close` | `(id)` | `runtime/gm-queue.mjs` | §638 (Fanarie): the GM closes the requested-roll line `id` of « Waiting for a player » (`group:<card id>`): nobody is waited for any more (`api.rolls.close`). Returns false when the line is not a request any more, or at… |
 | `api.queue.force` | `(id)` | `runtime/gm-queue.mjs` | Le MJ force la ligne `id` de « J'attends un joueur » : sa fenêtre se ferme chez lui avec la réponse que le délai aurait donnée. La table le voit (texte au-dessus du token). Rend false si la ligne n'existe plus, ou chez… |
 | `api.queue.list` | `()` | `runtime/gm-queue.mjs` | MJ : la file — `{ mine, players, blocked, count }` (ce que le moteur lui demande, les joueurs attendus, les actions dont l'auteur est parti) ; vide chez un joueur. Une ligne : `{ id, userId, userName, actor, kind, label… |
 | `api.queue.open` | `()` | `ui/player-waits.mjs` | Ouvre (ou ramène devant) le panneau « File du MJ », MJ seulement. |
@@ -473,6 +474,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.rolls.breakdown` | `(actor, input)` | `runtime/group-roll.mjs` | Les tuiles du bonus d'un acteur pour une demande (`{ type, key, … }` comme `request`) : `[{ kind, label, value, … }]`, indicatives ; [] si la demande est invalide. |
+| `api.rolls.close` | `(messageId)` | `runtime/group-roll.mjs` | §638 (Fanarie): GM — closes a request nobody will roll any more (wrong test, Advantage mis-clicked, a player gone). It leaves the GM queue and the tracker, the card says it is closed, the roll windows still open on it c… |
 | `api.rolls.force` | `(messageId, actorUuid)` | `runtime/group-roll.mjs` | MJ : lance pour un personnage qui tarde (fenêtre de suivi). Sa fenêtre se ferme chez son joueur (le jet arrive d'ailleurs). @returns {Promise<boolean>} true si un jet a été fait. |
 | `api.rolls.mode` | `(actor, input)` | `runtime/group-roll.mjs` | L'Avantage / le Désavantage que dnd5e donnera de lui-même à cet acteur pour la demande (fiche, effets, états) : `{ advantage, disadvantage }`. |
 | `api.rolls.open` | `({ actors=[], values={} }={})` | `ui/group-roll.mjs` | Ouvre la fenêtre de demande (MJ). `actors` : acteurs, tokens ou uuid cochés d'office ; `values` : les champs pré-remplis (`type`, `key`, `dc`, `hideDc`, `mode`, `bonus`, `label`, `group`, and `ability` for a skill or to… |

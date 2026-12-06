@@ -732,6 +732,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-group-roll-card .das-group-roll__label { font-weight: bold; font-size: 1.1em; }
 .das-group-roll-card .das-group-roll__dc { font-weight: bold; }
 .das-group-roll-card .das-group-roll__tags { font-size: 0.85em; opacity: 0.8; }
+.das-group-roll-card .das-group-roll__closed { font-style: italic; opacity: 0.8; }
+/* §638: a request the GM closed — its roll buttons are put out. */
+.das-group-roll--closed .targets button[data-action="handleRequest"] { opacity: 0.4; pointer-events: none; }
 .das-group-roll-card .das-group-roll__verdict { margin: 0.4em 0 0; padding: 0.25em 0.5em; border-radius: 4px; font-weight: bold; text-align: center; }
 .das-group-roll-card .das-group-roll__verdict.success { background: rgba(95, 211, 138, 0.18); color: var(--dnd5e-color-success, #1d7a3f); }
 .das-group-roll-card .das-group-roll__verdict.failure { background: rgba(224, 113, 95, 0.18); color: var(--dnd5e-color-failure, #a3321f); }
