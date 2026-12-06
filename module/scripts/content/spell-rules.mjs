@@ -575,6 +575,9 @@ export const SPELL_RULES = Object.freeze({
   "conjure-fey": { dataFixes: [{ path: "system.activities.sKmRcy0IDp9aOuAt.consumption.spellSlot", from: true, value: false }] },
   "guardian-of-faith": { dataFixes: [{ path: "system.activities.dnd5eactivity100.consumption.spellSlot", from: true, value: false }] },
   "flaming-sphere": { dataFixes: [{ path: "system.activities.dnd5eactivity100.consumption.spellSlot", from: true, value: false }] },
+  // §644, Flame Blade: « if you let go of the blade, it disappears, but you can evoke it again as a Bonus Action » — while its
+  // concentration holds and the blade is no longer in hand, evoking it again spends no slot (runtime/recast.mjs: only then).
+  "flame-blade": { recast: true, recastCost: "bonus" },
   // Vif carquois : « quand vous lancez le sort, et par une action Bonus à chacun de vos tours suivants, deux attaques avec une arme à
   // munitions » — deux attaques gratuites ouvertes (comme le Déluge de coups), la relance à l'action Bonus. (Seulement une arme à
   // munitions : au joueur.)

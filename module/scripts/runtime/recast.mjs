@@ -12,6 +12,8 @@ import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { concentrationOn } from "../adapter/summons.mjs";
 import { stormOf, cloudOf } from "../adapter/storm.mjs";
+import { traceRuleOf, traceOn } from "../adapter/traces.mjs";
+import { castsSpellWeapon } from "../adapter/hands.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { relaunchUse } from "./relaunch.mjs";
@@ -31,6 +33,9 @@ function castScaling(item) {
 function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   if ( usageConfig[MODULE_ID]?.recast || !activity?.item ) return true;
   if ( !contentOf(activity.item).entry?.recast || !concentrationOn(activity.item) ) return true;
+  // §644: a spell weapon (Flame Blade) is evoked again only by its cast, and only once it has left the hand (let go, dropped) — its
+  // attack is no recast, and casting the spell anew with the blade in hand is a new cast (another slot, another level).
+  if ( traceRuleOf(activity.item)?.attack && (!castsSpellWeapon(activity) || traceOn(activity.actor, activity.item)) ) return true;
   const consume = (usageConfig.consume && (typeof usageConfig.consume === "object")) ? usageConfig.consume : {};
   // dnd5e recalcule `scaling` d'après l'emplacement choisi : on lui donne celui du lancement, qui ne sera pas dépensé.
   const scaling = castScaling(activity.item);

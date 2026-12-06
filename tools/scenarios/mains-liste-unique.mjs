@@ -298,6 +298,33 @@ export default {
       ctx.expect(!after.lit && !after.equipped, `7. … no light left on the bearer (${JSON.stringify(after)})`);
     }
 
+    // ---- 8. §644: the blade let go disappears, its spell goes on; evoked again, no slot and the same concentration ----
+    await reset();
+    await inHand([], [null, null]);
+    await pause(1000);
+    await evoke();
+    await pause(4000);
+    const spellState = () => script(`${actorJs}
+      const c = actor.effects.find(e => e.statuses.has("concentrating"));
+      const last = game.messages.contents.findLast(m => (m.type === "usage") && (m.getAssociatedItem?.()?.id === A.bladeId));
+      return { slots: actor.system.spells?.spell2?.value ?? null, concentration: c?.id ?? null, recast: !!last?.getFlag("${MODULE_ID}", "recast"),
+        level: actor.effects.find(e => (e.getFlag("${MODULE_ID}", "trace") ?? "").endsWith(".Item." + A.bladeId))?.getFlag("dnd5e", "spellLevel") ?? null };`, ids);
+    const cast = await spellState();
+    s = await state();
+    ctx.expect(s.blade && !!cast.concentration, `8. the blade is evoked, concentration on (${JSON.stringify(cast)})`);
+    const letGo = await script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.drop(actor.getActiveTokens(false, true)[0]);`);
+    await pause(3000);
+    s = await state();
+    ctx.expect(!s.blade && s.concentrating && (letGo?.vanished ?? []).length === 1, `8. let go: the blade disappears, the spell goes on (${JSON.stringify(letGo)})`);
+    // A real use this time (slots are spent): evoking again must not take one.
+    await ctx.use({ tokenId: druid.id, identifier: "flame-blade", activityId: EVOKE }).catch(err => ({ error: String(err?.message ?? err) }));
+    await pause(4500);
+    s = await state();
+    const again = await spellState();
+    ctx.expect(s.blade && s.concentrating, "8. evoked again: the blade is back in hand");
+    ctx.expect(again.recast && (again.slots === cast.slots) && (again.concentration === cast.concentration) && (again.level === cast.level),
+      `8. … without a slot, same concentration, same level (${JSON.stringify(cast)} → ${JSON.stringify(again)})`);
+
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }

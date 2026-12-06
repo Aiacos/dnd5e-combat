@@ -244,8 +244,8 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `reactions` | 2 | `reactive`, `reactive-heads` |
 | `reactiveSpell` | 1 | `war-caster` |
 | `reactiveStrike` | 1 | `polearm-master` |
-| `recast` | 6 | `alter-self`, `call-lightning`, `expeditious-retreat`, `swift-quiver`, `telekinesis`, `vampiric-touch` |
-| `recastCost` | 1 | `swift-quiver` |
+| `recast` | 7 | `alter-self`, `call-lightning`, `expeditious-retreat`, `flame-blade`, `swift-quiver`, `telekinesis`, … |
+| `recastCost` | 2 | `flame-blade`, `swift-quiver` |
 | `reckless` | 1 | `reckless-attack` |
 | `reducesForcedMove` | 1 | `dwarven-plate-enchanted` |
 | `regainOnInitiative` | 7 | `archdruid`, `boon-of-fate`, `deaths-friend`, `perfect-focus`, `persistent-rage`, `superior-inspiration`, … |
