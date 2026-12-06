@@ -31,11 +31,15 @@ export default {
     /** The Tiny Hut areas of the scene (regions placed by the spell's activity). */
     const huts = () => script(`return canvas.scene.regions.filter(r => (r.getFlag("dnd5e", "item") ?? "").endsWith(".Item." + args.id)).map(r => r.id);`, { id });
     const marks = async () => (await ctx.effectsFrom(mage, "tiny-hut")).filter(e => !(e.statuses ?? []).includes("concentrating"));
+    // The mark and its area go together (the engine removes the other one): the marks first, then what is left, read again — a
+    // second removal of the same document would show as a console error.
     const clear = async () => {
-      for ( const r of (await huts()) ?? [] ) await ctx.call("delete-scene-object", { type: "Region", objectId: r }).catch(() => {});
       for ( const e of (await ctx.effects(mage)).filter(e => !effects0.has(e._id ?? e.id)) ) {
+        if ( !(await ctx.effects(mage)).some(x => (x._id ?? x.id) === (e._id ?? e.id)) ) continue;
         await ctx.call("remove-embedded-effect", { ...target, effectId: e._id ?? e.id }).catch(() => {});
       }
+      await pause(1500);
+      for ( const r of (await huts()) ?? [] ) await ctx.call("delete-scene-object", { type: "Region", objectId: r }).catch(() => {});
       await ctx.call("move-token", { tokenId: mage.id, x: home.x, y: home.y, elevation: home.elevation }).catch(() => {});
       await pause(1200);
     };
