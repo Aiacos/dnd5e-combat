@@ -35,8 +35,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { findPath, turningPoints } from "../core/pathfind.mjs";
-import { approach, pushDirection, footprintGap, ownsPlannedMovement } from "../core/movement.mjs";
-import { committedPosition, combatantFor, readBudget, writeBudget } from "./turn.mjs";
+import { approach, pushDirection, freePushPath, footprintGap, ownsPlannedMovement } from "../core/movement.mjs";
+import { overlapsVertically } from "../core/space.mjs";
+import { sharesSpaceWith } from "./space-sharing.mjs";
+import { committedPosition, positionOf, combatantFor, readBudget, writeBudget } from "./turn.mjs";
 import { isIntangible } from "./pilot.mjs";
 import { hasLineOfSight } from "./vision.mjs";
 import { effectiveMode } from "./altitude.mjs";
@@ -454,6 +456,7 @@ async function walkMoves(token, plan, options, state) {
  * s'arrête pas sur une case prise (`canEnd`). Un seul pas `displace` : une poussée est subie, elle ne
  * provoque pas d'attaque d'opportunité et ne coûte rien au poussé ; `cleared` la fait passer sans
  * contrôle du moteur (runtime/actions.mjs). MJ actif uniquement.
+ * Scene without a grid: a straight line, any angle (`pushFree`); hexagonal grid: nothing moves, the GM is told.
  * `towards` (Fouet d'épines, « vous l'attirez de 3 m vers vous ») : même chose vers la source, en s'arrêtant
  * devant elle — sa case est prise, `canEnd` le sait.
  * @param {TokenDocument} source
@@ -468,8 +471,16 @@ async function walkMoves(token, plan, options, state) {
 export async function pushAway(source, target, { distance, units }, factors, { towards=false, follow=false, point=null, direction=null, whole=false }={}) {
   const grid = target.parent.grid;
   let value = lengthIn(distance, units, grid.units, factors);
+  if ( !target.object ) return { cells: 0, wanted: Math.max(1, Math.round((value / grid.distance) + 1e-6)) };
+  // Scene without a grid (Discord, 2026-12-06: a Homebrew push did nothing, silently): the straight line, measured in pixels.
+  if ( grid.isGridless ) return pushFree(source, target, value, { towards, follow, point, direction, whole });
   const wanted = Math.max(1, Math.round((value / grid.distance) + 1e-6));
-  if ( !target.object || grid.isGridless || !grid.isSquare ) return { cells: 0, wanted };
+  if ( !grid.isSquare ) {
+    // Hexagonal grid: not supported — said to the GM instead of a silent no-op.
+    console.warn(`${MODULE_ID} | forced move: hexagonal grids are not supported, ${target.name} not moved`);
+    if ( game.user.isGM ) ui.notifications.warn(game.i18n.format("DND5ECOMBAT.Poussee.Hexagones", { name: target.name }));
+    return { cells: 0, wanted, blocked: true };
+  }
 
   const centerOf = doc => {
     const pos = committedPosition(doc);
@@ -515,6 +526,68 @@ export async function pushAway(source, target, { distance, units }, factors, { t
   if ( follow && source.object ) {
     const from = committedPosition(source);
     await source.move([{ x: from.x + (cells * dir.dj * grid.sizeX), y: from.y + (cells * dir.di * grid.sizeY), snapped: true, action: "displace" }],
+      { ...(isIntangible(source) ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
+  }
+  return { cells, wanted };
+}
+
+/**
+ * A forced move on a scene without a grid (`pushAway`): the target slides in a straight line (`freePushPath`, steps of a quarter of
+ * the grid size), stopped by a wall (the core's movement collision, seen from the target, in its level) and before it would overlap
+ * another creature standing on its level (the same creatures as `canEnd` on a square grid: visible, not defeated, taking their
+ * space, not one it may share). Distances are returned in grid units (5 ft = 1), not whole squares.
+ * @param {TokenDocument} source
+ * @param {TokenDocument} target
+ * @param {number} value   The distance, in the scene's units.
+ * @returns {Promise<{cells: number, wanted: number, blocked?: boolean}>}
+ */
+async function pushFree(source, target, value, { towards=false, follow=false, point=null, direction=null, whole=false }={}) {
+  const grid = target.parent.grid;
+  const wanted = value / grid.distance;
+  const boxOf = (doc, pos=committedPosition(doc)) => {
+    const w = (pos.width ?? 1) * grid.sizeX;
+    const h = (pos.height ?? 1) * grid.sizeY;
+    return { x: pos.x, y: pos.y, w, h, cx: pos.x + (w / 2), cy: pos.y + (h / 2) };
+  };
+  const mine = boxOf(target);
+  const center = { x: mine.cx, y: mine.cy };
+  const author = boxOf(source);
+  const origin = point ?? { x: author.cx, y: author.cy };
+  // Pulled towards its author, the target stops at its contact: the sum of both half-sizes, along the line (as for squares).
+  const stopBefore = (towards && !point) ? (Math.max(author.w, author.h) + Math.max(mine.w, mine.h)) / 2 : 0;
+  const path = freePushPath({ origin, center, distance: wanted * grid.size, step: grid.size / 4, towards, direction, stopBefore });
+  if ( !path.length ) return { cells: 0, wanted, blocked: true };
+
+  const own = committedPosition(target);
+  const level = target._source.level;
+  const others = isIntangible(target) ? [] : target.parent.tokens.filter(o => (o !== target) && (o !== (follow ? source : null))
+    && (o._source.level === level) && !o.hidden && !isDefeated(o) && !isIntangible(o) && !sharesSpaceWith(target, o));
+  const margin = 1;   // touching is not overlapping
+  const overlaps = c => others.some(o => {
+    const b = boxOf(o);
+    const x = c.x - (mine.w / 2);
+    const y = c.y - (mine.h / 2);
+    if ( (x + mine.w <= b.x + margin) || (b.x + b.w <= x + margin) || (y + mine.h <= b.y + margin) || (b.y + b.h <= y + margin) ) return false;
+    return overlapsVertically(own, positionOf(o._source), grid.distance);
+  });
+  let last = center;
+  let travelled = 0;
+  for ( const p of path ) {
+    const wall = target.object.checkCollision({ x: p.x, y: p.y }, { origin: last, type: "move", mode: "any" });
+    if ( wall || overlaps(p) ) break;
+    last = p;
+    travelled = p.d;
+  }
+  const cells = Math.round((travelled / grid.size) * 100) / 100;
+  if ( whole && (cells + 1e-6 < wanted) ) return { cells: 0, wanted, blocked: true };
+  if ( !(travelled > 0) ) return { cells: 0, wanted, blocked: true };
+  const dx = last.x - center.x;
+  const dy = last.y - center.y;
+  await target.move([{ x: own.x + dx, y: own.y + dy, snapped: false, action: "displace" }], { [MODULE_ID]: { cleared: true } });
+  // « La main se déplace avec la cible » (Main puissante, §16.15) : the same offset.
+  if ( follow && source.object ) {
+    const from = committedPosition(source);
+    await source.move([{ x: from.x + dx, y: from.y + dy, snapped: false, action: "displace" }],
       { ...(isIntangible(source) ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
   }
   return { cells, wanted };

@@ -1049,6 +1049,7 @@
   "DND5ECOMBAT.FormeRetour.SansMJ": "Aucun MJ connecté pour rendre sa forme d'origine à cette créature.",
   "DND5ECOMBAT.Retour.Desarme": "Désarmé : {item}",
   "DND5ECOMBAT.Deplacement.AleatoireJet": "{name} — {item} : direction au hasard ({legend})",
+  "DND5ECOMBAT.Poussee.Hexagones": "{name} ne bouge pas : DAS ne déplace pas de force une créature sur une grille hexagonale (grille carrée ou sans grille seulement).",
   "DND5ECOMBAT.Deplacement.Direction.n": "nord",
   "DND5ECOMBAT.Deplacement.Direction.ne": "nord-est",
   "DND5ECOMBAT.Deplacement.Direction.e": "est",

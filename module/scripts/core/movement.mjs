@@ -75,6 +75,42 @@ export function pushDirection(from, to) {
 }
 
 /**
+ * A forced move on a scene without a grid: the target's centre slides in a straight line, not along one of eight directions. The line
+ * runs from `origin` (the author, or a point) through `center`; away from it, or towards it (`towards`), where the travel is capped so
+ * the target stops `stopBefore` pixels short of the origin (touching the author, or on the point). `direction` ({ di, dj }, a random
+ * move) imposes the direction instead. The path is cut in steps of at most `step` pixels, so walls and creatures can be tested on each.
+ * @param {{origin: {x: number, y: number}, center: {x: number, y: number}, distance: number, step: number, towards?: boolean,
+ *   direction?: {di: number, dj: number}|null, stopBefore?: number}} args   `distance`, `step`, `stopBefore` in pixels.
+ * @returns {{x: number, y: number, d: number}[]}  The successive centres, `d` the distance travelled so far; empty: no direction.
+ */
+export function freePushPath({ origin, center, distance, step, towards=false, direction=null, stopBefore=0 }) {
+  if ( !(distance > 0) || !(step > 0) ) return [];
+  let vx;
+  let vy;
+  let travel = distance;
+  if ( direction ) { vx = direction.dj; vy = direction.di; }
+  else {
+    vx = center.x - origin.x;
+    vy = center.y - origin.y;
+  }
+  const length = Math.hypot(vx, vy);
+  if ( length < 1e-9 ) return [];
+  vx /= length;
+  vy /= length;
+  if ( towards && !direction ) {
+    vx = -vx;
+    vy = -vy;
+    travel = Math.min(distance, Math.max(0, length - stopBefore));
+  }
+  const out = [];
+  for ( let k = 1, d = 0; d < travel - 1e-6; k++ ) {
+    d = Math.min(k * step, travel);
+    out.push({ x: center.x + (vx * d), y: center.y + (vy * d), d });
+  }
+  return out;
+}
+
+/**
  * Coût du déplacement d'un agrippeur qui tire ou porte sa victime (règle 2024, glossaire « Agrippé » :
  * « ses coûts de déplacement sont doublés, sauf si vous êtes de taille TP ou que votre catégorie est
  * inférieure d'au moins deux crans à la sienne »). Tailles en rangs numériques (TP 0, P 1, M 2, G 3, TG 4, Gig 5).

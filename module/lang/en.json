@@ -1049,6 +1049,7 @@
   "DND5ECOMBAT.FormeRetour.SansMJ": "No GM connected to return this creature to its original form.",
   "DND5ECOMBAT.Retour.Desarme": "Disarmed: {item}",
   "DND5ECOMBAT.Deplacement.AleatoireJet": "{name} — {item}: random direction ({legend})",
+  "DND5ECOMBAT.Poussee.Hexagones": "{name} is not moved: DAS does not move creatures by force on a hexagonal grid (square grid or no grid only).",
   "DND5ECOMBAT.Deplacement.Direction.n": "north",
   "DND5ECOMBAT.Deplacement.Direction.ne": "northeast",
   "DND5ECOMBAT.Deplacement.Direction.e": "east",
