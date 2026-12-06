@@ -31,7 +31,8 @@ import { declaredSensesOf, mutedSensesOf } from "../adapter/senses.mjs";
 import { hiddenFrom } from "../adapter/stealth.mjs";
 import { canHear } from "../adapter/hearing.mjs";
 import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING_MODE, SENSE_MODE, SENSE_OUTLINE,
-  grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView, colourCore, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION
+  grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView, colourCore, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION,
+  modeDrawsHidden
 } from "../core/light.mjs";
 import { hidesIdentity, onlyLocated, drawsSensed } from "../core/senses.mjs";
 import { route } from "../runtime/router.mjs";
@@ -108,6 +109,16 @@ function reportOnce(err) {
   console.error(`${MODULE_ID} | perception (mist, hearing, plane): ${key}\n${err?.stack ?? ""}`);
 }
 
+/**
+ * §185: is the target Hidden from the observer behind this vision source? Never for the rules' throwaway sources (they judge
+ * `hiddenFrom` themselves, and `canSee({ ignoreHidden })` must still detect the creature: Search, passive Perception).
+ */
+function hiddenFromSource(visionSource, object) {
+  if ( String(visionSource?.sourceId ?? "").startsWith(SIMULATED) ) return false;
+  const p = pair(visionSource, object);
+  return !!p && hiddenFrom(p.observer, p.target);
+}
+
 /** §225 : la cible est-elle hors de portée de perception de l'observateur, d'un plan à l'autre (Éthéré) ? */
 function offPlane(visionSource, object) {
   const p = pair(visionSource, object);
@@ -133,6 +144,10 @@ function extend(id, mode) {
       catch(err) { reportOnce(err); }
       // `senseNeeds` : ce sens de la fiche dépend de l'ouïe ou de la vue de son porteur, Assourdi ou Aveuglé — éteint.
       try { if ( mutedSensesOf(visionSource?.object?.document).includes(id) ) return false; }
+      catch(err) { reportOnce(err); }
+      // §185: Hidden (the engine's Hide effect, without the core's Invisible status) — not drawn for an enemy that has not found it.
+      // The core's sight only knows Invisible; the rules (`canSee`) already refused it, the screen now follows them.
+      try { if ( !modeDrawsHidden(id) && hiddenFromSource(visionSource, config.object) ) return false; }
       catch(err) { reportOnce(err); }
       // Ce que le moteur ajoute ne doit jamais casser l'affichage du cœur : une erreur → le test du cœur seul, et la pile une fois.
       let block = null;

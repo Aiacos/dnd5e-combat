@@ -197,6 +197,17 @@ export const HEARING_MODE = "dasHearing";
  */
 export const SENSE_MODE = "dasSense";
 
+/**
+ * §185: may this detection mode draw a creature Hidden from its observer (the engine's Hide effect, which no longer carries the
+ * core's Invisible status)? Only a sense that locates without sight (Tremorsense, issue #107: its square is known), and the
+ * declared-sense mode, which judges a Hidden creature itself (`drawsSensed`). Every sight — basic sight, light perception,
+ * Blindsight, Truesight, Devil's Sight — and the blind observer's hearing do not: the rules (`canSee`) already say « not seen ».
+ * @param {string} id  The detection mode's id.
+ */
+export function modeDrawsHidden(id) {
+  return !countsAsSight(id) || (id === SENSE_MODE);
+}
+
 /** Le contour d'une créature localisée par un sens déclaré : violet pâle, ondulant (l'ouïe est bleu pâle). */
 export const SENSE_OUTLINE = Object.freeze({ outlineColor: Object.freeze([0.78, 0.6, 1, 1]), knockout: true, wave: true });
 
