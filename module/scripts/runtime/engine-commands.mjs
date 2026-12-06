@@ -40,6 +40,7 @@ import { requestSave } from "./neighbours.mjs";
 import { duplicateEffectsOf } from "../adapter/duplicates.mjs";
 import { placeItemEffect } from "../adapter/effects.mjs";
 import { log, loc, waitForDice, notice } from "./shared.mjs";
+import { hitInsteadSiblingOf } from "../adapter/usage.mjs";
 import { damageFlow } from "./flow.mjs";
 import { promptWait } from "../adapter/dialogs.mjs";
 
@@ -187,6 +188,17 @@ export const COMMANDS = {
 
   async requestSaves(command, carrier, resolution) {
     const { save } = resolution.plan;
+    // `hitInstead`: the hit deals no damage and the sibling save is played — said on the target to every client, once the attack
+    // dice have been shown.
+    const usageCard = game.messages.get(resolution.origin ?? carrier.id) ?? carrier;
+    if ( resolution.plan.attack && (usageCard.getFlag(MODULE_ID, "hitInstead") === "instead") ) {
+      await waitForDice(game.messages.get(resolution.attack?.messageId ?? "") ?? carrier);
+      const item = carrier.getAssociatedActivity?.()?.item;
+      const name = hitInsteadSiblingOf(carrier.getAssociatedActivity?.())?.name ?? "";
+      const feedback = { all: true, action: "hitInstead", outcome: "success" };
+      for ( const t of command.targets ) notice(t.token, { key: "HitInstead.Notice", data: { activity: name } }, "gain", feedback);
+      log(`${item?.name ?? "attack"}: ${name} instead of the damage against`, command.targets.map(t => t.name).join(", "));
+    }
     log(`${(save.abilities ?? [save.ability]).join("/")} saving throw DC ${save.dc} requested from`, command.targets.map(t => t.name).join(", "));
     // Plusieurs caractéristiques au choix de la cible : le joueur choisit ; pour le MJ, selon le réglage.
     // Une intention peut l'imposer (`saveChoice: "best"` sur la carte : scénarios, sans clic).

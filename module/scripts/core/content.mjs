@@ -683,6 +683,10 @@
  *     damageByCount?: { <activity id>: { from: <activity id>, formulas: [formula, …] } }
  *                                               the activity's damage by the number created at the `from` activity (1 + its
  *                                               scaling), noted on the item (Ring of Shooting Stars; core/damage-by-count.mjs)
+ *     hitInstead?: { activity: <id> | "sole" }  an attack of the item: asked when it is used, before the roll, the author may give
+ *                                               up the damage for this sibling save — on a hit the save is played against the
+ *                                               target, on a miss nothing (Energy Bow, Arrow of Restraint; core/hit-instead.mjs);
+ *                                               `"sole"`: the item's only save (an activity added by an enchantment)
  *     targetedSummon?: true                      §394 : l'activité d'invocation se vise d'un clic (Doigt de mort : le cadavre) ;
  *                                               sans elle, une invocation ne vise jamais, quoi que disent ses données
  *     placesSummons?: true                       §109 : l'invocation se place toujours, même quand l'activité dit le contraire

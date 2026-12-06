@@ -25,6 +25,7 @@ import { usageMetamagic } from "./metamagic.mjs";
 import { OUTCOME_STEPS } from "../core/content.mjs";
 import { OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../core/action.mjs";
 import { placesOwnResistance } from "../core/turn-resistance.mjs";
+import { hitInsteadChoice } from "../core/hit-instead.mjs";
 import { siblingSaveOf, soleSaveOf, sizeGateOf } from "../core/riders.mjs";
 import { chargeOnlyEffects } from "../core/variants.mjs";
 import { variantPlanOf, useTimeVariant, advantageVariantOf } from "./variants.mjs";
@@ -190,6 +191,32 @@ function chainedSave(activity) {
   const sibling = id ? activity.item.system.activities?.get(id) : null;
   if ( sibling?.type !== "save" ) return null;
   const save = saveOf(sibling);
+  return save ? { save: { ...save, chained: true }, effects: saveEffectsOf(sibling) } : null;
+}
+
+/**
+ * `hitInstead` (Energy Bow, Arrow of Restraint): the sibling save an attack of this item may play instead of its damage, or null —
+ * the declared activity, or with `"sole"` the item's only save (an activity added by an enchantment changes id each time).
+ * @param {Activity} activity
+ * @returns {Activity|null}
+ */
+export function hitInsteadSiblingOf(activity) {
+  const item = activity?.item;
+  const rule = ((activity?.type === "attack") && item) ? contentOf(item).entry?.hitInstead : null;
+  if ( !rule ) return null;
+  const id = (rule.activity === "sole") ? soleSaveOf(activitiesOf(item)) : rule.activity;
+  const sibling = id ? item.system.activities?.get(id) : null;
+  return (sibling?.type === "save") ? sibling : null;
+}
+
+/**
+ * `hitInstead` chosen on the usage card (`flags["dnd5e-combat"].hitInstead: "instead"`): the sibling's save, chained to the hit,
+ * and its effects — the attack then deals no damage. null: the attack as it is.
+ */
+function hitInsteadPlan(message, activity) {
+  if ( hitInsteadChoice(message?.getFlag?.(MODULE_ID, "hitInstead")) !== "instead" ) return null;
+  const sibling = hitInsteadSiblingOf(activity);
+  const save = sibling ? saveOf(sibling) : null;
   return save ? { save: { ...save, chained: true }, effects: saveEffectsOf(sibling) } : null;
 }
 
@@ -416,6 +443,11 @@ function readPlan(message) {
       const variant = attackVariant(message, activity, targets);
       const source = variant?.activity ?? activity;
       const advantage = advantageVariantOf(activity);
+      // `hitInstead`: the author gave up the damage for the sibling save — no damage roll, the save on a hit, nothing on a miss.
+      const instead = hitInsteadPlan(message, activity);
+      if ( instead ) return { ...common, targets, plan: { attack: true, damage: null, save: instead.save, variant: null,
+        damageFrom: [], effects: instead.effects, steps: [...outcomeStepsOf(activity.item, "failedSave", "failedSave"),
+          ...outcomeStepsOf(activity.item, "savedSave", "saved")] } };
       return { ...common, targets, plan: {
         attack: true,
         damage: hasDamageParts(activity) ? "author" : null,

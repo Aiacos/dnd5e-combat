@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-539 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+540 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -38,6 +38,7 @@ la sélection sans rien jouer.
 | `applicateur-effets` |  | §628 | GM menu entry and its setting, index, bare copy on two tokens, durations, undo, statuses, immunity |
 | `applicateur-favoris` |  | §629 | Gone effect |
 | `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
+| `arc-energie` |  |  | Energy Bow: Arrow of Restraint instead of the damage, chosen before the attack roll |
 | `arcana-benign-transposition` |  |  | Benign Transposition échange les places par téléportation (V2) |
 | `arcana-c1-aiguille` |  |  | Namer's Needle : Named Target rend le coup critique, une fois, avec l'aiguille, pas contre l'adamantium |
 | `arcana-c1-apres-sort` |  |  | après son sort : Modify Magic (Conduit divin) et Dispelling Recovery (soin, état retiré, cible) |
