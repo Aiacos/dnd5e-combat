@@ -13,6 +13,7 @@ import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../adapter
 import { applyDamageToToken, maximizedHealing } from "../adapter/messages.mjs";
 import { requestSaves, applyEffectsToToken, applyStatusToToken, applyMarkToToken, splitPushes } from "../adapter/saves.mjs";
 import { holds } from "../core/triggers.mjs";
+import { effectsBeforeDamage } from "../core/conditions.mjs";
 import { creatureTypeOf, factsFor, originItemOf } from "../adapter/facts.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { removeTransientRegions, zoneCenter } from "../adapter/areas.mjs";
@@ -286,7 +287,9 @@ export const COMMANDS = {
       if ( ward?.interpose ) log(`${ward.reactor} interposes: takes ${entry.token}'s damage`);
       // §303 (repasse C8) : Aide — l'effet (PV maximum relevés) passe avant le soin, sinon dnd5e plafonne le soin aux PV maximum d'avant
       // et une cible à pleins PV ne gagnait rien (`effectsFirst`). Les effets sans condition seulement.
-      const first = (entry.multiplier > 0) && (contentOf(activity?.item).entry?.effectsFirst === true) && (entry.effects ?? []).some(e => !e.if);
+      // Mind Sliver (Discord, 2026-12-06): an effect consumed by the next saving throw goes first too — the damage asks for a
+      // Concentration save at once, and that save is the one the effect must reach (core/conditions.mjs `effectsBeforeDamage`).
+      const first = (entry.multiplier > 0) && effectsBeforeDamage(contentOf(activity?.item).entry) && (entry.effects ?? []).some(e => !e.if);
       const early = first ? await applyEffectsToToken(carrier, entry.token, entry.effects.filter(e => !e.if)) : [];
       // Festin des héros : « ses PV maximum augmentent de 2d10, et elle gagne autant de PV » (`healRaisesMax`) — le soin tiré
       // relève d'abord le maximum, dans l'effet qui vient d'être posé ; il tombe donc avec lui.

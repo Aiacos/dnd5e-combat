@@ -284,6 +284,34 @@ export function effectBreakMoments(entry, activityId=null) {
   return [...out];
 }
 
+/**
+ * Mind Sliver against a concentrating target (Discord, 2026-12-06): an effect that ends on its bearer's next saving throw (`breaksOn`
+ * or `breaksOnActivity` "save") is placed before the damage of the same activity. dnd5e asks for the Concentration save as soon as the
+ * damage lands and the engine rolls it at once: placed after, the effect raced that save (missing from it, or consumed by it unseen).
+ * `effectsFirst` (Aid, §303) asks the same order for another reason.
+ * @param {object} entry  The content entry of the activity's item.
+ * @returns {boolean}
+ */
+export function effectsBeforeDamage(entry) {
+  if ( entry?.effectsFirst === true ) return true;
+  if ( (entry?.breaksOn ?? []).includes("save") ) return true;
+  return Object.values(entry?.breaksOnActivity ?? {}).some(moments => (moments ?? []).includes("save"));
+}
+
+/**
+ * The effects a saving throw consumes (`breaksOn: ["save"]`) are those its bearer already carried when that save began — never the one
+ * the save itself places (Mind Sliver's own Intelligence save). `present`: the ids read when the roll started, on the rolling client
+ * (`dnd5e.preRollSavingThrowV2`); none read: every effect counts. Replaces a comparison of the server's `_stats.createdTime` with the
+ * client's clock, which a few hundred milliseconds of clock skew defeated when the save followed the effect closely (a Concentration
+ * save right after Mind Sliver's damage).
+ * @param {string} effectId
+ * @param {Set<string>|null} present
+ * @returns {boolean}
+ */
+export function presentAtSaveStart(effectId, present) {
+  return !present || present.has(effectId);
+}
+
 /** Les états de `cures` que la cible porte vraiment. */
 export function curable(statuses, cures) {
   return (cures ?? []).filter(s => statuses.includes(s));

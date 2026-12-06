@@ -6,11 +6,12 @@
  *  - sort ou utilisation à dégâts qui n'est pas une attaque : après l'utilisation (`dnd5e.postUseActivity`). Les effets
  *    de l'item utilisé lui-même ne tombent pas (se lancer Invisibilité ne la rompt pas) ;
  *  - §23 : jet de sauvegarde (`save`) : après le jet (`dnd5e.rollSavingThrow`, actor.mjs:1657), qui a subi l'effet (Éclat mental :
- *    « soustrait 1d4 au prochain jet de sauvegarde »).
+ *    « soustrait 1d4 au prochain jet de sauvegarde »). A Concentration save is one (dnd5e's `rollConcentration` calls
+ *    `rollSavingThrow`); only the effects present when the roll began end (`dnd5e.preRollSavingThrowV2`).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { breakMoments, effectBreakMoments } from "../core/conditions.mjs";
+import { breakMoments, effectBreakMoments, presentAtSaveStart } from "../core/conditions.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { originActivityIdOf, originActorOf, originItemOf } from "../adapter/facts.mjs";
 import { originBreaks } from "../core/endings.mjs";
@@ -36,11 +37,11 @@ async function endEffects(actor, broken) {
   return live;
 }
 
-async function breakEffects(actor, moments, exceptItem=null, { before=null }={}) {
+async function breakEffects(actor, moments, exceptItem=null, { present=null }={}) {
   if ( !actor?.isOwner || !moments.length ) return;
   const broken = actor.effects.filter(e => {
-    // Seulement les effets qui étaient là avant le geste : la sauvegarde qui POSE l'effet (Éclat mental) ne le consomme pas.
-    if ( before && ((e._stats?.createdTime ?? 0) > before) ) return false;
+    // Only the effects already there when the save began: the save that PLACES the effect (Mind Sliver) does not consume it.
+    if ( !presentAtSaveStart(e.id, present) ) return false;
     const item = originItemOf(e);
     if ( !item || (exceptItem && (item.uuid === exceptItem.uuid)) ) return false;
     // §438 : `breaksOnActivity` — seulement les effets posés par cette activité (Foulée évanescente, pas Nargué du même item).
@@ -98,6 +99,12 @@ async function breakOnOrigin(message) {
   }
 }
 
+/**
+ * The ids of each actor's effects when its saving throw began, read on the rolling client (`dnd5e.preRollSavingThrowV2`, which a
+ * Concentration save fires too: `rollConcentration` goes through `rollSavingThrow`) and taken back by `dnd5e.rollSavingThrow`.
+ */
+const atSaveStart = new Map();
+
 export function registerBreaks() {
   route("createChatMessage", message => {
     breakOnOrigin(message).catch(err => console.error(`${MODULE_ID} | effect end`, err));
@@ -105,8 +112,14 @@ export function registerBreaks() {
   route("dnd5e.rollAttackV2", (rolls, { subject }={}) => {
     breakEffects(subject?.actor, breakMoments({ attack: true, damage: false, spell: false })).catch(err => console.error(`${MODULE_ID} | effect end`, err));
   }, { label: "effect ending on attack roll not removed" });
+  route("dnd5e.preRollSavingThrowV2", config => {
+    const actor = config?.subject;
+    if ( actor?.uuid && actor.effects ) atSaveStart.set(actor.uuid, new Set(actor.effects.map(e => e.id)));
+  }, { label: "effects present at the start of a saving throw not read" });
   route("dnd5e.rollSavingThrow", (rolls, { subject }={}) => {
-    breakEffects(subject, ["save"], null, { before: Date.now() }).catch(err => console.error(`${MODULE_ID} | effect end`, err));
+    const present = atSaveStart.get(subject?.uuid) ?? null;
+    atSaveStart.delete(subject?.uuid);
+    breakEffects(subject, ["save"], null, { present }).catch(err => console.error(`${MODULE_ID} | effect end`, err));
   }, { label: "effect ending on saving throw not removed" });
   route("dnd5e.postUseActivity", activity => {
     if ( !activity?.actor || (activity.type === "attack") ) return;

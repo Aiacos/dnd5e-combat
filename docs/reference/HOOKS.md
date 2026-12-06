@@ -879,6 +879,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. declared Disadvantage on saving throws
 3. Indomitable Might _(stop)_
 4. armor training: saving throw Disadvantage
+5. effects present at the start of a saving throw not read
 
 ### `dnd5e.preRollSkillV2`
 
