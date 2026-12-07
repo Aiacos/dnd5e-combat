@@ -85,6 +85,7 @@
     "debug.onError",
     "debug.open",
     "debug.openConnectionTest",
+    "debug.quiet",
     "debug.register",
     "debug.registered",
     "debug.testConnection",

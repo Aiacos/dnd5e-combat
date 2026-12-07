@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-393 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+394 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -156,13 +156,14 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.debug.clear` | `()` | `runtime/debug.mjs` | Vide, sur ce client, les erreurs relevées, la piste, les lignes gardées et ce qui attendait d'être envoyé au MJ actif. |
+| `api.debug.clear` | `()` | `runtime/debug.mjs` | Vide, sur ce client, les erreurs relevées, les erreurs avalées, la piste, les lignes gardées et ce qui attendait d'être envoyé au MJ actif. |
 | `api.debug.enabled` | `()` | `runtime/debug.mjs` | La capture tourne-t-elle sur ce client (réglage client `debugCapture`) ? |
 | `api.debug.errors` | `()` | `runtime/debug.mjs` | Les erreurs relevées, groupées par signature, la plus récente d'abord — chez le MJ actif, celles que les joueurs lui envoient comprises. |
 | `api.debug.logs` | `()` | `runtime/debug.mjs` | Les lignes de console des modules de la suite gardées en mode détaillé (300 au plus) sur ce client. |
 | `api.debug.onError` | `(fn)` | `runtime/debug.mjs` | Écouter les nouvelles erreurs (la pastille de l'interface) ; rend une fonction pour arrêter. |
 | `api.debug.open` | `({ token=null }={})` | `ui/debug-report.mjs` | Ouvre la fenêtre (ou la ramène devant). `token` : le contexte joint, depuis le menu contextuel. |
 | `api.debug.openConnectionTest` | `(userId)` | `ui/connection-test.mjs` | Ouvre la fenêtre du test pour un joueur et le lance (ou ramène devant celle déjà ouverte). |
+| `api.debug.quiet` | `()` | `runtime/debug.mjs` | The errors the engine swallowed on this client (`logQuiet`, quiet.mjs), grouped by signature, the most recent first. Kept apart from `errors()`: they raise no badge and no notice, and the bug report lists them in its «… |
 | `api.debug.register` | `({ module, repo=null, collect=null }={})` | `runtime/debug.mjs` | Un voisin se déclare : `{ module, repo?, collect? }` — `collect()` rend une section d'environnement (valeurs simples). |
 | `api.debug.registered` | `()` | `runtime/debug.mjs` | Les voisins déclarés par `register` : `[{ module, repo, collect }]`. |
 | `api.debug.testConnection` | `(target, { count=PING_COUNT, progress=() => {} }={})` | `runtime/connection.mjs` | Le test, chez le MJ : allers-retours puis sonde, comparés à son propre client. @param {User\|string} target @param {object} [options] @param {number} [options.count] Nombre d'allers-retours. @param {(step: string) => voi… |

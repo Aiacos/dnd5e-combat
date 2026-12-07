@@ -278,7 +278,7 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
  *   le Désavantage que le système donnera) ; `breakdown(actor,
  *   request)` (les tuiles de bonus) ; `title(request)`. Hooks `dnd5e-combat.groupRoll` (le point, à chaque résultat, sur chaque client) et
  *   `dnd5e-combat.groupRollPrompt` (une interface prend la fenêtre du joueur : runtime/group-roll.mjs).
- * `debug` : le débogueur (§380, runtime/debug.mjs) — `errors()`, `trailList()`, `logs()`, `verbose(on)`, `register({ module, repo, collect })`,
+ * `debug` : le débogueur (§380, runtime/debug.mjs) — `errors()`, `quiet()` (swallowed errors, quiet.mjs), `trailList()`, `logs()`, `verbose(on)`, `register({ module, repo, collect })`,
  *   `trail(module, kind, text)`, `onError(fn)`, `clear()`, `open({ token })` (la fenêtre) ; §388 : `testConnection(user)` (MJ : allers-retours et sonde du
  *   client d'un joueur → constats), `openConnectionTest(userId)` (sa fenêtre) ; hook `dnd5e-combat.debug` au `setup`, avec cette API.
  * `welcome.open()` : l'écran d'accueil (§177) ; `diagnostic.open({ check })` : le diagnostic du monde (vérifications, réparation après

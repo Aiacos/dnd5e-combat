@@ -20,6 +20,7 @@ import { isSuiteTitle } from "../core/settings-layout.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { reports as itemReports } from "../adapter/automation.mjs";
 import { route } from "./router.mjs";
+import { clearQuiet, quietErrors } from "../quiet.mjs";
 
 export const DEBUG_CAPTURE_SETTING = "debugCapture";
 export const DEBUG_ALL_SETTING = "debugAllModules";
@@ -360,8 +361,13 @@ export const debugApi = Object.freeze({
   verboseEverywhere: setVerboseEverywhere,
   /** Écouter les nouvelles erreurs (la pastille de l'interface) ; rend une fonction pour arrêter. */
   onError(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-  /** Vide, sur ce client, les erreurs relevées, la piste, les lignes gardées et ce qui attendait d'être envoyé au MJ actif. */
-  clear() { errors.clear(); trailRing.clear(); logRing.clear(); state.pending = []; },
+  /**
+   * The errors the engine swallowed on this client (`logQuiet`, quiet.mjs), grouped by signature, the most recent first. Kept apart
+   * from `errors()`: they raise no badge and no notice, and the bug report lists them in its « swallowed errors » section.
+   */
+  quiet: () => quietErrors(),
+  /** Vide, sur ce client, les erreurs relevées, les erreurs avalées, la piste, les lignes gardées et ce qui attendait d'être envoyé au MJ actif. */
+  clear() { errors.clear(); clearQuiet(); trailRing.clear(); logRing.clear(); state.pending = []; },
   /** La capture tourne-t-elle sur ce client (réglage client `debugCapture`) ? */
   enabled: () => state.enabled
 });
@@ -371,6 +377,19 @@ const internalSections = new Map();
 export function addReportSection(name, collect) {
   internalSections.set(name, collect);
 }
+
+/** Swallowed errors shown in the report at most (the most recent first). */
+export const QUIET_IN_REPORT = 20;
+
+/**
+ * The report's « swallowed errors » section: one line per group, `×count [kind] message — first frame`. Empty: absent. Scrubbed with
+ * the rest of the report (names), like the errors.
+ */
+export function quietSection(list=quietErrors()) {
+  return Object.fromEntries(list.slice(0, QUIET_IN_REPORT).map((g, i) =>
+    [String(i + 1), `×${g.count} ${g.message}${g.stack?.[0] ? ` — ${g.stack[0]}` : ""}`]));
+}
+addReportSection("swallowed errors", () => quietSection());
 
 /** Les sections des voisins, chacune lue à part (une section qui échoue est notée, pas fatale). */
 export function collectSections() {
