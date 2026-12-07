@@ -4,3 +4,6 @@ module/packs/
 .DS_Store
 
 prive/
+
+# Session notes of Claude Code: private, kept in prive/
+.claude/
