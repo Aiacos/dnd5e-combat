@@ -17,7 +17,7 @@ import { originActivityIdOf, originActorOf, originItemOf } from "../adapter/fact
 import { originBreaks } from "../core/endings.mjs";
 import { tokenOnViewedScene } from "../adapter/vision.mjs";
 import { route } from "./router.mjs";
-import { log, loc, notice } from "./shared.mjs";
+import { log, notice } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 
 /**

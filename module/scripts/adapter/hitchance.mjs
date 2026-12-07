@@ -25,7 +25,6 @@ import { critMargin } from "./criticals.mjs";
 import { conditionImmunitiesOf } from "./facts.mjs";
 import { attackContext, coverAgainst } from "./conditions.mjs";
 import { rangedAcBonus } from "./defenses.mjs";
-import { coverFor } from "./cover.mjs";
 import { coverAcBonus } from "../core/cover.mjs";
 import { readUnitFactors } from "./units.mjs";
 import { effectOfProfile } from "./usage.mjs";

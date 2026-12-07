@@ -17,10 +17,9 @@ import { spellsOn, endSpell, castingAbilityOf, castingCheck, spellZonesNear } fr
 import { askChoice } from "../adapter/choices.mjs";
 import { speakerTokenOf } from "../adapter/turn.mjs";
 import { lengthIn } from "../adapter/units.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
-import { identifierOf } from "../adapter/content.mjs";
 import { reactionState } from "../adapter/reactions.mjs";
 import { slotsFor, spendSlot } from "../adapter/ready.mjs";
 import { spendBudget } from "./neighbours.mjs";

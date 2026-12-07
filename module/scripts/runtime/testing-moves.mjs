@@ -3,7 +3,6 @@
  * ruée, portes, menaces d'opportunité. Extrait de runtime/testing.mjs.
  */
 
-import { strike } from "./storm.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { afterTeleportOptions } from "./teleport-options.mjs";
 import { carryPassengers, choosePassengers } from "./passengers.mjs";

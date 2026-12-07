@@ -29,9 +29,6 @@ const read = (key, fallback) => {
   try { return game.settings.get(MODULE_ID, key) ?? fallback; } catch { return fallback; }
 };
 
-/** La tenaille est-elle en service sur ce monde ? */
-export const flankingOn = () => read(FLANKING_SETTING, "off") === "advantage";
-
 /** L'espace d'un token en cases (à `pos` s'il est donné : position hypothétique de l'attaquant au bout d'une approche). */
 function spaceOf(token, pos=null) {
   const grid = token.parent.grid;

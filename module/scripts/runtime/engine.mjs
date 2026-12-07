@@ -337,9 +337,6 @@ export async function openingFor(message, usage, extra={}) {
   const { area, ...data } = usage;
   // Un effet exclusif choisi d'avance par le clic (menu : « Lutte », « Bousculade : à terre »…) : pas de question.
   const choice = game.messages.get(usage.origin ?? message.id)?.getFlag(MODULE_ID, "choice") ?? message.getFlag(MODULE_ID, "choice") ?? null;
-  // §16.27 : la répartition des projectiles faite à la visée multiple (Projectile magique).
-  const pairs = game.messages.get(usage.origin ?? message.id)?.getFlag(MODULE_ID, "allocation");   // [[token, nombre], …]
-  const allocation = Array.isArray(pairs) ? Object.fromEntries(pairs) : null;
   let targets = await enrich(usage.targets, usage.plan, speakerTokenUuid(message), usage.activity, null, castLevelOfMessage(message),
     { forced: forcedThrough(message) });
   // §169 : un rejeu sans sauvegarde (Mur de feu traversé, fin de tour du côté brûlant) — les dégâts pleins, d'office.
@@ -380,7 +377,7 @@ export async function openingFor(message, usage, extra={}) {
       return (rule && fighting(token)) ? { ...t, autoSucceed: "fighting" } : t;
     });
   }
-  return { id: foundry.utils.randomID(), ...data, choice, allocation, targets, ...extra };
+  return { id: foundry.utils.randomID(), ...data, choice, targets, ...extra };
 }
 
 /* -------------------------------------------- */

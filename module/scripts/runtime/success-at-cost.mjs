@@ -206,7 +206,7 @@ export async function offerOnMessage(messageId, { what, cost }={}) {
   const roll = message?.rolls?.[0];
   const actor = message?.getAssociatedActor?.() ?? null;
   if ( !message || !roll || !actor || message.getFlag(MODULE_ID, "atCost") ) return false;
-  const needed = Number(roll.options?.target ?? message.getFlag(MODULE_ID, "atCostDc"));
+  const needed = Number(roll.options?.target);
   const answer = await proposeTo(actor, { what, kind: "check", cost, total: roll.total, needed, by: needed - roll.total });
   if ( !answer?.accepted ) return false;
   await viaActiveGM(AT_COST_MARK_QUERY, markMessage, { message: messageId, cost: answer.cost }, { label: "success at a cost: roll not marked" });

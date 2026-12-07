@@ -11,7 +11,7 @@
 import { mergeIssues } from "../core/forced.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { movementAllowance } from "../core/turn.mjs";
-import { footprintGap, chooseBasicAttack, dragMultiplier, dragMultiplierWith, dragAllowance } from "../core/movement.mjs";
+import { footprintGap, chooseBasicAttack, dragMultiplierWith, dragAllowance } from "../core/movement.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf, speedOf, rangeOf, historyCosts, tokenCenter, positionOf, committedPosition, distanceBetween, currentTurnKey } from "../adapter/turn.mjs";
 import { jumpCost, LANDING_DC } from "../core/jump.mjs";
 import { jumpOptionsOf, landsOnDifficult } from "../adapter/jump.mjs";

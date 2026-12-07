@@ -13,7 +13,6 @@
  *    (DD caché : les jets n'en portent pas, seul le MJ les voit), et le verdict du groupe.
  */
 
-import { MODULE_ID } from "../constants.mjs";
 import { ROLL_TYPES, normalizeRequest } from "../core/group-roll.mjs";
 import { requestOf, viewOf, toolLabel, testTitle } from "../adapter/group-roll.mjs";
 import { requestGroupRoll } from "../runtime/group-roll.mjs";

@@ -125,11 +125,6 @@ export function useFactionTable(table) {
   TABLE = table ? { factions: table.factions ?? [], relations: table.relations ?? {}, grudges: table.grudges ?? [] } : EMPTY;
 }
 
-/** La table en cours (tests, API). */
-export function factionTable() {
-  return TABLE;
-}
-
 /** Une rancune lie-t-elle ces deux camps ? Par faction ou par token. */
 function grudged(a, b, grudges) {
   if ( !grudges.length ) return false;

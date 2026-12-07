@@ -6,10 +6,8 @@
 import { forwardsIssue } from "../core/forced.mjs";
 import { typingIn } from "../core/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { footprintGap } from "../core/movement.mjs";
 import { positionOf, distanceBetween } from "../adapter/turn.mjs";
-import { planPath, previewPath, cellUnder, footprintOf, stairsEntry, stairsDestinations } from "../adapter/movement.mjs";
-import { strike } from "../runtime/storm.mjs";
+import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement.mjs";
 import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/familiar.mjs";
 import { leapProblem } from "../runtime/projectiles.mjs";

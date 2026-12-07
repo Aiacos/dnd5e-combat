@@ -25,7 +25,7 @@ import { contentOf } from "../adapter/content.mjs";
 import { formChangeOf } from "../adapter/coven.mjs";
 import { movableZoneOf } from "./zones.mjs";
 import { route } from "./router.mjs";
-import { log, loc } from "./shared.mjs";
+import { log } from "./shared.mjs";
 import { summonChoicesOf, applySummonCount, applyPreferredActors, concentrationOn } from "../adapter/summons.mjs";
 
 export const AUTO_USAGE_SETTING = "autoUsage";

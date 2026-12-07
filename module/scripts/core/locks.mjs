@@ -7,9 +7,6 @@
  * Pur : aucune dépendance à Foundry.
  */
 
-/** Les façons d'ouvrir une serrure. */
-export const LOCK_METHODS = Object.freeze(["pick", "force", "key"]);
-
 /** Les repères de DD du Guide du maître, proposés dans la configuration du mur. */
 export const LOCK_DC_PRESETS = Object.freeze([5, 10, 15, 20, 25, 30]);
 

@@ -275,7 +275,7 @@ function blankTarget({ token, actor, name, ac=null, defenceless=false, canReact=
  * @param {string|null} [data.choice]     Effet exclusif déjà choisi par l'auteur (entrée « Lutte » du menu,
  *                                        §15.2) : la question ne sera pas posée. Ignoré s'il n'est pas une option.
  */
-export function open({ id, carrier, origin=null, activity, source=null, plan, targets, attack=null, choice=null, allocation=null }) {
+export function open({ id, carrier, origin=null, activity, source=null, plan, targets, attack=null, choice=null }) {
   const resolution = {
     v: RESOLUTION_VERSION, id, kind: "action", carrier, origin, activity, source,
     plan: { attack: false, damage: null, save: null, heal: false, choice: null, darts: 0, ...plan, effects: plan.effects ?? [], steps: plan.steps ?? [] },
@@ -289,14 +289,8 @@ export function open({ id, carrier, origin=null, activity, source=null, plan, ta
     pending: [],
     log: []
   };
-  // Répartition déjà faite (visée multiple, §16.27) : portée telle quelle, remise d'aplomb si besoin.
-  if ( (resolution.plan.darts > 0) && allocation ) {
-    const fixed = allocateDarts(resolution.plan.darts, resolution.targets.map(t => t.token), allocation);
-    resolution.targets = resolution.targets.map(t => ({ ...t, times: fixed[t.token] ?? 0 }));
-    resolution.allocated = true;
-  }
   // Une seule cible : elle reçoit tous les projectiles, sans question.
-  else if ( (resolution.plan.darts > 0) && (resolution.targets.length === 1) ) {
+  if ( (resolution.plan.darts > 0) && (resolution.targets.length === 1) ) {
     resolution.targets = [{ ...resolution.targets[0], times: resolution.plan.darts }];
     resolution.allocated = true;
   }

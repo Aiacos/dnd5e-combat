@@ -13,7 +13,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { settingOr } from "./settings.mjs";
 import {
-  PARTY, GENERIC_FACTIONS, normalizeFactions, factionByRules, useFactionTable, factionTable, hostileSides, alliedSides,
+  PARTY, GENERIC_FACTIONS, normalizeFactions, factionByRules, useFactionTable, hostileSides, alliedSides,
   targetRelation, factionRelation
 } from "../core/factions.mjs";
 
@@ -125,7 +125,7 @@ export function relationBetween(a, b) {
   return alliedSides(sa, sb) ? "allied" : "neutral";
 }
 
-export { factionTable, PARTY };
+export { PARTY };
 
 /** Alliés déclarés : même camp **et** pas neutre (un neutre n'a pas d'alliés) — factions, sinon Amical/Amical ou Hostile/Hostile. */
 export function areSworn(a, b) {

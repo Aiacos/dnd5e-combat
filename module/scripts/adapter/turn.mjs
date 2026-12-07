@@ -10,7 +10,7 @@
  *  - vitesses : `system.attributes.movement.speeds.<type>` en 6.0, unité dans `movement.units`
  */
 
-import { spentMovement } from "../core/movement.mjs";
+import { spentMovement, actionSpeed } from "../core/movement.mjs";
 import { oneThingBudget, oneThingStopsMove } from "../core/one-thing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf, identifierOf, hasClassFeature } from "./content.mjs";
@@ -22,7 +22,6 @@ import { convertLength } from "../core/units.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
 import { depthOf, verticalExtent, verticalGap } from "../core/space.mjs";
 import { climbSpeed } from "../core/climb.mjs";
-import { actionSpeed } from "../core/movement.mjs";
 import { multiattackOf, useKeysOf, isMultiattackItem } from "./multiattack.mjs";
 import { rangedFeatsOf } from "./conditions.mjs";
 import { pendingMetamagic, distantRange } from "./metamagic.mjs";

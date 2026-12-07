@@ -199,6 +199,3 @@ export async function syncAwaiting() {
     if ( Array.isArray(list) ) changeAwaiting({ type: "replace", userId: user.id, list });
   }));
 }
-
-/** Pour les tests du moteur (`api.mcp`) : les attentes de ce client, et les marqueurs posés à la main. */
-export const testing = { mine: ownAwaiting };
