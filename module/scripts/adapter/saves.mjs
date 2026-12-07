@@ -40,6 +40,7 @@ import { coverFor } from "./cover.mjs";
 import { dexSaveTakesCover, coverSaveBonus } from "../core/save-cover.mjs";
 import { isBreathWeapon, breathAdvantageHolds } from "../core/breath.mjs";
 import { saveDisadvantageAgainst } from "./save-against.mjs";
+import { quietOr } from "../quiet.mjs";
 export { applyEffectsToToken, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "./apply-effects.mjs";
 export { TARGETS_QUERY, handleTargetsQuery, showTargetsTo } from "./show-targets.mjs";
 
@@ -494,7 +495,7 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
       asked.push(queryPlayer(game.users.get(userId), SAVE_QUERY,
         { usage: usageMessage.id, token: token.uuid, ability, abilities, ask: askPlayers, dc, item: activity.item.name, activity: activity.uuid, advantage, disadvantage, foretold },
         { timeout: SAVE_TIMEOUT, actor, label: waitLabel("Sauvegarde", { item: activity.item.name }) })
-        .catch(() => false)
+        .catch(quietOr(false))
         .then(rolled => { if ( !rolled ) requested.push({ actor: actor.uuid, user: userId }); }));
       continue;
     }

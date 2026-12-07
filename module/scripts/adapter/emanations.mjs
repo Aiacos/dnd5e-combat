@@ -9,6 +9,7 @@ import { readEmanationText } from "../core/emanation.mjs";
 import { contentOf } from "./content.mjs";
 import { englishDescription } from "./multiattack.mjs";
 import { originItemOf } from "./facts.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 const ACTING = ["save", "damage", "attack"];
 
@@ -27,7 +28,7 @@ function actingActivity(item, rule) {
 function radiusOf(activity, rule) {
   if ( rule.radiusFormula ) {
     let r = NaN;
-    try { r = Number(dnd5e.utils.simplifyBonus(rule.radiusFormula, activity.actor?.getRollData?.() ?? {})); } catch { /* formule illisible */ }
+    try { r = Number(dnd5e.utils.simplifyBonus(rule.radiusFormula, activity.actor?.getRollData?.() ?? {})); } catch(err) { logQuiet(err); /* formule illisible */ }
     if ( r > 0 ) return { radius: r, units: rule.units };
   }
   if ( rule.radius ) return { radius: rule.radius, units: rule.units };

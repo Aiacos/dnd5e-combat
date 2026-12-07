@@ -15,6 +15,7 @@ import { formRefusal, formMustEnd, knownFormsMax, moonLevelsFormula, moonSpellLi
 import { expiryTime } from "../core/area.mjs";
 import { readTimeFactors } from "./areas.mjs";
 import { evalRuleFormula } from "./projectiles.mjs";
+import { logQuiet, quietOr } from "../quiet.mjs";
 
 /** Une activité de Forme sauvage (ou de Formes du cercle) : transformation « cr » au préréglage `wildshape`. */
 export function isWildShape(activity) {
@@ -45,7 +46,7 @@ export async function setKnownForms(actor, forms) {
 
 /** Ce qu'il faut savoir d'une forme pour la montrer et la juger. */
 export async function formInfo(uuid) {
-  const actor = await fromUuid(uuid).catch(() => null);
+  const actor = await fromUuid(uuid).catch(logQuiet);
   if ( !actor ) return null;
   const cr = Number(actor.system?.details?.cr);
   return { uuid, name: actor.name, img: actor.img, cr: Number.isFinite(cr) ? cr : null,
@@ -147,7 +148,7 @@ async function withConcreteImage(source) {
   if ( !proto?.randomImg && !String(proto?.texture?.src ?? "").includes("*") && !subject.includes("*") ) return source;
   // `getTokenImages` peut rendre le motif lui-même, non résolu (vu en jeu) : on le résout alors comme le cœur, par le
   // navigateur de fichiers.
-  let images = [...(await source.getTokenImages().catch(() => []))].filter(i => i && !String(i).includes("*")).sort();
+  let images = [...(await source.getTokenImages().catch(quietOr([])))].filter(i => i && !String(i).includes("*")).sort();
   if ( !images.length && String(proto?.texture?.src ?? "").includes("*") ) images = await wildcardFiles(proto.texture.src);
   const pick = images.length ? Math.floor(Math.random() * images.length) : 0;
   const changes = { "prototypeToken.randomImg": false, "prototypeToken.texture.src": images[pick] ?? source.img };

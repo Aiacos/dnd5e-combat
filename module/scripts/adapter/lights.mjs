@@ -22,6 +22,7 @@ import { areaLightRadii, tokenLightChanges, dispelledBy } from "../core/light.mj
 import { wallLightPoints } from "../core/wall.mjs";
 import { wallGeometryOf } from "./wall-side.mjs";
 import { lengthIn } from "./units.mjs";
+import { logQuiet } from "../quiet.mjs";
 export { burnLeftOf, burnOut, carriedLightEffect, carriedLightOf, carriedLightState, carriedLightsOf, carriedSourceOf, dropCarriedLight, fuelOf, heldItems, remainingOf, rememberBurn, setCarriedLight, setHood, hoodedDown } from "./carried-lights.mjs";
 
 /** La règle de lumière d'un item, ou null. */
@@ -333,7 +334,7 @@ export function lightChoiceOf(activity) {
 /** La lumière de l'objet que l'activité invoque (acteur du premier profil : « Lumière » du PHB, 20/40 ft, orangée). */
 export async function summonedLightOf(activity) {
   const uuid = activity.profiles?.[0]?.uuid;
-  const actor = uuid ? await fromUuid(uuid).catch(() => null) : null;
+  const actor = uuid ? await fromUuid(uuid).catch(logQuiet) : null;
   const light = actor?.prototypeToken?.light ?? {};
   return { bright: light.bright ?? 20, dim: light.dim ?? 40, color: light.color ? String(light.color) : null,
     alpha: light.alpha ?? null, animation: light.animation ? { ...light.animation } : null };

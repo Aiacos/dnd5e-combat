@@ -12,6 +12,7 @@ import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 // La clé porte l'id du combat : la marque « une fois par tour » d'un combat précédent ne compte plus.
 import { currentTurnKey } from "./turn.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /** Un objet porté qui protège (§65) : équipé, et harmonisé s'il exige une harmonisation. */
 function worn(item) {
@@ -60,7 +61,7 @@ export async function applyDamageShields(actor, damages) {
     const result = reduceDamageOfType(out, type, roll.total);
     if ( !result.reduced ) continue;
     out = result.damages;
-    if ( rule.oncePerTurn && key ) await effect.setFlag(MODULE_ID, "shieldTurn", key).catch(() => {});
+    if ( rule.oncePerTurn && key ) await effect.setFlag(MODULE_ID, "shieldTurn", key).catch(logQuiet);
     done.push({ name: effect.name, type, reduced: result.reduced, rolled: roll.total, formula: rule.formula });
   }
   return { damages: out, done };

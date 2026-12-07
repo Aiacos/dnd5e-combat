@@ -86,7 +86,7 @@ export async function removeHeldRegions(effect) {
   let removed = 0;
   for ( const region of regions ) {
     if ( !region.parent?.regions.has(region.id) ) continue;
-    await region.delete().catch(() => null);
+    await region.delete().catch(() => null);   // silent: may already be deleted (another client, a cascade)
     removed++;
   }
   return removed;
@@ -105,7 +105,7 @@ export async function releaseHeldMark(region) {
   if ( regionsHeldBy(effect).some(r => r.id !== region.id) ) return null;
   // Both ran out together (8 hours): the mark's own expiry removes it at the same moment — a second delete would fail on the server.
   if ( timeRanOut(effect) ) return null;
-  await effect.delete().catch(() => null);
+  await effect.delete().catch(() => null);   // silent: may already be deleted (another client, a cascade)
   return effect;
 }
 

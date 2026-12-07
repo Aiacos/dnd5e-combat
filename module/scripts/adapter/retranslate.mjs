@@ -5,6 +5,7 @@
  * un champ n'est repris que s'il vaut encore exactement l'original ; identifiants et ids d'activités et d'effets ne changent pas.
  */
 import { retranslateItem, retranslateActor } from "../core/localize.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /** La source de compendium d'un document (`_stats.compendiumSource`, sinon l'ancien `flags.core.sourceId`). */
 export const sourceOf = doc => doc?._stats?.compendiumSource ?? doc?.flags?.core?.sourceId ?? null;
@@ -14,7 +15,7 @@ export function referenceReader() {
   const cache = new Map();
   return async uuid => {
     if ( !uuid?.startsWith?.("Compendium.") ) return null;
-    if ( !cache.has(uuid) ) cache.set(uuid, await fromUuid(uuid).catch(() => null));
+    if ( !cache.has(uuid) ) cache.set(uuid, await fromUuid(uuid).catch(logQuiet));
     const doc = cache.get(uuid);
     return doc?.flags?.babele?.originalPayload ? doc : null;
   };

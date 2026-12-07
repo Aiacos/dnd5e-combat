@@ -162,7 +162,7 @@ export async function breakConcentration(actor, saveMessage) {
   // §303 : une rupture à la fois par créature — deux chemins (carte « fin », sauvegarde ratée, fin sur Neutralisé) arrivaient ensemble.
   const key = actor?.uuid ?? "";
   const previous = breaking.get(key) ?? Promise.resolve();
-  const run = previous.catch(() => {}).then(() => endNow(actor, saveMessage));
+  const run = previous.catch(() => {}).then(() => endNow(actor, saveMessage));   // silent: chaining only, the previous step reports its own failure
   breaking.set(key, run);
   try { return await run; } finally { if ( breaking.get(key) === run ) breaking.delete(key); }
 }

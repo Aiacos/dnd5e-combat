@@ -36,6 +36,7 @@ import { retypeOffers } from "../core/retype.mjs";
 export { weaponKind };
 import { offerCombatInspirationDamage, usesLeftFor } from "./inspiration.mjs";
 import { usesHolderOf } from "./uses.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 const SETTLED_STEPS = new Set([STEPS.DONE, STEPS.MISSED, STEPS.UNDONE]);
 
@@ -388,11 +389,11 @@ async function chosenDamageType(carrier, activity) {
   // Un type qui se paie (Sort transmuté) : l'activité de l'item le règle, une fois, au moment du choix ; sans quoi le type du sort.
   const payer = spellRetypeOffers(activity).find(o => o.type === type)?.cost ?? null;
   if ( payer ) {
-    const paid = await payer.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(() => null);
+    const paid = await payer.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(logQuiet);
     if ( !paid ) type = types[0];
     else console.log(`${MODULE_ID} | ${activity.actor?.name}: ${payer.item.name}, ${activity.item?.name} deals ${type} damage`);
   }
-  if ( carrier?.isOwner ) await carrier.setFlag(MODULE_ID, "damageType", type).catch(() => {});
+  if ( carrier?.isOwner ) await carrier.setFlag(MODULE_ID, "damageType", type).catch(logQuiet);
   return type;
 }
 

@@ -18,6 +18,7 @@ import { isObjectToken } from "./bodies.mjs";
 import { isDeadActor } from "./death.mjs";
 import { areEnemies } from "./factions.mjs";
 import { masterySources, standingMastery, standingChoiceToStore } from "../core/mastery.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 const loc = (key, data) => game.i18n.format(`DND5ECOMBAT.Botte.${key}`, data ?? {});
 
@@ -190,7 +191,7 @@ export async function baseWeapons() {
     let entry = null;
     if ( collection ) {
       const pack = collection.metadata.id;
-      if ( !packs.has(pack) ) packs.set(pack, await collection.getIndex({ fields }).catch(() => null));
+      if ( !packs.has(pack) ) packs.set(pack, await collection.getIndex({ fields }).catch(logQuiet));
       entry = packs.get(pack)?.get(documentId) ?? null;
     }
     const type = entry?.system?.type?.value ?? "";

@@ -17,6 +17,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { CRITICAL_MODES, FUMBLE_MODES, RULE_TABLES, tableModeFor, parseTableRef } from "../core/rule-tables.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { askChoice } from "./choices.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 export { CRITICAL_MODES, FUMBLE_MODES };
 export const CRIT_MARGIN_SETTING = "critMargin";
@@ -47,7 +48,7 @@ export function critMargin() {
 export async function ruleTable(kind) {
   const ref = parseTableRef(read(RULE_TABLES[kind].table, ""));
   if ( !ref ) return null;
-  const byUuid = ref.uuid ? await fromUuid(ref.uuid).catch(() => null) : null;
+  const byUuid = ref.uuid ? await fromUuid(ref.uuid).catch(logQuiet) : null;
   const table = byUuid ?? game.tables.getName(ref.name) ?? null;
   return (table?.documentName === "RollTable") ? table : null;
 }
@@ -142,7 +143,7 @@ export async function drawRuleTable(kind, { speaker=null }={}) {
   if ( table.pack || game.user.isGM ) return drawHere({ kind, table, speaker });
   const gm = game.users.activeGM;
   if ( !gm ) return null;
-  return gm.query(CRITICAL_TABLE_QUERY, { kind, speaker }, { timeout: 15000 }).catch(() => null);
+  return gm.query(CRITICAL_TABLE_QUERY, { kind, speaker }, { timeout: 15000 }).catch(logQuiet);
 }
 
 /** Draws the critical hit table (see drawRuleTable). */

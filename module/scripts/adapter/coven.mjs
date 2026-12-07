@@ -16,6 +16,7 @@ import { formExpired, revertSeconds, sharedSlotUpdates } from "../core/form-reve
 import { contentOf, identifierOf } from "./content.mjs";
 import { tokenOf } from "./facts.mjs";
 import { spendItemUses } from "./uses.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /** Le flag que porte une écriture de PV reportée : elle ne se reporte pas à son tour. */
 const SYNC = "hpSync";
@@ -113,7 +114,7 @@ function keptConditions(actor) {
 
 /** L'acteur du monde de la forme : lui-même, celui importé de ce compendium, ou importé maintenant (même id). */
 async function worldActorFor(uuid) {
-  const doc = await fromUuid(uuid).catch(() => null);
+  const doc = await fromUuid(uuid).catch(logQuiet);
   if ( !doc ) return null;
   if ( !doc.pack ) return doc;
   const found = game.actors.get(doc.id) ?? game.actors.find(a => a._stats?.compendiumSource === uuid);

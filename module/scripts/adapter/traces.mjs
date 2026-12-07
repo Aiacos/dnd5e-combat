@@ -16,6 +16,7 @@ import { contentOf } from "./content.mjs";
 import { concentrationOn } from "./summons.mjs";
 import { favoriteIdOf, favoritePlan, favoriteRemoval } from "../core/spell-weapons.mjs";
 import { wieldingHands } from "../core/hands.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /** La règle de trace d'un item, normalisée : `{ activity, show, attack }`, ou null. */
 export function traceRuleOf(item) {
@@ -88,7 +89,7 @@ const favoriteQueue = new Map();
 
 function queueFavorite(actor, fn) {
   const key = actor.uuid;
-  const run = () => fn().catch(() => null);
+  const run = () => fn().catch(logQuiet);
   const step = (favoriteQueue.get(key) ?? Promise.resolve()).then(run, run);
   favoriteQueue.set(key, step);
   step.then(() => { if ( favoriteQueue.get(key) === step ) favoriteQueue.delete(key); });
@@ -171,8 +172,8 @@ async function endSpellWeapon(actor, aside) {
   const object = kept ? actor.items.get(kept) : null;
   const inherited = (object && !traceRuleOf(object)?.attack && !object.system?.equipped) ? kept : null;
   const concentration = fromUuidSync(trace.getFlag(MODULE_ID, "traceConcentration") ?? "", { strict: false });
-  await trace.delete({ [MODULE_ID]: { handedOver: true } }).catch(() => {});
-  if ( concentration && actor.effects.has(concentration.id) ) await concentration.delete().catch(() => {});
+  await trace.delete({ [MODULE_ID]: { handedOver: true } }).catch(() => {});   // silent: may already be deleted (another client, a cascade)
+  if ( concentration && actor.effects.has(concentration.id) ) await concentration.delete().catch(() => {});   // silent: may already be deleted (another client, a cascade)
   return inherited;
 }
 

@@ -12,6 +12,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { applyAwaiting, awaitingEntry, gmLabel, pruneAwaiting } from "../core/awaiting.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 export const AWAITING_QUERY = `${MODULE_ID}.awaiting`;
 /**
@@ -70,14 +71,14 @@ export function awaitingLabels() {
 function sendLabel(id, label, to=null) {
   for ( const user of (to ? [to] : game.users) ) {
     if ( !user.active || user.isSelf || !user.isGM ) continue;
-    user.query(AWAITING_QUERY, { type: "label", id, label }, { timeout: 5000 }).catch(() => {});
+    user.query(AWAITING_QUERY, { type: "label", id, label }, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
 }
 
 function send(payload) {
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf ) continue;
-    user.query(AWAITING_QUERY, payload, { timeout: 5000 }).catch(() => {});
+    user.query(AWAITING_QUERY, payload, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
 }
 
@@ -195,7 +196,7 @@ export function receiveAwaiting(payload={}, { user }={}) {
 /** Un client qui arrive : demande aux autres clients connectés leurs attentes ouvertes. */
 export async function syncAwaiting() {
   await Promise.all([...game.users].filter(u => u.active && !u.isSelf).map(async user => {
-    const list = await user.query(AWAITING_QUERY, { type: "sync" }, { timeout: 5000 }).catch(() => null);
+    const list = await user.query(AWAITING_QUERY, { type: "sync" }, { timeout: 5000 }).catch(logQuiet);
     if ( Array.isArray(list) ) changeAwaiting({ type: "replace", userId: user.id, list });
   }));
 }

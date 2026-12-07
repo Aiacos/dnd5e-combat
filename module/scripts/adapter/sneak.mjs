@@ -18,6 +18,7 @@ import { contentOf, identifierOf } from "./content.mjs";
 import { factsFor } from "./facts.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { speakerTokenOf } from "./turn.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /** Types d'armes à distance de dnd5e (`CONFIG.DND5E.weaponTypes`) : une arme de corps à corps lancée n'en est pas une. */
 const RANGED_WEAPON_TYPES = Object.freeze(["simpleR", "martialR"]);
@@ -43,7 +44,7 @@ export function sneakDiceOf(item) {
     try {
       const dice = parseDice(Roll.replaceFormulaData(formula, item.getRollData(), { missing: "0" }));
       if ( dice?.number > 0 ) return dice;
-    } catch { /* formule illisible : le niveau */ }
+    } catch(err) { logQuiet(err); /* formule illisible : le niveau */ }
   }
   return sneakDiceAtLevel(item?.actor?.classes?.rogue?.system?.levels ?? 0);
 }

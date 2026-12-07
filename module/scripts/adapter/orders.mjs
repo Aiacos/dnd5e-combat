@@ -57,7 +57,7 @@ export function heldSpellWeaponsOf(actor) {
 async function letGoSpellWeapons(actor) {
   const gone = [];
   for ( const { item, trace } of heldSpellWeaponsOf(actor) ) {
-    await trace.delete({ [MODULE_ID]: { handedOver: true } }).catch(() => {});
+    await trace.delete({ [MODULE_ID]: { handedOver: true } }).catch(() => {});   // silent: may already be deleted (another client, a cascade)
     gone.push(item.name);
   }
   return gone;

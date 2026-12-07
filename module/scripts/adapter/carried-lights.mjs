@@ -185,7 +185,7 @@ export async function burnOut(effect) {
   if ( !uuid ) return null;
   const item = fromUuidSync(uuid, { strict: false });
   // Déjà retiré entre-temps (le moteur retire les effets expirés, runtime/durations) : rien à supprimer.
-  if ( effect.parent?.effects?.has(effect.id) ) await effect.delete({ [MODULE_ID]: { putOut: true } }).catch(() => null);
+  if ( effect.parent?.effects?.has(effect.id) ) await effect.delete({ [MODULE_ID]: { putOut: true } }).catch(() => null);   // silent: may already be deleted (another client, a cascade)
   const rule = carriedLightOf(item);
   if ( !item || !rule ) return null;
   const plan = burnoutPlan({ fuel: !!rule.fuel });

@@ -31,6 +31,7 @@ import { wardAtZero, holdForPaidWard } from "./ward.mjs";
 import { planFortitude, pendingFortitude } from "./fortitude.mjs";
 import { risingAtZero } from "./rise.mjs";
 import { isWildShaped } from "./wildshape.mjs";
+import { quietOr } from "../quiet.mjs";
 
 /**
  * Le temps laissé à dnd5e pour poser son état à 0 PV (Mort, Inconscient) sur le client qui a écrit les PV (`updateDowned`,
@@ -344,7 +345,7 @@ export async function requestDeathSave(actor) {
   const userId = rollerFor(actor);
   if ( userId ) {
     const rolled = await queryPlayer(game.users.get(userId), DEATH_QUERY, { actor: actor.uuid }, { timeout: DEATH_TIMEOUT, actor, label: waitLabel("Mort") })
-      .catch(() => false);
+      .catch(quietOr(false));
     if ( rolled || !deathSaveDue(actor) ) return "player";
   }
   await actor.rollDeathSave({}, { configure: false });

@@ -9,6 +9,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { eligibleStatuses } from "../core/quick-conditions.mjs";
 import { bareCopy, rowsFromActorIndex, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems } from "../core/effect-applier.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /** The index fields that describe an embedded effect (client/documents/collections/compendium-collection.mjs `getIndex`). */
 const EFFECT_FIELDS = ["name", "img", "type", "transfer", "statuses", "duration"];
@@ -120,7 +121,7 @@ export function forgetEffectIndex() {
  */
 export async function loadRowEffect(row) {
   if ( !row?.uuid ) return null;
-  const effect = await fromUuid(row.uuid).catch(() => null);
+  const effect = await fromUuid(row.uuid).catch(logQuiet);
   if ( effect?.documentName !== "ActiveEffect" ) return null;
   const data = effect.toObject();
   const item = (effect.parent?.documentName === "Item") ? effect.parent.name : null;

@@ -20,6 +20,7 @@ import { lengthIn } from "./units.mjs";
 import { seesBetween } from "./vision.mjs";
 import { areEnemies } from "./factions.mjs";
 import { lowerSaveOffered } from "../core/lowers-save.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
 
@@ -28,7 +29,7 @@ export function inspirationDieOf(bard) {
   try {
     const die = Roll.replaceFormulaData("@scale.bard.inspiration", bard?.getRollData?.() ?? {}, { missing: "" }).trim();
     if ( /^\d*d\d+$/.test(die) ) return die.startsWith("d") ? `1${die}` : die;
-  } catch { /* le d6 */ }
+  } catch(err) { logQuiet(err); /* le d6 */ }
   return "1d6";
 }
 
@@ -67,7 +68,7 @@ export async function offerInspiration(actor, { what, total, needed, test=false,
   if ( !inspiration ) return 0;
   // §148 : seuil connu — rien sur une réussite, ni quand même le plus haut résultat du dé ne suffirait (le dé ne se gâche pas).
   let max = null;
-  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch { /* formule inconnue : on propose */ }
+  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch(err) { logQuiet(err); /* formule inconnue : on propose */ }
   const offer = inspirationOffer({ total, needed, max });
   if ( offer !== "offer" ) return 0;
   const answer = await askChoice(actor, {
@@ -182,7 +183,7 @@ export async function offerCombatInspirationDefense(actor, { total, ac, critical
   const inspiration = critical ? null : combatInspirationOf(actor);
   if ( !inspiration || !Number.isFinite(total) || !Number.isFinite(ac) ) return 0;
   let max = Infinity;
-  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch { /* formule inconnue : on propose */ }
+  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch(err) { logQuiet(err); /* formule inconnue : on propose */ }
   if ( total >= ac + max ) return 0;
   const combatant = combatantFor(actor);
   if ( combatant && !((readBudget(combatant).reaction ?? 1) >= 1) ) return 0;
@@ -251,7 +252,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
         options: [{ id: "no", label: game.i18n.localize("DND5ECOMBAT.BonusJet.Non") }, { id: "yes", label: game.i18n.localize("DND5ECOMBAT.EspritGarde.Oui") }]
       });
       if ( answer?.id !== "yes" ) continue;
-      const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(() => null);
+      const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(logQuiet);
       if ( !used ) return 0;
       await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         content: `<p>${game.i18n.format("DND5ECOMBAT.EspritGarde.Carte", { item: item.name, name: actor.name, what })}</p>`,
@@ -281,7 +282,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
             : game.i18n.localize("DND5ECOMBAT.Relance.Oui") }]
       });
       if ( answer?.id !== "yes" ) continue;
-      const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(() => null);
+      const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(logQuiet);
       if ( !used ) return 0;
       // §298 : une activité qui ne consomme rien dans la donnée (Inflexible) — l'utilisation de son item est dépensée ici.
       if ( !(activity.consumption?.targets ?? []).some(t => ["itemUses", "activityUses"].includes(t.type)) && Number(item.system.uses?.max) ) {
@@ -340,7 +341,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     // Des utilisations d'activité sans maximum dans la donnée (Se ressaisir : « une fois par repos long », non chiffré) : dnd5e refuserait
     // l'utilisation faute de quoi payer — rien à décompter, elle se fait sans consommer.
     const untracked = (activity.consumption?.targets ?? []).some(t => t.type === "activityUses") && !Number(activity.uses?.max);
-    const used = await activity.use({ [MODULE_ID]: { confirmed: true }, ...(untracked ? { consume: false } : {}) }, { configure: false }, { create: false }).catch(() => null);
+    const used = await activity.use({ [MODULE_ID]: { confirmed: true }, ...(untracked ? { consume: false } : {}) }, { configure: false }, { create: false }).catch(logQuiet);
     if ( !used ) return 0;
     if ( combatant ) { const budget = readBudget(combatant); await writeBudget(combatant, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) }); }
     const roll = await new Roll(formula, activity.getRollData?.() ?? actor.getRollData()).evaluate();
@@ -440,7 +441,7 @@ async function useActivityOn(activity, actor) {
   const token = sceneTokenOf(actor);
   if ( token?.object && canvas?.ready ) canvas.tokens.setTargets([token.id]);
   const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true } }, { configure: false },
-    { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: activity.actor }) } }).catch(() => null);
+    { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: activity.actor }) } }).catch(logQuiet);
   if ( used?.message && (activity.type === "heal") ) {
     await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
   }
@@ -507,7 +508,7 @@ export async function offerSaveLowering(caster, { saver, spell, total, needed, r
         { id: "yes", label: game.i18n.format("DND5ECOMBAT.AbaisserSauvegarde.Oui", { formula }) }]
     });
     if ( answer?.id !== "yes" ) continue;
-    const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(() => null);
+    const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(logQuiet);
     if ( !used ) return 0;
     const roll = await new Roll(formula, activity.getRollData?.() ?? caster.getRollData()).evaluate();
     await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor: caster }),

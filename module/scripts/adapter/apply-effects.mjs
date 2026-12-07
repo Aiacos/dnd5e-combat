@@ -10,6 +10,7 @@ import { pushOf } from "./basics.mjs";
 import { blockedFor } from "./eligibility.mjs";
 import { conditionImmunitiesAgainst } from "./facts.mjs";
 import { activityFor } from "./saves.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 /**
  * §71 : l'effet qu'un profil de l'activité cite, absent de l'item du monde — la Dague des ombres d'un Familier de vampire importé le
@@ -25,19 +26,19 @@ async function lostEffectOf(activity, effectId) {
   if ( !item || !actor ) return null;
   const own = [item._stats?.compendiumSource, item.flags?.core?.sourceId].filter(u => typeof u === "string" && u.startsWith("Compendium."));
   for ( const uuid of own ) {
-    const effect = (await fromUuid(uuid).catch(() => null))?.effects?.get(effectId);
+    const effect = (await fromUuid(uuid).catch(logQuiet))?.effects?.get(effectId);
     if ( effect ) { console.log(`${MODULE_ID} | "${effect.name}" taken from the item's source (${uuid}): the world item lost it`); return effect; }
   }
   const base = actor.isToken ? (actor.baseActor ?? actor) : actor;
   const sources = [base._stats?.compendiumSource, base.flags?.core?.sourceId].filter(u => typeof u === "string" && u.startsWith("Compendium."));
   for ( const uuid of sources ) {
-    const source = await fromUuid(uuid).catch(() => null);
+    const source = await fromUuid(uuid).catch(logQuiet);
     const effect = source?.items?.get(item.id)?.effects?.get(effectId);
     if ( effect ) { console.log(`${MODULE_ID} | "${effect.name}" taken from the source sheet (${uuid}): the world item lost it`); return effect; }
   }
   for ( const pack of game.packs.filter(p => p.documentName === "Actor") ) {
     if ( !pack.index.has(base.id) ) continue;
-    const source = await pack.getDocument(base.id).catch(() => null);
+    const source = await pack.getDocument(base.id).catch(logQuiet);
     const effect = source?.items?.get(item.id)?.effects?.get(effectId);
     if ( effect ) { console.log(`${MODULE_ID} | "${effect.name}" taken from ${pack.collection}: the world item lost it`); return effect; }
   }
@@ -45,9 +46,9 @@ async function lostEffectOf(activity, effectId) {
   // id, cite l'effet `G5XZTi4zYTFiHVll` sans le porter. Un item de compendium de même identifiant qui a cet effet sous cet id.
   const identifier = item.system?.identifier;
   for ( const pack of identifier ? game.packs.filter(p => p.documentName === "Item") : [] ) {
-    const index = await pack.getIndex({ fields: ["system.identifier"] }).catch(() => null);
+    const index = await pack.getIndex({ fields: ["system.identifier"] }).catch(logQuiet);
     for ( const entry of index?.filter?.(e => e.system?.identifier === identifier) ?? [] ) {
-      const effect = (await pack.getDocument(entry._id).catch(() => null))?.effects?.get(effectId);
+      const effect = (await pack.getDocument(entry._id).catch(logQuiet))?.effects?.get(effectId);
       if ( effect ) { console.log(`${MODULE_ID} | "${effect.name}" taken from ${pack.collection} (same identifier): the world item lost it`); return effect; }
     }
   }
@@ -76,7 +77,7 @@ export async function applyEffectsToToken(usageMessage, tokenUuid, refs) {
     const result = await tray._applyEffectToActor(effect, actor);
     // Relevé des trous : un effet repris d'un compendium a pour origine l'item du compendium — le moteur ne le rattacherait plus à l'item
     // de la fiche (`originItemOf` : Concentration fanatique « en Rage », auras, fins d'effet). L'origine redevient l'item du monde.
-    if ( result?.uuid && !own && activity?.item && (result.origin !== activity.item.uuid) ) await result.update({ origin: activity.item.uuid }).catch(() => null);
+    if ( result?.uuid && !own && activity?.item && (result.origin !== activity.item.uuid) ) await result.update({ origin: activity.item.uuid }).catch(logQuiet);
     if ( result?.uuid ) applied.push(result.uuid);
   }
   return applied;

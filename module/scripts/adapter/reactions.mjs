@@ -33,6 +33,7 @@ import { spendItemUses } from "./uses.mjs";
 import { victimsOf } from "./grapple.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { needsCheck, plainReaction } from "../core/requests.mjs";
+import { logQuiet } from "../quiet.mjs";
 
 export const REACTION_QUERY = `${MODULE_ID}.reaction`;
 
@@ -500,7 +501,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     // §31 : le bonus que la règle ajoute au jet des données (Endurance de la pierre : + Constitution).
     if ( reduce && option.reduceBonus ) {
       try { reduce += Number(Roll.safeEval(Roll.replaceFormulaData(option.reduceBonus, actor.getRollData()))) || 0; }
-      catch { /* formule illisible : le jet seul */ }
+      catch(err) { logQuiet(err); /* formule illisible : le jet seul */ }
     }
   }
   // §33 : Mots cinglants — le dé retiré au jet d'attaque (runtime/reactions.mjs l'ajoute à la CA pour rejuger) ; §36 : Présage cosmique,
