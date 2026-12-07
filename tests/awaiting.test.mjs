@@ -1,7 +1,7 @@
 /** §381 (issue #35) : qui la table attend — ce qui se calcule sans Foundry. */
 import { describe, it, expect } from "vitest";
 import { gmLabel } from "../module/scripts/core/awaiting.mjs";
-import { AWAITING_STALE_MS, applyAwaiting, awaitingAlive, awaitingEntry, awaitingLeft, awaitingPlacement, pruneAwaiting }
+import { AWAITING_STALE_MS, applyAwaiting, awaitingAlive, awaitingEntry, awaitingPlacement, pruneAwaiting }
   from "../module/scripts/core/awaiting.mjs";
 
 const base = { id: "a1", userId: "u1", userName: "Alice", token: "Scene.s.Token.t", actor: "Actor.x", kind: "reaction", since: 1000 };
@@ -30,11 +30,6 @@ describe("expiration", () => {
     const e = awaitingEntry({ ...base, seconds: 10 });
     expect(awaitingAlive(e, 1000 + 14000)).toBe(true);
     expect(awaitingAlive(e, 1000 + 16000)).toBe(false);
-  });
-  it("le reste du délai, pour la jauge ; rien sans délai", () => {
-    expect(awaitingLeft(awaitingEntry({ ...base, seconds: 10 }), 6000)).toBe(0.5);
-    expect(awaitingLeft(awaitingEntry({ ...base, seconds: 10 }), 99000)).toBe(0);
-    expect(awaitingLeft(awaitingEntry(base), 6000)).toBeNull();
   });
   it("pruneAwaiting retire ce qui a expiré", () => {
     const list = [awaitingEntry(base), awaitingEntry({ ...base, id: "a2", seconds: 1 })];

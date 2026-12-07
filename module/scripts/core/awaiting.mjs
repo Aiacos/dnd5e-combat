@@ -59,13 +59,6 @@ export function awaitingAlive(entry, now) {
   return true;
 }
 
-/** Ce qui reste du délai, de 1 (vient de s'ouvrir) à 0 ; null sans délai. */
-export function awaitingLeft(entry, now) {
-  if ( !entry?.seconds ) return null;
-  const total = entry.seconds * 1000;
-  return Math.max(0, Math.min(1, 1 - ((now - entry.since) / total)));
-}
-
 /**
  * Où ce client montre l'attente.
  *  - `none` : rien (c'est lui qui répond, ou la table a éteint l'indicateur, ou le MJ le garde pour lui) ;
