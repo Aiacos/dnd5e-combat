@@ -296,6 +296,13 @@ describe("Collège des esprits (§96)", () => {
     expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: [] } }).length).toBeGreaterThan(0);
     expect(validateEntry({ effectStatuses: { court: ["frightened"] } }).length).toBeGreaterThan(0);
   });
+  it("accepte une liste même si un module ajoute Array.prototype.set", () => {
+    Object.defineProperty(Array.prototype, "set", { value() {}, configurable: true, writable: true });
+    try {
+      expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: ["frightened"] } })).toEqual([]);
+      expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: { set: ["frightened"] } } })).toEqual([]);
+    } finally { delete Array.prototype.set; }
+  });
 });
 
 describe("§435 : la Submersion du Monster Manual n'est pas le marteau « Whelm » du Guide", () => {

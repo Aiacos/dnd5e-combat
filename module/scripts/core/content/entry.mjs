@@ -950,9 +950,11 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( ("saveDamage" in entry) && !(isObject(entry.saveDamage) && Object.keys(entry.saveDamage).length
     && Object.entries(entry.saveDamage).every(([id, v]) => isId(id) && ["none", "half"].includes(v))) ) errors.push(`${at}saveDamage: { <activity id>: none|half }`);
+  // `Array.isArray` first: another module may add an `Array.prototype.set` method.
+  const statusList = list => (Array.isArray(list) ? list : list?.set);
   if ( ("effectStatuses" in entry) && !(isObject(entry.effectStatuses) && Object.keys(entry.effectStatuses).length
-    && Object.entries(entry.effectStatuses).every(([id, list]) => isId(id) && Array.isArray(list?.set ?? list) && (list?.set ?? list).length
-      && (list?.set ?? list).every(s => (typeof s === "string") && s))) ) {
+    && Object.entries(entry.effectStatuses).every(([id, list]) => isId(id) && Array.isArray(statusList(list)) && statusList(list).length
+      && statusList(list).every(s => (typeof s === "string") && s))) ) {
     errors.push(`${at}effectStatuses: { <effect id>: [conditions] | { set: [conditions] } }`);
   }
   if ( ("atZero" in entry) && !(isObject(entry.atZero) && isId(entry.atZero.activity)
