@@ -10,12 +10,13 @@
  *    with a notice and a sound for the table.
  *
  * The GM setting the turn by hand (a click on a combatant, "previous turn") always goes through: that is how the sequence is
- * ended early ("if one of your actions affects another creature", left to the GM). A defeated caster takes no more turns. The
- * note is removed when the combat ends or the caster leaves it.
+ * ended early ("if one of your actions affects another creature", left to the GM) — a move forward past the caster drops the
+ * turns left, "previous turn" keeps them. A defeated caster takes no more turns. The note is removed when the combat ends or
+ * the caster leaves it.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { holdsTheTurn, nextExtraTurn } from "../../core/turn/extra-turns.mjs";
+import { holdsTheTurn, movedForward, nextExtraTurn } from "../../core/turn/extra-turns.mjs";
 import { actsFor } from "../../core/engine/requests.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { EXTRA_TURN_FLAG } from "../../adapter/turn/turn.mjs";
@@ -93,13 +94,18 @@ async function forget(actor, combatId) {
   if ( state && (!combatId || (state.combat === combatId)) ) await actor.unsetFlag(MODULE_ID, FLAG);
 }
 
-/** A real turn change: a note from another combat, used up, or of a defeated creature goes when its bearer's turn ends. */
-async function onTurnChange(combat, prior) {
+/**
+ * A real turn change. The note goes when its bearer's turn ends and it is from another combat, used up, or of a defeated
+ * creature — and whenever the tracker has moved forward past its bearer: the GM ended the sequence early by setting the turn by
+ * hand, and the turns left must not come back in a later round. "Previous turn" keeps the note (nothing is consumed).
+ */
+async function onTurnChange(combat, prior, current) {
   if ( Number.isFinite(prior?.extra) ) return;   // our own change: the same creature plays on
   const ended = combat.combatants.get(prior?.combatantId);
   const state = ended?.actor?.getFlag(MODULE_ID, FLAG) ?? null;
-  const stale = !!state && ((state.combat !== combat.id) || !(state.left > 0) || isDefeated(ended));
-  if ( stale ) await ended.actor.unsetFlag(MODULE_ID, FLAG);
+  if ( !state ) return;
+  const stale = (state.combat !== combat.id) || !(state.left > 0) || isDefeated(ended);
+  if ( stale || movedForward(prior, current) ) await ended.actor.unsetFlag(MODULE_ID, FLAG);
 }
 
 export function registerExtraTurns() {
