@@ -13,7 +13,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import {
-  segmentTouchesRect, isClimbableWall, climbSpeed, climbMultiplier, climbFallReason, grantsCeiling, ceilingPerch, acrobaticAllowed, ledgeRise, MAX_CLIMB_CELLS
+  segmentTouchesRect, isClimbableWall, climbSpeed, climbMultiplier, climbFallReason, grantsCeiling, ceilingPerch, hangsFrom, acrobaticAllowed, ledgeRise, MAX_CLIMB_CELLS
 } from "../core/climb.mjs";
 import { identifierOf, contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
@@ -141,18 +141,24 @@ export function canWalkCeilings(actor, { slippery=false }={}) {
  * `ceilingAt`, moins sa hauteur), ou null sans plafond. `pos` : point de passage ou position d'arrivée, sinon la position validée.
  */
 export function ceilingPerchFor(token, pos=committedPosition(token)) {
+  const over = ceilingOver(token, pos);
+  return over ? ceilingPerch(over.ceiling, over.depth, over.gridDistance) : null;
+}
+
+/** The ceiling above a position (its elevation), the token's height in cells and the grid distance; null without a ceiling. */
+function ceilingOver(token, pos) {
   const scene = token?.parent;
   if ( !scene?.grid ) return null;
-  const { ceiling } = boundsUnder(token, pos);   // déjà : plafond moins la hauteur du token (tête comprise)
+  const { ceiling } = boundsUnder(token, pos);   // already the ceiling minus the token's height (head included)
   if ( !Number.isFinite(ceiling) ) return null;
   const depth = positionOf({ ...token._source, ...pos }).depth ?? 1;
-  return ceilingPerch(ceiling + (depth * scene.grid.distance), depth, scene.grid.distance);
+  return { ceiling: ceiling + (depth * scene.grid.distance), depth, gridDistance: scene.grid.distance };
 }
 
 /** Le token, à cette position, serait-il bien accroché au plafond (ses pieds à la hauteur du perchoir) ? */
 export function hangsAt(token, pos=committedPosition(token)) {
-  const perch = ceilingPerchFor(token, pos);
-  return (perch !== null) && (Math.abs((pos.elevation ?? token._source.elevation ?? 0) - perch) < 1e-6);
+  const over = ceilingOver(token, pos);
+  return !!over && hangsFrom(pos.elevation ?? token._source.elevation ?? 0, over.depth, over.gridDistance, over.ceiling);
 }
 
 /* -------------------------------------------- */

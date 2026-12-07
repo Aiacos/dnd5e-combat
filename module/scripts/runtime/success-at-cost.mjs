@@ -18,7 +18,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { fromTrusted } from "../core/requests.mjs";
-import { atCostMarginFor, cleanCost, holdSeconds, nearMiss, AT_COST_HOLD, AT_COST_MARGIN } from "../core/success-at-cost.mjs";
+import { atCostMarginFor, cleanCost, holdSeconds, nearMiss, rowAtCost, AT_COST_HOLD, AT_COST_MARGIN } from "../core/success-at-cost.mjs";
 import { AT_COST_QUERY, askCost, askPlayerAtCost, handleAtCostQuery } from "../adapter/success-at-cost.mjs";
 import { whileAwaiting } from "../adapter/awaiting.mjs";
 import { route } from "./router.mjs";
@@ -190,8 +190,8 @@ export function nativeCandidate(message) {
 
 /** La ligne d'un jet demandé par le MJ (§242) qui peut devenir une réussite à un prix ; null sinon. */
 export function rowCandidate(entry, request) {
-  if ( !entry || (entry.status !== "rolled") || entry.atCost || !entry.message ) return null;
-  const by = nearMiss(entry.total, request?.dc ?? null, atCostMarginOf(entry.actor));
+  if ( !entry || (entry.status !== "rolled") || !entry.message ) return null;
+  const by = rowAtCost({ total: entry.total, dc: request?.dc ?? null, atCost: entry.atCost }, atCostMarginOf(entry.actor));
   return by ? { actor: entry.actor, total: entry.total, needed: request.dc, by, message: entry.message } : null;
 }
 
