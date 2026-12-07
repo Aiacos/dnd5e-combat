@@ -181,8 +181,8 @@ export function nativeCandidate(message) {
   if ( ["death", "concentration"].includes(message.system?.type) ) return null;
   const roll = message.rolls?.[0];
   if ( !(roll instanceof CONFIG.Dice.D20Roll) || !Number.isNumeric(roll.options?.target) ) return null;
-  // Une sauvegarde qu'une résolution du moteur attend : elle a sa pause, pas de bouton (rien n'est défait après coup).
-  if ( message.getFlag(MODULE_ID, "inResolution") ) return null;
+  // A save a resolution counts (rolled from the engine's request card included) is held back by the card's caller, which follows
+  // `requestFor` (ui/success-at-cost.mjs, `saveInResolution`; scenario succes-a-un-prix-carte-de-demande).
   const actor = message.getAssociatedActor?.() ?? null;
   const by = nearMiss(roll.total, Number(roll.options.target), atCostMarginOf(actor));
   return by ? { actor, total: roll.total, needed: Number(roll.options.target), by } : null;
