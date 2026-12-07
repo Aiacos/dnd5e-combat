@@ -21,7 +21,7 @@ const rules = {
 
 export default [
   // tools/macros: macro bodies (top-level return and await inside the async function Foundry builds), not parseable as files.
-  { ignores: ["node_modules/**", "prive/**", "module/packs/**", "docs/**", "tools/macros/**"] },
+  { ignores: ["node_modules/**", "prive/**", ".claude/**", "dist/**", "module/packs/**", "docs/**", "tools/macros/**"] },
   { files: ["**/*.mjs", "**/*.js"], languageOptions: { ecmaVersion: "latest", sourceType: "module" }, rules },
   { files: ["module/**"], languageOptions: { globals: { ...globals.browser, ...foundry } } },
   { files: ["tools/**", "tests/**", "*.mjs"], languageOptions: { globals: { ...globals.node } } },
