@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-394 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+396 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -90,7 +90,9 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.combat.addEvent` | `({ combat=game.combat, name, img=null, initiative=20, rounds=1, key=null, data={}, hidden=false }={})` | `runtime/turn/combat-events.mjs` | Ajouter un évènement au combat. `rounds` : combien de rounds il joue à partir du round courant (1 par défaut : ce round seulement ; null : jusqu'à ce qu'on le retire). Un évènement de même `key` déjà là est remplacé. @r… |
 | `api.combat.events` | `(combat=game.combat)` | `runtime/turn/combat-events.mjs` | Les évènements d'un combat. |
+| `api.combat.isDead` | `(combatant)` | `runtime/turn/combat-events.mjs` | A dead combatant to remove from initiative? A creature dead according to engine rules, never an event or member of the PC party (a PC or something owned by a player): down or dead, it remains in combat. |
 | `api.combat.isEvent` | `(combatant)` | `runtime/turn/combat-events.mjs` | Un évènement du combat (pas une créature) ? |
+| `api.combat.removeDead` | `(combat=game.combat)` | `runtime/turn/combat-events.mjs` | Removes from combat creatures dead according to engine rules, without deleting their tokens or actors. GM only. Creatures still alive at 0 HP, the PC party and events remain; Foundry adjusts the current turn. @returns {… |
 | `api.combat.removeEvent` | `(target, combat=game.combat)` | `runtime/turn/combat-events.mjs` | Retirer un évènement (par sa clé ou le combattant). |
 
 ## `api.combatLaunch`

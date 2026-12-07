@@ -12,6 +12,10 @@ import { MODULE_ID } from "../../constants.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 import { eventRounds, eventEnded } from "../../core/turn/combat-events.mjs";
+import { isDeadActor } from "../../adapter/health/death.mjs";
+import { isParty } from "../../adapter/table/factions.mjs";
+
+const removals = new WeakMap();
 
 /**
  * §250 : chez le MJ actif, quand vient le tour d'un évènement de l'initiative (`api.combat.addEvent`) : `({ combat, combatant, key, data
@@ -53,6 +57,36 @@ export async function removeEvent(target, combat=game.combat) {
   return ids.length;
 }
 
+/**
+ * A dead combatant to remove from initiative? A creature dead according to engine rules, never an event or member of
+ * the PC party (a PC or something owned by a player): down or dead, it remains in combat.
+ */
+export function isDead(combatant) {
+  const actor = combatant?.actor;
+  return !!actor && !isEvent(combatant) && !isParty(actor) && isDeadActor(actor);
+}
+
+/**
+ * Removes from combat creatures dead according to engine rules, without deleting their tokens or actors.
+ * GM only. Creatures still alive at 0 HP, the PC party and events remain; Foundry adjusts the current turn.
+ * @returns {Promise<number>} The number of combatants removed.
+ */
+export async function removeDead(combat=game.combat) {
+  if ( !game.user.isGM ) throw new Error("Only a GM can remove dead combatants.");
+  if ( !combat ) return 0;
+  if ( removals.has(combat) ) return removals.get(combat);
+  const job = Promise.resolve().then(async () => {
+    const ids = combat.combatants.filter(isDead).map(c => c.id);
+    if ( !ids.length ) return 0;
+    const removed = await combat.deleteEmbeddedDocuments("Combatant", ids);
+    log(`${removed.length} dead combatant(s) removed from "${combat.name ?? combat.id}"`);
+    return removed.length;
+  });
+  removals.set(combat, job);
+  try { return await job; }
+  finally { removals.delete(combat); }
+}
+
 /** Chez le MJ actif, à chaque changement de tour : l'évènement dont c'est le tour est annoncé ; celui qui vient de finir son dernier round sort. */
 async function onTurnChange(combat, prior, current) {
   const previous = combat.combatants.get(prior?.combatantId);
@@ -84,7 +118,7 @@ function announce(combat) {
   Hooks.callAll(EVENT_TURN_HOOK, { combat, combatant, key: event?.key ?? null, data: event?.data ?? {} });
 }
 
-export const combatApi = Object.freeze({ addEvent, removeEvent, events, isEvent });
+export const combatApi = Object.freeze({ addEvent, removeEvent, events, isEvent, isDead, removeDead });
 
 export function registerCombatEvents() {
   route("combatTurnChange", onTurnChange, { executor: true, label: "initiative event not announced" });

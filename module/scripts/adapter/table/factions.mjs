@@ -58,7 +58,7 @@ export function refreshFactionTable(scene=globalThis.canvas?.scene ?? null) {
 const doc = t => t?.document ?? t ?? null;
 
 /** Un PJ, ou une créature qu'un joueur possède (familier, invocation) ? */
-function isParty(actor) {
+export function isParty(actor) {
   return !!actor && ((actor.type === "character") || !!actor.hasPlayerOwner);
 }
 
