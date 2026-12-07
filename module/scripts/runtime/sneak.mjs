@@ -29,7 +29,7 @@ import { readUnitFactors } from "../adapter/units.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
-import { log, loc, notice } from "./shared.mjs";
+import { log, loc, notice, logQuiet } from "./shared.mjs";
 import { restoreHiding } from "./hide.mjs";
 
 /** Libellés des raisons pour lesquelles l'Attaque sournoise ne s'applique pas (journal seulement). */
@@ -62,7 +62,7 @@ function onPreRollDamage(config, dialog, message) {
   const bonuses = sneakBonusesOf(actor);
   for ( const b of bonuses ) push(b.formula, b.data);
   markSneakSpent(actor).catch(err => console.warn(`${MODULE_ID} | Sneak Attack: turn not marked`, err));
-  if ( sneakArmed(actor) ) armSneak(actor, false).catch(() => {});
+  if ( sneakArmed(actor) ) armSneak(actor, false).catch(logQuiet);
   foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.sneak`, {
     item: sneak.item.uuid, dice, faces: sneak.dice.faces, strikes, target: sneak.target.uuid, source: sneak.source.uuid,
     bonuses: bonuses.map(b => b.name)

@@ -10,7 +10,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { contestOf, rollContestSkill, playerOwnerOf, applyContestWin, announceContest } from "../adapter/contest.mjs";
 import { contestOutcome, checkOutcome } from "../core/contest.mjs";
 import { route } from "./router.mjs";
-import { log, loc } from "./shared.mjs";
+import { log, loc, logQuiet } from "./shared.mjs";
 
 export const CONTEST_QUERY = `${MODULE_ID}.contest`;
 const CONTEST_TIMEOUT = 30000;
@@ -19,7 +19,7 @@ const CONTEST_TIMEOUT = 30000;
 async function targetRoll(actor, skills) {
   const player = playerOwnerOf(actor);
   if ( player && (player !== game.user) ) {
-    const answer = await player.query(CONTEST_QUERY, { actor: actor.uuid, skills }, { timeout: CONTEST_TIMEOUT }).catch(() => null);
+    const answer = await player.query(CONTEST_QUERY, { actor: actor.uuid, skills }, { timeout: CONTEST_TIMEOUT }).catch(logQuiet);
     if ( answer ) return answer;
   }
   return rollContestSkill(actor, skills);

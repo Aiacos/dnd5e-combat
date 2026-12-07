@@ -49,7 +49,7 @@ import { askAnyway } from "./turn.mjs";
 import { swapActivities, swapIssues } from "../core/swap.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { route } from "./router.mjs";
-import { log, loc, notice, sleep, say, locEsc } from "./shared.mjs";
+import { log, loc, notice, sleep, say, locEsc, logQuiet } from "./shared.mjs";
 
 const FLAG = "pendingDie";
 const MAX_FLAG = "maxDamage";
@@ -67,7 +67,7 @@ async function placeAcBonus(activity, rule, recipient, total, name=null) {
   }
   for ( const ref of activity.effects ?? [] ) {
     if ( !ref?.uuid ) continue;
-    const source = await fromUuid(ref.uuid).catch(() => null);
+    const source = await fromUuid(ref.uuid).catch(logQuiet);
     const changes = source?.system?.changes ?? source?.changes ?? [];
     if ( !changes.some(c => (c.key === "system.attributes.ac.bonus") && (Number(c.value) === total)) ) continue;
     return placeRemoteEffect(activity.item, ref.uuid, recipient);
@@ -136,7 +136,7 @@ function maximizeOnHit(config, message) {
   const actor = activity?.actor;
   if ( !actor || (activity.type !== "attack") || !config.rolls?.length ) return;
   const promise = actor.getFlag(MODULE_ID, MAX_FLAG);
-  if ( promise && (promise.turn !== currentTurnKey()) ) actor.unsetFlag(MODULE_ID, MAX_FLAG).catch(() => {});
+  if ( promise && (promise.turn !== currentTurnKey()) ) actor.unsetFlag(MODULE_ID, MAX_FLAG).catch(logQuiet);
   const promised = promise && (promise.turn === currentTurnKey()) && maxPromiseFits(promise, activity);
   const targets = (foundry.utils.getProperty(message ?? {}, "data.system.targets") ?? [])
     .map(t => fromUuidSync(t.token, { strict: false })?.actor).filter(Boolean);
@@ -145,12 +145,12 @@ function maximizeOnHit(config, message) {
   for ( const roll of config.rolls ) roll.parts = (roll.parts ?? []).map(part => maximizeDice(part));
   log(`${activity.item?.name}: damage dice at their maximum (${promised ? promise.name : "next hit"})`);
   if ( !promised ) return;
-  actor.unsetFlag(MODULE_ID, MAX_FLAG).catch(() => {});
+  actor.unsetFlag(MODULE_ID, MAX_FLAG).catch(logQuiet);
   for ( const { item: id, value } of promise.refund ?? [] ) {
     // Une cible de consommation par identifiant (données de DDB Importer : « moxie ») plutôt que par id.
     const item = actor.items.get(id) ?? actor.items.find(i => identifierOf(i).id === id);
     const spent = Number(item?.system?.uses?.spent) || 0;
-    if ( item && spent ) item.update({ "system.uses.spent": Math.max(0, spent - value) }).catch(() => {});
+    if ( item && spent ) item.update({ "system.uses.spent": Math.max(0, spent - value) }).catch(logQuiet);
   }
 }
 
@@ -160,7 +160,7 @@ function onPreRollDamage(config, dialog, message) {
   const actor = activity?.actor;
   const pending = actor?.getFlag(MODULE_ID, FLAG);
   if ( !pending || !config.rolls?.length || (activity.type !== "attack") ) return true;
-  if ( pending.turn !== currentTurnKey() ) { actor.unsetFlag(MODULE_ID, FLAG).catch(() => {}); return true; }
+  if ( pending.turn !== currentTurnKey() ) { actor.unsetFlag(MODULE_ID, FLAG).catch(logQuiet); return true; }
   if ( (pending.against === "melee") && (activity.attack?.type?.value !== "melee") ) return true;
   // §90 : l'ordre de la Frappe commandée vaut pour une attaque avec une arme ou à mains nues.
   if ( (pending.against === "any") && !["weapon", "unarmed"].includes(activity.attack?.type?.classification) ) return true;
@@ -170,7 +170,7 @@ function onPreRollDamage(config, dialog, message) {
   }
   const type = config.rolls[0]?.options?.type ?? null;
   config.rolls.push({ data: activity.getRollData(), parts: [pending.formula], options: { type, types: type ? [type] : [], properties: [] } });
-  actor.unsetFlag(MODULE_ID, FLAG).catch(() => {});
+  actor.unsetFlag(MODULE_ID, FLAG).catch(logQuiet);
   log(`${pending.name}: +${pending.formula} ${type ?? ""}`);
   return true;
 }

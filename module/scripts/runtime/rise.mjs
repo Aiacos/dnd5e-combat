@@ -13,7 +13,7 @@ import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
-import { log, loc, notice, sleep } from "./shared.mjs";
+import { log, loc, notice, sleep, logQuiet } from "./shared.mjs";
 
 const lastDamage = new Map();
 
@@ -43,7 +43,7 @@ async function decide(actor, item, rule, activity) {
     if ( answer?.id !== "yes" ) { log(`${item.name}: ${actor.name} doesn't rise`); return true; }
     if ( rule.save ) {
       let dc = 10;
-      try { dc = Math.max(1, Math.round(Roll.safeEval(Roll.replaceFormulaData(rule.save.dc, { ...actor.getRollData(), damage: lastDamage.get(actor.uuid) ?? 0 })))); } catch { /* DD 10 */ }
+      try { dc = Math.max(1, Math.round(Roll.safeEval(Roll.replaceFormulaData(rule.save.dc, { ...actor.getRollData(), damage: lastDamage.get(actor.uuid) ?? 0 })))); } catch(err) { logQuiet(err); /* DD 10 */ }
       const rolls = await actor.rollSavingThrow({ ability: rule.save.ability, target: dc }, { configure: false },
         { data: { flavor: loc("Relever.Carte", { item: item.name, name: actor.name, dc }) } });
       const total = rolls?.[0]?.total;

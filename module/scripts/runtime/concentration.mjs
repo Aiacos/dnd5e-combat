@@ -171,7 +171,7 @@ export function registerConcentration() {
     if ( traces.length ) {
       // Déjà retirée ailleurs entre-temps (à la main, par un scénario) : rien à dire.
       const still = traces.filter(id => actor.effects.has(id));
-      if ( still.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", still).catch(() => {});
+      if ( still.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", still).catch(() => {});   // silent: may already be deleted (another client, a cascade)
       log(`${actor.name}: trace removed with concentration`);
     }
   }, { executor: true, label: "concentration: areas not removed" });

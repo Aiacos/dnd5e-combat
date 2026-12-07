@@ -46,8 +46,8 @@ function onCreate(effect) {
   let resolve;
   const done = new Promise(r => { resolve = r; });
   let source = null, target = null;
-  try { source = docUuid(effect.sourceDocument); } catch {}
-  try { target = docUuid(effect.targetDocument); } catch {}
+  try { source = docUuid(effect.sourceDocument); } catch { /* silent: no source document */ }
+  try { target = docUuid(effect.targetDocument); } catch { /* silent: no target document */ }
   live.set(effect.id, { id: effect.id, source, target, persist: !!effect.data?.persist, started: Date.now(), ended: false, done, resolve });
   note({ kind: "start", id: effect.id, source, target, persist: !!effect.data?.persist });
 }

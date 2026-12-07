@@ -263,14 +263,14 @@ export async function undoCorrection(messageId) {
   // Ce qui est déjà parti (rompu avec la concentration, retiré à la main) est ignoré.
   const remove = async uuid => {
     const doc = fromUuidSync(uuid, { strict: false });
-    if ( doc && !doc.isDeleted ) await doc.delete().catch(() => null);
+    if ( doc && !doc.isDeleted ) await doc.delete().catch(() => null);   // silent: may already be deleted (another client, a cascade)
   };
   for ( const uuid of undo.effects ?? [] ) await remove(uuid);
   // La zone avant la concentration : rompre celle-ci la fait retirer par le moteur (runtime/concentration.mjs), en même temps que nous.
   for ( const uuid of undo.regions ?? [] ) await remove(uuid);
   if ( undo.concentration ) {
     const effect = fromUuidSync(undo.concentration, { strict: false });
-    if ( effect && !effect.isDeleted ) await (effect.parent?.endConcentration ? effect.parent.endConcentration(effect) : effect.delete()).catch(() => null);
+    if ( effect && !effect.isDeleted ) await (effect.parent?.endConcentration ? effect.parent.endConcentration(effect) : effect.delete()).catch(() => null);   // silent: may already be deleted (another client, a cascade)
   }
   if ( message.system?.deltas ) {
     const activity = fromUuidSync(message.getFlag(MODULE_ID, "correction")?.activity ?? undo.activity ?? "", { strict: false });

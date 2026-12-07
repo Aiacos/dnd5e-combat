@@ -38,7 +38,7 @@ import { liftToken } from "./elevation-spells.mjs";
 import { requestSave, budgetIssues, spendBudget } from "./neighbours.mjs";
 import { duplicateEffectsOf } from "../adapter/duplicates.mjs";
 import { placeItemEffect } from "../adapter/effects.mjs";
-import { log, loc, waitForDice, notice } from "./shared.mjs";
+import { log, loc, waitForDice, notice, logQuiet } from "./shared.mjs";
 import { hitInsteadSiblingOf } from "../adapter/usage.mjs";
 import { damageFlow } from "./flow.mjs";
 import { promptWait } from "../adapter/dialogs.mjs";
@@ -311,7 +311,7 @@ export const COMMANDS = {
         : null;
       // §523 : aucun dégât appliqué au bout du compte — pas de sauvegarde, la marque ne doit pas attendre la suivante. (Pas d'après les PV
       // relus : l'acteur d'un token non lié est recréé par sa mise à jour, ses PV « après » restaient ceux d'avant — vu sur le banc.)
-      if ( breaking && !hp ) await patient.unsetFlag(MODULE_ID, "concentrationBreaker").catch(() => null);
+      if ( breaking && !hp ) await patient.unsetFlag(MODULE_ID, "concentrationBreaker").catch(logQuiet);
       // C12-f : Défenses envoûtantes — l'attaquant qui a raté la sauvegarde subit les dégâts que le porteur vient de subir.
       const retort = hp ? patient?.getFlag?.(MODULE_ID, "retort") : null;
       if ( retort && (retort.resolution === resolution.id) ) {

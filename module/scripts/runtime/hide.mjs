@@ -42,10 +42,10 @@ const endings = new Map();
 
 export function endHiding(actor, why) {
   const key = actor?.uuid;
-  const run = (endings.get(key) ?? Promise.resolve()).catch(() => {}).then(() => endHidingNow(actor, why));
+  const run = (endings.get(key) ?? Promise.resolve()).catch(() => {}).then(() => endHidingNow(actor, why));   // silent: chaining only, the previous step reports its own failure
   if ( key ) {
     endings.set(key, run);
-    run.catch(() => {}).finally(() => { if ( endings.get(key) === run ) endings.delete(key); });
+    run.catch(() => {}).finally(() => { if ( endings.get(key) === run ) endings.delete(key); });   // silent: chaining only, the previous step reports its own failure
   }
   return run;
 }
@@ -218,7 +218,7 @@ async function sniperOutcome(resolution) {
   // perdait sa cachette sur un raté.
   for ( const stop = Date.now() + 3000; !endings.has(actor.uuid) && !actor.getFlag(MODULE_ID, "hiddenBeforeAttack")
     && hiddenEffectsOf(actor).length && (Date.now() < stop); ) await new Promise(r => setTimeout(r, 100));
-  await endings.get(actor.uuid)?.catch(() => {});
+  await endings.get(actor.uuid)?.catch(() => {});   // silent: chaining only, the previous step reports its own failure
   if ( !actor.getFlag(MODULE_ID, "hiddenBeforeAttack") ) return;
   const missed = (resolution.targets ?? []).every(t => !t.hit);
   if ( missed && await restoreHiding(actor, { plain: true }) ) { log(`hide: ${actor.name} missed from hiding — still hidden (Skulker)`); return; }

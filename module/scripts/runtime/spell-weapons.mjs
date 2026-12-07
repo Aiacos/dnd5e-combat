@@ -50,6 +50,6 @@ export function registerSpellWeapons() {
     // A concentration spell ends by its concentration (runtime/concentration.mjs then removes the trace, areas, summons).
     const concentration = fromUuidSync(effect.getFlag(MODULE_ID, "traceConcentration") ?? "", { strict: false });
     log(`${effect.parent?.name ?? "?"}: ${effect.name} expired, ${concentration ? "concentration ended" : "trace removed"}`);
-    await (concentration ?? effect).delete().catch(() => {});
+    await (concentration ?? effect).delete().catch(() => {});   // silent: may already be deleted (another client, a cascade)
   }, { executor: true, label: "spell weapon: expired trace not removed" });
 }

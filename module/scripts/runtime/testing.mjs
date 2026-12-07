@@ -42,6 +42,7 @@ import { flight, hoist, grab, jump, climb, climbState, climbHolds, climbToward, 
 import { visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, control as controlToken } from "./testing-vision.mjs";
 import { range, ready, burning, actionEnd, attackReasons, budget, cover, coverPreview, effectOrigins, enchant, endings, factions, heal, hurt, identify, verdict, contentTable, itemData, issues, naturalOne, overrideContent, perceived, portent, rollCheck, rollSave, saveChance, potionOptionsOf, flammable, scatter, sees, skillAid, skillAids, stats, stealth, use, sheetUse, masteries, masteryWindow, etherealWalls, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeItemEffect, concentrate, upkeep, stand, fortified, catalyst, grappleState , rangeCheck, attacksThisTurn } from "./testing-rules.mjs";
 import { placeRegionAt, rangedPlacement, chainCheck, tokenLight, damageTypes, owners, planning, storm, stormStrike, summonAt, wall, wallSide, castFromBar, summonCaptured } from "./testing-areas.mjs";
+import { logQuiet } from "./shared.mjs";
 
 /** Ferme une fenêtre (un dialogue fermé vaut « non » : le déplacement mis en pause par le cœur se termine). */
 async function closeWindow({ id }) {
@@ -525,7 +526,7 @@ async function foreignSetting({ namespace, key, value }) {
 async function sequencer({ end=null }={}) {
   const S = globalThis.Sequencer;
   if ( !S?.EffectManager || !S?.SoundManager ) return { available: false, effects: [], sounds: [] };
-  if ( end?.effects?.length ) await S.EffectManager.endEffects({ effects: end.effects }).catch(() => null);
+  if ( end?.effects?.length ) await S.EffectManager.endEffects({ effects: end.effects }).catch(logQuiet);
   if ( end?.sounds?.length ) await S.SoundManager.endSounds({ sounds: end.sounds });
   return {
     available: true,
@@ -576,7 +577,7 @@ const diagnosticBackups = () => diagBackups();
 
 /** Après un scénario : retire ces entrées de sauvegarde, et le compendium s'il est vide et que le scénario l'a créé (`dropPack`). */
 async function diagnosticForget({ uuids=[], dropPack=false, actors=[] }={}) {
-  for ( const uuid of uuids ) await (await fromUuid(uuid).catch(() => null))?.delete();
+  for ( const uuid of uuids ) await (await fromUuid(uuid).catch(logQuiet))?.delete();
   // Les acteurs que le scénario a créés (marqués `flags.dnd5e-combat.scenario`), jamais un autre.
   for ( const id of actors ) { const a = game.actors.get(id); if ( a?.getFlag(MODULE_ID, "scenario") ) await a.delete(); }
   const pack = game.packs.get("world.das-backups");

@@ -33,7 +33,7 @@ import { freesMovement } from "../adapter/opportunity.mjs";
 import { takePendingAttack } from "./actions.mjs";
 import { pilotUsage, refundCommand, spellCommandUsage } from "./pilot.mjs";
 import { route } from "./router.mjs";
-import { log, loc, sleep, viaActiveGM } from "./shared.mjs";
+import { log, loc, sleep, viaActiveGM, logQuiet } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/forced.mjs";
 import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWeapon, handsChecked, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
@@ -997,7 +997,7 @@ async function onUsageCancelled(message) {
 async function resetBudget(combatant) {
   if ( combatant ) await writeBudget(combatant, freshBudgetFor(combatant));
   // K12 (§333) : les actions légendaires verrouillées reviennent au début de son tour.
-  if ( combatant?.actor?.getFlag(MODULE_ID, "legendaryLocked") ) await combatant.actor.unsetFlag(MODULE_ID, "legendaryLocked").catch(() => {});
+  if ( combatant?.actor?.getFlag(MODULE_ID, "legendaryLocked") ) await combatant.actor.unsetFlag(MODULE_ID, "legendaryLocked").catch(logQuiet);
 }
 
 /* -------------------------------------------- */

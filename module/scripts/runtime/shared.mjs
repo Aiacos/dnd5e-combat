@@ -2,6 +2,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actionSound, noticeText } from "../core/action-feedback.mjs";
+import { logQuiet } from "../quiet.mjs";
+
+/** Swallowed errors, recorded silently for the debugger (quiet.mjs): `.catch(logQuiet)`, `.catch(quietOr(false))`. */
+export { logQuiet, quietOr } from "../quiet.mjs";
 
 export const log = (...args) => console.log(`${MODULE_ID} |`, ...args);
 
@@ -37,11 +41,11 @@ export function notice(token, text, kind="refused", { all=false, gmOnly=false, a
   // Issue #178 : `gmOnly` — le texte part chez les MJ seulement, et le son reste sur ce poste.
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf || (gmOnly && !user.isGM) ) continue;
-    user.query(NOTICE_QUERY, { token: uuid, text, kind }, { timeout: 5000 }).catch(() => {});
+    user.query(NOTICE_QUERY, { token: uuid, text, kind }, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
   const src = (sound === undefined) ? actionSound(action, outcome) : sound;
   const allowed = Hooks.call(FEEDBACK_HOOK, { token: uuid, action, outcome, kind, text: noticeText(text, loc), sound: src });
-  if ( (allowed !== false) && src ) foundry.audio.AudioHelper.play({ src, volume: 0.8, loop: false }, !gmOnly)?.catch?.(() => {});
+  if ( (allowed !== false) && src ) foundry.audio.AudioHelper.play({ src, volume: 0.8, loop: false }, !gmOnly)?.catch?.(logQuiet);
 }
 
 /** §252 : chez un autre client, l'avis qu'une action de la table lui fait voir (requête `NOTICE_QUERY`). */

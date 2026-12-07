@@ -38,7 +38,7 @@ function onZero(actor) {
       // 0 PV (flag `autoDowned`) se retire ici.
       await actor.update({ "system.attributes.hp.value": 1 }, hpByEngine());
       const downed = actor.effects.filter(e => e.getFlag("dnd5e", "autoDowned")).map(e => e.id);
-      if ( downed.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", downed).catch(() => {});
+      if ( downed.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", downed).catch(() => {});   // silent: may already be deleted (another client, a cascade)
       const token = tokenOf(actor);
       if ( token ) notice(token, loc("Robustesse.Reussite", { item }), "gain");
       log(`${item}: ${actor.name} succeeds (${total} vs DC ${dc}) and stays at 1 HP`);

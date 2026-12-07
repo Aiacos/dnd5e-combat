@@ -23,7 +23,7 @@ import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
-import { log, loc, locEsc, notice, say, waitForDice } from "./shared.mjs";
+import { log, loc, locEsc, notice, say, waitForDice, logQuiet } from "./shared.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { rangedWeaponHit, smiteOptions, spendSmite } from "../adapter/smite.mjs";
 import { requestSave } from "./neighbours.mjs";
@@ -38,7 +38,7 @@ async function beginSmiteConcentration(actor, item, smite) {
   const limit = Number(actor.system.attributes?.concentration?.limit) || 1;
   const held = Array.from(actor.concentration?.effects ?? []);
   for ( const effect of held.slice(0, Math.max(0, held.length - limit + 1)) ) await actor.endConcentration(effect);
-  const effect = await actor.beginConcentrating(activity).catch(() => null);
+  const effect = await actor.beginConcentrating(activity).catch(logQuiet);
   if ( effect ) log(`${item.name}: ${actor.name} concentrates`);
   return effect ?? null;
 }

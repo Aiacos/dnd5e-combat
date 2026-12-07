@@ -39,7 +39,7 @@ import { canSee } from "../adapter/vision.mjs";
 const queues = new Map();
 export function serialized(tokenId, fn) {
   const run = (queues.get(tokenId) ?? Promise.resolve()).then(fn, fn);
-  queues.set(tokenId, run.catch(() => {}));
+  queues.set(tokenId, run.catch(() => {}));   // silent: chaining only, the previous step reports its own failure
   return run;
 }
 

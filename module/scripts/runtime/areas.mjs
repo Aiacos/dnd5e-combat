@@ -172,7 +172,7 @@ function casterPulse(region, caster, at) {
       const effect = concentrationOn(item);
       // La concentration emporte sa zone (runtime/concentration.mjs) ; sans elle, la zone est retirée ici.
       if ( effect ) await item.actor?.endConcentration?.(effect);
-      else if ( region.parent?.regions.get(region.id) ) await region.delete().catch(() => {});
+      else if ( region.parent?.regions.get(region.id) ) await region.delete().catch(() => {});   // silent: may already be deleted (another client, a cascade)
     }
   });
 }
@@ -379,7 +379,7 @@ function releaseZoneBound(scene, tokens=null) {
       if ( !gone.length ) continue;
       const left = gone.filter(id => actor.effects.has(id));
       // Un à un : un effet retiré entre-temps (par dnd5e, par un autre client) ne fait pas échouer les autres.
-      for ( const id of left ) if ( actor.effects.has(id) ) await actor.deleteEmbeddedDocuments("ActiveEffect", [id]).catch(() => null);
+      for ( const id of left ) if ( actor.effects.has(id) ) await actor.deleteEmbeddedDocuments("ActiveEffect", [id]).catch(() => null);   // silent: may already be deleted (another client, a cascade)
       log(`${token.name}: out of the area, ${left.length} effect(s) bound to it removed`);
     }
   });

@@ -11,7 +11,7 @@ import { distinctActors, durationData, isApplicable, recipients } from "../core/
 import { setStatus } from "../adapter/conditions.mjs";
 import { appliedOn, copyOf, forgetEffectIndex, immuneTo, loadRowEffect } from "../adapter/effect-applier.mjs";
 import { route } from "./router.mjs";
-import { log } from "./shared.mjs";
+import { log, logQuiet } from "./shared.mjs";
 
 /** The actors of these tokens, each once, with the token that stands for it. */
 export function actorsOfTokens(tokens) {
@@ -78,7 +78,7 @@ export async function removeApplied(result) {
   let removed = 0;
   for ( const entry of result?.applied ?? [] ) {
     if ( !entry.created ) continue;
-    const actor = await fromUuid(entry.actor).catch(() => null);
+    const actor = await fromUuid(entry.actor).catch(logQuiet);
     if ( !actor?.effects?.has(entry.effect) ) continue;
     await actor.deleteEmbeddedDocuments("ActiveEffect", [entry.effect]);
     removed++;

@@ -31,7 +31,7 @@ import { askChoice } from "../adapter/choices.mjs";
 import { savageApplies, savageSpent, savageTurnOf, savageMode, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../adapter/savage.mjs";
 import { breaksConcentration } from "../core/concentration-breaker.mjs";
 import { route } from "./router.mjs";
-import { log, loc, say, locEsc, waitForDice } from "./shared.mjs";
+import { log, loc, say, locEsc, waitForDice, logQuiet } from "./shared.mjs";
 import { empoweredPicks, empoweredDeltas } from "../core/empowered.mjs";
 import { overchannelApplies, maximizedDeltas, backlashDice } from "../core/overchannel.mjs";
 import { currentTurnKey } from "../adapter/turn.mjs";
@@ -94,7 +94,7 @@ function onPreRollDamage(config, dialog, message) {
     const base = config.rolls.find(r => r.base) ?? config.rolls[0];
     base.parts = (base.parts ?? []).map((p, i) => (i === 0 ? twiceKeepHighest(p) : p));
     foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.savageAttacker`, true);
-    if ( turn ) actor.setFlag(MODULE_ID, "savageAttacker", turn).catch(() => null);
+    if ( turn ) actor.setFlag(MODULE_ID, "savageAttacker", turn).catch(logQuiet);
     log(`Savage Attacker: ${base.parts[0]}`);
   }
   // §134: Elemental Adept — applied once the rolls are built (`onPostDamageConfiguration`), when their type is final.
@@ -123,7 +123,7 @@ function onPreRollDamage(config, dialog, message) {
       const base = config.rolls.find(r => r.base) ?? config.rolls[0];
       const before = base.parts?.[0];
       base.parts = (base.parts ?? []).map((p, i) => (i === 0 ? oneMoreKeepBest(p) : p));
-      if ( (base.parts[0] !== before) && turn ) actor.setFlag(MODULE_ID, "piercer", turn).catch(() => null);
+      if ( (base.parts[0] !== before) && turn ) actor.setFlag(MODULE_ID, "piercer", turn).catch(logQuiet);
       log(`Piercer: ${base.parts[0]} (one more die on a critical hit)`);
     }
   }
@@ -405,9 +405,9 @@ function onPreRollConcentration(config) {
     log(`Concentration breaker: Disadvantage on ${actor.name}'s Concentration saving throw (${mark.source})`);
   }
   if ( actor.isOwner ) {
-    actor.unsetFlag(MODULE_ID, "concentrationBreaker").catch(() => null);
+    actor.unsetFlag(MODULE_ID, "concentrationBreaker").catch(logQuiet);
     // Lue en mémoire : le drapeau s'écrit peut-être encore — retiré aussi une fois écrit, pour ne pas valoir à la sauvegarde suivante.
-    if ( fresh ) setTimeout(() => actor.unsetFlag(MODULE_ID, "concentrationBreaker").catch(() => null), 3000);
+    if ( fresh ) setTimeout(() => actor.unsetFlag(MODULE_ID, "concentrationBreaker").catch(logQuiet), 3000);
   }
   return true;
 }
@@ -612,7 +612,7 @@ export async function offerSpellDamageRerolls(actor, message) {
     if ( !activity || !(usesLeftFor(activity) > 0) ) continue;
     let count = 1;
     try { count = Number(Roll.safeEval(Roll.replaceFormulaData(rule.count, actor.getRollData()))) || 1; }
-    catch { /* formule illisible : un dé */ }
+    catch(err) { logQuiet(err); /* formule illisible : un dé */ }
     const dice = damageDice(rolls);
     const picked = empoweredPicks(dice, count).map(i => dice[i]);
     if ( !picked.length ) continue;
@@ -624,7 +624,7 @@ export async function offerSpellDamageRerolls(actor, message) {
         { id: "yes", label: game.i18n.format("DND5ECOMBAT.SortRenforce.Oui", { n: picked.length }) }] });
     if ( answer?.id !== "yes" ) continue;
     const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false })
-      .catch(() => null);
+      .catch(logQuiet);
     if ( !used ) return [];
     // Les modificateurs qui bornent le dé (« min2 ») valent aussi pour la relance.
     const reroll = await new Roll(picked.map(d => `1d${d.faces}${d.modifiers.join("")}`).join(" + ")).evaluate();
@@ -705,7 +705,7 @@ async function healAtTurnStart(actor) {
     if ( !turnStartHealDue(rule, { hp: Number(hp?.value) || 0, max: Number(hp?.effectiveMax ?? hp?.max) || 0 }) ) continue;
     const activity = item.system.activities?.get(rule.activity);
     if ( !activity ) continue;
-    await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(() => null);
+    await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(logQuiet);
     log(`${item.name}: ${actor.name} heals at the start of their turn`);
     return;
   }

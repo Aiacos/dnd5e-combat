@@ -38,7 +38,7 @@ import { leftHeldAreas } from "../adapter/held-areas.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
-import { log, locEsc, notice, say, sleep } from "./shared.mjs";
+import { log, locEsc, notice, say, sleep, logQuiet } from "./shared.mjs";
 
 export const END_UNAFFECTED_SETTING = "endUnaffected";
 
@@ -51,7 +51,7 @@ async function onDeleteEffect(effect) {
   const drawn = draws ? Object.keys(draws).find(id => comesFromItemEffect(effect, id)) : null;
   if ( drawn && ((actor.system?.attributes?.hp?.value ?? 0) > 0) ) {
     enqueue(`drawsOnEnd:${actor.uuid}`, async () => {
-      const table = await fromUuid(draws[drawn]).catch(() => null);
+      const table = await fromUuid(draws[drawn]).catch(logQuiet);
       if ( !table?.draw ) return;
       const token = actor.getActiveTokens?.(false, true)?.[0] ?? null;
       if ( token ) notice(token, { key: "Retour.TableTiree", data: { table: table.name } }, "refused", { all: true });
@@ -160,8 +160,8 @@ function tokenIn(actor, scene) {
  */
 export async function switchOffProfile(effect) {
   for ( const dependent of effect.getDependents?.() ?? [] ) {
-    if ( dependent instanceof foundry.abstract.Document ) await dependent.delete().catch(() => null);
-    else await dependent.item?.system?.activities?.get?.(dependent.id)?.delete?.().catch?.(() => null);
+    if ( dependent instanceof foundry.abstract.Document ) await dependent.delete().catch(() => null);   // silent: may already be deleted (another client, a cascade)
+    else await dependent.item?.system?.activities?.get?.(dependent.id)?.delete?.().catch?.(() => null);   // silent: may already be deleted (another client, a cascade)
   }
   await effect.update({ disabled: true });
   await effect.unsetFlag("dnd5e", "enchantmentProfile");

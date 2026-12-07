@@ -20,7 +20,7 @@ import { inflict } from "../adapter/retaliation.mjs";
 import { isDeadActor } from "../adapter/death.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
-import { log, loc, say, locEsc, notice } from "./shared.mjs";
+import { log, loc, say, locEsc, notice, logQuiet } from "./shared.mjs";
 import { takenParts, returnedDamage } from "../core/damage-return.mjs";
 import { sideOf } from "../adapter/factions.mjs";
 import { samePlane } from "../adapter/plane.mjs";
@@ -156,7 +156,7 @@ function onPreRollDamage(config, dialog, message) {
     // level), not the weapon's (always 0).
     const own = s.item ? fromUuidSync(s.item, { strict: false }) : null;
     const ownScaling = (own && (own !== activity.item) && /@scaling/.test(s.formula)) ? own.getRollData?.()?.scaling : null;
-    try { s.formula = tidyDice(Roll.replaceFormulaData(s.formula, ownScaling ? { ...data, scaling: ownScaling } : data, { missing: "0" })); } catch {}
+    try { s.formula = tidyDice(Roll.replaceFormulaData(s.formula, ownScaling ? { ...data, scaling: ownScaling } : data, { missing: "0" })); } catch(err) { logQuiet(err); }
   }
   // §594: a part that scales to no die at this level (« 0d8 » below the cantrip's first step) adds nothing.
   for ( const s of agreed.filter(x => noDice(x.formula)) ) log(`bonus damage: ${s.name} has no die at this level (${s.formula})`);
@@ -494,7 +494,7 @@ function onDamaged(actor, changes) {
       // Lien protecteur (§16.11) : le lanceur de l'effet subit le même montant (ou la formule déclarée).
       for ( const step of stepsOf(d, "damage").filter(s => s.to === "origin") ) {
         // §156 : le moteur partage toujours ; un module qui le ferait aussi est désarmé avant (ci-dessous), et encore ici au besoin.
-        const owner = await disarmForeignDamageShare(effect).catch(() => null);
+        const owner = await disarmForeignDamageShare(effect).catch(logQuiet);
         if ( owner ) log(`${d.name}: damage sharing by ${owner} disarmed, the engine shares`);
         const origin = await fromUuid(d.source ?? "");
         if ( !origin || (origin === actor) || !((origin.system?.attributes?.hp?.value ?? 0) > 0) ) continue;

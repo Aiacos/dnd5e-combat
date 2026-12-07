@@ -32,7 +32,7 @@ import { closeRollDialogAfter } from "../adapter/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
-import { log, loc, notice } from "./shared.mjs";
+import { log, loc, notice, logQuiet } from "./shared.mjs";
 
 /** §222 : la sauvegarde du Renversement demandée au joueur de la cible. */
 export const TOPPLE_QUERY = `${MODULE_ID}.toppleSave`;
@@ -119,7 +119,7 @@ async function topple(attackMessage, source, target, weapon) {
   const user = userId ? game.users.get(userId) : null;
   let total = null;
   if ( user && !user.isSelf ) total = await queryPlayer(user, TOPPLE_QUERY, { ...payload, configure: true },
-    { timeout: TOPPLE_TIMEOUT_MS, actor: target.actor, label: waitLabel("Renversement", { dc }) }).catch(() => null);
+    { timeout: TOPPLE_TIMEOUT_MS, actor: target.actor, label: waitLabel("Renversement", { dc }) }).catch(logQuiet);
   if ( !Number.isFinite(total) ) total = await rollToppleSave(payload);
   if ( !Number.isFinite(total) ) return;
   const saved = total >= dc;

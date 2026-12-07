@@ -28,7 +28,7 @@ import { footprintOf, continuedFlags } from "../adapter/movement.mjs";
 import { combatantFor } from "../adapter/turn.mjs";
 import { joinToken, followTrail } from "./actions.mjs";
 import { route } from "./router.mjs";
-import { loc, log, notice } from "./shared.mjs";
+import { loc, log, notice, logQuiet } from "./shared.mjs";
 
 const FLAG = "follow";
 /** Délai avant de se mettre en marche : le meneur a fini de donner ses ordres de déplacement. */
@@ -170,7 +170,7 @@ function onUpdateToken(token, changes, options) {
 /** Le meneur retiré de la scène : l'ordre de ses suiveurs tombe (chez celui qui l'a donné). */
 function onDeleteToken(token) {
   for ( const follower of followersOf(token) ) {
-    if ( orderOf(follower).by === game.user.id ) unfollow(follower, { silent: true }).catch(() => {});
+    if ( orderOf(follower).by === game.user.id ) unfollow(follower, { silent: true }).catch(logQuiet);
   }
 }
 

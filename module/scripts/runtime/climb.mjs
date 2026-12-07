@@ -52,7 +52,7 @@ import { theaterActive } from "./theater-state.mjs";
 import { climbSystemOn, whileClimbSystem } from "../core/climb-system.mjs";
 import { setClimbSystem } from "./climb-system.mjs";
 import { enqueue } from "./queue.mjs";
-import { esc, isExecutor, loc, locEsc, log, notice, say, waitForDice } from "./shared.mjs";
+import { esc, isExecutor, loc, locEsc, log, notice, say, waitForDice, logQuiet } from "./shared.mjs";
 import { askAnyway } from "./turn.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
 import { askFallReactions } from "./reactions.mjs";
@@ -738,7 +738,7 @@ const syncStatus = token => enqueue(`climb-status:${token.actor?.uuid}`, async (
   const wanted = { [MODE_STATUSES.climbing.id]: climbing && !isOnCeiling(token), [MODE_STATUSES.ceiling.id]: climbing && isOnCeiling(token) };
   for ( const [id, on] of Object.entries(wanted) ) if ( on ) await setStatus(token.actor, id, true);
   for ( const [id, on] of Object.entries(wanted) ) if ( !on ) await setStatus(token.actor, id, false);
-}).catch(() => {});
+}).catch(logQuiet);
 
 /** Le client du grimpeur attend que le MJ actif ait posé (ou retiré) un statut de prise — au plus `ms` ; sans MJ actif, on n'attend pas. */
 async function statusSettled(token, wanted, ms=3000) {
@@ -845,7 +845,7 @@ async function requestClimbCheck(token) {
     const user = userId ? game.users.get(userId) : null;
     let result = null;
     if ( user && !user.isSelf ) result = await queryPlayer(user, CLIMB_QUERY, { token: token.uuid, dc },
-      { timeout: CHECK_TIMEOUT_MS, actor: token.actor, label: waitLabel("Escalade", { dc }) }).catch(() => null);
+      { timeout: CHECK_TIMEOUT_MS, actor: token.actor, label: waitLabel("Escalade", { dc }) }).catch(logQuiet);
     if ( !result ) result = await handleClimbQuery({ token: token.uuid, configure: false, dc });
     if ( !isClimbing(token) ) return;
     if ( result && !result.success ) await fall(token, "check");

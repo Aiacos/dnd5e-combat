@@ -32,7 +32,7 @@ async function endEffects(actor, broken) {
   } catch ( err ) {
     if ( !/does not exist/i.test(err?.message ?? "") ) throw err;
     const rest = live.filter(e => actor.effects.has(e.id));
-    if ( rest.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", rest.map(e => e.id)).catch(() => {});
+    if ( rest.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", rest.map(e => e.id)).catch(() => {});   // silent: may already be deleted (another client, a cascade)
   }
   return live;
 }

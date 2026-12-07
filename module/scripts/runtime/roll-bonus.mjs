@@ -26,7 +26,7 @@ import { initiativeRegain } from "../core/self-care.mjs";
 import { enqueue } from "./queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
 import { route } from "./router.mjs";
-import { log, say, locEsc } from "./shared.mjs";
+import { log, say, locEsc, logQuiet } from "./shared.mjs";
 import { sideOf } from "../adapter/factions.mjs";
 
 /** Le nom du test : la compétence, l'outil ou la caractéristique. */
@@ -100,7 +100,7 @@ async function regainOnInitiative(actor) {
           { id: "yes", label: game.i18n.localize("DND5ECOMBAT.RegainInitiative.Oui") }]
       });
       if ( answer?.id !== "yes" ) { log(`${actor.name}: ${owner.name} on Initiative — declined`); continue; }
-      await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(() => null);
+      await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(logQuiet);
       log(`${actor.name}: ${owner.name} used on Initiative`);
       continue;
     }

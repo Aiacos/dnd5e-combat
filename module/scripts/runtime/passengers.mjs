@@ -14,7 +14,7 @@ import { areEnemies } from "../adapter/factions.mjs";
 import { dragDestination } from "../adapter/movement.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";
 import { lengthIn } from "../adapter/units.mjs";
-import { loc, log, notice, viaActiveGM } from "./shared.mjs";
+import { loc, log, notice, viaActiveGM, logQuiet } from "./shared.mjs";
 import { actsFor, needsCheck } from "../core/requests.mjs";
 
 export const PASSENGERS_QUERY = `${MODULE_ID}.teleportPassengers`;
@@ -45,7 +45,7 @@ export async function choosePassengers(token, rule) {
     const answer = await foundry.applications.api.DialogV2.wait({
       classes: ["das-themed"],
       window: { title: loc("Passagers.Titre") }, content: `<p>${loc("Passagers.Question", { max: rule.count })}</p>`, rejectClose: false, buttons
-    }).catch(() => null);
+    }).catch(logQuiet);
     const picked = near.find(t => t.id === answer);
     chosen = picked ? [picked] : [];
   }

@@ -30,7 +30,7 @@ export async function onHeldEffectCreated(effect) {
   if ( !rule || !comesFromItemEffect(effect, rule.effect) ) return;
   const old = supersededEffects(rule, { id: effect.id, bearer: effect.parent.uuid }, heldEffectsOf(item, rule.effect));
   for ( const { effect: e } of old ) {
-    await e.delete().catch(() => null);
+    await e.delete().catch(() => null);   // silent: may already be deleted (another client, a cascade)
     log(`${item.name}: "${e.name}" leaves ${e.parent?.name} (one creature at a time)`);
   }
 }
@@ -47,7 +47,7 @@ export async function onHeldEffectEnded(resolution) {
   seen.add(resolution.id);
   const actorItem = activity.actor?.items?.get(item.id) ?? item;
   for ( const { effect } of heldEffectsOf(actorItem, rule.effect) ) {
-    await effect.delete().catch(() => null);
+    await effect.delete().catch(() => null);   // silent: may already be deleted (another client, a cascade)
     log(`${item.name}: "${effect.name}" ends on ${effect.parent?.name} (${activity.name || activity.id})`);
   }
 }

@@ -13,7 +13,7 @@ import { distanceBetween } from "../adapter/turn.mjs";
 import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { askChoice } from "../adapter/choices.mjs";
-import { log, tokenOfActor } from "./shared.mjs";
+import { log, tokenOfActor, logQuiet } from "./shared.mjs";
 
 const seen = new Set();
 
@@ -39,7 +39,7 @@ export async function onVitalityResolution(resolution) {
   const recipients = vitalityRecipients(tokens, range);
   let amount = 0;
   try { amount = Number(Roll.safeEval(Roll.replaceFormulaData(rule.tempHp, source.getRollData()))) || 0; }
-  catch { /* formule illisible : rien à donner */ }
+  catch(err) { logQuiet(err); /* formule illisible : rien à donner */ }
   if ( !recipients.length || !(amount > 0) ) return;
   const answer = await askChoice(source, { actor: source.uuid, item: item.name,
     prompt: game.i18n.format("DND5ECOMBAT.Vitalite.Question", { item: item.name, spell: activity.item.name, n: amount }),

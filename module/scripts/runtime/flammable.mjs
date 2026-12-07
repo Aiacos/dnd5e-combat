@@ -20,7 +20,7 @@ import { burnedOut } from "../core/area.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { levelAtLeast } from "./levels.mjs";
-import { log, loc, say, viaActiveGM, waitForDice } from "./shared.mjs";
+import { log, loc, say, viaActiveGM, waitForDice, quietOr } from "./shared.mjs";
 import { groundTile } from "./scatter.mjs";
 import { catchFireFromZone } from "./burning.mjs";
 import { relaunchUse } from "./relaunch.mjs";
@@ -87,14 +87,14 @@ export async function ignite(region, cause="") {
       x: Math.round(center.x), y: Math.round(center.y), walls: true, vision: false,
       levels: Array.from(region.levels ?? []), config: { ...FIRE_LIGHT },
       flags: { [MODULE_ID]: { burning: region.id } }
-    }]).catch(() => []) : [];
+    }]).catch(quietOr([])) : [];
     await writeAreaState(region, {
       ...state, on: [...rule.on], turnKey: null, hit: [], activities: null,
       burning: { damage: rule.damage, type: rule.type, until, frees: rule.frees ?? null, light: light?.id ?? null }
     });
     if ( !combat ) {
       await region.setFlag(MODULE_ID, "expiresAt", game.time.worldTime + rule.seconds);
-      setTimeout(() => { if ( region.parent?.regions.get(region.id) ) region.delete().catch(() => {}); }, rule.seconds * 1000);
+      setTimeout(() => { if ( region.parent?.regions.get(region.id) ) region.delete().catch(() => {}); }, rule.seconds * 1000);   // silent: may already be deleted (another client, a cascade)
     }
     const item = fromUuidSync(region.getFlag("dnd5e", "item") ?? "", { strict: false });
     const name = item?.name ?? region.name;
@@ -191,7 +191,7 @@ function onTurnChange(combat, prior) {
 async function onCombatEnd(combat) {
   const scene = combat.scene ?? canvas.scene;
   for ( const region of lastingRegions(scene) ) {
-    if ( readAreaState(region)?.burning?.until ) await region.delete().catch(() => {});
+    if ( readAreaState(region)?.burning?.until ) await region.delete().catch(() => {});   // silent: may already be deleted (another client, a cascade)
   }
 }
 

@@ -6,7 +6,7 @@
  * une tâche sans `apply` est seulement signalée. Les textes sont ceux des macros (clés DND5ECOMBAT.Macro.*).
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { loc, esc } from "../shared.mjs";
+import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
 import { basicActionData } from "../../adapter/basics.mjs";
@@ -112,7 +112,7 @@ const touchedByMidi = actor => hasBad(actor.flags) || actor.effects.some(e => ha
 async function officialFor(item) {
   const src = item._stats?.compendiumSource ?? "";
   const kind = sourceKind(src);
-  if ( (kind === "reference") || (kind === "premium") ) { const doc = await fromUuid(src).catch(() => null); if ( doc ) return doc; }
+  if ( (kind === "reference") || (kind === "premium") ) { const doc = await fromUuid(src).catch(logQuiet); if ( doc ) return doc; }
   // §276 : jamais d'homonyme par identifiant pour un objet d'un autre module officiel — vu le 2026-10-28, le don « Survivant » de
   // Ravenloft (identifiant `survivor`) remplacé par l'aptitude « Survivor » du Champion.
   if ( kind === "premium" ) return null;
@@ -272,7 +272,7 @@ const phbEffects = {
     for ( const actor of game.actors ) for ( const item of actor.items ) {
       const source = item._stats?.compendiumSource ?? item.flags?.dnd5e?.sourceId;
       if ( !source || !SOURCES.test(source) ) continue;
-      const reference = await fromUuid(source).catch(() => null);
+      const reference = await fromUuid(source).catch(logQuiet);
       if ( !reference?.effects?.size ) continue;
       // §438 : un objet d'une ancienne version dont l'identifiant ou les activités ont changé (Manuel 3.0.0) se remplace (`phb3-items`) ;
       // y recopier les effets neufs mélangerait les deux formes.
@@ -491,7 +491,7 @@ async function importedItemsAtRisk(importer) {
     if ( !entry ) continue;
     const cited = new Set(JSON.stringify(entry).match(/[A-Za-z0-9]{16}/g) ?? []);
     if ( !cited.size ) continue;
-    const official = await officialFor(item).catch(() => null);
+    const official = await officialFor(item).catch(logQuiet);
     const idsOf = doc => new Set([...Object.keys(doc?._source?.system?.activities ?? {}), ...(doc?.effects?.map(e => e.id) ?? [])]);
     const own = idsOf(item);
     const reference = official ? idsOf(official) : null;
@@ -805,7 +805,7 @@ const phb3Subclasses = {
     const tasks = [];
     for ( const item of allItems() ) {
       if ( (item.type !== "subclass") || !PHB_ITEM.test(sourceOf(item)) ) continue;
-      const reference = await fromUuid(sourceOf(item)).catch(() => null);
+      const reference = await fromUuid(sourceOf(item)).catch(logQuiet);
       const from = item._source.system?.identifier ?? item.system.identifier;
       const to = reference?.system?.identifier;
       if ( !to || (from === to) ) continue;
@@ -874,7 +874,7 @@ async function phb3Outdated(actor) {
   const out = [];
   for ( const item of actor.items ) {
     if ( !["feat", "spell"].includes(item.type) || !PHB_ITEM.test(sourceOf(item)) ) continue;
-    const reference = await fromUuid(sourceOf(item)).catch(() => null);
+    const reference = await fromUuid(sourceOf(item)).catch(logQuiet);
     if ( !reference ) { out.push({ item, reference: null, reasons: [] }); continue; }
     const ref = phbShape(fixedReference(reference));
     // §547: a granted spell's free-cast activity (added at the grant and at our replacement) is not a difference from the Handbook.
@@ -1015,7 +1015,7 @@ async function modifyItemFeatures(actor) {
       if ( adv?.type !== "ModifyItem" ) continue;
       const changes = [];
       for ( const c of adv.configuration?.changes ?? [] ) {
-        const effect = c.uuid ? await fromUuid(c.uuid).catch(() => null) : item.effects.get(c._id);
+        const effect = c.uuid ? await fromUuid(c.uuid).catch(logQuiet) : item.effects.get(c._id);
         changes.push({ _id: c._id, uuid: c.uuid ?? null, identifiers: c.identifiers ?? [], effectName: effect?.name ?? "", exists: !!effect });
       }
       advancements.push({ id: adv._id ?? id, changes, modified: adv.value?.modified ?? [] });

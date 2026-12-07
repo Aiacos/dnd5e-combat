@@ -18,7 +18,7 @@ import { contentOf } from "../adapter/content.mjs";
 import { leaveDifficultTerrain } from "../adapter/zone-effects.mjs";
 import { scatterOf, scatterState } from "./scatter.mjs";
 import { flammableOf, groundFlammableState, igniteUnder } from "./flammable.mjs";
-import { log } from "./shared.mjs";
+import { log, logQuiet } from "./shared.mjs";
 import { enterAllInside } from "./areas.mjs";
 import { LOOKBACK, TRANSIENT_LINGER_MS, dispatcher, openingFor } from "./engine.mjs";
 import { tokenArt } from "../adapter/token-art.mjs";
@@ -145,7 +145,7 @@ export async function onRegionCreated(region) {
       // §201 : la résolution commence — la zone ne recouvre plus l'animation du sort.
       await hideRegion(region);
       // Personne dedans : aucune résolution ne viendra la retirer. On la laisse voir un instant.
-      if ( !targets.length ) setTimeout(() => removeTransientRegions(message.id).catch(() => {}), TRANSIENT_LINGER_MS);
+      if ( !targets.length ) setTimeout(() => removeTransientRegions(message.id).catch(logQuiet), TRANSIENT_LINGER_MS);
     }
     return openingFor(message, { ...usage, targets });
   });

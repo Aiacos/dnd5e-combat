@@ -16,7 +16,7 @@ import { basicActionOf } from "../adapter/basics.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { route } from "./router.mjs";
-import { esc, log, loc, say, viaActiveGM } from "./shared.mjs";
+import { esc, log, loc, say, viaActiveGM, logQuiet } from "./shared.mjs";
 import { whileAwaiting } from "../adapter/awaiting.mjs";
 
 export const IMPROVISED_QUERY = `${MODULE_ID}.improvised`;
@@ -177,7 +177,7 @@ function onTurnEnd(combat, prior) {
 }
 
 async function onCombatEnd(combat) {
-  for ( const combatant of combat.combatants ) await dropTemporary(combatant.actor).catch(() => {});
+  for ( const combatant of combat.combatants ) await dropTemporary(combatant.actor).catch(logQuiet);
 }
 
 export function registerImprovised() {
