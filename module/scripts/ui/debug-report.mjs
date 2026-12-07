@@ -1,8 +1,8 @@
 /**
  * §380 (issue #36) : la fenêtre « Rapport de bug DAS » — les erreurs relevées sur ce client (et, chez le MJ actif, celles que les
  * joueurs lui ont envoyées), une description, l'environnement, la piste des derniers gestes ; un aperçu complet et modifiable ; trois
- * sorties, chacune sur un clic : copier le Markdown, enregistrer un fichier (.md ou .json), ouvrir la page « New issue » de GitHub
- * pré-remplie. Rien ne part sans ce clic. Ouverte depuis l'onglet Général de la fenêtre DAS (MJ et joueurs) ou le menu contextuel
+ * sorties, chacune sur un clic : copier le Markdown, enregistrer un fichier (.md ou .json), ouvrir le formulaire GitHub `bug-report.yml`
+ * pré-rempli (§646 ; trop long pour l'adresse : rapport au presse-papiers). Rien ne part sans ce clic. Ouverte depuis l'onglet Général de la fenêtre DAS (MJ et joueurs) ou le menu contextuel
  * d'un token (le MJ sur toute créature, un joueur sur les siennes : le contexte de ce token est joint ; réglage de monde `debugMenu`
  * pour retirer cette entrée) ; `api.debug.open()`.
  * Retour visuel : une pastille du nombre d'erreurs sur le bouton « Réglages DAS » de la barre latérale, et un avis à la première
@@ -170,15 +170,19 @@ const ReportApp = () => ReportClass ??= class DebugReport extends foundry.applic
     ui.notifications.info(loc("Debogueur.Enregistre"));
   }
 
-  static #github() {
+  static async #github() {
     const repo = this.element?.querySelector('[data-field="repo"]')?.value;
     const first = this.built.report.errors[0];
     const title = this.choices.description.trim().split("\n")[0].slice(0, 80)
       || (first ? `[${first.module ?? "?"}] ${first.message}`.slice(0, 80) : "Bug report");
-    const url = issueUrl({ repo, title, body: this.#text(), note: loc("Debogueur.NoteTronque") });
-    if ( !url ) return;
-    window.open(url, "_blank", "noopener");
-    ui.notifications.info(loc("Debogueur.GitHubOuvert"));
+    const text = this.#text();
+    const issue = issueUrl({ repo, title: `Bug: ${title}`, body: text, fallback: loc("Debogueur.CollerRapport") });
+    if ( !issue ) return;
+    // Too long for the address: the report goes to the clipboard first (this page still has the focus), then the form opens.
+    if ( !issue.complete ) await game.clipboard.copyPlainText(text);
+    window.open(issue.url, "_blank", "noopener");
+    if ( issue.complete ) ui.notifications.info(loc("Debogueur.GitHubOuvert"));
+    else ui.notifications.warn(loc("Debogueur.GitHubTropLong"), { permanent: true });
   }
 
   static #refresh() {

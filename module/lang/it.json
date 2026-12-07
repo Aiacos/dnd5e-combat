@@ -470,7 +470,6 @@
   "DND5ECOMBAT.Debogueur.JsonSansRetouche": "Il file .json contiene la segnalazione originale, senza le tue modifiche all'anteprima.",
   "DND5ECOMBAT.Debogueur.GitHub": "Apri su GitHub",
   "DND5ECOMBAT.Debogueur.GitHubOuvert": "Pagina GitHub aperta: nulla viene inviato finché non la confermi.",
-  "DND5ECOMBAT.Debogueur.NoteTronque": "_(Segnalazione troncata per rientrare nell'indirizzo: allega il file .md completo.)_",
   "DND5ECOMBAT.Debogueur.Actualiser": "Aggiorna",
   "DND5ECOMBAT.Debogueur.DetailActiver": "Modalità dettagliata",
   "DND5ECOMBAT.Debogueur.DetailCouper": "Disattiva la modalità dettagliata",

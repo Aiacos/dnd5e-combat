@@ -26,14 +26,15 @@ export function debugReport({ description="", includeNames=false, token=null, al
   const { report, markdown } = buildDebugReport({ description, includeNames, token: doc,
     selected: all ? debugApi.errors().map(g => g.sig) : undefined });
   const repos = reportRepos(report);
-  const url = issueUrl({ repo: repos[0]?.repo, title: "test", body: markdown, note: "(cut)" });
+  const issue = issueUrl({ repo: repos[0]?.repo, title: "Bug: test", body: markdown, fallback: "(paste)" });
   return {
     total: debugApi.total(),
     errors: report.errors.map(e => ({ sig: e.sig, module: e.module, kind: e.kind, label: e.label, hook: e.hook, count: e.count,
       thirdParty: e.thirdParty, deprecation: e.deprecation,
       clients: e.clients, message: e.message, trail: e.trail.length })),
     trail: report.trail.length, context: report.context, environment: { ...report.environment, modules: report.environment.modules?.length },
-    markdown, jsonLength: reportJson(report).length, urlLength: url?.length ?? 0, repos: repos.map(r => r.repo)
+    markdown, jsonLength: reportJson(report).length, urlLength: issue?.url.length ?? 0, url: issue?.url ?? null,
+    urlComplete: issue?.complete ?? false, repos: repos.map(r => r.repo)
   };
 }
 

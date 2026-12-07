@@ -551,28 +551,25 @@ export function pickRepo(errors, repos, fallback=null) {
   return best ? repos[best[0]] : fallback;
 }
 
-/** Coupe un texte à une fin de ligne pour que son encodage d'adresse tienne dans `budget`, ferme un bloc de code ouvert, ajoute `note`. */
-export function truncateForUrl(text, budget, note="") {
-  if ( encodeURIComponent(text).length <= budget ) return text;
-  const tail = note ? `\n\n${note}\n` : "\n";
-  let cut = text.length;
-  let body = text;
-  while ( cut > 0 ) {
-    cut = Math.floor(cut * 0.9);
-    const nl = text.lastIndexOf("\n", cut);
-    body = text.slice(0, nl > 0 ? nl : cut);
-    if ( ((body.match(/^```/gm) ?? []).length % 2) === 1 ) body += "\n```";
-    if ( encodeURIComponent(body + tail).length <= budget ) break;
-  }
-  return `${body}${tail}`;
-}
+/** The issue form of every DAS repo that the report's "Open on GitHub" button opens (`.github/ISSUE_TEMPLATE/`). */
+export const ISSUE_FORM = "bug-report.yml";
+/** The `id` of that form's field that receives the report: GitHub prefills a form field from the query parameter of the same name. */
+export const ISSUE_REPORT_FIELD = "report";
+/** Longest address handed to GitHub; past its server limit GitHub answers 414 (URI Too Long). */
+export const ISSUE_URL_MAX = 8000;
 
 /**
- * L'adresse de la page « New issue » pré-remplie d'un dépôt. Le corps est coupé pour que l'adresse reste sous `max` caractères
- * (GitHub refuse les adresses trop longues) ; `note` dit alors de joindre le fichier complet.
+ * The address of a repo's bug report form (`ISSUE_FORM`, whose `labels:` key puts the `bug` label), with the title and the report
+ * prefilled. GitHub documents it: `template=` picks the form, and a form field is filled by a query parameter named after its `id`
+ * (docs.github.com, "Creating an issue from a URL query"; form schema, key `id`). `body=` is not used: a form ignores it.
+ * When the report would make the address longer than `max`, the field gets `fallback` instead (a line asking to paste the report)
+ * and `complete` is false: the caller then puts the report in the clipboard. Returns null without a repo.
  */
-export function issueUrl({ repo, title="", body="", max=7000, note="" }) {
+export function issueUrl({ repo, title="", body="", max=ISSUE_URL_MAX, fallback="" }) {
   if ( !repo ) return null;
-  const base = `https://github.com/${repo}/issues/new?title=${encodeURIComponent(title)}&body=`;
-  return base + encodeURIComponent(truncateForUrl(body, Math.max(200, max - base.length), note));
+  const base = `https://github.com/${repo}/issues/new?template=${encodeURIComponent(ISSUE_FORM)}&title=${encodeURIComponent(title)}`
+    + `&${ISSUE_REPORT_FIELD}=`;
+  const full = base + encodeURIComponent(body);
+  if ( full.length <= max ) return { url: full, complete: true };
+  return { url: base + encodeURIComponent(fallback), complete: false };
 }

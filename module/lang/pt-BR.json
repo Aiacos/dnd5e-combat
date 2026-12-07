@@ -421,7 +421,6 @@
   "DND5ECOMBAT.Debogueur.JsonSansRetouche": "O arquivo .json contém o relatório original, sem suas alterações na prévia.",
   "DND5ECOMBAT.Debogueur.GitHub": "Abrir no GitHub",
   "DND5ECOMBAT.Debogueur.GitHubOuvert": "Página do GitHub aberta: nada é enviado até você confirmar o envio.",
-  "DND5ECOMBAT.Debogueur.NoteTronque": "_(Relatório cortado para caber no endereço: anexe o arquivo .md completo.)_",
   "DND5ECOMBAT.Debogueur.Actualiser": "Atualizar",
   "DND5ECOMBAT.Debogueur.DetailActiver": "Modo detalhado",
   "DND5ECOMBAT.Debogueur.DetailCouper": "Desativar modo detalhado",

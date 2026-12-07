@@ -11,8 +11,8 @@ body:
         the problem, before reloading: the errors are kept in memory until the page reloads.
         The report holds your versions and active modules, the errors DAS recorded (on the active GM: the players' too) and
         the engine's latest actions. Player names become roles and the world name is hidden; read the preview, then click
-        **Copy** and paste it in the last field. (Its **Open on GitHub** button opens a new issue with the report already
-        in it: then add what happens, what you expected and the steps above it.)
+        **Copy** and paste it in the last field. (Its **Open on GitHub** button opens this form with the report already in
+        the last field — a very long report goes to your clipboard instead: paste it there. Then fill in the fields above it.)
 
         If DAS · Core is not installed (DAS · Animations can run without it), copy the red lines of the browser console
         (F12) instead.

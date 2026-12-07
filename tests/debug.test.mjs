@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   stackFrames, packagesOfStack, attribute, formatArgs, errorIn, signature, createRing, createErrorLog, roleLabels,
-  createScrubber, scrubDeep, safeSettings, buildReport, reportMarkdown, reportJson, githubRepo, pickRepo, truncateForUrl,
+  createScrubber, scrubDeep, safeSettings, buildReport, reportMarkdown, reportJson, githubRepo, pickRepo, ISSUE_FORM, ISSUE_REPORT_FIELD, ISSUE_URL_MAX,
   issueUrl, MAX_FRAMES, MAX_MESSAGE, formatAgo, errorTitle, isBareStack, isDeprecation, isBrowserNoise, noticeMatcher, translationTexts
 } from "../module/scripts/core/debug.mjs";
 
@@ -210,21 +210,36 @@ describe("GitHub (§380)", () => {
     expect(pickRepo([{ module: "x" }], repos, "D/core")).toBe("D/core");
   });
 
-  it("coupe le corps à une fin de ligne, ferme le bloc de code, ajoute la note", () => {
-    const body = ["intro", "```", ...Array.from({ length: 500 }, (_, i) => `    at frame${i} (/modules/m/a.mjs:${i}:1)`), "```"].join("\n");
-    const cut = truncateForUrl(body, 2000, "Attach the file.");
-    expect(encodeURIComponent(cut).length).toBeLessThanOrEqual(2000);
-    expect(cut.endsWith("Attach the file.\n")).toBe(true);
-    expect((cut.match(/^```/gm) ?? []).length % 2).toBe(0);
-    expect(truncateForUrl("short", 2000, "note")).toBe("short");
+  it("opens the bug report form with the report in its \"report\" field (§646)", () => {
+    const body = "## Environment\n- dnd5e 6.1.2 & Foundry 14 #1\n```\nError: boom\n```";
+    const issue = issueUrl({ repo: "Darshyne/dnd5e-combat", title: "Bug: Rage", body, fallback: "Paste it." });
+    expect(issue.complete).toBe(true);
+    const url = new URL(issue.url);
+    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/Darshyne/dnd5e-combat/issues/new");
+    expect(url.searchParams.get("template")).toBe(ISSUE_FORM);
+    expect(url.searchParams.get("title")).toBe("Bug: Rage");
+    expect(url.searchParams.get(ISSUE_REPORT_FIELD)).toBe(body);
+    expect(url.searchParams.has("body")).toBe(false);
+    expect(url.searchParams.has("labels")).toBe(false);
+    expect(issueUrl({ repo: null, body: "x" })).toBeNull();
   });
 
-  it("donne l'adresse « New issue » sous la longueur voulue", () => {
-    const url = issueUrl({ repo: "Darshyne/dnd5e-combat", title: "Bug: Rage", body: "x\n".repeat(10_000), max: 7000, note: "Attach." });
-    expect(url.startsWith("https://github.com/Darshyne/dnd5e-combat/issues/new?title=Bug%3A%20Rage&body=")).toBe(true);
-    expect(url.length).toBeLessThanOrEqual(7000);
-    expect(decodeURIComponent(url.split("&body=")[1])).toMatch(/Attach\.\n$/);
-    expect(issueUrl({ repo: null, body: "x" })).toBeNull();
+  it("past the address limit, opens the form with the paste line and reports it is not complete", () => {
+    const issue = issueUrl({ repo: "Darshyne/dnd5e-combat", title: "Bug: Rage", body: "x\n".repeat(10_000), fallback: "Paste it." });
+    expect(issue.complete).toBe(false);
+    expect(issue.url.length).toBeLessThanOrEqual(ISSUE_URL_MAX);
+    const url = new URL(issue.url);
+    expect(url.searchParams.get("template")).toBe(ISSUE_FORM);
+    expect(url.searchParams.get(ISSUE_REPORT_FIELD)).toBe("Paste it.");
+    expect(issueUrl({ repo: "a/b", body: "y".repeat(50), max: 200 }).complete).toBe(true);
+    expect(issueUrl({ repo: "a/b", body: "y".repeat(500), max: 200 }).complete).toBe(false);
+  });
+
+  it("the form exists with a \"report\" field and the bug label", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const yml = await readFile(new URL(`../.github/ISSUE_TEMPLATE/${ISSUE_FORM}`, import.meta.url), "utf8");
+    expect(yml).toMatch(/^labels: \["bug"\]$/m);
+    expect(yml.split("\n").map(l => l.trim())).toContain(`id: ${ISSUE_REPORT_FIELD}`);
   });
 });
 
