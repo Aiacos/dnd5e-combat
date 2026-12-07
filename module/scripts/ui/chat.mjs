@@ -3,7 +3,7 @@ import { critMargin } from "../adapter/criticals.mjs";
 import { current, pendingChoice, settled, STEPS } from "../core/action.mjs";
 import { undo, CHAT_LIGHT_SETTING } from "../runtime/engine.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 import { overriddenShownOn } from "../runtime/forced.mjs";
 import { typesLabel } from "../adapter/eligibility.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
@@ -272,7 +272,7 @@ function saveTooltip(roll, save, outcome) {
     template.innerHTML = html;
     const tip = template.content.querySelector(".dice-tooltip");
     if ( tip ) collapser.replaceChildren(tip);
-  }).catch(() => {});
+  }).catch(logQuiet);
   block.append(result);
   tip.append(block);
   return tip;

@@ -8,7 +8,7 @@ import { contentOf } from "../adapter/content.mjs";
 import { usageTokenOf } from "../adapter/turn.mjs";
 import { cureStatus } from "../runtime/cure.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, notice } from "../runtime/shared.mjs";
+import { loc, notice, logQuiet } from "../runtime/shared.mjs";
 
 async function onPostUse(activity, usageConfig, results) {
   const entry = contentOf(activity?.item).entry;
@@ -29,7 +29,7 @@ async function onPostUse(activity, usageConfig, results) {
       content: `<p>${loc("Guerison.Choisir", { name: target.name })}</p>`,
       buttons: present.map((s, i) => ({ action: s, label: label(s), default: i === 0 })),
       rejectClose: false
-    }).catch(() => null);
+    }).catch(logQuiet);
   }
   // La carte d'utilisation : la preuve que lit le MJ quand la cible est à un autre (runtime/cure.mjs, §471).
   if ( status ) await cureStatus(target, status, { usage: results?.message?.id ?? null });

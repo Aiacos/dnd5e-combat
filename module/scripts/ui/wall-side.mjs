@@ -7,7 +7,7 @@
 import { wallSideRuleOf, wallGeometryOf } from "../adapter/wall-side.mjs";
 import { flipWallSide } from "../runtime/wall-side.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 /** Rend +1 (vers l'intérieur), -1 (vers l'extérieur) ou null (fenêtre fermée). */
 async function askRingSide(name) {
@@ -20,7 +20,7 @@ async function askRingSide(name) {
       { action: "outward", label: loc("MurFace.Exterieur"), icon: "fa-solid fa-arrows-left-right-to-line", callback: () => -1 }
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return [1, -1].includes(answer) ? answer : null;
 }
 

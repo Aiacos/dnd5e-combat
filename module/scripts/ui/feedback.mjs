@@ -22,7 +22,7 @@ import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatL
   floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName, HP_AUDIENCES,
   hpFloatShown, hpChangeSilent, isBarEdit } from "../core/float-text.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor } from "../runtime/shared.mjs";
+import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor, logQuiet } from "../runtime/shared.mjs";
 import { resourceChangesOf } from "../adapter/limits.mjs";
 import { keyLabel } from "../adapter/group-roll.mjs";
 import { d20Mode } from "../adapter/messages.mjs";
@@ -120,7 +120,7 @@ function layerOf() {
 
 /** Une image du cœur (blanche), à la hauteur du texte et teinte de sa couleur. */
 async function iconSprite(src, size, tint) {
-  const texture = await foundry.canvas.loadTexture(src).catch(() => null);
+  const texture = await foundry.canvas.loadTexture(src).catch(logQuiet);
   if ( !texture ) return null;
   const sprite = new PIXI.Sprite(texture);
   sprite.width = sprite.height = size;
@@ -184,7 +184,7 @@ function floatSound(name, { loop=false }={}) {
   } catch { return null; }
   if ( volume <= 0 ) return null;
   const played = foundry.audio.AudioHelper.play({ src: `modules/${MODULE_ID}/sounds/float-${name}.ogg`, volume, loop, channel: "interface" }, false);
-  return Promise.resolve(played).catch(() => null);
+  return Promise.resolve(played).catch(logQuiet);
 }
 
 /**
@@ -204,7 +204,7 @@ function rattleOff(id) {
   if ( !spinning.delete(id) || spinning.size || !rattle ) return;
   const sound = rattle;
   rattle = null;
-  sound.then(s => s?.stop?.({ fade: 60 })).catch(() => {});
+  sound.then(s => s?.stop?.({ fade: 60 })).catch(logQuiet);
 }
 function resultSound(name) {
   const now = performance.now();
@@ -273,7 +273,7 @@ async function drawLine(token, line, kind, options, { factor=1, roll=null, waitF
   const look = floatStyleOf(theme(), kind);
   // §400 : un texte qui suit un jet attend la fin des dés 3D (`waitFor`) — sauf l'hexagone, qui tourne pendant qu'ils roulent.
   const spinning = look.spin && floatRolled(kind) && Number.isFinite(roll);
-  if ( waitFor && !spinning ) await waitFor.catch(() => {});
+  if ( waitFor && !spinning ) await waitFor.catch(() => {});   // silent: chaining only, the previous step reports its own failure
   const fontSize = Math.round(look.size * options.scale * factor);
   const fill = hexNumber(look.color);
   const { PreciseText } = foundry.canvas.containers;
@@ -392,7 +392,7 @@ function spinWithDice(box, { spin, text, waitFor, look, options, motion, path, x
   const ticker = canvas.app.ticker;
   const t0 = performance.now();
   let revealAt = null;
-  waitFor.catch(() => {}).then(() => { revealAt = Math.max(performance.now(), t0 + look.spinMs); });
+  waitFor.catch(() => {}).then(() => { revealAt = Math.max(performance.now(), t0 + look.spinMs); });   // silent: chaining only, the previous step reports its own failure
   const hold = Math.max((options.duration * 1000) - look.spinMs, 2200);
   if ( text ) text.alpha = 0;
   return new Promise(resolve => {
@@ -469,7 +469,7 @@ function show(feedback, { burst=false }={}) {
     if ( !canvas?.ready || !token.visible ) return;
     // §41.3 : si la vue change pendant le défilement (un escalier : autre niveau, le canevas est redessiné), le texte part avec le
     // canevas. Rien à rattraper.
-    drawLine(token, line, f.kind, options, { factor: f.factor ?? 1, roll: Number.isFinite(f.roll) ? f.roll : null, waitFor: f.waitFor ?? null }).catch(() => {});
+    drawLine(token, line, f.kind, options, { factor: f.factor ?? 1, roll: Number.isFinite(f.roll) ? f.roll : null, waitFor: f.waitFor ?? null }).catch(logQuiet);
   }, delays[i]));
 }
 
@@ -486,7 +486,7 @@ export async function heroicBurst(token, { color=0xffd24a, icon="icons/svg/sun.s
   const box = new PIXI.Container();
   box.position.set(placeable.center.x, placeable.center.y);
   const rings = [0, 1].map(() => box.addChild(new PIXI.Graphics()));
-  const texture = await foundry.canvas.loadTexture(icon).catch(() => null);
+  const texture = await foundry.canvas.loadTexture(icon).catch(logQuiet);
   const sun = texture ? box.addChild(new PIXI.Sprite(texture)) : null;
   if ( sun ) { sun.anchor.set(0.5); sun.tint = gold; }
   layerOf().addChild(box);
@@ -541,8 +541,8 @@ function onCreateMessage(message) {
     if ( token ) show(changes.map(c => ({ token: token.uuid, kind: c.kind, text: resourceText(c) })));
   }
   if ( message.type === "damage" ) showStrikes(message);
-  if ( message.type === "check" ) showCheck(message).catch(() => {});
-  if ( message.type === "save" ) showSave(message).catch(() => {});
+  if ( message.type === "check" ) showCheck(message).catch(logQuiet);
+  if ( message.type === "save" ) showSave(message).catch(logQuiet);
   const ended = message.getFlag?.(MODULE_ID, "ended");
   if ( !ended?.actor || !game.settings.get(MODULE_ID, "feedbackText") || !canvas?.ready ) return;
   if ( (Date.now() - (message.timestamp ?? 0)) > FRESH_MS ) return;
@@ -699,7 +699,7 @@ function onHpChange(actor, changes, update, userId) {
 /** The audience setting, read safely (an unknown value counts as « everyone », the behaviour before the setting). */
 function hpAudience(key) {
   let value = "all";
-  try { value = game.settings.get(MODULE_ID, key); } catch {}
+  try { value = game.settings.get(MODULE_ID, key); } catch { /* silent: setting not registered yet */ }
   return HP_AUDIENCES.includes(value) ? value : "all";
 }
 
@@ -757,7 +757,7 @@ function onPreApplyDamage(actor, amount, updates, options) {
   pendingDamage.set(actor.uuid, { parts, bar, at: Date.now() });
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf ) continue;
-    user.query(DAMAGE_QUERY, { actor: actor.uuid, parts, bar }, { timeout: 5000 }).catch(() => {});
+    user.query(DAMAGE_QUERY, { actor: actor.uuid, parts, bar }, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
 }
 
@@ -815,7 +815,7 @@ const FONTS = {
 /** Les familles de polices de ce monde : celles du cœur et des modules, et celles que le MJ a ajoutées (Polices supplémentaires). */
 export function floatFonts() {
   let added = {};
-  try { added = game.settings.get("core", "fonts") ?? {}; } catch {}
+  try { added = game.settings.get("core", "fonts") ?? {}; } catch { /* silent: core setting absent */ }
   return [...new Set([...Object.keys(CONFIG.fontDefinitions ?? {}), ...Object.keys(added)])].sort((a, b) => a.localeCompare(b));
 }
 
@@ -844,7 +844,7 @@ export function registerFeedback() {
   game.settings.register(MODULE_ID, "floatSoundVolume", { scope: "client", config: true, type: Number, default: 40,
     range: { min: 0, max: 100, step: 5 }, name: "DND5ECOMBAT.Reglage.floatSoundVolume.Nom", hint: "DND5ECOMBAT.Reglage.floatSoundVolume.Aide" });
   // Le MJ actif n'est connu qu'un peu après `ready` (`game.users.activeGM`) : le réglage du cœur s'accorde ensuite.
-  route("ready", () => { setTimeout(() => syncCoreText().catch(() => {}), 1500); }, { always: true, label: "floating texts: system texts muted" });
+  route("ready", () => { setTimeout(() => syncCoreText().catch(logQuiet), 1500); }, { always: true, label: "floating texts: system texts muted" });
   route("dnd5e.damageActor", onHpChange, { always: true, label: "floating texts: hit points" });
   route("dnd5e.healActor", onHpChange, { always: true, label: "floating texts: hit points" });
   route("createActiveEffect", (e, o) => { if ( e.modifiesActor ) onEffect(e, o, true); }, { always: true, label: "floating texts: effect" });
@@ -873,9 +873,9 @@ export function registerFeedback() {
   route("deleteChatMessage", message => seen.delete(message.id), { label: "visual feedback: forget" });
   route(`${MODULE_ID}.notice`, n => {
     floatNotice(n.token, n.text, n.kind);
-    if ( n.kind === "heroic" ) heroicBurst(n.token).catch(() => {});
+    if ( n.kind === "heroic" ) heroicBurst(n.token).catch(logQuiet);
     // Issue #32 : le succès à un prix accepté — le même éclat, ambré, avec la balance.
-    if ( n.kind === "atCost" ) heroicBurst(n.token, { color: 0xe0a050, icon: "icons/svg/aura.svg" }).catch(() => {});
+    if ( n.kind === "atCost" ) heroicBurst(n.token, { color: 0xe0a050, icon: "icons/svg/aura.svg" }).catch(logQuiet);
     // §408 : « Forcé » n'a plus d'éclat (issue #178, demande de l'utilisateur 2026-11-21 : trop présent) — le texte seul, discret.
   }, { label: "visual feedback: engine notice" });
   // §252 : l'avis d'une action d'un autre client (runtime/shared.mjs, `notice(…, { all: true })`), dessiné ici.

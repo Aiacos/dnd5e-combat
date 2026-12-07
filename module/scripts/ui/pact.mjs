@@ -5,7 +5,7 @@
  */
 
 import { ownPactWeapons, pickConjuredWeapon } from "../adapter/enchant.mjs";
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 import { weaponCard, pickCard } from "./cards.mjs";
 
 const CONJURE = "conjure";
@@ -22,6 +22,6 @@ export async function askPact(activity) {
     label: loc("Pacte.Lier"), buttonIcon: "fa-solid fa-link" });
   if ( !pick ) return null;
   if ( pick !== CONJURE ) return { itemUuid: pick };
-  const conjureUuid = await pickConjuredWeapon().catch(() => null);
+  const conjureUuid = await pickConjuredWeapon().catch(logQuiet);
   return conjureUuid ? { conjureUuid } : null;
 }

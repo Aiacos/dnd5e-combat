@@ -13,7 +13,7 @@ import { carriedLightsOf, carriedLightEffect, carriedLightOf, burnLeftOf, hooded
 import { toggleCarriedLight, toggleHood, burnLabel } from "../runtime/lights.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { route } from "../runtime/router.mjs";
-import { log, loc, notice } from "../runtime/shared.mjs";
+import { log, loc, notice, logQuiet } from "../runtime/shared.mjs";
 
 async function onPostUse(activity) {
   const actor = activity?.actor;
@@ -31,7 +31,7 @@ async function onPostUse(activity) {
       content: `<p>${loc("Amadou.Choisir")}</p>`,
       buttons: sources.map((item, i) => ({ action: item.id, label: label(item), default: i === 0 })),
       rejectClose: false
-    }).catch(() => null);
+    }).catch(logQuiet);
     chosen = sources.find(i => i.id === id) ?? null;
   }
   if ( !chosen ) return;

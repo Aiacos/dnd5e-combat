@@ -16,7 +16,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, waitForDice } from "../runtime/shared.mjs";
+import { loc, waitForDice, logQuiet, quietOr } from "../runtime/shared.mjs";
 import { attackMark } from "../core/attack.mjs";
 import { STEPS } from "../core/action.mjs";
 import { modifierLines, bonusLines, d20Nodes, fillLine, rowsEnabled } from "./chat.mjs";
@@ -111,7 +111,7 @@ const escapeHTML = text => foundry.utils.escapeHTML(String(text ?? ""));
  * comme sur la carte de Midi-QOL : le nom de ce que vaut chaque terme constant d'une attaque, le type sous le total des dégâts.
  */
 async function breakdownOf(rolls, message) {
-  const parts = await Promise.all(rolls.map(roll => roll.getTooltip().catch(() => "")));
+  const parts = await Promise.all(rolls.map(roll => roll.getTooltip().catch(quietOr(""))));
   const holder = document.createElement("div");
   const attack = message.type === "attack";
   rolls.forEach((roll, index) => {
@@ -244,7 +244,7 @@ async function midiBlockOf(message, carrier) {
  * ratées (la liste que ui/chat.mjs a posée plus bas sur la même carte y est remontée), puis les dégâts.
  */
 async function fillMidiBlocks(host, messages, carrier) {
-  const blocks = (await Promise.all(messages.map(m => midiBlockOf(m, carrier).catch(() => null)))).filter(Boolean);
+  const blocks = (await Promise.all(messages.map(m => midiBlockOf(m, carrier).catch(logQuiet)))).filter(Boolean);
   const template = document.createElement("template");
   template.innerHTML = blocks.filter(b => b.attack).map(b => b.html).join("");
   const damage = document.createElement("template");

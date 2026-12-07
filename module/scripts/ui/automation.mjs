@@ -17,7 +17,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { reportsByActor, reportsText } from "../core/automation.mjs";
 import { automationOfItem, reports, reportOf, setReport, clearReport, REPORTS_SETTING } from "../adapter/automation.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet, quietOr } from "../runtime/shared.mjs";
 
 const SETTING = "automationBadges";
 const CSS = "dnd5e-combat-auto";
@@ -81,7 +81,7 @@ async function editReport(item) {
       <textarea name="note" rows="3" placeholder="${esc(loc("Signalement.Exemple"))}">${esc(current?.note ?? "")}</textarea>`,
     buttons,
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   if ( !answer ) return;
   if ( answer.remove ) await clearReport(item.uuid);
   else await setReport(item, answer.note);
@@ -153,7 +153,7 @@ return class ReportsPanel extends foundry.applications.api.ApplicationV2 {
 
   static async #clear() {
     const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: loc("Bilan.Titre") },
-      content: `<p>${esc(loc("Bilan.EffacerQuestion"))}</p>`, rejectClose: false }).catch(() => false);
+      content: `<p>${esc(loc("Bilan.EffacerQuestion"))}</p>`, rejectClose: false }).catch(quietOr(false));
     if ( ok ) await clearReport(null);
   }
 

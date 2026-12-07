@@ -235,7 +235,7 @@ function onPreDisplayCard(item) {
 function onMasteryRest(actor) {
   const player = playerOwnerOf(actor);
   if ( player && !player.isSelf ) {
-    player.query(MASTERY_WINDOW_QUERY, { actor: actor.uuid }, { timeout: 30000 }).catch(() => null);
+    player.query(MASTERY_WINDOW_QUERY, { actor: actor.uuid }, { timeout: 30000 }).catch(() => null);   // silent: a display for another client, which may have left
     log(`${actor.name}: weapon mastery window opened for ${player.name}`);
     return;
   }

@@ -5,7 +5,7 @@
  */
 
 import { summonedLightOf, lightsOfItem } from "../adapter/lights.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -34,6 +34,6 @@ export async function askLightChoice(activity) {
       ...(lightsOfItem(activity.item) ? [{ action: "off", label: loc("Lumiere.Eteindre"), icon: "fa-solid fa-power-off", callback: pick("off") }] : [])
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return (answer && (typeof answer === "object")) ? answer : null;
 }

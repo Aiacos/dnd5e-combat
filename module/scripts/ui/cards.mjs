@@ -4,7 +4,7 @@
  * choix de l'arme à enchanter (ui/enchant.mjs).
  */
 
-import { esc } from "../runtime/shared.mjs";
+import { esc, logQuiet } from "../runtime/shared.mjs";
 
 /** La carte d'une arme : portrait et nom ; `refusal` la grise, avec son motif. */
 export function weaponCard({ uuid, img, name, refusal=null }) {
@@ -33,6 +33,6 @@ export async function pickCard({ title, icon, width, content, label, buttonIcon=
       }));
     },
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return ((answer && (typeof answer === "object")) ? answer.pick : null) ?? null;
 }

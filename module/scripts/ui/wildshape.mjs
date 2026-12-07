@@ -5,7 +5,7 @@
  */
 
 import { knownForms, setKnownForms, formInfo, formRefusedBy } from "../adapter/wildshape.mjs";
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 
 const crText = cr => (cr === 0.125) ? "1/8" : (cr === 0.25) ? "1/4" : (cr === 0.5) ? "1/2" : String(cr ?? "?");
 
@@ -56,14 +56,14 @@ export async function askWildForm(activity) {
         }));
       },
       rejectClose: false
-    }).catch(() => null);
+    }).catch(logQuiet);
     if ( forget ) {
       await setKnownForms(activity.actor, forms.filter(f => f !== forget));
       continue;
     }
     if ( answer === "add" ) {
       const profile = activity.availableProfiles?.[0] ?? activity.profiles?.[0];
-      const uuid = profile ? await activity.queryActor(profile).catch(() => null) : null;
+      const uuid = profile ? await activity.queryActor(profile).catch(logQuiet) : null;
       if ( uuid && !forms.includes(uuid) ) await setKnownForms(activity.actor, [...forms, uuid]);
       continue;
     }

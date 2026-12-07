@@ -3,7 +3,7 @@
  * contrôle, dégâts +1d10). Rend true, false, ou null si la fenêtre est fermée (rien n'est lancé).
  */
 
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 export async function askStorm(activity, bonus) {
   const answer = await foundry.applications.api.DialogV2.wait({
@@ -15,6 +15,6 @@ export async function askStorm(activity, bonus) {
       { action: "yes", label: loc("Orage.Oui", { bonus }), icon: "fa-solid fa-cloud-bolt", callback: () => "yes" }
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return (answer === "yes") ? true : (answer === "no") ? false : null;
 }

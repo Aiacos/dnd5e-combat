@@ -24,7 +24,7 @@ function currentGlobal() {
 /** Le thème du monde, en JSON d'export. */
 export function exportTheme() {
   let theme = {};
-  try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch {}
+  try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch { /* silent: setting not registered yet */ }
   return floatThemeExport(theme, currentGlobal());
 }
 
@@ -104,7 +104,7 @@ const ThemeApp = () => ThemeClass ??= class FloatThemeApp extends foundry.applic
 
   async _renderHTML() {
     let theme = {};
-    try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch {}
+    try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch { /* silent: setting not registered yet */ }
     const custom = Object.keys(theme).length;
     const kinds = FLOAT_KINDS.map(kind => {
       const look = floatStyleOf(theme, kind);

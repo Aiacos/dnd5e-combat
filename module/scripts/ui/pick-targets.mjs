@@ -10,7 +10,7 @@ import { pickCandidates, upgradeOf } from "../adapter/pick-targets.mjs";
 import { chainedPickOf } from "../core/pick-after.mjs";
 import { castOnPicked } from "../runtime/pick-targets.mjs";
 import { tokenArt } from "../adapter/token-art.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
@@ -49,7 +49,7 @@ export async function askPickTargets(activity, { centers=null, rule=null }={}) {
       { action: "cancel", label: loc("Choisir.Annuler"), icon: "fa-solid fa-xmark", callback: () => null }
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   if ( !answer ) return null;
   if ( !answer.tokens.length ) {
     ui.notifications.info(loc("Choisir.Aucune"));

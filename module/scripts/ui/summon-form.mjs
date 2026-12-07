@@ -10,7 +10,7 @@
  * (blêmes et nécrophages au niveau 8, momies au 9).
  */
 
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 import { summonChoicesOf, summonCountAt, summonProfilesAt, castLevelsOf, preferredSummonUuid } from "../adapter/summons.mjs";
 import { countChoices } from "../core/summon.mjs";
 import { whileAwaiting } from "../adapter/awaiting.mjs";
@@ -20,7 +20,7 @@ function profileLabel(activity, profile, rollData) {
   const dialog = globalThis.dnd5e?.applications?.activity?.SummonUsageDialog;
   try {
     if ( dialog?.prototype?.getProfileLabel ) return dialog.prototype.getProfileLabel.call({ activity }, profile, rollData);
-  } catch(err) { /* repli ci-dessous */ }
+  } catch(err) { logQuiet(err); /* repli ci-dessous */ }
   return profile.name || fromUuidSync(profile.uuid, { strict: false })?.name || "—";
 }
 
@@ -153,7 +153,7 @@ export async function askSummonForm(activity, current={}, { chooseCount=false, c
       wire();
     },
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   const answer = await whileAwaiting(activity.actor ?? null, "choice", ask);
   return (answer && (typeof answer === "object")) ? answer : null;
 }
@@ -199,7 +199,7 @@ export async function askProfile(activity, usageConfig={}) {
       });
     },
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   const id = await whileAwaiting(activity.actor ?? null, "choice", ask);
   if ( !id || (typeof id !== "string") ) return null;
   return enchant ? { enchantmentProfile: id } : { transform: { ...(usageConfig.transform ?? {}), profile: id } };

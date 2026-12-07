@@ -6,7 +6,7 @@
 import { hitDiceHealOf, hitDiceChoice } from "../adapter/defenses.mjs";
 import { healWithHitDice } from "../runtime/defenses.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 async function onPostUse(activity, usageConfig, results) {
   if ( !hitDiceHealOf(activity) || !activity.actor?.isOwner ) return;
@@ -19,7 +19,7 @@ async function onPostUse(activity, usageConfig, results) {
     window: { title: activity.item.name, icon: "fa-solid fa-heart-pulse" },
     content: `<p>${loc("Vigueur.Combien", { die, available, max })}</p>`,
     buttons, rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   const count = Number(answer);
   if ( count > 0 ) await healWithHitDice(activity, die, count);
 }

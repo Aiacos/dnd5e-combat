@@ -138,7 +138,7 @@ function receive({ action="start", id, token, seconds, label="", icon="gear", st
 function broadcast(payload) {
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf ) continue;
-    user.query(TIMER_QUERY, payload, { timeout: 5000 }).catch(() => {});
+    user.query(TIMER_QUERY, payload, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
 }
 

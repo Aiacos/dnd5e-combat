@@ -9,7 +9,7 @@
 import { weaponsWithChoice, masteryChoicesOf, standingMasteryOf, masteryLabel } from "../adapter/mastery.mjs";
 import { setStandingMastery } from "../runtime/mastery.mjs";
 import { route } from "../runtime/router.mjs";
-import { esc, loc } from "../runtime/shared.mjs";
+import { esc, loc, logQuiet } from "../runtime/shared.mjs";
 
 /** The menu label of a weapon: « Mastery: Longsword (Sap) ». */
 const entryLabel = item => loc("Botte.Permanente.Menu", { weapon: item.name, mastery: masteryLabel(standingMasteryOf(item)) });
@@ -31,7 +31,7 @@ async function askStanding(item) {
       default: key === current
     })),
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return options.includes(choice) ? choice : null;
 }
 

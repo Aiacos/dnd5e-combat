@@ -18,7 +18,7 @@ import {
 } from "../core/effect-applier.mjs";
 import { effectRows, loadRowEffect } from "../adapter/effect-applier.mjs";
 import { actorsOfTokens, applyEffectRow, immunitiesFor, removeApplied } from "../runtime/effect-applier.mjs";
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 import { favouriteConditions, setFavouriteCondition } from "./quick-conditions.mjs";
 
 export const EFFECT_APPLIER_MENU_SETTING = "effectApplierMenu";
@@ -332,7 +332,7 @@ const EffectApplierApp = () => EffectApplierClass ??= class EffectApplierApp ext
       if ( !result ) ui.notifications.warn(loc("Applicateur.Introuvable"));
       else if ( result.applied.length ) {
         this.last = result;
-        await game.settings.set(MODULE_ID, RECENT_SETTING, pushRecent(read(RECENT_SETTING, []), this.selected)).catch(() => {});
+        await game.settings.set(MODULE_ID, RECENT_SETTING, pushRecent(read(RECENT_SETTING, []), this.selected)).catch(logQuiet);
         remembered = { preset: this.preset, custom: { ...this.custom }, kind: this.kind, passive: this.passive, creatures: this.creatures };
       }
     } catch(err) {
