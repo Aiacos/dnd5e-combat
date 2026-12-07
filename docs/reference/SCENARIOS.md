@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-557 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+558 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -535,6 +535,11 @@ la sélection sans rien jouer.
 | `theme-interface` |  |  | table and player choices, themed dialog, repaint, on the map, Combat UI follows |
 | `theme-theatre` |  |  | a themed window keeps its theme while Theater of the Mind is on (release notes) |
 | `theme-tour` |  |  | right-click menu (on the map), timed and untimed engine windows, countdown bar |
+| `time-stop-edits` |  |  | previous turn, removed combatants, death and end of combat during the turns in a row |
+| `time-stop-ends-early` |  |  | ended early by the GM: no leftover turns in a later round |
+| `time-stop-player` | Arène des refus |  | cast and played by a player, the GM gives the turns back |
+| `time-stop-round` |  |  | the caster last in the round: the round does not end for the others |
+| `time-stop` |  |  | turns in a row, the others frozen meanwhile |
 | `tir-au-contact-jet` |  |  | the close-combat Disadvantage is the one rolled |
 | `tiroir-etats` |  | §620 | GM token menu: cover conditions exclusive, favourites picked and remembered, none for a player |
 | `tours-de-magie` |  | §23 | Rayon de givre, Contact glacial, Éclat mental, Poigne électrique, Glas, Amitié, Frappe assurée |
@@ -570,12 +575,3 @@ la sélection sans rien jouer.
 | `drain` |  | §18.16 §105 | Absorption de vie, Morsure du Vampire, Drain d'énergie |
 | `fiches-2014` |  |  | Attaques multiples sans identifiant ou traduites, sauvegarde au toucher |
 | `pj-quatre` |  | §65 | Échappée agile au choix, Eau bénite, Suggestion, Anneau de chaleur maudit |
-
-## `to-fix/`
-
-| Scénario | Scène | § | Ce qu'il vérifie |
-|---|---|---|---|
-| `time-stop-edits` |  |  | previous turn, removed combatants, death and end of combat during the turns in a row |
-| `time-stop-player` | Arène des refus |  | cast and played by a player, the GM gives the turns back |
-| `time-stop-round` |  |  | the caster last in the round: the round does not end for the others |
-| `time-stop` |  |  | turns in a row, the others frozen meanwhile |
