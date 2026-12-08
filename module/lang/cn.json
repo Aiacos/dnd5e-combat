@@ -542,7 +542,6 @@
   "DND5ECOMBAT.Debogueur.JsonSansRetouche": ".json 文件保存原始报告。对预览的修改仅用于发送文本。",
   "DND5ECOMBAT.Debogueur.GitHub": "在 GitHub 打开",
   "DND5ECOMBAT.Debogueur.GitHubOuvert": "已打开 GitHub 页面，点击提交后才会发送。",
-  "DND5ECOMBAT.Debogueur.NoteTronque": "_（为适配链接长度，报告已截短，请附上完整的 .md 文件。）_",
   "DND5ECOMBAT.Debogueur.Actualiser": "刷新",
   "DND5ECOMBAT.Debogueur.DetailActiver": "详细模式",
   "DND5ECOMBAT.Debogueur.DetailCouper": "关闭详细模式",
