@@ -138,8 +138,10 @@ function auraOfItem(item, actor, declared) {
     console.warn(`${MODULE_ID} | aura "${item.name}" of ${actor.name} ignored: ${(effect || merged.changes) ? "unknown radius" : "no effect to copy"}`);
     return null;
   }
-  // An activity effect is never transferred to the bearer by dnd5e: the bearer of an ally aura gets the copy too (Aura of Warding).
-  const includeSelf = bearerGetsCopy(merged, !!effect && (effect.system?.isOnActivity === true));
+  // An activity effect is never transferred to the bearer by dnd5e: the bearer of an ally aura gets the copy too (Aura of Warding) —
+  // unless the declaration itself says `includeSelf` (#352, §659): read on `declared`, since `merged` fills in a default `false`.
+  const includeSelf = bearerGetsCopy({ includeSelf: declared.includeSelf, affects: merged.affects },
+    !!effect && (effect.system?.isOnActivity === true));
   // §159 : `effect` (l'id du contenu, dans `merged`) ne doit pas remplacer l'effet trouvé.
   return { item, key: item.system.identifier ?? item.id, ...merged, includeSelf, effect };
 }

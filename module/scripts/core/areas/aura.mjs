@@ -22,15 +22,17 @@ import { alliedSides } from "../table/factions.mjs";
  */
 
 /**
- * Does the bearer get a copy of its own aura? `includeSelf: false` means the bearer already has the item's effect, transferred by
- * dnd5e. An effect that one of the item's activities names is an "activity effect": dnd5e never transfers it (6.1.2, `dnd5e.mjs:7093`,
- * `prepareBaseData` / `isOnActivity`), so an ally aura copies it on its bearer too — Aura of Warding of the Player's Handbook 3.0.0,
- * whose resistances sit in the effect of its "Grant Resistances" activity (Discord, Ceddy, 2026-12-05).
- * @param {{includeSelf?: boolean, affects?: string}} aura
+ * Does the bearer get a copy of its own aura? An `includeSelf` written in the declaration decides: `true`, the bearer gets it; `false`,
+ * never (#352, §659, user's decision 2026-12-08: "allies only, never the bearer"). Without it, the bearer is presumed to carry the
+ * item's effect, transferred by dnd5e — except an effect that one of the item's activities names, an "activity effect": dnd5e never
+ * transfers it (6.1.2, `dnd5e.mjs:7093`, `prepareBaseData` / `isOnActivity`), so an ally aura copies it on its bearer too (Aura of
+ * Warding of the Player's Handbook 3.0.0, whose resistances sat in the effect of its "Grant Resistances" activity; Discord, Ceddy,
+ * 2026-12-05).
+ * @param {{includeSelf?: boolean, affects?: string}} aura  The DECLARED aura (content, world, item flag), not filled with defaults.
  * @param {boolean} activityEffect  The copied effect is an activity effect of the item.
  */
 export function bearerGetsCopy(aura, activityEffect) {
-  if ( aura.includeSelf === true ) return true;
+  if ( typeof aura.includeSelf === "boolean" ) return aura.includeSelf;
   return !!activityEffect && ((aura.affects ?? "ally") === "ally");
 }
 

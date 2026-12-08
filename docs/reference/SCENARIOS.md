@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-566 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+567 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -101,6 +101,7 @@ la sélection sans rien jouer.
 | `attaques-multiples` |  | §18.6 | Ours brun : une Morsure et une Griffe |
 | `attente-sablier` |  | §381 | sablier : publiée à l'ouverture, retirée à la réponse, au délai, à l'annulation |
 | `audit-pj` |  |  | audit d'une fiche de PJ (Arène des sorts, copie de la fiche) |
+| `aura-allies-only` |  | §659 | as the scenario's title. const ITEM_NAME = |
 | `aura-de-feu-chaque` |  |  | Balor (essai) |
 | `aura-de-vie-3` |  | §601 | 1 HP at the start of a 0 HP turn inside the aura, not outside, and the aura follows |
 | `aura-of-warding-importer` |  | §438 | as the scenario's title. const ITEM_NAME = |

@@ -125,9 +125,17 @@ describe("Arme d'alerte (SRD 5.2) : l'Avantage à l'Initiative va aussi aux alli
 });
 
 describe("bearerGetsCopy — an activity effect is never transferred to the bearer (Aura of Warding)", () => {
-  it("an ally aura whose effect an activity names covers its bearer", () => {
-    expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, true)).toBe(true);
-    expect(bearerGetsCopy({ includeSelf: false }, true)).toBe(true);
+  it("an ally aura whose effect an activity names covers its bearer, when the declaration says nothing of includeSelf", () => {
+    expect(bearerGetsCopy({ affects: "ally" }, true)).toBe(true);
+    expect(bearerGetsCopy({}, true)).toBe(true);
+  });
+  it("#352: an explicit includeSelf: false wins over the activity-effect rule (allies only, never the bearer)", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, true)).toBe(false);
+    expect(bearerGetsCopy({ includeSelf: false }, true)).toBe(false);
+  });
+  it("#352: allies inside an allies-only activity-effect aura are covered, the bearer and the enemies are not", () => {
+    const source = paladin({ key: "allies-only", includeSelf: bearerGetsCopy({ includeSelf: false, affects: "ally" }, true) });
+    expect(auraRecipients(source, [at("T.pal", 0), at("T.ally", 5), at("T.far", 15), at("T.foe", 5, -1)])).toEqual(["T.ally"]);
   });
   it("a transferred effect keeps the bearer out of its own copies (Aura of Protection)", () => {
     expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, false)).toBe(false);
@@ -140,7 +148,7 @@ describe("bearerGetsCopy — an activity effect is never transferred to the bear
     expect(bearerGetsCopy({ includeSelf: false, affects: "enemy" }, true)).toBe(false);
   });
   it("the Paladin then receives the Aura of Warding with his allies", () => {
-    const source = paladin({ key: "aura-of-warding", includeSelf: bearerGetsCopy({ includeSelf: false, affects: "ally" }, true) });
+    const source = paladin({ key: "aura-of-warding", includeSelf: bearerGetsCopy({ affects: "ally" }, true) });
     expect(auraRecipients(source, [at("T.pal", 0), at("T.mage", 5), at("T.loin", 15)])).toEqual(["T.pal", "T.mage"]);
   });
 });

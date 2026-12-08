@@ -16,6 +16,10 @@
  *                                               creature itself before damage it takes, `reduce` by a "use" or a `formula`
  *                                               rolled from its own data (Heat Tolerant)
  *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive? }
+ *                                               `includeSelf`: does the bearer get a copy too? Written, it decides (#352,
+ *                                               §659: `false` = allies only, never the bearer); left out, no — except for an
+ *                                               `ally` aura whose effect an activity of the item names (an activity effect,
+ *                                               never transferred to the bearer by dnd5e): then yes (core/areas/aura.mjs) ;
  *                                               `changes` : les changements de la copie, à la place de l'effet de l'item
  *                                               (effet absent, vide ou faux dans le Monster Manual, §18.12) — la copie ne
  *                                               porte alors aucun état ; `types` : seulement ces types de créature ;
