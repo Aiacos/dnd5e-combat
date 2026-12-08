@@ -158,8 +158,9 @@ export function atSummonLevel(html, level) {
     // The inline roll that shows the count (`[[floor(@flags.dnd5e.summon.level / 2)]]`), and the "(round down …)" around it.
     .replace(/\[\[(?!\/item)[^\]]*\]\]/g, " ")
     .replace(/\(\s*round(?:ed)? (?:down|up)[^)]*\)/gi, " ");
-  // "a number of [X] attacks equal to (half) the spell's level"
-  text = text.replace(/\ba number of\s+((?:\[\[\/item[^\]]*\]\](?:\{[^}]*\})?\s+)?)attacks equal to (half )?(?:the spell's|its spell) level/gi,
+  // "a number of [X] attacks equal to (half) the / this spell's level", "its spell level". #348 (§651): the PHB 2024 summons write
+  // "this spell’s level" with a typographic apostrophe (U+2019, or its HTML entity); only "the spell's" with a straight one was read.
+  text = text.replace(/\ba number of\s+((?:\[\[\/item[^\]]*\]\](?:\{[^}]*\})?\s+)?)attacks equal to (half )?(?:(?:the|this) spell(?:'|’|&rsquo;|&#0*39;|&#x0*27;|&#0*8217;|&#x0*2019;)s|its spell) level/gi,
     (_, ref, half) => `${Math.max(1, half ? Math.floor(L / 2) : L)} ${ref}attacks`);
   // "N attacks when summoned with a Xth- or Yth-level spell slot, or M attacks when summoned with …": the clause of that level.
   text = text.replace(/\b(\w+) attacks when summoned with[\s\S]*?spell slots?(?:,?\s*or\s+\w+ attacks when summoned with[\s\S]*?spell slots?)*/gi, clauses => {

@@ -63,6 +63,21 @@ describe("number of attacks by summon level (atSummonLevel)", () => {
     expect(parseMultiattack(halfPlain, { summonLevel: 4 }).options).toEqual([[{ n: 2, refs: ["kind:attack"] }]]);
   });
 
+  it("#348: the PHB 2024 wording, \"this spell’s level\" with a typographic apostrophe", () => {
+    // Summon Aberration (Aberrant Spirit) and the other PHB summons: no item reference, "this", U+2019.
+    const aberrant = "<p>The spirit makes a number of attacks equal to half this spell’s level (round down).</p>";
+    expect(parseMultiattack(aberrant, { summonLevel: 4 }).options).toEqual([[{ n: 2, refs: ["kind:attack"] }]]);
+    expect(parseMultiattack(aberrant, { summonLevel: 7 }).options).toEqual([[{ n: 3, refs: ["kind:attack"] }]]);
+    // Summon Construct / Elemental (Slam), Summon Insect ("The insect").
+    const slam = "<p>The spirit makes a number of [[/item Slam]] attacks equal to half this spell’s level (round down).</p>";
+    expect(parseMultiattack(slam, { summonLevel: 6 }).options).toEqual([[{ n: 3, refs: ["name:slam"] }]]);
+    const insect = "<p>The insect makes a number of attacks equal to half this spell&rsquo;s level (round down).</p>";
+    expect(parseMultiattack(insect, { summonLevel: 5 }).options).toEqual([[{ n: 2, refs: ["kind:attack"] }]]);
+    // Summon Dragon: "the spell’s level", the typographic apostrophe alone was enough to miss it.
+    const draconic = "<p>The spirit makes a number of [[/item Rend]] attacks equal to half the spell’s level (round down), and it uses [[/item Breath Weapon]].</p>";
+    expect(parseMultiattack(draconic, { summonLevel: 5 }).options[0][0]).toEqual({ n: 2, refs: ["name:rend"] });
+  });
+
   it("counts by slot tiers: the tier of that level", () => {
     expect(parseMultiattack(tiers, { summonLevel: 6 }).options).toEqual([[{ n: 3, refs: ["kind:attack"] }]]);
     expect(parseMultiattack(tiers, { summonLevel: 7 }).options).toEqual([[{ n: 3, refs: ["kind:attack"] }]]);
