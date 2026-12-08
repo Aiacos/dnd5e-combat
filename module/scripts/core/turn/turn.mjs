@@ -97,6 +97,7 @@ export function zoneMoveCost(rule, activationType) {
  * @property {boolean} usesSpellSlot  Dépense un emplacement de sort (règle 2024 : un seul par tour).
  * @property {number} [attackCost]    §298 : attaques de l'action Attaquer que l'utilisation prend (défaut 1 ; Magie de guerre améliorée : 2).
  * @property {string} [spellInAttack] §652: the feature (identifier) through which a spell replaces attacks — one casting per Attack action.
+ * @property {boolean} [spellInAttackLevel] §652: the spell is below that feature's level (a cantrip through Improved War Magic).
  * @property {boolean} [lightWeapon]  Arme à la propriété Légère.
  * @property {boolean} [offhand]      Attaque de la main secondaire (mode `offhand` de dnd5e) : coûte l'action Bonus.
  * @property {boolean} [nick]         Le combattant maîtrise la botte Coup double de cette arme.
@@ -151,7 +152,7 @@ function coveredByMultiattack(budget, request) {
  * @param {object} budget
  * @param {UseRequest} request
  * @param {{isOwnTurn: boolean}} context
- * @returns {Array<"notYourTurn"|"noAction"|"noBonus"|"noReaction"|"slotAlreadyCast"|"noLightAttack"|"lightExtraUsed"|"loading"|"spellInAttackUsed">}
+ * @returns {Array<"notYourTurn"|"noAction"|"noBonus"|"noReaction"|"slotAlreadyCast"|"noLightAttack"|"lightExtraUsed"|"loading"|"spellInAttackUsed"|"spellInAttackLevel">}
  */
 export function checkUse(budget, request, { isOwnTurn, turnKey=null }) {
   const issues = [];
@@ -167,6 +168,7 @@ export function checkUse(budget, request, { isOwnTurn, turnKey=null }) {
   if ( request.spellInAttack && (budget.spellsInAttack ?? []).includes(request.spellInAttack) && coveredByAttackAction(budget, request) ) {
     issues.push("spellInAttackUsed");
   }
+  if ( request.spellInAttackLevel && coveredByAttackAction(budget, request) ) issues.push("spellInAttackLevel");
   // Un geste que l'intention déclare gratuit (§16.27 : un rayon enchaîné, un rebond) ne demande rien — ni action, ni tour, ni emplacement.
   if ( request.cost === "free" ) return issues;
   const cost = effectiveCost(budget, request);

@@ -1113,6 +1113,16 @@ describe("§298 : repasse, lot C3 (coût d'action et budget du tour)", async () 
     const after = spendUse(before, cantrip("war-magic"), own);
     expect(refundUse(after, before, after).spellsInAttack).toEqual([]);
   });
+  it("§652: a spell below the feature's level (a cantrip through Improved War Magic) is a forceable refusal", () => {
+    const b = spendUse(freshBudget({ reactions: 1 }), { cost: "action", weaponAttack: true }, own);
+    const cantrip = { cost: "action", weaponAttack: true, attackCost: 2, spellInAttack: "improved-war-magic", spellInAttackLevel: true };
+    expect(checkUse(b, cantrip, { isOwnTurn: true })).toEqual(["spellInAttackLevel"]);
+    expect(checkUse(b, { ...cantrip, spellInAttackLevel: false }, { isOwnTurn: true })).toEqual([]);
+    // Forced: the two attacks are taken all the same.
+    expect(spendUse(b, cantrip, own).attacks.used).toBe(3);
+    expect(validateEntry({ spellsInAttack: { minLevel: 3, maxLevel: 2 } })).toHaveLength(1);
+    expect(validateEntry({ spellsInAttack: { minLevel: 1, maxLevel: 2 } })).toEqual([]);
+  });
   it("ouvert par le sort, l'action Attaquer garde ses autres attaques", () => {
     const b = spendUse(freshBudget({ reactions: 1 }), { cost: "action", weaponAttack: true, attackCost: 1 }, { ...own, attacksPerAction: 2 });
     expect(b.action).toBe(0);
@@ -1121,7 +1131,7 @@ describe("§298 : repasse, lot C3 (coût d'action et budget du tour)", async () 
   });
   it("les déclarations du lot", () => {
     expect(CONTENT["war-magic"].spellsInAttack).toEqual({ maxLevel: 0, class: "wizard" });
-    expect(CONTENT["improved-war-magic"].spellsInAttack).toEqual({ maxLevel: 2, class: "wizard", attacks: 2 });
+    expect(CONTENT["improved-war-magic"].spellsInAttack).toEqual({ minLevel: 1, maxLevel: 2, class: "wizard", attacks: 2 });
     expect(CONTENT["valor-extra-attack"].spellsInAttack).toEqual({ maxLevel: 0 });
     expect(SOURCES.phbbrdExtraAttac).toBe("valor-extra-attack");
     expect(CONTENT["sacred-weapon"].usageLimits.Ew70lNTD8dR3vREt.cost).toBe("free");

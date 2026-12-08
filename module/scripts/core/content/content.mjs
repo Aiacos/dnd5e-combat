@@ -474,9 +474,10 @@
  *                                               (Rage aveugle, Rage du prédateur, Savoir primal, Vitalité de l'Arbre) — runtime/characters/barbarian.mjs ;
  *                                               `oneOption` (Core#98) : une seule option de l'item par Rage, une seconde est un souci
  *                                               forçable (runtime/turn/turn.mjs `useIssues`, core/turn/limits.mjs `secondRageOption`)
- *     spellsInAttack?: { maxLevel, class?, attacks? }  §298 : un sort d'une action, de niveau `maxLevel` au plus (et de cette classe),
+ *     spellsInAttack?: { minLevel?, maxLevel, class?, attacks? }  §298 : un sort d'une action, de niveau `maxLevel` au plus (et de cette classe),
  *                                               se lance à la place de `attacks` attaques (1 par défaut) de l'action Attaquer (Magie
- *                                               de guerre, Attaque supplémentaire de la Vaillance, Magie de guerre améliorée : 2)
+ *                                               de guerre, Attaque supplémentaire de la Vaillance, Magie de guerre améliorée : 2).
+ *                                               §652: one casting per Attack action; `minLevel` (default 0): below it, a forceable refusal
  *     zoneMax?: number                          §296 : au plus ce nombre de créatures dans la zone de l'item, les plus proches de son
  *                                               centre (Lenteur, Soins de groupe : « jusqu'à six ») — core/areas/area.mjs
  *     healPool?: { activities, cap?: "halfMax", temp?: true, formula? }

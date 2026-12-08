@@ -149,12 +149,12 @@ function replacesAttack(item, activity) {
  * de Magicien), Attaque supplémentaire du Collège de la vaillance (un tour de magie), Magie de guerre améliorée (Chevalier occulte 18 : un
  * sort de Magicien de niveau 1 ou 2, pour deux attaques). Clé `spellsInAttack: { maxLevel, class?, attacks? }` sur l'aptitude ; le sort
  * doit se lancer par une action.
- * §652: each feature allows ONE casting per Attack action; `used` lists the features already used in the current one. Returns the
- * cheapest feature still free (`{ attacks, feature }`), else the cheapest one already used with `used: true` (a forceable refusal), or
- * null when no feature lets this spell replace attacks.
+ * §652: each feature allows ONE casting per Attack action; `used` lists the features already used in the current one. A spell below a
+ * feature's `minLevel` (a cantrip through Improved War Magic) is `low`. Returns the cheapest fitting feature still free, else the cheapest
+ * refusal (already used, then too low) — a forceable refusal —, or null when no feature lets this spell replace attacks.
  * @param {Activity} activity
  * @param {string[]} [used]
- * @returns {{attacks: number, feature: string, used: boolean}|null}
+ * @returns {{attacks: number, feature: string, used: boolean, low: boolean}|null}
  */
 export function spellInAttackOf(activity, used=[]) {
   const item = activity?.item;
@@ -162,15 +162,19 @@ export function spellInAttackOf(activity, used=[]) {
   const level = Number(item.system?.level ?? 0);
   let free = null;
   let spent = null;
+  let low = null;
+  const cheaper = (a, b) => !b || (a.attacks < b.attacks);
   for ( const feature of activity.actor.items ) {
     const rule = contentOf(feature).entry?.spellsInAttack;
     if ( !rule || (level > rule.maxLevel) ) continue;
     if ( rule.class && (spellClassOf(item) !== rule.class) ) continue;
-    const option = { attacks: rule.attacks ?? 1, feature: identifierOf(feature).id, used: false };
-    if ( used.includes(option.feature) ) { if ( !spent || (option.attacks < spent.attacks) ) spent = { ...option, used: true }; }
-    else if ( !free || (option.attacks < free.attacks) ) free = option;
+    const option = { attacks: rule.attacks ?? 1, feature: identifierOf(feature).id, used: used.includes(identifierOf(feature).id),
+      low: level < (rule.minLevel ?? 0) };
+    if ( option.low ) { if ( cheaper(option, low) ) low = option; }
+    else if ( option.used ) { if ( cheaper(option, spent) ) spent = option; }
+    else if ( cheaper(option, free) ) free = option;
   }
-  return free ?? spent;
+  return free ?? spent ?? low;
 }
 
 /**
@@ -228,13 +232,13 @@ export function requestFor(activity, costOverride=null, { attackMode=null }={}) 
   const spellAttacks = spellRule?.attacks ?? 0;
   const inAttack = spellAttacks > 0 && (() => { const c = combatantFor(activity.actor); const b = c ? readBudget(c) : null;
     if ( !b ) return false;
-    if ( spellRule.used && (b.action >= 1) ) return false;
+    if ( (spellRule.used || spellRule.low) && (b.action >= 1) ) return false;
     if ( (b.attacks?.used ?? 0) > 0 ) return b.attacks.used + spellAttacks <= b.attacks.granted;
     return (b.action >= 1) && (attacksPerAction(activity.actor) >= spellAttacks); })();
   const replaces = replacesAttack(item, activity) || inAttack;
   return {
     cost: costOverride ?? costFor(activity),
-    ...(inAttack ? { attackCost: spellAttacks, spellInAttack: spellRule.feature } : {}),
+    ...(inAttack ? { attackCost: spellAttacks, spellInAttack: spellRule.feature, ...(spellRule.low ? { spellInAttackLevel: true } : {}) } : {}),
     weaponAttack: ((activity.type === "attack") && ["weapon", "unarmed"].includes(activity.attack?.type?.classification)) || replaces
       || isUnarmedOption(activity),
     usesSpellSlot: spellSlot,

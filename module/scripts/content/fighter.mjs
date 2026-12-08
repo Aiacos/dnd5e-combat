@@ -40,7 +40,7 @@ export const FIGHTER = Object.freeze({
   // Magie de guerre (Chevalier occulte 7) : « remplacer une des attaques de l'action Attaquer par un tour de magie de Magicien » ;
   // Magie de guerre améliorée (18) : « deux des attaques par un sort de Magicien de niveau 1 ou 2 ».
   "war-magic": { spellsInAttack: { maxLevel: 0, class: "wizard" } },
-  "improved-war-magic": { spellsInAttack: { maxLevel: 2, class: "wizard", attacks: 2 } },
+  "improved-war-magic": { spellsInAttack: { minLevel: 1, maxLevel: 2, class: "wizard", attacks: 2 } },   // §652: "level 1 or level 2", not a cantrip
   // Énergie psionique, Frappe psionique (Guerrier psi 3) : « une fois à chacun de vos tours, juste après avoir touché une cible avec une
   // arme » — proposée au coup, payée par un dé d'énergie psionique, sans coût d'action (la donnée dit « action »).
   // §301 : Champ protecteur — « quand vous ou une créature visible à 9 m subissez des dégâts, votre Réaction et un dé : réduits du dé + Int »

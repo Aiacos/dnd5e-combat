@@ -49,9 +49,11 @@ export function validateExtras(entry, at, errors) {
   // §298 : un sort lancé à la place d'attaques de l'action Attaquer (Magie de guerre).
   if ( "spellsInAttack" in entry ) {
     const s = entry.spellsInAttack;
+    // §652: `minLevel` — Improved War Magic takes a level 1 or 2 spell, not a cantrip.
     if ( !isObject(s) || !Number.isInteger(s.maxLevel) || (s.maxLevel < 0) || (("attacks" in s) && !(Number.isInteger(s.attacks) && (s.attacks > 0)))
-      || (("class" in s) && (typeof s.class !== "string")) || !Object.keys(s).every(k => ["maxLevel", "class", "attacks"].includes(k)) ) {
-      errors.push(`${at}spellsInAttack: { maxLevel, class?, attacks? }`);
+      || (("minLevel" in s) && !(Number.isInteger(s.minLevel) && (s.minLevel >= 0) && (s.minLevel <= s.maxLevel)))
+      || (("class" in s) && (typeof s.class !== "string")) || !Object.keys(s).every(k => ["minLevel", "maxLevel", "class", "attacks"].includes(k)) ) {
+      errors.push(`${at}spellsInAttack: { minLevel?, maxLevel, class?, attacks? }`);
     }
   }
   // §296 : plafond de créatures d'une zone ; réserve de soins ou de PV temporaires à répartir.

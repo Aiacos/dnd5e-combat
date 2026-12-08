@@ -10,15 +10,20 @@
  *  - Fire Bolt first opens the Attack action; a second Fire Bolt is refused with its own reason, a weapon attack is not;
  *  - the « do it anyway » window: given up, nothing spent; forced, counted as the second attack, the card carries the reason and
  *    the GM is alerted.
+ * §652, Improved War Magic: only a level 1 or 2 Wizard spell replaces two attacks (installed English text). Héros with Devouring Blade
+ * (three attacks) and Improved War Magic, after a weapon attack: Ray of Sickness (level 1) is allowed and takes the two attacks left;
+ * Fire Bolt (a cantrip) is refused with its own reason, given up then forced (counted as two attacks, reason on the card, GM alerted).
  */
 import { readFileSync } from "node:fs";
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const LANGS = ["en", "fr", "pt-BR", "it"].map(l => JSON.parse(readFileSync(new URL(`../../module/lang/${l}.json`, import.meta.url), "utf-8")));
-/** The cap's refusal text in every language, cut before the parenthesis (enough to recognise it). */
-const REASONS = LANGS.map(l => l["DND5ECOMBAT.Souci.spellInAttackUsed"]?.split(" (")[0]).filter(Boolean);
-const isReason = text => REASONS.some(r => String(text ?? "").includes(r));
+/** A refusal's text in every language, cut before the parenthesis (enough to recognise it). */
+const reasonOf = key => { const all = LANGS.map(l => l[`DND5ECOMBAT.Souci.${key}`]?.split(" (")[0]).filter(Boolean);
+  return text => all.some(r => String(text ?? "").includes(r)); };
+const isReason = reasonOf("spellInAttackUsed");
+const isLevelReason = reasonOf("spellInAttackLevel");
 
 const PHB = "Compendium.dnd-players-handbook";
 const BLADESINGER = "Compendium.dnd-heroes-faerun.options.Item.hofBldExtraAttac";
@@ -110,6 +115,38 @@ export default {
       return { mid, refused: refusals.length > 0, issues: JSON.stringify(refusals), bolt };
     };
 
+    const issuesOf = async itemId => { const r = await ctx.engine("issues", { tokenId: hero.id, itemId }).catch(() => null); return Array.isArray(r) ? r : [String(r ?? "")].filter(Boolean); };
+    // The do-it-anyway window of a use, given up (`cancel`) or forced (`go`); `reason` recognises the refusal's text.
+    const legality = async (reason, ms=10000) => {
+      for ( const stop = Date.now() + ms; Date.now() < stop; ) {
+        const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1000 }).catch(() => null);
+        const d = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${hero.name}`) || reason(`${w.content ?? w.text ?? ""}`));
+        if ( d ) return d;
+      }
+      return null;
+    };
+    ctx.restore(async () => { const d = await legality(() => false, 300); if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" }).catch(() => {}); });
+    const usages = (messages, reason) => messages.filter(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.overridden ?? []).some(reason));
+    const alerts = (messages, reason) => messages.filter(m => reason(m.flags?.[MODULE_ID]?.gmAlert?.text));
+    const attempt = async (itemId, button, reason) => {
+      const since = await ctx.lastMessageId();
+      // `ctx.use` confirms for the engine by default: here the legality must ask.
+      const using = ctx.use({ tokenId: hero.id, itemId, activityType: "attack", targetTokenIds: [target.id],
+        usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(err => ({ error: err.message }));
+      const d = await legality(reason);
+      if ( !d ) { await using; return { window: null, messages: await ctx.messagesSince(since) }; }
+      const lines = `${d.content ?? d.text ?? ""}`;
+      await ctx.call("answer-dialog", { id: d.id, button });
+      const used = await using;
+      if ( button === "go" ) await settled(used);
+      let messages = [];
+      for ( const stop = Date.now() + ((button === "go") ? 15000 : 2500); Date.now() < stop; await pause(500) ) {
+        messages = await ctx.messagesSince(since);
+        if ( (button === "go") && usages(messages, reason).length && alerts(messages, reason).length ) break;
+      }
+      return { window: d, lines, messages };
+    };
+
     await part("Bladesinger, Wizard cantrip", async () => {
       const r = await attackThenBolt({ source: BLADESINGER, spellClass: "wizard" });
       if ( !r ) return;
@@ -131,7 +168,6 @@ export default {
       const p = await ctx.position(target);
       await ctx.call("move-token", { tokenId: hero.id, x: p.x - grid, y: p.y, elevation: 0 }); await pause(800);
       await startFight([hero, target]);
-      const issuesOf = async itemId => { const r = await ctx.engine("issues", { tokenId: hero.id, itemId }).catch(() => null); return Array.isArray(r) ? r : [String(r ?? "")].filter(Boolean); };
       ctx.expect(!(await issuesOf(bolt)).length, "Fire Bolt first: allowed");
       await settled(await ctx.use({ tokenId: hero.id, itemId: bolt, activityType: "attack", targetTokenIds: [target.id] }));
       await pause(1500);
@@ -143,48 +179,71 @@ export default {
       ctx.expect(second.some(isReason), `a second Fire Bolt: one casting per Attack action (${second.join(" | ")})`);
       ctx.expect(!(await issuesOf(weapon._id)).length, "a weapon attack after the cantrip: allowed");
 
-      // The do-it-anyway window, given up then forced.
-      const legality = async (ms=10000) => {
-        for ( const stop = Date.now() + ms; Date.now() < stop; ) {
-          const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1000 }).catch(() => null);
-          const d = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${hero.name}`) || isReason(`${w.content ?? w.text ?? ""}`));
-          if ( d ) return d;
-        }
-        return null;
-      };
-      ctx.restore(async () => { const d = await legality(300); if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" }).catch(() => {}); });
-      const usages = messages => messages.filter(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.overridden ?? []).some(isReason));
-      const alerts = messages => messages.filter(m => isReason(m.flags?.[MODULE_ID]?.gmAlert?.text));
-      const attempt = async button => {
-        const since = await ctx.lastMessageId();
-        // `ctx.use` confirms for the engine by default: here the legality must ask.
-        const using = ctx.use({ tokenId: hero.id, itemId: bolt, activityType: "attack", targetTokenIds: [target.id],
-          usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(err => ({ error: err.message }));
-        const d = await legality();
-        if ( !d ) { await using; return { window: null, messages: await ctx.messagesSince(since) }; }
-        const lines = `${d.content ?? d.text ?? ""}`;
-        await ctx.call("answer-dialog", { id: d.id, button });
-        const used = await using;
-        if ( button === "go" ) await settled(used);
-        let messages = [];
-        for ( const stop = Date.now() + ((button === "go") ? 15000 : 2500); Date.now() < stop; await pause(500) ) {
-          messages = await ctx.messagesSince(since);
-          if ( (button === "go") && usages(messages).length && alerts(messages).length ) break;
-        }
-        return { window: d, lines, messages };
-      };
-      const giveUp = await attempt("cancel");
+      const giveUp = await attempt(bolt, "cancel", isReason);
       if ( ctx.expect(!!giveUp.window, "second Fire Bolt: the do-it-anyway window opens") ) {
         if ( giveUp.lines ) ctx.expect(isReason(giveUp.lines), `the window gives the reason (${giveUp.lines.replace(/<[^>]+>/g, " ").slice(0, 200)})`);
         b = await budget(hero);
         ctx.expect(b?.attacks?.used === 1, `given up: nothing spent (${JSON.stringify(b?.attacks)})`);
       }
-      const forced = await attempt("go");
+      const forced = await attempt(bolt, "go", isReason);
       if ( !ctx.expect(!!forced.window, "again: the window opens") ) return;
-      ctx.expect(usages(forced.messages).length > 0, "forced: the card carries the reason");
-      ctx.expect(alerts(forced.messages).length > 0, "forced: the GM is alerted with the reason");
+      ctx.expect(usages(forced.messages, isReason).length > 0, "forced: the card carries the reason");
+      ctx.expect(alerts(forced.messages, isReason).length > 0, "forced: the GM is alerted with the reason");
       b = await budget(hero);
       ctx.expect(b?.attacks?.used === 2 && b?.action === 0, `forced: counted as the second attack (${JSON.stringify(b?.attacks)}, action ${b?.action})`);
+    });
+
+    await part("Improved War Magic: a level 1 or 2 spell, not a cantrip (forceable)", async () => {
+      await lend(hero, `${PHB}.classes.Item.phbbrbExtraAttac`);
+      await lend(hero, `${PHB}.classes.Item.phbinvDevouringB`);
+      await lend(hero, `${PHB}.classes.Item.phbftrImprovedWa`);
+      const bolt = await lend(hero, `${PHB}.spells.Item.phbsplFireBolt00`, { "system.method": "atwill", "system.sourceItem": "class:wizard" });
+      const ray = await lend(hero, `${PHB}.spells.Item.phbsplRayofSickn`, { "system.method": "atwill", "system.sourceItem": "class:wizard" });
+      const actor = await ctx.call("get-actor", { actorId: hero.actorId });
+      const weapon = (actor.items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && (i.system?.type?.value !== "natural"));
+      if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+      const p = await ctx.position(target);
+      await ctx.call("move-token", { tokenId: hero.id, x: p.x - grid, y: p.y, elevation: 0 }); await pause(800);
+      await startFight([hero, target]);
+      await settled(await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [target.id] }));
+      await pause(1500);
+      let b = await budget(hero);
+      if ( !ctx.expect(b?.attacks?.granted === 3 && b?.attacks?.used === 1, `the Attack action opens three attacks, one made (${JSON.stringify(b?.attacks)})`) ) return;
+      ctx.expect(!(await issuesOf(ray)).length, "Ray of Sickness (level 1) in place of the two attacks left: allowed");
+      const cantrip = await issuesOf(bolt);
+      ctx.expect(cantrip.some(isLevelReason), `Fire Bolt through Improved War Magic: refused, a level 1 or 2 spell (${cantrip.join(" | ")})`);
+      const giveUp = await attempt(bolt, "cancel", isLevelReason);
+      if ( ctx.expect(!!giveUp.window, "Fire Bolt: the do-it-anyway window opens") ) {
+        if ( giveUp.lines ) ctx.expect(isLevelReason(giveUp.lines), `the window gives the reason (${giveUp.lines.replace(/<[^>]+>/g, " ").slice(0, 200)})`);
+        b = await budget(hero);
+        ctx.expect(b?.attacks?.used === 1, `given up: nothing spent (${JSON.stringify(b?.attacks)})`);
+      }
+      const forced = await attempt(bolt, "go", isLevelReason);
+      if ( !ctx.expect(!!forced.window, "again: the window opens") ) return;
+      ctx.expect(usages(forced.messages, isLevelReason).length > 0, "forced: the card carries the reason");
+      ctx.expect(alerts(forced.messages, isLevelReason).length > 0, "forced: the GM is alerted with the reason");
+      b = await budget(hero);
+      ctx.expect(b?.attacks?.used === 3, `forced: counted as the two attacks left (${JSON.stringify(b?.attacks)})`);
+    });
+
+    await part("Improved War Magic: Ray of Sickness takes two attacks", async () => {
+      await lend(hero, `${PHB}.classes.Item.phbbrbExtraAttac`);
+      await lend(hero, `${PHB}.classes.Item.phbinvDevouringB`);
+      await lend(hero, `${PHB}.classes.Item.phbftrImprovedWa`);
+      const ray = await lend(hero, `${PHB}.spells.Item.phbsplRayofSickn`, { "system.method": "atwill", "system.sourceItem": "class:wizard" });
+      const actor = await ctx.call("get-actor", { actorId: hero.actorId });
+      const weapon = (actor.items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && (i.system?.type?.value !== "natural"));
+      if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+      const p = await ctx.position(target);
+      await ctx.call("move-token", { tokenId: hero.id, x: p.x - grid, y: p.y, elevation: 0 }); await pause(800);
+      await startFight([hero, target]);
+      await settled(await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [target.id] }));
+      await pause(1500);
+      await settled(await ctx.use({ tokenId: hero.id, itemId: ray, activityType: "attack", targetTokenIds: [target.id] }));
+      await pause(1500);
+      const b = await budget(hero);
+      ctx.expect(b?.attacks?.used === 3 && b?.action === 0 && JSON.stringify(b?.spellsInAttack) === JSON.stringify(["improved-war-magic"]),
+        `Ray of Sickness counts as two attacks (${JSON.stringify(b?.attacks)}, action ${b?.action}, ${JSON.stringify(b?.spellsInAttack)})`);
     });
 
     await part("Bladesinger, Sorcerer cantrip (contrary)", async () => {
