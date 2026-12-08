@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1150 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
+1151 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -303,7 +303,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `spellFixes` | 1 | `wand-of-fear` |
 | `spellRecall` | 1 | `boon-of-spell-recall` |
 | `spellSaveDisadvantage` | 1 | `focused-strike` |
-| `spellsInAttack` | 4 | `improved-war-magic`, `mystic-fighting-style`, `valor-extra-attack`, `war-magic` |
+| `spellsInAttack` | 5 | `bladesinger-extra-attack`, `improved-war-magic`, `mystic-fighting-style`, `valor-extra-attack`, `war-magic` |
 | `spellTargets` | 2 | `ring-of-animal-influence`, `trident-of-fish-command` |
 | `stabilizes` | 1 | `healers-kit` |
 | `stableAtZero` | 1 | `umbral-dagger` |

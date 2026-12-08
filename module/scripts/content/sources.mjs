@@ -111,6 +111,10 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // §298 : l'Attaque supplémentaire du Collège de la vaillance porte l'identifiant commun « extra-attack » ; elle permet en plus un tour
   // de magie à la place d'une attaque. Reconnue à part (adapter/turn/turn.mjs lui garde ses deux attaques).
   phbbrdExtraAttac: "valor-extra-attack",
+  // §652 (issue #346, Aiacos): the Bladesinger's Extra Attack (Heroes of Faerûn, `dnd-heroes-faerun`, pack `options`) carries the
+  // common `extra-attack` identifier too, and also lets a Wizard cantrip replace one of the attacks. Id from the issue's reading of
+  // the official item; the module is not installed here, so it was not read on disk.
+  hofBldExtraAttac: "bladesinger-extra-attack",
   // §305 : le Compagnon réanimé de Ravenloft (sans identifiant propre).
   rhwRECompanionqV: "reanimated-companion",
   // Arcana Unleashed (`dnd-arcana-unleashed` 1.0.2, lot 0): documents shipped with an empty `system.identifier` — dnd5e falls

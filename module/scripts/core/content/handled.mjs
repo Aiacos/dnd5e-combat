@@ -19,7 +19,7 @@ export const HANDLED_CODES = Object.freeze([
  */
 export const HANDLED_IDENTIFIERS = Object.freeze({
   "multiattack": "multiattack",
-  "extra-attack": "extraAttack", "valor-extra-attack": "extraAttack", "thirsting-blade": "extraAttack", "devouring-blade": "extraAttack",
+  "extra-attack": "extraAttack", "valor-extra-attack": "extraAttack", "bladesinger-extra-attack": "extraAttack", "thirsting-blade": "extraAttack", "devouring-blade": "extraAttack",
   "unarmed-strike": "unarmedStrike",
   "two-weapon-fighting": "twoWeaponFighting",
   "bardic-inspiration": "inCode", "brutal-strike": "inCode", "crowbar": "inCode", "dispel-magic": "inCode", "dueling": "inCode",

@@ -8,6 +8,10 @@
  */
 
 export const WIZARD = Object.freeze({
+  // §652 (#346): the Bladesinger's Extra Attack (Heroes of Faerûn, level 6) — two attacks with the Attack action, and one of the
+  // Wizard's cantrips with a casting time of an action may be cast in place of one of them (recognised by its source,
+  // content/sources.mjs; adapter/turn/turn.mjs keeps its two attacks).
+  "bladesinger-extra-attack": { spellsInAttack: { maxLevel: 0, class: "wizard" } },
   // §139 : Savoir rituel — « tout sort de votre grimoire qui a l'étiquette Rituel, même non préparé, mais seulement en rituel »
   // (runtime/characters/grimoire.mjs : hors combat, sans emplacement).
   "ritual-adept": { ritualAdept: { class: "wizard" } },

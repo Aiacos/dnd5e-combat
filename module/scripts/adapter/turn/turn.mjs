@@ -295,7 +295,8 @@ export function attacksPerAction(actor) {
   // Lame dévorante (occultiste 12, §29) : l'attaque de plus devient deux.
   if ( has("devouring-blade") ) return 3;
   // §298 : « valor-extra-attack » — l'Attaque supplémentaire du Collège de la vaillance, reconnue par sa source.
-  return (has("extra-attack") || has("valor-extra-attack") || has("thirsting-blade")) ? 2 : 1;
+  // §652 (#346): « bladesinger-extra-attack », the Bladesinger's, recognised the same way.
+  return (has("extra-attack") || has("valor-extra-attack") || has("bladesinger-extra-attack") || has("thirsting-blade")) ? 2 : 1;
 }
 
 /**

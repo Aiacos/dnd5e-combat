@@ -200,7 +200,7 @@ describe("contenu livré", () => {
       "banishing-smite", "banishment", "barbed-hide", "bastion-of-law", "battle-familiar", "beacon-of-hope",
       "bead-of-force", "befuddlement", "beguiling-defenses",
       "beguiling-magic", "beguiling-shot", "beguiling-twist", "bellows-of-strangulation", "belt-of-dwarvenkind", "benign-transposition", "berserker-axe-enchanted", "bestow-curse", "bigbys-hand", "bite",
-      "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "blazing-movement", "blessed-healer", "blessed-strikes",
+      "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "bladesinger-extra-attack", "blazing-movement", "blessed-healer", "blessed-strikes",
       "blessed-strikes-potent-spellcasting", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
       "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
@@ -1108,6 +1108,13 @@ describe("§298 : repasse, lot C3 (coût d'action et budget du tour)", async () 
     for ( const id of ["indomitable", "war-magic", "improved-war-magic", "psionic-power", "sacred-weapon", "valor-extra-attack", "pact-of-the-chain"] ) {
       expect(validateEntry(CONTENT[id], { facts })).toEqual([]);
     }
+  });
+  it("#346: the Bladesinger's Extra Attack (Heroes of Faerûn) takes a Wizard cantrip in place of an attack", () => {
+    expect(SOURCES.hofBldExtraAttac).toBe("bladesinger-extra-attack");
+    expect(CONTENT["bladesinger-extra-attack"]?.spellsInAttack).toEqual({ maxLevel: 0, class: "wizard" });
+    expect(validateEntry(CONTENT["bladesinger-extra-attack"], { facts })).toEqual([]);
+    // The plain Extra Attack shared by every class stays without the cantrip.
+    expect(CONTENT["extra-attack"]?.spellsInAttack).toBeUndefined();
   });
   it("les nouvelles clés sont vérifiées", () => {
     expect(validateEntry({ usageLimits: { Ew70lNTD8dR3vREt: { cost: "gratis" } } })).toHaveLength(1);
