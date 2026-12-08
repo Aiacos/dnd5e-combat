@@ -4,20 +4,22 @@
  * wizard, a player character), both hands full (a weapon and a Shield). The free-hand refusal is read from `api.ui.cell(activity)`.
  *  1. True Strike (S, M: a weapon the caster is proficient with): a proficient dagger in hand passes; a longsword without proficiency
  *     does not.
- *  2. Steel Wind Strike (S, M: a Melee weapon): a dagger passes, a shortbow does not.
- *  3. Conjure Barrage (V, S, M: a Melee or Ranged weapon): a shortbow passes.
+ *  2. Steel Wind Strike (S, M: a Melee weapon): a dagger passes, a longbow does not.
+ *  3. Conjure Barrage and Conjure Volley (V, S, M: a Melee or Ranged weapon): a longbow and a dagger pass; two shields (no weapon) do
+ *     not.
  *  4. Sleep (V, S, M) cast as a Wizard spell, no feature: refused (the weapon is not its Material component).
  *  5. Training in War and Song (Heroes of Faerûn, played only when the module is active): Sleep as a Wizard spell passes with a
- *     proficient longsword; not with a shortbow (Ranged), not with a longsword without proficiency, not when Sleep is a Bard spell.
- *  6. Martial Training (College of Valor): Sleep as a Bard spell passes with a dagger (Simple) and a shortbow (Martial); not with an
- *     improvised weapon, not when Sleep is a Wizard spell.
+ *     proficient longsword or greatsword (Heavy, Two-Handed: only the proficiency the feature grants excludes them); not with a
+ *     longbow (Ranged), not with a longsword without proficiency, not when Sleep is a Bard spell.
+ *  6. Martial Training (College of Valor): Sleep as a Bard spell passes with a dagger (Simple), a longbow (Martial) and a longsword
+ *     without proficiency (none asked); not with an improvised weapon, not when Sleep is a Wizard spell.
  *  7. The refusal stays forceable: Sleep (a Wizard spell, no feature) with a longsword and a shield opens the legality window, which
  *     offers to cast anyway (answered « Do not »: nothing is cast).
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.";
 const SPELLS = { trueStrike: `${PHB}spells.Item.phbsplTrueStrike`, steelWind: `${PHB}spells.Item.phbsplSteelWindS`,
-  barrage: `${PHB}spells.Item.phbsplConjureBar`, sleep: `${PHB}spells.Item.phbsplSleep00000` };
+  barrage: `${PHB}spells.Item.phbsplConjureBar`, volley: `${PHB}spells.Item.phbsplConjureVol`, sleep: `${PHB}spells.Item.phbsplSleep00000` };
 const MARTIAL_TRAINING = `${PHB}classes.Item.phbbrdMartialTra`;
 const WAR_AND_SONG = "Compendium.dnd-heroes-faerun.options.Item.hofBldTrainingin";
 const FREE_HAND = /free hand|main libre/i;
@@ -45,9 +47,11 @@ export default {
       const docs = [w("Bench dagger (§663)", "simpleM", "dagger", 1, ["fin", "lgt", "thr"]),
         w("Bench longsword (§663)", "martialM", "longsword", 1, ["ver"]),
         w("Bench longsword, no proficiency (§663)", "martialM", "longsword", 0, ["ver"]),
-        w("Bench shortbow (§663)", "martialR", "shortbow", 1, ["amm", "two"]),
+        w("Bench longbow (§663)", "martialR", "longbow", 1, ["amm", "hvy", "two"]),
+        w("Bench greatsword (§663)", "martialM", "greatsword", 1, ["hvy", "two"]),
         w("Bench chair leg (§663)", "improv", "", 1),
-        { name: "Bench shield (§663)", type: "equipment", system: { type: { value: "shield", baseItem: "shield" }, armor: { value: 2 }, equipped: false } }];
+        { name: "Bench shield (§663)", type: "equipment", system: { type: { value: "shield", baseItem: "shield" }, armor: { value: 2 }, equipped: false } },
+        { name: "Bench second shield (§663)", type: "equipment", system: { type: { value: "shield", baseItem: "shield" }, armor: { value: 2 }, equipped: false } }];
       for ( const [key, uuid] of Object.entries(A.spells) ) {
         const data = (await fromUuid(uuid))?.toObject();
         if ( !data ) return { missing: uuid };
@@ -59,8 +63,8 @@ export default {
       const id = name => made.find(i => i.name === name)?.id ?? null;
       const spell = key => made.find(i => i.getFlag("${MODULE_ID}", "bench663") === key)?.id ?? null;
       return { held, before, dagger: id("Bench dagger (§663)"), longsword: id("Bench longsword (§663)"),
-        unproficient: id("Bench longsword, no proficiency (§663)"), shortbow: id("Bench shortbow (§663)"), improvised: id("Bench chair leg (§663)"),
-        shield: id("Bench shield (§663)"), trueStrike: spell("trueStrike"), steelWind: spell("steelWind"), barrage: spell("barrage"), sleep: spell("sleep"),
+        unproficient: id("Bench longsword, no proficiency (§663)"), longbow: id("Bench longbow (§663)"), greatsword: id("Bench greatsword (§663)"), improvised: id("Bench chair leg (§663)"),
+        shield: id("Bench shield (§663)"), shield2: id("Bench second shield (§663)"), trueStrike: spell("trueStrike"), steelWind: spell("steelWind"), barrage: spell("barrage"), volley: spell("volley"), sleep: spell("sleep"),
         hof: !!game.modules.get("dnd-heroes-faerun")?.active };`, { spells: SPELLS });
     if ( setup?.missing ) { ctx.expect(false, `the spell ${setup.missing} is installed`); return; }
     if ( !ctx.expect(!!(setup?.dagger && setup?.shield && setup?.sleep), "the bench objects and spells are on the sheet") ) return;
@@ -99,9 +103,13 @@ export default {
     await check("True Strike, longsword without proficiency + shield", setup.unproficient, setup.trueStrike, true);
     // 2. Steel Wind Strike.
     await check("Steel Wind Strike, dagger + shield", setup.dagger, setup.steelWind, false);
-    await check("Steel Wind Strike, shortbow (Ranged) + shield", setup.shortbow, setup.steelWind, true);
+    await check("Steel Wind Strike, longbow (Ranged) + shield", setup.longbow, setup.steelWind, true);
     // 3. Conjure Barrage.
-    await check("Conjure Barrage, shortbow + shield", setup.shortbow, setup.barrage, false);
+    await check("Conjure Barrage, longbow + shield", setup.longbow, setup.barrage, false);
+    await check("Conjure Barrage, dagger (Melee) + shield", setup.dagger, setup.barrage, false);
+    await check("Conjure Barrage, two shields (no weapon)", setup.shield2, setup.barrage, true);
+    await check("Conjure Volley, longbow + shield", setup.longbow, setup.volley, false);
+    await check("Conjure Volley, two shields (no weapon)", setup.shield2, setup.volley, true);
     // 4. Sleep, no feature.
     await check("Sleep (Wizard), no feature, longsword + shield", setup.longsword, setup.sleep, true);
 
@@ -121,7 +129,8 @@ export default {
         ctx.expect(!!read, `the engine reads weaponFocus on the installed item (${JSON.stringify(read)})`);
         await filedAs("wizard");
         await check("Training in War and Song, Sleep (Wizard), proficient longsword + shield", setup.longsword, setup.sleep, false);
-        await check("Training in War and Song, Sleep (Wizard), shortbow (Ranged) + shield", setup.shortbow, setup.sleep, true);
+        await check("Training in War and Song, Sleep (Wizard), proficient greatsword (Heavy, Two-Handed) + shield", setup.greatsword, setup.sleep, false);
+        await check("Training in War and Song, Sleep (Wizard), longbow (Ranged) + shield", setup.longbow, setup.sleep, true);
         await check("Training in War and Song, Sleep (Wizard), longsword without proficiency + shield", setup.unproficient, setup.sleep, true);
         await filedAs("bard");
         await check("Training in War and Song, Sleep (Bard), proficient longsword + shield", setup.longsword, setup.sleep, true);
@@ -134,7 +143,8 @@ export default {
     if ( ctx.expect(!!valor, "Martial Training is lent") ) {
       await filedAs("bard");
       await check("Martial Training, Sleep (Bard), dagger (Simple) + shield", setup.dagger, setup.sleep, false);
-      await check("Martial Training, Sleep (Bard), shortbow (Martial) + shield", setup.shortbow, setup.sleep, false);
+      await check("Martial Training, Sleep (Bard), longsword without proficiency (no proficiency asked) + shield", setup.unproficient, setup.sleep, false);
+      await check("Martial Training, Sleep (Bard), longbow (Martial) + shield", setup.longbow, setup.sleep, false);
       await check("Martial Training, Sleep (Bard), improvised weapon + shield", setup.improvised, setup.sleep, true);
       await filedAs("wizard");
       await check("Martial Training, Sleep (Wizard), dagger + shield", setup.dagger, setup.sleep, true);
