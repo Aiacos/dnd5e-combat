@@ -1,7 +1,7 @@
 // Which damage type a roll deals once chosen — Elemental Adept on Chromatic Orb / Sorcerous Burst (Discord report), Conjure Minor
 // Elementals' bonus 2d8 always acid (Core#321).
 import { describe, it, expect } from "vitest";
-import { rollDamageType, pickedType, adeptModifiers } from "../module/scripts/core/damage/damage-type.mjs";
+import { rollDamageType, pickedType, adeptModifiers, dealtTypes, dealtTypeLists } from "../module/scripts/core/damage/damage-type.mjs";
 
 const ORB = ["acid", "cold", "fire", "lightning", "poison", "thunder"];
 
@@ -53,5 +53,40 @@ describe("adeptModifiers: Elemental Adept treats a 1 as a 2 on each die", () => 
     const mods = ["r1"];
     adeptModifiers(mods);
     expect(mods).toEqual(["r1"]);
+  });
+});
+
+describe("dealtTypes: what a declaration sees an activity deal before the roll (Core#356)", () => {
+  const ORB_POISON = ["acid", "fire", "poison"];
+
+  it("without a pick, every listed type (nothing chosen yet)", () => {
+    expect(dealtTypes([ORB])).toEqual(ORB);
+  });
+
+  it("Chromatic Orb cast as cold no longer deals acid, fire or poison", () => {
+    // The old fact tested the whole list: a "spell that deals acid, fire or poison" bonus matched an Orb cast as cold.
+    expect(ORB.some(t => ORB_POISON.includes(t))).toBe(true);
+    expect(dealtTypes([ORB], "cold")).toEqual(["cold"]);
+    expect(dealtTypes([ORB], "cold").some(t => ORB_POISON.includes(t))).toBe(false);
+    expect(dealtTypes([ORB], "fire")).toEqual(["fire"]);
+  });
+
+  it("only the list that offers the pick takes it; another part keeps its own type", () => {
+    expect(dealtTypeLists([["fire", "thunder"], ["force"]], "thunder")).toEqual([["thunder"], ["force"]]);
+    expect(dealtTypes([["fire", "thunder"], ["force"]], "thunder")).toEqual(["thunder", "force"]);
+  });
+
+  it("a type offered by no list (Psychic Spells) retypes every list, as runtime/areas does", () => {
+    expect(dealtTypeLists([["fire"], ["cold"]], "psychic")).toEqual([["psychic"], ["psychic"]]);
+  });
+
+  it("the weapon step's type is the first list's, after the pick — not the first listed type", () => {
+    expect(dealtTypeLists([["thunder", "fire"]], "fire")[0][0]).toBe("fire");
+    expect(dealtTypeLists([["thunder", "fire"]])[0][0]).toBe("thunder");
+  });
+
+  it("empty lists stay empty, and an empty activity deals nothing", () => {
+    expect(dealtTypes([], "fire")).toEqual([]);
+    expect(dealtTypeLists([[], ["fire", "cold"]], "cold")).toEqual([[], ["cold"]]);
   });
 });

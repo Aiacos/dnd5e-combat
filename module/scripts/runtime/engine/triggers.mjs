@@ -8,7 +8,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../../core/engine/triggers.mjs";
 import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../../adapter/engine/triggers.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
-import { comesFromItemEffect, originItemOf } from "../../adapter/engine/facts.mjs";
+import { comesFromItemEffect, originItemOf, weaponStepType } from "../../adapter/engine/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { resaveAgainst } from "../../adapter/areas/areas.mjs";
 import { seesBetween } from "../../adapter/vision/vision.mjs";
@@ -105,11 +105,14 @@ function onPreRollDamage(config, dialog, message) {
   const targets = (carded.length ? carded : Array.from(game.user.targets).map(t => t.document)).filter(t => (t !== origin) && t.actor);
   if ( !targets.length ) return true;
 
-  // `damageType: "weapon"` : le type de l'arme (première part de dégâts de l'activité, sinon de l'item).
-  const weaponType = activity.damage?.parts?.[0]?.types?.first?.() ?? Array.from(activity.damage?.parts?.[0]?.types ?? [])[0]
-    ?? Array.from(activity.item?.system?.damage?.base?.types ?? [])[0] ?? null;
+  // Core#356 (§661): the type the author picked before the roll (Chromatic Orb: the engine's window, §16.27; runtime/areas/areas.mjs puts it on the
+  // activity's rolls). Declarations read it (`activity.dealsType`), and a `damageType: "weapon"` step deals it when the first part offers
+  // it. dnd5e's own dialog picks after this hook: a roll made through it alone has no pick here, and every listed type counts.
+  const picked = config[MODULE_ID]?.damageType ?? null;
+  // `damageType: "weapon"`: the weapon's type (the activity's first damage part, else the item's).
+  const weaponType = weaponStepType(activity, picked);
   const typeOf = s => (s.damageType === "weapon") ? weaponType : s.damageType;
-  const perTarget = targets.map(target => fire("preDamageRoll", { actor: source, source, target: target.actor, activity, sourceToken: origin, targetToken: target })
+  const perTarget = targets.map(target => fire("preDamageRoll", { actor: source, source, target: target.actor, activity, sourceToken: origin, targetToken: target, pickedType: picked })
     .flatMap(d => stepsOf(d, "damage").filter(s => typeOf(s)).map(s => ({ name: d.name, formula: s.formula, damageType: typeOf(s),
       once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
       key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null }))));

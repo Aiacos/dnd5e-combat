@@ -193,7 +193,7 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   // Arcana lot 9 (Evocation Adept): Hit Point Dice added to the spell's damage.
   const hitDice = await askHitDiceDamage(carrier);
   // Core#321: the type of a bonus part that leaves it to the author.
-  const bonusTypes = await chosenBonusTypes({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier),
+  const bonusTypes = await chosenBonusTypes({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier), pickedType: damageType,
     targetTokens: resolution.targets.map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean) });
   const ours = { ...(times > 1 ? { times } : {}), ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
     ...(dialog ? { dialog } : {}),
@@ -254,7 +254,8 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   // Arcana family 5: a choice that makes the hit a Critical Hit (`crit`, Namer's Needle) is offered only on a hit that isn't one yet, on a
   // target that can be critically hit.
   const optional = ((attackMessage.system?.targets ?? []).length === 1)
-    ? optionalBonusesFor({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage), targetToken: target })
+    ? optionalBonusesFor({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage), targetToken: target,
+      pickedType: damageType })
       .filter(b => !b.crit || (!isCritical && !noCritical)) : [];
   // §516 : la Sauvagerie martiale au choix (réglage « ask »), dans la même fenêtre.
   const hitOptions = await askHitOptions(used.actor, target, sneak, optional, { savage: savageToAsk(used) });
@@ -295,7 +296,7 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const hitDice = await askHitDiceDamage(game.messages.get(origin ?? "") ?? null);
   // Core#321: the type of a bonus part that leaves it to the author (Conjure Minor Elementals).
   const bonusTypes = await chosenBonusTypes({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage),
-    targetTokens: (attackMessage.system?.targets ?? []).map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean),
+    pickedType: damageType, targetTokens: (attackMessage.system?.targets ?? []).map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean),
     accepted: hitOptions.bonuses });
   const ours = { ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
     ...(strikes.length ? { strikes } : {}), ...(smite ? { smite } : {}),
@@ -433,9 +434,9 @@ async function askDamageType(name, types, actor) {
  * asked before the roll, one window per part — runtime/engine/triggers.mjs gives that part this type. Without an answer, the first.
  * @returns {Promise<Record<string, string>>}  Bonus key (`bonusKeyOf`) → chosen type; empty when no part offers a choice.
  */
-async function chosenBonusTypes({ actor, activity, sourceToken, targetTokens, accepted=[] }) {
+async function chosenBonusTypes({ actor, activity, sourceToken, targetTokens, accepted=[], pickedType=null }) {
   const out = {};
-  for ( const choice of bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens }) ) {
+  for ( const choice of bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens, pickedType }) ) {
     if ( choice.ask && !accepted.includes(choice.key) ) continue;   // §223: a part left out of this hit has no type to choose
     out[choice.key] = await askDamageType(choice.name, choice.types, actor);
     console.log(`${MODULE_ID} | ${actor?.name}: ${choice.name} deals ${out[choice.key]} damage`);

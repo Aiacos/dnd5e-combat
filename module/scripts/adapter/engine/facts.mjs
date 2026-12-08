@@ -37,6 +37,7 @@ import { isVanilla } from "../table/vanilla-state.mjs";
 import { wearsArmor } from "../../core/items/armor.mjs";
 import { attackedMatches } from "../../core/attack/attacked-this-turn.mjs";
 import { attackedDuring } from "../attack/attacked-this-turn.mjs";
+import { dealtTypes, dealtTypeLists } from "../../core/damage/damage-type.mjs";
 import { isFamiliarToken, masterOf } from "../summons/familiar.mjs";
 
 /** §484 : ce token se tient-il en lumière vive (torche, sort, jour) ? Sans token : non. */
@@ -439,12 +440,34 @@ function notActedYet(targetToken) {
   return hasNotActedYet({ round: combat.round, turn: combat.turn, targetTurn: (index < 0) ? null : index });
 }
 
-/** Les types de dégâts qu'une activité peut infliger : ses parts, et les dégâts de base de l'arme qu'elle reprend. */
-function damageTypesOf(activity) {
-  const out = new Set();
-  for ( const part of activity?.damage?.parts ?? [] ) for ( const t of part.types ?? [] ) out.add(t);
-  if ( activity?.damage?.includeBase ) for ( const t of activity.item?.system?.damage?.base?.types ?? [] ) out.add(t);
-  return Array.from(out);
+/** The type lists of an activity's damage: each part's, then the base damage of the weapon it takes up. */
+function damageTypeListsOf(activity) {
+  const lists = Array.from(activity?.damage?.parts ?? []).map(part => Array.from(part.types ?? []));
+  if ( activity?.damage?.includeBase ) lists.push(Array.from(activity.item?.system?.damage?.base?.types ?? []));
+  return lists;
+}
+
+/**
+ * The damage types an activity deals. Core#356: once the author picked one before the roll (the engine's window, §16.27), only what that
+ * pick makes the rolls deal (core/damage/damage-type.mjs, `dealtTypes`) — Chromatic Orb cast as cold no longer "deals" acid; without a
+ * pick, every listed type.
+ */
+function damageTypesOf(activity, picked=null) {
+  return dealtTypes(damageTypeListsOf(activity), picked);
+}
+
+/**
+ * Core#356: the type of a `damageType: "weapon"` step — what the activity's first damage list deals (its first part, else the weapon's
+ * base), with the author's pick applied; null without damage.
+ * @param {Activity} activity
+ * @param {string|null} [picked]
+ * @returns {string|null}
+ */
+export function weaponStepType(activity, picked=null) {
+  const lists = damageTypeListsOf(activity).filter(list => list.length);
+  // As before Core#356: the item's base damage, even when the activity does not take it up.
+  if ( !lists.length ) return Array.from(activity?.item?.system?.damage?.base?.types ?? [])[0] ?? null;
+  return dealtTypeLists(lists, picked)[0]?.[0] ?? null;
 }
 
 /** Les vitesses préparées d'un acteur (`movement.speeds` de dnd5e 6, `movement` avant), ou null. */
@@ -568,7 +591,7 @@ export function sharesSpace(a, b) {
   return (p.x < q.x + q.w - eps) && (q.x < p.x + p.w - eps) && (p.y < q.y + q.h - eps) && (q.y < p.y + p.h - eps);
 }
 
-export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null }={}) {
+export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null }={}) {
   const properties = activity?.item?.system?.properties;
   const spellLevel = castLevelKnown(activity, castLevel);
   // « Une attaque au corps à corps » : activité d'attaque de type mêlée, sauf un jet en mode lancé ou à distance
@@ -613,7 +636,8 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §24 : « ses dégâts comptent des dégâts contondants, perforants ou tranchants » (Parade) — les types des parts de l'activité,
     // et ceux de l'arme si elle les reprend. Sans activité connue (pré-contrôle « peut-il réagir ? », runtime/engine/reactions.mjs,
     // `canReactToHit`), on tient pour oui : la vraie fenêtre, elle, connaît l'attaque.
-    "activity.dealsType": types => !activity || damageTypesOf(activity).some(t => [types].flat().includes(t)),
+    // Core#356: with the type the author picked before the roll (`pickedType`: Chromatic Orb cast as fire), only that one.
+    "activity.dealsType": types => !activity || damageTypesOf(activity, pickedType).some(t => [types].flat().includes(t)),
     // Propriété de l'item (clés de dnd5e : "hvy" Lourde, "two" Deux mains, "fin" Finesse, "sil" Argentée…).
     "activity.hasProperty": id => (properties?.has?.(id) ?? properties?.includes?.(id)) === true,
     // Un état, ou l'un d'une liste (`["grappled", "restrained"]`) : la forme que donne l'en-tête de core/engine/triggers.mjs.

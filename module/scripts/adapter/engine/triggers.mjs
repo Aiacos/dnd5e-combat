@@ -311,16 +311,17 @@ export const bonusKeyOf = d => d.identifier ?? d.name;
  * cold, fire or lightning) and hold against at least one of these targets — the engine asks which type before the roll
  * (adapter/engine/messages.mjs), runtime/engine/triggers.mjs puts it on the part. Same declarations as `matching` reads at that moment: the author's
  * items, the effects they carry, and their summoner's.
- * @param {{actor: Actor, activity: Activity, sourceToken: TokenDocument|null, targetTokens: TokenDocument[]}} context
+ * @param {{actor: Actor, activity: Activity, sourceToken: TokenDocument|null, targetTokens: TokenDocument[], pickedType?: string|null}} context
+ *   `pickedType`: the activity's damage type the author picked before (Core#356, `activity.dealsType`).
  * @returns {Array<{key: string, name: string, types: string[], ask: boolean}>}  `ask`: a part the author may also leave out (§223).
  */
-export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens }) {
+export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens, pickedType=null }) {
   if ( !actor || !activity ) return [];
   const declarations = [...declarationsOf(actor), ...declarationsOfEffects(actor), ...summonerDeclarations(actor)];
   const out = new Map();
   for ( const targetToken of targetTokens ?? [] ) {
     if ( !targetToken?.actor ) continue;
-    const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken });
+    const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
     for ( const d of select(declarations, "preDamageRoll", facts) ) {
       const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
       if ( (types.length > 1) && !out.has(bonusKeyOf(d)) ) out.set(bonusKeyOf(d), { key: bonusKeyOf(d), name: d.name, types, ask: !!d.ask });
@@ -332,13 +333,13 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
 /**
  * §223 (#12) : les dégâts bonus `preDamageRoll` que l'auteur choisit de mettre ou non sur ce coup (`ask`, Frappe effroyable) — ceux
  * dont la condition tient contre cette cible, pas encore pris à ce tour, et dont l'activité qui en tient le compte a encore une
- * utilisation. Sans cible, aucun.
+ * utilisation. Sans cible, aucun. Core#356: `pickedType`, the activity's damage type the author picked before, for `activity.dealsType`.
  * @returns {Array<{key: string, name: string, formula: string, damageType: string|null, uses: Activity|null, left: number,
  *   crit?: true}>}  `crit`: the choice makes the hit a Critical Hit (step `crit`), no damage part.
  */
-export function optionalBonusesFor({ actor, activity, sourceToken, targetToken }) {
+export function optionalBonusesFor({ actor, activity, sourceToken, targetToken, pickedType=null }) {
   if ( !actor || !targetToken?.actor ) return [];
-  const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken });
+  const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
   const out = [];
   for ( const d of select(declarationsOf(actor), "preDamageRoll", facts) ) {
     if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
