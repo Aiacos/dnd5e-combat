@@ -231,51 +231,52 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. spell weapon: neighbours not told
 3. summon: ends on Incapacitated _(MJ)_
 4. summon: not removed with its dead caster _(MJ)_
-5. mount: fall on a condition not checked _(MJ)_
-6. creatureDefeated not announced _(MJ)_
-7. True Strike: attack not offered
-8. cover preview: not refreshed after a cover status
-9. premium data: item not fixed when an effect is added _(MJ)_
-10. "suffers a condition" window not opened _(MJ)_
-11. lose one reaction: budget not reduced _(MJ)_
-12. Warding Bond: foreign damage sharing not disarmed _(MJ)_
-13. vision: sources to rebuild
-14. vision: declared senses to read again
-15. area: not tied to its caster's mark _(MJ)_
-16. banishment: target not removed from the scene _(MJ)_
-17. auras: recalculation requested
-18. emanation on death _(MJ)_
-19. regeneration: automatic Dead removed _(MJ)_
-20. Quivering Palm: one creature at a time _(MJ)_
-21. feat effect not synced _(MJ)_
-22. effect end when Incapacitated: not played _(MJ)_
-23. features held by Rage not synced _(MJ)_
-24. Rage: end on condition not evaluated _(MJ)_
-25. swallow: effect not tracked _(MJ)_
-26. grapple: does it still hold? _(MJ)_
-27. grapple: grappler's mark _(MJ)_
-28. grapple: only one creature at a time not enforced _(MJ)_
-29. Prone: crawl mode not set or not removed _(MJ)_
-30. climbing: fall not triggered _(MJ)_
-31. fall: not triggered automatically _(MJ)_
-32. burning: flammable zone not ignited on catching fire _(MJ)_
-33. effect origins not loaded
-34. chosen origin of an effect: not asked _(MJ)_
-35. Exhaustion: level not raised by an item effect _(MJ)_
-36. Blink: permanent Ethereal not removed _(MJ)_
-37. Levitate: not lifted _(MJ)_
-38. passive perception _(MJ)_
-39. hearing: ranges to read again
-40. enchanted weapon: light not updated _(MJ)_
-41. invisibility: not suspended _(MJ)_
-42. Wild Shape: end if Incapacitated _(MJ)_
-43. floating texts: effect
-44. perception: Devil's Sight or blind hearing not granted after an update
-45. perception: hearing mark not drawn
-46. perception: display not refreshed
-47. ethereal: view not updated
-48. ethereal: movement action not switched _(MJ)_
-49. sneak: cones redrawn
+5. follow: a follower that falls stops following
+6. mount: fall on a condition not checked _(MJ)_
+7. creatureDefeated not announced _(MJ)_
+8. True Strike: attack not offered
+9. cover preview: not refreshed after a cover status
+10. premium data: item not fixed when an effect is added _(MJ)_
+11. "suffers a condition" window not opened _(MJ)_
+12. lose one reaction: budget not reduced _(MJ)_
+13. Warding Bond: foreign damage sharing not disarmed _(MJ)_
+14. vision: sources to rebuild
+15. vision: declared senses to read again
+16. area: not tied to its caster's mark _(MJ)_
+17. banishment: target not removed from the scene _(MJ)_
+18. auras: recalculation requested
+19. emanation on death _(MJ)_
+20. regeneration: automatic Dead removed _(MJ)_
+21. Quivering Palm: one creature at a time _(MJ)_
+22. feat effect not synced _(MJ)_
+23. effect end when Incapacitated: not played _(MJ)_
+24. features held by Rage not synced _(MJ)_
+25. Rage: end on condition not evaluated _(MJ)_
+26. swallow: effect not tracked _(MJ)_
+27. grapple: does it still hold? _(MJ)_
+28. grapple: grappler's mark _(MJ)_
+29. grapple: only one creature at a time not enforced _(MJ)_
+30. Prone: crawl mode not set or not removed _(MJ)_
+31. climbing: fall not triggered _(MJ)_
+32. fall: not triggered automatically _(MJ)_
+33. burning: flammable zone not ignited on catching fire _(MJ)_
+34. effect origins not loaded
+35. chosen origin of an effect: not asked _(MJ)_
+36. Exhaustion: level not raised by an item effect _(MJ)_
+37. Blink: permanent Ethereal not removed _(MJ)_
+38. Levitate: not lifted _(MJ)_
+39. passive perception _(MJ)_
+40. hearing: ranges to read again
+41. enchanted weapon: light not updated _(MJ)_
+42. invisibility: not suspended _(MJ)_
+43. Wild Shape: end if Incapacitated _(MJ)_
+44. floating texts: effect
+45. perception: Devil's Sight or blind hearing not granted after an update
+46. perception: hearing mark not drawn
+47. perception: display not refreshed
+48. ethereal: view not updated
+49. ethereal: movement action not switched _(MJ)_
+50. sneak: cones redrawn
 
 ### `createActor`
 
@@ -1251,51 +1252,53 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. concentration disabled: not ended _(MJ)_
 2. spell weapon: expired trace not removed _(MJ)_
 3. summon: ends on Incapacitated _(MJ)_
-4. Warding Bond: foreign damage sharing not disarmed _(MJ)_
-5. vision: sources to rebuild
-6. vision: declared senses to read again
-7. feat effect not synced _(MJ)_
-8. features held by Rage not synced _(MJ)_
-9. grapple: does it still hold? _(MJ)_
-10. grapple: grappler's mark _(MJ)_
-11. Prone: crawl mode not set or not removed _(MJ)_
-12. climbing: fall not triggered _(MJ)_
-13. fall: not triggered automatically _(MJ)_
-14. hearing: ranges to read again
-15. enchanted weapon: light not updated _(MJ)_
-16. invisibility: not restored _(MJ)_
-17. light source: not burnt out _(MJ)_
-18. floating texts: effect
-19. perception: Devil's Sight or blind hearing not granted after an update
-20. perception: hearing mark not drawn
-21. perception: display not refreshed
-22. ethereal: view not updated
-23. ethereal: movement action not switched _(MJ)_
-24. sneak: cones redrawn
+4. follow: a follower that falls stops following
+5. Warding Bond: foreign damage sharing not disarmed _(MJ)_
+6. vision: sources to rebuild
+7. vision: declared senses to read again
+8. feat effect not synced _(MJ)_
+9. features held by Rage not synced _(MJ)_
+10. grapple: does it still hold? _(MJ)_
+11. grapple: grappler's mark _(MJ)_
+12. Prone: crawl mode not set or not removed _(MJ)_
+13. climbing: fall not triggered _(MJ)_
+14. fall: not triggered automatically _(MJ)_
+15. hearing: ranges to read again
+16. enchanted weapon: light not updated _(MJ)_
+17. invisibility: not restored _(MJ)_
+18. light source: not burnt out _(MJ)_
+19. floating texts: effect
+20. perception: Devil's Sight or blind hearing not granted after an update
+21. perception: hearing mark not drawn
+22. perception: display not refreshed
+23. ethereal: view not updated
+24. ethereal: movement action not switched _(MJ)_
+25. sneak: cones redrawn
 
 ### `updateActor`
 
 1. piloted object: spell ends at 0 HP _(MJ)_
 2. Dead / Unconscious / Stable not applied or not removed _(MJ)_
 3. second phase not played _(MJ)_
-4. mount: fall at 0 HP not checked _(MJ)_
-5. vision: sources to rebuild
-6. auras: recalculation requested
-7. Undead Fortitude: saving throw not rolled _(MJ)_
-8. feat effect not synced _(MJ)_
-9. rise at 0 Hit Points not played _(MJ)_
-10. Bloodied / drop to 0 windows not opened _(MJ)_
-11. effect end at 0 HP: not played _(MJ)_
-12. Relentless Rage not played _(MJ)_
-13. knocked out: not woken up _(MJ)_
-14. armor training: shield AC not updated _(MJ)_
-15. granted speed not synced _(MJ)_
-16. hearing: ranges to read again
-17. Wild Shape: end at 0 Hit Points _(MJ)_
-18. floating texts: hit points changed by the engine
-19. perception: Devil's Sight or blind hearing not granted after an update
-20. weapon mastery window not refreshed
-21. sneak: cones redrawn
+4. follow: a follower that dies stops following
+5. mount: fall at 0 HP not checked _(MJ)_
+6. vision: sources to rebuild
+7. auras: recalculation requested
+8. Undead Fortitude: saving throw not rolled _(MJ)_
+9. feat effect not synced _(MJ)_
+10. rise at 0 Hit Points not played _(MJ)_
+11. Bloodied / drop to 0 windows not opened _(MJ)_
+12. effect end at 0 HP: not played _(MJ)_
+13. Relentless Rage not played _(MJ)_
+14. knocked out: not woken up _(MJ)_
+15. armor training: shield AC not updated _(MJ)_
+16. granted speed not synced _(MJ)_
+17. hearing: ranges to read again
+18. Wild Shape: end at 0 Hit Points _(MJ)_
+19. floating texts: hit points changed by the engine
+20. perception: Devil's Sight or blind hearing not granted after an update
+21. weapon mastery window not refreshed
+22. sneak: cones redrawn
 
 ### `updateAmbientLight`
 

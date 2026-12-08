@@ -20,11 +20,18 @@
  * MJ le déplace) — les pas du suivi se reconnaissent à la marque `follow` que porte leur opération de déplacement ; le
  * token suivi qui disparaît. En combat, on ne suit pas — chacun joue son tour — et le suivi reprend après, au prochain
  * déplacement du meneur.
+ *
+ * §656: a creature that cannot move (dead, dnd5e's `noMovement` conditions, Speed 0: `core/movement/follow.mjs`) does not follow.
+ * The order is a forceable refusal ("do it anyway", the GM alerted); a forced reason is remembered on the order (`forced`). A follower
+ * that comes to be unable to move for another reason (falls unconscious, dies) drops the order, with a notice.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { footprintDistance } from "../../core/spells/orders.mjs";
 import { footprintOf, continuedFlags } from "../../adapter/movement/movement.mjs";
+import { blockerKey, followHolds } from "../../core/movement/follow.mjs";
+import { followBlockerOf, statusName } from "../../adapter/movement/follow.mjs";
+import { askAnyway } from "../turn/turn.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { joinToken, followTrail } from "../engine/actions.mjs";
 import { route } from "../router.mjs";
@@ -59,10 +66,27 @@ export function canFollow(follower, leader) {
   return true;
 }
 
-export async function follow(follower, leader) {
+/** §656: the sentence that says why `token` cannot follow, or null. */
+export function followRefusal(token) {
+  const blocker = followBlockerOf(token);
+  if ( !blocker ) return null;
+  return loc(`Suivi.Empeche.${blocker.key}`, { name: token.name, condition: blocker.status ? statusName(blocker.status) : "" });
+}
+
+/**
+ * Gives `follower` the order to follow `leader`. §656: a follower that cannot move gets the "do it anyway" window (the GM is alerted
+ * when forced); `force`: go past it without a window (the test API, which does not answer windows).
+ */
+export async function follow(follower, leader, { force=false }={}) {
   if ( !canFollow(follower, leader) ) return false;
+  const blocker = followBlockerOf(follower);
+  if ( blocker && !force ) {
+    const title = loc("Suivi.Titre", { name: follower.name, leader: leader.name });
+    if ( !(await askAnyway(title, [followRefusal(follower)], { actor: follower.actor, token: follower })) ) return false;
+    if ( !canFollow(follower, leader) ) return false;
+  }
   trails.delete(follower.id);
-  await follower.setFlag(MODULE_ID, FLAG, { leader: leader.id, by: game.user.id });
+  await follower.setFlag(MODULE_ID, FLAG, { leader: leader.id, by: game.user.id, ...(blocker ? { forced: [blockerKey(blocker)] } : {}) });
   notice(follower, loc("Suivi.Debut", { name: leader.name }), "prompt");
   log(`${follower.name} follows ${leader.name}`);
   schedule(follower);
@@ -106,6 +130,7 @@ async function step(follower) {
   if ( !order || (order.by !== game.user.id) || !follower.parent ) return;
   const leader = leaderOf(follower);
   if ( !leader ) return unfollow(follower, { silent: true });
+  if ( await stoppedByState(follower) ) return;
   // En combat, chacun joue son tour : le suivi attend (et la piste d'avant ne vaut plus).
   if ( game.combat?.started && follower.actor && combatantFor(follower.actor) ) { trails.delete(follower.id); return; }
   if ( walking.has(follower.id) ) { again.add(follower.id); return; }
@@ -167,6 +192,40 @@ function onUpdateToken(token, changes, options) {
   }
 }
 
+/**
+ * §656: the follower can no longer move for a reason that was not forced (it fell unconscious, died, was grappled): the order drops, and
+ * whoever gave it is told why. On the client of the user who gave the order. Returns true when the order dropped.
+ */
+async function stoppedByState(follower) {
+  const order = orderOf(follower);
+  if ( !order || (order.by !== game.user.id) ) return false;
+  const blocker = followBlockerOf(follower);
+  if ( followHolds(blocker, order.forced) ) return false;
+  const leader = leaderOf(follower);
+  const reason = followRefusal(follower);
+  await unfollow(follower, { silent: true });
+  notice(follower, loc("Suivi.Arret", { name: leader?.name ?? "", reason }), "prompt");
+  log(`${follower.name} stops following ${leader?.name ?? "anyone"}: ${blockerKey(blocker)}`);
+  return true;
+}
+
+/** The follower tokens of this actor, on this client's scenes, whose order this user gave. */
+function ownOrdersOf(actor) {
+  if ( !actor || (actor.documentName !== "Actor") ) return [];
+  const tokens = actor.isToken ? [actor.token] : (actor.getActiveTokens?.(false, true) ?? []);
+  return tokens.filter(t => t && (orderOf(t)?.by === game.user.id));
+}
+
+/**
+ * §656: a follower's creature changed (an effect added, HP written): check it can still move. Deferred a moment: the actor's statuses
+ * and speeds are prepared once the change is in.
+ */
+function onFollowerChanged(actor) {
+  for ( const follower of ownOrdersOf(actor) ) {
+    setTimeout(() => stoppedByState(follower).catch(err => console.warn(`${MODULE_ID} | checking follow of ${follower.name}`, err)), 50);
+  }
+}
+
 /** Le meneur retiré de la scène : l'ordre de ses suiveurs tombe (chez celui qui l'a donné). */
 function onDeleteToken(token) {
   for ( const follower of followersOf(token) ) {
@@ -178,4 +237,7 @@ export function registerFollow() {
   route("moveToken", onMoveToken, { label: "follow: the leader's path" });
   route("updateToken", onUpdateToken, { label: "follow: the leader moved" });
   route("deleteToken", onDeleteToken, { label: "follow: the leader is gone" });
+  route("createActiveEffect", effect => onFollowerChanged(effect.target ?? effect.parent), { label: "follow: a follower that falls stops following" });
+  route("updateActiveEffect", effect => onFollowerChanged(effect.target ?? effect.parent), { label: "follow: a follower that falls stops following" });
+  route("updateActor", actor => onFollowerChanged(actor), { label: "follow: a follower that dies stops following" });
 }

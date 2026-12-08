@@ -16,7 +16,7 @@ import { jumpTo, moveTo, movementCap, selfTeleportOf, teleportTo, afterTeleport,
 import { dismissFamiliar, recallFamiliar, recallRefusal, canPocket, canRecall } from "../summons/familiar.mjs";
 import { pocketOf, isFamiliarToken, emptyPocket } from "../../adapter/summons/familiar.mjs";
 import { basicActionOf } from "../../adapter/turn/basics.mjs";
-import { leaderOf, followersOf, follow as followIntent, unfollow as unfollowIntent } from "../movement/follow.mjs";
+import { leaderOf, followersOf, followRefusal, follow as followIntent, unfollow as unfollowIntent } from "../movement/follow.mjs";
 import { dismount, mountIssues, mountState, mountUp } from "../summons/mount.mjs";
 import { opportunityThreats, lastOpportunityMisses } from "../engine/reactions.mjs";
 import { sleep } from "../shared.mjs";
@@ -132,9 +132,17 @@ export async function takeStairs({ tokenId, point, levelId }) {
   return { before, after: positionJson(token), viewedLevel: canvas.level?.id ?? null, newWindows: windows().filter(w => !opened.has(w.id)) };
 }
 
-/** §41.3 : l'ordre de suivre, de ne plus suivre, et qui suit qui. */
-export async function follow({ followerId, leaderId }) {
-  return { following: await followIntent(viewedToken({ tokenId: followerId }), viewedToken({ tokenId: leaderId })) };
+/**
+ * §41.3 : l'ordre de suivre, de ne plus suivre, et qui suit qui. §656: `force` goes past a refusal without the window; `wait: false`
+ * returns at once (`{ started, refusal }`), leaving the "do it anyway" window open for the scenario to answer.
+ */
+export async function follow({ followerId, leaderId, force=false, wait=true }) {
+  const follower = viewedToken({ tokenId: followerId });
+  const leader = viewedToken({ tokenId: leaderId });
+  const going = followIntent(follower, leader, { force });
+  if ( wait ) return { following: await going };
+  going.catch(err => console.warn(`${MODULE_ID} | test follow`, err));
+  return { started: true, refusal: followRefusal(follower) };
 }
 
 /** Le token `tokenId` (scène affichée) cesse de suivre son meneur (§41.3) → `{ stopped }`. */
