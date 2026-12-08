@@ -28,6 +28,7 @@ import { shownActivityOf, usesHolderOf } from "../../adapter/turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { castOfDamageRoll, spendInCast, spentInCast } from "../../adapter/spells/once-per-cast.mjs";
 import { pickedType } from "../../core/damage/damage-type.mjs";
+import { removalWaits } from "../../core/effects/effect-ends.mjs";
 
 /**
  * L'activité de sauvegarde à rejouer : celle d'où vient l'effet, ou, pour un effet posé par une attaque dont la sauvegarde est
@@ -209,7 +210,10 @@ function turnMoment(moment, combatant, turnKey=null) {
       if ( d.via === null ) return selfDamage(d, token, moment);
       // §42.2 : « à la fin de son PROCHAIN tour » — un effet que le moteur fait tomber lui-même (`remove`) et qui a été posé
       // pendant ce tour-ci attend le suivant (`placedOn`, noté à la pose : runtime/spells/cantrips.mjs).
-      if ( turnKey && stepsOf(d, "remove").length && ((await fromUuid(d.effect ?? ""))?.getFlag?.(MODULE_ID, "placedOn") === turnKey) ) return;
+      // #351: a `remove` marked `currentTurn` ends with the turn it was placed in (Steady Aim: "on the current turn").
+      const removes = stepsOf(d, "remove");
+      if ( removes.length && removalWaits({ turnKey, currentTurn: removes.some(s => s.currentTurn === true),
+        placedOn: turnKey ? ((await fromUuid(d.effect ?? ""))?.getFlag?.(MODULE_ID, "placedOn") ?? null) : null }) ) return;
       // Sauvegarde répétée et dégâts du porteur ensemble : les dégâts ne valent que si la sauvegarde est ratée (Épine de
       // Par exemple : une sauvegarde à chaque début de tour, 1d6 dégâts si elle échoue ; §19.6) — ils
       // voyagent avec la carte de sauvegarde, que la résolution applique (runtime/engine/engine.mjs, `resave.onFail`).

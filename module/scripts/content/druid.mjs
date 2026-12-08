@@ -96,7 +96,7 @@ export const DRUID = Object.freeze({
     trace: { activity: "dnd5eactivity000", show: true },
     triggers: [
       { on: "preAttackRoll", via: "effect", if: { "source.hasEffect": "moonlight-step" }, do: [{ type: "advantage" }, { type: "consume", side: "source" }] },
-      { on: "endOfTurn", via: "effect", do: [{ type: "remove" }] }   // « avant la fin de ce tour », comme Visée stable (§20)
+      { on: "endOfTurn", via: "effect", do: [{ type: "remove", currentTurn: true }] }   // "before the end of this turn", like Steady Aim (#351)
     ]
   }
 });

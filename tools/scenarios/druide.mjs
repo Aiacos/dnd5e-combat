@@ -3,6 +3,7 @@
  * joueurs, Fureur élémentaire (et sa version améliorée), Foulée sélène et Courroux des mers ; le Bandit reçoit 300 PV. Vérifie :
  *  - Attaques primitives : +1d8 de feu au premier coup d'arme du tour, pas au second ; 2d8 avec Fureur élémentaire améliorée ;
  *  - Foulée sélène : l'attaque suivante a l'Avantage, la marque consommée (l'attaque d'après, non) ;
+ *  - Foulée sélène inutilisée (#351) : l'effet tombe à la fin du tour du druide ;
  *  - Courroux des mers : une sauvegarde de Constitution ratée repousse le Bandit de 15 ft (trois cases) ; Manuel 3.0.0 : la manifestation
  *    enchaîne la sauvegarde sans seconde action Bonus, sur soi ou (niveau 14) autour d'une autre créature (§438).
  * Remet positions, PV, états ; retire les items prêtés.
@@ -126,6 +127,23 @@ export default {
       ctx.expect(/adv|kh/.test(after.formula), `attaque suivante : ${after.formula}`);
       const again = await swing();
       ctx.expect(!/adv|kh/.test(again.formula), `celle d'après (marque consommée) : ${again.formula}`);
+      await unlend(step);
+    });
+
+    // #351: "before the end of this turn" — unused, the mark falls at the end of the druid's turn, nothing left for the next one.
+    await part("Foulée sélène inutilisée : tombe à la fin du tour (#351)", async () => {
+      const step = await lend("phbdrdMoonlightS");
+      await tough(); await place(bandit, g.x + grid, g.y);
+      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      const u = await ctx.use({ tokenId: hero.id, itemId: step, activityId: "dnd5eactivity000", usageConfig: { [MODULE_ID]: { confirmed: true } } });
+      await ctx.settle(u.usageMessageId, { timeoutMs: 15000 }).catch(() => null);
+      await pause(2000);
+      const marked = async () => (await ctx.call("get-actor", { actorId: hero.actorId })).effects?.some(e => /Foulée sélène|Moonlight/i.test(e.name));
+      ctx.expect(await marked(), "le Guerrier porte l'effet de la Foulée sélène");
+      await ctx.nextTurn();
+      await pause(2500);
+      ctx.expect((await current()) === bandit.id, "au tour du Bandit");
+      ctx.expect(!(await marked()), "l'effet tombe à la fin du tour du Guerrier, sans attaque");
       await unlend(step);
     });
 

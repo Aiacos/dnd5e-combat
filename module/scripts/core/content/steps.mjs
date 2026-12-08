@@ -246,6 +246,10 @@ export function validateTrigger(declaration, at, facts, errors) {
       }
       if ( isObject(s) && (s.type === "resave") && (!resave || (d.via !== "effect")) ) errors.push(`${at}.do: "resave" requires moments among ${RESAVE_MOMENTS.join(", ")} and via: "effect"`);
       if ( isObject(s) && (s.type === "remove") && (!bearer || (d.via !== "effect")) ) errors.push(`${at}.do: "remove" requires bearer moments (${BEARER_MOMENTS.join(", ")}) and via: "effect"`);
+      // #351: `currentTurn` — the effect ends with the turn it was placed in, not the next one; only at the end of a turn.
+      if ( isObject(s) && (s.type === "remove") && ("currentTurn" in s) && ((s.currentTurn !== true) || !d.on.includes("endOfTurn")) ) {
+        errors.push(`${at}.do: "remove" currentTurn must be true, with endOfTurn among the moments`);
+      }
       // §34 : le Désavantage peut aussi venir d'une réaction avant le jet (Esquive des ombres, Éclat protecteur).
       const preAttackReaction = d.on.some(m => PRE_ATTACK_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
       // Arcana lot 9: Advantage given by a reaction before an attack roll (Prescient Intervention on an ally, Trip on one's own attack),

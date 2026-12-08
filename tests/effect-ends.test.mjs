@@ -4,7 +4,7 @@
  * round 1, tenait un round entier et ne tombait qu'à la fin de son tour du round 2.
  */
 import { describe, it, expect } from "vitest";
-import { effectEndsNow } from "../module/scripts/core/effects/effect-ends.mjs";
+import { effectEndsNow, removalWaits } from "../module/scripts/core/effects/effect-ends.mjs";
 import { EFFECT_ENDS } from "../module/scripts/core/content/enums.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
@@ -48,5 +48,31 @@ describe("le contenu", () => {
   it("`searing-vengeance` : ses effets tombent à la fin du tour en cours", () => {
     const ends = CONTENT["searing-vengeance"].effectEnds;
     expect(ends).toEqual({ KOXCayzftTFF9Kam: "currentTurnEnd", "4odkdDU1wBQrCMJ1": "currentTurnEnd" });
+  });
+});
+
+// #351: Steady Aim unused — "Advantage on your next attack roll on the current turn". Its trace waited for the end of the Rogue's NEXT
+// turn (the rule of Melf's Acid Arrow) and gave Advantage to the first attack of that turn.
+describe("removalWaits (#351)", () => {
+  it("an effect placed during the ending turn waits for the next one, unless the remove says currentTurn", () => {
+    expect(removalWaits({ turnKey: "c1-r1-t0", placedOn: "c1-r1-t0" })).toBe(true);
+    expect(removalWaits({ turnKey: "c1-r1-t0", placedOn: "c1-r1-t0", currentTurn: true })).toBe(false);
+  });
+  it("placed in an earlier turn, or not an end of turn: no wait", () => {
+    expect(removalWaits({ turnKey: "c1-r2-t0", placedOn: "c1-r1-t0" })).toBe(false);
+    expect(removalWaits({ turnKey: null, placedOn: "c1-r1-t0" })).toBe(false);
+    expect(removalWaits({ turnKey: "c1-r1-t0", placedOn: null })).toBe(false);
+  });
+  it("Steady Aim and Moonlight Step end with the current turn; Melf's Acid Arrow still waits", () => {
+    const removeOf = id => CONTENT[id].triggers.filter(t => t.on === "endOfTurn").flatMap(t => t.do).find(s => s.type === "remove");
+    expect(removeOf("steady-aim").currentTurn).toBe(true);
+    expect(removeOf("moonlight-step").currentTurn).toBe(true);
+    expect(removeOf("melfs-acid-arrow").currentTurn).toBeUndefined();
+  });
+  it("the schema: currentTurn is true, at endOfTurn only", () => {
+    const entry = (on, step) => ({ triggers: [{ on, via: "effect", do: [step] }] });
+    expect(validateEntry(entry("endOfTurn", { type: "remove", currentTurn: true }))).toEqual([]);
+    expect(validateEntry(entry("startOfTurn", { type: "remove", currentTurn: true }))).not.toEqual([]);
+    expect(validateEntry(entry("endOfTurn", { type: "remove", currentTurn: "yes" }))).not.toEqual([]);
   });
 });

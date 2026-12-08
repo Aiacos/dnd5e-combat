@@ -1367,6 +1367,8 @@
  *   `margin: { min?, max? }` sur une étape d'issue       seulement si la cible a raté de `min` ou plus (Chaîne : À terre à 5)
  *   { type: "remove" }                                   l'effet qui porte la déclaration tombe (§16, B8 : Sommeil,
  *                                                        Motif hypnotique cessent sur dégâts ; avec `via: "effect"`)
+ *   { type: "remove", currentTurn: true }                #351: at endOfTurn, the effect ends with the very turn it was placed in
+ *                                                        ("on the current turn": Steady Aim); without it, it waits for the next
  *   { type: "attackBonus", formula }                     ajoutée au jet d'attaque (« -1d4 » : Voile défensif, §16.46 ;
  *                                                        moment preAttackRoll)
  *   { type: "advantage" } · { type: "disadvantage" }     une raison d'avantage ou de désavantage à l'attaque

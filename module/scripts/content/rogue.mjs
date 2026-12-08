@@ -42,7 +42,8 @@ export const ROGUE = Object.freeze({
     trace: { activity: "VGVYnecMRcu0f5Sq", show: true },
     triggers: [
       { on: "preAttackRoll", via: "effect", if: { "source.hasEffect": "steady-aim" }, do: [{ type: "advantage" }, { type: "consume", side: "source" }] },
-      { on: "endOfTurn", via: "effect", do: [{ type: "remove" }] }
+      // #351: "on the current turn" — the unused trace ends with the turn it was placed in.
+      { on: "endOfTurn", via: "effect", do: [{ type: "remove", currentTurn: true }] }
     ]
   },
 

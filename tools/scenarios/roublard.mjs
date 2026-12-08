@@ -10,6 +10,7 @@
  *  - Repli : la moitié de la Vitesse en plus au budget, et Se désengager ;
  *  - Ruse : Se désengager et Foncer par une action Bonus ;
  *  - Visée appliquée : Vitesse à 0, puis l'arc court tire avec l'Avantage (Attaque sournoise sans allié), la trace tombe ;
+ *  - Visée appliquée inutilisée (#351) : la trace tombe à la fin du tour du Roublard, sans Avantage au tour suivant ;
  *  - Esquive totale : Mains brûlantes de l'Ensorceleur sur le Roublard — 0 sur une réussite, la moitié sur un échec ;
  *  - Insaisissable : le Roublard Entravé n'est pas attaqué avec l'Avantage (il l'est sans la capacité) ;
  *  - Assassinat : au premier round, le Bandit qui n'a pas joué est attaqué avec l'Avantage, et l'Attaque sournoise ajoute le
@@ -303,6 +304,26 @@ export default {
       if ( a.hit ) ctx.expect(a.sneak?.dice === 3, `touché : Attaque sournoise sans allié (${a.sneak?.dice ?? "aucune"})`);
       const left = (await ctx.effects(rogue)).some(e => /Visée|Steady/i.test(e.name ?? ""));
       ctx.expect(!left, "la trace tombe au jet d'attaque");
+      await endFight();
+    });
+
+    // #351: Steady Aim unused this turn — "until the end of the current turn", so the trace falls at the end of the Rogue's turn and
+    // gives nothing to the first attack of the next one.
+    await part("Visée appliquée inutilisée : tombe à la fin du tour (#351)", async () => {
+      await tough();
+      await place(bandit, r0.x - 3 * grid, by);
+      if ( !ctx.expect(await fight([[rogue, 20], [bandit, 10]]), "combat : au tour du Roublard") ) return;
+      await ctx.use({ tokenId: rogue.id, itemId: steady, activityId: "VGVYnecMRcu0f5Sq" });
+      await pause(2500);
+      const trace = (await ctx.effects(rogue)).some(e => /Visée|Steady/i.test(e.name ?? ""));
+      ctx.expect(trace, "la trace de Visée appliquée est sur le Roublard");
+      await ctx.nextTurn();
+      await pause(2500);
+      ctx.expect((await current()) === bandit.id, "au tour du Bandit");
+      const left = (await ctx.effects(rogue)).some(e => /Visée|Steady/i.test(e.name ?? ""));
+      ctx.expect(!left, "la trace tombe à la fin du tour du Roublard, sans attaque");
+      const why = await ctx.engine("attackReasons", { attackerId: rogue.id, targetId: bandit.id, itemId: shortbow });
+      ctx.expect(!why.advantage.some(r => /Visée|Steady/i.test(String(r))), `plus d'Avantage de Visée appliquée (raisons : [${why.advantage}])`);
       await endFight();
     });
 
