@@ -102,13 +102,13 @@ export function readDamageMessage(message) {
     value: Math.max(0, roll.total)
   }));
   const extra = all.filter(isCriticalExtra);
-  // Core#353 (§659): a heal's roll (message type "healing", activity/heal.mjs `rollDamage`) is healing whatever type its data carries.
+  // Core#353 (§660): a heal's roll (message type "healing", activity/heal.mjs `rollDamage`) is healing whatever type its data carries.
   const healing = (message.type === "healing") ? asHealingParts(aggregate(rolls), message) : null;
   return { origin: originOf(message), activity, damages: healing ?? aggregate(rolls), ...(extra.length ? { critical: aggregate(extra) } : {}) };
 }
 
 /**
- * Core#353 (§659): the parts of a heal with healing types (core/health/healing-types.mjs) — D&D Beyond Importer writes `tempHP`, which
+ * Core#353 (§660): the parts of a heal with healing types (core/health/healing-types.mjs) — D&D Beyond Importer writes `tempHP`, which
  * dnd5e's `applyDamage` would subtract as damage. Logged once per message when a type is corrected.
  */
 function asHealingParts(parts, message=null) {

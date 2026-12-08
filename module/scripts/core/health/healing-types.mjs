@@ -1,5 +1,5 @@
 /**
- * Core#353 (§659): the type of a part rolled by a heal activity, as dnd5e's `applyDamage` must read it. dnd5e applies a part as healing
+ * Core#353 (§660): the type of a part rolled by a heal activity, as dnd5e's `applyDamage` must read it. dnd5e applies a part as healing
  * only when its type is a key of `CONFIG.DND5E.healingTypes` (`healing`, `temphp`, `maximum`, documents/actor/actor.mjs); any other
  * type, or none, is subtracted from the hit points as damage. Imported data can carry a type that is not a key: D&D Beyond Importer
  * writes `tempHP` for temporary hit points (its `basicDamagePart({ type: "tempHP" })`), which dnd5e keeps (the field has no choices).
