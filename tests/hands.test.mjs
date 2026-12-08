@@ -139,6 +139,12 @@ describe("#320: weaponMaterial — the hand holding the material weapon performs
     expect(somaticBlocked(blade([sword, shield], null))).not.toBeNull();
   });
 
+  it("§663 proficient: only a weapon the caster is proficient with (True Strike)", () => {
+    expect(somaticBlocked(blade([{ ...bow, proficient: true }, shield], "proficient"))).toBeNull();
+    expect(somaticBlocked(blade([{ ...sword, proficient: false }, shield], "proficient"))).toEqual({ items: ["Sword", "Bouclier"] });
+    expect(somaticBlocked(blade([sword, shield], "proficient"))).not.toBeNull();   // no proficiency mark: not proficient
+  });
+
   it("the weapon's worth is not read: a weapon with no price passes", () => {
     expect(somaticBlocked(blade([{ ...sword, price: 0 }, shield], "weapon"))).toBeNull();
   });
@@ -180,8 +186,9 @@ describe("#320: weaponIsFocus", () => {
 });
 
 describe("#320: content keys weaponMaterial and weaponFocus", () => {
-  it("validateEntry: weaponMaterial is weapon or melee", () => {
+  it("validateEntry: weaponMaterial is weapon, melee or proficient", () => {
     expect(validateEntry({ weaponMaterial: "weapon" })).toEqual([]);
+    expect(validateEntry({ weaponMaterial: "proficient" })).toEqual([]);
     expect(validateEntry({ weaponMaterial: "melee" })).toEqual([]);
     for ( const bad of ["ranged", true, null, ["melee"]] ) expect(validateEntry({ weaponMaterial: bad }).length).toBeGreaterThan(0);
   });
@@ -199,7 +206,9 @@ describe("#320: content keys weaponMaterial and weaponFocus", () => {
   it("the five spells whose Material component is a weapon", () => {
     expect(SHIPPED["booming-blade"]?.weaponMaterial).toBe("melee");
     expect(SHIPPED["steel-wind-strike"]?.weaponMaterial).toBe("melee");
-    for ( const id of ["true-strike", "conjure-barrage", "conjure-volley"] ) expect(SHIPPED[id]?.weaponMaterial).toBe("weapon");
+    for ( const id of ["conjure-barrage", "conjure-volley"] ) expect(SHIPPED[id]?.weaponMaterial).toBe("weapon");
+    // §663: True Strike's Material component is a weapon the caster is proficient with (PHB 2024).
+    expect(SHIPPED["true-strike"]?.weaponMaterial).toBe("proficient");
   });
 
   it("the three features that make a held weapon a Spellcasting Focus", () => {

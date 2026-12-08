@@ -74,17 +74,20 @@ export const FREE_SOMATIC = Object.freeze(["war-caster"]);
 /**
  * #320 (`weaponMaterial`): spells whose Material component is a weapon — the hand that holds it performs the Somatic component too
  * (PHB 2024 p. 237, « Material (M) »). "melee": a Melee weapon (Booming Blade, Tasha's p. 106; Steel Wind Strike); "weapon": any
- * (True Strike, Conjure Barrage, Conjure Volley). The weapon's worth is not checked.
+ * (Conjure Barrage, Conjure Volley); §663 "proficient": a weapon the caster is proficient with (True Strike). The weapon's worth is
+ * not checked.
  */
 export const WEAPON_MATERIALS = Object.freeze({ "booming-blade": "melee", "steel-wind-strike": "melee",
-  "true-strike": "weapon", "conjure-barrage": "weapon", "conjure-volley": "weapon" });
+  "true-strike": "proficient", "conjure-barrage": "weapon", "conjure-volley": "weapon" });
 
 /**
  * #320 (`weaponFocus`): features that make a held weapon a Spellcasting Focus for the spells of a class — the official modules give
  * these features no data for it (the weapons keep their properties). College of Valor, Martial Training (PHB 2024 p. 67): a Simple or
  * Martial weapon, Bard spells. Bladesinger, Training in War and Song (Heroes of Faerûn p. 27): a Melee weapon the caster is proficient
  * with, Wizard spells. Battle Smith, Battle Ready (Eberron: Forge of the Artificer p. 18): a weapon the caster is proficient with,
- * Artificer spells. (Pact of the Blade needs none: its enchantment gives the weapon the Focus property.)
+ * Artificer spells. (Pact of the Blade needs none: its enchantment gives the weapon the Focus property.) §663: the DMG's monster
+ * trait « Battle Ready » (Advantage on Initiative) has the same identifier; the rule's class keeps it off a creature with no Artificer
+ * class and no spell filed as Artificer.
  */
 export const WEAPON_FOCI = Object.freeze({
   "martial-training": { weapons: "standard", class: "bard" },
