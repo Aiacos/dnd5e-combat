@@ -164,7 +164,7 @@ export async function extinguishRegion(region) {
 
 /**
  * Lumière du jour : les Ténèbres de niveau ≤ `maxLevel` que la zone recouvre sont dissipées — leur sort prend fin (la
- * concentration qui les tient tombe, runtime/concentration.mjs retire la région), sinon la région est retirée.
+ * concentration qui les tient tombe, runtime/spells/concentration.mjs retire la région), sinon la région est retirée.
  */
 async function dispelDarkness(region, center, radius, maxLevel) {
   const scene = region.parent;
@@ -181,7 +181,7 @@ async function dispelDarkness(region, center, radius, maxLevel) {
     darkness.push({ id: other.id, x: c.x, y: c.y, radius: px(regionRadius(other)), level: Number.isFinite(level) ? level : null });
   }
   const ids = dispelledBy({ x: center.x, y: center.y, radius: (radius / scene.grid.distance) * scene.grid.size }, maxLevel, darkness);
-  // La région d'abord, puis la concentration : supprimer l'effet retire aussi la région (runtime/concentration.mjs), et
+  // La région d'abord, puis la concentration : supprimer l'effet retire aussi la région (runtime/spells/concentration.mjs), et
   // les deux suppressions se croiseraient (vu en jeu : « Region … does not exist »).
   for ( const id of ids ) {
     const concentration = scene.regions.get(id)?.getFlag(MODULE_ID, "concentration");

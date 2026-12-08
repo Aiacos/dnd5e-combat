@@ -1,7 +1,7 @@
 /**
  * Ce qu'une requête reçue d'un autre client a le droit de demander (§471). Une requête du cœur V14 (`User#query`) arrive avec
  * son expéditeur ; ses données sont celles que ce client a envoyées. Règles pures :
- * runtime/cure.mjs et adapter/engine/reactions.mjs les appliquent. Un refus ici est de la sécurité, pas une règle du jeu : il ne se force pas
+ * runtime/effects/cure.mjs et adapter/engine/reactions.mjs les appliquent. Un refus ici est de la sécurité, pas une règle du jeu : il ne se force pas
  * (le MJ garde ses moyens, une requête qu'il envoie lui-même passe telle quelle).
  */
 
@@ -70,7 +70,7 @@ export function grantedTempHp(value, ceiling=Infinity) {
 
 /**
  * Ce qu'une option de réaction venue d'un autre client peut changer à l'utilisation : seulement les formes que le moteur envoie
- * lui-même — le niveau d'un sort contré (`scaling`, runtime/gates.mjs), le sort préparé déjà payé (`spell.slot`,
+ * lui-même — le niveau d'un sort contré (`scaling`, runtime/engine/gates.mjs), le sort préparé déjà payé (`spell.slot`,
  * `consume.spellSlot: false`, `readiedRelease`, adapter/turn/ready.mjs), Égide projetée (`consume: false`). Le reste tombe.
  * @param {object} usage
  */

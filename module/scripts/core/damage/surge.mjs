@@ -2,7 +2,7 @@
  * The "1 or 2 counts as 3" damage dice (content key `greatWeaponFighting`). Pure.
  *
  *  - `greatWeaponFighting: true` — the Great Weapon Fighting style: the weapon's dice of a melee attack with a two-handed (or
- *    versatile, held in two hands) weapon (runtime/fighter.mjs).
+ *    versatile, held in two hands) weapon (runtime/characters/fighter.mjs).
  *  - Arcana lot 9, the spell form `{ spells: "slot", uses?, status? }` (Boon of Erupting Spellpower, Spell Overload): offered to the
  *    caster before the damage roll of a spell cast with a spell slot, paid with a use of the `uses` activity; every die of that roll
  *    counts 1 and 2 as 3, and each creature the roll damages gains the condition `status` (Prone).

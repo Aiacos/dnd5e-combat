@@ -21,7 +21,7 @@ function* effectOrigins(actor) {
 /**
  * Ce qui a été lu d'un acteur, gardé tant que rien n'a changé : `canSee` le demande pour chaque paire de tokens (boucle de
  * Discrétion, légalité, IA des PNJ), et presque aucun acteur n'a de sens déclaré. Oublié pour un acteur quand un de ses items ou
- * de ses effets change (`forgetSenses(actor)`, runtime/vision.mjs), pour tous quand le tour ou l'heure du monde avance (un effet
+ * de ses effets change (`forgetSenses(actor)`, runtime/vision/vision.mjs), pour tous quand le tour ou l'heure du monde avance (un effet
  * peut se suspendre sans être modifié) ; relu de lui-même si une table du contenu ou la surcouche du monde a changé.
  */
 const read = new WeakMap();

@@ -7,7 +7,7 @@
  * Puis une carte marquée dont l'auteur est un joueur (créée par le MJ au nom d'un autre joueur, faute d'un second client) :
  *  - `hideGM` : le joueur la voit marquée (dérogation d'un joueur, publique) ; `gmOnly` : non ;
  *  - celle que le joueur crée lui-même : il voit toujours sa propre marque.
- * La même portée signalée n'est pas redemandée pendant une minute (runtime/turn.mjs, `ACK_LIFETIME`) : chaque coup forcé attend 61 s
+ * La même portée signalée n'est pas redemandée pendant une minute (runtime/turn/turn.mjs, `ACK_LIFETIME`) : chaque coup forcé attend 61 s
  * après le précédent, et le scénario attend la fin de cette minute avant de rendre la main (le suivant, `regle-forcee`, lance le même sort).
  * Non couvert ici : le texte flottant d'une dérogation forcée par un joueur (la fenêtre s'ouvre chez lui). Remis en état : le réglage, les
  * cartes créées, l'écouteur du joueur.

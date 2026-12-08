@@ -9,11 +9,11 @@ const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({
   route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler])
 }));
-vi.mock("../module/scripts/runtime/group-roll.mjs", () => ({ requestGroupRoll: vi.fn(async () => null) }));
+vi.mock("../module/scripts/runtime/rolls/group-roll.mjs", () => ({ requestGroupRoll: vi.fn(async () => null) }));
 vi.mock("../module/scripts/adapter/vision/vision.mjs", () => ({ canSee: () => true }));
 vi.mock("../module/scripts/adapter/summons/summons.mjs", () => ({ summonItemOf: () => null }));
 
-const { registerCombatLaunch, LAUNCH_STATE } = await import("../module/scripts/runtime/combat-launch.mjs");
+const { registerCombatLaunch, LAUNCH_STATE } = await import("../module/scripts/runtime/turn/combat-launch.mjs");
 
 const settings = new Map();
 const registered = new Map();

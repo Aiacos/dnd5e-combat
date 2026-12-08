@@ -1,6 +1,6 @@
 /**
  * Le Druide du Manuel des joueurs 2024 (SPEC §30), module premium `dnd-players-handbook` 2.2.0 (pack `classes`, items `phbdrd…`).
- * Déjà là : Forme sauvage (§19.x, runtime/wildshape.mjs), Compagnon sauvage, Regain sauvage.
+ * Déjà là : Forme sauvage (§19.x, runtime/characters/wildshape.mjs), Compagnon sauvage, Regain sauvage.
  *
  * Ce que dnd5e fait déjà seul : Formes du cercle (transformation), Formes du cercle améliorées (sauvegardes de Constitution),
  * Protégé de dame Nature, Plénitude stellaire, Enfant de la tempête, Affinité aquatique (effets), Forme stellaire (Archer, Calice,

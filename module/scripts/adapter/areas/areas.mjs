@@ -268,14 +268,14 @@ export function cardScaling(activity, effect=null) {
  * sauvegarde de l'activité qui l'a posé — un message d'utilisation neuf, même forme que celui du
  * système (`getCardData`, activity/mixin.mjs:769-778), cette seule cible, et le drapeau `resave` :
  * l'adaptateur d'utilisation n'en tire qu'une sauvegarde, sans dégâts ni effets ; réussie, le moteur
- * retire l'effet (runtime/engine.mjs). Le DD est celui de l'activité aujourd'hui (DD de sort du lanceur).
+ * retire l'effet (runtime/engine/engine.mjs). Le DD est celui de l'activité aujourd'hui (DD de sort du lanceur).
  * MJ actif uniquement.
  * @param {ActiveEffect} effect      L'effet porté par la créature.
  * @param {Activity} activity        L'activité de sauvegarde qui l'a posé.
  * @param {TokenDocument} token      La créature.
  * @param {string} moment            "startOfTurn" | "endOfTurn" | "isDamaged"
- * @param {object} [options.stages]  §495 : l'échelle d'états `{ item, stages, onSuccess, critEnds }` (runtime/engine-commands.mjs).
- * @param {number} [options.exhaustion]  Arcana family 3: levels of Exhaustion a failure adds (runtime/engine-commands.mjs).
+ * @param {object} [options.stages]  §495 : l'échelle d'états `{ item, stages, onSuccess, critEnds }` (runtime/engine/engine-commands.mjs).
+ * @param {number} [options.exhaustion]  Arcana family 3: levels of Exhaustion a failure adds (runtime/engine/engine-commands.mjs).
  */
 export async function resaveAgainst(effect, activity, token, moment, { onFail=null, keep=false, dodge=false, tally=null, advantage=false, save=null, stages=null, exhaustion=0 }={}) {
   const caster = activity.item?.actor ?? null;
@@ -378,7 +378,7 @@ export function readTimeFactors() {
 /**
  * §16.37 : une zone posée par un sort qui dure **sans concentration** (Lumière du jour, 1 heure) reçoit son heure de fin
  * (`flags["dnd5e-combat"].expiresAt`, heure du monde en secondes). Une zone à concentration tombe avec elle
- * (runtime/concentration.mjs) ; une zone instantanée, avec sa résolution. Rend l'heure notée, ou null.
+ * (runtime/spells/concentration.mjs) ; une zone instantanée, avec sa résolution. Rend l'heure notée, ou null.
  */
 export async function noteExpiry(region, now=game.time.worldTime) {
   const activity = fromUuidSync(region.getFlag("dnd5e", "activity") ?? "", { strict: false });
@@ -405,7 +405,7 @@ export function expiredRegions(now=game.time.worldTime) {
     for ( const region of scene.regions ) {
       const at = region.getFlag(MODULE_ID, "expiresAt");
       // §436 : une zone qui finit au début du tour de son lanceur (Cône antimagie) attend ce tour tant que son combat existe
-      // (runtime/antimagic.mjs) ; l'heure du monde passe au changement de round, avant le tour du lanceur s'il ne joue pas en premier.
+      // (runtime/spells/antimagic.mjs) ; l'heure du monde passe au changement de round, avant le tour du lanceur s'il ne joue pas en premier.
       const turn = region.getFlag(MODULE_ID, "endsOnTurn");
       if ( turn?.combat && game.combats?.get(turn.combat) ) continue;
       if ( Number.isFinite(at) && (at <= now) ) out.push(region);

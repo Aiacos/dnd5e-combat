@@ -9,14 +9,14 @@
  *    rolls them one after the other).
  *  - **GM**: the request window (ui/group-roll.mjs) opens filled with the link's test, ability, DC and those actors; the GM may hide
  *    the DC, add a label, then « Request ».
- *  - **Player**: the request card for their own characters, then the roll window (runtime/group-roll.mjs `requestOwnRoll`). Without
+ *  - **Player**: the request card for their own characters, then the roll window (runtime/rolls/group-roll.mjs `requestOwnRoll`). Without
  *    an active GM nobody would link the rolls to the card: dnd5e's dialog opens as before.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { INLINE_CHECK_SETTING, INLINE_HOOKS, inlineRequestOf, windowValuesOf } from "../core/rolls/inline-check.mjs";
 import { inlineLinkOf } from "../adapter/rolls/inline-check.mjs";
-import { requestOwnRoll } from "../runtime/group-roll.mjs";
+import { requestOwnRoll } from "../runtime/rolls/group-roll.mjs";
 import { route } from "../runtime/router.mjs";
 import { log } from "../runtime/shared.mjs";
 import { openGroupRoll } from "./group-roll.mjs";

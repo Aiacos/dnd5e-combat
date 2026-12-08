@@ -6,7 +6,7 @@
  *    la fenêtre des bottes.
  *  - **Fenêtre des bottes** : le compte (choisies / permises), d'où viennent les places (classes, dons), ce qu'un Repos long laisse
  *    changer, les armes que le personnage maîtrise, groupées par type, cochables, avec leur botte ; « Réinitialiser » décoche tout, la
- *    règle juge le choix final (runtime/mastery-choices.mjs) avant « Enregistrer ».
+ *    règle juge le choix final (runtime/attack/mastery-choices.mjs) avant « Enregistrer ».
  *  - **Aptitude** : utiliser « Bottes d'arme » d'une classe ou le don « Maître d'armes » (sans activité : dnd5e afficherait sa carte,
  *    `dnd5e.preDisplayCardV2`, documents/item.mjs:805) ouvre la fenêtre à la place.
  *  - **Repos long** (`dnd5e-combat.masteryRest`) : la fenêtre s'ouvre chez le joueur de l'acteur (requête), sinon sur ce client.
@@ -15,7 +15,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc, log } from "../runtime/shared.mjs";
-import { judgeMasteries, masteryRulesOn } from "../runtime/mastery-choices.mjs";
+import { judgeMasteries, masteryRulesOn } from "../runtime/attack/mastery-choices.mjs";
 import { masterySlots, allowanceLeft } from "../core/attack/mastery.mjs";
 import { MASTERY_FEATURES, chosenMasteries, masterySourcesOf, restAllowanceOf, baseWeapons, proficientWith } from "../adapter/attack/mastery.mjs";
 import { identifierOf } from "../adapter/content/content.mjs";
@@ -152,7 +152,7 @@ const MasteryApp = () => MasteryClass ??= class MasteryApp extends foundry.appli
     const before = chosenMasteries(this.actor);
     if ( (keys.length === before.length) && keys.every(k => before.includes(k)) ) return this.close();
     await this.actor.update({ [PATH]: keys });
-    // Refusé par la règle (runtime/mastery-choices.mjs) : la fiche garde l'ancien choix, la fenêtre reste ouverte.
+    // Refusé par la règle (runtime/attack/mastery-choices.mjs) : la fiche garde l'ancien choix, la fenêtre reste ouverte.
     const saved = chosenMasteries(this.actor);
     if ( (saved.length === keys.length) && keys.every(k => saved.includes(k)) ) {
       ui.notifications.info(loc("Bottes.Enregistre", { name: this.actor.name, list: keys.map(k => labelOf(k)).join(", ") || "—" }));

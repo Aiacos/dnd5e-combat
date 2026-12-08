@@ -150,7 +150,7 @@ export function applySummonCount(activity, profileId, count) {
 
 /**
  * §198 : la durée propre d'une invocation sans concentration — celle de l'activité qui l'a posée (`flags.dnd5e.summon.activity`),
- * sinon celle du sort (Main du mage : 1 minute, issue #8). Null avec concentration (elle tombe avec elle, runtime/concentration.mjs) ;
+ * sinon celle du sort (Main du mage : 1 minute, issue #8). Null avec concentration (elle tombe avec elle, runtime/spells/concentration.mjs) ;
  * une durée instantanée, permanente ou spéciale (Appel de destrier, Appel de familier) ne donne pas d'heure de fin (`expiryTime` ne
  * connaît que les unités de `CONFIG.DND5E.timeUnits`).
  */
@@ -263,7 +263,7 @@ export async function tieSummonToConcentration(tokenDoc) {
   const item = summonItemOf(tokenDoc);
   const effect = concentrationOn(item);
   if ( !effect ) return null;
-  // §16.15 : `endsSpell` — retirer cet objet mettra fin à la concentration (runtime/pilot.mjs). Noté sur le token : à sa
+  // §16.15 : `endsSpell` — retirer cet objet mettra fin à la concentration (runtime/summons/pilot.mjs). Noté sur le token : à sa
   // suppression, l'acteur synthétique d'un token non lié n'est plus sûr.
   const summon = summonRuleOf(item) ?? {};
   await tokenDoc.update({ [`flags.${MODULE_ID}`]: { summonedBy: effect.uuid,

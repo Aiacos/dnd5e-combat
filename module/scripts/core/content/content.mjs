@@ -2,7 +2,7 @@
  * Le schéma du contenu (SPEC §13, S4) : ce qu'un item peut déclarer au moteur, d'où que cela
  * vienne — contenu livré avec le module, surcouche du monde, flag de l'item — et comment ces
  * couches se combinent. Validation ici, pas dans Foundry : une entrée fausse est refusée à
- * l'écriture (runtime/content.mjs) et ignorée à la lecture, jamais appliquée à moitié.
+ * l'écriture (runtime/content/content.mjs) et ignorée à la lecture, jamais appliquée à moitié.
  *
  * Une ENTRÉE, indexée par identifiant dnd5e :
  *   {
@@ -266,7 +266,7 @@
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/characters/inspiration.mjs)
  *     enchantmentSpent?: true                   Arcana (Prismatic Rune): an enchantment this item places on another item is spent by
- *                                               that item's use — removed once the use is settled (runtime/spent-enchantments.mjs)
+ *                                               that item's use — removed once the use is settled (runtime/items/spent-enchantments.mjs)
  *     locksExhaustion?: true                    Arcana lot 8 (F8): a creature that carries an effect of this item gains no Exhaustion
  *                                               level (Iron Body); a raise is refused, with a notice
  *     exhaustionOnUse?: { item, by? }           Arcana lot 8 (F8): using an activity of the item `item` (identifier) removes `by` (1)
@@ -287,7 +287,7 @@
  *     ammunitionHit?: { activity, wounds? }     Arcana Unleashed (F7): on an ammunition item — when an attack that fired it hits,
  *                                               its activity is played on each creature hit (a save activity: its saving throw;
  *                                               another: used on the creature, so the item's `dispel`, `noReactions`… apply);
- *                                               `wounds: true`: only a hit that dealt damage (runtime/ammunition-hit.mjs)
+ *                                               `wounds: true`: only a hit that dealt damage (runtime/attack/ammunition-hit.mjs)
  *     spellComponents?: rule | rule[]           Arcana Unleashed (F10): spells the bearer casts without some components. Rule:
  *                                               `{ waive: ("vocal"|"somatic"|"material")[], school?, slot?: true (cast with a
  *                                               slot), granted?: <advancement id> (the spell this item granted), atWill?: true
@@ -299,16 +299,16 @@
  *                                               `activity` is used, without a question, on each creature placed (its healing rolled,
  *                                               its effects applied). Rule: `{ activity, school?, slot?, minLevel? }`, filters read on
  *                                               the summoning spell at the summon level (Durable Summons — core/summons/on-summon.mjs)
- *     searchBonus?: { formula?, advantage? }    §94 : à l'action Chercher (runtime/search.mjs), un dé ajouté au test (`formula` :
+ *     searchBonus?: { formula?, advantage? }    §94 : à l'action Chercher (runtime/vision/search.mjs), un dé ajouté au test (`formula` :
  *                                               Guetteurs, 1d4) ou l'Avantage (`advantage` : Œil vif — une utilisation de l'item,
  *                                               dépensée seulement si le test trouve quelqu'un)
  *     lifesteal?: { damageType?, fraction? }    §120 : l'auteur regagne des PV égaux à une part (`fraction`, 1 par défaut ; arrondi
  *                                               inférieur) des dégâts de ce type que l'item inflige (Caresse du vampire : la moitié
- *                                               des dégâts nécrotiques) — runtime/lifesteal.mjs
+ *                                               des dégâts nécrotiques) — runtime/damage/lifesteal.mjs
  *     savageAttacker?: true                     §129 : une fois par tour, au jet de dégâts d'une arme, ses dés lancés deux fois, le
- *                                               meilleur gardé (Sauvagerie martiale) — runtime/feats.mjs
+ *                                               meilleur gardé (Sauvagerie martiale) — runtime/characters/feats.mjs
  *     initiativeSwap?: true                     §129 : juste après son jet d'initiative, la créature peut échanger son initiative avec celle
- *                                               d'un allié du combat (Vigilant) — runtime/roll-bonus.mjs
+ *                                               d'un allié du combat (Vigilant) — runtime/rolls/roll-bonus.mjs
  *     healingRerolls?: true                     §129 : aux dés de soins d'un sort de la créature, un 1 est relancé une fois (Guérisseur)
  *     effectWhile?: { <id d'effet>: { if: { armor?, notArmor?, oneHanded?, inCombat?, abilityAtLeast?, concentratingOn?, boosted? }, changes? } }
  *                                               Arcana lot 5: `concentratingOn: [schools]` — concentrating on a spell of one of them ;
@@ -316,7 +316,7 @@
  *                                               §130 : l'effet transféré de l'item n'est actif que si la condition tient pour le porteur
  *                                               (Défense, Duel…) ; `changes` réécrit les changements de l'effet (données cassées) ; sans
  *                                               `if` (§295), seuls les changements sont réécrits, l'effet reste actif ou non au choix du joueur —
- *                                               runtime/effect-while.mjs
+ *                                               runtime/characters/effect-while.mjs
  *     rangedFeat?: { kind, cover?, closeCombat?, longRange?, offhandModifier?, spellRange? }
  *                                               §131 : dons de tir — pour un genre d'attaque (`kind` : "weapon" = attaque à distance
  *                                               avec une arme, "crossbow" = arbalète, "spell" = jet d'attaque d'un sort) : l'abri partiel
@@ -380,7 +380,7 @@
  *                                               reviennent), `exhaustion` (niveaux retirés), `uses` (une utilisation de l'item, seulement
  *                                               s'il y a quelque chose à regagner)
  *     grantsConditionImmunities?: string[]      §295 : immunités d'état que l'item donne sans effet dans ses données (Protégé de dame
- *                                               Nature : Empoisonné) — dans l'effet tenu de `grantsSpeeds` (runtime/speed-grants.mjs)
+ *                                               Nature : Empoisonné) — dans l'effet tenu de `grantsSpeeds` (runtime/movement/speed-grants.mjs)
  *     saveAutoSuccess?: { types?, fighting?, sizeAtLeast? }  §402 : réussite d'office — ces types de créature (Pétrification),
  *                                               une créature que le lanceur combat (`fighting` : Discours captivant, Faux
  *                                               amis), ou une créature au moins de cette taille (`sizeAtLeast` : Filet tombant)
@@ -399,35 +399,35 @@
  *     mount?: { rider?, controlled? }    §490 (B08) : la créature qui porte l'item peut être montée — par l'acteur `rider` seul (id), sinon
  *                                               par une créature alliée plus petite ; contrôlée (défaut) : elle agit juste après son
  *                                               cavalier et ne prend que Foncer / Se désengager / Esquiver sans ordre ; `controlled: false` :
- *                                               monture indépendante. Déplacement commun, chute du cavalier (runtime/mount.mjs)
+ *                                               monture indépendante. Déplacement commun, chute du cavalier (runtime/summons/mount.mjs)
  *     commands?: { actor | identifier, distance, units, cost? }  §490 (B08) : l'item ordonne à un compagnon non invoqué (id d'acteur,
  *                                               ou identifiant d'un item qu'il porte) à portée — commandé pour ce round
  *     durationByLevel?: [{ from, seconds?, concentration? }]  §403 : durée des effets et de la concentration selon l'emplacement ;
  *                                               sans `seconds` : jusqu'à dissipation ; `concentration: false` : dnd5e ne la commence pas
- *                                               (Malédiction : 10 min au niveau 4, 8 h sans Concentration au niveau 5…) — runtime/cantrips.mjs
+ *                                               (Malédiction : 10 min au niveau 4, 8 h sans Concentration au niveau 5…) — runtime/spells/cantrips.mjs
  *     zoneLasts?: { seconds }              §403 : la zone d'une activité de l'item dure ce temps (heure du monde), même instantanée, et
  *                                               rejoue ce que ses déclencheurs disent (Symbole : la sphère de 18 m, 10 minutes)
  *     formLock?: true                      §403 : dans la zone qui dure, pas d'activité « transform » (Rayon de lune : « ne peut pas
- *                                               prendre une autre forme » — souci de légalité, runtime/turn.mjs)
+ *                                               prendre une autre forme » — souci de légalité, runtime/turn/turn.mjs)
  *     formLock?: { worn: true, onAttempt?, forms? }  B09 (§488) : tant que l'objet est porté (équipé, ou sur la fiche s'il ne s'équipe
  *                                               pas), son porteur ne change pas de forme : chaque tentative (activité « transform »,
  *                                               `changesForm`, activité d'un item nommé dans `forms`, effet d'un tel item allumé à la
  *                                               main) est refusée, forçable, et lui inflige `onAttempt` (étapes `damage`, `to: "bearer"`,
- *                                               formule ou activité de l'objet) — core/items/form-lock.mjs, runtime/form-lock.mjs
+ *                                               formule ou activité de l'objet) — core/items/form-lock.mjs, runtime/items/form-lock.mjs
  *     suspends?: ["regeneration"]          B09 (§488) : tant que l'objet est porté, ces traits de son porteur ne fonctionnent pas
  *                                               (collier qui empêche de se régénérer) — adapter/items/form-lock.mjs `suspendedBy`
  *     windward?: true                      §403 : dans la zone qui dure, chaque mètre vers le lanceur en coûte deux (Bourrasque ;
  *                                               core/movement/windward.mjs, refus avant le pas, surcoût noté au budget : `windward`)
  *     keepsSpeed?: true                    §403 : le porteur d'un effet de l'item ne voit pas sa Vitesse réduite par un effet magique posé
- *                                               ensuite (Liberté de mouvement ; core/movement/speed-floor.mjs, à la pose dans runtime/cantrips.mjs)
+ *                                               ensuite (Liberté de mouvement ; core/movement/speed-floor.mjs, à la pose dans runtime/spells/cantrips.mjs)
  *     compels?: true                       §403 : Compulsion — au tour du lanceur, une direction (action Bonus) ; la cible y marche à son
- *                                               tour, puis rejoue sa sauvegarde (`resave` avec `ifCompelled`, runtime/compulsion.mjs)
+ *                                               tour, puis rejoue sa sauvegarde (`resave` avec `ifCompelled`, runtime/spells/compulsion.mjs)
  *     checkPoses?: true                    §402 : une activité de test (check) pose ses effets sur la cible, sans test (Dédale : « Banished »)
  *     quietPose?: true                          §300 : la zone qui dure n'agit pas à sa pose — seulement aux moments déclarés
  *                                               (Tempête de neige, Nuage nauséabond : ceux qui sont déjà dedans sauvegardent au début de leur tour)
  *     brutalStrike?: { options?, count? }       C12-e : Coup brutal — options offertes avec Témérité (`push` : poussée ; `effect` :
  *                                               effet de l'item posé sur la cible touchée, ou liste d'identifiants — §433 : le premier qu'un
- *                                               item de Coup brutal de l'acteur porte), nombre d'options par coup (runtime/barbarian.mjs)
+ *                                               item de Coup brutal de l'acteur porte), nombre d'options par coup (runtime/characters/barbarian.mjs)
  *     dataFixes?: [{ path, value, from? } | { effect, path, value, from? } | { effect, create, unless? }]
  *                                               O1 (§335) : corrections de la donnée premium de l'objet (coût, charges, DD, dégâts, effets
  *                                               portés, effet manquant), écrites par le MJ actif à la création et par le diagnostic — core/content/data-fixes.mjs
@@ -440,24 +440,24 @@
  *     absorbsDamage?: string[]                  K7 (§328) : le porteur de l'item change ces types de dégâts en soin, avant résistances et
  *                                               immunités (Absorption de l'acide, du feu, de la foudre des golems)
  *     regainOnShortRest?: string[]              C12-j : au Repos court, les utilisations de ces items (identifiants) reviennent (Source
- *                                               d'inspiration, Éclat protecteur amélioré ; runtime/grimoire.mjs)
- *     sniper?: true                             C12-i : caché, un jet d'attaque raté ne révèle pas le porteur (Discret, runtime/hide.mjs)
+ *                                               d'inspiration, Éclat protecteur amélioré ; runtime/characters/grimoire.mjs)
+ *     sniper?: true                             C12-i : caché, un jet d'attaque raté ne révèle pas le porteur (Discret, runtime/vision/hide.mjs)
  *     hiddenCasting?: true                      Arcana family 4: hidden, casting a spell with a Verbal component or making a spell
  *                                               attack does not end the Hide condition if the bearer ends its turn behind
- *                                               Three-Quarters or Total Cover from every enemy (Spell Subterfuge, runtime/hide.mjs)
+ *                                               Three-Quarters or Total Cover from every enemy (Spell Subterfuge, runtime/vision/hide.mjs)
  *     hidesBehindLarger?: true                  Discrétion naturelle (Halfelin) : un ennemi dont la vue passe par une créature
  *                                               d'au moins une taille de plus que le porteur ne l'empêche pas de se cacher
  *     summonEffectsOnCaster?: true              C12-g : les effets de l'activité d'invocation vont au lanceur, liés à sa concentration,
  *                                               pas à la créature invoquée (Double illusoire : le lanceur devient Invisible)
  *     grants?: { from, activity }               C12-d : les cibles de l'activité `from` reçoivent une copie de l'item réduite à
  *                                               `activity`, au DD et au niveau du lanceur, jusqu'à la fin de sa concentration
- *                                               (Souffle du dragon, runtime/grants.mjs)
+ *                                               (Souffle du dragon, runtime/spells/grants.mjs)
  *     killsAtZero?: true | { types?, sizeAtMost?, activities? }
  *                                               C12-f : une créature que les dégâts de l'item réduisent à 0 PV meurt (Désintégration) ;
  *                                               K2 (§323) : seulement de ces types (« un Humanoïde »), de cette taille au plus, par ces
  *                                               activités (le rayon désintégrant parmi les Rayons oculaires)
  *     retort?: { damageType }                   C12-f : la réaction de l'item ratée par l'attaquant lui renvoie les dégâts que le
- *                                               porteur subit (Défenses envoûtantes, runtime/reactions.mjs)
+ *                                               porteur subit (Défenses envoûtantes, runtime/engine/reactions.mjs)
  *     enterOnPose?: true                        C12-b : une zone qui dure, posée par une activité qui ne résout rien elle-même : les
  *                                               créatures qu'elle recouvre en apparaissant y entrent (Invocation de céleste ; §438 :
  *                                               Esprits gardiens 3.0.0). Rien quand l'activité qui pose est celle qui rejoue
@@ -468,12 +468,12 @@
  *     healRaisesMax?: true                      avec `effectsFirst` : le soin tiré relève aussi les PV maximum d'autant, dans
  *                                               l'effet posé avant lui (Festin des héros)
  *     zoneBound?: true                          §300 : les effets de l'item ne tiennent que dans une de ses zones (Esprits gardiens : la
- *                                               Vitesse divisée par deux tombe à la sortie de l'émanation ; runtime/areas.mjs)
+ *                                               Vitesse divisée par deux tombe à la sortie de l'émanation ; runtime/areas/areas.mjs)
  *     duringRage?: { enable?, post?, disable?, copiesEnd?, oneOption?, cures?, onStart? }  §299 : effets de l'item tenus par la Rage du porteur —
  *                                               activés / posés à l'entrée, retirés à la fin, états guéris, activité jouée à l'entrée
- *                                               (Rage aveugle, Rage du prédateur, Savoir primal, Vitalité de l'Arbre) — runtime/barbarian.mjs ;
+ *                                               (Rage aveugle, Rage du prédateur, Savoir primal, Vitalité de l'Arbre) — runtime/characters/barbarian.mjs ;
  *                                               `oneOption` (Core#98) : une seule option de l'item par Rage, une seconde est un souci
- *                                               forçable (runtime/turn.mjs `useIssues`, core/turn/limits.mjs `secondRageOption`)
+ *                                               forçable (runtime/turn/turn.mjs `useIssues`, core/turn/limits.mjs `secondRageOption`)
  *     spellsInAttack?: { maxLevel, class?, attacks? }  §298 : un sort d'une action, de niveau `maxLevel` au plus (et de cette classe),
  *                                               se lance à la place de `attacks` attaques (1 par défaut) de l'action Attaquer (Magie
  *                                               de guerre, Attaque supplémentaire de la Vaillance, Magie de guerre améliorée : 2)
@@ -482,7 +482,7 @@
  *     healPool?: { activities, cap?: "halfMax", temp?: true, formula? }
  *                                               §296 : le jet de soin de ces activités est une réserve répartie à parts égales entre les
  *                                               cibles choisies (Survivance : plafond à la moitié des PV max ; `temp` : en PV temporaires,
- *                                               Châtiment exaltant) — runtime/cure.mjs, core/health/pools.mjs
+ *                                               Châtiment exaltant) — runtime/effects/cure.mjs, core/health/pools.mjs
  *     multiattackPlan?: { options: [[{ n, refs, except? }]], replace?: [{ n, refs, of? }], extra?: [{ refs }] }
  *                                               B01 : sur l'item Attaques multiples, le plan déclaré remplace la lecture du texte —
  *                                               options exclusives, groupes de `n` attaques au plus citant une clé de `refs` et aucune
@@ -512,7 +512,7 @@
  *                                               concentration (Boon of the Iron Mind) ; `{ school }` — on spells of that school (or a
  *                                               list), Focused Conjuration
  *     concentration?: { limit, loseAll?: true } §494 (B14) : la créature tient jusqu'à `limit` concentrations à la fois (effet tenu sur
- *                                               l'acteur, runtime/speed-grants.mjs) ; `loseAll` : un jet raté, Neutralisé, 0 PV les font
+ *                                               l'acteur, runtime/movement/speed-grants.mjs) ; `loseAll` : un jet raté, Neutralisé, 0 PV les font
  *                                               toutes tomber (déjà la règle de dnd5e et du moteur : la clé le déclare, la perte est annoncée)
  *     concentrationBreaker?: true | "item"      §133 : la créature concentrée que le porteur blesse a le Désavantage à son prochain
  *                                               jet de concentration (Tueur de mages) ; `"item"` : seulement quand le dégât vient
@@ -520,7 +520,7 @@
  *     interposeShield?: true                    §133 : sauvegarde de Dextérité réussie contre des dégâts réduits de moitié, bouclier
  *                                               tenu : la Réaction pour n'en subir aucun (Maître des boucliers)
  *     piercer?: true                            §132 : Perforeur — une fois par tour, un dé d'une attaque perforante relancé (le plus
- *                                               bas) ; un dé de plus au critique perforant — runtime/feats.mjs
+ *                                               bas) ; un dé de plus au critique perforant — runtime/characters/feats.mjs
  *     critMark?: { damageType, side }           §132 : un coup critique de ce type pose une marque sur la cible jusqu'au début du
  *                                               prochain tour de l'auteur : "against" = Avantage contre elle (Cogneur), "by" =
  *                                               Désavantage à ses attaques (Trancheur)
@@ -529,7 +529,7 @@
  *                                               (Combat à mains nues) ; `grapplers: true` : à celles qui l'agrippent aussi (Peau
  *                                               barbelée du Diable barbelé)
  *     rerollInitiative?: { atMost }             §120 : à chaque jet d'initiative, un d20 de `atMost` ou moins peut être relancé (question), le nouveau
- *                                               gardé (Survivant, Hypervigilance : 9) — runtime/roll-bonus.mjs
+ *                                               gardé (Survivant, Hypervigilance : 9) — runtime/rolls/roll-bonus.mjs
  *     onNatural1?: { activity }                 §93 : juste après un Test d20 de la créature dont le d20 fait 1, elle utilise
  *                                               l'activité (Dons sombres de Ravenloft : sa sauvegarde, sur elle-même)
  *     zoneEnd?: { activity }                    §91 : quand la zone qui dure de l'item prend fin (concentration, durée, retirée), le
@@ -575,17 +575,17 @@
  *     wrath?: { kind, save: { ability, dc } }   §356 : arme maudite harmonisée — blessé par une autre créature (en combat pour
  *                                               `vengeance`), le porteur fait la sauvegarde ; ratée, une marque « Folie furieuse » /
  *                                               « Vengeance » contre l'auteur des dégâts, levée au début de son tour quand la colère
- *                                               prend fin (runtime/wrath.mjs)
+ *                                               prend fin (runtime/items/wrath.mjs)
  *     hardToPerceive?: true                     O9g (§361) : porté et harmonisé, la Perception pour repérer le porteur a le Désavantage
  *                                               (passive −5 ; Cape elfique)
  *     gmAlert?: { key | text, activities? } | [...]  §364 : à l'utilisation de l'item (ou de ces activités), le MJ est alerté de ce qui lui
  *                                               revient (bandeau en haut de son écran, carte chuchotée aux couleurs de DAS) — `key` : le texte
  *                                               `DND5ECOMBAT.AlerteMJ.<key>`, `{actor}` et `{item}` remplis ; `text` : un texte tel quel
- *                                               (surcouche du monde, module voisin). runtime/gm-alert.mjs
+ *                                               (surcouche du monde, module voisin). runtime/table/gm-alert.mjs
  *     coats?: { activity, damage, damageTypes, seconds, ammunition? }  O9h (§363) : l'activité `activity` enduit une arme (ou `ammunition`
  *                                               munitions) du porteur, au choix ; pendant `seconds`, le premier jet de dégâts de cette arme qui
  *                                               porte l'un des `damageTypes` reçoit les dés de l'activité `damage`, puis l'enduit tombe
- *                                               (Poison standard ; runtime/coatings.mjs)
+ *                                               (Poison standard ; runtime/items/coatings.mjs)
  *     castDuration?: { seconds }                O9h (§363) : les sorts que l'objet fait lancer durent ce temps (effets et zones ; Huile
  *                                               d'insaisissabilité : 8 heures)
  *     backfire?: { after, chance, activity, destroys? }  O9h (§363) : après l'une des activités `after`, un d100 ; `chance` % ou moins,
@@ -599,7 +599,7 @@
  *     breaksOnOrigin?: ("attack"|"damage"|"forcesSave")[]
  *                                               §366 : les effets de l'item cessent sur toute créature quand celui qui les a
  *                                               posés fait un jet d'attaque, un jet de dégâts ou impose une sauvegarde par un AUTRE
- *                                               item (Amitié) — runtime/breaks.mjs, MJ actif
+ *                                               item (Amitié) — runtime/effects/breaks.mjs, MJ actif
  *     breaksOnOrigin?: { on: ("attack"|"damage"|"forcesSave")[], against?: "any"|"bearer" }
  *                                               the same, written as an object: `against: "bearer"` — only a gesture whose targets
  *                                               include the bearer ends its effect (Beguiling Shot, Arcana Unleashed). The origin is
@@ -607,7 +607,7 @@
  *     chosenOrigin?: { distance, units }        Arcana Unleashed (Beguiling Shot): when an effect of the item is placed on another
  *                                               creature, the item's owner chooses the creature it comes from — itself, or an ally
  *                                               within `distance` of the bearer (flag `originActor` on the effect). Read as the charmer
- *                                               of a Charmed effect and as the origin of `breaksOnOrigin` (runtime/chosen-origin.mjs)
+ *                                               of a Charmed effect and as the origin of `breaksOnOrigin` (runtime/effects/chosen-origin.mjs)
  *     noReactions?: true                        le porteur d'un effet de l'item ne peut pas prendre de Réaction (Tentacules de
  *                                               Hadar, §16.47)
  *     actionOrBonus?: true                      le porteur d'un effet de l'item ne prend qu'une action OU une action Bonus à son
@@ -634,10 +634,10 @@
  *     endActivity?: { <id d'effet>: { activity, radius, units } }
  *                                               §367 : quand cet effet de l'item tombe (durée, rupture, retrait), l'activité de
  *                                               l'item est utilisée sur les créatures à `radius` de son porteur, lui exclu, sans
- *                                               rien dépenser (Esprit de l'ombre : « Emanate and End ») — runtime/endings.mjs, MJ actif
+ *                                               rien dépenser (Esprit de l'ombre : « Emanate and End ») — runtime/effects/endings.mjs, MJ actif
  *     noRangedWeapons?: true | { fromPulse }   §367 : dans la zone de l'item, pas d'attaque à distance avec une arme (ni depuis la
  *                                               zone, ni vers elle) ; `fromPulse` : à partir de ce rejeu de `casterPulse` (Tempête de
- *                                               vengeance, tours 5 à 10) — souci de légalité, runtime/turn.mjs
+ *                                               vengeance, tours 5 à 10) — souci de légalité, runtime/turn/turn.mjs
  *     drawsOnEnd?: { <id d'effet>: <uuid de table> }  §289 : quand cet effet de l'item tombe, la table est tirée (Ombre vivante :
  *                                               « Volonté de l'ombre » au début du tour)
  *     catalyst?: { save, cast, effect }         §289 : Seconde peau — le MJ déclare le catalyseur (menu du token) ; au début du tour
@@ -880,7 +880,7 @@
  *                                               (Lenteur ; un PNJ à Attaques multiples garde son plan)
  *     spellFailure?: { chance, component? }     §283 : un sort lancé par le porteur d'un effet de l'item échoue sur un d100 ≤ chance
  *                                               (seulement s'il a la composante nommée : Lenteur, 25 % pour « somatic ») — rien
- *                                               n'est lancé ni dépensé, comme un sort contré (runtime/gates.mjs)
+ *                                               n'est lancé ni dépensé, comme un sort contré (runtime/engine/gates.mjs)
  *     spellFailure?: { save, component? }       Arcana family 3: instead of the d100, a saving throw of this ability (`con`)
  *                                               against the spell save DC of the effect's origin; failed, the spell is lost
  *                                               before anything is spent (slot kept, action lost), as above (Power Word Pain)
@@ -892,7 +892,7 @@
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
  *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true, leavesArea?: true }
- *                                               §258 : fins génériques (core/effects/endings.mjs, runtime/endings.mjs) — l'effet de l'item
+ *                                               §258 : fins génériques (core/effects/endings.mjs, runtime/effects/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
  *                                               à la fin du tour du lanceur : Lien de garde, Duel forcé), quand l'un des deux tombe à
@@ -962,11 +962,11 @@
  *     zoneCharges?: n                           la zone qui dure tombe après n déclenchements (§75) ; §303 : ou une formule du niveau de lancement (Cordon de flèches : « 2 * @item.level »)
  *     pendingDie?: { activity, against: "melee"|"target" }  §89 : l'activité promet son dé au prochain jet de dégâts d'une
  *                                               attaque de l'auteur ce tour-ci, au corps à corps ou contre la cible désignée (Fente,
- *                                               Feinte du Maître de guerre ; runtime/maneuver-dice.mjs)
+ *                                               Feinte du Maître de guerre ; runtime/characters/maneuver-dice.mjs)
  *     maxDamage?: { activity, weapons?, refundOnHit? }  §279 : l'activité promet le maximum des dés à la prochaine attaque de l'auteur
  *                                               ce tour-ci avec une arme de ces genres (`weapons` : "unarmed", "simpleM", "improv"… —
  *                                               WEAPON_KINDS) ; touchée, `refundOnHit` rend les utilisations que l'activité a coûtées ;
- *                                               ratée, la promesse est perdue (runtime/maneuver-dice.mjs)
+ *                                               ratée, la promesse est perdue (runtime/characters/maneuver-dice.mjs)
  *     hitFollowUp?: { use: [{ item, activity }], choose?, weapons? }
  *                                               §373 : après un coup qui touche (attaque de ces genres d'arme), l'auteur peut
  *                                               utiliser gratuitement contre la cible encore debout jusqu'à `choose` (1) des
@@ -1135,7 +1135,7 @@
  *                                               par points, sinon sur son pourtour) : ils arrêtent le déplacement (sauf `move: false`) et,
  *                                               avec `sight`, la vue et la lumière ; `activities` : seulement les zones de ces activités
  *     blink?: <id d'effet>                        §161 : Clignotement — l'effet du sort porte la durée ; 1d6 en fin de tour, 4–6 : Éthéré
- *                                               jusqu'au début du tour suivant (runtime/blink.mjs)
+ *                                               jusqu'au début du tour suivant (runtime/spells/blink.mjs)
  *     globe?: { radius, units, maxLevel, everywhere? }  §161 : tant que le lanceur porte un effet de l'item, un sort de niveau `maxLevel`
  *                                               ou moins lancé de l'extérieur de l'Émanation n'y affecte personne (Globe d'invulnérabilité) ;
  *                                               §163 `everywhere` : d'où qu'il soit lancé, et aucun sort ne s'y lance (Champ antimagie)
@@ -1161,7 +1161,7 @@
  *                                               (le mode « Vision du diable », sans limite dans ces ténèbres) — Pouvoir de l'ombre
  *     oncePerCastRules?: true                   #291 (§569): the dnd5e rule bonuses (`dnd5e.bonus`, dnd5e 6.1) of this item's effects go
  *                                               to one damage roll per cast, not to every ray or dart (Elemental Affinity: Fire,
- *                                               Player's Handbook 3.0.0) — runtime/once-per-cast.mjs
+ *                                               Player's Handbook 3.0.0) — runtime/spells/once-per-cast.mjs
  *     sense?: {…} | [{…}]                       un sens que l'item donne à son porteur, hors de ceux de sa fiche (core/vision/senses.mjs)
  *       kind: "locate" | "sight"                `locate` — la position de la cible est connue sans qu'elle soit vue (elle reste
  *                                               « non vue » pour l'attaque) ; `sight` — compte comme une vue : pas d'une cible

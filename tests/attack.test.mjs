@@ -132,7 +132,7 @@ describe("hitsRegardless : le jet que l'Inspiration ne peut plus rattraper", () 
   it("un 19 au seuil abaissé ne touche pas d'office : raté, l'Inspiration reste proposée", () => {
     const champion = roll(24, { isCritical: true, natural: 19 });
     expect(hitsRegardless(champion)).toBe(false);
-    // Ce que lit `inspiredAttack` (runtime/engine-messages.mjs) ensuite : la cible ratée, donc l'offre.
+    // Ce que lit `inspiredAttack` (runtime/engine/engine-messages.mjs) ensuite : la cible ratée, donc l'offre.
     expect(resolveAttack(champion, [{ ...gobelin, ac: 25 }]).filter(t => t.reason === "miss")).toHaveLength(1);
     // Le dé d'Inspiration ajouté (+2) : le même 19 devient un coup critique.
     expect(resolveAttack({ ...champion, total: 26 }, [{ ...gobelin, ac: 25 }])[0]).toMatchObject({ hit: true, critical: true });

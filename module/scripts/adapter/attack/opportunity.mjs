@@ -3,7 +3,7 @@
  *  - `always` : Agile (Cerf, Rat) — « doesn't provoke an Opportunity Attack when it moves out of an enemy's reach » ;
  *  - `flying` : Vol rasant (Hibou, Gargouille, Hippogriffe…) — « … when it flies out of an enemy's reach » ;
  *  - `afterUse` : une action « moves up to its Speed without provoking Opportunity Attacks » (Charge piétinante, Rôder…) —
- *    utilisée, le reste du tour se joue comme après Se désengager (runtime/turn.mjs). Le texte anglais d'origine doit le
+ *    utilisée, le reste du tour se joue comme après Se désengager (runtime/turn/turn.mjs). Le texte anglais d'origine doit le
  *    dire : deux « Engulf » du MM portent le même identifiant, un seul se déplace sans provoquer ;
  *  - `whileEffect` (§74) : tant que la créature porte un effet de l'item (Frappe du zéphyr).
  */

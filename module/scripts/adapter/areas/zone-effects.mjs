@@ -36,7 +36,7 @@ export async function holdDifficultTerrain(region) {
     }
   }
   // `fromPulse` (Tempête vengeresse : « tours 5 à 10 ») : pas encore — le comportement que la donnée porterait déjà est suspendu ;
-  // le moment venu (runtime/areas.mjs, au rejeu du lanceur), il est rétabli, ou posé ci-dessous.
+  // le moment venu (runtime/areas/areas.mjs, au rejeu du lanceur), il est rétabli, ou posé ci-dessous.
   if ( rule.fromPulse ) {
     const due = fromPulseReached(rule, region.getFlag?.(MODULE_ID, "area")?.pulses);
     for ( const behavior of own ) if ( behavior.disabled === due ) await behavior.update({ disabled: !due });
@@ -144,7 +144,7 @@ export async function syncZoneEffects(token) {
  * §261 : une zone instantanée qui laisse un terrain difficile derrière elle (`difficultTerrain.lingers`, Tempête de grêle : « la zone
  * devient un terrain difficile jusqu'à la fin de votre prochain tour ») — une copie de sa forme, sans les drapeaux de dnd5e (le moteur
  * ne la prend pas pour une zone de sort), avec le comportement de terrain difficile, visible de tous, notée pour être retirée à la fin
- * du prochain tour du lanceur (runtime/lingering.mjs). En combat seulement. MJ actif.
+ * du prochain tour du lanceur (runtime/areas/lingering.mjs). En combat seulement. MJ actif.
  * @returns {Promise<RegionDocument|null>}
  */
 export async function leaveDifficultTerrain(region, activity, { caster, combat }) {

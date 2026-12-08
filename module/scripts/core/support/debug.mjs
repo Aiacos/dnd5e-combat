@@ -45,7 +45,7 @@ export function packagesOfStack(stack) {
  * Le paquet mis en cause : le premier de la pile qui n'est pas ignoré (le débogueur lui-même, lib-wrapper qui ne fait que relayer).
  * @param {string} stack
  * @param {object} [options]
- * @param {string[]} [options.ignore]  Paquets ou fichiers à sauter (`"lib-wrapper"`, `"dnd5e-combat/scripts/runtime/debug.mjs"`).
+ * @param {string[]} [options.ignore]  Paquets ou fichiers à sauter (`"lib-wrapper"`, `"dnd5e-combat/scripts/runtime/support/debug.mjs"`).
  */
 export function attribute(stack, { ignore=[] }={}) {
   for ( const frame of stackFrames(stack) ) {

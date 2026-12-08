@@ -22,11 +22,11 @@ vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({
   combatWindowSeconds: () => 10, windowsUnlimited: () => false, PROMPTS_HOOK: "test.prompts", localPrompts: () => [], answerPrompt: vi.fn()
 }));
 vi.mock("../module/scripts/adapter/rolls/group-roll.mjs", () => ({ requestOf: () => null, viewOf: () => null, testTitle: () => "", isClosed: () => false }));
-vi.mock("../module/scripts/runtime/group-roll.mjs", () => ({ forceGroupRoll: vi.fn(), closeGroupRoll: vi.fn() }));
-vi.mock("../module/scripts/runtime/engine.mjs", () => ({ blockedRolls: () => state.blocked, rollForAbsent: vi.fn() }));
+vi.mock("../module/scripts/runtime/rolls/group-roll.mjs", () => ({ forceGroupRoll: vi.fn(), closeGroupRoll: vi.fn() }));
+vi.mock("../module/scripts/runtime/engine/engine.mjs", () => ({ blockedRolls: () => state.blocked, rollForAbsent: vi.fn() }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, notice: () => {}, tokenOfActor: () => null, isExecutor: () => true }));
 
-const { registerGmQueue, refreshQueue, GM_QUEUE_HOOK } = await import("../module/scripts/runtime/gm-queue.mjs");
+const { registerGmQueue, refreshQueue, GM_QUEUE_HOOK } = await import("../module/scripts/runtime/table/gm-queue.mjs");
 
 const announced = [];
 const fire = (hook, ...args) => { for ( const handler of routes.get(hook) ?? [] ) handler(...args); };

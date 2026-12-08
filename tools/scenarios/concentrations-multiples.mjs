@@ -1,7 +1,7 @@
 /**
  * §494 (B14) — plusieurs concentrations à la fois, perdues ensemble. Arène de test, Magicien (token lié). Un trait d'essai lui est
  * prêté ; sa règle `concentration: { limit: 3, loseAll: true }` est posée dans la surcouche du monde (`overrideContent`, jamais en
- * drapeau d'item), AVANT l'item, pour que le moteur pose l'effet de limite à son arrivée (runtime/speed-grants.mjs).
+ * drapeau d'item), AVANT l'item, pour que le moteur pose l'effet de limite à son arrivée (runtime/movement/speed-grants.mjs).
  *  1. La limite préparée passe à 3 ; trois sorts à concentration tenus ensemble (Immobilisation de personne, Lueurs féeriques, Fou
  *     rire de Tasha : `concentrate`, sans lancer) ; en retirer un (le sort cesse) laisse les deux autres.
  *  2. 1 dégât (DD 10), rejoué jusqu'à avoir vu les deux issues (16 essais au plus) : réussi, les trois restent ; raté, les trois

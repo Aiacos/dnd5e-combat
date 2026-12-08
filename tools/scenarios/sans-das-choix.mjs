@@ -1,6 +1,6 @@
 /**
  * Table report (2026-12-03, Bramo in Ravenloft-local): "Use without DAS" on Arcane Ward did not open dnd5e's activity choice — the
- * engine answered it anyway (runtime/activity-choice.mjs reads the rendered dialog, which does not carry the "without DAS" mark, set
+ * engine answered it anyway (runtime/engine/activity-choice.mjs reads the rendered dialog, which does not carry the "without DAS" mark, set
  * only at `dnd5e.preUseActivity`, after the choice). Fix §611: `useWithoutDas` marks the item before `item.use()`, and the choice is
  * left to the player for a marked item.
  * Played on the "Arène de l'abjuration" (`node tools/arene-abjuration.mjs`), the ward created (Player's Handbook 3.0.0: a plain click

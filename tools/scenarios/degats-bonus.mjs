@@ -30,7 +30,7 @@ export default {
         const target = r.targets.find(t => t.name === "Zombi");
         if ( !target?.hit ) continue;
         const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-        // Les dégâts bonus s'ajoutent comme un jet à part dans le même message (runtime/triggers.mjs) : tous les jets.
+        // Les dégâts bonus s'ajoutent comme un jet à part dans le même message (runtime/engine/triggers.mjs) : tous les jets.
         return { r, target, formula: (damage?.rolls ?? []).map(x => x.formula).join(" | "), damages: r.damageRoll?.damages ?? [] };
       }
       return null;

@@ -4,7 +4,7 @@
  *
  * La carte est celle de dnd5e (`type: "request"`, data/chat-message/request-message-data.mjs) : une ligne par personnage, son total,
  * réussite ou échec. Chaque jet porte nos flags `groupRollResult` / `groupRollActor` ; le MJ actif le relie à sa ligne
- * (runtime/group-roll.mjs). Le gestionnaire du bouton de la carte est le nôtre (`CONFIG.DND5E.requests`, config.mjs:4778), pour que le
+ * (runtime/rolls/group-roll.mjs). Le gestionnaire du bouton de la carte est le nôtre (`CONFIG.DND5E.requests`, config.mjs:4778), pour que le
  * joueur qui clique tombe sur la même fenêtre que s'il avait reçu la demande.
  */
 
@@ -93,14 +93,14 @@ export function rollArguments(request, { requestId, actor, showDc=true, extra={}
   if ( showDc && (request.dc !== null) ) config.target = request.dc;
   // Les parties d'un jet s'ajoutent à celles de la fiche (`config.parts = [...config.parts, ...parts]`, actor.mjs:1499). Les options du jet
   // le marquent comme jet demandé : les dés « après avoir vu le jet » (Inspiration bardique…) passent alors par la demande, qui les compte
-  // (runtime/group-roll.mjs), pas par runtime/roll-bonus.mjs.
+  // (runtime/rolls/group-roll.mjs), pas par runtime/rolls/roll-bonus.mjs.
   config.rolls = [{ ...(request.bonus ? { parts: [String(request.bonus)] } : {}), options: { [MODULE_ID]: { groupRoll: requestId } } }];
   const flavor = request.label ? `${request.label} — ${testTitle(request)}` : testTitle(request);
   const message = { data: {
     flavor,
     // `flags` : ce qu'une interface ajoute au message du jet (Combat UI : `dice-so-nice.skip`, ses dés remplacent ceux de Dice So Nice).
     // `groupRollPending` : le test n'est pas conclu tant que les dés d'après le jet (Inspiration bardique…) ne sont pas tranchés
-    // (runtime/group-roll.mjs `bonusAfterRoll` le lève) — la carte, le verdict du groupe et le suivi du MJ attendent.
+    // (runtime/rolls/group-roll.mjs `bonusAfterRoll` le lève) — la carte, le verdict du groupe et le suivi du MJ attendent.
     flags: { ...flags, [MODULE_ID]: { groupRollResult: requestId, groupRollActor: actor.uuid, groupRollAids: extra.aids ?? [],
       groupRollForced: extra.mode ?? null, groupRollPending: true } }
   } };
@@ -160,7 +160,7 @@ export function rollMethodOf(actor, type) {
  * §397 : le jet d'initiative d'un acteur pour une demande — la configuration de dnd5e (`Actor5e#getInitiativeRollConfig`, actor.mjs:1846 :
  * caractéristique, maîtrise, bonus, Surpris, Désavantage d'un ennemi caché…), l'Avantage / le Désavantage de la demande, son bonus, puis
  * le jet construit par dnd5e (`D20Roll.build`, sa fenêtre si `configure`) et son message, porteur des drapeaux de la demande. Le résultat
- * devient l'initiative du combattant chez le MJ actif (runtime/group-roll.mjs `link`).
+ * devient l'initiative du combattant chez le MJ actif (runtime/rolls/group-roll.mjs `link`).
  */
 async function rollInitiativeOf(actor, config, dialog, message) {
   const rollConfig = actor.getInitiativeRollConfig({
@@ -319,7 +319,7 @@ export function viewOf(message) {
     const actor = fromUuidSync(t.actor);
     const result = t.result ?? null;
     const roll = result?.rolls?.[0] ?? null;
-    // Le dé ajouté après le jet (Inspiration bardique…) compte dans le total (runtime/group-roll.mjs `bonusAfterRoll`).
+    // Le dé ajouté après le jet (Inspiration bardique…) compte dans le total (runtime/rolls/group-roll.mjs `bonusAfterRoll`).
     const bonus = result?.getFlag?.(MODULE_ID, "groupRollBonus") ?? null;
     // En décision (dé d'Inspiration bardique proposé, pas encore tranché) : pas encore de total, le test attend.
     const deciding = result?.getFlag?.(MODULE_ID, "groupRollPending") === true;

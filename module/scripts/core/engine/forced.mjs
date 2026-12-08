@@ -60,7 +60,7 @@ export function refusalOutcome(mode, { isGM=false }={}) {
 
 /**
  * §448 : la clé d'une question « le faire quand même » — son titre (item — acteur) et ses raisons. Deux demandes de même clé ouvertes à
- * la fois sur un poste sont un double clic : la seconde est ignorée (runtime/turn.mjs, `askAnyway`).
+ * la fois sur un poste sont un double clic : la seconde est ignorée (runtime/turn/turn.mjs, `askAnyway`).
  * @param {string} title
  * @param {string[]} lines
  */

@@ -164,7 +164,7 @@ export default {
       if ( u0 && (u0.max > 0) ) {
         await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.uses.spent": args.n });`, { t: bramo.id, i: lantern, n: u0.max });
         await pause(800);
-        // The fall must go through an engine resolution (runtime/felled.mjs): the Guerrier's flail, hitting, on the Bandit at 1 HP.
+        // The fall must go through an engine resolution (runtime/characters/felled.mjs): the Guerrier's flail, hitting, on the Bandit at 1 HP.
         await fell();
         let gained = null;
         for ( let i = 0; (i < 12) && !(gained?.value > 0); i++ ) { await pause(1000); gained = await uses(); }

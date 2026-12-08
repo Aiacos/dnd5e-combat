@@ -2,7 +2,7 @@
  * Briseur de concentration (§133, DF #244 du 2026-11-23, §521) : la créature concentrée que l'auteur vient de blesser a le Désavantage
  * à son jet de concentration. La marque n'était jamais posée (l'acteur blessé arrivait par son uuid) : Tueur de mages ne faisait rien.
  * Arène de test, Guerrier et Zombi au contact. Le Zombi se concentre sur un Rayon de lune prêté (`concentrate`), le Guerrier frappe jusqu'à toucher ; le moteur lance
- * la sauvegarde de concentration du Zombi (runtime/concentration.mjs) : on lit son jet.
+ * la sauvegarde de concentration du Zombi (runtime/spells/concentration.mjs) : on lit son jet.
  *  1. témoin, sans rien : sauvegarde sans Désavantage ;
  *  2. un don `mage-slayer` (item d'essai minimal : c'est l'identifiant que lit le moteur) : Désavantage, quelle que soit l'arme ;
  *  Une marque restée d'un coup précédent est effacée avant chaque coup : celle d'un coup doit valoir pour SA sauvegarde (§523).

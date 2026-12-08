@@ -78,7 +78,7 @@ export function aurasOf(actor) {
 /**
  * Arcana lot 9 (6b): the auras a summoned creature carries for its summoner — an `aura` with `carrier` on an item of the summoner that
  * names it (`summonedBy`): Soothing Familiar, Vestige Power. Read with the summoner's data (radius formula, frozen values); `within` and
- * the summoner's tokens come along for the recalculation (runtime/auras.mjs); `copiesResistances`: the carrier's damage resistances,
+ * the summoner's tokens come along for the recalculation (runtime/areas/auras.mjs); `copiesResistances`: the carrier's damage resistances,
  * as changes of the copy.
  * @param {TokenDocument} token  The summon's token.
  */

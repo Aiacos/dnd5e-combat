@@ -2,7 +2,7 @@
  * Les items d'actions de base (content/actions.mjs) côté Foundry : les construire, les reconnaître,
  * savoir ce qui manque à un acteur. Un item « feat » à une activité « utilitaire » qui coûte une
  * action : dnd5e le lance comme n'importe quel autre, le moteur en tire l'effet sur le budget
- * (runtime/turn.mjs, `basicAction` du cœur).
+ * (runtime/turn/turn.mjs, `basicAction` du cœur).
  */
 
 import { MODULE_ID } from "../../constants.mjs";

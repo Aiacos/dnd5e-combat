@@ -3,8 +3,8 @@
  * et Invocation d'êtres sylvestres (« Cast ») ont bien une émanation de 10 ft — héritée de la cible de l'item (`override: false`) —,
  * mais `target.prompt` est faux : dnd5e ne prévoit aucune pose (`create.measuredTemplate`, activity/mixin.mjs:451), donc ni zone ni
  * rejeu. Le contenu dit « pose-la » et donne le gabarit, qui ne sert que si la donnée n'en a pas. §91 : une activité qui n'est pas de
- * portée personnelle (Interdiction, au contact) fait poser ce gabarit à la souris (runtime/self-area.mjs, `withTemplate`). Lu par la pose sur soi
- * (adapter/areas/self-area.mjs, runtime/self-area.mjs), la tranche d'élévation et la sphère (adapter/movement/space.mjs), le plan (adapter/engine/usage.mjs).
+ * portée personnelle (Interdiction, au contact) fait poser ce gabarit à la souris (runtime/areas/self-area.mjs, `withTemplate`). Lu par la pose sur soi
+ * (adapter/areas/self-area.mjs, runtime/areas/self-area.mjs), la tranche d'élévation et la sphère (adapter/movement/space.mjs), le plan (adapter/engine/usage.mjs).
  */
 
 import { contentOf } from "../content/content.mjs";

@@ -1,7 +1,7 @@
 /**
  * §203–§204 : reprendre la traduction actuelle des compendiums (Babele, langue de ce client) pour un objet ou un acteur du monde
  * qui en vient et dont des textes sont restés dans la langue d'origine. Servi au diagnostic (« Textes restés dans la langue
- * d'origine », runtime/diagnostic/checks.mjs) et à la création (runtime/auto-translate.mjs). Les règles sont dans core/diagnostic/localize.mjs :
+ * d'origine », runtime/diagnostic/checks.mjs) et à la création (runtime/support/auto-translate.mjs). Les règles sont dans core/diagnostic/localize.mjs :
  * un champ n'est repris que s'il vaut encore exactement l'original ; identifiants et ids d'activités et d'effets ne changent pas.
  */
 import { retranslateItem, retranslateActor } from "../../core/diagnostic/localize.mjs";

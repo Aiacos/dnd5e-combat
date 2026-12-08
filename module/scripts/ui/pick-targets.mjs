@@ -8,7 +8,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "../adapter/content/content.mjs";
 import { pickCandidates, upgradeOf } from "../adapter/areas/pick-targets.mjs";
 import { chainedPickOf } from "../core/areas/pick-after.mjs";
-import { castOnPicked } from "../runtime/pick-targets.mjs";
+import { castOnPicked } from "../runtime/areas/pick-targets.mjs";
 import { tokenArt } from "../adapter/support/token-art.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 

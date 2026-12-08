@@ -1,6 +1,6 @@
 /**
  * Core#306 (§23): Toll the Dead rolls d12 against a wounded target, d8 against an unhurt one, whichever of the item's two
- * activities was picked (`content/cantrips.mjs`, `runtime/cantrips.mjs` onPreRollDamage). Scene "Arène des refus".
+ * activities was picked (`content/cantrips.mjs`, `runtime/spells/cantrips.mjs` onPreRollDamage). Scene "Arène des refus".
  *  1. Player's Handbook copy, healthy activity, unhurt target: d8.
  *  2. Same, wounded target: d12 (the engine swaps the dice).
  *  3. Wounded activity, wounded target: d12; wounded activity, unhurt target: d8.

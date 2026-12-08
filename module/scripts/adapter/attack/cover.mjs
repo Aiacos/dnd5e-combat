@@ -14,7 +14,7 @@
  * hauteur des yeux de l'attaquant et celle de la cible (origine de déplacement du cœur :
  * pieds + moitié de la hauteur). Un plancher plein entre deux créatures est un abri total.
  *
- * Calculé sur le MJ actif, au moment du verdict (runtime/engine.mjs, enrich) : une paire par cible.
+ * Calculé sur le MJ actif, au moment du verdict (runtime/engine/engine.mjs, enrich) : une paire par cible.
  * §624: a cover CONDITION on the target (`coverNone`, `coverHalf`, `coverThreeQuarters`, `coverTotal`) replaces the calculation:
  * `coverFor` returns it as the cover (`manual: true`, source "manual") and reads no wall, body, zone or earth. Several at once
  * (effects may stack them): "No cover" wins, otherwise the highest (core/attack/cover.mjs, `statusCoverOf`). dnd5e already adds the bonus of
@@ -46,7 +46,7 @@ let available = false;
 export function setCoverAvailable(value) { available = !!value; }
 export function isCoverAvailable() { return available; }
 
-/** §626: the house rule "a Prone creature gives no cover unless larger than both the attacker and the target" (world setting, set by runtime/vision.mjs). */
+/** §626: the house rule "a Prone creature gives no cover unless larger than both the attacker and the target" (world setting, set by runtime/vision/vision.mjs). */
 let proneRule = false;
 export function setProneCoverRule(value) { proneRule = !!value; }
 

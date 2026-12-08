@@ -134,7 +134,7 @@ async function markDead(actor, reason, data={}) {
 /**
  * §18.13 : la Mort que dnd5e pose d'office sur un PNJ à 0 PV en combat (`updateDowned`, flag `autoDowned`,
  * documents/actor/actor.mjs:3671-3682) ne vaut pas pour une créature qui peut encore régénérer. dnd5e la repose à chaque
- * écriture des PV, de façon asynchrone : on la retire aussi à sa création (runtime/regeneration.mjs). Rend true si retirée.
+ * écriture des PV, de façon asynchrone : on la retire aussi à sa création (runtime/monsters/regeneration.mjs). Rend true si retirée.
  */
 export async function dropAutoDead(actor) {
   if ( !survivesZero(actor) ) return false;
@@ -153,9 +153,9 @@ export async function dropAutoDead(actor) {
 export async function ensureDowned(actor, { afterUpdate=false }={}) {
   const hp = actor?.system?.attributes?.hp;
   if ( !hp ) return null;
-  // §19.5 : une créature à seconde phase ne tombe pas, elle change de forme (runtime/coven.mjs).
-  // §22 : Rage implacable — la sauvegarde de Constitution décide d'abord (runtime/barbarian.mjs) ; §61 : Robustesse de la non-vie.
-  // §155 : en Forme sauvage, 0 PV met fin à la forme (runtime/wildshape.mjs), qui supprime l'acteur transformé — y poser Inconscient
+  // §19.5 : une créature à seconde phase ne tombe pas, elle change de forme (runtime/monsters/coven.mjs).
+  // §22 : Rage implacable — la sauvegarde de Constitution décide d'abord (runtime/characters/barbarian.mjs) ; §61 : Robustesse de la non-vie.
+  // §155 : en Forme sauvage, 0 PV met fin à la forme (runtime/characters/wildshape.mjs), qui supprime l'acteur transformé — y poser Inconscient
   // croisait cette suppression (« The Actor … does not exist »).
   if ( (hp.value <= 0) && isWildShaped(actor) ) return null;
   if ( (hp.value <= 0) && (transformsAtZero(actor) || standsAtZero(actor) || relentlessAtZero(actor) || pendingFortitude(actor) || risingAtZero(actor)) ) return null;
@@ -218,7 +218,7 @@ export function planDamageAtZero(actor, amount, updates, options) {
     options[MODULE_ID] = { ...(options[MODULE_ID] ?? {}), endured: warded.name };
     return;
   }
-  // Arcana lot 9 (6b): a paid ward (Vestige Recovery) — held at 1 HP while its reactor decides (runtime/ward.mjs); declined, the rest of
+  // Arcana lot 9 (6b): a paid ward (Vestige Recovery) — held at 1 HP while its reactor decides (runtime/health/ward.mjs); declined, the rest of
   // the damage comes back with `noHold`.
   const held = options?.[MODULE_ID]?.noHold ? null : holdForPaidWard(actor, through, updates);
   if ( held ) {
@@ -251,7 +251,7 @@ export function planDamageAtZero(actor, amount, updates, options) {
 
 /** `dnd5e.applyDamage` : pose Mort, retire Stabilisé, et le dit dans le chat. */
 export async function settleDamageAtZero(actor, amount, options) {
-  // §210 : assommée — Inconsciente à 1 PV, jusqu'à des PV regagnés ou des premiers soins (runtime/knockout.mjs).
+  // §210 : assommée — Inconsciente à 1 PV, jusqu'à des PV regagnés ou des premiers soins (runtime/health/knockout.mjs).
   const knocker = options?.[MODULE_ID]?.knockedOut;
   if ( knocker ) {
     await actor.setFlag(MODULE_ID, KNOCKED_OUT_FLAG, { by: knocker });

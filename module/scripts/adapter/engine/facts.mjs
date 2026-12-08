@@ -132,7 +132,7 @@ export function originItemOf(effect) {
   return effect.parent?.documentName === "Item" ? effect.parent : null;
 }
 
-/** The flag that names the creature an effect comes from, when `chosenOrigin` let its caster choose it (runtime/chosen-origin.mjs). */
+/** The flag that names the creature an effect comes from, when `chosenOrigin` let its caster choose it (runtime/effects/chosen-origin.mjs). */
 export const ORIGIN_ACTOR_FLAG = "originActor";
 
 /**
@@ -178,7 +178,7 @@ export function originActorOf(effect) {
  * §485 : les effets que l'acteur porte et dont il peut rejouer la sauvegarde (Indomptable : « un effet ou un état qui l'affecte […] sans
  * effet si cet effet ou cet état ne découlait pas d'un jet de sauvegarde raté »). Un effet actif posé par une activité de sauvegarde
  * (`system.origin.activity` ; pour un effet posé par une attaque à sauvegarde enchaînée, la sauvegarde de son item, comme
- * `saveActivityOf` de runtime/triggers.mjs), venu d'un AUTRE acteur — ni sa propre concentration, ni ses propres effets, ni un effet que
+ * `saveActivityOf` de runtime/engine/triggers.mjs), venu d'un AUTRE acteur — ni sa propre concentration, ni ses propres effets, ni un effet que
  * l'activité pose sur une sauvegarde réussie (`onSave`), ni un effet laissé à dnd5e (§395).
  * @returns {Array<{effect: ActiveEffect, activity: Activity}>}
  */
@@ -366,7 +366,7 @@ function hasEffectFrom(actor, spec, source=null, { bearer=false, summons=false }
     if ( summons && item.actor && (summonerOf(item.actor)?.uuid === source.uuid) ) return true;
   }
   // §447 : un enchantement actif sur un item de l'acteur compte aussi (Courroux sauvage : le profil de transformation, activé sur l'item
-  // lui-même, runtime/enchant.mjs — dnd5e ne transfère jamais un effet cité par une activité, il n'est pas dans `appliedEffects`).
+  // lui-même, runtime/spells/enchant.mjs — dnd5e ne transfère jamais un effet cité par une activité, il n'est pas dans `appliedEffects`).
   for ( const owned of actor?.items ?? [] ) {
     for ( const effect of owned.effects ?? [] ) {
       if ( (effect.type !== "enchantment") || effect.disabled ) continue;
@@ -611,7 +611,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "activity.cantripOf": cls => (activity?.item?.type === "spell") && (Number(activity.item.system.level) === 0)
       && ((spellClassOf(activity.item) || (activity.item.actor?.classes?.[cls] ? cls : null)) === cls),
     // §24 : « ses dégâts comptent des dégâts contondants, perforants ou tranchants » (Parade) — les types des parts de l'activité,
-    // et ceux de l'arme si elle les reprend. Sans activité connue (pré-contrôle « peut-il réagir ? », runtime/reactions.mjs,
+    // et ceux de l'arme si elle les reprend. Sans activité connue (pré-contrôle « peut-il réagir ? », runtime/engine/reactions.mjs,
     // `canReactToHit`), on tient pour oui : la vraie fenêtre, elle, connaît l'attaque.
     "activity.dealsType": types => !activity || damageTypesOf(activity).some(t => [types].flat().includes(t)),
     // Propriété de l'item (clés de dnd5e : "hvy" Lourde, "two" Deux mains, "fin" Finesse, "sil" Argentée…).

@@ -4,7 +4,7 @@
  *  - **Fenêtre de demande** (MJ) : le libellé (« Sauter le pont »), le type de jet (test de caractéristique, sauvegarde, compétence,
  *    outil) et ce qu'on lance, les personnages concernés (le groupe de dnd5e, les personnages des joueurs, plus les tokens sélectionnés
  *    ou celui d'où l'on vient ; un point vert pour un joueur connecté), le DD (facultatif, caché ou non aux joueurs), Avantage /
- *    Désavantage, un modificateur fixe et le test de groupe 2024. « Demander » passe à runtime/group-roll.mjs.
+ *    Désavantage, un modificateur fixe et le test de groupe 2024. « Demander » passe à runtime/rolls/group-roll.mjs.
  *  - **Où l'ouvrir** : un dé dans la barre d'outils des tokens, l'entrée « Demander un jet » du menu du moteur sur une créature (MJ,
  *    ui/pointer-menu.mjs), et `api.rolls.open({ actors })`.
  *  - **Enregistrer en macro** : une macro de script qui refait la même demande (mêmes personnages, même test, mêmes options), d'un clic
@@ -15,7 +15,7 @@
 
 import { ROLL_TYPES, normalizeRequest } from "../core/rolls/group-roll.mjs";
 import { requestOf, viewOf, toolLabel, testTitle } from "../adapter/rolls/group-roll.mjs";
-import { requestGroupRoll } from "../runtime/group-roll.mjs";
+import { requestGroupRoll } from "../runtime/rolls/group-roll.mjs";
 import { openTracker } from "./group-roll-tracker.mjs";
 import { decorateGroupCard } from "./success-at-cost.mjs";
 import { route } from "../runtime/router.mjs";

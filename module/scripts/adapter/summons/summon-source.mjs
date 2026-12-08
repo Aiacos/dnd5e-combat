@@ -31,7 +31,7 @@ function summonerTokensOn(actor, scene) {
 }
 
 /**
- * The summon an activity's area comes from, and what is wrong with it (forceable issues: runtime/turn.mjs `useIssues`).
+ * The summon an activity's area comes from, and what is wrong with it (forceable issues: runtime/turn/turn.mjs `useIssues`).
  * @returns {{rule: object, token: TokenDocument|null, issues: Array<"summonAbsent"|"summonFar"|"summonNoReaction">}|null}  null: no rule.
  */
 export function summonZoneCarrier(activity) {

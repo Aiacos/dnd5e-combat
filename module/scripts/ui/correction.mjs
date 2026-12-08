@@ -1,13 +1,13 @@
 /**
- * §396 : la fenêtre de la correction du MJ (runtime/correction.mjs) et §395 / §396 : les deux entrées du clic droit d'un objet de la
+ * §396 : la fenêtre de la correction du MJ (runtime/table/correction.mjs) et §395 / §396 : les deux entrées du clic droit d'un objet de la
  * fiche dnd5e (`dnd5e.getItemContextOptions`, inventory.mjs:636) — « Lancer sans DAS » (propriétaire) et « Correction du MJ » (MJ).
  * Une interface voisine (barre d'actions) ouvre la même fenêtre par `api.correction.open(itemOuActivité)` et lance sans DAS par
  * `api.vanilla.use(itemOuActivité, { event })`.
  */
 
-import { applyCorrection, correctionShape, correctionTargets, undoCorrection, undoOf, DAMAGE_MODES, ATTACK_OUTCOMES, SAVE_OUTCOMES } from "../runtime/correction.mjs";
+import { applyCorrection, correctionShape, correctionTargets, undoCorrection, undoOf, DAMAGE_MODES, ATTACK_OUTCOMES, SAVE_OUTCOMES } from "../runtime/table/correction.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { useWithoutDas, addWithoutDas, removeWithoutDas, listableWithoutDas } from "../runtime/vanilla.mjs";
+import { useWithoutDas, addWithoutDas, removeWithoutDas, listableWithoutDas } from "../runtime/table/vanilla.mjs";
 import { withoutDasOf } from "../adapter/content/content.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

@@ -2,7 +2,7 @@
  * Arcana lot 9 (`hitDiceDamage`, Evocation Adept): asked before the damage roll of a spell the bearer casts (of the rule's school), on
  * the caster's client (the damage roll is theirs), like Erupting Spellpower (adapter/damage/surge.mjs). "No" first: without an answer nothing
  * is spent. Accepted: the Hit Point Dice are spent (from the classes that have that die; a creature without classes, from its own pool),
- * the turn is marked when the rule is once per turn, and the roll carries `hitDice` — runtime/fighter.mjs adds "NdF" to the first roll,
+ * the turn is marked when the rule is once per turn, and the roll carries `hitDice` — runtime/characters/fighter.mjs adds "NdF" to the first roll,
  * at its damage type. Choices and offer: core/damage/hit-dice-damage.mjs.
  */
 

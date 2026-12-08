@@ -31,7 +31,7 @@ export const ROGUE = Object.freeze({
 
   // Ruse (niveau 2) : « à votre tour, vous pouvez effectuer l'une des actions suivantes par une action Bonus : Foncer, Se
   // désengager ou Se cacher ». Les trois activités de l'item coûtent déjà l'action Bonus ; le moteur y pose l'état du tour (Foncer,
-  // Se désengager) ou fait le test de Discrétion de Se cacher (runtime/hide.mjs) — l'effet « Hiding » de l'item n'est pas posé.
+  // Se désengager) ou fait le test de Discrétion de Se cacher (runtime/vision/hide.mjs) — l'effet « Hiding » de l'item n'est pas posé.
   "cunning-action": { basicActions: { NtS3iThuWWwm8O62: "dash", AeCciDTvw3kS583a: "disengage", NiI5qEhg9TepZxMh: "hide" } },
 
   // Visée stable (niveau 3) : action Bonus qui donne l'Avantage à la prochaine attaque du tour ; seulement si le roublard n'a pas
@@ -57,9 +57,9 @@ export const ROGUE = Object.freeze({
     ]
   },
   // §236 : Faufilement suprême (Voleur 9) — option de Frappe rusée Attaque furtive (1d6) : caché par Se cacher, l'attaque n'y met pas
-  // fin si le roublard finit son tour derrière un abri aux trois quarts ou total (runtime/sneak.mjs, runtime/hide.mjs).
+  // fin si le roublard finit son tour derrière un abri aux trois quarts ou total (runtime/characters/sneak.mjs, runtime/vision/hide.mjs).
   "supreme-sneak": { cunningStrikes: { stealthAttack: { cost: 1, keepsHidden: true } } },
-  // §236 : Réflexes du voleur (Voleur 17) — deux tours au premier round, le second à l'initiative moins 10 (runtime/roll-bonus.mjs).
+  // §236 : Réflexes du voleur (Voleur 17) — deux tours au premier round, le second à l'initiative moins 10 (runtime/rolls/roll-bonus.mjs).
   // Utilisation d'objets magiques (Voleur 13), Charges — « chaque fois que vous utilisez une propriété d'objet magique qui dépense
   // des charges, lancez 1d6 ; sur un 6, vous l'utilisez sans les dépenser ». La quatrième harmonisation est l'effet de l'item, la
   // lecture de tout parchemin est dans adapter/items/scrolls.mjs.

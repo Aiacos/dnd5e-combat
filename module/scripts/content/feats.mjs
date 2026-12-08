@@ -13,7 +13,7 @@ export const FEATS = Object.freeze({
   // vous pouvez lui infliger les dégâts et la repousser de 1,50 m. Une fois par tour. » Proposé au coup, comme une faveur.
   "tavern-brawler": { hitRider: { push: { distance: 5, units: "ft" }, unarmed: true, oncePerTurn: true } },
   // Sauvagerie martiale : « une fois par tour, quand vous touchez avec une arme, lancez ses dés de dégâts deux fois, gardez l'un ou
-  // l'autre » (runtime/feats.mjs).
+  // l'autre » (runtime/characters/feats.mjs).
   "savage-attacker": { savageAttacker: true },
   // §295 : l'aptitude d'historique Soldat (Heroes of the Borderlands) — « une fois par tour, au coup d'une arme, ses dés lancés deux
   // fois » : la même règle que Sauvagerie martiale.
@@ -25,12 +25,12 @@ export const FEATS = Object.freeze({
     rollBonus: { activity: "DEX2YgxfqdMse2bT", on: ["attack", "save", "check"], luck: true },
     triggers: [{ on: "isAttacked", free: true, do: [{ type: "use", activity: "jBTnM51FdGwjlBuK", target: "source" }, { type: "disadvantage" }] }]
   },
-  // Vigilant : l'échange d'initiative avec un allié, juste après le jet (runtime/roll-bonus.mjs).
+  // Vigilant : l'échange d'initiative avec un allié, juste après le jet (runtime/rolls/roll-bonus.mjs).
   "alert": { initiativeSwap: true },
-  // Guérisseur : « quand vous lancez un dé pour les PV que rend un sort… vous pouvez relancer un 1 » (runtime/feats.mjs).
+  // Guérisseur : « quand vous lancez un dé pour les PV que rend un sort… vous pouvez relancer un 1 » (runtime/characters/feats.mjs).
   "healer": { healingRerolls: true },
 
-  // §130 — effets que les données appliquent sans leur condition (runtime/effect-while.mjs).
+  // §130 — effets que les données appliquent sans leur condition (runtime/characters/effect-while.mjs).
   // Défense : « tant que vous portez une armure légère, intermédiaire ou lourde, +1 à la CA ».
   "defense": { effectWhile: { W0ObItz7sS8ZJ09Y: { if: { armor: ["light", "medium", "heavy"] } } } },
   // Duel : « quand vous maniez une arme de corps à corps dans une main et aucune autre arme, +2 aux dégâts avec elle ».
@@ -43,7 +43,7 @@ export const FEATS = Object.freeze({
     changes: [{ key: "system.attributes.ac.bonus", type: "add", value: "1" }] } } },
   // Rôdeur furtif, Brouillard de guerre : « l'Avantage aux tests de Dextérité (Discrétion) de l'action Se cacher pendant un combat » —
   // en combat (le moteur ne sait pas quel test est celui de Se cacher).
-  // C12-i : Tireur embusqué — « si vous êtes caché et ratez un jet d'attaque, l'attaque ne vous révèle pas » (`sniper`, runtime/hide.mjs).
+  // C12-i : Tireur embusqué — « si vous êtes caché et ratez un jet d'attaque, l'attaque ne vous révèle pas » (`sniper`, runtime/vision/hide.mjs).
   "skulker": { effectWhile: { "6moNnOl0izLMgVNl": { if: { inCombat: true } } }, sniper: true },
 
   // §131 — dons de tir. Tireur d'élite : « vos attaques à distance avec une arme ignorent l'abri partiel et l'abri aux trois quarts ;
@@ -63,7 +63,7 @@ export const FEATS = Object.freeze({
   // les jets d'attaque contre elle ont l'Avantage jusqu'au début de votre prochain tour ».
   "crusher": { hitRider: { push: { distance: 5, units: "ft" }, damageType: "bludgeoning", sizeAbove: 1, oncePerTurn: true },
     critMark: { damageType: "bludgeoning", side: "against" } },
-  // Perforeur : un dé relancé une fois par tour (le meilleur gardé), un dé de plus au critique perforant (runtime/feats.mjs).
+  // Perforeur : un dé relancé une fois par tour (le meilleur gardé), un dé de plus au critique perforant (runtime/characters/feats.mjs).
   "piercer": { piercer: true },
   // Trancheur : « une fois par tour… réduire sa Vitesse de 3 m jusqu'au début de votre prochain tour » (effet « Slashed » du Manuel,
   // proposé au coup) ; « un coup critique tranchant : Désavantage à ses jets d'attaque jusqu'au début de votre prochain tour ».
@@ -81,7 +81,7 @@ export const FEATS = Object.freeze({
   // §133 : Interposer le bouclier — sauvegarde de Dextérité réussie contre des dégâts réduits de moitié : la Réaction pour n'en subir aucun.
   "shield-master": { hitRider: { save: "VjSe0vA0dmGhNDAA", melee: true, shield: true, oncePerTurn: true }, interposeShield: true },
   // Combat à mains nues : ses deux attaques (1d6 / 1d8 sans arme ni bouclier) sont celles de dnd5e ; « au début de chacun de vos tours,
-  // 1d4 dégâts contondants à une créature que vous agrippez » (runtime/feats.mjs).
+  // 1d4 dégâts contondants à une créature que vous agrippez » (runtime/characters/feats.mjs).
   "unarmed-fighting": { grappleDamage: { formula: "1d4", damageType: "bludgeoning" } },
 
   // §133 — réactions. Duelliste défensif, Parade : « si vous tenez une arme de Finesse et qu'une autre créature vous touche d'une attaque
@@ -111,10 +111,10 @@ export const FEATS = Object.freeze({
   },
   // Sentinelle : Gardien — « juste après qu'une créature à 1,50 m de vous prend l'action Se désengager ou touche une cible autre que vous,
   // vous pouvez lui porter une attaque d'opportunité » ; Halte — « quand vous touchez une créature d'une attaque d'opportunité, sa
-  // Vitesse tombe à 0 pour le reste du tour » (l'effet « Halted » du Manuel, posé par runtime/feats.mjs sur toute attaque en Réaction).
+  // Vitesse tombe à 0 pour le reste du tour » (l'effet « Halted » du Manuel, posé par runtime/characters/feats.mjs sur toute attaque en Réaction).
   // §136 : Maître d'hast, Attaque réactive — « tant que vous tenez un bâton, une lance ou une arme Lourde à Allonge, vous pouvez prendre
   // une Réaction pour porter une attaque de corps à corps contre une créature qui entre dans l'allonge que vous avez avec cette arme »
-  // (runtime/reactions.mjs, avec les attaques d'opportunité). Frappe d'hast (l'attaque Bonus au talon) : l'activité de dnd5e.
+  // (runtime/engine/reactions.mjs, avec les attaques d'opportunité). Frappe d'hast (l'attaque Bonus au talon) : l'activité de dnd5e.
   "polearm-master": { reactiveStrike: true },
   "sentinel": {
     triggers: [
@@ -135,7 +135,7 @@ export const FEATS = Object.freeze({
   // difficile : non joué).
   "speedy": { opportunityDisadvantage: true },
   // Athlète, Bond : « à terre, vous vous relevez avec seulement 1,50 m de déplacement ». Vitesse d'escalade : « une vitesse d'escalade
-  // égale à votre Vitesse » — les données n'en ont pas d'effet : le MJ actif la tient sur l'acteur (§195, runtime/speed-grants.mjs).
+  // égale à votre Vitesse » — les données n'en ont pas d'effet : le MJ actif la tient sur l'acteur (§195, runtime/movement/speed-grants.mjs).
   // Sauts avec élan « après seulement 1,50 m » (§208).
   "athlete": { quickStand: { value: 5, units: "ft" }, grantsSpeeds: { climb: "walk" }, jump: { runUp: 5 } },
   // Observateur, Fouille rapide : « l'action Chercher par une action Bonus ».

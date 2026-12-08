@@ -1,6 +1,6 @@
 /**
  * §500 (B20) — la mort par drain annoncée à toute la table : quand un drain ramène le maximum de PV de la cible à 0, elle meurt (règle
- * existante, runtime/drain.mjs) ET le moteur pose une carte de chat (drapeau `drainDeath`) avec un avis et un son chez chaque client.
+ * existante, runtime/monsters/drain.mjs) ET le moteur pose une carte de chat (drapeau `drainDeath`) avec un avis et un son chez chaque client.
  * Arène de test : Zombi (l'attaquant), Bandit (la cible, acteur synthétique du token). Un trait d'essai est prêté au Zombi : une attaque
  * dont le texte dit le drain du Monster Manual 2024 (« Hit Point maximum decreases by an amount equal to the Necrotic damage taken …
  * dies if this effect reduces its Hit Point maximum to 0 »). Les dégâts sont appliqués par le client du MJ comme le bouton d'une carte

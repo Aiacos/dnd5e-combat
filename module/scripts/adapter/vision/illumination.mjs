@@ -85,7 +85,7 @@ export function globalLight() {
     canvas.environment.darknessLevel, twilightThreshold());
 }
 
-/** Le seuil de crépuscule du monde (1 : jamais), réglage de runtime/illumination.mjs. */
+/** Le seuil de crépuscule du monde (1 : jamais), réglage de runtime/vision/illumination.mjs. */
 function twilightThreshold() {
   try {
     const value = Number(game.settings.get(MODULE_ID, "twilightDarkness"));

@@ -309,7 +309,7 @@ export const bonusKeyOf = d => d.identifier ?? d.name;
 /**
  * Core#321: the `preDamageRoll` bonus damage parts that leave their type to the author (a list of types, Conjure Minor Elementals: acid,
  * cold, fire or lightning) and hold against at least one of these targets — the engine asks which type before the roll
- * (adapter/engine/messages.mjs), runtime/triggers.mjs puts it on the part. Same declarations as `matching` reads at that moment: the author's
+ * (adapter/engine/messages.mjs), runtime/engine/triggers.mjs puts it on the part. Same declarations as `matching` reads at that moment: the author's
  * items, the effects they carry, and their summoner's.
  * @param {{actor: Actor, activity: Activity, sourceToken: TokenDocument|null, targetTokens: TokenDocument[]}} context
  * @returns {Array<{key: string, name: string, types: string[], ask: boolean}>}  `ask`: a part the author may also leave out (§223).

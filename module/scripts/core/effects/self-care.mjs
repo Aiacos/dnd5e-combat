@@ -1,6 +1,6 @@
 /**
  * §278 : ce qu'une créature se rend à elle-même à un moment du tour — mettre fin à un de ses états, retirer un niveau d'Épuisement, regagner
- * les utilisations d'items au jet d'initiative. Formes de règle et décisions, sans Foundry (runtime/feats.mjs, runtime/roll-bonus.mjs).
+ * les utilisations d'items au jet d'initiative. Formes de règle et décisions, sans Foundry (runtime/characters/feats.mjs, runtime/rolls/roll-bonus.mjs).
  */
 
 /**

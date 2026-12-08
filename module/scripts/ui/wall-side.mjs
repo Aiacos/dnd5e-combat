@@ -1,11 +1,11 @@
 /**
  * §171 : un anneau de feu posé (Mur de feu, variante anneau) — chez celui qui l'a posé, de quel côté il brûle : vers l'intérieur (ce qui
  * est dedans brûle) ou vers l'extérieur (ce qui est dedans est protégé). Fermer la fenêtre garde le côté du moteur (celui où le lanceur
- * n'est pas). L'interface demande ; runtime/wall-side.mjs écrit, par le MJ actif.
+ * n'est pas). L'interface demande ; runtime/areas/wall-side.mjs écrit, par le MJ actif.
  */
 
 import { wallSideRuleOf, wallGeometryOf } from "../adapter/areas/wall-side.mjs";
-import { flipWallSide } from "../runtime/wall-side.mjs";
+import { flipWallSide } from "../runtime/areas/wall-side.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 

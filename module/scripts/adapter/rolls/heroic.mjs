@@ -73,7 +73,7 @@ export function damageDice(rolls) {
 export async function handleHeroicQuery(payload) {
   if ( !heroicWanted(heroicMode(), payload?.failed ?? null) ) return { id: "skip" };
   // Reconnaissable sans crier (retours de l'utilisateur, 2026-10-30) : étoile au titre, un filet doré, la règle en une ligne ; les dés à
-  // relancer en grosses tuiles (runtime/heroic.mjs). Pas de son à l'ouverture : le retour sonore est celui de la relance.
+  // relancer en grosses tuiles (runtime/rolls/heroic.mjs). Pas de son à l'ouverture : le retour sonore est celui de la relance.
   const heading = `<p class="dnd5e-combat-heroic-rule">${game.i18n.localize("DND5ECOMBAT.Heroique.Regle")}</p>`;
   // §572 (user's request): every die stays a clickable tile, however many there are (Fireball's 8d6) — never the dropdown.
   return handleChoiceQuery({ ...payload, front: true, tiles: true, heading, icon: "fa-solid fa-star", classes: ["dnd5e-combat-heroic"] });

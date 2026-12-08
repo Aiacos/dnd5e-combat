@@ -137,7 +137,7 @@ export default {
       const tele = await itemOf(taisus, "hqYhlj1DXUKMhfrT", "^Teleport");
       await place(taisus, 0, 8); await place(bandit, 2, 8);
       await pause(1200);
-      const judge = cells => script(`const { teleportIssues } = await import("/modules/dnd5e-combat/scripts/runtime/teleport.mjs");
+      const judge = cells => script(`const { teleportIssues } = await import("/modules/dnd5e-combat/scripts/runtime/movement/teleport.mjs");
         const taisus = canvas.tokens.get(args.taisus); const target = canvas.tokens.get(args.target).document;
         const activity = taisus.actor.items.get(args.item)?.system.activities.find(a => a.type === "teleport");
         if ( !activity ) return { error: "no teleport activity" };

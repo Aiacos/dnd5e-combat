@@ -9,7 +9,7 @@
 
 export const WIZARD = Object.freeze({
   // §139 : Savoir rituel — « tout sort de votre grimoire qui a l'étiquette Rituel, même non préparé, mais seulement en rituel »
-  // (runtime/grimoire.mjs : hors combat, sans emplacement).
+  // (runtime/characters/grimoire.mjs : hors combat, sans emplacement).
   "ritual-adept": { ritualAdept: { class: "wizard" } },
   // §139 : Restauration magique — au Repos court, des emplacements dépensés dont la somme des niveaux ne dépasse pas la moitié du
   // niveau de Magicien (arrondie au supérieur), aucun du 6e niveau ou plus ; une fois par Repos long (l'utilisation de l'item).

@@ -5,7 +5,7 @@
  *
  * Ce que dnd5e fait déjà seul : les effets de la Rage (résistances, bonus aux dégâts de mêlée, Avantage en Force), Défense sans
  * armure, Sens du danger, Déplacement rapide, Instinct sauvage, Rage aveugle, Savoir primitif ; Attaque supplémentaire est dans
- * le budget. Durée et fin de la Rage, Témérité : runtime/barbarian.mjs.
+ * le budget. Durée et fin de la Rage, Témérité : runtime/characters/barbarian.mjs.
  */
 
 /** Une part de dégâts bonus, une fois par tour, à son tour, sur un coup d'arme ou à mains nues. */
@@ -39,7 +39,7 @@ export const BARBARIAN = Object.freeze({
   // C12-e : Coup brutal (niveau 9) — avec Témérité, renoncer à l'Avantage sur une attaque de Force : sur un coup, 1d10 (2d10 au niveau 17 :
   // l'échelle de la sous-classe) du type de l'arme et un effet. Coup puissant : poussée de 4,50 m (le déplacement du barbare vers elle
   // reste au joueur) ; Coup handicapant : -4,50 m de Vitesse jusqu'au début de votre prochain tour (« Hamstrung »). La question, la marque
-  // et les effets : runtime/barbarian.mjs.
+  // et les effets : runtime/characters/barbarian.mjs.
   // §433 : le SRD de dnd5e 6.1 range les quatre coups sur cet item — « Staggered » (`uacly0JAXLVwAS6y`) et « Sundered »
   // (`Q0ou16II1WEcCdyW`) y sont des effets de Coup brutal, et non plus de Coup brutal amélioré : leurs règles sont redites ici sous ces
   // identifiants. Les options, elles, restent données par Coup brutal amélioré (niveau 13).
@@ -87,9 +87,9 @@ export const BARBARIAN = Object.freeze({
   // votre Vitesse » — sans rien dire des attaques d'opportunité.
   "instinctive-pounce": { movesAfter: { item: "rage", disengage: false } },
   // §236 : Puissance indomptable (niveau 18) — « si votre total pour un test ou un jet de sauvegarde de Force est inférieur à votre valeur
-  // de Force, vous pouvez utiliser cette valeur à la place » (runtime/feats.mjs : le minimum du d20).
+  // de Force, vous pouvez utiliser cette valeur à la place » (runtime/characters/feats.mjs : le minimum du d20).
   "indomitable-might": { scoreFloor: ["str"] },
-  // §299 (repasse C4) — aptitudes tenues par la Rage (`duringRage`, runtime/barbarian.mjs) :
+  // §299 (repasse C4) — aptitudes tenues par la Rage (`duringRage`, runtime/characters/barbarian.mjs) :
   // Rage aveugle (Berserker) : « immunité à Charmé et Effrayé en Rage ; un tel état cesse quand vous entrez en Rage ».
   "mindless-rage": { duringRage: { enable: ["Y9LOXK6Q4vot2cxi"], cures: ["charmed", "frightened"] } },
   // Rage du prédateur (Cœur sauvage) : l'option choisie ne vaut que pendant la Rage — les copies que ses activités posent tombent avec elle.

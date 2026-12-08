@@ -276,7 +276,7 @@ describe("§438 : formules de dés lisibles (groupes de nombres calculés)", asy
 
 describe("§438 : la formule du Coup brutal se lit en dés simples (carte de chat)", async () => {
   const { tidyDice } = await import("../module/scripts/core/rolls/formula-tidy.mjs");
-  /** Ce que fait `Roll.replaceFormulaData` pour un niveau de classe, puis la mise au propre du moteur (runtime/triggers.mjs). */
+  /** Ce que fait `Roll.replaceFormulaData` pour un niveau de classe, puis la mise au propre du moteur (runtime/engine/triggers.mjs). */
   const shown = (formula, levels) => tidyDice(formula.replace(/@classes\.(\w+)\.levels/g, (_, c) => String(levels[c] ?? 0)));
   it("le nombre de dés est calculé avant l'affichage : niveau 9 → 1d10, niveau 17 → 2d10", () => {
     const f = damageOf("brutal-strike");

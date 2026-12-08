@@ -1,7 +1,7 @@
 /**
  * Le Barde du Manuel des joueurs 2024 (SPEC §33), module premium `dnd-players-handbook` 2.2.0 (pack `classes`, items `phbbrd…`).
  * L'Inspiration bardique elle-même (le dé ajouté à un jet raté par la créature inspirée) est tenue par le moteur hors du contenu :
- * adapter/characters/inspiration.mjs, runtime/engine.mjs.
+ * adapter/characters/inspiration.mjs, runtime/engine/engine.mjs.
  *
  * Ce que dnd5e fait déjà seul : l'Inspiration bardique donnée (activité, effet « Inspiré », utilisations), Touche-à-tout, Expertise,
  * Source d'inspiration, Pirouettes éblouissantes (CA, frappe à mains nues), Mante d'inspiration (PV temporaires), Attaque

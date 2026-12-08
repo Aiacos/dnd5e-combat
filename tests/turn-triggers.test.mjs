@@ -22,7 +22,7 @@ vi.mock("../module/scripts/adapter/engine/triggers.mjs", () => ({
 }));
 const contexts = [];
 
-const { registerTriggers } = await import("../module/scripts/runtime/triggers.mjs");
+const { registerTriggers } = await import("../module/scripts/runtime/engine/triggers.mjs");
 
 const documents = new Map();
 let errors;

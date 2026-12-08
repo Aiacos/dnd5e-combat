@@ -1,6 +1,6 @@
 /**
  * §365 : alertes MJ — ce que l'automatisation d'une capacité laisse au MJ, signalé à l'utilisation de l'item (bandeau en haut de son
- * écran, carte chuchotée : runtime/gm-alert.mjs). Identifiant → règle `gmAlert` (`key` : le texte `DND5ECOMBAT.AlerteMJ.<key>`,
+ * écran, carte chuchotée : runtime/table/gm-alert.mjs). Identifiant → règle `gmAlert` (`key` : le texte `DND5ECOMBAT.AlerteMJ.<key>`,
  * `activities` : seulement à l'utilisation de ces activités). Les objets du relevé des objets ont la leur dans content/item-fixes.mjs.
  * Ne figure ici que ce qui passe par une utilisation (un sort lancé, une activité) : un trait passif n'a pas de moment où alerter.
  */

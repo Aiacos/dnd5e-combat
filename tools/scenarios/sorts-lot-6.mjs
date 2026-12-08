@@ -179,7 +179,7 @@ export default {
       await tough(); await place(bandit, 4, 0); await place(zombi, 5, 0);
       await setSlots({ ...slots0, spell3: 1 });
       if ( !ctx.expect(await fight([pal, bandit, zombi]), "combat : au tour du Paladin") ) return;
-      // §435 : un raté de peu passe d'abord par la fenêtre « réussite à un prix » du MJ (jusqu'à 16 s, runtime/success-at-cost.mjs) ;
+      // §435 : un raté de peu passe d'abord par la fenêtre « réussite à un prix » du MJ (jusqu'à 16 s, runtime/rolls/success-at-cost.mjs) ;
       // la question de la Flèche de foudre vient après — au-delà des 8 s d'écoute, elle restait sans réponse (une passe sur deux).
       const res = await until(false, [[/rate |misses/i, LIGHTNING], [/Châtiment|Smite|toucher|hit/i, NONE]], 30000);
       if ( !ctx.expect(!!res, "la javeline rate le Bandit (12 essais au plus)") ) return;

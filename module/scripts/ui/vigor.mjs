@@ -1,10 +1,10 @@
 /**
  * §16.46 : Vigueur arcanique — après le lancer, combien de dés de vie dépenser (de 1 au maximum permis par le niveau
- * d'emplacement et par ceux qui restent). L'interface demande ; runtime/defenses.mjs soigne.
+ * d'emplacement et par ceux qui restent). L'interface demande ; runtime/damage/defenses.mjs soigne.
  */
 
 import { hitDiceHealOf, hitDiceChoice } from "../adapter/damage/defenses.mjs";
-import { healWithHitDice } from "../runtime/defenses.mjs";
+import { healWithHitDice } from "../runtime/damage/defenses.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 

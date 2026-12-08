@@ -3,7 +3,7 @@
  * core/turn/resources.mjs). dnd5e ne le refuse qu'en dépensant, après `dnd5e.preUseActivity` (`Activity#use`, dnd5e.mjs:17696 ; emplacement
  * :18067 ; utilisations `_usesConsumption` :5016 ; matériaux `consumeMaterial` :4941 ; emplacements consommés `consumeSpellSlots` :4978) :
  * le moteur le juge avant, dans la fenêtre de légalité, et un joueur qui force relance sans rien dépenser (`forced` du §77,
- * runtime/usage.mjs).
+ * runtime/engine/usage.mjs).
  */
 
 import { isShort, plainCost, resourceIssues, slotLeft, awaitsPreparation } from "../../core/turn/resources.mjs";

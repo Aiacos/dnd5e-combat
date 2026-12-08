@@ -22,7 +22,7 @@
  *
  * Mémoïsation : une source par observateur, revue quand sa version de vision, sa position ou ses
  * états d'aveuglement changent ; tout est jeté quand murs, lumières ou scène changent
- * (runtime/vision.mjs), et détruit au démontage du canevas.
+ * (runtime/vision/vision.mjs), et détruit au démontage du canevas.
  */
 
 import { committedPosition, distanceBetween, tokenCenter } from "../turn/turn.mjs";

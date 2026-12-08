@@ -25,7 +25,7 @@ import { reportsApi } from "./automation.mjs";
 import { openDebugReport } from "./debug-report.mjs";
 import { replaceKeepingScroll } from "./scroll.mjs";
 import { kindOf, rangeOf } from "../adapter/support/settings-transfer.mjs";
-import { setTransferSource, CORE_PORTABLE } from "../runtime/settings-transfer.mjs";
+import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-transfer.mjs";
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 
 const WINDOW_ID = "das-settings";
@@ -474,7 +474,7 @@ export function registerSettingsWindow() {
     tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Nom`, hint: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Aide`,
       button: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Bouton`, open: ENGINE_TOOLS[tool.id] })) }));
   declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
-  // §630: the export / import carries the settings of the modules of this window (runtime/settings-transfer.mjs names none).
+  // §630: the export / import carries the settings of the modules of this window (runtime/support/settings-transfer.mjs names none).
   setTransferSource(() => [...windows.values()].map(w => ({ namespace: w.namespace, shown: [...w.shown], portable: [...(w.portable ?? [])] })));
   const adoptAll = () => {
     setupDone = true;

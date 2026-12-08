@@ -6,7 +6,7 @@
  *  - `barrier: { radius, units, exceptTypes? }` — Coquille antivie : une créature (hors `exceptTypes`) ne peut pas y entrer, ni frapper
  *    au corps à corps à travers sans arme à allonge ; O9h (§363) : `onlyTypes`, `shields` (rien de ce qu'elle fait n'atteint l'intérieur),
  *    `endsOnContact` (Parchemin de protection).
- * Lecture seulement : la légalité (runtime/turn.mjs, runtime/actions.mjs) et l'éligibilité décident.
+ * Lecture seulement : la légalité (runtime/turn/turn.mjs, runtime/engine/actions.mjs) et l'éligibilité décident.
  */
 
 import { contentOf } from "../content/content.mjs";
@@ -45,7 +45,7 @@ export function insideZone(holder, token, rule, pos=undefined) {
 
 /**
  * Le champ antimagie dans lequel se tient ce token, ou null : `{ name, status, item? }`. §436 : d'abord le statut `antimagic` de dnd5e
- * 6.1 (posé par une région `dnd5e.antimagic` — le Champ du SRD, celui du Manuel par le moteur, runtime/antimagic.mjs —, ou à la main) ;
+ * 6.1 (posé par une région `dnd5e.antimagic` — le Champ du SRD, celui du Manuel par le moteur, runtime/spells/antimagic.mjs —, ou à la main) ;
  * sinon (dnd5e 6.0, région absente) le globe `everywhere` du §163, lu sur l'effet du lanceur du champ.
  */
 export function antimagicAround(token) {

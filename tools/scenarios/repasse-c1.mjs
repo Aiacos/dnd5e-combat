@@ -145,7 +145,7 @@ export default {
     });
 
     await part("Agrandissement sur un allié consentant", async () => {
-      // §435 : les boutons du moteur sont « unwilling » puis « willing » (runtime/engine.mjs, question « consentant ? ») ; l'ancien motif
+      // §435 : les boutons du moteur sont « unwilling » puis « willing » (runtime/engine/engine.mjs, question « consentant ? ») ; l'ancien motif
       // (« oui / yes / fail… ») n'en reconnaissait aucun : le premier, « pas consentant », était cliqué, et un Allié qui réussissait sa
       // sauvegarde ne portait rien (une passe sur deux). Le bouton est choisi par son id : `^willing`.
       const spell = await lend(caster, `${PHB}.spells.Item.phbsplEnlargeRed`, { "system.method": "atwill" });

@@ -130,7 +130,7 @@ function makeContext(mcp) {
     forgetDeletedViews: () => forgetDeletedViews(),
 
     /**
-     * Une fonction de test du moteur (`api.mcp`, runtime/testing.mjs) par `call-module-api` (connecteur ≥ 0.28.0). Une
+     * Une fonction de test du moteur (`api.mcp`, runtime/testing/testing.mjs) par `call-module-api` (connecteur ≥ 0.28.0). Une
      * fonction longue (déplacement animé) rend la main au bout de 8 s ; on la reprend par son `callId` jusqu'au résultat.
      * Au-delà de `timeoutMs`, on ferme les dialogues ouverts entre-temps (un « Change Level » du cœur met le déplacement en
      * pause) et on lève.

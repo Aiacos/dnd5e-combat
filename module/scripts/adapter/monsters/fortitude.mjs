@@ -2,7 +2,7 @@
  * Robustesse de la non-vie (§61) vue depuis Foundry : l'item qui la porte (contenu `fortitude`, par identifiant) et la sauvegarde
  * en attente. Les dégâts qui la déclenchent sont lus dans `dnd5e.preApplyDamage` (adapter/health/death.mjs, `planDamageAtZero`) : la
  * sauvegarde due part dans la même écriture que les PV, en drapeau de l'acteur, et le MJ actif la joue ensuite
- * (runtime/fortitude.mjs). Tant qu'elle attend, la créature n'est ni Morte ni Inconsciente (`ensureDowned`).
+ * (runtime/monsters/fortitude.mjs). Tant qu'elle attend, la créature n'est ni Morte ni Inconsciente (`ensureDowned`).
  */
 
 import { MODULE_ID } from "../../constants.mjs";

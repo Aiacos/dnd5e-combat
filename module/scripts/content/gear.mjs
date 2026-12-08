@@ -45,7 +45,7 @@ export const GEAR = Object.freeze({
   // §187 : Chausse-trapes — « couvrir une case de 1,50 m à 1,50 m de soi ; une créature qui entre dans la zone pour la première fois
   // d'un tour fait un JS de Dextérité DD 15 ou subit 1 dégât perforant et sa Vitesse tombe à 0 jusqu'au début de son prochain tour ;
   // il faut 10 minutes pour les récupérer ». Billes — « une zone de 3 m de côté à 3 m de soi ; […] DD 10 ou À terre ; 10 minutes pour
-  // les récupérer ». La zone reste au sol (runtime/scatter.mjs) : qui y entre s'arrête sur sa première case, puis la sauvegarde.
+  // les récupérer ». La zone reste au sol (runtime/items/scatter.mjs) : qui y entre s'arrête sur sa première case, puis la sauvegarde.
   // Chain (SRD 5.2): "As a Utilize action, you can wrap a Chain around an unwilling creature within 5 feet of yourself that has
   // the Grappled, Incapacitated, or Restrained condition if you succeed on a DC 13 Strength (Athletics) check. If the creature's
   // legs are bound, the creature has the Restrained condition until it escapes. Escaping the Chain requires the creature to make
@@ -67,12 +67,12 @@ export const GEAR = Object.freeze({
   "caltrops": { scatter: true, triggers: [{ on: "enter", do: [{ type: "replay" }] }] },
   "ball-bearings": { scatter: true, triggers: [{ on: "enter", do: [{ type: "replay" }] }] },
   // §54 : Huile — une sauvegarde de Dextérité ratée laisse la cible huilée pendant 1 minute ; tant qu'elle l'est, des dégâts de
-  // feu lui en infligent 5 de plus (runtime/oil.mjs). L'activité « Lancer »
+  // feu lui en infligent 5 de plus (runtime/items/oil.mjs). L'activité « Lancer »
   // ne pose aucun effet : la marque « oiled » le porte.
   // §188 : « lorsque vous effectuez l'action Attaque, vous pouvez remplacer l'une de vos attaques par le jet d'une flasque » (le lancer,
   // pas l'étalage) ; « étaler […] une zone de 1,50 m de côté » qui, « embrasée, brûle jusqu'à la fin du tour 2 rounds après son
   // allumage (12 secondes) et inflige 5 dégâts de feu à toute créature qui pénètre dans la zone ou y termine son tour, une fois par
-  // tour » (runtime/flammable.mjs).
+  // tour » (runtime/areas/flammable.mjs).
   "oil": {
     triggers: [{ on: "failedSave", do: [{ type: "mark", mark: "oiled", label: "Marque.Huile", seconds: 60 }] }],
     replacesAttack: ["FoeoumkYcnAsGCRo"],
@@ -83,7 +83,7 @@ export const GEAR = Object.freeze({
   // §195 : Pantoufles d'araignée (Guide du maître) — « monter, descendre, traverser des surfaces verticales et marcher au plafond, les
   // mains libres. Vous avez une vitesse d'escalade égale à votre Vitesse. Mais pas sur une surface glissante, couverte de glace ou d'huile
   // par exemple ». Le plafond : core/movement/climb.mjs ; la vitesse, absente des données, tenue par le MJ actif tant qu'elles sont portées et
-  // harmonisées (runtime/speed-grants.mjs). Limite : sur une surface glissante, cette vitesse d'escalade reste (seul le plafond est refusé).
+  // harmonisées (runtime/movement/speed-grants.mjs). Limite : sur une surface glissante, cette vitesse d'escalade reste (seul le plafond est refusé).
   "slippers-of-spider-climbing": { notOnSlippery: true, grantsSpeeds: { climb: "walk" } },
   // Cape d'arachnide : « une vitesse d'escalade égale à votre Vitesse » — l'effet des données écrit 1 (`upgrade`), comme Pattes
   // d'araignée ; l'effet est transféré par l'item (pas créé sur l'acteur) : la Vitesse lui est accordée à côté, et l'`upgrade` garde la
@@ -113,7 +113,7 @@ export const GEAR = Object.freeze({
   "potion-of-climbing": { effectChanges: { D6fYii3nkDC4Tsbi: [{ key: "system.attributes.movement.climb", type: "upgrade", value: "@walk" }] } },
   "potion-of-diminution": { potionEffect: "NXdtOxX4HvPeodml" },
   // Trousse de soins : une action Utiliser et une utilisation stabilisent une créature Inconsciente à 0 PV, sans test de
-  // Médecine — l'activité utilitaire de dnd5e ne fait rien (runtime/stabilize.mjs).
+  // Médecine — l'activité utilitaire de dnd5e ne fait rien (runtime/health/stabilize.mjs).
   // Sa portée est « personnelle » dans le Manuel des joueurs (et une copie tierce courante) alors qu'elle vise une créature : au contact.
   "healers-kit": {
     stabilizes: true,
@@ -121,7 +121,7 @@ export const GEAR = Object.freeze({
     targets: { unaffectedIf: { any: [{ "target.atZero": false }, { "target.isDead": true }] } }
   },
   // Feu grégeois : « la cible […] subit 1d4 dégâts de feu et commence à brûler » — l'effet posé n'a pas l'état `burning` de dnd5e
-  // (simple nom) : `burns` le déclare « En feu », la règle générale fait le reste (§212, runtime/burning.mjs : 1d4 de feu au début de
+  // (simple nom) : `burns` le déclare « En feu », la règle générale fait le reste (§212, runtime/effects/burning.mjs : 1d4 de feu au début de
   // chacun de ses tours, « Éteindre les flammes » par une action, À terre).
   "alchemists-fire": { burns: [ALCHEMISTS_FIRE_BURNING] }
 });

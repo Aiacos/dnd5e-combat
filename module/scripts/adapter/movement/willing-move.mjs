@@ -26,8 +26,8 @@ export function willingMoveOf(token, movement, operation={}) {
   const units = token.parent?.grid?.units ?? "ft";
   const passed = movement?.passed?.waypoints ?? [];
   if ( !passed.length || !movement.origin ) return { value: 0, units };
-  // A climb onto a ledge and a change of altitude while flying are `displace` steps the creature makes itself (runtime/climb.mjs,
-  // runtime/altitude.mjs flag them `altitude`); every other teleport action is set down by someone else, or is a teleport.
+  // A climb onto a ledge and a change of altitude while flying are `displace` steps the creature makes itself (runtime/movement/climb.mjs,
+  // runtime/movement/altitude.mjs flag them `altitude`); every other teleport action is set down by someone else, or is a teleport.
   const selfPropelled = operation?.[MODULE_ID]?.altitude === true;
   let measured;
   try { measured = token.measureMovementPath([movement.origin, ...passed]); }

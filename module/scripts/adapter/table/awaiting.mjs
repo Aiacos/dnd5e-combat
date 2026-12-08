@@ -7,7 +7,7 @@
  * rien n'est écrit dans un document. Ce qui part ne dit jamais ce que la fenêtre demande (core/table/awaiting.mjs, `awaitingEntry`).
  *
  * Fin d'une attente : `release()` (réponse, délai, annulation, réponse forcée — appelé dans un `finally`) ; la déconnexion de celui qui
- * répond (hook du cœur `userConnected`, runtime/awaiting.mjs) ; à défaut, l'oubli d'une attente qui n'a plus de nouvelles (core).
+ * répond (hook du cœur `userConnected`, runtime/table/awaiting.mjs) ; à défaut, l'oubli d'une attente qui n'a plus de nouvelles (core).
  */
 
 import { MODULE_ID } from "../../constants.mjs";

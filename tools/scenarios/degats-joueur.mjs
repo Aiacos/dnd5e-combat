@@ -1,5 +1,5 @@
 /**
- * Dégâts d'une attaque lancée par un JOUEUR (§507). Le jet de dégâts part du client de l'auteur de l'action (runtime/engine.mjs,
+ * Dégâts d'une attaque lancée par un JOUEUR (§507). Le jet de dégâts part du client de l'auteur de l'action (runtime/engine/engine.mjs,
  * `onResolutionFlag` : `message.isAuthor`), puis le MJ actif applique : c'est le chemin de toutes les tables, qu'aucun autre scénario
  * ne joue (ils lancent tout depuis le MJ). « Arène des refus » (`node tools/arene-refus.mjs`), vrai client joueur (« claude player »,
  * propriétaire du Mage des refus, ouvert par le banc de test : `players: true`). Vérifie :

@@ -16,18 +16,18 @@ vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ lengthIn: n => 
 vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources: () => [source], leashesOf: () => [] }));
 vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => 0 }));
-vi.mock("../module/scripts/runtime/reactions.mjs", () => ({
+vi.mock("../module/scripts/runtime/engine/reactions.mjs", () => ({
   opportunityThreats: () => [], resolveOpportunity: async () => true, splitForReady: () => null
 }));
-vi.mock("../module/scripts/runtime/scatter.mjs", () => ({ scatterStop: () => true }));
-vi.mock("../module/scripts/runtime/levels.mjs", () => ({ levelAtLeast: () => true }));
+vi.mock("../module/scripts/runtime/items/scatter.mjs", () => ({ scatterStop: () => true }));
+vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: () => true }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key, log: () => {} }));
-vi.mock("../module/scripts/runtime/turn.mjs", () => ({ askAnyway: async () => false }));
-vi.mock("../module/scripts/runtime/actions.mjs", () => ({
+vi.mock("../module/scripts/runtime/turn/turn.mjs", () => ({ askAnyway: async () => false }));
+vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
   isGrappled: () => false, movementCap: () => 30, occupiedAt: () => false, pilotMove: () => ({})
 }));
 
-const { moveIssues } = await import("../module/scripts/runtime/move-gate.mjs");
+const { moveIssues } = await import("../module/scripts/runtime/movement/move-gate.mjs");
 
 beforeEach(() => {
   globalThis.game = { user: { isGM: false } };

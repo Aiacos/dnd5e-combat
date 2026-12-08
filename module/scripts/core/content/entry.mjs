@@ -205,7 +205,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     }
   }
   // Arcana Unleashed (Beguiling Shot): the creature the item's effects come from is chosen when they are placed — the owner or an ally
-  // within `distance` of the bearer (runtime/chosen-origin.mjs).
+  // within `distance` of the bearer (runtime/effects/chosen-origin.mjs).
   if ( ("chosenOrigin" in entry) && !(isObject(entry.chosenOrigin) && (Number(entry.chosenOrigin.distance) > 0)
     && (typeof entry.chosenOrigin.units === "string") && entry.chosenOrigin.units && (Object.keys(entry.chosenOrigin).length === 2)) ) errors.push(`${at}chosenOrigin: { distance, units }`);
   if ( "breaksOn" in entry ) {

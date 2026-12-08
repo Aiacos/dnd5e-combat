@@ -5,12 +5,12 @@
  * niveaux d'automatisation (§117) en grandes cartes, le diagnostic du monde, les liens. Aspect : celui du site (anthracite,
  * fuchsia, dégradé du logo).
  *
- * Changer de niveau recharge le monde (réglage `requiresReload`, runtime/levels.mjs) : le MJ le confirme, tous les clients
+ * Changer de niveau recharge le monde (réglage `requiresReload`, runtime/engine/levels.mjs) : le MJ le confirme, tous les clients
  * rechargent (`game.socket.emit("reload")`, puis ce client).
  */
 import { MODULE_ID } from "../constants.mjs";
 import { LEVELS } from "../core/engine/levels.mjs";
-import { LEVEL_SETTING } from "../runtime/levels.mjs";
+import { LEVEL_SETTING } from "../runtime/engine/levels.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { LOGO } from "../runtime/diagnostic/backup.mjs";

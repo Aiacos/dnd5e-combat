@@ -12,7 +12,7 @@
 export const ETHEREAL = "ethereal";
 
 /**
- * L'interrupteur du MJ (réglage de monde `etherealPlane`, runtime/ethereal.mjs) : coupé, toute créature est sur le plan matériel — l'état
+ * L'interrupteur du MJ (réglage de monde `etherealPlane`, runtime/vision/ethereal.mjs) : coupé, toute créature est sur le plan matériel — l'état
  * `ethereal` de dnd5e ne fait plus rien que son icône. Tenu ici, sans import : l'A* et la vision le lisent aussi.
  */
 let enabled = true;

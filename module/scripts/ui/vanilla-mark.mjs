@@ -1,5 +1,5 @@
 /**
- * The mark of an item on the world's "without DAS" list (runtime/vanilla.mjs), seen by every user: a player reads on the item why
+ * The mark of an item on the world's "without DAS" list (runtime/table/vanilla.mjs), seen by every user: a player reads on the item why
  * DAS does nothing for it. Two places:
  *  - the item's row in the lists of an actor sheet (inventory, features, spells: `[data-item-id] > .item-row .item-name`, the
  *    row the automation badge and the weapon mastery badge already decorate — ui/automation.mjs, ui/mastery.mjs);
@@ -9,7 +9,7 @@
  *
  * §635: the use card of a listed item wears the same mark, at the end of its subtitle line (dnd5e's card header:
  * `.card-header .name-stacked > .subtitle`), for every user who sees the card. The card carries its own flag, written when it was
- * made (runtime/vanilla.mjs `usedFromList`): a one-off "Use without DAS" has none, and a card keeps its mark when the item is later
+ * made (runtime/table/vanilla.mjs `usedFromList`): a one-off "Use without DAS" has none, and a card keeps its mark when the item is later
  * taken off the list — it says how that use was played.
  *
  * `renderBaseActorSheet` / `renderItemSheet5e`: ApplicationV2 calls `render<Class>` for each class of the chain, so every dnd5e
@@ -17,7 +17,7 @@
  */
 
 import { withoutDasOf } from "../adapter/content/content.mjs";
-import { WITHOUT_DAS_HOOK, usedFromList } from "../runtime/vanilla.mjs";
+import { WITHOUT_DAS_HOOK, usedFromList } from "../runtime/table/vanilla.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 

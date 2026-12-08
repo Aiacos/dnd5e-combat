@@ -2,7 +2,7 @@
  * Swallowed errors, kept quiet (structure audit of 2026-12-07, §4.1). An error the engine catches and gets past — a flag not written,
  * a document not found, an activity that failed — used to vanish. `.catch(logQuiet)` keeps it in a small log on this client: nothing
  * in the console, no badge, no notice (the game looks exactly the same), but the debugger lists it (`api.debug.quiet()`) and the bug
- * report carries it in its « swallowed errors » section (runtime/debug.mjs).
+ * report carries it in its « swallowed errors » section (runtime/support/debug.mjs).
  *
  * Why a file at the root of `scripts/`, beside constants.mjs, and not in a layer: adapter/ needs it and cannot import runtime/; it is
  * neither a rule (core/) nor dnd5e knowledge (adapter/). runtime/shared.mjs re-exports it, so runtime/ and ui/ take it from there with

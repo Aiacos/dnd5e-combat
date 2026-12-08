@@ -12,7 +12,7 @@ describe("Heroic Inspiration window: dice as tiles", () => {
     expect(read("adapter/engine/choices.mjs")).toMatch(/const many = !tiles && \(options\.length > LIST_ABOVE\)/);
   });
   it("« Keep the roll » stays the first option, the one a timed-out window picks", () => {
-    const src = read("runtime/heroic.mjs");
+    const src = read("runtime/rolls/heroic.mjs");
     expect(src.match(/options: \[keepOption\(\)/g)?.length).toBe(2);
     expect(read("adapter/engine/choices.mjs")).toMatch(/fallback: "pick0"/);
   });

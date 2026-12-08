@@ -53,7 +53,7 @@ export default {
     const mine = made.filter(m => m.item === spell.itemId);
     ctx.log(`avancement joué : ${JSON.stringify(made)}`);
     if ( !ctx.expect(mine.length === 1, "l'enchantement d'Undead Thralls est posé sur Animation des morts") ) return;
-    await pause(2500);   // the active GM fixes the effect's data when it is created (runtime/data-fixes.mjs)
+    await pause(2500);   // the active GM fixes the effect's data when it is created (runtime/content/data-fixes.mjs)
     const after = await read();
     ctx.log(`Animation des morts après : ${JSON.stringify(after)}`);
 

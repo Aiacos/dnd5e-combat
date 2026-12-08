@@ -1,6 +1,6 @@
 /**
  * §16.35 : le choix d'un sort de lumière qui invoque un objet (Lumière, Flamme éternelle) — « au sol » (l'objet est posé)
- * ou « sur moi » (le lanceur le tient et brille), et la couleur. L'interface demande ; runtime/lights.mjs (`castLight`)
+ * ou « sur moi » (le lanceur le tient et brille), et la couleur. L'interface demande ; runtime/vision/lights.mjs (`castLight`)
  * lance.
  */
 

@@ -88,7 +88,7 @@ export async function dressCloud(cloud, { stormy=false }={}) {
 
 /**
  * Pose l'éclair au point visé (centre, pixels) : un cercle de l'activité, sous le nuage, de la hauteur du sol du lanceur à
- * celle du nuage — la résolution le lit comme toute zone posée (runtime/engine.mjs, `onRegionCreated`) puis le retire.
+ * celle du nuage — la résolution le lit comme toute zone posée (runtime/engine/engine.mjs, `onRegionCreated`) puis le retire.
  */
 export async function placeBolt(activity, cloud, center) {
   const scene = cloud.parent;

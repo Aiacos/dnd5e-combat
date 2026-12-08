@@ -14,11 +14,11 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { recordTiming } from "./perf.mjs";
+import { recordTiming } from "./support/perf.mjs";
 import { isExecutor } from "./shared.mjs";
-import { theaterActive } from "./theater-state.mjs";
+import { theaterActive } from "./table/theater-state.mjs";
 import { concernsVanilla } from "../adapter/table/vanilla-state.mjs";
-import { noteRouterError, noteRefused } from "./debug.mjs";
+import { noteRouterError, noteRefused } from "./support/debug.mjs";
 
 /** §220 : les hooks de démarrage passent toujours — leurs écoutes doivent être posées pour qu'on puisse rallumer sans recharger. */
 export const STARTUP_HOOKS = Object.freeze(["init", "i18nInit", "setup", "ready"]);
@@ -123,7 +123,7 @@ const router = createRouter({
     noteRefused(entry);   // §380 : un geste de la piste
     console.log(`${MODULE_ID} | ${entry.hook} cancelled by "${entry.label}"`);
   },
-  // §98 : relevé des temps (runtime/perf.mjs).
+  // §98 : relevé des temps (runtime/support/perf.mjs).
   timing: { now: () => performance.now(), record: recordTiming },
   // §220 : Théâtre de l'esprit ; §395 : une action lancée sans DAS, et ce qui en découle.
   paused: (hook, args) => theaterActive() || concernsVanilla(args)

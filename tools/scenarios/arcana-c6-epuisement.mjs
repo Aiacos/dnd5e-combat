@@ -8,7 +8,7 @@
  *  without slot or concentration): Bramo casts it → concentrating; the Guerrier at Exhaustion 3, a wave failed → 4; again → stays 4;
  *  the concentration ends → back to 3 (the level the spell gave taken back).
  *  42. Iron Body (`locksExhaustion`): the Guerrier under it (cast by himself: a concentration spell), a wave failed → no Exhaustion
- *      gained. The wave's level goes through an ActiveEffect carrying the `exhaustion` status (K12, runtime/cure.mjs), which the
+ *      gained. The wave's level goes through an ActiveEffect carrying the `exhaustion` status (K12, runtime/effects/cure.mjs), which the
  *      active GM turns into an update of `system.attributes.exhaustion`: the lock (preUpdateActor) catches it there.
  *  40. Blood Amulet (`dealsDamage`, the charge offered to the wearer when it deals damage): the Guerrier hits the Bandit (Exhaustion 1) →
  *  the question; yes → a charge spent, the Bandit's Con save (DC 15) failed → Exhaustion 2 (added to the existing level); the amulet

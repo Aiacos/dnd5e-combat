@@ -81,7 +81,7 @@ export default {
     const since = await ctx.lastMessageId();
     const u = await ctx.use({ tokenId: wizard.id, itemId: staff, activityType: "attack", targetTokenIds: [bandit.id],
       usageConfig: { [MODULE_ID]: { autoReact: "first" } } });
-    // The attacker's own window suspends the use and relaunches it (runtime/gates.mjs): the connector does not get the usage card
+    // The attacker's own window suspends the use and relaunches it (runtime/engine/gates.mjs): the connector does not get the usage card
     // back — it is found in the chat (the attack's usage, not Trip's reaction card).
     let card = u.usageMessageId ?? null;
     for ( const stop = Date.now() + 20000; !card && (Date.now() < stop); await pause(1000) ) {

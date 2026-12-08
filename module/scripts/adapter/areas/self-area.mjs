@@ -6,7 +6,7 @@
  *  - sphère, cercle : forme `circle` au centre du token, non rattachée (dnd5e ne rattache que l'émanation) ;
  *  - mêmes flags `dnd5e` (activity, dimensions, item, origin, spellLevel), mêmes restriction, visibilité, niveau.
  * Les hooks du système sont émis comme il le fait (`dnd5e.createMeasuredTemplate` avant la création — la tranche
- * d'élévation du moteur y est posée, runtime/space.mjs —, `dnd5e.postCreateMeasuredTemplate` après) : qui les écoute voit
+ * d'élévation du moteur y est posée, runtime/movement/space.mjs —, `dnd5e.postCreateMeasuredTemplate` après) : qui les écoute voit
  * la même chose qu'avec la pose à la souris. Le reste (comportements de la région, résolution de zone, concentration) suit
  * `createRegion` comme d'habitude.
  */

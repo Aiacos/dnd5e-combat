@@ -37,7 +37,7 @@ export default {
       const actor = canvas.tokens.get(args.t)?.actor;
       const activity = actor?.items.get(args.i)?.system.activities.contents[0];
       if ( !activity ) return null;
-      const { useIssues } = await import("/modules/dnd5e-combat/scripts/runtime/turn.mjs");
+      const { useIssues } = await import("/modules/dnd5e-combat/scripts/runtime/turn/turn.mjs");
       const { waivedFor, atWillCast } = await import("/modules/dnd5e-combat/scripts/adapter/spells/components.mjs");
       const { verbalBlockOf } = await import("/modules/dnd5e-combat/scripts/adapter/effects/conditions.mjs");
       const { somaticBlockOf } = await import("/modules/dnd5e-combat/scripts/adapter/spells/hands.mjs");

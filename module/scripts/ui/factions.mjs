@@ -14,7 +14,7 @@ import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { PARTY, pairKey, RELATIONS } from "../core/table/factions.mjs";
 import { factionSettings, factionName, factionOf, explicitFaction, NONE } from "../adapter/table/factions.mjs";
-import { assignFaction, setRelation, addFaction, removeFaction, saveFactions, applySuggested } from "../runtime/factions.mjs";
+import { assignFaction, setRelation, addFaction, removeFaction, saveFactions, applySuggested } from "../runtime/table/factions.mjs";
 
 const DRAG_TYPE = "DASFaction";
 const CYCLE = [null, ...RELATIONS];

@@ -8,7 +8,7 @@
 
 /**
  * The usage message that stands for the whole cast: a chained projectile points to the first (`projectileOf`,
- * runtime/projectiles.mjs), a leap to the usage it bounces from (`leap.of`, ui/pointer-offers.mjs); anything else is its own cast.
+ * runtime/spells/projectiles.mjs), a leap to the usage it bounces from (`leap.of`, ui/pointer-offers.mjs); anything else is its own cast.
  * @param {{id: string, projectileOf?: string|null, leapOf?: string|null}|null} usage
  * @returns {string|null}
  */

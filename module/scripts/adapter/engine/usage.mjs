@@ -484,7 +484,7 @@ function readPlan(message) {
       // À gabarit (Nuage de dagues, Croissance d'épines, §16.20), c'est une zone : ses cibles sont ceux qu'elle recouvre.
       // Rejouée par une zone (`areaTick`), personne n'a cliqué : c'est le moteur qui lance les dés.
       // Projectile magique (§16.27) : chaque projectile est un lancement à part, dont le moteur lance les dégâts
-      // (runtime/projectiles.mjs coupe le jet enchaîné de dnd5e et enchaîne les suivants).
+      // (runtime/spells/projectiles.mjs coupe le jet enchaîné de dnd5e et enchaîne les suivants).
       const dart = projectilesOf(activity.item)?.attack === false;
       return { ...common, targets, area: templated(activity, message), plan: {
         damage: (message.getFlag?.(MODULE_ID, "areaTick") || dart) ? "author" : "system", effects: effectsOf(activity, () => "always"),
@@ -494,7 +494,7 @@ function readPlan(message) {
       // §24 : Parade — le « soin » n'est qu'un montant retiré aux dégâts (adapter/engine/reactions.mjs) : rien à appliquer.
       if ( message.getFlag?.(MODULE_ID, "reduceOnly") ) return null;
       // §164 : rejouée par une zone (Lumière guérisseuse d'Invocation de céleste), personne n'a cliqué — le moteur lance les soins.
-      // §296 : une réserve à répartir (`healPool` : Survivance, Guérison de groupe) — runtime/cure.mjs l'applique, pas le jet de dnd5e.
+      // §296 : une réserve à répartir (`healPool` : Survivance, Guérison de groupe) — runtime/effects/cure.mjs l'applique, pas le jet de dnd5e.
       if ( contentOf(activity.item).entry?.healPool?.activities?.includes(activity.id) ) {
         const effects = effectsOf(activity, () => "always");
         return effects.length ? { ...common, targets, plan: { effects } } : null;
@@ -503,17 +503,17 @@ function readPlan(message) {
     case "utility":
       // §226 : Silence — ses effets n'existent que dans sa zone (`effectsOf` n'en rend aucun) : rien à résoudre.
       if ( !effectsOf(activity, () => "always").length ) return null;
-      // Une activité qui prend une action de base (Ruse : Se cacher, §20) : le moteur la fait (runtime/hide.mjs) ; l'effet
+      // Une activité qui prend une action de base (Ruse : Se cacher, §20) : le moteur la fait (runtime/vision/hide.mjs) ; l'effet
       // « Hiding » de l'item n'est pas posé.
       if ( declaredBasicsOf(activity) ) return null;
-      // §90 : un dé ajouté à la CA (Chassé-croisé : un effet par valeur du dé dans la donnée) — runtime/maneuver-dice.mjs pose le bon.
+      // §90 : un dé ajouté à la CA (Chassé-croisé : un effet par valeur du dé dans la donnée) — runtime/characters/maneuver-dice.mjs pose le bon.
       if ( contentOf(activity.item).entry?.rolledAc?.activity === activity.id ) return null;
       // Défense supérieure du chasseur : la donnée porte un effet de Résistance par type de dégâts, que dnd5e poserait tous.
-      // Prise en Réaction, l'étape `resist` pose celle du coup (runtime/reactions.mjs) ; à la main, la carte les laisse au joueur.
+      // Prise en Réaction, l'étape `resist` pose celle du coup (runtime/engine/reactions.mjs) ; à la main, la carte les laisse au joueur.
       if ( message.getFlag?.(MODULE_ID, "reaction") && placesOwnResistance(contentOf(activity.item).entry, activity.id) ) {
         return null;
       }
-      // §72 : un test en opposition (`contest`) — l'effet ne se pose que gagné (runtime/contest.mjs).
+      // §72 : un test en opposition (`contest`) — l'effet ne se pose que gagné (runtime/rolls/contest.mjs).
       const contest = contentOf(activity.item).entry?.contest;
       if ( contest && (!contest.activity || (contest.activity === activity.id)) ) return null;
       // O9h (§363) : une émanation sur soi qui pose ses effets (Poussière de disparition : « vous et chaque créature dans 3 m ») — ses

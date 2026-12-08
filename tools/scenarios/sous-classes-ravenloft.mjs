@@ -65,7 +65,7 @@ export default {
       }
       return null;
     };
-    /** §441 : un changement porté par l'effet que le moteur tient pour les items sans effet (runtime/speed-grants.mjs). */
+    /** §441 : un changement porté par l'effet que le moteur tient pour les items sans effet (runtime/movement/speed-grants.mjs). */
     const granted = async (t, key, value) => {
       for ( let w = 0; w < 12; w++ ) {
         const found = (await ctx.effects(t)).some(e => e.flags?.[MODULE_ID]?.speedGrant

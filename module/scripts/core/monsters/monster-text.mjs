@@ -753,7 +753,7 @@ function resolveLookups(html, activity) {
  * §461 : la téléportation de soi qu'une capacité de monstre décrit — « the X (magically) teleports (up to 30 feet) to an unoccupied space it
  * can see (within 60 feet) », « can teleport… », la distance en clair ou renvoyée à la portée de l'activité (`[[lookup @range.value]]` :
  * Téléportation des démons et yugoloths, Rôde arcanique des sphinx) → `teleport` du contenu : `{ activity }` quand la portée de l'activité
- * est une longueur (elle fait la distance, runtime/teleport.mjs), sinon `{ activity, distance, units }` d'après le texte (portée « soi »).
+ * est une longueur (elle fait la distance, runtime/movement/teleport.mjs), sinon `{ activity, distance, units }` d'après le texte (portée « soi »).
  * « Along with one willing creature of its choice within 5 feet of it » → `passengers`, d'après la cible de l'activité.
  *
  * Seulement ce qui est sûr : la capacité n'a qu'une activité, « utility », sans gabarit — la téléportation est tout ce qu'elle fait (une

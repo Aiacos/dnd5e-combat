@@ -81,7 +81,7 @@ export const CLERIC = Object.freeze({
     healPool: { activities: ["dnd5eactivity000"], cap: "halfMax", choose: true } },
   "blessing-of-the-trickster": { effectDurations: { "1PrZ25K0vYo5oLtP": { seconds: 86400 } }, effectsExpire: "longRest" },
   // §236 : Avatar de la bataille (Guerre 17) — « Résistance aux dégâts contondants, perforants et tranchants » : aucun effet dans les
-  // données, l'effet est tenu sur l'acteur (runtime/speed-grants.mjs).
+  // données, l'effet est tenu sur l'acteur (runtime/movement/speed-grants.mjs).
   "avatar-of-battle": { grantsResistances: ["bludgeoning", "piercing", "slashing"] },
   // Disciple de la Vie (Vie 3) : « 2 plus le niveau de l'emplacement » de plus ; Guérisseur béni (Vie 6) : autant pour le lanceur
   // quand le sort soigne une autre créature.

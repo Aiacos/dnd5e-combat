@@ -171,9 +171,9 @@ export default {
     if ( ctx.expect(await has(bandit, "grasping-shot"), "Grasping Shot sur le Bandit : Entravé") ) {
       // The Bandit's own escape (an action, a check), forced to 1.
       await rig(1, 1);
-      // The context menu's Escape (runtime/grapple.mjs): an `actionEnds` with a check goes through the restraint's escape check.
-      const escape = await script(`const { ownEndingsOf } = await import("/modules/dnd5e-combat/scripts/runtime/action-end.mjs");
-        const { escapeGrapple } = await import("/modules/dnd5e-combat/scripts/runtime/grapple.mjs");
+      // The context menu's Escape (runtime/attack/grapple.mjs): an `actionEnds` with a check goes through the restraint's escape check.
+      const escape = await script(`const { ownEndingsOf } = await import("/modules/dnd5e-combat/scripts/runtime/effects/action-end.mjs");
+        const { escapeGrapple } = await import("/modules/dnd5e-combat/scripts/runtime/attack/grapple.mjs");
         const token = canvas.tokens.get(args.t); const ending = ownEndingsOf(token?.actor)[0];
         if ( !ending ) return { none: true };
         await escapeGrapple(token.document);

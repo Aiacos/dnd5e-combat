@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Le F5 du client du MJ, sans main humaine : `api.mcp.reload` (runtime/testing.mjs) par le connecteur, puis attente du
+ * Le F5 du client du MJ, sans main humaine : `api.mcp.reload` (runtime/testing/testing.mjs) par le connecteur, puis attente du
  * retour du client avec le code frais (`api.mcp.status`, heure de chargement changée). À lancer après tout changement du
  * moteur, avant un scénario :
  *

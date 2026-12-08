@@ -7,44 +7,44 @@
  *  - clic droit : menu contextuel (au sol : se déplacer, sauter ; sur un token : attaques, observer)
  *  - mode visée : une attaque ou un sort choisi sans cible attend un clic sur sa cible
  *
- * Chaque clic devient un appel de `runtime/actions.mjs` (`moveTo`, `jumpTo`, `engage`), qui
+ * Chaque clic devient un appel de `runtime/engine/actions.mjs` (`moveTo`, `jumpTo`, `engage`), qui
  * porte le plafond du tour et les attaques d'opportunité. Rien n'est patché : la souris est
  * écoutée sur le document (phase de capture, donc avant PIXI), et un clic n'est « avalé » que
  * lorsque le moteur le prend à son compte.
  */
 
 import { mergeIssues } from "../core/engine/forced.mjs";
-import { theaterActive } from "../runtime/theater-state.mjs";
+import { theaterActive } from "../runtime/table/theater-state.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { stopWalking, forgetAllWalks, stopDeadMovements } from "../adapter/movement/movement.mjs";
 import { stormOf, cloudOf, cloudCircle, boltRadiusPx } from "../adapter/spells/storm.mjs";
-import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivityOf, launchStrike } from "../runtime/storm.mjs";
+import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivityOf, launchStrike } from "../runtime/spells/storm.mjs";
 import { clampToCircle } from "../core/spells/storm.mjs";
 import { askStorm } from "./storm.mjs";
 import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content/content.mjs";
 import { projectilesOf, projectileCount, targetCount } from "../adapter/spells/projectiles.mjs";
 import { concentrationOn, summonChoicesOf } from "../adapter/summons/summons.mjs";
-import { engage, castOnTargets, lineDashOf } from "../runtime/actions.mjs";
-import { movableZoneOf, moveZone, tooFarForZone } from "../runtime/zones.mjs";
-import { askAnyway } from "../runtime/turn.mjs";
-import { castWithPicks } from "../runtime/projectiles.mjs";
+import { engage, castOnTargets, lineDashOf } from "../runtime/engine/actions.mjs";
+import { movableZoneOf, moveZone, tooFarForZone } from "../runtime/areas/zones.mjs";
+import { askAnyway } from "../runtime/turn/turn.mjs";
+import { castWithPicks } from "../runtime/spells/projectiles.mjs";
 import { pendingMetamagic } from "../adapter/characters/metamagic.mjs";
-import { castLight, putOutLight } from "../runtime/lights.mjs";
+import { castLight, putOutLight } from "../runtime/vision/lights.mjs";
 import { lightChoiceOf } from "../adapter/vision/lights.mjs";
 import { askLightChoice } from "./light.mjs";
 import { pickTargetsOf } from "../adapter/areas/pick-targets.mjs";
-import { castOnPicked } from "../runtime/pick-targets.mjs";
+import { castOnPicked } from "../runtime/areas/pick-targets.mjs";
 import { askPickTargets } from "./pick-targets.mjs";
 import { askWildForm } from "./wildshape.mjs";
 import { isWildShape } from "../adapter/characters/wildshape.mjs";
 import { enchantTargetOf } from "../adapter/spells/enchant.mjs";
 import { tetherOfActivity, tetheredToken } from "../adapter/spells/tether.mjs";
-import { enchantWith, pactWith } from "../runtime/enchant.mjs";
+import { enchantWith, pactWith } from "../runtime/spells/enchant.mjs";
 import { askPact } from "./pact.mjs";
 import { askEnchantWeapon } from "./enchant.mjs";
-import { takeForm } from "../runtime/wildshape.mjs";
+import { takeForm } from "../runtime/characters/wildshape.mjs";
 import { askSummonForm, askProfile } from "./summon-form.mjs";
-import { castWithForm, castWithProfile } from "../runtime/summon-handover.mjs";
+import { castWithForm, castWithProfile } from "../runtime/summons/summon-handover.mjs";
 import { asksSummonForm, asksProfile } from "../core/summons/summon.mjs";
 import { shapeCenter } from "../core/areas/area.mjs";
 import { targetRule, targetRefusal } from "../core/engine/targeting.mjs";
@@ -59,7 +59,7 @@ import { potionCastsOnDrinker } from "../adapter/engine/usage.mjs";
 import { isPotion } from "../adapter/items/potions.mjs";
 import { chainOf } from "../adapter/spells/chain.mjs";
 import { aimedAreaOf, aimedShapeData, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
-import { castAimed, placeAimed, placeWall } from "../runtime/self-area.mjs";
+import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
 import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";

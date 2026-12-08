@@ -67,7 +67,7 @@ describe("sens déclarés d'un acteur", () => {
     registerTable(PACK, TABLE);
     const caster = actorOf("c", ["spell-sense"]);
     expect(declaredSensesOf(caster)).toEqual([]);
-    // Comme en jeu : l'effet créé, puis modifié, fait oublier ce qui a été lu de l'acteur (runtime/vision.mjs).
+    // Comme en jeu : l'effet créé, puis modifié, fait oublier ce qui a été lu de l'acteur (runtime/vision/vision.mjs).
     caster.effects = [effectFrom(caster.items[0], "bbbbbbbbbbbbbbbb")];
     forgetSenses(caster);
     expect(declaredSensesOf(caster)).toEqual([TABLE["spell-sense"].sense]);

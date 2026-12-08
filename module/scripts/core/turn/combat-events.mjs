@@ -1,5 +1,5 @@
 /**
- * §250 : les rounds d'un évènement d'initiative (runtime/combat-events.mjs). Pur.
+ * §250 : les rounds d'un évènement d'initiative (runtime/turn/combat-events.mjs). Pur.
  */
 
 /**

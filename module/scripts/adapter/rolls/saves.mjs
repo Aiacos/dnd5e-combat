@@ -229,7 +229,7 @@ export function fightingAdvantageFor(activity, token) {
  *    sauvegardes rejouées les tours suivants.
  *  - Fragilisation occulte (Chevalier occulte 10) : « quand vous touchez une créature d'une attaque avec une arme, elle a le Désavantage
  *    à la prochaine sauvegarde qu'elle fait contre un de vos sorts avant la fin de votre prochain tour » — la marque posée au coup
- *    (runtime/feats.mjs), consommée ici. MJ actif.
+ *    (runtime/characters/feats.mjs), consommée ici. MJ actif.
  *  - `spellSaveDisadvantage` (Focused Strike, Arcana Unleashed): the creature bears an effect the caster placed, which its item names —
  *    Disadvantage on every saving throw against the caster's spells while the effect lasts (not consumed).
  */
@@ -430,7 +430,7 @@ export async function handleSaveQuery({ usage, token: tokenUuid, ability, abilit
  */
 /**
  * Arcana lot 9: the reaction windows before a saving throw (`allySaves`, `enemySaves`: Prescient Intervention), played by the runtime
- * (runtime/reactions.mjs `askSaveReactions`, registered at start: an adapter does not import the runtime). Resolves to
+ * (runtime/engine/reactions.mjs `askSaveReactions`, registered at start: an adapter does not import the runtime). Resolves to
  * `{ advantage, disadvantage, names }` or null.
  */
 let saveReactions = null;

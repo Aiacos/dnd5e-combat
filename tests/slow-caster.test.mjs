@@ -23,7 +23,7 @@ beforeAll(async () => {
   ({ borneItemOf } = await import("../module/scripts/adapter/engine/facts.mjs"));
   ({ reactionsBlocked, actionOrBonusOnly } = await import("../module/scripts/adapter/engine/reactions.mjs"));
   ({ attacksPerAction } = await import("../module/scripts/adapter/turn/turn.mjs"));
-  ({ failureAgainst } = await import("../module/scripts/runtime/gates.mjs"));
+  ({ failureAgainst } = await import("../module/scripts/runtime/engine/gates.mjs"));
 });
 
 let n = 0;

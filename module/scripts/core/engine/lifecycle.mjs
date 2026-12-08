@@ -5,7 +5,7 @@
  * engine's own windows (a closed window just drops its promise), so a use is judged given up when nothing holds it any more:
  * no relaunch running, no aiming, no window open, for `graceMs`. A known exit ends it at once with its reason.
  *
- * Pure: the clock, the « is something still open for it » reading and the emission are given by the caller (runtime/lifecycle.mjs).
+ * Pure: the clock, the « is something still open for it » reading and the emission are given by the caller (runtime/engine/lifecycle.mjs).
  */
 
 /** Why a use ended. `used`: its card exists. `cancelled`: given up (aiming closed, window closed or declined). `wasted`: it did not

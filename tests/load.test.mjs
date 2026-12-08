@@ -49,24 +49,24 @@ describe("chargement du module", () => {
   });
 
   // Wave C (2026-12-08): the test code is not shipped to every client at world start; api.mcp holds stand-ins that load it on
-  // the first call (runtime/test-loader.mjs).
-  it("loads runtime/testing*.mjs only on the first api.mcp call, never from the entry point", async () => {
+  // the first call (runtime/testing/test-loader.mjs).
+  it("loads runtime/testing/testing*.mjs only on the first api.mcp call, never from the entry point", async () => {
     const { readdirSync, readFileSync } = await import("node:fs");
     const { join, relative } = await import("node:path");
     const root = join(import.meta.dirname, "..", "module", "scripts");
     const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
     const static_ = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*["'][^"']*\/testing(?:-[a-z]+)?\.mjs["']/;
     const offenders = walk(root).filter(f => f.endsWith(".mjs"))
-      .filter(f => !/[\\/]runtime[\\/]testing(?:-[a-z]+)?\.mjs$/.test(f))
+      .filter(f => !/[\\/]runtime[\\/]testing[\\/]testing(?:-[a-z]+)?\.mjs$/.test(f))
       .filter(f => static_.test(readFileSync(f, "utf8")))
       .map(f => relative(root, f).split("\\").join("/"));
-    expect(offenders, "only runtime/testing*.mjs import each other statically; the rest goes through runtime/test-loader.mjs").toEqual([]);
-    const loader = await import("../module/scripts/runtime/test-loader.mjs");
+    expect(offenders, "only runtime/testing/testing*.mjs import each other statically; the rest goes through runtime/testing/test-loader.mjs").toEqual([]);
+    const loader = await import("../module/scripts/runtime/testing/test-loader.mjs");
     expect(loader.testApiLoaded()).toBe(false);
   });
 
-  it("lists in test-loader.mjs exactly the test functions of runtime/testing.mjs, and a stand-in reaches the real one", async () => {
-    const loader = await import("../module/scripts/runtime/test-loader.mjs");
+  it("lists in test-loader.mjs exactly the test functions of runtime/testing/testing.mjs, and a stand-in reaches the real one", async () => {
+    const loader = await import("../module/scripts/runtime/testing/test-loader.mjs");
     const testApi = await loader.loadTestApi();
     expect([...loader.TEST_NAMES]).toEqual(Object.keys(testApi));
     expect(loader.testApiLoaded()).toBe(true);

@@ -1,5 +1,5 @@
 /**
- * Issue #32 : « Succès à un prix », côté écran du MJ (runtime/success-at-cost.mjs décide).
+ * Issue #32 : « Succès à un prix », côté écran du MJ (runtime/rolls/success-at-cost.mjs décide).
  *  - **pastille** : pendant la pause d'un jet raté de 1 ou 2, une pastille dorée au-dessus du token du lanceur, chez le MJ seul —
  *    « Raté de 1 · Succès à un prix ? », l'anneau de la pause qui se vide. Un clic l'offre ; la croix laisse l'échec tout de suite ;
  *    sans geste, elle part à la fin de la pause. Le token n'est pas sur la scène affichée : en bas à droite de l'écran.
@@ -12,9 +12,9 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc } from "../runtime/shared.mjs";
-import { saveInResolution } from "../runtime/engine-messages.mjs";
+import { saveInResolution } from "../runtime/engine/engine-messages.mjs";
 import { AT_COST_CANDIDATE_HOOK, atCostCandidateOn, atCostEnabled, atCostLabel, dismissAtCost, nativeCandidate, offerAtCost, offerOnMessage,
-  offerOnRow, rowCandidate } from "../runtime/success-at-cost.mjs";
+  offerOnRow, rowCandidate } from "../runtime/rolls/success-at-cost.mjs";
 
 /** Les pastilles affichées, par id d'occasion. */
 const pills = new Map();

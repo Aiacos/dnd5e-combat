@@ -6,7 +6,7 @@
  * charnelle, Sorcellerie innée (+1 au DD : l'effet), Restauration ensorcelée, les dépenses de points des options de Métamagie.
  */
 
-/** Une option de Métamagie : son activité retient le genre pour le prochain sort (runtime/metamagic.mjs). */
+/** Une option de Métamagie : son activité retient le genre pour le prochain sort (runtime/characters/metamagic.mjs). */
 const meta = (activity, kind) => ({ metamagic: { activity, kind } });
 
 /** Affinité élémentaire : « un type choisi » — celui de la Résistance que l'aptitude a donnée. */
@@ -58,7 +58,7 @@ export const SORCERER = Object.freeze({
   // même si une autre option de Métamagie a servi) ; l'activité de l'item paie le point.
   "seeking-spell": { rollBonus: { activity: "vudKvHh2PbAiDXSE", on: ["attack"], reroll: {}, spellAttack: true } },
   // Sort étendu (Métamagie) — « un sort d'au moins 1 minute : sa durée doublée, 24 heures au plus ; s'il demande la Concentration,
-  // l'Avantage aux sauvegardes pour la maintenir » (runtime/cantrips.mjs à la pose des effets, runtime/feats.mjs au jet).
+  // l'Avantage aux sauvegardes pour la maintenir » (runtime/spells/cantrips.mjs à la pose des effets, runtime/characters/feats.mjs au jet).
   "extended-spell": meta("WGQHGHweOlSpZDHp", "extended"),
   // Sort transmuté (SRD 5.2) : « quand vous lancez un sort qui inflige un type de dégâts de la liste — acide, froid, feu, foudre,
   // poison, tonnerre —, vous pouvez dépenser 1 point de sorcellerie pour changer ce type en l'un des autres de la liste ». Les

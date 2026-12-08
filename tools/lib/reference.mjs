@@ -74,9 +74,9 @@ async function load() {
     (once.init ?? []).forEach(fn => fn());
   }
   finally { console.log = log; }
-  // `api.mcp` holds stand-ins that load runtime/testing.mjs on first call (runtime/test-loader.mjs): the reference documents the
+  // `api.mcp` holds stand-ins that load runtime/testing/testing.mjs on first call (runtime/testing/test-loader.mjs): the reference documents the
   // real test functions (signature, file, comment), so the stand-ins are swapped for them here.
-  const { testApi } = await import(pathToFileURL(join(SCRIPTS, "runtime", "testing.mjs")).href);
+  const { testApi } = await import(pathToFileURL(join(SCRIPTS, "runtime", "testing", "testing.mjs")).href);
   const api = { ...holder.api, mcp: Object.freeze({ ...holder.api.mcp, ...testApi }) };
   loaded = { api, settings, routes: holder.api.routes() };
   for ( const [key, value] of Object.entries(saved) ) if ( value !== undefined ) globalThis[key] = value;

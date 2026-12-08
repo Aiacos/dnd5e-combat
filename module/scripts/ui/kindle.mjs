@@ -1,7 +1,7 @@
 /**
  * §52 : la boîte à amadou (`kindles`) — « l'utiliser pour allumer une Bougie, une Lampe, une Lanterne ou une Torche […] prend une
  * action Bonus ». Après l'utilisation, la source à allumer (ou à éteindre) : d'office s'il n'y en a qu'une, sinon au choix.
- * L'interface demande ; runtime/lights.mjs allume.
+ * L'interface demande ; runtime/vision/lights.mjs allume.
  *
  * §121 : le menu du clic droit d'une source dans l'inventaire de dnd5e (`dnd5e.getItemContextOptions`,
  * applications/components/inventory.mjs:636) — « Allumer » / « Éteindre », avec le temps restant. La Torche du Manuel des joueurs
@@ -10,7 +10,7 @@
 
 import { contentOf } from "../adapter/content/content.mjs";
 import { carriedLightsOf, carriedLightEffect, carriedLightOf, burnLeftOf, hoodedDown } from "../adapter/vision/lights.mjs";
-import { toggleCarriedLight, toggleHood, burnLabel } from "../runtime/lights.mjs";
+import { toggleCarriedLight, toggleHood, burnLabel } from "../runtime/vision/lights.mjs";
 import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "../runtime/router.mjs";
 import { log, loc, notice, logQuiet } from "../runtime/shared.mjs";

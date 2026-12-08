@@ -10,7 +10,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
-import { theaterActive } from "../runtime/theater-state.mjs";
+import { theaterActive } from "../runtime/table/theater-state.mjs";
 import { isEthereal } from "../adapter/vision/plane.mjs";
 import { etherealLight } from "../core/vision/plane.mjs";
 

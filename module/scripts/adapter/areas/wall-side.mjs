@@ -5,7 +5,7 @@
  *  - ensuite, sans sauvegarde : qui TRAVERSE le mur (« entre dans le mur », une fois par tour), et qui finit son tour du côté
  *    brûlant, à `distance` du mur — une seconde région, posée par le moteur, que le lanceur peut retourner.
  * Le mur porte son côté (`flags.dnd5e-combat.wallSide`), la face brûlante sa région d'origine (`flags.dnd5e-combat.sideOf`).
- * Lecture seulement : runtime/wall-side.mjs écrit, runtime/areas.mjs rejoue.
+ * Lecture seulement : runtime/areas/wall-side.mjs écrit, runtime/areas/areas.mjs rejoue.
  */
 
 import { MODULE_ID } from "../../constants.mjs";

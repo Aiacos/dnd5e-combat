@@ -10,7 +10,7 @@
  * Élémentalisme, Réparation, Message, Prestidigitation, Thaumaturgie.
  *
  * `effectEnds` : l'effet tombe au début ou à la fin d'un tour précis — dnd5e leur donne « 1 round » ou « 1 tour », qu'il fait
- * expirer au début d'un tour quelconque ; le moteur les retire à leur heure (runtime/cantrips.mjs).
+ * expirer au début d'un tour quelconque ; le moteur les retire à leur heure (runtime/spells/cantrips.mjs).
  */
 
 export const CANTRIPS = Object.freeze({

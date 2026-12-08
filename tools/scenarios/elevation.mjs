@@ -5,7 +5,7 @@
  * personne », PV intacts. Redescendu au sol, la même pose l'atteint. Remet l'élévation et les PV.
  *
  * La montée passe par `move-token` du connecteur (0.27.0 : `token.move` en `displace`, régions
- * réchauffées contre le piège « reading 'testPoint' » du cœur, voir runtime/space.mjs) — un
+ * réchauffées contre le piège « reading 'testPoint' » du cœur, voir runtime/movement/space.mjs) — un
  * `update-scene-object` d'élévation est refusé dès qu'un plancher est traversé.
  */
 export default {

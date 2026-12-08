@@ -4,7 +4,7 @@
  * l'item du barde (origine : l'item `bardic-inspiration`) ; le dé est l'échelle du barde (`@scale.bard.inspiration`, d6 → d12).
  *
  * Le moteur le propose aux jets qu'il lit : un jet d'attaque qui rate une cible, une sauvegarde ratée — au joueur de la créature
- * (sinon au MJ), avant que le verdict ne parte au cœur (runtime/engine.mjs). Le dé est lancé en clair, l'effet retiré.
+ * (sinon au MJ), avant que le verdict ne parte au cœur (runtime/engine/engine.mjs). Le dé est lancé en clair, l'effet retiré.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -164,7 +164,7 @@ async function spendCombatInspiration(actor, inspiration, key) {
 
 /**
  * Inspiration de combat, Attaque : sur le client de l'auteur, avant le jet de dégâts d'un coup. Rend le résultat du dé (ajouté aux
- * dégâts par runtime/feats.mjs), ou 0.
+ * dégâts par runtime/characters/feats.mjs), ou 0.
  */
 export async function offerCombatInspirationDamage(actor) {
   const inspiration = combatInspirationOf(actor);
@@ -175,7 +175,7 @@ export async function offerCombatInspirationDamage(actor) {
 }
 
 /**
- * Inspiration de combat, Défense : la créature touchée (fenêtre « touché », runtime/reactions.mjs), si sa Réaction est libre, que le coup
+ * Inspiration de combat, Défense : la créature touchée (fenêtre « touché », runtime/engine/reactions.mjs), si sa Réaction est libre, que le coup
  * n'est pas critique et que le dé peut le faire rater. `auto` : la réponse sans question (`autoReact: "first"`). Rend le dé, ajouté à
  * la CA pour rejuger ; 0 sinon. La Réaction est dépensée.
  */
@@ -435,7 +435,7 @@ export async function offerOthersRollBonus(roller, context) {
 
 /**
  * Arcana lot 5 (F3): the activity used, without dnd5e's window, on a creature (its token targeted; a healing rolled here, as
- * runtime/felled.mjs). Returns true when the activity was used.
+ * runtime/characters/felled.mjs). Returns true when the activity was used.
  */
 async function useActivityOn(activity, actor) {
   const token = sceneTokenOf(actor);

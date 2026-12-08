@@ -3,7 +3,7 @@
  * 1 par défaut) : à la limite, un nouveau sort à concentration remplace celle du même item, sinon la première ; un jet de concentration
  * raté met fin à toutes (`endConcentration()` sans argument, bouton « Rompre la concentration »). Il manque la limite portée par un trait
  * de créature (« elle peut se concentrer sur trois sorts à la fois ») : la clé de contenu `concentration: { limit, loseAll? }`, que le
- * moteur tient dans l'effet des dons sans effet (runtime/speed-grants.mjs). Fonctions pures.
+ * moteur tient dans l'effet des dons sans effet (runtime/movement/speed-grants.mjs). Fonctions pures.
  */
 
 export const CONCENTRATION_LIMIT_KEY = "system.attributes.concentration.limit";

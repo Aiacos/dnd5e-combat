@@ -13,7 +13,7 @@
 
 import { awaitingAlive, awaitingPlacement } from "../core/table/awaiting.mjs";
 import { AWAITING_HOOK, awaitingList } from "../adapter/table/awaiting.mjs";
-import { AWAITING_SETTINGS_HOOK, awaitingViewer } from "../runtime/awaiting.mjs";
+import { AWAITING_SETTINGS_HOOK, awaitingViewer } from "../runtime/table/awaiting.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { applyTheme } from "./theme.mjs";

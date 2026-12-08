@@ -55,7 +55,7 @@ export default {
     if ( !ctx.expect(wall?.sight === 30 && wall?.move === 20 && wall?.threshold > 0, `mur fenêtre posé (${JSON.stringify(wall)})`) ) return;
 
     const cover = () => ctx.engine("cover", { attackerId: mage.id, targetId: dummy.id });
-    const blind = () => script(`const { rangeStatus } = await import("/modules/${MODULE_ID}/scripts/runtime/actions.mjs");
+    const blind = () => script(`const { rangeStatus } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/actions.mjs");
       const token = canvas.scene.tokens.get("${mage.id}"); const target = canvas.scene.tokens.get("${dummy.id}");
       const activity = token.actor.items.get("${ray}").system.activities.find(a => a.type === "attack");
       return rangeStatus(token, target, activity)?.blind ?? null;`);
@@ -90,7 +90,7 @@ export default {
     };
     ctx.restore(async () => { const d = await legality(300); if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" }).catch(() => {}); });
     const since = await ctx.lastMessageId();
-    await script(`const { engage } = await import("/modules/${MODULE_ID}/scripts/runtime/actions.mjs");
+    await script(`const { engage } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/actions.mjs");
       const token = canvas.scene.tokens.get("${mage.id}"); const target = canvas.scene.tokens.get("${dummy.id}");
       const activity = token.actor.items.get("${ray}").system.activities.find(a => a.type === "attack");
       engage(token, target, activity, { fast: true }); return true;`);

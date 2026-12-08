@@ -3,7 +3,7 @@
  * Une carte par forme (image et nom de la créature, nom du profil quand il en a un — Vengeur / Défenseur), plus la taille ou le
  * type de créature quand l'activité en propose plusieurs. Un clic sur une carte invoque cette forme (s'il n'y a rien d'autre à
  * choisir) ; « Invoquer » prend la carte cochée. Elle s'ouvre sur l'écran de celui qui lance (le joueur chez lui, le MJ chez lui),
- * avec le sablier « en attente » au-dessus du lanceur pour la table (§381). L'interface demande ; runtime/summon-handover.mjs lance.
+ * avec le sablier « en attente » au-dessus du lanceur pour la table (§381). L'interface demande ; runtime/summons/summon-handover.mjs lance.
  *
  * §385 : pour « jusqu'à N » créatures (contenu `summon.chooseCount`, Création de morts-vivants), aussi le **nombre** (1 à N, N selon le
  * niveau) et, ouverte depuis la fiche, le **niveau** (les emplacements qui restent) — les formes permises et N suivent le niveau

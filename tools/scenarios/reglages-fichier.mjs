@@ -1,6 +1,6 @@
 /**
  * §630: export and import of the DAS settings as one JSON file, round trip on the GM client, by the window's own path
- * (runtime/settings-transfer.mjs through `api.mcp.settingsTransfer`; no file dialog):
+ * (runtime/support/settings-transfer.mjs through `api.mcp.settingsTransfer`; no file dialog):
  *  1. what travels: the Core's shown settings and its declared object settings (`floatTheme`, `factions`), never its internal state
  *     (`welcomeSeen`, `contentOverrides`, `itemReports`, `combatLaunch`, `floatCoreMuted`, `ddbNotice`); « my own » settings apart;
  *  2. a Core number (`combatWindowSeconds`) and an object setting (`floatTheme`) are changed, then exported: the file holds them, its

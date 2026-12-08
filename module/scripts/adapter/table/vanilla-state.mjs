@@ -3,7 +3,7 @@
  * tout ce qui en découle jusqu'à sa fin (décision de l'utilisateur, 2026-11-07).
  *
  * Le marqueur est `flags["dnd5e-combat"].vanilla` : posé sur la configuration d'utilisation par l'appelant, recopié sur la carte
- * d'utilisation, l'effet de concentration, les zones et les créatures invoquées (runtime/vanilla.mjs). Ce qui en découle se reconnaît
+ * d'utilisation, l'effet de concentration, les zones et les créatures invoquées (runtime/table/vanilla.mjs). Ce qui en découle se reconnaît
  * par les liens que dnd5e garde déjà : un jet par la carte d'origine (`system.origin`, `options.originatingMessage`), un effet posé
  * par la carte (`system.origin.message`) ou rattaché à une concentration marquée (`flags.dnd5e.dependentOn`).
  *

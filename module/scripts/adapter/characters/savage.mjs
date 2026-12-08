@@ -3,7 +3,7 @@
  * arme, vous pouvez lancer deux fois les dés de dégâts de l'arme et garder l'un ou l'autre ». Le personnage choisit le coup : en mode
  * « ask » (réglage de monde, défaut), une case dans la fenêtre « au toucher » (adapter/characters/sneak.mjs, askHitOptions) ; refusée, elle
  * reste pour un autre coup du même tour. En mode « auto », le premier coup d'arme du tour, comme avant. Les dés se lancent au hook du
- * jet (runtime/feats.mjs) ; le tour où elle a servi est un flag de l'acteur.
+ * jet (runtime/characters/feats.mjs) ; le tour où elle a servi est un flag de l'acteur.
  */
 
 import { MODULE_ID } from "../../constants.mjs";

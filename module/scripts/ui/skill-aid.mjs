@@ -1,10 +1,10 @@
 /**
  * §113 : la section « Aides » de la fenêtre de jet d'un test de compétence ou d'outil (SkillToolRollConfigurationDialog de
  * dnd5e) — à la manière de BG3. Un bouton par aide possible (adapter/rolls/skill-aid.mjs) ; un clic envoie la demande à l'aidant
- * (runtime/skill-aid.mjs). Accordée :
+ * (runtime/rolls/skill-aid.mjs). Accordée :
  *  - Assistance : l'effet natif du sort arrive sur le testeur, puis la fenêtre se reconstruit — dnd5e relit la fiche à chaque
  *    reconstruction (`_buildSkillToolConfig`, documents/actor/actor.mjs:1466) et le 1d4 entre dans la formule ;
- *  - Inspiration bardique : on attend l'effet « Inspiré » sur le testeur ; le dé se proposera après le jet (runtime/roll-bonus.mjs) ;
+ *  - Inspiration bardique : on attend l'effet « Inspiré » sur le testeur ; le dé se proposera après le jet (runtime/rolls/roll-bonus.mjs) ;
  *  - Soutien : l'Avantage est posé sur la configuration de la fenêtre (`app.config`, relue à chaque reconstruction,
  *    applications/dice/roll-configuration-dialog.mjs:286-312) — le bouton Avantage devient celui par défaut.
  */
@@ -12,7 +12,7 @@
 import { aidsFor, isGuided } from "../adapter/rolls/skill-aid.mjs";
 import { tokenArt } from "../adapter/support/token-art.mjs";
 import { inspirationOf } from "../adapter/characters/inspiration.mjs";
-import { requestSkillAid } from "../runtime/skill-aid.mjs";
+import { requestSkillAid } from "../runtime/rolls/skill-aid.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, sleep, esc } from "../runtime/shared.mjs";
 

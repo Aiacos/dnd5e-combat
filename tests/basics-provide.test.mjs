@@ -14,7 +14,7 @@ vi.mock("../module/scripts/adapter/turn/basics.mjs", () => ({
 vi.mock("../module/scripts/adapter/summons/familiar.mjs", () => ({ isFamiliarActor: () => false, isFamiliarToken: () => false }));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ rangedFeatsOf: () => ({}) }));
 
-const { registerBasics } = await import("../module/scripts/runtime/basics.mjs");
+const { registerBasics } = await import("../module/scripts/runtime/turn/basics.mjs");
 
 beforeEach(() => {
   routes.clear();

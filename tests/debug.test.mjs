@@ -6,9 +6,9 @@ import {
 } from "../module/scripts/core/support/debug.mjs";
 
 const CHROME = `TypeError: Cannot read properties of undefined (reading 'x')
-    at onUse (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/debug.mjs:12:3)
+    at onUse (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/support/debug.mjs:12:3)
     at wrapper (https://dandd.forge-vtt.com/modules/lib-wrapper/lib-wrapper.js:5:1)
-    at resolve (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/engine.mjs:180:22)
+    at resolve (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/engine/engine.mjs:180:22)
     at Activity.use (https://dandd.forge-vtt.com/systems/dnd5e/dnd5e.mjs:9000:10)
     at Hooks.callAll (https://dandd.forge-vtt.com/scripts/foundry.mjs:100:5)`;
 const FIREFOX = `use@http://localhost:30000/modules/darsh-loot/scripts/a.mjs?v=3:4:9
@@ -27,7 +27,7 @@ describe("piles d'appels (§380)", () => {
 
   it("attribue au premier paquet non ignoré", () => {
     expect(attribute(CHROME)).toBe("dnd5e-combat");
-    expect(attribute(CHROME, { ignore: ["dnd5e-combat/scripts/runtime/debug.mjs", "lib-wrapper"] })).toBe("dnd5e-combat");
+    expect(attribute(CHROME, { ignore: ["dnd5e-combat/scripts/runtime/support/debug.mjs", "lib-wrapper"] })).toBe("dnd5e-combat");
     expect(attribute(CHROME, { ignore: ["dnd5e-combat", "lib-wrapper"] })).toBe("system:dnd5e");
     expect(attribute(FIREFOX)).toBe("darsh-loot");
     expect(attribute("Error: x\n    at f (https://h/scripts/foundry.mjs:1:1)")).toBeNull();
@@ -166,7 +166,7 @@ describe("rapport (§380)", () => {
     expect(report.description).toBe("Player 2 attacked");
     expect(report.errors).toHaveLength(1);
     expect(report.errors[0]).toMatchObject({ message: "boom by Player 2", count: 1, lastAgo: 2, module: "dnd5e-combat" });
-    expect(report.errors[0].stack[0]).toBe("at onUse (/modules/dnd5e-combat/scripts/runtime/debug.mjs:12:3)");
+    expect(report.errors[0].stack[0]).toBe("at onUse (/modules/dnd5e-combat/scripts/runtime/support/debug.mjs:12:3)");
     expect(report.errors[0].trail[0]).toMatchObject({ ago: 4, kind: "use" });
     expect(report.trail[0]).toMatchObject({ ago: 1, kind: "walk", text: "3 cells" });
     expect(JSON.stringify(report)).not.toMatch(/Zoé|forge-vtt/);

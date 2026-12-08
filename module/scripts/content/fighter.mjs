@@ -5,12 +5,12 @@
  *
  * Ce que dnd5e fait déjà seul : Second souffle (soin 1d10 + niveau, action Bonus), Attaque supplémentaire (le budget du moteur
  * compte les attaques : adapter/turn/turn.mjs, `attacksPerAction`), Critique amélioré (seuil 19, effet de l'item), styles Archerie,
- * Défense, Duel, Combat en aveugle (effets). Les bottes d'arme : runtime/mastery.mjs.
+ * Défense, Duel, Combat en aveugle (effets). Les bottes d'arme : runtime/attack/mastery.mjs.
  */
 
 export const FIGHTER = Object.freeze({
   // Athlète remarquable (Champion 3) : l'Avantage à l'initiative et en Athlétisme est le drapeau de dnd5e ; « sitôt un coup critique,
-  // vous pouvez vous déplacer de la moitié de votre Vitesse sans provoquer d'attaque d'opportunité » — à son tour (runtime/feats.mjs).
+  // vous pouvez vous déplacer de la moitié de votre Vitesse sans provoquer d'attaque d'opportunité » — à son tour (runtime/characters/feats.mjs).
   "remarkable-athlete": { critMove: true },
   // §123 : Ralliement (Chevalier du dragon pourpre) — « un allié à 9 m ou moins » ; Interception (style de combat) — « une autre
   // créature à 1,50 m de vous ». « Personnelles » dans les données du Manuel des joueurs.
@@ -54,7 +54,7 @@ export const FIGHTER = Object.freeze({
         do: [{ type: "use", activity: "IasIclPwvvEjwvzf", target: "target" }, { type: "reduce" }] }
     ] },
   // Attaques avisées (niveau 13) : « si vous ratez une créature d'un jet d'attaque, vous avez l'Avantage à votre prochain jet
-  // d'attaque contre elle avant la fin de votre prochain tour » — une marque, comme l'Ouverture (runtime/mastery.mjs).
+  // d'attaque contre elle avant la fin de votre prochain tour » — une marque, comme l'Ouverture (runtime/attack/mastery.mjs).
   "studied-attacks": { studiedAttacks: true },
   // Héros du champ d'honneur (Champion 10) : « en combat, vous pouvez vous donner l'Inspiration héroïque chaque fois que vous
   // commencez votre tour sans elle ».

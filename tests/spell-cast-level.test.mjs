@@ -6,7 +6,7 @@ import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../module/scr
 // §481 : les faits `spell.castLevel…` (adapter/engine/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).
 const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
-const gatesSource = readFileSync(new URL("../module/scripts/runtime/gates.mjs", import.meta.url), "utf8");
+const gatesSource = readFileSync(new URL("../module/scripts/runtime/engine/gates.mjs", import.meta.url), "utf8");
 
 /** Les faits tels que l'adaptateur les compose pour un niveau donné. */
 const factsAt = cast => ({

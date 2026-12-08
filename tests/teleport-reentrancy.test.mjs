@@ -22,7 +22,7 @@ beforeAll(async () => {
   globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
   globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {}, Canvas: { detectionModes: {} } };
   globalThis.ui = { notifications: { info() {}, warn() {} } };
-  ({ teleportSelf, currentTeleport } = await import("../module/scripts/runtime/teleport.mjs"));
+  ({ teleportSelf, currentTeleport } = await import("../module/scripts/runtime/movement/teleport.mjs"));
 }, 60000);
 
 describe("issue #108 : téléportations de soi qui se chevauchent", () => {

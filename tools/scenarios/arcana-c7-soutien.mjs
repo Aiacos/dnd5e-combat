@@ -69,7 +69,7 @@ export default {
     if ( ctx.expect(!!ghost, "un acteur du monde avec le don, sans token") ) {
       const known2 = await openDialogs(ctx);
       const r = script(`
-        const { requestSkillAid } = await import("/modules/${MODULE_ID}/scripts/runtime/skill-aid.mjs");
+        const { requestSkillAid } = await import("/modules/${MODULE_ID}/scripts/runtime/rolls/skill-aid.mjs");
         const helper = game.actors.get(args.a); const tester = canvas.scene.tokens.get(args.t);
         return await requestSkillAid({ kind: "help", helper, tester, skill: "ath" });`, { a: ghost, t: fighter.id }).catch(err => ({ error: err.message }));
       const none = await answerChoice(ctx, /Safeguard|Sheltering|Soutien|Help|Aid/i, () => null, { ms: 6000, known: known2 });

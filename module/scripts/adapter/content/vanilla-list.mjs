@@ -1,7 +1,7 @@
 /**
  * The world's list of items that never go through DAS (core/content/vanilla-list.mjs), read from its world setting. `contentOf` asks for
  * it for every item (adapter/content/content.mjs): like the world override, the setting is read once and kept until it changes
- * (`forgetWithoutDasList`, at its `onChange`: runtime/vanilla.mjs).
+ * (`forgetWithoutDasList`, at its `onChange`: runtime/table/vanilla.mjs).
  *
  * Imports nothing of the adapter: adapter/content/content.mjs reads it, and gives `withoutDasOf(item)`.
  */

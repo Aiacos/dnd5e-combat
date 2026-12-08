@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * pas les autres ; une erreur d'un inscrit du routeur n'est comptée qu'une fois, avec son libellé ; un joueur envoie ses
  * nouveautés au MJ actif et les garde si l'envoi échoue.
  */
-const debug = await import("../module/scripts/runtime/debug.mjs");
+const debug = await import("../module/scripts/runtime/support/debug.mjs");
 const { debugApi, installCapture, uninstallCapture, noteRouterError, noteRefused, trail, flush, receive, collectSections,
   knownRepos, isSuitePackage } = debug;
 
@@ -239,7 +239,7 @@ describe("bruit écarté (§380, vu en jeu côté joueur)", () => {
   it("une notification répétée en console n'est pas une erreur ; l'enveloppe ne met pas le moteur en cause", () => {
     const realError = globalThis.Error;
     const fake = frames => class extends realError { constructor(m) { super(m); this.stack = `Error\n${frames}`; } };
-    const wrap = "    at c.warn (http://h/modules/dnd5e-combat/scripts/runtime/debug.mjs:144:65)";
+    const wrap = "    at c.warn (http://h/modules/dnd5e-combat/scripts/runtime/support/debug.mjs:144:65)";
     try {
       globalThis.Error = fake(`${wrap}\n    at #fetch (http://h/scripts/foundry.mjs:1:1)\n    at Notifications.notify (http://h/scripts/foundry.mjs:2:2)`);
       target.console.warn("DAS recorded an error.");

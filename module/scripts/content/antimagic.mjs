@@ -1,5 +1,5 @@
 /**
- * §436 : l'antimagie de dnd5e 6.1 (runtime/antimagic.mjs, adapter/spells/antimagic.mjs).
+ * §436 : l'antimagie de dnd5e 6.1 (runtime/spells/antimagic.mjs, adapter/spells/antimagic.mjs).
  *  - `MAGICAL` : les capacités de monstres qui sont magiques sans être des sorts — aucune donnée ne les distingue (dnd5e n'a pas d'action
  *    Magie), d'où cette liste, relevée dans le Manuel des monstres 2024 (texte qui dit la capacité magique, téléportation, passage dans
  *    l'Éthéré, possession, charme). Une activité « lancer un sort » (`cast`) l'est toujours, sans liste. Ajoutés à la demande de

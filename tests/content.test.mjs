@@ -384,7 +384,7 @@ describe("contenu livré", () => {
 });
 
 /*
- * Contenu d'un autre module (api.content.register / hook dnd5e-combat.registerContent, runtime/content.mjs). Exemple
+ * Contenu d'un autre module (api.content.register / hook dnd5e-combat.registerContent, runtime/content/content.mjs). Exemple
  * synthétique : un module de campagne qui déclare ses créatures (cercle à PV partagés, seconde phase, dernier rempart) et
  * corrige une entrée livrée. Les tables réelles vivent dans leurs modules (privés) ; le moteur ne les connaît pas.
  */

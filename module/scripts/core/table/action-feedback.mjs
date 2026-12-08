@@ -37,7 +37,7 @@ const DEFAULTS = Object.freeze({
   land: { success: null, failure: CORE_SOUNDS.thud },
   // §282 : l'Inspiration héroïque dépensée (un dé relancé), puis reçue.
   heroic: { success: CORE_SOUNDS.heroicHit, failure: null },
-  // §258 : un sort ou un effet qui prend fin (fins génériques, runtime/endings.mjs).
+  // §258 : un sort ou un effet qui prend fin (fins génériques, runtime/effects/endings.mjs).
   spellEnds: { success: CORE_SOUNDS.fade, failure: null },
   // §283 : un sort qui échoue sous Lenteur.
   spellFails: { success: null, failure: CORE_SOUNDS.fade },

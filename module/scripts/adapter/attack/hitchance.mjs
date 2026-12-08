@@ -11,7 +11,7 @@
  *    ceux du moteur (adapter/effects/conditions.mjs, les mêmes qu'au jet) ; les deux à la fois = jet normal ;
  *  - seuil de critique : `criticalThreshold` de l'activité (attack-data.mjs:130) ;
  *  - CA : celle que dnd5e écrit sur le jet (`attributes.ac.value`), plus l'abri du moteur
- *    (adapter/attack/cover.mjs), comme au verdict (runtime/engine.mjs) ; un état d'abri posé à la main est
+ *    (adapter/attack/cover.mjs), comme au verdict (runtime/engine/engine.mjs) ; un état d'abri posé à la main est
  *    déjà dans la CA.
  *
  * Non compris : Chanceux (halfelin), Précision elfique, réactions de la

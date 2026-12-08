@@ -38,7 +38,7 @@ export default {
     });
     const textOf = d => [d?.title, d?.content, d?.text].filter(Boolean).join(" ");
     const alerts = messages => messages.filter(m => m.flags?.[MODULE_ID]?.gmAlert);
-    const actions = `const { jumpTo, moveTo } = await import("/modules/${MODULE_ID}/scripts/runtime/actions.mjs"); const t = canvas.scene.tokens.get("${fighter.id}");`;
+    const actions = `const { jumpTo, moveTo } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/actions.mjs"); const t = canvas.scene.tokens.get("${fighter.id}");`;
     // Huit cases à l'est (40 ft) : au-delà de tout saut en longueur du Guerrier.
     const goal = { x: home.x + (8 * grid), y: home.y };
     const at = `{ x: ${goal.x} + canvas.scene.grid.size / 2, y: ${goal.y} + canvas.scene.grid.size / 2 }`;

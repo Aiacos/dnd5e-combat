@@ -1,7 +1,7 @@
 /**
  * §16.45 : la fenêtre du Pacte de la lame — une arme de l'inventaire ou « Invoquer une arme… » (compendium de dnd5e, corps à
  * corps courante ou de guerre). Le type de dégâts se choisit à chaque attaque (§16.45). L'interface demande ;
- * runtime/enchant.mjs (`pactWith`) lance.
+ * runtime/spells/enchant.mjs (`pactWith`) lance.
  */
 
 import { ownPactWeapons, pickConjuredWeapon } from "../adapter/spells/enchant.mjs";

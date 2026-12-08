@@ -2,7 +2,7 @@
  * §184–§185 : être caché, lu dans Foundry. Un seul état (décision de l'utilisateur, 2026-10-14) : l'effet de Furtivité (action Se
  * cacher, `flags.dnd5e-combat.hidden = { dc }`, adapter/vision/hide.mjs), dans les deux règles du réglage `stealthRules` :
  *  - `2024` : posé par un test de Discrétion DD 15 réussi ; le DD pour le trouver est le total ;
- *  - `bg3`  : posé sans jet quand aucun ennemi ne le voit ; chaque ennemi doit le **repérer** (runtime/stealth.mjs) ;
+ *  - `bg3`  : posé sans jet quand aucun ennemi ne le voit ; chaque ennemi doit le **repérer** (runtime/vision/stealth.mjs) ;
  *  - `off`  : le moteur ne gère pas la Furtivité (issue #65, table narrative) — Se cacher prend son action et le MJ juge ; aucun token
  *    n'est caché pour le moteur, même s'il porte encore un effet de Furtivité posé avant.
  * Un token caché est **invisible pour ses ennemis** (`hiddenFrom`, branché dans `canSee`) — pas pour ses alliés : l'effet ne porte

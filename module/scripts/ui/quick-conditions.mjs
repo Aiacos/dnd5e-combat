@@ -9,7 +9,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { COVER_CONDITIONS, cleanFavourites, drawerModel, eligibleStatuses, toggleFavourite } from "../core/effects/quick-conditions.mjs";
-import { toggleQuickCondition } from "../runtime/quick-conditions.mjs";
+import { toggleQuickCondition } from "../runtime/effects/quick-conditions.mjs";
 import { loc } from "../runtime/shared.mjs";
 
 export const DRAWER_OPEN_SETTING = "quickConditionsOpen";

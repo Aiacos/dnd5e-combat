@@ -181,7 +181,7 @@ export function tintOutlineShader(source) {
 /**
  * Issue #42, suite : un token jugé visible par ce client, mais dessiné SOUS le voile de vision — affiché sans filtre de détection, hors de
  * sa propre vue, et hors de la zone que voit chaque source active (le polygone de vue). Ce que le joueur voit alors : rien, ou une
- * silhouette noire. Un défaut d'affichage (runtime/testing-vision.mjs, état « veiled »).
+ * silhouette noire. Un défaut d'affichage (runtime/testing/testing-vision.mjs, état « veiled »).
  * @param {{visible: boolean, filtered: boolean, ownVision?: boolean, inSight: boolean}} state
  */
 export function drawnUnderVeil({ visible, filtered, ownVision=false, inSight }) {

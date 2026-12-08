@@ -3,7 +3,7 @@
  * libellé, le test, le DD, puis une carte par personnage, côte à côte — portrait, nom, joueur (point vert : connecté), un d20 (« ? » qui
  * pulse tant qu'il n'a pas lancé, puis le chiffre sorti), le total, réussite ou échec, une flèche verte vers le haut pour l'Avantage, rouge
  * vers le bas pour le Désavantage (« forcé » quand le joueur l'a imposé), les aides accordées (portrait de l'aidant) et, tant qu'il n'a pas
- * lancé, « Lancer pour lui » — sa fenêtre se ferme chez son joueur (le jet arrive d'ailleurs, runtime/group-roll.mjs).
+ * lancé, « Lancer pour lui » — sa fenêtre se ferme chez son joueur (le jet arrive d'ailleurs, runtime/rolls/group-roll.mjs).
  *
  * Une demande terminée montre son verdict quelques secondes, puis quitte la liste (retour de l'utilisateur : « pas les jets précédents,
  * juste les tests en cours ») ; la fenêtre se ferme quand il n'en reste aucune. Elle s'ouvre d'elle-même chez le MJ qui fait une demande, et
@@ -12,7 +12,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { requestOf, viewOf, testTitle } from "../adapter/rolls/group-roll.mjs";
-import { forceGroupRoll, closeGroupRoll } from "../runtime/group-roll.mjs";
+import { forceGroupRoll, closeGroupRoll } from "../runtime/rolls/group-roll.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 

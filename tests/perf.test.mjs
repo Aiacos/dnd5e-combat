@@ -50,15 +50,15 @@ describe("relevé des temps (§98)", () => {
 });
 
 /**
- * Issue #49 : la ligne « slow: » est une mesure, pas une erreur. Le débogueur (runtime/debug.mjs) relève tout `console.warn`
+ * Issue #49 : la ligne « slow: » est une mesure, pas une erreur. Le débogueur (runtime/support/debug.mjs) relève tout `console.warn`
  * préfixé par l'identifiant du module : écrite en avertissement, la ligne levait l'avis « DAS a relevé une erreur » à chaque
  * chargement, chez le MJ comme chez les joueurs.
  */
 describe("ligne « slow: » et débogueur (issue #49)", () => {
   let debug, perf, info;
   beforeEach(async () => {
-    debug = await import("../module/scripts/runtime/debug.mjs");
-    perf = await import("../module/scripts/runtime/perf.mjs");
+    debug = await import("../module/scripts/runtime/support/debug.mjs");
+    perf = await import("../module/scripts/runtime/support/perf.mjs");
     const modules = [{ id: "dnd5e-combat", title: "DAS · Core", active: true }];
     globalThis.game = { user: { id: "u-joueur" }, modules: Object.assign(modules, { get: id => modules.find(m => m.id === id) }) };
     info = vi.spyOn(console, "info").mockImplementation(() => {});

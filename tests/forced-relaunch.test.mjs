@@ -7,14 +7,14 @@ import { askKey } from "../module/scripts/core/engine/forced.mjs";
  * lève encore le champ (`relaunchUse`), un projectile enchaîné ne dépense rien (`chainedConsumption`), et la même question ouverte deux
  * fois sur un poste (double clic) n'en fait qu'une (`askKey`).
  */
-vi.mock("../module/scripts/runtime/antimagic.mjs", () => ({
+vi.mock("../module/scripts/runtime/spells/antimagic.mjs", () => ({
   withAntimagicLifted: vi.fn(async (actor, item, run) => {
     actor.lifted = true;
     try { return await run(); } finally { actor.lifted = false; }
   })
 }));
-const { relaunchUse } = await import("../module/scripts/runtime/relaunch.mjs");
-const { chainedConsumption } = await import("../module/scripts/runtime/projectiles.mjs");
+const { relaunchUse } = await import("../module/scripts/runtime/engine/relaunch.mjs");
+const { chainedConsumption } = await import("../module/scripts/runtime/spells/projectiles.mjs");
 
 /** Une activité qui note si le champ était levé au moment de `use`. */
 function activity() {

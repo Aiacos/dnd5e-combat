@@ -39,7 +39,7 @@ export const NO_SPELLS = Object.freeze(["befuddlement"]);
 export const KNOWN_TO_ORIGIN = Object.freeze(["mind-spike"]);
 
 /**
- * §285 : sorts de contrôle (runtime/control.mjs). Terreur — « lâche ce qu'elle tient » et, Effrayée, « prend l'action Foncer et
+ * §285 : sorts de contrôle (runtime/spells/control.mjs). Terreur — « lâche ce qu'elle tient » et, Effrayée, « prend l'action Foncer et
  * s'éloigne de vous à chacun de ses tours » ; Mauvais œil, Paniqué (Kj1GwWXD5k0Zen75) — de même, et « si elle arrive à 18 m ou plus
  * de vous, à un endroit d'où elle ne peut pas vous voir, cet effet prend fin ». Confusion (VxmsgUz9OIUet6WC, vide dans la donnée) :
  * ni action Bonus ni Réaction, 1d10 au début de chacun de ses tours. Couronne du dément (0zixJ8ZoYFgSJtMV) : l'attaque imposée avant
@@ -99,9 +99,9 @@ export const SIZE_CHANGES = Object.freeze({
 
 /**
  * Ordre imposé (§16.59, `orders`) : Injonction — « Approche, Lâche, Fuis, Rampe, Halte » (PHB 2024), au choix de l'auteur ;
- * sur une sauvegarde de Sagesse ratée, joué au prochain tour de la cible (runtime/orders.mjs).
+ * sur une sauvegarde de Sagesse ratée, joué au prochain tour de la cible (runtime/spells/orders.mjs).
  */
-/** §147 : la cible qui rate sa sauvegarde fuit le lanceur par sa Réaction (runtime/flee.mjs). */
+/** §147 : la cible qui rate sa sauvegarde fuit le lanceur par sa Réaction (runtime/spells/flee.mjs). */
 export const FLEE_ON_FAILED_SAVE = Object.freeze({ "dissonant-whispers": { fleeOnFailedSave: true } });
 
 export const ORDER_LISTS = Object.freeze({ "command": ["approach", "drop", "flee", "grovel", "halt"] });

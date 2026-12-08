@@ -4,7 +4,7 @@
  * du monde, PJ et PNJ, sans rien écrire sur leurs fiches.
  *
  * Un autre module peut ajouter sa propre table (créatures d'une campagne, options d'un supplément) : `registerTable(source,
- * table)`, appelée par l'API publique `api.content.register` ou le hook `dnd5e-combat.registerContent` (runtime/content.mjs).
+ * table)`, appelée par l'API publique `api.content.register` ou le hook `dnd5e-combat.registerContent` (runtime/content/content.mjs).
  * Chaque table enregistrée est fusionnée par-dessus le contenu livré, entrée par entrée (`mergeEntries`), dans l'ordre des
  * enregistrements. `SHIPPED` reste le contenu livré seul ; `CONTENT` est le contenu en vigueur, que tout le moteur lit.
  */
@@ -181,7 +181,7 @@ function rebuild() {
 }
 
 /**
- * Enregistre (ou remplace) la table d'un module. Ne valide rien : runtime/content.mjs ne passe ici que des entrées valides.
+ * Enregistre (ou remplace) la table d'un module. Ne valide rien : runtime/content/content.mjs ne passe ici que des entrées valides.
  * @param {string} source  L'id du module qui l'apporte.
  * @param {Record<string, object>} table  `{ identifiant dnd5e: entrée }`.
  * @returns {string[]}  Les identifiants enregistrés.
@@ -225,7 +225,7 @@ function rebuildSources() {
 }
 
 /**
- * §277 : enregistre (ou remplace, ou retire avec une table vide) les sources d'un module. Ne valide rien : runtime/content.mjs ne passe
+ * §277 : enregistre (ou remplace, ou retire avec une table vide) les sources d'un module. Ne valide rien : runtime/content/content.mjs ne passe
  * ici que des paires valides. @returns {string[]} Les ids de documents enregistrés.
  */
 export function registerSources(source, sources) {
@@ -257,7 +257,7 @@ function rebuildAliases() {
 }
 
 /**
- * Registers (or replaces, or removes with an empty table) the aliases of a module. Validates nothing: runtime/content.mjs only
+ * Registers (or replaces, or removes with an empty table) the aliases of a module. Validates nothing: runtime/content/content.mjs only
  * passes valid pairs. @returns {string[]} The foreign identifiers registered.
  */
 export function registerAliases(source, aliases) {

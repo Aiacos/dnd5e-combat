@@ -98,11 +98,11 @@ export function carriedLightState(item) {
 /**
  * Allume (`on: true`) ou éteint la source, sur le client du porteur. Allumer pose un effet au nom et à l'image de l'item, qui porte
  * ses changements `token.light.*` (rayons convertis dans l'unité de la scène) et, §121, la durée qui lui reste : le cœur V14 le
- * marque expiré quand le temps du monde l'atteint (runtime/lights.mjs le consume alors). Une lampe vide prend d'abord une flasque
+ * marque expiré quand le temps du monde l'atteint (runtime/vision/lights.mjs le consume alors). Une lampe vide prend d'abord une flasque
  * d'huile au porteur. Éteindre note sur l'item le temps restant, que le rallumage reprend.
  * §642: `held` — what the bearer holds beside this source (adapter/spells/hands.mjs `handsHeld`: a spell weapon, a held focus, a creature
  * grappled by hand take a hand too); without it, `heldItems`.
- * §643: `force` — lit without a free hand (the bearer chose to, runtime/lights.mjs).
+ * §643: `force` — lit without a free hand (the bearer chose to, runtime/vision/lights.mjs).
  * @param {{held?: ((actor: Actor, except: Item) => {name: string, hands: number}[])|null, force?: boolean}} [options]
  * @returns {Promise<{changed: boolean, lit?: boolean, left?: number|null, refilled?: string|null, reason?: string}>}
  */

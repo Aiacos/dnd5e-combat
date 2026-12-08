@@ -530,7 +530,7 @@ function resourceText(c) {
 
 /**
  * À la création d'un message, chez tout le monde : §16.40, ce qu'une utilisation a rendu ou dépensé (Regain sauvage), au-dessus du
- * token de l'utilisateur ; et un effet qui cesse sur dégâts (runtime/triggers.mjs, message `ended`), au-dessus de celui qui le portait.
+ * token de l'utilisateur ; et un effet qui cesse sur dégâts (runtime/engine/triggers.mjs, message `ended`), au-dessus de celui qui le portait.
  */
 function onCreateMessage(message) {
   if ( (message.type === "usage") && game.settings.get(MODULE_ID, "feedbackText") && canvas?.ready
@@ -552,8 +552,8 @@ function onCreateMessage(message) {
 }
 
 /**
- * §223 : chez tout le monde, au jet de dégâts d'un coup qui porte l'Attaque sournoise (runtime/sneak.mjs, drapeau `sneak`) ou des
- * dégâts bonus choisis par l'auteur (runtime/triggers.mjs, drapeau `bonuses`, parts `ask` : Frappe effroyable) : leur nom, en rouge,
+ * §223 : chez tout le monde, au jet de dégâts d'un coup qui porte l'Attaque sournoise (runtime/characters/sneak.mjs, drapeau `sneak`) ou des
+ * dégâts bonus choisis par l'auteur (runtime/engine/triggers.mjs, drapeau `bonuses`, parts `ask` : Frappe effroyable) : leur nom, en rouge,
  * au-dessus de la cible — comme une sauvegarde ratée.
  */
 function showStrikes(message) {

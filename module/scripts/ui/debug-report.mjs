@@ -11,7 +11,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { issueUrl, reportJson } from "../core/support/debug.mjs";
-import { buildDebugReport, debugApi, reportRepos, roles } from "../runtime/debug.mjs";
+import { buildDebugReport, debugApi, reportRepos, roles } from "../runtime/support/debug.mjs";
 import { reports as itemReports } from "../adapter/content/automation.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

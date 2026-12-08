@@ -101,7 +101,7 @@ export const ITEM_FIXES = Object.freeze({
     effectEnds: CHARMED_UNTIL_NEXT_TURN, triggers: ELEMENTAL_BANE,
     dataFixes: [{ effect: "dasWaterFocus000", create: worn("Water Focus", [change("system.traits.languages.value", "add", "aquan"), change("system.attributes.movement.swim", "upgrade", 60)]) }]
   },
-  // Anneau de rayons X : la sauvegarde ratée vise un effet absent ; « vous subissez un niveau d'Épuisement » (runtime/cure.mjs le monte).
+  // Anneau de rayons X : la sauvegarde ratée vise un effet absent ; « vous subissez un niveau d'Épuisement » (runtime/effects/cure.mjs le monte).
   "ring-of-x-ray-vision": {
     dataFixes: [{ effect: "InZzuugyN8PbtKGR", create: { name: "Exhaustion", type: "base", transfer: false, disabled: false, statuses: ["exhaustion"], system: { changes: [] } } },
       // Guide 3.0.0 : la sauvegarde ne désigne plus aucun effet (le 2.0.0 désignait celui-ci, absent) — l'Épuisement
@@ -358,7 +358,7 @@ export const ITEM_FIXES = Object.freeze({
   // §457–§458 : les six livres « 48 heures de lecture en 6 jours » du Guide (+2 à une caractéristique, maximum 30). « Read » coche une
   // heure (48 utilisations). Sa donnée posait l'effet d'un autre livre (copier-coller du Guide 2.0.0 : Vivacité, Exercices physiques,
   // Vitalité, Perspicacité) ou le sien à chaque heure (Autorité, Compréhension) : retiré ; le +2 est posé une fois, quand la dernière
-  // heure épuise le livre (`onUsesSpent`, runtime/uses-spent.mjs). Il remplace l'alerte au MJ des §366 et §457.
+  // heure épuise le livre (`onUsesSpent`, runtime/effects/uses-spent.mjs). Il remplace l'alerte au MJ des §366 et §457.
   "manual-of-quickness-of-action": { onUsesSpent: { activity: "MeBH48FuUmQFEhUM", effects: ["yjQAL2g65jahNoBP"] },  // Dextérité
     dataFixes: [{ path: "system.activities.MeBH48FuUmQFEhUM.effects", from: [{ _id: "9npFjYvEL3twc99F" }], value: [] }] },
   "manual-of-gainful-exercise": { onUsesSpent: { activity: "QoMjlu00wQebXPDg", effects: ["ME2J4WX5cDLqGWDW"] },  // Force

@@ -1,7 +1,7 @@
 /**
  * §16.39 : la fenêtre des formes connues d'un druide — un portrait par forme, les formes que l'activité ne permet pas (FP,
  * vol) grisées avec leur motif ; « × » oublie une forme ; « Ajouter une forme… » ouvre le navigateur de compendium de dnd5e,
- * filtré comme le profil de l'activité (`TransformActivity#queryActor`). L'interface demande ; runtime/wildshape.mjs lance.
+ * filtré comme le profil de l'activité (`TransformActivity#queryActor`). L'interface demande ; runtime/characters/wildshape.mjs lance.
  */
 
 import { knownForms, setKnownForms, formInfo, formRefusedBy } from "../adapter/characters/wildshape.mjs";

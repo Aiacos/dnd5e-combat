@@ -9,7 +9,7 @@
  *                                               ModifyItem pose avec un id neuf (Arcana Unleashed, Undead Thralls sur Animation des morts)
  * Une correction ne s'applique que si sa cible existe (l'activité, l'effet), que le champ diffère déjà de `value`, et, avec `from`,
  * qu'il vaut encore exactement `from` : une donnée modifiée à la main ne bouge pas. Un tableau se remplace en entier.
- * Écrit par le MJ actif à la création de l'objet (runtime/data-fixes.mjs) et par le diagnostic pour ce qui existe déjà.
+ * Écrit par le MJ actif à la création de l'objet (runtime/content/data-fixes.mjs) et par le diagnostic pour ce qui existe déjà.
  */
 
 /** Un champ d'une activité, qui doit exister (une activité entière, elle, peut être ajoutée : « Recharger »). */

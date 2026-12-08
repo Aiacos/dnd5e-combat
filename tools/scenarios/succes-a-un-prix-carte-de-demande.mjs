@@ -1,7 +1,7 @@
 /**
  * Success at a cost (§376, issue #32) on a saving throw rolled from the engine's request card (adapter/rolls/saves.mjs: a player who did not
  * roll in the window gets a dnd5e request card flagged `requestFor` = the usage message). That roll carries only
- * `flags.dnd5e.requestResult`; the resolution counts it (runtime/engine-messages.mjs, `carrierOfSave`). The GM must not be offered
+ * `flags.dnd5e.requestResult`; the resolution counts it (runtime/engine/engine-messages.mjs, `carrierOfSave`). The GM must not be offered
  * "success at a cost" on it: the card button is held back by `saveInResolution`, which follows the same `requestFor` link.
  * The card goes to player characters (an NPC's save is rolled by the GM, and the help is offered on a character's roll only): the
  * Héros, a player character, saves. Played in the "Arène du succès à un prix" (`node tools/arene-prix.mjs`). The save is rolled the way
@@ -64,8 +64,8 @@ export default {
       await pause(2500);
       const seen = await script(`
         const message = game.messages.get(args.message);
-        const { saveInResolution } = await import("/modules/${MODULE_ID}/scripts/runtime/engine-messages.mjs");
-        const { nativeCandidate } = await import("/modules/${MODULE_ID}/scripts/runtime/success-at-cost.mjs");
+        const { saveInResolution } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/engine-messages.mjs");
+        const { nativeCandidate } = await import("/modules/${MODULE_ID}/scripts/runtime/rolls/success-at-cost.mjs");
         ui.chat.scrollBottom?.();
         await new Promise(r => setTimeout(r, 500));
         const buttons = document.querySelectorAll('[data-message-id="' + args.message + '"] .das-at-cost-button').length;

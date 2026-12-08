@@ -121,7 +121,7 @@ export async function applyStatusToToken(usageMessage, tokenUuid, status, { esca
   if ( !effect?.uuid ) return null;
   // Un état est un effet `condition`, dont le modèle de dnd5e retire `system.origin` (data/active-effect/
   // condition.mjs:12) : l'origine va dans le champ `origin` du cœur, que `originItemOf` lit en repli.
-  // §157 : le tour de la pose noté, comme pour un effet d'item (runtime/cantrips.mjs) — « jusqu'à la fin de votre prochain tour ».
+  // §157 : le tour de la pose noté, comme pour un effet d'item (runtime/spells/cantrips.mjs) — « jusqu'à la fin de votre prochain tour ».
   if ( activity ) await effect.update({ origin: activity.uuid, ...(game.combat?.started ? { [`flags.${MODULE_ID}.placedOn`]: currentTurnKey() } : {}),
     // §504 (B24) : le DD d'évasion que la règle déclare (« DD 11 pour s'échapper »), lu par `escapeDcOf`.
     ...(escapeDc ? { [`flags.${MODULE_ID}.escapeDc`]: escapeDc } : {}),

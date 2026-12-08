@@ -6,7 +6,7 @@
  *  25b. Its Cold profile is put on Burning Hands (as dnd5e does when the enchantment is dropped on the spell): the enchantment carries its
  *       profile, the spell's damage parts read cold.
  *  25c. Burning Hands cast on the Bandit: the damage roll on the card is cold, not fire.
- *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/spent-enchantments.mjs — the data's
+ *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/items/spent-enchantments.mjs — the data's
  *       note says so; user's decision 2026-12-05).
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
  * Remis en état : items prêtés, PV du Bandit.

@@ -5,7 +5,7 @@
  *  2. `strict` : le MJ garde la fenêtre entière (le joueur, lui, ne peut que renoncer : à vérifier avec `claude player`).
  *  3. `notice` : aucune fenêtre ; la javeline du Guerrier part, la carte est marquée, UNE alerte MJ (§416 : le jet ne redemande pas).
  *  4. `off` : aucune fenêtre ; la Flamme sacrée du Clerc part, sans marque ni alerte.
- * Un lanceur différent par étape : forcer une portée la tient pour acquise 60 s par activité et cibles (`acknowledge`, runtime/turn.mjs).
+ * Un lanceur différent par étape : forcer une portée la tient pour acquise 60 s par activité et cibles (`acknowledge`, runtime/turn/turn.mjs).
  * Le réglage est remis à sa valeur d'avant.
  */
 const MODULE_ID = "dnd5e-combat";

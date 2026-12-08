@@ -4,7 +4,7 @@
  *
  * Ce que dnd5e fait déjà seul : Défense sans armure, Déplacement sans armure, le dé d'arts martiaux et la Dextérité des frappes à
  * mains nues (item « Unarmed Strike » du moine, activités d'enchantement des armes de moine), Esquive totale (§20), Attaque
- * supplémentaire (budget). Le moteur ajoute ce qui suit (runtime/monk.mjs, runtime/turn.mjs).
+ * supplémentaire (budget). Le moteur ajoute ce qui suit (runtime/characters/monk.mjs, runtime/turn/turn.mjs).
  */
 
 export const MONK = Object.freeze({
@@ -31,7 +31,7 @@ export const MONK = Object.freeze({
   // C12-g : « elle revient à la vie […] et les états Aveuglé, Assourdi, Paralysé, Empoisonné et Étourdi cessent » — Mort compris.
   "hand-of-ultimate-mercy": { ranges: { XtgmW9115BzcLiFr: { value: 5, units: "ft" } }, curesAll: ["dead", "blinded", "deafened", "paralyzed", "poisoned", "stunned"] },
   // C12-g : Concentration parfaite (Moine 15) — « quand vous jouez l'initiative et avez 3 points de concentration ou moins, vous remontez à 4 »
-  // (« si vous n'utilisez pas le Métabolisme surnaturel » : celui-ci est proposé d'abord, runtime/roll-bonus.mjs).
+  // (« si vous n'utilisez pas le Métabolisme surnaturel » : celui-ci est proposé d'abord, runtime/rolls/roll-bonus.mjs).
   "perfect-focus": { regainOnInitiative: { item: "monks-focus", upTo: 4 } },
   // Métabolisme surnaturel (Moine 2) — « quand vous jouez l'initiative, vous pouvez regagner tous vos points de crédo dépensés ;
   // vous lancez alors votre dé d'arts martiaux et regagnez autant de points de vie, plus votre niveau de Moine ; une fois par
@@ -97,7 +97,7 @@ export const MONK = Object.freeze({
   // perforants ou tranchants, votre Réaction réduit les dégâts totaux de 1d10 + Dextérité + niveau de Moine » — l'activité « Reduce »
   // (un soin dans les données) donne le montant, qui est retiré des dégâts de l'attaque au lieu de soigner.
   // §195 : Mouvement acrobatique (niveau 9) — « sans armure ni bouclier, vous pouvez vous déplacer sur des surfaces verticales et sur les
-  // liquides pendant votre tour sans tomber pendant ce déplacement » : « Courir sur le mur » (runtime/climb.mjs), sans test, sans
+  // liquides pendant votre tour sans tomber pendant ce déplacement » : « Courir sur le mur » (runtime/movement/climb.mjs), sans test, sans
   // vitesse d'escalade ni plafond ; le moine qui finit son tour au mur tombe. Les liquides : non joués.
   "acrobatic-movement": { climbsOnTurn: true },
   // C12-a : Parade d'énergie (Moine 13) — « contre des attaques de tout type de dégâts », pas seulement contondant, perforant, tranchant.

@@ -1,5 +1,5 @@
 /**
- * §555: what a combat leaves behind (runtime/combat-outcome.mjs). Pure.
+ * §555: what a combat leaves behind (runtime/turn/combat-outcome.mjs). Pure.
  */
 
 /**

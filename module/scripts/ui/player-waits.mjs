@@ -1,7 +1,7 @@
 /**
  * §421 : le panneau « File du MJ » (l'ancienne fenêtre de suivi du §290) — en trois parts, ce que le moteur demande au MJ, les joueurs
  * qu'il attend (qui, pour quel personnage, quoi, depuis combien de temps, « Forcer »), et les actions bloquées par un auteur parti
- * (« Lancer à sa place »). La file elle-même : runtime/gm-queue.mjs.
+ * (« Lancer à sa place »). La file elle-même : runtime/table/gm-queue.mjs.
  *
  * Il s'ouvre de lui-même chez un MJ quand la partie est retenue : une action bloquée, ou un joueur attendu au-delà du délai des fenêtres
  * du combat (possible seulement quand elles sont sans délai — avec un délai, elles se résolvent seules). `api.queue.open()` (ou
@@ -12,7 +12,7 @@
  */
 export const EMPTY_CLASS = "das-queue-empty";
 
-import { GM_QUEUE_HOOK, queue, refreshQueue, forceLine, rollBlocked, answerLine, closeLine } from "../runtime/gm-queue.mjs";
+import { GM_QUEUE_HOOK, queue, refreshQueue, forceLine, rollBlocked, answerLine, closeLine } from "../runtime/table/gm-queue.mjs";
 import { combatWindowSeconds, windowsUnlimited } from "../adapter/table/dialogs.mjs";
 import { openTracker } from "./group-roll-tracker.mjs";
 import { route } from "../runtime/router.mjs";

@@ -10,7 +10,7 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({
 }));
 const state = { q: null };
 const empty = () => ({ mine: [], players: [], blocked: [], count: 0 });
-vi.mock("../module/scripts/runtime/gm-queue.mjs", () => ({
+vi.mock("../module/scripts/runtime/table/gm-queue.mjs", () => ({
   GM_QUEUE_HOOK: "test.queue", queue: () => state.q, refreshQueue: () => state.q,
   forceLine: vi.fn(), rollBlocked: vi.fn(), answerLine: vi.fn(), closeLine: vi.fn()
 }));

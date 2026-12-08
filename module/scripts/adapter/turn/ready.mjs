@@ -81,7 +81,7 @@ export function heldEffectOf(actor) {
  * Retient le sort préparé par la Concentration : la concentration en cours cesse (on ne se concentre que sur une chose), puis un effet
  * de concentration au format de dnd5e est posé, marqué (`ActiveEffect5e.createConcentrationEffectData`, documents/active-effect.mjs:921
  * — qu'on ne peut pas appeler ici : il refuse un sort sans Concentration, or c'est la règle de l'action préparée qui l'impose). Il dure
- * jusqu'au début du prochain tour (runtime/ready.mjs le retire) ; dnd5e le compte (`Actor5e#concentration`, l'état `concentrating`) :
+ * jusqu'au début du prochain tour (runtime/turn/ready.mjs le retire) ; dnd5e le compte (`Actor5e#concentration`, l'état `concentrating`) :
  * des dégâts demandent le jet de Constitution. Rend l'effet, ou null.
  */
 export async function holdSpell(activity) {
@@ -110,7 +110,7 @@ export async function holdSpell(activity) {
 /**
  * L'option de réaction qui libère le plan, au format d'`askReaction` : son activité, contre la créature qui a déclenché ; un sort
  * préparé se lance sans emplacement, au niveau dépensé, et son effet de concentration tombe d'abord ; la carte porte `readiedRelease`
- * (le plan est servi : runtime/turn.mjs le retire du budget avec la Réaction).
+ * (le plan est servi : runtime/turn/turn.mjs le retire du budget avec la Réaction).
  */
 export function readyOption(plan) {
   return {

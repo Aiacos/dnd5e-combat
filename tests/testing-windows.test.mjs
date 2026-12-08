@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { windows } = await import("../module/scripts/runtime/testing-shared.mjs");
+const { windows } = await import("../module/scripts/runtime/testing/testing-shared.mjs");
 
 class Sidebar { hasFrame = false; }
 class TokenTab { hasFrame = false; }

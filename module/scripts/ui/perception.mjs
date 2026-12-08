@@ -36,7 +36,7 @@ import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING
 } from "../core/vision/light.mjs";
 import { hidesIdentity, onlyLocated, drawsSensed } from "../core/vision/senses.mjs";
 import { route } from "../runtime/router.mjs";
-import { theaterActive } from "../runtime/theater-state.mjs";
+import { theaterActive } from "../runtime/table/theater-state.mjs";
 import { perceivesPlane } from "../adapter/vision/plane.mjs";
 import { loc } from "../runtime/shared.mjs";
 

@@ -171,7 +171,7 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   }
   const activity = carrier.getAssociatedActivity?.({ scaled: true });
   if ( !activity?.rollDamage ) return null;
-  // Zone parcourue case par case (§16.20) : les dés sont multipliés au hook `preRollDamageV2` (runtime/areas.mjs).
+  // Zone parcourue case par case (§16.20) : les dés sont multipliés au hook `preRollDamageV2` (runtime/areas/areas.mjs).
   const times = carrier.getFlag?.(MODULE_ID, "areaTick")?.times ?? 1;
   const damageType = await chosenDamageType(carrier, activity);
   // Arcana lot 9 (Erupting Spellpower): asked before the damage of a spell cast with a slot.
@@ -233,8 +233,8 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   // Le verdict du moteur prime : un coup qui touche une cible paralysée à 5 ft est critique sans 20 naturel.
   let isCritical = critical ?? (attackMessage.rolls[0]?.isCritical === true);
   const damageType = await chosenDamageType(game.messages.get(origin ?? "") ?? attackMessage, activity);
-  // §20 : Frappes rusées — choisies avant le jet, elles retirent des dés à l'Attaque sournoise (runtime/sneak.mjs). §223 : dans la même
-  // fenêtre, l'Attaque sournoise elle-même (réglage « demander ») et les dégâts bonus au choix (Frappe effroyable, runtime/triggers.mjs).
+  // §20 : Frappes rusées — choisies avant le jet, elles retirent des dés à l'Attaque sournoise (runtime/characters/sneak.mjs). §223 : dans la même
+  // fenêtre, l'Attaque sournoise elle-même (réglage « demander ») et les dégâts bonus au choix (Frappe effroyable, runtime/engine/triggers.mjs).
   const sneak = sneakAttackFor(used, attackMessage);
   const target = sneak?.target ?? fromUuidSync(attackMessage.system?.targets?.[0]?.token ?? "", { strict: false });
   // Arcana family 5: a choice that makes the hit a Critical Hit (`crit`, Namer's Needle) is offered only on a hit that isn't one yet, on a
@@ -272,9 +272,9 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
     }
   }
   const strikes = hitOptions.strikes;
-  // Relevé des trous : Inspiration de combat, Attaque — le dé du barde de la vaillance, ajouté aux dégâts (runtime/feats.mjs).
+  // Relevé des trous : Inspiration de combat, Attaque — le dé du barde de la vaillance, ajouté aux dégâts (runtime/characters/feats.mjs).
   const inspired = await offerCombatInspirationDamage(used.actor);
-  // §25 : un châtiment — lancé « immédiatement après avoir touché », ses dés s'ajoutent à ce jet (runtime/smite.mjs).
+  // §25 : un châtiment — lancé « immédiatement après avoir touché », ses dés s'ajoutent à ce jet (runtime/characters/smite.mjs).
   const smite = await chooseSmite(used, attackMessage);
   // Arcana lot 9 (Erupting Spellpower): a spell attack cast with a slot.
   const surge = await askSpellSurge(game.messages.get(origin ?? "") ?? null);
@@ -416,7 +416,7 @@ async function askDamageType(name, types, actor) {
 
 /**
  * Core#321: the type of each bonus damage part that leaves it to the author (Conjure Minor Elementals: acid, cold, fire or lightning),
- * asked before the roll, one window per part — runtime/triggers.mjs gives that part this type. Without an answer, the first.
+ * asked before the roll, one window per part — runtime/engine/triggers.mjs gives that part this type. Without an answer, the first.
  * @returns {Promise<Record<string, string>>}  Bonus key (`bonusKeyOf`) → chosen type; empty when no part offers a choice.
  */
 async function chosenBonusTypes({ actor, activity, sourceToken, targetTokens, accepted=[] }) {

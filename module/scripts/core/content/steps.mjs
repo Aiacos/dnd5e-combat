@@ -12,7 +12,7 @@ import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mj
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
-/** §485 : les fenêtres où `resave.own` se joue (runtime/resave-choice.mjs). */
+/** §485 : les fenêtres où `resave.own` se joue (runtime/rolls/resave-choice.mjs). */
 export const RESAVE_OWN_MOMENTS = Object.freeze(["enemyTurnEnd"]);
 
 function validateStep(step, at, errors) {

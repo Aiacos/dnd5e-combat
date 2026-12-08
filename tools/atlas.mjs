@@ -493,8 +493,8 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   const field = (key, sys, man, isBad=false) => { S[key] = isBad ? "bad" : das(key) ? "das" : sys ? "sys" : man ? "man" : ""; };
   field("at", attacks.length, says.at);
   field("dm", damages.length, says.dm && !damages.length, emptyDamage);
-  // §460 : un drain que le texte dit rendre au drainer (« regains Hit Points equal to that amount », runtime/drain.mjs) est un soin porté.
-  // `lifesteal` (runtime/lifesteal.mjs) rend aussi des PV à l'auteur.
+  // §460 : un drain que le texte dit rendre au drainer (« regains Hit Points equal to that amount », runtime/monsters/drain.mjs) est un soin porté.
+  // `lifesteal` (runtime/damage/lifesteal.mjs) rend aussi des PV à l'auteur.
   const healsBack = !!entry?.lifesteal || (!!entry?.drain && readDrain(owner ? html : (s.description?.value ?? "")).regains);
   S.he = healsBack ? "das" : null;
   if ( !healsBack ) field("he", heals.length, says.he);

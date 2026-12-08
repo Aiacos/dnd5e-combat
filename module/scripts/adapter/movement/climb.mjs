@@ -370,7 +370,7 @@ export function edgesBelowOf(token) {
 
 /**
  * §217 : jusqu'où ce mur monte — l'élévation la plus haute des pieds où le grimpeur tient encore au mur, case par case, avec le test
- * même de la chute (`holdsWallAt`, runtime/climb.mjs : un mur près de lui sur le niveau de cette hauteur). Au-delà, il n'aurait plus rien
+ * même de la chute (`holdsWallAt`, runtime/movement/climb.mjs : un mur près de lui sur le niveau de cette hauteur). Au-delà, il n'aurait plus rien
  * où s'accrocher et tomberait : la montée s'arrête là.
  */
 export function wallTopFeetOf(token, pos=committedPosition(token)) {

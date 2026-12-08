@@ -25,7 +25,7 @@ const isSwallowedEffectData = e => e.statuses?.has?.("coverTotal") || e.statuses
  *   `entry` : l'activité qui pose l'effet « avalé » ; `escape` : le test d'évasion (`check`, Cube gélatineux).
  *   §45 : `entryPoses` — faux quand aucune activité du Monster Manual ne pose l'effet (Crapaud géant) : `entry` est alors
  *   l'action de l'item (« Expend Use »), et le moteur pose lui-même l'effet `effectId` sur la créature agrippée
- *   (runtime/swallow.mjs) ; `targetMaxSize` : la taille de ce qui s'avale.
+ *   (runtime/monsters/swallow.mjs) ; `targetMaxSize` : la taille de ce qui s'avale.
  */
 export function swallowOf(item) {
   if ( !item || (contentOf(item).entry?.swallow !== true) ) return null;

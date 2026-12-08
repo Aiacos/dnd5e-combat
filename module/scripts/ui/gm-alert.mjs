@@ -1,5 +1,5 @@
 /**
- * §364 : alerte MJ, côté écran — chaque carte d'alerte (runtime/gm-alert.mjs) s'affiche aussi chez chaque MJ dans un bandeau en haut de
+ * §364 : alerte MJ, côté écran — chaque carte d'alerte (runtime/table/gm-alert.mjs) s'affiche aussi chez chaque MJ dans un bandeau en haut de
  * l'écran, aux couleurs de DAS : le nom de l'objet et ce qu'il reste à gérer. Plusieurs alertes s'empilent ; un clic en ferme une ;
  * elles partent seules après `gmAlertSeconds` (0 : au clic seulement). Réglages de ce poste : `gmAlertBanner`, `gmAlertSeconds`.
  */

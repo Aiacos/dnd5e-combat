@@ -9,7 +9,7 @@
  *    per user) and on the last rows applied.
  *  - **Where it opens**: the entry « Apply an effect… » of the engine's menu on a creature (GM; removed by the world setting
  *    `effectApplierMenu`), and `api.ui.effectApplier(tokens)`.
- * The window decides nothing: it reads the rows (adapter/effects/effect-applier.mjs) and asks runtime/effect-applier.mjs to apply.
+ * The window decides nothing: it reads the rows (adapter/effects/effect-applier.mjs) and asks runtime/effects/effect-applier.mjs to apply.
  */
 import { MODULE_ID } from "../constants.mjs";
 import {
@@ -17,7 +17,7 @@ import {
   validCustom, warningsOf
 } from "../core/effects/effect-applier.mjs";
 import { effectRows, loadRowEffect } from "../adapter/effects/effect-applier.mjs";
-import { actorsOfTokens, applyEffectRow, immunitiesFor, removeApplied } from "../runtime/effect-applier.mjs";
+import { actorsOfTokens, applyEffectRow, immunitiesFor, removeApplied } from "../runtime/effects/effect-applier.mjs";
 import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 import { favouriteConditions, setFavouriteCondition } from "./quick-conditions.mjs";
 

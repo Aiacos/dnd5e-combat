@@ -1,6 +1,6 @@
 /**
  * Issue #287: standing up from the token menu showed "undefined stands up (undefined HP)" — `loc("Relever.Fait")` was called without
- * the {name} / {hp} its string expects (that key is the return to HP of runtime/rise.mjs). Guard: no `loc("Key")` call without values
+ * the {name} / {hp} its string expects (that key is the return to HP of runtime/health/rise.mjs). Guard: no `loc("Key")` call without values
  * may name a string that has placeholders.
  */
 import { describe, it, expect } from "vitest";
@@ -38,7 +38,7 @@ describe("issue #287: a string with placeholders is never localized without its 
       expect(text, lang).toBeTruthy();
       expect(text.match(/\{\w+\}/g), lang).toEqual(["{name}"]);
     }
-    const prone = readFileSync("module/scripts/runtime/prone.mjs", "utf8");
+    const prone = readFileSync("module/scripts/runtime/movement/prone.mjs", "utf8");
     expect(prone).toMatch(/loc\("Relever\.Debout", \{ name: /);
     expect(prone).not.toMatch(/loc\("Relever\.Fait"/);
   });

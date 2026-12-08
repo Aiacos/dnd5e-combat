@@ -9,7 +9,7 @@
  *    levels of Exhaustion if there are any — and the Exhaustion the data makes it consume is not consumed (the data's way refuses the
  *    use at 0 Exhaustion).
  *  - `temporaryExhaustion: true | { max? }` (content key, Arcana lot 9, Waves of Exhaustion): the level an effect of the item gives is
- *    capped at `max`, counted per item, and taken back when the caster's concentration on it ends (runtime/cure.mjs).
+ *    capped at `max`, counted per item, and taken back when the caster's concentration on it ends (runtime/effects/cure.mjs).
  */
 
 const level = hp => Number(hp?.value);

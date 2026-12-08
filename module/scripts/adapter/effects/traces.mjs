@@ -190,10 +190,10 @@ export async function leaveTrace(message) {
   const activity = message.getAssociatedActivity?.();
   if ( !actor || !activity ) return null;
   if ( rule.activity && (activity.id !== rule.activity) ) return null;   // Lame de feu : pas à chaque attaque
-  // §16.41 : un sort à concentration — la trace tombe avec elle (runtime/concentration.mjs).
+  // §16.41 : un sort à concentration — la trace tombe avec elle (runtime/spells/concentration.mjs).
   const concentration = concentrationOn(item);
   // A trace held by a concentration that has just ended (cast again: dnd5e ends the old concentration first) is removed by
-  // runtime/concentration.mjs — deleting it here too would fail on the second delete.
+  // runtime/spells/concentration.mjs — deleting it here too would fail on the second delete.
   const previousEffects = actor.effects.filter(e => (e.getFlag(MODULE_ID, "trace") === item.uuid)
     && !(e.getFlag(MODULE_ID, "traceConcentration") && !fromUuidSync(e.getFlag(MODULE_ID, "traceConcentration"), { strict: false })));
   const previous = previousEffects.map(e => e.id);

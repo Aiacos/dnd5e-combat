@@ -90,7 +90,7 @@ export function explicitFaction(token) {
 
 /**
  * Le camp d'un token, ce que le cœur compare : `{ disposition, faction, uuid, stance }`. `disposition` peut être forcée
- * (un objet piloté prend celle de son lanceur, `runtime/actions.mjs` `hostileTo`).
+ * (un objet piloté prend celle de son lanceur, `runtime/engine/actions.mjs` `hostileTo`).
  */
 export function sideOf(token, { disposition }={}) {
   const t = doc(token);

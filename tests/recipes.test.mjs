@@ -335,8 +335,8 @@ describe("recipes: what an older workshop reads (`list`) and the whole catalogue
     expect(recipesFor(FIRST_FIELD_KINDS).bonusDamage).toBe(RECIPES.bonusDamage);
   });
 
-  it("the api publishes both: `list` for older tools, `all` and `listFor` for the others (runtime/content.mjs)", () => {
-    const src = readFileSync(new URL("../module/scripts/runtime/content.mjs", import.meta.url), "utf8");
+  it("the api publishes both: `list` for older tools, `all` and `listFor` for the others (runtime/content/content.mjs)", () => {
+    const src = readFileSync(new URL("../module/scripts/runtime/content/content.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/all: RECIPES,/);
     expect(src).toMatch(/list: recipesFor\(FIRST_FIELD_KINDS\),/);
     expect(src).toMatch(/listFor: recipesFor,/);

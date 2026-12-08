@@ -2,7 +2,7 @@
  * §66 : contresort à la manière de 2014 (SRD 5.1, « Counterspell ») — la réaction ne demande pas de sauvegarde au lanceur : un sort
  * du niveau du contresort ou moins échoue sans jet ; au-delà, celui qui contre fait un test de sa caractéristique d'incantation
  * contre un DD de 10 + le niveau du sort ; réussi, le sort échoue. Déclaré sur l'item qui contre (`counter: { level? }`,
- * core/content/content.mjs), joué par la porte `castsSpell` (runtime/gates.mjs). Le Contresort de 2024 (sauvegarde de Constitution du
+ * core/content/content.mjs), joué par la porte `castsSpell` (runtime/engine/gates.mjs). Le Contresort de 2024 (sauvegarde de Constitution du
  * lanceur) ne change pas.
  *
  * Fonctions pures, aucune dépendance à Foundry.

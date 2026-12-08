@@ -74,14 +74,14 @@ export function reactionState(actor) {
   return {
     reactionAvailable: combatant ? reactionAvailable(readBudget(combatant), currentTurnKey()) : true,
     // « Ne peut pas réagir » : Neutralisé, mort, ou un effet qui l'interdit. §501 : `reactions.loseOne` — Neutralisé ou l'effet ne lui
-    // ont ôté qu'une réaction (runtime/reaction-loss.mjs) ; morte, inconsciente ou pétrifiée, elle ne réagit pas.
+    // ont ôté qu'une réaction (runtime/turn/reaction-loss.mjs) ; morte, inconsciente ou pétrifiée, elle ne réagit pas.
     incapacitated: cannotReact({ statuses: Array.from(actor.statuses ?? []), blocked: reactionsBlocked(actor), loseOne: losesOnlyOneReaction(actor) })
   };
 }
 
 /**
  * Les réactions qu'un acteur peut proposer, parmi des déclarations déjà retenues pour la fenêtre
- * (runtime/triggers.mjs). Une option par étape `use` : l'activité de réaction de l'item, ou celle
+ * (runtime/engine/triggers.mjs). Une option par étape `use` : l'activité de réaction de l'item, ou celle
  * que l'étape nomme ; `targetSource` = la réaction vise qui a provoqué la fenêtre.
  */
 export function reactionOptions(actor, window, declarations) {
@@ -143,7 +143,7 @@ function reactionOptionsOf(actor, eligible) {
     // Arcana lot 8 (F12): the missed attack again, against another creature (Curving Shot); a use paid with a Bonus Action.
     retarget: stepsOf(d, "retarget")[0] ? { within: stepsOf(d, "retarget")[0].within, units: stepsOf(d, "retarget")[0].units } : null,
     cost: step.cost ?? null,
-    // §485 : Indomptable — après la réaction, la sauvegarde d'un effet porté, au choix (runtime/resave-choice.mjs).
+    // §485 : Indomptable — après la réaction, la sauvegarde d'un effet porté, au choix (runtime/rolls/resave-choice.mjs).
     resave: ownResave(d),
     consume: step.consume !== false,
     // Arcana lot 9 (6b): the summoner whose activity a summon uses as its own reaction (`reactor`); the summon's Reaction is spent.
@@ -294,7 +294,7 @@ export function approachReactionsOf(actor) {
  * porte un item `reactiveSpell` : une action d'incantation, une seule créature visée, sans zone, qui fait quelque chose à
  * la cible (attaque, sauvegarde, dégâts), à portée autre que personnelle ; préparé, ou toujours disponible (sort mineur, pacte, inné, à volonté).
  */
-/** §418 : le réglage de monde « Réactions » (déclaré par runtime/flow.mjs). */
+/** §418 : le réglage de monde « Réactions » (déclaré par runtime/engine/flow.mjs). */
 function reactionMode() {
   try { return game.settings.get(MODULE_ID, "reactionPrompts"); } catch { return "level"; }
 }
@@ -357,7 +357,7 @@ export async function askReaction(actor, payload) {
  * lui qui l'utilise : ses ressources, ses dés.
  */
 /**
- * §67 : rejoindre la source avant la réaction (`use … approach`). Le chemin et la marche sont au runtime (runtime/actions.mjs,
+ * §67 : rejoindre la source avant la réaction (`use … approach`). Le chemin et la marche sont au runtime (runtime/engine/actions.mjs,
  * `reactionApproach`), qui s'inscrit ici : l'adaptateur n'importe pas le runtime.
  */
 /** Le nom du bouton d'une option : l'item, suivi du nom de l'activité visée quand elle en a un (« Bracelet de charme : Cécité/surdité »). */
@@ -382,7 +382,7 @@ function targetDescriptors(tokenDoc) {
 }
 export function setReactionApproach(fn) { approachSource = fn; }
 
-/** §403 : le contre-Contresort — la porte (runtime/gates.mjs) qu'un sort lancé en réaction passe avant de partir ; false : contré. */
+/** §403 : le contre-Contresort — la porte (runtime/engine/gates.mjs) qu'un sort lancé en réaction passe avant de partir ; false : contré. */
 let reactionSpellGate = null;
 export function setReactionSpellGate(fn) { reactionSpellGate = fn; }
 
@@ -419,7 +419,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     token?.setTarget(true, { releaseOthers: true });
   }
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity (Heat Tolerant) — the die in clear, nothing used; the asking
-  // side spends the Reaction (runtime/reactions.mjs, `askOwnDamageReactions`).
+  // side spends the Reaction (runtime/engine/reactions.mjs, `askOwnDamageReactions`).
   if ( !option.activity && option.reduceFormula ) {
     const reduce = Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name));
     return { reduce, reduceTypes: option.damageTypes ?? null, formulaOnly: true, free: option.free === true, name: option.name, used: null, message: null };
@@ -504,14 +504,14 @@ export async function handleReactionQuery(payload, { user=null }={}) {
       catch(err) { logQuiet(err); /* formule illisible : le jet seul */ }
     }
   }
-  // §33 : Mots cinglants — le dé retiré au jet d'attaque (runtime/reactions.mjs l'ajoute à la CA pour rejuger) ; §36 : Présage cosmique,
+  // §33 : Mots cinglants — le dé retiré au jet d'attaque (runtime/engine/reactions.mjs l'ajoute à la CA pour rejuger) ; §36 : Présage cosmique,
   // Fortune — le dé ajouté au jet d'attaque de l'allié.
   // Arcana lot 9 (6b): with a summon reacting for its summoner, the dice are the summoner's (Intercept Attack: its Proficiency Bonus).
   const roller = payer ?? actor;
   const penalty = (results && option.penalty) ? await rollInClear(roller, option.penalty, "DND5ECOMBAT.Penalite", option.name) : 0;
   const bonus = (results && option.bonus) ? await rollInClear(roller, option.bonus, "DND5ECOMBAT.Bonus", option.name) : 0;
   // §66 : contresort à la manière de 2014 (`counter`) — c'est celui qui contre qui fait son test, ici, avec ses dés ; la porte
-  // (runtime/gates.mjs) lit la réponse au lieu d'attendre une sauvegarde du lanceur.
+  // (runtime/engine/gates.mjs) lit la réponse au lieu d'attendre une sauvegarde du lanceur.
   const counter = (results && (castLevel !== null)) ? await resolveCounter(actor, activity.item, castLevel) : null;
   return results ? { counter, reduce, reduceTypes: option.damageTypes ?? null, penalty, bonus, disadvantage: option.disadvantage === true,
     grantsAdvantage: option.grantsAdvantage === true, rerollKeep: (option.rerollKeep === "lower") ? "lower" : null, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
@@ -520,7 +520,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,
     cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true,
-    // Arcana bench C6: Curving Shot's new attack (runtime/reactions.mjs reads `answer.retarget`; the answer used to leave it out).
+    // Arcana bench C6: Curving Shot's new attack (runtime/engine/reactions.mjs reads `answer.retarget`; the answer used to leave it out).
     retarget: option.retarget ? { within: option.retarget.within, units: option.retarget.units } : null,
     explode: (typeof option.explode === "string") ? option.explode : null } : null;
 }

@@ -4,7 +4,7 @@
  * d'exécuter), la file par porteur, et le chemin entier d'une action.
  */
 import { describe, it, expect } from "vitest";
-import { createDispatcher } from "../module/scripts/runtime/dispatcher.mjs";
+import { createDispatcher } from "../module/scripts/runtime/engine/dispatcher.mjs";
 import { STEPS } from "../module/scripts/core/engine/action.mjs";
 
 function world({ reaction=null, coalesce=false, flushMs=250, think=5, writeMs=0 }={}) {

@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler, options) => routes.set(hook, { handler, options }) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
-vi.mock("../module/scripts/runtime/vanilla.mjs", () => ({ WITHOUT_DAS_HOOK: "test.withoutDasList", usedFromList: message => message?.fromList === true }));
+vi.mock("../module/scripts/runtime/table/vanilla.mjs", () => ({ WITHOUT_DAS_HOOK: "test.withoutDasList", usedFromList: message => message?.fromList === true }));
 const listed = new Set();
 vi.mock("../module/scripts/adapter/content/content.mjs", () => ({ withoutDasOf: item => listed.has(item.identifier) }));
 

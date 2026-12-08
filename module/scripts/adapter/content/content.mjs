@@ -24,7 +24,7 @@ import { withoutDasSet } from "./vanilla-list.mjs";
 export const OVERRIDES_SETTING = "contentOverrides";
 
 /**
- * §117 : le contenu par objet ne s'applique qu'au niveau Intégral (runtime/levels.mjs). Fermé, `contentOf` ne rend rien : chaque
+ * §117 : le contenu par objet ne s'applique qu'au niveau Intégral (runtime/engine/levels.mjs). Fermé, `contentOf` ne rend rien : chaque
  * objet garde le comportement de dnd5e et les règles générales du moteur.
  */
 /** §416 : les identifiants des actions de base du moteur (content/actions.mjs) — leur entrée reste lue quand le contenu est fermé. */
@@ -160,7 +160,7 @@ export function enchantmentSourcesOf(item) {
   const effects = item?.effects;
   if ( !effects || (typeof effects[Symbol.iterator] !== "function") ) return out;
   for ( const effect of effects ) {
-    // O9h (§363) : un profil de l'objet activé à la place d'un enchantement de soi (runtime/enchant.mjs) porte sa propre marque de profil —
+    // O9h (§363) : un profil de l'objet activé à la place d'un enchantement de soi (runtime/spells/enchant.mjs) porte sa propre marque de profil —
     // dnd5e ne le compte pas comme appliqué.
     const ownProfile = effect?.flags?.dnd5e?.enchantmentProfile === effect?.id;
     if ( (effect?.type !== "enchantment") || effect.disabled || ((effect.isAppliedEnchantment === false) && !ownProfile) ) continue;
@@ -191,7 +191,7 @@ function enchantmentLayer(item) {
  * La surcouche du monde déjà lue, et le `game.settings` où elle l'a été. `contentOf` la demande pour chaque item (des centaines de
  * sites, dont des balayages de tous les objets d'une fiche), et lire un réglage de monde n'est pas gratuit : le cœur le cherche
  * parmi tous les réglages du monde à chaque lecture. Elle n'est donc lue qu'une fois, jusqu'à ce que le réglage change
- * (`forgetWorldOverrides`, à son `onChange` : runtime/content.mjs).
+ * (`forgetWorldOverrides`, à son `onChange` : runtime/content/content.mjs).
  */
 let read = null;
 

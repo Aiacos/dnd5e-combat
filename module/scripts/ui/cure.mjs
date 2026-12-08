@@ -1,12 +1,12 @@
 /**
  * §16.47 : Restauration partielle (`cures`) — après l'utilisation, l'état à faire cesser sur la cible : d'office s'il n'y
- * en a qu'un, sinon au choix. L'interface demande ; runtime/cure.mjs retire.
+ * en a qu'un, sinon au choix. L'interface demande ; runtime/effects/cure.mjs retire.
  */
 
 import { curable } from "../core/effects/conditions.mjs";
 import { contentOf } from "../adapter/content/content.mjs";
 import { usageTokenOf } from "../adapter/turn/turn.mjs";
-import { cureStatus } from "../runtime/cure.mjs";
+import { cureStatus } from "../runtime/effects/cure.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, notice, logQuiet } from "../runtime/shared.mjs";
 
@@ -31,7 +31,7 @@ async function onPostUse(activity, usageConfig, results) {
       rejectClose: false
     }).catch(logQuiet);
   }
-  // La carte d'utilisation : la preuve que lit le MJ quand la cible est à un autre (runtime/cure.mjs, §471).
+  // La carte d'utilisation : la preuve que lit le MJ quand la cible est à un autre (runtime/effects/cure.mjs, §471).
   if ( status ) await cureStatus(target, status, { usage: results?.message?.id ?? null });
 }
 

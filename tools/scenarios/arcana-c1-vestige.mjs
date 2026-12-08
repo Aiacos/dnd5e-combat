@@ -36,7 +36,7 @@ export default {
 
     // 1. The Command activity.
     const feat = await lend(ctx, warlock, aun("subclasses", "aunVestigeCompan"));
-    // The Core fixes the data right after the item's creation (runtime/data-fixes.mjs, on the active GM): read once it is done.
+    // The Core fixes the data right after the item's creation (runtime/content/data-fixes.mjs, on the active GM): read once it is done.
     let acts = [];
     for ( let n = 0; (n < 10) && !acts.some(a => a.id === COMMAND); n++ ) {
       await pause(500);

@@ -22,7 +22,7 @@ export default {
     const dummy = await ctx.token("Mannequin des refus");
     const far = await ctx.token("Cible lointaine des refus");
     // Trait de feu (120 ft), pas le Rayon de givre de `regle-forcee` : forcer la portée la tient pour acquise 60 s, par activité et cibles
-    // (`acknowledge`, runtime/turn.mjs) — le scénario suivant ne verrait plus sa fenêtre.
+    // (`acknowledge`, runtime/turn/turn.mjs) — le scénario suivant ne verrait plus sa fenêtre.
     const ray = await ctx.ensureItem(mage, `${PHB}phbsplFireBolt00`);
     const fireball = await ctx.ensureItem(mage, `${PHB}phbsplFireball00`);
     const misty = await ctx.ensureItem(mage, `${PHB}phbsplMistyStep0`);
@@ -52,7 +52,7 @@ export default {
     const marked = messages => messages.filter(m => m.flags?.[MODULE_ID]?.overridden?.length);
 
     // 1. Clic d'attaque hors de portée : `engage`, le chemin du clic gauche et du menu.
-    const engage = () => script(`const { engage } = await import("/modules/${MODULE_ID}/scripts/runtime/actions.mjs");
+    const engage = () => script(`const { engage } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/actions.mjs");
       const token = canvas.scene.tokens.get("${mage.id}"); const target = canvas.scene.tokens.get("${far.id}");
       const activity = token.actor.items.get("${ray}").system.activities.find(a => a.type === "attack");
       engage(token, target, activity, { fast: true }); return true;`);
@@ -119,7 +119,7 @@ export default {
     const spot = await where(dummy);
     since = await ctx.lastMessageId();
     // La visée qu'ouvre l'utilisation (`teleportSelf`, ui/pointer-offers.mjs) ; le connecteur, lui, n'enchaîne pas les actions qui suivent.
-    await script(`const { teleportSelf } = await import("/modules/${MODULE_ID}/scripts/runtime/teleport.mjs");
+    await script(`const { teleportSelf } = await import("/modules/${MODULE_ID}/scripts/runtime/movement/teleport.mjs");
       const activity = canvas.scene.tokens.get("${mage.id}").actor.items.get("${misty}").system.activities.contents[0];
       teleportSelf(activity).catch(err => console.error(err)); return true;`);
     await pause(1500);

@@ -1,11 +1,11 @@
 /**
  * Monture et ordre à un compagnon (§490, brique B08), lus et écrits dans Foundry. Règles pures : core/summons/mount.mjs.
  *
- * Le lien vit dans deux drapeaux de token, écrits par le MJ actif (runtime/mount.mjs) :
+ * Le lien vit dans deux drapeaux de token, écrits par le MJ actif (runtime/summons/mount.mjs) :
  *  - sur le cavalier : `flags["dnd5e-combat"].mountedOn` = id du token de la monture ;
  *  - sur la monture : `flags["dnd5e-combat"].ridden` = id du token du cavalier.
  * L'ordre donné à un compagnon : `flags["dnd5e-combat"].commanded` = round de l'ordre, sur son acteur (comme le Compagnon primitif,
- * runtime/turn.mjs C12-c).
+ * runtime/turn/turn.mjs C12-c).
  */
 
 import { MODULE_ID } from "../../constants.mjs";

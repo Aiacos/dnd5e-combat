@@ -158,7 +158,7 @@ describe("Death's Master: `explode`", () => {
 
   it("its notice is seen and heard by everyone (the `force` sound)", () => {
     expect(actionSound("force", "success")).toBeTruthy();
-    const reactions = fs.readFileSync(new URL("../module/scripts/runtime/reactions.mjs", import.meta.url), "utf8");
+    const reactions = fs.readFileSync(new URL("../module/scripts/runtime/engine/reactions.mjs", import.meta.url), "utf8");
     expect(reactions).toMatch(/Retour\.Explosion[^\n]*all: true, action: "force"/);
   });
 });
@@ -182,7 +182,7 @@ describe("Spirit Lantern: `onFell` while lit, near only", () => {
   });
 
   it("runtime: an activity without a roll is only used (no rollDamage on a utility), every distinct `onFell` item plays", () => {
-    const felled = fs.readFileSync(new URL("../module/scripts/runtime/felled.mjs", import.meta.url), "utf8");
+    const felled = fs.readFileSync(new URL("../module/scripts/runtime/characters/felled.mjs", import.meta.url), "utf8");
     expect(felled).toMatch(/typeof activity\.rollDamage === "function"/);
     expect(felled).toMatch(/for \( const found of fellRulesOf\(token\.actor\) \)/);
     expect(felled).not.toMatch(/fellRuleOf\(/);

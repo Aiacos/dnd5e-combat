@@ -137,15 +137,15 @@ export const SPELL_RULES = Object.freeze({
     smite: { save: "dnd5eactivity000", any: true }, saveAdvantageSize: "lg" },
   // Hâte (niveau 3), `phbsplHaste00000` : « quand le sort prend fin, la cible est Neutralisée et sa Vitesse est de 0 jusqu'à la fin
   // de son prochain tour » — l'effet « Lethargy » (S5XcFawnnNHO8bUr) posé quand « Hasted » (NEFWcyysYgsE6de3) cesse, d'où que
-  // vienne la fin (durée, concentration rompue, dissipation) ; §42.2, runtime/endings.mjs.
+  // vienne la fin (durée, concentration rompue, dissipation) ; §42.2, runtime/effects/endings.mjs.
   // §157 : « une action supplémentaire à chacun de ses tours, qui ne peut servir qu'à Attaquer (une seule attaque), Foncer, Se
   // désengager, Se cacher ou Utiliser » — `limitedAction` sur l'effet « Hasted ».
   "haste": { limitedAction: "NEFWcyysYgsE6de3", effectThen: { NEFWcyysYgsE6de3: "S5XcFawnnNHO8bUr" }, effectEnds: { S5XcFawnnNHO8bUr: "bearerTurnEnd" } },
   "bestow-curse": BESTOW_CURSE,
   // Dissipation de la magie (niveau 3, Clerc, Druide…), `phbsplDispelMagi` : une activité utilitaire sans effet ; le moteur fait
-  // cesser les sorts en cours sur les cibles désignées (§37.2, runtime/dispel.mjs).
+  // cesser les sorts en cours sur les cibles désignées (§37.2, runtime/spells/dispel.mjs).
   "dispel-magic": { dispel: true },
-  // §403 : Bourrasque — « chaque mètre parcouru en direction de vous coûte 2 m de déplacement » dans la Ligne (runtime/move-gate.mjs).
+  // §403 : Bourrasque — « chaque mètre parcouru en direction de vous coûte 2 m de déplacement » dans la Ligne (runtime/movement/move-gate.mjs).
   "gust-of-wind": { windward: true },
   // §403 : Rayon de lune — « tant qu'elle reste dans la lumière, elle ne peut pas prendre une autre forme » : une transformation lancée
   // depuis le cylindre est refusée (la créature qui en vise une autre dedans : au MJ).
@@ -167,7 +167,7 @@ export const SPELL_RULES = Object.freeze({
   // §469 : Manuel 3.0.0 — « Cast Spell » (utilitaire) ne fait que poser le nuage ; l'éclair est « Lightning Strike » (3d10), et
   // « Lightning Strike (Storm) » (4d10) sa variante quand l'orage était déjà là.
   "call-lightning": { storm: { bonus: "1d10", strike: "dnd5eactivity000", stormStrike: "8DvTC5lYcdKn1Q3r" } },
-  // §120 : Caresse du vampire (niveau 3) — « vous regagnez des PV égaux à la moitié des dégâts nécrotiques infligés » (runtime/lifesteal.mjs) ;
+  // §120 : Caresse du vampire (niveau 3) — « vous regagnez des PV égaux à la moitié des dégâts nécrotiques infligés » (runtime/damage/lifesteal.mjs) ;
   // « tant que le sort dure, vous pouvez refaire l’attaque à chacun de vos tours par une action Magie » : la relance sans emplacement (content/bursts.mjs).
   "vampiric-touch": { lifesteal: { damageType: "necrotic", fraction: 0.5 } },
   // §73 : Protection contre la mort (niveau 4) — « la première fois que la cible devrait tomber à 0 PV, elle tombe à 1 PV, et le sort
@@ -330,7 +330,7 @@ export const SPELL_RULES = Object.freeze({
   "feign-death": { choice: { pool: { dnd5eactivity000: ["LEOWoE0nlVC8VRka"] } } },
   // Duel forcé : « Désavantage aux jets d'attaque contre toute créature autre que vous » — l'effet « Compelled » est vide. (La laisse
   // de 9 m et les fins du sort : au MJ.)
-  // §402 : « elle ne peut pas se déplacer volontairement dans un espace à plus de 9 m de vous » (`leash`, runtime/move-gate.mjs).
+  // §402 : « elle ne peut pas se déplacer volontairement dans un espace à plus de 9 m de vous » (`leash`, runtime/movement/move-gate.mjs).
   "compelled-duel": { leash: { distance: 30, units: "ft" },
     triggers: [{ on: "preAttackRoll", via: "effect",
       if: { "source.hasEffect": "compelled-duel", not: { "source.hasEffectFromTarget": "compelled-duel" } }, do: [{ type: "disadvantage" }] }]
@@ -425,7 +425,7 @@ export const SPELL_RULES = Object.freeze({
   // un sort (`breaksOn`, content/spells.mjs).
   "mislead": { summonEffectsOnCaster: true },
   // C12-d : Souffle du dragon — « touchez une créature consentante » : la créature touchée reçoit « Exhale », qu'elle utilise par sa propre
-  // action Magie, au DD et au niveau du lanceur, jusqu'à la fin de la concentration (`grants`, runtime/grants.mjs). « Cast » se donne au
+  // action Magie, au DD et au niveau du lanceur, jusqu'à la fin de la concentration (`grants`, runtime/spells/grants.mjs). « Cast » se donne au
   // contact (portée « personnelle » dans la donnée).
   "dragons-breath": { ranges: { dnd5eactivity000: { value: 5, units: "ft" } }, grants: { from: "dnd5eactivity000", activity: "61nfYLT1M7MOTibf" } },
   // C12-f : Désintégration — « une créature réduite à 0 PV par ce sort est désintégrée » : morte, sans jets contre la mort.
@@ -475,7 +475,7 @@ export const SPELL_RULES = Object.freeze({
   "ethereal-stride": { etherealShift: { others: true } },
   // Injonction (Compulsion) : §403 — « vous pouvez prendre une action Bonus pour désigner une direction… chaque cible doit utiliser autant
   // de déplacement que possible pour aller dans cette direction à son prochain tour… après s'être déplacée ainsi, elle refait le JS de
-  // Sagesse » : la direction demandée au début du tour du lanceur, la marche au tour de la cible (runtime/compulsion.mjs), la sauvegarde
+  // Sagesse » : la direction demandée au début du tour du lanceur, la marche au tour de la cible (runtime/spells/compulsion.mjs), la sauvegarde
   // à sa fin de tour seulement après cette marche (`ifCompelled`).
   "compulsion": { compels: true, triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", ifCompelled: true }] }] },
   // Télékinésie : sur un JS de Force raté, « … Entravée jusqu'à la fin de votre prochain tour » ; relancée par une action Magie pendant
@@ -510,7 +510,7 @@ export const SPELL_RULES = Object.freeze({
     dataFixes: [{ effect: "dasTinyHut000000", create: { name: "Tiny Hut", type: "base", transfer: false, disabled: false,
       statuses: [], duration: { value: 8, units: "hours" }, system: { changes: [] } } },
     { path: "system.activities.dnd5eactivity000.effects", from: [], value: [{ _id: "dasTinyHut000000" }] }] },
-  // Clignotement : 1d6 en fin de tour, 4–6 → Éthéré jusqu'au début du tour suivant (runtime/blink.mjs).
+  // Clignotement : 1d6 en fin de tour, 4–6 → Éthéré jusqu'au début du tour suivant (runtime/spells/blink.mjs).
   "blink": { blink: "La5ofK0TnPSTL3iq" },
   // Invocation d'élémentaires mineurs : « tant que le sort dure, vos attaques infligent 2d8 dégâts de plus (acide, froid, feu ou foudre,
   // au choix) à une créature dans l'Émanation de 4,50 m ». §403 : « l'Émanation est un terrain difficile pour vos ennemis » — l'activité
@@ -576,7 +576,7 @@ export const SPELL_RULES = Object.freeze({
   "guardian-of-faith": { dataFixes: [{ path: "system.activities.dnd5eactivity100.consumption.spellSlot", from: true, value: false }] },
   "flaming-sphere": { dataFixes: [{ path: "system.activities.dnd5eactivity100.consumption.spellSlot", from: true, value: false }] },
   // §644, Flame Blade: « if you let go of the blade, it disappears, but you can evoke it again as a Bonus Action » — while its
-  // concentration holds and the blade is no longer in hand, evoking it again spends no slot (runtime/recast.mjs: only then).
+  // concentration holds and the blade is no longer in hand, evoking it again spends no slot (runtime/spells/recast.mjs: only then).
   "flame-blade": { recast: true, recastCost: "bonus" },
   // Vif carquois : « quand vous lancez le sort, et par une action Bonus à chacun de vos tours suivants, deux attaques avec une arme à
   // munitions » — deux attaques gratuites ouvertes (comme le Déluge de coups), la relance à l'action Bonus. (Seulement une arme à

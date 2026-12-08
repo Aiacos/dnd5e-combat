@@ -7,7 +7,7 @@
  *    l'aider ; il a l'Avantage à son prochain test avec cette compétence ou cet outil ». Un allié, jamais soi-même.
  *  - Inspiration bardique (`bardic-inspiration`, action Bonus, 18 m dans la donnée) : « une autre créature » — un allié barde qui a
  *    encore une utilisation, à portée de l'activité ; pas si le testeur porte déjà une inspiration. Le dé se lance APRÈS le test,
- *    s'il est raté (« quand la créature rate un Test d20 ») : runtime/roll-bonus.mjs le propose.
+ *    s'il est raté (« quand la créature rate un Test d20 ») : runtime/rolls/roll-bonus.mjs le propose.
  *
  * En combat comme hors combat ; seule la portée d'Assistance change (demande de l'utilisateur, 2026-10-08). Sans dépendance à Foundry.
  */

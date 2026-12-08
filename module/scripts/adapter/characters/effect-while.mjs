@@ -62,7 +62,7 @@ function concentrationSchools(actor) {
 }
 
 /**
- * Arcana lot 5 (F5): the ability the item's Ability Score Improvement step raised (as runtime/feats.mjs `boostedAbility`), for
+ * Arcana lot 5 (F5): the ability the item's Ability Score Improvement step raised (as runtime/characters/feats.mjs `boostedAbility`), for
  * `effectWhile.if.boosted` (Conjuration Adept: three effects, one per ability the feat may raise).
  */
 export function boostedAbilityOf(item) {

@@ -1,7 +1,7 @@
 /**
  * Ce que le moteur publie pour une interface externe (SPEC §40.1) : `game.modules.get("dnd5e-combat").api.ui`. Lecture
  * seule, sur n'importe quel client ; aucune règle ici — les mêmes lectures que le tracker (ui/budget.mjs), le contrôle de
- * légalité (runtime/turn.mjs `useIssues`) et le plafond de déplacement (runtime/actions.mjs `movementCap`). Le moteur ne
+ * légalité (runtime/turn/turn.mjs `useIssues`) et le plafond de déplacement (runtime/engine/actions.mjs `movementCap`). Le moteur ne
  * connaît aucune interface : une interface qui recopiait ces calculs (flag `turn` du combattant, historique du token) les
  * lit ici.
  */
@@ -10,21 +10,21 @@ import { reactionAvailable, movementAllowance } from "../core/turn/turn.mjs";
 import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { multiattackLeft } from "../adapter/monsters/multiattack.mjs";
-import { movementCap } from "../runtime/actions.mjs";
-import { useIssues, gripOf } from "../runtime/turn.mjs";
-import { refusal } from "../runtime/forced.mjs";
+import { movementCap } from "../runtime/engine/actions.mjs";
+import { useIssues, gripOf } from "../runtime/turn/turn.mjs";
+import { refusal } from "../runtime/engine/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
-import { openUsages } from "../runtime/lifecycle.mjs";
+import { openUsages } from "../runtime/engine/lifecycle.mjs";
 import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
 import { quickConditionsFor } from "./quick-conditions.mjs";
 import { openEffectApplier } from "./effect-applier.mjs";
 import { poolsOf } from "../adapter/damage/absorb.mjs";
-import { movableZoneOf } from "../runtime/zones.mjs";
+import { movableZoneOf } from "../runtime/areas/zones.mjs";
 import { carriedLightsOf, carriedLightState } from "../adapter/vision/lights.mjs";
 import { spellWeapons } from "../adapter/effects/traces.mjs";
-import { toggleCarriedLight } from "../runtime/lights.mjs";
+import { toggleCarriedLight } from "../runtime/vision/lights.mjs";
 import { ritualModeOf } from "../adapter/characters/grimoire.mjs";
-import { potionOptions } from "../runtime/potion-choice.mjs";
+import { potionOptions } from "../runtime/items/potion-choice.mjs";
 import { identifierOf } from "../adapter/content/content.mjs";
 import { startTimer } from "./timers.mjs";
 import { awaitingState } from "./awaiting.mjs";
@@ -68,7 +68,7 @@ function movement(token) {
   if ( !m ) return null;
   const b = readBudget(combatant);
   const allowance = movementAllowance(b, m.speed);
-  // Le plafond se compare à l'historique du cœur, téléportations comprises (runtime/actions.mjs `movementCap`).
+  // Le plafond se compare à l'historique du cœur, téléportations comprises (runtime/engine/actions.mjs `movementCap`).
   const history = historyCosts(doc);
   const cap = movementCap(doc);
   const left = b.stopped ? 0 : Math.max(0, Number.isFinite(cap) ? cap - history.spent - history.excluded : allowance - m.spent);
@@ -272,7 +272,7 @@ export const uiApi = {
   /**
    * §636: `usages()` — the uses open on this client, from the first `dnd5e.preUseActivity` of an activity to its card or its giving
    * up: `[{ id, kind, activity, item, actor, token, since }]` (uuids; `kind` `spell` / `attack` / `other`). Their beginning and end
-   * are published by the hook `dnd5e-combat.usage` (runtime/lifecycle.mjs).
+   * are published by the hook `dnd5e-combat.usage` (runtime/engine/lifecycle.mjs).
    */
   usages: openUsages,
   /**

@@ -1,11 +1,11 @@
 /**
  * §397 : la fenêtre « Lancer un combat » (MJ) et son bouton dans la barre d'outils des tokens (masquable : réglage `combatLaunchButton`).
  * La macro « Lancer un combat » du compendium « Outils du MJ » et `api.combatLaunch.open()` l'ouvrent aussi. Ouvrir met le jeu en pause
- * (runtime/combat-launch.mjs `beginLaunch`) ; fermer sans lancer la lève.
+ * (runtime/turn/combat-launch.mjs `beginLaunch`) ; fermer sans lancer la lève.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { launchCandidates, beginLaunch, cancelLaunch, launchCombat, LAUNCH_BUTTON, LAUNCH_PLAYLIST } from "../runtime/combat-launch.mjs";
+import { launchCandidates, beginLaunch, cancelLaunch, launchCombat, LAUNCH_BUTTON, LAUNCH_PLAYLIST } from "../runtime/turn/combat-launch.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 

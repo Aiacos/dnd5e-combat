@@ -100,14 +100,14 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) 
 vi.mock("../module/scripts/runtime/queue.mjs", () => ({ enqueue: (key, task) => task() }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, loc: k => k, notice: (...a) => notice(...a) }));
 const announced = [];
-vi.mock("../module/scripts/runtime/triggers.mjs", () => ({ matching: () => declarations, announce: (m, c) => announced.push([m, c]) }));
+vi.mock("../module/scripts/runtime/engine/triggers.mjs", () => ({ matching: () => declarations, announce: (m, c) => announced.push([m, c]) }));
 vi.mock("../module/scripts/adapter/damage/retaliation.mjs", () => ({ inflict: (...a) => inflict(...a) }));
 vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: () => false }));
 vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ readUnitFactors: () => FACTORS }));
 vi.mock("../module/scripts/adapter/movement/willing-move.mjs", () => ({
   willingMoveOf: () => measured, recordedWillingMove: effect => effect.flags.willingMove ?? null
 }));
-const { registerWillingMove } = await import("../module/scripts/runtime/willing-move.mjs");
+const { registerWillingMove } = await import("../module/scripts/runtime/movement/willing-move.mjs");
 
 function scene() {
   const effect = { id: "e1", flags: {}, deleted: false,

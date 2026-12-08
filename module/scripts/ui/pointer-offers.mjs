@@ -6,10 +6,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn/turn.mjs";
 import { stormOf } from "../adapter/spells/storm.mjs";
-import { strike } from "../runtime/storm.mjs";
+import { strike } from "../runtime/spells/storm.mjs";
 import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/projectiles.mjs";
-import { teleportSelf, selfTeleportOf } from "../runtime/actions.mjs";
+import { teleportSelf, selfTeleportOf } from "../runtime/engine/actions.mjs";
 import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
 import { originItemOf } from "../adapter/engine/facts.mjs";
 import { rollerFor } from "../adapter/spells/concentration.mjs";
@@ -71,7 +71,7 @@ export function onResolutionSettled(message) {
 /**
  * §464 : « aussitôt après que l'attaque touche ou rate, l'esprit peut se téléporter jusqu'à 9 m » (Griffes de l'esprit yugoloth) — l'attaque
  * jugée, la visée de la téléportation s'ouvre chez son auteur (Échap : rester). La validation, le refus forçable et le retour pour la table
- * sont ceux de toute téléportation de soi (runtime/teleport.mjs).
+ * sont ceux de toute téléportation de soi (runtime/movement/teleport.mjs).
  */
 function offerTeleportAfterAttack(message, resolution) {
   if ( !resolution.plan?.attack || !setting("teleportPlanning") ) return;
@@ -143,7 +143,7 @@ export function onFlurryUsed(message) {
 /**
  * §23 : Frappe assurée — « vous faites une attaque avec l'arme utilisée pour lancer le sort » : dès que l'enchantement (contenu
  * `oneAttack`) est posé sur l'arme, la visée de son attaque s'ouvre chez celui qui joue la créature (le joueur connecté, sinon le
- * MJ actif), sans coût — le sort a payé l'action. L'enchantement tombe après l'attaque (runtime/cantrips.mjs).
+ * MJ actif), sans coût — le sort a payé l'action. L'enchantement tombe après l'attaque (runtime/spells/cantrips.mjs).
  */
 export function offerEnchantedAttack(effect) {
   const weapon = effect.parent;
@@ -161,7 +161,7 @@ export function offerEnchantedAttack(effect) {
 /**
  * §16.27 : Orbe chromatique — l'attaque a touché et les dés de dégâts montrent un double : la visée s'ouvre chez l'auteur pour
  * faire bondir l'orbe (même activité, sans emplacement ni action, même type de dégâts, au niveau du lancement). La cible est
- * validée à l'utilisation (runtime/projectiles.mjs) : à 9 m de la dernière, jamais visée. Clic droit pour y renoncer.
+ * validée à l'utilisation (runtime/spells/projectiles.mjs) : à 9 m de la dernière, jamais visée. Clic droit pour y renoncer.
  */
 function offerLeap(message, resolution) {
   if ( !resolution.plan?.attack ) return;
@@ -248,7 +248,7 @@ export function onPostUseActivity(activity, usageConfig, results) {
  * §16.34 : les jets d'attaque, de dégâts et de soins partent sans la fenêtre de configuration de dnd5e (réglage par joueur,
  * activé par défaut) — ceux que dnd5e enchaîne après l'utilisation (activity/attack.mjs:69, heal.mjs:61, damage.mjs:52), depuis
  * la fiche, le HUD ou le bouton de la carte. Avantage et désavantage viennent du moteur ; le mode d'attaque (« lancer ») est
- * présélectionné par runtime/turn.mjs.
+ * présélectionné par runtime/turn/turn.mjs.
  * #173 (§556): it also covers the damage the engine rolls itself (adapter/engine/messages.mjs), which offers dnd5e's dialog — except when the
  * world's "Damage and healing" setting asks the author to roll (`dialog: "required"`): the dialog then shows anyway.
  */

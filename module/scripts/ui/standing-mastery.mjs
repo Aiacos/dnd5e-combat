@@ -2,12 +2,12 @@
  * §537 (issue #160) : the standing mastery of a weapon — Tactical Master (Fighter 9, PHB 2024) and any other source of bonus
  * masteries let a weapon use Push, Sap or Slow instead of its own. The player chooses once per weapon, from the right-click menu of
  * their own token (GM side and player side) or of the weapon in the sheet's inventory (`dnd5e.getItemContextOptions`,
- * applications/components/inventory.mjs); the engine applies it at every attack (runtime/mastery.mjs) until it is changed.
- * The interface asks; runtime/mastery.mjs stores and gives the feedback.
+ * applications/components/inventory.mjs); the engine applies it at every attack (runtime/attack/mastery.mjs) until it is changed.
+ * The interface asks; runtime/attack/mastery.mjs stores and gives the feedback.
  */
 
 import { weaponsWithChoice, masteryChoicesOf, standingMasteryOf, masteryLabel } from "../adapter/attack/mastery.mjs";
-import { setStandingMastery } from "../runtime/mastery.mjs";
+import { setStandingMastery } from "../runtime/attack/mastery.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc, logQuiet } from "../runtime/shared.mjs";
 

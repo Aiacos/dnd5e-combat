@@ -455,7 +455,7 @@ async function walkMoves(token, plan, options, state) {
  * rien ne l'arrête — un mur (`canStep`, vu du poussé, dans son niveau), une créature, un escalier ; on ne
  * s'arrête pas sur une case prise (`canEnd`). Un seul pas `displace` : une poussée est subie, elle ne
  * provoque pas d'attaque d'opportunité et ne coûte rien au poussé ; `cleared` la fait passer sans
- * contrôle du moteur (runtime/actions.mjs). MJ actif uniquement.
+ * contrôle du moteur (runtime/engine/actions.mjs). MJ actif uniquement.
  * Scene without a grid: a straight line, any angle (`pushFree`); hexagonal grid: nothing moves, the GM is told.
  * `towards` (Fouet d'épines, « vous l'attirez de 3 m vers vous ») : même chose vers la source, en s'arrêtant
  * devant elle — sa case est prise, `canEnd` le sait.

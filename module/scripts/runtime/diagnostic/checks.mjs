@@ -39,7 +39,7 @@ const effectsOf = (reference, effects=reference.effects) =>
 
 const tr = prefix => (key, data) => loc(`Macro.${prefix}.${key}`, data);
 
-/** §456 : un objet supprimé pour être recréé aussitôt (remplacement) — `leavesEffects` ne doit pas jouer (runtime/leaves.mjs). */
+/** §456 : un objet supprimé pour être recréé aussitôt (remplacement) — `leavesEffects` ne doit pas jouer (runtime/effects/leaves.mjs). */
 const replacing = () => ({ [MODULE_ID]: { replacing: true } });
 
 /**
@@ -722,7 +722,7 @@ const retranslate = {
 
 /**
  * O1 (§335) : les objets premium dont la donnée contredit la règle et que le moteur sait corriger (`dataFixes`, core/content/data-fixes.mjs) —
- * ce que le MJ actif fait à la création (runtime/data-fixes.mjs) pour ce qui existait déjà. Seuls les champs du plan changent ; une
+ * ce que le MJ actif fait à la création (runtime/content/data-fixes.mjs) pour ce qui existait déjà. Seuls les champs du plan changent ; une
  * valeur modifiée à la main (différente de l'origine déclarée) ne bouge pas.
  */
 const dataFixes = {
@@ -752,7 +752,7 @@ const dataFixes = {
 
 /**
  * §436 : la marque `system.magical` que la migration de dnd5e 6.1 pose sur les effets d'un sort, d'un parchemin ou d'un item `mgc`, et
- * que le moteur pose à la création (runtime/antimagic.mjs) — sans elle, le statut `antimagic` ne suspend pas l'effet. Ici, ce qui était
+ * que le moteur pose à la création (runtime/spells/antimagic.mjs) — sans elle, le statut `antimagic` ne suspend pas l'effet. Ici, ce qui était
  * déjà sur les fiches : les effets des items magiques, et les effets posés sur les acteurs depuis eux. Rien d'autre ne change.
  */
 const magicalEffects = {

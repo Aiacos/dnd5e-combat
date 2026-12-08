@@ -4,7 +4,7 @@
  * s'arrêtait. Il lit maintenant la relance inscrite ici.
  */
 import { describe, it, expect, vi } from "vitest";
-import { suspendUse, suspendedUse } from "../module/scripts/runtime/suspended-uses.mjs";
+import { suspendUse, suspendedUse } from "../module/scripts/runtime/engine/suspended-uses.mjs";
 
 describe("les utilisations suspendues par une porte", () => {
   it("rien d'inscrit : aucune relance à attendre", () => {
