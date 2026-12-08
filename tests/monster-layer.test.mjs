@@ -130,3 +130,27 @@ describe("§334 : la durée en tours d'un effet sans état, dite de la cible", (
   });
 });
 
+
+// #347: "If the target has the Poisoned condition, it has the Paralyzed condition…" (Rotting Claw of the Undead Spirit). The first clause is
+// the sentence's condition, not its effect: no Poisoned is applied, and the item's own effect only lands on an already Poisoned target.
+// Synthetic examples of the same shape.
+describe("#347: a condition the target must already have", () => {
+  const facts = { "target.hasStatus": () => true };
+  const html = "<p><em>Melee Attack Roll:</em> +5, reach 5 ft. <em>Hit:</em> 7 Slashing damage. If the target has the "
+    + "&amp;Reference[poisoned apply=false] condition, it has the &amp;Reference[paralyzed apply=false] condition until the end of its next turn.</p>";
+  it("the item's own effect is gated on the condition, and the condition itself is never applied", () => {
+    const layer = monsterTextLayer({ html, activities: [{ id: "aaaaaaaaaaaaaaaa", type: "attack", effects: ["cccccccccccccccc"] }],
+      effects: [{ id: "cccccccccccccccc", statuses: ["paralyzed"] }] });
+    expect(layer.effectsIf).toEqual({ "target.hasStatus": "poisoned" });
+    expect((layer.triggers ?? []).filter(t => t.do?.some(d => d.type === "status"))).toEqual([]);
+    expect(layer.effectEnds?.["status:poisoned"]).toBeUndefined();
+    expect(validateEntry(layer, { facts })).toEqual([]);
+  });
+  it("with no effect in the data, the missing status is applied under the same condition", () => {
+    const layer = monsterTextLayer({ html, activities: [{ id: "aaaaaaaaaaaaaaaa", type: "attack" }] });
+    expect(layer.triggers).toEqual([{ on: "hit", if: { "target.hasStatus": "poisoned" }, do: [{ type: "status", status: "paralyzed" }] }]);
+    expect(layer.effectEnds).toEqual({ "status:paralyzed": "bearerTurnEnd" });
+    expect(layer.effectsIf).toBeUndefined();
+    expect(validateEntry(layer, { facts })).toEqual([]);
+  });
+});

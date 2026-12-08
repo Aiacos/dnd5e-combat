@@ -441,7 +441,11 @@ export function monsterMissingStatus(html, { activities=[], effects=[] }={}) {
   const attack = activities.some(a => a.type === "attack");
   const out = [];
   const sentences = text.split(/(?<=\.)\s+/);
-  for ( const [i, sentence] of sentences.entries() ) {
+  for ( const [i, whole] of sentences.entries() ) {
+    // #347 (§650): "If the target has the Poisoned condition, it has the Paralyzed condition" — the first clause is the sentence's
+    // condition, not an effect: it is cut off, and what follows is applied only to a target that already has that condition.
+    const prior = statusCondition(whole);
+    const sentence = prior ? whole.slice(prior.end) : whole;
     // §334 : aussi « it starts burning » (Contact du magmin) — l'état En feu de dnd5e.
     const m = sentence.match(/\b(?:it|the target) has the (Prone|Restrained|Blinded|Deafened|Frightened|Poisoned|Stunned|Incapacitated|Paralyzed) condition\b/i)
       ?? sentence.match(/\b(?:it|the target) starts (burning)\b/i);
@@ -457,9 +461,48 @@ export function monsterMissingStatus(html, { activities=[], effects=[] }={}) {
     const on = (save && failure) ? "failedSave" : ((attack && !save) ? "hit" : null);
     if ( !on || statusesOf(on === "hit" ? "attack" : "save").has(status) ) continue;
     const size = sentence.match(/\bIf the target is an? (Tiny|Small|Medium|Large|Huge|Gargantuan) or smaller\b/i)?.[1];
-    out.push({ on, ...(size ? { if: { "target.sizeAtMost": SIZE_KEYS[size.toLowerCase()] } } : {}), do: [{ type: "status", status }], ...(ends ? { ends } : {}) });
+    const gates = [size ? { "target.sizeAtMost": SIZE_KEYS[size.toLowerCase()] } : null, prior ? { "target.hasStatus": prior.status } : null]
+      .filter(Boolean);
+    const gate = (gates.length > 1) ? { all: gates } : gates[0];
+    out.push({ on, ...(gate ? { if: gate } : {}), do: [{ type: "status", status }], ...(ends ? { ends } : {}) });
   }
   return out;
+}
+
+/**
+ * #347 (§650): the opening "If the target has the X condition," of a sentence — a condition the target must ALREADY have for the rest
+ * of the sentence to apply (Rotting Claw of the Undead Spirit: "If the target has the Poisoned condition, it has the Paralyzed
+ * condition until the end of its next turn"). Not a status to apply.
+ * @param {string} sentence   plain text
+ * @returns {{status: string, end: number}|null}  the condition and where the rest of the sentence starts
+ */
+function statusCondition(sentence) {
+  const m = sentence.match(/\bIf the (?:target|creature) has the (\w+) condition,\s*/i);
+  const status = m?.[1].toLowerCase();
+  return (m && CONDITIONS.includes(status)) ? { status, end: m.index + m[0].length } : null;
+}
+
+/**
+ * #347 (§650): "If the target has the Poisoned condition, it has the Paralyzed condition…" on an attack with ONE activity whose data
+ * carries the effect → `effectsIf`: the attack's effects only land on a target that already has that condition. Only when that
+ * sentence is the only one naming a condition after the condition clause, and the item's effects carry the status it gives.
+ * @param {string} html
+ * @param {{activities?: Array<{type: string, effects?: string[]}>, effects?: Array<{id: string, statuses?: string[]}>}} [data]
+ * @returns {object|null}  condition `effectsIf`
+ */
+export function monsterStatusGate(html, { activities=[], effects=[] }={}) {
+  const attacks = activities.filter(a => a.type === "attack");
+  if ( attacks.length !== 1 ) return null;
+  const text = plainText(html);
+  if ( !text || (segments(text).length > 1) ) return null;
+  const given = new Set((attacks[0].effects ?? []).flatMap(id => effects.find(e => e.id === id)?.statuses ?? []));
+  for ( const sentence of text.split(/(?<=\.)\s+/) ) {
+    const prior = statusCondition(sentence);
+    if ( !prior ) continue;
+    const gives = conditionsIn(sentence.slice(prior.end));
+    if ( gives.length && gives.every(s => given.has(s)) ) return { "target.hasStatus": prior.status };
+  }
+  return null;
 }
 
 /**
