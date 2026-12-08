@@ -11,8 +11,8 @@
  *     proficient longsword; not with a shortbow (Ranged), not with a longsword without proficiency, not when Sleep is a Bard spell.
  *  6. Martial Training (College of Valor): Sleep as a Bard spell passes with a dagger (Simple) and a shortbow (Martial); not with an
  *     improvised weapon, not when Sleep is a Wizard spell.
- *  7. The refusal stays forceable: True Strike with the longsword without proficiency opens the legality window, which offers to cast
- *     anyway (answered « Do not »: nothing is cast).
+ *  7. The refusal stays forceable: Sleep (a Wizard spell, no feature) with a longsword and a shield opens the legality window, which
+ *     offers to cast anyway (answered « Do not »: nothing is cast).
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.";
@@ -117,7 +117,7 @@ export default {
     else {
       const feat = await lend(WAR_AND_SONG);
       if ( ctx.expect(!!feat, "Training in War and Song is lent") ) {
-        const read = await script(`${actorJs} return game.modules.get("${MODULE_ID}").api.content.of(actor.items.get(A.feat))?.weaponFocus ?? null;`, { feat });
+        const read = await script(`${actorJs} const c = game.modules.get("${MODULE_ID}").api.content.of(actor.items.get(A.feat)); return (c?.entry ?? c)?.weaponFocus ?? null;`, { feat });
         ctx.expect(!!read, `the engine reads weaponFocus on the installed item (${JSON.stringify(read)})`);
         await filedAs("wizard");
         await check("Training in War and Song, Sleep (Wizard), proficient longsword + shield", setup.longsword, setup.sleep, false);
@@ -142,7 +142,8 @@ export default {
     }
 
     // 7. Forceable: the legality window offers to cast anyway.
-    await inHand(setup.unproficient);
+    await filedAs("wizard");
+    await inHand(setup.longsword);
     const legality = async (ms=8000) => {
       for ( const stop = Date.now() + ms; Date.now() < stop; ) {
         const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1000 }).catch(() => null);
@@ -156,14 +157,18 @@ export default {
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" }).catch(() => {});
     });
     const since = await ctx.lastMessageId();
-    const first = await script(`${actorJs} const a = actor.items.get(A.id)?.system.activities.contents[0]; return a ? { id: a.id, type: a.type } : null;`, { id: setup.trueStrike });
-    const used = await ctx.call("use-activity", { tokenId: mage.id, itemId: setup.trueStrike, activityType: first?.type, activityId: first?.id,
+    const first = await script(`${actorJs} const a = actor.items.get(A.id)?.system.activities.contents[0]; return a ? { id: a.id, type: a.type } : null;`, { id: setup.sleep });
+    const used = await ctx.call("use-activity", { tokenId: mage.id, itemId: setup.sleep, activityType: first?.type, activityId: first?.id,
       configure: false, usageConfig: { [MODULE_ID]: { autoReact: "none" } } }).catch(err => ({ error: String(err?.message ?? err) }));
     if ( used?.error ) ctx.log(`use-activity: ${used.error}`);
     const d = await legality();
+    if ( !d ) {
+      const r = await ctx.call("list-dialogs", { waitMs: 500 }).catch(() => null);
+      ctx.log(`windows open: ${JSON.stringify((r?.windows ?? []).map(w => w.title))}`);
+    }
     const said = [d?.title, d?.content, d?.text, ...(d?.lines ?? [])].filter(Boolean).join(" ");
     const buttons = (d?.buttons ?? []).map(b => b?.action ?? b?.id ?? b?.label ?? b);
-    ctx.expect(!!d && FREE_HAND.test(said), `True Strike, longsword without proficiency: the legality window says « no free hand » (${said.slice(0, 200)})`);
+    ctx.expect(!!d && FREE_HAND.test(said), `Sleep (Wizard), longsword + shield: the legality window says « no free hand » (${said.slice(0, 200)})`);
     ctx.expect(!!d && (!buttons.length || buttons.includes("go")), `it offers to cast anyway (${JSON.stringify(buttons)})`);
     if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
     await pause(1500);
