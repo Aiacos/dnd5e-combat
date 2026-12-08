@@ -21,7 +21,8 @@ describe("K1 : fin des états d'une capacité de monstre, lue dans son texte", (
   });
 
   it("premier puis second échec : compteur, l'état du second échec", () => {
-    expect(readEndings(twoStep).resave).toEqual({ on: "endOfTurn", tally: { successes: 1, failures: 1, status: "petrified" } });
+    // #349 (§655): "instead of the Restrained condition" — the second condition replaces the first.
+    expect(readEndings(twoStep).resave).toEqual({ on: "endOfTurn", tally: { successes: 1, failures: 1, status: "petrified", replaces: "restrained" } });
     const alt = readEndings(twoStepAlt);
     expect(alt.resave).toEqual({ on: "endOfTurn", tally: { successes: 1, failures: 1, status: "unconscious" } });
     expect(alt.endsOnDamage).toBe(true);

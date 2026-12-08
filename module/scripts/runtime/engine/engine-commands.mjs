@@ -545,7 +545,9 @@ export const COMMANDS = {
             continue;
           }
           const update = { [`flags.${MODULE_ID}.tally`]: { successes: after.successes, failures: after.failures, settled: after.settled } };
-          if ( (after.outcome === "settled") && resave.tally.status ) update.statuses = [...new Set([...(effect.statuses ?? []), resave.tally.status])];
+          // #349 (§655): `replaces` — the settled condition takes the place of the first one ("Petrified instead of Restrained").
+          if ( (after.outcome === "settled") && resave.tally.status ) update.statuses = [...new Set([...(effect.statuses ?? []), resave.tally.status])]
+            .filter(s => (s === resave.tally.status) || (s !== resave.tally.replaces));
           await effect.update(update);
           log(`tally: ${t.name} — ${said}${after.settled ? `; settled, "${effect.name}" remains${resave.tally.status ? ` (${resave.tally.status})` : ""}` : ""}`);
           notice(t.token, after.settled ? loc("Compteur.Clos", { item: effect.name }) : said, after.settled ? "refused" : "prompt");

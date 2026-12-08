@@ -1295,10 +1295,12 @@
  *   { type: "mark", mark, label, seconds? }              §54 : une marque posée sur la cible (moments hit, failedSave) — un
  *                                                        effet nommé (`label` : clé de traduction), rattaché à l'item, de
  *                                                        `seconds` secondes (Huile : « couverte d'huile », 1 minute)
- *   { type: "resave", …, tally: { successes, failures, status? } }
+ *   { type: "resave", …, tally: { successes, failures, status?, replaces? } }
  *                                                        §43.1 : compteur — l'effet ne tombe qu'à `successes` réussites ; à
  *                                                        `failures` échecs plus aucune sauvegarde n'est rejouée, l'effet reste
  *                                                        et reçoit l'état `status` (Pétrification : « petrified »)
+ *                                                        ; `replaces` : l'état que `status` remplace (#349, « Petrified instead
+ *                                                        of the Restrained condition »)
  *   { type: "resave", …, stages: [{ effect?, status? }, …], onSuccess?: "down"|"end", critEnds?: true }
  *                                                        §495 : échelle d'états — chaque échec monte d'un palier (un effet de
  *                                                        l'item `effect`, posé à part et retiré avec l'effet, et/ou un état

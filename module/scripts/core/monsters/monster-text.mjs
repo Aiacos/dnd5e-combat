@@ -50,8 +50,11 @@ export function readEndings(text) {
   // condition », ou « … until the end of its next turn, at which point / when it repeats the save. Second Failure: … ».
   const second = text.match(/\bSecond Failure\s*:\s*([^]*)$/i);
   if ( second && /\b(?:repeats? the save at the end of its next turn|end of its next turn,? (?:at which point|when) it repeats the save)\b/i.test(text.slice(0, second.index)) ) {
-    const status = conditionsIn(second[1].split(/\binstead of\b/i)[0])[0] ?? null;
-    resave = { on: "endOfTurn", tally: { successes: 1, failures: 1, ...(status ? { status } : {}) } };
+    const [stage, after] = second[1].split(/\binstead of\b/i);
+    const status = conditionsIn(stage)[0] ?? null;
+    // #349 (§655): "… has the Petrified condition instead of the Restrained condition" — the second condition replaces the first.
+    const replaces = (status && (after !== undefined)) ? (conditionsIn(after.split(".")[0]).find(c => c !== status) ?? null) : null;
+    resave = { on: "endOfTurn", tally: { successes: 1, failures: 1, ...(status ? { status } : {}), ...(replaces ? { replaces } : {}) } };
   } else {
     // « repeats the save at the end of each of its turns », ou « At the end of each of its turns, the target repeats the … save »
     // (Griffe bannissante de l'Arcanaloth, Création de tourbillon du Djinn, Frayeur du Quasit).
@@ -417,6 +420,33 @@ export function monsterEndings(html, effects=[]) {
     }
   }
   return out;
+}
+
+/**
+ * #349 (§655): "First Failure: … Second Failure: the target has the X condition" — the second stage is applied by the tally of the repeated
+ * save. When the data lists the second stage's effect on the same save activity as the first stage's (Gorgon's Petrifying Breath: Restrained
+ * and Petrified on one activity), dnd5e applies both at the first failure: that effect is left out (`dropsEffects`). An effect another
+ * activity also applies (a "Second Save" activity the GM may use by hand) is kept.
+ * @param {string} html
+ * @param {{activities?: Array<{id: string, type: string, effects?: string[]}>, effects?: Array<{id: string, statuses?: string[]}>}} [data]
+ * @returns {string[]|null}  effect ids to drop
+ */
+export function monsterSecondStageDrops(html, { activities=[], effects=[] }={}) {
+  const text = plainText(html);
+  if ( !text || (segments(text).length > 1) ) return null;
+  const status = readEndings(text).resave?.tally?.status;
+  if ( !status ) return null;
+  const has = id => (effects.find(e => e.id === id)?.statuses ?? []).includes(status);
+  const drops = new Set();
+  for ( const a of activities.filter(a => a.type === "save") ) {
+    const ids = a.effects ?? [];
+    const second = ids.filter(has);
+    if ( !second.length || (second.length === ids.length) ) continue;
+    for ( const id of second ) {
+      if ( !activities.some(o => (o !== a) && (o.effects ?? []).includes(id)) ) drops.add(id);
+    }
+  }
+  return drops.size ? [...drops] : null;
 }
 
 /** Taille écrite en anglais → clé de taille dnd5e. */
