@@ -77,7 +77,7 @@ export function monsterTextLayer({ html, identifier=null, activities=[], effects
   const charge = monsterChargeGate(html, acts);
   // #347 (§650): "If the target has the X condition, it has the Y condition" — the item's own effect lands only on a target that has X.
   const statusGate = monsterStatusGate(html, { activities: acts, effects: fx });
-  // #349 (§655): the second failure's effect is not applied with the first failure's.
+  // #349 (§658): the second failure's effect is not applied with the first failure's.
   const secondStage = monsterSecondStageDrops(html, { activities: acts, effects: fx });
   if ( secondStage ) recurringRest.dropsEffects = secondStage;
   const effectGates = [charge, statusGate].filter(Boolean);

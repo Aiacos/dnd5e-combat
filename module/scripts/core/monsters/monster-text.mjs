@@ -52,7 +52,7 @@ export function readEndings(text) {
   if ( second && /\b(?:repeats? the save at the end of its next turn|end of its next turn,? (?:at which point|when) it repeats the save)\b/i.test(text.slice(0, second.index)) ) {
     const [stage, after] = second[1].split(/\binstead of\b/i);
     const status = conditionsIn(stage)[0] ?? null;
-    // #349 (§655): "… has the Petrified condition instead of the Restrained condition" — the second condition replaces the first.
+    // #349 (§658): "… has the Petrified condition instead of the Restrained condition" — the second condition replaces the first.
     const replaces = (status && (after !== undefined)) ? (conditionsIn(after.split(".")[0]).find(c => c !== status) ?? null) : null;
     resave = { on: "endOfTurn", tally: { successes: 1, failures: 1, ...(status ? { status } : {}), ...(replaces ? { replaces } : {}) } };
   } else {
@@ -423,7 +423,7 @@ export function monsterEndings(html, effects=[]) {
 }
 
 /**
- * #349 (§655): "First Failure: … Second Failure: the target has the X condition" — the second stage is applied by the tally of the repeated
+ * #349 (§658): "First Failure: … Second Failure: the target has the X condition" — the second stage is applied by the tally of the repeated
  * save. When the data lists the second stage's effect on the same save activity as the first stage's (Gorgon's Petrifying Breath: Restrained
  * and Petrified on one activity), dnd5e applies both at the first failure: that effect is left out (`dropsEffects`). An effect another
  * activity also applies (a "Second Save" activity the GM may use by hand) is kept.

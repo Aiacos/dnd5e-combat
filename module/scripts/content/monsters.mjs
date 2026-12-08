@@ -99,7 +99,7 @@ export const MONSTERS = Object.freeze({
   "mm-wight-life-drain": { untypedDamage: "necrotic" },
   // Rayons oculaires (Tyrannœil, Tyran de la mort ; identifiant propre, content/sources.mjs) : chaque rayon par son effet ou son
   // activité. Charme et sommeil tombent aux dégâts ; paralysie rejouée en fin de tour ; pétrification : Entravé au premier échec,
-  // Pétrifié au second, à la place d'Entravé (#349, §655 ; l'effet « Restrained » de la donnée porte Pétrifié, son double Pétrifié est écarté) ; ralentissement : ni
+  // Pétrifié au second, à la place d'Entravé (#349, §658 ; l'effet « Restrained » de la donnée porte Pétrifié, son double Pétrifié est écarté) ; ralentissement : ni
   // Réaction ni « action et action Bonus » (sa copie de vitesse écartée) ; énervation : pas de soins tant qu'Empoisonné ; durées
   // « jusqu'à la fin de son prochain tour » ; le rayon de sommeil épargne Artificiels et Morts-vivants.
   "mm-beholder-eye-rays": {

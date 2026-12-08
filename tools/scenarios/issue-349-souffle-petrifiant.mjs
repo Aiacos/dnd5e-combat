@@ -1,5 +1,5 @@
 /**
- * #349 (§655): Petrifying Breath of the Gorgon (Monster Manual). First failure: Restrained, and the save is repeated at the end of the
+ * #349 (§658): Petrifying Breath of the Gorgon (Monster Manual). First failure: Restrained, and the save is repeated at the end of the
  * target's next turn; second failure: Petrified instead of Restrained; a success on the repeat ends the effect. The data lists both
  * effects (Restrained, Petrified) on its one save activity, and dnd5e applied both at the first failure.
  * Spell Arena: the Caster (NPC) borrows the breath; the "Ennemi au contact" fails or succeeds by a forced save modifier.
