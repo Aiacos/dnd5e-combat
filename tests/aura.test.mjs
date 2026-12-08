@@ -144,3 +144,21 @@ describe("bearerGetsCopy — an activity effect is never transferred to the bear
     expect(auraRecipients(source, [at("T.pal", 0), at("T.mage", 5), at("T.loin", 15)])).toEqual(["T.pal", "T.mage"]);
   });
 });
+
+describe("Aura of Warding: declared resistances, whatever copy of the item carries them (§653)", () => {
+  /** What the shipped rule reads on an item, through its layers and its role fallbacks (adapter/content/content.mjs). */
+  let CONTENT, SHIPPED_ROLES;
+  it("the rule declares the three resistances as changes, for the paladin and his allies, and cites no effect id", async () => {
+    ({ CONTENT, SHIPPED_ROLES } = await import("../module/scripts/content/index.mjs"));
+    const aura = CONTENT["aura-of-warding"].aura;
+    expect(aura).toMatchObject({ includeSelf: true, affects: "ally", radiusFormula: "@scale.paladin.aura", radius: 10, units: "ft" });
+    expect(aura.changes).toEqual(["necrotic", "psychic", "radiant"].map(value => ({ key: "system.traits.dr.value", value, type: "add" })));
+    expect(aura.effect).toBeUndefined();
+    expect(SHIPPED_ROLES["aura-of-warding"]).toBeUndefined();
+    expect(validateEntry(CONTENT["aura-of-warding"])).toEqual([]);
+  });
+  it("an importer's copy (no effect on the item) reaches the paladin and his allies in range, not those beyond", () => {
+    const source = paladin({ key: "aura-of-warding", includeSelf: bearerGetsCopy(CONTENT["aura-of-warding"].aura, false) });
+    expect(auraRecipients(source, [at("T.pal", 0), at("T.ally", 5), at("T.far", 30), at("T.foe", 5, -1)])).toEqual(["T.pal", "T.ally"]);
+  });
+});

@@ -24,7 +24,6 @@ export const ROLES = Object.freeze({
   "arrow-catching-shield": { "KZLj6yQjI7Ps1KkW": "@utility" },
   "aspect-of-the-wilds": { "CKLB1VHUlPsgOJxp": "@effect:aspect-of-the-owl" },
   "aura-of-vitality": { "0vYjMbBcXaMfGWR2": "@heal:start-of-turn-heal", "dnd5eactivity000": "@heal:create-aura" },
-  "aura-of-warding": { "eJVeoCZ0lno8xK6O": "@effect" },
   "avenger-spirit": { "bUvbdWWaJyHezUM8": "@damage", "e96hqFRAlTYwkiMD": "@effect" },
   "avenging-angel": { "UV3wzKmXpqDjWDAy": "@save" },
   "aversion-to-fire": { "kJYNjmfI0RpvF7CQ": "@effect" },
