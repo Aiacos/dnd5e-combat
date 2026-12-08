@@ -210,7 +210,7 @@ function turnMoment(moment, combatant, turnKey=null) {
       if ( d.via === null ) return selfDamage(d, token, moment);
       // §42.2 : « à la fin de son PROCHAIN tour » — un effet que le moteur fait tomber lui-même (`remove`) et qui a été posé
       // pendant ce tour-ci attend le suivant (`placedOn`, noté à la pose : runtime/spells/cantrips.mjs).
-      // #351: a `remove` marked `currentTurn` ends with the turn it was placed in (Steady Aim: "on the current turn").
+      // #351 (§657): a `remove` marked `currentTurn` ends with the turn it was placed in (Steady Aim: "on the current turn").
       const removes = stepsOf(d, "remove");
       if ( removes.length && removalWaits({ turnKey, currentTurn: removes.some(s => s.currentTurn === true),
         placedOn: turnKey ? ((await fromUuid(d.effect ?? ""))?.getFlag?.(MODULE_ID, "placedOn") ?? null) : null }) ) return;

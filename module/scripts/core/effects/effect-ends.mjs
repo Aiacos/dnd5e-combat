@@ -29,7 +29,7 @@ export function effectEndsNow(when, turn={}) {
 }
 
 /**
- * #351: does a `remove` declared at the end of the bearer's turn wait for the next one? By default an effect the engine removes itself
+ * #351 (§657): does a `remove` declared at the end of the bearer's turn wait for the next one? By default an effect the engine removes itself
  * and that was placed during the turn now ending waits ("until the end of its NEXT turn", §42.2: Melf's Acid Arrow). A `remove` step
  * marked `currentTurn` ends with the very turn it was placed in ("on the current turn": Steady Aim, Moonlight Step).
  *
