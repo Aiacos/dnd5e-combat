@@ -178,7 +178,8 @@ import { registerImprovised } from "./runtime/improvised.mjs";
 import { registerArmorTraining } from "./runtime/armor-training.mjs";
 import { isNonLethal, setNonLethal, isKnockedOut } from "./adapter/knockout.mjs";
 import { describeRoutes, skippedRoutes } from "./runtime/router.mjs";
-import { testApi } from "./runtime/testing.mjs";
+// Test code (runtime/testing*.mjs) is loaded on the first api.mcp call, not here (wave C, journal §648).
+import { lazyTestApi } from "./runtime/test-loader.mjs";
 import { registerPointer, pendingTargeting } from "./ui/pointer.mjs";
 import { registerLifecycle, usageTargetingSource } from "./runtime/lifecycle.mjs";
 import { registerAmmo } from "./runtime/ammo.mjs";
@@ -290,7 +291,7 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
 const state = {
   active: false, reason: null, unitFactors: null, routes: describeRoutes, content: contentApi, statuses: statusesApi, reports: reportsApi, mastery: masteryApi,
   // §272 : la minuterie se lance aussi par le connecteur (`timer` : token de la scène affichée, secondes, libellé) — elle vit dans ui/.
-  mcp: Object.freeze({ ...testApi,
+  mcp: Object.freeze({ ...lazyTestApi,
     /** Lance chez tous les clients une minuterie de `seconds` s au-dessus du token `tokenId` de la scène affichée → `{ id }`. */
     timer: ({ tokenId, seconds=5, label="" }={}) => ({ id: startTimer({ token: canvas.tokens.get(tokenId)?.document, seconds, label }).id }),
     /** §542: the load-time summon permissions check, as at `ready` → `{ gaps, opened, windowId }` (the window opened, or not). */

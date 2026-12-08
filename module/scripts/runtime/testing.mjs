@@ -43,6 +43,7 @@ import { visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, co
 import { range, ready, burning, actionEnd, attackReasons, budget, cover, coverPreview, effectOrigins, enchant, endings, factions, heal, hurt, identify, verdict, contentTable, itemData, issues, naturalOne, overrideContent, perceived, portent, rollCheck, rollSave, saveChance, potionOptionsOf, flammable, scatter, sees, skillAid, skillAids, stats, stealth, use, sheetUse, masteries, masteryWindow, etherealWalls, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeItemEffect, concentrate, upkeep, stand, fortified, catalyst, grappleState , rangeCheck, attacksThisTurn } from "./testing-rules.mjs";
 import { placeRegionAt, rangedPlacement, chainCheck, tokenLight, damageTypes, owners, planning, storm, stormStrike, summonAt, wall, wallSide, castFromBar, summonCaptured } from "./testing-areas.mjs";
 import { logQuiet } from "./shared.mjs";
+import { BOOTED_AT } from "./test-loader.mjs";
 
 /** Ferme une fenêtre (un dialogue fermé vaut « non » : le déplacement mis en pause par le cœur se termine). */
 async function closeWindow({ id }) {
@@ -171,8 +172,7 @@ function perf({ limit=20, reset=false }={}) {
   return out;
 }
 
-/** Heure de chargement du code du moteur dans ce client : change à chaque rechargement. */
-const BOOTED_AT = Date.now();
+// BOOTED_AT lives in test-loader.mjs, loaded with the engine: this file is loaded later, on the first test call.
 
 /**
  * L'état du client qui exécute (le MJ du connecteur) : version et heure de chargement du moteur, et s'il est le MJ actif
