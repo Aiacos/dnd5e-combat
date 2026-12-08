@@ -148,13 +148,26 @@ export default {
             restrictions: { type: "weapon", allowMagical: true } } } },
         effects: [profile(sp, "Frost Edge (test)", "cold")] };
       const made = await actor.createEmbeddedDocuments("Item", [ignis, plain, spell]);
-      return { ignis: made[0].id, ignite: ia, plain: made[1].id, spell: made[2].id, spellActivity: sa };`,
+      return { ignis: made[0].id, ignite: ia, igniteProfile: ip, plain: made[1].id, spell: made[2].id, spellActivity: sa };`,
     { tokenId: fighter.id, swordId: sword });
     if ( ctx.expect(!!enchanted?.ignis && !!enchanted?.spell, "enchantment test items lent") ) {
       ctx.restore(() => script(`const a = canvas.tokens.get(args.t)?.actor; for ( const i of args.ids ) await a?.items.get(i)?.delete();`,
         { t: fighter.id, ids: [enchanted.ignis, enchanted.plain, enchanted.spell] }).catch(() => {}));
       try {
-        const self = await ctx.engine("enchant", { tokenId: fighter.id, itemId: enchanted.ignis, activityId: enchanted.ignite, targetItemId: enchanted.ignis });
+        // The enchantment as dnd5e creates it when an activity enchants its own item (activity/enchant.mjs `applyEnchantment`: a copy of the
+        // profile, transferred, its origin the activity). Not through the engine's self path: there the profile is switched on in place
+        // (runtime/spells/enchant.mjs, §435) and dnd5e does not apply its changes — the 1d4 would not be rolled at all (seen 2026-12-08).
+        const self = await script(`
+          const item = canvas.tokens.get(args.t)?.actor?.items.get(args.i);
+          const activity = item.system.activities.get(args.a);
+          const data = item.effects.get(args.p).toObject();
+          delete data._id;
+          Object.assign(data, { transfer: true, disabled: false, origin: activity.uuid });
+          data.system = { ...(data.system ?? {}), origin: { activity: activity.uuid, profile: args.p } };
+          data.flags = { ...(data.flags ?? {}), dnd5e: { ...(data.flags?.dnd5e ?? {}), enchantmentProfile: args.p } };
+          const [effect] = await item.createEmbeddedDocuments("ActiveEffect", [data]);
+          return { effectId: effect?.id ?? null, parts: item.system.activities.find(x => x.type === "attack")?.damage.parts.map(p => p.formula) };`,
+        { t: fighter.id, i: enchanted.ignis, a: enchanted.ignite, p: enchanted.igniteProfile });
         await pause(1500);
         rolls = await hit(enchanted.ignis);
         if ( ctx.expect(!!rolls, `Ignis greatsword ignited (${JSON.stringify(self)}): a hit`) ) {

@@ -6,11 +6,40 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { surgeOffered, spellSurge } from "../../core/damage/surge.mjs";
+import { enchantmentDamagePart, surgeOffered, spellSurge } from "../../core/damage/surge.mjs";
 import { contentOf } from "../content/content.mjs";
 import { askChoice } from "../engine/choices.mjs";
 import { usesHolderOf } from "../turn/uses.mjs";
 import { castOf } from "../spells/after-cast.mjs";
+import { originItemOf } from "../engine/facts.mjs";
+
+/**
+ * §654: the damage parts the weapon's active enchantments add, each with where the enchantment comes from (`self`): true when the
+ * weapon applied it to itself (its own activity, or its own profile switched on in place, runtime/spells/enchant.mjs §435), false
+ * when another item (a spell, a feature) did, null when its origin cannot be read. Read by Great Weapon Fighting
+ * (core/damage/surge.mjs `weaponOwnRolls`).
+ * @param {Item5e} item   The weapon.
+ * @returns {{formula: string, types: string[], self: boolean|null, effect: string}[]}
+ */
+export function weaponEnchantmentParts(item) {
+  const out = [];
+  for ( const effect of item?.effects ?? [] ) {
+    if ( (effect?.type !== "enchantment") || effect.disabled || effect.isSuppressed ) continue;
+    const ownProfile = effect.flags?.dnd5e?.enchantmentProfile === effect.id;
+    if ( (effect.isAppliedEnchantment === false) && !ownProfile ) continue;
+    let self = ownProfile ? true : null;
+    if ( self === null ) {
+      const origin = originItemOf(effect);
+      if ( origin ) self = (origin === item) || ((origin.id === item.id) && (origin.parent === item.parent));
+    }
+    for ( const change of effect.system?.changes ?? effect.changes ?? [] ) {
+      if ( !/(^|\.)damage\.parts$/.test(change?.key ?? "") ) continue;
+      const part = enchantmentDamagePart(change.value);
+      if ( part ) out.push({ ...part, self, effect: effect.name });
+    }
+  }
+  return out;
+}
 
 /**
  * The surge chosen for this damage roll, or null.
