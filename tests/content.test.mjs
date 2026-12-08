@@ -1077,7 +1077,7 @@ describe("§296 : repasse, lot C2 (« de votre choix », plafond, réserve)", as
 });
 
 describe("§298 : repasse, lot C3 (coût d'action et budget du tour)", async () => {
-  const { spendUse, checkUse, freshBudget } = await import("../module/scripts/core/turn/turn.mjs");
+  const { spendUse, checkUse, freshBudget, refundUse } = await import("../module/scripts/core/turn/turn.mjs");
   const own = { isOwnTurn: true, attacksPerAction: 3, turnKey: "1-0" };
   it("un sort à la place de deux attaques (Magie de guerre améliorée) en prend deux", () => {
     let b = freshBudget({ reactions: 1 });
@@ -1088,6 +1088,30 @@ describe("§298 : repasse, lot C3 (coût d'action et budget du tour)", async () 
     b = spendUse(b, spell, own);
     expect(b.attacks.used).toBe(3);
     expect(checkUse(b, { cost: "action", weaponAttack: true }, { isOwnTurn: true })).toContain("noAction");
+  });
+  it("§652 cap: one casting per feature in an Attack action — a second one is a forceable refusal", () => {
+    const cantrip = feature => ({ cost: "action", weaponAttack: true, attackCost: 1, spellInAttack: feature });
+    // The cantrip opens the Attack action (three attacks), the feature is recorded.
+    let b = spendUse(freshBudget({ reactions: 1 }), cantrip("bladesinger-extra-attack"), own);
+    expect(b.attacks).toEqual({ granted: 3, used: 1 });
+    expect(b.spellsInAttack).toEqual(["bladesinger-extra-attack"]);
+    // A second cantrip through the same feature: refused with its own reason, attacks left or not.
+    expect(checkUse(b, cantrip("bladesinger-extra-attack"), { isOwnTurn: true })).toEqual(["spellInAttackUsed"]);
+    // A weapon attack is fine (one cantrip and one attack).
+    expect(checkUse(b, { cost: "action", weaponAttack: true }, { isOwnTurn: true })).toEqual([]);
+    // Another feature's casting (Eldritch Knight 18: War Magic, then Improved War Magic) is its own replacement.
+    expect(checkUse(b, { ...cantrip("improved-war-magic"), attackCost: 2 }, { isOwnTurn: true })).toEqual([]);
+    // Forced: counted as an attack all the same.
+    b = spendUse(b, cantrip("bladesinger-extra-attack"), own);
+    expect(b.attacks.used).toBe(2);
+    // A new Attack action (Action Surge) starts with no casting.
+    const surged = spendUse({ ...freshBudget({ reactions: 1 }), action: 1, spellsInAttack: ["bladesinger-extra-attack"] },
+      { cost: "action", weaponAttack: true }, own);
+    expect(surged.spellsInAttack).toEqual([]);
+    // Cancelled before any roll: the casting is given back.
+    const before = spendUse(freshBudget({ reactions: 1 }), { cost: "action", weaponAttack: true }, own);
+    const after = spendUse(before, cantrip("war-magic"), own);
+    expect(refundUse(after, before, after).spellsInAttack).toEqual([]);
   });
   it("ouvert par le sort, l'action Attaquer garde ses autres attaques", () => {
     const b = spendUse(freshBudget({ reactions: 1 }), { cost: "action", weaponAttack: true, attackCost: 1 }, { ...own, attacksPerAction: 2 });

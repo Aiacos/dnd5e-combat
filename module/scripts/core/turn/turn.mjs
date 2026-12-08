@@ -47,6 +47,7 @@ export function freshBudget({ reactions=1 }={}) {
     onlyCantrips: null,   // §503 (B23) : après une capacité `afterUse.onlyCantrips` — { castTime, item } : plus de sort ce tour, sauf un sort mineur
     dashed: false, dashes: 0, disengaged: false, dodging: false, slotCast: false,   // §402 : `dashes`, les Foncer du tour
     lightAttack: false,
+    spellsInAttack: [],   // §652: the features (spellsInAttack) whose one casting replaced attacks in the current Attack action
     loadedFired: false,   // O5a (§339) : une arme à Chargement a tiré dans l'action Attaquer en cours (« un seul projectile par action »)   // §15.2 : une attaque d'arme Légère faite dans l'action Attaquer ouvre l'attaque de la main secondaire
     nickUsed: false,      // Coup double : l'attaque de la main secondaire, sans action Bonus, une fois par tour
     offhandUsed: false,   // §532: the Light property's extra attack (off-hand) was made this turn, with Nick or with the Bonus Action
@@ -95,6 +96,7 @@ export function zoneMoveCost(rule, activationType) {
  * @property {boolean} weaponAttack   Attaque d'arme ou à mains nues : relève de l'action Attaquer (attaques multiples).
  * @property {boolean} usesSpellSlot  Dépense un emplacement de sort (règle 2024 : un seul par tour).
  * @property {number} [attackCost]    §298 : attaques de l'action Attaquer que l'utilisation prend (défaut 1 ; Magie de guerre améliorée : 2).
+ * @property {string} [spellInAttack] §652: the feature (identifier) through which a spell replaces attacks — one casting per Attack action.
  * @property {boolean} [lightWeapon]  Arme à la propriété Légère.
  * @property {boolean} [offhand]      Attaque de la main secondaire (mode `offhand` de dnd5e) : coûte l'action Bonus.
  * @property {boolean} [nick]         Le combattant maîtrise la botte Coup double de cette arme.
@@ -149,7 +151,7 @@ function coveredByMultiattack(budget, request) {
  * @param {object} budget
  * @param {UseRequest} request
  * @param {{isOwnTurn: boolean}} context
- * @returns {Array<"notYourTurn"|"noAction"|"noBonus"|"noReaction"|"slotAlreadyCast"|"noLightAttack"|"lightExtraUsed"|"loading">}
+ * @returns {Array<"notYourTurn"|"noAction"|"noBonus"|"noReaction"|"slotAlreadyCast"|"noLightAttack"|"lightExtraUsed"|"loading"|"spellInAttackUsed">}
  */
 export function checkUse(budget, request, { isOwnTurn, turnKey=null }) {
   const issues = [];
@@ -160,6 +162,11 @@ export function checkUse(budget, request, { isOwnTurn, turnKey=null }) {
   if ( request.offhand && (budget.offhandUsed || budget.nickUsed) ) issues.push("lightExtraUsed");
   // O5a (§339) : Chargement — « un seul projectile quand vous utilisez une action […] pour tirer, quel que soit le nombre d'attaques ».
   if ( request.loading && budget.loadedFired && coveredByAttackAction(budget, request) ) issues.push("loading");
+  // §652: War Magic, Valor and Bladesinger's Extra Attack, Mystic Fighting Style — "in place of ONE of those attacks": one casting
+  // per feature in an Attack action. Forceable like every budget issue.
+  if ( request.spellInAttack && (budget.spellsInAttack ?? []).includes(request.spellInAttack) && coveredByAttackAction(budget, request) ) {
+    issues.push("spellInAttackUsed");
+  }
   // Un geste que l'intention déclare gratuit (§16.27 : un rayon enchaîné, un rebond) ne demande rien — ni action, ni tour, ni emplacement.
   if ( request.cost === "free" ) return issues;
   const cost = effectiveCost(budget, request);
@@ -224,6 +231,7 @@ export function spendUse(budget, request, { isOwnTurn, attacksPerAction, turnKey
   else if ( coveredByAttackAction(budget, request) ) {
     next.attacks.used += (request.attackCost ?? 1);
     if ( request.loading ) next.loadedFired = true;
+    if ( request.spellInAttack ) next.spellsInAttack = [...(budget.spellsInAttack ?? []), request.spellInAttack];
   }
   // §157 : l'action limitée de Hâte — une seule attaque, même avec Attaque supplémentaire.
   else if ( coveredByLimitedAction(budget, request) ) {
@@ -237,6 +245,8 @@ export function spendUse(budget, request, { isOwnTurn, attacksPerAction, turnKey
     if ( request.cost === "action" ) next.loadedFired = !!(request.loading && request.weaponAttack);
     if ( request.weaponAttack && (request.cost === "action") && !budget.multi ) {
       next.attacks = { granted: Math.max(1, attacksPerAction), used: Math.min(Math.max(1, attacksPerAction), request.attackCost ?? 1) };
+      // §652: a new Attack action (Action Surge) starts with no casting in it.
+      next.spellsInAttack = request.spellInAttack ? [request.spellInAttack] : [];
     }
   }
   if ( request.usesSpellSlot && isOwnTurn ) next.slotCast = true;
@@ -266,6 +276,14 @@ export function refundUse(current, before, after) {
   if ( (after.attacks?.granted !== before.attacks?.granted) && (next.attacks.used === 0) ) next.attacks.granted = before.attacks?.granted ?? 0;
   for ( const flag of ["slotCast", "nickUsed", "offhandUsed", "lightAttack", "fleetStep"] ) if ( !before[flag] && after[flag] ) next[flag] = false;
   if ( before.fleetStep && !after.fleetStep ) next.fleetStep = true;   // §236 : le Pas du vent offert est rendu
+  // §652: the casting given back leaves the Attack action (the Attack action it opened is closed above).
+  if ( JSON.stringify(after.spellsInAttack ?? []) !== JSON.stringify(before.spellsInAttack ?? []) ) {
+    const given = (after.spellsInAttack ?? []).at(-1);
+    const kept = [...(current.spellsInAttack ?? [])];
+    const at = kept.lastIndexOf(given);
+    if ( at >= 0 ) kept.splice(at, 1);
+    next.spellsInAttack = (next.attacks.used === 0) ? (before.spellsInAttack ?? []) : kept;
+  }
   // M1 : l'utilisation rendue sort des Attaques multiples ; si c'est elle qui les avait ouvertes et qu'il n'en reste rien, on les referme.
   if ( after.multi && (JSON.stringify(after.multi) !== JSON.stringify(before.multi)) && current.multi ) {
     const added = after.multi.used.at(-1);
