@@ -31,6 +31,7 @@ import { contentOf } from "../content/content.mjs";
 import { spellClassOf } from "../spells/spell-class.mjs";
 import { weaponKind } from "./facts.mjs";
 import { retypeOffers } from "../../core/spells/retype.mjs";
+import { asHealing } from "../../core/health/healing-types.mjs";
 
 // §279 : déplacé dans facts.mjs (fait `activity.weaponKind`) ; réexporté pour les appelants existants.
 export { weaponKind };
@@ -101,7 +102,20 @@ export function readDamageMessage(message) {
     value: Math.max(0, roll.total)
   }));
   const extra = all.filter(isCriticalExtra);
-  return { origin: originOf(message), activity, damages: aggregate(rolls), ...(extra.length ? { critical: aggregate(extra) } : {}) };
+  // Core#353 (§659): a heal's roll (message type "healing", activity/heal.mjs `rollDamage`) is healing whatever type its data carries.
+  const healing = (message.type === "healing") ? asHealingParts(aggregate(rolls), message) : null;
+  return { origin: originOf(message), activity, damages: healing ?? aggregate(rolls), ...(extra.length ? { critical: aggregate(extra) } : {}) };
+}
+
+/**
+ * Core#353 (§659): the parts of a heal with healing types (core/health/healing-types.mjs) — D&D Beyond Importer writes `tempHP`, which
+ * dnd5e's `applyDamage` would subtract as damage. Logged once per message when a type is corrected.
+ */
+function asHealingParts(parts, message=null) {
+  const { parts: out, corrected } = asHealing(parts, Object.keys(CONFIG.DND5E.healingTypes ?? {}));
+  if ( corrected.length ) console.warn(`${MODULE_ID} | ${message?.system?.activity?.name ?? "heal"}: healing type ${corrected.map(c =>
+    `"${c.from ?? ""}" read as "${c.to}"`).join(", ")} (not a dnd5e healing type)`);
+  return out;
 }
 
 /** #269 (§545): a roll of extra critical dice, added to the damage message for the Critical Hit targets only. */
@@ -489,7 +503,7 @@ export async function maximizedHealing(damageMessage, { critical=false }={}) {
     const type = roll.options?.type ?? "healing";
     out.push({ type, value: max.total, properties: new Set(roll.options?.properties ?? []) });
   }
-  return out;
+  return (damageMessage?.type === "healing") ? asHealingParts(out, damageMessage) : out;
 }
 
 /** Restaure des PV consignés dans le journal d'une résolution. */
