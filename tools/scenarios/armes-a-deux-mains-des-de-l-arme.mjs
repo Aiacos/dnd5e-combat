@@ -1,5 +1,5 @@
 /**
- * Great Weapon Fighting raises every die written on the weapon's own sheet, and only those (§653, reported on Discord by Ceddy:
+ * Great Weapon Fighting raises every die written on the weapon's own sheet, and only those (§654, reported on Discord by Ceddy:
  * a greataxe with an extra 1d4 lightning and 1d4 thunder). Monde `dnd-6`, Arène de test: Guerrier, Bandit (300 HP).
  * The Fighter is lent the Great Weapon Fighting feat and a copy of his greatsword whose attack activity carries two extra damage
  * parts (1d4 lightning, 1d4 thunder). Checks:
@@ -14,7 +14,7 @@ const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "Great Weapon Fighting — the weapon's own extra dice raised, a spell's dice left alone (§653)",
+  name: "Great Weapon Fighting — the weapon's own extra dice raised, a spell's dice left alone (§654)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();

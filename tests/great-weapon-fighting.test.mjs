@@ -1,5 +1,5 @@
 /**
- * §653: Great Weapon Fighting raises the dice written on the weapon's own sheet (its attack activity's damage parts), never the
+ * §654: Great Weapon Fighting raises the dice written on the weapon's own sheet (its attack activity's damage parts), never the
  * dice another feature or spell adds, nor a part added by an enchantment (left as before, a question for the user).
  */
 import { describe, it, expect } from "vitest";
@@ -10,7 +10,7 @@ const lightning = { formula: "1d4", types: ["lightning"] };
 const thunder = { formula: "1d4", types: ["thunder"] };
 const roll = (types, extra={}) => ({ parts: ["1d4"], options: { types }, ...extra });
 
-describe("weaponOwnRolls (§653)", () => {
+describe("weaponOwnRolls (§654)", () => {
   it("the base die and every extra part of the weapon", () => {
     const rolls = [roll(["slashing"], { base: true }), roll(["lightning"]), roll(["thunder"])];
     expect(weaponOwnRolls([base, lightning, thunder], rolls)).toEqual([0, 1, 2]);

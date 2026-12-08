@@ -88,7 +88,7 @@ la sélection sans rien jouer.
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
-| `armes-a-deux-mains-des-de-l-arme` |  | §653 | the weapon's own extra dice raised, a spell's dice left alone (§653) |
+| `armes-a-deux-mains-des-de-l-arme` |  | §654 | the weapon's own extra dice raised, a spell's dice left alone (§654) |
 | `armes-de-sort-mains-pleines` |  | §641 §640 §567 §76 | Spell weapons chained with both hands full: the new one takes the hand of the one put away and inherits its object (Core §641, §640, §567, Combat UI §76) |
 | `armes-de-sort` |  | §16.41 | Lame de feu, Arme élémentaire |
 | `armure-sans-formation` |  | §214 | Désavantage Force/Dextérité, pas de sorts, bouclier sans bonus |

@@ -57,7 +57,7 @@ function onPreRollDamage(config, dialog, message) {
   const melee = (activity.attack?.type?.value === "melee") && !mode.startsWith("thrown");
   // Arcana lot 9: only the style itself (`true`) — the spell form of the key (Erupting Spellpower) is asked before a spell's damage.
   if ( melee && Array.from(actor.items ?? []).some(i => weaponStyle(contentOf(i).entry?.greatWeaponFighting)) && (props?.has("two") || (props?.has("ver") && (mode === "twoHanded"))) ) {
-    // §653: every part written on the weapon's attack activity (its base die and its own extra dice), only its own formula
+    // §654: every part written on the weapon's attack activity (its base die and its own extra dice), only its own formula
     // (`parts[0]`): bonuses appended to it and the rolls other features push stay as they are.
     const parts = Array.from(activity.damage?.parts ?? []).map(p => ({ base: !!p.base, enchantment: !!p.enchantment,
       formula: p.formula ?? "", types: Array.from(p.types ?? []) }));

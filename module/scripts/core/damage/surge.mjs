@@ -2,7 +2,7 @@
  * The "1 or 2 counts as 3" damage dice (content key `greatWeaponFighting`). Pure.
  *
  *  - `greatWeaponFighting: true` — the Great Weapon Fighting style: the weapon's dice of a melee attack with a two-handed (or
- *    versatile, held in two hands) weapon (runtime/characters/fighter.mjs). §653: every damage part written on the weapon's attack
+ *    versatile, held in two hands) weapon (runtime/characters/fighter.mjs). §654: every damage part written on the weapon's attack
  *    activity counts (its base die and any extra part, e.g. a magic weapon's own 1d4 lightning), never the dice another feature or
  *    spell adds (their own rolls, or bonuses appended to a part), nor a part an enchantment adds (`weaponOwnRolls`).
  *  - Arcana lot 9, the spell form `{ spells: "slot", uses?, status? }` (Boon of Erupting Spellpower, Spell Overload): offered to the
@@ -16,7 +16,7 @@ import { isId, isObject } from "../content/shared.mjs";
 export const minThree = part => String(part).replace(/(\d*d\d+)(?![\dmrxk])/g, "$1min3");
 
 /**
- * §653: which damage rolls of a weapon attack come from the weapon's own sheet. dnd5e builds one roll per damage part of the
+ * §654: which damage rolls of a weapon attack come from the weapon's own sheet. dnd5e builds one roll per damage part of the
  * activity, in order, and drops a part that yields no formula (data/activity/base-activity.mjs `getDamageConfig`); the base part
  * is flagged `base`, a part added by an enchantment `enchantment` (data/active-effect/enchantment.mjs). Rolls pushed after them
  * (Hunter's Mark, Sneak Attack, a smite…) are never the weapon's.
