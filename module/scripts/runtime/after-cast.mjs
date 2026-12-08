@@ -10,10 +10,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../core/spells/after-cast.mjs";
-import { castOf, afterCastCandidates } from "../adapter/after-cast.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { usesLeftFor } from "../adapter/inspiration.mjs";
+import { castOf, afterCastCandidates } from "../adapter/spells/after-cast.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { usesLeftFor } from "../adapter/characters/inspiration.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";

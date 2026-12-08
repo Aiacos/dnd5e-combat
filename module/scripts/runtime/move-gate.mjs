@@ -3,14 +3,14 @@
  * objets pilotés. Extrait de runtime/actions.mjs.
  */
 
-import { barrierCrossed } from "../adapter/barriers.mjs";
-import { isEthereal, etherealWallBetween } from "../adapter/plane.mjs";
+import { barrierCrossed } from "../adapter/areas/barriers.mjs";
+import { isEthereal, etherealWallBetween } from "../adapter/vision/plane.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { combatantFor, distanceBetween, positionOf, readBudget, writeBudget } from "../adapter/turn.mjs";
-import { pilotOf, summonerToken, groupTokens } from "../adapter/pilot.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { continuedFlags, walkOptions } from "../adapter/movement.mjs";
-import { fearSources, leashesOf } from "../adapter/conditions.mjs";
+import { combatantFor, distanceBetween, positionOf, readBudget, writeBudget } from "../adapter/turn/turn.mjs";
+import { pilotOf, summonerToken, groupTokens } from "../adapter/summons/pilot.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { continuedFlags, walkOptions } from "../adapter/movement/movement.mjs";
+import { fearSources, leashesOf } from "../adapter/effects/conditions.mjs";
 import { movesCloser } from "../core/effects/conditions.mjs";
 import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { scatterStop } from "./scatter.mjs";
@@ -18,7 +18,7 @@ import { levelAtLeast } from "./levels.mjs";
 import { loc, log } from "./shared.mjs";
 import { askAnyway } from "./turn.mjs";
 import { forcedKey } from "../core/engine/forced.mjs";
-import { windwardCost } from "../adapter/windward.mjs";
+import { windwardCost } from "../adapter/movement/windward.mjs";
 import { isGrappled, movementCap, occupiedAt, pilotMove } from "./actions.mjs";
 
 /* -------------------------------------------- */

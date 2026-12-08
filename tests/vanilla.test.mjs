@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { isVanilla, concernsVanilla, markPending, clearPending, isPending, resetVanilla, PENDING_MS } from "../module/scripts/adapter/vanilla-state.mjs";
+import { isVanilla, concernsVanilla, markPending, clearPending, isPending, resetVanilla, PENDING_MS } from "../module/scripts/adapter/table/vanilla-state.mjs";
 
 const ID = "dnd5e-combat";
 const flagged = (extra={}) => ({ flags: { [ID]: { vanilla: true } }, ...extra });

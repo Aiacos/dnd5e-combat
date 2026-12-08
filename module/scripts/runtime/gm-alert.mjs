@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { esc, log, loc, viaActiveGM } from "./shared.mjs";
 

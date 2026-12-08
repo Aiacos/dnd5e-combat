@@ -38,13 +38,13 @@ import { RECIPES, RECIPES_VERSION, FACTS, FACT_ARG_OPTIONS, FIELD_KINDS, FIRST_F
 import { CONTENT, SHIPPED, registerTable, unregisterTable, registeredTables, registerSources, registeredSources,
   registerAliases, registeredAliases } from "../content/index.mjs";
 import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, setWorldOverride, contentOf, inspect,
-  identifierOf } from "../adapter/content.mjs";
-import { verdictOf } from "../adapter/verdict.mjs";
+  identifierOf } from "../adapter/content/content.mjs";
+import { verdictOf } from "../adapter/content/verdict.mjs";
 import { readText } from "../core/text/spell-text.mjs";
 import { readStatBlock } from "../core/text/statblock.mjs";
 import { readsText } from "../core/text/npc-feature.mjs";
-import { readingOf, textFingerprintOf } from "../adapter/reading.mjs";
-import { buildSpellIndex, stampScroll } from "../adapter/scrolls.mjs";
+import { readingOf, textFingerprintOf } from "../adapter/content/reading.mjs";
+import { buildSpellIndex, stampScroll } from "../adapter/items/scrolls.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 
@@ -152,7 +152,7 @@ export const contentApi = Object.freeze({
   identifierOf,
   inspect,
   /**
-   * `verdict(item)`: what the engine reads for an item, layer by layer, and who brings each rule (adapter/verdict.mjs). It says
+   * `verdict(item)`: what the engine reads for an item, layer by layer, and who brings each rule (adapter/content/verdict.mjs). It says
    * what is declared, never that it was played.
    */
   verdict: verdictOf,
@@ -231,7 +231,7 @@ export const contentApi = Object.freeze({
 });
 
 export function registerContent() {
-  // `onChange` : sur chaque client, quand le MJ écrit la surcouche — ce qui en a été lu est oublié (adapter/content.mjs).
+  // `onChange` : sur chaque client, quand le MJ écrit la surcouche — ce qui en a été lu est oublié (adapter/content/content.mjs).
   game.settings.register(MODULE_ID, OVERRIDES_SETTING, { scope: "world", config: false, type: Object, default: {},
     onChange: () => forgetWorldOverrides() });
   route("preCreateItem", (item, data) => checkItemFlags(item, data), { cancellable: true, label: "content: flags on creation" });

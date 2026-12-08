@@ -9,26 +9,26 @@ import { MODULE_ID } from "../../constants.mjs";
 import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
-import { basicActionData } from "../../adapter/basics.mjs";
-import { scrollSpellOf } from "../../adapter/scrolls.mjs";
+import { basicActionData } from "../../adapter/turn/basics.mjs";
+import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
 import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
 import { DDB_IMPORTER, importerErrors, importerOf } from "../../core/diagnostic/importer.mjs";
-import { referenceReader, retranslationOf, applyRetranslation } from "../../adapter/retranslate.mjs";
-import { contentOf } from "../../adapter/content.mjs";
-import { dataFixPlanOf, applyDataFixes } from "../../adapter/data-fixes.mjs";
+import { referenceReader, retranslationOf, applyRetranslation } from "../../adapter/support/retranslate.mjs";
+import { contentOf } from "../../adapter/content/content.mjs";
+import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";
 import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
 import { withDataFixes } from "../../core/content/data-fixes.mjs";
-import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/antimagic.mjs";
+import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/spells/antimagic.mjs";
 import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment }
   from "../../core/diagnostic/phb-update.mjs";
 import { spellDuplicates } from "../../core/diagnostic/spell-duplicates.mjs";
 import { missingModifications, modifyOrigin } from "../../core/diagnostic/modify-item.mjs";
 import { summonGaps } from "../../core/summons/summon-permissions.mjs";
-import { summonFacts } from "../../adapter/summon-permissions.mjs";
+import { summonFacts } from "../../adapter/summons/summon-permissions.mjs";
 import { brokenSourceLinks } from "../../core/diagnostic/source-links.mjs";
 import { invalidEffectIds, hasInvalidEffects } from "../../core/diagnostic/invalid-effects.mjs";
 import { unknownStatusEffects } from "../../core/effects/statuses.mjs";
-import { isKnownStatus, actorEffectHolders } from "../../adapter/statuses.mjs";
+import { isKnownStatus, actorEffectHolders } from "../../adapter/effects/statuses.mjs";
 
 /**
  * §202 : les effets d'une référence du compendium, prêts à recopier — un effet au nom d'origine (anglais) de l'objet prend le nom

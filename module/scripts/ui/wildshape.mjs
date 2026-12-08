@@ -4,7 +4,7 @@
  * filtré comme le profil de l'activité (`TransformActivity#queryActor`). L'interface demande ; runtime/wildshape.mjs lance.
  */
 
-import { knownForms, setKnownForms, formInfo, formRefusedBy } from "../adapter/wildshape.mjs";
+import { knownForms, setKnownForms, formInfo, formRefusedBy } from "../adapter/characters/wildshape.mjs";
 import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 
 const crText = cr => (cr === 0.125) ? "1/8" : (cr === 0.25) ? "1/4" : (cr === 0.5) ? "1/2" : String(cr ?? "?");

@@ -5,7 +5,7 @@ import { RECIPES, RECIPES_VERSION, FACTS, FIELD_KINDS, FIRST_FIELD_KINDS, PUBLIC
 import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 // Les faits que l'adaptateur fournit : relus dans sa source (il touche à Foundry, on ne l'importe pas ici).
-const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
+const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
 const facts = Object.fromEntries(ADAPTER_FACTS.map(k => [k, true]));
 const lang = l => JSON.parse(readFileSync(new URL(`../module/lang/${l}.json`, import.meta.url), "utf8"));

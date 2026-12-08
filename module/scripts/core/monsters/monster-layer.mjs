@@ -1,6 +1,6 @@
 /**
  * K1 à K12 (SPEC §322–§334) : la couche « texte » d'une capacité de PNJ, assemblée à partir des lecteurs de `core/monsters/monster-text.mjs`.
- * Sortie de `adapter/content.mjs` (`textLayer`) le 2026-11-15 (§460) pour que l'ATLAS (`tools/atlas.mjs`) calcule exactement ce que le
+ * Sortie de `adapter/content/content.mjs` (`textLayer`) le 2026-11-15 (§460) pour que l'ATLAS (`tools/atlas.mjs`) calcule exactement ce que le
  * moteur joue sur une créature, sans Foundry : l'adaptateur lui donne l'item vivant, l'ATLAS la donnée brute du compendium.
  *
  * Pur : des chaînes et des objets simples.

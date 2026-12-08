@@ -2,7 +2,7 @@
  * §195 : les vitesses qu'un item donne sans effet dans ses données (`grantsSpeeds`, content/ — Athlète : « une vitesse d'escalade égale à
  * votre Vitesse »). Le MJ actif tient sur l'acteur un effet par item (drapeau `flags.dnd5e-combat.speedGrant` = l'id de l'item, origine =
  * l'item), de la même forme que les capacités de dnd5e qui donnent une vitesse (`system.attributes.movement.<vitesse>`, `upgrade`,
- * phase `initial` : Ailes draconiques, adapter/altitude.mjs) : créé quand l'item arrive, réécrit quand la Vitesse de base change, retiré
+ * phase `initial` : Ailes draconiques, adapter/movement/altitude.mjs) : créé quand l'item arrive, réécrit quand la Vitesse de base change, retiré
  * avec l'item. Un équipement ne la donne que porté (et harmonisé s'il le demande : Pantoufles d'araignée, Cape d'arachnide). La vitesse
  * d'escalade devient ainsi une vraie vitesse pour dnd5e (coût ×1, `walkFallback`) et pour le moteur
  * (`climbingOf(token).native`). Rien n'est écrit sur l'item.
@@ -16,7 +16,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { grantedSpeedChanges, sameSpeedChanges } from "../core/movement/climb.mjs";
 import { concentrationLimitChanges } from "../core/spells/concentration.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { loc, log } from "./shared.mjs";

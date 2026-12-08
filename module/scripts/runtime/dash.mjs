@@ -4,15 +4,15 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { committedPosition, distanceBetween, usageTokenOf } from "../adapter/turn.mjs";
+import { committedPosition, distanceBetween, usageTokenOf } from "../adapter/turn/turn.mjs";
 import { straightCells } from "../core/movement/dash.mjs";
-import { describeTarget } from "../adapter/areas.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { transposeOf } from "../adapter/pilot.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { walk, cellOf } from "../adapter/movement.mjs";
-import { canSeePoint, isVisionAvailable } from "../adapter/vision.mjs";
+import { describeTarget } from "../adapter/areas/areas.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { transposeOf } from "../adapter/summons/pilot.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { walk, cellOf } from "../adapter/movement/movement.mjs";
+import { canSeePoint, isVisionAvailable } from "../adapter/vision/vision.mjs";
 import { loc, notice, log } from "./shared.mjs";
 import { occupiedAt } from "./actions.mjs";
 import { relaunchUse } from "./relaunch.mjs";

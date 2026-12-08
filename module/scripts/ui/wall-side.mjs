@@ -4,7 +4,7 @@
  * n'est pas). L'interface demande ; runtime/wall-side.mjs écrit, par le MJ actif.
  */
 
-import { wallSideRuleOf, wallGeometryOf } from "../adapter/wall-side.mjs";
+import { wallSideRuleOf, wallGeometryOf } from "../adapter/areas/wall-side.mjs";
 import { flipWallSide } from "../runtime/wall-side.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";

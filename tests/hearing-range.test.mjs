@@ -1,5 +1,5 @@
 /**
- * Réglage `hearingRange` lu sur un acteur (adapter/hearing.mjs) : vide — pas de portée, la règle officielle ; sinon la formule,
+ * Réglage `hearingRange` lu sur un acteur (adapter/vision/hearing.mjs) : vide — pas de portée, la règle officielle ; sinon la formule,
  * en pieds, avec les données de jet de l'acteur, convertie à l'unité de la scène et relue quand la fiche change.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
@@ -31,7 +31,7 @@ beforeAll(async () => {
       return Function(`return (${text});`)();
     }
   };
-  ({ hearingRangeOf, clearHearingRanges } = await import("../module/scripts/adapter/hearing.mjs"));
+  ({ hearingRangeOf, clearHearingRanges } = await import("../module/scripts/adapter/vision/hearing.mjs"));
 }, 60000);
 
 beforeEach(() => { formula = ""; evaluated = 0; clearHearingRanges(); });

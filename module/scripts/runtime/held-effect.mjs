@@ -5,9 +5,9 @@
 
 import { STEPS } from "../core/engine/action.mjs";
 import { supersededEffects, endsHeldEffect } from "../core/characters/held-effect.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { comesFromItemEffect } from "../adapter/triggers.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { comesFromItemEffect } from "../adapter/engine/triggers.mjs";
 import { log } from "./shared.mjs";
 
 /** Les effets de la scène posés depuis cet effet de cet item. */

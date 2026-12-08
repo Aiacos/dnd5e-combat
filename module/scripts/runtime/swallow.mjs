@@ -17,18 +17,18 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { swallowDamageNow, mustRegurgitateSave, enteredSpaces, fitsSize } from "../core/monsters/swallow.mjs";
-import { swallowAgainst, resaveAgainst } from "../adapter/areas.mjs";
-import { grappleEffectsOf, grapplerOf, actorOfEffect } from "../adapter/grapple.mjs";
+import { swallowAgainst, resaveAgainst } from "../adapter/areas/areas.mjs";
+import { grappleEffectsOf, grapplerOf, actorOfEffect } from "../adapter/attack/grapple.mjs";
 import {
   swallowedBy, swallowedIn, swallowerOf, swallowedTokenOf, swallowItemOf, swallowOf, placeInside, carrySwallowed, release,
   releasing, moveOut, footprint, englishNameOf, swallowerTokenFor
-} from "../adapter/swallow.mjs";
-import { committedPosition, turnKeyAt } from "../adapter/turn.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
+} from "../adapter/monsters/swallow.mjs";
+import { committedPosition, turnKeyAt } from "../adapter/turn/turn.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 import { askAnyway } from "./turn.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
 const turnKey = combat => (combat?.started ? `${combat.id}.${combat.round}.${combat.turn}` : "hors-combat");

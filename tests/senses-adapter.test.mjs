@@ -1,5 +1,5 @@
 /**
- * Sens déclarés lus sur les acteurs (adapter/senses.mjs) : par la possession d'un item, par un effet qu'il a posé, depuis le
+ * Sens déclarés lus sur les acteurs (adapter/vision/senses.mjs) : par la possession d'un item, par un effet qu'il a posé, depuis le
  * contenu qu'un autre module enregistre ; protections portées par la cible.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
@@ -39,7 +39,7 @@ beforeAll(async () => {
   const movementUnits = { ft: { conversion: 1 }, m: { conversion: 3.28084 } };
   globalThis.CONFIG = { DND5E: { movementUnits }, specialStatusEffects: {}, queries: {} };
   ({ declaredSensesOf, detectionWardsOf, sensedBy, detectedTypesOf, mutedSensesOf, forgetSenses }
-    = await import("../module/scripts/adapter/senses.mjs"));
+    = await import("../module/scripts/adapter/vision/senses.mjs"));
 }, 60000);
 
 const PACK = "test-pack";
@@ -246,9 +246,9 @@ describe("contenu livré : Détection de la magie", () => {
   beforeAll(async () => {
     ({ CONTENT } = await import("../module/scripts/content/index.mjs"));
     ({ validateEntry } = await import("../module/scripts/core/content/entry.mjs"));
-    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content.mjs"));
+    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content/content.mjs"));
     ({ senseVerdict } = await import("../module/scripts/core/vision/senses.mjs"));
-    ({ carriesMagic } = await import("../module/scripts/adapter/facts.mjs"));
+    ({ carriesMagic } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   it("l'entrée : une aura à 30 ft, par l'effet du sort, une divination, sur qui porte de la magie", () => {
     const entry = CONTENT["detect-magic"];
@@ -286,9 +286,9 @@ describe("contenu livré : sorts et pouvoirs qui déclarent un sens ou une prote
   let CONTENT, factsFor, validateEntry, KNOWN_FACTS;
   beforeAll(async () => {
     ({ CONTENT } = await import("../module/scripts/content/index.mjs"));
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
     ({ validateEntry } = await import("../module/scripts/core/content/entry.mjs"));
-    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content.mjs"));
+    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content/content.mjs"));
   });
   const SENSES = ["detect-evil-and-good", "detect-poison-and-disease", "detect-thoughts", "channel-divinity-paladin",
     "channel-divinity"];

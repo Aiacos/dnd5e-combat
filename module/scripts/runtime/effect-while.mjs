@@ -10,8 +10,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { effectHolds, sameChanges } from "../core/characters/feats.mjs";
-import { effectFacts, boostedAbilityOf } from "../adapter/effect-while.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { effectFacts, boostedAbilityOf } from "../adapter/characters/effect-while.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";

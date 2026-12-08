@@ -8,7 +8,7 @@
  *  - la consommation, si demandée : `activity.consume` de dnd5e (mixin.mjs:328), comme une utilisation ;
  *  - la concentration, si demandée et si le sort l'exige : `Actor5e#beginConcentrating` (actor.mjs:1091) ;
  *  - une carte « Correction du MJ » (message `usage` : dnd5e y retrouve l'activité, le niveau et la concentration), chuchotée au MJ
- *    sauf case cochée ; le routeur la saute (`flags["dnd5e-combat"].correction`, adapter/vanilla-state.mjs) ;
+ *    sauf case cochée ; le routeur la saute (`flags["dnd5e-combat"].correction`, adapter/table/vanilla-state.mjs) ;
  *  - par cible : l'issue choisie — attaque touchée (défaut), critique ou ratée ; sauvegarde ratée (défaut) ou réussie ;
  *  - les dégâts : aucun, au maximum, au minimum ou lancés (`getDamageConfig`, base-activity.mjs:839, puis `DamageRoll#evaluate`
  *    avec `maximize` / `minimize` du cœur), moitié ou rien sur une sauvegarde réussie selon `damage.onSave`, appliqués par
@@ -22,8 +22,8 @@
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { applyEffectsToToken } from "../adapter/apply-effects.mjs";
-import { areaRulesOf, isInstantaneous } from "../adapter/areas.mjs";
+import { applyEffectsToToken } from "../adapter/engine/apply-effects.mjs";
+import { areaRulesOf, isInstantaneous } from "../adapter/areas/areas.mjs";
 import { route } from "./router.mjs";
 import { log, loc, esc } from "./shared.mjs";
 

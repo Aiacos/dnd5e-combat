@@ -15,10 +15,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { coatingCandidates, coatingApplies } from "../core/items/coating.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { enchantedBy } from "../adapter/usage.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { tokenOnViewedScene } from "../adapter/vision.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { enchantedBy } from "../adapter/engine/usage.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { tokenOnViewedScene } from "../adapter/vision/vision.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
 

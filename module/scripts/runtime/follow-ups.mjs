@@ -8,10 +8,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { strikeAgainst } from "../adapter/areas.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { weaponKind } from "../adapter/facts.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { strikeAgainst } from "../adapter/areas/areas.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { weaponKind } from "../adapter/engine/facts.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc } from "./shared.mjs";

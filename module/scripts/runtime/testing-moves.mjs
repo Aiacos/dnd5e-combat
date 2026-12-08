@@ -6,16 +6,16 @@
 import { MODULE_ID } from "../constants.mjs";
 import { afterTeleportOptions } from "./teleport-options.mjs";
 import { carryPassengers, choosePassengers } from "./passengers.mjs";
-import { planPath, stairsOf, stairsDestinations, stopWalking } from "../adapter/movement.mjs";
-import { combatantFor, readBudget, movementOf } from "../adapter/turn.mjs";
+import { planPath, stairsOf, stairsDestinations, stopWalking } from "../adapter/movement/movement.mjs";
+import { combatantFor, readBudget, movementOf } from "../adapter/turn/turn.mjs";
 import { setDoorOpen, doorState, pickLock, forceDoor, unlockWithKey, lockEntriesFor, handleLockQuery, DOOR_UNLOCKED_HOOK, NOISE_HOOK, LOCK_ATTEMPT_HOOK } from "./doors.mjs";
-import { triesOf } from "../adapter/locks.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { jumpOptionsOf } from "../adapter/jump.mjs";
+import { triesOf } from "../adapter/movement/locks.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { jumpOptionsOf } from "../adapter/movement/jump.mjs";
 import { jumpTo, moveTo, movementCap, selfTeleportOf, teleportTo, afterTeleport, teleportClick, dashStrike, dashTargets, dashProblem, dashLimit, lineDashOf, transpose as transposeIntent, takeStairs as takeStairsIntent, gapCells, verticalGapCells, tooHighFor, reachCells, basicAttack, rangeStatus, engage, approach } from "./actions.mjs";
 import { dismissFamiliar, recallFamiliar, recallRefusal, canPocket, canRecall } from "./familiar.mjs";
-import { pocketOf, isFamiliarToken, emptyPocket } from "../adapter/familiar.mjs";
-import { basicActionOf } from "../adapter/basics.mjs";
+import { pocketOf, isFamiliarToken, emptyPocket } from "../adapter/summons/familiar.mjs";
+import { basicActionOf } from "../adapter/turn/basics.mjs";
 import { leaderOf, followersOf, follow as followIntent, unfollow as unfollowIntent } from "./follow.mjs";
 import { dismount, mountIssues, mountState, mountUp } from "./mount.mjs";
 import { opportunityThreats, lastOpportunityMisses } from "./reactions.mjs";
@@ -24,13 +24,13 @@ import { cellArg, finite, gmOnly, positionJson, viewedToken, waypointOf, windows
 import { budget } from "./testing-rules.mjs";
 import { wall } from "./testing-areas.mjs";
 import { hoistOnto, grabEdge, startClimb, dropDown as dropDownIntent, canClimb, climbRoom, canClimbCeiling, climbToCeiling, ceilingRoom, canClimbDown, climbDown as climbDownIntent, descentRoom, climbStateOf, climbHoldsAt, climbToward as climbTowardIntent } from "./climb.mjs";
-import { wallsNear, isClimbing, isOnCeiling, climbingOf, climbRules, canWalkCeilings, ceilingPerchFor, FLIP_FLAG, inSlipperyZone, canWalkCeilingsAt, acrobaticFor, ledgesOf, edgesBelowOf, climbFallReasonFor } from "../adapter/climb.mjs";
+import { wallsNear, isClimbing, isOnCeiling, climbingOf, climbRules, canWalkCeilings, ceilingPerchFor, FLIP_FLAG, inSlipperyZone, canWalkCeilingsAt, acrobaticFor, ledgesOf, edgesBelowOf, climbFallReasonFor } from "../adapter/movement/climb.mjs";
 import { speedGrantEffects } from "./speed-grants.mjs";
 import { flightChoiceOf, flightEntries, takeFlight } from "./altitude.mjs";
-import { boundsUnder, isAirborne, speedsOf } from "../adapter/altitude.mjs";
-import { pilotOf } from "../adapter/pilot.mjs";
-import { isEthereal } from "../adapter/plane.mjs";
-import { MODE_STATUSES } from "../adapter/conditions.mjs";
+import { boundsUnder, isAirborne, speedsOf } from "../adapter/movement/altitude.mjs";
+import { pilotOf } from "../adapter/summons/pilot.mjs";
+import { isEthereal } from "../adapter/vision/plane.mjs";
+import { MODE_STATUSES } from "../adapter/effects/conditions.mjs";
 
 /** Les escaliers et échelles de la scène, avec les cases qu'ils couvrent (centre dans la région). */
 export function stairs({ tokenId }) {

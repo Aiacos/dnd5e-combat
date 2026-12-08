@@ -9,8 +9,8 @@ import { MODULE_ID } from "../module/scripts/constants.mjs";
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
 vi.mock("../module/scripts/runtime/group-roll.mjs", () => ({ requestGroupRoll: vi.fn(async () => null) }));
-vi.mock("../module/scripts/adapter/vision.mjs", () => ({ canSee: () => true }));
-vi.mock("../module/scripts/adapter/summons.mjs", () => ({ summonItemOf: () => null }));
+vi.mock("../module/scripts/adapter/vision/vision.mjs", () => ({ canSee: () => true }));
+vi.mock("../module/scripts/adapter/summons/summons.mjs", () => ({ summonItemOf: () => null }));
 
 const { registerCombatLaunch, LAUNCH_STATE } = await import("../module/scripts/runtime/combat-launch.mjs");
 

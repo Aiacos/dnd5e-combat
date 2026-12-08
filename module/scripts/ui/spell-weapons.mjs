@@ -5,7 +5,7 @@
  * render, the favorite's image takes the spell's. Nothing is written on the item.
  */
 import { route } from "../runtime/router.mjs";
-import { spellWeapons } from "../adapter/traces.mjs";
+import { spellWeapons } from "../adapter/effects/traces.mjs";
 
 function favoriteIcons(actor, element) {
   if ( !element?.querySelectorAll || (actor?.documentName !== "Actor") ) return;

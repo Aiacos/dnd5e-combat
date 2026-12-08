@@ -4,7 +4,7 @@
  * de la fiche (ui/item-menu.mjs) ou d'une case de la barre d'une interface voisine (`api.vanilla.use`).
  *
  * Le routeur saute toutes les inscriptions non `always` d'un hook dont les arguments viennent d'une telle action
- * (adapter/vanilla-state.mjs, `concernsVanilla`). Ce fichier pose le marqueur là où dnd5e ne garde pas de lien vers la carte :
+ * (adapter/table/vanilla-state.mjs, `concernsVanilla`). Ce fichier pose le marqueur là où dnd5e ne garde pas de lien vers la carte :
  *  - la configuration d'utilisation porte `{ "dnd5e-combat": { vanilla: true } }` (posée par `useWithoutDas`) ; au
  *    `dnd5e.preUseActivity`, la carte d'utilisation reçoit le drapeau (`messageConfig.data.flags`) et l'activité est notée sur ce client ;
  *  - l'effet de concentration (`dnd5e.preBeginConcentrating`, actor.mjs:1104 : les données de l'effet), la zone posée
@@ -14,7 +14,7 @@
  *
  * The world's "without DAS" list (world setting `withoutDas`, core/content/vanilla-list.mjs): dnd5e identifiers whose items ALWAYS go that
  * way, for the GM and the players, whoever uses them and from wherever (sheet, bar, click, macro) — `onPreUse` marks the use itself
- * when the item is listed, and everything above follows. Their passive rules are cut where content is read (adapter/content.mjs
+ * when the item is listed, and everything above follows. Their passive rules are cut where content is read (adapter/content/content.mjs
  * `contentOf`). Managed through `api.vanilla` (`list`, `listed`, `add`, `remove`); the hook `dnd5e-combat.withoutDasList` tells
  * every client the list changed.
  */
@@ -22,9 +22,9 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log, loc, locEsc, say } from "./shared.mjs";
-import { markPending, clearPending, isPending, isVanilla } from "../adapter/vanilla-state.mjs";
-import { WITHOUT_DAS_SETTING, withoutDasList, forgetWithoutDasList, writeWithoutDasList } from "../adapter/vanilla-list.mjs";
-import { identifierOf, withoutDasOf } from "../adapter/content.mjs";
+import { markPending, clearPending, isPending, isVanilla } from "../adapter/table/vanilla-state.mjs";
+import { WITHOUT_DAS_SETTING, withoutDasList, forgetWithoutDasList, writeWithoutDasList } from "../adapter/content/vanilla-list.mjs";
+import { identifierOf, withoutDasOf } from "../adapter/content/content.mjs";
 import { addToList, removeFromList } from "../core/content/vanilla-list.mjs";
 
 const FLAG = `flags.${MODULE_ID}.vanilla`;

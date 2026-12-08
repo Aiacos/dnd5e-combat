@@ -30,7 +30,7 @@ describe("partage de case (§105)", () => {
 });
 
 /**
- * Le chemin du moteur (adapter/path-world.mjs, `worldFor`) : les cases où l'on ne peut pas finir sont celles des autres tokens,
+ * Le chemin du moteur (adapter/movement/path-world.mjs, `worldFor`) : les cases où l'on ne peut pas finir sont celles des autres tokens,
  * sauf ceux dont on peut partager la case. Ce que celui qui bouge sait faire ne dépend pas de l'autre : ses objets ne sont lus
  * qu'une fois par recherche, pas une fois par token de la scène.
  */
@@ -73,8 +73,8 @@ describe("partage de case dans le chemin du moteur (§105)", () => {
     globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {}, Token: { movement: { actions: {} } },
       Canvas: { polygonBackends: { move: { testCollision: () => false } } } };
     globalThis.canvas = { dimensions: { sceneRect: { contains: () => true } }, tokens: {}, level: null };
-    ({ worldFor } = await import("../module/scripts/adapter/path-world.mjs"));
-    ({ sharesSpaceWith, shareKindOf } = await import("../module/scripts/adapter/space-sharing.mjs"));
+    ({ worldFor } = await import("../module/scripts/adapter/movement/path-world.mjs"));
+    ({ sharesSpaceWith, shareKindOf } = await import("../module/scripts/adapter/movement/space-sharing.mjs"));
   }, 60000);
 
   it("une scène de 40 tokens : les objets de celui qui bouge sont lus une fois, pas une fois par token", () => {

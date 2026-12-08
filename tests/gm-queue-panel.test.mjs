@@ -14,7 +14,7 @@ vi.mock("../module/scripts/runtime/gm-queue.mjs", () => ({
   GM_QUEUE_HOOK: "test.queue", queue: () => state.q, refreshQueue: () => state.q,
   forceLine: vi.fn(), rollBlocked: vi.fn(), answerLine: vi.fn(), closeLine: vi.fn()
 }));
-vi.mock("../module/scripts/adapter/dialogs.mjs", () => ({ combatWindowSeconds: () => 10, windowsUnlimited: () => true }));
+vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({ combatWindowSeconds: () => 10, windowsUnlimited: () => true }));
 vi.mock("../module/scripts/ui/group-roll-tracker.mjs", () => ({ openTracker: vi.fn() }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key, esc: s => String(s ?? "") }));
 

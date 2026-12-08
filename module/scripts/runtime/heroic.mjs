@@ -13,7 +13,7 @@
  *  - initiative (carte du cœur, MJ actif) : ici, l'Hypervigilance attend (`heroicAfter`) ;
  *  - dégâts et soins (runtime/engine-messages.mjs, `onDamageMessage`) : le joueur choisit LE dé à relancer (choix de l'utilisateur).
  *
- * Le réglage de client `heroicInspiration` filtre chez celui qui répond (adapter/heroic.mjs) : à chaque jet, seulement sur un échec (un
+ * Le réglage de client `heroicInspiration` filtre chez celui qui répond (adapter/rolls/heroic.mjs) : à chaque jet, seulement sur un échec (un
  * jet de dégâts : un dé à la moitié de son maximum ou moins), jamais. Le jet d'origine n'est pas réécrit : la relance part en clair sur
  * sa propre carte, attend la fin de Dice So Nice, puis le résultat compte. Retour à toute la table : texte au-dessus du token et son.
  *
@@ -23,11 +23,11 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { rerolledD20, damageDiceLow, keptOf } from "../core/rolls/heroic.mjs";
-import { HEROIC_QUERY, HEROIC_SETTING, askHeroic, d20Facts, damageDice, hasHeroic, handleHeroicQuery, spendHeroic } from "../adapter/heroic.mjs";
+import { HEROIC_QUERY, HEROIC_SETTING, askHeroic, d20Facts, damageDice, hasHeroic, handleHeroicQuery, spendHeroic } from "../adapter/rolls/heroic.mjs";
 import { route } from "./router.mjs";
 import { loc, log, notice, tokenOfActor, waitForDice } from "./shared.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { speakerTokenOf } from "../adapter/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { speakerTokenOf } from "../adapter/turn/turn.mjs";
 
 /** Le résultat de la question posée sur un jet (un `Roll` ou l'id d'un message), pour les dés qui attendent leur tour. */
 const pending = new WeakMap();

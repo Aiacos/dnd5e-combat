@@ -1,5 +1,5 @@
 /**
- * §169 : le mur à face brûlante (adapter/wall-side.mjs) — à sa pose, son côté (à l'opposé du lanceur) et, pour un anneau, le disque de
+ * §169 : le mur à face brûlante (adapter/areas/wall-side.mjs) — à sa pose, son côté (à l'opposé du lanceur) et, pour un anneau, le disque de
  * dnd5e changé en anneau fin ; dès que la zone est retenue (son message d'utilisation), la face brûlante : une seconde région, rejouée
  * en fin de tour, sans sauvegarde ; retournée sur demande du lanceur (menu de son token) ; retirée avec le mur. MJ actif.
  * §172 : l'anneau d'un mur épais, en bande intérieure. §173 : le globe d'un mur fin en anneau fin ; la zone `wallAura` autour du mur.
@@ -7,8 +7,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
-import { readAreaState } from "../adapter/areas.mjs";
-import { wallSideRuleOf, wallGeometryOf, sideDepthOf, sideRegionOf, isCellWall, isThinWall, wallAuraRuleOf, auraRegionOf } from "../adapter/wall-side.mjs";
+import { readAreaState } from "../adapter/areas/areas.mjs";
+import { wallSideRuleOf, wallGeometryOf, sideDepthOf, sideRegionOf, isCellWall, isThinWall, wallAuraRuleOf, auraRegionOf } from "../adapter/areas/wall-side.mjs";
 import { defaultSide, sideShapes, ringShapes, innerRingShapes, auraShapes } from "../core/areas/wall.mjs";
 import { route } from "./router.mjs";
 import { log, loc, viaActiveGM } from "./shared.mjs";
@@ -19,7 +19,7 @@ export const FLIP_WALL_QUERY = `${MODULE_ID}.flipWallSide`;
 /** Le centre du lanceur qui a posé la région, ou null. */
 function casterCenter(region) {
   const token = fromUuidSync(region.getFlag("dnd5e", "origin") ?? "", { strict: false });
-  // §406 : la position validée (`_source`) — `object.center` suit l'animation (piège V14, adapter/turn.mjs `committedPosition`).
+  // §406 : la position validée (`_source`) — `object.center` suit l'animation (piège V14, adapter/turn/turn.mjs `committedPosition`).
   return token?.getCenterPoint ? token.getCenterPoint(token._source) : null;
 }
 

@@ -1,11 +1,11 @@
 /**
  * §53 : les potions — le sort qu'une potion fait lancer ne demande pas de concentration (« no Concentration required », Guide
  * du maître : Clairvoyance, Rapetissement, Forme gazeuse, Croissance, Lecture des pensées, Rapidité ; les données du Rapetissement,
- * de la Clairvoyance… ne retirent pas toutes la propriété). Le reste : adapter/usage.mjs (pour le buveur), adapter/scrolls.mjs
+ * de la Clairvoyance… ne retirent pas toutes la propriété). Le reste : adapter/engine/usage.mjs (pour le buveur), adapter/items/scrolls.mjs
  * (pas un sort lancé), ui/pointer.mjs (rien à viser).
  */
 
-import { potionOfCast, notePotionCast, stampCachedSpell, completeEffectChanges, completeEffectStatuses, foldEffectRiders } from "../adapter/potions.mjs";
+import { potionOfCast, notePotionCast, stampCachedSpell, completeEffectChanges, completeEffectStatuses, foldEffectRiders } from "../adapter/items/potions.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

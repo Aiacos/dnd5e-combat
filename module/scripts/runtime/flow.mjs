@@ -1,12 +1,12 @@
 /**
  * §418 : les réglages du cadre « Déroulement » qui n'ont pas d'autre maison (le refus : runtime/forced.mjs, §417). Déclarés à tous les
- * niveaux d'automatisation : la fenêtre de réglages les montre toujours, et ce qui les lit (adapter/reactions.mjs) ne tourne qu'à partir
+ * niveaux d'automatisation : la fenêtre de réglages les montre toujours, et ce qui les lit (adapter/engine/reactions.mjs) ne tourne qu'à partir
  * du niveau qui juge la règle.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { REACTION_MODES, DAMAGE_MODES, damageSteps } from "../core/engine/flow.mjs";
 
-/** Réglage de monde « Réactions » : demander à chacun, aux joueurs seulement, ou jamais. Lu par `askReaction` (adapter/reactions.mjs). */
+/** Réglage de monde « Réactions » : demander à chacun, aux joueurs seulement, ou jamais. Lu par `askReaction` (adapter/engine/reactions.mjs). */
 export const REACTION_SETTING = "reactionPrompts";
 
 /** §419 : réglage de monde « Dégâts » — lancés d'office ou au clic de l'auteur, appliqués d'office ou validés par le MJ. */

@@ -3,15 +3,15 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 /**
  * « Une fois par tour » (§16.40 `usageLimits.oncePerTurn`, §16.46 `damageShield.oncePerTurn`) : la marque posée sur l'acteur ou
  * l'effet portait seulement `round-turn`, jamais effacée. Dans un combat suivant, au même round et au même rang, l'activité était
- * jugée déjà utilisée. La clé porte maintenant l'id du combat (`currentTurnKey` d'adapter/turn.mjs).
+ * jugée déjà utilisée. La clé porte maintenant l'id du combat (`currentTurnKey` d'adapter/turn/turn.mjs).
  */
-vi.mock("../module/scripts/adapter/content.mjs", async importOriginal => ({
+vi.mock("../module/scripts/adapter/content/content.mjs", async importOriginal => ({
   ...(await importOriginal()),
   contentOf: item => ({ entry: item?.rule ?? null }),
   identifierOf: item => ({ id: item?.identifier ?? null })
 }));
-const { usageLimitProblems, markUsedThisTurn } = await import("../module/scripts/adapter/limits.mjs");
-const { applyDamageShields } = await import("../module/scripts/adapter/defenses.mjs");
+const { usageLimitProblems, markUsedThisTurn } = await import("../module/scripts/adapter/turn/limits.mjs");
+const { applyDamageShields } = await import("../module/scripts/adapter/damage/defenses.mjs");
 
 /** Un document qui garde ses flags : getFlag / setFlag. */
 function withFlags(doc) {

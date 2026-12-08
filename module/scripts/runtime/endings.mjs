@@ -15,27 +15,27 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { damagedByOriginSide } from "../core/engine/triggers.mjs";
-import { itemFacts } from "../adapter/antimagic.mjs";
-import { areEnemies, sideOf } from "../adapter/factions.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
+import { itemFacts } from "../adapter/spells/antimagic.mjs";
+import { areEnemies, sideOf } from "../adapter/table/factions.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
 import {
   ARMOR_WEIGHTS, armorEnds, healsMagically, isEndableEnchantment, isReplayUsage, nobodyAffected, reusedEnds, tooFarApart, unperceivedEnds,
   zeroHpEnds
 } from "../core/effects/endings.mjs";
 import { INCAPACITATING } from "../core/effects/conditions.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
-import { originActivityIdOf, originItemOf } from "../adapter/facts.mjs";
-import { canHear } from "../adapter/hearing.mjs";
-import { canSee } from "../adapter/vision.mjs";
-import { potionOfCast } from "../adapter/potions.mjs";
-import { risingAtZero } from "../adapter/rise.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
-import { comesFromItemEffect } from "../adapter/triggers.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { isInside } from "../adapter/areas.mjs";
-import { leftHeldAreas } from "../adapter/held-areas.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
+import { originActivityIdOf, originItemOf } from "../adapter/engine/facts.mjs";
+import { canHear } from "../adapter/vision/hearing.mjs";
+import { canSee } from "../adapter/vision/vision.mjs";
+import { potionOfCast } from "../adapter/items/potions.mjs";
+import { risingAtZero } from "../adapter/health/rise.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
+import { comesFromItemEffect } from "../adapter/engine/triggers.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { isInside } from "../adapter/areas/areas.mjs";
+import { leftHeldAreas } from "../adapter/areas/held-areas.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, locEsc, notice, say, sleep, logQuiet } from "./shared.mjs";
@@ -133,7 +133,7 @@ function endingEffects(actors) {
     for ( const enchanted of actor?.items ?? [] ) {
       for ( const effect of enchanted.effects ?? [] ) {
         const { type, disabled, isAppliedEnchantment: applied } = effect;
-        // §525 : le profil de l'objet activé à sa place (Courroux sauvage) porte sa propre marque de profil (adapter/content.mjs).
+        // §525 : le profil de l'objet activé à sa place (Courroux sauvage) porte sa propre marque de profil (adapter/content/content.mjs).
         const ownProfile = effect.flags?.dnd5e?.enchantmentProfile === effect.id;
         if ( !isEndableEnchantment({ type, disabled, applied, ownProfile }) ) continue;
         const item = originItemOf(effect);
@@ -324,7 +324,7 @@ async function onUsage(message) {
 
 /**
  * A replay of a former use — a repeated save, a zone tick, a recast under Concentration — is not a new use. A save the Core plays on a
- * hit (`hitRider`, `smite`: adapter/areas.mjs `strikeAgainst`, flagged as a "cunningStrike" tick) is one: the option is used again.
+ * hit (`hitRider`, `smite`: adapter/areas/areas.mjs `strikeAgainst`, flagged as a "cunningStrike" tick) is one: the option is used again.
  */
 function replaysUse(flags) {
   return isReplayUsage(flags) && (flags?.areaTick?.event !== "cunningStrike");
@@ -350,8 +350,8 @@ async function onReused(activity, caster) {
 
 /**
  * `unperceived`: the bearer can neither see nor hear the caster (Hypnotic Presence). Sight: the Core's vision at committed positions
- * (adapter/vision.mjs `canSee`: walls, light, senses, Invisible, Blinded); hearing: walls and surfaces that stop sound, Deafened,
- * Silence, a hidden caster (adapter/hearing.mjs `canHear`). Caster off the scene, or a vision that can't tell: nothing is judged.
+ * (adapter/vision/vision.mjs `canSee`: walls, light, senses, Invisible, Blinded); hearing: walls and surfaces that stop sound, Deafened,
+ * Silence, a hidden caster (adapter/vision/hearing.mjs `canHear`). Caster off the scene, or a vision that can't tell: nothing is judged.
  */
 function unperceivedBy({ actor, item }, scene) {
   const bearer = tokenIn(actor, scene);
@@ -446,7 +446,7 @@ async function onUsedEnding(activity) {
 /**
  * §495 (brique B15) : un soin magique reçu — les effets dont la règle `endsWhen.healedByMagic` vise ce porteur prennent fin.
  * `dnd5e.applyDamage` ne tourne que chez le client qui applique, lequel possède l'acteur (dnd5e l'exige pour écrire ses PV) :
- * la fin est jouée là. La source : la carte d'origine que le moteur passe (`origin`, adapter/messages.mjs) ou celle du bouton
+ * la fin est jouée là. La source : la carte d'origine que le moteur passe (`origin`, adapter/engine/messages.mjs) ou celle du bouton
  * « Appliquer » de dnd5e (`originatingMessage`).
  */
 async function onHealed(actor, amount, options) {

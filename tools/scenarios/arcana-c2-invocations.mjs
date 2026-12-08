@@ -45,7 +45,7 @@ export default {
     };
     /** The summon's level flag, its Multiattack plan as the engine reads it (attacks of the first option), its vitals and effects. */
     const read = async tok => (await ctx.call("run-script", { code: `
-      const { multiattackOf } = await import("/modules/dnd5e-combat/scripts/adapter/multiattack.mjs");
+      const { multiattackOf } = await import("/modules/dnd5e-combat/scripts/adapter/monsters/multiattack.mjs");
       const a = canvas.tokens.get(args.t)?.actor;
       if ( !a ) return null;
       const plan = multiattackOf(a);

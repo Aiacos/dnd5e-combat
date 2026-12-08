@@ -50,7 +50,7 @@ describe("issue #42 : modes donnés en mémoire après une préparation du token
 
 describe("issue #42 : la ligne de vue de la visée ignore les bords des Ténèbres", () => {
   // Voir la cible est l'affaire de `canSee` ; ces tests de « ligne de vue » ne doivent compter que les murs et les planchers.
-  const files = ["module/scripts/runtime/actions.mjs", "module/scripts/adapter/movement.mjs"];
+  const files = ["module/scripts/runtime/actions.mjs", "module/scripts/adapter/movement/movement.mjs"];
   for ( const file of files ) {
     it(`${file} : chaque hasLineOfSight passe throughDarkness`, () => {
       const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");

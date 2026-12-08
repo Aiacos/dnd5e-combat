@@ -1,7 +1,7 @@
 /**
  * Chercher (Search, SPEC §16.49, règles 2024), sur le client de celui qui cherche — comme la Furtivité (runtime/hide.mjs),
  * c'est lui qui lance le dé :
- *  - l'item Chercher utilisé : les créatures cachées hostiles de la scène sont jugées (adapter/search.mjs) ; un test de
+ *  - l'item Chercher utilisé : les créatures cachées hostiles de la scène sont jugées (adapter/vision/search.mjs) ; un test de
  *    Sagesse (Perception), au Désavantage si l'une d'elles est en zone légèrement obscurcie pour lui (core/vision/search.mjs) ;
  *  - une créature trouvée cesse d'être cachée (« si un ennemi vous trouve ») : son effet de Furtivité est retiré — par le MJ
  *    actif quand elle n'appartient pas à celui qui cherche.
@@ -10,17 +10,17 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
-import { basicActionOf } from "../adapter/basics.mjs";
-import { hiddenEffectsOf } from "../adapter/hide.mjs";
-import { searchCandidates, perceptionRollParts, hiddenDcOf } from "../adapter/search.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
+import { basicActionOf } from "../adapter/turn/basics.mjs";
+import { hiddenEffectsOf } from "../adapter/vision/hide.mjs";
+import { searchCandidates, perceptionRollParts, hiddenDcOf } from "../adapter/vision/search.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
 import { searchRollMode, searchVerdicts, searchBonuses } from "../core/vision/search.mjs";
-import { wornOrNotEquipment } from "../adapter/triggers.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { wornOrNotEquipment } from "../adapter/engine/triggers.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, viaOwnerOrGM, rolledAndShown } from "./shared.mjs";
-import { spendItemUses } from "../adapter/uses.mjs";
+import { spendItemUses } from "../adapter/turn/uses.mjs";
 
 export const SEARCH_QUERY = `${MODULE_ID}.search`;
 

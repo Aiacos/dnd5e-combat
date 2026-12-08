@@ -8,15 +8,15 @@
  *    creature): the reasons leave with the use (`issues`), so the legality window shows them with "Use anyway"; forced, the GM and
  *    the table are told and the card is marked, like any other refusal.
  *  - Active GM's client: the plan of the attack then carries no damage and the sibling's save, chained to the hit
- *    (adapter/usage.mjs); when the save is requested, every client sees and hears the notice on the target
+ *    (adapter/engine/usage.mjs); when the save is requested, every client sees and hears the notice on the target
  *    (runtime/engine-commands.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { hitInsteadSiblingOf } from "../adapter/usage.mjs";
-import { isRangedWeaponAttack } from "../adapter/cover.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
+import { hitInsteadSiblingOf } from "../adapter/engine/usage.mjs";
+import { isRangedWeaponAttack } from "../adapter/attack/cover.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
 import { hitInsteadChoice, hitInsteadRefusals } from "../core/attack/hit-instead.mjs";
 import { mergeIssues } from "../core/engine/forced.mjs";
 import { route } from "./router.mjs";

@@ -24,8 +24,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { footprintDistance } from "../core/spells/orders.mjs";
-import { footprintOf, continuedFlags } from "../adapter/movement.mjs";
-import { combatantFor } from "../adapter/turn.mjs";
+import { footprintOf, continuedFlags } from "../adapter/movement/movement.mjs";
+import { combatantFor } from "../adapter/turn/turn.mjs";
 import { joinToken, followTrail } from "./actions.mjs";
 import { route } from "./router.mjs";
 import { loc, log, notice, logQuiet } from "./shared.mjs";

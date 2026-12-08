@@ -11,9 +11,9 @@
  */
 export const PLANPATH_PROBE = `
 const base = "/modules/dnd5e-combat/scripts/";
-const move = await import(base + "adapter/movement.mjs");
-const world = await import(base + "adapter/path-world.mjs");
-const sharing = await import(base + "adapter/space-sharing.mjs");
+const move = await import(base + "adapter/movement/movement.mjs");
+const world = await import(base + "adapter/movement/path-world.mjs");
+const sharing = await import(base + "adapter/movement/space-sharing.mjs");
 const doc = canvas.scene.tokens.get(args.tokenId);
 const object = doc?.object;
 if ( !object ) return { error: "no token on the viewed scene" };

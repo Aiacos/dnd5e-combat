@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { minThree, weaponStyle } from "../core/damage/surge.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
@@ -34,7 +34,7 @@ function onPreRollDamage(config, dialog, message) {
   const activity = config.subject;
   const actor = activity?.actor;
   const weapon = activity?.item;
-  // Arcana lot 9 (Erupting Spellpower): the surge chosen before this spell damage roll (adapter/surge.mjs) — every die "min3", and the
+  // Arcana lot 9 (Erupting Spellpower): the surge chosen before this spell damage roll (adapter/damage/surge.mjs) — every die "min3", and the
   // card remembers it for the condition given to the creatures it damages (runtime/engine-commands.mjs).
   const surge = config?.[MODULE_ID]?.surge;
   if ( surge && config.rolls?.length ) {
@@ -42,7 +42,7 @@ function onPreRollDamage(config, dialog, message) {
     if ( message ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.surge`, surge);
     log(`${surge.name}: ${config.rolls.map(r => (r.parts ?? []).join(" + ")).join(", ")}`);
   }
-  // Arcana lot 9 (Evocation Adept): the Hit Point Dice spent before this spell damage roll (adapter/hit-dice-damage.mjs), added to the
+  // Arcana lot 9 (Evocation Adept): the Hit Point Dice spent before this spell damage roll (adapter/damage/hit-dice-damage.mjs), added to the
   // first roll, at its damage type.
   const hitDice = config?.[MODULE_ID]?.hitDice;
   if ( hitDice?.formula && config.rolls?.length ) {

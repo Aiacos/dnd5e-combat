@@ -92,8 +92,8 @@ describe("§489 : faits attack.fumble et attack.rerolled", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.fromUuidSync = uuid => ((uuid === "T1") ? { actor } : null);
-    await import("../module/scripts/adapter/content.mjs");
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/content/content.mjs");
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   const resolutionWith = (target, attackRoll=roll(15)) => ({ attack: { roll: attackRoll }, targets: [{ token: "T1", ...target }] });
   it("le nouveau jet d'une Parade décide de l'échec critique", () => {

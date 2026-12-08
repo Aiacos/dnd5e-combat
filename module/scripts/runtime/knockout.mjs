@@ -1,6 +1,6 @@
 /**
  * §210 : coups non létaux et surprise (lot 2 du relevé `prive/RELEVE_REGLES.md`).
- *  - Assommer : l'interrupteur « coups non létaux » (adapter/knockout.mjs) est lu à l'application des dégâts (adapter/death.mjs) ; ici, le
+ *  - Assommer : l'interrupteur « coups non létaux » (adapter/health/knockout.mjs) est lu à l'application des dégâts (adapter/health/death.mjs) ; ici, le
  *    réveil — la créature assommée qui regagne des PV n'est plus Inconsciente (elle reste À terre, comme le veut la règle) —, et les
  *    premiers soins : une créature au contact, test de Sagesse (Médecine) DD 10 sur le client de celui qui soigne, puis le réveil par le
  *    propriétaire ou le MJ actif.
@@ -11,8 +11,8 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
-import { KNOCKED_OUT_FLAG, FIRST_AID_DC, isKnockedOut } from "../adapter/knockout.mjs";
-import { hiddenFrom } from "../adapter/stealth.mjs";
+import { KNOCKED_OUT_FLAG, FIRST_AID_DC, isKnockedOut } from "../adapter/health/knockout.mjs";
+import { hiddenFrom } from "../adapter/vision/stealth.mjs";
 import { route } from "./router.mjs";
 import { log, loc, locEsc, notice, say, viaOwnerOrGM, rolledAndShown } from "./shared.mjs";
 

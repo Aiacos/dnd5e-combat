@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { lengthIn } from "../module/scripts/adapter/units.mjs";
+import { lengthIn } from "../module/scripts/adapter/movement/units.mjs";
 
 /** `lengthIn` : la conversion du cœur avec les facteurs de dnd5e, et la valeur telle quelle quand une unité manque. */
 afterEach(() => { delete globalThis.CONFIG; });

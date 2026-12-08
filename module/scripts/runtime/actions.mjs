@@ -12,36 +12,36 @@ import { mergeIssues } from "../core/engine/forced.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { movementAllowance } from "../core/turn/turn.mjs";
 import { footprintGap, chooseBasicAttack, dragMultiplierWith, dragAllowance } from "../core/movement/movement.mjs";
-import { combatantFor, readBudget, writeBudget, movementOf, speedOf, rangeOf, historyCosts, tokenCenter, positionOf, committedPosition, distanceBetween, currentTurnKey } from "../adapter/turn.mjs";
+import { combatantFor, readBudget, writeBudget, movementOf, speedOf, rangeOf, historyCosts, tokenCenter, positionOf, committedPosition, distanceBetween, currentTurnKey } from "../adapter/turn/turn.mjs";
 import { jumpCost, LANDING_DC } from "../core/movement/jump.mjs";
-import { jumpOptionsOf, landsOnDifficult } from "../adapter/jump.mjs";
-import { groundUnder, boundsUnder } from "../adapter/altitude.mjs";
+import { jumpOptionsOf, landsOnDifficult } from "../adapter/movement/jump.mjs";
+import { groundUnder, boundsUnder } from "../adapter/movement/altitude.mjs";
 import { fallNow, fallingAloft } from "./altitude.mjs";
 import { overlapsVertically, verticalExtent, verticalGap } from "../core/movement/space.mjs";
-import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible } from "../adapter/pilot.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { sharesSpaceWith } from "../adapter/space-sharing.mjs";
-import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../adapter/movement.mjs";
-import { hasLineOfSight } from "../adapter/vision.mjs";
-import { victimsOf, sizeRankOf } from "../adapter/grapple.mjs";
-import { grappleRulesOf } from "../adapter/grapple-rules.mjs";
-import { basicActionOf, unarmedAttackOf } from "../adapter/basics.mjs";
+import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible } from "../adapter/summons/pilot.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { sharesSpaceWith } from "../adapter/movement/space-sharing.mjs";
+import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../adapter/movement/movement.mjs";
+import { hasLineOfSight } from "../adapter/vision/vision.mjs";
+import { victimsOf, sizeRankOf } from "../adapter/attack/grapple.mjs";
+import { grappleRulesOf } from "../adapter/attack/grapple-rules.mjs";
+import { basicActionOf, unarmedAttackOf } from "../adapter/turn/basics.mjs";
 import { cellsAtGap, footprintDistance } from "../core/spells/orders.mjs";
 import { fleeGaps, withdrawCells } from "../core/spells/flee.mjs";
 import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { route } from "./router.mjs";
 import { loc, notice, log, rolledAndShown } from "./shared.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
 import { onTeleport } from "./teleport.mjs";
 import { askAnyway } from "./turn.mjs";
 import { onDashTemplate, onDashUsed } from "./dash.mjs";
 import { onPreMoveToken, noteWindward } from "./move-gate.mjs";
-import { identifierOf, withoutDasOf } from "../adapter/content.mjs";
+import { identifierOf, withoutDasOf } from "../adapter/content/content.mjs";
 import { useWithoutDas } from "./vanilla.mjs";
-import { samePlane } from "../adapter/plane.mjs";
-import { enclosureBetween } from "../adapter/facts.mjs";
+import { samePlane } from "../adapter/vision/plane.mjs";
+import { enclosureBetween } from "../adapter/engine/facts.mjs";
 import { useDespiteAntimagic } from "./antimagic.mjs";
-import { setDoorState } from "../adapter/door-click.mjs";
+import { setDoorState } from "../adapter/movement/door-click.mjs";
 export { afterTeleport, currentTeleport, selfTeleportOf, teleportClick, teleportSelf, teleportTo } from "./teleport.mjs";
 export { dashLimit, dashPreview, dashProblem, dashRefusal, dashStrike, dashTargets, lineDashOf, transpose } from "./dash.mjs";
 
@@ -374,7 +374,7 @@ export async function followTrail(token, waypoints, flags={}) {
 
 /**
  * §18.26 : marcher jusqu'à la case voisine de l'escalier, puis un pas de marche ordinaire dans la case d'escalier qui la
- * touche (`stairs.entries`, adapter/movement.mjs `stairsEntry`) — pas un `displace`, qui ne déclencherait pas le comportement
+ * touche (`stairs.entries`, adapter/movement/movement.mjs `stairsEntry`) — pas un `displace`, qui ne déclencherait pas le comportement
  * `changeLevel` du cœur (change-level.mjs:57-62). Le budget du tour et les attaques d'opportunité de ce dernier pas passent
  * par `preMoveToken` comme tout déplacement.
  */
@@ -389,7 +389,7 @@ async function enterStairs(token, plan, stairs, cell, action) {
 
 /**
  * §41.2 : prendre l'escalier (l'échelle, l'ascenseur) sous ce point jusqu'au niveau `level`, d'un seul geste — l'A* marche
- * jusqu'à côté et pose le token sur l'escalier de l'autre niveau par un pas `displace` (adapter/movement.mjs), sans le
+ * jusqu'à côté et pose le token sur l'escalier de l'autre niveau par un pas `displace` (adapter/movement/movement.mjs), sans le
  * dialogue du cœur ; la hauteur est comptée au budget du tour, les attaques d'opportunité jouées. Le cœur ne change pas
  * la vue d'un MJ avec son token (change-level.mjs:109) : on le fait ici, comme lui.
  */

@@ -4,7 +4,7 @@
  *  - **Demande** (MJ) : `requestGroupRoll({ actors, type, key, dc, hideDc, advantage, disadvantage, bonus, label, group })` pose la
  *    carte de demande de dnd5e (`type: "request"`), une ligne par personnage, puis fait lancer chacun : le joueur connecté qui le
  *    possède reçoit la demande sur son écran (requête `user.query`, comme les sauvegardes du moteur) ; ce client lance pour les PNJ et
- *    les personnages sans joueur connecté, sans fenêtre. Rend la promesse du point final (`viewOf`, adapter/group-roll.mjs).
+ *    les personnages sans joueur connecté, sans fenêtre. Rend la promesse du point final (`viewOf`, adapter/rolls/group-roll.mjs).
  *  - **Chez le joueur** : avant d'ouvrir quoi que ce soit, le hook `dnd5e-combat.groupRollPrompt` (`Hooks.callAll`) laisse une
  *    interface voisine prendre la demande à son compte (fenêtre à la BG3) : elle met dans `prompt.result` la promesse de son issue
  *    (une valeur de retour ne suffirait pas : un voisin écoute souvent par `Hooks.on`, qui l'ignore) ; le prompt lui donne de quoi
@@ -27,18 +27,18 @@ import { normalizeRequest, visibleTo } from "../core/rolls/group-roll.mjs";
 import {
   GROUP_FLAG, GROUP_HANDLER, rollArguments, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf,
   CLOSED_FLAG, isClosed
-} from "../adapter/group-roll.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
-import { closeRollDialogAfter, inLine } from "../adapter/dialogs.mjs";
-import { aidsFor, isGuided } from "../adapter/skill-aid.mjs";
-import { inspirationOf, offerInspiration, offerRollBonus, keptD20 } from "../adapter/inspiration.mjs";
+} from "../adapter/rolls/group-roll.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
+import { closeRollDialogAfter, inLine } from "../adapter/table/dialogs.mjs";
+import { aidsFor, isGuided } from "../adapter/rolls/skill-aid.mjs";
+import { inspirationOf, offerInspiration, offerRollBonus, keptD20 } from "../adapter/characters/inspiration.mjs";
 import { offerHeroicD20 } from "./heroic.mjs";
 import { requestSkillAid } from "./skill-aid.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { route } from "./router.mjs";
 import { log, loc, sleep, isExecutor } from "./shared.mjs";
-import { markAwaiting } from "../adapter/awaiting.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
+import { markAwaiting } from "../adapter/table/awaiting.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
 
 export const GROUP_ROLL_QUERY = `${MODULE_ID}.groupRoll`;
 export const SECONDS_SETTING = "groupRollSeconds";
@@ -77,7 +77,7 @@ function actorsOf(list) {
  * Pose la demande et fait lancer chacun. MJ seulement.
  * @param {object} options        La demande (core/rolls/group-roll.mjs `normalizeRequest`) et :
  * @param {Array<Actor|Token|TokenDocument|string>} options.actors
- * @returns {Promise<object>}     Le point final (adapter/group-roll.mjs `viewOf`), quand tout le monde a lancé ou que la carte est
+ * @returns {Promise<object>}     Le point final (adapter/rolls/group-roll.mjs `viewOf`), quand tout le monde a lancé ou que la carte est
  *   supprimée (`cancelled: true`).
  */
 export async function requestGroupRoll({ actors, ...input }={}) {
@@ -322,8 +322,8 @@ async function promptGroupRollNow(message, actor, { onRolled=null }={}) {
     const askedKinds = new Set();
     /**
      * Ce que reçoit une interface voisine (hook `dnd5e-combat.groupRollPrompt`). Les champs :
-     *  `request` (DD retiré quand il est caché à ce client), `title`, `actor`, `breakdown` (adapter/group-roll.mjs `breakdownOf`),
-     *  `aids` (aides possibles d'un test de compétence ou d'outil, adapter/skill-aid.mjs `aidsFor`), `askAid(aid)` → true si accordée
+     *  `request` (DD retiré quand il est caché à ce client), `title`, `actor`, `breakdown` (adapter/rolls/group-roll.mjs `breakdownOf`),
+     *  `aids` (aides possibles d'un test de compétence ou d'outil, adapter/rolls/skill-aid.mjs `aidsFor`), `askAid(aid)` → true si accordée
      *  (Soutien : passer alors `advantage: true` à `roll` ; une seule aide de chaque sorte par jet, la seconde rend false),
      *  `mode` : l'Avantage / le Désavantage que dnd5e appliquera de lui-même (`{ advantage, disadvantage }`, fiche, effets, états),
      *  `roll({ advantage, disadvantage, mode, flags })` → le message du jet (une fois) ; `mode` "advantage" | "disadvantage" force l'un

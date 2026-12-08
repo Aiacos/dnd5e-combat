@@ -9,13 +9,13 @@
 import { MODULE_ID } from "../constants.mjs";
 import { canMoveArea, turnKeyOf } from "../core/areas/area.mjs";
 import { checkUse, spendUse, zoneMoveCost } from "../core/turn/turn.mjs";
-import { activeZoneOf, zoneCenter, moveZoneTo, readAreaState } from "../adapter/areas.mjs";
-import { combatantFor, isOwnTurn, readBudget, writeBudget } from "../adapter/turn.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { activeZoneOf, zoneCenter, moveZoneTo, readAreaState } from "../adapter/areas/areas.mjs";
+import { combatantFor, isOwnTurn, readBudget, writeBudget } from "../adapter/turn/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { askAnyway } from "./turn.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { log, loc, viaActiveGM } from "./shared.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 
 export const MOVE_ZONE_QUERY = `${MODULE_ID}.moveZone`;
 

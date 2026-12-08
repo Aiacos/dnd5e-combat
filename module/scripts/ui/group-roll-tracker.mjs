@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { requestOf, viewOf, testTitle } from "../adapter/group-roll.mjs";
+import { requestOf, viewOf, testTitle } from "../adapter/rolls/group-roll.mjs";
 import { forceGroupRoll, closeGroupRoll } from "../runtime/group-roll.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

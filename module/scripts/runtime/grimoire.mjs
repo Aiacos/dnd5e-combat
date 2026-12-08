@@ -10,13 +10,13 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { recoveryBudget, recoverableLevels } from "../core/characters/grimoire.mjs";
-import { ritualModeOf, slotRecoveryOf } from "../adapter/grimoire.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { ritualModeOf, slotRecoveryOf } from "../adapter/characters/grimoire.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
-import { spendItemUses } from "../adapter/uses.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
+import { spendItemUses } from "../adapter/turn/uses.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { comesFromItemEffect, originItemOf } from "../adapter/engine/facts.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
 const tokenOfActor = actor => actor?.getActiveTokens?.(false, true)?.[0] ?? null;

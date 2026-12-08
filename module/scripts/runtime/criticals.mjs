@@ -1,13 +1,13 @@
 /**
- * §207: the critical hit options (adapter/criticals.mjs) — their world settings, all off by default, and the query that has the active
+ * §207: the critical hit options (adapter/attack/criticals.mjs) — their world settings, all off by default, and the query that has the active
  * GM draw a world table when a player hit. Core#26: the fumble table on a natural 1 — its settings, and its draw after the verdict.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { CRIT_MARGIN_SETTING, CRITICAL_MODE_SETTING, CRITICAL_TABLE_SETTING, CRITICAL_NPC_SETTING, CRITICAL_MODES, CRITICAL_TABLE_QUERY, drawHere,
-  FUMBLE_MODE_SETTING, FUMBLE_TABLE_SETTING, FUMBLE_NPC_SETTING, FUMBLE_MODES, fumbleChoice, drawRuleTable } from "../adapter/criticals.mjs";
+  FUMBLE_MODE_SETTING, FUMBLE_TABLE_SETTING, FUMBLE_NPC_SETTING, FUMBLE_MODES, fumbleChoice, drawRuleTable } from "../adapter/attack/criticals.mjs";
 import { fumbleDraws } from "../core/attack/rule-tables.mjs";
-import { criticalExtraRolls } from "../adapter/messages.mjs";
+import { criticalExtraRolls } from "../adapter/engine/messages.mjs";
 import { loc, log } from "./shared.mjs";
 
 import { route } from "./router.mjs";

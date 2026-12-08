@@ -1,8 +1,8 @@
 /**
- * §162 : les murs d'une zone de sort (adapter/walls.mjs) naissent avec elle, la suivent quand elle bouge, et partent avec elle. MJ actif.
+ * §162 : les murs d'une zone de sort (adapter/areas/walls.mjs) naissent avec elle, la suivent quand elle bouge, et partent avec elle. MJ actif.
  */
 
-import { wallRuleOf, wallDataFor, zoneWallsOf } from "../adapter/walls.mjs";
+import { wallRuleOf, wallDataFor, zoneWallsOf } from "../adapter/areas/walls.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { enqueue } from "./queue.mjs";

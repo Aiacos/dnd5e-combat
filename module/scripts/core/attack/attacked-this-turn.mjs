@@ -1,5 +1,5 @@
 /**
- * §492 : qui a attaqué qui, pendant le tour de combat en cours — règle pure. Le registre vit sur le Combat (adapter/attacked-this-turn.mjs) ;
+ * §492 : qui a attaqué qui, pendant le tour de combat en cours — règle pure. Le registre vit sur le Combat (adapter/attack/attacked-this-turn.mjs) ;
  * il ne garde qu'un tour : la première attaque d'un autre tour repart d'un registre vide.
  *
  * Registre : `{ turn: "<combat>.<round>.<turn>", attacks: [{ source, target, kinds: ["melee"?, "ranged"?] }] }` (uuids d'acteurs : un token

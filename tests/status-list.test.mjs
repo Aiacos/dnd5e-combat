@@ -14,8 +14,8 @@ describe("hasStatus : un état ou l'un d'une liste", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // même ordre de chargement que armor-facts.test.mjs
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // même ordre de chargement que armor-facts.test.mjs
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
 
   const bound = { statuses: new Set(["restrained"]) };

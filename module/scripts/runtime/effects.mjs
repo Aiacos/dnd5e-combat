@@ -1,7 +1,7 @@
-/** Les effets posés par un item, complétés selon son contenu (SPEC §16.38, adapter/effects.mjs). */
+/** Les effets posés par un item, complétés selon son contenu (SPEC §16.38, adapter/effects/effects.mjs). */
 
-import { setRestExpiry, setTextExpiry } from "../adapter/effects.mjs";
-import { stampOriginIdentifier } from "../adapter/facts.mjs";
+import { setRestExpiry, setTextExpiry } from "../adapter/effects/effects.mjs";
+import { stampOriginIdentifier } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

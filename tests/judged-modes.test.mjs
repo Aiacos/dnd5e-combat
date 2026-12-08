@@ -60,7 +60,7 @@ describe("canSee — un mode de détection d'un autre module ne fait pas voir", 
       queries: {}, Canvas: { visionSourceClass: class { constructor() { this.blinded = {}; } initialize() {} destroy() {} },
         detectionModes: Object.fromEntries(REGISTERED.map(id => [id, mode(id)])) } };
     globalThis.canvas = { ready: true, scene, level: null, effects: { lightSources: [], darknessSources: [] } };
-    ({ canSee } = await import("../module/scripts/adapter/vision.mjs"));
+    ({ canSee } = await import("../module/scripts/adapter/vision/vision.mjs"));
   }, 60000);
   beforeEach(() => { asked.length = 0; for ( const id of Object.keys(answers) ) delete answers[id]; });
 

@@ -305,7 +305,7 @@ describe("aliases and selectors: the tables", () => {
   });
 });
 
-describe("aliases and selectors: on a living item (adapter/content.mjs)", () => {
+describe("aliases and selectors: on a living item (adapter/content/content.mjs)", () => {
   let contentOf, identifierOf, layersOf, entryOfIdentifier, forgetWorldOverrides, verdictOf;
   let overrides = {};
   const writeOverrides = entries => { overrides = entries; forgetWorldOverrides(); };
@@ -336,8 +336,8 @@ describe("aliases and selectors: on a living item (adapter/content.mjs)", () => 
       // Foundry's own (common/primitives/string.mjs), as far as an identifier needs it.
       String.prototype.slugify = function() { return this.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
     }
-    ({ contentOf, identifierOf, layersOf, entryOfIdentifier, forgetWorldOverrides } = await import("../module/scripts/adapter/content.mjs"));
-    ({ verdictOf } = await import("../module/scripts/adapter/verdict.mjs"));
+    ({ contentOf, identifierOf, layersOf, entryOfIdentifier, forgetWorldOverrides } = await import("../module/scripts/adapter/content/content.mjs"));
+    ({ verdictOf } = await import("../module/scripts/adapter/content/verdict.mjs"));
   }, 60000);
 
   beforeEach(() => writeOverrides({}));

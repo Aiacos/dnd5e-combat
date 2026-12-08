@@ -81,7 +81,7 @@ export const DRUID = Object.freeze({
   "elemental-fury": { triggers: [primalStrike("1d8", false), primalStrike("2d8", true)] },
   "elemental-fury-potent-spellcasting": potentSpellcasting("druid"),
   // §236 : Fureur élémentaire améliorée (niveau 15) — l'Attaque primitive passe à 2d8 (« elemental-fury ») ; Incantation puissante : « un
-  // sort mineur de Druide d'une portée d'au moins 3 m porte 90 m plus loin » (adapter/turn.mjs, `rangeOf`).
+  // sort mineur de Druide d'une portée d'au moins 3 m porte 90 m plus loin » (adapter/turn/turn.mjs, `rangeOf`).
   "improved-elemental-fury": { cantripRange: { class: "druid", add: { value: 300, units: "ft" }, requires: POTENT_IDS } },
   // Forme lunaire (Lune 10), Radiance lunaire améliorée : un coup porté sous Forme sauvage ajoute 2d10 radiants, au plus une
   // fois par tour.

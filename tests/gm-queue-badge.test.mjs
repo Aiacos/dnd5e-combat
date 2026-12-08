@@ -12,16 +12,16 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({
   route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler])
 }));
 const state = { blocked: [], awaiting: [] };
-vi.mock("../module/scripts/adapter/awaiting.mjs", () => ({
+vi.mock("../module/scripts/adapter/table/awaiting.mjs", () => ({
   AWAITING_HOOK: "test.awaiting", awaitingList: () => state.awaiting, awaitingLabels: () => ({})
 }));
-vi.mock("../module/scripts/adapter/player-wait.mjs", () => ({
+vi.mock("../module/scripts/adapter/table/player-wait.mjs", () => ({
   FORCE_WINDOWS_QUERY: "test.force", PLAYER_WAITS_HOOK: "test.waits", forcePlayerWait: vi.fn(), playerWaits: () => []
 }));
-vi.mock("../module/scripts/adapter/dialogs.mjs", () => ({
+vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({
   combatWindowSeconds: () => 10, windowsUnlimited: () => false, PROMPTS_HOOK: "test.prompts", localPrompts: () => [], answerPrompt: vi.fn()
 }));
-vi.mock("../module/scripts/adapter/group-roll.mjs", () => ({ requestOf: () => null, viewOf: () => null, testTitle: () => "", isClosed: () => false }));
+vi.mock("../module/scripts/adapter/rolls/group-roll.mjs", () => ({ requestOf: () => null, viewOf: () => null, testTitle: () => "", isClosed: () => false }));
 vi.mock("../module/scripts/runtime/group-roll.mjs", () => ({ forceGroupRoll: vi.fn(), closeGroupRoll: vi.fn() }));
 vi.mock("../module/scripts/runtime/engine.mjs", () => ({ blockedRolls: () => state.blocked, rollForAbsent: vi.fn() }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, notice: () => {}, tokenOfActor: () => null, isExecutor: () => true }));

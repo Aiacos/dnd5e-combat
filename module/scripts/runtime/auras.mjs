@@ -3,16 +3,16 @@ import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../core/area
 import { withinLeash } from "../core/summons/summon-source.mjs";
 import {
   aurasOf, carriedAurasOf, auraValue, auraCopiesOn, createAuraCopy, updateAuraCopy, removeAuraCopy, showAuraIcon, carriesOriginal
-} from "../adapter/auras.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { hasLineOfEffect } from "../adapter/cover.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
+} from "../adapter/areas/auras.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { hasLineOfEffect } from "../adapter/attack/cover.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, isExecutor } from "./shared.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { sideOf } from "../adapter/factions.mjs";
-import { samePlane } from "../adapter/plane.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { sideOf } from "../adapter/table/factions.mjs";
+import { samePlane } from "../adapter/vision/plane.mjs";
 
 const isInactive = actor => actor.statuses.has("incapacitated") || actor.statuses.has("dead")
   || actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED);

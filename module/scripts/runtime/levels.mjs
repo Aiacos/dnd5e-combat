@@ -7,7 +7,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { LEVELS, DEFAULT_LEVEL, atLeast, featureLevel } from "../core/engine/levels.mjs";
-import { setContentEnabled } from "../adapter/content.mjs";
+import { setContentEnabled } from "../adapter/content/content.mjs";
 import { withoutRoutes } from "./router.mjs";
 import { log } from "./shared.mjs";
 

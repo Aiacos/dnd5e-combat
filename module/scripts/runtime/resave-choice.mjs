@@ -1,14 +1,14 @@
 /**
  * §485 : rejouer la sauvegarde d'un effet porté, en réaction (Indomptable : « à la fin du tour d'une créature hostile, refait le jet
  * de sauvegarde contre un effet ou un état qui l'affecte »). La réaction (étape `use`) est déjà prise par la fenêtre `enemyTurnEnd`
- * (runtime/reactions.mjs) ; ici, l'effet est choisi par celui qui joue la créature — son joueur, à défaut le MJ (adapter/choices.mjs,
- * même circuit que le choix d'un effet exclusif) — puis sa sauvegarde est rejouée par la carte habituelle (adapter/areas.mjs,
+ * (runtime/reactions.mjs) ; ici, l'effet est choisi par celui qui joue la créature — son joueur, à défaut le MJ (adapter/engine/choices.mjs,
+ * même circuit que le choix d'un effet exclusif) — puis sa sauvegarde est rejouée par la carte habituelle (adapter/areas/areas.mjs,
  * `resaveAgainst`, moment « reaction ») : réussie, l'effet tombe. Un seul effet : pas de question. MJ actif uniquement.
  */
 
-import { savableEffectsOf } from "../adapter/facts.mjs";
-import { resaveAgainst } from "../adapter/areas.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { savableEffectsOf } from "../adapter/engine/facts.mjs";
+import { resaveAgainst } from "../adapter/areas/areas.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { log, loc, notice } from "./shared.mjs";
 
 /** Le libellé d'un effet à rejouer : son nom, l'item qui l'a posé, le DD de la sauvegarde. */

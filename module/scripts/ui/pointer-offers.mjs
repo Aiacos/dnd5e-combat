@@ -4,17 +4,17 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn.mjs";
-import { stormOf } from "../adapter/storm.mjs";
+import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn/turn.mjs";
+import { stormOf } from "../adapter/spells/storm.mjs";
 import { strike } from "../runtime/storm.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/projectiles.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/projectiles.mjs";
 import { teleportSelf, selfTeleportOf } from "../runtime/actions.mjs";
-import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/mastery.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
+import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
 import { loc, log } from "../runtime/shared.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { openTargeting, reticle, setting, stormAfterUse } from "./pointer.mjs";
 import { offerChainedPick } from "./pick-targets.mjs";
 
@@ -249,7 +249,7 @@ export function onPostUseActivity(activity, usageConfig, results) {
  * activé par défaut) — ceux que dnd5e enchaîne après l'utilisation (activity/attack.mjs:69, heal.mjs:61, damage.mjs:52), depuis
  * la fiche, le HUD ou le bouton de la carte. Avantage et désavantage viennent du moteur ; le mode d'attaque (« lancer ») est
  * présélectionné par runtime/turn.mjs.
- * #173 (§556): it also covers the damage the engine rolls itself (adapter/messages.mjs), which offers dnd5e's dialog — except when the
+ * #173 (§556): it also covers the damage the engine rolls itself (adapter/engine/messages.mjs), which offers dnd5e's dialog — except when the
  * world's "Damage and healing" setting asks the author to roll (`dialog: "required"`): the dialog then shows anyway.
  */
 export function onPreRollDamage(config, dialog) {

@@ -8,7 +8,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc, log } from "../runtime/shared.mjs";
-import { summonFacts } from "../adapter/summon-permissions.mjs";
+import { summonFacts } from "../adapter/summons/summon-permissions.mjs";
 import { gapSignature, hasNewGap, summonGaps } from "../core/summons/summon-permissions.mjs";
 
 export const SUMMON_SEEN_SETTING = "summonPermissionsSeen";

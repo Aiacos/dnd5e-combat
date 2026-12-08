@@ -5,23 +5,23 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { selectAreaTargets, eligibleAreaTargets, zoneChoiceNeeded, openArea, turnKeyOf, actsOnPose, sliceOf } from "../core/areas/area.mjs";
-import { isChoiceZone, zoneChoiceMode, askZoneChoice } from "../adapter/zone-choice.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { readActivityRegion, repairSaveAbility, showTargetsTo } from "../adapter/saves.mjs";
-import { readUsage } from "../adapter/usage.mjs";
-import { concentrationEffectOf, tieRegionToConcentration } from "../adapter/concentration.mjs";
-import { areaRulesOf, isInstantaneous, writeAreaState, markTransient, shrinkToBolt, removeTransientRegions, hideRegion, zoneCenter } from "../adapter/areas.mjs";
-import { ensureRegionElevation } from "../adapter/space.mjs";
-import { stormOf, isBoltRegion } from "../adapter/storm.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { leaveDifficultTerrain } from "../adapter/zone-effects.mjs";
+import { isChoiceZone, zoneChoiceMode, askZoneChoice } from "../adapter/areas/zone-choice.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { readActivityRegion, repairSaveAbility, showTargetsTo } from "../adapter/rolls/saves.mjs";
+import { readUsage } from "../adapter/engine/usage.mjs";
+import { concentrationEffectOf, tieRegionToConcentration } from "../adapter/spells/concentration.mjs";
+import { areaRulesOf, isInstantaneous, writeAreaState, markTransient, shrinkToBolt, removeTransientRegions, hideRegion, zoneCenter } from "../adapter/areas/areas.mjs";
+import { ensureRegionElevation } from "../adapter/movement/space.mjs";
+import { stormOf, isBoltRegion } from "../adapter/spells/storm.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { leaveDifficultTerrain } from "../adapter/areas/zone-effects.mjs";
 import { scatterOf, scatterState } from "./scatter.mjs";
 import { flammableOf, groundFlammableState, igniteUnder } from "./flammable.mjs";
 import { log, logQuiet } from "./shared.mjs";
 import { enterAllInside } from "./areas.mjs";
 import { LOOKBACK, TRANSIENT_LINGER_MS, dispatcher, openingFor } from "./engine.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
 
 /* -------------------------------------------- */
 /*  Zones d'effet                               */

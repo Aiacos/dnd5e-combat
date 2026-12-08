@@ -12,10 +12,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { hiddenEffectsOf } from "../adapter/hide.mjs";
-import { hiddenDcOf, passiveObservers } from "../adapter/search.mjs";
+import { hiddenEffectsOf } from "../adapter/vision/hide.mjs";
+import { hiddenDcOf, passiveObservers } from "../adapter/vision/search.mjs";
 import { passiveNotice } from "../core/vision/search.mjs";
-import { stealthRules } from "../adapter/stealth.mjs";
+import { stealthRules } from "../adapter/vision/stealth.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, say, locEsc } from "./shared.mjs";
 

@@ -237,7 +237,7 @@ describe("§518 : fenêtres (Discord, SpitFire) — ouvertes pour qui voit au tr
   it("une fenêtre ouverte ne coupe aucune ligne : aucun abri", () => {
     const attacker = { x: 0, y: 0, width: 100, height: 100 };
     const target = { x: 500, y: 0, width: 100, height: 100 };
-    // La fenêtre entre les deux, ouverte pour l'attaquant : `blocked` ne la rend pas (adapter/cover.mjs, `wallKindBetween`).
+    // La fenêtre entre les deux, ouverte pour l'attaquant : `blocked` ne la rend pas (adapter/attack/cover.mjs, `wallKindBetween`).
     expect(coverBetween({ attacker, target, blocked: () => false, inset: 10 }).degree).toBe("none");
   });
 

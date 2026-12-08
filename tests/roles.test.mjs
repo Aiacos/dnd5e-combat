@@ -1,5 +1,5 @@
 /**
- * §597: role fallbacks of the shipped rules (core/content/roles.mjs, adapter/content.mjs). The rule keeps citing the official ids; its
+ * §597: role fallbacks of the shipped rules (core/content/roles.mjs, adapter/content/content.mjs). The rule keeps citing the official ids; its
  * `roles` are read only when one of them is missing from the item, all or nothing.
  *
  * Two guarantees the user asked for (an automation that works today must not be put at risk):
@@ -145,7 +145,7 @@ describe("contentOf: the id path over the whole shipped table", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.fromUuidSync ??= () => null;
     globalThis.CONFIG ??= { DND5E: {}, specialStatusEffects: {}, queries: {} };
-    ({ contentOf, roleResolutionCount, layersOf } = await import("../module/scripts/adapter/content.mjs"));
+    ({ contentOf, roleResolutionCount, layersOf } = await import("../module/scripts/adapter/content/content.mjs"));
   }, 60000);
 
   const actor = { type: "character", items: [] };

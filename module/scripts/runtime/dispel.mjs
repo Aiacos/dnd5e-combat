@@ -1,10 +1,10 @@
 /**
  * §37.2 : Dissipation de la magie. Au message d'utilisation d'un sort dont le contenu déclare `dispel` (MJ actif) : pour chaque cible
- * du message, les sorts en cours (adapter/dispel.mjs) cessent d'office jusqu'au niveau 3 ou à celui de l'emplacement, les autres sur
+ * du message, les sorts en cours (adapter/spells/dispel.mjs) cessent d'office jusqu'au niveau 3 ou à celui de l'emplacement, les autres sur
  * un test de la caractéristique d'incantation du lanceur contre DD 10 + niveau (core/spells/dispel.mjs, lancé par le moteur). Une carte dit
  * ce qui a cessé et ce qui a résisté (flag `dispel`, lu par les scénarios).
  * §403 : « une créature, un objet ou un effet magique à portée » — sans créature désignée, le lanceur choisit une zone de sort à portée
- * (Toile, Rayon de lune, Ténèbres… ; adapter/dispel.mjs, `spellZonesNear`), qui cesse comme un sort sur une créature : sa concentration
+ * (Toile, Rayon de lune, Ténèbres… ; adapter/spells/dispel.mjs, `spellZonesNear`), qui cesse comme un sort sur une créature : sa concentration
  * retirée, sinon la zone. Les objets (enchantement d'une arme) : au MJ.
  * §496 (brique B16) : `dispel: { upTo, beyond, keepBySlot }` — plafond fixe ; au-delà rien (`none`) ou le test ; `keepBySlot` : avant
  * qu'un sort de concentration ne cesse, la créature qui s'y concentre peut, par sa Réaction (Neutralisée ou sans Réaction : non), dépenser
@@ -13,15 +13,15 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { dispelPlan, dispelRule } from "../core/spells/dispel.mjs";
-import { spellsOn, endSpell, castingAbilityOf, castingCheck, spellZonesNear } from "../adapter/dispel.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { speakerTokenOf } from "../adapter/turn.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
+import { spellsOn, endSpell, castingAbilityOf, castingCheck, spellZonesNear } from "../adapter/spells/dispel.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { speakerTokenOf } from "../adapter/turn/turn.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
-import { reactionState } from "../adapter/reactions.mjs";
-import { slotsFor, spendSlot } from "../adapter/ready.mjs";
+import { reactionState } from "../adapter/engine/reactions.mjs";
+import { slotsFor, spendSlot } from "../adapter/turn/ready.mjs";
 import { spendBudget } from "./neighbours.mjs";
 
 async function onUsage(message) {

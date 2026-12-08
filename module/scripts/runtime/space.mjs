@@ -5,13 +5,13 @@
  * `dnd5e.createMeasuredTemplate` (canvas/template-placement.mjs:172) — sur le client qui pose le
  * gabarit, joueur compris : la région naît avec sa hauteur, personne n'a à la réécrire.
  *
- * Les distances en 3D (adapter/turn.mjs) ne dépendent d'aucun réglage : sans élévation, rien ne
+ * Les distances en 3D (adapter/turn/turn.mjs) ne dépendent d'aucun réglage : sans élévation, rien ne
  * change. Ce réglage tient la tranche des zones et la ligne d'effet à travers les surfaces.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { checkSpaceApi, setSpaceAvailable, isSpaceAvailable, elevationSliceFor } from "../adapter/space.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
+import { checkSpaceApi, setSpaceAvailable, isSpaceAvailable, elevationSliceFor } from "../adapter/movement/space.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

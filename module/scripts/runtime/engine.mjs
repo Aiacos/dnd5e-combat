@@ -14,31 +14,31 @@ import { current, undoPlan, wantsDamageRoll, isCriticalHit, mixedCriticalTokens,
 import { isAutoCritical, autoFailSave, typeAutoSave } from "../core/effects/conditions.mjs";
 import { maximizeDice } from "../core/health/max-dice.mjs";
 import { spellCastLevel } from "../core/engine/usage.mjs";
-import { unaffectedBy } from "../adapter/eligibility.mjs";
-import { restoreHp, rollDamageFor } from "../adapter/messages.mjs";
+import { unaffectedBy } from "../adapter/engine/eligibility.mjs";
+import { restoreHp, rollDamageFor } from "../adapter/engine/messages.mjs";
 import { removeEffects, TARGETS_QUERY, handleTargetsQuery, SAVE_QUERY, handleSaveQuery, magicEvasionAgainst,
-  autoSaveAgainst } from "../adapter/saves.mjs";
-import { statusesOf, areAdjacent, evades, avoids, coverAgainst, isRangedAttack } from "../adapter/conditions.mjs";
-import { rangedAcBonus, wearsAdamantine } from "../adapter/defenses.mjs";
-import { currentAc } from "../adapter/reactions.mjs";
-import { CHOICE_QUERY, handleChoiceQuery, askChoice } from "../adapter/choices.mjs";
-import { ALLOCATION_QUERY, handleAllocationQuery } from "../adapter/projectiles.mjs";
-import { ZONE_CHOICE_QUERY, handleZoneChoiceQuery, registerZoneChoiceSetting } from "../adapter/zone-choice.mjs";
-import { canJudgeCover, isCoverAvailable, conditionCoverOf } from "../adapter/cover.mjs";
+  autoSaveAgainst } from "../adapter/rolls/saves.mjs";
+import { statusesOf, areAdjacent, evades, avoids, coverAgainst, isRangedAttack } from "../adapter/effects/conditions.mjs";
+import { rangedAcBonus, wearsAdamantine } from "../adapter/damage/defenses.mjs";
+import { currentAc } from "../adapter/engine/reactions.mjs";
+import { CHOICE_QUERY, handleChoiceQuery, askChoice } from "../adapter/engine/choices.mjs";
+import { ALLOCATION_QUERY, handleAllocationQuery } from "../adapter/spells/projectiles.mjs";
+import { ZONE_CHOICE_QUERY, handleZoneChoiceQuery, registerZoneChoiceSetting } from "../adapter/areas/zone-choice.mjs";
+import { canJudgeCover, isCoverAvailable, conditionCoverOf } from "../adapter/attack/cover.mjs";
 import { coverAcBonus } from "../core/attack/cover.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { createDispatcher } from "./dispatcher.mjs";
 import { canReactToHit } from "./reactions.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
-import { borneItemOf } from "../adapter/facts.mjs";
-import { contentOf, identifierOf, enchantmentSourcesOf } from "../adapter/content.mjs";
-import { duplicatesAgainst } from "../adapter/duplicates.mjs";
+import { borneItemOf } from "../adapter/engine/facts.mjs";
+import { contentOf, identifierOf, enchantmentSourcesOf } from "../adapter/content/content.mjs";
+import { duplicatesAgainst } from "../adapter/spells/duplicates.mjs";
 import { log, loc, isExecutor, whenCanvasReady } from "./shared.mjs";
 import { damageFlow } from "./flow.mjs";
 import { damageDialog } from "../core/engine/flow.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
-import { areAllies, areEnemies } from "../adapter/factions.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
+import { areAllies, areEnemies } from "../adapter/table/factions.mjs";
 import { COMMANDS } from "./engine-commands.mjs";
 import { onAttackMessage, onDamageMessage, onSaveMessage, onUsageMessage } from "./engine-messages.mjs";
 import { onRegionCreated } from "./engine-areas.mjs";
@@ -411,7 +411,7 @@ function onResolutionFlag(message, changes) {
   const resolution = resolutionOn(message);
   if ( !resolution || !wantsDamageRoll(resolution) ) return;
   // §90 : une résolution que traverse une fenêtre de réaction repasse par « jets attendus » avant que le premier jet ne soit
-  // enregistré — et la question des faveurs au jet (adapter/smite.mjs) le retarde : sans ce garde, un second jet partait (Parade : laissé
+  // enregistré — et la question des faveurs au jet (adapter/characters/smite.mjs) le retarde : sans ce garde, un second jet partait (Parade : laissé
   // au plateau ; Riposte : appliqué, sans le dé de la manœuvre). Un jet par résolution ; un échec le libère.
   if ( damageRolling.has(resolution.id) ) return;
   damageRolling.add(resolution.id);
@@ -419,7 +419,7 @@ function onResolutionFlag(message, changes) {
   // (`message.isAuthor`) : un joueur clique, le MJ enchaîne.
   // #173 (§556): the author's window is dnd5e's own damage dialog (situational bonus, Critical / Normal, roll mode) — "required" in
   // the click modes; otherwise "offered", shown only on a client that turned "Rolls without dialog" off. Closed or timed out, the roll
-  // still goes with the default button (adapter/damage-dialog.mjs): a hit has damage.
+  // still goes with the default button (adapter/damage/damage-dialog.mjs): a hit has damage.
   const dialog = damageDialog(damageFlow({ playerAuthor: !game.user.isGM }));
   log(dialog === "required" ? "damage roll: dnd5e's dialog for the author" : "chained damage roll");
   rollDamageFor(message, resolution, isCriticalHit(resolution), mixedCriticalTokens(resolution), { dialog }).catch(err => {

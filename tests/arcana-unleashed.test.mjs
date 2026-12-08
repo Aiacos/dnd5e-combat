@@ -20,7 +20,7 @@ import { disadvantagedByType, CREATURE_TYPES } from "../module/scripts/core/engi
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
 
-/** The facts this module's conditions read (adapter/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
+/** The facts this module's conditions read (adapter/engine/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
 const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
   "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee", "target.within", "target.seesSource",
   "source.nearSelf", "self.seesSource", "self.familiarNear", "target.nearSelf", "target.isSelf", "self.hasEffect", "source.creatureType", "source.summonedByTarget", "source.hasEffectFromTargetOrSummon"].map(k => [k, true]));
@@ -274,7 +274,7 @@ describe("Arcana Unleashed module: declarations on existing bricks (lot 2)", () 
   });
 });
 
-/** A cast as adapter/after-cast.mjs describes it: a 2nd-level spell of one action, with a slot, on the caster's turn. */
+/** A cast as adapter/spells/after-cast.mjs describes it: a 2nd-level spell of one action, with a slot, on the caster's turn. */
 const cast = (school, more={}) => ({ isSpell: true, school, level: 2, slot: true, castTime: "action", does: [], ownTurn: true, ...more });
 /** What each rule of an item does for a cast ("offer", "play", "regain" or null). */
 const actionsFor = (id, c) => afterCastRules(CONTENT[id].afterCast).map(r => afterCastAction(r, c));
@@ -351,7 +351,7 @@ describe("Arcana Unleashed module: after casting one's own spell (lot 3)", () =>
 });
 
 describe("Arcana Unleashed module: summons and familiars (lot 4)", () => {
-  /** A summon as adapter/after-cast.mjs `summonCastOf` describes it: a Conjuration spell cast with a slot. */
+  /** A summon as adapter/spells/after-cast.mjs `summonCastOf` describes it: a Conjuration spell cast with a slot. */
   const summon = (school, more={}) => ({ isSpell: true, school, level: 3, slot: true, castTime: "action", does: ["summon"], ownTurn: true, ...more });
 
   it("Battle Familiar: its own Initiative, one at a time, gone at 0 Hit Points or with its caster", () => {

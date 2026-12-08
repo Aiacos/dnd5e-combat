@@ -1,7 +1,7 @@
 /**
  * §428 : l'attaque d'opportunité à mains nues. Règles 2024 : « une attaque de corps à corps avec une arme ou une attaque à mains nues » —
  * un personnage qui n'a qu'un arc en main garde donc la sienne. L'Attaque à mains nues que le moteur pose sur les personnages est créée
- * non équipée (adapter/basics.mjs) : elle compte quand même (`meleeAttacksOf`, adapter/reactions.mjs).
+ * non équipée (adapter/turn/basics.mjs) : elle compte quand même (`meleeAttacksOf`, adapter/engine/reactions.mjs).
  *  1. Toutes les armes du Roublard rangées, sauf son arc : le Zombi qui quitte son allonge est menacé par lui.
  *  2. La fenêtre de réaction du Roublard propose l'Attaque à mains nues ; « ne pas réagir » : la Réaction reste.
  * L'équipement du Roublard et la place du Zombi sont remis.

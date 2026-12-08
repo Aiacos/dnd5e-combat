@@ -3,7 +3,7 @@
  * Points, you can take a Reaction and expend a Pact Magic spell slot to instead change its Hit Points to its Hit Point maximum. The vestige
  * then teleports to an unoccupied space you can see within 30 feet of it."
  *
- * The damage that would drop the creature is held at 1 Hit Point (adapter/ward.mjs, at `dnd5e.preApplyDamage`). Here, on the client that
+ * The damage that would drop the creature is held at 1 Hit Point (adapter/health/ward.mjs, at `dnd5e.preApplyDamage`). Here, on the client that
  * applied it: the reactor is asked (its player, else the GM); yes — its activity is used as a reaction (dnd5e pays the slot and the use,
  * the engine does not apply the activity's own healing: `reduceOnly`), the creature goes to its Hit Point maximum, then may teleport
  * (`teleport`: a space within that distance, chosen by its controller); no answer or no — the rest of the damage is applied (`noHold`), and
@@ -11,10 +11,10 @@
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { releaseWard } from "../adapter/ward.mjs";
-import { askReaction } from "../adapter/reactions.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
-import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
+import { releaseWard } from "../adapter/health/ward.mjs";
+import { askReaction } from "../adapter/engine/reactions.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
+import { queryPlayer, waitLabel } from "../adapter/table/player-wait.mjs";
 import { NEAR_SPACE_QUERY, handleNearSpace } from "./teleport.mjs";
 import { log, loc, notice } from "./shared.mjs";
 

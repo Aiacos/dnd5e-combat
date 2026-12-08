@@ -5,58 +5,58 @@ import { rangeIssue, tooClose } from "../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../core/attack/attack.mjs";
 import {
   combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
-  distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../adapter/turn.mjs";
-import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../adapter/limits.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { promptWait, timedWait, htmlText } from "../adapter/dialogs.mjs";
-import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../adapter/basics.mjs";
-import { castItemOf, contentOf, identifierOf } from "../adapter/content.mjs";
-import { borneItemOf } from "../adapter/facts.mjs";
-import { linkedBearers } from "../adapter/cast-from.mjs";
-import { isRaging, rageOptionsTaken } from "../adapter/rage.mjs";
+  distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../adapter/turn/turn.mjs";
+import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../adapter/turn/limits.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { promptWait, timedWait, htmlText } from "../adapter/table/dialogs.mjs";
+import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../adapter/turn/basics.mjs";
+import { castItemOf, contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { borneItemOf } from "../adapter/engine/facts.mjs";
+import { linkedBearers } from "../adapter/spells/cast-from.mjs";
+import { isRaging, rageOptionsTaken } from "../adapter/characters/rage.mjs";
 import { secondRageOption } from "../core/turn/limits.mjs";
 import { metamagicLimit, mayHold } from "../core/characters/metamagic-rules.mjs";
-import { metamagicKindOf, pendingMetamagic, metamagicRulesOf } from "../adapter/metamagic.mjs";
-import { enemiesSeeing } from "../adapter/hide.mjs";
-import { stealthRules } from "../adapter/stealth.mjs";
-import { verbalBlockOf, charmersOf, hostileToCharmer, sightRequired } from "../adapter/conditions.mjs";
-import { untrainedArmor } from "../adapter/armor-training.mjs";
-import { reactionsBlocked, actionOrBonusOnly } from "../adapter/reactions.mjs";
+import { metamagicKindOf, pendingMetamagic, metamagicRulesOf } from "../adapter/characters/metamagic.mjs";
+import { enemiesSeeing } from "../adapter/vision/hide.mjs";
+import { stealthRules } from "../adapter/vision/stealth.mjs";
+import { verbalBlockOf, charmersOf, hostileToCharmer, sightRequired } from "../adapter/effects/conditions.mjs";
+import { untrainedArmor } from "../adapter/items/armor-training.mjs";
+import { reactionsBlocked, actionOrBonusOnly } from "../adapter/engine/reactions.mjs";
 import { conditionUseIssues } from "../core/effects/conditions.mjs";
-import { canSee, pinpointsTarget } from "../adapter/vision.mjs";
-import { hiddenDcOf } from "../adapter/search.mjs";
+import { canSee, pinpointsTarget } from "../adapter/vision/vision.mjs";
+import { hiddenDcOf } from "../adapter/vision/search.mjs";
 import { locationUnknown } from "../core/vision/hearing.mjs";
-import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../adapter/eligibility.mjs";
-import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../adapter/pilot.mjs";
-import { summonZoneCarrier } from "../adapter/summon-source.mjs";
-import { freesMovement } from "../adapter/opportunity.mjs";
+import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../adapter/engine/eligibility.mjs";
+import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../adapter/summons/pilot.mjs";
+import { summonZoneCarrier } from "../adapter/summons/summon-source.mjs";
+import { freesMovement } from "../adapter/attack/opportunity.mjs";
 import { takePendingAttack } from "./actions.mjs";
 import { pilotUsage, refundCommand, spellCommandUsage } from "./pilot.mjs";
 import { route } from "./router.mjs";
 import { log, loc, sleep, viaActiveGM, logQuiet } from "./shared.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/engine/forced.mjs";
-import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWeapon, handsChecked, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
+import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWeapon, handsChecked, registerSomaticHandsSetting, handsHeld } from "../adapter/spells/hands.mjs";
 import { otherHandBusy as handsOtherBusy } from "../core/spells/hands.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { endUsage } from "./lifecycle.mjs";
-import { missingResources } from "../adapter/resources.mjs";
+import { missingResources } from "../adapter/turn/resources.mjs";
 import { lackingAfterWaivers } from "../core/turn/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "./forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
 const forcedReasons = choice => (refusal().report ? passedReasons(choice) : []);
-import { antimagicAround, barrierBetween } from "../adapter/barriers.mjs";
-import { magicalUse } from "../adapter/antimagic.mjs";
-import { rangedBanAround, formLockAround } from "../adapter/areas.mjs";
-import { formAttemptLock } from "../adapter/form-lock.mjs";
-import { isRangedWeaponAttack } from "../adapter/cover.mjs";
+import { antimagicAround, barrierBetween } from "../adapter/areas/barriers.mjs";
+import { magicalUse } from "../adapter/spells/antimagic.mjs";
+import { rangedBanAround, formLockAround } from "../adapter/areas/areas.mjs";
+import { formAttemptLock } from "../adapter/items/form-lock.mjs";
+import { isRangedWeaponAttack } from "../adapter/attack/cover.mjs";
 import { selfTeleportOf, tooBrightFor } from "./teleport.mjs";
 import { windowDisengaged } from "./reactions.mjs";
-import { samePlane } from "../adapter/plane.mjs";
-import { chainOf, chainLimit, chainOutliers } from "../adapter/chain.mjs";
+import { samePlane } from "../adapter/vision/plane.mjs";
+import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
 import { relaunchUse } from "./relaunch.mjs";
-import { commandOutOfRange, controlledMountUncommanded } from "../adapter/mount.mjs";
+import { commandOutOfRange, controlledMountUncommanded } from "../adapter/summons/mount.mjs";
 
 /* -------------------------------------------- */
 /*  Légalité, sur le client de celui qui agit   */
@@ -158,7 +158,7 @@ function confirmDialog(title, lines, buttons, actor=null) {
     buttons = [{ action: "cancel", label: loc("Renoncer"), default: true }];
   }
   // §422 : à son tour — elle passe après la question ouverte sur ce poste au lieu de s'empiler dessus, sans retenir les suivantes ;
-  // et suivie (adapter/dialogs.mjs, `promptWait`) : chez un MJ, sa ligne de la File porte ses boutons.
+  // et suivie (adapter/table/dialogs.mjs, `promptWait`) : chez un MJ, sa ligne de la File porte ses boutons.
   return promptWait({ window: { title }, classes: [LEGALITY_CLASS], content: `<ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>`, buttons },
     { awaiting: actor ? { actor, kind: "choice" } : null, aside: true });
 }
@@ -252,7 +252,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const ordered = pilot ? null : spellCommandOf(activity);
   if ( ordered ) request = { ...request, cost: commandPlan(ordered, "move").pay, usesSpellSlot: false };
   const issues = combatant ? checkUse(budget, request, { isOwnTurn: own, turnKey: currentTurnKey() }) : [];
-  // Silence : un sort à composante verbale est impossible (adapter/conditions.mjs, SPEC §16.6).
+  // Silence : un sort à composante verbale est impossible (adapter/effects/conditions.mjs, SPEC §16.6).
   const silenced = verbalBlockOf(activity);
   // §16.40 : « une fois à chacun de vos tours », « seulement sans utilisation restante » (Regain sauvage).
   const limits = usageLimitProblems(activity, { inCombat: !!combatant, ownTurn: own });
@@ -552,7 +552,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   const { combatant, budget, own, request } = use;
   const legend = legendaryIssues(activity, combatant, own);
   const range = assessRange(activity);
-  // Furtivité : il faut être hors du champ de vision de tout ennemi (règle 2024, adapter/hide.mjs) — sauf Furtivité non gérée (issue #65).
+  // Furtivité : il faut être hors du champ de vision de tout ennemi (règle 2024, adapter/vision/hide.mjs) — sauf Furtivité non gérée (issue #65).
   const seenBy = (takesBasicAction(activity, "hide", usageConfig[MODULE_ID]?.basicChoice) && (stealthRules() !== "off"))
     ? (enemiesSeeing(usageToken(activity)) ?? []) : [];
   // §16.8 : « choisissez un Humanoïde » — les cibles désignées d'un autre type ne seront pas affectées.
@@ -961,7 +961,7 @@ async function onAttackMessage(message) {
   const mode = message.system?.mode;
   if ( !mode?.endsWith?.("offhand") ) return;
   // `system.origin` est un ForeignDocumentField (data/chat-message/roll-message-data.mjs:38) : lu, c'est le
-  // message lui-même ; son id est dans la source, comme le lit adapter/messages.mjs.
+  // message lui-même ; son id est dans la source, comme le lit adapter/engine/messages.mjs.
   const usage = game.messages.get(message._source.system?.origin);
   if ( !usage ) return;
   // Le jet suit souvent l'utilisation de près (clic-attaque rapide) : la dépense de la carte, écrite par ce

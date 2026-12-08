@@ -13,7 +13,7 @@
 export const EMPTY_CLASS = "das-queue-empty";
 
 import { GM_QUEUE_HOOK, queue, refreshQueue, forceLine, rollBlocked, answerLine, closeLine } from "../runtime/gm-queue.mjs";
-import { combatWindowSeconds, windowsUnlimited } from "../adapter/dialogs.mjs";
+import { combatWindowSeconds, windowsUnlimited } from "../adapter/table/dialogs.mjs";
 import { openTracker } from "./group-roll-tracker.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

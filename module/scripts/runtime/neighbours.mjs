@@ -5,8 +5,8 @@
  */
 import { checkUse, spendUse, basicAction, BASIC_ACTION_FLAGS } from "../core/turn/turn.mjs";
 import { windowDisengaged } from "./reactions.mjs";
-import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem } from "../adapter/turn.mjs";
-import { dropHeld } from "../adapter/orders.mjs";
+import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem } from "../adapter/turn/turn.mjs";
+import { dropHeld } from "../adapter/spells/orders.mjs";
 
 const request = cost => ({ cost, weaponAttack: false, usesSpellSlot: false });
 
@@ -81,7 +81,7 @@ export async function requestSave(actor, { ability, dc, advantage=false, disadva
 
 /**
  * §180 : lâcher ce que la créature tient (comme l'ordre « Lâche » d'Injonction : au sol si un voisin en fait une pile, sinon
- * déséquipé). Rend `{ items, pile, kept }` (adapter/orders.mjs `dropHeld`).
+ * déséquipé). Rend `{ items, pile, kept }` (adapter/spells/orders.mjs `dropHeld`).
  */
 export const dropHeldBy = token => dropHeld(token?.document ?? token);
 

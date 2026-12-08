@@ -1,7 +1,7 @@
 import { registerLevel, gated, automationLevel, levelAtLeast } from "./runtime/levels.mjs";
 import { registerFlow } from "./runtime/flow.mjs";
 import { MODULE_ID, MIN_SYSTEM_VERSION } from "./constants.mjs";
-import { readUnitFactors } from "./adapter/units.mjs";
+import { readUnitFactors } from "./adapter/movement/units.mjs";
 import { registerEngine } from "./runtime/engine.mjs";
 import { registerUsage } from "./runtime/usage.mjs";
 import { registerStorm } from "./runtime/storm.mjs";
@@ -46,7 +46,7 @@ import { registerStatusesApi, statusesApi } from "./runtime/statuses.mjs";
 import { registerIcons } from "./runtime/icons.mjs";
 import { registerConditions } from "./runtime/conditions.mjs";
 import { registerVision } from "./runtime/vision.mjs";
-import { canSee as visionCanSee, pinpointsTarget, sensedThrough, isVisionAvailable } from "./adapter/vision.mjs";
+import { canSee as visionCanSee, pinpointsTarget, sensedThrough, isVisionAvailable } from "./adapter/vision/vision.mjs";
 import { registerSpace } from "./runtime/space.mjs";
 import { registerSelfAreas } from "./runtime/self-area.mjs";
 import { registerAreas } from "./runtime/areas.mjs";
@@ -94,7 +94,7 @@ import { registerRollBonus } from "./runtime/roll-bonus.mjs";
 import { registerHeroic, setHeroic } from "./runtime/heroic.mjs";
 import { registerSuccessAtCost, atCostApi } from "./runtime/success-at-cost.mjs";
 import { registerSuccessAtCostUI } from "./ui/success-at-cost.mjs";
-import { hasHeroic, heroicMode } from "./adapter/heroic.mjs";
+import { hasHeroic, heroicMode } from "./adapter/rolls/heroic.mjs";
 import { registerNaturalOne } from "./runtime/natural-one.mjs";
 import { registerRise } from "./runtime/rise.mjs";
 import { registerAfterSneak } from "./runtime/after-sneak.mjs";
@@ -106,8 +106,8 @@ import { registerSwallow } from "./runtime/swallow.mjs";
 import { registerBasics } from "./runtime/basics.mjs";
 import { registerFamiliars } from "./runtime/familiar.mjs";
 import { registerAnimations } from "./runtime/animations.mjs";
-import { basicActionData } from "./adapter/basics.mjs";
-import { stopAllWalks } from "./adapter/movement.mjs";
+import { basicActionData } from "./adapter/turn/basics.mjs";
+import { stopAllWalks } from "./adapter/movement/movement.mjs";
 import { budgetIssues, spendBudget, takeBasicAction, requestSave, dropHeldBy } from "./runtime/neighbours.mjs";
 import { registerGrapple } from "./runtime/grapple.mjs";
 import { registerProne } from "./runtime/prone.mjs";
@@ -136,7 +136,7 @@ import { registerGmQueue, queue, forceLine, rollBlocked, answerLine, closeLine }
 import { registerAwaiting } from "./runtime/awaiting.mjs";
 import { registerAwaitingUI } from "./ui/awaiting.mjs";
 import { registerPlayerWaitsUI, openPlayerWaits } from "./ui/player-waits.mjs";
-import { playerWaits } from "./adapter/player-wait.mjs";
+import { playerWaits } from "./adapter/table/player-wait.mjs";
 import { registerHelp } from "./runtime/help.mjs";
 import { registerHide } from "./runtime/hide.mjs";
 import { registerSearch } from "./runtime/search.mjs";
@@ -176,14 +176,14 @@ import { registerReady } from "./runtime/ready.mjs";
 import { registerBurning } from "./runtime/burning.mjs";
 import { registerImprovised } from "./runtime/improvised.mjs";
 import { registerArmorTraining } from "./runtime/armor-training.mjs";
-import { isNonLethal, setNonLethal, isKnockedOut } from "./adapter/knockout.mjs";
+import { isNonLethal, setNonLethal, isKnockedOut } from "./adapter/health/knockout.mjs";
 import { describeRoutes, skippedRoutes } from "./runtime/router.mjs";
 // Test code (runtime/testing*.mjs) is loaded on the first api.mcp call, not here (wave C, journal §648).
 import { lazyTestApi } from "./runtime/test-loader.mjs";
 import { registerPointer, pendingTargeting } from "./ui/pointer.mjs";
 import { registerLifecycle, usageTargetingSource } from "./runtime/lifecycle.mjs";
 import { registerAmmo } from "./runtime/ammo.mjs";
-import { ammoState, setAmmo } from "./adapter/ammo.mjs";
+import { ammoState, setAmmo } from "./adapter/attack/ammo.mjs";
 import { registerRecast } from "./runtime/recast.mjs";
 import { registerChat } from "./ui/chat.mjs";
 import { registerGmAlert, alertGM } from "./runtime/gm-alert.mjs";
@@ -211,7 +211,7 @@ import { registerTheme } from "./ui/theme.mjs";
 import { registerQuickConditions } from "./ui/quick-conditions.mjs";
 import { registerEffectApplier } from "./runtime/effect-applier.mjs";
 import { registerEffectApplierUI } from "./ui/effect-applier.mjs";
-import { scrollSpellOf } from "./adapter/scrolls.mjs";
+import { scrollSpellOf } from "./adapter/items/scrolls.mjs";
 import { registerStabilize } from "./runtime/stabilize.mjs";
 import { registerPotions } from "./runtime/potions.mjs";
 import { registerPotionChoice } from "./runtime/potion-choice.mjs";
@@ -222,8 +222,8 @@ import { registerFlammable } from "./runtime/flammable.mjs";
 import { registerWelcome, openWelcome } from "./ui/welcome.mjs";
 import { openReleaseNotes } from "./ui/release-notes.mjs";
 import { registerFactions, factionsApi } from "./runtime/factions.mjs";
-import { coneOf } from "./adapter/cone.mjs";
-import { canHear as hearingCanHear } from "./adapter/hearing.mjs";
+import { coneOf } from "./adapter/vision/cone.mjs";
+import { canHear as hearingCanHear } from "./adapter/vision/hearing.mjs";
 import { registerStealthMode, stealthApi } from "./runtime/stealth.mjs";
 import { registerStealthUI } from "./ui/stealth.mjs";
 import { registerFactionsUI, openFactions } from "./ui/factions.mjs";
@@ -509,7 +509,7 @@ Hooks.once("init", () => {
   gated(registerAuras);
   gated(registerEmanations);
   gated(registerRegeneration);
-  gated(registerFortitude);   // §61 : Robustesse de la non-vie (la sauvegarde due part avec les PV, adapter/death.mjs)
+  gated(registerFortitude);   // §61 : Robustesse de la non-vie (la sauvegarde due part avec les PV, adapter/health/death.mjs)
   gated(registerDamageTraits);   // trait qui répond à un type de dégâts subi (Gel, Aversion au feu)
   gated(registerExtraTurns);   // des tours d'affilée (Arrêt du temps)
   gated(registerDamageByCount);   // damage by the number created (Ring of Shooting Stars)

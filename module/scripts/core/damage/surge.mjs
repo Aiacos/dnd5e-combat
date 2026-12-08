@@ -22,7 +22,7 @@ export const spellSurge = rule => !!rule && (typeof rule === "object") && (rule.
 /**
  * Is the spell form offered for this damage roll?
  * @param {object} rule                       The item's `greatWeaponFighting`.
- * @param {{isSpell?: boolean, slot?: boolean}|null} cast   The cast (adapter/after-cast.mjs `castOf`), or null.
+ * @param {{isSpell?: boolean, slot?: boolean}|null} cast   The cast (adapter/spells/after-cast.mjs `castOf`), or null.
  * @param {{left: number}|null} uses          What pays it (null: nothing to pay).
  */
 export function surgeOffered(rule, cast, uses=null) {

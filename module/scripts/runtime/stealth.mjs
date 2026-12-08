@@ -5,7 +5,7 @@
  *
  * Règles `bg3` (décisions de l'utilisateur, 2026-10-14) — en combat comme hors combat :
  *  - un token caché marche à **demi-vitesse** (animation du cœur, `speedMultiplier`, placeables/token.mjs:2286) ;
- *  - un ennemi ne le voit pas tant qu'il ne l'a pas **repéré** (adapter/stealth.mjs) ; quand le token **entre** dans ce qu'il voit
+ *  - un ennemi ne le voit pas tant qu'il ne l'a pas **repéré** (adapter/vision/stealth.mjs) ; quand le token **entre** dans ce qu'il voit
  *    (cône hors combat, 360° en combat ; sens et lumière compris), une fois par entrée : en **pleine lumière** (lumière du moteur au
  *    point du token), repéré aussitôt ; sinon Discrétion contre sa Perception passive — active (test) s'il a déjà un doute ; un
  *    premier échec = doute (« ? »), un second = repéré ;
@@ -16,14 +16,14 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { hardToPerceive } from "../adapter/defenses.mjs";
+import { hardToPerceive } from "../adapter/damage/defenses.mjs";
 import { route } from "./router.mjs";
 import { theaterActive } from "./theater-state.mjs";
 import { log, loc, isExecutor, say, esc } from "./shared.mjs";
-import { isHidden, spottedBy, stealthRules, RULES_SETTING } from "../adapter/stealth.mjs";
-import { canLocate } from "../adapter/vision.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { lightAt, tokenPoint } from "../adapter/illumination.mjs";
+import { isHidden, spottedBy, stealthRules, RULES_SETTING } from "../adapter/vision/stealth.mjs";
+import { canLocate } from "../adapter/vision/vision.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { lightAt, tokenPoint } from "../adapter/vision/illumination.mjs";
 import { LIGHT } from "../core/vision/illumination.mjs";
 import { toggleHidden, endHiding } from "./hide.mjs";
 

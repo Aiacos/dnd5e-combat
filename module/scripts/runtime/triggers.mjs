@@ -6,27 +6,27 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../core/engine/triggers.mjs";
-import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/triggers.mjs";
-import { identifierOf } from "../adapter/content.mjs";
-import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
-import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
-import { resaveAgainst } from "../adapter/areas.mjs";
-import { seesBetween } from "../adapter/vision.mjs";
+import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/engine/triggers.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
+import { comesFromItemEffect, originItemOf } from "../adapter/engine/facts.mjs";
+import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn/turn.mjs";
+import { resaveAgainst } from "../adapter/areas/areas.mjs";
+import { seesBetween } from "../adapter/vision/vision.mjs";
 import { tallySettled } from "../core/rolls/tally.mjs";
 import { turnWentBack } from "../core/turn/turn.mjs";
-import { leaveTrace } from "../adapter/traces.mjs";
-import { foreignDamageShare, disarmForeignDamageShare } from "../adapter/interop.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
-import { isDeadActor } from "../adapter/death.mjs";
+import { leaveTrace } from "../adapter/effects/traces.mjs";
+import { foreignDamageShare, disarmForeignDamageShare } from "../adapter/support/interop.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
+import { isDeadActor } from "../adapter/health/death.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, loc, say, locEsc, notice, logQuiet } from "./shared.mjs";
 import { takenParts, returnedDamage } from "../core/damage/damage-return.mjs";
-import { sideOf } from "../adapter/factions.mjs";
-import { samePlane } from "../adapter/plane.mjs";
-import { shownActivityOf, usesHolderOf } from "../adapter/uses.mjs";
+import { sideOf } from "../adapter/table/factions.mjs";
+import { samePlane } from "../adapter/vision/plane.mjs";
+import { shownActivityOf, usesHolderOf } from "../adapter/turn/uses.mjs";
 import { tidyDice } from "../core/rolls/formula-tidy.mjs";
-import { castOfDamageRoll, spendInCast, spentInCast } from "../adapter/once-per-cast.mjs";
+import { castOfDamageRoll, spendInCast, spentInCast } from "../adapter/spells/once-per-cast.mjs";
 import { pickedType } from "../core/damage/damage-type.mjs";
 
 /**
@@ -115,7 +115,7 @@ function onPreRollDamage(config, dialog, message) {
   const candidates = new Map(perTarget.flat().map(s => [partKey(s), s]));
   if ( !candidates.size ) return true;
   // §223 (#12) : une part au choix (`ask`, Frappe effroyable) n'est mise que si l'auteur l'a acceptée avant le jet
-  // (adapter/messages.mjs, `rollDamageForAttack`) ; un jet lancé hors du moteur n'en a pas.
+  // (adapter/engine/messages.mjs, `rollDamageForAttack`) ; un jet lancé hors du moteur n'en a pas.
   const accepted = config[MODULE_ID]?.acceptedBonuses ?? [];
   for ( const s of Array.from(candidates.values()).filter(x => x.ask && !accepted.includes(x.key)) ) {
     candidates.delete(partKey(s));
@@ -165,7 +165,7 @@ function onPreRollDamage(config, dialog, message) {
     // Même forme qu'une part du système (data/activity/base-activity.mjs:933-939) ; le critique
     // s'applique à toutes les parts du jet, dés bonus compris (règle 2024).
     // §161: a list of types (Conjure Minor Elementals: acid, cold, fire, lightning). Core#321: the part deals the one the author chose
-    // before the roll (adapter/messages.mjs, `bonusTypes`), else the first; the list stays, for dnd5e's dialog when it is shown.
+    // before the roll (adapter/engine/messages.mjs, `bonusTypes`), else the first; the list stays, for dnd5e's dialog when it is shown.
     const types = [s.damageType].flat();
     const type = pickedType(types, config[MODULE_ID]?.bonusTypes?.[s.key]);
     if ( types.length > 1 ) s.chosenType = type;
@@ -193,7 +193,7 @@ async function apart(d, token, moment, play) {
 /**
  * Le tour d'une créature commence ou finit, où qu'elle soit : les déclarations portées par ses effets
  * (Immobilisation de personne : « réitère le JS à la fin de chacun de ses tours ») rejouent la sauvegarde
- * de l'activité d'origine (adapter/areas.mjs, resaveAgainst). §19 : elles lui infligent aussi des dégâts
+ * de l'activité d'origine (adapter/areas/areas.mjs, resaveAgainst). §19 : elles lui infligent aussi des dégâts
  * (`damage`, `to: "bearer"` : Flèche acide de Melf, Infliger des cauchemars), puis l'effet peut tomber (`remove`).
  * MJ actif uniquement ; une file par créature.
  */
@@ -348,7 +348,7 @@ function onTurnChange(combat, prior, current) {
 /**
  * Un jet d'attaque vient d'être lancé (message `attack`, touché ou raté) : les marques qu'il concerne tombent — Rayon
  * traçant (« la prochaine attaque contre elle »), Moquerie cruelle (« sa prochaine attaque »). Elles ont donné leur
- * avantage ou leur désavantage au jet (B6, adapter/triggers.mjs, `declaredAttackModifiers`). MJ actif uniquement.
+ * avantage ou leur désavantage au jet (B6, adapter/engine/triggers.mjs, `declaredAttackModifiers`). MJ actif uniquement.
  * L'attaque qui POSE la marque (Rayon traçant) la pose après son propre jet : elle ne la consomme pas.
  */
 async function onAttackRolled(message) {

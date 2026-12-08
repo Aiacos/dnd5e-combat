@@ -21,7 +21,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STATUS_KINDS, normalizeStatus, validateStatus, mergeStatuses, diffStatuses, placementOf, staticIdOf } from "../core/effects/statuses.mjs";
 import { writeStatus, eraseStatus, isReservedStatus, isKnownStatus, reservedStaticIds, conditionEffectKeys, statusListBuilt,
-  refreshBearers } from "../adapter/statuses.mjs";
+  refreshBearers } from "../adapter/effects/statuses.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

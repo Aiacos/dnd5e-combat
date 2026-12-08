@@ -6,7 +6,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { AWAITING_GM_MODES, AWAITING_REFRESH_MS } from "../core/table/awaiting.mjs";
-import { AWAITING_QUERY, changeAwaiting, pruneKnown, receiveAwaiting, refreshAwaiting, syncAwaiting } from "../adapter/awaiting.mjs";
+import { AWAITING_QUERY, changeAwaiting, pruneKnown, receiveAwaiting, refreshAwaiting, syncAwaiting } from "../adapter/table/awaiting.mjs";
 import { route } from "./router.mjs";
 
 export const AWAITING_SETTINGS = Object.freeze({ show: "awaitingShow", gm: "awaitingGm", hide: "awaitingHide" });

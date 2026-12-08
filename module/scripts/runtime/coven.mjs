@@ -1,18 +1,18 @@
 /**
- * Cercles (SPEC §19.5) : PV partagés et seconde phase, sur le MJ actif. La lecture et l'écriture sont dans adapter/coven.mjs,
+ * Cercles (SPEC §19.5) : PV partagés et seconde phase, sur le MJ actif. La lecture et l'écriture sont dans adapter/monsters/coven.mjs,
  * le report des PV dans core/monsters/coven.mjs.
  */
 
 import { sharedHpItemOf, shareHp, isSharedWrite, transformsAtZero, enterSecondPhase, covenMembers, standsAtZero, standAtOne,
-  purgeEffects, formChangeOf, changeForm, formRevertOf, revertToOrigin, expiredFormTokens, markReminded } from "../adapter/coven.mjs";
-import { contentOf } from "../adapter/content.mjs";
+  purgeEffects, formChangeOf, changeForm, formRevertOf, revertToOrigin, expiredFormTokens, markReminded } from "../adapter/monsters/coven.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor } from "../core/engine/requests.mjs";
 import { log, sleep, say, locEsc, notice, viaActiveGM } from "./shared.mjs";
 import { burstAtZero } from "./emanations.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
-import { AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
+import { AFTER_ZERO_HP_MS } from "../adapter/health/death.mjs";
 
 /** Une file pour tous les cercles : deux écarts reportés l'un après l'autre ne s'écrasent pas. */
 const QUEUE = "coven";

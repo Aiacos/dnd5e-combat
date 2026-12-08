@@ -4,7 +4,7 @@
  * summon of a creature that lives in a compendium also imports it into the world, which needs "Create New Actors"
  * (`Actor5e.fetchExisting`, dnd5e.mjs:43886). Without them the creature window never opens and nobody is told.
  *
- * Pure rules: the facts are read by adapter/summon-permissions.mjs.
+ * Pure rules: the facts are read by adapter/summons/summon-permissions.mjs.
  */
 
 /** The gaps, most blocking first. `tokenCreate` and `allowSummoning` block every summon; `actorCreate` the first one of a creature. */

@@ -2,7 +2,7 @@
  * Role selectors against shared fixtures (issue #315, points 4-5): `tests/fixtures/selectors/<origin>.json`, written by Lorenzo
  * (Aiacos) in das-rulepack, hold the same items as two tools bring them into a world — ids, types and the data a selector
  * discriminates on, nothing else — and, for each item, what every selector must resolve to there (`null`: must not resolve).
- * Each item is turned into the shape `adapter/content.mjs` (`shapeOf`) builds from a real item, then every expectation is checked
+ * Each item is turned into the shape `adapter/content/content.mjs` (`shapeOf`) builds from a real item, then every expectation is checked
  * with the pure selector code, without Foundry. The files are copied as they are: never edit them here, ask upstream.
  */
 import { readdirSync, readFileSync } from "node:fs";

@@ -6,8 +6,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor } from "../core/engine/requests.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { stabilize } from "../adapter/death.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { stabilize } from "../adapter/health/death.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, viaOwnerOrGM } from "./shared.mjs";
 

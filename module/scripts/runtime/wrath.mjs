@@ -9,11 +9,11 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { wrathSaveDue, wrathEnds } from "../core/damage/defenses.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { requestSave } from "./neighbours.mjs";
 import { alertGM } from "./gm-alert.mjs";
 import { route } from "./router.mjs";

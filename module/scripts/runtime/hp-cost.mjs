@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { hpCostFor, hpCostDamage } from "../core/health/hp-cost.mjs";
 import { route } from "./router.mjs";
 import { log, loc, waitForDice } from "./shared.mjs";

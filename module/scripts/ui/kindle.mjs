@@ -8,10 +8,10 @@
  * n'a qu'une activité d'attaque : c'est par là (ou la boîte à amadou, ou le HUD) qu'on l'allume. Sans coût d'action.
  */
 
-import { contentOf } from "../adapter/content.mjs";
-import { carriedLightsOf, carriedLightEffect, carriedLightOf, burnLeftOf, hoodedDown } from "../adapter/lights.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { carriedLightsOf, carriedLightEffect, carriedLightOf, burnLeftOf, hoodedDown } from "../adapter/vision/lights.mjs";
 import { toggleCarriedLight, toggleHood, burnLabel } from "../runtime/lights.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "../runtime/router.mjs";
 import { log, loc, notice, logQuiet } from "../runtime/shared.mjs";
 

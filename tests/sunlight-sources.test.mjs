@@ -75,8 +75,8 @@ describe("inSunlight reads the scene's sunlight sources (Core#289)", () => {
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.fromUuidSync ??= () => null;
     before = globalThis.canvas;
-    await import("../module/scripts/adapter/running-water.mjs");   // same load order as tests/self-facts.test.mjs
-    ({ inSunlight } = await import("../module/scripts/adapter/illumination.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // same load order as tests/self-facts.test.mjs
+    ({ inSunlight } = await import("../module/scripts/adapter/vision/illumination.mjs"));
   });
   afterAll(() => { globalThis.canvas = before; });
 

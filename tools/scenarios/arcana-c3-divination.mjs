@@ -23,7 +23,7 @@ const COMMAND = "Compendium.dnd-players-handbook.spells.Item.phbsplCommand000";
 const ARCHMAGE = "Compendium.dnd-arcana-unleashed.actors.Actor.aunDivinerArchma";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const accept = buttons => buttons[1]?.action ?? null;
-/** The reaction window's "Do not react" (adapter/reactions.mjs: the options first, then `none`). */
+/** The reaction window's "Do not react" (adapter/engine/reactions.mjs: the options first, then `none`). */
 const refuse = buttons => buttons.find(b => b.action === "none")?.action ?? null;
 const AUTO = { [MODULE_ID]: { autoReact: "first" } };
 

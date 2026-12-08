@@ -14,7 +14,7 @@
  */
 
 import { ROLL_TYPES, normalizeRequest } from "../core/rolls/group-roll.mjs";
-import { requestOf, viewOf, toolLabel, testTitle } from "../adapter/group-roll.mjs";
+import { requestOf, viewOf, toolLabel, testTitle } from "../adapter/rolls/group-roll.mjs";
 import { requestGroupRoll } from "../runtime/group-roll.mjs";
 import { openTracker } from "./group-roll-tracker.mjs";
 import { decorateGroupCard } from "./success-at-cost.mjs";

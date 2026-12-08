@@ -61,7 +61,7 @@ export default {
     const effect = await poison();
     ctx.expect(!!effect, "l'Ours est Empoisonné");
     // En combat, le moteur prend lui-même la fin de tour à sa charge (runtime/cantrips.mjs : `placedOn`, durée du cœur vidée, §42.2) ;
-    // hors de cette règle, l'expiration du cœur lue dans le texte (adapter/effects.mjs, `setTextExpiry`). Les deux vérifications
+    // hors de cette règle, l'expiration du cœur lue dans le texte (adapter/effects/effects.mjs, `setTextExpiry`). Les deux vérifications
     // suivantes disent si la fin tombe au bon moment.
     const engineEnd = !!effect?.flags?.["dnd5e-combat"]?.placedOn;
     ctx.expect((effect?.duration?.expiry === "sourceStart") || engineEnd,

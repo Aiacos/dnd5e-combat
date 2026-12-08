@@ -1,5 +1,5 @@
 /**
- * `declaresKey` (adapter/content.mjs) : une couche de l'item porte-t-elle une clé ? — la question posée avant de composer l'entrée
+ * `declaresKey` (adapter/content/content.mjs) : une couche de l'item porte-t-elle une clé ? — la question posée avant de composer l'entrée
  * entière (`contentOf`) quand on ne cherche qu'une clé rare sur tous les objets d'une fiche. La vue le fait à chaque
  * rafraîchissement (ui/perception.mjs, `grantAll` → `ownDarknessSight`, §447) pour chaque token doté de la vue.
  * Rien n'est gardé en mémoire : chaque réponse est relue sur les objets, la surcouche du monde et les tables du moment.
@@ -40,8 +40,8 @@ beforeAll(async () => {
   globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
   globalThis.fromUuidSync = () => null;
   globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {} };
-  ({ contentOf, declaresKey, forgetWorldOverrides } = await import("../module/scripts/adapter/content.mjs"));
-  ({ ownDarknessSight } = await import("../module/scripts/adapter/vision.mjs"));
+  ({ contentOf, declaresKey, forgetWorldOverrides } = await import("../module/scripts/adapter/content/content.mjs"));
+  ({ ownDarknessSight } = await import("../module/scripts/adapter/vision/vision.mjs"));
 }, 60000);
 
 beforeEach(() => { writeOverrides({}); settingReads = 0; });
@@ -161,7 +161,7 @@ describe("§447 : voir à travers ses propres Ténèbres, relu à chaque demande
 
 describe("les clés d'entrée des flags d'un item", () => {
   it("les mêmes clés, dans le même ordre, que le parcours du schéma entier — flags tirés au hasard", async () => {
-    const { entryKeysOf } = await import("../module/scripts/adapter/content.mjs");
+    const { entryKeysOf } = await import("../module/scripts/adapter/content/content.mjs");
     let seed = 7;
     const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
     for ( let n = 0; n < 500; n++ ) {
@@ -179,7 +179,7 @@ describe("les clés d'entrée des flags d'un item", () => {
 
 describe("la surcouche du monde n'est lue qu'une fois, jusqu'à ce que le réglage change", () => {
   it("cent demandes, une lecture du réglage ; le réglage change : une de plus, et la nouvelle valeur", async () => {
-    const { worldOverrides } = await import("../module/scripts/adapter/content.mjs");
+    const { worldOverrides } = await import("../module/scripts/adapter/content/content.mjs");
     writeOverrides({ "plain-feature": { seesThroughOwnDarkness: true } });
     settingReads = 0;
     for ( let n = 0; n < 100; n++ ) worldOverrides();
@@ -191,7 +191,7 @@ describe("la surcouche du monde n'est lue qu'une fois, jusqu'à ce que le régla
   });
 
   it("un autre `game.settings` (un autre monde) : ce qui avait été lu ne vaut plus", async () => {
-    const { worldOverrides } = await import("../module/scripts/adapter/content.mjs");
+    const { worldOverrides } = await import("../module/scripts/adapter/content/content.mjs");
     worldOverrides();
     const before = globalThis.game.settings;
     globalThis.game.settings = { ...before, get: () => ({ v: CONTENT_VERSION, entries: { ailleurs: { seesThroughOwnDarkness: true } } }) };

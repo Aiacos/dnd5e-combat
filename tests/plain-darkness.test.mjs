@@ -57,7 +57,7 @@ describe("blockedBetween — une source de ténèbres de la scène entre deux to
       settings: { register() {}, get: () => undefined }, i18n: { localize: k => k, format: k => k, lang: "en" } };
     globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG = { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
-    ({ blockedBetween } = await import("../module/scripts/adapter/vision.mjs"));
+    ({ blockedBetween } = await import("../module/scripts/adapter/vision/vision.mjs"));
   }, 60000);
   afterEach(() => { delete globalThis.canvas; });
   const withSources = sources => { globalThis.canvas = { ready: true, scene, effects: { darknessSources: sources } }; };

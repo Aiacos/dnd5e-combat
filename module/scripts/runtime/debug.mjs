@@ -17,8 +17,8 @@ import { fromTrusted } from "../core/engine/requests.mjs";
 import { attribute, buildReport, createErrorLog, createRing, createScrubber, errorIn, formatArgs, githubRepo, isBareStack, isBrowserNoise, isDeprecation,
   noticeMatcher, translationTexts, packagesOfStack, pickRepo, reportMarkdown, roleLabels, safeSettings } from "../core/support/debug.mjs";
 import { isSuiteTitle } from "../core/support/settings-layout.mjs";
-import { identifierOf } from "../adapter/content.mjs";
-import { reports as itemReports } from "../adapter/automation.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
+import { reports as itemReports } from "../adapter/content/automation.mjs";
 import { route } from "./router.mjs";
 import { clearQuiet, quietErrors } from "../quiet.mjs";
 

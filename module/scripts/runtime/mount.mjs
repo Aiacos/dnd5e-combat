@@ -1,5 +1,5 @@
 /**
- * Monture et ordre à un compagnon (§490, brique B08). Règles pures : core/summons/mount.mjs ; lectures : adapter/mount.mjs.
+ * Monture et ordre à un compagnon (§490, brique B08). Règles pures : core/summons/mount.mjs ; lectures : adapter/summons/mount.mjs.
  *
  *  - Monter / Descendre : entrées du menu contextuel (cavalier sur sa monture, ou sur lui-même une fois monté). En combat, la moitié
  *    de la Vitesse du cavalier (budget `stood`, comme se relever : Manuel 2024, « Monter et descendre »). Un refus de règle (pas son
@@ -24,11 +24,11 @@ import { actsFor } from "../core/engine/requests.mjs";
 import { isControlled } from "../core/summons/mount.mjs";
 import { initiativeAfter, standUpCost, movementAllowance } from "../core/turn/turn.mjs";
 import { COMMANDED, MOUNTED_ON, RIDDEN, bondBrokenFor, commandRuleOf, companionsOf, masterTokenOf, mountOf, mountProblemFor,
-  mountRuleOf, riderOf, seatOf } from "../adapter/mount.mjs";
-import { combatantFor, committedPosition, movementOf, readBudget, writeBudget } from "../adapter/turn.mjs";
-import { dragDestination } from "../adapter/movement.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { actorOfEffect } from "../adapter/grapple.mjs";
+  mountRuleOf, riderOf, seatOf } from "../adapter/summons/mount.mjs";
+import { combatantFor, committedPosition, movementOf, readBudget, writeBudget } from "../adapter/turn/turn.mjs";
+import { dragDestination } from "../adapter/movement/movement.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { actorOfEffect } from "../adapter/attack/grapple.mjs";
 import { askAnyway } from "./turn.mjs";
 import { route } from "./router.mjs";
 import { isExecutor, loc, log, notice, viaActiveGM } from "./shared.mjs";

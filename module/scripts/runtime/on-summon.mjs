@@ -7,8 +7,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { onSummonRules, summonMatches } from "../core/summons/on-summon.mjs";
-import { summonCastOf } from "../adapter/after-cast.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { summonCastOf } from "../adapter/spells/after-cast.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { useOn } from "./after-cast.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";

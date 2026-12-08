@@ -3,7 +3,7 @@
  * l'enchantement refuse (déjà magique…) grisées avec leur motif. L'interface demande ; runtime/enchant.mjs lance.
  */
 
-import { enchantableWeapons } from "../adapter/enchant.mjs";
+import { enchantableWeapons } from "../adapter/spells/enchant.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { weaponCard, pickCard } from "./cards.mjs";
 

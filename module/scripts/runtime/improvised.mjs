@@ -12,12 +12,12 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { basicActionOf } from "../adapter/basics.mjs";
-import { identifierOf } from "../adapter/content.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { basicActionOf } from "../adapter/turn/basics.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { esc, log, loc, say, viaActiveGM, logQuiet } from "./shared.mjs";
-import { whileAwaiting } from "../adapter/awaiting.mjs";
+import { whileAwaiting } from "../adapter/table/awaiting.mjs";
 
 export const IMPROVISED_QUERY = `${MODULE_ID}.improvised`;
 const FLAG = "improvised";

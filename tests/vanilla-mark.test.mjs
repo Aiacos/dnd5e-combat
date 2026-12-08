@@ -9,7 +9,7 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler, 
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
 vi.mock("../module/scripts/runtime/vanilla.mjs", () => ({ WITHOUT_DAS_HOOK: "test.withoutDasList", usedFromList: message => message?.fromList === true }));
 const listed = new Set();
-vi.mock("../module/scripts/adapter/content.mjs", () => ({ withoutDasOf: item => listed.has(item.identifier) }));
+vi.mock("../module/scripts/adapter/content/content.mjs", () => ({ withoutDasOf: item => listed.has(item.identifier) }));
 
 const { markRows, markItemSheet, markCard, registerVanillaMark, MARK } = await import("../module/scripts/ui/vanilla-mark.mjs");
 

@@ -2,13 +2,13 @@
  * §290 : les fenêtres du combat sans délai (demande de l'utilisateur, 2026-10-30). Réglage de monde `combatWindowUnlimited` : une
  * question posée à un joueur (réaction, choix, sauvegarde…) attend sa réponse sans compte à rebours ; le MJ voit qui il attend
  * (ui/player-waits.mjs, ouverte d'elle-même au bout du délai des fenêtres) et peut **forcer** : la fenêtre se ferme chez le joueur avec la
- * réponse que le délai aurait donnée. Un joueur qui se déconnecte compte comme une absence de réponse (adapter/player-wait.mjs).
+ * réponse que le délai aurait donnée. Un joueur qui se déconnecte compte comme une absence de réponse (adapter/table/player-wait.mjs).
  *
  * Retour à la table quand le MJ force : texte au-dessus du token du personnage et son, chez chaque client.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { FORCE_WINDOWS_QUERY, forcePlayerWait, handleForceWindows, playerWaits } from "../adapter/player-wait.mjs";
+import { FORCE_WINDOWS_QUERY, forcePlayerWait, handleForceWindows, playerWaits } from "../adapter/table/player-wait.mjs";
 import { log, notice, tokenOfActor } from "./shared.mjs";
 
 /**

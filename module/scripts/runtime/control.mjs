@@ -16,13 +16,13 @@ import { STEPS } from "../core/engine/action.mjs";
 import { confusionBehavior, wanderCells } from "../core/spells/control.mjs";
 import { dash as dashBudget } from "../core/turn/turn.mjs";
 import { isWithinRange } from "../core/movement/units.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf, comesFromItemEffect } from "../adapter/facts.mjs";
-import { dropHeld } from "../adapter/orders.mjs";
-import { combatantFor, readBudget, writeBudget, currentTurnKey, turnKeyAt, distanceBetween, speedOf } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { seesBetween } from "../adapter/vision.mjs";
-import { cellOf, footprintOf, sizeOf } from "../adapter/movement.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf, comesFromItemEffect } from "../adapter/engine/facts.mjs";
+import { dropHeld } from "../adapter/spells/orders.mjs";
+import { combatantFor, readBudget, writeBudget, currentTurnKey, turnKeyAt, distanceBetween, speedOf } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { seesBetween } from "../adapter/vision/vision.mjs";
+import { cellOf, footprintOf, sizeOf } from "../adapter/movement/movement.mjs";
 import { footprintDistance } from "../core/spells/orders.mjs";
 import { fleeFrom, approach } from "./actions.mjs";
 import { route } from "./router.mjs";
@@ -37,7 +37,7 @@ function ruled(actor, key, effectOf=rule => rule?.effect ?? null) {
   const out = [];
   for ( const effect of actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed ) continue;
-    // L'effet de concentration du lanceur vient du même item : il ne porte pas la règle de la cible (comme adapter/triggers.mjs).
+    // L'effet de concentration du lanceur vient du même item : il ne porte pas la règle de la cible (comme adapter/engine/triggers.mjs).
     if ( effect.statuses?.has?.("concentrating") || (effect.getFlag?.("dnd5e", "type") === "concentration") ) continue;
     const item = originItemOf(effect);
     const rule = item ? contentOf(item).entry?.[key] : null;

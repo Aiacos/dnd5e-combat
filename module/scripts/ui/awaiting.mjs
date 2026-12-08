@@ -8,11 +8,11 @@
  * le sablier sur le token, ou rien — le MJ voit toujours le sablier.
  *
  * Chaque client dessine lui-même, dans `canvas.interface`, à la position affichée du token, et seulement s'il voit le token
- * (`Token#isVisible`). Rien n'est écrit dans un document. État : adapter/awaiting.mjs ; règles d'affichage : core/table/awaiting.mjs.
+ * (`Token#isVisible`). Rien n'est écrit dans un document. État : adapter/table/awaiting.mjs ; règles d'affichage : core/table/awaiting.mjs.
  */
 
 import { awaitingAlive, awaitingPlacement } from "../core/table/awaiting.mjs";
-import { AWAITING_HOOK, awaitingList } from "../adapter/awaiting.mjs";
+import { AWAITING_HOOK, awaitingList } from "../adapter/table/awaiting.mjs";
 import { AWAITING_SETTINGS_HOOK, awaitingViewer } from "../runtime/awaiting.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";

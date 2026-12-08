@@ -9,13 +9,13 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { usesLeftFor } from "../adapter/inspiration.mjs";
-import { combatantFor, distanceBetween, isOwnTurn } from "../adapter/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { usesLeftFor } from "../adapter/characters/inspiration.mjs";
+import { combatantFor, distanceBetween, isOwnTurn } from "../adapter/turn/turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 
 async function onResolution(resolution) {
   if ( (resolution?.step !== STEPS.DONE) || !resolution.damageRoll?.messageId ) return;

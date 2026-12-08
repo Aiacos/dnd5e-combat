@@ -1,12 +1,12 @@
 import { MODULE_ID } from "../constants.mjs";
-import { critMargin } from "../adapter/criticals.mjs";
+import { critMargin } from "../adapter/attack/criticals.mjs";
 import { current, pendingChoice, settled, STEPS } from "../core/engine/action.mjs";
 import { undo, CHAT_LIGHT_SETTING } from "../runtime/engine.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 import { overriddenShownOn } from "../runtime/forced.mjs";
-import { typesLabel } from "../adapter/eligibility.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { typesLabel } from "../adapter/engine/eligibility.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { convertLength } from "../core/movement/units.mjs";
 import { keptAndDropped } from "../core/rolls/d20.mjs";
 import { manualModeOverride } from "../core/effects/conditions.mjs";

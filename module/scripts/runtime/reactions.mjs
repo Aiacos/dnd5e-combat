@@ -4,48 +4,48 @@ import { opportunityAttackers, opportunityMisses, entersAt, reachStrikers } from
 import { alertGM } from "./gm-alert.mjs";
 import {
   REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
-} from "../adapter/reactions.mjs";
-import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../adapter/turn.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { hasLineOfEffect } from "../adapter/cover.mjs";
+} from "../adapter/engine/reactions.mjs";
+import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../adapter/turn/turn.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { hasLineOfEffect } from "../adapter/attack/cover.mjs";
 import { coverAcBonus } from "../core/attack/cover.mjs";
-import { canSee } from "../adapter/vision.mjs";
-import { victimsOf } from "../adapter/grapple.mjs";
-import { pilotOf } from "../adapter/pilot.mjs";
-import { avoidsOpportunity } from "../adapter/opportunity.mjs";
+import { canSee } from "../adapter/vision/vision.mjs";
+import { victimsOf } from "../adapter/attack/grapple.mjs";
+import { pilotOf } from "../adapter/summons/pilot.mjs";
+import { avoidsOpportunity } from "../adapter/attack/opportunity.mjs";
 import { current } from "../core/engine/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf, tokenOf, comesFromItemEffect } from "../adapter/facts.mjs";
-import { duplicatesAgainst } from "../adapter/duplicates.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf, tokenOf, comesFromItemEffect } from "../adapter/engine/facts.mjs";
+import { duplicatesAgainst } from "../adapter/spells/duplicates.mjs";
 import { announce, matching } from "./triggers.mjs";
 import { route } from "./router.mjs";
 import { log, loc, sleep, notice, say } from "./shared.mjs";
-import { setSaveReactions } from "../adapter/saves.mjs";
+import { setSaveReactions } from "../adapter/rolls/saves.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { reactionApproach, withdrawFrom, weaponAttacks, reachCells, gapCells } from "./actions.mjs";
 import { missHolds, deflectTargets } from "../core/attack/deflect.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { poolsOf } from "../adapter/absorb.mjs";
-import { takeReactionDamage, noteReactionAttack } from "../adapter/marks.mjs";
-import { areEnemies, areSworn, sideOf } from "../adapter/factions.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { poolsOf } from "../adapter/damage/absorb.mjs";
+import { takeReactionDamage, noteReactionAttack } from "../adapter/engine/marks.mjs";
+import { areEnemies, areSworn, sideOf } from "../adapter/table/factions.mjs";
 import { readyPlanOf, readyTriggered } from "../core/turn/ready.mjs";
-import { readyOption } from "../adapter/ready.mjs";
-import { samePlane } from "../adapter/plane.mjs";
-import { offerCombatInspirationDefense, hasCombatInspiration } from "../adapter/inspiration.mjs";
-import { targetDescriptorsOf } from "../adapter/pick-targets.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { readyOption } from "../adapter/turn/ready.mjs";
+import { samePlane } from "../adapter/vision/plane.mjs";
+import { offerCombatInspirationDefense, hasCombatInspiration } from "../adapter/characters/inspiration.mjs";
+import { targetDescriptorsOf } from "../adapter/areas/pick-targets.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { resaveChosen } from "./resave-choice.mjs";
 import { forceReroll } from "./forced-reroll.mjs";
-import { settledResolution } from "../adapter/messages.mjs";
+import { settledResolution } from "../adapter/engine/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../core/areas/area-shield.mjs";
 import { ownReactionSettlesFirst, targetWindowContext } from "../core/engine/triggers.mjs";
 import { turnResistanceChanges } from "../core/damage/turn-resistance.mjs";
-import { attackDamageTypes } from "../adapter/smite.mjs";
+import { attackDamageTypes } from "../adapter/characters/smite.mjs";
 import { reduceParts, hurtsWith } from "../core/summons/summon-source.mjs";
 import { spendReactionOf } from "./turn.mjs";
 import { caughtAround } from "./bursts.mjs";
 import { burstCaught, explosionRadius, explosionScaling } from "../core/areas/burst.mjs";
-import { explodeAround } from "../adapter/areas.mjs";
+import { explodeAround } from "../adapter/areas/areas.mjs";
 
 /** §134 : Rapide — le nom de l'item qui donne le Désavantage aux attaques d'opportunité contre cet acteur, ou null. */
 export function hamperedBy(actor) {
@@ -73,7 +73,7 @@ export async function canReactToHit(tokenUuid, { activity=null, source=null }={}
   const context = activity ? { activity, source, target: actor, targetToken: token } : {};
   // §133 : les gardiens avec l'attaquant — sans lui, une condition sur sa position (Sentinelle : « une créature à 1,50 m de vous ») ne
   // tenait jamais, et la fenêtre ne s'ouvrait pas quand la cible n'avait elle-même aucune réaction.
-  // Relevé des trous : l'Inspiration de combat d'un barde de la vaillance (adapter/inspiration.mjs) ouvre aussi la fenêtre.
+  // Relevé des trous : l'Inspiration de combat d'un barde de la vaillance (adapter/characters/inspiration.mjs) ouvre aussi la fenêtre.
   return !!actor && ((reactionsOf(actor, "isHit", context).length > 0) || (guardiansOf(token, tokenOf(source), activity).length > 0)
     || hasCombatInspiration(actor));
 }
@@ -232,7 +232,7 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
  * §38 : fenêtre « un allié va subir des dégâts » (Égide projetée) — avant l'application, pour une créature qui va perdre des PV : les
  * créatures de la scène qui ne lui sont pas hostiles, autres qu'elle et que l'auteur, vivantes, dont la réserve (`absorb`) est créée et
  * non vide, et dont une réaction absorbe. Le premier qui accepte l'emporte : l'uuid de l'item de sa réserve, que l'application passe à
- * dnd5e (adapter/absorb.mjs). MJ actif ; `auto` : l'outil de scénario `autoReact`.
+ * dnd5e (adapter/damage/absorb.mjs). MJ actif ; `auto` : l'outil de scénario `autoReact`.
  * @returns {Promise<{item: string, reactor: string}|null>}
  */
 export async function askDamageGuardians(targetUuid, sourceUuid, activity, { auto=null }={}) {
@@ -762,7 +762,7 @@ export async function askAttackReactions(activity, origin, reactors, { auto=null
 }
 
 /**
- * Arcana lot 9: the reaction windows before a saving throw the engine requests (adapter/saves.mjs `requestSaves`, active GM). Each living,
+ * Arcana lot 9: the reaction windows before a saving throw the engine requests (adapter/rolls/saves.mjs `requestSaves`, active GM). Each living,
  * visible creature of the scene other than the one saving: allied to it (`allySaves`) or hostile to it (`enemySaves`). Reactor after
  * reactor; a reactor that declines is added to `declined` and not asked again for the other saves of the same request.
  * @returns {Promise<{advantage: boolean, disadvantage: boolean, names: string[]}|null>}
@@ -1147,7 +1147,7 @@ export async function resolveOpportunity(token, attackers) {
 /* -------------------------------------------- */
 
 /**
- * §88 : Riposte — le dé de supériorité promis au jet de dégâts de l'arme qui riposte (adapter/reactions.mjs, `handleReactionQuery`),
+ * §88 : Riposte — le dé de supériorité promis au jet de dégâts de l'arme qui riposte (adapter/engine/reactions.mjs, `handleReactionQuery`),
  * sur le client qui réagit ; du type du premier jet (celui de l'arme).
  */
 function onReactionDamage(config) {

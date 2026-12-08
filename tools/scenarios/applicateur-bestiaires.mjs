@@ -69,7 +69,7 @@ export default {
     ctx.expect(r.creatures && r.chips.includes("creature") && (r.info?.creatures?.rows > 0),
       `ticked: ${r.info?.creatures?.rows} effects from ${r.info?.creatures?.packs} bestiaries in ${r.info?.creatures?.ms} ms, the « Creatures » chip is there`);
     const index = await script(`
-      const { effectRows } = await import("/modules/${MODULE_ID}/scripts/adapter/effect-applier.mjs");
+      const { effectRows } = await import("/modules/${MODULE_ID}/scripts/adapter/effects/effect-applier.mjs");
       const ids = ${JSON.stringify(sample.ids)};
       const rows = (await effectRows({ creatures: true })).rows.filter(row => (row.pack === "${PACK}") && ids.some(id => row.uuid.startsWith("Compendium.${PACK}.Actor." + id + ".")));
       const real = ${JSON.stringify(sample.real)};

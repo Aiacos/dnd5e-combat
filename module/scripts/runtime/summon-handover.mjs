@@ -11,13 +11,13 @@
  * le premier qui répond vrai l'emporte. Si aucun n'aboutit (erreur ou faux), la pose ordinaire de dnd5e est relancée
  * (`placeSummons`), si ce client a le droit d'invoquer. La reprise ne dépend pas de ce droit (`canSummon`, summon.mjs:54 : création
  * de tokens + « Allow Summoning ») : un voisin peut faire faire l'invocation par le MJ. Le moteur ne nomme aucun module (même forme
- * que `dropItems`, adapter/orders.mjs).
+ * que `dropItems`, adapter/spells/orders.mjs).
  */
 import { MODULE_ID } from "../constants.mjs";
 import { summonOwnership } from "../core/summons/summon.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
 /**
@@ -83,7 +83,7 @@ async function onPostSummon(activity, profile, tokens) {
   if ( !game.user.isGM ) return;
   const caster = activity?.actor;
   if ( !caster ) return;
-  // O8f (§349) : une invocation hostile n'est à personne (adapter/summons.mjs, `makeSummonHostile`).
+  // O8f (§349) : une invocation hostile n'est à personne (adapter/summons/summons.mjs, `makeSummonHostile`).
   if ( contentOf(activity.item).entry?.summon?.hostile === true ) return;
   const isGM = id => game.users.get(id)?.isGM === true;
   const seen = new Set();

@@ -8,9 +8,9 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice } from "./shared.mjs";

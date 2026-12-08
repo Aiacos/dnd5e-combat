@@ -9,9 +9,9 @@
 
 import { STEPS } from "../core/engine/action.mjs";
 import { weaponFeed } from "../core/damage/defenses.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { creatureTypeOf } from "../adapter/facts.mjs";
-import { applyStatusToToken } from "../adapter/apply-effects.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { creatureTypeOf } from "../adapter/engine/facts.mjs";
+import { applyStatusToToken } from "../adapter/engine/apply-effects.mjs";
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

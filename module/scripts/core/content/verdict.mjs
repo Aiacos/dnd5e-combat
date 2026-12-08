@@ -1,6 +1,6 @@
 /**
  * The verdict on an item: what the engine reads for it, layer by layer, and where each rule comes from. Pure, no dependency on
- * Foundry — the adapter (adapter/verdict.mjs) hands over the layers it read on the living item.
+ * Foundry — the adapter (adapter/content/verdict.mjs) hands over the layers it read on the living item.
  *
  * The verdict says what is DECLARED, never that it was played: `rules` means "the engine reads rules for this item", not "tested".
  * It names no mechanic the engine does not read: what an item's text asks for and no rule covers is a text reader's work, not this one's.

@@ -73,7 +73,7 @@ export default {
     const index = await script(`
       const pack = game.packs.get("${PACK}");
       if ( !pack ) return null;
-      const { effectRows } = await import("/modules/${MODULE_ID}/scripts/adapter/effect-applier.mjs");
+      const { effectRows } = await import("/modules/${MODULE_ID}/scripts/adapter/effects/effect-applier.mjs");
       const rows = (await effectRows()).rows.filter(row => row.pack === "${PACK}");
       const docs = await pack.getDocuments();
       const real = docs.flatMap(d => d.effects.map(e => e.uuid));

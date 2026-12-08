@@ -3,7 +3,7 @@
  * d'emplacement et par ceux qui restent). L'interface demande ; runtime/defenses.mjs soigne.
  */
 
-import { hitDiceHealOf, hitDiceChoice } from "../adapter/defenses.mjs";
+import { hitDiceHealOf, hitDiceChoice } from "../adapter/damage/defenses.mjs";
 import { healWithHitDice } from "../runtime/defenses.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";

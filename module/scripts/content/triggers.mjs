@@ -4,7 +4,7 @@
  * dégâts bonus s'ajoutent. Indexé par `system.identifier` (celui du compendium du système, gardé
  * par les copies sur les fiches) : rien n'est écrit sur les items, mettre à jour ce fichier met à
  * jour tout le monde. Un item peut porter le sien dans `flags["dnd5e-combat"].triggers`, qui
- * l'emporte. Forme et vocabulaire : `core/engine/triggers.mjs` ; faits disponibles : `adapter/triggers.mjs`.
+ * l'emporte. Forme et vocabulaire : `core/engine/triggers.mjs` ; faits disponibles : `adapter/engine/triggers.mjs`.
  *
  * Étapes connues (le schéma complet est dans core/content/content.mjs, les briques au SPEC §16) :
  *   { type: "use", target?: "source" }   réaction : proposer l'activité de réaction de l'item ;

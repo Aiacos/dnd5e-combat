@@ -7,7 +7,7 @@
  * The spell may come in two shapes, both handled:
  *  - an `enchant` activity on the caster's own weapon (the shape of True Strike 2024): `enchantTarget` + `oneAttack` offer the
  *    attack at once and drop the enchantment after it; the spell's `hit` declarations hold for the weapon it enchanted
- *    (`outcomeSourcesOf`, adapter/usage.mjs);
+ *    (`outcomeSourcesOf`, adapter/engine/usage.mjs);
  *  - an `attack` activity of the spell itself (a conversion from text): its `hit` declarations hold as for any item.
  *
  * Data fixes (Core#63), for the official premium module `dnd-tashas-cauldron` (read on 4.0.0, checked again on 4.1.1): values of

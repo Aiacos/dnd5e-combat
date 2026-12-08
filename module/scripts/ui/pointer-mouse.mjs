@@ -6,16 +6,16 @@
 import { forwardsIssue } from "../core/engine/forced.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { positionOf, distanceBetween } from "../adapter/turn.mjs";
-import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement.mjs";
+import { positionOf, distanceBetween } from "../adapter/turn/turn.mjs";
+import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
 import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/familiar.mjs";
 import { leapProblem } from "../runtime/projectiles.mjs";
-import { chainOf, chainLimit, chainOutliers } from "../adapter/chain.mjs";
-import { tetherOfActivity, tetheredToken } from "../adapter/tether.mjs";
+import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
+import { tetherOfActivity, tetheredToken } from "../adapter/spells/tether.mjs";
 import { askAnyway, closeLegalityDialogs, openLegalityDialogs } from "../runtime/turn.mjs";
 import { doorState, setDoorOpen } from "../runtime/doors.mjs";
-import { cleaveCandidates } from "../adapter/mastery.mjs";
+import { cleaveCandidates } from "../adapter/attack/mastery.mjs";
 import { cancelPendingRoll, pendingRoll } from "../runtime/cancel.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { endUsage } from "../runtime/lifecycle.mjs";
@@ -374,7 +374,7 @@ function refusalBeforeRange(me, hover, activity, usageConfig) {
     const bound = tetheredToken(activity.item);
     if ( !bound || (bound !== hover) ) return { text: loc("Retour.PasLiee"), kind: "other" };
   }
-  // §21 : Enchaînement — seulement une créature à 1,50 m de la première et à l'allonge (adapter/mastery.mjs).
+  // §21 : Enchaînement — seulement une créature à 1,50 m de la première et à l'allonge (adapter/attack/mastery.mjs).
   const cleave = usageConfig?.[MODULE_ID]?.cleave;
   if ( cleave ) {
     const first = fromUuidSync(cleave, { strict: false });

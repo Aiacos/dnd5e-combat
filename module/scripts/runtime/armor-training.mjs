@@ -1,5 +1,5 @@
 /**
- * §214 : Formation au port d'armure — ce que dnd5e ne fait pas (adapter/armor-training.mjs).
+ * §214 : Formation au port d'armure — ce que dnd5e ne fait pas (adapter/items/armor-training.mjs).
  *  - Armure sans formation : Désavantage aux tests de caractéristique (compétences, initiative comprises) et aux sauvegardes de Force et
  *    de Dextérité (`dnd5e.preRollAbilityCheckV2`, `dnd5e.preRollSavingThrowV2`, sur le client qui lance) ; aux attaques de Force ou de
  *    Dextérité, c'est une raison de Désavantage du moteur (core/effects/conditions.mjs, « Armure sans formation ») ; lancer un sort est un souci
@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { armorHampers, untrainedShield } from "../adapter/armor-training.mjs";
+import { armorHampers, untrainedShield } from "../adapter/items/armor-training.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 

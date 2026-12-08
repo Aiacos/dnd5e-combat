@@ -3,15 +3,15 @@
  * de changer de forme — une activité de transformation (le refus est dans la légalité : runtime/turn.mjs `useIssues`), ou un effet de
  * forme allumé à la main sur la fiche — inflige au porteur les étapes `onAttempt` (des dégâts, jet visible de tous, par le MJ actif),
  * avec un avis et un son pour toute la table ; la tentative est refusée, et peut être forcée (fenêtre « Utiliser quand même », le MJ
- * prévenu). La suspension des traits (`suspends`) se lit là où le trait se lit (adapter/regeneration.mjs).
+ * prévenu). La suspension des traits (`suspends`) se lit là où le trait se lit (adapter/monsters/regeneration.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { needsCheck } from "../core/engine/requests.mjs";
-import { formAttemptLock, effectAttemptLock, wornFormLockOf } from "../adapter/form-lock.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { isDeadActor } from "../adapter/death.mjs";
+import { formAttemptLock, effectAttemptLock, wornFormLockOf } from "../adapter/items/form-lock.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { isDeadActor } from "../adapter/health/death.mjs";
 import { askAnyway } from "./turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, viaActiveGM } from "./shared.mjs";

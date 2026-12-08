@@ -203,7 +203,7 @@ export default {
       return e ? { origin: e.getFlag("dnd5e-combat", "originActor") ?? null } : null;`, { t: bandit.id });
     const flag = await flagOf();
     const mageUuid = await script(`return canvas.tokens.get(args.t)?.actor?.uuid;`, { t: mage.id });
-    const charmers = () => script(`const { charmersOf } = await import("/modules/dnd5e-combat/scripts/adapter/conditions.mjs");
+    const charmers = () => script(`const { charmersOf } = await import("/modules/dnd5e-combat/scripts/adapter/effects/conditions.mjs");
       return [...charmersOf(canvas.tokens.get(args.t)?.actor)];`, { t: bandit.id });
     const card = (await ctx.messagesSince(null).catch(() => [])).slice(-12).some(m => /Magicien/.test(m.content ?? "") && /Beguiling/.test(m.content ?? ""));
     ctx.log(`Beguiling : ${JSON.stringify({ asked: b1?.asked?.buttons, who: who?.buttons ?? who?.options, flag, charmers: await charmers(), card })}`);

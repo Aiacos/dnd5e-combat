@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { holds, unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
 import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../module/scripts/core/spells/counter.mjs";
 
-// §481 : les faits `spell.castLevel…` (adapter/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).
-const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
+// §481 : les faits `spell.castLevel…` (adapter/engine/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).
+const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
 const gatesSource = readFileSync(new URL("../module/scripts/runtime/gates.mjs", import.meta.url), "utf8");
 

@@ -13,7 +13,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { esc, loc } from "./shared.mjs";
-import { ammoState, announceAmmoChange, setAmmo } from "../adapter/ammo.mjs";
+import { ammoState, announceAmmoChange, setAmmo } from "../adapter/attack/ammo.mjs";
 
 export const AMMO_PROMPT_SETTING = "ammoPrompt";
 const AMMO_CLASS = "dnd5e-combat-ammo";

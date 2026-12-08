@@ -4,11 +4,11 @@
  *
  * Which modules and keys travel is the settings window's knowledge (its registry of DAS modules, found by their public title and their
  * own declarations): the window hands it here through `setTransferSource`, so this file names no module. Rules:
- * core/support/settings-transfer.mjs; Foundry access: adapter/settings-transfer.mjs.
+ * core/support/settings-transfer.mjs; Foundry access: adapter/support/settings-transfer.mjs.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { buildSettingsFile, readSettingsFile, planImport, settingsFileName } from "../core/support/settings-transfer.mjs";
-import { readModules, exportHeader, writeSettings } from "../adapter/settings-transfer.mjs";
+import { readModules, exportHeader, writeSettings } from "../adapter/support/settings-transfer.mjs";
 
 /**
  * The Core's own object settings edited in its windows that are plain configuration: the floating-text theme, the faction table,

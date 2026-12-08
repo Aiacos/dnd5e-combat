@@ -9,11 +9,11 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { dragDestination } from "../adapter/movement.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { dragDestination } from "../adapter/movement/movement.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { loc, log, notice, viaActiveGM, logQuiet } from "./shared.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 

@@ -4,7 +4,7 @@
  * avisées, Héros du champ d'honneur, styles Armes à deux mains et Armes de jet.
  *
  * Ce que dnd5e fait déjà seul : Second souffle (soin 1d10 + niveau, action Bonus), Attaque supplémentaire (le budget du moteur
- * compte les attaques : adapter/turn.mjs, `attacksPerAction`), Critique amélioré (seuil 19, effet de l'item), styles Archerie,
+ * compte les attaques : adapter/turn/turn.mjs, `attacksPerAction`), Critique amélioré (seuil 19, effet de l'item), styles Archerie,
  * Défense, Duel, Combat en aveugle (effets). Les bottes d'arme : runtime/mastery.mjs.
  */
 
@@ -66,7 +66,7 @@ export const FIGHTER = Object.freeze({
   "thrown-weapon-fighting": { thrownDamage: 2 },
 
   // §87 : manœuvres du Maître de guerre qui se jouent au toucher — « quand vous touchez une créature d'un jet d'attaque, vous pouvez
-  // dépenser un dé de supériorité » : la question des faveurs au jet de dégâts (adapter/smite.mjs, une seule par coup, comme la règle :
+  // dépenser un dé de supériorité » : la question des faveurs au jet de dégâts (adapter/characters/smite.mjs, une seule par coup, comme la règle :
   // une manœuvre par attaque), payée par Supériorité martiale (`pays`) ; le dé, de l'activité « Superiority Die » de la manœuvre,
   // au type de dégâts de l'arme ; puis la sauvegarde de la manœuvre sur la cible encore debout, et ce qu'un échec fait.
   // Attaque désarmante : Force ou lâcher un objet (son arme de corps à corps : étape `disarm`).

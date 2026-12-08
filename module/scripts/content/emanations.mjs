@@ -51,10 +51,10 @@ export const MONSTER_BASIC_ACTIONS = Object.freeze({
 /** §61 : Robustesse de la non-vie — Zombi, Zombi ogre, Zombi tyrannœil (core/monsters/fortitude.mjs). */
 export const FORTITUDES = Object.freeze(["undead-fortitude"]);
 
-/** M8 (§18.15) : ne provoque pas d'attaque d'opportunité (adapter/opportunity.mjs). */
+/** M8 (§18.15) : ne provoque pas d'attaque d'opportunité (adapter/attack/opportunity.mjs). */
 /**
  * M8 (§18.16) : drain du maximum de PV. « bite » et « slam » sont des identifiants partagés : seul l'item dont le texte
- * anglais dit la réduction draine (adapter/drain.mjs).
+ * anglais dit la réduction draine (adapter/monsters/drain.mjs).
  */
 export const DRAINS = Object.freeze(["life-drain", "proboscis", "slam", "bite", "fell-word", "draining-kiss", "sanguine-drain", "energy-drain", "draining-swipe"]);
 
@@ -68,7 +68,7 @@ export const SPACE_SHARERS = Object.freeze({
   "swarm": "mutual", "misty-form": "mutual"
 });
 
-/** M8 (§18.17) : Avaler / Engloutir (adapter/swallow.mjs). */
+/** M8 (§18.17) : Avaler / Engloutir (adapter/monsters/swallow.mjs). */
 export const SWALLOWS = Object.freeze(["swallow", "engulf"]);
 
 export const NO_OPPORTUNITY = Object.freeze({

@@ -2,7 +2,7 @@
  * Niveau de lumière (SPEC §16.48) : vive, faible ou ténèbres, en un point, puis tel qu'un observateur le perçoit selon ses sens.
  * Règles 2024 (glossaire du PHB) : la Lumière faible rend une zone « légèrement obscurcie » — Désavantage aux tests de Sagesse
  * (Perception) pour y voir quelque chose ; les Ténèbres la rendent « fortement obscurcie » — état Aveuglé pour qui essaie d'y
- * voir. Ici : le calcul, sans Foundry ; adapter/illumination.mjs lit les sources du canevas.
+ * voir. Ici : le calcul, sans Foundry ; adapter/vision/illumination.mjs lit les sources du canevas.
  *
  * Arbitrage des sources, comme le cœur V14 : une lumière perd contre une source de ténèbres de priorité supérieure OU ÉGALE qui
  * couvre le point (client/canvas/sources/point-light-source.mjs:32 et :85, « light loses to darkness at the same priority ») ;

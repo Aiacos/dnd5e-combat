@@ -1,6 +1,6 @@
 /**
  * The world's list of items that never go through DAS: dnd5e identifiers ("fireball", "sneak-attack"…). An item read under a listed
- * identifier is always used by dnd5e alone, and the engine reads no rule for it (adapter/vanilla-list.mjs, adapter/content.mjs).
+ * identifier is always used by dnd5e alone, and the engine reads no rule for it (adapter/content/vanilla-list.mjs, adapter/content/content.mjs).
  * Pure: the shape of the stored list and what an addition or a removal makes of it.
  */
 

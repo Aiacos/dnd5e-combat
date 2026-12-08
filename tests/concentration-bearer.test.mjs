@@ -18,8 +18,8 @@ beforeAll(async () => {
   globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
   globalThis.canvas = null;
   globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
-  await import("../module/scripts/adapter/running-water.mjs");   // same load order as armor-facts.test.mjs (facts <-> content cycle)
-  ({ factsFor, carriesEffectFrom } = await import("../module/scripts/adapter/facts.mjs"));
+  await import("../module/scripts/adapter/monsters/running-water.mjs");   // same load order as armor-facts.test.mjs (facts <-> content cycle)
+  ({ factsFor, carriesEffectFrom } = await import("../module/scripts/adapter/engine/facts.mjs"));
 });
 
 let n = 0;

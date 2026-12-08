@@ -1,7 +1,7 @@
 /**
  * Le Barde du Manuel des joueurs 2024 (SPEC §33), module premium `dnd-players-handbook` 2.2.0 (pack `classes`, items `phbbrd…`).
  * L'Inspiration bardique elle-même (le dé ajouté à un jet raté par la créature inspirée) est tenue par le moteur hors du contenu :
- * adapter/inspiration.mjs, runtime/engine.mjs.
+ * adapter/characters/inspiration.mjs, runtime/engine.mjs.
  *
  * Ce que dnd5e fait déjà seul : l'Inspiration bardique donnée (activité, effet « Inspiré », utilisations), Touche-à-tout, Expertise,
  * Source d'inspiration, Pirouettes éblouissantes (CA, frappe à mains nues), Mante d'inspiration (PV temporaires), Attaque
@@ -27,7 +27,7 @@ export const BARD = Object.freeze({
   // Esquive cavalière (Danse 14) : l'Esquive totale (§20) ; la partager avec une créature à 1,50 m reste au joueur.
   "leading-evasion": { evasion: true },
   // Inspiration de combat (Vaillance 3) : la créature inspirée par ce barde ajoute le dé aux dégâts d'un coup, ou à sa CA par sa Réaction
-  // quand elle est touchée (adapter/inspiration.mjs) — à la place de l'ajouter à un jet raté, qui reste possible.
+  // quand elle est touchée (adapter/characters/inspiration.mjs) — à la place de l'ajouter à un jet raté, qui reste possible.
   "combat-inspiration": { combatInspiration: true },
   // Talent hors pair (Savoir 14) — « quand vous ratez un test de caractéristique ou un jet d'attaque, vous pouvez dépenser une Inspiration
   // bardique, lancer le dé et l'ajouter au d20 ; sur un échec, l'Inspiration n'est pas dépensée » (`failRefund`). Sur un test sans DD

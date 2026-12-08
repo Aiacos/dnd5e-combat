@@ -26,7 +26,7 @@
  *
  * §279, dégâts maximaux :
  *  - `maxDamage` `{ activity, weapons?, refundOnHit? }` : utiliser l'activité promet le maximum des dés à la prochaine attaque de l'auteur
- *    ce tour-ci avec une arme de ces genres (`weapons` : "unarmed" ou un type d'arme de dnd5e, adapter/messages.mjs `weaponKind`) — la
+ *    ce tour-ci avec une arme de ces genres (`weapons` : "unarmed" ou un type d'arme de dnd5e, adapter/engine/messages.mjs `weaponKind`) — la
  *    promesse est portée comme `pendingDie` (`flags.dnd5e-combat.maxDamage`) ; touchée, les dés du jet de dégâts valent leur maximum et,
  *    avec `refundOnHit`, les utilisations que l'activité a coûtées reviennent ; ratée, elle est perdue (sur le MJ actif, à la résolution).
  *  - `maxNextHit: true` : une créature qui porte un effet de l'item subit le maximum des dés de la prochaine attaque qui la touche, puis
@@ -35,19 +35,19 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { maximizeDice } from "../core/health/max-dice.mjs";
-import { weaponKind } from "../adapter/messages.mjs";
-import { originItemOf, tokenOf } from "../adapter/facts.mjs";
-import { currentTurnKey, combatantFor, readBudget, writeBudget, distanceBetween, historyCosts, speakerTokenOf } from "../adapter/turn.mjs";
-import { placeItemEffect, placeRemoteEffect } from "../adapter/effects.mjs";
-import { usesLeftFor } from "../adapter/inspiration.mjs";
-import { payWithoutUse } from "../adapter/reactions.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { weaponKind } from "../adapter/engine/messages.mjs";
+import { originItemOf, tokenOf } from "../adapter/engine/facts.mjs";
+import { currentTurnKey, combatantFor, readBudget, writeBudget, distanceBetween, historyCosts, speakerTokenOf } from "../adapter/turn/turn.mjs";
+import { placeItemEffect, placeRemoteEffect } from "../adapter/effects/effects.mjs";
+import { usesLeftFor } from "../adapter/characters/inspiration.mjs";
+import { payWithoutUse } from "../adapter/engine/reactions.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { movementCap } from "./actions.mjs";
 import { askAnyway } from "./turn.mjs";
 import { swapActivities, swapIssues } from "../core/movement/swap.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, sleep, say, locEsc, logQuiet } from "./shared.mjs";
 

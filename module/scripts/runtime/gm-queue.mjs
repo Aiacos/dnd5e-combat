@@ -5,17 +5,17 @@
  * Complément du retour à la table, pas son remplaçant : le sablier au-dessus des tokens et le bandeau « Le MJ décide… »
  * (ui/awaiting.mjs) disent aux joueurs qu'on attend quelqu'un ; la file dit au MJ qui, pour quoi, et lui donne la main.
  *
- * Forcer : toute fenêtre du combat ouverte sur un client s'y inscrit (`expireLater`, adapter/dialogs.mjs), qu'elle vienne d'une question
+ * Forcer : toute fenêtre du combat ouverte sur un client s'y inscrit (`expireLater`, adapter/table/dialogs.mjs), qu'elle vienne d'une question
  * du MJ ou qu'elle se soit ouverte d'elle-même chez l'auteur (dégâts au clic, châtiment, Attaque sournoise, coup critique) : le MJ
  * demande au client du joueur de les résoudre comme au bout du délai. Avant ce §, seules les questions posées par le MJ avaient une
  * ligne à forcer ; une fenêtre ouverte chez l'auteur, sans délai, n'avait pas d'issue.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { gmQueue, queueSignature } from "../core/table/gm-queue.mjs";
-import { AWAITING_HOOK, awaitingList, awaitingLabels } from "../adapter/awaiting.mjs";
-import { FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK, forcePlayerWait, playerWaits } from "../adapter/player-wait.mjs";
-import { combatWindowSeconds, windowsUnlimited, PROMPTS_HOOK, localPrompts, answerPrompt } from "../adapter/dialogs.mjs";
-import { requestOf, viewOf, testTitle, isClosed } from "../adapter/group-roll.mjs";
+import { AWAITING_HOOK, awaitingList, awaitingLabels } from "../adapter/table/awaiting.mjs";
+import { FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK, forcePlayerWait, playerWaits } from "../adapter/table/player-wait.mjs";
+import { combatWindowSeconds, windowsUnlimited, PROMPTS_HOOK, localPrompts, answerPrompt } from "../adapter/table/dialogs.mjs";
+import { requestOf, viewOf, testTitle, isClosed } from "../adapter/rolls/group-roll.mjs";
 import { forceGroupRoll, closeGroupRoll } from "./group-roll.mjs";
 import { blockedRolls, rollForAbsent } from "./engine.mjs";
 import { route } from "./router.mjs";
@@ -110,7 +110,7 @@ export async function forceLine(id) {
   log(`${line.userName}'s window forced by the GM (${line.label || line.kind})`);
   // §422 : un jet demandé — « Lancer pour lui », comme la fenêtre de suivi des jets : le jet est fait ici, sa fenêtre se ferme chez lui.
   if ( line.groupRoll ) return forceGroupRoll(line.groupRoll, line.actor);
-  // Une question posée par ce client : elle sait se lâcher si la réponse ne revient pas (adapter/player-wait.mjs).
+  // Une question posée par ce client : elle sait se lâcher si la réponse ne revient pas (adapter/table/player-wait.mjs).
   if ( line.waitIds.length ) {
     for ( const waitId of line.waitIds ) await forcePlayerWait(waitId);
     return true;

@@ -6,12 +6,12 @@
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { route } from "./router.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
 import { splitPool } from "../core/health/pools.mjs";
-import { askAllocation } from "../adapter/projectiles.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { askAllocation } from "../adapter/spells/projectiles.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { budgetIssues, spendBudget } from "./neighbours.mjs";
 import { log, loc, notice, viaOwnerOrGM } from "./shared.mjs";
 import { enqueue } from "./queue.mjs";
@@ -135,7 +135,7 @@ export async function cureStatus(target, status, { usage=null }={}) {
 /**
  * §296 : la réserve de l'activité (le jet de soin que dnd5e vient de lancer — son message `healing`, sinon la formule) répartie entre les
  * créatures choisies : en PV (`hp`), plafonnés à la moitié des PV maximum (`cap: "halfMax"` : Survivance) ou au maximum, ou en PV
- * temporaires (`temp` : Châtiment exaltant). Le jet de dnd5e n'est pas appliqué tel quel (adapter/usage.mjs, plan sans soin).
+ * temporaires (`temp` : Châtiment exaltant). Le jet de dnd5e n'est pas appliqué tel quel (adapter/engine/usage.mjs, plan sans soin).
  */
 async function sharePool(activity, pool, targets, results) {
   const usage = results?.message?.id ?? null;

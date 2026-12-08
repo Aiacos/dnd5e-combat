@@ -251,7 +251,7 @@ const RULE_READERS = [
   // (a target of its save or attack, or the caster of a "Self" spell) and nothing narrows the rule: a creature type, an aura, one
   // attack ("the next attack roll"), only some attacks ("Strength-based"), against the caster only ("against you" from the target).
   // Nor under concentration: the caster's concentration effect comes from the same item, and the engine's `target.hasEffect` /
-  // `source.hasEffect` count it (adapter/facts.mjs `hasEffectFrom`, seen on the bench 2026-12-03): the caster would bear the rule too.
+  // `source.hasEffect` count it (adapter/engine/facts.mjs `hasEffectFrom`, seen on the bench 2026-12-03): the caster would bear the rule too.
   function attackModifier(s, ctx) {
     const out = [];
     const held = !ctx?.concentration;
@@ -429,7 +429,7 @@ const RULE_READERS = [
       const shared = /\bor (?:someone|another creature|a creature)\b/i.test(s);
       const dc = /\bagainst (?:your|the) spell(?:'s)? save DC\b/i.test(s);
       const sure = !!status && (roll === "check") && dc && !shared && (ctx?.nature === "spell");
-      // Restrained with a written check: the engine already offers that escape from the item's text (§16.54, adapter/escape.mjs).
+      // Restrained with a written check: the engine already offers that escape from the item's text (§16.54, adapter/effects/escape.mjs).
       const escape = (status === "restrained") && (roll === "check") ? { covered: { by: "rules", reason: "escapeWritten" } } : {};
       return [{ kind: "actionEnds", values: { by: "bearer", roll, ...(status ? { status } : {}) }, confidence: sure ? "exact" : "guess", fragment: own[0], ...escape }];
     }

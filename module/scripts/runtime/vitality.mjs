@@ -7,12 +7,12 @@
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { vitalityApplies, vitalityRecipients, vitalityGain } from "../core/characters/vitality.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { factsFor } from "../adapter/facts.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { factsFor } from "../adapter/engine/facts.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { log, tokenOfActor, logQuiet } from "./shared.mjs";
 
 const seen = new Set();

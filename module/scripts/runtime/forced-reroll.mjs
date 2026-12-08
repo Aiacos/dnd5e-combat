@@ -11,8 +11,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { d20Mode } from "../adapter/messages.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { d20Mode } from "../adapter/engine/messages.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { esc, loc, log, notice, waitForDice } from "./shared.mjs";
 
 /** Le jet relancé, dans la forme du cœur (core/attack/attack.mjs, `AttackRoll`), plus l'ancien total (`from`). */

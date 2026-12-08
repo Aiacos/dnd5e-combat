@@ -7,14 +7,14 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { splashTargets, splashAvailable, splashFormula } from "../core/characters/mark-splash.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { canSee } from "../adapter/vision.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { canSee } from "../adapter/vision/vision.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { log, tokenOfActor } from "./shared.mjs";
 
 const seen = new Set();
@@ -56,7 +56,7 @@ export async function onMarkSplashResolution(resolution) {
   const range = lengthIn(rule.range.value, rule.range.units, scene.grid.units, readUnitFactors());
   const alive = t => t.actor && !t.hidden && (t.id !== self.id) && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0);
   const tokens = scene.tokens.filter(alive).map(t => ({ id: t.id, name: t.name, first: t.id === first.id,
-    enemy: areEnemies(self, t), seen: canSee(self, t) !== false,   // des documents de token (adapter/vision.mjs)
+    enemy: areEnemies(self, t), seen: canSee(self, t) !== false,   // des documents de token (adapter/vision/vision.mjs)
     distance: (t.id === first.id) ? 0 : distanceBetween(first, t).value }));   // dans l'unité de la scène
   const choices = splashTargets(tokens, range);
   if ( !choices.length ) return;

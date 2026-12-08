@@ -4,44 +4,44 @@
  * runtime/engine.mjs.
  */
 
-import { deathWardOf } from "../adapter/ward.mjs";
+import { deathWardOf } from "../adapter/health/ward.mjs";
 import { banishToken } from "./banish.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
 import { STEPS, damageFor } from "../core/engine/action.mjs";
-import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../adapter/retaliation.mjs";
-import { applyDamageToToken, maximizedHealing } from "../adapter/messages.mjs";
-import { requestSaves, applyEffectsToToken, applyStatusToToken, applyMarkToToken, splitPushes } from "../adapter/saves.mjs";
+import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../adapter/damage/retaliation.mjs";
+import { applyDamageToToken, maximizedHealing } from "../adapter/engine/messages.mjs";
+import { requestSaves, applyEffectsToToken, applyStatusToToken, applyMarkToToken, splitPushes } from "../adapter/rolls/saves.mjs";
 import { holds } from "../core/engine/triggers.mjs";
 import { effectsBeforeDamage } from "../core/effects/conditions.mjs";
-import { creatureTypeOf, factsFor, originItemOf } from "../adapter/facts.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
-import { removeTransientRegions, zoneCenter } from "../adapter/areas.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { lengthIn, readUnitFactors } from "../adapter/units.mjs";
-import { askAllocation } from "../adapter/projectiles.mjs";
-import { pushAway } from "../adapter/movement.mjs";
-import { combatantFor, readBudget, writeBudget, distanceBetween, speedOf, tokenCenter } from "../adapter/turn.mjs";
-import { summonTokenFor } from "../adapter/pilot.mjs";
+import { creatureTypeOf, factsFor, originItemOf } from "../adapter/engine/facts.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
+import { removeTransientRegions, zoneCenter } from "../adapter/areas/areas.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { lengthIn, readUnitFactors } from "../adapter/movement/units.mjs";
+import { askAllocation } from "../adapter/spells/projectiles.mjs";
+import { pushAway } from "../adapter/movement/movement.mjs";
+import { combatantFor, readBudget, writeBudget, distanceBetween, speedOf, tokenCenter } from "../adapter/turn/turn.mjs";
+import { summonTokenFor } from "../adapter/summons/pilot.mjs";
 import { randomDirection, randomDie } from "../core/spells/control.mjs";
 import { MOVE_DIRECTIONS } from "../core/content/content.mjs";
 import { rangeIssue } from "../core/movement/range.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { dodge as takeDodge } from "../core/turn/turn.mjs";
 import { tallyAfter, stageAfter } from "../core/rolls/tally.mjs";
 import { exhaustionAfterFailure } from "../core/health/hp-moments.mjs";
 import { highestSlot } from "../core/spells/slot-drain.mjs";
-import { noteAttack } from "../adapter/attacked-this-turn.mjs";
+import { noteAttack } from "../adapter/attack/attacked-this-turn.mjs";
 import { windowAttackOutcome, windowDealsDamage, askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions, askOwnDamageReactions } from "./reactions.mjs";
 import { markConcentrationBreaker, resistanceIgnoredBy, fortifiedExtra } from "./feats.mjs";
 import { liftToken } from "./elevation-spells.mjs";
 import { requestSave, budgetIssues, spendBudget } from "./neighbours.mjs";
-import { duplicateEffectsOf } from "../adapter/duplicates.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
+import { duplicateEffectsOf } from "../adapter/spells/duplicates.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
 import { log, loc, waitForDice, notice, logQuiet } from "./shared.mjs";
-import { hitInsteadSiblingOf } from "../adapter/usage.mjs";
+import { hitInsteadSiblingOf } from "../adapter/engine/usage.mjs";
 import { damageFlow } from "./flow.mjs";
-import { promptWait } from "../adapter/dialogs.mjs";
+import { promptWait } from "../adapter/table/dialogs.mjs";
 
 /**
  * §419 : la fenêtre du MJ avant l'application — qui, quoi, combien (le jet, avant résistances et sauvegardes), sur qui. Sans délai : c'est
@@ -90,7 +90,7 @@ async function confirmApplication(command, resolution, activity, source) {
 import { holdForAtCost } from "./success-at-cost.mjs";
 import { offerFumbleTable } from "./criticals.mjs";
 import { waitForAnimations } from "./animations.mjs";
-import { isRangedWeaponAttack } from "../adapter/cover.mjs";
+import { isRangedWeaponAttack } from "../adapter/attack/cover.mjs";
 import { TRANSIENT_LINGER_MS, deserializeDamages, dispatcher, healsDownedToMax, healsMax, hpTierFor, prismaticFor, slotHealBonus, speakerTokenUuid } from "./engine.mjs";
 import { healingTotal, withMaxRaise } from "../core/health/heal-raises-max.mjs";
 import { braceCut } from "../core/movement/forced-move.mjs";
@@ -353,7 +353,7 @@ export const COMMANDS = {
       else if ( (entry.effects ?? []).length && !toApply.length && !pushes.length && !early.length ) log(`${target?.name ?? entry.token}: no effect to apply (${(entry.effects ?? []).length} planned)`);
       // Étapes d'issue du contenu (SPEC §16) : poussée, traction, état — si leur condition tient pour cette cible.
       for ( const step of entry.steps ?? [] ) {
-        const condition = (typeof step.if === "string") ? JSON.parse(step.if) : step.if;   // JSON dans le plan (adapter/usage.mjs)
+        const condition = (typeof step.if === "string") ? JSON.parse(step.if) : step.if;   // JSON dans le plan (adapter/engine/usage.mjs)
         if ( !holds(condition, facts) ) {
           log(`${step.name ?? step.type}: condition not met for ${target?.name ?? entry.token}, step "${step.type}" skipped`);
           continue;
@@ -567,7 +567,7 @@ export const COMMANDS = {
     return [{ type: "applied", entries, extra }];
   },
 
-  /** Effets exclusifs : l'auteur choisit (adapter/choices.mjs). Sans réponse, la résolution reste en attente et la question est reposée à `ready`. */
+  /** Effets exclusifs : l'auteur choisit (adapter/engine/choices.mjs). Sans réponse, la résolution reste en attente et la question est reposée à `ready`. */
   async askChoice(command, carrier, resolution) {
     const actor = await fromUuid(resolution.source ?? "");
     const activity = await fromUuid(resolution.activity ?? "");

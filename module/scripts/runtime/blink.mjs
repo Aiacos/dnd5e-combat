@@ -6,8 +6,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf, comesFromItemEffect } from "../adapter/facts.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf, comesFromItemEffect } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

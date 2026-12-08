@@ -72,9 +72,9 @@ describe("§492 : le fait source.attackedSelfThisTurn", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // même ordre de chargement que armor-facts.test.mjs (cycle facts ↔ content)
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
-    ({ noteAttack } = await import("../module/scripts/adapter/attacked-this-turn.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // même ordre de chargement que armor-facts.test.mjs (cycle facts ↔ content)
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
+    ({ noteAttack } = await import("../module/scripts/adapter/attack/attacked-this-turn.mjs"));
     KNOWN_FACTS = factsFor();
   });
 

@@ -5,8 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * « Forcer » fait résoudre ses fenêtres chez lui comme au bout du délai ; un joueur qui part compte comme une absence de réponse. Avec
  * délai (réglage par défaut), rien ne change : la requête du cœur, telle quelle.
  */
-const { expireLater, forceOpenWindows, windowsUnlimited } = await import("../module/scripts/adapter/dialogs.mjs");
-const { queryPlayer, playerWaits, forcePlayerWait, FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK } = await import("../module/scripts/adapter/player-wait.mjs");
+const { expireLater, forceOpenWindows, windowsUnlimited } = await import("../module/scripts/adapter/table/dialogs.mjs");
+const { queryPlayer, playerWaits, forcePlayerWait, FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK } = await import("../module/scripts/adapter/table/player-wait.mjs");
 
 let unlimited = true;
 let hookCalls = 0;

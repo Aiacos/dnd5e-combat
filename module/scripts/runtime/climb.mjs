@@ -11,7 +11,7 @@
  *  - Statut « En escalade » sur le token, tenu par le MJ actif d'après le mode.
  *  - **Plafonds (lot 2)** : « Grimper au plafond » (depuis le mur, ou depuis le sol près d'un mur) sous une Surface `move` : le token
  *    monte en `climb` jusqu'au plafond moins sa hauteur, drapeau `climb.ceiling`, statut « Au plafond » ; il marche ensuite sous tout
- *    le plafond (l'A* ne lui laisse que les cases où le plafond est à la même hauteur, adapter/path-world.mjs), un mur n'est plus
+ *    le plafond (l'A* ne lui laisse que les cases où le plafond est à la même hauteur, adapter/movement/path-world.mjs), un mur n'est plus
  *    nécessaire ; sortir de sous le plafond est refusé (règles 2024) ou fait tomber (maison). Réservé aux créatures qui en ont la
  *    capacité (`canWalkCeilings` : Pattes d'araignée, Pantoufles, Cape d'arachnide, contenu `climbsCeilings`) ; en mode maison, toute
  *    créature l'essaie au DD 20, refait à chaque tour comme le DD 15 du mur. Le MJ actif met le token la tête en bas (`texture.scaleY`
@@ -30,22 +30,22 @@ import { placementOf } from "../core/movement/altitude.mjs";
 import {
   CLIMB_RULES_SETTING, CLIMB_FLAG, FLIP_FLAG, climbRules, isClimbing, isOnCeiling, wallsNear, climbingOf, climbFallReasonFor, aboveGround,
   canWalkCeilingsAt, canWalkCeilings, ceilingPerchFor, hangsAt, acrobaticFor, ledgesOf, wallTopOf, levelMarksAbove, edgesBelowOf, wallTopFeetOf
-} from "../adapter/climb.mjs";
-import { perceivedAt } from "../adapter/illumination.mjs";
-import { boundsUnder, groundUnder, groundModeOf, modeRefusalFor } from "../adapter/altitude.mjs";
-import { MODE_STATUSES, setStatus } from "../adapter/conditions.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
-import { closeRollDialogAfter } from "../adapter/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
-import { actorOfEffect } from "../adapter/grapple.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { pilotOf, isIntangible } from "../adapter/pilot.mjs";
-import { walkOptions, continuedFlags, footprintOf, sizeOf, cellOf } from "../adapter/movement.mjs";
-import { historyCosts, positionOf, tokenCenter, combatantFor, readBudget, writeBudget } from "../adapter/turn.mjs";
+} from "../adapter/movement/climb.mjs";
+import { perceivedAt } from "../adapter/vision/illumination.mjs";
+import { boundsUnder, groundUnder, groundModeOf, modeRefusalFor } from "../adapter/movement/altitude.mjs";
+import { MODE_STATUSES, setStatus } from "../adapter/effects/conditions.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
+import { closeRollDialogAfter } from "../adapter/table/dialogs.mjs";
+import { queryPlayer, waitLabel } from "../adapter/table/player-wait.mjs";
+import { actorOfEffect } from "../adapter/attack/grapple.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { pilotOf, isIntangible } from "../adapter/summons/pilot.mjs";
+import { walkOptions, continuedFlags, footprintOf, sizeOf, cellOf } from "../adapter/movement/movement.mjs";
+import { historyCosts, positionOf, tokenCenter, combatantFor, readBudget, writeBudget } from "../adapter/turn/turn.mjs";
 import { settingOr } from "../adapter/settings.mjs";
 import { ALTITUDE_SETTING } from "./altitude.mjs";
 import { movementCap, isGrappled, approach, gapCells } from "./actions.mjs";
-import { rayBlocker } from "../adapter/cover.mjs";
+import { rayBlocker } from "../adapter/attack/cover.mjs";
 import { cellsAtGap } from "../core/spells/orders.mjs";
 import { route } from "./router.mjs";
 import { theaterActive } from "./theater-state.mjs";
@@ -56,7 +56,7 @@ import { esc, isExecutor, loc, locEsc, log, notice, say, waitForDice, logQuiet }
 import { askAnyway } from "./turn.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
 import { askFallReactions } from "./reactions.mjs";
-import { isEthereal } from "../adapter/plane.mjs";
+import { isEthereal } from "../adapter/vision/plane.mjs";
 
 export const CLIMB_QUERY = `${MODULE_ID}.climbCheck`;
 /** Le joueur a ce temps pour son test (sa fenêtre se ferme avant, au délai des fenêtres de combat). */
@@ -133,7 +133,7 @@ const forcedStep = forced => (forced ? { [MODULE_ID]: { forcedMove: true } } : {
 
 /**
  * §216 : « S'agripper au bord » — au bord d'un toit, d'un chemin de ronde, d'un étage, le token passe par-dessus et se retrouve
- * accroché au mur côté vide, la tête à hauteur du bord (adapter/climb.mjs, `edgesBelowOf`), en escalade : il descend ensuite le long du
+ * accroché au mur côté vide, la tête à hauteur du bord (adapter/movement/climb.mjs, `edgesBelowOf`), en escalade : il descend ensuite le long du
  * mur. Coût en combat : la hauteur descendue au prix de l'escalade, plus la case (le pendant de « Se hisser »). Le test des règles
  * « maison » est dû comme pour grimper.
  */
@@ -599,7 +599,7 @@ function onPreMoveToken(token, movement, operation) {
 
 /**
  * §196 : un grimpeur au mur tient-il à cette position (point de passage) : un mur à grimper le touche, ou le sol y remonte jusqu'à lui.
- * Le même jugement que l'A* (adapter/path-world.mjs `wallHolds`).
+ * Le même jugement que l'A* (adapter/movement/path-world.mjs `wallHolds`).
  */
 function holdsWallAt(token, pos) {
   const elevation = pos.elevation ?? token._source.elevation ?? 0;

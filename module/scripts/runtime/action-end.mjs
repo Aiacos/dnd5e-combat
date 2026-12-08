@@ -13,17 +13,17 @@
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { checkUse, spendUse } from "../core/turn/turn.mjs";
-import { actionEndingsOf } from "../adapter/action-end.mjs";
-import { resaveAgainst } from "../adapter/areas.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { setStatus } from "../adapter/conditions.mjs";
-import { combatantFor, readBudget, writeBudget, isOwnTurn } from "../adapter/turn.mjs";
+import { actionEndingsOf } from "../adapter/effects/action-end.mjs";
+import { resaveAgainst } from "../adapter/areas/areas.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { setStatus } from "../adapter/effects/conditions.mjs";
+import { combatantFor, readBudget, writeBudget, isOwnTurn } from "../adapter/turn/turn.mjs";
 import { joinToken } from "./actions.mjs";
 import { saveActivityOf } from "./triggers.mjs";
 import { log, loc, locEsc, notice, rolledAndShown, say, viaActiveGM } from "./shared.mjs";
 import { askAnyway } from "./turn.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 

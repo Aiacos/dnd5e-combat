@@ -11,9 +11,9 @@
  */
 
 import { loc, esc, logQuiet } from "../runtime/shared.mjs";
-import { summonChoicesOf, summonCountAt, summonProfilesAt, castLevelsOf, preferredSummonUuid } from "../adapter/summons.mjs";
+import { summonChoicesOf, summonCountAt, summonProfilesAt, castLevelsOf, preferredSummonUuid } from "../adapter/summons/summons.mjs";
 import { countChoices } from "../core/summons/summon.mjs";
-import { whileAwaiting } from "../adapter/awaiting.mjs";
+import { whileAwaiting } from "../adapter/table/awaiting.mjs";
 
 /** Le libellé de dnd5e pour un profil (nom, sinon « FP x ou moins », sinon le nom de la créature ; « 2 × » devant un nombre). */
 function profileLabel(activity, profile, rollData) {

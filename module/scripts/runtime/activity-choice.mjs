@@ -10,11 +10,11 @@
  */
 
 import { activityToUse } from "../core/engine/activity-choice.mjs";
-import { contentOf, withoutDasOf } from "../adapter/content.mjs";
-import { originItemOf, isWounded } from "../adapter/facts.mjs";
-import { swallowOf } from "../adapter/swallow.mjs";
-import { slotLeft } from "../adapter/grimoire.mjs";
-import { isPending } from "../adapter/vanilla-state.mjs";
+import { contentOf, withoutDasOf } from "../adapter/content/content.mjs";
+import { originItemOf, isWounded } from "../adapter/engine/facts.mjs";
+import { swallowOf } from "../adapter/monsters/swallow.mjs";
+import { slotLeft } from "../adapter/characters/grimoire.mjs";
+import { isPending } from "../adapter/table/vanilla-state.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 
@@ -49,7 +49,7 @@ function freeCast(item, a) {
 
 /**
  * The activity that creates the item's absorbing pool (`absorb.activeAfter`, Arcane Ward's "Create Ward"), while that pool does
- * not exist: the creating activity has no use spent since the last long rest (same test as adapter/absorb.mjs `poolsOf`).
+ * not exist: the creating activity has no use spent since the last long rest (same test as adapter/damage/absorb.mjs `poolsOf`).
  * Null once created, or for an item without such a pool.
  */
 function poolToCreate(item, entry) {

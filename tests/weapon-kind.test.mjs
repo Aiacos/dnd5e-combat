@@ -5,8 +5,8 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-// Le fait `activity.weaponKind` (adapter/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).
-const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
+// Le fait `activity.weaponKind` (adapter/engine/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).
+const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
 
 describe("fait activity.weaponKind", () => {

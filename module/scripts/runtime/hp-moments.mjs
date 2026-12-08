@@ -15,8 +15,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { becameBloodied, droppedToZero, lockedExhaustion, exhaustionAfterUse, resourcesWithoutExhaustion } from "../core/health/hp-moments.mjs";
 import { shotWeapon } from "../core/damage/weapon-damage.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
 import { windowBecomesBloodied, windowSeesDrop } from "./reactions.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";

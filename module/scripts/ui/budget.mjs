@@ -1,13 +1,13 @@
 /**
  * Le budget du tour tel que l'interface le montre (SPEC §6, §9.1) — le tracker de combat — et ce
  * qu'un clic y demande. Une interface externe lit le même budget par `api.ui` (ui/api.mjs, §40.1). Aucune règle ici : le budget
- * vient d'adapter/turn.mjs, les changements de core/turn/turn.mjs.
+ * vient d'adapter/turn/turn.mjs, les changements de core/turn/turn.mjs.
  */
 
 import { dash, disengage, dodge, toggleResource, movementAllowance } from "../core/turn/turn.mjs";
-import { isOwnTurn, readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { multiattackLeft } from "../adapter/multiattack.mjs";
+import { isOwnTurn, readBudget, writeBudget, movementOf } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { multiattackLeft } from "../adapter/monsters/multiattack.mjs";
 import { loc } from "../runtime/shared.mjs";
 
 export const RESOURCES = ["action", "bonus", "reaction"];

@@ -9,10 +9,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { fromTrusted } from "../core/engine/requests.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { combatantFor } from "../adapter/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { combatantFor } from "../adapter/turn/turn.mjs";
 import { requestSave } from "./neighbours.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

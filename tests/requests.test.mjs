@@ -106,7 +106,7 @@ describe("une réaction demandée par un joueur", () => {
     expect(option.usage).toEqual({ scaling: 3, spell: { slot: "spell3" }, consume: { spellSlot: false } });
     expect(option.flags).toEqual({ readiedRelease: true });
     expect(option.consume).toBe(false);
-    expect(option.activity).toBe(forged.options[0].activity);   // revérifiée sur le receveur (adapter/reactions.mjs)
+    expect(option.activity).toBe(forged.options[0].activity);   // revérifiée sur le receveur (adapter/engine/reactions.mjs)
   });
   it("un emplacement ou un niveau inventé tombe", () => {
     const [option] = plainReaction({ options: [{ usage: { scaling: 99, spell: { slot: "<img src=x>" } }, flags: { cost: "free" } }] }).options;

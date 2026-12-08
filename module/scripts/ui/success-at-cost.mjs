@@ -6,7 +6,7 @@
  *  - **menu contextuel** du moteur (MJ) : « Succès à un prix… » sur ce token tant que la pause dure (ui/pointer-menu.mjs).
  *  - **cartes** : sur un jet de dnd5e portant un DD et sur la ligne d'un jet demandé par le MJ (§242), raté de 1 ou 2, un bouton du MJ ;
  *    un jet accepté porte la marque « Réussite (à un prix) », vue de tous.
- * Côté joueur : rien à offrir (c'est le MJ qui offre) ; la question lui arrive en fenêtre (adapter/success-at-cost.mjs).
+ * Côté joueur : rien à offrir (c'est le MJ qui offre) ; la question lui arrive en fenêtre (adapter/rolls/success-at-cost.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";

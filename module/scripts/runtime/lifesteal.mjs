@@ -7,9 +7,9 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { lifestealAmount } from "../core/monsters/drain.mjs";
-import { damageSourceItem } from "../adapter/drain.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { damageSourceItem } from "../adapter/monsters/drain.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
 

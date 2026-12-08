@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * sur une grille carrée factice. Un token sans acteur est hors combat : `movementCap` = Infinity.
  */
 const calls = [];
-vi.mock("../module/scripts/adapter/movement.mjs", async importOriginal => ({
+vi.mock("../module/scripts/adapter/movement/movement.mjs", async importOriginal => ({
   ...(await importOriginal()),
   planPath: (token, to, options) => { calls.push(options); return { arrives: true, waypoints: [] }; }
 }));

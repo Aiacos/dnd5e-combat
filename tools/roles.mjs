@@ -78,7 +78,7 @@ for ( const { origin, pack, dir } of PACKS ) {
 }
 rmSync(tmp, { recursive: true, force: true });
 
-/* ---- the shape a selector resolves against: adapter/content.mjs `shapeOf` on a PREPARED item ---- */
+/* ---- the shape a selector resolves against: adapter/content/content.mjs `shapeOf` on a PREPARED item ---- */
 const WEAPON_ATTACK = { simpleM: "melee", simpleR: "ranged", martialM: "melee", martialR: "ranged", siege: "ranged" };
 function tags(a, item) {
   const t = new Set();

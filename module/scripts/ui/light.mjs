@@ -4,7 +4,7 @@
  * lance.
  */
 
-import { summonedLightOf, lightsOfItem } from "../adapter/lights.mjs";
+import { summonedLightOf, lightsOfItem } from "../adapter/vision/lights.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 
 const HEX = /^#[0-9a-f]{6}$/i;

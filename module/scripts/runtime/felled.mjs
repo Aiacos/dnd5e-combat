@@ -7,16 +7,16 @@
  */
 
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { comesFromItemEffect } from "../adapter/facts.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { comesFromItemEffect } from "../adapter/engine/facts.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, notice } from "./shared.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 
 const seen = new Set();
 

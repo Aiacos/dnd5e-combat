@@ -1,5 +1,5 @@
 /**
- * The reader on a living item (adapter/reading.mjs): the untranslated text a translation module kept (Babele's
+ * The reader on a living item (adapter/content/reading.mjs): the untranslated text a translation module kept (Babele's
  * `originalPayload.description`) is read as English whatever the client's language, so a short original is not left out as French.
  */
 import { describe, it, expect, beforeAll } from "vitest";
@@ -18,7 +18,7 @@ describe("readingOf: a translated item's kept original", () => {
     if ( !String.prototype.slugify ) {
       String.prototype.slugify = function() { return this.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
     }
-    ({ readingOf } = await import("../module/scripts/adapter/reading.mjs"));
+    ({ readingOf } = await import("../module/scripts/adapter/content/reading.mjs"));
   }, 60000);
 
   const item = (original, description) => {

@@ -7,8 +7,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";

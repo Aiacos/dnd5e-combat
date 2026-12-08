@@ -4,47 +4,47 @@
  */
 
 import { potionOptions } from "./potion-choice.mjs";
-import { potionChoiceActivity } from "../adapter/potions.mjs";
+import { potionChoiceActivity } from "../adapter/items/potions.mjs";
 import { masterySlots } from "../core/attack/mastery.mjs";
-import { baseWeapons, chosenMasteries, masterySourcesOf, restAllowanceOf } from "../adapter/mastery.mjs";
+import { baseWeapons, chosenMasteries, masterySourcesOf, restAllowanceOf } from "../adapter/attack/mastery.mjs";
 import { judgeMasteries } from "./mastery-choices.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { selfSwitchOf } from "./enchant.mjs";
 import { naturalOneFor } from "./natural-one.mjs";
-import { combatantFor, readBudget, rangeOf, currentTurnKey } from "../adapter/turn.mjs";
-import { attacksLog, attackedDuring } from "../adapter/attacked-this-turn.mjs";
+import { combatantFor, readBudget, rangeOf, currentTurnKey } from "../adapter/turn/turn.mjs";
+import { attacksLog, attackedDuring } from "../adapter/attack/attacked-this-turn.mjs";
 import { useIssues, legendaryIssues, rangeProblems } from "./turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { movementCap } from "./actions.mjs";
 import { ownEndingsOf, endingsOn, endFor } from "./action-end.mjs";
 import { escapeGrapple } from "./grapple.mjs";
-import { escapeDcOf, grappleEffectsOf, grappleFacts } from "../adapter/grapple.mjs";
-import { reactionsBlocked, actionOrBonusOnly, reactionState } from "../adapter/reactions.mjs";
-import { saveChanceOf } from "../adapter/hitchance.mjs";
-import { identifierOf, contentOf, worldOverrides, setWorldOverride } from "../adapter/content.mjs";
-import { verdictOf } from "../adapter/verdict.mjs";
+import { escapeDcOf, grappleEffectsOf, grappleFacts } from "../adapter/attack/grapple.mjs";
+import { reactionsBlocked, actionOrBonusOnly, reactionState } from "../adapter/engine/reactions.mjs";
+import { saveChanceOf } from "../adapter/attack/hitchance.mjs";
+import { identifierOf, contentOf, worldOverrides, setWorldOverride } from "../adapter/content/content.mjs";
+import { verdictOf } from "../adapter/content/verdict.mjs";
 import { unregisterTable } from "../content/index.mjs";
 import { registerExternal } from "./content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { placeRemoteEffect } from "../adapter/effects.mjs";
-import { attackContext, areAdjacent, coverAgainst } from "../adapter/conditions.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { placeRemoteEffect } from "../adapter/effects/effects.mjs";
+import { attackContext, areAdjacent, coverAgainst } from "../adapter/effects/conditions.mjs";
 import { attackModifiers } from "../core/effects/conditions.mjs";
-import { portentDice, portentOf, rollPortent } from "../adapter/portent.mjs";
-import { aidsFor, isGuided } from "../adapter/skill-aid.mjs";
+import { portentDice, portentOf, rollPortent } from "../adapter/characters/portent.mjs";
+import { aidsFor, isGuided } from "../adapter/rolls/skill-aid.mjs";
 import { requestSkillAid } from "./skill-aid.mjs";
-import { coverFor } from "../adapter/cover.mjs";
-import { coverPreviewOf } from "../adapter/cover-preview.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
+import { coverFor } from "../adapter/attack/cover.mjs";
+import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
 import { factionsApi } from "./factions.mjs";
-import { coneOf } from "../adapter/cone.mjs";
-import { canSee as canSeeToken } from "../adapter/vision.mjs";
-import { sightingOf, passiveObservers } from "../adapter/search.mjs";
+import { coneOf } from "../adapter/vision/cone.mjs";
+import { canSee as canSeeToken } from "../adapter/vision/vision.mjs";
+import { sightingOf, passiveObservers } from "../adapter/vision/search.mjs";
 import { setHidden, check as stealthCheck, stealthViews } from "./stealth.mjs";
 import { pickableNear, pickUp, scatterZones } from "./scatter.mjs";
 import { unlitZones, ignitableNear, ignite, fireTargetAt, igniteWithActivity } from "./flammable.mjs";
-import { lastingRegions, readAreaState } from "../adapter/areas.mjs";
-import { isHidden, spottedBy } from "../adapter/stealth.mjs";
-import { lightAt as lightAtPoint, tokenPoint as stealthPoint } from "../adapter/illumination.mjs";
+import { lastingRegions, readAreaState } from "../adapter/areas/areas.mjs";
+import { isHidden, spottedBy } from "../adapter/vision/stealth.mjs";
+import { lightAt as lightAtPoint, tokenPoint as stealthPoint } from "../adapter/vision/illumination.mjs";
 import { sleep } from "./shared.mjs";
 import { setReadyPlan } from "./ready.mjs";
 import { extinguish } from "./burning.mjs";
@@ -52,10 +52,10 @@ import { upkeepsOf, canMaintain, maintain as maintainSpell } from "./control.mjs
 import { fortifiedExtra } from "./feats.mjs";
 import { armCatalyst } from "./catalyst.mjs";
 import { canStandUp, standUp } from "./prone.mjs";
-import { isBurning } from "../adapter/burning.mjs";
-import { readyOptionsOf, slotsFor, heldEffectOf } from "../adapter/ready.mjs";
+import { isBurning } from "../adapter/effects/burning.mjs";
+import { readyOptionsOf, slotsFor, heldEffectOf } from "../adapter/turn/ready.mjs";
 import { finite, gmOnly, viewedToken } from "./testing-shared.mjs";
-import { etherealWallsOf, etherealWallBetween } from "../adapter/plane.mjs";
+import { etherealWallsOf, etherealWallBetween } from "../adapter/vision/plane.mjs";
 import { requestGroupRoll, groupRollView, rollsApi } from "./group-roll.mjs";
 import { useDespiteAntimagic } from "./antimagic.mjs";
 
@@ -730,7 +730,7 @@ export async function placeItemEffect({ tokenId, casterId, itemId, effectId, uui
   gmOnly();
   const item = viewedToken({ tokenId: casterId }).actor?.items.get(itemId);
   // §438 : un effet du compendium d'effets (Manuel des joueurs 3.0.0 : Cercle de pouvoir, posé par un comportement de zone de dnd5e),
-  // copié avec l'item pour origine (adapter/effects.mjs, `placeRemoteEffect`).
+  // copié avec l'item pour origine (adapter/effects/effects.mjs, `placeRemoteEffect`).
   if ( uuid ) {
     if ( !item ) throw new Error("item not found");
     const created = await placeRemoteEffect(item, uuid, viewedToken({ tokenId }).actor);
@@ -740,7 +740,7 @@ export async function placeItemEffect({ tokenId, casterId, itemId, effectId, uui
   const source = item?.effects.get(effectId);
   if ( !source ) throw new Error("item effect not found");
   const actor = viewedToken({ tokenId }).actor;
-  // §438 : `system.origin.item` aussi (les effets du Manuel 3.0.0 y portent l'item du compendium), comme adapter/effects.mjs.
+  // §438 : `system.origin.item` aussi (les effets du Manuel 3.0.0 y portent l'item du compendium), comme adapter/effects/effects.mjs.
   const data = foundry.utils.mergeObject(source.toObject(), { origin: item.uuid, transfer: false, disabled: false, system: { origin: { item: item.uuid } } });
   const [created] = await actor.createEmbeddedDocuments("ActiveEffect", [data], { keepId: true });
   return { effectId: created?.id ?? null };

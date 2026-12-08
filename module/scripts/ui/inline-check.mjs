@@ -4,7 +4,7 @@
  *
  *  - **Entry point**: dnd5e's public pre-roll hooks (`dnd5e.preRollSkillV2`…), which receive the click as `config.event` before any
  *    dialog opens; returning `false` stops dnd5e's roll. No patch of dnd5e. The link must be a dnd5e roll link inside a journal
- *    (adapter/inline-check.mjs); every other roll goes on untouched.
+ *    (adapter/rolls/inline-check.mjs); every other roll goes on untouched.
  *  - **Who rolls**: the actors dnd5e chose for the link (controlled tokens, else the user's character), gathered per click (dnd5e
  *    rolls them one after the other).
  *  - **GM**: the request window (ui/group-roll.mjs) opens filled with the link's test, ability, DC and those actors; the GM may hide
@@ -15,7 +15,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { INLINE_CHECK_SETTING, INLINE_HOOKS, inlineRequestOf, windowValuesOf } from "../core/rolls/inline-check.mjs";
-import { inlineLinkOf } from "../adapter/inline-check.mjs";
+import { inlineLinkOf } from "../adapter/rolls/inline-check.mjs";
 import { requestOwnRoll } from "../runtime/group-roll.mjs";
 import { route } from "../runtime/router.mjs";
 import { log } from "../runtime/shared.mjs";

@@ -8,8 +8,8 @@
  * The name of the effect floats over each token on every client (ui/feedback.mjs listens to `createActiveEffect`).
  */
 import { distinctActors, durationData, isApplicable, recipients } from "../core/effects/effect-applier.mjs";
-import { setStatus } from "../adapter/conditions.mjs";
-import { appliedOn, copyOf, forgetEffectIndex, immuneTo, loadRowEffect } from "../adapter/effect-applier.mjs";
+import { setStatus } from "../adapter/effects/conditions.mjs";
+import { appliedOn, copyOf, forgetEffectIndex, immuneTo, loadRowEffect } from "../adapter/effects/effect-applier.mjs";
 import { route } from "./router.mjs";
 import { log, logQuiet } from "./shared.mjs";
 

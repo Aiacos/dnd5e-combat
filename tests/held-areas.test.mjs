@@ -54,8 +54,8 @@ beforeAll(async () => {
   globalThis.canvas = null;
   globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
   Object.defineProperty(globalThis.game, "scenes", { get: () => scenes, configurable: true });
-  await import("../module/scripts/adapter/running-water.mjs");   // same load order as concentration-bearer.test.mjs
-  held = await import("../module/scripts/adapter/held-areas.mjs");
+  await import("../module/scripts/adapter/monsters/running-water.mjs");   // same load order as concentration-bearer.test.mjs
+  held = await import("../module/scripts/adapter/areas/held-areas.mjs");
 });
 beforeEach(() => { scenes = []; docs.clear(); });
 

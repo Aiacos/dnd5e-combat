@@ -5,7 +5,7 @@
  *    seule case suffit à ouvrir sa fenêtre d'utilisation (`_requiresConfigurationDialog`, mixin.mjs:688-694 : « Placer le
  *    gabarit »). On la décoche et on la masque (`display.create`, applications/activity/activity-usage-dialog.mjs:329) : la
  *    fenêtre ne s'ouvre plus que s'il y a autre chose à y choisir (emplacement, concentration…).
- *  - `dnd5e.postUseActivity` : l'utilisation faite, la région est créée par le moteur (adapter/self-area.mjs), là où dnd5e
+ *  - `dnd5e.postUseActivity` : l'utilisation faite, la région est créée par le moteur (adapter/areas/self-area.mjs), là où dnd5e
  *    l'aurait posée dans `_finalizeUsage` (mixin.mjs:832) — après la carte, comme lui.
  *  - `dnd5e.preCreateMeasuredTemplate` (Hooks.call, canvas/template-placement.mjs:115) : le bouton « Placer la zone » de la
  *    carte passe encore par la pose interactive ; on la refuse et l'on crée la région nous-mêmes.
@@ -20,10 +20,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { selfAreaOf, placeSelfArea, aimedAreaOf, placeAimedArea, wallAreaOf, placeWallArea, teleportAreaOf, placeArrivalArea } from "../adapter/self-area.mjs";
-import { carriedLightOf } from "../adapter/carried-lights.mjs";
-import { suppliesTemplate, withTemplate } from "../adapter/template.mjs";
-import { summonZoneCarrier } from "../adapter/summon-source.mjs";
+import { selfAreaOf, placeSelfArea, aimedAreaOf, placeAimedArea, wallAreaOf, placeWallArea, teleportAreaOf, placeArrivalArea } from "../adapter/areas/self-area.mjs";
+import { carriedLightOf } from "../adapter/vision/carried-lights.mjs";
+import { suppliesTemplate, withTemplate } from "../adapter/areas/template.mjs";
+import { summonZoneCarrier } from "../adapter/summons/summon-source.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { relaunchUse } from "./relaunch.mjs";

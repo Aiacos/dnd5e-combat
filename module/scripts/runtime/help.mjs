@@ -1,18 +1,18 @@
 /**
  * Soutien (Help, SPEC §15.2, règles 2024), partie attaque, sur le MJ actif :
  *  - l'item Soutien utilisé sur un ennemi : une marque est posée sur lui ;
- *  - une attaque d'un allié de l'aidant contre lui : l'avantage est donné au jet (adapter/conditions.mjs),
+ *  - une attaque d'un allié de l'aidant contre lui : l'avantage est donné au jet (adapter/effects/conditions.mjs),
  *    puis la marque est consommée ;
  *  - au début du prochain tour de l'aidant, ou à la fin du combat, les marques restantes tombent.
  * La partie « test de caractéristique » du Soutien : runtime/skill-aid.mjs (§113, hors combat).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { takesBasicAction } from "../adapter/basics.mjs";
-import { helpMarksOn, helpMarksUsedBy, markHelped } from "../adapter/help.mjs";
+import { takesBasicAction } from "../adapter/turn/basics.mjs";
+import { helpMarksOn, helpMarksUsedBy, markHelped } from "../adapter/attack/help.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
-import { speakerTokenOf } from "../adapter/turn.mjs";
+import { speakerTokenOf } from "../adapter/turn/turn.mjs";
 
 async function onUsage(message) {
   const activity = message.getAssociatedActivity?.();

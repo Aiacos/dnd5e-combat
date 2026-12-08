@@ -1,5 +1,5 @@
 /**
- * Auras passives livrées avec le module (adapter/auras.mjs). Un item peut corriger la sienne
+ * Auras passives livrées avec le module (adapter/areas/auras.mjs). Un item peut corriger la sienne
  * dans `flags["dnd5e-combat"].aura` ; sans `effect`, c'est le premier effet transféré de l'item
  * qui est copié sur les alliés.
  */
@@ -36,7 +36,7 @@ export const AURAS = Object.freeze({
   // §159 (relevé des sorts, lot 3) : auras de sort posées une fois sur les cibles du lancement par la donnée — tenues tant que le sort
   // l'est, elles suivent le lanceur (Émanation de 9 m) et valent pour les alliés qui y entrent.
   // §601: the Player's Handbook 3.0.0 versions of Crusader's Mantle, Aura of Life, Aura of Purity and Circle of Power carry no effect
-  // of their own (dnd5e's `applyActiveEffect` behavior holds the aura, adapter/auras.mjs `systemAura`): their entries here, which only
+  // of their own (dnd5e's `applyActiveEffect` behavior holds the aura, adapter/areas/auras.mjs `systemAura`): their entries here, which only
   // named the 2.2.0 effects, were removed.
   // §18.12 : auras à bonus du Monster Manual, dont l'effet est absent, vide ou faux — les changements sont déclarés ici.
   // Autorité (Capitaine et Seigneur de guerre hobgobelins) : le hobgobelin lui-même et ses alliés à 3 m — aucun effet dans le MM.

@@ -5,22 +5,22 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { isEthereal, perceivesPlane } from "../adapter/plane.mjs";
+import { isEthereal, perceivesPlane } from "../adapter/vision/plane.mjs";
 import { etherealStepCost, nearestFreeCell, shuntDamage, etherealPlaneOn, setEtherealPlaneState } from "../core/vision/plane.mjs";
 import { placementOf } from "../core/movement/altitude.mjs";
-import { cellOf } from "../adapter/movement.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { boundsUnder } from "../adapter/altitude.mjs";
+import { cellOf } from "../adapter/movement/movement.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { boundsUnder } from "../adapter/movement/altitude.mjs";
 import { occupiedAt } from "./actions.mjs";
 import { fallNow } from "./altitude.mjs";
 import { enqueue } from "./queue.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { isExecutor, loc, log } from "./shared.mjs";
 import { NEAR_SPACE_QUERY, handleNearSpace } from "./teleport.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
-import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
+import { queryPlayer, waitLabel } from "../adapter/table/player-wait.mjs";
 
 const docOf = t => t?.document ?? t;
 

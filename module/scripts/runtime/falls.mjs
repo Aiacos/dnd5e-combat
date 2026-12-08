@@ -10,11 +10,11 @@
  *  - Pas du vent par un point de focus (`jump.double`) : la distance de saut est doublée pour le tour (budget `jumpDouble`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { combatantFor, readBudget, writeBudget, committedPosition } from "../adapter/turn.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { isFreeForm } from "../adapter/basics.mjs";
-import { actorOfEffect } from "../adapter/grapple.mjs";
-import { groundUnder, levelAt } from "../adapter/altitude.mjs";
+import { combatantFor, readBudget, writeBudget, committedPosition } from "../adapter/turn/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { isFreeForm } from "../adapter/turn/basics.mjs";
+import { actorOfEffect } from "../adapter/attack/grapple.mjs";
+import { groundUnder, levelAt } from "../adapter/movement/altitude.mjs";
 import { climbSystemOn } from "../core/movement/climb-system.mjs";
 import { fallLikeDnd5e, climbFallInProgress } from "./climb.mjs";
 import { setFallAction } from "./altitude.mjs";

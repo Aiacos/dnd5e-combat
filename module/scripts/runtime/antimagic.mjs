@@ -7,15 +7,15 @@
  *  - La marque `system.magical` que la migration de dnd5e pose sur les effets d'un sort, d'un parchemin ou d'un item `mgc`
  *    (`_migrateEffectMagical`) : sur un item magique ajouté à un acteur, et sur un effet posé sur un acteur depuis un tel item. Sans
  *    elle, `ActiveEffect5e#isSuppressed` ne suspend pas l'effet dans un champ.
- * Le reste lit le statut : légalité (runtime/turn.mjs), éligibilité (adapter/eligibility.mjs), téléportation (runtime/teleport.mjs).
+ * Le reste lit le statut : légalité (runtime/turn.mjs), éligibilité (adapter/engine/eligibility.mjs), téléportation (runtime/teleport.mjs).
  */
 
 import { ANTIMAGIC_BEHAVIOR, ANTIMAGIC_STATUS } from "../core/spells/antimagic.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { antimagicBehaviorKnown, regionHasAntimagic, markItemEffects, markAppliedEffect, antimagicSourceName, antimagicBlocks,
-  antimagicBlockedActivities } from "../adapter/antimagic.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
+  antimagicBlockedActivities } from "../adapter/spells/antimagic.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 import { MODULE_ID } from "../constants.mjs";
@@ -39,7 +39,7 @@ async function onRegionCreated(region) {
 /**
  * Le Cône antimagie dure « jusqu'au début du prochain tour » du tyrannœil (`zoneLasts` : 6 s, la durée hors combat). En combat, l'heure du
  * monde avance au changement de round, avant son tour s'il ne joue pas en premier : la zone note son combattant et le round, et tombe
- * au début de son tour suivant (`onTurnChange`) ; `expiredRegions` (adapter/areas.mjs) l'attend tant que ce combat existe.
+ * au début de son tour suivant (`onTurnChange`) ; `expiredRegions` (adapter/areas/areas.mjs) l'attend tant que ce combat existe.
  */
 async function markTurnEnd(region, item) {
   if ( !contentOf(item).entry?.zoneLasts ) return;

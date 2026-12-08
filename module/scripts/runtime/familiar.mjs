@@ -9,19 +9,19 @@
  *    dans le monde de la table.
  *  - Chez le MJ actif, le congé : ce que le familier porte tombe au sol par le hook `dnd5e-combat.dropItems` (un module voisin
  *    qui s'en charge, §40.3 ; sans voisin, les objets restent sur sa fiche, gardés avec lui), ses combattants sont retirés, son
- *    token est noté dans la poche du maître (adapter/familiar.mjs) puis supprimé, l'action du maître est dépensée.
+ *    token est noté dans la poche du maître (adapter/summons/familiar.mjs) puis supprimé, l'action du maître est dépensée.
  *  - Le rappel : la poche est vidée PUIS le token recréé à la case choisie (le delta revient avec lui : PV, effets, items) ;
  *    sa création passe par les routes ordinaires d'une invocation — il rentre au combat de son maître et y lance sa propre
  *    initiative (§16.13, `initiative: "own"`), son heure de fin (Compagnon sauvage) reste celle de l'invocation
- *    (adapter/summons.mjs `noteSummonExpiry`).
+ *    (adapter/summons/summons.mjs `noteSummonExpiry`).
  *  - Relancer le sort pendant que le familier est dans la poche en invoque un nouveau (dnd5e) : « un seul familier » — la
  *    poche se vide à la création du nouveau token.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { POCKET_COST, carriedItemIds, recalledTokenData } from "../core/summons/familiar.mjs";
-import { isFamiliarItem, isFamiliarToken, masterOf, pocketOf, storeInPocket, emptyPocket, recallSpot } from "../adapter/familiar.mjs";
-import { droppedByNeighbour } from "../adapter/orders.mjs";
+import { isFamiliarItem, isFamiliarToken, masterOf, pocketOf, storeInPocket, emptyPocket, recallSpot } from "../adapter/summons/familiar.mjs";
+import { droppedByNeighbour } from "../adapter/spells/orders.mjs";
 import { budgetIssues, spendBudget } from "./neighbours.mjs";
 import { askAnyway } from "./turn.mjs";
 import { route } from "./router.mjs";

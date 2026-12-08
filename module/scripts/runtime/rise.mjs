@@ -1,16 +1,16 @@
 /**
- * §95 : se relever à 0 PV (clé `atZero`, adapter/rise.mjs), sur le MJ actif. Les PV viennent de tomber à 0 sans tuer : la question à
+ * §95 : se relever à 0 PV (clé `atZero`, adapter/health/rise.mjs), sur le MJ actif. Les PV viennent de tomber à 0 sans tuer : la question à
  * la créature (« se relever ? », oui d'abord) ; la sauvegarde si la règle en demande une (Force du tombeau : Charisme, DD 5 + les dégâts
  * subis, relevés au `dnd5e.applyDamage`) ; puis l'activité, utilisée sur elle — ses consommations ou son soin la relèvent. Refusé ou
  * raté : elle tombe comme d'habitude (`ensureDowned`). Comme la Rage implacable (runtime/barbarian.mjs), l'état « à terre » n'est pas
- * posé tant que la décision n'est pas prise (adapter/death.mjs).
+ * posé tant que la décision n'est pas prise (adapter/health/death.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { riseAtZeroOf, settleRise, resetRise, beginRise, endRise } from "../adapter/rise.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { riseAtZeroOf, settleRise, resetRise, beginRise, endRise } from "../adapter/health/rise.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/health/death.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, sleep, logQuiet } from "./shared.mjs";

@@ -7,7 +7,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { log } from "./shared.mjs";
-import { targetDescriptorsOf } from "../adapter/pick-targets.mjs";
+import { targetDescriptorsOf } from "../adapter/areas/pick-targets.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
 /**

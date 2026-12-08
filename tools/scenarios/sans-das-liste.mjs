@@ -1,7 +1,7 @@
 /**
  * The world's "without DAS" list (owner's request, 2026-12-05): dnd5e identifiers whose items never go through DAS — every use is
  * dnd5e's alone (runtime/vanilla.mjs marks it at `dnd5e.preUseActivity`, as the "Use without DAS" entry of §395 does), and the
- * engine reads no rule for them (adapter/content.mjs `contentOf` returns nothing). Managed through `api.vanilla`
+ * engine reads no rule for them (adapter/content/content.mjs `contentOf` returns nothing). Managed through `api.vanilla`
  * (`list`, `listed`, `add`, `remove`).
  * Played on the default arena, Alara's Sacred Flame on the Zombi, and an invented feature lent to Alara ("Ember Ward", an aura
  * registered by this scenario — nothing from a book):

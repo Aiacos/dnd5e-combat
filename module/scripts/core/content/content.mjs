@@ -25,7 +25,7 @@
  *                                               summoner; `copiesResistances: true` — the copy carries the summon's damage
  *                                               Resistances (Vestige Power); `healingDiceMin: n` — healing dice of "heal"
  *                                               activities rolled under n count n (Soothing Familiar)
- *     onHit?: { save: <id d'activité> | "sole" } attaque qui impose une sauvegarde (adapter/usage.mjs) ; `"sole"` : la seule
+ *     onHit?: { save: <id d'activité> | "sole" } attaque qui impose une sauvegarde (adapter/engine/usage.mjs) ; `"sole"` : la seule
  *                                               sauvegarde de l'item, quand son id n'est pas fixe (activité ajoutée par un
  *                                               enchantement : Épée de blessure)
  *     choice?: { effects: "one", prompt?, pool? }  effets EXCLUSIFS : l'auteur en choisit un (Maléfice) ; `pool` :
@@ -132,10 +132,10 @@
  *     obscures?: true | { fromPulse }           la zone posée par l'item obscurcit fortement (Nappe de brouillard, §16.24) —
  *                                               `fromPulse` : à partir de ce rejeu de `casterPulse` (Tempête vengeresse) :
  *                                               la vue ne la traverse pas ; vision aveugle et perception des vibrations, si
- *                                               (§14.1, adapter/vision.mjs)
+ *                                               (§14.1, adapter/vision/vision.mjs)
  *     silences?: true                           la zone posée par l'item fait le silence (Silence, issue #42) : aucun son n'y
  *                                               naît ni ne la traverse — on n'entend ni ce qui est dedans, ni à travers
- *                                               (adapter/hearing.mjs)
+ *                                               (adapter/vision/hearing.mjs)
  *     usageLimits?: { <id d'activité>: { oncePerTurn?, whenEmpty?, lowestSlot?, noDialog?, cost?, unmoved?, whileEffect?, unlessEffect?,
  *                                               automatic?, light?, movement? } }
  *                                               limites d'utilisation que dnd5e ne contrôle pas (§16.40, core/turn/limits.mjs) :
@@ -150,7 +150,7 @@
  *                                               sinon ; `unlessEffect` : seulement hors de ces effets ; `automatic` : le
  *                                               moteur joue déjà cette activité de lui-même, la lancer à la main est refusé
  *                                               (forçable). Une activité ajoutée par un enchantement (id tiré au hasard) se
- *                                               lit sous l'id de l'activité d'origine (adapter/limits.mjs, `riderOriginId`) ;
+ *                                               lit sous l'id de l'activité d'origine (adapter/turn/limits.mjs, `riderOriginId`) ;
  *                                               `light` : ["dim", "dark"]… — seulement dans l'une de ces lumières (Ne faire
  *                                               qu'un avec les ombres) ; Arcana lot 7 (F6): `movement: { distance, units }` —
  *                                               in combat, the use costs that much of the turn's movement (Portal Jumper: 15 ft),
@@ -264,7 +264,7 @@
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/spells/after-cast.mjs)
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
- *                                               (Indomitable Teleport after Indomitable — adapter/inspiration.mjs)
+ *                                               (Indomitable Teleport after Indomitable — adapter/characters/inspiration.mjs)
  *     enchantmentSpent?: true                   Arcana (Prismatic Rune): an enchantment this item places on another item is spent by
  *                                               that item's use — removed once the use is settled (runtime/spent-enchantments.mjs)
  *     locksExhaustion?: true                    Arcana lot 8 (F8): a creature that carries an effect of this item gains no Exhaustion
@@ -415,7 +415,7 @@
  *                                               main) est refusée, forçable, et lui inflige `onAttempt` (étapes `damage`, `to: "bearer"`,
  *                                               formule ou activité de l'objet) — core/items/form-lock.mjs, runtime/form-lock.mjs
  *     suspends?: ["regeneration"]          B09 (§488) : tant que l'objet est porté, ces traits de son porteur ne fonctionnent pas
- *                                               (collier qui empêche de se régénérer) — adapter/form-lock.mjs `suspendedBy`
+ *                                               (collier qui empêche de se régénérer) — adapter/items/form-lock.mjs `suspendedBy`
  *     windward?: true                      §403 : dans la zone qui dure, chaque mètre vers le lanceur en coûte deux (Bourrasque ;
  *                                               core/movement/windward.mjs, refus avant le pas, surcoût noté au budget : `windward`)
  *     keepsSpeed?: true                    §403 : le porteur d'un effet de l'item ne voit pas sa Vitesse réduite par un effet magique posé
@@ -503,7 +503,7 @@
  *                                               (Réflexes du voleur)
  *     combatInspiration?: true                  relevé des trous : la créature qui porte l'Inspiration bardique de ce barde peut en
  *                                               ajouter le dé aux dégâts de son coup, ou à sa CA par sa Réaction quand elle est
- *                                               touchée (Inspiration de combat, Collège de la vaillance ; adapter/inspiration.mjs)
+ *                                               touchée (Inspiration de combat, Collège de la vaillance ; adapter/characters/inspiration.mjs)
  *     critMove?: true                           relevé des trous : sitôt un coup critique porté, à son tour, la moitié de sa Vitesse
  *                                               en plus sans attaque d'opportunité (Athlète remarquable)
  *     keepsConcentration?: string[] | true | { school }  relevé des trous : subir des dégâts ne rompt pas la concentration sur ces items
@@ -697,7 +697,7 @@
  *                                               fenêtre ne laisse plus cocher — Invocation d'animaux)
  *     sharesSpace?: "enter"|"mutual"            §105 : entre dans la case d'une autre créature et s'y arrête ; "mutual" :
  *                                               l'inverse aussi (Nuée) — par sa présence sur la fiche, ou par l'effet
- *                                               d'un sort (Forme gazeuse ; adapter/space-sharing.mjs)
+ *                                               d'un sort (Forme gazeuse ; adapter/movement/space-sharing.mjs)
  *     noOpportunity?: "always"|"flying"|"afterUse"|"whileEffect"
  *                                               ne provoque pas d'attaque d'opportunité (§18.15) : toujours (Agile),
  *                                               tant qu'il porte un effet de l'item (§74, Frappe du zéphyr),
@@ -908,7 +908,7 @@
  *                                               moves and at each turn change (Hypnotic Presence); `reused`: the activity that placed
  *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again"); `leavesArea`: the
  *                                               bearer of a caster mark stands outside every area the mark holds (Tiny Hut: "the
- *                                               spell ends if you leave the Emanation"; adapter/held-areas.mjs)
+ *                                               spell ends if you leave the Emanation"; adapter/areas/held-areas.mjs)
  *     effectThen?: { <id d'effet>: <id d'effet> }
  *                                               quand le premier effet de l'item cesse sur une créature, le second y est posé
  *                                               (Hâte : « quand le sort prend fin, la cible est Neutralisée… », §42.2)
@@ -958,7 +958,7 @@
  *                                               `dc` instead of `against`: a fixed DC, without a roll from the target (Chain, Rope)
  *     escapeCheck?: { ability?, skill?, dc }    the check that frees a creature from the Restrained effect this item placed, when
  *                                               the item's text gives it without an enricher (Chain: Acrobatics DC 18) — read
- *                                               before the text (adapter/escape.mjs); `dc`: a number or a roll-data formula
+ *                                               before the text (adapter/effects/escape.mjs); `dc`: a number or a roll-data formula
  *     zoneCharges?: n                           la zone qui dure tombe après n déclenchements (§75) ; §303 : ou une formule du niveau de lancement (Cordon de flèches : « 2 * @item.level »)
  *     pendingDie?: { activity, against: "melee"|"target" }  §89 : l'activité promet son dé au prochain jet de dégâts d'une
  *                                               attaque de l'auteur ce tour-ci, au corps à corps ou contre la cible désignée (Fente,
@@ -1046,7 +1046,7 @@
  *     willingFails?: true                       §232 : une créature consentante peut rater la sauvegarde d'office — le lanceur dit, à
  *                                               l'ouverture, si chaque cible non ennemie consent (pas de jet).
  *     zoneEffects?: true                        les effets de l'activité sont portés tant qu'on est dans sa zone (§37.4,
- *                                               Silence) : comportement `applyActiveEffect` du cœur (adapter/zone-effects.mjs)
+ *                                               Silence) : comportement `applyActiveEffect` du cœur (adapter/areas/zone-effects.mjs)
  *     rollBonus?: { activity, on, skills? }     un dé que la créature ajoute à SON jet, après l'avoir vu (§38, Chance du
  *                                               ténébreux) : le jet de l'activité (`roll.formula`), qui dépense ses consommations ;
  *                                               `on` : "save" (ratée, lue par le moteur), "attack" (ratée, §90 Attaque précise),
@@ -1150,7 +1150,7 @@
  *                                               rayons (Embruns prismatiques) ; `all` (§173) : toutes les couches à la fois (Mur
  *                                               prismatique traversé) ; `activities` : seulement pour ces activités
  *     barrier?: { radius, units, exceptTypes? }  §163 : une créature (hors `exceptTypes`) n'entre pas dans l'Émanation, ni n'y frappe au
- *                                               corps à corps sans allonge (Coquille antivie, adapter/barriers.mjs)
+ *                                               corps à corps sans allonge (Coquille antivie, adapter/areas/barriers.mjs)
  *                                               O9h (§363) : `onlyTypes` — seules ces créatures sont arrêtées ; `shields` — elles n'affectent
  *                                               rien dedans (aucune action ne les y atteint) ; `endsOnContact` — l'émanation tombe si son
  *                                               porteur se déplace de façon à en mettre une dedans (Parchemin de protection)

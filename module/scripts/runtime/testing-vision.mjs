@@ -11,11 +11,11 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { canSee, canLocate, pinpointsTarget, blockedBetween, devilsSightRange, isVisionAvailable, hasLineOfSight } from "../adapter/vision.mjs";
-import { canHear } from "../adapter/hearing.mjs";
-import { perceivedOnToken } from "../adapter/illumination.mjs";
-import { sightRequired } from "../adapter/conditions.mjs";
-import { committedPosition, distanceBetween, tokenCenter } from "../adapter/turn.mjs";
+import { canSee, canLocate, pinpointsTarget, blockedBetween, devilsSightRange, isVisionAvailable, hasLineOfSight } from "../adapter/vision/vision.mjs";
+import { canHear } from "../adapter/vision/hearing.mjs";
+import { perceivedOnToken } from "../adapter/vision/illumination.mjs";
+import { sightRequired } from "../adapter/effects/conditions.mjs";
+import { committedPosition, distanceBetween, tokenCenter } from "../adapter/turn/turn.mjs";
 import { sleep } from "./shared.mjs";
 import { rangeStatus } from "./actions.mjs";
 import { gmOnly, viewedToken } from "./testing-shared.mjs";

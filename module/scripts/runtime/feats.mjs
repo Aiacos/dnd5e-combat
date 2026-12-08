@@ -6,7 +6,7 @@
  *    meilleur. §516 : le coup se choisit (case de la fenêtre « au toucher », réglage `savageAttackerMode`). Hors combat, chaque coup.
  *  - Guérisseur (`healingRerolls`) : aux dés de soins d'un sort, un 1 relancé une fois (`rerollOnesOnce`). Les Soins de combat du don
  *    portent déjà la relance dans leurs données.
- * Ailleurs : Bagarreur de tavernes (faveur `hitRider`, adapter/smite.mjs), Chanceux (`rollBonus.luck`, adapter/inspiration.mjs ; sa
+ * Ailleurs : Bagarreur de tavernes (faveur `hitRider`, adapter/characters/smite.mjs), Chanceux (`rollBonus.luck`, adapter/characters/inspiration.mjs ; sa
  * fenêtre avant une attaque, content/feats.mjs), Vigilant (`initiativeSwap`, runtime/roll-bonus.mjs).
  */
 
@@ -16,28 +16,28 @@ import { ownConditionsRule, pickOwnCondition, turnStartHealDue, deathSaveCritica
 import { spendsCharges, chargesKept } from "../core/characters/charges.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { onVitalityResolution } from "./vitality.mjs";
-import { attackDamageTypes } from "../adapter/smite.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
+import { attackDamageTypes } from "../adapter/characters/smite.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
 import { onMarkSplashResolution } from "./mark-splash.mjs";
-import { victimsOf, grappleEffectsOf, grapplerOf } from "../adapter/grapple.mjs";
+import { victimsOf, grappleEffectsOf, grapplerOf } from "../adapter/attack/grapple.mjs";
 import { onHeldEffectCreated, onHeldEffectEnded } from "./held-effect.mjs";
 import { enqueue } from "./queue.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { factsFor } from "../adapter/facts.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { factsFor } from "../adapter/engine/facts.mjs";
 import { holds } from "../core/engine/triggers.mjs";
-import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { savageApplies, savageSpent, savageTurnOf, savageMode, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../adapter/savage.mjs";
+import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { savageApplies, savageSpent, savageTurnOf, savageMode, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../adapter/characters/savage.mjs";
 import { breaksConcentration } from "../core/spells/concentration-breaker.mjs";
 import { route } from "./router.mjs";
 import { log, loc, say, locEsc, waitForDice, logQuiet } from "./shared.mjs";
 import { empoweredPicks, empoweredDeltas } from "../core/characters/empowered.mjs";
 import { overchannelApplies, maximizedDeltas, backlashDice } from "../core/characters/overchannel.mjs";
-import { currentTurnKey } from "../adapter/turn.mjs";
-import { damageDice } from "../adapter/heroic.mjs";
-import { usesLeftFor } from "../adapter/inspiration.mjs";
-import { healingDiceMinOf } from "../adapter/auras.mjs";
+import { currentTurnKey } from "../adapter/turn/turn.mjs";
+import { damageDice } from "../adapter/rolls/heroic.mjs";
+import { usesLeftFor } from "../adapter/characters/inspiration.mjs";
+import { healingDiceMinOf } from "../adapter/areas/auras.mjs";
 import { minDice } from "../core/summons/summon-source.mjs";
 import { rollDamageType, adeptModifiers } from "../core/damage/damage-type.mjs";
 
@@ -64,7 +64,7 @@ function onPreRollDamage(config, dialog, message) {
       log(`${activity.item.name}: untyped damage rolled as ${untyped}`);
     }
   }
-  // Relevé des trous : Inspiration de combat, Attaque — le dé déjà lancé (adapter/messages.mjs), en part fixe du type de l'attaque.
+  // Relevé des trous : Inspiration de combat, Attaque — le dé déjà lancé (adapter/engine/messages.mjs), en part fixe du type de l'attaque.
   const inspired = Number(config[MODULE_ID]?.combatInspiration) || 0;
   if ( inspired ) {
     const base = config.rolls.find(r => r.base) ?? config.rolls[0];
@@ -83,7 +83,7 @@ function onPreRollDamage(config, dialog, message) {
     log(`Healer: 1s rerolled once on ${activity.item.name}'s healing dice`);
   }
   // Savage Attacker: the weapon part of a weapon hit, once per turn (core/characters/feats.mjs, `savageVerdict`). §516: declined in the On hit
-  // window (`savageAttacker: false`, adapter/savage.mjs), it stays for another hit of the turn. A roll without an answer (dnd5e's Damage
+  // window (`savageAttacker: false`, adapter/characters/savage.mjs), it stays for another hit of the turn. A roll without an answer (dnd5e's Damage
   // button on the card, a re-roll) takes it in "auto" mode only: in "ask" mode the window decides.
   const savage = savageApplies(activity)
     ? savageVerdict({ answer: config[MODULE_ID]?.savageAttacker ?? null, mode: savageMode(), spent: savageSpent(actor) }) : null;
@@ -454,7 +454,7 @@ async function hitDefense(resolution, source) {
 
 /**
  * C12-e : Fragilisation occulte — un coup d'arme du Chevalier occulte marque la cible ; sa prochaine sauvegarde contre un sort de
- * l'auteur, avant la fin de son prochain tour, a le Désavantage (adapter/saves.mjs). Une marque par auteur, renouvelée.
+ * l'auteur, avant la fin de son prochain tour, a le Désavantage (adapter/rolls/saves.mjs). Une marque par auteur, renouvelée.
  */
 async function eldritchStrike(resolution, source, activity) {
   const item = Array.from(source.items).find(i => identifierOf(i).id === "eldritch-strike");

@@ -10,7 +10,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { splitRuleBonus } from "../core/spells/once-per-cast.mjs";
-import { castOfDamageRoll, onceRuleKey, spendInCast, spentInCast } from "../adapter/once-per-cast.mjs";
+import { castOfDamageRoll, onceRuleKey, spendInCast, spentInCast } from "../adapter/spells/once-per-cast.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

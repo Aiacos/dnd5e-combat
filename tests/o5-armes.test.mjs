@@ -49,7 +49,7 @@ describe("O5a (§339) : propriété Lourde", () => {
 
 describe("O5b (§340) : l'objet qui enchante une arme", () => {
   it("est reconnu par l'id de l'effet d'enchantement, et pas s'il est désactivé ou d'un autre type", async () => {
-    const { enchantmentSourcesOf } = await import("../module/scripts/adapter/content.mjs");
+    const { enchantmentSourcesOf } = await import("../module/scripts/adapter/content/content.mjs");
     const ench = (id, extra={}) => ({ id, type: "enchantment", disabled: false, ...extra });
     expect(enchantmentSourcesOf({ effects: [ench("ZveR6kPKafjcwQdY")] })).toEqual(["dragon-slayer"]);
     expect(enchantmentSourcesOf({ effects: [ench("ZveR6kPKafjcwQdY", { disabled: true })] })).toEqual([]);

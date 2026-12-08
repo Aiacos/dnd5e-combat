@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { nonLethalAttackerOf, knockOutAtZero } from "../module/scripts/adapter/knockout.mjs";
+import { nonLethalAttackerOf, knockOutAtZero } from "../module/scripts/adapter/health/knockout.mjs";
 
 // Un acteur, un message de dégâts et son activité, sans Foundry.
 const actorWith = nonLethal => ({ name: "Guerrier", getFlag: (scope, key) => (key === "nonLethal" ? nonLethal : undefined) });

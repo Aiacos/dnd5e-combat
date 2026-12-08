@@ -1,7 +1,7 @@
 /**
  * B09 (§488) : le verrou de forme porté par un objet et les traits qu'un objet porté suspend. Fonctions pures, aucune dépendance à Foundry.
  *
- * - `formLock: true` (§403) : la zone qui dure de l'item interdit d'y changer de forme (Rayon de lune) — adapter/areas.mjs.
+ * - `formLock: true` (§403) : la zone qui dure de l'item interdit d'y changer de forme (Rayon de lune) — adapter/areas/areas.mjs.
  * - `formLock: { worn: true, onAttempt?, forms? }` : tant que l'objet est porté, son porteur ne peut pas changer de forme ; chaque
  *   tentative est refusée (forçable) et lui inflige les étapes `onAttempt` (des dégâts, `to: "bearer"`). Une tentative : une activité
  *   « transform » de dnd5e, l'activité d'un changement de forme déclaré (`changesForm`), toute activité d'un item dont l'identifiant
@@ -11,7 +11,7 @@
 
 import { isId } from "../content/shared.mjs";
 
-/** Les traits qu'un objet porté sait suspendre : ceux que le moteur relit en tenant compte de `suspends` (adapter/form-lock.mjs). */
+/** Les traits qu'un objet porté sait suspendre : ceux que le moteur relit en tenant compte de `suspends` (adapter/items/form-lock.mjs). */
 export const SUSPENDABLE = Object.freeze(["regeneration"]);
 
 /** Les erreurs de `formLock` (vide = valide). `damageTypes` : les types de dégâts connus, ou null pour ne pas les vérifier. */

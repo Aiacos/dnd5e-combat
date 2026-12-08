@@ -184,7 +184,7 @@ export function pullBack(centre, corner, hit, margin) {
 
 /**
  * §624: the cover conditions a creature may carry — dnd5e's three statuses and the engine's own "No cover" (`coverNone`, registered
- * in adapter/conditions.mjs). A cover condition on the target replaces the calculation (walls, creatures, zones, earth).
+ * in adapter/effects/conditions.mjs). A cover condition on the target replaces the calculation (walls, creatures, zones, earth).
  */
 export const COVER_STATUS = Object.freeze({ none: "coverNone", half: "coverHalf", threeQuarters: "coverThreeQuarters", total: "coverTotal" });
 

@@ -81,7 +81,7 @@ export const WARLOCK = Object.freeze({
   // §601: Misty Escape (Archfey 6) needs no entry since the Player's Handbook 3.0.0: its options are on steps-of-the-fey (above).
   // The old entry also matched the 2014 SRD Vampire's "Misty Escape" by its identifier.
   // Sorts psychiques (Grand Ancien 3) : « quand vous lancez un sort d'Occultiste qui inflige des dégâts, vous pouvez changer leur type
-  // en psychique » — proposé avec les types du sort avant le jet (adapter/messages.mjs). La seconde moitié (Enchantement ou Illusion
+  // en psychique » — proposé avec les types du sort avant le jet (adapter/engine/messages.mjs). La seconde moitié (Enchantement ou Illusion
   // sans composante verbale ni somatique) reste à la fiche.
   "psychic-spells": { spellDamageTypes: { class: "warlock", types: ["psychic"] } },
   // Projection à travers l'enfer (Fiélon 14) — « une fois par tour, quand vous touchez une créature avec un jet d'attaque » : la

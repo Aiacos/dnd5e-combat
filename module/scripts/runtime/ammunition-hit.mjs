@@ -2,7 +2,7 @@
  * Arcana lot 6 (F7, N1): the rule carried by the ammunition an attack fired (content key `ammunitionHit`, core/attack/ammunition-hit.mjs). On
  * the active GM, once the attack is resolved: the attack card names its ammunition (dnd5e `AttackMessageData.ammunition`); when that item
  * declares `ammunitionHit`, its activity is played on each creature hit — a save activity through the engine's save card (as a hit
- * rider's save, adapter/areas.mjs `strikeAgainst`), another activity used on the creature (runtime/after-cast.mjs `useOn`), so the
+ * rider's save, adapter/areas/areas.mjs `strikeAgainst`), another activity used on the creature (runtime/after-cast.mjs `useOn`), so the
  * ammunition's own keys apply (Dispelling Ammunition: `dispel`; Goading Ammunition: `noReactions` on the effect it places).
  * The last piece of a stack, destroyed by the shot, is no longer on the sheet: nothing is played (logged).
  */
@@ -10,8 +10,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { ammunitionHitTargets } from "../core/attack/ammunition-hit.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { strikeAgainst } from "../adapter/areas.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { strikeAgainst } from "../adapter/areas/areas.mjs";
 import { useOn } from "./after-cast.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";

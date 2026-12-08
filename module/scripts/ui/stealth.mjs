@@ -8,7 +8,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
-import { coneOf } from "../adapter/cone.mjs";
+import { coneOf } from "../adapter/vision/cone.mjs";
 import { isHidden, setHidden, OUT } from "../runtime/stealth.mjs";
 
 const FILL = 0xd94040;

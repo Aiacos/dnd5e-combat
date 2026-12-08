@@ -22,7 +22,7 @@ const actorWith = (classes, items) => {
 };
 
 describe("§431 : la classe d'une aptitude au même identifiant (potent-spellcasting)", async () => {
-  const { featureClassOf, hasClassFeature } = await import("../module/scripts/adapter/content.mjs");
+  const { featureClassOf, hasClassFeature } = await import("../module/scripts/adapter/content/content.mjs");
 
   it("lit system.classIdentifier (6.1), puis l'item racine de l'avancement (6.0), puis requirements s'il nomme une classe de l'acteur", () => {
     expect(featureClassOf({ system: { classIdentifier: "druid" } })).toBe("druid");
@@ -91,7 +91,7 @@ describe("§431 : Impact divin et Attaque primitive retirés par l'une ou l'autr
 });
 
 describe("§431 : Calcination des morts-vivants, ancienne et nouvelle forme", async () => {
-  const { upgradeOf } = await import("../module/scripts/adapter/pick-targets.mjs");
+  const { upgradeOf } = await import("../module/scripts/adapter/areas/pick-targets.mjs");
   const TURN = "aOptL5pMaj3WtR8S", SEAR_OLD = "fW3U8L8Ca9a6O9Wx", SEAR_61 = "rprxorXdFoHbRERZ";
   const rule = SHIPPED["channel-divinity-cleric"].pickTargets;
 

@@ -10,7 +10,7 @@ const read = path => fs.readFileSync(new URL(`../module/scripts/${path}`, import
 describe("reaction answers: every field the runtime reads is answered", () => {
   it("Curving Shot: `retarget` is in the answer (the Bonus Action was spent, the attack never made again)", () => {
     const runtime = read("runtime/reactions.mjs");
-    const adapter = read("adapter/reactions.mjs");
+    const adapter = read("adapter/engine/reactions.mjs");
     const start = adapter.indexOf("return results ? {");
     const block = adapter.slice(start, adapter.indexOf("} : null;", start));
     expect(start).toBeGreaterThan(0);
@@ -27,7 +27,7 @@ describe("reaction answers: every field the runtime reads is answered", () => {
 describe("Exhaustion: Iron Body against Waves of Exhaustion", () => {
   it("a level kept by the lock is not counted, so the end of the spell takes back none", () => {
     const cure = read("runtime/cure.mjs");
-    expect(cure).toMatch(/import \{ exhaustionLockOf \} from "\.\/hp-moments\.mjs";/);
+    expect(cure).toMatch(/import \{ exhaustionLockOf \} from "\.{1,2}\/(?:health\/)?hp-moments\.mjs";/);
     expect(cure).toMatch(/const real = exhaustionLockOf\(actor\) \? 0 : gained;/);
     expect(cure).toMatch(/if \( rule && real \)/);
     expect(cure).not.toMatch(/row\.levels \+= gained/);
@@ -55,7 +55,7 @@ describe("legendary lock of a feature that casts a spell (Baelnorn, Frightening 
   it("the text read and the lock's key are the feature's, not the cached spell copy's", () => {
     const turn = read("runtime/turn.mjs");
     expect(turn).toMatch(/const legendaryOwnerOf = activity => castItemOf\(activity\?\.item\) \?\? activity\?\.item;/);
-    expect(turn).toMatch(/import \{ castItemOf, contentOf, identifierOf \} from "\.\.\/adapter\/content\.mjs";/);
+    expect(turn).toMatch(/import \{ castItemOf, contentOf, identifierOf \} from "(?:\.\.\/)+adapter\/content\/content\.mjs";/);
     expect([...turn.matchAll(/legendaryLocked\.\$\{owner\.id\}/g)].length).toBe(2);
     expect(turn).not.toMatch(/legendaryLocked\.\$\{activity\.item\.id\}/);
     expect(turn).toMatch(/const text = String\(owner\?\.flags\?\.babele\?\.originalPayload\?\.description \?\? owner\?\.system\?\.description\?\.value/);

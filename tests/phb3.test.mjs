@@ -167,7 +167,7 @@ describe("§438 : remise à jour des fiches (diagnostic)", () => {
 });
 
 describe("§438 : Calcination du Manuel 3.0.0 derrière sa porte de niveau", async () => {
-  const { upgradeOf } = await import("../module/scripts/adapter/pick-targets.mjs");
+  const { upgradeOf } = await import("../module/scripts/adapter/areas/pick-targets.mjs");
   const TURN = "aOptL5pMaj3WtR8S", SEAR_61 = "rprxorXdFoHbRERZ";
   const rule = SHIPPED["channel-divinity-cleric"].pickTargets;
   const cleric = level => {
@@ -185,7 +185,7 @@ describe("§438 : Calcination du Manuel 3.0.0 derrière sa porte de niveau", asy
 });
 
 describe("§438 : la règle d'invocation suit l'aptitude qui lance le sort (Compagnon sauvage 3.0.0)", async () => {
-  const { summonRuleOf } = await import("../module/scripts/adapter/content.mjs");
+  const { summonRuleOf } = await import("../module/scripts/adapter/content/content.mjs");
   const companion = { _id: "phbdrdWildCompan", name: "Wild Companion", system: { identifier: "wild-companion" } };
   const actor = { items: new Map([[companion._id, companion]]) };
   companion.actor = actor;
@@ -224,7 +224,7 @@ describe("§438 : Liberté de mouvement et les clés de Vitesse de dnd5e 6.1", a
 });
 
 describe("§438 : l'origine d'un effet copié du Manuel 3.0.0 (system.origin vers le compendium)", async () => {
-  const { originItemOf } = await import("../module/scripts/adapter/facts.mjs");
+  const { originItemOf } = await import("../module/scripts/adapter/engine/facts.mjs");
   const own = { documentName: "Item", uuid: "Actor.a.Item.i", pack: null, name: "Clairvoyant Combatant" };
   const packed = { documentName: "Item", uuid: "Compendium.dnd-players-handbook.classes.Item.phbwlkClairvoyan", pack: "dnd-players-handbook.classes" };
   const docs = new Map([[own.uuid, own], [packed.uuid, packed]]);
@@ -240,7 +240,7 @@ describe("§438 : l'origine d'un effet copié du Manuel 3.0.0 (system.origin ver
 });
 
 describe("§438 : Frappe effroyable — les utilisations de l'activité ou de l'item, l'activité du niveau", async () => {
-  const { usesHolderOf, shownActivityOf } = await import("../module/scripts/adapter/uses.mjs");
+  const { usesHolderOf, shownActivityOf } = await import("../module/scripts/adapter/turn/uses.mjs");
   it("2.2.0 : les utilisations de l'activité ; 3.0.0 : celles de l'item (itemUses sans cible)", () => {
     const old = { uses: { max: "3", value: 2, spent: 1 }, consumption: { targets: [{ type: "activityUses", value: "1" }] } };
     expect(usesHolderOf(old).left).toBe(2);
@@ -299,7 +299,7 @@ describe("§438 : la formule du Coup brutal se lit en dés simples (carte de cha
 
 describe("§438 : Foulée évanescente — l'Invisible cesse, Nargué reste (`breaksOnActivity`)", async () => {
   const { effectBreakMoments } = await import("../module/scripts/core/effects/conditions.mjs");
-  const { originActivityIdOf } = await import("../module/scripts/adapter/facts.mjs");
+  const { originActivityIdOf } = await import("../module/scripts/adapter/engine/facts.mjs");
   const steps = CONTENT["steps-of-the-fey"];
   it("donnée : seulement l'activité de la Foulée évanescente, pas de `breaksOn` sur l'item", () => {
     expect(validateEntry({ breaksOnActivity: steps.breaksOnActivity })).toEqual([]);

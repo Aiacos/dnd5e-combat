@@ -69,8 +69,8 @@ describe("§491 : le fait `target.wearsArmor`", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // même ordre de chargement que self-facts.test.mjs (cycle facts ↔ content)
-    ({ factsFor, armorPieces } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // même ordre de chargement que self-facts.test.mjs (cycle facts ↔ content)
+    ({ factsFor, armorPieces } = await import("../module/scripts/adapter/engine/facts.mjs"));
     KNOWN_FACTS = factsFor();
   });
 

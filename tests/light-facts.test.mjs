@@ -25,8 +25,8 @@ describe("light facts (issue #69, block 6)", () => {
     globalThis.foundry.canvas ??= { sources: { GlobalLightSource: class {} } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     before = globalThis.canvas;
-    await import("../module/scripts/adapter/running-water.mjs");   // same load order as tests/self-facts.test.mjs
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // same load order as tests/self-facts.test.mjs
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   afterAll(() => { globalThis.canvas = before; });
 

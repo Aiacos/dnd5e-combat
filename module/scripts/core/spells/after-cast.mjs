@@ -24,7 +24,7 @@
  *     ownTurn?    true: only on the bearer's own turn (or out of combat)
  *   }
  *
- * Pure: no dependency on Foundry. The cast is described by the adapter (adapter/after-cast.mjs, `castOf`).
+ * Pure: no dependency on Foundry. The cast is described by the adapter (adapter/spells/after-cast.mjs, `castOf`).
  */
 
 import { isId, isObject } from "../content/shared.mjs";

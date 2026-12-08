@@ -20,7 +20,7 @@
  * it resolves to nothing — never a guess. A rank (`:2`, always last) picks the n-th of what matches, in the order the sheet shows
  * (`sort`, then the order of the data).
  *
- * Selectors are turned into the item's real ids in ONE place, when an entry is read for an item (adapter/content.mjs): everything
+ * Selectors are turned into the item's real ids in ONE place, when an entry is read for an item (adapter/content/content.mjs): everything
  * downstream keeps reading ids. A selector that resolves to nothing drops the rule that cites it (never half a rule) and is
  * reported (`unresolved`, with why: `none` or `several`); the ones that resolve are reported too (`resolved`, with the id):
  *  - in `triggers`: the declaration that cites it;

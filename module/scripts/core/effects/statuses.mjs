@@ -1,6 +1,6 @@
 /**
  * Statuses declared by other modules (§625): the pure part — shape of a definition, validation, what is written into dnd5e, and
- * the merge of several sources. Nothing here knows Foundry: adapter/statuses.mjs writes, runtime/statuses.mjs keeps the registry.
+ * the merge of several sources. Nothing here knows Foundry: adapter/effects/statuses.mjs writes, runtime/statuses.mjs keeps the registry.
  *
  * A definition:
  *   { id, name, img?, description?, kind?: "condition" | "marker", hud?, order?, statuses?: [implied status ids],

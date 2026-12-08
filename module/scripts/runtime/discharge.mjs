@@ -12,16 +12,16 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf, tokenOf } from "../adapter/facts.mjs";
-import { canSee } from "../adapter/vision.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
-import { comesFromItemEffect } from "../adapter/triggers.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf, tokenOf } from "../adapter/engine/facts.mjs";
+import { canSee } from "../adapter/vision/vision.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
+import { comesFromItemEffect } from "../adapter/engine/triggers.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice } from "./shared.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
 
 const seen = new Set();
 

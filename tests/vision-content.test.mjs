@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 /**
- * Issue #42 : les déclarations de contenu dont dépendent la vue et l'ouïe (adapter/vision.mjs `blockingRegions`, adapter/hearing.mjs) —
+ * Issue #42 : les déclarations de contenu dont dépendent la vue et l'ouïe (adapter/vision/vision.mjs `blockingRegions`, adapter/vision/hearing.mjs) —
  * une zone qui obscurcit, des ténèbres magiques, un silence. Changer l'une d'elles change ce que voit et entend chaque créature.
  */
 describe("issue #42 : zones qui coupent la vue ou le son", () => {

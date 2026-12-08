@@ -327,7 +327,7 @@ function activation(a) {
 }
 
 /**
- * L'identifiant sous lequel le moteur reconnaît l'item, comme `identifierOf` (adapter/content.mjs) : d'abord sa source de compendium
+ * L'identifiant sous lequel le moteur reconnaît l'item, comme `identifierOf` (adapter/content/content.mjs) : d'abord sa source de compendium
  * (content/sources.mjs — « acteur.item », puis l'id seul), puis `system.identifier`, puis le nom en kebab-case, que dnd5e écrit à la
  * création d'un item sans identifiant. Avant (§441) l'atlas ne lisait que `system.identifier` : les aptitudes Ravenloft sans identifiant
  * (Forme d'effroi, Morsure vampirique…) y paraissaient « dnd5e seul » alors que le moteur les automatise.
@@ -356,7 +356,7 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   const shipped = CONTENT[ident];
   const { item, effects, fixed } = fixedForAtlas(rawItem, rawEffects, shipped?.dataFixes);
   // §460 : sur une capacité de créature, le moteur joue aussi la couche « texte » (K1–K12, core/monsters/monster-layer.mjs) — fins, poussées,
-  // drains, absorptions lus dans le texte anglais —, sous le contenu livré (adapter/content.mjs, `contentOf`). L'atlas ne la lisait pas :
+  // drains, absorptions lus dans le texte anglais —, sous le contenu livré (adapter/content/content.mjs, `contentOf`). L'atlas ne la lisait pas :
   // ce qu'elle porte paraissait « porté par personne ».
   const html = owner ? String(item.system?.description?.value ?? "") : "";
   const textEntry = owner ? monsterTextLayer({ html, identifier: ident, swallow: !!shipped?.swallow,

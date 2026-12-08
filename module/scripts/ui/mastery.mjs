@@ -17,9 +17,9 @@ import { route } from "../runtime/router.mjs";
 import { loc, esc, log } from "../runtime/shared.mjs";
 import { judgeMasteries, masteryRulesOn } from "../runtime/mastery-choices.mjs";
 import { masterySlots, allowanceLeft } from "../core/attack/mastery.mjs";
-import { MASTERY_FEATURES, chosenMasteries, masterySourcesOf, restAllowanceOf, baseWeapons, proficientWith } from "../adapter/mastery.mjs";
-import { identifierOf } from "../adapter/content.mjs";
-import { playerOwnerOf } from "../adapter/contest.mjs";
+import { MASTERY_FEATURES, chosenMasteries, masterySourcesOf, restAllowanceOf, baseWeapons, proficientWith } from "../adapter/attack/mastery.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
+import { playerOwnerOf } from "../adapter/rolls/contest.mjs";
 
 const PATH = "system.traits.weaponProf.mastery.value";
 const BADGE = "das-mastery-badge";

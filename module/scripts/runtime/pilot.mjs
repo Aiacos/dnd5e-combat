@@ -18,22 +18,22 @@ import { actsFor } from "../core/engine/requests.mjs";
 import { spendUse } from "../core/turn/turn.mjs";
 import { castCommand, nextPlayableTurn } from "../core/summons/pilot.mjs";
 import { INCAPACITATING } from "../core/effects/conditions.mjs";
-import { readBudget, writeBudget, isOwnTurn, distanceBetween, positionOf, turnKeyAt, currentTurnKey } from "../adapter/turn.mjs";
+import { readBudget, writeBudget, isOwnTurn, distanceBetween, positionOf, turnKeyAt, currentTurnKey } from "../adapter/turn/turn.mjs";
 import {
   pilotOf, commandPlan, summonerCombatant, writeCommand, readCommand, turnKey, isPilotedCombatant, pulseOf, commandKey,
   summonerToken, summonsOfWith
-} from "../adapter/pilot.mjs";
-import { pulseAgainst } from "../adapter/areas.mjs";
-import { summonItemOf } from "../adapter/summons.mjs";
+} from "../adapter/summons/pilot.mjs";
+import { pulseAgainst } from "../adapter/areas/areas.mjs";
+import { summonItemOf } from "../adapter/summons/summons.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, viaActiveGM } from "./shared.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { enqueue } from "./queue.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { canSee } from "../adapter/vision.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { canSee } from "../adapter/vision/vision.mjs";
 
 /** Une écriture à la fois par objet. */
 const queues = new Map();
@@ -178,7 +178,7 @@ function beyondSpellRange(pilot) {
 async function onCreateToken(tokenDoc) {
   const pilot = pilotOf(tokenDoc);
   if ( !pilot ) return;
-  // Un objet piloté n'est pas un allié (Tactique de meute, adapter/facts.mjs) ; l'illusion de la Duplicité a les traits
+  // Un objet piloté n'est pas un allié (Tactique de meute, adapter/engine/facts.mjs) ; l'illusion de la Duplicité a les traits
   // du lanceur (un double visuel de celui-ci, `mimic`).
   const update = { [`flags.${MODULE_ID}.object`]: true };
   const look = pilot.summon.mimic ? summonerToken(pilot) : null;
@@ -352,7 +352,7 @@ async function vanish(token) {
 
 /**
  * §259 : Gardien de la foi — « le gardien disparaît quand il a infligé un total de 60 dégâts ». À chaque résolution d'une pulsation
- * (`areaTick.event: "pulse"`, adapter/areas.mjs), les dégâts appliqués s'ajoutent au total noté sur son token ; le plafond
+ * (`areaTick.event: "pulse"`, adapter/areas/areas.mjs), les dégâts appliqués s'ajoutent au total noté sur son token ; le plafond
  * (`summon.vanishesAfterDamage`) atteint, il disparaît. MJ actif.
  */
 async function onPulseResolution(resolution) {

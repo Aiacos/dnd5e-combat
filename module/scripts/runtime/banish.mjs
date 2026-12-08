@@ -9,9 +9,9 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { nearestFreeCell } from "../core/vision/plane.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
-import { cellOf } from "../adapter/movement.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { comesFromItemEffect, originItemOf } from "../adapter/engine/facts.mjs";
+import { cellOf } from "../adapter/movement/movement.mjs";
 import { occupiedAt } from "./actions.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

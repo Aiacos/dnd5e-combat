@@ -1,7 +1,7 @@
 /**
  * §162 : un mur posé par points (Mur de feu, Mur de force en panneaux, Barrière de lames…). Le joueur désigne deux points ou plus ; le
  * mur suit la ligne brisée, au plus sa longueur totale. Chaque segment devient une forme « line » de la région (origine, angle,
- * longueur, épaisseur — comme une ligne visée, adapter/self-area.mjs), et le moteur pose, le long de chacun, les murs du cœur que le sort
+ * longueur, épaisseur — comme une ligne visée, adapter/areas/self-area.mjs), et le moteur pose, le long de chacun, les murs du cœur que le sort
  * demande (`walls` du contenu). Géométrie pure, en pixels ; aucune dépendance à Foundry.
  */
 

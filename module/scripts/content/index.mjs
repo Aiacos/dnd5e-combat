@@ -162,7 +162,7 @@ export const tablesStamp = () => stamp;
 /**
  * The identifiers under which a registered table cites a role selector (core/content/selectors.mjs). `contentOf` asks for every
  * item of every actor: an identifier that is not here is read straight from `CONTENT`, as before; one that is has its tables
- * resolved against the item first (adapter/content.mjs). Shipped content cites none (tests/selectors.test.mjs).
+ * resolved against the item first (adapter/content/content.mjs). Shipped content cites none (tests/selectors.test.mjs).
  */
 const SELECTED = new Set();
 export const citesSelectors = id => SELECTED.has(id);
@@ -203,13 +203,13 @@ export function unregisterTable(source) {
 
 /**
  * §277 : les sources (id de document → identifiant) livrées (content/sources.mjs) puis enregistrées par d'autres modules, dans l'ordre
- * des enregistrements — la dernière l'emporte. Même objet pour toute la session (lu par référence, adapter/content.mjs `identifierOf`).
+ * des enregistrements — la dernière l'emporte. Même objet pour toute la session (lu par référence, adapter/content/content.mjs `identifierOf`).
  */
 export const SOURCES = { ...SOURCE_IDENTIFIERS };
 
 /**
  * How many times what `identifierOf` reads outside the item changed (registered sources, registered aliases): a kept
- * identifier older than this is computed again (adapter/content.mjs).
+ * identifier older than this is computed again (adapter/content/content.mjs).
  */
 let identity = 0;
 export const identityStamp = () => identity;
@@ -242,7 +242,7 @@ export function registeredSources() {
 
 /**
  * Aliases (foreign identifier → engine identifier) registered by other modules with their table, in registration order — the
- * last one wins. Same object for the whole session (read by reference, adapter/content.mjs `identifierOf`). The engine ships
+ * last one wins. Same object for the whole session (read by reference, adapter/content/content.mjs `identifierOf`). The engine ships
  * none: its own renames are written at build time (`SRD_ALIASES`).
  */
 export const ALIASES = {};
@@ -274,7 +274,7 @@ export function registeredAliases() {
 
 /**
  * What each table says under one identifier, in merge order: the shipped entry (`source` null), then each registered table that
- * has one. For the item verdict (adapter/verdict.mjs): who brings which key.
+ * has one. For the item verdict (adapter/content/verdict.mjs): who brings which key.
  * @param {string} id
  * @returns {Array<{source: string|null, entry: object}>}
  */

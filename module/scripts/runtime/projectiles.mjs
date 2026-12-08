@@ -13,16 +13,16 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { allocateDarts } from "../core/engine/action.mjs";
-import { projectilesOf, projectileCount, handleAllocationQuery, leapOf } from "../adapter/projectiles.mjs";
-import { distanceBetween, speakerTokenOf } from "../adapter/turn.mjs";
+import { projectilesOf, projectileCount, handleAllocationQuery, leapOf } from "../adapter/spells/projectiles.mjs";
+import { distanceBetween, speakerTokenOf } from "../adapter/turn/turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { settledResolution } from "../adapter/messages.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { settledResolution } from "../adapter/engine/messages.mjs";
 import { suspendedUse } from "./suspended-uses.mjs";
 import { handleNearSpace } from "./teleport.mjs";
 import { relaunchUse } from "./relaunch.mjs";
-import { antimagicBlocks } from "../adapter/antimagic.mjs";
+import { antimagicBlocks } from "../adapter/spells/antimagic.mjs";
 
 const started = new Set();
 
@@ -61,7 +61,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   const rule = projectilesOf(activity?.item);
   if ( !rule ) return true;
   // Chaque projectile est un lancement à part, avec ses propres dés : ceux qui touchent d'office (Projectile magique) ont
-  // leurs dégâts lancés par le moteur (adapter/usage.mjs, `damage: "author"`), pas par l'action enchaînée de dnd5e.
+  // leurs dégâts lancés par le moteur (adapter/engine/usage.mjs, `damage: "author"`), pas par l'action enchaînée de dnd5e.
   if ( rule.attack === false ) usageConfig.subsequentActions = false;
   // §16.27 : la visée multiple (ui/pointer) a désigné chaque projectile — le premier est ce lancement, les autres, dans
   // l'ordre des clics, seront enchaînés.

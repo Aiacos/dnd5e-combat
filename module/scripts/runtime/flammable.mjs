@@ -10,12 +10,12 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor, needsCheck } from "../core/engine/requests.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { readAreaState, writeAreaState, lastingRegions, isInside } from "../adapter/areas.mjs";
-import { committedPosition, tokenCenter } from "../adapter/turn.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { carriedLightsOf, carriedLightEffect } from "../adapter/carried-lights.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { readAreaState, writeAreaState, lastingRegions, isInside } from "../adapter/areas/areas.mjs";
+import { committedPosition, tokenCenter } from "../adapter/turn/turn.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { carriedLightsOf, carriedLightEffect } from "../adapter/vision/carried-lights.mjs";
 import { burnedOut } from "../core/areas/area.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";

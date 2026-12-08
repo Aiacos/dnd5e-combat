@@ -1,5 +1,5 @@
 /**
- * Success at a cost (§376, issue #32) on a saving throw rolled from the engine's request card (adapter/saves.mjs: a player who did not
+ * Success at a cost (§376, issue #32) on a saving throw rolled from the engine's request card (adapter/rolls/saves.mjs: a player who did not
  * roll in the window gets a dnd5e request card flagged `requestFor` = the usage message). That roll carries only
  * `flags.dnd5e.requestResult`; the resolution counts it (runtime/engine-messages.mjs, `carrierOfSave`). The GM must not be offered
  * "success at a cost" on it: the card button is held back by `saveInResolution`, which follows the same `requestFor` link.

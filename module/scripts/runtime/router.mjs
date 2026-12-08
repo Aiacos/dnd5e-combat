@@ -17,7 +17,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { recordTiming } from "./perf.mjs";
 import { isExecutor } from "./shared.mjs";
 import { theaterActive } from "./theater-state.mjs";
-import { concernsVanilla } from "../adapter/vanilla-state.mjs";
+import { concernsVanilla } from "../adapter/table/vanilla-state.mjs";
 import { noteRouterError, noteRefused } from "./debug.mjs";
 
 /** §220 : les hooks de démarrage passent toujours — leurs écoutes doivent être posées pour qu'on puisse rallumer sans recharger. */

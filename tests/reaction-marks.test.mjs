@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { markReactionDamage, takeReactionDamage, markReactionAdvantage, takeReactionAdvantage } from "../module/scripts/adapter/marks.mjs";
+import { markReactionDamage, takeReactionDamage, markReactionAdvantage, takeReactionAdvantage } from "../module/scripts/adapter/engine/marks.mjs";
 
 // §438 suite : le minuteur d'une marque ancienne ne doit pas effacer la marque qui l'a remplacée (Riposte ratée, puis Riposte
 // qui touche moins d'une minute après : le dé de supériorité disparaissait des dégâts).
@@ -35,7 +35,7 @@ describe("marques de réaction : minuteurs", () => {
   });
 });
 
-import { noteReactionAttack } from "../module/scripts/adapter/marks.mjs";
+import { noteReactionAttack } from "../module/scripts/adapter/engine/marks.mjs";
 
 describe("marques de réaction : Riposte ratée", () => {
   it("ratée puis rattrapée par une relance (Chanceux) : le dé reste pour les dégâts de cette attaque", () => {

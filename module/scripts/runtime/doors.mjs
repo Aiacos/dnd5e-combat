@@ -1,9 +1,9 @@
 /**
  * Portes (SPEC §18.24) : ouvrir, fermer, et devant une porte verrouillée, la crocheter, la forcer ou l'ouvrir à la clé.
  * L'état se lit comme le fait le cœur au clic sur l'icône de porte (canvas/containers/elements/door-control.mjs) : `wall.document.ds`.
- * Opening and closing go through that click itself (adapter/door-click.mjs, Core#319), so modules wrapping it see DAS's door use.
+ * Opening and closing go through that click itself (adapter/movement/door-click.mjs, Core#319), so modules wrapping it see DAS's door use.
  *
- * §244 (issue #22) : la serrure réglée par le MJ (adapter/locks.mjs, core/movement/locks.mjs). Le test se lance chez le joueur, visible ; le
+ * §244 (issue #22) : la serrure réglée par le MJ (adapter/movement/locks.mjs, core/movement/locks.mjs). Le test se lance chez le joueur, visible ; le
  * MJ actif le juge contre le DD, qui reste caché, et déverrouille (crocheter, clé : fermée) ou ouvre (forcer). Sans DD : le MJ tranche,
  * comme avant. En combat, crocheter ou forcer coûte l'action (Utiliser). Chez le MJ actif, après les dés 3D, trois hooks publics :
  *  - `dnd5e-combat.lockAttempt` `({ door, token, method, outcome, total })` : chaque essai jugé (§247), réussi ou non ;
@@ -14,12 +14,12 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { LOCK_FAILURE_MODES, judgeAttempt, alreadyTried, recordTry, lockChoices, stateAfter, triesKey, attemptReport } from "../core/movement/locks.mjs";
-import { LOCK_TRIES_FLAG, lockOf, triesOf, keyItemFor, doorPoint } from "../adapter/locks.mjs";
-import { identifierOf } from "../adapter/content.mjs";
-import { GRATE_SETTING } from "../adapter/cover.mjs";
+import { LOCK_TRIES_FLAG, lockOf, triesOf, keyItemFor, doorPoint } from "../adapter/movement/locks.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
+import { GRATE_SETTING } from "../adapter/attack/cover.mjs";
 import { payAction } from "./action-end.mjs";
 import { approachDoor } from "./actions.mjs";
-import { clickDoor, setDoorState } from "../adapter/door-click.mjs";
+import { clickDoor, setDoorState } from "../adapter/movement/door-click.mjs";
 import { log, loc, notice, say, esc, viaActiveGM, rolledAndShown } from "./shared.mjs";
 
 export const LOCK_QUERY = `${MODULE_ID}.doorLock`;
@@ -247,7 +247,7 @@ export function registerDoors() {
     scope: "world", config: true, type: String, default: "free",
     choices: Object.fromEntries(LOCK_FAILURE_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${LOCK_FAILURE_SETTING}.${m}`]))
   });
-  // §476 : murs grilles d'office (retour de Fanarie) — lu par adapter/cover.mjs, `isGrate`. Pas de rechargement : lu à chaque rayon.
+  // §476 : murs grilles d'office (retour de Fanarie) — lu par adapter/attack/cover.mjs, `isGrate`. Pas de rechargement : lu à chaque rayon.
   game.settings.register(MODULE_ID, GRATE_SETTING, {
     name: `DND5ECOMBAT.Reglage.${GRATE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${GRATE_SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: false

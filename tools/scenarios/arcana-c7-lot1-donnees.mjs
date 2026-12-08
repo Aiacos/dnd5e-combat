@@ -35,7 +35,7 @@ const INFLUENCE = JSON.stringify({ k: "roll.skill", o: "in", v: ["dec", "itm", "
 const READ = `
   const actor = game.actors.get(args.a);
   if ( !actor ) return null;
-  const { identifierOf } = await import("/modules/${MODULE_ID}/scripts/adapter/content.mjs").catch(() => ({}));
+  const { identifierOf } = await import("/modules/${MODULE_ID}/scripts/adapter/content/content.mjs").catch(() => ({}));
   const out = {};
   for ( const item of actor.items ) {
     const id = identifierOf ? identifierOf(item).id : (item.system.identifier || item.name);
@@ -63,8 +63,8 @@ export default {
     const setting = await api("setting", { key: "dataFixes" });
     ctx.restore(() => api("setting", { key: "dataFixes", value: setting.before }));
     await api("setting", { key: "dataFixes", value: true });
-    const identity = await script(`return !!(await import("/modules/${MODULE_ID}/scripts/adapter/content.mjs").catch(() => null))?.identifierOf;`);
-    if ( !identity ) ctx.log("adapter/content.mjs#identifierOf absent : identifiants lus sur system.identifier ou le nom");
+    const identity = await script(`return !!(await import("/modules/${MODULE_ID}/scripts/adapter/content/content.mjs").catch(() => null))?.identifierOf;`);
+    if ( !identity ) ctx.log("adapter/content/content.mjs#identifierOf absent : identifiants lus sur system.identifier ou le nom");
 
     /** A character carrying the items, made as dnd5e imports them; its id. */
     const make = name => script(`

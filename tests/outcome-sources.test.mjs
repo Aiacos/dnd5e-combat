@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { outcomeSourcesOf } from "../module/scripts/adapter/usage.mjs";
+import { outcomeSourcesOf } from "../module/scripts/adapter/engine/usage.mjs";
 
 // §445 : les items dont les déclarations (dégâts en plus, étapes d'issue) valent pour une utilisation, chacun une seule fois. dnd5e pose
 // sur la copie d'un sort lancé par une activité « cast » un enchantement dont l'origine est cette activité (`system.origin.activity`) :

@@ -74,8 +74,8 @@ describe("§493 : le fait `activity.areaShape` dans `factsFor`", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // même ordre que self-facts.test.mjs (imports circulaires)
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // même ordre que self-facts.test.mjs (imports circulaires)
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   it("connu sans activité (validation du contenu), et lu sur l'activité", () => {
     expect("activity.areaShape" in factsFor()).toBe(true);

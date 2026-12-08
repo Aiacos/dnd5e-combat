@@ -6,7 +6,7 @@
  * The interface asks; runtime/mastery.mjs stores and gives the feedback.
  */
 
-import { weaponsWithChoice, masteryChoicesOf, standingMasteryOf, masteryLabel } from "../adapter/mastery.mjs";
+import { weaponsWithChoice, masteryChoicesOf, standingMasteryOf, masteryLabel } from "../adapter/attack/mastery.mjs";
 import { setStandingMastery } from "../runtime/mastery.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc, logQuiet } from "../runtime/shared.mjs";

@@ -8,10 +8,10 @@
 import { applyCorrection, correctionShape, correctionTargets, undoCorrection, undoOf, DAMAGE_MODES, ATTACK_OUTCOMES, SAVE_OUTCOMES } from "../runtime/correction.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { useWithoutDas, addWithoutDas, removeWithoutDas, listableWithoutDas } from "../runtime/vanilla.mjs";
-import { withoutDasOf } from "../adapter/content.mjs";
+import { withoutDasOf } from "../adapter/content/content.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
 
 const windowId = "das-correction";
 let CorrectionClass = null;
@@ -168,7 +168,7 @@ function onItemContext(item, options) {
 
 /**
  * The GM's toggle of the world's "without DAS" list. Its own inscription, `always`: the router skips the hooks of an item used
- * without DAS in the last two minutes (adapter/vanilla-state.mjs) — a listed item just used would have lost the entry that takes
+ * without DAS in the last two minutes (adapter/table/vanilla-state.mjs) — a listed item just used would have lost the entry that takes
  * it off the list.
  */
 function onItemContextList(item, options) {
@@ -182,7 +182,7 @@ function onItemContextList(item, options) {
 
 /**
  * La carte d'une correction (la nôtre, ou celle de dnd5e pour une zone remise) : un bouton « Annuler » pour le MJ, ou la mention
- * « Correction annulée ». `always` : le routeur saute les hooks d'une carte de correction (adapter/vanilla-state.mjs).
+ * « Correction annulée ». `always` : le routeur saute les hooks d'une carte de correction (adapter/table/vanilla-state.mjs).
  */
 function onRenderCard(message, html) {
   const root = html instanceof HTMLElement ? html : html?.[0];

@@ -2,7 +2,7 @@
  * §224 : l'interrupteur du système d'escalade et de chute — un bouton de la barre d'outils du MJ (contrôles des jetons), sur le modèle
  * du Théâtre de l'esprit (§220), qui coupe ou rallume tout ce que le moteur fait de la hauteur :
  *  - coupé : plus d'alignement du déplacement sur le sol (ni « Trop haut », ni « Dans le vide ! », ni montée refusée au joueur, ni niveau
- *    qui suit l'élévation : runtime/altitude.mjs), l'A* garde l'élévation du token (adapter/path-world.mjs), plus d'escalade (menus,
+ *    qui suit l'élévation : runtime/altitude.mjs), l'A* garde l'élévation du token (adapter/movement/path-world.mjs), plus d'escalade (menus,
  *    `api.climb`, jets « maison », chutes du grimpeur : runtime/climb.mjs), plus de chute du moteur (chute automatique, chute avant de
  *    bouger, après un saut, à la fin d'un sort d'élévation : runtime/falls.mjs, `fallLikeDnd5e`) — et l'état « En chute » de dnd5e n'est
  *    plus posé (dnd5e le pose après chaque déplacement d'un token en l'air sans vol : documents/token.mjs:432-444) ;

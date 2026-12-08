@@ -21,12 +21,12 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { pickSpellSlot, misplacedSelfUses, canCastHigher, forcedSpellSlot, followUpScaling } from "../core/engine/usage.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { formChangeOf } from "../adapter/coven.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { formChangeOf } from "../adapter/monsters/coven.mjs";
 import { movableZoneOf } from "./zones.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { summonChoicesOf, applySummonCount, applyPreferredActors, concentrationOn } from "../adapter/summons.mjs";
+import { summonChoicesOf, applySummonCount, applyPreferredActors, concentrationOn } from "../adapter/summons/summons.mjs";
 
 export const AUTO_USAGE_SETTING = "autoUsage";
 

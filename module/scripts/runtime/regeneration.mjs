@@ -1,16 +1,16 @@
 /**
  * M8 (SPEC §18.13) : Régénération au début du tour de la créature, coupée pour son prochain tour par les dégâts que son texte
  * nomme (Acide ou Feu pour le Troll). Un troll à 0 PV ne meurt qu'au début d'un tour où il ne régénère pas
- * (adapter/death.mjs le garde Inconscient d'ici là).
+ * (adapter/health/death.mjs le garde Inconscient d'ici là).
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { regenerationAtTurnStart, stopsRegeneration } from "../core/monsters/regeneration.mjs";
-import { setDeathStatus, dropAutoDead, ensureDowned } from "../adapter/death.mjs";
-import { regenerationOf, isStopped, markStopped, clearStopped, regenerate, heldBy, damageItemIdentifier } from "../adapter/regeneration.mjs";
-import { actorOfEffect } from "../adapter/grapple.mjs";
+import { setDeathStatus, dropAutoDead, ensureDowned } from "../adapter/health/death.mjs";
+import { regenerationOf, isStopped, markStopped, clearStopped, regenerate, heldBy, damageItemIdentifier } from "../adapter/monsters/regeneration.mjs";
+import { actorOfEffect } from "../adapter/attack/grapple.mjs";
 import { enqueue } from "./queue.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 
@@ -50,7 +50,7 @@ function onTurnChange(combat, prior, current) {
   const regeneration = regenerationOf(actor);
   if ( !regeneration ) return;
   return enqueue(`turn:${token.uuid}`, async () => {
-    // La Mort d'office de dnd5e, si elle est encore là, n'est pas une mort (adapter/death.mjs, dropAutoDead).
+    // La Mort d'office de dnd5e, si elle est encore là, n'est pas une mort (adapter/health/death.mjs, dropAutoDead).
     await dropAutoDead(actor);
     const hp = actor.system.attributes?.hp?.value ?? 0;
     const stopped = isStopped(actor);

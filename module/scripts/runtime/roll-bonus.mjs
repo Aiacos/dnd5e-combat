@@ -5,7 +5,7 @@
  * bardique que la créature porte (`offerInspiration`, sans seuil).
  *
  * Le moteur ne connaît pas le DD d'un test libre : la question est posée sitôt le jet lancé (« après l'avoir vu »), sur le client qui
- * l'a lancé, au joueur de la créature (adapter/inspiration.mjs, `offerRollBonus`) ; le dé part en clair, avec le nouveau total sur sa
+ * l'a lancé, au joueur de la créature (adapter/characters/inspiration.mjs, `offerRollBonus`) ; le dé part en clair, avec le nouveau total sur sa
  * carte — le jet d'origine n'est pas réécrit. L'initiative, elle, est corrigée : la première valeur que reçoit un combattant (sur le
  * MJ actif) ouvre la question, et le dé s'ajoute à sa valeur.
  *
@@ -17,9 +17,9 @@
 
 import { d20Keep } from "../core/rolls/d20.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../adapter/inspiration.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { askChoice } from "../adapter/choices.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../adapter/characters/inspiration.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
 import { initiativeReroll, rerolledInitiative } from "../core/turn/initiative.mjs";
 import { swapPartners } from "../core/characters/feats.mjs";
 import { initiativeRegain } from "../core/effects/self-care.mjs";
@@ -27,7 +27,7 @@ import { enqueue } from "./queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
 import { route } from "./router.mjs";
 import { log, say, locEsc, logQuiet } from "./shared.mjs";
-import { sideOf } from "../adapter/factions.mjs";
+import { sideOf } from "../adapter/table/factions.mjs";
 
 /** Le nom du test : la compétence, l'outil ou la caractéristique. */
 function checkName({ skill, tool, ability }) {
@@ -116,7 +116,7 @@ async function regainOnInitiative(actor) {
  * §236 : Réflexes du voleur — « vous pouvez jouer deux tours au premier round : le premier à votre initiative, le second à votre
  * initiative moins 10 ». Un second combattant pour le même token (drapeau `extraTurn`), retiré au round 2 ; pas si la créature est
  * Surprise (« vous ne pouvez pas utiliser cette aptitude si vous êtes Surpris » n'est pas dans le texte 2024, mais dnd5e retire Surpris au
- * jet d'initiative : on lit l'état au moment du jet). Chaque combattant a son budget de tour (adapter/turn.mjs, `combatantFor`).
+ * jet d'initiative : on lit l'état au moment du jet). Chaque combattant a son budget de tour (adapter/turn/turn.mjs, `combatantFor`).
  */
 async function extraFirstTurn(combatant) {
   const rule = combatant.actor.items.map(i => contentOf(i).entry?.extraFirstTurn).find(Boolean);

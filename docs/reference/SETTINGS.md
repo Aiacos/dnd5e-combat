@@ -33,7 +33,7 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Fichier |
 |---|---|---|---|---|---|---|
-| `areaVisibility` | Zones de sort visibles par | world | String | `"all"` | all, gm, layer | `adapter/area-visibility.mjs` |
+| `areaVisibility` | Zones de sort visibles par | world | String | `"all"` | all, gm, layer | `adapter/areas/area-visibility.mjs` |
 | `aurasOnlyInCombat` | Auras : seulement en combat | world | Boolean | `false` |  | `runtime/auras.mjs` |
 | `combatWindowSeconds` | Délai des fenêtres du combat (secondes) | world | Number | `10` |  | `runtime/basics.mjs` |
 | `combatWindowUnlimited` | Fenêtres du combat sans délai | world | Boolean | `false` |  | `runtime/player-waits.mjs` |
@@ -60,10 +60,10 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `savageAttackerMode` | Sauvagerie martiale | world | String | `"ask"` | ask, auto | `runtime/feats.mjs` |
 | `skipDefeatedNpcs` | Passer le tour des PNJ vaincus | world | Boolean | `true` |  | `runtime/skip-defeated.mjs` |
 | `sneakAttackMode` | Attaque sournoise | world | String | `"auto"` | auto, ask | `runtime/sneak.mjs` |
-| `somaticHands` | Main libre pour les composantes somatiques | world | String | `"pc"` | pc, all, off | `adapter/hands.mjs` |
+| `somaticHands` | Main libre pour les composantes somatiques | world | String | `"pc"` | pc, all, off | `adapter/spells/hands.mjs` |
 | `successAtCost` | Succès à un prix | world | Boolean | `false` |  | `runtime/success-at-cost.mjs` |
 | `successAtCostHold` | Succès à un prix : pause (secondes) | world | Number | `5` |  | `runtime/success-at-cost.mjs` |
-| `zoneChoice` | Zones « créatures de votre choix » | world | String | `"mixed"` | mixed, always, never | `adapter/zone-choice.mjs` |
+| `zoneChoice` | Zones « créatures de votre choix » | world | String | `"mixed"` | mixed, always, never | `adapter/areas/zone-choice.mjs` |
 
 ## Onglet `movement`
 

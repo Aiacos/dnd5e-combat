@@ -1,6 +1,6 @@
 /**
  * §207 / Core#26: the house-rule roll tables of an attack — the critical hit table (`criticalMode`) and the critical failure (fumble)
- * table (`fumbleMode`). Pure part: which mode applies to an attacker, how a table reference reads. Foundry side: adapter/criticals.mjs.
+ * table (`fumbleMode`). Pure part: which mode applies to an attacker, how a table reference reads. Foundry side: adapter/attack/criticals.mjs.
  */
 
 /** Critical hit: "standard" (dnd5e's doubled dice), "choice" (the attacker picks), "table" (always the table). */

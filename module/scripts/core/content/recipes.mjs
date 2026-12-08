@@ -61,7 +61,7 @@ const UNITS = ["ft", "m"];
 
 /**
  * Les faits qu'on peut poser en condition, et la forme de leur argument (`arg`). Un sous-ensemble des faits du moteur
- * (adapter/facts.mjs), ceux qui ont un sens pour un MJ ; le test vérifie qu'ils existent tous. `subject` dit de qui il parle :
+ * (adapter/engine/facts.mjs), ceux qui ont un sens pour un MJ ; le test vérifie qu'ils existent tous. `subject` dit de qui il parle :
  * l'auteur de l'action (`source`), la créature visée (`target`), l'action elle-même (`activity`), les dégâts subis (`damage`).
  *
  * Genres d'argument : `true` (fait vrai, rien à saisir), `status`, `identifier` (identifiant d'item), `creatureType`, `size`,
@@ -253,7 +253,7 @@ export const RECIPES = Object.freeze({
   },
 
   // §611: Advantage or Disadvantage that an effect of the item gives, on one side only — the attacks against its bearer (Faerie Fire,
-  // Blur) or its bearer's own. An effect's declarations are read on both sides (adapter/triggers.mjs `declaredAttackModifiers`):
+  // Blur) or its bearer's own. An effect's declarations are read on both sides (adapter/engine/triggers.mjs `declaredAttackModifiers`):
   // the side becomes a condition on the item's own effect. A recipe apart from `attackModifier`, whose first fields are frozen.
   bearerAttackModifier: {
     category: "attack",

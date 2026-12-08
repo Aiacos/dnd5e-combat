@@ -2,7 +2,7 @@
  * Arcana family 3 (content key `lowersSave`, Modify Magic's Tenacious Spell): when a creature the bearer can see succeeds on the
  * saving throw of a spell the bearer cast, the bearer may use an activity of the item (paid as its data says: Channel Divinity) and
  * subtract its roll (`roll.formula`, 1d6) from that save, which may then fail. The first save against the cast only (not a repeated
- * save), once per cast. Pure functions; the offer is adapter/inspiration.mjs `offerSaveLowering`, read by runtime/engine-messages.mjs.
+ * save), once per cast. Pure functions; the offer is adapter/characters/inspiration.mjs `offerSaveLowering`, read by runtime/engine-messages.mjs.
  *
  *   lowersSave: { activity }
  */

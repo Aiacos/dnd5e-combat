@@ -38,7 +38,7 @@ export default {
       .map(e => ({ id: e.id, kept: !!e.getFlag("${MODULE_ID}", "stealthAttack") })) ?? [];`, { t: mage.id })) ?? [];
     const unhide = () => script(`const a = canvas.tokens.get(args.t)?.actor;
       await a?.deleteEmbeddedDocuments("ActiveEffect", a.effects.filter(e => e.getFlag("${MODULE_ID}", "hidden")).map(e => e.id)); return true;`, { t: mage.id });
-    const hide = () => script(`const { hiddenEffectData } = await import("/modules/${MODULE_ID}/scripts/adapter/hide.mjs");
+    const hide = () => script(`const { hiddenEffectData } = await import("/modules/${MODULE_ID}/scripts/adapter/vision/hide.mjs");
       const a = canvas.tokens.get(args.t)?.actor; await a.createEmbeddedDocuments("ActiveEffect", [hiddenEffectData(18, "Hidden")]); return true;`, { t: mage.id });
     const walls = [];
     ctx.restore(async () => {

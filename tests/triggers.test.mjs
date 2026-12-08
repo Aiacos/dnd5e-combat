@@ -87,7 +87,7 @@ describe("contenu livré", () => {
   });
 
   it("n'emploie que des faits que l'adaptateur fournit", () => {
-    // Les clés de adapter/facts.mjs, `factsFor` — à tenir à jour avec lui (tests/content.test.mjs les redit).
+    // Les clés de adapter/engine/facts.mjs, `factsFor` — à tenir à jour avec lui (tests/content.test.mjs les redit).
     const provided = ["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.identifier", "activity.id", "activity.hasProperty",
       "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
       "target.hasStatus", "target.hasEffect", "target.hasEffectFrom", "target.sizeAtMost", "target.within", "target.seesSource",

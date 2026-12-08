@@ -3,16 +3,16 @@ import {
   isConcentrationEffect, concentrationDisabled, CONCENTRATION_QUERY, CONCENTRATION_TIMEOUT, handleConcentrationQuery,
   concentrationRuleFor, loseRemainingConcentration, concentrationLabel, concentrationOfDependent, concentrationHoldsNothing,
   askEmptyConcentration, handleEmptyConcentrationQuery, EMPTY_CONCENTRATION_QUERY, EMPTY_CONCENTRATION_TIMEOUT
-} from "../adapter/concentration.mjs";
-import { tieSummonToConcentration, removeSummonsOf, joinSummonerCombat, summonItemOf, makeSummonHostile } from "../adapter/summons.mjs";
+} from "../adapter/spells/concentration.mjs";
+import { tieSummonToConcentration, removeSummonsOf, joinSummonerCombat, summonItemOf, makeSummonHostile } from "../adapter/summons/summons.mjs";
 
 import { MODULE_ID } from "../constants.mjs";
-import { expiresByItself } from "../adapter/traces.mjs";
+import { expiresByItself } from "../adapter/effects/traces.mjs";
 import { route } from "./router.mjs";
 import { log, notice, sleep, tokenOfActor, waitForDice } from "./shared.mjs";
-import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
-import { offerRollBonus, keptD20 } from "../adapter/inspiration.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { queryPlayer, waitLabel } from "../adapter/table/player-wait.mjs";
+import { offerRollBonus, keptD20 } from "../adapter/characters/inspiration.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 
 /**
  * §494 (brique B14) : la concentration est perdue (jet raté, Neutralisé). dnd5e met fin à toutes (`endConcentration()`) ; une créature

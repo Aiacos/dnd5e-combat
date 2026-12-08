@@ -2,13 +2,13 @@
  * Robustesse de la non-vie (Monster Manual 2024, §61) : Zombi, Zombi ogre, Zombi tyrannœil. Des dégâts qui font tomber la
  * créature à 0 PV — sauf radiants ou coup critique — lui font jeter une sauvegarde de Constitution de DD 5 + les dégâts subis ;
  * réussie, elle reste à 1 PV. La règle est dans core/monsters/fortitude.mjs ; la sauvegarde due est inscrite avec les PV
- * (adapter/death.mjs, `planDamageAtZero`), puis jouée ici par le MJ actif.
+ * (adapter/health/death.mjs, `planDamageAtZero`), puis jouée ici par le MJ actif.
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { fortitudeOf, pendingFortitude, clearFortitude } from "../adapter/fortitude.mjs";
-import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { fortitudeOf, pendingFortitude, clearFortitude } from "../adapter/monsters/fortitude.mjs";
+import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/health/death.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, sleep } from "./shared.mjs";
@@ -34,7 +34,7 @@ function onZero(actor) {
     const total = rolls?.[0]?.total;
     await clearFortitude(actor);
     if ( Number.isFinite(total) && (total >= dc) ) {
-      // PV > 0 : `clearDeathMarks` (adapter/death.mjs) retire les marques du moteur et Stabilisé ; l'état que dnd5e pose d'office à
+      // PV > 0 : `clearDeathMarks` (adapter/health/death.mjs) retire les marques du moteur et Stabilisé ; l'état que dnd5e pose d'office à
       // 0 PV (flag `autoDowned`) se retire ici.
       await actor.update({ "system.attributes.hp.value": 1 }, hpByEngine());
       const downed = actor.effects.filter(e => e.getFlag("dnd5e", "autoDowned")).map(e => e.id);

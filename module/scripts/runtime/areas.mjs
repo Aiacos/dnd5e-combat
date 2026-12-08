@@ -1,31 +1,31 @@
 import { turnKeyOf, shouldTrigger, hitInGroup, markHit, entersArea, positionBeforeAreaMove, sliceOf, stepsInside, siblingFor, hitKey, pulseFor, pulseTargets, pickedAtPose } from "../core/areas/area.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { spellRetypes } from "../adapter/messages.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { readAreaState, writeAreaState, lastingRegions, isInside, replayAgainst, noteExpiry, expiredRegions, pulseAll, zoneCenter, moveZoneTo, conditionalReplay } from "../adapter/areas.mjs";
-import { payWithoutUse } from "../adapter/reactions.mjs";
-import { concentrationOn, noteSummonExpiry, expiredSummons, replacedSummons } from "../adapter/summons.mjs";
-import { placeAreaAt } from "../adapter/self-area.mjs";
-import { positionOf as position, committedPosition, tokenCenter } from "../adapter/turn.mjs";
-import { holdZoneEffects, holdDifficultTerrain, syncZoneEffects } from "../adapter/zone-effects.mjs";
-import { invalidateVision } from "../adapter/vision.mjs";
-import { wallSideRuleOf, isThinWall, crossesWallRegion } from "../adapter/wall-side.mjs";
+import { spellRetypes } from "../adapter/engine/messages.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { readAreaState, writeAreaState, lastingRegions, isInside, replayAgainst, noteExpiry, expiredRegions, pulseAll, zoneCenter, moveZoneTo, conditionalReplay } from "../adapter/areas/areas.mjs";
+import { payWithoutUse } from "../adapter/engine/reactions.mjs";
+import { concentrationOn, noteSummonExpiry, expiredSummons, replacedSummons } from "../adapter/summons/summons.mjs";
+import { placeAreaAt } from "../adapter/areas/self-area.mjs";
+import { positionOf as position, committedPosition, tokenCenter } from "../adapter/turn/turn.mjs";
+import { holdZoneEffects, holdDifficultTerrain, syncZoneEffects } from "../adapter/areas/zone-effects.mjs";
+import { invalidateVision } from "../adapter/vision/vision.mjs";
+import { wallSideRuleOf, isThinWall, crossesWallRegion } from "../adapter/areas/wall-side.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { announce } from "./triggers.mjs";
 import { log } from "./shared.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { sideOf, areEnemies } from "../adapter/factions.mjs";
-import { zoneChoiceMode, askZoneChoice } from "../adapter/zone-choice.mjs";
-import { registerAreaVisibilitySetting, applyAreaVisibility } from "../adapter/area-visibility.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { sideOf, areEnemies } from "../adapter/table/factions.mjs";
+import { zoneChoiceMode, askZoneChoice } from "../adapter/areas/zone-choice.mjs";
+import { registerAreaVisibilitySetting, applyAreaVisibility } from "../adapter/areas/area-visibility.mjs";
 import { alliedSides } from "../core/table/factions.mjs";
 import { castLevelUsage } from "../core/engine/usage.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { burnTick } from "./flammable.mjs";
-import { samePlane } from "../adapter/plane.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
-import { tieHeldRegions, removeHeldRegions, releaseHeldMark } from "../adapter/held-areas.mjs";
+import { samePlane } from "../adapter/vision/plane.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
+import { tieHeldRegions, removeHeldRegions, releaseHeldMark } from "../adapter/areas/held-areas.mjs";
 const currentTurnKey = () => turnKeyOf(game.combat?.started ? game.combat.round : null, game.combat?.turn);
 
 /** Le token peut-il subir la zone ? Pas celui qui l'a posée depuis lui-même, pas un mort. */
@@ -301,7 +301,7 @@ function passedCells(token, movement) {
 }
 
 /**
- * Dés multipliés (§16.20) : un rejeu `moves` porte `times` dans sa configuration de jet (adapter/messages.mjs) ; chaque
+ * Dés multipliés (§16.20) : un rejeu `moves` porte `times` dans sa configuration de jet (adapter/engine/messages.mjs) ; chaque
  * terme « XdY » devient « (X × n)dY » — « 2d4 par tranche » parcourue.
  */
 function onPreRollDamage(config) {
@@ -432,7 +432,7 @@ export function registerAreas() {
   // §300 : les effets tenus par une zone (`zoneBound`) tombent hors d'elle.
   route("deleteRegion", region => releaseZoneBound(region.parent), { executor: true, label: "area: bound effects not removed" });
   // Areas held by a caster mark, without concentration (Tiny Hut): the mark holds them, the mark going takes them, the last of them
-  // going takes the mark (adapter/held-areas.mjs).
+  // going takes the mark (adapter/areas/held-areas.mjs).
   route("createActiveEffect", async effect => {
     const tied = await tieHeldRegions(effect);
     if ( tied.length ) log(`${effect.parent?.name ?? "?"}: ${tied.length} area(s) held by "${effect.name}"`);

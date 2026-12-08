@@ -256,7 +256,7 @@ function makeContext(mcp) {
       const rank = t => (t.hidden ? 4 : 0) + (((t.level ?? null) === main) ? 0 : 2) + ((t.elevation ?? 0) ? 1 : 0);
       const found = tokens.filter(t => t.name === name).sort((a, b) => rank(a) - rank(b))[0];
       if ( !found ) throw new Error(`token « ${name} » absent de la scène (présents : ${[...new Set(tokens.map(t => t.name))].join(", ")})`);
-      // Caché par le MJ (le moteur le tient hors jeu pour tous, adapter/vision.mjs) : montré le temps du scénario qui le nomme, puis
+      // Caché par le MJ (le moteur le tient hors jeu pour tous, adapter/vision/vision.mjs) : montré le temps du scénario qui le nomme, puis
       // recaché — vu le 2026-10-26, l'Arène désencombrée à la main faisait échouer trente scénarios (« attaquant non vu »).
       if ( found.hidden ) {
         await mcp.call("update-scene-object", { type: "Token", objectId: found.id, data: { hidden: false } });

@@ -1,9 +1,9 @@
 /**
- * Ce que chaque joueur voit à l'écran (§62), aligné sur la vision simulée des règles (adapter/vision.mjs) :
+ * Ce que chaque joueur voit à l'écran (§62), aligné sur la vision simulée des règles (adapter/vision/vision.mjs) :
  *  - une zone qui bloque la vue (Nappe de brouillard, Ténèbres : `blockedBetween`) cache, pour les modes de détection fondés sur
  *    la vue, ce qui est dedans ou derrière — sauf pour les sens qui la percent (`sensesThrough`) ;
  *  - une créature qu'on ne voit pas mais qu'on ENTEND (invisible, dans la brume ; ni cachée, ni morte, pas derrière un mur qui
- *    arrête le son, observateur non Assourdi : adapter/hearing.mjs) s'affiche avec un contour ondulant, comme la perception des
+ *    arrête le son, observateur non Assourdi : adapter/vision/hearing.mjs) s'affiche avec un contour ondulant, comme la perception des
  *    vibrations du cœur : on sait où elle est, on peut la viser (au désavantage).
  *
  * Par les points d'extension du cœur : chaque mode de détection de `CONFIG.Canvas.detectionModes` est remplacé, à `setup`, par
@@ -17,7 +17,7 @@
  *    des sources de ténèbres : le test du cœur les comptait, et rien ne se voyait dans des Ténèbres ;
  *  - un mode de détection « Vision du diable » (`devilsSight`), enregistré à `setup` et donné EN MÉMOIRE (rien n'est écrit) aux tokens
  *    dont l'acteur a l'invocation (`devils-sight`), à chaque mise en place des sources de vision (`initializeVisionSources`) : la cible
- *    à 120 ft s'affiche nette, comme vue normalement — la règle est celle de `canSee` (adapter/vision.mjs, `devilsSightSeesToken`) ;
+ *    à 120 ft s'affiche nette, comme vue normalement — la règle est celle de `canSee` (adapter/vision/vision.mjs, `devilsSightSeesToken`) ;
  *  - l'ouïe d'un observateur Aveuglé passe par un mode spécial donné en mémoire (`dasHearing`) : le cœur saute la perception de la
  *    lumière d'une source aveuglée, et un personnage Aveuglé ne voyait plus ce qu'il entend ;
  *  - une créature entendue (contour) porte une petite oreille au-dessus de son token, et, au survol, « Entendu, pas vu » : de loin, le
@@ -26,10 +26,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { blockedBetween, isVisionAvailable, devilsSightRange, ownDarknessSight, devilsSightSeesToken, senseReachesToken, asSeenBy,
-  isSenseless, sensedThrough } from "../adapter/vision.mjs";
-import { declaredSensesOf, mutedSensesOf } from "../adapter/senses.mjs";
-import { hiddenFrom } from "../adapter/stealth.mjs";
-import { canHear } from "../adapter/hearing.mjs";
+  isSenseless, sensedThrough } from "../adapter/vision/vision.mjs";
+import { declaredSensesOf, mutedSensesOf } from "../adapter/vision/senses.mjs";
+import { hiddenFrom } from "../adapter/vision/stealth.mjs";
+import { canHear } from "../adapter/vision/hearing.mjs";
 import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING_MODE, SENSE_MODE, SENSE_OUTLINE,
   grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView, colourCore, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION,
   modeDrawsHidden
@@ -37,10 +37,10 @@ import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING
 import { hidesIdentity, onlyLocated, drawsSensed } from "../core/vision/senses.mjs";
 import { route } from "../runtime/router.mjs";
 import { theaterActive } from "../runtime/theater-state.mjs";
-import { perceivesPlane } from "../adapter/plane.mjs";
+import { perceivesPlane } from "../adapter/vision/plane.mjs";
 import { loc } from "../runtime/shared.mjs";
 
-const SIMULATED = `${MODULE_ID}.`;   // préfixe des sources de vision jetables (adapter/vision.mjs, SOURCE_PREFIX)
+const SIMULATED = `${MODULE_ID}.`;   // préfixe des sources de vision jetables (adapter/vision/vision.mjs, SOURCE_PREFIX)
 const SIGHT = 0;                      // DetectionMode.DETECTION_TYPES.SIGHT
 const OWN_DARKNESS_RANGE = 9999;      // §447 : portée du mode « Vision du diable » de qui ne voit qu'à travers ses propres Ténèbres (le test l'ignore)
 

@@ -37,7 +37,7 @@ export default {
         ctx.log(`Magie protectrice du Mage (token) : ${protective.system.uses.spent} utilisation(s) dépensée(s) → 0 le temps du scénario`);
       }
       // « En voyant le lanceur » : le Mage n'a pas de vision dans le noir (vue 0 ft) ; il voit par la lumière de la
-      // scène — ce que la vision simulée refusait avant la correction du 2026-09-24 (adapter/vision.mjs, lightRadius).
+      // scène — ce que la vision simulée refusait avant la correction du 2026-09-24 (adapter/vision/vision.mjs, lightRadius).
       ctx.log(`contre-lanceur : Mage (emplacements de niveau 3 : ${spell3.value ?? 0}/${spell3.override ?? "max 0"} → 3/3)`);
     } else {
       await ctx.ensureItem(zombi, "Compendium.dnd5e.spells24.Item.phbsplCounterspe", { system: { method: "atwill" } });

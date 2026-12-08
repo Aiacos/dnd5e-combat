@@ -1,7 +1,7 @@
 /**
  * M8 (SPEC §18.16) : le maximum de PV baisse du montant des dégâts subis (Absorption de vie…), ou d'une formule sur une
  * sauvegarde ratée (Drain d'énergie) ; le vampire regagne ce qu'il draine ; réduit à 0, le maximum tue (règles 2024).
- * §105 : le drain est un EFFET sur la cible (adapter/drain.mjs) ; une valeur de caractéristique se draine aussi au toucher
+ * §105 : le drain est un EFFET sur la cible (adapter/monsters/drain.mjs) ; une valeur de caractéristique se draine aussi au toucher
  * (Caresse dévitalisante de l'Ombre : Force −1d4, mort à 0) ; au format 2014 (« must succeed on … or its Hit Point maximum is
  * reduced… »), la part égale aux dégâts ne se draine que sur la sauvegarde ratée que le toucher impose — tranchée APRÈS
  * l'application des dégâts de l'attaque (vu en jeu le 2026-10-07) : la part se garde au calcul, et se draine à la résolution.
@@ -10,9 +10,9 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { drainedAmount, flooredDrain } from "../core/monsters/drain.mjs";
-import { setDeathStatus, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
-import { drainOf, damageSourceItem, damageSourceMessage, applyDrainEffect, effectiveMax } from "../adapter/drain.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { setDeathStatus, AFTER_ZERO_HP_MS } from "../adapter/health/death.mjs";
+import { drainOf, damageSourceItem, damageSourceMessage, applyDrainEffect, effectiveMax } from "../adapter/monsters/drain.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { loc, log, locEsc, notice, say } from "./shared.mjs";
 
@@ -55,7 +55,7 @@ async function drain(actor, kind, n, { item, source=null, regains=false, floor=n
   if ( left <= 0 ) {
     // §500 : l'effet vient de ramener les PV à 0 — dnd5e pose Mort lui-même, avec le même id (`updateDowned`, `keepId`), sur le client
     // qui a écrit. Les deux créations se croisaient (« _id dnd5edead0000000 already exists » dans la console, banc du 2026-11-20) :
-    // comme `ensureDowned` (adapter/death.mjs), on lui laisse un instant et on ne pose l'état que s'il manque encore.
+    // comme `ensureDowned` (adapter/health/death.mjs), on lui laisse un instant et on ne pose l'état que s'il manque encore.
     if ( (kind === "hp") && !actor.statuses?.has?.("dead") ) await new Promise(resolve => setTimeout(resolve, AFTER_ZERO_HP_MS));
     if ( !actor.statuses?.has?.("dead") ) await setDeathStatus(actor, "dead");
     log(`${actor.name}: ${kind === "hp" ? "Hit Point maximum" : kind} at 0 → Dead`);

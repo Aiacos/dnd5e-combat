@@ -9,12 +9,12 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
 
 /** La copie de l'item donnée à la cible : la seule activité donnée, au DD et au niveau du lanceur. */
 function grantedData(item, rule, { dc, scaling }) {

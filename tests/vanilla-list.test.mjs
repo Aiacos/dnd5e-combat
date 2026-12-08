@@ -1,6 +1,6 @@
 /**
  * The world's "without DAS" list on living items: an item read under a listed identifier has no content at all — the single point
- * where its passive rules are cut (adapter/content.mjs `contentOf`, `declaresKey`, `entryOfIdentifier`, the enchantment layer) —
+ * where its passive rules are cut (adapter/content/content.mjs `contentOf`, `declaresKey`, `entryOfIdentifier`, the enchantment layer) —
  * and comes back whole when the identifier is taken off the list. Synthetic items and tables only.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
@@ -35,9 +35,9 @@ beforeAll(async () => {
   globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
   globalThis.fromUuidSync = () => null;
   globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {} };
-  ({ contentOf, declaresKey, entryOfIdentifier, withoutDasOf, layersOf, forgetWorldOverrides } = await import("../module/scripts/adapter/content.mjs"));
-  ({ forgetWithoutDasList } = await import("../module/scripts/adapter/vanilla-list.mjs"));
-  ({ verdictOf } = await import("../module/scripts/adapter/verdict.mjs"));
+  ({ contentOf, declaresKey, entryOfIdentifier, withoutDasOf, layersOf, forgetWorldOverrides } = await import("../module/scripts/adapter/content/content.mjs"));
+  ({ forgetWithoutDasList } = await import("../module/scripts/adapter/content/vanilla-list.mjs"));
+  ({ verdictOf } = await import("../module/scripts/adapter/content/verdict.mjs"));
   registerTable("test-without-das", TABLE);
 }, 60000);
 

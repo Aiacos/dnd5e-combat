@@ -42,7 +42,7 @@ export const DUPLICATES = Object.freeze(["mirror-image"]);
  */
 export const SAVE_ADVANTAGES = Object.freeze({ "fey-ancestry": ["charmed"], "magic-resistance": ["magic"],
   // Protection contre le poison : « Avantage aux jets de sauvegarde pour éviter ou faire cesser l'état Empoisonné » — le porteur
-  // de l'effet du sort, pas le lanceur (adapter/saves.mjs, saveAdvantageAgainst).
+  // de l'effet du sort, pas le lanceur (adapter/rolls/saves.mjs, saveAdvantageAgainst).
   "protection-from-poison": ["poisoned"],
   // §302 : Fascination détournée (Traqueur des ténèbres 11) — « Avantage aux sauvegardes pour éviter ou faire cesser Charmé ou Effrayé ».
   "beguiling-twist": ["charmed", "frightened"] });

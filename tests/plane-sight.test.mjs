@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { etherealSightOf, seenAcrossPlanes } from "../module/scripts/adapter/plane.mjs";
+import { etherealSightOf, seenAcrossPlanes } from "../module/scripts/adapter/vision/plane.mjs";
 
-/** Un acteur réduit à ce que lit adapter/plane.mjs : ses sens et ses items. */
+/** Un acteur réduit à ce que lit adapter/vision/plane.mjs : ses sens et ses items. */
 const actorWith = (items, senses={ ranges: {}, units: "ft", special: "" }) => ({ system: { attributes: { senses } }, items });
 const feat = identifier => ({ type: "feat", name: identifier, system: { identifier } });
 const FACTORS = { ft: 1 };

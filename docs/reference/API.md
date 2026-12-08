@@ -12,7 +12,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.active` | _boolean_ |  |  |
 | `api.approach` | `(token, { cells, level=null, target=null, reachCells=1, seeing=false }={})` | `runtime/actions.mjs` | §39.1 : marche publique (`api.approach`), pour les modules qui veulent faire aller un token quelque part par le chemin du moteur — A*, portes ouvertes en chemin, attaques d'opportunité, budget du tour — sans qu'il conna… |
-| `api.drop` | `(token)` | `runtime/neighbours.mjs` | §180 : lâcher ce que la créature tient (comme l'ordre « Lâche » d'Injonction : au sol si un voisin en fait une pile, sinon déséquipé). Rend `{ items, pile, kept }` (adapter/orders.mjs `dropHeld`). |
+| `api.drop` | `(token)` | `runtime/neighbours.mjs` | §180 : lâcher ce que la créature tient (comme l'ordre « Lâche » d'Injonction : au sol si un voisin en fait une pile, sinon déséquipé). Rend `{ items, pile, kept }` (adapter/spells/orders.mjs `dropHeld`). |
 | `api.flee` | `(token, anchor, { extra=0, dryRun=false }={})` | `runtime/actions.mjs` | §180 : s'éloigner d'une menace (un voisin : la fuite d'un PNJ). « Aussi loin que le déplacement du tour le permet » — plus `extra` (la Vitesse : un Sprint pris d'abord) —, par l'A* du moteur et sa marche (attaques d'opp… |
 | `api.gap` | `(a, b)` | `dnd5e-combat.mjs` | §196 : l'écart de deux tokens en cases (3D, et son vide vertical), pour un voisin qui juge une allonge — null s'il ne se mesure pas. |
 | `api.level` | `()` | `runtime/levels.mjs` | Le niveau en vigueur sur ce client. |
@@ -23,7 +23,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.routes` | `()` | `runtime/router.mjs` | Qui écoute quoi, dans quel ordre : pour l'inspection (`api.routes()`). |
 | `api.save` | `(actor, { ability, dc, advantage=false, disadvantage=false, flavor=null }={})` | `runtime/neighbours.mjs` | §180 : une sauvegarde demandée à une créature hors d'une résolution (un voisin : le test de moral d'un PNJ), lancée sans fenêtre, visible dans le chat comme les sauvegardes des PNJ que le moteur lance. Rend `{ total, d2… |
 | `api.skippedRoutes` | `()` | `runtime/router.mjs` | Les inscriptions écartées par `withoutRoutes` : `[{ hook, label, feature }]`. |
-| `api.stopWalks` | `()` | `adapter/movement.mjs` | §102 : arrête toutes les marches du moteur lancées par ce client (chaque token, au prochain point de contrôle) ; ne rend rien. |
+| `api.stopWalks` | `()` | `adapter/movement/movement.mjs` | §102 : arrête toutes les marches du moteur lancées par ce client (chaque token, au prochain point de contrôle) ; ne rend rien. |
 | `api.unitFactors` | _valeur_ |  |  |
 
 ## `api.ammo`
@@ -31,7 +31,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.ammo.options` | `(item, activity=null)` | `dnd5e-combat.mjs` | Les munitions que l'arme peut tirer et celle que son prochain jet tirerait : `{ options, current, ask }`, ou null si elle n'en tire pas. |
-| `api.ammo.set` | `(item, ammoId)` | `adapter/ammo.mjs` | Retient une munition pour les prochaines attaques de l'arme (toutes ses activités d'attaque), et l'annonce (hook `dnd5e-combat.ammunition`, `(item, ammoId)`, sur chaque client par la mise à jour de l'item). @param {Item… |
+| `api.ammo.set` | `(item, ammoId)` | `adapter/attack/ammo.mjs` | Retient une munition pour les prochaines attaques de l'arme (toutes ses activités d'attaque), et l'annonce (hook `dnd5e-combat.ammunition`, `(item, ammoId)`, sur chaque client par la mise à jour de l'item). @param {Item… |
 
 ## `api.antimagic`
 
@@ -56,7 +56,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.basics.data` | `(kind)` | `adapter/basics.mjs` | Les données d'item d'une action de base, dans la langue de ce client. |
+| `api.basics.data` | `(kind)` | `adapter/turn/basics.mjs` | Les données d'item d'une action de base, dans la langue de ce client. |
 | `api.basics.take` | `(actor, kind)` | `runtime/neighbours.mjs` | §179 : faire prendre une action de base à une créature en combat (Foncer, Se désengager, Esquiver), comme son item le ferait : l'action dépensée et l'état du tour posé (déplacement doublé, pas d'attaque d'opportunité, E… |
 
 ## `api.budget`
@@ -111,10 +111,10 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
 | `api.content.builtin` | _données (1150 clés)_ |  |  |
 | `api.content.facts` | _liste (101)_ |  |  |
-| `api.content.identifierOf` | `(item)` | `adapter/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
-| `api.content.inspect` | `(actor)` | `adapter/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
-| `api.content.of` | `(item)` | `adapter/content.mjs` | L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part. `withoutDas`: the item is on the world's "without DAS" list — THE point where its passive rules are cut: no layer is read (NPC te… |
-| `api.content.reading` | `(item, { language=null }={})` | `adapter/reading.mjs` | What an item's text asks for, read now: the description (the original English a translation module kept, when there is one), the mechanics understood in it, and for each whether the item's data or a rule the engine alre… |
+| `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
+| `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
+| `api.content.of` | `(item)` | `adapter/content/content.mjs` | L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part. `withoutDas`: the item is on the world's "without DAS" list — THE point where its passive rules are cut: no layer is read (NPC te… |
+| `api.content.reading` | `(item, { language=null }={})` | `adapter/content/reading.mjs` | What an item's text asks for, read now: the description (the original English a translation module kept, when there is one), the mechanics understood in it, and for each whether the item's data or a rule the engine alre… |
 | `api.content.readStatBlock` | `(raw, { language=null }={})` | `core/text/statblock.mjs` | Reads a pasted stat block. @param {string} raw the pasted text (plain, Markdown or HTML) @param {{language?: string\|null}} [options] a hint ("en", "fr") used only when the text does not decide @returns {object} see the… |
 | `api.content.readsText` | `({ html="", identifier=null, name="", activities=[], effects=[] }={})` | `core/text/npc-feature.mjs` | @param {object} input @param {string} input.html the feature's description, as it will be on the item (its ENGLISH text: the layer reads English only) @param {string\|null} [input.identifier] the feature's identifier @pa… |
 | `api.content.readText` | `({ html=null, text=null, language=null, header=null, activities=[], effects=[], range=null, entry=null, recipes=RECIPES }={})` | `core/text/spell-text.mjs` | Read a text. @param {object} input @param {string} [input.html] an item's description (HTML, enrichers and all) — or @param {string} [input.text] a pasted text, with or without its header. @param {string} [input.languag… |
@@ -131,17 +131,17 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.recipes.version` | _number_ |  |  |
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
-| `api.content.set` | `(identifier, entry)` | `adapter/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
+| `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
 | `api.content.shipped` | _données (1150 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
-| `api.content.textFingerprint` | `(item)` | `adapter/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
+| `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
 | `api.content.validate` | `(entry)` | `runtime/content.mjs` | Les erreurs d'une entrée de contenu (`string[]`, vide = valide), contre le schéma `core/content/entry.mjs`. Ne change rien. |
 | `api.content.validateAliases` | `(aliases)` | `runtime/content.mjs` | §579: the errors of an alias table, the engine's own identifiers included: one it ships content for cannot be an alias. |
 | `api.content.validateSources` | `(sources)` | `core/content/entry.mjs` | §277 : les erreurs d'une table de sources `{ id de document: identifiant }` — les correspondances qu'un module enregistre avec sa table (`api.content.register(source, table, { sources })`) pour des items qui n'ont pas d… |
-| `api.content.verdict` | `(item)` | `adapter/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — what the engine handles for it in its own c… |
+| `api.content.verdict` | `(item)` | `adapter/content/verdict.mjs` | What the engine reads for an item, layer by layer: NPC feature text, enchantment, shipped content, each table another module registered, world override, the item's own flags — what the engine handles for it in its own c… |
 | `api.content.version` | _number_ |  |  |
-| `api.content.world` | `()` | `adapter/content.mjs` | La surcouche du monde : `{ identifiant: entrée }`, tenue par le MJ. Ne pas modifier l'objet rendu : il est partagé. |
+| `api.content.world` | `()` | `adapter/content/content.mjs` | La surcouche du monde : `{ identifiant: entrée }`, tenue par le MJ. Ne pas modifier l'objet rendu : il est partagé. |
 
 ## `api.correction`
 
@@ -239,8 +239,8 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.heroic.has` | `(actor)` | `adapter/heroic.mjs` | Le personnage joueur a-t-il l'Inspiration héroïque ? |
-| `api.heroic.mode` | `()` | `adapter/heroic.mjs` | Le réglage de ce client : « on », « failure » ou « off » (« on » s'il n'est pas lisible). |
+| `api.heroic.has` | `(actor)` | `adapter/rolls/heroic.mjs` | Le personnage joueur a-t-il l'Inspiration héroïque ? |
+| `api.heroic.mode` | `()` | `adapter/rolls/heroic.mjs` | Le réglage de ce client : « on », « failure » ou « off » (« on » s'il n'est pas lisible). |
 | `api.heroic.set` | `(actor, on)` | `dnd5e-combat.mjs` | MJ : donne (`on` vrai) ou retire l'Inspiration héroïque d'un personnage joueur, avec une carte de chat → vrai si elle a changé. |
 
 ## `api.mastery`
@@ -431,9 +431,9 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.nonLethal.get` | `(actor)` | `adapter/knockout.mjs` | Les coups de cet acteur sont-ils non létaux ? |
-| `api.nonLethal.knockedOut` | `(actor)` | `adapter/knockout.mjs` | La créature est-elle assommée (Inconsciente à 1 PV par un coup non létal) ? |
-| `api.nonLethal.set` | `(actor, on)` | `adapter/knockout.mjs` | Active ou coupe les coups non létaux de cet acteur. |
+| `api.nonLethal.get` | `(actor)` | `adapter/health/knockout.mjs` | Les coups de cet acteur sont-ils non létaux ? |
+| `api.nonLethal.knockedOut` | `(actor)` | `adapter/health/knockout.mjs` | La créature est-elle assommée (Inconsciente à 1 PV par un coup non létal) ? |
+| `api.nonLethal.set` | `(actor, on)` | `adapter/health/knockout.mjs` | Active ou coupe les coups non létaux de cet acteur. |
 
 ## `api.perf`
 
@@ -488,7 +488,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.scrolls.spellOf` | `(item)` | `adapter/scrolls.mjs` | Le sort d'un parchemin `{ identifier, level, school }`, ou null (pas un parchemin, ou sort introuvable). Un parchemin fait depuis un compendium (`createScrollFromCompendiumSpell`, documents/item.mjs) ne recopie pas le s… |
+| `api.scrolls.spellOf` | `(item)` | `adapter/items/scrolls.mjs` | Le sort d'un parchemin `{ identifier, level, school }`, ou null (pas un parchemin, ou sort introuvable). Un parchemin fait depuis un compendium (`createScrollFromCompendiumSpell`, documents/item.mjs) ne recopie pas le s… |
 
 ## `api.settings`
 
@@ -502,10 +502,10 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.sneak.check` | `()` | `runtime/stealth.mjs` | Règles `bg3` : juge tout de suite la scène affichée (qui entre dans la vue de qui, tests de Discrétion, repérages). À lancer chez le MJ actif. |
-| `api.sneak.is` | `(token)` | `adapter/stealth.mjs` | Le token (ou l'acteur) est-il caché ? |
+| `api.sneak.is` | `(token)` | `adapter/vision/stealth.mjs` | Le token (ou l'acteur) est-il caché ? |
 | `api.sneak.rules` | `()` | `runtime/stealth.mjs` | Les règles de furtivité du monde (réglage `stealthRules`) : `"2024"`, `"bg3"` ou `"off"` (non gérée, issue #65). |
 | `api.sneak.set` | `(token, on=undefined)` | `runtime/stealth.mjs` | Se cacher ou ne plus l'être (`on` absent : basculer). |
-| `api.sneak.spottedBy` | `(token)` | `adapter/stealth.mjs` | Les tokens qui ont repéré ce token caché (ids, règles BG3). |
+| `api.sneak.spottedBy` | `(token)` | `adapter/vision/stealth.mjs` | Les tokens qui ont repéré ce token caché (ids, règles BG3). |
 | `api.sneak.toggle` | `(token)` | `runtime/stealth.mjs` | Bascule l'action Furtivité du token (caché ↔ visible), comme le raccourci Alt+C → `{ hidden, … }` (le résultat de `set`). |
 
 ## `api.statuses`
@@ -513,8 +513,8 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.statuses.effectId` | `(id)` | `core/effects/statuses.mjs` | dnd5e's static effect id for a status (dnd5e.mjs `staticID`): "dnd5e" + id, cut or padded with "0" to 16 characters. |
-| `api.statuses.effects` | `()` | `adapter/statuses.mjs` | The keys of dnd5e's `conditionEffects` a status can join ("noMovement", "attackDisadvantage"…). |
-| `api.statuses.isReserved` | `(id)` | `adapter/statuses.mjs` | Is this id a status of dnd5e, of Foundry or of the engine — anything this file did not write itself? |
+| `api.statuses.effects` | `()` | `adapter/effects/statuses.mjs` | The keys of dnd5e's `conditionEffects` a status can join ("noMovement", "attackDisadvantage"…). |
+| `api.statuses.isReserved` | `(id)` | `adapter/effects/statuses.mjs` | Is this id a status of dnd5e, of Foundry or of the engine — anything this file did not write itself? |
 | `api.statuses.kinds` | _liste (2)_ |  |  |
 | `api.statuses.list` | `()` | `runtime/statuses.mjs` | The declared statuses, in registration order: each definition with its `source`, where dnd5e holds it (`placement`), its effect id (`effectId`), and `inForce` (false: another source registered the same id later). |
 | `api.statuses.register` | `(source, definitions)` | `runtime/statuses.mjs` | Registers the statuses of a module (see the file header). Registering a source again replaces what it declared. @param {string} source The id of the module that brings them. @param {object[]\|Record<string, object>} defi… |
@@ -562,16 +562,16 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.toggleLight` | `(item, on=null, options={})` | `ui/api.mjs` | §121 : allume ou éteint une source portée (item ou uuid ; `on` absent : l'inverse), sur le client du porteur → `{ changed, lit?, left?, refilled?, reason? }`. |
 | `api.ui.tokenMenu` | `(target)` | `ui/pointer-menu.mjs` | §41.4 : les entrées du menu contextuel d'un token, pour une interface qui veut les offrir ailleurs que sur le canevas (le portrait du Groupe de Darsh UI DnD5) : ce que le token en main (le seul contrôlé, à soi) peut fai… |
 | `api.ui.usages` | `()` | `runtime/lifecycle.mjs` | The uses open on this client: `[{ id, kind, activity, item, actor, token, since }]` (uuids). |
-| `api.ui.wards` | `(actor)` | `ui/api.mjs` | §108 : les réserves qui absorbent les dégâts de cet acteur, actives (Égide arcanique créée depuis le dernier repos long) : points restants et maximum (les utilisations de l'item, adapter/absorb.mjs). Vide sans réserve a… |
+| `api.ui.wards` | `(actor)` | `ui/api.mjs` | §108 : les réserves qui absorbent les dégâts de cet acteur, actives (Égide arcanique créée depuis le dernier repos long) : points restants et maximum (les utilisations de l'item, adapter/damage/absorb.mjs). Vide sans ré… |
 
 ## `api.vanilla`
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.vanilla.add` | `(subjects, { announce: tell=true }={})` | `runtime/vanilla.mjs` | Puts items on the world's "without DAS" list: from now on every item read under these identifiers is used by dnd5e alone and the engine reads no rule for it. GM only. @param {Item\|string\|Array<Item\|string>} subjects Ite… |
-| `api.vanilla.is` | `(x)` | `adapter/vanilla-state.mjs` | Ce document, ces données ou cette configuration viennent-ils d'une action lancée sans DAS ? Suit les liens de dnd5e vers la carte d'origine ou la concentration (un niveau, pas de chaîne). |
-| `api.vanilla.list` | `()` | `adapter/vanilla-list.mjs` | The listed identifiers, sorted. |
-| `api.vanilla.listed` | `(subject)` | `adapter/content.mjs` | Whether an item (or an identifier) is on the world's "without DAS" list (adapter/vanilla-list.mjs): always used by dnd5e alone, no rule read. By identifier, the one `identifierOf` reads the item under (alias followed, a… |
+| `api.vanilla.is` | `(x)` | `adapter/table/vanilla-state.mjs` | Ce document, ces données ou cette configuration viennent-ils d'une action lancée sans DAS ? Suit les liens de dnd5e vers la carte d'origine ou la concentration (un niveau, pas de chaîne). |
+| `api.vanilla.list` | `()` | `adapter/content/vanilla-list.mjs` | The listed identifiers, sorted. |
+| `api.vanilla.listed` | `(subject)` | `adapter/content/content.mjs` | Whether an item (or an identifier) is on the world's "without DAS" list (adapter/content/vanilla-list.mjs): always used by dnd5e alone, no rule read. By identifier, the one `identifierOf` reads the item under (alias fol… |
 | `api.vanilla.remove` | `(subjects, { announce: tell=true }={})` | `runtime/vanilla.mjs` | Takes items off the world's "without DAS" list: DAS automates them again. GM only. @param {Item\|string\|Array<Item\|string>} subjects Items, or dnd5e identifiers. @param {object} [options] @param {boolean} [options.announ… |
 | `api.vanilla.use` | `(subject, { event=null }={})` | `runtime/vanilla.mjs` | Utilise un objet ou une activité par dnd5e seul (§395). Un objet à plusieurs activités ouvre le choix de dnd5e. @param {Item\|object} subject Item5e ou activité. @param {object} [options] @param {Event} [options.event] L… |
 
@@ -590,7 +590,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.waits.force` | `(id)` | `dnd5e-combat.mjs` | MJ : force l'attente `id` (le client du joueur résout ses fenêtres comme au bout du délai) → vrai si l'attente existait ; faux pour un joueur. |
-| `api.waits.list` | `()` | `adapter/player-wait.mjs` | Les attentes en cours, la plus ancienne d'abord. |
+| `api.waits.list` | `()` | `adapter/table/player-wait.mjs` | Les attentes en cours, la plus ancienne d'abord. |
 | `api.waits.open` | `()` | `ui/player-waits.mjs` | Ouvre (ou ramène devant) le panneau « File du MJ », MJ seulement. |
 
 ## `api.welcome`

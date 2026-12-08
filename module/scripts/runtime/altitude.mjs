@@ -1,7 +1,7 @@
 /**
  * Modes de déplacement et élévation (SPEC §17.4, demande de l'utilisateur du 2026-09-26) : marcher et ramper au sol,
  * voler à 5 ft au moins au-dessus, fouir à 5 ft au moins dessous. Le sol : la Surface qui arrête le déplacement sous le
- * token, sinon la base de son niveau (adapter/altitude.mjs).
+ * token, sinon la base de son niveau (adapter/movement/altitude.mjs).
  *
  *  - Chaque déplacement (glisser, clavier, clic au sol, champ d'élévation du HUD) est aligné AVANT de partir : ses points
  *    reçoivent l'élévation de leur mode (`alignPath`, core/movement/altitude.mjs). `preMoveToken` est synchrone et ses points de
@@ -24,13 +24,13 @@
 import { MODULE_ID } from "../constants.mjs";
 import { placementOf, alignPath, modeShift, coherentElevation, speedFor, flightChoice } from "../core/movement/altitude.mjs";
 import { climbSystemOn } from "../core/movement/climb-system.mjs";
-import { walkOptions, continuedFlags } from "../adapter/movement.mjs";
-import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effectiveMode, grantSpeedFor, revokeSpeedsBut, grantedSpeedEffects, isAirborne, speedsOf } from "../adapter/altitude.mjs";
-import { pilotOf, isIntangible } from "../adapter/pilot.mjs";
+import { walkOptions, continuedFlags } from "../adapter/movement/movement.mjs";
+import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effectiveMode, grantSpeedFor, revokeSpeedsBut, grantedSpeedEffects, isAirborne, speedsOf } from "../adapter/movement/altitude.mjs";
+import { pilotOf, isIntangible } from "../adapter/summons/pilot.mjs";
 import { route } from "./router.mjs";
 import { loc, log, notice } from "./shared.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
-import { isEthereal } from "../adapter/plane.mjs";
+import { isEthereal } from "../adapter/vision/plane.mjs";
 
 export const ALTITUDE_SETTING = "altitude";
 

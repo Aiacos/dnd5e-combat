@@ -8,32 +8,32 @@
  * canevas (murs, polygones des régions).
  */
 
-import { playerWaits } from "../adapter/player-wait.mjs";
-import { awaitingList } from "../adapter/awaiting.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
+import { playerWaits } from "../adapter/table/player-wait.mjs";
+import { awaitingList } from "../adapter/table/awaiting.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
 import { hamperedBy } from "./reactions.mjs";
-import { scrollReadingFor, scrollReadOf } from "../adapter/scrolls.mjs";
+import { scrollReadingFor, scrollReadOf } from "../adapter/items/scrolls.mjs";
 import { forceWait } from "./player-waits.mjs";
 import { queue, forceLine, rollBlocked, answerLine } from "./gm-queue.mjs";
-import { pickCandidates, upgradeOf } from "../adapter/pick-targets.mjs";
+import { pickCandidates, upgradeOf } from "../adapter/areas/pick-targets.mjs";
 import { castOnPicked } from "./pick-targets.mjs";
 import { clockState } from "./clock.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { COMBAT_ENDED_HOOK, CREATURE_DEFEATED_HOOK } from "./combat-outcome.mjs";
 import { perfApi } from "./perf.mjs";
-import { reports as itemReports } from "../adapter/automation.mjs";
-import { rollDamageFor } from "../adapter/messages.mjs";
+import { reports as itemReports } from "../adapter/content/automation.mjs";
+import { rollDamageFor } from "../adapter/engine/messages.mjs";
 import { reportsText } from "../core/content/automation.mjs";
-import { identifierOf, contentOf } from "../adapter/content.mjs";
+import { identifierOf, contentOf } from "../adapter/content/content.mjs";
 import { animationState } from "./animations.mjs";
-import { carriedLightState } from "../adapter/lights.mjs";
+import { carriedLightState } from "../adapter/vision/lights.mjs";
 import { toggleCarriedLight, toggleHood } from "./lights.mjs";
 import { listBackups as diagBackups, repairTasks, restore as diagRestore, scanWorld } from "./diagnostic/index.mjs";
 import { gmOnly, windows, viewedToken } from "./testing-shared.mjs";
 import { exportSettings, previewImport, applyImport, transferModules } from "./settings-transfer.mjs";
 import { blockerFor, tellGM } from "./summon-permissions.mjs";
 import { debugThrow, debugReport, debugClear, debugVerbose, connectionTest } from "./testing-debug.mjs";
-import { barrierBetween } from "../adapter/barriers.mjs";
+import { barrierBetween } from "../adapter/areas/barriers.mjs";
 import { climbEntries } from "./climb.mjs";
 import { atCostCandidates, dismissAtCost, offerAtCost, offerOnMessage, offerOnRow, rowCandidate, nativeCandidate } from "./success-at-cost.mjs";
 import { groupRollView } from "./group-roll.mjs";
@@ -77,7 +77,7 @@ function reports() {
 /**
  * Le clic sur « Dégâts » ou « Soins » d'une carte d'utilisation dont le moteur attend le jet de l'auteur (soins, dégâts
  * laissés au système) : ce que le connecteur ne fait pas seul (il ne lance que les attaques). Même chemin que le moteur
- * (adapter/messages.mjs, `rollDamageFor`) : le jet est rattaché à la carte, sur les cibles de la résolution.
+ * (adapter/engine/messages.mjs, `rollDamageFor`) : le jet est rattaché à la carte, sur les cibles de la résolution.
  */
 async function rollCard({ messageId }) {
   gmOnly();

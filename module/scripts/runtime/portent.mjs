@@ -1,10 +1,10 @@
 /**
  * §36 : Présage du Devin. Les jets notés sont lancés au Repos long ; la question « remplacer ce d20 ? » est posée par la porte des
- * attaques (runtime/gates.mjs) et par la demande de sauvegardes (adapter/saves.mjs) ; le jet borné par runtime/conditions.mjs et
- * adapter/saves.mjs. Ici : le Repos long, et la requête à laquelle répond le client du devin.
+ * attaques (runtime/gates.mjs) et par la demande de sauvegardes (adapter/rolls/saves.mjs) ; le jet borné par runtime/conditions.mjs et
+ * adapter/rolls/saves.mjs. Ici : le Repos long, et la requête à laquelle répond le client du devin.
  */
 
-import { PORTENT_QUERY, PORTENT_SETTING, handlePortentQuery, portentDice, rollPortent } from "../adapter/portent.mjs";
+import { PORTENT_QUERY, PORTENT_SETTING, handlePortentQuery, portentDice, rollPortent } from "../adapter/characters/portent.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";

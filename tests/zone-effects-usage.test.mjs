@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { readUsage } from "../module/scripts/adapter/usage.mjs";
+import { readUsage } from "../module/scripts/adapter/engine/usage.mjs";
 
 // §226 : les effets d'un item `zoneEffects` sont portés par sa zone (comportement `applyActiveEffect` du cœur) — l'utilisation ne les
 // pose jamais sur les cibles, quel que soit le type de l'activité. Exemples synthétiques, sans Foundry : `identifier` d'un sort livré

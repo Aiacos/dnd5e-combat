@@ -1,7 +1,7 @@
 /**
  * Effets exclusifs livrés avec le module (SPEC §7, étape `choice`) : l'activité porte plusieurs
  * effets dont la règle n'en fait appliquer qu'UN, au choix de l'auteur. Le moteur le lui demande
- * (adapter/choices.mjs) avant d'appliquer, au lieu de tout poser comme le fait un plan d'utilitaire.
+ * (adapter/engine/choices.mjs) avant d'appliquer, au lieu de tout poser comme le fait un plan d'utilitaire.
  * Un item peut déclarer le sien dans `flags["dnd5e-combat"].choice`.
  *
  *   { effects: "one", prompt?: <texte> }   — `prompt` : question affichée, à défaut la question générique.

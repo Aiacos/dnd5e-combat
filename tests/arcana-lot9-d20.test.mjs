@@ -178,8 +178,8 @@ describe("Potion of Tirelessness: the consumable's identifier kept on its effect
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
     globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
-    await import("../module/scripts/adapter/running-water.mjs");
-    ({ factsFor, stampOriginIdentifier } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");
+    ({ factsFor, stampOriginIdentifier } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
 
   const drinker = { uuid: "Actor.drinker", name: "Drinker", appliedEffects: [], effects: [], items: [] };

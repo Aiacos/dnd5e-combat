@@ -171,7 +171,7 @@ export const SPELL_RULES = Object.freeze({
   // « tant que le sort dure, vous pouvez refaire l’attaque à chacun de vos tours par une action Magie » : la relance sans emplacement (content/bursts.mjs).
   "vampiric-touch": { lifesteal: { damageType: "necrotic", fraction: 0.5 } },
   // §73 : Protection contre la mort (niveau 4) — « la première fois que la cible devrait tomber à 0 PV, elle tombe à 1 PV, et le sort
-  // prend fin » (adapter/ward.mjs). L'effet qui tuerait sur le coup sans dégâts : au MJ.
+  // prend fin » (adapter/health/ward.mjs). L'effet qui tuerait sur le coup sans dégâts : au MJ.
   "death-ward": { wardsAtZero: true },
   // §303 : Aide — les PV maximum relevés avant le soin des PV actuels.
   "aid": { effectsFirst: true },
@@ -503,7 +503,7 @@ export const SPELL_RULES = Object.freeze({
   // Petite hutte (SRD 5.2) : « les sorts de niveau 3 ou moins ne peuvent pas être lancés à travers elle, et les effets de tels
   // sorts ne peuvent pas s'y étendre » — le même `globe`, au niveau 3. Le sort n'a ni concentration ni effet dans la donnée : une
   // marque créée, reliée à l'activité et posée sur le lanceur (`ranges` : sur soi) tient le globe, pour la durée du sort.
-  // Discord 2026-12-06 (Buck): the mark also holds the Emanation (adapter/held-areas.mjs) — removing one removes the other. "The spell
+  // Discord 2026-12-06 (Buck): the mark also holds the Emanation (adapter/areas/held-areas.mjs) — removing one removes the other. "The spell
   // ends early if you leave the Emanation or if you cast it again": `leavesArea`, `reused`.
   "tiny-hut": { globe: { radius: 10, units: "ft", maxLevel: 3 }, ranges: { dnd5eactivity000: { units: "self" } },
     endsWhen: { leavesArea: true, reused: true },
@@ -621,7 +621,7 @@ export const SPELL_RULES = Object.freeze({
   "maze": { checkPoses: true, banishes: ["y7cYsJ0DCzXt4Tvy"], actionEnds: { y7cYsJ0DCzXt4Tvy: { by: "bearer", roll: "check", spell: true, turnStart: true } } },
   "antimagic-field": { globe: { radius: 10, units: "ft", maxLevel: 9, everywhere: true } },
   // §459 : le Manuel 3.0.0 a perdu l'effet « Antilife Shell » que son activité pose (le SRD 6.1 l'a : marque d'une heure sur le lanceur) —
-  // recréé ; la barrière tient aussi par la concentration (adapter/barriers.mjs, tout effet venu du sort).
+  // recréé ; la barrière tient aussi par la concentration (adapter/areas/barriers.mjs, tout effet venu du sort).
   "antilife-shell": { barrier: { radius: 10, units: "ft", exceptTypes: ["construct", "undead"] },
     dataFixes: [{ effect: "IrE5td3goSQtcc0U", create: { name: "Antilife Shell", type: "base", transfer: false, disabled: false, statuses: [],
       img: "icons/magic/control/silhouette-hold-beam-blue.webp", duration: { value: 3600, units: "seconds", expiry: "turnStart" },

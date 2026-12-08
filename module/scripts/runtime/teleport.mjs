@@ -4,12 +4,12 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { distanceBetween, tokenCenter } from "../adapter/turn.mjs";
-import { lengthIn } from "../adapter/units.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { cellUnder } from "../adapter/movement.mjs";
-import { canSeePoint, isVisionAvailable } from "../adapter/vision.mjs";
-import { lightAt, lightOnToken } from "../adapter/illumination.mjs";
+import { distanceBetween, tokenCenter } from "../adapter/turn/turn.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { cellUnder } from "../adapter/movement/movement.mjs";
+import { canSeePoint, isVisionAvailable } from "../adapter/vision/vision.mjs";
+import { lightAt, lightOnToken } from "../adapter/vision/illumination.mjs";
 import { LIGHT } from "../core/vision/illumination.mjs";
 import { teleportReach } from "../core/movement/movement.mjs";
 import { afterTeleportOptions } from "./teleport-options.mjs";
@@ -17,11 +17,11 @@ import { carryPassengers, choosePassengers } from "./passengers.mjs";
 import { loc, notice, log } from "./shared.mjs";
 import { askAnyway } from "./turn.mjs";
 import { occupiedAt } from "./actions.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
-import { whileAwaiting } from "../adapter/awaiting.mjs";
-import { antimagicAround, antimagicGlobeAt } from "../adapter/barriers.mjs";
-import { antimagicRegionAt } from "../adapter/antimagic.mjs";
-import { placeArrivalArea } from "../adapter/self-area.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
+import { whileAwaiting } from "../adapter/table/awaiting.mjs";
+import { antimagicAround, antimagicGlobeAt } from "../adapter/areas/barriers.mjs";
+import { antimagicRegionAt } from "../adapter/spells/antimagic.mjs";
+import { placeArrivalArea } from "../adapter/areas/self-area.mjs";
 
 /* -------------------------------------------- */
 /*  Téléportation (§16.10)                      */

@@ -7,8 +7,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { freeCastApplies, freeCastHeld } from "../core/characters/free-cast.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { currentTurnKey } from "../adapter/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { currentTurnKey } from "../adapter/turn/turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
 

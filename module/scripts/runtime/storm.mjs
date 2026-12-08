@@ -1,5 +1,5 @@
 /**
- * §70 : l'orage d'Appel de la foudre — les intentions (adapter/storm.mjs fait les écritures, ui/pointer.mjs la visée).
+ * §70 : l'orage d'Appel de la foudre — les intentions (adapter/spells/storm.mjs fait les écritures, ui/pointer.mjs la visée).
  *
  *  - `dressStorm` : le nuage que dnd5e vient de poser est habillé en orage, « déjà là » noté (+1d10) ;
  *  - `strike` : l'éclair est posé au point visé, ramené sous le nuage ;
@@ -10,7 +10,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { stormOf, cloudOf, cloudCircle, dressCloud, placeBolt, isBoltRegion } from "../adapter/storm.mjs";
+import { stormOf, cloudOf, cloudCircle, dressCloud, placeBolt, isBoltRegion } from "../adapter/spells/storm.mjs";
 import { clampToCircle } from "../core/spells/storm.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";

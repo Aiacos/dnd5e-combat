@@ -163,7 +163,7 @@ describe("text reader: one status per rule sentence", () => {
     expect(errors).toEqual([]);
     expect(entry.targets).toEqual({ types: ["humanoid", "plant"], unaffectedIf: { any: [{ "target.creatureType": "undead" }, { "target.creatureType": "construct" }] } });
     expect(entry.trace).toBe(true);
-    const source = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
     const facts = Object.fromEntries(Array.from(source.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => [m[1], true]));
     expect(validateEntry(entry, { facts })).toEqual([]);
     expect(RECIPES.unaffectedTypes.unique).toBe(true);

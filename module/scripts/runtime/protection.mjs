@@ -2,11 +2,11 @@
  * O9h (§363) : une barrière qui tombe quand son porteur va au contact (`barrier.endsOnContact` — Parchemin de protection : « si vous
  * vous déplacez de telle sorte qu'une créature du type choisi se retrouve dans la zone, l'effet prend fin »). MJ actif, après chaque
  * déplacement d'un token : ses émanations qui contiennent maintenant une créature qu'elles arrêtent tombent (les effets de l'objet sur
- * lui). Le reste de la barrière (entrer, affecter l'intérieur) : adapter/barriers.mjs.
+ * lui). Le reste de la barrière (entrer, affecter l'intérieur) : adapter/areas/barriers.mjs.
  */
 
-import { breachedBarriers } from "../adapter/barriers.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
+import { breachedBarriers } from "../adapter/areas/barriers.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice } from "./shared.mjs";

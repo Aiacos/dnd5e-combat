@@ -6,7 +6,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { countOfUse, formulaForCount } from "../core/damage/damage-by-count.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

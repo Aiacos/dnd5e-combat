@@ -1,7 +1,7 @@
-/** §474 : l'Égide arcanique de DDB Importer absorbait une seconde fois — ses automatismes coupés (adapter/interop.mjs), sur un faux monde. */
+/** §474 : l'Égide arcanique de DDB Importer absorbait une seconde fois — ses automatismes coupés (adapter/support/interop.mjs), sur un faux monde. */
 import { describe, it, expect, afterEach } from "vitest";
 
-const { foreignEnhancers, disarmForeignEnhancers } = await import("../module/scripts/adapter/interop.mjs");
+const { foreignEnhancers, disarmForeignEnhancers } = await import("../module/scripts/adapter/support/interop.mjs");
 
 const KEYS = ["allow-arcane-ward-enhancer", "allow-warding-bond-enhancer"];
 

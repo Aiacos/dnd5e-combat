@@ -12,13 +12,13 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { breakMoments, effectBreakMoments, presentAtSaveStart } from "../core/effects/conditions.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originActivityIdOf, originActorOf, originItemOf } from "../adapter/facts.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originActivityIdOf, originActorOf, originItemOf } from "../adapter/engine/facts.mjs";
 import { originBreaks } from "../core/effects/endings.mjs";
-import { tokenOnViewedScene } from "../adapter/vision.mjs";
+import { tokenOnViewedScene } from "../adapter/vision/vision.mjs";
 import { route } from "./router.mjs";
 import { log, notice } from "./shared.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
 
 /**
  * Full pass 2026-12-05: removes the effects still on the actor and returns those it removed. Two endings can take the same effect at
@@ -62,7 +62,7 @@ async function breakEffects(actor, moments, exceptItem=null, { present=null }={}
  * §366 : `breaksOnOrigin` — sur le MJ actif, à chaque carte d'attaque, de dégâts (pas de soins) ou d'utilisation à sauvegarde : les
  * effets que l'auteur de la carte a posés (par un autre item) et dont l'item déclare ce moment tombent, sur toute créature de la scène.
  * `against: "bearer"`: only on the creature the card aims at; the author is the effect's chosen origin when there is one
- * (`chosenOrigin`, adapter/facts.mjs `originActorOf`).
+ * (`chosenOrigin`, adapter/engine/facts.mjs `originActorOf`).
  */
 async function breakOnOrigin(message) {
   let moment = null;

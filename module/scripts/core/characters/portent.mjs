@@ -5,7 +5,7 @@
  * Présage supérieur (14) : trois d20.
  *
  * L'état tenu sur le devin : { rolls: number[], turn: string|null } — `turn` : le tour de jeu où il a servi (« combat.round.turn »,
- * adapter/turn.mjs), null hors combat (hors combat, pas de limite).
+ * adapter/turn/turn.mjs), null hors combat (hors combat, pas de limite).
  *
  * Fonctions pures, aucune dépendance à Foundry.
  */

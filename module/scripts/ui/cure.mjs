@@ -4,8 +4,8 @@
  */
 
 import { curable } from "../core/effects/conditions.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
 import { cureStatus } from "../runtime/cure.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, notice, logQuiet } from "../runtime/shared.mjs";

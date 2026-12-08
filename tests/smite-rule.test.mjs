@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { smiteRuleOf } from "../module/scripts/adapter/smite.mjs";
+import { smiteRuleOf } from "../module/scripts/adapter/characters/smite.mjs";
 
 /** Une collection d'activités à la Foundry : get / find. */
 const coll = list => ({ get: id => list.find(a => a.id === id), find: f => list.find(f) });

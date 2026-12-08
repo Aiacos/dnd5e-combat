@@ -3,15 +3,15 @@
  *
  *  - Sur le client de l'auteur, au jet de dégâts d'une attaque (`dnd5e.preRollDamageV2`) : si l'Attaque sournoise s'applique
  *    (core/characters/sneak.mjs : arme de Finesse ou à distance, Avantage ou allié à 1,50 m de la cible sans Désavantage, une fois par tour),
- *    ses dés s'ajoutent au jet, du type de l'arme — moins ceux des Frappes rusées choisies juste avant (adapter/messages.mjs,
+ *    ses dés s'ajoutent au jet, du type de l'arme — moins ceux des Frappes rusées choisies juste avant (adapter/engine/messages.mjs,
  *    `rollDamageForAttack`) —, avec les parts de plus (Assassinat au premier round). Le critique les double comme les autres.
  *    Le jet porte `flags["dnd5e-combat"].sneak` : l'item, les dés lancés, les Frappes choisies, la cible.
  *  - Sur le MJ actif, une fois l'attaque résolue et ses dégâts appliqués (`dnd5e-combat.resolution`) : chaque Frappe rusée
  *    « a lieu aussitôt après que les dégâts de l'attaque ont été infligés » — sa sauvegarde joue sur la cible (Poison,
- *    Croc-en-jambe, Hébétement, Assommer, Aveugler : adapter/areas.mjs, `strikeAgainst`), ou Repli ouvre à l'auteur un
+ *    Croc-en-jambe, Hébétement, Assommer, Aveugler : adapter/areas/areas.mjs, `strikeAgainst`), ou Repli ouvre à l'auteur un
  *    déplacement de la moitié de sa Vitesse sans attaque d'opportunité.
  *  - §223 (#16) : réglage de monde « Attaque sournoise : automatique / demander ». En mode « demander », l'auteur décide sur ce coup
- *    dans la fenêtre des Frappes rusées (adapter/sneak.mjs, `askHitOptions`) ; refusée, elle reste disponible pour un autre coup du tour.
+ *    dans la fenêtre des Frappes rusées (adapter/characters/sneak.mjs, `askHitOptions`) ; refusée, elle reste disponible pour un autre coup du tour.
  *    L'activité de dégâts de l'item (« Soi-même » dans les données du Manuel des joueurs : elle frappait le roublard) ne se lance plus :
  *    elle dit que l'Attaque sournoise viendra au prochain coup éligible et, en mode « demander », la réserve pour ce coup (sans question).
  * Limite : un jet de dégâts lancé hors du moteur (bouton de la carte) a l'Attaque sournoise, sans question de Frappe rusée.
@@ -21,12 +21,12 @@ import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { settleStrikes, affordableStrikes } from "../core/characters/sneak.mjs";
 import { sneakAttackFor, attackMessageFor, markSneakSpent, sneakBonusesOf, strikeOptionsOf, strikeMaxOf, sneakItemOf, sneakSpent, sneakMode,
-  armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES } from "../adapter/sneak.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { strikeAgainst } from "../adapter/areas.mjs";
-import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+  armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES } from "../adapter/characters/sneak.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { strikeAgainst } from "../adapter/areas/areas.mjs";
+import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice, logQuiet } from "./shared.mjs";

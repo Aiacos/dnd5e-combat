@@ -1,6 +1,6 @@
 /**
  * §212 : En feu (danger « Burning », règles 2024) et propagation des flammes.
- *  - Une créature en feu (l'état `burning` de dnd5e, ou un effet que son item déclare tel : adapter/burning.mjs) subit 1d4 dégâts de
+ *  - Une créature en feu (l'état `burning` de dnd5e, ou un effet que son item déclare tel : adapter/effects/burning.mjs) subit 1d4 dégâts de
  *    feu au début de chacun de ses tours (MJ actif, en combat). Par une action, elle éteint les flammes en se jetant À terre et en se
  *    roulant au sol (entrée « Éteindre les flammes » du menu de son propre token). Le feu arrosé, l'immersion, l'étouffement : au MJ
  *    (décocher l'état dans le HUD).
@@ -12,11 +12,11 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { BURNING, BURN_DAMAGE, burningEffectsOf, isBurning, isBurningEffect, fireImmune } from "../adapter/burning.mjs";
-import { isInside } from "../adapter/areas.mjs";
-import { setStatus } from "../adapter/conditions.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { BURNING, BURN_DAMAGE, burningEffectsOf, isBurning, isBurningEffect, fireImmune } from "../adapter/effects/burning.mjs";
+import { isInside } from "../adapter/areas/areas.mjs";
+import { setStatus } from "../adapter/effects/conditions.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { unlitZones, igniteViaGM } from "./flammable.mjs";
 import { payAction } from "./action-end.mjs";
 import { enqueue } from "./queue.mjs";

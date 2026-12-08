@@ -2,7 +2,7 @@
  * §123-§124 : relevé des activités du Manuel des joueurs à portée « personnelle » qui visent pourtant une autre créature (sans
  * zone) — un défaut de données qui, sans règle du moteur, soignait le lanceur ou partait sans cible. Lit une COPIE des bases
  * LevelDB du module premium (Foundry les verrouille), n'écrit rien ; donne pour chaque activité son activation, si le moteur a une
- * règle pour l'objet, et ce que `rangeUnitsOf` (adapter/content.mjs) en fait.
+ * règle pour l'objet, et ce que `rangeUnitsOf` (adapter/content/content.mjs) en fait.
  *   node tools/releve-portee-personnelle.mjs "F:/Foundry V14/Data/modules/dnd-players-handbook/packs"
  */
 import { cpSync, mkdirSync, rmSync, readdirSync, mkdtempSync } from "node:fs";

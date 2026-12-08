@@ -187,7 +187,7 @@ export default {
     if ( spellId ) ctx.restore(() => script(`await game.actors.get(A.actorId)?.items.get(A.spellId)?.delete(); return true;`, { actorId: saved.actorId, spellId }));
     const hands = await script(`
       const pause = ms => new Promise(r => setTimeout(r, ms));
-      const H = await import("/modules/dnd5e-combat/scripts/adapter/hands.mjs");
+      const H = await import("/modules/dnd5e-combat/scripts/adapter/spells/hands.mjs");
       const bar = game.modules.get("${UI_ID}").api.bar;
       const actor = bar.actor;
       const ref = "Item." + A.pairId;

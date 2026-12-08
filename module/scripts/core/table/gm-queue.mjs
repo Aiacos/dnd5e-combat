@@ -6,11 +6,11 @@
  *
  * Deux sources se recoupent : le tableau des attentes diffusé par chaque client (core/table/awaiting.mjs — toute fenêtre de réaction, de choix
  * ou de jet, où qu'elle soit ouverte, sans dire ce qu'elle demande) et les questions que ce client a posées à un joueur
- * (adapter/player-wait.mjs — elles disent quoi, mais n'existent que chez celui qui les pose). La file garde une ligne par fenêtre et lui
+ * (adapter/table/player-wait.mjs — elles disent quoi, mais n'existent que chez celui qui les pose). La file garde une ligne par fenêtre et lui
  * donne le libellé de la question quand il y en a une.
  *
  * §422 : deux précisions que seul ce client connaît.
- *  - `prompts` : les fenêtres ouvertes sur ce poste (adapter/dialogs.mjs) — leur texte et leurs boutons, pour que le MJ réponde depuis la
+ *  - `prompts` : les fenêtres ouvertes sur ce poste (adapter/table/dialogs.mjs) — leur texte et leurs boutons, pour que le MJ réponde depuis la
  *    file à ce que le moteur lui demande (`prompt` sur la ligne de `mine`) ;
  *  - `groupRolls` : les jets demandés encore attendus (§242). §423 : une demande de jets a déjà sa fenêtre de suivi (« Jets en cours »),
  *    avec une carte par personnage ; la file n'en répète pas le détail — UNE ligne par demande (`source: "group"`), qui dit le test et

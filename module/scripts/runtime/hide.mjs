@@ -1,6 +1,6 @@
 /**
  * Furtivité (Hide, SPEC §15.2, §185), sur le client de celui qui se cache. Un seul état « caché » (décision de l'utilisateur,
- * 2026-10-14 : l'action et le mode furtif ne font plus qu'un) — l'effet de Furtivité, invisible pour les ennemis seuls (adapter/stealth.mjs) :
+ * 2026-10-14 : l'action et le mode furtif ne font plus qu'un) — l'effet de Furtivité, invisible pour les ennemis seuls (adapter/vision/stealth.mjs) :
  *  - règles `2024` : test de Discrétion DD 15 ; réussi, l'effet porte le total (le DD pour vous localiser) ; raté, hors combat, on ne
  *    peut retenter qu'après 10 s (contre le spam ; en combat, l'Action est le coût) ;
  *  - règles `bg3` : pas de jet ; l'effet porte la Discrétion passive (pour Chercher) ; chaque ennemi doit ensuite repérer la créature
@@ -11,16 +11,16 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { takesBasicAction } from "../adapter/basics.mjs";
-import { hiddenEffectsOf, hiddenEffectData, enemiesSeeing } from "../adapter/hide.mjs";
-import { stealthRules } from "../adapter/stealth.mjs";
+import { takesBasicAction } from "../adapter/turn/basics.mjs";
+import { hiddenEffectsOf, hiddenEffectData, enemiesSeeing } from "../adapter/vision/hide.mjs";
+import { stealthRules } from "../adapter/vision/stealth.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, rolledAndShown } from "./shared.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { waivedFor } from "../adapter/components.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { coverFor } from "../adapter/cover.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { waivedFor } from "../adapter/spells/components.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { coverFor } from "../adapter/attack/cover.mjs";
 import { enqueue } from "./queue.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 

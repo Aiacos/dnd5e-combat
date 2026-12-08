@@ -97,7 +97,7 @@ export function discNearSegment(disc, from, to, margin=2) {
  * Les sens qui percent une zone qui bloque la vue. Brume (`obscures`) : ceux qui ne voient pas (vision aveugle, et les modes du cœur sans
  * murs : `CORE_JUDGED`). Ténèbres magiques : ceux-là, plus la vision véritable (`seeAll` de dnd5e) et la Vision du diable — la vision
  * dans le noir, elle, n'y voit rien (PHB 2024, Ténèbres).
- * La Vision du diable se juge à part (portée, adapter/vision.mjs).
+ * La Vision du diable se juge à part (portée, adapter/vision/vision.mjs).
  * @param {{fog: boolean, darkness: boolean}} blocked
  */
 export function sensesThrough({ fog, darkness }) {

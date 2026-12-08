@@ -23,9 +23,9 @@ import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatL
   hpFloatShown, hpChangeSilent, isBarEdit } from "../core/table/float-text.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor, logQuiet } from "../runtime/shared.mjs";
-import { resourceChangesOf } from "../adapter/limits.mjs";
-import { keyLabel } from "../adapter/group-roll.mjs";
-import { d20Mode } from "../adapter/messages.mjs";
+import { resourceChangesOf } from "../adapter/turn/limits.mjs";
+import { keyLabel } from "../adapter/rolls/group-roll.mjs";
+import { d20Mode } from "../adapter/engine/messages.mjs";
 
 /** Dernier état vu, par message. */
 const seen = new Map();
@@ -572,7 +572,7 @@ function showStrikes(message) {
 /**
  * §292 : chez tout le monde, un test de caractéristique, de compétence ou d'outil lancé par dnd5e (message `check`, check-message-data.mjs
  * — §400 : l'initiative aussi, à part) : « 15 · Athlétisme », et avec un DD connu du jet (`options.target` : un DD caché aux joueurs n'en pose pas,
- * adapter/group-roll.mjs) « 15 · Athlétisme · Réussite ». Au-dessus du token qui a lancé, après les dés 3D ; un jet privé ou aveugle ne
+ * adapter/rolls/group-roll.mjs) « 15 · Athlétisme · Réussite ». Au-dessus du token qui a lancé, après les dés 3D ; un jet privé ou aveugle ne
  * s'affiche que chez qui peut le lire (`isContentVisible`).
  */
 async function showCheck(message) {
@@ -599,7 +599,7 @@ async function showCheck(message) {
  * §400 : chez tout le monde, une sauvegarde lancée par dnd5e hors d'une résolution du moteur (message `save`, data/chat-message/
  * save-message-data.mjs) — depuis la fiche, la concentration, un jet contre la mort : « 14 · Dextérité · Sauvegarde réussie », réussie ou
  * ratée quand le jet porte un DD (`options.target` ; 10 pour un jet contre la mort). Une sauvegarde rattachée à une carte du moteur
- * (`system.origin` porteur d'une résolution, adapter/saves.mjs) est déjà montrée par la résolution : pas deux fois. Après les dés 3D ; un jet
+ * (`system.origin` porteur d'une résolution, adapter/rolls/saves.mjs) est déjà montrée par la résolution : pas deux fois. Après les dés 3D ; un jet
  * privé ou aveugle ne s'affiche que chez qui peut le lire.
  */
 async function showSave(message) {

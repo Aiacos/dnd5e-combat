@@ -6,9 +6,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { absorbDamage, spendPools, rechargePools, poolsToCreateOnCast } from "../adapter/absorb.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
-import { disarmForeignEnhancers } from "../adapter/interop.mjs";
+import { absorbDamage, spendPools, rechargePools, poolsToCreateOnCast } from "../adapter/damage/absorb.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
+import { disarmForeignEnhancers } from "../adapter/support/interop.mjs";
 import { route } from "./router.mjs";
 import { log, loc, locEsc } from "./shared.mjs";
 

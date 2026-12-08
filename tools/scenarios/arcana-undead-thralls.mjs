@@ -38,7 +38,7 @@ export default {
         catch(err) { return "error: " + err.message; }
       };
       // The number DAS offers (§385, §387): its own function, with the content's formula.
-      const { summonCountAt } = await import("/modules/dnd5e-combat/scripts/adapter/summons.mjs");
+      const { summonCountAt } = await import("/modules/dnd5e-combat/scripts/adapter/summons/summons.mjs");
       const rule = "@item.level * 2 - 5";   // content/summons.mjs, animate-dead (summon.chooseCount)
       return { profiles: a.profiles.map(p => ({ name: p.name ?? null, uuid: p.uuid ?? null, count: p.count ?? null, at3: count(p, 0), at4: count(p, 1),
           das3: summonCountAt(a, p, 3, rule), das4: summonCountAt(a, p, 4, rule) })),

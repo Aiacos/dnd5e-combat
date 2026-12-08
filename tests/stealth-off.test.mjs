@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
-import "../module/scripts/adapter/content.mjs";   // ordre des imports circulaires des adaptateurs
+import "../module/scripts/adapter/content/content.mjs";   // ordre des imports circulaires des adaptateurs
 
-const { stealthRules, isHidden } = await import("../module/scripts/adapter/stealth.mjs");
+const { stealthRules, isHidden } = await import("../module/scripts/adapter/vision/stealth.mjs");
 
 /**
  * Issue #65 : un choix « off » pour le réglage `stealthRules` — le moteur ne gère pas la Furtivité (table narrative). Personne n'est

@@ -17,8 +17,8 @@
  * (core/summons/summon-permissions.mjs `summonDataProblem`). Same telling: a warning for the caster, a GM alert that names the item.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { allowSummoning, needsImport, summonRightsOf } from "../adapter/summon-permissions.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { allowSummoning, needsImport, summonRightsOf } from "../adapter/summons/summon-permissions.mjs";
 import { summonBlocker, summonDataProblem } from "../core/summons/summon-permissions.mjs";
 import { alertGM } from "./gm-alert.mjs";
 import { route } from "./router.mjs";

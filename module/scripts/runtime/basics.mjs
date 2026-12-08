@@ -14,13 +14,13 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { basicActionData, missingBasicActions } from "../adapter/basics.mjs";
-import { rangedFeatsOf } from "../adapter/conditions.mjs";
-import { isFamiliarActor, isFamiliarToken } from "../adapter/familiar.mjs";
+import { basicActionData, missingBasicActions } from "../adapter/turn/basics.mjs";
+import { rangedFeatsOf } from "../adapter/effects/conditions.mjs";
+import { isFamiliarActor, isFamiliarToken } from "../adapter/summons/familiar.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { identifierOf } from "../adapter/content.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
 
 const SETTING = "provideBasicActions";
 
@@ -67,7 +67,7 @@ function onPreRollDamage(config) {
 }
 
 export function registerBasics() {
-  // Fenêtres du combat (réaction, choix, sauvegarde) : résolues seules au bout de ce délai (adapter/dialogs.mjs).
+  // Fenêtres du combat (réaction, choix, sauvegarde) : résolues seules au bout de ce délai (adapter/table/dialogs.mjs).
   game.settings.register(MODULE_ID, "combatWindowSeconds", {
     name: "DND5ECOMBAT.Reglage.combatWindowSeconds.Nom", hint: "DND5ECOMBAT.Reglage.combatWindowSeconds.Aide",
     scope: "world", config: true, type: Number, default: 10, range: { min: 3, max: 60, step: 1 }

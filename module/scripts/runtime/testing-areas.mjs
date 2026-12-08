@@ -4,17 +4,17 @@
  */
 
 import { boltAim, setBoltAim, strike } from "./storm.mjs";
-import { cloudOf, cloudCircle } from "../adapter/storm.mjs";
+import { cloudOf, cloudCircle } from "../adapter/spells/storm.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { currentTeleport } from "./actions.mjs";
 import { flipWallSide } from "./wall-side.mjs";
-import { sideRegionOf } from "../adapter/wall-side.mjs";
+import { sideRegionOf } from "../adapter/areas/wall-side.mjs";
 import { sleep } from "./shared.mjs";
 import { gmOnly, viewedToken } from "./testing-shared.mjs";
 import { move } from "./testing-moves.mjs";
-import { rangedAreaOf, rangedPlacementProblem } from "../adapter/self-area.mjs";
-import { chainOutliers } from "../adapter/chain.mjs";
-import { damageTypeChoices } from "../adapter/messages.mjs";
+import { rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
+import { chainOutliers } from "../adapter/spells/chain.mjs";
+import { damageTypeChoices } from "../adapter/engine/messages.mjs";
 
 /**
  * §162 : un mur posé par points, comme la visée de l'interface le ferait après les clics (ui/pointer.mjs, `aimWall`) : l'activité est

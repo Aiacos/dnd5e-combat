@@ -1,9 +1,9 @@
 /**
- * §369 (issue GitHub #27) : les réglages de monde de la prise en tenaille (adapter/flanking.mjs), désactivée par défaut. Aucun
- * écouteur : la tenaille se lit à chaque attaque, dans le contexte d'Avantage (adapter/conditions.mjs `attackContext`).
+ * §369 (issue GitHub #27) : les réglages de monde de la prise en tenaille (adapter/attack/flanking.mjs), désactivée par défaut. Aucun
+ * écouteur : la tenaille se lit à chaque attaque, dans le contexte d'Avantage (adapter/effects/conditions.mjs `attackContext`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { FLANKING_SETTING, FLANKING_SIDE_SETTING, FLANKING_CONGA_SETTING } from "../adapter/flanking.mjs";
+import { FLANKING_SETTING, FLANKING_SIDE_SETTING, FLANKING_CONGA_SETTING } from "../adapter/attack/flanking.mjs";
 import { FLANKING_MODES, FLANKING_SIDES } from "../core/attack/flanking.mjs";
 
 const key = (setting, part) => `DND5ECOMBAT.Reglage.${setting}.${part}`;

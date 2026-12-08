@@ -392,7 +392,7 @@ export const ITEM_FIXES = Object.freeze({
   },
   /* ---- O2 (§336) : sauvegardes et défenses, par les clés existantes ---- */
 
-  // « Avantage aux jets de sauvegarde contre les sorts » — porté et harmonisé (adapter/saves.mjs).
+  // « Avantage aux jets de sauvegarde contre les sorts » — porté et harmonisé (adapter/rolls/saves.mjs).
   "mantle-of-spell-resistance": { saveAdvantage: ["magic"] },
   "ring-of-spell-turning": { saveAdvantage: ["magic"] },
   // O9e (§358) : « … et les jets d'attaque de sort ont le Désavantage contre vous » (le bouclier tenu).
@@ -410,7 +410,7 @@ export const ITEM_FIXES = Object.freeze({
   "necklace-of-adaptation": { saveAdvantage: ["poisoned"] },
   "periapt-of-health": { saveAdvantage: ["poisoned"] },
   // Antidote : « Avantage aux sauvegardes contre l'état Empoisonné pendant 1 heure » — l'effet posé est vide ; il porte désormais la
-  // marque que lit adapter/saves.mjs (la fiole est souvent consommée avant que l'effet ne soit posé).
+  // marque que lit adapter/rolls/saves.mjs (la fiole est souvent consommée avant que l'effet ne soit posé).
   "antitoxin": {
     dataFixes: [{ effect: "DzWVacNiq6ggXbU9", path: "system.changes", from: [], value: [change("flags.dnd5e-combat.saveAdvantage.poisoned", "override", true)] }]
   },
@@ -548,7 +548,7 @@ export const ITEM_FIXES = Object.freeze({
 
   /* ---- O5b (§340) : dégâts en plus contre un type de créature ---- */
 
-  // Armes enchantées (`<identifiant>-enchanted` : l'arme qui porte l'enchantement, adapter/content.mjs) — Tueuse de dragons : « 3d6 dégâts
+  // Armes enchantées (`<identifiant>-enchanted` : l'arme qui porte l'enchantement, adapter/content/content.mjs) — Tueuse de dragons : « 3d6 dégâts
   // du type de l'arme de plus si la cible est un Dragon » ; Tueuse de géants : « 2d6 du type de l'arme » contre un Géant (sa sauvegarde
   // contre À terre : lot O5c) ; Vengeresse sacrée : « 2d10 radiants » contre un Fiélon ou un Mort-vivant ; Hache du bourreau : « 2d6
   // tranchants » contre un Humanoïde (les PV temporaires : au MJ).
@@ -627,7 +627,7 @@ export const ITEM_FIXES = Object.freeze({
   "dagger-of-venom": { onHit: { save: "VHStJ3hZGwHAHcUQ", whileEnchanted: "f0WvHHwmTfdkF3OP", spends: true } },
   "ring-of-the-ram": { triggers: [{ on: "hit", do: [{ type: "move", mode: "push", distance: 5, units: "ft" }] }] },
 
-  /* ---- O6 (§342) : réactions d'objets (portés, et harmonisés s'il le faut : adapter/triggers.mjs) ---- */
+  /* ---- O6 (§342) : réactions d'objets (portés, et harmonisés s'il le faut : adapter/engine/triggers.mjs) ---- */
 
   // Anneau d'esquive totale : « quand vous ratez une sauvegarde de Dextérité, une Réaction et 1 charge : vous la réussissez ».
   "ring-of-evasion": { rollBonus: { activity: "8uTVtEN7h4Mp33gB", on: ["save"], abilities: ["dex"], succeed: true } },
@@ -883,7 +883,7 @@ export const ITEM_FIXES = Object.freeze({
       do: [{ type: "damage", formula: "1d6", damageType: "force" }] }]
   },
   // O9h (§363) — Potion de résistance : une potion se boit ou se fait boire (action Bonus) — la donnée la limite au buveur. Au toucher : la
-  // cible désignée, sinon le buveur (adapter/usage.mjs).
+  // cible désignée, sinon le buveur (adapter/engine/usage.mjs).
   "potion-of-resistance": {
     dataFixes: [
       { path: "system.activities.n52xzzYU7CI8sywr.range.units", from: "self", value: "touch" },

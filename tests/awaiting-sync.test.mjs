@@ -1,8 +1,8 @@
-/** §381 (issue #35) : qui la table attend — diffusion entre clients (adapter/awaiting.mjs), sur des faux clients. */
+/** §381 (issue #35) : qui la table attend — diffusion entre clients (adapter/table/awaiting.mjs), sur des faux clients. */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { AWAITING_HOOK, AWAITING_QUERY, awaitingList, changeAwaiting, markAwaiting, receiveAwaiting, syncAwaiting, whileAwaiting }
-  = await import("../module/scripts/adapter/awaiting.mjs");
+  = await import("../module/scripts/adapter/table/awaiting.mjs");
 
 let published = [];
 let sent = [];

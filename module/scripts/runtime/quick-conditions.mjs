@@ -2,7 +2,7 @@
  * The GM's quick-conditions drawer (ui/quick-conditions.mjs): the gesture itself. A status is set or removed the way the engine
  * does everywhere (`setStatus`: `Actor#toggleStatusEffect`), so dnd5e and the engine react as to any condition.
  */
-import { setStatus } from "../adapter/conditions.mjs";
+import { setStatus } from "../adapter/effects/conditions.mjs";
 import { togglePlan } from "../core/effects/quick-conditions.mjs";
 
 /**

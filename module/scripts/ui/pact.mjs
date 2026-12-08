@@ -4,7 +4,7 @@
  * runtime/enchant.mjs (`pactWith`) lance.
  */
 
-import { ownPactWeapons, pickConjuredWeapon } from "../adapter/enchant.mjs";
+import { ownPactWeapons, pickConjuredWeapon } from "../adapter/spells/enchant.mjs";
 import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 import { weaponCard, pickCard } from "./cards.mjs";
 

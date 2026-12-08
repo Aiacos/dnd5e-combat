@@ -2,7 +2,7 @@
  * §554: spell weapons (traces that offer an attack, §16.41: Flame Blade, Produce Flame) seen by the rest of the table.
  *  - On every client, when such a trace appears or goes, the hook `dnd5e-combat.spellWeapon` tells neighbours (an interface puts the
  *    attack in a weapon slot, then takes it back).
- *  - On the active GM, the attack's favorite that DAS added when the trace was placed (adapter/traces.mjs `leaveTrace`, flag
+ *  - On the active GM, the attack's favorite that DAS added when the trace was placed (adapter/effects/traces.mjs `leaveTrace`, flag
  *    `traceFavorite`) leaves the sheet with the trace — never a favorite the player had put there.
  *  - On the active GM, a trace whose duration ran out in combat ends (its concentration, else the trace itself): the core only
  *    marks it `duration.expired` (client/helpers/active-effect-registry.mjs:147, `CONFIG.ActiveEffect.expiryAction` "update") and
@@ -11,8 +11,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { spellWeaponOfEffect, releaseFavorite, expiresByItself, bringBackSetAside } from "../adapter/traces.mjs";
-import { handsHeld } from "../adapter/hands.mjs";
+import { spellWeaponOfEffect, releaseFavorite, expiresByItself, bringBackSetAside } from "../adapter/effects/traces.mjs";
+import { handsHeld } from "../adapter/spells/hands.mjs";
 
 /**
  * Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration

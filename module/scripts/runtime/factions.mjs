@@ -18,7 +18,7 @@ import { pairKey, normalizeFactions, suggestedRelations, dispositionFor, faction
 import {
   FACTIONS_SETTING, RULES_SETTING, NONE, PARTY, defaultFactions, refreshFactionTable, factionSettings, factionOf, sideOf,
   relationBetween, factionName, explicitFaction
-} from "../adapter/factions.mjs";
+} from "../adapter/table/factions.mjs";
 
 
 /** Recharger la table et prévenir (auras, voisins). */

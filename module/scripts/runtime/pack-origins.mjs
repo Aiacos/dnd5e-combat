@@ -1,6 +1,6 @@
 /**
  * Arcana bench C3 (Diviner Foresight): the compendium items that the effects on the scene's actors come from are loaded on each client,
- * so that `originItemOf` (adapter/facts.mjs) finds them synchronously when a roll asks what the effect declares. Loaded at canvas
+ * so that `originItemOf` (adapter/engine/facts.mjs) finds them synchronously when a roll asks what the effect declares. Loaded at canvas
  * ready, when a token is placed and when an effect is created; an item already loaded is left alone.
  */
 

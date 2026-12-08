@@ -3,8 +3,8 @@
  * sort de portée ou passe derrière un abri total, l'oublier quand la concentration tombe. Sur le MJ actif.
  */
 
-import { tetherOfActivity, recordTether, clearTether, tetherItems, tetherBroken } from "../adapter/tether.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
+import { tetherOfActivity, recordTether, clearTether, tetherItems, tetherBroken } from "../adapter/spells/tether.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

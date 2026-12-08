@@ -9,25 +9,25 @@
  *    deviennent le double du niveau de Barbare (une utilisation dépensée : le DD monte de 5) ; ratée, la Rage cesse et il tombe.
  *  - Témérité (client de l'auteur) : à la première attaque de Force de son tour, la question ; l'utilisation est suspendue puis
  *    relancée avec la réponse (`usageConfig["dnd5e-combat"].reckless`, qu'une intention peut aussi donner d'avance). Oui : une
- *    marque « Témérité » (adapter/mastery.mjs) jusqu'au début de son prochain tour.
+ *    marque « Témérité » (adapter/attack/mastery.mjs) jusqu'au début de son prochain tour.
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { isRaging, barbarianRule, statusEndsRage, endRage, keepRage, rageKeptOn, relentlessAtZero, recklessChoice } from "../adapter/rage.mjs";
-import { markData, marksOn } from "../adapter/mastery.mjs";
-import { combatantFor, isOwnTurn, readBudget, currentTurnKey, usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
-import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { tokenOf, originItemOf } from "../adapter/facts.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
+import { isRaging, barbarianRule, statusEndsRage, endRage, keepRage, rageKeptOn, relentlessAtZero, recklessChoice } from "../adapter/characters/rage.mjs";
+import { markData, marksOn } from "../adapter/attack/mastery.mjs";
+import { combatantFor, isOwnTurn, readBudget, currentTurnKey, usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn/turn.mjs";
+import { ensureDowned, AFTER_ZERO_HP_MS } from "../adapter/health/death.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { tokenOf, originItemOf } from "../adapter/engine/facts.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice, sleep, say, locEsc } from "./shared.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { spendItemUses } from "../adapter/uses.mjs";
-import { pushAway } from "../adapter/movement.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { spendItemUses } from "../adapter/turn/uses.mjs";
+import { pushAway } from "../adapter/movement/movement.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
@@ -312,7 +312,7 @@ async function syncDuringRage(actor) {
     if ( !rule ) continue;
     const toggles = [...(rule.enable ?? []).map(id => [id, !raging]), ...(rule.disable ?? []).map(id => [id, true])]
       .map(([id, disabled]) => ({ effect: item.effects.get(id), disabled }))
-      // L'état de la donnée (`_source`) : dnd5e 6.0.6 prépare un effet porté par une activité comme actif (voir adapter/rage.mjs).
+      // L'état de la donnée (`_source`) : dnd5e 6.0.6 prépare un effet porté par une activité comme actif (voir adapter/characters/rage.mjs).
       .filter(t => t.effect && (t.effect._source.disabled !== t.disabled));
     if ( toggles.length ) await item.updateEmbeddedDocuments("ActiveEffect", toggles.map(t => ({ _id: t.effect.id, disabled: t.disabled })));
     for ( const id of rule.post ?? [] ) {

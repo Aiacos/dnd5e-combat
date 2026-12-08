@@ -3,7 +3,7 @@
  * d'activité de dnd5e ne disent que « créature » : le type exigé par le texte de la règle est déclaré ici.
  *   types         les types de créature permis : une cible d'un autre type n'est pas affectée (ni sauvegarde, ni
  *                 effet), et la légalité le dit avant l'utilisation
- *   unaffectedIf  une condition (faits de adapter/facts.mjs, la cible en `target`) qui la laisse hors d'atteinte
+ *   unaffectedIf  une condition (faits de adapter/engine/facts.mjs, la cible en `target`) qui la laisse hors d'atteinte
  * Les immunités aux états, elles, ne se déclarent pas : elles se lisent sur la fiche (`traits.ci`).
  *
  * Textes vérifiés dans packs/_source/spells24 de dnd5e 6.0.3.

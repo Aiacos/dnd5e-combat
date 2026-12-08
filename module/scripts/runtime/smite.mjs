@@ -1,12 +1,12 @@
 /**
  * Sorts de châtiment du Paladin (SPEC §25).
  *
- *  - Sur le client de l'auteur, au jet de dégâts d'un coup au corps à corps (adapter/messages.mjs, `rollDamageForAttack`) : la
- *    question (un bouton par sort et niveau possibles), l'emplacement ou l'utilisation gratuite dépensés (adapter/smite.mjs) ; puis
+ *  - Sur le client de l'auteur, au jet de dégâts d'un coup au corps à corps (adapter/engine/messages.mjs, `rollDamageForAttack`) : la
+ *    question (un bouton par sort et niveau possibles), l'emplacement ou l'utilisation gratuite dépensés (adapter/characters/smite.mjs) ; puis
  *    ici (`dnd5e.preRollDamageV2`), les dés du sort ajoutés au jet, de son type — le critique les double comme les autres. Le jet
  *    porte `flags["dnd5e-combat"].smite`.
  *  - Sur le MJ actif, une fois l'attaque résolue (`dnd5e-combat.resolution`) : l'action Bonus dépensée, et la sauvegarde du sort
- *    (Tonitruant, Courroucé, Aveuglant, Étourdissant, Bannisseur) jouée sur la cible encore debout (adapter/areas.mjs,
+ *    (Tonitruant, Courroucé, Aveuglant, Étourdissant, Bannisseur) jouée sur la cible encore debout (adapter/areas/areas.mjs,
  *    `strikeAgainst`).
  *    §42.2 : l'effet du sort posé sans sauvegarde sur la cible touchée (`smite.effect` : brûlure du Châtiment de fournaise,
  *    aveuglement du Châtiment de cécité), dont le contenu déclare la suite (dégâts au début du tour, sauvegarde répétée).
@@ -15,17 +15,17 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { strikeAgainst } from "../adapter/areas.mjs";
-import { placeItemEffect } from "../adapter/effects.mjs";
-import { combatantFor, readBudget, writeBudget, distanceBetween } from "../adapter/turn.mjs";
-import { pushAway } from "../adapter/movement.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
+import { strikeAgainst } from "../adapter/areas/areas.mjs";
+import { placeItemEffect } from "../adapter/effects/effects.mjs";
+import { combatantFor, readBudget, writeBudget, distanceBetween } from "../adapter/turn/turn.mjs";
+import { pushAway } from "../adapter/movement/movement.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, locEsc, notice, say, waitForDice, logQuiet } from "./shared.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { rangedWeaponHit, smiteOptions, spendSmite } from "../adapter/smite.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { rangedWeaponHit, smiteOptions, spendSmite } from "../adapter/characters/smite.mjs";
 import { requestSave } from "./neighbours.mjs";
 
 /**
@@ -123,7 +123,7 @@ async function blastAround(item, level, target) {
 /**
  * §288 : Flèche de foudre sur un tir RATÉ — « au moment où votre attaque touche ou rate la cible » : la question à l'auteur (chez son
  * joueur), l'emplacement et l'action Bonus dépensés, la moitié des 4d8 sur la cible, puis l'éclat. Un tir touché passe par la question
- * des châtiments, au jet de dégâts (adapter/smite.mjs). MJ actif.
+ * des châtiments, au jet de dégâts (adapter/characters/smite.mjs). MJ actif.
  */
 async function onMissed(resolution) {
   const activity = fromUuidSync(resolution.activity ?? "", { strict: false });

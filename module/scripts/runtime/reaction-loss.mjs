@@ -1,13 +1,13 @@
 /**
  * §501 (brique B21) — « si elle devait perdre ses réactions, elle n'en perd qu'une » (`reactions: { perRound, loseOne: true }`). La lecture
- * (« peut-elle réagir ? ») est dans adapter/reactions.mjs `reactionState` ; ici, à la pose d'un effet qui retirerait ses réactions
+ * (« peut-elle réagir ? ») est dans adapter/engine/reactions.mjs `reactionState` ; ici, à la pose d'un effet qui retirerait ses réactions
  * (Neutralisé, ou un effet `noReactions`), la créature en combat perd UNE réaction du round, vue et entendue de toute la table. MJ actif.
  */
 
 import { costsReaction, loseReaction } from "../core/turn/reaction-loss.mjs";
-import { combatantFor, readBudget, writeBudget, losesOnlyOneReaction } from "../adapter/turn.mjs";
-import { blocksReactions } from "../adapter/reactions.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { combatantFor, readBudget, writeBudget, losesOnlyOneReaction } from "../adapter/turn/turn.mjs";
+import { blocksReactions } from "../adapter/engine/reactions.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, notice } from "./shared.mjs";

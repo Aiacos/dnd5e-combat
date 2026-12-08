@@ -19,8 +19,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { fromTrusted } from "../core/engine/requests.mjs";
 import { atCostMarginFor, cleanCost, holdSeconds, nearMiss, rowAtCost, AT_COST_HOLD, AT_COST_MARGIN } from "../core/rolls/success-at-cost.mjs";
-import { AT_COST_QUERY, askCost, askPlayerAtCost, handleAtCostQuery } from "../adapter/success-at-cost.mjs";
-import { whileAwaiting } from "../adapter/awaiting.mjs";
+import { AT_COST_QUERY, askCost, askPlayerAtCost, handleAtCostQuery } from "../adapter/rolls/success-at-cost.mjs";
+import { whileAwaiting } from "../adapter/table/awaiting.mjs";
 import { route } from "./router.mjs";
 import { esc, isExecutor, loc, locEsc, log, notice, say, tokenOfActor, viaActiveGM } from "./shared.mjs";
 

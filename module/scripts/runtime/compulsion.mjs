@@ -3,7 +3,7 @@
  * horizontale. Chaque cible charmée doit utiliser autant de déplacement que possible pour aller dans cette direction à son prochain
  * tour… Après s'être déplacée ainsi, elle refait le JS de Sagesse ». MJ actif, en combat.
  *  - Au début du tour du lanceur qui se concentre sur le sort, s'il a encore son action Bonus et qu'au moins une créature porte l'effet
- *    du sort : la question « quelle direction ? » (aucune, ou l'une des huit de la grille ; adapter/choices.mjs, `askChoice` : son
+ *    du sort : la question « quelle direction ? » (aucune, ou l'une des huit de la grille ; adapter/engine/choices.mjs, `askChoice` : son
  *    joueur, puis le MJ ; sans réponse, aucune). Une direction dépense l'action Bonus et se note sur l'effet de chaque cible
  *    (`flags.dnd5e-combat.compelled.dir`). Simplification : la question vient au début du tour, pas à n'importe quel moment.
  *  - Au début du tour d'une cible ainsi désignée : elle marche aussi loin que son déplacement le permet dans cette direction, par
@@ -14,12 +14,12 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { DIRECTIONS, directionTarget } from "../core/spells/orders.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
-import { readBudget, writeBudget } from "../adapter/turn.mjs";
-import { cellOf } from "../adapter/movement.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
+import { readBudget, writeBudget } from "../adapter/turn/turn.mjs";
+import { cellOf } from "../adapter/movement/movement.mjs";
 import { approach, movementCap } from "./actions.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

@@ -1,7 +1,7 @@
 /** La vitesse se lit dans l'unité de la scène du token, pas dans celle de la scène que ce client regarde. */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
-const { movementOf } = await import("../module/scripts/adapter/turn.mjs");
+const { movementOf } = await import("../module/scripts/adapter/turn/turn.mjs");
 
 const factors = { ft: 1, m: 3.28084 };
 

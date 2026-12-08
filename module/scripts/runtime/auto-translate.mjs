@@ -5,11 +5,11 @@
  * traduction qui ne traduit pas les noms d'effets (« Projectile percutant », enchantement « Walloping Ammunition »).
  *
  * Fait par le MJ actif, dans la langue de son client, à `createItem` / `createActor` (pour un acteur : lui et ses objets, créés
- * avec lui sans `createItem`). Même règle que le diagnostic (adapter/retranslate.mjs) : seuls les textes encore identiques à
+ * avec lui sans `createItem`). Même règle que le diagnostic (adapter/support/retranslate.mjs) : seuls les textes encore identiques à
  * l'original changent ; identifiants et ids d'activités et d'effets ne bougent pas. Réglage de monde `autoTranslate`.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { referenceReader, retranslationOf, applyRetranslation, sourceOf } from "../adapter/retranslate.mjs";
+import { referenceReader, retranslationOf, applyRetranslation, sourceOf } from "../adapter/support/retranslate.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

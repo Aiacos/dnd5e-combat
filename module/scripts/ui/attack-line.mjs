@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { attackLineOf } from "../adapter/attack-line.mjs";
+import { attackLineOf } from "../adapter/attack/attack-line.mjs";
 import { lineSagitta, linePoint, linePieces, pulseAlpha } from "../core/attack/attack-line.mjs";
 import { loc } from "../runtime/shared.mjs";
 

@@ -77,7 +77,7 @@ export const CURES = Object.freeze({
   // Protection contre le poison : « si la cible est Empoisonnée, cet état prend fin ».
   "protection-from-poison": ["poisoned"],
   // Ramener un mort : l'état Mort cesse, quelle que soit la façon dont il a été posé (le moteur ne retire de lui-même que
-  // la Mort qu'il a posée, quand les PV remontent — adapter/death.mjs).
+  // la Mort qu'il a posée, quand les PV remontent — adapter/health/death.mjs).
   "revivify": ["dead"],
   "raise-dead": ["dead"],
   "resurrection": ["dead"],

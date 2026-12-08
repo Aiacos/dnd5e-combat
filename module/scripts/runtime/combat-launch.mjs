@@ -19,13 +19,13 @@
 import { MODULE_ID } from "../constants.mjs";
 import { classify, initiativeGroups, allRolled } from "../core/turn/combat-launch.mjs";
 import { initiativeAfter } from "../core/turn/turn.mjs";
-import { canLocate } from "../adapter/vision.mjs";
-import { summonItemOf } from "../adapter/summons.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { canLocate } from "../adapter/vision/vision.mjs";
+import { summonItemOf } from "../adapter/summons/summons.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { requestGroupRoll } from "./group-roll.mjs";
 import { route } from "./router.mjs";
 import { log, loc, isExecutor } from "./shared.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
 
 export const LAUNCH_STATE = "combatLaunch";
 export const LAUNCH_BUTTON = "combatLaunchButton";

@@ -17,7 +17,7 @@ const PROBE = `
   }
   const theme = game.modules.get("${MODULE_ID}").api.ui.theme();
   const menuUi = await import("/modules/${MODULE_ID}/scripts/ui/pointer-menu.mjs");
-  const dialogs = await import("/modules/${MODULE_ID}/scripts/adapter/dialogs.mjs");
+  const dialogs = await import("/modules/${MODULE_ID}/scripts/adapter/table/dialogs.mjs");
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const out = { theme };
 

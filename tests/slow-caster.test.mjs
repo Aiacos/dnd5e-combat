@@ -19,10 +19,10 @@ beforeAll(async () => {
   globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
   globalThis.canvas = null;
   globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
-  await import("../module/scripts/adapter/running-water.mjs");   // same load order as concentration-bearer.test.mjs
-  ({ borneItemOf } = await import("../module/scripts/adapter/facts.mjs"));
-  ({ reactionsBlocked, actionOrBonusOnly } = await import("../module/scripts/adapter/reactions.mjs"));
-  ({ attacksPerAction } = await import("../module/scripts/adapter/turn.mjs"));
+  await import("../module/scripts/adapter/monsters/running-water.mjs");   // same load order as concentration-bearer.test.mjs
+  ({ borneItemOf } = await import("../module/scripts/adapter/engine/facts.mjs"));
+  ({ reactionsBlocked, actionOrBonusOnly } = await import("../module/scripts/adapter/engine/reactions.mjs"));
+  ({ attacksPerAction } = await import("../module/scripts/adapter/turn/turn.mjs"));
   ({ failureAgainst } = await import("../module/scripts/runtime/gates.mjs"));
 });
 

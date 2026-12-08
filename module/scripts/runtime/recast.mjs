@@ -9,11 +9,11 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { concentrationOn } from "../adapter/summons.mjs";
-import { stormOf, cloudOf } from "../adapter/storm.mjs";
-import { traceRuleOf, traceOn } from "../adapter/traces.mjs";
-import { castsSpellWeapon } from "../adapter/hands.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { concentrationOn } from "../adapter/summons/summons.mjs";
+import { stormOf, cloudOf } from "../adapter/spells/storm.mjs";
+import { traceRuleOf, traceOn } from "../adapter/effects/traces.mjs";
+import { castsSpellWeapon } from "../adapter/spells/hands.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { relaunchUse } from "./relaunch.mjs";

@@ -2,7 +2,7 @@
  * Slow hindered its own caster (Discord, 2026-12): dnd5e gives the caster's concentration effect the spell as origin, and the bearer
  * restrictions of Slow (`spellFailure`, `noReactions`, `actionOrBonus`, `singleAttack`) read it as if the caster were slowed: a d100
  * (25 %) on each of his somatic spells, no Reactions, an action or a Bonus Action, one attack. Fixed by `borneItemOf`
- * (adapter/facts.mjs), the §616 rule applied to those restrictions.
+ * (adapter/engine/facts.mjs), the §616 rule applied to those restrictions.
  *  1. The Wizard concentrates on Slow (nobody slowed yet): his state shows Reactions and no action-or-Bonus limit, and his Fire Bolt
  *     at the Zombie goes through with no d100.
  *  2. The Paladin bears the spell's « Slowed » effect (as a failed save puts it): his state shows no Reactions and the action-or-Bonus

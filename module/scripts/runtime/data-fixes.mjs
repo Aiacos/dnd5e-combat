@@ -5,7 +5,7 @@
  * déjà se corrige par le diagnostic (« Données premium corrigées »). Réglage de monde `dataFixes`.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { dataFixPlanOf, applyDataFixes } from "../adapter/data-fixes.mjs";
+import { dataFixPlanOf, applyDataFixes } from "../adapter/content/data-fixes.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 

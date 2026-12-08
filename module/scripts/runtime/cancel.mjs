@@ -10,7 +10,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { concentrationEffectOf } from "../adapter/concentration.mjs";
+import { concentrationEffectOf } from "../adapter/spells/concentration.mjs";
 import { log, loc } from "./shared.mjs";
 
 /** Au-delà, une carte n'est plus « l'action en cours ». */

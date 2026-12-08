@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { contestOf, rollContestSkill, playerOwnerOf, applyContestWin, announceContest } from "../adapter/contest.mjs";
+import { contestOf, rollContestSkill, playerOwnerOf, applyContestWin, announceContest } from "../adapter/rolls/contest.mjs";
 import { contestOutcome, checkOutcome } from "../core/rolls/contest.mjs";
 import { route } from "./router.mjs";
 import { log, loc, logQuiet } from "./shared.mjs";

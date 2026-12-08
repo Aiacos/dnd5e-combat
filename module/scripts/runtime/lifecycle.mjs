@@ -14,7 +14,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { createUsageTracker, usageKind } from "../core/engine/lifecycle.mjs";
-import { localPrompts } from "../adapter/dialogs.mjs";
+import { localPrompts } from "../adapter/table/dialogs.mjs";
 import { route } from "./router.mjs";
 
 const POLL_MS = 200;

@@ -1,6 +1,6 @@
 /**
  * §530 (Gabe's request, 2026-11-24): who sees the areas placed from an activity. dnd5e places them visible to everyone
- * (`REGION_VISIBILITY.ALWAYS`), and the engine places its own the same way (adapter/self-area.mjs). The world setting `areaVisibility`
+ * (`REGION_VISIBILITY.ALWAYS`), and the engine places its own the same way (adapter/areas/self-area.mjs). The world setting `areaVisibility`
  * can only make an area LESS visible, never more: an area already hidden (a storm cloud, an area shown on the Region layer) stays so.
  */
 

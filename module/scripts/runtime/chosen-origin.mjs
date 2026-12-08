@@ -1,20 +1,20 @@
 /**
  * `chosenOrigin` (Arcana Unleashed, Beguiling Shot: "charmed by you or by an ally of your choice within 30 feet of the target"): when an
  * effect of such an item is placed on another creature, the item's owner chooses the creature it comes from — itself, or an ally within
- * the rule's distance of the bearer. The choice is written on the effect (flag `originActor`, adapter/facts.mjs `originActorOf`), which
- * the Core then reads as the charmer of a Charmed effect (adapter/conditions.mjs `charmersOf`) and as the origin whose gestures end it
+ * the rule's distance of the bearer. The choice is written on the effect (flag `originActor`, adapter/engine/facts.mjs `originActorOf`), which
+ * the Core then reads as the charmer of a Charmed effect (adapter/effects/conditions.mjs `charmersOf`) and as the origin whose gestures end it
  * (`breaksOnOrigin`, runtime/breaks.mjs). No ally in reach: nothing is asked, the owner stays the origin.
  *
- * On the active GM (`createActiveEffect`), as the other endings; the question goes to the owner's player (adapter/choices.mjs).
+ * On the active GM (`createActiveEffect`), as the other endings; the question goes to the owner's player (adapter/engine/choices.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { ORIGIN_ACTOR_FLAG, originItemOf } from "../adapter/facts.mjs";
-import { areAllies } from "../adapter/factions.mjs";
-import { distanceBetween } from "../adapter/turn.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { ORIGIN_ACTOR_FLAG, originItemOf } from "../adapter/engine/facts.mjs";
+import { areAllies } from "../adapter/table/factions.mjs";
+import { distanceBetween } from "../adapter/turn/turn.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { locEsc, log, notice, say } from "./shared.mjs";

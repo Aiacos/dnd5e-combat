@@ -2,7 +2,7 @@
  * Ordre imposé (SPEC §16.59) : Injonction. MJ actif.
  *  - La résolution close (`dnd5e-combat.resolution`, DONE), chaque cible qui a raté sa sauvegarde reçoit l'effet de l'ordre.
  *    L'ordre : celui que l'intention a fixé sur la carte (`flags["dnd5e-combat"].order`, un scénario), sinon demandé à
- *    l'auteur (adapter/choices.mjs, `askChoice` : son client, puis le MJ ; sans réponse, le premier).
+ *    l'auteur (adapter/engine/choices.mjs, `askChoice` : son client, puis le MJ ; sans réponse, le premier).
  *  - Au début du tour de la cible (`combatTurnChange`), l'ordre s'exécute : À terre (Rampe), ce qu'elle tient lâché (Lâche),
  *    marche vers le lanceur ou loin de lui (Approche, Fuis, par l'A* du moteur), puis le tour s'achève — plus d'action,
  *    d'action Bonus ni de déplacement (budget : `stopped`). L'effet tombe à la fin de ce tour (contenu : `remove`).
@@ -13,11 +13,11 @@
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { orderPlan } from "../core/spells/orders.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { orderOn, orderEffectData, dropHeld } from "../adapter/orders.mjs";
-import { readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { orderOn, orderEffectData, dropHeld } from "../adapter/spells/orders.mjs";
+import { readBudget, writeBudget, movementOf } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { movementCap, walkToGap, gapBetween } from "./actions.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

@@ -16,15 +16,15 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { READY_TRIGGERS, readyPlanOf, readyTriggered } from "../core/turn/ready.mjs";
-import { readyOptionsOf, slotsFor, spendSlot, holdSpell } from "../adapter/ready.mjs";
-import { basicActionOf } from "../adapter/basics.mjs";
-import { combatantFor, readBudget, writeBudget, distanceBetween } from "../adapter/turn.mjs";
-import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
-import { reactionState } from "../adapter/reactions.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { canSee } from "../adapter/vision.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { readyOptionsOf, slotsFor, spendSlot, holdSpell } from "../adapter/turn/ready.mjs";
+import { basicActionOf } from "../adapter/turn/basics.mjs";
+import { combatantFor, readBudget, writeBudget, distanceBetween } from "../adapter/turn/turn.mjs";
+import { readUnitFactors, lengthIn } from "../adapter/movement/units.mjs";
+import { reactionState } from "../adapter/engine/reactions.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { canSee } from "../adapter/vision/vision.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { current } from "../core/engine/action.mjs";
 import { releaseReady } from "./reactions.mjs";
 import { route } from "./router.mjs";

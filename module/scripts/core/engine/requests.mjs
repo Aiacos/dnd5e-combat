@@ -1,7 +1,7 @@
 /**
  * Ce qu'une requête reçue d'un autre client a le droit de demander (§471). Une requête du cœur V14 (`User#query`) arrive avec
  * son expéditeur ; ses données sont celles que ce client a envoyées. Règles pures :
- * runtime/cure.mjs et adapter/reactions.mjs les appliquent. Un refus ici est de la sécurité, pas une règle du jeu : il ne se force pas
+ * runtime/cure.mjs et adapter/engine/reactions.mjs les appliquent. Un refus ici est de la sécurité, pas une règle du jeu : il ne se force pas
  * (le MJ garde ses moyens, une requête qu'il envoie lui-même passe telle quelle).
  */
 
@@ -71,7 +71,7 @@ export function grantedTempHp(value, ceiling=Infinity) {
 /**
  * Ce qu'une option de réaction venue d'un autre client peut changer à l'utilisation : seulement les formes que le moteur envoie
  * lui-même — le niveau d'un sort contré (`scaling`, runtime/gates.mjs), le sort préparé déjà payé (`spell.slot`,
- * `consume.spellSlot: false`, `readiedRelease`, adapter/ready.mjs), Égide projetée (`consume: false`). Le reste tombe.
+ * `consume.spellSlot: false`, `readiedRelease`, adapter/turn/ready.mjs), Égide projetée (`consume: false`). Le reste tombe.
  * @param {object} usage
  */
 function plainUsage(usage) {
@@ -86,7 +86,7 @@ function plainUsage(usage) {
 /**
  * La requête `reaction` venue d'un client à qui l'on ne fait pas confiance (`needsCheck`) : la fenêtre est toujours posée (`auto` est
  * l'outil de scénario du MJ), et chaque option ne garde, de ce qui change l'utilisation, que les formes légitimes (`plainUsage`). Ce qui
- * dépend des documents (l'activité est-elle à ce réacteur, que supprime `drop`) se revérifie sur le receveur (adapter/reactions.mjs).
+ * dépend des documents (l'activité est-elle à ce réacteur, que supprime `drop`) se revérifie sur le receveur (adapter/engine/reactions.mjs).
  * @param {object} payload
  * @returns {object}
  */

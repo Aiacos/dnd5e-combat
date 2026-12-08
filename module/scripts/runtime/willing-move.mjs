@@ -15,10 +15,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { stepsOf, spareBearer } from "../core/engine/triggers.mjs";
 import { WILLING_MOVE_MOMENT, accrueWillingMove } from "../core/movement/willing-move.mjs";
-import { willingMoveOf, recordedWillingMove } from "../adapter/willing-move.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
-import { isDeadActor } from "../adapter/death.mjs";
+import { willingMoveOf, recordedWillingMove } from "../adapter/movement/willing-move.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
+import { isDeadActor } from "../adapter/health/death.mjs";
 import { matching, announce } from "./triggers.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";

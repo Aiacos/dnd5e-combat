@@ -17,9 +17,9 @@ import { MODULE_ID } from "../constants.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 import { potionChoice, chosenPotionMode, costForPotionMode } from "../core/items/potion-choice.mjs";
 import { maximizeDice } from "../core/health/max-dice.mjs";
-import { offersPotionChoice, healingFormulaOf } from "../adapter/potions.mjs";
-import { combatantFor, readBudget, usageTokenOf } from "../adapter/turn.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
+import { offersPotionChoice, healingFormulaOf } from "../adapter/items/potions.mjs";
+import { combatantFor, readBudget, usageTokenOf } from "../adapter/turn/turn.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
 import { route } from "./router.mjs";
 import { log, loc, locEsc, notice } from "./shared.mjs";
 
@@ -137,9 +137,9 @@ export function registerPotionChoice() {
 /**
  * Issue #31 : « Faire boire une potion de soins » (menu contextuel d'une créature au contact, MJ et joueurs) — la créature est désignée,
  * puis la potion utilisée comme d'un clic : la question action Bonus / action vient ensuite si la règle maison est active. `administer`
- * fait aller le soin d'une potion « personnelle » (Guide du maître) à la créature désignée (adapter/usage.mjs).
+ * fait aller le soin d'une potion « personnelle » (Guide du maître) à la créature désignée (adapter/engine/usage.mjs).
  * @param {TokenDocument} target
- * @param {Activity} activity  L'activité de soin de la potion (adapter/potions.mjs, `healingPotionActivity`).
+ * @param {Activity} activity  L'activité de soin de la potion (adapter/items/potions.mjs, `healingPotionActivity`).
  * @param {{event?: Event, potionMode?: string}} [options]
  */
 export function administerPotion(target, activity, { event=null, potionMode=null }={}) {

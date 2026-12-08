@@ -119,7 +119,7 @@ export const groundStepAllowed = (fromGround, toGround, step) => Math.abs(toGrou
  *  - S'envoler : dans un mode au sol, au sol, avec une Vitesse de vol (À terre, Agrippé… la ramènent à 0) et la place sous le plafond.
  *  - Les autres modes (escalade, nage, fouissement) n'ont rien ici : l'escalade a ses propres entrées.
  * @param {{mode: string, airborne: boolean, flySpeed: number, ground: number, ceiling: number, clearance: number}} state
- *   `ceiling` : l'élévation la plus haute où poser les pieds en vol (adapter/altitude.mjs `boundsUnder`).
+ *   `ceiling` : l'élévation la plus haute où poser les pieds en vol (adapter/movement/altitude.mjs `boundsUnder`).
  * @returns {"takeOff"|"land"|null}
  */
 export function flightChoice({ mode, airborne, flySpeed, ground, ceiling=Infinity, clearance }) {

@@ -24,7 +24,7 @@ import { openFloatTheme } from "./float-theme.mjs";
 import { reportsApi } from "./automation.mjs";
 import { openDebugReport } from "./debug-report.mjs";
 import { replaceKeepingScroll } from "./scroll.mjs";
-import { kindOf, rangeOf } from "../adapter/settings-transfer.mjs";
+import { kindOf, rangeOf } from "../adapter/support/settings-transfer.mjs";
 import { setTransferSource, CORE_PORTABLE } from "../runtime/settings-transfer.mjs";
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 

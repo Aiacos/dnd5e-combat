@@ -11,11 +11,11 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { replacesConcentration } from "../core/spells/concentration.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
-import { timedWait, combatWindowSeconds, windowsUnlimited } from "../adapter/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
-import { guidanceSpellOf, guidanceEffectFor } from "../adapter/skill-aid.mjs";
-import { inspirationSourceOf, usesLeftFor } from "../adapter/inspiration.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
+import { timedWait, combatWindowSeconds, windowsUnlimited } from "../adapter/table/dialogs.mjs";
+import { queryPlayer, waitLabel } from "../adapter/table/player-wait.mjs";
+import { guidanceSpellOf, guidanceEffectFor } from "../adapter/rolls/skill-aid.mjs";
+import { inspirationSourceOf, usesLeftFor } from "../adapter/characters/inspiration.mjs";
 import { castOnTargets } from "./actions.mjs";
 import { windowHelpsCheck } from "./reactions.mjs";
 import { log, loc, say, locEsc, tokenOfActor } from "./shared.mjs";

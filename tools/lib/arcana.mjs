@@ -131,7 +131,7 @@ export async function answerChoice(ctx, re, pick, { ms=10000, known=[], before=n
   return null;
 }
 
-/** The options of a choice's dropdown (adapter/choices.mjs: more than six options), `[{ value, label }]`. */
+/** The options of a choice's dropdown (adapter/engine/choices.mjs: more than six options), `[{ value, label }]`. */
 function listOptions(d) {
   const field = (d.fields ?? []).find(f => f.name === "pick");
   return (field?.options ?? []).map(o => ({ value: String(o.value), label: String(o.label ?? o.text ?? "") }));

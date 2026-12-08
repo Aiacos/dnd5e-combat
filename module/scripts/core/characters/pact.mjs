@@ -3,7 +3,7 @@
  * maîtrisée et focaliseur, et **ajoute** les types nécrotique, psychique et radiant à ses dégâts (on choisirait à chaque jet) ;
  * il n'applique pas le Charisme. PHB 2024 : l'occultiste peut attaquer et frapper avec son Charisme plutôt qu'avec la Force ou
  * la Dextérité, et choisir entre les dégâts nécrotiques, psychiques, radiants ou le type propre à l'arme. Le type se choisit **à chaque attaque** (demande de l'utilisateur,
- * 2026-09-26 : adapter/messages.mjs, `damageTypeChoices`) : les types ajoutés restent, sauf si un type est imposé. Fonctions pures.
+ * 2026-09-26 : adapter/engine/messages.mjs, `damageTypeChoices`) : les types ajoutés restent, sauf si un type est imposé. Fonctions pures.
  */
 
 const TYPE_KEYS = Object.freeze(["system.damage.base.types", "system.damage.versatile.types"]);

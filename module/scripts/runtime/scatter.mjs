@@ -11,11 +11,11 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actsFor } from "../core/engine/requests.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { readAreaState, lastingRegions, isInside } from "../adapter/areas.mjs";
-import { positionOf, committedPosition } from "../adapter/turn.mjs";
-import { continuedFlags, walkOptions } from "../adapter/movement.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { readAreaState, lastingRegions, isInside } from "../adapter/areas/areas.mjs";
+import { positionOf, committedPosition } from "../adapter/turn/turn.mjs";
+import { continuedFlags, walkOptions } from "../adapter/movement/movement.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { firstEntry, shouldTrigger, turnKeyOf } from "../core/areas/area.mjs";
 import { route } from "./router.mjs";
 import { levelAtLeast } from "./levels.mjs";

@@ -1,5 +1,5 @@
 /**
- * Niveau de lumière (SPEC §16.48, §16.52) : le réglage du monde que lit adapter/illumination.mjs.
+ * Niveau de lumière (SPEC §16.48, §16.52) : le réglage du monde que lit adapter/vision/illumination.mjs.
  *  - `twilightDarkness` : crépuscule — au-delà de ce seuil d'obscurité, une lumière globale **vive** compte comme **faible**
  *    (aube et crépuscule en Lumière faible). 1 : jamais. Avec Simple Timekeeping (qui ne fait varier que l'obscurité, 0 à midi,
  *    0,25 à l'aube, 0,75 au coucher, interpolation linéaire — simple-timekeeping 2.0.3, SimpleTimekeeping.js:1131-1151),
@@ -11,14 +11,14 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
-import { clearHearingRanges } from "../adapter/hearing.mjs";
+import { clearHearingRanges } from "../adapter/vision/hearing.mjs";
 
 export function registerIllumination() {
   game.settings.register(MODULE_ID, "twilightDarkness", {
     name: "DND5ECOMBAT.Reglage.twilightDarkness.Nom", hint: "DND5ECOMBAT.Reglage.twilightDarkness.Aide",
     scope: "world", config: true, type: Number, default: 0.6, range: { min: 0, max: 1, step: 0.05 }
   });
-  // Inconscient « de ce qui l'entoure » (PHB 2024) : avec ce réglage, ni vue ni ouïe (adapter/vision.mjs `isSenseless`). Éteint par défaut.
+  // Inconscient « de ce qui l'entoure » (PHB 2024) : avec ce réglage, ni vue ni ouïe (adapter/vision/vision.mjs `isSenseless`). Éteint par défaut.
   game.settings.register(MODULE_ID, "unconsciousSenses", {
     name: "DND5ECOMBAT.Reglage.unconsciousSenses.Nom", hint: "DND5ECOMBAT.Reglage.unconsciousSenses.Aide",
     scope: "world", config: true, type: Boolean, default: false,

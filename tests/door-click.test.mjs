@@ -79,7 +79,7 @@ function installMatt(door) {
 
 describe("Core#319 — doors change through the core's door click", () => {
   it("opening and closing fire Monk's Active Tiles' door triggers", async () => {
-    const { setDoorState } = await import("../module/scripts/adapter/door-click.mjs");
+    const { setDoorState } = await import("../module/scripts/adapter/movement/door-click.mjs");
     const door = makeDoor(STATES.CLOSED);
     const fired = installMatt(door);
     expect(await setDoorState(door.wall, true)).toBe(true);
@@ -90,7 +90,7 @@ describe("Core#319 — doors change through the core's door click", () => {
   });
 
   it("a door already in the wanted state is not clicked (the core click toggles)", async () => {
-    const { setDoorState } = await import("../module/scripts/adapter/door-click.mjs");
+    const { setDoorState } = await import("../module/scripts/adapter/movement/door-click.mjs");
     const door = makeDoor(STATES.OPEN);
     const fired = installMatt(door);
     expect(await setDoorState(door.wall, true)).toBe(true);
@@ -99,7 +99,7 @@ describe("Core#319 — doors change through the core's door click", () => {
   });
 
   it("a locked door stays locked; a click on it plays the handle sound and fires the check-lock trigger", async () => {
-    const { setDoorState, clickDoor } = await import("../module/scripts/adapter/door-click.mjs");
+    const { setDoorState, clickDoor } = await import("../module/scripts/adapter/movement/door-click.mjs");
     const door = makeDoor(STATES.LOCKED);
     const fired = installMatt(door);
     expect(await setDoorState(door.wall, true)).toBe(false);
@@ -111,7 +111,7 @@ describe("Core#319 — doors change through the core's door click", () => {
   });
 
   it("the core's refusals hold (a player while the game is paused)", async () => {
-    const { setDoorState } = await import("../module/scripts/adapter/door-click.mjs");
+    const { setDoorState } = await import("../module/scripts/adapter/movement/door-click.mjs");
     const door = makeDoor(STATES.CLOSED);
     game.paused = true;
     try { expect(await setDoorState(door.wall, true)).toBe(false); }
@@ -120,13 +120,13 @@ describe("Core#319 — doors change through the core's door click", () => {
   });
 
   it("without a drawn door control, the state is written directly", async () => {
-    const { setDoorState } = await import("../module/scripts/adapter/door-click.mjs");
+    const { setDoorState } = await import("../module/scripts/adapter/movement/door-click.mjs");
     const door = makeDoor(STATES.CLOSED, { drawn: false });
     expect(await setDoorState(door.document, true)).toBe(true);
     expect(door.document.updates).toEqual([{ ds: STATES.OPEN }]);
   });
 
-  it("no engine code writes a door's open / closed state except adapter/door-click.mjs", () => {
+  it("no engine code writes a door's open / closed state except adapter/movement/door-click.mjs", () => {
     const root = join(import.meta.dirname, "..", "module", "scripts");
     const files = [];
     const walk = dir => {
@@ -140,7 +140,7 @@ describe("Core#319 — doors change through the core's door click", () => {
     const bad = [];
     for ( const file of files ) {
       const rel = relative(root, file).replaceAll("\\", "/");
-      if ( (rel === "adapter/door-click.mjs") || /testing/.test(rel) ) continue;
+      if ( (rel === "adapter/movement/door-click.mjs") || /testing/.test(rel) ) continue;
       const text = readFileSync(file, "utf8");
       for ( const m of text.matchAll(/update\(\s*\{\s*ds\s*:\s*([^,}]+)/g) ) {
         // Locking and unlocking are the GM's (the core's right click, which no module hooks); opening and closing are clicks.

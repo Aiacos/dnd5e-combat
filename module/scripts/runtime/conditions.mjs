@@ -1,11 +1,11 @@
 import { MODULE_ID } from "../constants.mjs";
 import { attackModifiers, combineTargets, manualModeOverride } from "../core/effects/conditions.mjs";
 import { alertGM } from "./gm-alert.mjs";
-import { attackContext, registerTurnStatuses, setStatus, TURN_STATUSES, frightenedSourceSeen } from "../adapter/conditions.mjs";
-import { tokenOnViewedScene } from "../adapter/vision.mjs";
-import { declaredAttackBonuses } from "../adapter/triggers.mjs";
-import { readBudget, usageTokenOf as usageToken } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { attackContext, registerTurnStatuses, setStatus, TURN_STATUSES, frightenedSourceSeen } from "../adapter/effects/conditions.mjs";
+import { tokenOnViewedScene } from "../adapter/vision/vision.mjs";
+import { declaredAttackBonuses } from "../adapter/engine/triggers.mjs";
+import { readBudget, usageTokenOf as usageToken } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { route } from "./router.mjs";
 import { takeAttackMods } from "./reactions.mjs";
 import { foretoldRange } from "../core/characters/portent.mjs";
@@ -58,7 +58,7 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
     roll.parts.push(`-${reacted.penalty}`);
     log(`attack: -${reacted.penalty} (${reacted.names.join(", ")})`);
   }
-  // §36 : Présage — le d20 vaut le jet noté (bornes du dé : core/characters/portent.mjs, adapter/portent.mjs).
+  // §36 : Présage — le d20 vaut le jet noté (bornes du dé : core/characters/portent.mjs, adapter/characters/portent.mjs).
   if ( Number.isInteger(reacted?.foretold) ) {
     roll.options ??= {};
     Object.assign(roll.options, foretoldRange(reacted.foretold));

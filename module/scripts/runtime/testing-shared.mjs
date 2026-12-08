@@ -3,7 +3,7 @@
  * JSON, fenêtres ouvertes chez le MJ. Extrait de runtime/testing.mjs.
  */
 
-import { cellOf } from "../adapter/movement.mjs";
+import { cellOf } from "../adapter/movement/movement.mjs";
 
 /** Ces outils agissent en MJ : un client joueur qui les appellerait est refusé. */
 export function gmOnly() {

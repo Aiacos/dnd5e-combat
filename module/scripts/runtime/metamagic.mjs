@@ -1,14 +1,14 @@
 /**
  * Métamagie (SPEC §32) : l'option choisie (son activité, qui dépense les points de Sorcellerie) est retenue sur l'ensorceleur, puis
  * portée par le sort suivant — Sort accéléré : son coût devient l'action Bonus (coût imposé, lu par la légalité et la dépense,
- * runtime/turn.mjs) ; les autres options sont lues à la résolution (adapter/usage.mjs, adapter/saves.mjs), par la portée
- * (adapter/turn.mjs) et par la fenêtre du Contresort (runtime/gates.mjs). Inscrit avant registerTurn.
+ * runtime/turn.mjs) ; les autres options sont lues à la résolution (adapter/engine/usage.mjs, adapter/rolls/saves.mjs), par la portée
+ * (adapter/turn/turn.mjs) et par la fenêtre du Contresort (runtime/gates.mjs). Inscrit avant registerTurn.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { metamagicKindOf, pendingMetamagic, addMetamagic, clearMetamagic, metamagicRulesOf } from "../adapter/metamagic.mjs";
+import { metamagicKindOf, pendingMetamagic, addMetamagic, clearMetamagic, metamagicRulesOf } from "../adapter/characters/metamagic.mjs";
 import { freeOption } from "../core/characters/metamagic-rules.mjs";
-import { currentTurnKey } from "../adapter/turn.mjs";
+import { currentTurnKey } from "../adapter/turn/turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";
 

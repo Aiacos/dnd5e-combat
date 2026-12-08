@@ -1,19 +1,19 @@
 /**
  * Lumière et ténèbres des sorts en marche (SPEC §16.31) : quand dnd5e pose la zone, crée l'effet ou invoque l'objet, le
- * moteur y met la source que le cœur V14 sait rendre (adapter/lights.mjs). La vision simulée lit les ténèbres par le
- * contenu (adapter/vision.mjs, `blockingRegions`), pas par ces sources.
+ * moteur y met la source que le cœur V14 sait rendre (adapter/vision/lights.mjs). La vision simulée lit les ténèbres par le
+ * contenu (adapter/vision/vision.mjs, `blockingRegions`), pas par ces sources.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { lightUpRegion, followRegion, extinguishRegion, addEffectLight, placeLightObject, lightRuleOf, lightChoiceOf,
   summonSizeOf, lightCaster, lightCasterFor, colorSummonedToken, extinguishLights, carriedLightOf, carriedLightEffect, setCarriedLight, setHood, hoodedDown,
-  dropCarriedLight, carriedSourceOf, remainingOf, burnOut, rememberBurn } from "../adapter/lights.mjs";
+  dropCarriedLight, carriedSourceOf, remainingOf, burnOut, rememberBurn } from "../adapter/vision/lights.mjs";
 import { burnParts } from "../core/vision/light.mjs";
-import { concentrationEffectOf } from "../adapter/concentration.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { handsHeld } from "../adapter/hands.mjs";
-import { invalidateVision } from "../adapter/vision.mjs";
-import { veilOnCreate, veilExisting, unveil, isRevealEffect } from "../adapter/reveal.mjs";
+import { concentrationEffectOf } from "../adapter/spells/concentration.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { handsHeld } from "../adapter/spells/hands.mjs";
+import { invalidateVision } from "../adapter/vision/vision.mjs";
+import { veilOnCreate, veilExisting, unveil, isRevealEffect } from "../adapter/vision/reveal.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice, viaActiveGM, say, locEsc } from "./shared.mjs";
@@ -207,7 +207,7 @@ export function registerLights() {
   for ( const hook of ["createRegion", "updateRegion", "deleteRegion"] ) route(hook, () => invalidateVision(), { label: "vision: sources to rebuild" });
 
   // §16.36 : « ne peut pas bénéficier de l'état Invisible » jusque dans l'affichage — l'invisibilité d'une créature révélée
-  // est suspendue, et reprend quand la révélation tombe (adapter/reveal.mjs).
+  // est suspendue, et reprend quand la révélation tombe (adapter/vision/reveal.mjs).
   route("preCreateActiveEffect", effect => {
     if ( veilOnCreate(effect) ) log(`${effect.parent?.name ?? "?"}: ${effect.name} suspended (revealed)`);
   }, { label: "invisibility: not suspended" });

@@ -7,12 +7,12 @@
  *    doit réussir la sauvegarde de l'activité sœur (Sagesse, DD du lanceur) ou perd son attaque / son sort
  *    nuisible. Il choisit une autre cible ou renonce : l'utilisation est annulée, il recommence s'il veut.
  *  - `castsSpell` (Contresort) : chaque créature hostile, à portée de sa réaction et qui voit le lanceur, est
- *    consultée (fenêtre de réaction, adapter/reactions.mjs) ; sa réaction vise le lanceur et suit son cours
+ *    consultée (fenêtre de réaction, adapter/engine/reactions.mjs) ; sa réaction vise le lanceur et suit son cours
  *    (sauvegarde de Constitution résolue par le moteur) ; ratée, le sort se dissipe — rien n'est lancé, rien
  *    n'est dépensé (règle 2024 : l'emplacement n'est pas perdu, l'action l'est — non comptée ici, limite).
  *    §66 : une réaction qui déclare `counter` (contresort à la manière de 2014) ne demande pas de sauvegarde : le sort, au niveau
  *    où il va être lancé, échoue d'office jusqu'au niveau du contresort, sinon sur un test de celui qui contre (DD 10 + niveau),
- *    fait chez lui (adapter/reactions.mjs) ; la porte lit sa réponse.
+ *    fait chez lui (adapter/engine/reactions.mjs) ; la porte lit sa réponse.
  *  - §283 : `spellFailure` (Lenteur) — avant même le Contresort, un sort lancé par le porteur d'un effet qui le gêne (composante
  *    somatique) échoue sur un d100 ≤ la chance : rien n'est lancé ni dépensé, comme un sort contré (même limite : l'action n'est pas
  *    comptée). Le jet est montré dans le chat, attendu (Dice So Nice), l'échec vu et entendu de toute la table.
@@ -20,36 +20,36 @@
  *    effect's origin; failed, the same outcome (nothing cast, slot kept, action lost).
  */
 
-import { waivedFor } from "../adapter/components.mjs";
+import { waivedFor } from "../adapter/spells/components.mjs";
 import { noComponentLeft } from "../core/spells/components.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { stepsOf } from "../core/engine/triggers.mjs";
 import { rangeIssue } from "../core/movement/range.mjs";
-import { usageTokenOf as usageToken, distanceBetween, rangeOf, currentTurnKey } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { reactionOptions, askReaction, setReactionSpellGate } from "../adapter/reactions.mjs";
-import { spellCommandOf } from "../adapter/pilot.mjs";
+import { usageTokenOf as usageToken, distanceBetween, rangeOf, currentTurnKey } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { reactionOptions, askReaction, setReactionSpellGate } from "../adapter/engine/reactions.mjs";
+import { spellCommandOf } from "../adapter/summons/pilot.mjs";
 import { matching } from "./triggers.mjs";
 import { attackReactors, askAttackReactions, rememberAttackMods } from "./reactions.mjs";
 import { keepPendingAttack } from "./actions.mjs";
-import { seersOf, foretellFor } from "../adapter/portent.mjs";
+import { seersOf, foretellFor } from "../adapter/characters/portent.mjs";
 import { route } from "./router.mjs";
 import { log, loc, say, locEsc, notice, waitForDice } from "./shared.mjs";
-import { isSpellCast, scrollReadingFor, scrollActivityOf } from "../adapter/scrolls.mjs";
-import { castLevelFor } from "../adapter/counter.mjs";
+import { isSpellCast, scrollReadingFor, scrollActivityOf } from "../adapter/items/scrolls.mjs";
+import { castLevelFor } from "../adapter/spells/counter.mjs";
 import { absorbPlan } from "../core/spells/counter.mjs";
 import { wasteUse } from "./turn.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { settledResolution } from "../adapter/messages.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { settledResolution } from "../adapter/engine/messages.mjs";
 import { suspendUse } from "./suspended-uses.mjs";
 import { holdUsage } from "./lifecycle.mjs";
-import { identifierOf, contentOf } from "../adapter/content.mjs";
-import { originActorOf, borneItemOf } from "../adapter/facts.mjs";
+import { identifierOf, contentOf } from "../adapter/content/content.mjs";
+import { originActorOf, borneItemOf } from "../adapter/engine/facts.mjs";
 import { failureFor, savesToCast, spellFailed } from "../core/spells/spell-failure.mjs";
 import { attractorOf } from "../core/damage/defenses.mjs";
-import { rangedDefensesOf } from "../adapter/defenses.mjs";
-import { isRangedWeaponAttack } from "../adapter/cover.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { rangedDefensesOf } from "../adapter/damage/defenses.mjs";
+import { isRangedWeaponAttack } from "../adapter/attack/cover.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
 
@@ -144,7 +144,7 @@ function targetedCandidates(activity, origin, targets, { isSpell=false, castLeve
 function absorbOption(option, activity, targets, { isSpell, castLevel }) {
   if ( !isSpell ) return [];
   const reaction = fromUuidSync(option.activity ?? "", { strict: false });
-  // « Tant que vous tenez » : le Bâton est une arme, que la garde « porté » (adapter/triggers.mjs) laisse passer — tenu et harmonisé.
+  // « Tant que vous tenez » : le Bâton est une arme, que la garde « porté » (adapter/engine/triggers.mjs) laisse passer — tenu et harmonisé.
   const item = reaction?.item;
   if ( !item || (item.system?.equipped === false) || ((item.system?.attunement === "required") && (item.system?.attuned !== true)) ) return [];
   const use = reaction?.consumption?.targets?.find(t => t.type === "itemUses");
@@ -456,7 +456,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     }
     const now = Array.from(game.user.targets).map(t => t.id);
     if ( chosen.length && ((now.length !== chosen.length) || now.some(id => !chosen.includes(id))) ) {
-      // Token#setTarget, comme la réaction elle-même (adapter/reactions.mjs) : le cœur V14 n'a plus User#updateTokenTargets.
+      // Token#setTarget, comme la réaction elle-même (adapter/engine/reactions.mjs) : le cœur V14 n'a plus User#updateTokenTargets.
       chosen.forEach((id, i) => canvas.tokens.get(id)?.setTarget(true, { releaseOthers: i === 0 }));
     }
     // Une attaque demandée sans dialogue (clic rapide, connecteur) enchaîne son jet sans dialogue non plus :

@@ -13,7 +13,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { masteryVerdict, restChanges } from "../core/attack/mastery.mjs";
-import { MASTERY_REST_FLAG, chosenMasteries, masterySourcesOf, restAllowanceOf, weaponFacts, baseWeapons } from "../adapter/mastery.mjs";
+import { MASTERY_REST_FLAG, chosenMasteries, masterySourcesOf, restAllowanceOf, weaponFacts, baseWeapons } from "../adapter/attack/mastery.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 

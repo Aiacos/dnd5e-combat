@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { LIGHT, lightIndicator, perceivedLight } from "../core/vision/illumination.mjs";
-import { lightOnToken, sensesToward, tokenPoint, globalLight } from "../adapter/illumination.mjs";
+import { lightOnToken, sensesToward, tokenPoint, globalLight } from "../adapter/vision/illumination.mjs";
 import { loc } from "../runtime/shared.mjs";
 
 const SETTING = "lightIndicator";

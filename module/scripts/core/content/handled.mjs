@@ -1,7 +1,7 @@
 /**
  * What the engine handles for an item in its own code, without a content entry: the Multiattack of a creature, Extra Attack, the
  * Unarmed Strike, the spells an innate Spellcasting feature casts… The verdict (core/content/verdict.mjs) reports them, so that
- * an item DAS does handle is never shown as "no rule". Pure, no dependency on Foundry: the adapter (adapter/automation.mjs
+ * an item DAS does handle is never shown as "no rule". Pure, no dependency on Foundry: the adapter (adapter/content/automation.mjs
  * `engineHandledOf`) reads the facts on the living item.
  *
  * Like the verdict, this says what the engine is WRITTEN to do with the item, never that it was tested.

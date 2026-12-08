@@ -16,7 +16,7 @@
  * actor sheet and item sheet (containers included).
  */
 
-import { withoutDasOf } from "../adapter/content.mjs";
+import { withoutDasOf } from "../adapter/content/content.mjs";
 import { WITHOUT_DAS_HOOK, usedFromList } from "../runtime/vanilla.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
@@ -84,7 +84,7 @@ function refresh() {
 }
 
 export function registerVanillaMark() {
-  // `always`: the router skips the hooks of what was just used without DAS (adapter/vanilla-state.mjs); a mark is never skipped.
+  // `always`: the router skips the hooks of what was just used without DAS (adapter/table/vanilla-state.mjs); a mark is never skipped.
   const opts = label => ({ always: true, level: "warn", label: `without DAS mark: ${label}` });
   route("renderBaseActorSheet", (app, element) => markRows(app, element), opts("sheet rows not marked"));
   route("renderItemSheet5e", (app, element) => markItemSheet(app, element), opts("item sheet not marked"));

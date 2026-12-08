@@ -7,7 +7,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { takesAnotherTurn, movedForward } from "../core/turn/extra-turns.mjs";
-import { contentOf } from "../adapter/content.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 

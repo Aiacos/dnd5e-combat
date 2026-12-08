@@ -1,5 +1,5 @@
 /**
- * §491 : « la cible porte une armure (en métal) » — fait `target.wearsArmor` (adapter/facts.mjs). Règle pure : l'adaptateur décrit les
+ * §491 : « la cible porte une armure (en métal) » — fait `target.wearsArmor` (adapter/engine/facts.mjs). Règle pure : l'adaptateur décrit les
  * pièces équipées de l'acteur (`armorPieces`), ce module dit si elles répondent à la condition.
  *
  * dnd5e n'a pas de matière (config.mjs `armorTypes` : light, medium, heavy, natural, shield ; `armorIds` : l'armure de base). La matière

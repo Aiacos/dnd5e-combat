@@ -22,18 +22,18 @@ import { spendUse } from "../core/turn/turn.mjs";
 import {
   grappleEffectsOf, grappleFacts, escapeDcOf, grapplerOf, grappleSceneOf,
   grapplingMarksOf, grapplingMarkData, grappledTokenOf, victimsOf, actorOfEffect, grapplesRuleOf
-} from "../adapter/grapple.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { basicActionOf } from "../adapter/basics.mjs";
-import { inescapableFor } from "../adapter/grapple-rules.mjs";
-import { swallowerOf } from "../adapter/swallow.mjs";
+} from "../adapter/attack/grapple.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { basicActionOf } from "../adapter/turn/basics.mjs";
+import { inescapableFor } from "../adapter/attack/grapple-rules.mjs";
+import { swallowerOf } from "../adapter/monsters/swallow.mjs";
 import { escapeSwallow } from "./swallow.mjs";
-import { escapableRestraintsOf } from "../adapter/escape.mjs";
+import { escapableRestraintsOf } from "../adapter/effects/escape.mjs";
 import { ownEndingsOf, endOwn } from "./action-end.mjs";
-import { timedWait } from "../adapter/dialogs.mjs";
-import { dragDestination } from "../adapter/movement.mjs";
-import { combatantFor, readBudget, writeBudget, isOwnTurn, committedPosition } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
+import { timedWait } from "../adapter/table/dialogs.mjs";
+import { dragDestination } from "../adapter/movement/movement.mjs";
+import { combatantFor, readBudget, writeBudget, isOwnTurn, committedPosition } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, rolledAndShown, tokenOfActor } from "./shared.mjs";
 
@@ -325,7 +325,7 @@ export function registerGrapple() {
   const marks = { executor: true, label: "grapple: grappler's mark" };
   route("createActiveEffect", effect => markGrappler(effect), marks);
   // §504 : un état posé par le moteur (étape `status` : empoignade au lieu des dégâts, Main agrippante) reçoit son origine APRÈS sa création
-  // (adapter/apply-effects.mjs `applyStatusToToken`, le modèle `condition` n'en a pas) : la marque se pose à ce moment-là. Le diff que
+  // (adapter/engine/apply-effects.mjs `applyStatusToToken`, le modèle `condition` n'en a pas) : la marque se pose à ce moment-là. Le diff que
   // reçoit le hook ne porte pas la clé `origin` pour un effet `condition` (vu au banc, dnd5e 6.1.1 : seulement `flags`, `_stats`) : on
   // regarde tout Agrippé mis à jour — `markGrappler` ne fait rien sans agrippeur connu ni si la marque existe déjà.
   route("updateActiveEffect", effect => (effect.statuses?.has?.("grappled") ? markGrappler(effect) : null), marks);

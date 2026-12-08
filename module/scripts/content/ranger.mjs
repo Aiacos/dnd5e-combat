@@ -70,7 +70,7 @@ export const RANGER = Object.freeze({
   // plus une fois par tour (2d8 avec Rafale du traqueur : l'échelle de la sous-classe), autant de fois que le modificateur de Sagesse
   // par repos long — §223 (#12) : proposée avant le jet de dégâts, une utilisation de l'activité dépensée.
   // §438 : Manuel 3.0.0 — deux activités, « (2d6) » jusqu'au niveau 10, « (2d8) » ensuite, qui consomment les utilisations de l'item
-  // (et non plus les leurs) : la visible à ce niveau compte (adapter/uses.mjs).
+  // (et non plus les leurs) : la visible à ce niveau compte (adapter/turn/uses.mjs).
   "dread-ambusher": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: { uses: ["DMVf7FTyTC2HCAf9", "NGiX54LWGJGvMMwL"] }, if: { "activity.isWeapon": true },
     do: [{ type: "damage", formula: "2d(6 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "psychic" }] }] },
   // Frappes effroyables (Vagabond féerique 3) : un coup d'arme ajoute 1d4 psychiques, limité à une fois par tour et par cible,

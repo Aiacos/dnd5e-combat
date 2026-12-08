@@ -7,9 +7,9 @@
  */
 
 import { reactionAvailable, movementAllowance } from "../core/turn/turn.mjs";
-import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { multiattackLeft } from "../adapter/multiattack.mjs";
+import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { multiattackLeft } from "../adapter/monsters/multiattack.mjs";
 import { movementCap } from "../runtime/actions.mjs";
 import { useIssues, gripOf } from "../runtime/turn.mjs";
 import { refusal } from "../runtime/forced.mjs";
@@ -18,18 +18,18 @@ import { openUsages } from "../runtime/lifecycle.mjs";
 import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
 import { quickConditionsFor } from "./quick-conditions.mjs";
 import { openEffectApplier } from "./effect-applier.mjs";
-import { poolsOf } from "../adapter/absorb.mjs";
+import { poolsOf } from "../adapter/damage/absorb.mjs";
 import { movableZoneOf } from "../runtime/zones.mjs";
-import { carriedLightsOf, carriedLightState } from "../adapter/lights.mjs";
-import { spellWeapons } from "../adapter/traces.mjs";
+import { carriedLightsOf, carriedLightState } from "../adapter/vision/lights.mjs";
+import { spellWeapons } from "../adapter/effects/traces.mjs";
 import { toggleCarriedLight } from "../runtime/lights.mjs";
-import { ritualModeOf } from "../adapter/grimoire.mjs";
+import { ritualModeOf } from "../adapter/characters/grimoire.mjs";
 import { potionOptions } from "../runtime/potion-choice.mjs";
-import { identifierOf } from "../adapter/content.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
 import { startTimer } from "./timers.mjs";
 import { awaitingState } from "./awaiting.mjs";
-import { climbingOf } from "../adapter/climb.mjs";
-import { coverPreviewOf } from "../adapter/cover-preview.mjs";
+import { climbingOf } from "../adapter/movement/climb.mjs";
+import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
 import { currentTheme, currentThemeClasses, applyTheme } from "./theme.mjs";
 
 /**
@@ -164,7 +164,7 @@ function multiattack(actor) {
 
 /**
  * §108 : les réserves qui absorbent les dégâts de cet acteur, actives (Égide arcanique créée depuis le dernier repos long) :
- * points restants et maximum (les utilisations de l'item, adapter/absorb.mjs). Vide sans réserve active.
+ * points restants et maximum (les utilisations de l'item, adapter/damage/absorb.mjs). Vide sans réserve active.
  * @param {Actor5e} actor
  * @returns {Array<{name: string, img: string, identifier: string, value: number, max: number}>}
  */

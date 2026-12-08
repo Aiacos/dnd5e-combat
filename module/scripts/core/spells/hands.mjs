@@ -79,8 +79,8 @@ export function spellWeaponGrip(held=[]) {
  * `armament`), the creatures grappled by hand (`grapple`, `fixed`). `except`: the spell being cast or used — its own spell weapon is
  * left out (cast again, it takes no new hand, §567; its attack is made with it). Pure.
  * @param {object} lists
- * @param {Held[]} [lists.casting]                              What is held for casting (adapter/hands.mjs `castingHands`).
- * @param {{itemId: string, name: string}[]} [lists.weapons]    The active spell weapons (adapter/traces.mjs `spellWeapons`).
+ * @param {Held[]} [lists.casting]                              What is held for casting (adapter/spells/hands.mjs `castingHands`).
+ * @param {{itemId: string, name: string}[]} [lists.weapons]    The active spell weapons (adapter/effects/traces.mjs `spellWeapons`).
  * @param {{id: string, name: string}[]} [lists.grapples]       The creatures grappled by hand.
  * @param {string|null} [lists.except]                          The item id of the spell being cast.
  * @returns {Held[]}
@@ -108,7 +108,7 @@ export function replacedSpellWeapon(held=[]) {
 
 /**
  * §149, §584: is the other hand busy for an attack with the weapon `weaponId`? Anything else held takes a hand — a weapon, a
- * shield, a lit light, a held focus, a spell weapon, a creature grappled by hand (`handsHeld`, adapter/hands.mjs): the same list as for
+ * shield, a lit light, a held focus, a spell weapon, a creature grappled by hand (`handsHeld`, adapter/spells/hands.mjs): the same list as for
  * casting, so a torch or an orb in the other hand keeps a Versatile weapon in one hand. Pure.
  * @param {Held[]} held
  * @param {string|null} weaponId  The id of the weapon that attacks (left out of the count).

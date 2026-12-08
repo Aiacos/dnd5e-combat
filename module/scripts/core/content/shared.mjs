@@ -51,6 +51,6 @@ export function readSelector(value) {
 
 /**
  * What an entry accepts wherever it cites an activity or an effect of the item: its 16-character id, or a role selector that is
- * turned into that id when the entry is read for an item (adapter/content.mjs).
+ * turned into that id when the entry is read for an item (adapter/content/content.mjs).
  */
 export const isId = v => (typeof v === "string") && (/^[A-Za-z0-9]{16}$/.test(v) || !!readSelector(v));

@@ -6,15 +6,15 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { STEPS } from "../core/engine/action.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { distanceBetween, speakerTokenOf } from "../adapter/turn.mjs";
-import { areEnemies } from "../adapter/factions.mjs";
-import { burstAround } from "../adapter/areas.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { distanceBetween, speakerTokenOf } from "../adapter/turn/turn.mjs";
+import { areEnemies } from "../adapter/table/factions.mjs";
+import { burstAround } from "../adapter/areas/areas.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
-import { isObjectToken } from "../adapter/bodies.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { burstCaught, burstSaveModes } from "../core/areas/burst.mjs";
 
 /**

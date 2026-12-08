@@ -4,7 +4,7 @@
  *
  * A damage part may offer several types (Chromatic Orb, Sorcerous Burst, Conjure Minor Elementals' 2d8). dnd5e keeps the list in
  * `options.types` and the type the roll deals in `options.type`: the one picked in its damage dialog, the engine's own window
- * (adapter/messages.mjs, `chosenDamageType`), or by default the first of the list. A rule that cares about the type reads
+ * (adapter/engine/messages.mjs, `chosenDamageType`), or by default the first of the list. A rule that cares about the type reads
  * `options.type`, never the list.
  *
  * Pure functions, no Foundry dependency.

@@ -5,7 +5,7 @@
  * pour ce qui exige de la voir. Un sens de genre `sight` compte comme une vue. Certains ne donnent que la présence
  * (`reveals: "presence"`), sans la position.
  *
- * L'adaptateur (adapter/senses.mjs) lit la scène : distance, mur entre les deux, faits sur la cible, protections qu'elle porte.
+ * L'adaptateur (adapter/vision/senses.mjs) lit la scène : distance, mur entre les deux, faits sur la cible, protections qu'elle porte.
  */
 
 import { holds } from "../engine/triggers.mjs";

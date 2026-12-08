@@ -23,7 +23,7 @@ export const hitDiceMax = rule => (Number.isInteger(rule?.max) ? rule.max : 2);
 /**
  * Is the rule offered before this damage roll?
  * @param {object} rule                                   The item's `hitDiceDamage`.
- * @param {{isSpell?: boolean, school?: string|null}|null} cast   The cast (adapter/after-cast.mjs `castOf`), or null.
+ * @param {{isSpell?: boolean, school?: string|null}|null} cast   The cast (adapter/spells/after-cast.mjs `castOf`), or null.
  * @param {{available: number, usedThisTurn?: boolean}} state     Unexpended Hit Point Dice; already used this turn.
  */
 export function hitDiceDamageOffered(rule, cast, { available=0, usedThisTurn=false }={}) {

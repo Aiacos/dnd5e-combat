@@ -14,7 +14,7 @@
  *   }
  *
  * What the feature gives may end with `endsWhen.tempHpGone` (core/effects/endings.mjs): "…as long as it has Temporary Hit Points".
- * Pure: no dependency on Foundry. The summon is described by the adapter (adapter/after-cast.mjs, `summonCastOf`).
+ * Pure: no dependency on Foundry. The summon is described by the adapter (adapter/spells/after-cast.mjs, `summonCastOf`).
  */
 
 import { isId, isObject } from "../content/shared.mjs";

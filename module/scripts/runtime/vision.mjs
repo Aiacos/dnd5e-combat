@@ -1,16 +1,16 @@
 /**
  * La vision simulée et l'abri en marche (SPEC §14.1, P1) : les réglages de monde qui les
  * activent, l'auto-contrôle de l'API du cœur à `ready`, et la mise au rebut des sources de vision
- * mémoïsées quand l'environnement change. Les calculs sont dans adapter/vision.mjs (consommé par
- * adapter/conditions.mjs, sur le client de celui qui attaque) et adapter/cover.mjs (consommé par
+ * mémoïsées quand l'environnement change. Les calculs sont dans adapter/vision/vision.mjs (consommé par
+ * adapter/effects/conditions.mjs, sur le client de celui qui attaque) et adapter/attack/cover.mjs (consommé par
  * runtime/engine.mjs, sur le MJ actif, au verdict).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { checkVisionApi, invalidateVision, disposeVision, setVisionAvailable } from "../adapter/vision.mjs";
-import { forgetSenses } from "../adapter/senses.mjs";
-import { checkCoverApi, setCoverAvailable, setProneCoverRule } from "../adapter/cover.mjs";
-import { CONES_SETTING, ANGLES_SETTING, DEFAULT_ANGLES_TEXT } from "../adapter/cone.mjs";
+import { checkVisionApi, invalidateVision, disposeVision, setVisionAvailable } from "../adapter/vision/vision.mjs";
+import { forgetSenses } from "../adapter/vision/senses.mjs";
+import { checkCoverApi, setCoverAvailable, setProneCoverRule } from "../adapter/attack/cover.mjs";
+import { CONES_SETTING, ANGLES_SETTING, DEFAULT_ANGLES_TEXT } from "../adapter/vision/cone.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 
@@ -44,7 +44,7 @@ export function registerVision() {
     "deleteAmbientLight", "updateScene", "updateActor", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"] ) {
     route(hook, () => invalidateVision(), stale);
   }
-  // Les sens déclarés lus sur un acteur (adapter/senses.mjs) : à relire quand un de ses items ou de ses effets change — l'effet
+  // Les sens déclarés lus sur un acteur (adapter/vision/senses.mjs) : à relire quand un de ses items ou de ses effets change — l'effet
   // d'un item (un enchantement) compte pour l'acteur qui porte l'item. Le tour et l'heure du monde peuvent suspendre un effet sans
   // le modifier : tout est alors à relire.
   const owner = doc => ((doc?.parent?.documentName === "Item") ? doc.parent.parent : doc?.parent) ?? null;

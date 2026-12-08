@@ -3,8 +3,8 @@
  *
  *  - Sur le MJ actif, une fois l'attaque tranchée et ses dégâts appliqués (`dnd5e-combat.resolution`) : Écorchure (dégâts égaux
  *    au modificateur, sur un raté), Poussée (3 m, au choix de l'attaquant), Renversement (sauvegarde de Constitution, À terre sur
- *    un échec — lancée par le MJ), et les marques Sape, Ouverture, Ralentissement (effets du moteur, adapter/mastery.mjs).
- *  - Les marques donnent leur Avantage / Désavantage au jet (adapter/triggers.mjs, `declaredAttackModifiers`), tombent au jet
+ *    un échec — lancée par le MJ), et les marques Sape, Ouverture, Ralentissement (effets du moteur, adapter/attack/mastery.mjs).
+ *  - Les marques donnent leur Avantage / Désavantage au jet (adapter/engine/triggers.mjs, `declaredAttackModifiers`), tombent au jet
  *    qu'elles concernent (message d'attaque), ou à leur heure : Sape et Ralentissement au début du prochain tour de l'attaquant,
  *    Ouverture à la fin de son prochain tour.
  *  - Enchaînement : la visée de la seconde attaque s'ouvre chez l'auteur (ui/pointer.mjs, sans coût : `cost: "free"`, drapeau
@@ -18,18 +18,18 @@ import { MODULE_ID } from "../constants.mjs";
 import { fromTrusted } from "../core/engine/requests.mjs";
 import { STEPS } from "../core/engine/action.mjs";
 import { masteryEffect, grazeDamage, toppleDC, cleaveModifier, markExpires } from "../core/attack/mastery.mjs";
-import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel } from "../adapter/mastery.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
-import { currentTurnKey, combatSceneActors, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
-import { pushAway } from "../adapter/movement.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { askChoice } from "../adapter/choices.mjs";
-import { inflict } from "../adapter/retaliation.mjs";
-import { conditionImmunitiesOf } from "../adapter/facts.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
-import { closeRollDialogAfter } from "../adapter/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";
+import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel } from "../adapter/attack/mastery.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
+import { currentTurnKey, combatSceneActors, speakerTokenOf, turnKeyAt } from "../adapter/turn/turn.mjs";
+import { pushAway } from "../adapter/movement/movement.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { askChoice } from "../adapter/engine/choices.mjs";
+import { inflict } from "../adapter/damage/retaliation.mjs";
+import { conditionImmunitiesOf } from "../adapter/engine/facts.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
+import { closeRollDialogAfter } from "../adapter/table/dialogs.mjs";
+import { queryPlayer, waitLabel } from "../adapter/table/player-wait.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log, loc, notice, logQuiet } from "./shared.mjs";

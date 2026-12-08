@@ -38,9 +38,9 @@ export default {
       const activity = actor?.items.get(args.i)?.system.activities.contents[0];
       if ( !activity ) return null;
       const { useIssues } = await import("/modules/dnd5e-combat/scripts/runtime/turn.mjs");
-      const { waivedFor, atWillCast } = await import("/modules/dnd5e-combat/scripts/adapter/components.mjs");
-      const { verbalBlockOf } = await import("/modules/dnd5e-combat/scripts/adapter/conditions.mjs");
-      const { somaticBlockOf } = await import("/modules/dnd5e-combat/scripts/adapter/hands.mjs");
+      const { waivedFor, atWillCast } = await import("/modules/dnd5e-combat/scripts/adapter/spells/components.mjs");
+      const { verbalBlockOf } = await import("/modules/dnd5e-combat/scripts/adapter/effects/conditions.mjs");
+      const { somaticBlockOf } = await import("/modules/dnd5e-combat/scripts/adapter/spells/hands.mjs");
       const usageConfig = { consume: { spellSlot: activity.requiresSpellSlot } };
       const lines = useIssues(activity, { usageConfig }).lines;
       return { lines, silenced: !!verbalBlockOf(activity), handsFull: somaticBlockOf(activity, { usageConfig })?.items ?? null,

@@ -1,6 +1,6 @@
 /**
  * §630: export and import of the DAS settings as one JSON file (the GM copies a configuration from one world to another). Pure: no
- * Foundry access. The adapter describes each setting (`describe`, adapter/settings-transfer.mjs), the runtime asks the window which
+ * Foundry access. The adapter describes each setting (`describe`, adapter/support/settings-transfer.mjs), the runtime asks the window which
  * modules and keys it shows (runtime/settings-transfer.mjs), this file decides what a file holds and what an import would change.
  *
  * WHAT TRAVELS (the testable rule, `portableKeys`): a key of a module of the DAS settings window that is

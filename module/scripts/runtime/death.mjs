@@ -1,12 +1,12 @@
 /**
  * À 0 point de vie (SPEC §17) : dégâts à 0 PV, mort sur le coup, jet contre la mort au début du tour,
- * Stabilisé et Mort. La règle est dans core/health/death.mjs, la lecture et l'écriture dans adapter/death.mjs.
+ * Stabilisé et Mort. La règle est dans core/health/death.mjs, la lecture et l'écriture dans adapter/health/death.mjs.
  */
 
 import {
   DEATH_QUERY, handleDeathSaveQuery, planDamageAtZero, settleDamageAtZero, settleDeathSave, deathSaveDue,
   requestDeathSave, clearDeathMarks, ensureDowned
-} from "../adapter/death.mjs";
+} from "../adapter/health/death.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { MODULE_ID } from "../constants.mjs";
@@ -34,7 +34,7 @@ export function registerDeath() {
   // Sur le client qui applique les dégâts (il a le droit d'écrire l'acteur) : les échecs partent avec les dégâts.
   route("dnd5e.preApplyDamage", planDamageAtZero, { label: "0 HP: failures not counted" });
   route("dnd5e.applyDamage", async (actor, amount, options) => {
-    // §31 : Acharnement — la créature reste à 1 PV (adapter/species.mjs, via planDamageAtZero).
+    // §31 : Acharnement — la créature reste à 1 PV (adapter/characters/species.mjs, via planDamageAtZero).
     const endured = options?.[MODULE_ID]?.endured;
     if ( endured ) {
       log(`${actor.name}: ${endured}, stays at 1 HP`);
