@@ -45,6 +45,7 @@ const MODULES = [
   { id: "dnd-ravenloft-horrors-within", label: "Ravenloft", packs: ["options", "items", "actors"],
     fr: "../Foundry dnd5 module trad Ravenloft/module/compendium/fr" },
   { id: "dnd-heroes-borderlands", label: "Heroes of the Borderlands", packs: ["options", "items", "actors"], fr: null },
+  { id: "dnd-heroes-faerun", label: "Heroes of Faerûn", packs: ["options", "items", "actors"], fr: null },
   { id: "dnd-arcana-unleashed", label: "Arcana Unleashed", packs: ["spells", "feats", "subclasses", "items", "actors"], fr: null }
 ];
 
