@@ -1,5 +1,5 @@
 /**
- * Great Weapon Fighting raises every die written on the weapon's own sheet, and only those (§652, reported on Discord by Ceddy:
+ * Great Weapon Fighting raises every die written on the weapon's own sheet, and only those (§653, reported on Discord by Ceddy:
  * a greataxe with an extra 1d4 lightning and 1d4 thunder). Monde `dnd-6`, Arène de test: Guerrier, Bandit (300 HP).
  * The Fighter is lent the Great Weapon Fighting feat and a copy of his greatsword whose attack activity carries two extra damage
  * parts (1d4 lightning, 1d4 thunder). Checks:
@@ -14,7 +14,7 @@ const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "Great Weapon Fighting — the weapon's own extra dice raised, a spell's dice left alone (§652)",
+  name: "Great Weapon Fighting — the weapon's own extra dice raised, a spell's dice left alone (§653)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -95,10 +95,10 @@ export default {
     // 1. The weapon's own dice.
     let rolls = await hit();
     if ( ctx.expect(!!rolls, "storm greataxe: a hit (20 tries at most)") ) {
-      ctx.expect(/2d6min3/.test(rolls[0]?.formula ?? ""), `base die raised: ${show(rolls)}`);
+      ctx.expect(/\d+d6min3/.test(rolls[0]?.formula ?? ""), `base die raised: ${show(rolls)}`);
       for ( const type of ["lightning", "thunder"] ) {
         const r = of(rolls, type)[0];
-        ctx.expect(!!r && /1d4min3/.test(r.formula), `the weapon's 1d4 ${type} raised: ${r?.formula ?? "absent"}`);
+        ctx.expect(!!r && /\d+d4min3/.test(r.formula), `the weapon's 1d4 ${type} raised: ${r?.formula ?? "absent"}`);
       }
     }
 
@@ -111,8 +111,8 @@ export default {
       rolls = await hit();
       if ( ctx.expect(!!rolls, "storm greataxe, Bandit marked: a hit") ) {
         const force = of(rolls, "force")[0];
-        ctx.expect(!!force && /1d6/.test(force.formula) && !/min3/.test(force.formula), `Hunter's Mark die left plain: ${force?.formula ?? "absent"} (${show(rolls)})`);
-        ctx.expect(/2d6min3/.test(rolls[0]?.formula ?? "") && /1d4min3/.test(of(rolls, "lightning")[0]?.formula ?? ""), `the weapon's dice still raised: ${show(rolls)}`);
+        ctx.expect(!!force && /\d+d6/.test(force.formula) && !/min3/.test(force.formula), `Hunter's Mark die left plain: ${force?.formula ?? "absent"} (${show(rolls)})`);
+        ctx.expect(/\d+d6min3/.test(rolls[0]?.formula ?? "") && /\d+d4min3/.test(of(rolls, "lightning")[0]?.formula ?? ""), `the weapon's dice still raised: ${show(rolls)}`);
       }
     } catch ( err ) { ctx.expect(false, `Hunter's Mark: ${err.message}`); }
     await script(`const a = canvas.tokens.get(args.t)?.actor; for ( const e of a?.effects.filter(e => e.statuses?.has("concentrating")) ?? [] ) await e.delete();`, { t: fighter.id }).catch(() => {});

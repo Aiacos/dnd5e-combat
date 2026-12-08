@@ -12,7 +12,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
-import { minThree, weaponStyle } from "../../core/damage/surge.mjs";
+import { minThree, weaponOwnRolls, weaponStyle } from "../../core/damage/surge.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log } from "../shared.mjs";
@@ -57,8 +57,14 @@ function onPreRollDamage(config, dialog, message) {
   const melee = (activity.attack?.type?.value === "melee") && !mode.startsWith("thrown");
   // Arcana lot 9: only the style itself (`true`) — the spell form of the key (Erupting Spellpower) is asked before a spell's damage.
   if ( melee && Array.from(actor.items ?? []).some(i => weaponStyle(contentOf(i).entry?.greatWeaponFighting)) && (props?.has("two") || (props?.has("ver") && (mode === "twoHanded"))) ) {
-    base.parts = (base.parts ?? []).map((p, i) => (i === 0 ? minThree(p) : p));
-    log(`Great Weapon Fighting: ${base.parts[0]}`);
+    // §653: every part written on the weapon's attack activity (its base die and its own extra dice), only its own formula
+    // (`parts[0]`): bonuses appended to it and the rolls other features push stay as they are.
+    const parts = Array.from(activity.damage?.parts ?? []).map(p => ({ base: !!p.base, enchantment: !!p.enchantment,
+      formula: p.formula ?? "", types: Array.from(p.types ?? []) }));
+    const own = config.ammunition ? null : weaponOwnRolls(parts, config.rolls);
+    const rolls = own ? own.map(i => config.rolls[i]) : [base];
+    for ( const roll of rolls ) roll.parts = (roll.parts ?? []).map((p, i) => (i === 0 ? minThree(p) : p));
+    log(`Great Weapon Fighting: ${rolls.map(r => r.parts?.[0]).join(", ")}${own ? "" : " (base roll only: parts and rolls not lined up)"}`);
   }
   const thrown = ruleValue(actor, "thrownDamage");
   if ( thrown && mode.startsWith("thrown") && props?.has("thr") ) {
