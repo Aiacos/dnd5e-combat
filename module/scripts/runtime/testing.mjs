@@ -23,7 +23,7 @@ import { COMBAT_ENDED_HOOK, CREATURE_DEFEATED_HOOK } from "./combat-outcome.mjs"
 import { perfApi } from "./perf.mjs";
 import { reports as itemReports } from "../adapter/automation.mjs";
 import { rollDamageFor } from "../adapter/messages.mjs";
-import { reportsText } from "../core/automation.mjs";
+import { reportsText } from "../core/content/automation.mjs";
 import { identifierOf, contentOf } from "../adapter/content.mjs";
 import { animationState } from "./animations.mjs";
 import { carriedLightState } from "../adapter/lights.mjs";
@@ -37,7 +37,7 @@ import { barrierBetween } from "../adapter/barriers.mjs";
 import { climbEntries } from "./climb.mjs";
 import { atCostCandidates, dismissAtCost, offerAtCost, offerOnMessage, offerOnRow, rowCandidate, nativeCandidate } from "./success-at-cost.mjs";
 import { groupRollView } from "./group-roll.mjs";
-import { climbSystemOn } from "../core/climb-system.mjs";
+import { climbSystemOn } from "../core/movement/climb-system.mjs";
 import { flight, hoist, grab, jump, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, dash, door, lock, familiar, familiarPocket, familiarRecall, follow, followState, mount, move, movement, plan, stairs, stairsAt, takeStairs, teleport, teleportPick, threats, missedOpportunities, transpose, unfollow, view } from "./testing-moves.mjs";
 import { visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, control as controlToken } from "./testing-vision.mjs";
 import { range, ready, burning, actionEnd, attackReasons, budget, cover, coverPreview, effectOrigins, enchant, endings, factions, heal, hurt, identify, verdict, contentTable, itemData, issues, naturalOne, overrideContent, perceived, portent, rollCheck, rollSave, saveChance, potionOptionsOf, flammable, scatter, sees, skillAid, skillAids, stats, stealth, use, sheetUse, masteries, masteryWindow, etherealWalls, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeItemEffect, concentrate, upkeep, stand, fortified, catalyst, grappleState , rangeCheck, attacksThisTurn } from "./testing-rules.mjs";

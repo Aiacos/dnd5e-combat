@@ -4,14 +4,14 @@
  * bricks they extend — wardsAtZero, aura, reactions, damage reduction — each with its non-regression case. Synthetic data.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { MOMENTS, SELF_DAMAGE_WINDOWS } from "../module/scripts/core/triggers.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { MOMENTS, SELF_DAMAGE_WINDOWS } from "../module/scripts/core/engine/triggers.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 import {
   SUMMON_CARRIERS, summonAnswers, withinLeash, reduceParts, minDice, hurtsWith, holdAtZero, paidWard,
   validateReactor, validateCarriedAura, validateSummonZone, validateWardsAtZero, validateDamageTypes
-} from "../module/scripts/core/summon-source.mjs";
+} from "../module/scripts/core/summons/summon-source.mjs";
 
 const facts = Object.fromEntries(["target.nearSelf", "target.isSelf", "source.nearSelf", "self.seesSource", "target.sizeAtMost"].map(k => [k, true]));
 const v = entry => validateEntry(entry, { facts });

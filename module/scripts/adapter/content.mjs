@@ -10,15 +10,15 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { mergeEntries, validateEntry, CONTENT_VERSION, ENTRY_KEYS, hasSelectors, resolveEntry, shapeSignature, applyRoles, locateSelector } from "../core/content.mjs";
+import { mergeEntries, validateEntry, CONTENT_VERSION, ENTRY_KEYS, hasSelectors, resolveEntry, shapeSignature, applyRoles, locateSelector } from "../core/content/content.mjs";
 import { CONTENT, SOURCES, ALIASES, identityStamp, citesSelectors, declarationsOf, tablesStamp, SHIPPED_ROLES } from "../content/index.mjs";
 import { ENCHANTMENT_SOURCES } from "../content/sources.mjs";
 import { BASIC_ACTIONS } from "../content/actions.mjs";
 import { factsFor } from "./facts.mjs";
 import { scrollSpellOf } from "./scrolls.mjs";
 import { isObjectToken } from "./bodies.mjs";
-import { monsterTextLayer } from "../core/monster-layer.mjs";
-import { sourceKeys } from "../core/source-keys.mjs";
+import { monsterTextLayer } from "../core/monsters/monster-layer.mjs";
+import { sourceKeys } from "../core/content/source-keys.mjs";
 import { withoutDasSet } from "./vanilla-list.mjs";
 
 export const OVERRIDES_SETTING = "contentOverrides";
@@ -96,7 +96,7 @@ function computeIdentifier(item) {
   // §277 : les sources livrées (content/sources.mjs) et celles qu'un autre module enregistre avec sa table.
   // §334 : d'abord « acteur.item » — un id d'item du Monster Manual est partagé entre créatures (« mmBite0000000000 ») ; la clé
   // « mmHomunculus0000.mmBite0000000000 » vise la morsure de l'Homoncule seule. La source d'un item embarqué désigne le compendium
-  // des capacités, pas la créature : l'acteur se lit alors dans celui qui porte l'item (core/source-keys.mjs).
+  // des capacités, pas la créature : l'acteur se lit alors dans celui qui porte l'item (core/content/source-keys.mjs).
   const owner = item?.actor ?? ((item?.parent?.documentName === "Actor") ? item.parent : null);
   const key = sourceKeys({ itemSource: sourceUuid, itemId: item?.id ?? null, actorId: owner?.id ?? null,
     actorSource: owner?._stats?.compendiumSource ?? owner?.flags?.dnd5e?.sourceId ?? null }).find(k => k in SOURCES);
@@ -460,7 +460,7 @@ export function declaresKey(item, key, overrides=worldOverrides()) {
 }
 
 /**
- * K1 (SPEC §322) : la couche la plus basse, lue dans le texte anglais d'origine d'une capacité de PNJ (`core/monster-text.mjs`) —
+ * K1 (SPEC §322) : la couche la plus basse, lue dans le texte anglais d'origine d'une capacité de PNJ (`core/monsters/monster-text.mjs`) —
  * sauvegarde répétée à la fin de ses tours, second échec, fin sur dégâts ; K2 (§323) : mort à 0 PV, paliers de PV ; K3 (§324) : un seul effet. Le contenu livré, la surcouche du monde ou le flag de
  * l'item la remplacent dès qu'ils déclarent leurs propres `triggers`. Pas pour un sort (sa copie suit les règles du sort) ni pour un
  * personnage. Mise en cache par item et texte.
@@ -479,7 +479,7 @@ function textLayer(item) {
   if ( !html ) return null;
   const key = `${item.uuid}|${html.length}|${item.effects?.size ?? 0}`;
   if ( textCache.has(key) ) return textCache.get(key);
-  // §460 : le calcul est pur (core/monster-layer.mjs), partagé avec l'ATLAS.
+  // §460 : le calcul est pur (core/monsters/monster-layer.mjs), partagé avec l'ATLAS.
   const layer = monsterTextLayer({ html, identifier: identifierOf(item).id, swallow: !!CONTENT[identifierOf(item).id]?.swallow,
     effects: (item.effects?.contents ?? []).map(e => ({ id: e.id, statuses: [...(e.statuses ?? [])], changes: e.changes ?? [] })),
     activities: Array.from(item.system?.activities ?? []).map(a => ({ id: a.id, name: a.name ?? "", type: a.type,

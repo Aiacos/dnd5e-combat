@@ -4,7 +4,7 @@
  * coup de Coutille (allonge) porté à 3 m ne déclenchait rien, le même coup porté au contact oui.
  */
 import { describe, it, expect } from "vitest";
-import { normalize, select } from "../module/scripts/core/triggers.mjs";
+import { normalize, select } from "../module/scripts/core/engine/triggers.mjs";
 import { TRIGGERS } from "../module/scripts/content/triggers.mjs";
 
 const declared = TRIGGERS["corrosive-form"].map(d => normalize(d, { name: "Corrosive Form" }));

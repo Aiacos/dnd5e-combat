@@ -11,8 +11,8 @@ import { MODULE_ID } from "../constants.mjs";
 import { handleChoiceQuery } from "./choices.mjs";
 import { rollerFor } from "./concentration.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";
-import { heroicWanted, HEROIC_MODES, liveDice } from "../core/heroic.mjs";
-import { d20Keep } from "../core/d20.mjs";
+import { heroicWanted, HEROIC_MODES, liveDice } from "../core/rolls/heroic.mjs";
+import { d20Keep } from "../core/rolls/d20.mjs";
 
 export const HEROIC_QUERY = `${MODULE_ID}.heroic`;
 export const HEROIC_SETTING = "heroicInspiration";

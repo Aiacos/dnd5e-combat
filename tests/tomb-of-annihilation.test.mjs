@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { TOMB_OF_ANNIHILATION } from "../module/scripts/content/tomb-of-annihilation.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 

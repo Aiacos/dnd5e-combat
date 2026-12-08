@@ -3,10 +3,10 @@
  * lumière, source portée, émanation. Fonctions pures, aucune dépendance à Foundry.
  */
 
-import { CREATURE_TYPES } from "../eligibility.mjs";
-import { EMANATION_MOMENTS } from "../emanation.mjs";
-import { LIGHT_ON } from "../light.mjs";
-import { unknownFacts } from "../triggers.mjs";
+import { CREATURE_TYPES } from "../engine/eligibility.mjs";
+import { EMANATION_MOMENTS } from "../monsters/emanation.mjs";
+import { LIGHT_ON } from "../vision/light.mjs";
+import { unknownFacts } from "../engine/triggers.mjs";
 import { CHOICE_EFFECTS, PILOT_COSTS, PILOT_ON_CAST, PULSE_MOMENTS } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
 export function validateSummon(summon, at, errors) {

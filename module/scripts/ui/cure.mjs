@@ -3,7 +3,7 @@
  * en a qu'un, sinon au choix. L'interface demande ; runtime/cure.mjs retire.
  */
 
-import { curable } from "../core/conditions.mjs";
+import { curable } from "../core/effects/conditions.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { usageTokenOf } from "../adapter/turn.mjs";
 import { cureStatus } from "../runtime/cure.mjs";

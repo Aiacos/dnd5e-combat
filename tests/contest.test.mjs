@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { contestOutcome, bestSkill } from "../module/scripts/core/contest.mjs";
+import { contestOutcome, bestSkill } from "../module/scripts/core/rolls/contest.mjs";
 
 describe("§72 : test en opposition", () => {
   it("strictement plus : l'auteur l'emporte", () => expect(contestOutcome(15, 12)).toBe("win"));

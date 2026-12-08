@@ -1,5 +1,5 @@
 /**
- * Text cleaning for the on-demand text reader (core/spell-text.mjs): whatever the GM's text went through — an item description
+ * Text cleaning for the on-demand text reader (core/text/spell-text.mjs): whatever the GM's text went through — an item description
  * (HTML with dnd5e enrichers), an importer's markup, Markdown, a copy from a PDF — comes out as plain sentences the readers
  * can match, with a record of what was repaired. Also: the language of the text, the markup it carried, the signs of a damaged
  * copy (two page columns mixed) and a fingerprint of the cleaned text.

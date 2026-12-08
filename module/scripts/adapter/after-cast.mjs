@@ -1,5 +1,5 @@
 /**
- * After casting one's own spell (content key `afterCast`, core/after-cast.mjs), read in Foundry: what the cast was (from its usage
+ * After casting one's own spell (content key `afterCast`, core/spells/after-cast.mjs), read in Foundry: what the cast was (from its usage
  * message) and who the feature's activity can be used on.
  *
  * Checked in dnd5e 6.1: a usage message (`type: "usage"`) names its activity (`getAssociatedActivity`) and item; its
@@ -22,7 +22,7 @@ const SLOT_METHODS = Object.freeze(["spell", "prepared", "always", "pact"]);
 const CURE_KEYS = Object.freeze(["cures", "curesAll", "endsCurses"]);
 
 /**
- * The cast a usage message records, for core/after-cast.mjs `castMatches`; null when it is not the use of a spell.
+ * The cast a usage message records, for core/spells/after-cast.mjs `castMatches`; null when it is not the use of a spell.
  * @param {ChatMessage} message
  * @returns {{isSpell: boolean, school: string|null, level: number, slot: boolean, castTime: string|null, does: string[],
  *   ownTurn: boolean, spell: Item, activity: Activity, actor: Actor, token: TokenDocument|null}|null}
@@ -76,7 +76,7 @@ export function afterCastCandidates(rule, cast, activity, message) {
 }
 
 /**
- * Lot 4 (`onSummon`, core/on-summon.mjs): the spell a summon activity belongs to, read as a cast, at the level the creature was
+ * Lot 4 (`onSummon`, core/summons/on-summon.mjs): the spell a summon activity belongs to, read as a cast, at the level the creature was
  * summoned at (`flags.dnd5e.summon.level`, set by dnd5e on the summoned actor); null when the activity is not a spell's.
  * @param {Activity} activity  The summon activity (`dnd5e.postSummon`).
  * @param {number|null} level  The summon level read on a summoned actor; the spell's base level when absent.

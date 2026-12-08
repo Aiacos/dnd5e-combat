@@ -4,14 +4,14 @@
  * nomme aucun voisin : le sablier au-dessus du token (ui/awaiting.mjs), les portraits d'une interface voisine, lisent ce tableau.
  *
  * Diffusion par les requêtes du cœur (`user.query`, client/documents/user.mjs), comme les minuteries du §272 : pas de socket de module,
- * rien n'est écrit dans un document. Ce qui part ne dit jamais ce que la fenêtre demande (core/awaiting.mjs, `awaitingEntry`).
+ * rien n'est écrit dans un document. Ce qui part ne dit jamais ce que la fenêtre demande (core/table/awaiting.mjs, `awaitingEntry`).
  *
  * Fin d'une attente : `release()` (réponse, délai, annulation, réponse forcée — appelé dans un `finally`) ; la déconnexion de celui qui
  * répond (hook du cœur `userConnected`, runtime/awaiting.mjs) ; à défaut, l'oubli d'une attente qui n'a plus de nouvelles (core).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { applyAwaiting, awaitingEntry, gmLabel, pruneAwaiting } from "../core/awaiting.mjs";
+import { applyAwaiting, awaitingEntry, gmLabel, pruneAwaiting } from "../core/table/awaiting.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 export const AWAITING_QUERY = `${MODULE_ID}.awaiting`;
@@ -53,7 +53,7 @@ export function changeAwaiting(change) {
 export const ownAwaiting = () => [...mine.values()];
 
 /**
- * §426 : ce qu'une fenêtre demande, pour les MJ seulement. L'attente diffusée à la table ne le dit jamais (core/awaiting.mjs) ; le
+ * §426 : ce qu'une fenêtre demande, pour les MJ seulement. L'attente diffusée à la table ne le dit jamais (core/table/awaiting.mjs) ; le
  * libellé part à part, vers les seuls MJ connectés, et un client qui n'est pas MJ ne le garde pas même s'il le recevait.
  *  - `ownLabels` : ceux des attentes ouvertes sur ce client (pour un MJ qui arrive) ;
  *  - `knownLabels` : ceux que ce client connaît, les siens compris — rempli chez un MJ seulement.

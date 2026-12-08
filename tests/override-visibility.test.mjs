@@ -3,8 +3,8 @@
  * passée outre ». Défaut : toute la table, comme avant. Le MJ voit toujours tout ; celui qui a forcé voit sa propre marque.
  */
 import { describe, it, expect } from "vitest";
-import { OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../module/scripts/core/forced.mjs";
-import { SETTINGS_TABS } from "../module/scripts/core/settings-layout.mjs";
+import { OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../module/scripts/core/engine/forced.mjs";
+import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #178 : dérogations visibles par", () => {
   it("trois choix, `all` d'abord", () => {

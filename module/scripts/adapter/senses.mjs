@@ -1,9 +1,9 @@
 /**
  * Sens déclarés par du contenu (clé `sense`) et protections contre la détection (`wardsDetection`) lus sur les acteurs. Règle au
- * cœur (core/senses.mjs) ; la scène — distance, mur — est lue ici et par l'appelant (adapter/vision.mjs).
+ * cœur (core/vision/senses.mjs) ; la scène — distance, mur — est lue ici et par l'appelant (adapter/vision.mjs).
  */
 
-import { sensesIn, senseVerdict, bestVerdict, detectsTarget, mutedSenses } from "../core/senses.mjs";
+import { sensesIn, senseVerdict, bestVerdict, detectsTarget, mutedSenses } from "../core/vision/senses.mjs";
 import { tablesStamp } from "../content/index.mjs";
 import { contentOf, declaresKey, worldOverrides } from "./content.mjs";
 import { originItemOf, comesFromItemEffect, factsFor } from "./facts.mjs";

@@ -13,7 +13,7 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
-import { createErrorLog, formatArgs } from "./core/debug.mjs";
+import { createErrorLog, formatArgs } from "./core/support/debug.mjs";
 
 /** Groups kept (one per signature: the same failure repeated counts up, it does not push the others out). */
 export const QUIET_LIMIT = 50;

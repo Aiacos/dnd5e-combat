@@ -12,20 +12,20 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { selfAreaShape, aimedAreaShape, aimFrom, cubeBeside, departureAreaShape } from "../core/self-area.mjs";
+import { selfAreaShape, aimedAreaShape, aimFrom, cubeBeside, departureAreaShape } from "../core/areas/self-area.mjs";
 import { committedPosition, usageTokenOf, tokenCenter } from "./turn.mjs";
 import { templateOf } from "./template.mjs";
 import { contentOf } from "./content.mjs";
-import { clampPolyline, wallLineShapes, orthogonalize, cellWallShapes } from "../core/wall.mjs";
+import { clampPolyline, wallLineShapes, orthogonalize, cellWallShapes } from "../core/areas/wall.mjs";
 import { lengthIn } from "./units.mjs";
 import { carriedLightOf } from "./carried-lights.mjs";
 import { clearPathTo } from "./cover.mjs";
-import { contiguousRects, rectOfShape } from "../core/space.mjs";
+import { contiguousRects, rectOfShape } from "../core/movement/space.mjs";
 import { summonZoneCarrier } from "./summon-source.mjs";
 
 /**
  * La forme et le token d'une zone à poser d'office, ou null (dnd5e pose comme d'habitude) : portée personnelle, zone
- * centrée (core/self-area.mjs), lanceur sur la scène affichée, droit de créer une région.
+ * centrée (core/areas/self-area.mjs), lanceur sur la scène affichée, droit de créer une région.
  * @param {Activity} activity
  * @returns {{shape: "emanation"|"circle", token: TokenDocument}|null}
  */
@@ -264,7 +264,7 @@ export function rangedPlacementProblem(area, shapes) {
 
 /**
  * Le cône, la ligne ou le cube à viser autour du lanceur (SPEC §59), ou null (pose de dnd5e) : portée personnelle, une zone
- * (core/self-area.mjs), lanceur sur la scène affichée, droit de créer une région.
+ * (core/areas/self-area.mjs), lanceur sur la scène affichée, droit de créer une région.
  * @param {Activity} activity
  * @returns {{shape: "cone"|"line"|"cube", token: TokenDocument}|null}
  */

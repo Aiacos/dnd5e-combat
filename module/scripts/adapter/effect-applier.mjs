@@ -7,8 +7,8 @@
  * Nothing of a compendium is stored anywhere: an effect's document is read when the GM applies it.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { eligibleStatuses } from "../core/quick-conditions.mjs";
-import { bareCopy, rowsFromActorIndex, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems } from "../core/effect-applier.mjs";
+import { eligibleStatuses } from "../core/effects/quick-conditions.mjs";
+import { bareCopy, rowsFromActorIndex, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems } from "../core/effects/effect-applier.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 /** The index fields that describe an embedded effect (client/documents/collections/compendium-collection.mjs `getIndex`). */

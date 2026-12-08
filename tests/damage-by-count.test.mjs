@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { countOfUse, formulaForCount, validateDamageByCount } from "../module/scripts/core/damage-by-count.mjs";
+import { countOfUse, formulaForCount, validateDamageByCount } from "../module/scripts/core/damage/damage-by-count.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 
 describe("damageByCount: damage by the number created (Ring of Shooting Stars)", () => {
   const entry = ITEM_FIXES["ring-of-shooting-stars"];

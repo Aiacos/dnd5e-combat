@@ -3,7 +3,7 @@
  * (Darsh Loot : « Fouiller les environs » coûte l'action Observation en combat). Le moteur n'en connaît aucun : c'est l'API
  * publique `api.budget`. Même schéma que le déplacement d'une zone (runtime/zones.mjs `handleMoveZone`).
  */
-import { checkUse, spendUse, basicAction, BASIC_ACTION_FLAGS } from "../core/turn.mjs";
+import { checkUse, spendUse, basicAction, BASIC_ACTION_FLAGS } from "../core/turn/turn.mjs";
 import { windowDisengaged } from "./reactions.mjs";
 import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem } from "../adapter/turn.mjs";
 import { dropHeld } from "../adapter/orders.mjs";

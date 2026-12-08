@@ -3,9 +3,9 @@
  * standard), et le contenu déclaré (validé par le schéma).
  */
 import { describe, it, expect } from "vitest";
-import { rollSimple, durationSeconds } from "../module/scripts/core/rolled-duration.mjs";
-import { coatingCandidates, coatingApplies } from "../module/scripts/core/coating.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { rollSimple, durationSeconds } from "../module/scripts/core/effects/rolled-duration.mjs";
+import { coatingCandidates, coatingApplies } from "../module/scripts/core/items/coating.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const fixed = v => () => v;

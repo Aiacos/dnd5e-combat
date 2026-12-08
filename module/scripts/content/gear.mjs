@@ -82,7 +82,7 @@ export const GEAR = Object.freeze({
   },
   // §195 : Pantoufles d'araignée (Guide du maître) — « monter, descendre, traverser des surfaces verticales et marcher au plafond, les
   // mains libres. Vous avez une vitesse d'escalade égale à votre Vitesse. Mais pas sur une surface glissante, couverte de glace ou d'huile
-  // par exemple ». Le plafond : core/climb.mjs ; la vitesse, absente des données, tenue par le MJ actif tant qu'elles sont portées et
+  // par exemple ». Le plafond : core/movement/climb.mjs ; la vitesse, absente des données, tenue par le MJ actif tant qu'elles sont portées et
   // harmonisées (runtime/speed-grants.mjs). Limite : sur une surface glissante, cette vitesse d'escalade reste (seul le plafond est refusé).
   "slippers-of-spider-climbing": { notOnSlippery: true, grantsSpeeds: { climb: "walk" } },
   // Cape d'arachnide : « une vitesse d'escalade égale à votre Vitesse » — l'effet des données écrit 1 (`upgrade`), comme Pattes
@@ -90,7 +90,7 @@ export const GEAR = Object.freeze({
   // plus grande des deux.
   "cloak-of-arachnida": { grantsSpeeds: { climb: "walk" } },
   // Yeux de l'aigle, Robe aux yeux (SRD 5.2) : « vous avez l'Avantage aux tests de Sagesse (Perception) qui reposent sur la vue » —
-  // la donnée n'en porte rien. À l'action Chercher, qui ne trouve que ce que le chercheur peut voir (core/search.mjs).
+  // la donnée n'en porte rien. À l'action Chercher, qui ne trouve que ce que le chercheur peut voir (core/vision/search.mjs).
   "eyes-of-the-eagle": { searchBonus: { advantage: true } },
   "robe-of-eyes": { searchBonus: { advantage: true } },
   // §53 : Élixir de santé — « les états suivants prennent fin : Aveuglé, Assourdi, Paralysé et Empoisonné » ; Potion de vitalité —

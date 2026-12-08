@@ -1,6 +1,6 @@
 /**
  * §272 : minuteries au-dessus des tokens, vues de toute la table — un geste qui prend du temps (fouille, désamorçage…) montre, au-dessus
- * du token, un engrenage qui tourne et une jauge arrondie au filet blanc, remplie du dégradé du logo DAS (core/timers.mjs) ; les secondes
+ * du token, un engrenage qui tourne et une jauge arrondie au filet blanc, remplie du dégradé du logo DAS (core/table/timers.mjs) ; les secondes
  * restantes à droite, sauf si la table les masque (réglage de monde `timerHideSeconds`).
  *
  * Chaque client la dessine lui-même, dans `canvas.interface`, au-dessus du token à sa position affichée, et seulement s'il voit le token
@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { TIMER_GRADIENT, TIMER_LAYOUT, timerSecondsText, timerState } from "../core/timers.mjs";
+import { TIMER_GRADIENT, TIMER_LAYOUT, timerSecondsText, timerState } from "../core/table/timers.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 

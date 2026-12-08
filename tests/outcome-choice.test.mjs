@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { applicationPlan, OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../module/scripts/core/action.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { applicationPlan, OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../module/scripts/core/engine/action.mjs";
 
 const target = token => ({ token, actor: `Actor.${token}`, name: token, ac: 10, hit: true, critical: false, unaffected: null, save: null,
   damage: null, effects: [], times: 1, halved: false, sculpted: false, evasion: false });

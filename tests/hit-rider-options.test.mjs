@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // §372 : `hitRider` en liste — options exclusives du même item, nommées par une activité ; dés propres, genres d'arme, limite relevée.
 const A = "aaaaaaaaaaaaaaaa", B = "bbbbbbbbbbbbbbbb", E = "eeeeeeeeeeeeeeee";

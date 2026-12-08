@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { classify, initiativeGroups, allRolled } from "../module/scripts/core/combat-launch.mjs";
-import { normalizeRequest } from "../module/scripts/core/group-roll.mjs";
+import { classify, initiativeGroups, allRolled } from "../module/scripts/core/turn/combat-launch.mjs";
+import { normalizeRequest } from "../module/scripts/core/rolls/group-roll.mjs";
 
 const base = { creature: true, alive: true, sameLevel: true, notCombatant: false, summon: null, seen: false, player: false, online: false };
 const e = (id, extra={}) => ({ ...base, id, actorKey: id, ...extra });

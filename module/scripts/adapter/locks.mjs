@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { normalizeLock, normalizeTries, isKey } from "../core/locks.mjs";
+import { normalizeLock, normalizeTries, isKey } from "../core/movement/locks.mjs";
 
 export const LOCK_FLAG = "lock";
 export const LOCK_TRIES_FLAG = "lockTries";

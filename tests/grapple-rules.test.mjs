@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dragMultiplier, dragMultiplierWith } from "../module/scripts/core/movement.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dragMultiplier, dragMultiplierWith } from "../module/scripts/core/movement/movement.mjs";
 
 const v = entry => validateEntry(entry, { facts: { "source.grappledByTarget": true } });
 

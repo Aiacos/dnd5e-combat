@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   placementOf, modeRefusal, coherentElevation, modeShift, alignPath, groundStepAllowed, flightChoice
-} from "../module/scripts/core/altitude.mjs";
+} from "../module/scripts/core/movement/altitude.mjs";
 
 const opts = { clearance: 5, step: 5 };
 

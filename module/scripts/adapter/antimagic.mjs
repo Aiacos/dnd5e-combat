@@ -5,7 +5,7 @@
  * les champs, ce qu'est une utilisation magique, et la marque `system.magical` que la migration de dnd5e poserait.
  */
 
-import { ANTIMAGIC_STATUS, ANTIMAGIC_BEHAVIOR, isMagicalSource, isMagicalUse, shouldMarkMagical, blockedByAntimagic } from "../core/antimagic.mjs";
+import { ANTIMAGIC_STATUS, ANTIMAGIC_BEHAVIOR, isMagicalSource, isMagicalUse, shouldMarkMagical, blockedByAntimagic } from "../core/spells/antimagic.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { originItemOf } from "./facts.mjs";
 import { contentOf } from "./content.mjs";
@@ -16,7 +16,7 @@ export const antimagicBehaviorKnown = () => !!CONFIG.RegionBehavior?.dataModels?
 /** L'acteur porte-t-il le statut du système ? */
 export const inAntimagic = actor => !!actor?.statuses?.has?.(ANTIMAGIC_STATUS);
 
-/** Les faits purs d'un item (core/antimagic.mjs). */
+/** Les faits purs d'un item (core/spells/antimagic.mjs). */
 export const itemFacts = item => item ? {
   type: item.type, subtype: item.system?.type?.value, properties: Array.from(item.system?.properties ?? []),
   magical: contentOf(item).entry?.magical === true
@@ -27,7 +27,7 @@ export const magicalUse = activity => !!activity?.item
   && isMagicalUse({ spellCast: isSpellCast(activity.item), item: itemFacts(activity.item), activityType: activity.type });
 
 /**
- * dnd5e refuse-t-il cette activité seulement à cause du statut antimagie (core/antimagic.mjs `blockedByAntimagic`) ? Les autres raisons
+ * dnd5e refuse-t-il cette activité seulement à cause du statut antimagie (core/spells/antimagic.mjs `blockedByAntimagic`) ? Les autres raisons
  * de la cacher sont relues comme dnd5e (`Activity#isHidden`, dnd5e.mjs:18843) : item caché, origine dépendante inactive, harmonisation,
  * identification, niveau.
  */

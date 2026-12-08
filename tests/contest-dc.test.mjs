@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { checkOutcome } from "../module/scripts/core/contest.mjs";
-import { declaredEscapeCheck } from "../module/scripts/core/escape.mjs";
+import { checkOutcome } from "../module/scripts/core/rolls/contest.mjs";
+import { declaredEscapeCheck } from "../module/scripts/core/effects/escape.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 
 describe("contest.dc: a check against a fixed DC places the effect (Chain, Rope)", () => {
   it("a success at the DC or more", () => {

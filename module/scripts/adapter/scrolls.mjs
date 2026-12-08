@@ -1,5 +1,5 @@
 /**
- * §48 : un parchemin de sort se joue comme le sort qu'il contient — lancer le sort, sans emplacement (core/scrolls.mjs).
+ * §48 : un parchemin de sort se joue comme le sort qu'il contient — lancer le sort, sans emplacement (core/items/scrolls.mjs).
  *
  * Ce qui compte comme « lancer un sort » (isSpellCast) : Contresort, rupture de l'invisibilité et de la discrétion, rage,
  * composante verbale, Sort mineur appuyé, Façonneur de sorts, Retour à la vie, Dissipation et avantage aux sauvegardes donnés
@@ -12,7 +12,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { scrollCandidates, scrollSpell, slug, scrollAccess, highestSlotLevel } from "../core/scrolls.mjs";
+import { scrollCandidates, scrollSpell, slug, scrollAccess, highestSlotLevel } from "../core/items/scrolls.mjs";
 import { identifierOf } from "./content.mjs";
 import { potionOfCast } from "./potions.mjs";
 

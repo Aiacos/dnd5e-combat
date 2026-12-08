@@ -1,6 +1,6 @@
 /** The suite's interface theme (2026-11-28): what is decided without Foundry. */
 import { describe, it, expect } from "vitest";
-import { DEFAULT_THEME, THEME_IDS, resolveTheme, retheme, themeClasses, themedClasses } from "../module/scripts/core/theme.mjs";
+import { DEFAULT_THEME, THEME_IDS, resolveTheme, retheme, themeClasses, themedClasses } from "../module/scripts/core/support/theme.mjs";
 
 describe("theme in force", () => {
   it("defaults to dnd5e auto, following Foundry's scheme", () => {

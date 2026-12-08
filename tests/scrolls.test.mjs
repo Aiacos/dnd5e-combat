@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scrollCandidates, scrollSpell, slug, spellPartOf } from "../module/scripts/core/scrolls.mjs";
+import { scrollCandidates, scrollSpell, slug, spellPartOf } from "../module/scripts/core/items/scrolls.mjs";
 
 // Les parchemins relevés dans `ravenloft-test` le 2026-10-02 (SPEC §48).
 const known = new Map([
@@ -59,7 +59,7 @@ describe("le sort d'un parchemin", () => {
   });
 });
 
-import { scrollAccess, highestSlotLevel } from "../module/scripts/core/scrolls.mjs";
+import { scrollAccess, highestSlotLevel } from "../module/scripts/core/items/scrolls.mjs";
 
 describe("O8g (§350) : lire un parchemin de sort", () => {
   it("hors de la liste de classe : inintelligible", () => {

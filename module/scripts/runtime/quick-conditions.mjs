@@ -3,7 +3,7 @@
  * does everywhere (`setStatus`: `Actor#toggleStatusEffect`), so dnd5e and the engine react as to any condition.
  */
 import { setStatus } from "../adapter/conditions.mjs";
-import { togglePlan } from "../core/quick-conditions.mjs";
+import { togglePlan } from "../core/effects/quick-conditions.mjs";
 
 /**
  * GM: toggles the status `id` on the token's actor. `group`: the statuses exclusive of each other it belongs to (the cover

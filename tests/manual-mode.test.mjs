@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { manualModeOverride } from "../module/scripts/core/conditions.mjs";
+import { manualModeOverride } from "../module/scripts/core/effects/conditions.mjs";
 
 // §480 : un Désavantage du moteur écarté à la main au moment du jet.
 describe("Désavantage écarté à la main", () => {

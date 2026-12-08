@@ -14,15 +14,15 @@
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf, entryOfIdentifier } from "./content.mjs";
 import { potionOfCast } from "./potions.mjs";
-import { translateShapes, shapeCenter, expiryTime, siblingsByMoment, fromPulseReached } from "../core/area.mjs";
-import { stepsOf, holds } from "../core/triggers.mjs";
+import { translateShapes, shapeCenter, expiryTime, siblingsByMoment, fromPulseReached } from "../core/areas/area.mjs";
+import { stepsOf, holds } from "../core/engine/triggers.mjs";
 import { factsFor } from "./facts.mjs";
 import { committedPosition, speakerTokenOf } from "./turn.mjs";
 import { declarationsOfItem } from "./triggers.mjs";
 import { lengthIn } from "./units.mjs";
 
 /**
- * Ce qu'une activité déclare pour sa zone (moments où elle rejoue son activité, core/area.mjs), ou
+ * Ce qu'une activité déclare pour sa zone (moments où elle rejoue son activité, core/areas/area.mjs), ou
  * null si elle n'agit qu'à la pose : les déclarations de l'item à étape `replay` (registre).
  * `activity` : l'id d'une activité SŒUR à rejouer à la place de celle qui a posé la zone (Nuage
  * nauséabond : « Créer un nuage » pose, « Sauvegarde de début de tour » rejoue), ou null.
@@ -200,7 +200,7 @@ export async function burstAround(usageMessage, tokens, sibling, center, { modes
     system,
     flags: {
       dnd5e: foundry.utils.deepClone(usageMessage.flags?.dnd5e ?? {}),
-      // Arcana lot 9: a save mode per creature caught (`targetModes`, core/target-modes.mjs: Detonate's Disadvantage).
+      // Arcana lot 9: a save mode per creature caught (`targetModes`, core/attack/target-modes.mjs: Detonate's Disadvantage).
       [MODULE_ID]: { areaTick: { event: "burst", origin: usageMessage.id, token: center.uuid }, ...(modes.length ? { targetModes: modes } : {}) }
     }
   });

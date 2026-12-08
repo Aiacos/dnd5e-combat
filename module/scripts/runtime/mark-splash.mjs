@@ -5,8 +5,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { splashTargets, splashAvailable, splashFormula } from "../core/mark-splash.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { splashTargets, splashAvailable, splashFormula } from "../core/characters/mark-splash.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";

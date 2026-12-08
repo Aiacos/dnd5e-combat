@@ -4,14 +4,14 @@
  * La pastille lit ce que le moteur sait d'un item par les mêmes chemins que lui : `contentOf` (module < monde < flag),
  * les identifiants qu'il reconnaît en dur (Attaques multiples, Frappe à mains nues, Combat à deux armes, ses actions
  * de base), les variantes d'attaque lues dans le texte (§18.8). Le reste se classe d'après les activités de l'item
- * (core/automation.mjs).
+ * (core/content/automation.mjs).
  *
  * Les signalements vivent dans un réglage de monde, jamais sur l'item : le MJ coche en partie ce qui a posé problème,
  * et en fin de partie il en lit le bilan (et Claude aussi, par `api.reports`).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { automationOf } from "../core/automation.mjs";
+import { automationOf } from "../core/content/automation.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { variantPlanOf } from "./variants.mjs";
 import { escapeCheckOf, restrainsWith } from "./escape.mjs";

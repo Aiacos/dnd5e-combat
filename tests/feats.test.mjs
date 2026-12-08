@@ -1,8 +1,8 @@
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { describe, it, expect } from "vitest";
-import { twiceKeepHighest, rerollOnesOnce, swapPartners, savageVerdict } from "../module/scripts/core/feats.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { eligibleReactions } from "../module/scripts/core/reaction.mjs";
+import { twiceKeepHighest, rerollOnesOnce, swapPartners, savageVerdict } from "../module/scripts/core/characters/feats.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { eligibleReactions } from "../module/scripts/core/engine/reaction.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 describe("§129 : Sauvagerie martiale", () => {
@@ -87,7 +87,7 @@ describe("§129 : fusion", () => {
   });
 });
 
-import { effectHolds, sameChanges } from "../module/scripts/core/feats.mjs";
+import { effectHolds, sameChanges } from "../module/scripts/core/characters/feats.mjs";
 
 describe("§130 : effets de don conditionnels", () => {
   const facts = (o={}) => ({ armor: null, weapons: [], inCombat: false, abilities: { dex: 14 }, ...o });
@@ -119,7 +119,7 @@ describe("§130 : effets de don conditionnels", () => {
   });
 });
 
-import { rangedFeatsFor, coverLeft } from "../module/scripts/core/feats.mjs";
+import { rangedFeatsFor, coverLeft } from "../module/scripts/core/characters/feats.mjs";
 
 describe("§131 : dons de tir", () => {
   const ss = SHIPPED["sharpshooter"].rangedFeat, ce = SHIPPED["crossbow-expert"].rangedFeat, sp = SHIPPED["spell-sniper"].rangedFeat;
@@ -152,7 +152,7 @@ describe("§131 : dons de tir", () => {
   });
 });
 
-import { oneMoreKeepBest } from "../module/scripts/core/feats.mjs";
+import { oneMoreKeepBest } from "../module/scripts/core/characters/feats.mjs";
 
 describe("§132 : coups", () => {
   it("Perforeur : un dé de plus, les meilleurs gardés ; une réserve ou un « kh » laissés", () => {
@@ -180,7 +180,7 @@ describe("§133 : réactions de don", () => {
   });
 });
 
-import { standUpCost } from "../module/scripts/core/turn.mjs";
+import { standUpCost } from "../module/scripts/core/turn/turn.mjs";
 
 describe("§134 : le reste", () => {
   it("Athlète : se relever pour 1,50 m (au plus la moitié de la Vitesse)", () => {
@@ -212,8 +212,8 @@ describe("§135 : faveurs épiques", () => {
   });
 });
 
-import { polearmFits } from "../module/scripts/core/feats.mjs";
-import { entersAt, reachStrikers } from "../module/scripts/core/reaction.mjs";
+import { polearmFits } from "../module/scripts/core/characters/feats.mjs";
+import { entersAt, reachStrikers } from "../module/scripts/core/engine/reaction.mjs";
 
 describe("§136 : Maître d'hast, Attaque réactive", () => {
   it("bâton, lance, ou arme Lourde à Allonge", () => {

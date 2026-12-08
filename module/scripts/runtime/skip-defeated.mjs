@@ -1,12 +1,12 @@
 /**
- * Skip the turns of defeated NPCs (core/skip-defeated.mjs) — world setting `skipDefeatedNpcs`, on by default. On the active GM, when
+ * Skip the turns of defeated NPCs (core/turn/skip-defeated.mjs) — world setting `skipDefeatedNpcs`, on by default. On the active GM, when
  * the turn moves forward onto a defeated NPC, the combat goes on to the next creature that is not one; everyone sees « turn skipped »
  * over the creature (the GM only when its token is hidden). Going back in the tracker never skips: the GM may give a turn back by hand.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { skipTarget } from "../core/skip-defeated.mjs";
-import { isDefeated } from "../core/combat-outcome.mjs";
-import { movedForward } from "../core/extra-turns.mjs";
+import { skipTarget } from "../core/turn/skip-defeated.mjs";
+import { isDefeated } from "../core/turn/combat-outcome.mjs";
+import { movedForward } from "../core/turn/extra-turns.mjs";
 import { isEvent } from "./combat-events.mjs";
 import { route } from "./router.mjs";
 import { log, notice } from "./shared.mjs";

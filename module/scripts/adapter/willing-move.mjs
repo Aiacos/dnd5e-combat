@@ -1,5 +1,5 @@
 /**
- * §594: the willing part of a token's movement, measured along the path it travelled (core/willing-move.mjs says what counts).
+ * §594: the willing part of a token's movement, measured along the path it travelled (core/movement/willing-move.mjs says what counts).
  *
  * The `moveToken` hook gives the segment just travelled (`movement.passed.waypoints`, from `movement.origin`); the core may cut one
  * movement into several pieces (checkpoints of an engine walk, regions): each piece is measured once, as it arrives. The distance is
@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { willingDistance } from "../core/willing-move.mjs";
+import { willingDistance } from "../core/movement/willing-move.mjs";
 
 /** Is this movement action set down rather than travelled (`displace`, `blink`: Foundry's `teleport` actions)? */
 function teleportAction(action) {

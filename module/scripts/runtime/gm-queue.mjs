@@ -1,5 +1,5 @@
 /**
- * §421 : la « File du MJ » (core/gm-queue.mjs) côté Foundry — ce que le MJ doit décider, les joueurs qu'il attend, les actions bloquées
+ * §421 : la « File du MJ » (core/table/gm-queue.mjs) côté Foundry — ce que le MJ doit décider, les joueurs qu'il attend, les actions bloquées
  * par un auteur parti ; et ses deux gestes : forcer la fenêtre d'un joueur, lancer à la place d'un absent.
  *
  * Complément du retour à la table, pas son remplaçant : le sablier au-dessus des tokens et le bandeau « Le MJ décide… »
@@ -11,7 +11,7 @@
  * ligne à forcer ; une fenêtre ouverte chez l'auteur, sans délai, n'avait pas d'issue.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { gmQueue, queueSignature } from "../core/gm-queue.mjs";
+import { gmQueue, queueSignature } from "../core/table/gm-queue.mjs";
 import { AWAITING_HOOK, awaitingList, awaitingLabels } from "../adapter/awaiting.mjs";
 import { FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK, forcePlayerWait, playerWaits } from "../adapter/player-wait.mjs";
 import { combatWindowSeconds, windowsUnlimited, PROMPTS_HOOK, localPrompts, answerPrompt } from "../adapter/dialogs.mjs";

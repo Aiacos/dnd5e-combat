@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { freshBudget, checkUse, spendUse } from "../module/scripts/core/turn.mjs";
-import { attackModifiers } from "../module/scripts/core/conditions.mjs";
-import { rangedFeatsFor } from "../module/scripts/core/feats.mjs";
+import { freshBudget, checkUse, spendUse } from "../module/scripts/core/turn/turn.mjs";
+import { attackModifiers } from "../module/scripts/core/effects/conditions.mjs";
+import { rangedFeatsFor } from "../module/scripts/core/characters/feats.mjs";
 
 const crossbow = { cost: "action", weaponAttack: true, loading: true };
 const sword = { cost: "action", weaponAttack: true };
@@ -67,7 +67,7 @@ describe("O5b (§340) : l'objet qui enchante une arme", () => {
 
 describe("O7 (§343) : condition « ni armure ni bouclier »", () => {
   it("tient sans armure ni bouclier, tombe avec l'un ou l'autre", async () => {
-    const { effectHolds } = await import("../module/scripts/core/feats.mjs");
+    const { effectHolds } = await import("../module/scripts/core/characters/feats.mjs");
     expect(effectHolds({ unarmored: true }, { armor: null, shield: false })).toBe(true);
     expect(effectHolds({ unarmored: true }, { armor: "light", shield: false })).toBe(false);
     expect(effectHolds({ unarmored: true }, { armor: null, shield: true })).toBe(false);

@@ -3,8 +3,8 @@
  * seule créature à la fois ; y mettre fin impose une sauvegarde de Constitution (10d12 de force, la moitié sur une réussite).
  */
 import { describe, it, expect } from "vitest";
-import { supersededEffects, endsHeldEffect, riderAffordable } from "../module/scripts/core/held-effect.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { supersededEffects, endsHeldEffect, riderAffordable } from "../module/scripts/core/characters/held-effect.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("supersededEffects — une seule créature à la fois", () => {

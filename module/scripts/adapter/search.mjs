@@ -1,12 +1,12 @@
 /**
  * Chercher (SPEC §16.49) lu dans Foundry : les créatures cachées que l'observateur pourrait trouver, et ce qui décide de
- * chacune (core/search.mjs). Une créature est cachée tant qu'elle porte l'effet de Furtivité du moteur (adapter/hide.mjs),
+ * chacune (core/vision/search.mjs). Une créature est cachée tant qu'elle porte l'effet de Furtivité du moteur (adapter/hide.mjs),
  * qui garde son total de Discrétion : le DD pour la trouver.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { hardToPerceive } from "./defenses.mjs";
-import { LIGHT } from "../core/illumination.mjs";
+import { LIGHT } from "../core/vision/illumination.mjs";
 import { hiddenEffectsOf, OUT_OF_ACTION } from "./hide.mjs";
 import { canLocate, blockedBetween, hasLineOfSight } from "./vision.mjs";
 import { perceivedOnToken, sensesToward, tokenPoint } from "./illumination.mjs";
@@ -93,7 +93,7 @@ export function passiveObservers(hidden) {
 }
 
 /**
- * Le test de Perception tel que core/search.mjs le lit. Les d20 ne sont rendus que pour un test au Désavantage (deux d20, le
+ * Le test de Perception tel que core/vision/search.mjs le lit. Les d20 ne sont rendus que pour un test au Désavantage (deux d20, le
  * plus bas gardé) : c'est le seul cas où l'on en tire le total sans Désavantage. Les d20 relancés (Chanceux…) sont écartés.
  * @param {D20Roll} roll
  * @returns {{total: number, d20: number[], kept: number|null}}

@@ -1,9 +1,9 @@
-import { ownReactionSettlesFirst, targetWindowContext } from "../module/scripts/core/triggers.mjs";
+import { ownReactionSettlesFirst, targetWindowContext } from "../module/scripts/core/engine/triggers.mjs";
 import { describe, it, expect } from "vitest";
-import { activityOffered, riderActivity, rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/reroll.mjs";
-import { keepsAllConcentration, validateKeepsConcentration } from "../module/scripts/core/concentration.mjs";
-import { effectHolds } from "../module/scripts/core/feats.mjs";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { activityOffered, riderActivity, rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/rolls/reroll.mjs";
+import { keepsAllConcentration, validateKeepsConcentration } from "../module/scripts/core/spells/concentration.mjs";
+import { effectHolds } from "../module/scripts/core/characters/feats.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 import { ROLL_BONUS_ON } from "../module/scripts/core/content/enums.mjs";
 
 const ACT = "4A1lkH3i3azHU1YQ";

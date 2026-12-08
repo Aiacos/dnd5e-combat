@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { readText, MECHANIC_STATUSES, MANUAL_REASONS } from "../module/scripts/core/spell-text.mjs";
+import { readText, MECHANIC_STATUSES, MANUAL_REASONS } from "../module/scripts/core/text/spell-text.mjs";
 import { normalizeText } from "../module/scripts/core/text/normalize.mjs";
 import { BRICK_KINDS } from "../module/scripts/core/text/bricks.mjs";
-import { RECIPES, buildEntry } from "../module/scripts/core/recipes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { RECIPES, buildEntry } from "../module/scripts/core/content/recipes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { readFileSync } from "node:fs";
 
 /**

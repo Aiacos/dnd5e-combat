@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { foldRiderStatuses, KEPT_RIDERS } from "../module/scripts/core/effect-riders.mjs";
+import { foldRiderStatuses, KEPT_RIDERS } from "../module/scripts/core/effects/effect-riders.mjs";
 
 const conditions = ["unconscious", "frightened", "prone", "poisoned", "incapacitated"];
 const implied = { unconscious: ["incapacitated"] };

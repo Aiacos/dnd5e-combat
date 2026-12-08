@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { portableKeys, sameValue, checkValue, buildSettingsFile, readSettingsFile, planImport, settingsFileName, scopeGroup,
-  importNeedsReload, SETTINGS_FILE_FORMAT, SETTINGS_FILE_VERSION } from "../module/scripts/core/settings-transfer.mjs";
-import { validateWindow } from "../module/scripts/core/settings-layout.mjs";
+  importNeedsReload, SETTINGS_FILE_FORMAT, SETTINGS_FILE_VERSION } from "../module/scripts/core/support/settings-transfer.mjs";
+import { validateWindow } from "../module/scripts/core/support/settings-layout.mjs";
 
 const header = { now: "2026-12-04T10:00:00.000Z", world: { id: "dev-world", title: "Dev world" }, coreVersion: "14.371",
   system: { id: "dnd5e", version: "6.1.2" } };

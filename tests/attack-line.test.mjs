@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { attackLineSegments, segmentEntry } from "../module/scripts/core/attack-line.mjs";
+import { attackLineSegments, segmentEntry } from "../module/scripts/core/attack/attack-line.mjs";
 
 describe("ligne de visée : tronçons", () => {
   it("dégagée : un seul tronçon vert", () => {
@@ -34,7 +34,7 @@ describe("entrée dans un rectangle", () => {
   it("manque", () => expect(segmentEntry({ x: 0, y: 150 }, { x: 400, y: 150 }, r)).toBeNull());
 });
 
-import { lineSagitta, linePoint, linePieces, pulseAlpha } from "../module/scripts/core/attack-line.mjs";
+import { lineSagitta, linePoint, linePieces, pulseAlpha } from "../module/scripts/core/attack/attack-line.mjs";
 
 describe("attack line look: curve and pulse", () => {
   const a = { x: 0, y: 0 }, b = { x: 1000, y: 0 };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { targetRule, targetRefusal, relationOf } from "../module/scripts/core/targeting.mjs";
+import { targetRule, targetRefusal, relationOf } from "../module/scripts/core/engine/targeting.mjs";
 
 const rule = (affects, more={}) => targetRule({ type: "utility", affects, rangeUnits: "touch", ...more });
 

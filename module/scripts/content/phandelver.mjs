@@ -1,6 +1,6 @@
 /**
  * Phandelver and Below: The Shattered Obelisk, official premium module `dnd-phandelver-below` 3.1.0: values of its items that
- * differ from the book, corrected by identifier (`dataFixes`, core/data-fixes.mjs). Values only. Every fix names the value it
+ * differ from the book, corrected by identifier (`dataFixes`, core/content/data-fixes.mjs). Values only. Every fix names the value it
  * expects to find (`from`): an item of the same identifier from another book, or one edited by hand, is left as it is.
  */
 

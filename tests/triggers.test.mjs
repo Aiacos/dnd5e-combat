@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { normalize, holds, unknownFacts, select, stepsOf, MOMENTS, spareBearer } from "../module/scripts/core/triggers.mjs";
-import { STEP_TYPES } from "../module/scripts/core/content.mjs";
+import { normalize, holds, unknownFacts, select, stepsOf, MOMENTS, spareBearer } from "../module/scripts/core/engine/triggers.mjs";
+import { STEP_TYPES } from "../module/scripts/core/content/content.mjs";
 import { TRIGGERS } from "../module/scripts/content/triggers.mjs";
-import { eligibleReactions } from "../module/scripts/core/reaction.mjs";
+import { eligibleReactions } from "../module/scripts/core/engine/reaction.mjs";
 
 const facts = {
   "activity.isAttack": true,
@@ -127,7 +127,7 @@ describe("contenu livré", () => {
   });
 });
 
-import { OUTCOME_MOMENTS, TURN_MOMENTS } from "../module/scripts/core/triggers.mjs";
+import { OUTCOME_MOMENTS, TURN_MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("briques (SPEC §16) : moments d'issue et de tour, via", () => {
   it("les moments d'issue et de tour sont connus du registre", () => {

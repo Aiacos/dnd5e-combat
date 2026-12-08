@@ -9,14 +9,14 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { readAreaState, writeAreaState, lastingRegions, isInside } from "../adapter/areas.mjs";
 import { committedPosition, tokenCenter } from "../adapter/turn.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { carriedLightsOf, carriedLightEffect } from "../adapter/carried-lights.mjs";
-import { burnedOut } from "../core/area.mjs";
+import { burnedOut } from "../core/areas/area.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { levelAtLeast } from "./levels.mjs";

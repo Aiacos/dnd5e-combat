@@ -1,6 +1,6 @@
 /**
  * Arcana lot 8 (F8, F12, F13): hit-point moments, Exhaustion rules and the weapon's damage in a replacing save. Decisions in
- * core/hp-moments.mjs and core/weapon-damage.mjs.
+ * core/health/hp-moments.mjs and core/damage/weapon-damage.mjs.
  *
  *  - On the active GM, any HP change (dnd5e keeps the HP before the update in `options.dnd5e.hp`): the creature that becomes Bloodied
  *    gets its `becomesBloodied` window; one that drops to 0 opens `seesDrop` for the creatures that see it (runtime/reactions.mjs).
@@ -13,8 +13,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { becameBloodied, droppedToZero, lockedExhaustion, exhaustionAfterUse, resourcesWithoutExhaustion } from "../core/hp-moments.mjs";
-import { shotWeapon } from "../core/weapon-damage.mjs";
+import { becameBloodied, droppedToZero, lockedExhaustion, exhaustionAfterUse, resourcesWithoutExhaustion } from "../core/health/hp-moments.mjs";
+import { shotWeapon } from "../core/damage/weapon-damage.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { windowBecomesBloodied, windowSeesDrop } from "./reactions.mjs";

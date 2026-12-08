@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { needsCheck } from "../core/requests.mjs";
+import { needsCheck } from "../core/engine/requests.mjs";
 import { timedWait, inLine } from "./dialogs.mjs";
 import { whileAwaiting } from "./awaiting.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";

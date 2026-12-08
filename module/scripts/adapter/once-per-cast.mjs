@@ -1,11 +1,11 @@
 /**
  * #291 (§569): "once per cast" — which cast a damage roll belongs to, and which once-per-cast bonuses that cast already used.
  *
- * A cast is its first usage message (core/once-per-cast.mjs, `castIdOf`). What it used is kept in memory on this client and as a flag
+ * A cast is its first usage message (core/spells/once-per-cast.mjs, `castIdOf`). What it used is kept in memory on this client and as a flag
  * on that message (`castOnce.<key>`), so a roll made on another client (the GM rolling for a player) sees it too.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { castIdOf } from "../core/once-per-cast.mjs";
+import { castIdOf } from "../core/spells/once-per-cast.mjs";
 import { contentOf } from "./content.mjs";
 
 /** cast id → keys already used, on this client. */

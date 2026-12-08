@@ -7,7 +7,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { metamagicKindOf, pendingMetamagic, addMetamagic, clearMetamagic, metamagicRulesOf } from "../adapter/metamagic.mjs";
-import { freeOption } from "../core/metamagic-rules.mjs";
+import { freeOption } from "../core/characters/metamagic-rules.mjs";
 import { currentTurnKey } from "../adapter/turn.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice } from "./shared.mjs";

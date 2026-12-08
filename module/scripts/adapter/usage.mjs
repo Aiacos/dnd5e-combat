@@ -1,6 +1,6 @@
 /**
  * Ce qu'un message d'utilisation de dnd5e 6.0 demande au moteur : le PLAN de la machine d'action
- * (core/action.mjs) et ses cibles. Une activité sans plan garde son comportement natif.
+ * (core/engine/action.mjs) et ses cibles. Une activité sans plan garde son comportement natif.
  *
  * Vérifié dans dnd5e 6.0.3 :
  *  - le message d'utilisation (`type: "usage"`) porte `system.targets` et retrouve son activité par
@@ -17,20 +17,20 @@
  * sauvegarde 380 · attaque + sauvegarde sur le même item : 2 seulement — le chaînage s'y DÉCLARE
  * (`onHit.save` = id de l'activité de sauvegarde, dans le contenu ou `flags["dnd5e-combat"].onHit`
  * de l'item). Les attaques du Monster Manual, elles, se reconnaissent à leur forme et à leur amorce
- * (SPEC §18.4, M2, `core/riders.mjs`) ; leur porte de taille aussi (M3).
+ * (SPEC §18.4, M2, `core/monsters/riders.mjs`) ; leur porte de taille aussi (M3).
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { usageMetamagic } from "./metamagic.mjs";
-import { OUTCOME_STEPS } from "../core/content.mjs";
-import { OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../core/action.mjs";
-import { placesOwnResistance } from "../core/turn-resistance.mjs";
-import { hitInsteadChoice } from "../core/hit-instead.mjs";
-import { siblingSaveOf, soleSaveOf, sizeGateOf } from "../core/riders.mjs";
-import { chargeOnlyEffects } from "../core/variants.mjs";
+import { OUTCOME_STEPS } from "../core/content/content.mjs";
+import { OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../core/engine/action.mjs";
+import { placesOwnResistance } from "../core/damage/turn-resistance.mjs";
+import { hitInsteadChoice } from "../core/attack/hit-instead.mjs";
+import { siblingSaveOf, soleSaveOf, sizeGateOf } from "../core/monsters/riders.mjs";
+import { chargeOnlyEffects } from "../core/monsters/variants.mjs";
 import { variantPlanOf, useTimeVariant, advantageVariantOf } from "./variants.mjs";
 import { contentOf, castItemOf, entryOfIdentifier, identifierOf, rangeUnitsOf } from "./content.mjs";
-import { sculptFor } from "../core/sculpt.mjs";
+import { sculptFor } from "../core/characters/sculpt.mjs";
 import { declaredBasicsOf } from "./basics.mjs";
 import { projectilesOf } from "./projectiles.mjs";
 import { declarationsOfItem } from "./triggers.mjs";
@@ -374,7 +374,7 @@ function casterRules(activity, plan, message=null) {
   if ( plan.damage && plan.attack && (contentOf(item).entry?.halfOnMiss === true) ) out.potent = true;
   // §296 : « 1 + le niveau du sort » — le niveau auquel il est lancé (dnd5e note la montée sur le message : `system.scaling` ; §406 : pas
   // dans ses flags, que dnd5e 6 n'écrit plus).
-  // Arcana lot 9 (F14): the rule may be set (core/sculpt.mjs) — any school, a fixed count, the caster too, a bonded creature.
+  // Arcana lot 9 (F14): the rule may be set (core/characters/sculpt.mjs) — any school, a fixed count, the caster too, a bonded creature.
   if ( sculpt ) Object.assign(out, sculpt);
   // §32 : Métamagie portée par la carte — Sort prévenant : autant d'alliés que le modificateur de Charisme (au moins un) réussissent
   // d'office, comme le Façonneur de sorts ; Sort intensifié : la première cible hostile a le Désavantage (adapter/saves.mjs).

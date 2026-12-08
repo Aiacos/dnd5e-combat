@@ -9,7 +9,7 @@ const ATTACK_AND_CHECK_DISADVANTAGE = Object.freeze(["str", "dex", "con", "int",
 /**
  * A lycanthrope's curse (SRD 5.2): "If the target is a Humanoid, it is subjected to the following effect", and "Success: The
  * target is immune to this werewolf's curse for 24 hours". The mark is held in the effects gate: a targets gate would also
- * drop the hit's damage (core/monster-text.mjs, `monsterImmunity`). One mark per kind.
+ * drop the hit's damage (core/monsters/monster-text.mjs, `monsterImmunity`). One mark per kind.
  */
 const lycanthropeCurse = kind => ({
   effectsIf: { "target.creatureType": "humanoid", not: { "target.hasMark": `immune:${kind}-curse` } },
@@ -132,7 +132,7 @@ export const MONSTERS = Object.freeze({
   // suit les cinq têtes du bloc de statistiques ; les têtes mortes ou repoussées restent au MJ.
   "reactive-heads": { reactions: { perRound: 5 } },
   // Disparition : rien ici. Plusieurs monstres portent le même item (identifiant, ids) sans la même règle ; celle du Feu follet
-  // tombe après un jet d'attaque — lu dans son texte (core/monster-text.mjs, `monsterBreaksOn`).
+  // tombe après un jet d'attaque — lu dans son texte (core/monsters/monster-text.mjs, `monsterBreaksOn`).
   // Ravenloft. Protection ésotérique (Gennifer) : Étourdi seulement pour un Mort-vivant.
   "esoteric-ward": { effectsIf: { "target.creatureType": "undead" } },
   // Déformation du corps (Émissaire stellaire inférieur) : Étourdi « jusqu'au début de son prochain tour » — celui de la cible.

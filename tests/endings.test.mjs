@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { isEndableEnchantment } from "../module/scripts/core/endings.mjs";
+import { isEndableEnchantment } from "../module/scripts/core/effects/endings.mjs";
 
 /** Fins de sorts (SPEC §42.2) : ce que le schéma accepte, et ce que le contenu livré déclare. */
 describe("fins de sorts — schéma", () => {

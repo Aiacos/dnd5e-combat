@@ -3,7 +3,7 @@
  * de l'item, que Babele garde dans `flags.babele.originalPayload.description` quand il traduit (vu sur les fiches du
  * monde `ravenloft`, Babele 2.9.1, `script/actor/actor-translation.js:150-163`) ; sans Babele, la description elle-même.
  *
- * Les clés d'une utilisation (core/multiattack.mjs) :
+ * Les clés d'une utilisation (core/monsters/multiattack.mjs) :
  *  - l'item : `id:<id>`, `name:<nom anglais>` (`flags.babele.originalName`, sinon le nom) ;
  *  - l'identifiant dnd5e : `identifier:<id>` (un plan déclaré par `multiattackPlan` cite ainsi les capacités d'un module de créatures) ;
  *  - l'activité : `activity:<id>` ; une activité d'attaque porte aussi `kind:attack` (`ANY_ATTACK`, « effectue deux attaques »), et
@@ -13,7 +13,7 @@
  *    On y lit l'item parent (`id:`), l'activité d'incantation (`activity:`) et le sort (`spell:`).
  */
 
-import { parseMultiattack, expandPlan, multiattackStatus, isMultiattackId, declaredPlan, ANY_ATTACK, MELEE_ATTACK, RANGED_ATTACK } from "../core/multiattack.mjs";
+import { parseMultiattack, expandPlan, multiattackStatus, isMultiattackId, declaredPlan, ANY_ATTACK, MELEE_ATTACK, RANGED_ATTACK } from "../core/monsters/multiattack.mjs";
 import { identifierOf, contentOf } from "./content.mjs";
 
 /** L'identifiant résolu de l'item, en clé de plan (`identifier:<id>`), ou rien. */

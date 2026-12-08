@@ -10,7 +10,7 @@
  *    initiative avec le Désavantage — « un embusqué caché qui commence le combat surprend qui ne se doute de rien ».
  */
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { KNOCKED_OUT_FLAG, FIRST_AID_DC, isKnockedOut } from "../adapter/knockout.mjs";
 import { hiddenFrom } from "../adapter/stealth.mjs";
 import { route } from "./router.mjs";

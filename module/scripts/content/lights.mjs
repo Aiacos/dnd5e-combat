@@ -1,5 +1,5 @@
 /**
- * Lumière et ténèbres des sorts (SPEC §16.31, clé `light` de core/content.mjs). Textes du PHB 2.2.0 (FR) et de dnd5e 6 :
+ * Lumière et ténèbres des sorts (SPEC §16.31, clé `light` de core/content/content.mjs). Textes du PHB 2.2.0 (FR) et de dnd5e 6 :
  *  - Ténèbres : « des Ténèbres magiques s'étendent […] sphère de 4,50 m » ; « la vision dans le noir ne permet pas de voir à
  *    travers, et une lumière non magique ne peut pas l'éclairer » — activité utilitaire à sphère de 15 ft, rien d'autre ;
  *  - Lumière du jour : « sphère de Lumière vive de 18 m de rayon, et Lumière faible sur 18 m de plus » ; « si une partie de la

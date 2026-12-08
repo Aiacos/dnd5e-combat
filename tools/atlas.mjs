@@ -23,11 +23,11 @@ import { tmpdir } from "node:os";
 import { ClassicLevel } from "classic-level";
 import { CONTENT, SOURCES } from "../module/scripts/content/index.mjs";
 import { ENTRY_KEYS, STEP_TYPES } from "../module/scripts/core/content/enums.mjs";
-import { MOMENTS } from "../module/scripts/core/triggers.mjs";
-import { withDataFixes } from "../module/scripts/core/data-fixes.mjs";
-import { monsterTextLayer } from "../module/scripts/core/monster-layer.mjs";
-import { mergeEntries } from "../module/scripts/core/content.mjs";
-import { readDrain } from "../module/scripts/core/drain.mjs";
+import { MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
+import { withDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
+import { monsterTextLayer } from "../module/scripts/core/monsters/monster-layer.mjs";
+import { mergeEntries } from "../module/scripts/core/content/content.mjs";
+import { readDrain } from "../module/scripts/core/monsters/drain.mjs";
 
 const [out, data = "F:/Foundry V14/Data"] = process.argv.slice(2);
 if ( !out ) { console.error("usage : node tools/atlas.mjs <dossier de sortie> [Data]"); process.exit(1); }
@@ -341,7 +341,7 @@ function identOf(item, actorId) {
 }
 
 /**
- * §455 : la donnée telle que le Core la rend, `dataFixes` appliqués (core/data-fixes.mjs `withDataFixes`, comme à la création de l'objet et
+ * §455 : la donnée telle que le Core la rend, `dataFixes` appliqués (core/content/data-fixes.mjs `withDataFixes`, comme à la création de l'objet et
  * par le diagnostic). L'empreinte de l'historique (`h`) reste celle de la donnée premium brute.
  */
 function fixedForAtlas(item, effects, fixes) {
@@ -355,7 +355,7 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   const ident = identOf(rawItem, actorId);
   const shipped = CONTENT[ident];
   const { item, effects, fixed } = fixedForAtlas(rawItem, rawEffects, shipped?.dataFixes);
-  // §460 : sur une capacité de créature, le moteur joue aussi la couche « texte » (K1–K12, core/monster-layer.mjs) — fins, poussées,
+  // §460 : sur une capacité de créature, le moteur joue aussi la couche « texte » (K1–K12, core/monsters/monster-layer.mjs) — fins, poussées,
   // drains, absorptions lus dans le texte anglais —, sous le contenu livré (adapter/content.mjs, `contentOf`). L'atlas ne la lisait pas :
   // ce qu'elle porte paraissait « porté par personne ».
   const html = owner ? String(item.system?.description?.value ?? "") : "";
@@ -619,9 +619,9 @@ for ( const tab of TABS ) {
   for ( const [key, n] of Object.entries(byReview) ) summary.push({ tab, kind: "repasse", key, n });
 }
 /* ---- briques (§367) : les clés de contenu, les moments et les étapes du moteur, d'après son code ---- */
-// Description : le commentaire de schéma de core/content.mjs (clés, étapes `{ type }`), le texte de MOMENTS (core/triggers.mjs).
+// Description : le commentaire de schéma de core/content/content.mjs (clés, étapes `{ type }`), le texte de MOMENTS (core/engine/triggers.mjs).
 function schemaDocs() {
-  const lines = readFileSync("module/scripts/core/content.mjs", "utf8").split(/\r?\n/);
+  const lines = readFileSync("module/scripts/core/content/content.mjs", "utf8").split(/\r?\n/);
   const keys = new Map(), steps = new Map();
   let cur = null;
   const split = rest => { const m = rest.match(/^(.*?\S)\s{2,}(\S.*)$/); return m ? { sig: m[1], d: [m[2]] } : { sig: rest.trim(), d: [] }; };
@@ -702,7 +702,7 @@ for ( const tab of TABS ) {
   if ( list.length ) md.push(`| ${tab} | ${list.length} | ${Object.values(REVIEW_LABEL).map(l => list.filter(r => r.rp === l).length || "").join(" | ")} | ${list.filter(r => r.rpg === "haute").length || ""} |`);
 }
 md.push("", "## Briques du moteur", "",
-  "Les clés de contenu (`core/content/enums.mjs`), les moments de déclencheur (`core/triggers.mjs`) et les étapes (`do: [{ type }]`)",
+  "Les clés de contenu (`core/content/enums.mjs`), les moments de déclencheur (`core/engine/triggers.mjs`) et les étapes (`do: [{ type }]`)",
   "qu'un item peut déclarer, par nombre d'entrées de contenu qui s'en servent. Détail (description, exemples, onglets) : onglet",
   "« Briques » de la page locale.", "");
 for ( const kind of ["clé", "moment", "étape"] ) {

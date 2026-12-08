@@ -74,7 +74,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.climb.down` | `(token, { cells=null }={})` | `runtime/climb.mjs` | Descendre le long du mur (ou du plafond) de `cells` cases (sans `cells` : la fenêtre) ; client qui possède le token → booléen. |
 | `api.climb.drop` | `(token)` | `runtime/climb.mjs` | Lâcher le mur ou le plafond (chute volontaire) ; faux si le token ne grimpe pas ou n'est pas à ce client. |
 | `api.climb.edges` | `(token)` | `runtime/climb.mjs` | §216 : les bords d'où le token peut se laisser pendre pour descendre le long du mur : `[{ dir, x, y, elevation, level, drop }]`. |
-| `api.climb.enabled` | `()` | `core/climb-system.mjs` | Le système d'escalade et de chute est-il allumé ? |
+| `api.climb.enabled` | `()` | `core/movement/climb-system.mjs` | Le système d'escalade et de chute est-il allumé ? |
 | `api.climb.entries` | `(token)` | `runtime/climb.mjs` | Les entrées d'escalade du menu du token (`{ icon, label, run }` : Grimper au mur, au plafond, Descendre, Se laisser tomber…). |
 | `api.climb.grab` | `(token, edge)` | `runtime/climb.mjs` | §216 : « S'agripper au bord » `edge` (un élément de `edges`) ; client qui possède le token → booléen. |
 | `api.climb.holds` | `(token, cell)` | `runtime/climb.mjs` | §196 : ce grimpeur tiendrait-il sur cette case (coin haut-gauche, à sa hauteur) — au mur, un mur à grimper la touche ; au plafond, le plafond y est à sa hauteur (et ne glisse pas sous des Pantoufles) ? Toujours vrai pou… |
@@ -99,7 +99,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.combatLaunch.begin` | `()` | `runtime/combat-launch.mjs` | MJ : la pause pour toute la table, avec son message. |
 | `api.combatLaunch.cancel` | `()` | `runtime/combat-launch.mjs` | MJ : la fenêtre fermée sans lancer — la pause d'avant revient. |
-| `api.combatLaunch.candidates` | `(scene=canvas.scene)` | `runtime/combat-launch.mjs` | Les tokens de la scène, rangés pour la fenêtre (core/combat-launch.mjs `classify`). |
+| `api.combatLaunch.candidates` | `(scene=canvas.scene)` | `runtime/combat-launch.mjs` | Les tokens de la scène, rangés pour la fenêtre (core/turn/combat-launch.mjs `classify`). |
 | `api.combatLaunch.launch` | `({ participants=[], npcAuto=true, grouped=false, playlist=null }={})` | `runtime/combat-launch.mjs` | MJ : lance le combat. @param {object} input @param {Array<{uuid: string, surprised?: boolean}>} input.participants @param {boolean} [input.npcAuto=true] Les PNJ lancent leur initiative tout seuls. @param {boolean} [inpu… |
 | `api.combatLaunch.open` | `()` | `ui/combat-launch.mjs` | Ouvre la fenêtre (MJ) : la pause d'abord. |
 | `api.combatLaunch.pending` | `()` | `runtime/combat-launch.mjs` | Un lancement de combat est-il en cours (pause posée par `begin`, participants pas encore choisis) ? Réglage de monde, tout client. |
@@ -117,16 +117,16 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.reading` | `(item, { language=null }={})` | `adapter/reading.mjs` | What an item's text asks for, read now: the description (the original English a translation module kept, when there is one), the mechanics understood in it, and for each whether the item's data or a rule the engine alre… |
 | `api.content.readStatBlock` | `(raw, { language=null }={})` | `core/text/statblock.mjs` | Reads a pasted stat block. @param {string} raw the pasted text (plain, Markdown or HTML) @param {{language?: string\|null}} [options] a hint ("en", "fr") used only when the text does not decide @returns {object} see the… |
 | `api.content.readsText` | `({ html="", identifier=null, name="", activities=[], effects=[] }={})` | `core/text/npc-feature.mjs` | @param {object} input @param {string} input.html the feature's description, as it will be on the item (its ENGLISH text: the layer reads English only) @param {string\|null} [input.identifier] the feature's identifier @pa… |
-| `api.content.readText` | `({ html=null, text=null, language=null, header=null, activities=[], effects=[], range=null, entry=null, recipes=RECIPES }={})` | `core/spell-text.mjs` | Read a text. @param {object} input @param {string} [input.html] an item's description (HTML, enrichers and all) — or @param {string} [input.text] a pasted text, with or without its header. @param {string} [input.languag… |
+| `api.content.readText` | `({ html=null, text=null, language=null, header=null, activities=[], effects=[], range=null, entry=null, recipes=RECIPES }={})` | `core/text/spell-text.mjs` | Read a text. @param {object} input @param {string} [input.html] an item's description (HTML, enrichers and all) — or @param {string} [input.text] a pasted text, with or without its header. @param {string} [input.languag… |
 | `api.content.recipes.all` | _données (39 clés)_ |  |  |
-| `api.content.recipes.build` | `(recipes=[], ctx={})` | `core/recipes.mjs` | L'entrée du schéma tirée d'une liste de recettes. Les déclencheurs s'ajoutent, `usageLimits` se fusionne par activité, une clé `unique` ne vient qu'une fois. `base` : une entrée existante sur laquelle construire (repris… |
-| `api.content.recipes.condition` | `(clauses=[], { at="condition", errors=[] }={})` | `core/recipes.mjs` | Une condition du moteur (core/triggers.mjs, `holds`) à partir de clauses `{ fact, arg?, not? }`, toutes requises. Aucune clause : `null` (pas de condition). Les problèmes vont dans `errors` (voir `issue`). |
+| `api.content.recipes.build` | `(recipes=[], ctx={})` | `core/content/recipes.mjs` | L'entrée du schéma tirée d'une liste de recettes. Les déclencheurs s'ajoutent, `usageLimits` se fusionne par activité, une clé `unique` ne vient qu'une fois. `base` : une entrée existante sur laquelle construire (repris… |
+| `api.content.recipes.condition` | `(clauses=[], { at="condition", errors=[] }={})` | `core/content/recipes.mjs` | Une condition du moteur (core/engine/triggers.mjs, `holds`) à partir de clauses `{ fact, arg?, not? }`, toutes requises. Aucune clause : `null` (pas de condition). Les problèmes vont dans `errors` (voir `issue`). |
 | `api.content.recipes.factOptions` | _données (4 clés)_ |  |  |
 | `api.content.recipes.facts` | _données (40 clés)_ |  |  |
 | `api.content.recipes.fieldKinds` | _liste (15)_ |  |  |
 | `api.content.recipes.firstFieldKinds` | _liste (11)_ |  |  |
 | `api.content.recipes.list` | _données (32 clés)_ |  |  |
-| `api.content.recipes.listFor` | `(kinds)` | `core/recipes.mjs` | The recipes whose every field is of a kind the caller can draw. @param {string[]} kinds the field kinds the tool draws @returns {Readonly<Record<string, object>>} |
+| `api.content.recipes.listFor` | `(kinds)` | `core/content/recipes.mjs` | The recipes whose every field is of a kind the caller can draw. @param {string[]} kinds the field kinds the tool draws @returns {Readonly<Record<string, object>>} |
 | `api.content.recipes.publicKeys` | _liste (37)_ |  |  |
 | `api.content.recipes.version` | _number_ |  |  |
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
@@ -220,7 +220,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.floats.export` | `()` | `ui/float-theme.mjs` | Le thème du monde, en JSON d'export. |
 | `api.floats.fonts` | `()` | `ui/feedback.mjs` | Les familles de polices de ce monde : celles du cœur et des modules, et celles que le MJ a ajoutées (Polices supplémentaires). |
-| `api.floats.hpChangeSilent` | `({ byGM=false, source=null, gmSilent=true }={})` | `core/float-text.mjs` | Whether a hit point change is one of the GM's manual changes the table must not notice (world setting `floatHpGmSilent`): made by a GM user, by hand (sheet, token HP bar, any update neither applied from a card or a rule… |
+| `api.floats.hpChangeSilent` | `({ byGM=false, source=null, gmSilent=true }={})` | `core/table/float-text.mjs` | Whether a hit point change is one of the GM's manual changes the table must not notice (world setting `floatHpGmSilent`): made by a GM user, by hand (sheet, token HP bar, any update neither applied from a card or a rule… |
 | `api.floats.hpTrace` | `()` | `ui/feedback.mjs` | The last hit point changes this client decided about, oldest first: `{ actor, name, kind, value, user, pc, audience, source, shown, silent, at }` (`source`: "applied", "bar", "engine" or null for a change by hand). For… |
 | `api.floats.import` | `(json)` | `ui/float-theme.mjs` | Importe un thème (texte JSON ou objet) pour la table : allures et rythme. MJ seulement. @returns {Promise<{kinds: number, problems: string[]}>} |
 | `api.floats.open` | `()` | `ui/float-theme.mjs` | Ouvre la fenêtre (MJ). |
@@ -259,7 +259,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.advanceTime` | `({ seconds })` | `runtime/testing.mjs` | MJ : avance le temps du monde de `seconds` secondes (`game.time.advance`) → `{ worldTime }`. |
 | `api.mcp.animations` | `()` | `runtime/animations.mjs` | Les animations suivies et le relevé récent (test). |
 | `api.mcp.atCost` | `({ action="list", id=null, cost, card=null, tokenId=null, message=null }={})` | `runtime/testing.mjs` | Issue #32 : succès à un prix, pour les scénarios — `list` (les pauses ouvertes chez le MJ actif), `offer` (une pause prise ; `cost` donné : sans la fenêtre du MJ), `dismiss`, `row` (une ligne d'un jet demandé, `card` +… |
-| `api.mcp.attackReasons` | `({ attackerId, targetId, itemId, attackMode=null })` | `runtime/testing-rules.mjs` | Les raisons d'Avantage et de Désavantage que le moteur donnerait à cette attaque (core/conditions.mjs), et les créatures hostiles au contact de l'attaquant — pour comprendre un jet « normal » inattendu. |
+| `api.mcp.attackReasons` | `({ attackerId, targetId, itemId, attackMode=null })` | `runtime/testing-rules.mjs` | Les raisons d'Avantage et de Désavantage que le moteur donnerait à cette attaque (core/effects/conditions.mjs), et les créatures hostiles au contact de l'attaquant — pour comprendre un jet « normal » inattendu. |
 | `api.mcp.attacksThisTurn` | `({ sourceId=null, targetId=null }={})` | `runtime/testing-rules.mjs` | §492 : le registre « qui a attaqué qui ce tour » du combat en cours, et, entre deux tokens, les genres d'attaque de `sourceId` contre `targetId` pendant ce tour. |
 | `api.mcp.awaiting` | `({ action="list", tokenId=null, kind="reaction", seconds=null }={})` | `runtime/testing.mjs` | §381 : `action` « list » (les attentes connues de ce client), « open » (une fenêtre sonde marquée pour `tokenId`) ou « result » (sa réponse). |
 | `api.mcp.barrier` | `({ attackerId, targetId, itemId, activityType=null })` | `runtime/testing.mjs` | O9h (§363) : la barrière qui empêche cette action d'atteindre sa cible (Coquille antivie, Parchemin de protection), ou null. |
@@ -479,7 +479,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.rolls.force` | `(messageId, actorUuid)` | `runtime/group-roll.mjs` | MJ : lance pour un personnage qui tarde (fenêtre de suivi). Sa fenêtre se ferme chez son joueur (le jet arrive d'ailleurs). @returns {Promise<boolean>} true si un jet a été fait. |
 | `api.rolls.mode` | `(actor, input)` | `runtime/group-roll.mjs` | L'Avantage / le Désavantage que dnd5e donnera de lui-même à cet acteur pour la demande (fiche, effets, états) : `{ advantage, disadvantage }`. |
 | `api.rolls.open` | `({ actors=[], values={} }={})` | `ui/group-roll.mjs` | Ouvre la fenêtre de demande (MJ). `actors` : acteurs, tokens ou uuid cochés d'office ; `values` : les champs pré-remplis (`type`, `key`, `dc`, `hideDc`, `mode`, `bonus`, `label`, `group`, and `ability` for a skill or to… |
-| `api.rolls.request` | `({ actors, ...input }={})` | `runtime/group-roll.mjs` | Pose la demande et fait lancer chacun. MJ seulement. @param {object} options La demande (core/group-roll.mjs `normalizeRequest`) et : @param {Array<Actor\|Token\|TokenDocument\|string>} options.actors @returns {Promise<obj… |
+| `api.rolls.request` | `({ actors, ...input }={})` | `runtime/group-roll.mjs` | Pose la demande et fait lancer chacun. MJ seulement. @param {object} options La demande (core/rolls/group-roll.mjs `normalizeRequest`) et : @param {Array<Actor\|Token\|TokenDocument\|string>} options.actors @returns {Promi… |
 | `api.rolls.title` | `(input)` | `runtime/group-roll.mjs` | Le titre du test demandé, dans les mots de dnd5e (« Test de Sagesse (Perspicacité) ») ; "" si la demande est invalide. |
 | `api.rolls.tracker` | `()` | `ui/group-roll-tracker.mjs` | Ouvre (ou ramène devant) la fenêtre de suivi, MJ seulement. |
 | `api.rolls.view` | `(messageId)` | `runtime/group-roll.mjs` | Le point d'une carte, pour un voisin (filtré pour un joueur quand le DD est caché). |
@@ -512,7 +512,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.statuses.effectId` | `(id)` | `core/statuses.mjs` | dnd5e's static effect id for a status (dnd5e.mjs `staticID`): "dnd5e" + id, cut or padded with "0" to 16 characters. |
+| `api.statuses.effectId` | `(id)` | `core/effects/statuses.mjs` | dnd5e's static effect id for a status (dnd5e.mjs `staticID`): "dnd5e" + id, cut or padded with "0" to 16 characters. |
 | `api.statuses.effects` | `()` | `adapter/statuses.mjs` | The keys of dnd5e's `conditionEffects` a status can join ("noMovement", "attackDisadvantage"…). |
 | `api.statuses.isReserved` | `(id)` | `adapter/statuses.mjs` | Is this id a status of dnd5e, of Foundry or of the engine — anything this file did not write itself? |
 | `api.statuses.kinds` | _liste (2)_ |  |  |

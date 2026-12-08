@@ -1,12 +1,12 @@
 /**
- * Arcana lot 9 (Boon of Erupting Spellpower, Spell Overload): the spell form of `greatWeaponFighting` (core/surge.mjs), asked before
+ * Arcana lot 9 (Boon of Erupting Spellpower, Spell Overload): the spell form of `greatWeaponFighting` (core/damage/surge.mjs), asked before
  * the damage roll of a spell cast with a spell slot, on the caster's client (the damage roll is theirs). "No" first: without an answer
  * nothing is spent. Accepted: one use of the rule's activity is spent, and the roll carries `surge` (runtime/fighter.mjs turns its dice
  * to "min3"; runtime/engine-commands.mjs gives the condition to each creature it damages).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { surgeOffered, spellSurge } from "../core/surge.mjs";
+import { surgeOffered, spellSurge } from "../core/damage/surge.mjs";
 import { contentOf } from "./content.mjs";
 import { askChoice } from "./choices.mjs";
 import { usesHolderOf } from "./uses.mjs";

@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { AREA_VISIBILITY_CHOICES, areaVisibilityFor } from "../core/area-visibility.mjs";
+import { AREA_VISIBILITY_CHOICES, areaVisibilityFor } from "../core/areas/area-visibility.mjs";
 
 export const AREA_VISIBILITY_SETTING = "areaVisibility";
 

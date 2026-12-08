@@ -20,7 +20,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { readText } from "../module/scripts/core/spell-text.mjs";
+import { readText } from "../module/scripts/core/text/spell-text.mjs";
 
 export const DOCUMENTS = Object.freeze({
   "srd-2024": "System Reference Document 5.2 by Wizards of the Coast (CC-BY-4.0)",

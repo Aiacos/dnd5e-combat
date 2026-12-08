@@ -1,5 +1,5 @@
 /**
- * §397 : « Lancer un combat » (MJ, demande de l'utilisateur, 2026-11-07). La règle de tri est dans core/combat-launch.mjs, la fenêtre dans
+ * §397 : « Lancer un combat » (MJ, demande de l'utilisateur, 2026-11-07). La règle de tri est dans core/turn/combat-launch.mjs, la fenêtre dans
  * ui/combat-launch.mjs.
  *
  *  1. `beginLaunch` : le jeu se met en pause pour toute la table, avec « Un combat commence, tenez-vous prêts » sous l'icône de pause
@@ -17,8 +17,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { classify, initiativeGroups, allRolled } from "../core/combat-launch.mjs";
-import { initiativeAfter } from "../core/turn.mjs";
+import { classify, initiativeGroups, allRolled } from "../core/turn/combat-launch.mjs";
+import { initiativeAfter } from "../core/turn/turn.mjs";
 import { canLocate } from "../adapter/vision.mjs";
 import { summonItemOf } from "../adapter/summons.mjs";
 import { contentOf } from "../adapter/content.mjs";
@@ -65,7 +65,7 @@ function playerTokens(scene) {
   return scene.tokens.filter(t => t.actor?.hasPlayerOwner && isCreature(t.actor) && alive(t.actor));
 }
 
-/** Les tokens de la scène, rangés pour la fenêtre (core/combat-launch.mjs `classify`). */
+/** Les tokens de la scène, rangés pour la fenêtre (core/turn/combat-launch.mjs `classify`). */
 export function launchCandidates(scene=canvas.scene) {
   if ( !scene ) return { players: [], seen: [], rest: [] };
   const observers = playerTokens(scene);

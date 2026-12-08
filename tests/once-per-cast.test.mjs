@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { castIdOf, splitRuleBonus } from "../module/scripts/core/once-per-cast.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { castIdOf, splitRuleBonus } from "../module/scripts/core/spells/once-per-cast.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("#291 (§569) once per cast", () => {

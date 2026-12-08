@@ -5,7 +5,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { committedPosition, distanceBetween, usageTokenOf } from "../adapter/turn.mjs";
-import { straightCells } from "../core/dash.mjs";
+import { straightCells } from "../core/movement/dash.mjs";
 import { describeTarget } from "../adapter/areas.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { transposeOf } from "../adapter/pilot.mjs";

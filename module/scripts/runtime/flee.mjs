@@ -7,9 +7,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { fleeGaps } from "../core/flee.mjs";
-import { reactionAvailable } from "../core/turn.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { fleeGaps } from "../core/spells/flee.mjs";
+import { reactionAvailable } from "../core/turn/turn.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { combatantFor, readBudget, writeBudget, currentTurnKey, speedOf, historyCosts } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";

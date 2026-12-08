@@ -1,13 +1,13 @@
 /**
- * Qui une action peut affecter (SPEC §16.8), lu dans Foundry pour le cœur (core/eligibility.mjs) : le type de la
+ * Qui une action peut affecter (SPEC §16.8), lu dans Foundry pour le cœur (core/engine/eligibility.mjs) : le type de la
  * créature (`system.details.type.value`), ses immunités aux états (`system.traits.ci.value`), les états des effets
  * de l'action (`getEffect()`, dnd5e 6 : un effet peut être une référence de compendium), et ce que le contenu
  * déclare (`targets.types`, `targets.unaffectedIf`).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { typeAllowed, immuneToAll, castTargetRule } from "../core/eligibility.mjs";
-import { holds } from "../core/triggers.mjs";
+import { typeAllowed, immuneToAll, castTargetRule } from "../core/engine/eligibility.mjs";
+import { holds } from "../core/engine/triggers.mjs";
 import { contentOf } from "./content.mjs";
 import { factsFor, creatureTypeOf, conditionImmunitiesAgainst, originItemOf, enclosureBetween } from "./facts.mjs";
 import { distanceBetween } from "./turn.mjs";
@@ -87,7 +87,7 @@ export function typesLabel(types) {
     .join(` ${game.i18n.localize("DND5ECOMBAT.Ou")} `);
 }
 
-/** Les états d'un effet du plan (`{ id, activity }`, core/action.mjs). */
+/** Les états d'un effet du plan (`{ id, activity }`, core/engine/action.mjs). */
 async function statusesOfRef(ref) {
   const activity = await fromUuid(ref.activity ?? "");
   const profile = activity?.effects?.find(e => effectKey(e) === ref.id);
@@ -97,7 +97,7 @@ async function statusesOfRef(ref) {
 
 /**
  * Pourquoi l'action ne peut pas affecter la créature de ce token, ou null : type interdit, règle du contenu, ou
- * immunité à chacun de ses effets quand elle ne fait rien d'autre (core/eligibility.mjs, `immuneToAll`).
+ * immunité à chacun de ses effets quand elle ne fait rien d'autre (core/engine/eligibility.mjs, `immuneToAll`).
  * §225 : d'abord le plan — une créature dans l'Éthéré n'est affectée que par ce qui vient de l'Éthéré, et inversement.
  * @returns {Promise<{reason: "plane"|"enclosed"|"antimagic"|"globe"|"type"|"content"|"immune", detail?: string}|null>}
  */

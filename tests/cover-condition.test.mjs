@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { COVER_STATUS, statusCoverOf, conditionCover, coverAcBonus, forcedCover } from "../module/scripts/core/cover.mjs";
-import { coverLeft } from "../module/scripts/core/feats.mjs";
-import { coverSaveBonus } from "../module/scripts/core/save-cover.mjs";
-import { coverPreviewText } from "../module/scripts/core/cover-preview.mjs";
+import { COVER_STATUS, statusCoverOf, conditionCover, coverAcBonus, forcedCover } from "../module/scripts/core/attack/cover.mjs";
+import { coverLeft } from "../module/scripts/core/characters/feats.mjs";
+import { coverSaveBonus } from "../module/scripts/core/attack/save-cover.mjs";
+import { coverPreviewText } from "../module/scripts/core/attack/cover-preview.mjs";
 
 // §624: a cover condition on the target replaces the calculation; "No cover" means none at all.
 describe("cover conditions: which one counts", () => {

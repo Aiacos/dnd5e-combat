@@ -1,7 +1,7 @@
 /**
  * Le choix d'activité de dnd5e, répondu quand il n'y a rien à choisir (SPEC §41.1, §42.1). `Item5e#use` ouvre
  * `ActivityChoiceDialog` pour tout item à plusieurs activités (documents/item.mjs:759 — aucun hook avant lui). Au rendu de la
- * fenêtre, si la règle de core/activity-choice.mjs désigne une activité, on clique son bouton pour le joueur
+ * fenêtre, si la règle de core/engine/activity-choice.mjs désigne une activité, on clique son bouton pour le joueur
  * (templates/activity/activity-choices.hbs, `data-action="choose"`) et la fenêtre, rendue invisible, se ferme aussitôt.
  * Aucun patch : le hook de rendu de l'application et son propre bouton. Maj + clic (dnd5e : la première activité, sans
  * fenêtre) et la liste des activités de la fiche restent là pour atteindre les autres.
@@ -9,7 +9,7 @@
  * Sur le client de celui qui utilise l'item.
  */
 
-import { activityToUse } from "../core/activity-choice.mjs";
+import { activityToUse } from "../core/engine/activity-choice.mjs";
 import { contentOf, withoutDasOf } from "../adapter/content.mjs";
 import { originItemOf, isWounded } from "../adapter/facts.mjs";
 import { swallowOf } from "../adapter/swallow.mjs";

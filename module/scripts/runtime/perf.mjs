@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { createPerf } from "../core/perf.mjs";
+import { createPerf } from "../core/support/perf.mjs";
 
 export const PERF_SETTING = "perfWarnMs";
 

@@ -22,7 +22,7 @@ import { waivedFor } from "../adapter/components.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { coverFor } from "../adapter/cover.mjs";
 import { enqueue } from "./queue.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 
 /** DD du test de Discrétion (règle 2024). */
 const HIDE_DC = 15;

@@ -5,15 +5,15 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../core/triggers.mjs";
+import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../core/engine/triggers.mjs";
 import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../adapter/triggers.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";
 import { resaveAgainst } from "../adapter/areas.mjs";
 import { seesBetween } from "../adapter/vision.mjs";
-import { tallySettled } from "../core/tally.mjs";
-import { turnWentBack } from "../core/turn.mjs";
+import { tallySettled } from "../core/rolls/tally.mjs";
+import { turnWentBack } from "../core/turn/turn.mjs";
 import { leaveTrace } from "../adapter/traces.mjs";
 import { foreignDamageShare, disarmForeignDamageShare } from "../adapter/interop.mjs";
 import { inflict } from "../adapter/retaliation.mjs";
@@ -21,13 +21,13 @@ import { isDeadActor } from "../adapter/death.mjs";
 import { enqueue } from "./queue.mjs";
 import { route } from "./router.mjs";
 import { log, loc, say, locEsc, notice, logQuiet } from "./shared.mjs";
-import { takenParts, returnedDamage } from "../core/damage-return.mjs";
+import { takenParts, returnedDamage } from "../core/damage/damage-return.mjs";
 import { sideOf } from "../adapter/factions.mjs";
 import { samePlane } from "../adapter/plane.mjs";
 import { shownActivityOf, usesHolderOf } from "../adapter/uses.mjs";
-import { tidyDice } from "../core/formula-tidy.mjs";
+import { tidyDice } from "../core/rolls/formula-tidy.mjs";
 import { castOfDamageRoll, spendInCast, spentInCast } from "../adapter/once-per-cast.mjs";
-import { pickedType } from "../core/damage-type.mjs";
+import { pickedType } from "../core/damage/damage-type.mjs";
 
 /**
  * L'activité de sauvegarde à rejouer : celle d'où vient l'effet, ou, pour un effet posé par une attaque dont la sauvegarde est

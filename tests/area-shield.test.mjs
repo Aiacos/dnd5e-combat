@@ -3,9 +3,9 @@
  * (`ifSourceFails`). Exemple générique : une créature qui, prise dans un cône ou une ligne, impose une sauvegarde au lanceur.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { MOMENTS, holds } from "../module/scripts/core/triggers.mjs";
-import { areaShapeOf, sparedFromArea } from "../module/scripts/core/area-shield.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { MOMENTS, holds } from "../module/scripts/core/engine/triggers.mjs";
+import { areaShapeOf, sparedFromArea } from "../module/scripts/core/areas/area-shield.mjs";
 
 const facts = Object.fromEntries(["activity.isSpell", "activity.areaShape"].map(k => [k, true]));
 

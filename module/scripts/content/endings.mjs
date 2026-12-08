@@ -1,5 +1,5 @@
 /**
- * §258 : fins génériques (`endsWhen`, core/endings.mjs), par identifiant dnd5e — relevées par l'audit CAT / CPR du 2026-10-28.
+ * §258 : fins génériques (`endsWhen`, core/effects/endings.mjs), par identifiant dnd5e — relevées par l'audit CAT / CPR du 2026-10-28.
  */
 
 const NOBODY = { unaffected: "failedSave" };

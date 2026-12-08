@@ -19,23 +19,23 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { effectEndsNow } from "../core/effect-ends.mjs";
-import { traitBlocksHealing } from "../core/healing-block.mjs";
-import { extendedSeconds } from "../core/extended.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { effectEndsNow } from "../core/effects/effect-ends.mjs";
+import { traitBlocksHealing } from "../core/health/healing-block.mjs";
+import { extendedSeconds } from "../core/characters/extended.mjs";
 import { usageMetamagic, pendingMetamagic } from "../adapter/metamagic.mjs";
 import { contentOf, entryOfIdentifier } from "../adapter/content.mjs";
 import { potionOfCast } from "../adapter/potions.mjs";
-import { durationSeconds } from "../core/rolled-duration.mjs";
-import { durationAtLevel } from "../core/durations.mjs";
-import { reducesSpeed, withoutSpeedReductions } from "../core/speed-floor.mjs";
+import { durationSeconds } from "../core/effects/rolled-duration.mjs";
+import { durationAtLevel } from "../core/effects/durations.mjs";
+import { reducesSpeed, withoutSpeedReductions } from "../core/movement/speed-floor.mjs";
 import { originItemOf, isWounded } from "../adapter/facts.mjs";
 import { comesFromItemEffect } from "../adapter/triggers.mjs";
 import { currentTurnKey, combatSceneActors, turnKeyAt } from "../adapter/turn.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
-import { isEndableEnchantment } from "../core/endings.mjs";
+import { isEndableEnchantment } from "../core/effects/endings.mjs";
 import { switchOffProfile } from "./endings.mjs";
 
 /** La règle `effectEnds` qui vaut pour cet effet (posé par un item), ou null. */
@@ -161,7 +161,7 @@ async function expire(combat, prior, current) {
       const caster = rule.caster?.uuid ?? null;
       const placedOn = effect.getFlag(MODULE_ID, "placedOn");
       // §42.2 : « jusqu'à la fin de son prochain tour » (léthargie de Hâte) n'est pas la fin du tour où l'effet a été posé ;
-      // « jusqu'à la fin du tour en cours » (`currentTurnEnd`) l'est (core/effect-ends.mjs).
+      // « jusqu'à la fin du tour en cours » (`currentTurnEnd`) l'est (core/effects/effect-ends.mjs).
       return effectEndsNow(rule.when, {
         casterStarts: !!currentActor && (currentActor.uuid === caster),
         bearerStarts: !!currentActor && (currentActor.uuid === actor.uuid),

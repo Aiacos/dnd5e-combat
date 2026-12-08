@@ -1,5 +1,5 @@
 /**
- * §37.2 : Dissipation de la magie (core/dispel.mjs) côté Foundry — les sorts en cours sur une créature, et comment les faire cesser.
+ * §37.2 : Dissipation de la magie (core/spells/dispel.mjs) côté Foundry — les sorts en cours sur une créature, et comment les faire cesser.
  *
  * Vérifié dans dnd5e 6.0.3 :
  *  - un effet posé par le plateau d'effets porte `flags.dnd5e.spellLevel` (niveau de lancement), `flags.dnd5e.dependentOn` (l'effet de

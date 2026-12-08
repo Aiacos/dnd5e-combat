@@ -11,7 +11,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
 import { committedPosition, tokenCenter } from "./turn.mjs";
-import { wallGeometry, touchesWall, crossesWall } from "../core/wall.mjs";
+import { wallGeometry, touchesWall, crossesWall } from "../core/areas/wall.mjs";
 import { lengthIn } from "./units.mjs";
 
 /** La règle `wallSide` du sort qui a posé cette région (le mur lui-même, pas sa face brûlante), ou null. */

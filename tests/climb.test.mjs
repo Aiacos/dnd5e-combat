@@ -3,10 +3,10 @@ import {
   segmentTouchesRect, isClimbableWall, climbSpeed, climbMultiplier, climbFallReason, climbableCells, climbCheckDue, MAX_CLIMB_CELLS,
   CEILING_DC, CEILING_IDENTIFIERS, grantsCeiling, ceilingPerch, hangsFrom, flippedScale,
   grantedSpeedChanges, sameSpeedChanges, acrobaticAllowed, acrobaticFallDue
-} from "../module/scripts/core/climb.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+} from "../module/scripts/core/movement/climb.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
-import { overlapsVertically, verticalExtent, verticalGap } from "../module/scripts/core/space.mjs";
+import { overlapsVertically, verticalExtent, verticalGap } from "../module/scripts/core/movement/space.mjs";
 
 const cell = { x: 100, y: 100, width: 100, height: 100 };
 
@@ -176,7 +176,7 @@ describe("escalade, contenu (§195)", () => {
 });
 
 describe("se hisser sur un rebord (§209)", async () => {
-  const { ledgeRise, ledgeCost } = await import("../module/scripts/core/climb.mjs");
+  const { ledgeRise, ledgeCost } = await import("../module/scripts/core/movement/climb.mjs");
   it("le rebord doit être au-dessus des pieds et à portée de la tête, avec de la place au-dessus", () => {
     expect(ledgeRise({ feet: 15, height: 5, ground: 20 })).toBe(5);          // la tête au niveau du toit
     expect(ledgeRise({ feet: 15, height: 5, ground: 25 })).toBeNull();       // trop haut

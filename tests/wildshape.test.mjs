@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { knownFormsMax, formRefusal, formMustEnd, moonLevelsFormula, moonSpellLists } from "../module/scripts/core/wildshape.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { knownFormsMax, formRefusal, formMustEnd, moonLevelsFormula, moonSpellLists } from "../module/scripts/core/characters/wildshape.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("formes connues", () => {
   it("4 au niveau 2, 6 au niveau 4, 8 au niveau 8", () => {

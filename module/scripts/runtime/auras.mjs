@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
-import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../core/aura.mjs";
-import { withinLeash } from "../core/summon-source.mjs";
+import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../core/areas/aura.mjs";
+import { withinLeash } from "../core/summons/summon-source.mjs";
 import {
   aurasOf, carriedAurasOf, auraValue, auraCopiesOn, createAuraCopy, updateAuraCopy, removeAuraCopy, showAuraIcon, carriesOriginal
 } from "../adapter/auras.mjs";

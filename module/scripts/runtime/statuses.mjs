@@ -9,7 +9,7 @@
  * the token HUD at its next opening, without a reload. Registering a source again replaces what it declared; `unregister(source)`
  * removes it. An effect already on a creature stays (it is an ordinary ActiveEffect): the world diagnostic lists those left behind.
  *
- * A definition (core/statuses.mjs): `{ id, name, img?, description?, kind?: "condition" | "marker", hud?, order?, statuses?,
+ * A definition (core/effects/statuses.mjs): `{ id, name, img?, description?, kind?: "condition" | "marker", hud?, order?, statuses?,
  * riders?, changes?, effects?, exclusiveGroup?, immunity? }`. Each is validated; a wrong one is left out and said in the console,
  * the others are taken. An id of dnd5e, of Foundry or of the engine is refused. Two sources declaring one id: the one registered
  * last wins (`shadowed` says so). Local to each client: a module registers on every client (from a world setting's `onChange`).
@@ -19,7 +19,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STATUS_KINDS, normalizeStatus, validateStatus, mergeStatuses, diffStatuses, placementOf, staticIdOf } from "../core/statuses.mjs";
+import { STATUS_KINDS, normalizeStatus, validateStatus, mergeStatuses, diffStatuses, placementOf, staticIdOf } from "../core/effects/statuses.mjs";
 import { writeStatus, eraseStatus, isReservedStatus, isKnownStatus, reservedStaticIds, conditionEffectKeys, statusListBuilt,
   refreshBearers } from "../adapter/statuses.mjs";
 import { route } from "./router.mjs";

@@ -1,5 +1,5 @@
 /**
- * Le contenu livré avec le module, en une table par identifiant dnd5e (core/content.mjs pour le
+ * Le contenu livré avec le module, en une table par identifiant dnd5e (core/content/content.mjs pour le
  * schéma, SPEC §13.4 pour la surcouche). Mettre à jour ce dossier met à jour tous les acteurs
  * du monde, PJ et PNJ, sans rien écrire sur leurs fiches.
  *
@@ -51,7 +51,7 @@ import { SPELL_RULES } from "./spell-rules.mjs";
 import { GEAR } from "./gear.mjs";
 import { ITEM_FIXES } from "./item-fixes.mjs";
 import { GM_ALERTS } from "./gm-alerts.mjs";
-import { mergeEntries, hasSelectors } from "../core/content.mjs";
+import { mergeEntries, hasSelectors } from "../core/content/content.mjs";
 import { SOURCE_IDENTIFIERS } from "./sources.mjs";
 import { ROLES } from "./roles.mjs";
 import { BURSTS, RECASTS, TURN_STARTS, BOLTS, OBSCURES, HEAL_MAX, DUPLICATES, SAVE_ADVANTAGES, ON_FELL, BONUS_ATTACKS, REACTIVE_SPELLS, FREE_SOMATIC, PROJECTILES, LEAPS } from "./bursts.mjs";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { saveResistApplies, saveReflectApplies, validateSaveResist } from "../module/scripts/core/save-resist.mjs";
+import { saveResistApplies, saveReflectApplies, validateSaveResist } from "../module/scripts/core/rolls/save-resist.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("saveResist : un objet change une sauvegarde ratée en réussite (Bâton d'envoûtement)", () => {
   const rule = ITEM_FIXES["staff-of-charming"].saveResist;

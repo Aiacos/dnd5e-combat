@@ -63,7 +63,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 
 ## Moments
 
-Chaque moment de `core/triggers.mjs` (`MOMENTS`) est publié par `announce()` en `dnd5e-combat.<moment>` (`Hooks.callAll`, avec le
+Chaque moment de `core/engine/triggers.mjs` (`MOMENTS`) est publié par `announce()` en `dnd5e-combat.<moment>` (`Hooks.callAll`, avec le
 contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 | Moment | Sens |

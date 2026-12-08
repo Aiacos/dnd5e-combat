@@ -1,5 +1,5 @@
 /**
- * Monture et ordre à un compagnon (§490, brique B08), lus et écrits dans Foundry. Règles pures : core/mount.mjs.
+ * Monture et ordre à un compagnon (§490, brique B08), lus et écrits dans Foundry. Règles pures : core/summons/mount.mjs.
  *
  * Le lien vit dans deux drapeaux de token, écrits par le MJ actif (runtime/mount.mjs) :
  *  - sur le cavalier : `flags["dnd5e-combat"].mountedOn` = id du token de la monture ;
@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { bondBroken, mountProblem, needsCommand, riderSeat } from "../core/mount.mjs";
+import { bondBroken, mountProblem, needsCommand, riderSeat } from "../core/summons/mount.mjs";
 import { basicActionOfActivity } from "./basics.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { areEnemies } from "./factions.mjs";
@@ -53,7 +53,7 @@ export function riderOf(token) {
 const statusesOf = token => Array.from(token?.actor?.statuses ?? []);
 const hpOf = token => token?.actor?.system?.attributes?.hp?.value ?? null;
 
-/** Pourquoi `rider` ne peut pas monter `mount` (clé de core/mount.mjs `mountProblem`), ou null. */
+/** Pourquoi `rider` ne peut pas monter `mount` (clé de core/summons/mount.mjs `mountProblem`), ou null. */
 export function mountProblemFor(rider, mount) {
   if ( !rider || !mount || (rider === mount) || (rider.parent !== mount.parent) ) return "notMount";
   return mountProblem({ rule: mountRuleOf(mount.actor), riderActorIds: actorIdsOf(rider),
@@ -62,7 +62,7 @@ export function mountProblemFor(rider, mount) {
     alreadyRidden: !!riderOf(mount), riding: !!mountOf(rider), riderStatuses: statusesOf(rider), mountStatuses: statusesOf(mount) });
 }
 
-/** Le lien de ce couple tombe-t-il (core/mount.mjs `bondBroken`) ? */
+/** Le lien de ce couple tombe-t-il (core/summons/mount.mjs `bondBroken`) ? */
 export function bondBrokenFor(rider, mount) {
   return bondBroken({ rider: { statuses: statusesOf(rider), hp: hpOf(rider) }, mount: { statuses: statusesOf(mount), hp: hpOf(mount) } });
 }
@@ -99,7 +99,7 @@ export function masterTokenOf(actor) {
 }
 
 /**
- * §490 : une activité de cette monture contrôlée, montée, demande-t-elle l'ordre de ce round (core/mount.mjs `needsCommand`) ?
+ * §490 : une activité de cette monture contrôlée, montée, demande-t-elle l'ordre de ce round (core/summons/mount.mjs `needsCommand`) ?
  * @param {Activity} activity
  * @param {boolean} inCombat
  */

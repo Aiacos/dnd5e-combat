@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { hitInsteadChoice, hitInsteadRefusals, validateHitInstead } from "../module/scripts/core/hit-instead.mjs";
+import { hitInsteadChoice, hitInsteadRefusals, validateHitInstead } from "../module/scripts/core/attack/hit-instead.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 import { ENCHANTMENT_SOURCES } from "../module/scripts/content/sources.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { open, advance, wantsDamageRoll } from "../module/scripts/core/action.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { open, advance, wantsDamageRoll } from "../module/scripts/core/engine/action.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 describe("hitInstead: a sibling save instead of an attack's damage, chosen before the roll (Energy Bow)", () => {

@@ -2,7 +2,7 @@
  * §439 : le message de mise à jour. Deux choses tenues ici :
  *  - le GARDE-FOU DE RELEASE : la version de `module/module.json` a sa note dans `content/releases.mjs`, chaque nouveauté et chaque
  *    risque a son texte dans les trois langues, chaque vérification conseillée existe dans le diagnostic ;
- *  - les règles pures de `core/release-notes.mjs` (quelles notes montrer, modules en retard, écarts de version, conditions).
+ *  - les règles pures de `core/support/release-notes.mjs` (quelles notes montrer, modules en retard, écarts de version, conditions).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { RELEASES } from "../module/scripts/content/releases.mjs";
 import {
   compareVersions, versionGap, notesBetween, testedFor, lateModules, compatibility, matches, activeRisks, recommendedChecks,
   releaseReport, hasNews, validateReleases
-} from "../module/scripts/core/release-notes.mjs";
+} from "../module/scripts/core/support/release-notes.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const MANIFEST = JSON.parse(read("module/module.json"));

@@ -4,7 +4,7 @@
  * perdait son Désavantage.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
-import { JUDGED_MODES, judgedModes, CORE_JUDGED, DEVILS_SIGHT, sensesThrough } from "../module/scripts/core/light.mjs";
+import { JUDGED_MODES, judgedModes, CORE_JUDGED, DEVILS_SIGHT, sensesThrough } from "../module/scripts/core/vision/light.mjs";
 
 describe("judgedModes — les modes d'un token que le moteur juge", () => {
   const own = { basicSight: { range: 60 }, lightPerception: { range: null }, blindsight: { range: 30 }, seeAll: { range: 10 },

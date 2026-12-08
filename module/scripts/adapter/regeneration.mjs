@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { readRegeneration, resolveRegeneration } from "../core/regeneration.mjs";
+import { readRegeneration, resolveRegeneration } from "../core/monsters/regeneration.mjs";
 import { contentOf } from "./content.mjs";
 import { englishDescription } from "./multiattack.mjs";
 import { inSunlight } from "./illumination.mjs";
@@ -14,7 +14,7 @@ import { inRunningWater } from "./running-water.mjs";
 import { suspendedBy } from "./form-lock.mjs";
 
 /**
- * B04 : `regeneration: true` (le texte anglais seul) ou la forme déclarée, qui l'emporte clé par clé (core/regeneration.mjs). Sans
+ * B04 : `regeneration: true` (le texte anglais seul) ou la forme déclarée, qui l'emporte clé par clé (core/monsters/regeneration.mjs). Sans
  * activité de soin, `amount` déclaré suffit. B09 : null tant qu'un objet porté la suspend.
  * @returns {{item: Item5e, activity: Activity|null, amount: string|null, needsHp: boolean, stoppedBy: string[], silveredBy: string[],
  *   stoppedByItems: string[], stoppedWhile: string[], survivesZero: boolean, critical: boolean}|null}

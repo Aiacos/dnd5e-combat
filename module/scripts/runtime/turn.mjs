@@ -1,8 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor } from "../core/requests.mjs";
-import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash, takesDash } from "../core/turn.mjs";
-import { rangeIssue, tooClose } from "../core/range.mjs";
-import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../core/attack.mjs";
+import { actsFor } from "../core/engine/requests.mjs";
+import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash, takesDash } from "../core/turn/turn.mjs";
+import { rangeIssue, tooClose } from "../core/movement/range.mjs";
+import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../core/attack/attack.mjs";
 import {
   combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../adapter/turn.mjs";
@@ -14,18 +14,18 @@ import { castItemOf, contentOf, identifierOf } from "../adapter/content.mjs";
 import { borneItemOf } from "../adapter/facts.mjs";
 import { linkedBearers } from "../adapter/cast-from.mjs";
 import { isRaging, rageOptionsTaken } from "../adapter/rage.mjs";
-import { secondRageOption } from "../core/limits.mjs";
-import { metamagicLimit, mayHold } from "../core/metamagic-rules.mjs";
+import { secondRageOption } from "../core/turn/limits.mjs";
+import { metamagicLimit, mayHold } from "../core/characters/metamagic-rules.mjs";
 import { metamagicKindOf, pendingMetamagic, metamagicRulesOf } from "../adapter/metamagic.mjs";
 import { enemiesSeeing } from "../adapter/hide.mjs";
 import { stealthRules } from "../adapter/stealth.mjs";
 import { verbalBlockOf, charmersOf, hostileToCharmer, sightRequired } from "../adapter/conditions.mjs";
 import { untrainedArmor } from "../adapter/armor-training.mjs";
 import { reactionsBlocked, actionOrBonusOnly } from "../adapter/reactions.mjs";
-import { conditionUseIssues } from "../core/conditions.mjs";
+import { conditionUseIssues } from "../core/effects/conditions.mjs";
 import { canSee, pinpointsTarget } from "../adapter/vision.mjs";
 import { hiddenDcOf } from "../adapter/search.mjs";
-import { locationUnknown } from "../core/hearing.mjs";
+import { locationUnknown } from "../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../adapter/eligibility.mjs";
 import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../adapter/pilot.mjs";
 import { summonZoneCarrier } from "../adapter/summon-source.mjs";
@@ -35,13 +35,13 @@ import { pilotUsage, refundCommand, spellCommandUsage } from "./pilot.mjs";
 import { route } from "./router.mjs";
 import { log, loc, sleep, viaActiveGM, logQuiet } from "./shared.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
-import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/forced.mjs";
+import { forcedReasons as passedReasons, mergeIssues, askKey } from "../core/engine/forced.mjs";
 import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWeapon, handsChecked, registerSomaticHandsSetting, handsHeld } from "../adapter/hands.mjs";
-import { otherHandBusy as handsOtherBusy } from "../core/hands.mjs";
+import { otherHandBusy as handsOtherBusy } from "../core/spells/hands.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { endUsage } from "./lifecycle.mjs";
 import { missingResources } from "../adapter/resources.mjs";
-import { lackingAfterWaivers } from "../core/resources.mjs";
+import { lackingAfterWaivers } from "../core/turn/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "./forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
@@ -663,7 +663,7 @@ async function askSpellWeaponHand(activity, choices) {
 }
 
 /**
- * §149 : arme Polyvalente — à deux mains quand l'autre main est libre (core/attack.mjs, `versatileGrip`). §584: the other hand is
+ * §149 : arme Polyvalente — à deux mains quand l'autre main est libre (core/attack/attack.mjs, `versatileGrip`). §584: the other hand is
  * read from the one list of what is held (`handsHeld`: weapon, shield, lit light, held focus, spell weapon, creature grappled by hand),
  * and the engine picks the grip only at Full automation — below it, the player chooses in dnd5e's attack window.
  */

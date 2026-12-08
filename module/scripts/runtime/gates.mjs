@@ -21,10 +21,10 @@
  */
 
 import { waivedFor } from "../adapter/components.mjs";
-import { noComponentLeft } from "../core/components.mjs";
+import { noComponentLeft } from "../core/spells/components.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { stepsOf } from "../core/triggers.mjs";
-import { rangeIssue } from "../core/range.mjs";
+import { stepsOf } from "../core/engine/triggers.mjs";
+import { rangeIssue } from "../core/movement/range.mjs";
 import { usageTokenOf as usageToken, distanceBetween, rangeOf, currentTurnKey } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { reactionOptions, askReaction, setReactionSpellGate } from "../adapter/reactions.mjs";
@@ -37,7 +37,7 @@ import { route } from "./router.mjs";
 import { log, loc, say, locEsc, notice, waitForDice } from "./shared.mjs";
 import { isSpellCast, scrollReadingFor, scrollActivityOf } from "../adapter/scrolls.mjs";
 import { castLevelFor } from "../adapter/counter.mjs";
-import { absorbPlan } from "../core/counter.mjs";
+import { absorbPlan } from "../core/spells/counter.mjs";
 import { wasteUse } from "./turn.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { settledResolution } from "../adapter/messages.mjs";
@@ -45,8 +45,8 @@ import { suspendUse } from "./suspended-uses.mjs";
 import { holdUsage } from "./lifecycle.mjs";
 import { identifierOf, contentOf } from "../adapter/content.mjs";
 import { originActorOf, borneItemOf } from "../adapter/facts.mjs";
-import { failureFor, savesToCast, spellFailed } from "../core/spell-failure.mjs";
-import { attractorOf } from "../core/defenses.mjs";
+import { failureFor, savesToCast, spellFailed } from "../core/spells/spell-failure.mjs";
+import { attractorOf } from "../core/damage/defenses.mjs";
 import { rangedDefensesOf } from "../adapter/defenses.mjs";
 import { isRangedWeaponAttack } from "../adapter/cover.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";

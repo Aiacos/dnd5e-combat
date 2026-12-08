@@ -1,5 +1,5 @@
 /**
- * Répliques (SPEC §16.25, clé `duplicates` de core/content.mjs) : Image miroir. Chaque effet de l'item que porte la créature
+ * Répliques (SPEC §16.25, clé `duplicates` de core/content/content.mjs) : Image miroir. Chaque effet de l'item que porte la créature
  * est une réplique (dnd5e 6 en pose trois, « Duplicate A/B/C », qui comptent aussi `flags.dnd-players-handbook.mirrorImages`).
  * Texte vérifié (spells24, mirror-image.yml) : à chaque attaque qui touche le lanceur, un d6 par réplique ; un 3 ou plus sur
  * l'un d'eux fait détourner le coup sur une réplique, qui disparaît. Un attaquant Aveuglé, ou qui a la vision aveugle ou la

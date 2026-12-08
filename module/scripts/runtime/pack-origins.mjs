@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { packOrigins } from "../core/pack-origins.mjs";
+import { packOrigins } from "../core/effects/pack-origins.mjs";
 import { route } from "./router.mjs";
 
 /** The origins an actor's effects name (the source's `origin`, then dnd5e 6's `system.origin`). */

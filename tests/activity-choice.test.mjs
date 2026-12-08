@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { activityToUse } from "../module/scripts/core/activity-choice.mjs";
+import { activityToUse } from "../module/scripts/core/engine/activity-choice.mjs";
 
 const act = (id, timed, slot = false) => ({ id, timed, slot });
 

@@ -1,9 +1,9 @@
 /**
- * `saveDisadvantageAgainst` (core/eligibility.mjs) : un objet porté — équipé, et harmonisé s'il l'exige — qui donne le Désavantage aux
+ * `saveDisadvantageAgainst` (core/engine/eligibility.mjs) : un objet porté — équipé, et harmonisé s'il l'exige — qui donne le Désavantage aux
  * sauvegardes imposées par une créature d'un sous-type (Armure démoniaque).
  */
 
-import { saveDisadvantageAgainstHolds } from "../core/eligibility.mjs";
+import { saveDisadvantageAgainstHolds } from "../core/engine/eligibility.mjs";
 import { contentOf } from "./content.mjs";
 
 const carried = item => (item.system?.equipped !== false) && ((item.system?.attunement !== "required") || (item.system?.attuned === true));

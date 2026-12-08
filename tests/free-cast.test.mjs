@@ -3,8 +3,8 @@
  * la même action sans emplacement.
  */
 import { describe, it, expect } from "vitest";
-import { freeCastApplies, freeCastHeld } from "../module/scripts/core/free-cast.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { freeCastApplies, freeCastHeld } from "../module/scripts/core/characters/free-cast.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("freeCastApplies — le sort qui prend le lancement gratuit", () => {

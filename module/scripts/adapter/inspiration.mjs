@@ -8,18 +8,18 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { formulaShown } from "../core/formula-text.mjs";
+import { formulaShown } from "../core/rolls/formula-text.mjs";
 import { originItemOf } from "./facts.mjs";
 import { identifierOf, contentOf } from "./content.mjs";
 import { askChoice } from "./choices.mjs";
 import { combatantFor, readBudget, writeBudget } from "./turn.mjs";
-import { inspirationOffer } from "../core/inspiration.mjs";
-import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedToSuccess } from "../core/reroll.mjs";
+import { inspirationOffer } from "../core/characters/inspiration.mjs";
+import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedToSuccess } from "../core/rolls/reroll.mjs";
 import { distanceBetween } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { seesBetween } from "./vision.mjs";
 import { areEnemies } from "./factions.mjs";
-import { lowerSaveOffered } from "../core/lowers-save.mjs";
+import { lowerSaveOffered } from "../core/rolls/lowers-save.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
@@ -227,7 +227,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
   for ( const item of actor?.items ?? [] ) {
     const rule = contentOf(item).entry?.rollBonus;
     if ( !rule || !(rule.on ?? []).includes(kind) ) continue;
-    // Arcana lot 5 (F3): `magic`, `withItem`, `others` (core/reroll.mjs) — opt-in filters, a rule without them answers as before.
+    // Arcana lot 5 (F3): `magic`, `withItem`, `others` (core/rolls/reroll.mjs) — opt-in filters, a rule without them answers as before.
     if ( !rollBonusAnswers(rule, { magical, withItem: !!weapon && (weapon === item), helping: !!helping }) ) continue;
     if ( helping && !helpReaches(actor, helping, rule.others) ) continue;
     // O6 (§342) : un anneau ou un objet merveilleux ne joue que porté, et harmonisé s'il l'exige.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiShape, browserFamily, browserName, compareClients, connectionMarkdown, diagnose, fingerprint, pingStats, worstLevel } from "../module/scripts/core/connection.mjs";
+import { apiShape, browserFamily, browserName, compareClients, connectionMarkdown, diagnose, fingerprint, pingStats, worstLevel } from "../module/scripts/core/support/connection.mjs";
 
 const ids = list => list.map(f => `${f.level} ${f.id}`);
 

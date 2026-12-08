@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { drainedAmount } from "../core/drain.mjs";
+import { drainedAmount } from "../core/monsters/drain.mjs";
 import { damageSourceItem } from "../adapter/drain.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

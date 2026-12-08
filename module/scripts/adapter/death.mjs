@@ -1,5 +1,5 @@
 /**
- * À 0 point de vie, lu et écrit dans Foundry pour le cœur (core/death.mjs). Vérifié dans dnd5e 6.0.3 :
+ * À 0 point de vie, lu et écrit dans Foundry pour le cœur (core/health/death.mjs). Vérifié dans dnd5e 6.0.3 :
  *  - `Actor5e#applyDamage` appelle `dnd5e.preApplyDamage(actor, amount, updates, options)` avec `Hooks.call`
  *    AVANT l'écriture, sur le client qui applique : ajouter une clé à `updates` l'écrit dans la même mise à jour
  *    (documents/actor/actor.mjs, `applyDamage`). `amount` : dégâts après résistances, avant PV temporaires ;
@@ -16,9 +16,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
 import { contentOf } from "./content.mjs";
-import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave, downedStatus, isDead, canStabilize } from "../core/death.mjs";
+import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave, downedStatus, isDead, canStabilize } from "../core/health/death.mjs";
 import { rollerFor } from "./concentration.mjs";
 import { closeRollDialogAfter, inLine } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";
@@ -66,7 +66,7 @@ function damageItemOf(options) {
   return message?.getAssociatedActivity?.()?.item ?? message?.getAssociatedItem?.() ?? null;
 }
 
-/** L'acteur est-il mort ? (core/death.mjs, `isDead`) — pour l'abri et le tir au contact. */
+/** L'acteur est-il mort ? (core/health/death.mjs, `isDead`) — pour l'abri et le tir au contact. */
 export function isDeadActor(actor) {
   const hp = actor?.system?.attributes?.hp;
   if ( !actor || !hp ) return !!actor?.statuses?.has("dead");

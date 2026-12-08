@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Faiblesse au soleil (Ombre, SRD 5.2) : Désavantage aux Tests de d20 au soleil", () => {
   const entry = CONTENT["sunlight-weakness"];

@@ -8,8 +8,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { drainedAmount, flooredDrain } from "../core/drain.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { drainedAmount, flooredDrain } from "../core/monsters/drain.mjs";
 import { setDeathStatus, AFTER_ZERO_HP_MS } from "../adapter/death.mjs";
 import { drainOf, damageSourceItem, damageSourceMessage, applyDrainEffect, effectiveMax } from "../adapter/drain.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

@@ -27,7 +27,7 @@ function check(sites, allowed) {
  * par `getAssociatedActivity()` sans `{ scaled: true }` est celle de la fiche, **au niveau de base** : ses dés « Using a Higher-Level
  * Spell Slot » manquent (§404 : Orbe chromatique lancée au niveau 3 → 3d8 au lieu de 5d8, présent de 0.166.0 à 0.281.1). Toute
  * fonction qui lance les dés d'une activité (`rollDamage`, `getDamageConfig`, une formule d'activité dans `new Roll`) passe donc par
- * le niveau de lancement : `atCastLevel` (core/usage.mjs), `item.scaledClone(n)`, `getAssociatedActivity({ scaled: true })` ou
+ * le niveau de lancement : `atCastLevel` (core/engine/usage.mjs), `item.scaledClone(n)`, `getAssociatedActivity({ scaled: true })` ou
  * `followUpScaling` — ou figure ci-dessous avec sa raison.
  */
 const CAST_LEVEL = /atCastLevel\(|scaledClone\(|scaled:\s*true|followUpScaling\(/;
@@ -87,7 +87,7 @@ describe("circulation 1 — les dés d'une activité au niveau de lancement (§4
  * tombe, une impulsion au tour du lanceur, un sort préparé) : `activity.use()` recalcule la montée d'après l'emplacement proposé, au
  * niveau du sort (§405) — sans `scaling` ni emplacement dans la configuration, l'activité part au niveau de base. Trouvé à la création du
  * gardien : l'explosion de la Boule de feu à retardement (`zoneEnd`, runtime/areas.mjs). Le gardien regarde les `.use(` des fonctions
- * qui relisent un message d'utilisation ; la configuration passe `scaling`, un `slot` ou `castLevelUsage` (core/usage.mjs).
+ * qui relisent un message d'utilisation ; la configuration passe `scaling`, un `slot` ou `castLevelUsage` (core/engine/usage.mjs).
  */
 const REUSE_EXCEPTIONS = {
   "runtime/after-sneak.mjs#onResolution": "aptitude après une Attaque sournoise (`afterSneak`) : pas un sort, rien ne monte",
@@ -317,11 +317,11 @@ describe("circulation 8 — un lancer de rayon passe le niveau", () => {
 
 /**
  * Depuis le §181, toute règle ami / ennemi passe par les factions (`areEnemies`, `areAllies`, `sideOf`, adapter/factions.mjs ;
- * `hostileSides` / `alliedSides`, core/factions.mjs), qui retombent exactement sur les dispositions quand aucune relation n'est
+ * `hostileSides` / `alliedSides`, core/table/factions.mjs), qui retombent exactement sur les dispositions quand aucune relation n'est
  * déclarée. Comparer `disposition` ailleurs ignorerait une faction déclarée (un PNJ neutre allié du groupe).
  */
 const DISPOSITION_EXCEPTIONS = {
-  "core/area.mjs#pulseTargets": "teste seulement qu'un lanceur a une disposition ; le camp est jugé par `alliedSides`",
+  "core/areas/area.mjs#pulseTargets": "teste seulement qu'un lanceur a une disposition ; le camp est jugé par `alliedSides`",
   "adapter/help.mjs#helperAllied": "repli quand le token qui aide a disparu (plus de camp à lire)",
   "adapter/summons.mjs#makeSummonHostile": "écriture : une invocation qui se retourne contre son lanceur",
   "runtime/factions.mjs#syncDispositions": "écriture : le module des factions aligne les dispositions",
@@ -332,7 +332,7 @@ const DISPOSITION_EXCEPTIONS = {
 describe("circulation 9 — ami ou ennemi par les factions", () => {
   it("aucune comparaison de disposition hors des fichiers de factions et des exceptions justifiées", () => {
     const sites = [];
-    for ( const file of FILES.filter(f => !["adapter/factions.mjs", "core/factions.mjs"].includes(f) && !/testing/.test(f)) ) {
+    for ( const file of FILES.filter(f => !["adapter/factions.mjs", "core/table/factions.mjs"].includes(f) && !/testing/.test(f)) ) {
       const text = code(file);
       for ( const m of text.matchAll(/disposition\s*(?:===|!==|==)|(?:===|!==)\s*[\w.?]*disposition\b|TOKEN_DISPOSITIONS\.(?:HOSTILE|FRIENDLY|NEUTRAL)/g) ) {
         sites.push({ file, line: lineAt(text, m.index), fn: enclosing(text, m.index).name, ok: false, what: m[0] });

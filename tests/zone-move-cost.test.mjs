@@ -3,7 +3,7 @@
  * lanceur (`cost: "none"`). Vu en jeu : déplacer le Cylindre d'Invocation de céleste (SRD 5.2) prenait l'action du lanceur.
  */
 import { describe, it, expect } from "vitest";
-import { zoneMoveCost } from "../module/scripts/core/turn.mjs";
+import { zoneMoveCost } from "../module/scripts/core/turn/turn.mjs";
 import { MOVABLES } from "../module/scripts/content/movables.mjs";
 
 describe("zoneMoveCost", () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Cercle magique (SRD 5.2) : ce que la zone donne à qui s'y tient", () => {
   const entry = CONTENT["magic-circle"];

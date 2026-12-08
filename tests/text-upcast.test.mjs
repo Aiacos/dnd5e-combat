@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readUpcast, readCantripScaling } from "../module/scripts/core/text/statements.mjs";
-import { readText } from "../module/scripts/core/spell-text.mjs";
+import { readText } from "../module/scripts/core/text/spell-text.mjs";
 
 const value = text => { const { fragment, start, end, ...v } = readUpcast(text) ?? {}; return v; };
 

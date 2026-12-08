@@ -1,6 +1,6 @@
 /**
  * Spells cast without some of their components (content key `spellComponents`, Arcana lot 6): the rules the caster carries, and what
- * they waive for one cast. Pure decisions in core/components.mjs.
+ * they waive for one cast. Pure decisions in core/spells/components.mjs.
  *
  *  - Slot: dnd5e's `activity.requiresSpellSlot` (a leveled spell of a slot-using method) and the activity's own `consumption.spellSlot`,
  *    unless this use turned it off (`usageConfig.consume.spellSlot === false`: a free cast, a granted spell cast at will).
@@ -11,7 +11,7 @@
 import { contentOf } from "./content.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { wornOrNotEquipment } from "./triggers.mjs";
-import { waivedComponents, castsAtWill } from "../core/components.mjs";
+import { waivedComponents, castsAtWill } from "../core/spells/components.mjs";
 
 /** The `spellComponents` rules of the actor's items, each with the id of its item. */
 export function componentRulesOf(actor) {

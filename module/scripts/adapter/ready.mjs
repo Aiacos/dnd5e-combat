@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { readyReach } from "../core/ready.mjs";
+import { readyReach } from "../core/turn/ready.mjs";
 
 /** Le sort est-il prêt à être lancé (mineur, préparé, de pacte, inné, à volonté) ? */
 function castable(item) {

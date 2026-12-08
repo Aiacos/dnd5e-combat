@@ -2,9 +2,9 @@ import { describe, it, expect, afterEach } from "vitest";
 import {
   PARTY, pairKey, normalizeFactions, suggestedRelations, factionByRules, useFactionTable, factionRelation,
   hostileSides, alliedSides, targetRelation, dispositionFor, GENERIC_FACTIONS
-} from "../module/scripts/core/factions.mjs";
-import { areHostile } from "../module/scripts/core/reaction.mjs";
-import { relationOf } from "../module/scripts/core/targeting.mjs";
+} from "../module/scripts/core/table/factions.mjs";
+import { areHostile } from "../module/scripts/core/engine/reaction.mjs";
+import { relationOf } from "../module/scripts/core/engine/targeting.mjs";
 
 const DISPOSITIONS = [1, 0, -1, -2, null, undefined];
 const table = {

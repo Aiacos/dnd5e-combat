@@ -3,8 +3,8 @@
  * Résistance à ces dégâts et à tout autre dégât du même type jusqu'à la fin du tour en cours. Étape `resist` d'une réaction.
  */
 import { describe, it, expect } from "vitest";
-import { turnResistanceChanges } from "../module/scripts/core/turn-resistance.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { turnResistanceChanges } from "../module/scripts/core/damage/turn-resistance.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("turnResistanceChanges", () => {
@@ -35,14 +35,14 @@ describe("l'étape `resist` et l'entrée", () => {
 
 describe("placesOwnResistance — les effets de l'activité ne sont pas posés quand l'étape pose la Résistance", () => {
   it("l'activité de réaction de l'entrée, ou celle que l'étape `use` nomme", async () => {
-    const { placesOwnResistance } = await import("../module/scripts/core/turn-resistance.mjs");
+    const { placesOwnResistance } = await import("../module/scripts/core/damage/turn-resistance.mjs");
     expect(placesOwnResistance(CONTENT["superior-hunters-defense"], "KAgnJeRtqjDeYJ2S")).toBe(true);
     const named = { triggers: [{ on: "isHit", do: [{ type: "use", activity: "aaaaaaaaaaaaaaaa" }, { type: "resist" }] }] };
     expect(placesOwnResistance(named, "aaaaaaaaaaaaaaaa")).toBe(true);
     expect(placesOwnResistance(named, "bbbbbbbbbbbbbbbb")).toBe(false);
   });
   it("une réaction sans `resist` (Esquive instinctive), ou pas d'entrée : non", async () => {
-    const { placesOwnResistance } = await import("../module/scripts/core/turn-resistance.mjs");
+    const { placesOwnResistance } = await import("../module/scripts/core/damage/turn-resistance.mjs");
     expect(placesOwnResistance({ triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "halve" }] }] }, "aaaaaaaaaaaaaaaa")).toBe(false);
     expect(placesOwnResistance(null, "aaaaaaaaaaaaaaaa")).toBe(false);
   });

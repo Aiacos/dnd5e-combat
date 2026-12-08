@@ -6,7 +6,7 @@
  * lit ici.
  */
 
-import { reactionAvailable, movementAllowance } from "../core/turn.mjs";
+import { reactionAvailable, movementAllowance } from "../core/turn/turn.mjs";
 import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { multiattackLeft } from "../adapter/multiattack.mjs";

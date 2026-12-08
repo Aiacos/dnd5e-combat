@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseEscapeCheck, escapableStatuses } from "../module/scripts/core/escape.mjs";
+import { parseEscapeCheck, escapableStatuses } from "../module/scripts/core/effects/escape.mjs";
 
 const known = { abilities: ["str", "dex", "con", "int", "wis", "cha"], skills: ["acr", "ath", "inv", "prc"] };
 

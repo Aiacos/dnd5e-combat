@@ -1,21 +1,21 @@
 import { describe, it, expect } from "vitest";
-import { validateSources, validateTable, validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan, planIsEmpty, validateDataFixes, withDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { validateSources, validateTable, validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan, planIsEmpty, validateDataFixes, withDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { ARCANA_UNLEASHED } from "../module/scripts/content/arcana-unleashed.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { CONTENT, ENTRY_TABLES } from "../module/scripts/content/index.mjs";
-import { afterCastRules, afterCastAction, scalingFor, healBonusFor, validateAfterCast } from "../module/scripts/core/after-cast.mjs";
-import { onSummonRules, summonMatches } from "../module/scripts/core/on-summon.mjs";
-import { hasEvasion } from "../module/scripts/core/conditions.mjs";
-import { exhaustionAfterFailure } from "../module/scripts/core/hp-moments.mjs";
-import { savesToCast, failureFor, validateSpellFailure } from "../module/scripts/core/spell-failure.mjs";
-import { lowerSaveOffered, validateLowersSave } from "../module/scripts/core/lowers-save.mjs";
-import { takesDash } from "../module/scripts/core/turn.mjs";
-import { missHolds, deflectTargets } from "../module/scripts/core/deflect.mjs";
-import { withdrawCells } from "../module/scripts/core/flee.mjs";
-import { dataBringsDifficultTerrain } from "../module/scripts/core/area.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
-import { disadvantagedByType, CREATURE_TYPES } from "../module/scripts/core/eligibility.mjs";
+import { afterCastRules, afterCastAction, scalingFor, healBonusFor, validateAfterCast } from "../module/scripts/core/spells/after-cast.mjs";
+import { onSummonRules, summonMatches } from "../module/scripts/core/summons/on-summon.mjs";
+import { hasEvasion } from "../module/scripts/core/effects/conditions.mjs";
+import { exhaustionAfterFailure } from "../module/scripts/core/health/hp-moments.mjs";
+import { savesToCast, failureFor, validateSpellFailure } from "../module/scripts/core/spells/spell-failure.mjs";
+import { lowerSaveOffered, validateLowersSave } from "../module/scripts/core/rolls/lowers-save.mjs";
+import { takesDash } from "../module/scripts/core/turn/turn.mjs";
+import { missHolds, deflectTargets } from "../module/scripts/core/attack/deflect.mjs";
+import { withdrawCells } from "../module/scripts/core/spells/flee.mjs";
+import { dataBringsDifficultTerrain } from "../module/scripts/core/areas/area.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
+import { disadvantagedByType, CREATURE_TYPES } from "../module/scripts/core/engine/eligibility.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));

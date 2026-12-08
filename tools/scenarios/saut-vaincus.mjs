@@ -38,7 +38,7 @@ export default {
       await combat.startCombat();
       await game.settings.set("dnd5e-combat", "skipDefeatedNpcs", true);
       // The DAS settings window shows the Core's settings (ui/settings.mjs hides them from Foundry's own list): read its layout.
-      const { SETTINGS_TABS } = await import("/modules/dnd5e-combat/scripts/core/settings-layout.mjs");
+      const { SETTINGS_TABS } = await import("/modules/dnd5e-combat/scripts/core/support/settings-layout.mjs");
       const tab = SETTINGS_TABS.find(t => t.keys.includes("skipDefeatedNpcs"))?.id ?? null;
       return { previous, combat: combat.id, scene: scene.id, actors: [hero.id, ga.id, gb.id, ogre.id], hero: of(hero).id,
         setting: def ? { scope: def.scope, tab, default: def.default } : null };`);

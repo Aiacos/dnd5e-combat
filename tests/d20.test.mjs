@@ -2,7 +2,7 @@
  * Issue #47 : la carte dit quels d20 ont roulé — le dé gardé et le dé écarté d'un Avantage ou d'un Désavantage.
  */
 import { describe, it, expect } from "vitest";
-import { keptAndDropped } from "../module/scripts/core/d20.mjs";
+import { keptAndDropped } from "../module/scripts/core/rolls/d20.mjs";
 
 describe("dés gardés et écartés d'un d20", () => {
   it("jet normal : rien à dire", () => {
@@ -43,9 +43,9 @@ describe("dés gardés et écartés d'un d20", () => {
  * §435 : la garde d'un d20 — dnd5e 6 note `adv` / `dis` (D20Die#applyAdvantage), pas `kh` / `kl`. Un Désavantage lu comme un Avantage
  * faisait garder le mauvais d20 après une relance de l'Inspiration héroïque, et l'Hypervigilance relançait « 2d20 » (la somme).
  */
-import { d20Keep } from "../module/scripts/core/d20.mjs";
-import { rerolledD20 } from "../module/scripts/core/heroic.mjs";
-import { initiativeReroll } from "../module/scripts/core/initiative.mjs";
+import { d20Keep } from "../module/scripts/core/rolls/d20.mjs";
+import { rerolledD20 } from "../module/scripts/core/rolls/heroic.mjs";
+import { initiativeReroll } from "../module/scripts/core/turn/initiative.mjs";
 
 describe("garde d'un d20 (§435)", () => {
   it("lit adv / dis de dnd5e 6, kh / kl écrits à la main", () => {

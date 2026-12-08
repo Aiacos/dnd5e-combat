@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { holds, unknownFacts } from "../module/scripts/core/triggers.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { holds, unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 // Le fait `activity.weaponKind` (adapter/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).

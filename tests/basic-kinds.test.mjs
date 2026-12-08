@@ -4,8 +4,8 @@
  * dans le SRD 5.2 : vu en jeu avec l'item du SRD, la version gratuite donnait Foncer, Se désengager et le saut doublé.
  */
 import { describe, it, expect } from "vitest";
-import { basicKindsFor, hasPaidForm, takesKind } from "../module/scripts/core/basic-kinds.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { basicKindsFor, hasPaidForm, takesKind } from "../module/scripts/core/turn/basic-kinds.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("basicKindsFor — la forme payée ou gratuite d'une déclaration", () => {

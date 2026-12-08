@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clockHalt, clockTick, rivalClock, CLOCK_STEP_SECONDS } from "../module/scripts/core/clock.mjs";
+import { clockHalt, clockTick, rivalClock, CLOCK_STEP_SECONDS } from "../module/scripts/core/table/clock.mjs";
 
 describe("§251 : horloge en temps réel hors combat", () => {
   const on = { enabled: true, executor: true, rival: null, paused: false, inCombat: false };

@@ -18,19 +18,19 @@ import { damageVariant } from "./variants.mjs";
 import { sneakAttackFor, askHitOptions } from "./sneak.mjs";
 import { savageToAsk } from "./savage.mjs";
 import { optionalBonusesFor, bonusTypeChoicesFor } from "./triggers.mjs";
-import { pickedType } from "../core/damage-type.mjs";
+import { pickedType } from "../core/damage/damage-type.mjs";
 import { askSpellSurge } from "./surge.mjs";
 import { askHitDiceDamage } from "./hit-dice-damage.mjs";
 import { speakerTokenOf } from "./turn.mjs";
 import { chooseSmite } from "./smite.mjs";
 import { criticalChoice, drawCriticalTable } from "./criticals.mjs";
-import { current, critBlocked, STEPS } from "../core/action.mjs";
-import { atCastLevel } from "../core/usage.mjs";
-import { criticalExtraFormula } from "../core/critical-dice.mjs";
+import { current, critBlocked, STEPS } from "../core/engine/action.mjs";
+import { atCastLevel } from "../core/engine/usage.mjs";
+import { criticalExtraFormula } from "../core/attack/critical-dice.mjs";
 import { contentOf } from "./content.mjs";
 import { spellClassOf } from "./spell-class.mjs";
 import { weaponKind } from "./facts.mjs";
-import { retypeOffers } from "../core/retype.mjs";
+import { retypeOffers } from "../core/spells/retype.mjs";
 
 // §279 : déplacé dans facts.mjs (fait `activity.weaponKind`) ; réexporté pour les appelants existants.
 export { weaponKind };
@@ -77,7 +77,7 @@ export function readAttackMessage(message) {
     origin: originOf(message),
     activity,
     source: message.getAssociatedActor?.()?.uuid ?? null,
-    // `natural` : le d20 gardé — un seuil de critique abaissé ne fait pas toucher, seul le 20 naturel (core/attack.mjs).
+    // `natural` : le d20 gardé — un seuil de critique abaissé ne fait pas toucher, seul le 20 naturel (core/attack/attack.mjs).
     roll: { total: roll.total, isCritical: roll.isCritical === true, isFumble: roll.isFumble === true,
       ...(Number.isFinite(roll.d20?.total) ? { natural: roll.d20.total } : {}), ...(d20Mode(roll) ? { mode: d20Mode(roll) } : {}) },
     targets: (message.system.targets ?? []).map(t => ({ token: t.token, actor: t.actor, name: t.name, ac: t.ac ?? null }))
@@ -108,7 +108,7 @@ export function readDamageMessage(message) {
 export const isCriticalExtra = roll => roll?.options?.[MODULE_ID]?.criticalExtra === true;
 
 /**
- * #269 (§545): the terms of a configured, not yet evaluated, damage roll, as `core/critical-dice.mjs` reads them.
+ * #269 (§545): the terms of a configured, not yet evaluated, damage roll, as `core/attack/critical-dice.mjs` reads them.
  * @param {DamageRoll} roll
  */
 function termsOf(roll) {
@@ -154,16 +154,16 @@ export function criticalExtraRolls(rolls, flavor) {
  * À appeler sur le client de l'auteur : ce sont ses dés.
  * @param {ChatMessage} carrier   Le message qui porte la résolution.
  * @param {object} resolution
- * @param {boolean} critical      Verdict du moteur (core/action.mjs, isCriticalHit).
- * @param {string[]} [criticalFor]  #269 (§545): only these hit targets are Critical Hits (core/action.mjs, `mixedCriticalTokens`) —
+ * @param {boolean} critical      Verdict du moteur (core/engine/action.mjs, isCriticalHit).
+ * @param {string[]} [criticalFor]  #269 (§545): only these hit targets are Critical Hits (core/engine/action.mjs, `mixedCriticalTokens`) —
  *                                 the damage is rolled normally, the critical dice apart for them.
- * @param {{dialog?: string|null}} [options]  #173 (§556): dnd5e's damage dialog — "required", "offered" (core/flow.mjs, `damageDialog`)
+ * @param {{dialog?: string|null}} [options]  #173 (§556): dnd5e's damage dialog — "required", "offered" (core/engine/flow.mjs, `damageDialog`)
  *                                 or null (no dialog: a roll made for someone else).
  */
 export async function rollDamageFor(carrier, resolution, critical, criticalFor=[], { dialog=null }={}) {
   if ( resolution.attack ) {
     const attackMessage = game.messages.get(resolution.attack.messageId);
-    // §556: a hit target that cannot be critically hit (`uncritted` or `noCrit`, core/action.mjs `critBlocked`) — the dialog offers no
+    // §556: a hit target that cannot be critically hit (`uncritted` or `noCrit`, core/engine/action.mjs `critBlocked`) — the dialog offers no
     // Critical Hit button, and no hit option makes the hit critical.
     const noCritical = critBlocked(resolution.targets);
     return attackMessage ? rollDamageForAttack(attackMessage, { critical, criticalFor, variant: resolution.plan.variant?.activity ?? null,

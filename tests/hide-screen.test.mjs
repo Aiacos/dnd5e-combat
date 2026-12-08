@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { largerBy, segmentCrossesRect, screenedByLarger } from "../module/scripts/core/hide-screen.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { largerBy, segmentCrossesRect, screenedByLarger } from "../module/scripts/core/vision/hide-screen.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const cell = (col, row, size=1) => ({ x: col * 100, y: row * 100, width: size * 100, height: size * 100 });

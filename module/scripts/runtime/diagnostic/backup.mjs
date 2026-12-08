@@ -10,8 +10,8 @@
  * n'est pas complète, l'appelant ne touche à rien.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { EMBEDDED, backupName, restorePlan, rootFields, rootKey, verifyBackup } from "../../core/backup.mjs";
-import { failurePlace, sameData, withoutBrokenLinks } from "../../core/source-links.mjs";
+import { EMBEDDED, backupName, restorePlan, rootFields, rootKey, verifyBackup } from "../../core/diagnostic/backup.mjs";
+import { failurePlace, sameData, withoutBrokenLinks } from "../../core/diagnostic/source-links.mjs";
 import { log, loc } from "../shared.mjs";
 
 export const PACK_NAME = "das-backups";

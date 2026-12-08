@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // §371 : `endurance` — true (Acharnement), ou ce qui suit le maintien à 1 PV (effet, PV temporaires, utilisations rendues).
 describe("contenu endurance", () => {

@@ -24,7 +24,7 @@ import { isHidden, spottedBy, stealthRules, RULES_SETTING } from "../adapter/ste
 import { canLocate } from "../adapter/vision.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { lightAt, tokenPoint } from "../adapter/illumination.mjs";
-import { LIGHT } from "../core/illumination.mjs";
+import { LIGHT } from "../core/vision/illumination.mjs";
 import { toggleHidden, endHiding } from "./hide.mjs";
 
 export { isHidden };

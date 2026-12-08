@@ -1,8 +1,8 @@
 /**
- * O1 (SPEC §335) : la correction de la donnée premium d'un objet (`dataFixes`, core/data-fixes.mjs) sur un document dnd5e.
+ * O1 (SPEC §335) : la correction de la donnée premium d'un objet (`dataFixes`, core/content/data-fixes.mjs) sur un document dnd5e.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { dataFixPlan, planIsEmpty, castFixes } from "../core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, castFixes } from "../core/content/data-fixes.mjs";
 import { contentOf } from "./content.mjs";
 
 /** Ce que l'item qui lance cette copie de sort déclare pour son activité « cast » (`spellFixes.<id d'activité>`), ou null. */

@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { CORE_SOUNDS } from "../core/action-feedback.mjs";
+import { CORE_SOUNDS } from "../core/table/action-feedback.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { esc, locEsc, log, notice, say } from "./shared.mjs";

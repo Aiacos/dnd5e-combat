@@ -1,6 +1,6 @@
 /**
  * Attaque sournoise et Frappes rusées (SPEC §20) lues dans dnd5e 6.0 : quel item donne l'Attaque sournoise, combien de dés,
- * si ce jet d'attaque y a droit, et quelles Frappes rusées l'auteur peut payer. Les règles sont dans core/sneak.mjs.
+ * si ce jet d'attaque y a droit, et quelles Frappes rusées l'auteur peut payer. Les règles sont dans core/characters/sneak.mjs.
  *
  * Vérifié dans dnd5e 6.0.3 :
  *  - le mode d'avantage retenu d'un jet d'attaque est dans `roll.options.advantageMode` (dice/d20-roll.mjs, `hasAdvantage`) ;
@@ -11,9 +11,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { sneakAttackIssue, parseDice, sneakDiceAtLevel, affordableStrikes } from "../core/sneak.mjs";
-import { SIZES } from "../core/content.mjs";
-import { turnKeyOf } from "../core/area.mjs";
+import { sneakAttackIssue, parseDice, sneakDiceAtLevel, affordableStrikes } from "../core/characters/sneak.mjs";
+import { SIZES } from "../core/content/content.mjs";
+import { turnKeyOf } from "../core/areas/area.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { factsFor } from "./facts.mjs";
 import { timedWait } from "./dialogs.mjs";

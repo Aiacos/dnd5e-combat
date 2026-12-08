@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { reduceDamageOfType, hitDiceAllowed, halveUnresisted } from "../core/defenses.mjs";
+import { reduceDamageOfType, hitDiceAllowed, halveUnresisted } from "../core/damage/defenses.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 // La clé porte l'id du combat : la marque « une fois par tour » d'un combat précédent ne compte plus.

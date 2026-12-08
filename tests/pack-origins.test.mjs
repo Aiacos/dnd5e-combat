@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packOrigins } from "../module/scripts/core/pack-origins.mjs";
+import { packOrigins } from "../module/scripts/core/effects/pack-origins.mjs";
 
 describe("packOrigins (Arcana bench C3, Diviner Foresight)", () => {
   it("a compendium item, once", () => {

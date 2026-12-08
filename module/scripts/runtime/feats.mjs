@@ -2,7 +2,7 @@
  * §129 : dons d'origine du Manuel des joueurs, au jet de dégâts (sur le client de l'auteur, `dnd5e.preRollDamageV2`).
  *
  *  - Sauvagerie martiale (`savageAttacker`) : une fois par tour, au jet de dégâts d'une arme (pas une attaque à mains nues), ses dés
- *    sont lancés deux fois et le meilleur gardé (core/feats.mjs, `twiceKeepHighest`). Le choix « l'un ou l'autre » est toujours le
+ *    sont lancés deux fois et le meilleur gardé (core/characters/feats.mjs, `twiceKeepHighest`). Le choix « l'un ou l'autre » est toujours le
  *    meilleur. §516 : le coup se choisit (case de la fenêtre « au toucher », réglage `savageAttackerMode`). Hors combat, chaque coup.
  *  - Guérisseur (`healingRerolls`) : aux dés de soins d'un sort, un 1 relancé une fois (`rerollOnesOnce`). Les Soins de combat du don
  *    portent déjà la relance dans leurs données.
@@ -11,10 +11,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { twiceKeepHighest, rerollOnesOnce, oneMoreKeepBest, resistanceRuleCovers, savageVerdict } from "../core/feats.mjs";
-import { ownConditionsRule, pickOwnCondition, turnStartHealDue, deathSaveCriticalOf } from "../core/self-care.mjs";
-import { spendsCharges, chargesKept } from "../core/charges.mjs";
-import { STEPS } from "../core/action.mjs";
+import { twiceKeepHighest, rerollOnesOnce, oneMoreKeepBest, resistanceRuleCovers, savageVerdict } from "../core/characters/feats.mjs";
+import { ownConditionsRule, pickOwnCondition, turnStartHealDue, deathSaveCriticalOf } from "../core/effects/self-care.mjs";
+import { spendsCharges, chargesKept } from "../core/characters/charges.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { onVitalityResolution } from "./vitality.mjs";
 import { attackDamageTypes } from "../adapter/smite.mjs";
 import { inflict } from "../adapter/retaliation.mjs";
@@ -24,22 +24,22 @@ import { onHeldEffectCreated, onHeldEffectEnded } from "./held-effect.mjs";
 import { enqueue } from "./queue.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { factsFor } from "../adapter/facts.mjs";
-import { holds } from "../core/triggers.mjs";
+import { holds } from "../core/engine/triggers.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { savageApplies, savageSpent, savageTurnOf, savageMode, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../adapter/savage.mjs";
-import { breaksConcentration } from "../core/concentration-breaker.mjs";
+import { breaksConcentration } from "../core/spells/concentration-breaker.mjs";
 import { route } from "./router.mjs";
 import { log, loc, say, locEsc, waitForDice, logQuiet } from "./shared.mjs";
-import { empoweredPicks, empoweredDeltas } from "../core/empowered.mjs";
-import { overchannelApplies, maximizedDeltas, backlashDice } from "../core/overchannel.mjs";
+import { empoweredPicks, empoweredDeltas } from "../core/characters/empowered.mjs";
+import { overchannelApplies, maximizedDeltas, backlashDice } from "../core/characters/overchannel.mjs";
 import { currentTurnKey } from "../adapter/turn.mjs";
 import { damageDice } from "../adapter/heroic.mjs";
 import { usesLeftFor } from "../adapter/inspiration.mjs";
 import { healingDiceMinOf } from "../adapter/auras.mjs";
-import { minDice } from "../core/summon-source.mjs";
-import { rollDamageType, adeptModifiers } from "../core/damage-type.mjs";
+import { minDice } from "../core/summons/summon-source.mjs";
+import { rollDamageType, adeptModifiers } from "../core/damage/damage-type.mjs";
 
 const hasRule = (actor, key) => Array.from(actor?.items ?? []).some(i => contentOf(i).entry?.[key] === true);
 
@@ -82,7 +82,7 @@ function onPreRollDamage(config, dialog, message) {
     for ( const roll of config.rolls ) roll.parts = (roll.parts ?? []).map(rerollOnesOnce);
     log(`Healer: 1s rerolled once on ${activity.item.name}'s healing dice`);
   }
-  // Savage Attacker: the weapon part of a weapon hit, once per turn (core/feats.mjs, `savageVerdict`). §516: declined in the On hit
+  // Savage Attacker: the weapon part of a weapon hit, once per turn (core/characters/feats.mjs, `savageVerdict`). §516: declined in the On hit
   // window (`savageAttacker: false`, adapter/savage.mjs), it stays for another hit of the turn. A roll without an answer (dnd5e's Damage
   // button on the card, a re-roll) takes it in "auto" mode only: in "ask" mode the window decides.
   const savage = savageApplies(activity)
@@ -133,7 +133,7 @@ function onPreRollDamage(config, dialog, message) {
 /**
  * §134: Elemental Adept — "when you roll damage for a spell of that type, you can treat any 1 on a damage die as a 2". Read on the built
  * rolls (`dnd5e.postDamageRollConfiguration`), after dnd5e's damage dialog: a part that offers several types (Chromatic Orb, Sorcerous
- * Burst, Conjure Minor Elementals' bonus) deals only the one chosen there or in the engine's window (`options.type`, core/damage-type.mjs),
+ * Burst, Conjure Minor Elementals' bonus) deals only the one chosen there or in the engine's window (`options.type`, core/damage/damage-type.mjs),
  * and only that type counts — not every type the part could have dealt.
  */
 function onPostDamageConfiguration(rolls, config) {
@@ -372,7 +372,7 @@ const freshBreakers = new Map();
 export async function markConcentrationBreaker(source, target, activity=null) {
   if ( !source || !target || (source === target) ) return false;
   // `"item"` : l'objet dont l'activité a blessé, s'il est à ce porteur, équipé et harmonisé au besoin
-  // (core/concentration-breaker.mjs).
+  // (core/spells/concentration-breaker.mjs).
   // L'objet est relu sur la fiche du porteur par son id : l'activité d'une résolution peut venir d'un clone de l'item.
   const item = activity?.item?.id ? (source.items?.get?.(activity.item.id) ?? null) : null;
   const itemReady = !!item && (item.system?.equipped !== false)
@@ -551,7 +551,7 @@ const chargesBefore = new Map();
  */
 const ownedItemOf = activity => activity?.actor?.items?.get(activity?.item?.id) ?? activity?.item ?? null;
 
-/** La règle `savesCharges` du porteur, quand cette activité dépense des charges d'un objet magique (core/charges.mjs), ou null. */
+/** La règle `savesCharges` du porteur, quand cette activité dépense des charges d'un objet magique (core/characters/charges.mjs), ou null. */
 function chargeRuleFor(activity) {
   const item = ownedItemOf(activity);
   const actor = activity?.actor;

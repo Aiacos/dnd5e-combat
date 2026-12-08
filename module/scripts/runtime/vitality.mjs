@@ -5,8 +5,8 @@
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { vitalityApplies, vitalityRecipients, vitalityGain } from "../core/vitality.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { vitalityApplies, vitalityRecipients, vitalityGain } from "../core/characters/vitality.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { factsFor } from "../adapter/facts.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";

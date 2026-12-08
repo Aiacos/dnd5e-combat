@@ -10,18 +10,18 @@
  *  - vitesses : `system.attributes.movement.speeds.<type>` en 6.0, unité dans `movement.units`
  */
 
-import { spentMovement, actionSpeed } from "../core/movement.mjs";
-import { oneThingBudget, oneThingStopsMove } from "../core/one-thing.mjs";
+import { spentMovement, actionSpeed } from "../core/movement/movement.mjs";
+import { oneThingBudget, oneThingStopsMove } from "../core/turn/one-thing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf, identifierOf, hasClassFeature } from "./content.mjs";
 import { basicActionOf, declaredBasicsOf } from "./basics.mjs";
 import { originItemOf, comesFromItemEffect, borneItemOf } from "./facts.mjs";
 import { spellClassOf } from "./spell-class.mjs";
-import { freshBudget, costOf } from "../core/turn.mjs";
-import { convertLength } from "../core/units.mjs";
+import { freshBudget, costOf } from "../core/turn/turn.mjs";
+import { convertLength } from "../core/movement/units.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
-import { depthOf, verticalExtent, verticalGap } from "../core/space.mjs";
-import { climbSpeed } from "../core/climb.mjs";
+import { depthOf, verticalExtent, verticalGap } from "../core/movement/space.mjs";
+import { climbSpeed } from "../core/movement/climb.mjs";
 import { multiattackOf, useKeysOf, isMultiattackItem } from "./multiattack.mjs";
 import { rangedFeatsOf } from "./conditions.mjs";
 import { pendingMetamagic, distantRange } from "./metamagic.mjs";
@@ -127,7 +127,7 @@ export function readBudget(combatant) {
   if ( carriesRuleEffect(combatant.actor, "noActions") ) return { ...budget, action: 0, bonus: 0, limited: 0 };
   // §285 : Confusion — « ne peut pas prendre d'action Bonus ».
   if ( carriesRuleEffect(combatant.actor, "noBonus") ) return { ...budget, bonus: 0 };
-  // Hébétement — « une seule de ces choses : se déplacer, prendre une action ou prendre une action Bonus » (core/one-thing.mjs).
+  // Hébétement — « une seule de ces choses : se déplacer, prendre une action ou prendre une action Bonus » (core/turn/one-thing.mjs).
   if ( carriesRuleEffect(combatant.actor, "oneThingPerTurn") ) {
     return oneThingBudget(budget, freshBudgetFor(combatant), historyCosts(combatant.token).spent > 0);
   }
@@ -277,7 +277,7 @@ export function isUtilize(activity) {
 /**
  * Nombre d'attaques qu'ouvre l'action Attaquer. Limite assumée : le système n'expose pas ce
  * nombre, on le déduit (Attaque supplémentaire, guerrier 11 et 20). Un PNJ à Attaques multiples
- * suit son plan (M1, core/multiattack.mjs) ; si son texte ne se lit pas, on ne le limite pas.
+ * suit son plan (M1, core/monsters/multiattack.mjs) ; si son texte ne se lit pas, on ne le limite pas.
  */
 export function attacksPerAction(actor) {
   // §267 : Lenteur — « elle ne peut faire qu'une attaque si elle prend l'action Attaquer ».
@@ -415,7 +415,7 @@ export function tokenCenter(token, pos=committedPosition(token)) {
 /**
  * Ce qui fait une position de token, extrait de n'importe quel objet qui la porte (source, point de
  * passage). `depth` (hauteur en cases, champ du cœur V14) passe par la règle du moteur : dnd5e ne le
- * renseigne pas, une créature est tenue pour aussi haute que large (core/space.mjs, P2).
+ * renseigne pas, une créature est tenue pour aussi haute que large (core/movement/space.mjs, P2).
  */
 export function positionOf({ x, y, elevation, width, height, depth, shape, level }) {
   return { x, y, elevation, width, height, depth: depthOf({ width, height, depth }), shape, level };
@@ -507,7 +507,7 @@ export function movementOf(combatant, factors) {
 
 /**
  * Vitesse d'un acteur, dans l'unité de la grille (hors combat aussi : §67, la réaction qui rejoint l'attaquant) : la marche, ou celle
- * de l'action de déplacement `mode` (§229 : vol, nage, fouissement — `actionSpeed`, core/movement.mjs).
+ * de l'action de déplacement `mode` (§229 : vol, nage, fouissement — `actionSpeed`, core/movement/movement.mjs).
  * §192 : en escalade (`mode` = `climb`), la vitesse d'escalade si la fiche en a une, sinon la marche (le ×2 est dans le coût de dnd5e).
  * `scene` : la scène du token — le déplacement dépensé se compte dans son unité, pas dans celle de la scène que ce client regarde
  * (un MJ sur une autre scène, en mètres, comparait 9 de vitesse à des pieds dépensés). Sans token, la scène affichée.

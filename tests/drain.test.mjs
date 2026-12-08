@@ -1,8 +1,8 @@
 /** M8 (SPEC §18.16) : drain du maximum de PV — lecture du texte anglais d'origine, part drainée. */
 import { describe, it, expect } from "vitest";
-import { readDrain, drainedAmount, drains, drainEffectShape, flooredDrain } from "../module/scripts/core/drain.mjs";
+import { readDrain, drainedAmount, drains, drainEffectShape, flooredDrain } from "../module/scripts/core/monsters/drain.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // Textes de la forme de ceux du Monster Manual 2024, enrichers compris : créatures du SRD 5.2 (Nécrophage, Vampire, Momie),
 // ou texte synthétique de même grammaire (créature inventée) hors SRD.

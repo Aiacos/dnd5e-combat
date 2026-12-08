@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chooseRoller } from "../module/scripts/core/roller.mjs";
+import { chooseRoller } from "../module/scripts/core/rolls/roller.mjs";
 
 const u = (id, over = {}) => ({ id, active: true, isGM: false, owner: true, ...over });
 

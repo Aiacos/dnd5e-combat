@@ -4,7 +4,7 @@
  * version differs from the file's. The work itself is runtime/settings-transfer.mjs, the same path as the bench's.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { shortTitle } from "../core/settings-layout.mjs";
+import { shortTitle } from "../core/support/settings-layout.mjs";
 import { exportSettings, previewImport, applyImport } from "../runtime/settings-transfer.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { bondBreaker, bondBroken, isControlled, mountProblem, needsCommand, riderSeat, MOUNT_FREE_ACTIONS }
-  from "../module/scripts/core/mount.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+  from "../module/scripts/core/summons/mount.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 const RIDER = "riderActor000001";
 
@@ -99,7 +99,7 @@ describe("§490 : monture contrôlée et ordre", () => {
   });
 });
 
-import { mountGroup } from "../module/scripts/core/mount.mjs";
+import { mountGroup } from "../module/scripts/core/summons/mount.mjs";
 
 describe("mountGroup (#288: a rider and its mount never cover each other)", () => {
   const link = pairs => {

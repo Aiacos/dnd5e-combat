@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine, floatLabel, floatFrame, floatDelays, floatEndName } from "../module/scripts/core/float-text.mjs";
+import { FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine, floatLabel, floatFrame, floatDelays, floatEndName } from "../module/scripts/core/table/float-text.mjs";
 
 describe("textes flottants (§228)", () => {
   it("chaque sorte a une catégorie qui a une valeur par défaut", () => {
@@ -45,7 +45,7 @@ describe("textes flottants (§228)", () => {
 });
 
 describe("§292 : tests de caractéristique et de compétence", async () => {
-  const { checkKind, floatLine, floatLabel } = await import("../module/scripts/core/float-text.mjs");
+  const { checkKind, floatLine, floatLabel } = await import("../module/scripts/core/table/float-text.mjs");
   const modeText = { advantage: "Avantage", disadvantage: "Désavantage" };
 
   it("sans DD, le seul total ; avec un DD, réussite ou échec", () => {

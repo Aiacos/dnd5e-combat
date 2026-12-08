@@ -1,5 +1,5 @@
 /**
- * Statuses declared by other modules (§625), written into dnd5e and Foundry. The rules are in core/statuses.mjs.
+ * Statuses declared by other modules (§625), written into dnd5e and Foundry. The rules are in core/effects/statuses.mjs.
  *
  * Checked in dnd5e 6.1.2 and Foundry 14.371:
  *  - dnd5e builds `CONFIG.statusEffects` once, at `i18nInit`, from `CONFIG.DND5E.statusEffects`, `conditionTypes` and the
@@ -13,7 +13,7 @@
  *  - A sheet's condition list and the condition immunities read `CONFIG.DND5E.conditionTypes` live.
  */
 
-import { placementOf, configOf, staticIdOf } from "../core/statuses.mjs";
+import { placementOf, configOf, staticIdOf } from "../core/effects/statuses.mjs";
 
 /** The ids this module wrote, with what was written: `id → normalized status`. */
 const WRITTEN = new Map();

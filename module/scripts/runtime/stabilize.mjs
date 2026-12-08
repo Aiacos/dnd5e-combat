@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor } from "../core/requests.mjs";
+import { actsFor } from "../core/engine/requests.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { stabilize } from "../adapter/death.mjs";
 import { route } from "./router.mjs";

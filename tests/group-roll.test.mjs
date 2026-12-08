@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeRequest, outcomeOf, tally, visibleTo } from "../module/scripts/core/group-roll.mjs";
+import { normalizeRequest, outcomeOf, tally, visibleTo } from "../module/scripts/core/rolls/group-roll.mjs";
 
 const req = input => normalizeRequest({ type: "skill", key: "ath", ...input }).request;
 const totals = (...list) => list.map(total => ({ total }));

@@ -3,11 +3,11 @@
  * effets de compendium) — le contenu lit la nouvelle forme ET l'ancienne (fiches faites avec le 2.2.0).
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT, SHIPPED, SRD_ALIASES } from "../module/scripts/content/index.mjs";
-import { hiddenAtLevel } from "../module/scripts/core/level-gate.mjs";
+import { hiddenAtLevel } from "../module/scripts/core/engine/level-gate.mjs";
 import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, grantedForwards, withoutGrantedForwards,
-  CAST_ENCHANTMENT_ID, withoutCastEnchantment, keepCastEnchantment } from "../module/scripts/core/phb-update.mjs";
+  CAST_ENCHANTMENT_ID, withoutCastEnchantment, keepCastEnchantment } from "../module/scripts/core/diagnostic/phb-update.mjs";
 
 /** Une formule de dés évaluée sans Foundry : les données remplacées, `NdF` rendu « N|F » pour lire le nombre et les faces. */
 function dice(formula, levels) {
@@ -205,7 +205,7 @@ describe("§438 : la règle d'invocation suit l'aptitude qui lance le sort (Comp
 });
 
 describe("§438 : Liberté de mouvement et les clés de Vitesse de dnd5e 6.1", async () => {
-  const { reducesSpeed, withoutSpeedReductions } = await import("../module/scripts/core/speed-floor.mjs");
+  const { reducesSpeed, withoutSpeedReductions } = await import("../module/scripts/core/movement/speed-floor.mjs");
   it("Lenteur 3.0.0 (`movement.multiplier` ×0,5) et 2.2.0 (`movement.speed` ×0,5) réduisent la Vitesse", () => {
     expect(reducesSpeed({ key: "system.attributes.movement.multiplier", type: "multiply", value: 0.5 })).toBe(true);
     expect(reducesSpeed({ key: "system.attributes.movement.speed", type: "multiply", value: "0.5" })).toBe(true);
@@ -263,7 +263,7 @@ describe("§438 : Frappe effroyable — les utilisations de l'activité ou de l'
 });
 
 describe("§438 : formules de dés lisibles (groupes de nombres calculés)", async () => {
-  const { tidyDice } = await import("../module/scripts/core/formula-tidy.mjs");
+  const { tidyDice } = await import("../module/scripts/core/rolls/formula-tidy.mjs");
   it("dés du niveau, rien d'autre", () => {
     expect(tidyDice("2d(6 + 2 * min(1, floor(5 / 11)))")).toBe("2d6");
     expect(tidyDice("2d(6 + 2 * min(1, floor(11 / 11)))")).toBe("2d8");
@@ -275,7 +275,7 @@ describe("§438 : formules de dés lisibles (groupes de nombres calculés)", asy
 });
 
 describe("§438 : la formule du Coup brutal se lit en dés simples (carte de chat)", async () => {
-  const { tidyDice } = await import("../module/scripts/core/formula-tidy.mjs");
+  const { tidyDice } = await import("../module/scripts/core/rolls/formula-tidy.mjs");
   /** Ce que fait `Roll.replaceFormulaData` pour un niveau de classe, puis la mise au propre du moteur (runtime/triggers.mjs). */
   const shown = (formula, levels) => tidyDice(formula.replace(/@classes\.(\w+)\.levels/g, (_, c) => String(levels[c] ?? 0)));
   it("le nombre de dés est calculé avant l'affichage : niveau 9 → 1d10, niveau 17 → 2d10", () => {
@@ -298,7 +298,7 @@ describe("§438 : la formule du Coup brutal se lit en dés simples (carte de cha
 });
 
 describe("§438 : Foulée évanescente — l'Invisible cesse, Nargué reste (`breaksOnActivity`)", async () => {
-  const { effectBreakMoments } = await import("../module/scripts/core/conditions.mjs");
+  const { effectBreakMoments } = await import("../module/scripts/core/effects/conditions.mjs");
   const { originActivityIdOf } = await import("../module/scripts/adapter/facts.mjs");
   const steps = CONTENT["steps-of-the-fey"];
   it("donnée : seulement l'activité de la Foulée évanescente, pas de `breaksOn` sur l'item", () => {
@@ -333,7 +333,7 @@ describe("§438 : Foulée évanescente — l'Invisible cesse, Nargué reste (`br
 });
 
 describe("§438 : Courroux des mers 3.0.0 — la sauvegarde suit la manifestation, sur soi ou sur une autre créature", async () => {
-  const { chainedPickOf, picksFor, withinCenters } = await import("../module/scripts/core/pick-after.mjs");
+  const { chainedPickOf, picksFor, withinCenters } = await import("../module/scripts/core/areas/pick-after.mjs");
   const rule = CONTENT["wrath-of-the-sea"].pickTargets;
   it("donnée valide ; `after` et `bearers` refusés quand ils sont mal formés", () => {
     expect(validateEntry({ pickTargets: rule })).toEqual([]);

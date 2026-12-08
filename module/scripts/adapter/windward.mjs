@@ -1,10 +1,10 @@
 /**
- * §403 : Bourrasque (`windward`) — le surcoût d'un trajet vers le lanceur dans la Ligne qui dure (core/windward.mjs). Les zones : celles
+ * §403 : Bourrasque (`windward`) — le surcoût d'un trajet vers le lanceur dans la Ligne qui dure (core/movement/windward.mjs). Les zones : celles
  * de la scène dont l'item déclare `windward`, le lanceur lu sur l'état de la zone (`source`). Coûts : ceux des points du trajet du cœur
  * (`cost`), sinon la distance mesurée sur la grille.
  */
 
-import { windwardExtra } from "../core/windward.mjs";
+import { windwardExtra } from "../core/movement/windward.mjs";
 import { contentOf } from "./content.mjs";
 import { lastingRegions, readAreaState, isInside } from "./areas.mjs";
 

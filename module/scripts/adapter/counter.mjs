@@ -1,6 +1,6 @@
 /**
  * §66 : contresort à la manière de 2014 — ce qui touche à dnd5e : le niveau auquel un sort va être lancé (lu sur sa configuration
- * d'utilisation, avant le lancement), et le test de celui qui contre. La règle elle-même est pure (core/counter.mjs).
+ * d'utilisation, avant le lancement), et le test de celui qui contre. La règle elle-même est pure (core/spells/counter.mjs).
  *
  * Vérifié dans dnd5e 6.0 : à `dnd5e.preUseActivity`, `usageConfig` est déjà préparé (activity/mixin.mjs:232 puis :257) —
  * `spell.slot` (clé d'emplacement, par défaut celle du niveau du sort ou du sort lié) et `scaling` ; un sort lancé par une
@@ -8,7 +8,7 @@
  * :312, `scalingIncrease`). Le niveau choisi ensuite dans la fenêtre d'utilisation n'est pas connu de la porte (elle passe avant).
  */
 
-import { castLevelOf, counterPlan, counterSucceeds } from "../core/counter.mjs";
+import { castLevelOf, counterPlan, counterSucceeds } from "../core/spells/counter.mjs";
 import { contentOf } from "./content.mjs";
 import { castingAbilityOf, castingCheck } from "./dispel.mjs";
 

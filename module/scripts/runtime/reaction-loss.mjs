@@ -4,7 +4,7 @@
  * (Neutralisé, ou un effet `noReactions`), la créature en combat perd UNE réaction du round, vue et entendue de toute la table. MJ actif.
  */
 
-import { costsReaction, loseReaction } from "../core/reaction-loss.mjs";
+import { costsReaction, loseReaction } from "../core/turn/reaction-loss.mjs";
 import { combatantFor, readBudget, writeBudget, losesOnlyOneReaction } from "../adapter/turn.mjs";
 import { blocksReactions } from "../adapter/reactions.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

@@ -5,14 +5,14 @@
  * avec la pastille du curseur ; rien n'est posé sur la scène. Réglage de monde `attackLine`, désactivé par défaut.
  *
  * Look (§634): a thin line, and two effects the table switches on independently — `attackLineCurve` bows the line into a gentle
- * arc (core/attack-line.mjs `linePoint`), `attackLinePulse` sends a crest of opacity from the attacker to the target. The pulse
+ * arc (core/attack/attack-line.mjs `linePoint`), `attackLinePulse` sends a crest of opacity from the attacker to the target. The pulse
  * rebuilds nothing: the line is cut once into short strokes and one ticker only changes their `alpha`; it stops by itself when
  * the line is hidden or the canvas torn down.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { attackLineOf } from "../adapter/attack-line.mjs";
-import { lineSagitta, linePoint, linePieces, pulseAlpha } from "../core/attack-line.mjs";
+import { lineSagitta, linePoint, linePieces, pulseAlpha } from "../core/attack/attack-line.mjs";
 import { loc } from "../runtime/shared.mjs";
 
 const COLORS = { clear: 0x4fc35a, unseen: 0x4a9ce8, cover: 0xf09a2a, blocked: 0xe0473c };

@@ -1,6 +1,6 @@
 /**
  * À 0 point de vie (SPEC §17) : dégâts à 0 PV, mort sur le coup, jet contre la mort au début du tour,
- * Stabilisé et Mort. La règle est dans core/death.mjs, la lecture et l'écriture dans adapter/death.mjs.
+ * Stabilisé et Mort. La règle est dans core/health/death.mjs, la lecture et l'écriture dans adapter/death.mjs.
  */
 
 import {

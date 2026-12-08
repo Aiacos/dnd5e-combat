@@ -1,9 +1,9 @@
 /**
  * Issue #318: Truesight or Devil's Sight shorter than Darkvision keeps the inner disc of the darkvision field in colour
- * (core/light.mjs `colourCore`, and the saturation step given to the darkvision background shader).
+ * (core/vision/light.mjs `colourCore`, and the saturation step given to the darkvision background shader).
  */
 import { describe, it, expect } from "vitest";
-import { colourCore, fieldOfView, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION } from "../module/scripts/core/light.mjs";
+import { colourCore, fieldOfView, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION } from "../module/scripts/core/vision/light.mjs";
 
 describe("colourCore — share of the darkvision radius kept in colour", () => {
   it("Truesight 15 ft inside Darkvision 40 ft: 15/40 of the radius", () => {

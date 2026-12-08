@@ -2,7 +2,7 @@
  * Attaque sournoise et Frappes rusées du Roublard (SPEC §20).
  *
  *  - Sur le client de l'auteur, au jet de dégâts d'une attaque (`dnd5e.preRollDamageV2`) : si l'Attaque sournoise s'applique
- *    (core/sneak.mjs : arme de Finesse ou à distance, Avantage ou allié à 1,50 m de la cible sans Désavantage, une fois par tour),
+ *    (core/characters/sneak.mjs : arme de Finesse ou à distance, Avantage ou allié à 1,50 m de la cible sans Désavantage, une fois par tour),
  *    ses dés s'ajoutent au jet, du type de l'arme — moins ceux des Frappes rusées choisies juste avant (adapter/messages.mjs,
  *    `rollDamageForAttack`) —, avec les parts de plus (Assassinat au premier round). Le critique les double comme les autres.
  *    Le jet porte `flags["dnd5e-combat"].sneak` : l'item, les dés lancés, les Frappes choisies, la cible.
@@ -18,8 +18,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { settleStrikes, affordableStrikes } from "../core/sneak.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { settleStrikes, affordableStrikes } from "../core/characters/sneak.mjs";
 import { sneakAttackFor, attackMessageFor, markSneakSpent, sneakBonusesOf, strikeOptionsOf, strikeMaxOf, sneakItemOf, sneakSpent, sneakMode,
   armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES } from "../adapter/sneak.mjs";
 import { contentOf } from "../adapter/content.mjs";

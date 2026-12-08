@@ -7,7 +7,7 @@
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { englishDescription } from "./multiattack.mjs";
-import { expiryFromText, namesStatus } from "../core/durations.mjs";
+import { expiryFromText, namesStatus } from "../core/effects/durations.mjs";
 
 /** À la création d'un effet (`preCreateActiveEffect`, sur le client qui l'écrit). Rend l'expiration posée, ou null. */
 export function setRestExpiry(effect) {
@@ -21,7 +21,7 @@ export function setRestExpiry(effect) {
 
 /**
  * M4 (SPEC §18.7) : un effet posé sans durée prend celle que son texte écrit (« until the end of its next turn »), en
- * expiration native de dnd5e 6 (`targetEnd`…, core/durations.mjs). Lue dans la description de l'effet, sinon dans celle
+ * expiration native de dnd5e 6 (`targetEnd`…, core/effects/durations.mjs). Lue dans la description de l'effet, sinon dans celle
  * de l'item d'origine (texte anglais d'origine sous Babele, sinon la description telle quelle). Rend l'expiration posée.
  * §77 : la durée « 1 tour » générique du cœur (`units: "turns"`, expiration `turnStart` / `turnEnd`) ne dit pas de qui : elle compte
  * les tours de combat de N'IMPORTE QUEL combattant (Nuage fétide du Dretch, Monster Manual 2024 : l'Empoisonné tombait au tour du

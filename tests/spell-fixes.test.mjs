@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { castFixes, dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { castFixes, dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("spellFixes : ce que l'item corrige dans le sort qu'il lance (Baguette de terreur)", () => {
   const fixes = ITEM_FIXES["wand-of-fear"].spellFixes["9c7SNgBZU2KJjgFg"];

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { cannotReact, costsReaction, loseReaction } from "../module/scripts/core/reaction-loss.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { cannotReact, costsReaction, loseReaction } from "../module/scripts/core/turn/reaction-loss.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 describe("§501 (B21) : « elle ne perd qu'une réaction »", () => {
   it("schéma : reactions { perRound, loseOne: true }", () => {

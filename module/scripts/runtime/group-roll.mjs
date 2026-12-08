@@ -16,14 +16,14 @@
  *    sa ligne de la carte, un à la fois. Pas le lien de dnd5e (`flags.dnd5e.requestResult`, request-message-data.mjs:141-188) : il
  *    réécrit toutes les lignes à partir de l'état local à chaque jet, et deux jets presque simultanés s'écraseraient.
  *    À chaque changement de la carte, sur chaque client, le hook `dnd5e-combat.groupRoll` (`Hooks.callAll`) donne le point, filtré
- *    pour un joueur quand le DD est caché (core/group-roll.mjs `visibleTo`) ; `final: true` la première fois que tout le monde a lancé.
+ *    pour un joueur quand le DD est caché (core/rolls/group-roll.mjs `visibleTo`) ; `final: true` la première fois que tout le monde a lancé.
  *
  * Le moteur ne nomme aucun module : un voisin pilote par `api.rolls.request` et affiche par les deux hooks.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
-import { normalizeRequest, visibleTo } from "../core/group-roll.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
+import { normalizeRequest, visibleTo } from "../core/rolls/group-roll.mjs";
 import {
   GROUP_FLAG, GROUP_HANDLER, rollArguments, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf,
   CLOSED_FLAG, isClosed
@@ -75,7 +75,7 @@ function actorsOf(list) {
 
 /**
  * Pose la demande et fait lancer chacun. MJ seulement.
- * @param {object} options        La demande (core/group-roll.mjs `normalizeRequest`) et :
+ * @param {object} options        La demande (core/rolls/group-roll.mjs `normalizeRequest`) et :
  * @param {Array<Actor|Token|TokenDocument|string>} options.actors
  * @returns {Promise<object>}     Le point final (adapter/group-roll.mjs `viewOf`), quand tout le monde a lancé ou que la carte est
  *   supprimée (`cancelled: true`).
@@ -123,7 +123,7 @@ async function postRequestCard(list, request) {
  * §536: a player starts the requested-roll flow for their own characters (an inline check clicked in a journal): the same request
  * card, then the same roll window on this client (a neighbour's window through `groupRollPrompt`, else dnd5e's with the Aids
  * section). The active GM links each roll to its line, as for a GM request.
- * @param {object} options        The request (core/group-roll.mjs `normalizeRequest`) and:
+ * @param {object} options        The request (core/rolls/group-roll.mjs `normalizeRequest`) and:
  * @param {Array<Actor|Token|TokenDocument|string>} options.actors  Only those this user owns are kept.
  * @returns {Promise<object|null>}  The final tally, or null when none of these characters can roll.
  */

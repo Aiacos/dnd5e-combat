@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readyPlanOf, readyTriggered, readyReach, READY_TRIGGERS } from "../module/scripts/core/ready.mjs";
+import { readyPlanOf, readyTriggered, readyReach, READY_TRIGGERS } from "../module/scripts/core/turn/ready.mjs";
 
 const plan = (over={}) => ({ activity: "Actor.a.Item.b.Activity.c", name: "Épée longue", trigger: "enters", target: null, reach: { value: 5, units: "ft" }, ...over });
 const ok = { enemies: true, reactionAvailable: true, incapacitated: false, sees: true };

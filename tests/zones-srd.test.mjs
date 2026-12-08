@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("SRD 5.2 zones whose save comes on entering and on the turn, not when placed", () => {
   it("Zone of Truth: on entering and at turn start; nothing when placed, and no effect without a failed save", () => {

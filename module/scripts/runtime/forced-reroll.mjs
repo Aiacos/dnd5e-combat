@@ -4,7 +4,7 @@
  *
  * Le jet du message d'attaque est relancé tel quel : `Roll#reroll` (cœur, client/dice/roll.mjs:475) évalue un clone, même formule, même
  * Avantage, mêmes bonus (le D20Roll cloné garde `options.configured`, dnd5e dice/d20-roll.mjs:24). Il part sur sa propre carte, au nom
- * de l'attaquant, Dice So Nice attendu ; puis le cœur rejuge ce coup contre la cible seule (core/action.mjs, `reactionResolved`, `roll`).
+ * de l'attaquant, Dice So Nice attendu ; puis le cœur rejuge ce coup contre la cible seule (core/engine/action.mjs, `reactionResolved`, `roll`).
  * Ce qui s'était ajouté au premier jet après coup (Inspiration bardique, héroïque) ne suit pas : c'est un nouveau jet.
  *
  * Retour à toute la table : texte au-dessus du réacteur et son (« parade réussie » si le coup rate désormais, sinon « le coup passe »).
@@ -15,7 +15,7 @@ import { d20Mode } from "../adapter/messages.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { esc, loc, log, notice, waitForDice } from "./shared.mjs";
 
-/** Le jet relancé, dans la forme du cœur (core/attack.mjs, `AttackRoll`), plus l'ancien total (`from`). */
+/** Le jet relancé, dans la forme du cœur (core/attack/attack.mjs, `AttackRoll`), plus l'ancien total (`from`). */
 function rollFacts(roll, from) {
   return { total: roll.total, isCritical: roll.isCritical === true, isFumble: roll.isFumble === true,
     ...(Number.isFinite(roll.d20?.total) ? { natural: roll.d20.total } : {}), ...(d20Mode(roll) ? { mode: d20Mode(roll) } : {}), from };

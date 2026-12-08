@@ -5,7 +5,7 @@
 
 import { potionOptions } from "./potion-choice.mjs";
 import { potionChoiceActivity } from "../adapter/potions.mjs";
-import { masterySlots } from "../core/mastery.mjs";
+import { masterySlots } from "../core/attack/mastery.mjs";
 import { baseWeapons, chosenMasteries, masterySourcesOf, restAllowanceOf } from "../adapter/mastery.mjs";
 import { judgeMasteries } from "./mastery-choices.mjs";
 import { MODULE_ID } from "../constants.mjs";
@@ -28,7 +28,7 @@ import { registerExternal } from "./content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { placeRemoteEffect } from "../adapter/effects.mjs";
 import { attackContext, areAdjacent, coverAgainst } from "../adapter/conditions.mjs";
-import { attackModifiers } from "../core/conditions.mjs";
+import { attackModifiers } from "../core/effects/conditions.mjs";
 import { portentDice, portentOf, rollPortent } from "../adapter/portent.mjs";
 import { aidsFor, isGuided } from "../adapter/skill-aid.mjs";
 import { requestSkillAid } from "./skill-aid.mjs";
@@ -188,7 +188,7 @@ export function saveChance({ casterId, targetId, itemId, activityId=null }) {
 }
 
 /**
- * Les raisons d'Avantage et de Désavantage que le moteur donnerait à cette attaque (core/conditions.mjs), et les créatures
+ * Les raisons d'Avantage et de Désavantage que le moteur donnerait à cette attaque (core/effects/conditions.mjs), et les créatures
  * hostiles au contact de l'attaquant — pour comprendre un jet « normal » inattendu.
  */
 export function attackReasons({ attackerId, targetId, itemId, attackMode=null }) {

@@ -10,13 +10,13 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor } from "../core/requests.mjs";
+import { actsFor } from "../core/engine/requests.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { readAreaState, lastingRegions, isInside } from "../adapter/areas.mjs";
 import { positionOf, committedPosition } from "../adapter/turn.mjs";
 import { continuedFlags, walkOptions } from "../adapter/movement.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
-import { firstEntry, shouldTrigger, turnKeyOf } from "../core/area.mjs";
+import { firstEntry, shouldTrigger, turnKeyOf } from "../core/areas/area.mjs";
 import { route } from "./router.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { log, loc, viaActiveGM } from "./shared.mjs";

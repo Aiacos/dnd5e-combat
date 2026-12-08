@@ -66,14 +66,14 @@ describe("§395 : ce qui vient d'une action lancée sans DAS", () => {
 
 describe("the world's \"without DAS\" list (pure)", () => {
   it("keeps valid identifiers, each once, sorted", async () => {
-    const { normalizeList } = await import("../module/scripts/core/vanilla-list.mjs");
+    const { normalizeList } = await import("../module/scripts/core/content/vanilla-list.mjs");
     expect(normalizeList(["shield", "fireball", "shield", 3, "", "Not An Id", null])).toEqual(["fireball", "shield"]);
     expect(normalizeList({ fireball: true })).toEqual([]);
     expect(normalizeList(undefined)).toEqual([]);
   });
 
   it("adds what is not there, refuses what cannot be listed", async () => {
-    const { addToList } = await import("../module/scripts/core/vanilla-list.mjs");
+    const { addToList } = await import("../module/scripts/core/content/vanilla-list.mjs");
     const result = addToList(["shield"], ["fireball", "shield", "Bad Id", "dnd5e-combat-dash", "fireball"], id => id.startsWith("dnd5e-combat-"));
     expect(result.list).toEqual(["fireball", "shield"]);
     expect(result.added).toEqual(["fireball"]);
@@ -81,7 +81,7 @@ describe("the world's \"without DAS\" list (pure)", () => {
   });
 
   it("removes what is there", async () => {
-    const { removeFromList } = await import("../module/scripts/core/vanilla-list.mjs");
+    const { removeFromList } = await import("../module/scripts/core/content/vanilla-list.mjs");
     expect(removeFromList(["fireball", "shield"], ["shield", "absent"])).toEqual({ list: ["fireball"], removed: ["shield"] });
   });
 });

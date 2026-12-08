@@ -1,5 +1,5 @@
 /**
- * §181 : la faction d'un token et son « camp », lus dans Foundry ; la table du cœur (`core/factions.mjs`) tenue à jour.
+ * §181 : la faction d'un token et son « camp », lus dans Foundry ; la table du cœur (`core/table/factions.mjs`) tenue à jour.
  *
  * Faction d'un token, dans l'ordre : flag du token `flags.dnd5e-combat.faction` (le MJ l'a posé sur ce token) > flag de
  * l'acteur (posé sur l'acteur : vaut pour tous ses tokens, liés ou non) > `party` pour un PJ ou ce que possède un joueur >
@@ -15,7 +15,7 @@ import { settingOr } from "./settings.mjs";
 import {
   PARTY, GENERIC_FACTIONS, normalizeFactions, factionByRules, useFactionTable, hostileSides, alliedSides,
   targetRelation, factionRelation
-} from "../core/factions.mjs";
+} from "../core/table/factions.mjs";
 
 export const FACTIONS_SETTING = "factions";
 export const RULES_SETTING = "factionRules";

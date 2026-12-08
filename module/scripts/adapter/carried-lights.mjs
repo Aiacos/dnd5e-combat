@@ -5,7 +5,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
-import { tokenLightChanges, burnSeconds, lightPlan, burnoutPlan, handsOf } from "../core/light.mjs";
+import { tokenLightChanges, burnSeconds, lightPlan, burnoutPlan, handsOf } from "../core/vision/light.mjs";
 import { toGridUnits } from "./lights.mjs";
 
 /* -------------------------------------------- */

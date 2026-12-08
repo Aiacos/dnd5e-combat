@@ -6,10 +6,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { readAreaState } from "../adapter/areas.mjs";
 import { wallSideRuleOf, wallGeometryOf, sideDepthOf, sideRegionOf, isCellWall, isThinWall, wallAuraRuleOf, auraRegionOf } from "../adapter/wall-side.mjs";
-import { defaultSide, sideShapes, ringShapes, innerRingShapes, auraShapes } from "../core/wall.mjs";
+import { defaultSide, sideShapes, ringShapes, innerRingShapes, auraShapes } from "../core/areas/wall.mjs";
 import { route } from "./router.mjs";
 import { log, loc, viaActiveGM } from "./shared.mjs";
 import { enqueue } from "./queue.mjs";

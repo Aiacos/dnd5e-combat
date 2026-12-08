@@ -1,5 +1,5 @@
 /**
- * États des créatures et situation d'une attaque, lus dans Foundry pour le cœur (core/conditions.mjs).
+ * États des créatures et situation d'une attaque, lus dans Foundry pour le cœur (core/effects/conditions.mjs).
  *
  * Vérifié dans dnd5e 6.0.3 :
  *  - avant un jet, `roll.options.advantage` / `.disadvantage` sont des booléens que le système
@@ -11,8 +11,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { armorHampers } from "./armor-training.mjs";
-import { rangeIssue } from "../core/range.mjs";
-import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING, hasEvasion } from "../core/conditions.mjs";
+import { rangeIssue } from "../core/movement/range.mjs";
+import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING, hasEvasion } from "../core/effects/conditions.mjs";
 import { distanceBetween, rangeOf } from "./turn.mjs";
 import { lengthIn } from "./units.mjs";
 import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "./vision.mjs";
@@ -28,8 +28,8 @@ import { isObjectToken } from "./bodies.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { waivedFor } from "./components.mjs";
-import { rangedFeatsFor, coverLeft, coverIgnoreOf, CROSSBOWS } from "../core/feats.mjs";
-import { forcedCover, COVER_STATUS } from "../core/cover.mjs";
+import { rangedFeatsFor, coverLeft, coverIgnoreOf, CROSSBOWS } from "../core/characters/feats.mjs";
+import { forcedCover, COVER_STATUS } from "../core/attack/cover.mjs";
 import { coverFor } from "./cover.mjs";
 import { areEnemies } from "./factions.mjs";
 
@@ -186,7 +186,7 @@ export function isRangedAttack(activity, attackMode) {
 
 /**
  * Un ennemi qui voit ce token et n'est pas Neutralisé se tient-il à 5 ft ? (PHB 2024 « Attaques à distance en combat
- * rapproché », core/conditions.mjs `hampersRangedAttack`.) Un mort ne compte pas ; la vue est celle de la position
+ * rapproché », core/effects/conditions.mjs `hampersRangedAttack`.) Un mort ne compte pas ; la vue est celle de la position
  * actuelle de l'attaquant.
  */
 export function hasHostileAdjacent(token, factors, posA=undefined) {
@@ -276,7 +276,7 @@ function itemIgnoresCover(activity) {
 
 /**
  * §131 : l'abri de la cible contre cette attaque — un don de tir peut ignorer l'abri partiel ou aux trois quarts.
- * §518 : `options.forced` — l'attaque est passée outre un refus : un abri total y vaut trois quarts (core/cover.mjs, `forcedCover`).
+ * §518 : `options.forced` — l'attaque est passée outre un refus : un abri total y vaut trois quarts (core/attack/cover.mjs, `forcedCover`).
  */
 export function coverAgainst(origin, target, activity, attackMode, { forced=false, ...options }={}) {
   const found = coverFor(origin, target, { ...options, activity, attackMode });

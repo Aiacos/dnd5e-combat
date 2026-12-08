@@ -3,7 +3,7 @@
  * cela la vision aveugle et la vision véritable, jugées par le cœur, s'arrêtaient à ses bords, là où la Vision du diable voyait.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { isPlainDarkness, discNearSegment, sensesThrough } from "../module/scripts/core/light.mjs";
+import { isPlainDarkness, discNearSegment, sensesThrough } from "../module/scripts/core/vision/light.mjs";
 
 describe("isPlainDarkness — quelle source compte", () => {
   it("active, pas un aperçu, pas la lumière d'une zone du moteur", () => {

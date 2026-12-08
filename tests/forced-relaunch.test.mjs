@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { askKey } from "../module/scripts/core/forced.mjs";
+import { askKey } from "../module/scripts/core/engine/forced.mjs";
 
 /**
  * §448 : un forçage dans un champ antimagie tient jusqu'au bout de l'utilisation. Le moteur suspend souvent la première utilisation

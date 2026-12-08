@@ -22,7 +22,7 @@ import { ClassicLevel } from "classic-level";
 import { SHIPPED, SOURCES } from "../module/scripts/content/index.mjs";
 import { ROLES } from "../module/scripts/content/roles.mjs";
 import { locateSelector, selectorName } from "../module/scripts/core/content/selectors.mjs";
-import { withDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { withDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { applyRoles } from "../module/scripts/core/content/roles.mjs";
 
 const args = process.argv.slice(2);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readText } from "../module/scripts/core/spell-text.mjs";
+import { readText } from "../module/scripts/core/text/spell-text.mjs";
 
 /**
  * The text reader's fix loop, family by family (journal §609 onwards). Every text here is INVENTED: it imitates the wording of a

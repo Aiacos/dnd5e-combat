@@ -8,8 +8,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { BASIC_ACTIONS } from "../content/actions.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
-import { basicKindsFor, hasPaidForm, takesKind } from "../core/basic-kinds.mjs";
-import { familiarBasicKinds } from "../core/familiar.mjs";
+import { basicKindsFor, hasPaidForm, takesKind } from "../core/turn/basic-kinds.mjs";
+import { familiarBasicKinds } from "../core/summons/familiar.mjs";
 
 /** La clé d'action de base d'un item (« dash »…), ou null. */
 export function basicActionOf(item) {
@@ -22,7 +22,7 @@ const spendsResource = activity => (activity?.consumption?.targets ?? []).length
 
 /**
  * Ce que le contenu déclare pour cette activité (`basicActions`), la forme payée ou gratuite choisie d'après ce qu'elle dépense
- * (core/basic-kinds.mjs) ; null si rien.
+ * (core/turn/basic-kinds.mjs) ; null si rien.
  */
 export function declaredBasicsOf(activity) {
   if ( !activity?.item ) return null;

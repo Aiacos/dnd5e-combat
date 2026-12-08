@@ -14,7 +14,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { reportsByActor, reportsText } from "../core/automation.mjs";
+import { reportsByActor, reportsText } from "../core/content/automation.mjs";
 import { automationOfItem, reports, reportOf, setReport, clearReport, REPORTS_SETTING } from "../adapter/automation.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc, logQuiet, quietOr } from "../runtime/shared.mjs";

@@ -19,7 +19,7 @@ import { committedPosition, distanceBetween, tokenCenter } from "../adapter/turn
 import { sleep } from "./shared.mjs";
 import { rangeStatus } from "./actions.mjs";
 import { gmOnly, viewedToken } from "./testing-shared.mjs";
-import { DEVILS_SIGHT_OUTLINE, drawnUnderVeil } from "../core/light.mjs";
+import { DEVILS_SIGHT_OUTLINE, drawnUnderVeil } from "../core/vision/light.mjs";
 
 const HEARING = [0.55, 0.8, 1, 1];   // ui/perception.mjs, contour de l'ouïe
 

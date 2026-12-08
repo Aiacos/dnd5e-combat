@@ -1,9 +1,9 @@
 /**
  * B09 (§488) : le verrou de forme porté par un objet (`formLock: { worn: true }`) et les traits qu'un objet porté suspend
- * (`suspends`), vus depuis Foundry. La règle pure : core/form-lock.mjs ; ce qui se joue (refus, étapes, avis) : runtime/form-lock.mjs.
+ * (`suspends`), vus depuis Foundry. La règle pure : core/items/form-lock.mjs ; ce qui se joue (refus, étapes, avis) : runtime/form-lock.mjs.
  */
 
-import { isWorn, isFormAttempt, wornFormLock } from "../core/form-lock.mjs";
+import { isWorn, isFormAttempt, wornFormLock } from "../core/items/form-lock.mjs";
 import { contentOf, declaresKey, identifierOf } from "./content.mjs";
 import { formChangeOf } from "./coven.mjs";
 import { originItemOf } from "./facts.mjs";

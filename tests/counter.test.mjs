@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { castLevelOf, counterPlan, counterSucceeds, absorbPlan } from "../module/scripts/core/counter.mjs";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { castLevelOf, counterPlan, counterSucceeds, absorbPlan } from "../module/scripts/core/spells/counter.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 const facts = { "target.seesSource": true };
 
 describe("§66 : contresort à la manière de 2014", () => {

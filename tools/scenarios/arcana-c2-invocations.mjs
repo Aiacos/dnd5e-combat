@@ -1,6 +1,6 @@
 /**
  * Arcana Unleashed, bench campaign C2 (theme C, checks 11 and 12): summons cast at a level, and Durable Summons.
- *  11. Number of attacks by summon level (core/multiattack.mjs `atSummonLevel`): Battle Familiar cast at level 2 makes 1 Rend, at level 5
+ *  11. Number of attacks by summon level (core/monsters/multiattack.mjs `atSummonLevel`): Battle Familiar cast at level 2 makes 1 Rend, at level 5
  *      makes 2; a Summon Dinosaur spirit at level 6 makes 3 attacks, at level 8 makes 4. The level is in `flags.dnd5e.summon.level`
  *      (summoned from a clone of the spell scaled to the slot, as dnd5e's `Activity#use` does: `api.mcp.summonAt` `level`).
  *  12. Durable Summons (Conjurer 6, `onSummon` + `endsWhen.tempHpGone`): a Battle Familiar (Conjuration, cast with a slot) arrives with

@@ -1,5 +1,5 @@
 /**
- * Niveau de lumière lu sur le canevas (SPEC §16.48) : les sources du cœur passées au calcul pur de core/illumination.mjs.
+ * Niveau de lumière lu sur le canevas (SPEC §16.48) : les sources du cœur passées au calcul pur de core/vision/illumination.mjs.
  *
  * - Lumière globale : `canvas.environment.globalLightSource`, active, et seulement si l'obscurité au point est dans sa plage
  *   `data.darkness` (même test que `EffectsCanvasGroup#testInsideLight`, client/canvas/groups/effects.mjs:331-337 ; l'obscurité
@@ -18,7 +18,7 @@
 
 import { tokenCenter } from "./turn.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { globalLightLevel, lightLevel, perceivedLight, obscurement, sunlit } from "../core/illumination.mjs";
+import { globalLightLevel, lightLevel, perceivedLight, obscurement, sunlit } from "../core/vision/illumination.mjs";
 import { contentOf } from "./content.mjs";
 import { devilsSightRange, inOwnDarkness } from "./vision.mjs";
 import { lengthIn } from "./units.mjs";

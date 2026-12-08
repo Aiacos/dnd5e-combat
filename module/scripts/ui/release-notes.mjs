@@ -4,11 +4,11 @@
  * Quatre parties : les nouveautés des versions sorties depuis la dernière vue, les modules de la suite à mettre à jour, les écarts
  * de Foundry, de dnd5e et des livres avec les versions testées (et les risques écrits pour ces versions), les vérifications du
  * Diagnostic du monde conseillées. Les notes sont des données (content/releases.mjs), les règles sont pures
- * (core/release-notes.mjs) ; ici, seulement la lecture du monde et l'affichage. Aspect : celui de l'accueil (`das-screen`).
+ * (core/support/release-notes.mjs) ; ici, seulement la lecture du monde et l'affichage. Aspect : celui de l'accueil (`das-screen`).
  */
 import { MODULE_ID } from "../constants.mjs";
 import { RELEASES } from "../content/releases.mjs";
-import { compareVersions, hasNews, releaseReport } from "../core/release-notes.mjs";
+import { compareVersions, hasNews, releaseReport } from "../core/support/release-notes.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { LOGO } from "../runtime/diagnostic/backup.mjs";
 import { openDiagnostic } from "./diagnostic.mjs";

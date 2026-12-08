@@ -3,7 +3,7 @@
  * inscrit du routeur ; `debugReport` rend le rapport tel que la fenêtre le construirait, avec l'adresse GitHub qu'elle ouvrirait.
  */
 
-import { issueUrl, reportJson } from "../core/debug.mjs";
+import { issueUrl, reportJson } from "../core/support/debug.mjs";
 import { buildDebugReport, debugApi, DEBUG_PROBE_HOOK, flush, reportRepos } from "./debug.mjs";
 import { gmOnly } from "./testing-shared.mjs";
 import { testConnection } from "./connection.mjs";

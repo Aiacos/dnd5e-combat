@@ -1,5 +1,5 @@
 /**
- * Créatures invoquées qui entrent au combat (SPEC §16.13, clé `summon` de core/content.mjs). Le rattachement à la
+ * Créatures invoquées qui entrent au combat (SPEC §16.13, clé `summon` de core/content/content.mjs). Le rattachement à la
  * concentration, lui, vaut pour toute invocation d'un sort à concentration, sans rien déclarer.
  * Texte vérifié dans l'extraction du PHB 2.2.0 (work/phb-en) : l'invocation prend l'Initiative du lanceur et agit aussitôt
  * après lui (`after`), ou tire sa propre Initiative et joue son propre tour (`own`).

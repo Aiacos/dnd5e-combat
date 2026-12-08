@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createPerf } from "../module/scripts/core/perf.mjs";
+import { createPerf } from "../module/scripts/core/support/perf.mjs";
 import { createRouter } from "../module/scripts/runtime/router.mjs";
 
 describe("relevé des temps (§98)", () => {

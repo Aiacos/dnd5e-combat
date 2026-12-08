@@ -1,5 +1,5 @@
 /**
- * Arcana lot 6 (F7, N1): the rule carried by the ammunition an attack fired (content key `ammunitionHit`, core/ammunition-hit.mjs). On
+ * Arcana lot 6 (F7, N1): the rule carried by the ammunition an attack fired (content key `ammunitionHit`, core/attack/ammunition-hit.mjs). On
  * the active GM, once the attack is resolved: the attack card names its ammunition (dnd5e `AttackMessageData.ammunition`); when that item
  * declares `ammunitionHit`, its activity is played on each creature hit — a save activity through the engine's save card (as a hit
  * rider's save, adapter/areas.mjs `strikeAgainst`), another activity used on the creature (runtime/after-cast.mjs `useOn`), so the
@@ -8,8 +8,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { ammunitionHitTargets } from "../core/ammunition-hit.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { ammunitionHitTargets } from "../core/attack/ammunition-hit.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { strikeAgainst } from "../adapter/areas.mjs";
 import { useOn } from "./after-cast.mjs";

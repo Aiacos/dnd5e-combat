@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
-import { MOMENTS } from "../module/scripts/core/triggers.mjs";
-import { normalizeSculpt, validateSculpt, sculptFor } from "../module/scripts/core/sculpt.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
+import { MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
+import { normalizeSculpt, validateSculpt, sculptFor } from "../module/scripts/core/characters/sculpt.mjs";
 
 describe("sculptSpells set (Arcana lot 9, F14)", () => {
   it("true is Sculpt Spells as before: Evocation, 1 + the level cast at, the caster left out", () => {

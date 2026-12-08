@@ -3,9 +3,9 @@
  * Forme sauvage, vous en regagnez une ». Vu en jeu : rien ne revenait, l'activité de l'item était à utiliser à la main.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { initiativeRegain } from "../module/scripts/core/self-care.mjs";
+import { initiativeRegain } from "../module/scripts/core/effects/self-care.mjs";
 
 describe("Archidruide — Forme sauvage persistante", () => {
   const rule = CONTENT["archdruid"].regainOnInitiative;

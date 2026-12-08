@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { breaksConcentration } from "../module/scripts/core/concentration-breaker.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { breaksConcentration } from "../module/scripts/core/spells/concentration-breaker.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("§133 : briseur de concentration — au porteur (true) ou à l'objet qui a blessé (\"item\")", () => {
   it("true : dès que le porteur blesse, quel que soit l'objet", () => {

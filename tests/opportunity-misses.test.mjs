@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { opportunityAttackers, opportunityMisses } from "../module/scripts/core/reaction.mjs";
+import { opportunityAttackers, opportunityMisses } from "../module/scripts/core/engine/reaction.mjs";
 
 // §479 : pourquoi une attaque d'opportunité n'est pas proposée.
 describe("attaque d'opportunité manquée : la raison", () => {

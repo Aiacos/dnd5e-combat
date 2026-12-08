@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   attackModifiers, netMode, combineTargets, isAutoCritical, autoFailSave, verbalSpellBlocked, typeAutoSave
-} from "../module/scripts/core/conditions.mjs";
+} from "../module/scripts/core/effects/conditions.mjs";
 
 const attack = over => attackModifiers({ attacker: [], target: [], adjacent: true, ranged: false, ...over });
 const keys = list => list.map(r => `${r.who}.${r.key}`);
@@ -179,7 +179,7 @@ describe("raisons déclarées par le contenu (SPEC §16, B6)", () => {
   });
 });
 
-import { hampersRangedAttack } from "../module/scripts/core/conditions.mjs";
+import { hampersRangedAttack } from "../module/scripts/core/effects/conditions.mjs";
 
 describe("tir au contact : qui gêne", () => {
   it("un ennemi qui voit l'attaquant et n'est pas Neutralisé", () => {
@@ -193,7 +193,7 @@ describe("tir au contact : qui gêne", () => {
   });
 });
 
-import { conditionUseIssues, forbiddenAgainstCharmer, requiresSight, movesCloser } from "../module/scripts/core/conditions.mjs";
+import { conditionUseIssues, forbiddenAgainstCharmer, requiresSight, movesCloser } from "../module/scripts/core/effects/conditions.mjs";
 
 describe("§17.3 : ce que les états interdisent", () => {
   it("Neutralisé : ni action, ni Bonus, ni Réaction", () => {
@@ -222,8 +222,8 @@ describe("§17.3 : ce que les états interdisent", () => {
   });
 });
 
-import { breakMoments, curable, fightingAdvantage } from "../module/scripts/core/conditions.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { breakMoments, curable, fightingAdvantage } from "../module/scripts/core/effects/conditions.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("§16.47 : règles de sorts", () => {

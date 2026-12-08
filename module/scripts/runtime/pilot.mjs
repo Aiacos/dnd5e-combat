@@ -14,10 +14,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor } from "../core/requests.mjs";
-import { spendUse } from "../core/turn.mjs";
-import { castCommand, nextPlayableTurn } from "../core/pilot.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
+import { actsFor } from "../core/engine/requests.mjs";
+import { spendUse } from "../core/turn/turn.mjs";
+import { castCommand, nextPlayableTurn } from "../core/summons/pilot.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
 import { readBudget, writeBudget, isOwnTurn, distanceBetween, positionOf, turnKeyAt, currentTurnKey } from "../adapter/turn.mjs";
 import {
   pilotOf, commandPlan, summonerCombatant, writeCommand, readCommand, turnKey, isPilotedCombatant, pulseOf, commandKey,
@@ -28,7 +28,7 @@ import { summonItemOf } from "../adapter/summons.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, viaActiveGM } from "./shared.mjs";
 import { contentOf } from "../adapter/content.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { enqueue } from "./queue.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { areEnemies } from "../adapter/factions.mjs";

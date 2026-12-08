@@ -15,7 +15,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { markAwaiting } from "./awaiting.mjs";
-import { createWindowLine } from "../core/window-line.mjs";
+import { createWindowLine } from "../core/table/window-line.mjs";
 
 /** Délai des fenêtres du combat, en secondes. */
 export function combatWindowSeconds() {
@@ -134,7 +134,7 @@ function showQueued(dialog) {
 /**
  * §422 : une fenêtre SANS délai (une décision du MJ, un refus), suivie comme les autres — sa ligne dans la File du MJ avec ses boutons,
  * et l'attente diffusée (`awaiting`) tant qu'elle est ouverte. `aside` : elle passe après la question en cours sur ce poste, sans
- * retenir les suivantes (core/window-line.mjs, `after`).
+ * retenir les suivantes (core/table/window-line.mjs, `after`).
  * @param {object} config  Configuration de `DialogV2.wait`.
  * @param {{awaiting?: {actor: Actor|null, kind: string, token?: object}|null, aside?: boolean}} [options]
  * @returns {Promise<*>}  Le bouton choisi ; null si on la ferme.
@@ -178,7 +178,7 @@ export function timedWait(config, { fallback=null, seconds=null, front=false, aw
 }
 
 /**
- * §401 : la file des fenêtres de ce poste (core/window-line.mjs) — les questions du moteur s'enchaînent au lieu de s'empiler. Une fenêtre
+ * §401 : la file des fenêtres de ce poste (core/table/window-line.mjs) — les questions du moteur s'enchaînent au lieu de s'empiler. Une fenêtre
  * n'attend la précédente qu'un temps borné (le délai des fenêtres et 3 s ; 30 s quand elles sont sans délai) : au-delà, elle s'ouvre quand
  * même, pour qu'une question qui dépendrait d'une autre restée ouverte ne bloque jamais la partie.
  */

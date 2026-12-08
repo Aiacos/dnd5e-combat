@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { confusionBehavior, wanderCells, DIRECTIONS } from "../module/scripts/core/control.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { confusionBehavior, wanderCells, DIRECTIONS } from "../module/scripts/core/spells/control.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("§285 : table de Confusion", () => {

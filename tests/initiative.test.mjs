@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { initiativeReroll, rerolledInitiative } from "../module/scripts/core/initiative.mjs";
-import { lifestealAmount } from "../module/scripts/core/drain.mjs";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { initiativeReroll, rerolledInitiative } from "../module/scripts/core/turn/initiative.mjs";
+import { lifestealAmount } from "../module/scripts/core/monsters/drain.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 
 describe("§120 : Hypervigilance (rerollInitiative)", () => {
   const rule = { atMost: 9 };

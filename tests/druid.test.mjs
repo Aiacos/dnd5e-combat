@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 /** Les faits d'un attaquant, métamorphosé ou non, avec ou sans Fureur élémentaire améliorée. */

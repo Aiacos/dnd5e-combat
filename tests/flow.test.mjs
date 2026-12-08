@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { offersReaction, REACTION_MODES, damageDialog, criticalButtonLocked, damageSteps as steps } from "../module/scripts/core/flow.mjs";
+import { offersReaction, REACTION_MODES, damageDialog, criticalButtonLocked, damageSteps as steps } from "../module/scripts/core/engine/flow.mjs";
 
 // §418 : le réglage « Réactions » du cadre « Déroulement ».
 describe("offersReaction", () => {
@@ -25,7 +25,7 @@ describe("offersReaction", () => {
 
 // §419 : le réglage « Dégâts ».
 describe("damageSteps", async () => {
-  const { damageSteps, DAMAGE_MODES } = await import("../module/scripts/core/flow.mjs");
+  const { damageSteps, DAMAGE_MODES } = await import("../module/scripts/core/engine/flow.mjs");
   it("par défaut et « selon le niveau » : ni clic ni validation", () => {
     for ( const mode of ["level", "auto", undefined, "inconnu"] ) expect(damageSteps(mode)).toEqual({ click: false, validate: false });
   });

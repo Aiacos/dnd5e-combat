@@ -12,7 +12,7 @@ import { contentOf, identifierOf } from "./content.mjs";
 import { unpreparedSpell } from "./resources.mjs";
 import { combatantFor, readBudget } from "./turn.mjs";
 import { creatureTypeOf, originItemOf, carriesEffectFrom, weaponKind } from "./facts.mjs";
-import { riderAffordable } from "../core/held-effect.mjs";
+import { riderAffordable } from "../core/characters/held-effect.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { spendItemUses } from "./uses.mjs";

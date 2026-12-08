@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { needsCheck } from "../core/requests.mjs";
+import { needsCheck } from "../core/engine/requests.mjs";
 import { formAttemptLock, effectAttemptLock, wornFormLockOf } from "../adapter/form-lock.mjs";
 import { inflict } from "../adapter/retaliation.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

@@ -1,7 +1,7 @@
 /**
  * M7 (SPEC §18.11) : auras de monstre qui agissent, par identifiant dnd5e (Monster Manual 2024). Le rayon est celui du
  * gabarit de l'activité (ou sa portée), « sauf s'il est Neutralisé », « autre qu'un … » et l'immunité après une
- * sauvegarde réussie se lisent dans le texte anglais d'origine (core/emanation.mjs).
+ * sauvegarde réussie se lisent dans le texte anglais d'origine (core/monsters/emanation.mjs).
  */
 
 export const EMANATIONS = Object.freeze({
@@ -48,7 +48,7 @@ export const MONSTER_BASIC_ACTIONS = Object.freeze({
   "shadow-stealth": { ydslIM9mBqNRGOnq: "hide" }
 });
 
-/** §61 : Robustesse de la non-vie — Zombi, Zombi ogre, Zombi tyrannœil (core/fortitude.mjs). */
+/** §61 : Robustesse de la non-vie — Zombi, Zombi ogre, Zombi tyrannœil (core/monsters/fortitude.mjs). */
 export const FORTITUDES = Object.freeze(["undead-fortitude"]);
 
 /** M8 (§18.15) : ne provoque pas d'attaque d'opportunité (adapter/opportunity.mjs). */

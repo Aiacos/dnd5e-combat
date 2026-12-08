@@ -1,6 +1,6 @@
 /**
  * Les faits d'état prennent un état ou une liste (DF #253 du 2026-11-23) : `{ "target.hasStatus": ["restrained", "grappled"] }` vaut quand
- * la cible a l'un de ces états — la forme que donne l'en-tête de core/triggers.mjs, que le validateur acceptait mais qui ne tenait jamais.
+ * la cible a l'un de ces états — la forme que donne l'en-tête de core/engine/triggers.mjs, que le validateur acceptait mais qui ne tenait jamais.
  * Arène de test, Ensorceleur et Zombi. Une règle d'essai sur Trait de feu (surcouche du monde) : « +5 feu si la cible est Entravée ou
  * Empoignée » (`preDamageRoll`). Le Trait de feu tire jusqu'à toucher :
  *  1. Zombi sans état : pas de « 5 » dans le jet de dégâts ;

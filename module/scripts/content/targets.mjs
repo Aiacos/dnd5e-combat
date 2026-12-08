@@ -1,5 +1,5 @@
 /**
- * Qui une action peut affecter (SPEC §16.8, clé `targets` de core/content.mjs), par identifiant dnd5e. Les données
+ * Qui une action peut affecter (SPEC §16.8, clé `targets` de core/content/content.mjs), par identifiant dnd5e. Les données
  * d'activité de dnd5e ne disent que « créature » : le type exigé par le texte de la règle est déclaré ici.
  *   types         les types de créature permis : une cible d'un autre type n'est pas affectée (ni sauvegarde, ni
  *                 effet), et la légalité le dit avant l'utilisation

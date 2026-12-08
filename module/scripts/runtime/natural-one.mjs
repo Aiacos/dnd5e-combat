@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { rolledNaturalOne } from "../core/natural-one.mjs";
+import { rolledNaturalOne } from "../core/rolls/natural-one.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";

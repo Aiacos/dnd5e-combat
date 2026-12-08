@@ -1,15 +1,15 @@
 import { MODULE_ID } from "../constants.mjs";
 import { critMargin } from "../adapter/criticals.mjs";
-import { current, pendingChoice, settled, STEPS } from "../core/action.mjs";
+import { current, pendingChoice, settled, STEPS } from "../core/engine/action.mjs";
 import { undo, CHAT_LIGHT_SETTING } from "../runtime/engine.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 import { overriddenShownOn } from "../runtime/forced.mjs";
 import { typesLabel } from "../adapter/eligibility.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
-import { convertLength } from "../core/units.mjs";
-import { keptAndDropped } from "../core/d20.mjs";
-import { manualModeOverride } from "../core/conditions.mjs";
+import { convertLength } from "../core/movement/units.mjs";
+import { keptAndDropped } from "../core/rolls/d20.mjs";
+import { manualModeOverride } from "../core/effects/conditions.mjs";
 
 /**
  * Réglage de monde (éteint par défaut : au MJ de l'activer) : une rangée par cible — icône du verdict, portrait, nom, détail —,
@@ -307,7 +307,7 @@ export function fillLine(p, { text, nodes }) {
   }
 }
 
-// Une raison d'office par type de créature (`type:plant`, core/conditions.mjs) se lit par le nom du type.
+// Une raison d'office par type de créature (`type:plant`, core/effects/conditions.mjs) se lit par le nom du type.
 const statusName = id => String(id).startsWith("type:")
   ? game.i18n.localize(CONFIG.DND5E.creatureTypes[String(id).slice(5)]?.label ?? String(id).slice(5))
   : game.i18n.localize(CONFIG.statusEffects[id]?.name ?? id);
@@ -322,7 +322,7 @@ function sceneLength(feet) {
   catch { return dnd5e.utils.formatLength(feet, "ft"); }   // unité de scène inconnue de dnd5e : la règle en pieds
 }
 
-/** Une source d'avantage ou de désavantage (core/conditions.mjs), en clair. */
+/** Une source d'avantage ou de désavantage (core/effects/conditions.mjs), en clair. */
 export function describeReason(r) {
   if ( r.who === "situation" ) return game.i18n.format(`DND5ECOMBAT.Raison.${r.key}`, { distance: sceneLength(5), ally: r.ally ?? "" });
   if ( r.who === "content" ) return r.key;   // le nom de l'item qui le déclare (§16, B6)

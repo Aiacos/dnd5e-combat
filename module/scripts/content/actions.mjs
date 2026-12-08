@@ -5,7 +5,7 @@
  * personnages des joueurs (runtime/basics.mjs) ; il les reconnaît à `flags["dnd5e-combat"].basicAction`.
  * Noms et textes dans lang/ (`DND5ECOMBAT.Action.<clé>`), d'après le Manuel des joueurs 2024 en français.
  *
- * `turnFlag` : l'état du tour que l'action pose (core/turn.mjs, `basicAction`). Sans lui, l'action
+ * `turnFlag` : l'état du tour que l'action pose (core/turn/turn.mjs, `basicAction`). Sans lui, l'action
  * coûte ce que dit son activation, comme n'importe quel item.
  */
 

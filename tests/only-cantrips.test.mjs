@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
-import { checkUse, freshBudget, onlyCantripsIssue } from "../module/scripts/core/turn.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
+import { checkUse, freshBudget, onlyCantripsIssue } from "../module/scripts/core/turn/turn.mjs";
 
 const A = "aaaaaaaaaaaaaaaa";
 

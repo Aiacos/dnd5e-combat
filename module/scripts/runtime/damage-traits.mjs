@@ -1,12 +1,12 @@
 /**
- * Trait qui répond à un type de dégâts subi (`onDamageTaken`, core/damage-traits.mjs) : Gel de l'Élémentaire de l'eau, Aversion au feu du
+ * Trait qui répond à un type de dégâts subi (`onDamageTaken`, core/damage/damage-traits.mjs) : Gel de l'Élémentaire de l'eau, Aversion au feu du
  * Golem de chair. Les types réellement subis se lisent au calcul des dégâts (`dnd5e.calculateDamage`, comme la Robustesse de la
  * non-vie) ; l'effet du trait est posé sur son porteur une fois les dégâts appliqués (`dnd5e.applyDamage`), par le client du MJ qui
  * les applique. Un effet déjà porté est remplacé : sa durée repart.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { damageTraitHits, traitEffectData } from "../core/damage-traits.mjs";
+import { damageTraitHits, traitEffectData } from "../core/damage/damage-traits.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";

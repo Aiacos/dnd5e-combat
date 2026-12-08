@@ -3,7 +3,7 @@
  *
  * Vérifié :
  *  - le cœur n'a pas de pathfinder : `Token#findMovementPath` rend la ligne droite arrêtée au
- *    premier mur (client/canvas/placeables/token.mjs:3397). L'A* du moteur (core/pathfind.mjs)
+ *    premier mur (client/canvas/placeables/token.mjs:3397). L'A* du moteur (core/movement/pathfind.mjs)
  *    produit les points de passage ; le cœur garde le dernier mot à l'exécution
  *  - murs : `Token#checkCollision(centre d'arrivée, { origin: centre de départ })` (token.mjs:2761),
  *    insensible à l'animation — dans le niveau du token seulement ; pour une case d'un autre niveau,
@@ -34,9 +34,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { findPath, turningPoints } from "../core/pathfind.mjs";
-import { approach, pushDirection, freePushPath, footprintGap, ownsPlannedMovement } from "../core/movement.mjs";
-import { overlapsVertically } from "../core/space.mjs";
+import { findPath, turningPoints } from "../core/movement/pathfind.mjs";
+import { approach, pushDirection, freePushPath, footprintGap, ownsPlannedMovement } from "../core/movement/movement.mjs";
+import { overlapsVertically } from "../core/movement/space.mjs";
 import { sharesSpaceWith } from "./space-sharing.mjs";
 import { committedPosition, positionOf, combatantFor, readBudget, writeBudget } from "./turn.mjs";
 import { isIntangible } from "./pilot.mjs";

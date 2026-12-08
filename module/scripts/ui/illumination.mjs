@@ -1,13 +1,13 @@
 /**
  * Indicateur de lumière (SPEC §16.50, §40.2) : dans quelle lumière se tient un token, telle que les autres la voient
- * (core/illumination.mjs, `lightIndicator`), ce que ça change (vu, Désavantage pour le voir, peut se cacher) et comment
+ * (core/vision/illumination.mjs, `lightIndicator`), ce que ça change (vu, Désavantage pour le voir, peut se cacher) et comment
  * lui-même y voit. Le moteur ne dessine rien : il publie le calcul (`api.light`, `api.ui.light`) et l'infobulle, qu'une
  * interface affiche où elle veut (le témoin de la Barre de Darsh UI DnD5). Le réglage client « Indicateur de lumière » est
  * rendu dans `enabled` : à l'interface de le respecter.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { LIGHT, lightIndicator, perceivedLight } from "../core/illumination.mjs";
+import { LIGHT, lightIndicator, perceivedLight } from "../core/vision/illumination.mjs";
 import { lightOnToken, sensesToward, tokenPoint, globalLight } from "../adapter/illumination.mjs";
 import { loc } from "../runtime/shared.mjs";
 

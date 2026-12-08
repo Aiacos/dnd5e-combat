@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
-import { lineAxis, polygonEdges, circleEdges } from "../core/wall.mjs";
+import { lineAxis, polygonEdges, circleEdges } from "../core/areas/wall.mjs";
 import { wallGeometryOf } from "./wall-side.mjs";
 
 /** La règle `walls` qui vaut pour cette région (activité qui l'a posée), ou null. */

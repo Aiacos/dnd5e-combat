@@ -1,5 +1,5 @@
 /**
- * Les items dont l'utilisation laisse une trace sur le lanceur (SPEC §16.9, clé `trace` de core/content.mjs) : un
+ * Les items dont l'utilisation laisse une trace sur le lanceur (SPEC §16.9, clé `trace` de core/content/content.mjs) : un
  * effet qui porte leurs déclarations `via: "effect"`, faute d'effet dans les données de l'item.
  */
 

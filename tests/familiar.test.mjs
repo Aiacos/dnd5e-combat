@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { familiarBasicKinds, carriedItemIds, recallProblem, recalledTokenData, RECALL_RANGE, POCKET_COST } from "../module/scripts/core/familiar.mjs";
+import { familiarBasicKinds, carriedItemIds, recallProblem, recalledTokenData, RECALL_RANGE, POCKET_COST } from "../module/scripts/core/summons/familiar.mjs";
 import { BASIC_ACTIONS } from "../module/scripts/content/actions.mjs";
 import { SUMMONS } from "../module/scripts/content/summons.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const M = "dnd5e-combat";
 

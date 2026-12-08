@@ -1,7 +1,7 @@
 /**
  * Bottes d'arme (SPEC §21) lues et écrites dans dnd5e 6.0 : la botte employée par une attaque, les marques que posent Sape, Coup
  * vexant et Ralentissement (des effets du moteur, `flags["dnd5e-combat"].mastery`), l'Avantage et le Désavantage qu'elles
- * donnent, et les créatures qu'Enchaînement peut atteindre. Les règles sont dans core/mastery.mjs.
+ * donnent, et les créatures qu'Enchaînement peut atteindre. Les règles sont dans core/attack/mastery.mjs.
  *
  * Vérifié dans dnd5e 6.0.3 :
  *  - le message d'attaque porte la botte employée dans `system.mastery` (data/chat-message/attack-message-data.mjs:29), choisie
@@ -11,13 +11,13 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { isWithinRange } from "../core/units.mjs";
+import { isWithinRange } from "../core/movement/units.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
 import { distanceBetween, reachOf, combatantFor, currentTurnKey } from "./turn.mjs";
 import { isObjectToken } from "./bodies.mjs";
 import { isDeadActor } from "./death.mjs";
 import { areEnemies } from "./factions.mjs";
-import { masterySources, standingMastery, standingChoiceToStore } from "../core/mastery.mjs";
+import { masterySources, standingMastery, standingChoiceToStore } from "../core/attack/mastery.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 const loc = (key, data) => game.i18n.format(`DND5ECOMBAT.Botte.${key}`, data ?? {});
@@ -136,7 +136,7 @@ export const chosenMasteries = actor => Array.from(actor?._source?.system?.trait
 export const restAllowanceOf = actor => Math.max(0, Number(actor?.getFlag?.(MODULE_ID, MASTERY_REST_FLAG)?.allowance) || 0);
 
 /**
- * Les sources de bottes de l'acteur (core/mastery.mjs `masterySources`) : avancements « Trait » en mode « mastery » de ses items —
+ * Les sources de bottes de l'acteur (core/attack/mastery.mjs `masterySources`) : avancements « Trait » en mode « mastery » de ses items —
  * classe (data/item/class.mjs, `system.levels`), sous-classe (niveau de sa classe, `item.class`), don ou autre (toujours).
  * Lus dans la source de l'item (`_source.system.advancement`, objet par id en dnd5e 6).
  */

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
-import { validateSwapPlaces, swapActivities, swapIssues, SIZE_ORDER } from "../module/scripts/core/swap.mjs";
-import { usageLimitIssues } from "../module/scripts/core/limits.mjs";
-import { hitInGroup, shouldTrigger, markHit } from "../module/scripts/core/area.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
+import { validateSwapPlaces, swapActivities, swapIssues, SIZE_ORDER } from "../module/scripts/core/movement/swap.mjs";
+import { usageLimitIssues } from "../module/scripts/core/turn/limits.mjs";
+import { hitInGroup, shouldTrigger, markHit } from "../module/scripts/core/areas/area.mjs";
 
 const A = "XGlCM8g2WBOVrBsa";
 const B = "X0xlrwpdQWfBfJTv";

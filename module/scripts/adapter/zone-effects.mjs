@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
-import { dataBringsDifficultTerrain, fromPulseReached } from "../core/area.mjs";
+import { dataBringsDifficultTerrain, fromPulseReached } from "../core/areas/area.mjs";
 
 /** L'activité qui a posé la région (`flags.dnd5e.activity`), ou null. */
 const activityOf = region => {

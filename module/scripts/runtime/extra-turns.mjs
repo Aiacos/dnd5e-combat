@@ -1,12 +1,12 @@
 /**
- * Des tours d'affilée (`extraTurns`, core/extra-turns.mjs) : Arrêt du temps. À l'utilisation, en combat, le nombre de tours est tiré
+ * Des tours d'affilée (`extraTurns`, core/turn/extra-turns.mjs) : Arrêt du temps. À l'utilisation, en combat, le nombre de tours est tiré
  * (jet visible) et noté sur le lanceur ; à chaque fin de son tour, tant qu'il en reste, le MJ actif ramène le combat sur lui. Ce qui y
  * met fin plus tôt (« si une de vos actions affecte une autre créature ») reste au MJ : retirer le drapeau, ou passer le tour à la main
  * en arrière puis en avant, n'est pas nécessaire — un retour arrière du tracker ne consomme rien.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { takesAnotherTurn, movedForward } from "../core/extra-turns.mjs";
+import { takesAnotherTurn, movedForward } from "../core/turn/extra-turns.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";

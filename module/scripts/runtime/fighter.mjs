@@ -12,7 +12,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "../adapter/content.mjs";
-import { minThree, weaponStyle } from "../core/surge.mjs";
+import { minThree, weaponStyle } from "../core/damage/surge.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";

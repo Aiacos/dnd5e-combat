@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
-import { holdAtZero, paidWard, summonAnswers } from "../core/summon-source.mjs";
+import { holdAtZero, paidWard, summonAnswers } from "../core/summons/summon-source.mjs";
 import { summonInfoOf } from "./triggers.mjs";
 import { reactionState, affordable } from "./reactions.mjs";
 

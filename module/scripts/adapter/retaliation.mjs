@@ -15,7 +15,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { select, stepsOf } from "../core/triggers.mjs";
+import { select, stepsOf } from "../core/engine/triggers.mjs";
 import { declarationsOf, declarationsOfEffects, factsFor } from "./triggers.mjs";
 import { applyDamageToToken } from "./messages.mjs";
 import { describeTarget, cardScaling } from "./areas.mjs";

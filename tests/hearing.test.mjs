@@ -1,6 +1,6 @@
 /** §62 : l'ouïe — on sait où est une créature qu'on ne voit pas, sauf si elle est cachée. */
 import { describe, it, expect } from "vitest";
-import { hears, locationUnknown, hearingRange, beyondHearing } from "../module/scripts/core/hearing.mjs";
+import { hears, locationUnknown, hearingRange, beyondHearing } from "../module/scripts/core/vision/hearing.mjs";
 
 describe("hears", () => {
   it("par défaut, on entend", () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { coverIgnoreOf, coverLeft } from "../module/scripts/core/feats.mjs";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { coverIgnoreOf, coverLeft } from "../module/scripts/core/characters/feats.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 const half = { degree: "half", bonus: 2 };
 const threeQuarters = { degree: "threeQuarters", bonus: 5 };

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { dispelledBy, tokenLightChanges } from "../module/scripts/core/light.mjs";
+import { dispelledBy, tokenLightChanges } from "../module/scripts/core/vision/light.mjs";
 
 describe("§287 : lumières des sorts", () => {
   it("Rayon de soleil : le lanceur brille (9 m vive, 9 m faible de plus) à l'« Initial Cast » seulement", () => {

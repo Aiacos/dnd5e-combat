@@ -1,12 +1,12 @@
 /**
- * Le niveau d'automatisation du monde (SPEC §117, core/levels.mjs) : Essentiel, Assisté, Intégral.
+ * Le niveau d'automatisation du monde (SPEC §117, core/engine/levels.mjs) : Essentiel, Assisté, Intégral.
  *
  * Un réglage de monde, enregistré le PREMIER — la fenêtre des réglages du cœur liste ceux d'un module dans leur ordre
  * d'inscription (client/applications/settings/config.mjs:71), il s'y lit donc en tête. Il est lu une fois, au chargement : en
  * changer recharge le monde (`requiresReload`), car il décide de ce qui s'inscrit sur les hooks.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { LEVELS, DEFAULT_LEVEL, atLeast, featureLevel } from "../core/levels.mjs";
+import { LEVELS, DEFAULT_LEVEL, atLeast, featureLevel } from "../core/engine/levels.mjs";
 import { setContentEnabled } from "../adapter/content.mjs";
 import { withoutRoutes } from "./router.mjs";
 import { log } from "./shared.mjs";

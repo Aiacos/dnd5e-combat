@@ -1,7 +1,7 @@
 /**
  * §37.2 : Dissipation de la magie. Au message d'utilisation d'un sort dont le contenu déclare `dispel` (MJ actif) : pour chaque cible
  * du message, les sorts en cours (adapter/dispel.mjs) cessent d'office jusqu'au niveau 3 ou à celui de l'emplacement, les autres sur
- * un test de la caractéristique d'incantation du lanceur contre DD 10 + niveau (core/dispel.mjs, lancé par le moteur). Une carte dit
+ * un test de la caractéristique d'incantation du lanceur contre DD 10 + niveau (core/spells/dispel.mjs, lancé par le moteur). Une carte dit
  * ce qui a cessé et ce qui a résisté (flag `dispel`, lu par les scénarios).
  * §403 : « une créature, un objet ou un effet magique à portée » — sans créature désignée, le lanceur choisit une zone de sort à portée
  * (Toile, Rayon de lune, Ténèbres… ; adapter/dispel.mjs, `spellZonesNear`), qui cesse comme un sort sur une créature : sa concentration
@@ -12,7 +12,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { dispelPlan, dispelRule } from "../core/dispel.mjs";
+import { dispelPlan, dispelRule } from "../core/spells/dispel.mjs";
 import { spellsOn, endSpell, castingAbilityOf, castingCheck, spellZonesNear } from "../adapter/dispel.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { speakerTokenOf } from "../adapter/turn.mjs";

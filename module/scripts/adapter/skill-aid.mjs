@@ -1,12 +1,12 @@
 /**
  * §113 : ce que les créatures de la scène peuvent apporter au test de compétence ou d'outil d'un acteur — Assistance (le sort
- * `guidance`, lancé pour de bon par son lanceur), Inspiration bardique (donnée par un barde allié) et Soutien (Avantage). La règle est dans core/skill-aid.mjs ; ici, la lecture
+ * `guidance`, lancé pour de bon par son lanceur), Inspiration bardique (donnée par un barde allié) et Soutien (Avantage). La règle est dans core/rolls/skill-aid.mjs ; ici, la lecture
  * des fiches et des tokens.
  */
 
-import { AID_REACH, GUIDANCE_REACH, skillAids } from "../core/skill-aid.mjs";
-import { INCAPACITATING, verbalSpellBlocked } from "../core/conditions.mjs";
-import { isWithinRange } from "../core/units.mjs";
+import { AID_REACH, GUIDANCE_REACH, skillAids } from "../core/rolls/skill-aid.mjs";
+import { INCAPACITATING, verbalSpellBlocked } from "../core/effects/conditions.mjs";
+import { isWithinRange } from "../core/movement/units.mjs";
 import { identifierOf } from "./content.mjs";
 import { originItemOf, tokenOf } from "./facts.mjs";
 import { combatantFor, distanceBetween, rangeOf } from "./turn.mjs";

@@ -24,9 +24,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
-import { CLIMB_DC, CEILING_DC, CLIMB_CHECK_SECONDS, climbableCells, climbCheckDue, flippedScale, acrobaticFallDue, ledgeCost, climbGauge, fallDice } from "../core/climb.mjs";
-import { placementOf } from "../core/altitude.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
+import { CLIMB_DC, CEILING_DC, CLIMB_CHECK_SECONDS, climbableCells, climbCheckDue, flippedScale, acrobaticFallDue, ledgeCost, climbGauge, fallDice } from "../core/movement/climb.mjs";
+import { placementOf } from "../core/movement/altitude.mjs";
 import {
   CLIMB_RULES_SETTING, CLIMB_FLAG, FLIP_FLAG, climbRules, isClimbing, isOnCeiling, wallsNear, climbingOf, climbFallReasonFor, aboveGround,
   canWalkCeilingsAt, canWalkCeilings, ceilingPerchFor, hangsAt, acrobaticFor, ledgesOf, wallTopOf, levelMarksAbove, edgesBelowOf, wallTopFeetOf
@@ -46,10 +46,10 @@ import { settingOr } from "../adapter/settings.mjs";
 import { ALTITUDE_SETTING } from "./altitude.mjs";
 import { movementCap, isGrappled, approach, gapCells } from "./actions.mjs";
 import { rayBlocker } from "../adapter/cover.mjs";
-import { cellsAtGap } from "../core/orders.mjs";
+import { cellsAtGap } from "../core/spells/orders.mjs";
 import { route } from "./router.mjs";
 import { theaterActive } from "./theater-state.mjs";
-import { climbSystemOn, whileClimbSystem } from "../core/climb-system.mjs";
+import { climbSystemOn, whileClimbSystem } from "../core/movement/climb-system.mjs";
 import { setClimbSystem } from "./climb-system.mjs";
 import { enqueue } from "./queue.mjs";
 import { esc, isExecutor, loc, locEsc, log, notice, say, waitForDice, logQuiet } from "./shared.mjs";
@@ -193,7 +193,7 @@ function seesTop(token, top) {
   return seen ? !seen.blinded : true;
 }
 
-/** Le modèle de la jauge (core/climb.mjs, `climbGauge`) pour ce grimpeur. */
+/** Le modèle de la jauge (core/movement/climb.mjs, `climbGauge`) pour ce grimpeur. */
 function gaugeFor(token, room, { down=false }={}) {
   const grid = token.parent.grid;
   const feet = token._source.elevation ?? 0;

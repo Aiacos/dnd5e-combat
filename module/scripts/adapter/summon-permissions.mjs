@@ -1,5 +1,5 @@
 /**
- * §542 (issue #43): the facts behind core/summon-permissions.mjs, read from Foundry and dnd5e.
+ * §542 (issue #43): the facts behind core/summons/summon-permissions.mjs, read from Foundry and dnd5e.
  *  - `User#can` (Foundry 14 common/documents/user.mjs:137) works for any user, not only this client's: it reads the role table.
  *  - "Allow Summoning" is the world setting `dnd5e.allowSummoning` (dnd5e 6.1.1 dnd5e.mjs:58849, default false).
  *  - dnd5e imports a compendium creature on its first summon unless an owned world copy marked `isAutoImported` / `summonedCopy`

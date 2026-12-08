@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { lifestealAmount } from "../core/drain.mjs";
+import { lifestealAmount } from "../core/monsters/drain.mjs";
 import { damageSourceItem } from "../adapter/drain.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

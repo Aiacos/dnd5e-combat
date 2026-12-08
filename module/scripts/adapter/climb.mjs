@@ -14,7 +14,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import {
   segmentTouchesRect, isClimbableWall, climbSpeed, climbMultiplier, climbFallReason, grantsCeiling, ceilingPerch, hangsFrom, acrobaticAllowed, ledgeRise, MAX_CLIMB_CELLS
-} from "../core/climb.mjs";
+} from "../core/movement/climb.mjs";
 import { identifierOf, contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { isConcentrationEffect } from "./concentration.mjs";

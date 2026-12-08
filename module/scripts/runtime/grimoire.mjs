@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { recoveryBudget, recoverableLevels } from "../core/grimoire.mjs";
+import { recoveryBudget, recoverableLevels } from "../core/characters/grimoire.mjs";
 import { ritualModeOf, slotRecoveryOf } from "../adapter/grimoire.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { route } from "./router.mjs";

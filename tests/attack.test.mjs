@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveAttack, hitsRegardless, attackMark } from "../module/scripts/core/attack.mjs";
+import { resolveAttack, hitsRegardless, attackMark } from "../module/scripts/core/attack/attack.mjs";
 
 const gobelin = { token: "Scene.s.Token.g", name: "Gobelin", ac: 15 };
 const ogre = { token: "Scene.s.Token.o", name: "Ogre", ac: 11 };
@@ -40,7 +40,7 @@ describe("resolveAttack", () => {
   });
 });
 
-import { throwableAttackMode } from "../module/scripts/core/attack.mjs";
+import { throwableAttackMode } from "../module/scripts/core/attack/attack.mjs";
 
 describe("§39.2 mode d'une arme qui se lance", () => {
   const dagger = { byDefault: "oneHanded", canThrow: true, hasTargets: true };
@@ -66,7 +66,7 @@ describe("§39.2 mode d'une arme qui se lance", () => {
 });
 
 describe("§604 (issue #317): an off-hand mode is never taken from dnd5e's memory", async () => {
-  const { forgetRememberedOffhand } = await import("../module/scripts/core/attack.mjs");
+  const { forgetRememberedOffhand } = await import("../module/scripts/core/attack/attack.mjs");
   const sword = ["oneHanded", "offhand"];
   const dagger = ["oneHanded", "offhand", undefined, "thrown", "thrown-offhand"];
   it("a remembered off-hand mode goes back to the main hand's first mode", () => {
@@ -88,8 +88,8 @@ describe("§604 (issue #317): an off-hand mode is never taken from dnd5e's memor
 });
 
 describe("critique en dépassant la CA (§207)", async () => {
-  const { beatsAcBy } = await import("../module/scripts/core/attack.mjs");
-  const { hitChance } = await import("../module/scripts/core/hitchance.mjs");
+  const { beatsAcBy } = await import("../module/scripts/core/attack/attack.mjs");
+  const { hitChance } = await import("../module/scripts/core/attack/hitchance.mjs");
   it("un coup qui touche et dépasse la CA de l'écart devient critique ; désactivé à 0", () => {
     expect(beatsAcBy({ hit: true, critical: false, ac: 12 }, { total: 22 }, 10)).toBe(true);
     expect(beatsAcBy({ hit: true, critical: false, ac: 12 }, { total: 21 }, 10)).toBe(false);
@@ -107,8 +107,8 @@ describe("critique en dépassant la CA (§207)", async () => {
   });
 });
 
-import { exclusiveWeaponHindrances } from "../module/scripts/core/attack.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { exclusiveWeaponHindrances } from "../module/scripts/core/attack/attack.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("O8e (§348) : Désavantage avec les autres armes", () => {
   const rules = [{ item: "axe", name: "Hache du berserker", active: true }, { item: "bow", name: "Arc du serment", active: false }];

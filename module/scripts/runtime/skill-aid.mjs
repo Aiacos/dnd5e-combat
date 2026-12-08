@@ -10,7 +10,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { replacesConcentration } from "../core/concentration.mjs";
+import { replacesConcentration } from "../core/spells/concentration.mjs";
 import { rollerFor } from "../adapter/concentration.mjs";
 import { timedWait, combatWindowSeconds, windowsUnlimited } from "../adapter/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../adapter/player-wait.mjs";

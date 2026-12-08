@@ -279,7 +279,7 @@ function emittedHooks(sources) {
 const hookDoc = entries => entries.map(e => e.constantDoc).find(Boolean) ?? entries.map(e => e.doc).find(Boolean) ?? "";
 
 async function hooksPage(routes, sources) {
-  const { MOMENTS } = await import(pathToFileURL(join(SCRIPTS, "core/triggers.mjs")).href);
+  const { MOMENTS } = await import(pathToFileURL(join(SCRIPTS, "core/engine/triggers.mjs")).href);
   const emitted = emittedHooks(sources);
   const own = [...emitted.keys()].filter(name => name.startsWith(`${MODULE_ID}.`) && !name.includes("<")).sort();
   const foreign = [...emitted.keys()].filter(name => !name.startsWith(`${MODULE_ID}.`) && !name.startsWith("(")).sort();
@@ -308,7 +308,7 @@ async function hooksPage(routes, sources) {
   const unresolved = [...emitted.keys()].filter(name => name.startsWith("("));
   if ( unresolved.length ) out.push("", `Non résolus (à nommer par une constante) : ${unresolved.join(", ")}.`);
   out.push("", "## Moments", "",
-    "Chaque moment de `core/triggers.mjs` (`MOMENTS`) est publié par `announce()` en `dnd5e-combat.<moment>` (`Hooks.callAll`, avec le",
+    "Chaque moment de `core/engine/triggers.mjs` (`MOMENTS`) est publié par `announce()` en `dnd5e-combat.<moment>` (`Hooks.callAll`, avec le",
     "contexte du moment) et sert de clé `on` aux déclarations de contenu.", "", "| Moment | Sens |", "|---|---|");
   for ( const [moment, meaning] of Object.entries(MOMENTS) ) out.push(`| \`${moment}\` | ${cell(meaning)} |`);
   out.push("", "## Hooks d'autres espaces émis par le moteur", "", "| Hook | Annulable | Émis dans |", "|---|---|---|");
@@ -335,7 +335,7 @@ async function hooksPage(routes, sources) {
 /* ------------------------------------------------------------------ réglages ---- */
 
 async function settingsPage(settings) {
-  const { SETTINGS_TABS } = await import(pathToFileURL(join(SCRIPTS, "core/settings-layout.mjs")).href);
+  const { SETTINGS_TABS } = await import(pathToFileURL(join(SCRIPTS, "core/support/settings-layout.mjs")).href);
   const lang = JSON.parse(readFileSync(join(ROOT, "module/lang/fr.json"), "utf8"));
   const tabOf = {};
   for ( const tab of SETTINGS_TABS ) for ( const key of tab.keys ?? [] ) tabOf[key] = tab.id;
@@ -359,7 +359,7 @@ async function settingsPage(settings) {
     GENERATED,
     "",
     `${rows.length} réglages, relevés sur chaque \`game.settings.register\` du module chargé. **Portée** : \`world\` = la table (MJ),`,
-    "`client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,",
+    "`client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,",
     "le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.",
     ""
   ];
@@ -397,7 +397,7 @@ async function contentPage() {
     "",
     GENERATED,
     "",
-    `${Object.keys(SHIPPED).length} identifiants dnd5e ont une entrée dans le contenu livré (\`content/\`, schéma \`core/content.mjs\`). Cette page`,
+    `${Object.keys(SHIPPED).length} identifiants dnd5e ont une entrée dans le contenu livré (\`content/\`, schéma \`core/content/content.mjs\`). Cette page`,
     "répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item",
     "précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.",
     "",

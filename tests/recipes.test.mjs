@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { RECIPES, RECIPES_VERSION, FACTS, FIELD_KINDS, FIRST_FIELD_KINDS, PUBLIC_KEYS, ISSUE_CODES, buildEntry, buildCondition, recipesFor }
-  from "../module/scripts/core/recipes.mjs";
-import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+  from "../module/scripts/core/content/recipes.mjs";
+import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 // Les faits que l'adaptateur fournit : relus dans sa source (il touche à Foundry, on ne l'importe pas ici).
 const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
@@ -55,7 +55,7 @@ describe("recettes : le catalogue", () => {
 
 describe("recettes : problèmes traduisibles", () => {
   it("chaque code de problème écrit dans recipes.mjs est déclaré dans ISSUE_CODES (donc a son libellé)", () => {
-    const src = readFileSync(new URL("../module/scripts/core/recipes.mjs", import.meta.url), "utf8");
+    const src = readFileSync(new URL("../module/scripts/core/content/recipes.mjs", import.meta.url), "utf8");
     const used = Array.from(src.matchAll(/issue\([^,]+,\s*"(\w+)"/g), m => m[1]);
     expect(used.length).toBeGreaterThan(8);
     expect(used.filter(c => !ISSUE_CODES.includes(c))).toEqual([]);

@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { readText } from "../module/scripts/core/spell-text.mjs";
+import { readText } from "../module/scripts/core/text/spell-text.mjs";
 import { DOCUMENTS, SHAPES } from "./corpus-web.mjs";
 
 /** A rough family for a higher-level paragraph, from its words: only to sort what is left. */

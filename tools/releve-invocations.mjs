@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ClassicLevel } from "classic-level";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { mmActorId, srdMonsterId } from "../module/scripts/core/summon.mjs";
+import { mmActorId, srdMonsterId } from "../module/scripts/core/summons/summon.mjs";
 
 const args = process.argv.slice(2);
 const mdAt = args.indexOf("--md");

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dataFixPlan, planIsEmpty, matchesFrom, validateDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, matchesFrom, validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 

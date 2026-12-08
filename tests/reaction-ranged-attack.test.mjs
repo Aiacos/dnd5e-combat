@@ -4,8 +4,8 @@
  * coup d'épée ne l'ouvrait pas moins.
  */
 import { describe, it, expect } from "vitest";
-import { monsterReactionWindow } from "../module/scripts/core/monster-text.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { monsterReactionWindow } from "../module/scripts/core/monsters/monster-text.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Réaction de monstre : « hit by a ranged attack roll and takes … damage »", () => {
   const html = "<p><strong>Trigger:</strong> The giant is hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing "

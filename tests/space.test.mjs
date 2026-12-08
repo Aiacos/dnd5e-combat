@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { depthOf, verticalExtent, verticalGap, regionElevationFor, originPointOfShapes, withinSphere, pointBoxDistance } from "../module/scripts/core/space.mjs";
+import { depthOf, verticalExtent, verticalGap, regionElevationFor, originPointOfShapes, withinSphere, pointBoxDistance } from "../module/scripts/core/movement/space.mjs";
 
 describe("depthOf — hauteur d'une créature en cases", () => {
   it("un Moyen (1×1) fait une case de haut", () => {

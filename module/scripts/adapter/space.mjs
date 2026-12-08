@@ -1,5 +1,5 @@
 /**
- * L'espace en trois dimensions, lu dans Foundry pour le cœur (core/space.mjs) — P2, SPEC §14.2.
+ * L'espace en trois dimensions, lu dans Foundry pour le cœur (core/movement/space.mjs) — P2, SPEC §14.2.
  *
  *  - **Tranche d'élévation d'une zone de sort.** dnd5e 6 pose la région d'un sort sans hauteur
  *    (`// TODO: Set elevation based on shape's height`, canvas/template-placement.mjs:138) : une
@@ -20,7 +20,7 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, originPointOfShapes, withinSphere, rectOfShape, pointInRect, anyShapeTakes } from "../core/space.mjs";
+import { regionElevationFor, originPointOfShapes, withinSphere, rectOfShape, pointInRect, anyShapeTakes } from "../core/movement/space.mjs";
 import { committedPosition, tokenCenter } from "./turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
 import { eyeElevation, isBuried } from "./cover.mjs";

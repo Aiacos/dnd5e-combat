@@ -4,10 +4,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * §594: moment `movesWillingly` — the bearer of an effect takes damage when it moves of its own accord a given distance in all while
  * carrying it, then the effect ends. Invented content only.
  */
-import { willingDistance, accrueWillingMove } from "../module/scripts/core/willing-move.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { willingDistance, accrueWillingMove } from "../module/scripts/core/movement/willing-move.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
-import { buildEntry } from "../module/scripts/core/recipes.mjs";
+import { buildEntry } from "../module/scripts/core/content/recipes.mjs";
 
 const FACTORS = { ft: 1, m: 10 / 3, mi: 5280, km: 10000 / 3 };
 

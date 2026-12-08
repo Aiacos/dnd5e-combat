@@ -3,8 +3,8 @@
  * fait cesser une fois résolue. MJ actif.
  */
 
-import { STEPS } from "../core/action.mjs";
-import { supersededEffects, endsHeldEffect } from "../core/held-effect.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { supersededEffects, endsHeldEffect } from "../core/characters/held-effect.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { comesFromItemEffect } from "../adapter/triggers.mjs";

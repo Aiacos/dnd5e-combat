@@ -6,7 +6,7 @@
 
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
-import { mayShareSpace, widerShare } from "../core/space-sharing.mjs";
+import { mayShareSpace, widerShare } from "../core/movement/space-sharing.mjs";
 import { samePlane } from "./plane.mjs";
 
 /** @returns {"enter"|"mutual"|null} */

@@ -10,7 +10,7 @@
  * Le reste lit le statut : légalité (runtime/turn.mjs), éligibilité (adapter/eligibility.mjs), téléportation (runtime/teleport.mjs).
  */
 
-import { ANTIMAGIC_BEHAVIOR, ANTIMAGIC_STATUS } from "../core/antimagic.mjs";
+import { ANTIMAGIC_BEHAVIOR, ANTIMAGIC_STATUS } from "../core/spells/antimagic.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { antimagicBehaviorKnown, regionHasAntimagic, markItemEffects, markAppliedEffect, antimagicSourceName, antimagicBlocks,
   antimagicBlockedActivities } from "../adapter/antimagic.mjs";

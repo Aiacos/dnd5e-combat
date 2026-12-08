@@ -4,8 +4,8 @@
  * d'emplacement.
  */
 import { describe, it, expect } from "vitest";
-import { overchannelApplies, maximizedDeltas, backlashDice } from "../module/scripts/core/overchannel.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { overchannelApplies, maximizedDeltas, backlashDice } from "../module/scripts/core/characters/overchannel.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("overchannelApplies", () => {

@@ -3,10 +3,10 @@
  * GM draw a world table when a player hit. Core#26: the fumble table on a natural 1 — its settings, and its draw after the verdict.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 import { CRIT_MARGIN_SETTING, CRITICAL_MODE_SETTING, CRITICAL_TABLE_SETTING, CRITICAL_NPC_SETTING, CRITICAL_MODES, CRITICAL_TABLE_QUERY, drawHere,
   FUMBLE_MODE_SETTING, FUMBLE_TABLE_SETTING, FUMBLE_NPC_SETTING, FUMBLE_MODES, fumbleChoice, drawRuleTable } from "../adapter/criticals.mjs";
-import { fumbleDraws } from "../core/rule-tables.mjs";
+import { fumbleDraws } from "../core/attack/rule-tables.mjs";
 import { criticalExtraRolls } from "../adapter/messages.mjs";
 import { loc, log } from "./shared.mjs";
 

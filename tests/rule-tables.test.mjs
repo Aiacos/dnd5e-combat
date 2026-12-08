@@ -1,7 +1,7 @@
 // §207 / Core#26: the house-rule tables of an attack — critical hit table and critical failure (fumble) table share one rule:
 // which mode applies to an attacker, how the table reference reads, when a natural 1 draws.
 import { describe, it, expect } from "vitest";
-import { RULE_TABLES, CRITICAL_MODES, FUMBLE_MODES, tableModeFor, parseTableRef, fumbleDraws } from "../module/scripts/core/rule-tables.mjs";
+import { RULE_TABLES, CRITICAL_MODES, FUMBLE_MODES, tableModeFor, parseTableRef, fumbleDraws } from "../module/scripts/core/attack/rule-tables.mjs";
 
 describe("RULE_TABLES: both tables have the same three settings", () => {
   it("critical hit: criticalMode / criticalTable / criticalNpc, off = standard", () => {

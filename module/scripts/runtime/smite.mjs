@@ -14,7 +14,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { strikeAgainst } from "../adapter/areas.mjs";
 import { placeItemEffect } from "../adapter/effects.mjs";
 import { combatantFor, readBudget, writeBudget, distanceBetween } from "../adapter/turn.mjs";

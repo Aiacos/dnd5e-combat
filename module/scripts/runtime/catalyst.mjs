@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { placeItemEffect } from "../adapter/effects.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

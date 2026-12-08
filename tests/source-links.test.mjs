@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brokenSourceLinks, failurePlace, sameData, withoutBrokenLinks } from "../module/scripts/core/source-links.mjs";
+import { brokenSourceLinks, failurePlace, sameData, withoutBrokenLinks } from "../module/scripts/core/diagnostic/source-links.mjs";
 
 // Stand-in for Foundry's check: a document id is 16 letters or digits (common/data/validators.mjs, isValidId).
 const isValid = v => /\.[a-zA-Z0-9]{16}$/.test(v);

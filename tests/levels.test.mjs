@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { LEVELS, DEFAULT_LEVEL, atLeast, levelRank, featureLevel, FEATURE_LEVELS } from "../module/scripts/core/levels.mjs";
+import { LEVELS, DEFAULT_LEVEL, atLeast, levelRank, featureLevel, FEATURE_LEVELS } from "../module/scripts/core/engine/levels.mjs";
 import { createRouter } from "../module/scripts/runtime/router.mjs";
 
 const entry = readFileSync(new URL("../module/scripts/dnd5e-combat.mjs", import.meta.url), "utf8");

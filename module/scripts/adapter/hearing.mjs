@@ -1,11 +1,11 @@
 /**
  * L'ouïe (§62) lue dans Foundry : l'observateur entend-il la cible ? Surdité (état Assourdi), cible cachée (effet de Furtivité
  * du moteur, adapter/search.mjs), cible morte, et les murs et planchers qui arrêtent le son (moteur de collision `sound` et
- * Surfaces du cœur, niveaux). Positions validées (`_source`). La règle est dans core/hearing.mjs.
+ * Surfaces du cœur, niveaux). Positions validées (`_source`). La règle est dans core/vision/hearing.mjs.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { hears, hearingRange, beyondHearing } from "../core/hearing.mjs";
+import { hears, hearingRange, beyondHearing } from "../core/vision/hearing.mjs";
 import { tokenCenter, distanceBetween } from "./turn.mjs";
 import { hiddenDcOf } from "./search.mjs";
 import { isObjectToken } from "./bodies.mjs";

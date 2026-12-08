@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { linkHolds, validateCastFromBearer } from "../module/scripts/core/cast-from-bearer.mjs";
+import { linkHolds, validateCastFromBearer } from "../module/scripts/core/spells/cast-from-bearer.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 
 describe("castFromBearer: casting from the linked creature's space (Gaze of Two Minds)", () => {
   const entry = CONTENT["gaze-of-two-minds"];

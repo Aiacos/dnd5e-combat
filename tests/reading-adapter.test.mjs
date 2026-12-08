@@ -3,7 +3,7 @@
  * `originalPayload.description`) is read as English whatever the client's language, so a short original is not left out as French.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 describe("readingOf: a translated item's kept original", () => {
   let readingOf;

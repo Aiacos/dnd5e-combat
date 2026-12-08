@@ -8,7 +8,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { lightUpRegion, followRegion, extinguishRegion, addEffectLight, placeLightObject, lightRuleOf, lightChoiceOf,
   summonSizeOf, lightCaster, lightCasterFor, colorSummonedToken, extinguishLights, carriedLightOf, carriedLightEffect, setCarriedLight, setHood, hoodedDown,
   dropCarriedLight, carriedSourceOf, remainingOf, burnOut, rememberBurn } from "../adapter/lights.mjs";
-import { burnParts } from "../core/light.mjs";
+import { burnParts } from "../core/vision/light.mjs";
 import { concentrationEffectOf } from "../adapter/concentration.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { handsHeld } from "../adapter/hands.mjs";

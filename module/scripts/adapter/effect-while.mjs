@@ -1,5 +1,5 @@
 /**
- * §130 : ce que l'effet d'un don doit savoir de son porteur (core/feats.mjs, `effectHolds`) — l'armure portée (dnd5e la calcule :
+ * §130 : ce que l'effet d'un don doit savoir de son porteur (core/characters/feats.mjs, `effectHolds`) — l'armure portée (dnd5e la calcule :
  * `system.attributes.ac.equippedArmor`), les armes maniées (équipées, hors armes naturelles et Attaque à mains nues), le combat,
  * les valeurs de caractéristique.
  */
@@ -7,7 +7,7 @@
 import { combatantFor } from "./turn.mjs";
 import { identifierOf } from "./content.mjs";
 import { lightAt } from "./illumination.mjs";
-import { LIGHT_NAMES } from "../core/illumination.mjs";
+import { LIGHT_NAMES } from "../core/vision/illumination.mjs";
 import { originItemOf } from "./facts.mjs";
 import { spellSchoolOf } from "./scrolls.mjs";
 

@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, ENTRY_KEYS, STEP_TYPES } from "../module/scripts/core/content.mjs";
-import { MOMENTS } from "../module/scripts/core/triggers.mjs";
+import { validateEntry, ENTRY_KEYS, STEP_TYPES } from "../module/scripts/core/content/content.mjs";
+import { MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
 import { becameBloodied, droppedToZero, lockedExhaustion, validateExhaustionOnUse, exhaustionAfterUse, resourcesWithoutExhaustion }
-  from "../module/scripts/core/hp-moments.mjs";
-import { validateWeaponDamage, shotWeapon } from "../module/scripts/core/weapon-damage.mjs";
+  from "../module/scripts/core/health/hp-moments.mjs";
+import { validateWeaponDamage, shotWeapon } from "../module/scripts/core/damage/weapon-damage.mjs";
 
 const ACT = "TKCw9zTHRTkIqnAB";
 

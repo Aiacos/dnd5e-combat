@@ -1,6 +1,6 @@
 /**
  * Tomb of Annihilation, official premium module `dnd-tomb-annihilation` 2.0.0: values of its items that differ from the rules,
- * corrected by identifier (`dataFixes`, core/data-fixes.mjs). Values only. Both items share their identifier with the Dungeon
+ * corrected by identifier (`dataFixes`, core/content/data-fixes.mjs). Values only. Both items share their identifier with the Dungeon
  * Master's Guide's own copy: every fix names the value it expects to find (`from`), so a copy that is already right, or one
  * edited by hand, is left as it is.
  */

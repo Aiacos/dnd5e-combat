@@ -1,7 +1,7 @@
 /**
  * §207: two critical hit options, both off by default (GitHub issue #5) — house rules, not the 2024 ones.
  *  - `critMargin`: a hit that beats the target's AC by at least this gap is critical (0: no; "AC + 10"). Judged in the verdict
- *    (core/action.mjs, `beatsAcBy`); the gap is read at the attack roll (runtime/engine-messages.mjs).
+ *    (core/engine/action.mjs, `beatsAcBy`); the gap is read at the attack roll (runtime/engine-messages.mjs).
  *  - `criticalMode`: on a critical hit, "standard" (dnd5e's doubled dice, as without the option), "choice" (the attacker chooses, on
  *    their screen, between the standard critical and the table) or "table" (always the table). The table (`criticalTable`: uuid or
  *    name of a world table) is drawn in chat, and the damage is then that of a normal hit; the GM applies what it says.
@@ -11,10 +11,10 @@
  *
  * Core#26: the mirror option on a natural 1 — `fumbleMode` ("off", "choice", "table"), `fumbleTable`, `fumbleNpc`. Attack rolls only
  * (weapon and spell attacks); the natural 1 still misses, the table only adds its result. Hook `dnd5e-combat.criticalMiss`, same shape.
- * Both tables share the code below (`RULE_TABLES` in core/rule-tables.mjs).
+ * Both tables share the code below (`RULE_TABLES` in core/attack/rule-tables.mjs).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { CRITICAL_MODES, FUMBLE_MODES, RULE_TABLES, tableModeFor, parseTableRef } from "../core/rule-tables.mjs";
+import { CRITICAL_MODES, FUMBLE_MODES, RULE_TABLES, tableModeFor, parseTableRef } from "../core/attack/rule-tables.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { askChoice } from "./choices.mjs";
 import { logQuiet } from "../quiet.mjs";

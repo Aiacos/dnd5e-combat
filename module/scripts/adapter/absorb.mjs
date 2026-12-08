@@ -1,6 +1,6 @@
 /**
  * Réserve qui absorbe les dégâts (SPEC §16.11, B14 : Égide arcanique), lue et écrite dans Foundry. Le contenu déclare
- * `absorb` sur l'item (core/content.mjs) ; les PV de la réserve sont les utilisations de l'item (`system.uses` :
+ * `absorb` sur l'item (core/content/content.mjs) ; les PV de la réserve sont les utilisations de l'item (`system.uses` :
  * `value` restant, `max` = 2 × niveau de magicien + mod. d'Int dans le PHB) ; la réserve n'existe qu'une fois créée
  * (`activeAfter` : l'activité « créer l'égide », une utilisation par repos long, dépensée).
  *

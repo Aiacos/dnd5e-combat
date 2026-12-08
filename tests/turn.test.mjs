@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   freshBudget, costOf, checkUse, spendUse, dash, disengage, dodge, toggleResource, movementAllowance, basicAction, refundUse,
   turnWentBack
-} from "../module/scripts/core/turn.mjs";
-import { rangeIssue } from "../module/scripts/core/range.mjs";
+} from "../module/scripts/core/turn/turn.mjs";
+import { rangeIssue } from "../module/scripts/core/movement/range.mjs";
 
 const spell = { cost: "action", weaponAttack: false, usesSpellSlot: true };
 const cantrip = { cost: "action", weaponAttack: false, usesSpellSlot: false };
@@ -137,7 +137,7 @@ describe("coût gratuit (§16.27)", () => {
   });
 });
 
-import { standUpCost } from "../module/scripts/core/turn.mjs";
+import { standUpCost } from "../module/scripts/core/turn/turn.mjs";
 
 describe("§17.2 : se relever", () => {
   it("coûte la moitié de la vitesse, s'il en reste assez", () => {
@@ -233,8 +233,8 @@ describe("§236 : Pas véloce", () => {
   });
 });
 
-import { tooClose } from "../module/scripts/core/range.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { tooClose } from "../module/scripts/core/movement/range.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("O8h (§351) : portée minimale des armes de siège", () => {
   const factors = { ft: 1, m: 1 / 0.3 };
@@ -256,7 +256,7 @@ describe("O8h (§351) : portée minimale des armes de siège", () => {
 
 describe("§402 : chaque Foncer ajoute la Vitesse", () => {
   it("Repli expéditif (Foncer en action Bonus) puis Foncer avec l'action : trois fois la Vitesse", async () => {
-    const { basicAction, movementAllowance, freshBudget, addDash } = await import("../module/scripts/core/turn.mjs");
+    const { basicAction, movementAllowance, freshBudget, addDash } = await import("../module/scripts/core/turn/turn.mjs");
     const bonusDash = addDash(freshBudget());
     expect(movementAllowance(bonusDash, 30)).toBe(60);
     const both = basicAction(bonusDash, "dash");
@@ -264,7 +264,7 @@ describe("§402 : chaque Foncer ajoute la Vitesse", () => {
     expect(movementAllowance(both, 30)).toBe(90);
   });
   it("un budget d'avant le compte (drapeau seul) vaut un Foncer", async () => {
-    const { movementAllowance, freshBudget } = await import("../module/scripts/core/turn.mjs");
+    const { movementAllowance, freshBudget } = await import("../module/scripts/core/turn/turn.mjs");
     expect(movementAllowance({ ...freshBudget(), dashed: true }, 30)).toBe(60);
   });
 });

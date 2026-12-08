@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { tetherBreak } from "../module/scripts/core/tether.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { tetherBreak } from "../module/scripts/core/spells/tether.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("Trait ensorcelé : rupture du lien", () => {
   it("à portée et sans abri total : tient", () => {

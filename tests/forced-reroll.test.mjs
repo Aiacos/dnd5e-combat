@@ -3,9 +3,9 @@
  * le nouveau jet, faits `attack.fumble` / `attack.rerolled` (riposte sur un échec critique du nouveau jet). Exemples synthétiques.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { open, advance, STEPS } from "../module/scripts/core/action.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { nearMissTargets } from "../module/scripts/core/success-at-cost.mjs";
+import { open, advance, STEPS } from "../module/scripts/core/engine/action.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { nearMissTargets } from "../module/scripts/core/rolls/success-at-cost.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 const facts = { "hit.critical": true, "activity.isMelee": true, "attack.fumble": true, "attack.rerolled": true };

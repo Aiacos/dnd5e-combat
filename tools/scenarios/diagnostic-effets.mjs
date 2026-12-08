@@ -2,7 +2,7 @@
  * §202 : le diagnostic du monde rétablit l'enchantement perdu d'un objet du Guide du maître (Projectile percutant), sur un acteur
  * créé pour le test : l'objet, sans effet, est trouvé par « Objets aux effets perdus » ; réparé (sauvegarde d'abord), il est remplacé
  * par une copie neuve du compendium qui garde son nom et porte l'enchantement — au nom de l'objet traduit, jamais au nom anglais
- * quand l'objet est traduit (core/localize.mjs).
+ * quand l'objet est traduit (core/diagnostic/localize.mjs).
  * Remet tout : acteur, entrées de sauvegarde, et le compendium s'il n'existait pas avant.
  */
 const MODULE_ID = "dnd5e-combat";

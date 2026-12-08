@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { freshBudget, checkUse, spendUse, refundUse, effectiveCost, basicAction, movementAllowance } from "../module/scripts/core/turn.mjs";
+import { freshBudget, checkUse, spendUse, refundUse, effectiveCost, basicAction, movementAllowance } from "../module/scripts/core/turn/turn.mjs";
 
 const mine = { isOwnTurn: true, attacksPerAction: 1 };
 const dagger = { cost: "action", weaponAttack: true, usesSpellSlot: false, lightWeapon: true };

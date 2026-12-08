@@ -1,5 +1,5 @@
 /**
- * Hit point cost on use (issue #276, core/hp-cost.mjs): content `hpCost: { formula, damageType?, irreducible?, activities? }`.
+ * Hit point cost on use (issue #276, core/health/hp-cost.mjs): content `hpCost: { formula, damageType?, irreducible?, activities? }`.
  * When the usage card of the item (or of one of these activities) is posted, the engine rolls the formula on the user, posts the
  * roll for everyone (the dice, their sound, the Dice So Nice wait), then applies the damage to the user — the system's floating
  * number shows it on the token for every client. A replayed area or a repeated save is not a use and costs nothing.
@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "../adapter/content.mjs";
-import { hpCostFor, hpCostDamage } from "../core/hp-cost.mjs";
+import { hpCostFor, hpCostDamage } from "../core/health/hp-cost.mjs";
 import { route } from "./router.mjs";
 import { log, loc, waitForDice } from "./shared.mjs";
 

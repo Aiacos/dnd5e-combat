@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Masse de châtiment (SRD 5.2) : une Créature artificielle à 25 PV ou moins après un 20 est détruite", () => {
   const [rule] = ITEM_FIXES["mace-of-smiting"].triggers;

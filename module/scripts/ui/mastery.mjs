@@ -16,7 +16,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc, log } from "../runtime/shared.mjs";
 import { judgeMasteries, masteryRulesOn } from "../runtime/mastery-choices.mjs";
-import { masterySlots, allowanceLeft } from "../core/mastery.mjs";
+import { masterySlots, allowanceLeft } from "../core/attack/mastery.mjs";
 import { MASTERY_FEATURES, chosenMasteries, masterySourcesOf, restAllowanceOf, baseWeapons, proficientWith } from "../adapter/mastery.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { playerOwnerOf } from "../adapter/contest.mjs";

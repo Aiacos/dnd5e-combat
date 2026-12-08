@@ -1,8 +1,8 @@
 /** B09 (§488) : verrou de forme porté par un objet (`formLock: { worn: true }`) et traits suspendus (`suspends`). Exemples synthétiques. */
 import { describe, it, expect } from "vitest";
-import { validateFormLock, validateSuspends, wornFormLock, isWorn, isFormAttempt } from "../module/scripts/core/form-lock.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { actionSound, CORE_SOUNDS } from "../module/scripts/core/action-feedback.mjs";
+import { validateFormLock, validateSuspends, wornFormLock, isWorn, isFormAttempt } from "../module/scripts/core/items/form-lock.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { actionSound, CORE_SOUNDS } from "../module/scripts/core/table/action-feedback.mjs";
 
 // Un collier inventé : il empêche son porteur de changer de forme et de se régénérer.
 const COLLAR = {

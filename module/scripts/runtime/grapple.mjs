@@ -17,8 +17,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { grappleHolds } from "../core/conditions.mjs";
-import { spendUse } from "../core/turn.mjs";
+import { grappleHolds } from "../core/effects/conditions.mjs";
+import { spendUse } from "../core/turn/turn.mjs";
 import {
   grappleEffectsOf, grappleFacts, escapeDcOf, grapplerOf, grappleSceneOf,
   grapplingMarksOf, grapplingMarkData, grappledTokenOf, victimsOf, actorOfEffect, grapplesRuleOf

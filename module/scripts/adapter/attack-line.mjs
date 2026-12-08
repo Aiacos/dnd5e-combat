@@ -1,13 +1,13 @@
 /**
  * #33 (suite) : ce que la ligne de visée dessine (ui/attack-line.mjs) — les deux extrémités (centres de l'attaquant, à sa case
- * d'arrivée s'il approche, et de la cible), les tronçons colorés (core/attack-line.mjs) et la distance. Lu sur ce client, avec
+ * d'arrivée s'il approche, et de la cible), les tronçons colorés (core/attack/attack-line.mjs) et la distance. Lu sur ce client, avec
  * l'abri de l'aperçu (adapter/cover-preview.mjs) : chez un joueur, une créature qu'il ne perçoit pas ne coupe pas la ligne.
  */
 
-import { attackLineSegments, segmentEntry } from "../core/attack-line.mjs";
-import { rangeIssue } from "../core/range.mjs";
+import { attackLineSegments, segmentEntry } from "../core/attack/attack-line.mjs";
+import { rangeIssue } from "../core/movement/range.mjs";
 import { coverPreviewOf } from "./cover-preview.mjs";
-import { bodyOnLine } from "../core/cover.mjs";
+import { bodyOnLine } from "../core/attack/cover.mjs";
 import { coverBodies, rectOf, bodySpaceOf, lineHeights, eyeElevation, canJudgeCover } from "./cover.mjs";
 import { canSee } from "./vision.mjs";
 import { committedPosition, distanceBetween, rangeOf } from "./turn.mjs";

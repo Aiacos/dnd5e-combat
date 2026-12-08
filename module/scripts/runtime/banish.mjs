@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { nearestFreeCell } from "../core/plane.mjs";
+import { nearestFreeCell } from "../core/vision/plane.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { comesFromItemEffect, originItemOf } from "../adapter/facts.mjs";
 import { cellOf } from "../adapter/movement.mjs";

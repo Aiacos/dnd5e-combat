@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 /** Relevé des trous (2026-10-22, SPEC §235) : les aptitudes passives qui n'avaient aucun effet. */
 describe("aptitudes passives du relevé des trous", () => {

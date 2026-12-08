@@ -3,9 +3,9 @@
  * l'item n'a pas de durée dans la donnée : vu en jeu, il restait après la fin du tour suivant.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { effectEndsNow } from "../module/scripts/core/effect-ends.mjs";
+import { effectEndsNow } from "../module/scripts/core/effects/effect-ends.mjs";
 
 describe("Voile de la nature", () => {
   it("l'effet de l'item finit à la fin du prochain tour du Rôdeur", () => {

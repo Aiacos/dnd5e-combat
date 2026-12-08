@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, validateTable, validateSources, mergeEntries, CONTENT_VERSION, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { validateEntry, validateTable, validateSources, mergeEntries, CONTENT_VERSION, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 import { CONTENT, SHIPPED, SOURCES, registerTable, unregisterTable, registeredTables, registerSources, registeredSources } from "../module/scripts/content/index.mjs";
-import { effectHolds } from "../module/scripts/core/feats.mjs";
-import { formExpired, revertSeconds, sharedSlotUpdates } from "../module/scripts/core/form-revert.mjs";
+import { effectHolds } from "../module/scripts/core/characters/feats.mjs";
+import { formExpired, revertSeconds, sharedSlotUpdates } from "../module/scripts/core/monsters/form-revert.mjs";
 
 const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.weaponKind", "activity.baseItem", "activity.identifier", "activity.id",
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
@@ -974,7 +974,7 @@ describe("§293 : créatures de votre choix dans un rayon (pickTargets)", () => 
 });
 
 describe("§294 : Calcination des morts-vivants — ses propres dégâts ne mettent pas fin au renvoi", async () => {
-  const { sameActivity, DAMAGED_BY } = await import("../module/scripts/core/triggers.mjs");
+  const { sameActivity, DAMAGED_BY } = await import("../module/scripts/core/engine/triggers.mjs");
   it("la déclaration ne réagit qu'aux dégâts d'une autre activité", () => {
     expect(CONTENT["sear-undead"].triggers).toEqual([{ on: "isDamaged", via: "effect", fromEffect: "OftTd0Eiwnls76cX", by: "otherActivity", do: [{ type: "remove" }] }]);
     expect(DAMAGED_BY).toContain("otherActivity");
@@ -991,7 +991,7 @@ describe("§294 : Calcination des morts-vivants — ses propres dégâts ne mett
 });
 
 describe("§295 : repasse terme par terme, lot C1 (corrections déclaratives)", async () => {
-  const { versatileGrip } = await import("../module/scripts/core/attack.mjs");
+  const { versatileGrip } = await import("../module/scripts/core/attack/attack.mjs");
   it("les fins d'effet suivent le texte", () => {
     expect(CONTENT["vicious-mockery"].effectEnds).toEqual({ suEeAQQXl0X2JqzF: "bearerTurnEnd" });
     expect(CONTENT["starry-wisp"].effectEnds).toEqual({ T9kBIL7LS3j0Upwz: "casterTurnEnd" });
@@ -1043,8 +1043,8 @@ describe("§295 : repasse terme par terme, lot C1 (corrections déclaratives)", 
 });
 
 describe("§296 : repasse, lot C2 (« de votre choix », plafond, réserve)", async () => {
-  const { splitPool } = await import("../module/scripts/core/pools.mjs");
-  const { selectAreaTargets } = await import("../module/scripts/core/area.mjs");
+  const { splitPool } = await import("../module/scripts/core/health/pools.mjs");
+  const { selectAreaTargets } = await import("../module/scripts/core/areas/area.mjs");
   it("une réserve se partage à parts égales, chaque part plafonnée, le reste aux autres", () => {
     expect(splitPool(100, [Infinity, Infinity, Infinity, Infinity])).toEqual([25, 25, 25, 25]);
     expect(splitPool(50, [5, 100, 100])).toEqual([5, 23, 22]);
@@ -1077,7 +1077,7 @@ describe("§296 : repasse, lot C2 (« de votre choix », plafond, réserve)", as
 });
 
 describe("§298 : repasse, lot C3 (coût d'action et budget du tour)", async () => {
-  const { spendUse, checkUse, freshBudget } = await import("../module/scripts/core/turn.mjs");
+  const { spendUse, checkUse, freshBudget } = await import("../module/scripts/core/turn/turn.mjs");
   const own = { isOwnTurn: true, attacksPerAction: 3, turnKey: "1-0" };
   it("un sort à la place de deux attaques (Magie de guerre améliorée) en prend deux", () => {
     let b = freshBudget({ reactions: 1 });
@@ -1407,7 +1407,7 @@ describe("§353 : swornEnemy", () => {
 
 describe("§403 : écarts moyens, second lot", () => {
   it("durationByLevel : Malédiction", async () => {
-    const { durationAtLevel } = await import("../module/scripts/core/durations.mjs");
+    const { durationAtLevel } = await import("../module/scripts/core/effects/durations.mjs");
     const rule = CONTENT["bestow-curse"].durationByLevel;
     expect(durationAtLevel(rule, 3)).toBeNull();
     expect(durationAtLevel(rule, 4)).toEqual({ seconds: 600, concentration: true });
@@ -1427,7 +1427,7 @@ describe("§403 : écarts moyens, second lot", () => {
 
 describe("§403 : aura de l'invocateur", () => {
   it("Invocation d'animaux : seul l'invocateur, à 1,50 m", async () => {
-    const { auraRecipients } = await import("../module/scripts/core/aura.mjs");
+    const { auraRecipients } = await import("../module/scripts/core/areas/aura.mjs");
     expect(CONTENT["grant-save-advantage"].aura.affects).toBe("summoner");
     const source = { token: "pack", disposition: 1, inactive: false, radius: 5, affects: "summoner", includeSelf: false, value: 0, summoners: ["caster"] };
     const near = { disposition: 1, distance: 5, lineOfEffect: true };
@@ -1438,7 +1438,7 @@ describe("§403 : aura de l'invocateur", () => {
 
 describe("§403 : Liberté de mouvement", () => {
   it("les réductions de Vitesse se reconnaissent", async () => {
-    const { reducesSpeed, withoutSpeedReductions } = await import("../module/scripts/core/speed-floor.mjs");
+    const { reducesSpeed, withoutSpeedReductions } = await import("../module/scripts/core/movement/speed-floor.mjs");
     expect(reducesSpeed({ key: "system.attributes.movement.speed", type: "add", value: -10 })).toBe(true);
     expect(reducesSpeed({ key: "system.attributes.movement.speed", type: "multiply", value: 0.5 })).toBe(true);
     expect(reducesSpeed({ key: "system.attributes.movement.walk", type: "override", value: 0 })).toBe(true);
@@ -1453,7 +1453,7 @@ describe("§403 : Liberté de mouvement", () => {
 
 describe("§403 : Bourrasque", () => {
   it("vers le lanceur dans la ligne : le coût une fois de plus", async () => {
-    const { windwardExtra } = await import("../module/scripts/core/windward.mjs");
+    const { windwardExtra } = await import("../module/scripts/core/movement/windward.mjs");
     const caster = { x: 0, y: 0 };
     const toward = [{ x: 300, y: 0, inside: true }, { x: 200, y: 0, inside: true, cost: 5 }, { x: 100, y: 0, inside: true, cost: 5 }];
     expect(windwardExtra(toward, caster)).toBe(10);

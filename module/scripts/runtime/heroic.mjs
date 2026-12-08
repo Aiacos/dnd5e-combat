@@ -22,7 +22,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { rerolledD20, damageDiceLow, keptOf } from "../core/heroic.mjs";
+import { rerolledD20, damageDiceLow, keptOf } from "../core/rolls/heroic.mjs";
 import { HEROIC_QUERY, HEROIC_SETTING, askHeroic, d20Facts, damageDice, hasHeroic, handleHeroicQuery, spendHeroic } from "../adapter/heroic.mjs";
 import { route } from "./router.mjs";
 import { loc, log, notice, tokenOfActor, waitForDice } from "./shared.mjs";

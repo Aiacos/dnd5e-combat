@@ -28,18 +28,18 @@
 import { committedPosition, distanceBetween, tokenCenter } from "./turn.mjs";
 import { contentOf, identifierOf, declaresKey, worldOverrides } from "./content.mjs";
 import { isPlainDarkness, discNearSegment, sensesThrough, CORE_JUDGED, DEVILS_SIGHT,
-  devilsSightSees, senseReaches, senseless, countsAsSight, judgedModes } from "../core/light.mjs";
+  devilsSightSees, senseReaches, senseless, countsAsSight, judgedModes } from "../core/vision/light.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { fromPulseReached } from "../core/area.mjs";
+import { fromPulseReached } from "../core/areas/area.mjs";
 import { revealedInvisible, seesInvisible } from "./facts.mjs";
 import { outsideCone } from "./cone.mjs";
 import { hiddenFrom } from "./stealth.mjs";
-import { pinpoints } from "../core/senses.mjs";
+import { pinpoints } from "../core/vision/senses.mjs";
 import { lengthIn } from "./units.mjs";
 import { perceivesPlane } from "./plane.mjs";
 import { sensedBy, mutedSensesOf } from "./senses.mjs";
 import { lightOnToken } from "./illumination.mjs";
-import { LIGHT } from "../core/illumination.mjs";
+import { LIGHT } from "../core/vision/illumination.mjs";
 
 const SOURCE_PREFIX = "dnd5e-combat";
 
@@ -249,7 +249,7 @@ export function canLocate(observer, target, { ignoreHidden=false }={}) {
 
 /**
  * Issue #107: does the observer know the target's square? As `canLocate`, except that a sense which locates without sight
- * (Tremorsense, a declared `locate` sense) also pinpoints a creature Hidden from it (core/senses.mjs `pinpoints`). The creature
+ * (Tremorsense, a declared `locate` sense) also pinpoints a creature Hidden from it (core/vision/senses.mjs `pinpoints`). The creature
  * stays unseen (`canSee`) and Hidden: this is only for what needs a known position — aiming at its square, drawing it.
  * Hiding, Search and passive Perception keep `canLocate`.
  * @param {TokenDocument} observer
@@ -424,7 +424,7 @@ export function devilsSightRange(observer) {
 }
 
 /**
- * À travers une zone qui bloque la vue, l'observateur perçoit-il la cible ? Les sens qui percent (core/light.mjs,
+ * À travers une zone qui bloque la vue, l'observateur perçoit-il la cible ? Les sens qui percent (core/vision/light.mjs,
  * `sensesThrough`) se jugent ici à la portée et aux murs seuls : dans des ténèbres, le cœur tient la source pour aveuglée
  * (`blinded.darkness`, point-vision-source.mjs:186-190) et ses propres modes échoueraient. La perception des vibrations,
  * qui ignore les murs et l'aveuglement, reste jugée par le cœur. La Vision du diable « voit normalement » : pas un

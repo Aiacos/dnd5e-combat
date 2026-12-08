@@ -12,12 +12,12 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { standUpCost, movementAllowance } from "../core/turn.mjs";
-import { placementOf } from "../core/altitude.mjs";
+import { standUpCost, movementAllowance } from "../core/turn/turn.mjs";
+import { placementOf } from "../core/movement/altitude.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { contentOf } from "../adapter/content.mjs";
-import { convertLength } from "../core/units.mjs";
+import { convertLength } from "../core/movement/units.mjs";
 import { actorOfEffect } from "../adapter/grapple.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { route } from "./router.mjs";

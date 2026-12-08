@@ -3,9 +3,9 @@
  * Charisme ; sur un échec, 8d10 psychiques et Neutralisé jusqu'à la fin du prochain tour de l'Occultiste.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { effectEndsNow } from "../module/scripts/core/effect-ends.mjs";
+import { effectEndsNow } from "../module/scripts/core/effects/effect-ends.mjs";
 
 describe("Projection à travers l'enfer", () => {
   const entry = CONTENT["hurl-through-hell"];

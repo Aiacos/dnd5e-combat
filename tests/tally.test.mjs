@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tallyAfter, tallySettled } from "../module/scripts/core/tally.mjs";
+import { tallyAfter, tallySettled } from "../module/scripts/core/rolls/tally.mjs";
 
 const RULE = { successes: 3, failures: 3 };
 

@@ -4,10 +4,10 @@
  * sunlight"; Sun Blade — "The light is sunlight". A torch never is; walls stop it (`testPoint`); stronger darkness puts it out.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { sunlit, LIGHT } from "../module/scripts/core/illumination.mjs";
+import { sunlit, LIGHT } from "../module/scripts/core/vision/illumination.mjs";
 import { LIGHTS } from "../module/scripts/content/lights.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("sunlit (pure)", () => {
   it("the day's bright global light is sunlight; its dim light is not", () => {

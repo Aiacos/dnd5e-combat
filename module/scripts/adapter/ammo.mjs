@@ -5,7 +5,7 @@
  *    le jet (attack.mjs:205) — écrire là, c'est mettre d'accord la fenêtre de dnd5e, le jet sans dialogue et la chance de toucher.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { ammoChoice } from "../core/ammo.mjs";
+import { ammoChoice } from "../core/attack/ammo.mjs";
 
 /** L'arme tire-t-elle des munitions ? */
 export function usesAmmo(item) {

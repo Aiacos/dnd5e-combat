@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { holds, unknownFacts } from "../module/scripts/core/triggers.mjs";
-import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../module/scripts/core/counter.mjs";
+import { holds, unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
+import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../module/scripts/core/spells/counter.mjs";
 
 // §481 : les faits `spell.castLevel…` (adapter/facts.mjs, relu dans la source : il touche à Foundry, on ne l'importe pas ici).
 const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");

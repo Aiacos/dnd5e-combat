@@ -1,5 +1,5 @@
 /**
- * §36 : Présage du Devin (core/portent.mjs) côté Foundry — les jets notés sur le devin, qui peut s'en servir, et la question.
+ * §36 : Présage du Devin (core/characters/portent.mjs) côté Foundry — les jets notés sur le devin, qui peut s'en servir, et la question.
  *
  * Vérifié :
  *  - `dnd5e.restCompleted(actor, result, config)`, `config.type` = "long" pour un Repos long (documents/actor/actor.mjs:2299, 2421).
@@ -13,7 +13,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { readPortent, canForetell, portentChoices, spendPortent } from "../core/portent.mjs";
+import { readPortent, canForetell, portentChoices, spendPortent } from "../core/characters/portent.mjs";
 import { contentOf } from "./content.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";

@@ -1,17 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { readText, READING_VERSION, RULES_LANGUAGE } from "../module/scripts/core/spell-text.mjs";
+import { readText, READING_VERSION, RULES_LANGUAGE } from "../module/scripts/core/text/spell-text.mjs";
 import { BRICKS, brickFor, declaredIn } from "../module/scripts/core/text/bricks.mjs";
 import { normalizeText, detectLanguage, detectDamage, detectMarkup, fingerprint, sentencesOf } from "../module/scripts/core/text/normalize.mjs";
 import { readHeader, detectNature } from "../module/scripts/core/text/header.mjs";
 import { keyOf, toFeet } from "../module/scripts/core/text/lexicon.mjs";
 import { readingVerdict, READING_STATUSES } from "../module/scripts/core/content/reading.mjs";
 import { verdictFrom } from "../module/scripts/core/content/verdict.mjs";
-import { RECIPES, buildEntry } from "../module/scripts/core/recipes.mjs";
-import { ENTRY_KEYS, validateEntry } from "../module/scripts/core/content.mjs";
+import { RECIPES, buildEntry } from "../module/scripts/core/content/recipes.mjs";
+import { ENTRY_KEYS, validateEntry } from "../module/scripts/core/content/content.mjs";
 
 /**
- * The on-demand text reader (core/spell-text.mjs). Texts: SRD 5.2 spells as the dnd5e system ships them (tests/fixtures,
+ * The on-demand text reader (core/text/spell-text.mjs). Texts: SRD 5.2 spells as the dnd5e system ships them (tests/fixtures,
  * CC-BY-4.0, attribution in its README) and texts invented here. Nothing from a book outside an open licence.
  */
 const SRD = JSON.parse(readFileSync(new URL("./fixtures/srd-spells.json", import.meta.url), "utf8"));

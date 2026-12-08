@@ -9,15 +9,15 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { RECALL_RANGE, recallProblem } from "../core/familiar.mjs";
+import { RECALL_RANGE, recallProblem } from "../core/summons/familiar.mjs";
 import { summonRuleOf } from "./content.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { distanceBetween, positionOf } from "./turn.mjs";
 import { cellUnder, footprintOf } from "./movement.mjs";
 import { isIntangible } from "./pilot.mjs";
 import { sharesSpaceWith } from "./space-sharing.mjs";
-import { footprintGap } from "../core/movement.mjs";
-import { overlapsVertically } from "../core/space.mjs";
+import { footprintGap } from "../core/movement/movement.mjs";
+import { overlapsVertically } from "../core/movement/space.mjs";
 import { lengthIn } from "./units.mjs";
 
 const POCKET = "pocket";

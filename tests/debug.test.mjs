@@ -3,7 +3,7 @@ import {
   stackFrames, packagesOfStack, attribute, formatArgs, errorIn, signature, createRing, createErrorLog, roleLabels,
   createScrubber, scrubDeep, safeSettings, buildReport, reportMarkdown, reportJson, githubRepo, pickRepo, ISSUE_FORM, ISSUE_REPORT_FIELD, ISSUE_URL_MAX,
   issueUrl, MAX_FRAMES, MAX_MESSAGE, formatAgo, errorTitle, isBareStack, isDeprecation, isBrowserNoise, noticeMatcher, translationTexts
-} from "../module/scripts/core/debug.mjs";
+} from "../module/scripts/core/support/debug.mjs";
 
 const CHROME = `TypeError: Cannot read properties of undefined (reading 'x')
     at onUse (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/debug.mjs:12:3)

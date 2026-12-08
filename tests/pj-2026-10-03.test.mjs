@@ -1,7 +1,7 @@
 /** §65 : Suggestion (dégâts du lanceur ou d'un allié), Eau bénite (Fiélons et Morts-vivants), bouclier d'un objet porté, action de base au choix. */
 import { describe, it, expect } from "vitest";
-import { damagedByOriginSide } from "../module/scripts/core/triggers.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { damagedByOriginSide } from "../module/scripts/core/engine/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("damagedByOriginSide : « si vous ou vos alliés lui infligez des dégâts »", () => {

@@ -11,10 +11,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { breakMoments, effectBreakMoments, presentAtSaveStart } from "../core/conditions.mjs";
+import { breakMoments, effectBreakMoments, presentAtSaveStart } from "../core/effects/conditions.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { originActivityIdOf, originActorOf, originItemOf } from "../adapter/facts.mjs";
-import { originBreaks } from "../core/endings.mjs";
+import { originBreaks } from "../core/effects/endings.mjs";
 import { tokenOnViewedScene } from "../adapter/vision.mjs";
 import { route } from "./router.mjs";
 import { log, notice } from "./shared.mjs";

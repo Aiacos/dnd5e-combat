@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { FLOAT_KINDS, floatStyleDefault, floatThemeFrom, floatThemeExport, floatStyleOf, floatOffset, floatEntrance, hpFloat }
-  from "../module/scripts/core/float-text.mjs";
+  from "../module/scripts/core/table/float-text.mjs";
 
 describe("thème des textes flottants (§400)", () => {
   it("sans thème, chaque sorte garde l'allure d'origine du moteur", () => {
@@ -63,7 +63,7 @@ describe("thème des textes flottants (§400)", () => {
   });
 });
 
-import { floatOutcome, floatRolled, spinPhase, FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine } from "../module/scripts/core/float-text.mjs";
+import { floatOutcome, floatRolled, spinPhase, FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine } from "../module/scripts/core/table/float-text.mjs";
 
 describe("hexagone de jet et initiative (§400, lot 2)", () => {
   it("l'issue colore la bordure : réussi, raté, neutre", () => {
@@ -90,7 +90,7 @@ describe("hexagone de jet et initiative (§400, lot 2)", () => {
   });
 });
 
-import { damageParts, damageKind, DAMAGE_KINDS } from "../module/scripts/core/float-text.mjs";
+import { damageParts, damageKind, DAMAGE_KINDS } from "../module/scripts/core/table/float-text.mjs";
 
 describe("dégâts par type (§400, lot 3)", () => {
   it("les parties de dnd5e regroupées par type, soins et PV temporaires écartés, le plus fort d'abord", () => {
@@ -109,7 +109,7 @@ describe("dégâts par type (§400, lot 3)", () => {
   });
 });
 
-import { saveKind } from "../module/scripts/core/float-text.mjs";
+import { saveKind } from "../module/scripts/core/table/float-text.mjs";
 
 describe("sauvegarde de la fiche (§400)", () => {
   it("réussie, ratée, ou neutre sans DD", () => {
@@ -143,7 +143,7 @@ describe("tests comme les sauvegardes (§400)", () => {
   });
 });
 
-import { strikeProgress } from "../module/scripts/core/float-text.mjs";
+import { strikeProgress } from "../module/scripts/core/table/float-text.mjs";
 
 describe("état perdu barré (§400)", () => {
   it("barré par défaut pour l'effet qui cesse seulement, réglable au thème", () => {

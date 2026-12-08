@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { damageTraitHits, validateOnDamageTaken, traitEffectData } from "../module/scripts/core/damage-traits.mjs";
+import { damageTraitHits, validateOnDamageTaken, traitEffectData } from "../module/scripts/core/damage/damage-traits.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 
 describe("onDamageTaken : un trait qui répond à un type de dégâts subi", () => {
   const rule = { types: ["cold"], effect: "B3otZdkyUcUlgrmk" };

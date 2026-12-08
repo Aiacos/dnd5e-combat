@@ -4,7 +4,7 @@
  * du niveau qui juge la règle.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { REACTION_MODES, DAMAGE_MODES, damageSteps } from "../core/flow.mjs";
+import { REACTION_MODES, DAMAGE_MODES, damageSteps } from "../core/engine/flow.mjs";
 
 /** Réglage de monde « Réactions » : demander à chacun, aux joueurs seulement, ou jamais. Lu par `askReaction` (adapter/reactions.mjs). */
 export const REACTION_SETTING = "reactionPrompts";
@@ -13,7 +13,7 @@ export const REACTION_SETTING = "reactionPrompts";
 export const DAMAGE_SETTING = "damageFlow";
 
 /**
- * §419 : ce que le réglage « Dégâts » demande (core/flow.mjs, `damageSteps`). §524 : `playerAuthor` — l'auteur de l'action est un
+ * §419 : ce que le réglage « Dégâts » demande (core/engine/flow.mjs, `damageSteps`). §524 : `playerAuthor` — l'auteur de l'action est un
  * joueur ; lu sur le client de l'auteur, c'est l'utilisateur de ce client quand il n'est pas MJ.
  * @param {{playerAuthor?: boolean}} [who]
  */

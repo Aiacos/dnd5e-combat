@@ -1,11 +1,11 @@
 /**
- * `damageByCount` (core/damage-by-count.mjs): Ring of Shooting Stars. Using the `from` activity notes on the item the number
+ * `damageByCount` (core/damage/damage-by-count.mjs): Ring of Shooting Stars. Using the `from` activity notes on the item the number
  * created; the damage roll of the declared activity takes that number's formula. Nothing noted: the data stays as it is.
  * The number is the last one created with this item; it is not cleared when the spheres end (a later creation overwrites it).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { countOfUse, formulaForCount } from "../core/damage-by-count.mjs";
+import { countOfUse, formulaForCount } from "../core/damage/damage-by-count.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";

@@ -2,7 +2,7 @@
  * From a mechanic read in a text to what the engine has for it: the schema key that plays it, the recipe that lets a no-code tool
  * write it, and how to recognize it in an entry that already declares it.
  *
- * ONE LINE PER MECHANIC. Adding a recipe to the catalogue (core/recipes.mjs) needs nothing here when a line already names it;
+ * ONE LINE PER MECHANIC. Adding a recipe to the catalogue (core/content/recipes.mjs) needs nothing here when a line already names it;
  * giving a mechanic its recipe is changing `recipe:` on its line. Nothing here lists the catalogue: `brickFor` looks the
  * recipe up in the catalogue it is handed, as it exists at run time.
  *

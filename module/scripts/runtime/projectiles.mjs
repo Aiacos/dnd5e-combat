@@ -12,7 +12,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { allocateDarts } from "../core/action.mjs";
+import { allocateDarts } from "../core/engine/action.mjs";
 import { projectilesOf, projectileCount, handleAllocationQuery, leapOf } from "../adapter/projectiles.mjs";
 import { distanceBetween, speakerTokenOf } from "../adapter/turn.mjs";
 import { route } from "./router.mjs";

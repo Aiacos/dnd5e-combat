@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { traitBlocksHealing } from "../module/scripts/core/healing-block.mjs";
+import { traitBlocksHealing } from "../module/scripts/core/health/healing-block.mjs";
 
 const FACTS = { "target.sharesSpaceWithSource": () => true, "target.grappledBySource": () => true };
 

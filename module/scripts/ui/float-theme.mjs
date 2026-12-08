@@ -1,13 +1,13 @@
 /**
  * §400 : la fenêtre « Thème des textes flottants » (MJ), outil de l'onglet « Textes flottants » des réglages DAS. Le thème se règle dans
  * l'« Atelier des textes flottants » (une page hors de Foundry) et s'importe ici en JSON (`das-float-theme`) : collé ou choisi comme
- * fichier, vérifié champ par champ (core/float-text.mjs, `floatThemeFrom`), enregistré pour la table (réglage de monde `floatTheme`, et les
+ * fichier, vérifié champ par champ (core/table/float-text.mjs, `floatThemeFrom`), enregistré pour la table (réglage de monde `floatTheme`, et les
  * réglages de rythme qu'il porte). S'y trouvent aussi l'export, le retour à l'allure d'origine, et l'essai de chaque sorte sur le token
  * sélectionné. `api.floats` fait de même sans fenêtre.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { FLOAT_KINDS, floatThemeFrom, floatThemeExport, floatStyleOf } from "../core/float-text.mjs";
+import { FLOAT_KINDS, floatThemeFrom, floatThemeExport, floatStyleOf } from "../core/table/float-text.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { playFloat, floatFonts, floatsActive, FLOAT_SYSTEM } from "./feedback.mjs";
 

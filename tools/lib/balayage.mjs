@@ -19,7 +19,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { CONTENT } from "../../module/scripts/content/index.mjs";
-import { hiddenAtLevel } from "../../module/scripts/core/level-gate.mjs";
+import { hiddenAtLevel } from "../../module/scripts/core/engine/level-gate.mjs";
 import { ARENE_SORTS } from "./stages.mjs";
 
 const SLOTS = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`spell${i + 1}`, { value: 9, override: 9 }]));

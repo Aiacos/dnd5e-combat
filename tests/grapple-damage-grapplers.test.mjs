@@ -3,7 +3,7 @@
  * du Diable barbelé, SRD 5.2 : « toute créature qu'il agrippe ou qui l'agrippe »).
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("grappleDamage : les créatures qui agrippent l'auteur", () => {

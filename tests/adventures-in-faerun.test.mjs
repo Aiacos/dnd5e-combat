@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { ADVENTURES_IN_FAERUN } from "../module/scripts/content/adventures-in-faerun.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 

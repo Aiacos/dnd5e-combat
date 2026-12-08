@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { forcedReasons } from "../module/scripts/core/forced.mjs";
-import { FLOAT_CATEGORIES, FLOAT_KINDS, floatStyleDefault } from "../module/scripts/core/float-text.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { forcedReasons } from "../module/scripts/core/engine/forced.mjs";
+import { FLOAT_CATEGORIES, FLOAT_KINDS, floatStyleDefault } from "../module/scripts/core/table/float-text.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 // §408 (issue #44, lot 1) : une règle passée outre — ce qui est signalé au MJ et marqué sur la carte.
 describe("forcedReasons", () => {
@@ -42,7 +42,7 @@ describe("retour « Forcé »", () => {
 
 // §417 : le réglage « Action impossible » — ce que devient un refus.
 describe("refusalOutcome", async () => {
-  const { refusalOutcome, REFUSAL_MODES } = await import("../module/scripts/core/forced.mjs");
+  const { refusalOutcome, REFUSAL_MODES } = await import("../module/scripts/core/engine/forced.mjs");
   it("par défaut et « selon le niveau » : la fenêtre, celui qui agit décide, le MJ est prévenu", () => {
     for ( const mode of ["level", "window", undefined, "inconnu"] ) {
       expect(refusalOutcome(mode)).toMatchObject({ window: true, proceed: null, report: true });

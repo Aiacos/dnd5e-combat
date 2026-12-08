@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { usesLeftFor } from "../adapter/inspiration.mjs";

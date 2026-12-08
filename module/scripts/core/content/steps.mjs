@@ -2,13 +2,13 @@
  * Validation d'une étape (`do`), d'une déclaration (`triggers`) et d'une aura. Fonctions pures, aucune dépendance à Foundry.
  */
 
-import { CREATURE_TYPES } from "../eligibility.mjs";
-import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../triggers.mjs";
-import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summon-source.mjs";
+import { CREATURE_TYPES } from "../engine/eligibility.mjs";
+import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../engine/triggers.mjs";
+import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summons/summon-source.mjs";
 import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
-import { SAME_DAMAGE } from "../damage-return.mjs";
-import { WILLING_MOVE_MOMENT, distanceErrors } from "../willing-move.mjs";
+import { SAME_DAMAGE } from "../damage/damage-return.mjs";
+import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -326,7 +326,7 @@ export function validateAura(aura, at, errors) {
   if ( ("types" in aura) && (!Array.isArray(aura.types) || !aura.types.length || !aura.types.every(t => CREATURE_TYPES.includes(t))) ) {
     errors.push(`${at}.types: creature types (${CREATURE_TYPES.join(", ")})`);
   }
-  // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summon-source.mjs).
+  // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summons/summon-source.mjs).
   errors.push(...validateCarriedAura(aura, at));
   for ( const key of Object.keys(aura) ) {
     if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);

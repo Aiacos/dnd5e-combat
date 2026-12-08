@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { modeDrawsHidden, SENSE_MODE, HEARING_MODE, DEVILS_SIGHT, LOCATING } from "../module/scripts/core/light.mjs";
+import { modeDrawsHidden, SENSE_MODE, HEARING_MODE, DEVILS_SIGHT, LOCATING } from "../module/scripts/core/vision/light.mjs";
 
 describe("which detection modes draw a Hidden creature", () => {
   it("no sight draws it: basic sight, light perception, Blindsight, Truesight, Devil's Sight, invisibility senses", () => {

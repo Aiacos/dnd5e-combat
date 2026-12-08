@@ -15,7 +15,7 @@ import { dragDestination } from "../adapter/movement.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { loc, log, notice, viaActiveGM, logQuiet } from "./shared.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
 
 export const PASSENGERS_QUERY = `${MODULE_ID}.teleportPassengers`;
 /** §472 : au plus autant de passagers demandés par un joueur (Porte dimensionnelle en emmène un). */

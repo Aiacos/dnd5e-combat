@@ -1,6 +1,6 @@
 /** The GM's quick-conditions drawer of the token menu (2026-12-04): what is decided without Foundry. */
 import { describe, it, expect } from "vitest";
-import { COVER_CONDITIONS, cleanFavourites, drawerModel, eligibleStatuses, toggleFavourite, togglePlan } from "../module/scripts/core/quick-conditions.mjs";
+import { COVER_CONDITIONS, cleanFavourites, drawerModel, eligibleStatuses, toggleFavourite, togglePlan } from "../module/scripts/core/effects/quick-conditions.mjs";
 
 const STATUSES = [
   { id: "coverNone", name: "No Cover", img: "none.svg" },

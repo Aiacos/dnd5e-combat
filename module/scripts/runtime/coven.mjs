@@ -1,13 +1,13 @@
 /**
  * Cercles (SPEC §19.5) : PV partagés et seconde phase, sur le MJ actif. La lecture et l'écriture sont dans adapter/coven.mjs,
- * le report des PV dans core/coven.mjs.
+ * le report des PV dans core/monsters/coven.mjs.
  */
 
 import { sharedHpItemOf, shareHp, isSharedWrite, transformsAtZero, enterSecondPhase, covenMembers, standsAtZero, standAtOne,
   purgeEffects, formChangeOf, changeForm, formRevertOf, revertToOrigin, expiredFormTokens, markReminded } from "../adapter/coven.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor } from "../core/requests.mjs";
+import { actsFor } from "../core/engine/requests.mjs";
 import { log, sleep, say, locEsc, notice, viaActiveGM } from "./shared.mjs";
 import { burstAtZero } from "./emanations.mjs";
 import { enqueue } from "./queue.mjs";

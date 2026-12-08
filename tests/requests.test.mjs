@@ -1,8 +1,8 @@
 /**
- * Les requêtes reçues d'un autre client (§471) : ce qu'un joueur peut demander, et ce qui tombe du reste. Règles pures de core/requests.mjs.
+ * Les requêtes reçues d'un autre client (§471) : ce qu'un joueur peut demander, et ce qui tombe du reste. Règles pures de core/engine/requests.mjs.
  */
 import { describe, it, expect } from "vitest";
-import { needsCheck, fromTrusted, actsFor, cureAllowed, healedHp, grantedTempHp, plainReaction } from "../module/scripts/core/requests.mjs";
+import { needsCheck, fromTrusted, actsFor, cureAllowed, healedHp, grantedTempHp, plainReaction } from "../module/scripts/core/engine/requests.mjs";
 
 describe("qui faut-il vérifier", () => {
   it("un joueur, oui ; un appel local, soi-même ou un MJ, non", () => {

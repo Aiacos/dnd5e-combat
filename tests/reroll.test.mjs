@@ -4,8 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { rerollFormula } from "../module/scripts/core/reroll.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { rerollFormula } from "../module/scripts/core/rolls/reroll.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("rerollFormula", () => {
@@ -45,11 +45,11 @@ describe("le schéma et le contenu", () => {
 
 describe("un d20 fixé (`sets`) — Coup de chance", () => {
   it("la formule : la valeur, sans dé", async () => {
-    const { rerollFormula } = await import("../module/scripts/core/reroll.mjs");
+    const { rerollFormula } = await import("../module/scripts/core/rolls/reroll.mjs");
     expect(rerollFormula({ sets: 20 })).toBe("20");
   });
   it("proposé sur un jet raté, ou sans DD connu ; jamais quand le d20 vaut déjà autant ni sur une réussite", async () => {
-    const { rerollOffered, rerollQuestion } = await import("../module/scripts/core/reroll.mjs");
+    const { rerollOffered, rerollQuestion } = await import("../module/scripts/core/rolls/reroll.mjs");
     expect(rerollOffered({ sets: 20 }, { d20: 7, total: 12, needed: 15 })).toBe(true);
     expect(rerollOffered({ sets: 20 }, { d20: 7, total: 12, needed: null })).toBe(true);
     expect(rerollOffered({ sets: 20 }, { d20: 20, total: 12, needed: 30 })).toBe(false);
@@ -64,7 +64,7 @@ describe("un d20 fixé (`sets`) — Coup de chance", () => {
     expect(rerollQuestion({}, 15)).toBe("QuestionPayee");
   });
   it("le schéma et l'entrée du Roublard", async () => {
-    const { validateEntry } = await import("../module/scripts/core/content.mjs");
+    const { validateEntry } = await import("../module/scripts/core/content/content.mjs");
     const { CONTENT } = await import("../module/scripts/content/index.mjs");
     const rule = sets => ({ rollBonus: { activity: "y4PG8Ow1eNEle580", on: ["check"], reroll: sets } });
     expect(validateEntry(rule({ sets: 20 }))).toEqual([]);

@@ -7,8 +7,8 @@
  * Les PV temporaires ne se cumulent pas : seule une valeur plus forte remplace celle du porteur.
  */
 
-import { STEPS } from "../core/action.mjs";
-import { weaponFeed } from "../core/defenses.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { weaponFeed } from "../core/damage/defenses.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { creatureTypeOf } from "../adapter/facts.mjs";
 import { applyStatusToToken } from "../adapter/apply-effects.mjs";

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 /**

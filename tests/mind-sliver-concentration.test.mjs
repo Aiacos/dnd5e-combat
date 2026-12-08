@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { effectsBeforeDamage, presentAtSaveStart, effectBreakMoments } from "../module/scripts/core/conditions.mjs";
+import { effectsBeforeDamage, presentAtSaveStart, effectBreakMoments } from "../module/scripts/core/effects/conditions.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 // Discord (Fanarie, 2026-12-06): a concentrating target fails its save against Mind Sliver; the Concentration save the damage asks for

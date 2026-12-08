@@ -14,7 +14,7 @@
 
 import { isThinWall, touchesWallRegion } from "./wall-side.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
 import { rollerFor } from "./concentration.mjs";
 import { committedPosition, usageTokenOf, tokenCenter } from "./turn.mjs";
 import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, shapesReach } from "./space.mjs";
@@ -23,22 +23,22 @@ import { timedWait, closeRollDialogAfter, inLine } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";
 import { originItemOf, creatureTypeOf, comesFromItemEffect } from "./facts.mjs";
 import { contentOf, identifierOf, castItemOf } from "./content.mjs";
-import { disadvantagedByType } from "../core/eligibility.mjs";
+import { disadvantagedByType } from "../core/engine/eligibility.mjs";
 import { hiddenFrom } from "./stealth.mjs";
 import { inescapableFor } from "./grapple-rules.mjs";
-import { fightingAdvantage } from "../core/conditions.mjs";
+import { fightingAdvantage } from "../core/effects/conditions.mjs";
 import { sizeAtLeast } from "../core/content/enums.mjs";
 import { isObjectToken } from "./bodies.mjs";
 import { usageMetamagic } from "./metamagic.mjs";
 import { foretellFor } from "./portent.mjs";
-import { foretoldRange } from "../core/portent.mjs";
+import { foretoldRange } from "../core/characters/portent.mjs";
 import { isSpellCast } from "./scrolls.mjs";
-import { normalizeTargetModes, saveModeFor } from "../core/target-modes.mjs";
+import { normalizeTargetModes, saveModeFor } from "../core/attack/target-modes.mjs";
 import { areEnemies, sideOf, factionOf } from "./factions.mjs";
 import { samePlane } from "./plane.mjs";
 import { coverFor } from "./cover.mjs";
-import { dexSaveTakesCover, coverSaveBonus } from "../core/save-cover.mjs";
-import { isBreathWeapon, breathAdvantageHolds } from "../core/breath.mjs";
+import { dexSaveTakesCover, coverSaveBonus } from "../core/attack/save-cover.mjs";
+import { isBreathWeapon, breathAdvantageHolds } from "../core/monsters/breath.mjs";
 import { saveDisadvantageAgainst } from "./save-against.mjs";
 import { quietOr } from "../quiet.mjs";
 export { applyEffectsToToken, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "./apply-effects.mjs";
@@ -525,7 +525,7 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
  * documentée — à revérifier à chaque version du système. MJ actif uniquement.
  * @param {ChatMessage} usageMessage  Le porteur de la résolution.
  * @param {string} tokenUuid
- * @param {Array<{id: string, activity: string}>} refs  Effets du plan (core/action.mjs).
+ * @param {Array<{id: string, activity: string}>} refs  Effets du plan (core/engine/action.mjs).
  * @returns {Promise<string[]>}  UUID des effets posés sur la cible.
  */
 /**

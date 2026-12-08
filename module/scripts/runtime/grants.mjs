@@ -1,5 +1,5 @@
 /**
- * C12-d : activités données à une autre créature (`grants`, core/content.mjs). Souffle du dragon : « vous touchez une créature consentante
+ * C12-d : activités données à une autre créature (`grants`, core/content/content.mjs). Souffle du dragon : « vous touchez une créature consentante
  * et lui donnez la faculté d'exhaler […] ; jusqu'à la fin du sort, la créature peut prendre une action Magie pour exhaler » — c'est elle qui
  * souffle, par sa propre action, au DD de sorts du lanceur et au niveau du lancement.
  *

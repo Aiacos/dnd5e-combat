@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { readSwallow, sizeLimit } from "../core/swallow.mjs";
+import { readSwallow, sizeLimit } from "../core/monsters/swallow.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { actorOfEffect } from "./grapple.mjs";

@@ -3,8 +3,8 @@
  * valent aussi les dégâts supplémentaires de la Marque du chasseur à une autre créature vue à 9 m ou moins de la première.
  */
 import { describe, it, expect } from "vitest";
-import { splashTargets, splashAvailable, splashFormula } from "../module/scripts/core/mark-splash.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { splashTargets, splashAvailable, splashFormula } from "../module/scripts/core/characters/mark-splash.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("splashTargets", () => {

@@ -1,12 +1,12 @@
 /**
  * §410 (issue #44, lot 3) : ce qui manque à une utilisation — emplacement de sort, utilisations, quantité, préparation (règle pure :
- * core/resources.mjs). dnd5e ne le refuse qu'en dépensant, après `dnd5e.preUseActivity` (`Activity#use`, dnd5e.mjs:17696 ; emplacement
+ * core/turn/resources.mjs). dnd5e ne le refuse qu'en dépensant, après `dnd5e.preUseActivity` (`Activity#use`, dnd5e.mjs:17696 ; emplacement
  * :18067 ; utilisations `_usesConsumption` :5016 ; matériaux `consumeMaterial` :4941 ; emplacements consommés `consumeSpellSlots` :4978) :
  * le moteur le juge avant, dans la fenêtre de légalité, et un joueur qui force relance sans rien dépenser (`forced` du §77,
  * runtime/usage.mjs).
  */
 
-import { isShort, plainCost, resourceIssues, slotLeft, awaitsPreparation } from "../core/resources.mjs";
+import { isShort, plainCost, resourceIssues, slotLeft, awaitsPreparation } from "../core/turn/resources.mjs";
 import { ritualModeOf } from "./grimoire.mjs";
 
 /** Le niveau d'un emplacement consommé par une cible « spellSlots » (sa cible, plus la montée par niveau). */
@@ -46,7 +46,7 @@ function spentTargets(activity, usageConfig) {
 }
 
 /**
- * Ce sort de la fiche attend-il d'être préparé (core/resources.mjs, `awaitsPreparation`) ? Lu sur l'item ; pas pour autre chose
+ * Ce sort de la fiche attend-il d'être préparé (core/turn/resources.mjs, `awaitsPreparation`) ? Lu sur l'item ; pas pour autre chose
  * qu'un sort (un parchemin se lance sans préparation).
  * @param {Item} item
  */

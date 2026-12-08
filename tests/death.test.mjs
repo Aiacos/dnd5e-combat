@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave } from "../module/scripts/core/death.mjs";
+import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave } from "../module/scripts/core/health/death.mjs";
 
 describe("qui fait des jets contre la mort", () => {
   it("les PJ et les PNJ importants, pas les autres PNJ", () => {
@@ -61,7 +61,7 @@ describe("après un jet contre la mort", () => {
   });
 });
 
-import { downedStatus, isDead } from "../module/scripts/core/death.mjs";
+import { downedStatus, isDead } from "../module/scripts/core/health/death.mjs";
 
 describe("§17.1 : l'état obligatoire à 0 PV", () => {
   it("PNJ ordinaire à 0 PV : Mort ; PJ : Inconscient ; trois échecs : Mort", () => {
@@ -81,7 +81,7 @@ describe("§17.1 : l'état obligatoire à 0 PV", () => {
   });
 });
 
-import { canStabilize } from "../module/scripts/core/death.mjs";
+import { canStabilize } from "../module/scripts/core/health/death.mjs";
 
 describe("§50 : stabiliser (trousse de soins)", () => {
   it("à 0 PV, ni morte ni déjà stable", () => {

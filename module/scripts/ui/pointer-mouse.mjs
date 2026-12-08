@@ -3,8 +3,8 @@
  * téléportation, touches. Extrait d'ui/pointer.mjs.
  */
 
-import { forwardsIssue } from "../core/forced.mjs";
-import { typingIn } from "../core/typing.mjs";
+import { forwardsIssue } from "../core/engine/forced.mjs";
+import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { positionOf, distanceBetween } from "../adapter/turn.mjs";
 import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement.mjs";

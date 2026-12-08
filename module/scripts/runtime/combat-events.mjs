@@ -11,7 +11,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { eventRounds, eventEnded } from "../core/combat-events.mjs";
+import { eventRounds, eventEnded } from "../core/turn/combat-events.mjs";
 
 /**
  * §250 : chez le MJ actif, quand vient le tour d'un évènement de l'initiative (`api.combat.addEvent`) : `({ combat, combatant, key, data

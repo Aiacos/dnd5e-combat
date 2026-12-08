@@ -1,6 +1,6 @@
 /**
  * §439 : les notes de version du moteur, de la plus récente à la plus ancienne — ce que le message de mise à jour montre au MJ à la
- * première ouverture d'un monde après une mise à jour (ui/release-notes.mjs, règles dans core/release-notes.mjs).
+ * première ouverture d'un monde après une mise à jour (ui/release-notes.mjs, règles dans core/support/release-notes.mjs).
  *
  * UNE ENTRÉE PAR VERSION PUBLIÉE, ajoutée en tête au moment du changement de version de `module/module.json`
  * (tests/release-notes.test.mjs échoue sinon) :

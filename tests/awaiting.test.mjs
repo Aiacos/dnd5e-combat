@@ -1,8 +1,8 @@
 /** §381 (issue #35) : qui la table attend — ce qui se calcule sans Foundry. */
 import { describe, it, expect } from "vitest";
-import { gmLabel } from "../module/scripts/core/awaiting.mjs";
+import { gmLabel } from "../module/scripts/core/table/awaiting.mjs";
 import { AWAITING_STALE_MS, applyAwaiting, awaitingAlive, awaitingEntry, awaitingPlacement, pruneAwaiting }
-  from "../module/scripts/core/awaiting.mjs";
+  from "../module/scripts/core/table/awaiting.mjs";
 
 const base = { id: "a1", userId: "u1", userName: "Alice", token: "Scene.s.Token.t", actor: "Actor.x", kind: "reaction", since: 1000 };
 

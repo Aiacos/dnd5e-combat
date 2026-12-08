@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { randomDirection, randomDie, DIRECTIONS } from "../module/scripts/core/control.mjs";
-import { validateEntry, MOVE_MODES, MOVE_DIRECTIONS } from "../module/scripts/core/content.mjs";
+import { randomDirection, randomDie, DIRECTIONS } from "../module/scripts/core/spells/control.mjs";
+import { validateEntry, MOVE_MODES, MOVE_DIRECTIONS } from "../module/scripts/core/content/content.mjs";
 
 const step = extra => ({ triggers: [{ on: "failedSave", do: [{ type: "move", mode: "random", distance: 5, units: "ft", ...extra }] }] });
 

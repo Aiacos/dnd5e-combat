@@ -1,6 +1,6 @@
 /**
  * Forgotten Realms: Adventures in Faerûn, official premium module `dnd-adventures-faerun` 1.2.1: a value of one of its items that
- * differs from the book, corrected by identifier (`dataFixes`, core/data-fixes.mjs). Values only; the fix names the value it
+ * differs from the book, corrected by identifier (`dataFixes`, core/content/data-fixes.mjs). Values only; the fix names the value it
  * expects to find (`from`), so an item edited by hand is left as it is.
  */
 

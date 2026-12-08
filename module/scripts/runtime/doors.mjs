@@ -3,7 +3,7 @@
  * L'état se lit comme le fait le cœur au clic sur l'icône de porte (canvas/containers/elements/door-control.mjs) : `wall.document.ds`.
  * Opening and closing go through that click itself (adapter/door-click.mjs, Core#319), so modules wrapping it see DAS's door use.
  *
- * §244 (issue #22) : la serrure réglée par le MJ (adapter/locks.mjs, core/locks.mjs). Le test se lance chez le joueur, visible ; le
+ * §244 (issue #22) : la serrure réglée par le MJ (adapter/locks.mjs, core/movement/locks.mjs). Le test se lance chez le joueur, visible ; le
  * MJ actif le juge contre le DD, qui reste caché, et déverrouille (crocheter, clé : fermée) ou ouvre (forcer). Sans DD : le MJ tranche,
  * comme avant. En combat, crocheter ou forcer coûte l'action (Utiliser). Chez le MJ actif, après les dés 3D, trois hooks publics :
  *  - `dnd5e-combat.lockAttempt` `({ door, token, method, outcome, total })` : chaque essai jugé (§247), réussi ou non ;
@@ -13,7 +13,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { LOCK_FAILURE_MODES, judgeAttempt, alreadyTried, recordTry, lockChoices, stateAfter, triesKey, attemptReport } from "../core/locks.mjs";
+import { LOCK_FAILURE_MODES, judgeAttempt, alreadyTried, recordTry, lockChoices, stateAfter, triesKey, attemptReport } from "../core/movement/locks.mjs";
 import { LOCK_TRIES_FLAG, lockOf, triesOf, keyItemFor, doorPoint } from "../adapter/locks.mjs";
 import { identifierOf } from "../adapter/content.mjs";
 import { GRATE_SETTING } from "../adapter/cover.mjs";
@@ -107,7 +107,7 @@ export function hasLockTries(wall) {
 }
 
 /**
- * Les entrées de serrure devant une porte verrouillée, pour ce token : `{ method, spent }` (core/locks.mjs, `lockChoices`).
+ * Les entrées de serrure devant une porte verrouillée, pour ce token : `{ method, spent }` (core/movement/locks.mjs, `lockChoices`).
  * La clé n'apparaît que si le personnage la porte ; « Forcer » disparaît d'une porte qui ne peut pas l'être.
  */
 export function lockEntriesFor(token, wall) {

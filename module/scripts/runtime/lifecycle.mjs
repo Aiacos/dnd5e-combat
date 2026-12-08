@@ -5,7 +5,7 @@
  * it does not leave but its action is lost (`wasted`: countered, failed, absorbed), or when the safety net closes it (`stale`).
  *
  * The engine suspends a use by answering `false` to dnd5e and relaunching it later (aiming, legality, gates…); a window that is
- * closed just drops its promise. So « given up » is read from what still holds the use on this client (core/lifecycle.mjs): a
+ * closed just drops its promise. So « given up » is read from what still holds the use on this client (core/engine/lifecycle.mjs): a
  * relaunch that runs (`holdUsage`, runtime/relaunch.mjs), a suspended gate, an aiming, a region being placed, an engine window, a
  * dialog or dnd5e's own usage window. The known exits end it at once (`endUsage`): aiming cancelled, `wasteUse`.
  *
@@ -13,7 +13,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { createUsageTracker, usageKind } from "../core/lifecycle.mjs";
+import { createUsageTracker, usageKind } from "../core/engine/lifecycle.mjs";
 import { localPrompts } from "../adapter/dialogs.mjs";
 import { route } from "./router.mjs";
 

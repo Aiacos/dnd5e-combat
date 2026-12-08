@@ -1,9 +1,9 @@
 /**
- * §630: what Foundry knows of a setting, for the export and import of the DAS settings (rules in core/settings-transfer.mjs). Reads
+ * §630: what Foundry knows of a setting, for the export and import of the DAS settings (rules in core/support/settings-transfer.mjs). Reads
  * `game.settings.settings` (the registered configs) and writes through `game.settings.set` only.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { portableKeys, sameValue } from "../core/settings-transfer.mjs";
+import { portableKeys, sameValue } from "../core/support/settings-transfer.mjs";
 
 /**
  * The kind of a setting's value. Its `type` is a class (`Number`, `Boolean`, `String`, `Object`, `Array`…) or, since V12, a DataField
@@ -48,7 +48,7 @@ const json = value => ((value === undefined) ? undefined : JSON.parse(JSON.strin
 /** The registered config of a setting, or null. */
 export const settingConfig = (ns, key) => game.settings.settings.get(`${ns}.${key}`) ?? null;
 
-/** What the rules need to know of a registered setting (core/settings-transfer.mjs, `checkValue`). */
+/** What the rules need to know of a registered setting (core/support/settings-transfer.mjs, `checkValue`). */
 export function describeSetting(s) {
   const def = (typeof s.default === "function") ? undefined : s.default;
   return { scope: s.scope ?? "client", kind: kindOf(s), choices: choicesOf(s), range: rangeOf(s), default: json(def),

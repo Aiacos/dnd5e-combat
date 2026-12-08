@@ -6,9 +6,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
-import { emanationTargets } from "../core/emanation.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
+import { emanationTargets } from "../core/monsters/emanation.mjs";
 import { emanationAgainst } from "../adapter/areas.mjs";
 import { hasLineOfEffect } from "../adapter/cover.mjs";
 import { emanationsOf, carriesEmanation, isImmuneTo, grantImmunity } from "../adapter/emanations.mjs";

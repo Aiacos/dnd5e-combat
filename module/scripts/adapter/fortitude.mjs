@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fortitudeSave } from "../core/fortitude.mjs";
+import { fortitudeSave } from "../core/monsters/fortitude.mjs";
 import { contentOf } from "./content.mjs";
 
 const FLAG = "fortitude";

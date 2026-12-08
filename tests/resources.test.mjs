@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { slotLeft, plainCost, resourceIssues, isShort } from "../module/scripts/core/resources.mjs";
+import { slotLeft, plainCost, resourceIssues, isShort } from "../module/scripts/core/turn/resources.mjs";
 
 // §410 (issue #44, lot 3) : ce qui manque à une utilisation — jugé avant dnd5e, forçable.
 const spells = {
@@ -67,12 +67,12 @@ describe("resourceIssues", () => {
 // préparation, que le moteur ne vérifiait qu'au lancement. Une seule règle pour les deux.
 describe("awaitsPreparation — un sort qui attend d'être préparé", () => {
   it("méthode qui se prépare, niveau 1 ou plus, pas préparé : oui", async () => {
-    const { awaitsPreparation } = await import("../module/scripts/core/resources.mjs");
+    const { awaitsPreparation } = await import("../module/scripts/core/turn/resources.mjs");
     expect(awaitsPreparation({ level: 1, prepares: true, prepared: 0 })).toBe(true);
     expect(awaitsPreparation({ level: 3, prepares: true, prepared: false })).toBe(true);
   });
   it("préparé (1), toujours préparé (2), sort mineur, méthode qui ne se prépare pas : non", async () => {
-    const { awaitsPreparation } = await import("../module/scripts/core/resources.mjs");
+    const { awaitsPreparation } = await import("../module/scripts/core/turn/resources.mjs");
     expect(awaitsPreparation({ level: 1, prepares: true, prepared: 1 })).toBe(false);
     expect(awaitsPreparation({ level: 1, prepares: true, prepared: 2 })).toBe(false);
     expect(awaitsPreparation({ level: 0, prepares: true, prepared: 0 })).toBe(false);
@@ -90,7 +90,7 @@ describe("awaitsPreparation — un sort qui attend d'être préparé", () => {
 });
 
 // Arcana F10: a Mastered School spell cast at will with no slot left — usage.mjs marked `noSlot` before the at-will route waived it.
-import { lackingAfterWaivers } from "../module/scripts/core/resources.mjs";
+import { lackingAfterWaivers } from "../module/scripts/core/turn/resources.mjs";
 describe("lackingAfterWaivers", () => {
   it("a slot waived by the at-will route is no longer lacking", () => {
     expect(lackingAfterWaivers("noSlot", { spellSlot: false })).toBe(null);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { expiryFromText, namesStatus } from "../module/scripts/core/durations.mjs";
+import { expiryFromText, namesStatus } from "../module/scripts/core/effects/durations.mjs";
 
 describe("durée écrite dans le texte (M4)", () => {
   it("anglais : « its » = le porteur, « the <monstre>'s » = la source", () => {

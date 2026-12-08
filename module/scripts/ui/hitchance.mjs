@@ -1,17 +1,17 @@
 /**
  * La chance de toucher près du curseur, façon BG3 (SPEC §15.3). `ui/pointer.mjs` décide quand
  * l'afficher (survol d'une cible avec l'attaque de base en combat, ou en mode visée) ; ici on ne
- * fait que la dessiner. Le calcul est dans adapter/hitchance.mjs, la formule dans core/hitchance.mjs.
+ * fait que la dessiner. Le calcul est dans adapter/hitchance.mjs, la formule dans core/attack/hitchance.mjs.
  *
  * Ce que voit un joueur est un réglage de monde : pourcentage et CA (comme BG3), pourcentage seul,
  * ou rien. Le MJ voit toujours tout.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { asPercent, hitChanceShows } from "../core/hitchance.mjs";
+import { asPercent, hitChanceShows } from "../core/attack/hitchance.mjs";
 import { hitChanceOf, saveChanceOf } from "../adapter/hitchance.mjs";
 import { coverPreviewOf } from "../adapter/cover-preview.mjs";
-import { coverPreviewText } from "../core/cover-preview.mjs";
+import { coverPreviewText } from "../core/attack/cover-preview.mjs";
 import { hideAttackLine, attackLineShown } from "./attack-line.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { describeReason } from "./chat.mjs";

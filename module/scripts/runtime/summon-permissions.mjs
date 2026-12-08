@@ -14,12 +14,12 @@
  *
  * §552 (Discord "Summon spells", 2026-11-26): with every right granted, a summon can still place nothing without a word — an item
  * whose Summon activity has no creature profile, none at this cast level, a chosen profile that names no creature, or no scene
- * (core/summon-permissions.mjs `summonDataProblem`). Same telling: a warning for the caster, a GM alert that names the item.
+ * (core/summons/summon-permissions.mjs `summonDataProblem`). Same telling: a warning for the caster, a GM alert that names the item.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { allowSummoning, needsImport, summonRightsOf } from "../adapter/summon-permissions.mjs";
-import { summonBlocker, summonDataProblem } from "../core/summon-permissions.mjs";
+import { summonBlocker, summonDataProblem } from "../core/summons/summon-permissions.mjs";
 import { alertGM } from "./gm-alert.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";

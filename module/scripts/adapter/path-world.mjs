@@ -1,18 +1,18 @@
 /**
- * Le monde que voit l'A* du moteur (core/pathfind.mjs) : niveaux et escaliers (régions `changeLevel`), murs et portes, sol et
+ * Le monde que voit l'A* du moteur (core/movement/pathfind.mjs) : niveaux et escaliers (régions `changeLevel`), murs et portes, sol et
  * plafond, terrain difficile, régions à éviter. Extrait d'adapter/movement.mjs.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { cellDistance } from "../core/pathfind.mjs";
+import { cellDistance } from "../core/movement/pathfind.mjs";
 import { committedPosition, positionOf } from "./turn.mjs";
-import { overlapsVertically } from "../core/space.mjs";
+import { overlapsVertically } from "../core/movement/space.mjs";
 import { isIntangible } from "./pilot.mjs";
 import { sharesSpaceWith, shareKindOf } from "./space-sharing.mjs";
-import { placementOf, coherentElevation, groundStepAllowed } from "../core/altitude.mjs";
+import { placementOf, coherentElevation, groundStepAllowed } from "../core/movement/altitude.mjs";
 import { groundAt, ceilingAt, clearanceOf, effectiveMode } from "./altitude.mjs";
 import { isOnCeiling, isClimbing, wallsNear } from "./climb.mjs";
-import { climbSystemOn } from "../core/climb-system.mjs";
+import { climbSystemOn } from "../core/movement/climb-system.mjs";
 import { cellOf, footprintOf, isDefeated, cellKey, sizeOf } from "./movement.mjs";
 import { isEthereal, etherealWallBetween } from "./plane.mjs";
 
@@ -533,7 +533,7 @@ export function worldFor(token, { throughDoors=false }={}) {
     /** Le pas qui change de niveau : `displace` sur la case d'escalier `cell` du niveau `cell.level`, à sa base. */
     change: (cell, cost) => {
       const info = infoOf(cell.level);
-      // Sans le soupçon de la diagonale (0,001, core/pathfind.mjs) : un coût entier de cases, en unités de la grille.
+      // Sans le soupçon de la diagonale (0,001, core/movement/pathfind.mjs) : un coût entier de cases, en unités de la grille.
       return { ...grid.getTopLeftPoint(cell), snapped: true, elevation: info.base, level: cell.level, action: "displace", climb: Math.round(cost) * grid.distance };
     },
     /** Coût (en cases) de la transition de `from` vers la case d'escalier `to` d'un autre niveau. */

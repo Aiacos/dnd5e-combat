@@ -1,7 +1,7 @@
 /**
  * The stat-block reader: a creature stat block pasted as text (Monster Manual 2024 or 2014 layout, English or French, from a web
  * page, D&D Beyond or a PDF) read into values a tool can turn into dnd5e actor data — each with how sure the reading is and the
- * exact fragment it came from. Like the text reader of items (core/spell-text.mjs), it PROPOSES: nothing is applied, nothing
+ * exact fragment it came from. Like the text reader of items (core/text/spell-text.mjs), it PROPOSES: nothing is applied, nothing
  * silently fixed. What does not add up (a to-hit bonus the abilities do not give, an average that is not the formula's, an entry
  * cut in the middle of a sentence, a label inside another entry: two page columns mixed) is reported in `warnings`.
  *

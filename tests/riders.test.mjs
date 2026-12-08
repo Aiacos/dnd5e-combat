@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { sizeLimitIn, sizeGateOf, siblingSaveOf, soleSaveOf, announcesHitSave } from "../module/scripts/core/riders.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { sizeLimitIn, sizeGateOf, siblingSaveOf, soleSaveOf, announcesHitSave } from "../module/scripts/core/monsters/riders.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("porte de taille (M3)", () => {

@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   ROW_KINDS, DURATION_PRESETS, bareCopy, distinctActors, durationData, durationSummary, filterRows, isAppliedCopy, isApplicable,
   isCreatureKey, kindOfItemType, recipients, rowsFromActorIndex, RECENT_MAX, cleanMemos, memoOf, openingRows, pushRecent, statusKey, toggleEffectFavourite, rowsFromIndex, rowsFromStatuses, rowsFromWorldItems, searchable, validCustom, warningsOf
-} from "../module/scripts/core/effect-applier.mjs";
+} from "../module/scripts/core/effects/effect-applier.mjs";
 
 const SPELLS = { id: "any.spells", type: "Item", label: "Spells", source: "Any Book" };
 const ENTRIES = [

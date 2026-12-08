@@ -14,8 +14,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { grantedSpeedChanges, sameSpeedChanges } from "../core/climb.mjs";
-import { concentrationLimitChanges } from "../core/concentration.mjs";
+import { grantedSpeedChanges, sameSpeedChanges } from "../core/movement/climb.mjs";
+import { concentrationLimitChanges } from "../core/spells/concentration.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

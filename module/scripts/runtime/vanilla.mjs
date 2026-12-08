@@ -12,7 +12,7 @@
  *    (`dnd5e.preSummonToken`, summon.mjs:178 : les données du token) reçoivent le drapeau tant que l'activité est notée.
  * Ces inscriptions sont `always` (elles marquent même quand la suite du hook se tait) et `marks` (les suivantes relisent l'état).
  *
- * The world's "without DAS" list (world setting `withoutDas`, core/vanilla-list.mjs): dnd5e identifiers whose items ALWAYS go that
+ * The world's "without DAS" list (world setting `withoutDas`, core/content/vanilla-list.mjs): dnd5e identifiers whose items ALWAYS go that
  * way, for the GM and the players, whoever uses them and from wherever (sheet, bar, click, macro) — `onPreUse` marks the use itself
  * when the item is listed, and everything above follows. Their passive rules are cut where content is read (adapter/content.mjs
  * `contentOf`). Managed through `api.vanilla` (`list`, `listed`, `add`, `remove`); the hook `dnd5e-combat.withoutDasList` tells
@@ -25,7 +25,7 @@ import { log, loc, locEsc, say } from "./shared.mjs";
 import { markPending, clearPending, isPending, isVanilla } from "../adapter/vanilla-state.mjs";
 import { WITHOUT_DAS_SETTING, withoutDasList, forgetWithoutDasList, writeWithoutDasList } from "../adapter/vanilla-list.mjs";
 import { identifierOf, withoutDasOf } from "../adapter/content.mjs";
-import { addToList, removeFromList } from "../core/vanilla-list.mjs";
+import { addToList, removeFromList } from "../core/content/vanilla-list.mjs";
 
 const FLAG = `flags.${MODULE_ID}.vanilla`;
 const LISTED_FLAG = `flags.${MODULE_ID}.vanillaListed`;

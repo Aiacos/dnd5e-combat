@@ -3,7 +3,7 @@
  * "+X arcane ward" shows, yet the wizard takes all the damage. Cause: Player's Handbook 3.0.0 gave "Expend Spell Slot for Ward" a
  * Bonus Action, the only timed activity of the item, so the engine's activity choice (§42.1) ran it on every plain click and
  * "Create Ward" (no activation) was never used: the ward never existed (`absorb.activeAfter`, §16.11).
- * Fix: while the pool is not created, the choice goes to its creating activity (core/activity-choice.mjs `create`).
+ * Fix: while the pool is not created, the choice goes to its creating activity (core/engine/activity-choice.mjs `create`).
  * Played on the "Arène de l'abjuration" (`node tools/arene-abjuration.mjs`), starting from a ward never created since the last long
  * rest (a compendium item: no use spent, so the sheet shows the ward full):
  *  1. Not created, plain click (`item.use()`): "Create Ward" runs, the ward is full and Combat UI's portrait gets it (api.ui.wards).

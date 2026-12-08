@@ -6,14 +6,14 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
-import { validateEntry, STEP_TYPES, OUTCOME_STEPS, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
-import { dataFixPlan, validateDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { validateEntry, STEP_TYPES, OUTCOME_STEPS, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan, validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { highestSlot } from "../module/scripts/core/slot-drain.mjs";
-import { validateHitDiceDamage, hitDiceMax, hitDiceDamageOffered, hitDiceChoices } from "../module/scripts/core/hit-dice-damage.mjs";
-import { temporaryExhaustionGain, exhaustionAfterRelease, validateTemporaryExhaustion } from "../module/scripts/core/hp-moments.mjs";
-import { burstCaught, explosionScaling, explosionRadius } from "../module/scripts/core/burst.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { highestSlot } from "../module/scripts/core/spells/slot-drain.mjs";
+import { validateHitDiceDamage, hitDiceMax, hitDiceDamageOffered, hitDiceChoices } from "../module/scripts/core/damage/hit-dice-damage.mjs";
+import { temporaryExhaustionGain, exhaustionAfterRelease, validateTemporaryExhaustion } from "../module/scripts/core/health/hp-moments.mjs";
+import { burstCaught, explosionScaling, explosionRadius } from "../module/scripts/core/areas/burst.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 const facts = Object.fromEntries(["activity.id", "activity.isSpell", "target.hasEffect", "target.creatureType", "source.creatureType",
   "source.summonedByTarget", "source.hasEffectFromTargetOrSummon", "source.hasEffectFromTarget"].map(k => [k, true]));

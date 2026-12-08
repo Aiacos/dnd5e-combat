@@ -1,9 +1,9 @@
 /**
- * L'abri lu dans Foundry pour le cœur (core/cover.mjs) : espaces des tokens aux positions
+ * L'abri lu dans Foundry pour le cœur (core/attack/cover.mjs) : espaces des tokens aux positions
  * VALIDÉES, murs par le lancer de rayon natif de type `move` (un obstacle physique donne l'abri —
  * une fenêtre bloque le déplacement, pas la vue ; un brouillard, l'inverse ; une porte ouverte ne
  * bloque rien : c'est le polygone du cœur qui le sait, `source-polygon.mjs:326`), corps des
- * autres créatures dessinées, non cachées — un mort ne couvre que s'il est Grand ou plus (core/cover.mjs, `bodyGivesCover`).
+ * autres créatures dessinées, non cachées — un mort ne couvre que s'il est Grand ou plus (core/attack/cover.mjs, `bodyGivesCover`).
  * §586: a body covers only where the line passes through its height slice, feet to head (`bodySpaceOf`, `lineHeights`): a creature
  * flying over the line, or a target flying over a creature on the ground, gives no cover.
  *
@@ -17,16 +17,16 @@
  * Calculé sur le MJ actif, au moment du verdict (runtime/engine.mjs, enrich) : une paire par cible.
  * §624: a cover CONDITION on the target (`coverNone`, `coverHalf`, `coverThreeQuarters`, `coverTotal`) replaces the calculation:
  * `coverFor` returns it as the cover (`manual: true`, source "manual") and reads no wall, body, zone or earth. Several at once
- * (effects may stack them): "No cover" wins, otherwise the highest (core/cover.mjs, `statusCoverOf`). dnd5e already adds the bonus of
+ * (effects may stack them): "No cover" wins, otherwise the highest (core/attack/cover.mjs, `statusCoverOf`). dnd5e already adds the bonus of
  * its Half / Three-Quarters statuses to the sheet's AC: the object says how much (`inAc`), and whoever adds a cover to an AC goes
  * through `coverAcBonus`. The line of effect (`hasLineOfEffect`, `clearPathTo`) stays physical: a condition changes nothing there.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen,
-  statusCoverOf, conditionCover } from "../core/cover.mjs";
-import { crossesWall } from "../core/wall.mjs";
-import { verticalExtent } from "../core/space.mjs";
+  statusCoverOf, conditionCover } from "../core/attack/cover.mjs";
+import { crossesWall } from "../core/areas/wall.mjs";
+import { verticalExtent } from "../core/movement/space.mjs";
 import { contentOf } from "./content.mjs";
 import { grappleRulesOf } from "./grapple-rules.mjs";
 import { victimsOf } from "./grapple.mjs";
@@ -34,10 +34,10 @@ import { wallGeometryOf } from "./wall-side.mjs";
 import { committedPosition } from "./turn.mjs";
 import { isDeadActor } from "./death.mjs";
 import { isObjectToken } from "./bodies.mjs";
-import { mountGroup } from "../core/mount.mjs";
+import { mountGroup } from "../core/summons/mount.mjs";
 import { mountOf, riderOf } from "./mount.mjs";
 import { groundUnder } from "./altitude.mjs";
-import { placementOf } from "../core/altitude.mjs";
+import { placementOf } from "../core/movement/altitude.mjs";
 
 /** Retrait des coins, en fraction d'une case : une ligne qui longe un mur ne compte pas. */
 const INSET_FRACTION = 0.1;

@@ -1,8 +1,8 @@
 /**
- * §438 : la porte de niveau d'une activité, lue sur l'activité de dnd5e (pur : core/level-gate.mjs).
+ * §438 : la porte de niveau d'une activité, lue sur l'activité de dnd5e (pur : core/engine/level-gate.mjs).
  */
 
-import { hiddenAtLevel } from "../core/level-gate.mjs";
+import { hiddenAtLevel } from "../core/engine/level-gate.mjs";
 
 /**
  * §438 : une activité cachée à ce niveau par la donnée (`visibility.level` ; dnd5e 6.1.0 `isHidden`, dnd5e.mjs:18844-18853 —

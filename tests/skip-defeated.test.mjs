@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { skipTarget } from "../module/scripts/core/skip-defeated.mjs";
+import { skipTarget } from "../module/scripts/core/turn/skip-defeated.mjs";
 
 // 2026-11-28 (user's request): the turn passes defeated NPCs.
 describe("skipTarget", () => {

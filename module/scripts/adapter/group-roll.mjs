@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { tally } from "../core/group-roll.mjs";
+import { tally } from "../core/rolls/group-roll.mjs";
 import { inspirationOf } from "./inspiration.mjs";
 
 export const GROUP_FLAG = "groupRoll";
@@ -308,7 +308,7 @@ export function requestOf(message) {
 }
 
 /**
- * L'état d'une carte de demande : chaque personnage (acteur, joueur, total) et le compte (core/group-roll.mjs `tally`).
+ * L'état d'une carte de demande : chaque personnage (acteur, joueur, total) et le compte (core/rolls/group-roll.mjs `tally`).
  * @param {ChatMessage} message
  * @returns {object|null}  `{ id, request, entries: [{actor, uuid, name, img, user, total, status, success, message}], …tally }`.
  */

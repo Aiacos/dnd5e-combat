@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { inspirationOffer } from "../module/scripts/core/inspiration.mjs";
+import { inspirationOffer } from "../module/scripts/core/characters/inspiration.mjs";
 
 describe("§148 : Inspiration bardique, proposer ou non", () => {
   it("sans seuil connu : toujours (au joueur de juger)", () => {

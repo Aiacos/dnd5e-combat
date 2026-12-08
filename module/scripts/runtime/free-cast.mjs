@@ -1,12 +1,12 @@
 /**
  * Un sort lancé « dans la même action », sans emplacement (clé `freeCast` : Intervention divine). L'activité de l'aptitude, qui
  * coûte l'action et l'utilisation, retient le lancement sur le lanceur (`flags["dnd5e-combat"].freeCast`) ; le sort suivant qui
- * convient part sans emplacement et sans coût d'action (core/free-cast.mjs), puis la retenue est oubliée. Les composantes
+ * convient part sans emplacement et sans coût d'action (core/characters/free-cast.mjs), puis la retenue est oubliée. Les composantes
  * matérielles ne sont pas vérifiées par le moteur : rien à lever. Inscrit avant registerTurn, comme la Métamagie.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { freeCastApplies, freeCastHeld } from "../core/free-cast.mjs";
+import { freeCastApplies, freeCastHeld } from "../core/characters/free-cast.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { currentTurnKey } from "../adapter/turn.mjs";
 import { route } from "./router.mjs";

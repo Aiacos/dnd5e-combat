@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isBreathWeapon, breathAdvantageHolds } from "../module/scripts/core/breath.mjs";
+import { isBreathWeapon, breathAdvantageHolds } from "../module/scripts/core/monsters/breath.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("breathAdvantage : l'Avantage contre le souffle des Dragons (Armure d'écailles de dragon)", () => {
   it("un souffle se reconnaît à son identifiant", () => {

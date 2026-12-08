@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { wrathSaveDue, wrathEnds } from "../core/defenses.mjs";
+import { wrathSaveDue, wrathEnds } from "../core/damage/defenses.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";

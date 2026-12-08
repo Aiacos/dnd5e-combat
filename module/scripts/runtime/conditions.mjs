@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
-import { attackModifiers, combineTargets, manualModeOverride } from "../core/conditions.mjs";
+import { attackModifiers, combineTargets, manualModeOverride } from "../core/effects/conditions.mjs";
 import { alertGM } from "./gm-alert.mjs";
 import { attackContext, registerTurnStatuses, setStatus, TURN_STATUSES, frightenedSourceSeen } from "../adapter/conditions.mjs";
 import { tokenOnViewedScene } from "../adapter/vision.mjs";
@@ -8,10 +8,10 @@ import { readBudget, usageTokenOf as usageToken } from "../adapter/turn.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { route } from "./router.mjs";
 import { takeAttackMods } from "./reactions.mjs";
-import { foretoldRange } from "../core/portent.mjs";
+import { foretoldRange } from "../core/characters/portent.mjs";
 import { log, loc } from "./shared.mjs";
 import { enqueue } from "./queue.mjs";
-import { normalizeTargetModes, attackModeAgainst } from "../core/target-modes.mjs";
+import { normalizeTargetModes, attackModeAgainst } from "../core/attack/target-modes.mjs";
 
 /**
  * Avant le dialogue du jet d'attaque, sur le client de l'attaquant : les états des deux créatures
@@ -58,7 +58,7 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
     roll.parts.push(`-${reacted.penalty}`);
     log(`attack: -${reacted.penalty} (${reacted.names.join(", ")})`);
   }
-  // §36 : Présage — le d20 vaut le jet noté (bornes du dé : core/portent.mjs, adapter/portent.mjs).
+  // §36 : Présage — le d20 vaut le jet noté (bornes du dé : core/characters/portent.mjs, adapter/portent.mjs).
   if ( Number.isInteger(reacted?.foretold) ) {
     roll.options ??= {};
     Object.assign(roll.options, foretoldRange(reacted.foretold));
@@ -145,7 +145,7 @@ function syncTurnStatuses(combatant, budgetOf) {
 }
 
 /**
- * §249 : l'Avantage ou le Désavantage donné par cible dans le message d'utilisation (`flags.dnd5e-combat.targetModes`, core/target-modes.mjs),
+ * §249 : l'Avantage ou le Désavantage donné par cible dans le message d'utilisation (`flags.dnd5e-combat.targetModes`, core/attack/target-modes.mjs),
  * inversé sur le jet d'attaque contre elle. Lu sur le message d'origine du jet (`system.origin`, activity/attack.mjs:69), que l'attaquant ait
  * un token ou non (un piège). Le système combine nos sources aux siennes (les deux : jet normal). Des cibles qui ne s'accordent pas : rien
  * n'est posé, et l'avertissement des cibles divergentes.

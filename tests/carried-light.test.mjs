@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { burnSeconds, lightPlan, burnoutPlan, burnParts, handsOf } from "../module/scripts/core/light.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { burnSeconds, lightPlan, burnoutPlan, burnParts, handsOf } from "../module/scripts/core/vision/light.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { GEAR } from "../module/scripts/content/gear.mjs";
 
 describe("§121 : durée et combustible des sources portées", () => {

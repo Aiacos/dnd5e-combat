@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { climbGauge, fallDice } from "../module/scripts/core/climb.mjs";
+import { climbGauge, fallDice } from "../module/scripts/core/movement/climb.mjs";
 
 describe("§215 jauge de la fenêtre d'escalade", () => {
   const base = { feet: 0, gridDistance: 5, remaining: Infinity, multiplier: 2 };

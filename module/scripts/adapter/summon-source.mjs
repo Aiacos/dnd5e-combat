@@ -1,7 +1,7 @@
 /**
  * Arcana lot 9 (6b): `summonZone` read in Foundry — an activity whose area is an emanation from a summon of its user (Elemental
  * Familiar, Energy Pulse: "a 5-foot Emanation originating from your familiar"), and what may stand in the way: no such summon on the
- * scene, the summon too far (`within`), its Reaction already taken (`reaction`). The rule is in core/summon-source.mjs.
+ * scene, the summon too far (`within`), its Reaction already taken (`reaction`). The rule is in core/summons/summon-source.mjs.
  */
 
 import { contentOf } from "./content.mjs";
@@ -9,7 +9,7 @@ import { summonInfoOf } from "./triggers.mjs";
 import { reactionState } from "./reactions.mjs";
 import { distanceBetween } from "./turn.mjs";
 import { lengthIn, readUnitFactors } from "./units.mjs";
-import { summonAnswers, withinLeash } from "../core/summon-source.mjs";
+import { summonAnswers, withinLeash } from "../core/summons/summon-source.mjs";
 
 /** The `summonZone` rule of this activity, or null. */
 export function summonZoneOf(activity) {

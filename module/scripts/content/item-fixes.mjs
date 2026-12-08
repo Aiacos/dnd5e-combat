@@ -1,6 +1,6 @@
 /**
  * O1 (SPEC §335) : défauts de la donnée des objets premium (Guide du maître 2024, Manuel des joueurs 2024, Ravenloft), corrigés par
- * identifiant — clé `dataFixes` (core/data-fixes.mjs), écrite à la création de l'objet et par le diagnostic. Ids d'activités et
+ * identifiant — clé `dataFixes` (core/content/data-fixes.mjs), écrite à la création de l'objet et par le diagnostic. Ids d'activités et
  * d'effets relevés dans les packs `equipment` / `items` des modules premium (DMG 2.0.0, PHB 2.2.0, Ravenloft 1.0.1).
  * `from` : la valeur d'origine du module ; une valeur modifiée à la main ne bouge pas.
  */

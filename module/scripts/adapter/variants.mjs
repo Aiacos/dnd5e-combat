@@ -4,8 +4,8 @@
  * l'historique de déplacement du tour que tient le cœur V14 (`TokenDocument#movementHistory`, vidé au début du tour).
  */
 
-import { variantsOf, chooseVariant, advantageVariant, straightChargeFeet } from "../core/variants.mjs";
-import { sizeLimitIn } from "../core/riders.mjs";
+import { variantsOf, chooseVariant, advantageVariant, straightChargeFeet } from "../core/monsters/variants.mjs";
+import { sizeLimitIn } from "../core/monsters/riders.mjs";
 import { englishDescription } from "./multiattack.mjs";
 import { originItemOf } from "./facts.mjs";
 import { committedPosition } from "./turn.mjs";
@@ -39,7 +39,7 @@ function centerCells(p, size) {
   return { x: (p.x / size) + ((p.width ?? 1) / 2), y: (p.y / size) + ((p.height ?? 1) / 2) };
 }
 
-/** Pieds parcourus en ligne droite vers la cible juste avant l'attaque (core/variants.mjs, `straightChargeFeet`). */
+/** Pieds parcourus en ligne droite vers la cible juste avant l'attaque (core/monsters/variants.mjs, `straightChargeFeet`). */
 export function chargedFeet(attacker, target) {
   const scene = attacker?.parent;
   const grid = scene?.grid;

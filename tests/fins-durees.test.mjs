@@ -1,7 +1,7 @@
 /** §79 : fins de charme par les dégâts du camp du lanceur, et durées « 1 tour » génériques lues dans le texte de l'item. */
 import { describe, it, expect } from "vitest";
-import { expiryFromText } from "../module/scripts/core/durations.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { expiryFromText } from "../module/scripts/core/effects/durations.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("fins de charme : « si vous ou vos alliés lui infligez des dégâts »", () => {

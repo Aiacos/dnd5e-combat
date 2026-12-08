@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { open, advance, STEPS } from "../module/scripts/core/action.mjs";
-import { nearMiss, nearMissTargets, atCostMarginFor, holdSeconds, cleanCost, rowAtCost, AT_COST_HOLD } from "../module/scripts/core/success-at-cost.mjs";
-import { tally } from "../module/scripts/core/group-roll.mjs";
+import { open, advance, STEPS } from "../module/scripts/core/engine/action.mjs";
+import { nearMiss, nearMissTargets, atCostMarginFor, holdSeconds, cleanCost, rowAtCost, AT_COST_HOLD } from "../module/scripts/core/rolls/success-at-cost.mjs";
+import { tally } from "../module/scripts/core/rolls/group-roll.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 /** Issue #32 : « Succès à un prix », aide optionnelle du Guide du maître 2024. */

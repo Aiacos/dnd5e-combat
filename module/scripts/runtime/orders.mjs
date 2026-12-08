@@ -11,8 +11,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { orderPlan } from "../core/orders.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { orderPlan } from "../core/spells/orders.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { orderOn, orderEffectData, dropHeld } from "../adapter/orders.mjs";

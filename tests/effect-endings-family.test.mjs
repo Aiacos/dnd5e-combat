@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { originBreakRule, originBreaks, reusedEnds, unperceivedEnds } from "../module/scripts/core/endings.mjs";
+import { originBreakRule, originBreaks, reusedEnds, unperceivedEnds } from "../module/scripts/core/effects/endings.mjs";
 
 /** Effect endings left for later by the Arcana Unleashed lots: Hypnotic Presence, Grasping Shot, Beguiling Shot. */
 describe("endsWhen.unperceived: the bearer can neither see nor hear the caster", () => {

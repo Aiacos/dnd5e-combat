@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("Perception de la magie (Chuul, SRD 5.2) : le sens de Détection de la magie, permanent, à 36 m", () => {
   it("même sens que le sort, sans effet à porter ni école de magie", () => {

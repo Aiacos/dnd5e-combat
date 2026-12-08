@@ -7,13 +7,13 @@
  * positions validées (`_source`), si bien qu'un allié qui s'éloigne ou tombe ne la donne plus.
  *
  * Conditions (DMG 2014, règle optionnelle) : attaque au corps à corps, attaquant et allié au contact de la cible (1,50 m, en 3D),
- * de part et d'autre (core/flanking.mjs), sur le même plan qu'elle ; l'allié est un allié de l'attaquant (factions), ni mort, ni
+ * de part et d'autre (core/attack/flanking.mjs), sur le même plan qu'elle ; l'allié est un allié de l'attaquant (factions), ni mort, ni
  * Neutralisé, ni caché, et voit la cible ; l'attaquant aussi doit la voir. Grille carrée seulement.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { flanks, flankingApplies } from "../core/flanking.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
-import { rangeIssue } from "../core/range.mjs";
+import { flanks, flankingApplies } from "../core/attack/flanking.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
+import { rangeIssue } from "../core/movement/range.mjs";
 import { committedPosition, distanceBetween } from "./turn.mjs";
 import { areAllies, areEnemies } from "./factions.mjs";
 import { canSee, isVisionAvailable } from "./vision.mjs";

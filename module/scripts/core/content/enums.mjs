@@ -1,5 +1,5 @@
 /**
- * Les énumérations du schéma du contenu (core/content.mjs) : versions, types d'étape, moments, valeurs permises. Fonctions pures, aucune dépendance à Foundry.
+ * Les énumérations du schéma du contenu (core/content/content.mjs) : versions, types d'étape, moments, valeurs permises. Fonctions pures, aucune dépendance à Foundry.
  */
 /** Version du schéma. Une surcouche d'une autre version est ignorée avec un avertissement. */
 export const CONTENT_VERSION = 1;

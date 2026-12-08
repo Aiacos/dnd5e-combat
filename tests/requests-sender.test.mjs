@@ -64,7 +64,7 @@ describe("requêtes entre clients : l'expéditeur (§472)", () => {
   it("chaque gestionnaire lit son expéditeur, ou son exception est motivée", () => {
     const missing = registrations.filter(r => !readsSender(r.handler, r.file) && !allowed[r.key])
       .map(r => `${r.file.path} : ${r.key}`);
-    expect(missing, "lire { user } (core/requests.mjs) ou motiver dans das-tests.json → requests.noSender").toEqual([]);
+    expect(missing, "lire { user } (core/engine/requests.mjs) ou motiver dans das-tests.json → requests.noSender").toEqual([]);
   });
 
   it("chaque exception est encore utile", () => {

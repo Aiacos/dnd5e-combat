@@ -1,12 +1,12 @@
 /**
- * When a summoned creature arrives (content key `onSummon`, core/on-summon.mjs; Arcana Unleashed lot 4, family F2). dnd5e calls
+ * When a summoned creature arrives (content key `onSummon`, core/summons/on-summon.mjs; Arcana Unleashed lot 4, family F2). dnd5e calls
  * `dnd5e.postSummon(activity, profile, tokens)` on the summoning client (documents/activity/summon.mjs), which owns the caster: each
  * item of the caster whose rule matches the summoning spell uses its activity on every creature placed, without a question (Durable
  * Summons: Temporary Hit Points and Resistances). What it gives may end with `endsWhen.tempHpGone` (runtime/endings.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { onSummonRules, summonMatches } from "../core/on-summon.mjs";
+import { onSummonRules, summonMatches } from "../core/summons/on-summon.mjs";
 import { summonCastOf } from "../adapter/after-cast.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { useOn } from "./after-cast.mjs";

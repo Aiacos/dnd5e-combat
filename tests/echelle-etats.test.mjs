@@ -1,8 +1,8 @@
 /** §495 (brique B15) : échelle d'états sur sauvegardes répétées (`resave.stages`) et fin sur soin magique (`endsWhen.healedByMagic`). */
 import { describe, it, expect } from "vitest";
-import { stageAfter } from "../module/scripts/core/tally.mjs";
-import { healsMagically } from "../module/scripts/core/endings.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { stageAfter } from "../module/scripts/core/rolls/tally.mjs";
+import { healsMagically } from "../module/scripts/core/effects/endings.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const RULE = { count: 2 };
 const EFF = "abcdefghij123456";

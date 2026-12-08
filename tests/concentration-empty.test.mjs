@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asksEmptyConcentration } from "../module/scripts/core/concentration.mjs";
+import { asksEmptyConcentration } from "../module/scripts/core/spells/concentration.mjs";
 
 describe("§627: a concentration left with nothing to sustain", () => {
   it("asks when nothing is held any more", () => {

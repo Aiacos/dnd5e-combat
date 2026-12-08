@@ -3,7 +3,7 @@
  * rejoués (`savableEffectsOf`, fait `self.hasSavableEffect`). Exemples synthétiques.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const uuids = new Map();
 let savableEffectsOf, factsFor;

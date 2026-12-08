@@ -15,7 +15,7 @@ import { MODULE_ID } from "../constants.mjs";
 import {
   CUSTOM_EXPIRIES, CUSTOM_UNITS, DURATION_PRESETS, ROW_KINDS, durationSummary, filterRows, isCreatureKey, openingRows, pushRecent, toggleEffectFavourite,
   validCustom, warningsOf
-} from "../core/effect-applier.mjs";
+} from "../core/effects/effect-applier.mjs";
 import { effectRows, loadRowEffect } from "../adapter/effect-applier.mjs";
 import { actorsOfTokens, applyEffectRow, immunitiesFor, removeApplied } from "../runtime/effect-applier.mjs";
 import { loc, esc, logQuiet } from "../runtime/shared.mjs";

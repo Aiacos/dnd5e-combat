@@ -3,11 +3,11 @@
  * the caster's client (the damage roll is theirs), like Erupting Spellpower (adapter/surge.mjs). "No" first: without an answer nothing
  * is spent. Accepted: the Hit Point Dice are spent (from the classes that have that die; a creature without classes, from its own pool),
  * the turn is marked when the rule is once per turn, and the roll carries `hitDice` — runtime/fighter.mjs adds "NdF" to the first roll,
- * at its damage type. Choices and offer: core/hit-dice-damage.mjs.
+ * at its damage type. Choices and offer: core/damage/hit-dice-damage.mjs.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { hitDiceDamageOffered, hitDiceChoices } from "../core/hit-dice-damage.mjs";
+import { hitDiceDamageOffered, hitDiceChoices } from "../core/damage/hit-dice-damage.mjs";
 import { contentOf } from "./content.mjs";
 import { askChoice } from "./choices.mjs";
 import { castOf } from "./after-cast.mjs";

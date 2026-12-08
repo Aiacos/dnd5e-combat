@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { distanceBetween, speakerTokenOf } from "../adapter/turn.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
@@ -15,7 +15,7 @@ import { enqueue } from "./queue.mjs";
 import { log } from "./shared.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { lengthIn } from "../adapter/units.mjs";
-import { burstCaught, burstSaveModes } from "../core/burst.mjs";
+import { burstCaught, burstSaveModes } from "../core/areas/burst.mjs";
 
 /**
  * Les créatures touchées par l'éclat : la cible, et toute créature à `radius` d'elle (ni cachée, ni objet piloté). C12-b : `affects:

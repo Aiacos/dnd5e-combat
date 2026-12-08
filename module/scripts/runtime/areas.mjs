@@ -1,4 +1,4 @@
-import { turnKeyOf, shouldTrigger, hitInGroup, markHit, entersArea, positionBeforeAreaMove, sliceOf, stepsInside, siblingFor, hitKey, pulseFor, pulseTargets, pickedAtPose } from "../core/area.mjs";
+import { turnKeyOf, shouldTrigger, hitInGroup, markHit, entersArea, positionBeforeAreaMove, sliceOf, stepsInside, siblingFor, hitKey, pulseFor, pulseTargets, pickedAtPose } from "../core/areas/area.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { spellRetypes } from "../adapter/messages.mjs";
 import { contentOf } from "../adapter/content.mjs";
@@ -18,8 +18,8 @@ import { isObjectToken } from "../adapter/bodies.mjs";
 import { sideOf, areEnemies } from "../adapter/factions.mjs";
 import { zoneChoiceMode, askZoneChoice } from "../adapter/zone-choice.mjs";
 import { registerAreaVisibilitySetting, applyAreaVisibility } from "../adapter/area-visibility.mjs";
-import { alliedSides } from "../core/factions.mjs";
-import { castLevelUsage } from "../core/usage.mjs";
+import { alliedSides } from "../core/table/factions.mjs";
+import { castLevelUsage } from "../core/engine/usage.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { burnTick } from "./flammable.mjs";
 import { samePlane } from "../adapter/plane.mjs";
@@ -39,7 +39,7 @@ function isAffectable(token, state) {
   // §401 : le choix du lanceur à la pose (« créatures de votre choix ») pour ceux qui étaient dedans.
   const picked = pickedAtPose(state, token.uuid);
   if ( picked !== null ) return picked;
-  // §16.23 : même règle qu'à la pose (core/area.mjs, selectAreaTargets) — alliés ou ennemis du lanceur seulement.
+  // §16.23 : même règle qu'à la pose (core/areas/area.mjs, selectAreaTargets) — alliés ou ennemis du lanceur seulement.
   if ( !["ally", "enemy"].includes(state.affects) || (state.originDisposition === null) || (state.originDisposition === undefined) ) return true;
   const sameSide = alliedSides(sideOf(token), state.originSide ?? { disposition: state.originDisposition });   // §181
   return state.affects === "ally" ? sameSide : !sameSide;
@@ -329,7 +329,7 @@ function onPreRollDamage(config) {
  * §300 (repasse C5) : pas sur ceux qu'elle recouvrait déjà — Esprits gardiens suit son lanceur : à chaque pas, toute créature restée dans
  * l'émanation refaisait sa sauvegarde (« quand l'émanation entre dans l'espace d'une créature »). Le centre de la zone est noté dans son
  * état (`at`) ; un token qui, ramené du même déplacement, était déjà dedans n'y entre pas. Sans centre noté (zone d'avant), comme avant.
- * §551: the elevation slice is noted too (`slice`), and the shift is `positionBeforeAreaMove` (core/area.mjs), which also fixes its
+ * §551: the elevation slice is noted too (`slice`), and the shift is `positionBeforeAreaMove` (core/areas/area.mjs), which also fixes its
  * direction (a step towards a creature at the edge now makes it enter).
  */
 function onUpdateRegion(region, changes) {

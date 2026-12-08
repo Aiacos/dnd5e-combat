@@ -4,7 +4,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { FLANKING_SETTING, FLANKING_SIDE_SETTING, FLANKING_CONGA_SETTING } from "../adapter/flanking.mjs";
-import { FLANKING_MODES, FLANKING_SIDES } from "../core/flanking.mjs";
+import { FLANKING_MODES, FLANKING_SIDES } from "../core/attack/flanking.mjs";
 
 const key = (setting, part) => `DND5ECOMBAT.Reglage.${setting}.${part}`;
 

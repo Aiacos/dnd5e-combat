@@ -4,7 +4,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
-import { bestSkill } from "../core/contest.mjs";
+import { bestSkill } from "../core/rolls/contest.mjs";
 import { applyEffectsToToken } from "./saves.mjs";
 
 /** La règle `contest` qui vaut pour cette activité, ou null. */

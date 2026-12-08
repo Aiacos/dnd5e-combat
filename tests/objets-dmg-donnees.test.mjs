@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 
 // Guide du maître 2.0.0 : la donnée contredit la table des armes à feu du Guide. Formes synthétiques (ids du pack `equipment`).

@@ -16,7 +16,7 @@
  * `createDispatcher` ne référence aucun global : il se teste hors de Foundry, avec de faux ports.
  */
 
-import { advance, open, current } from "../core/action.mjs";
+import { advance, open, current } from "../core/engine/action.mjs";
 
 /**
  * @param {object} ports

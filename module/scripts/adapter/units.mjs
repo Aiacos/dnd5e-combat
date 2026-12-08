@@ -1,4 +1,4 @@
-import { convertLength } from "../core/units.mjs";
+import { convertLength } from "../core/movement/units.mjs";
 
 /**
  * Facteurs de conversion de longueur lus dans la configuration du système

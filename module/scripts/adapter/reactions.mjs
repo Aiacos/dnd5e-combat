@@ -15,24 +15,24 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { levelHidden } from "./level-gate.mjs";
-import { offersReaction } from "../core/flow.mjs";
-import { reactionAvailable } from "../core/turn.mjs";
-import { eligibleReactions, attributeTargetsAffordable } from "../core/reaction.mjs";
-import { stepsOf } from "../core/triggers.mjs";
+import { offersReaction } from "../core/engine/flow.mjs";
+import { reactionAvailable } from "../core/turn/turn.mjs";
+import { eligibleReactions, attributeTargetsAffordable } from "../core/engine/reaction.mjs";
+import { stepsOf } from "../core/engine/triggers.mjs";
 import { rollerFor } from "./concentration.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { markReactionAdvantage, markReactionDamage, markReactionDisadvantage } from "./marks.mjs";
 import { combatantFor, readBudget, currentTurnKey, losesOnlyOneReaction } from "./turn.mjs";
-import { cannotReact } from "../core/reaction-loss.mjs";
+import { cannotReact } from "../core/turn/reaction-loss.mjs";
 import { borneItemOf, comesFromItemEffect } from "./facts.mjs";
 import { resolveCounter } from "./counter.mjs";
-import { polearmFits } from "../core/feats.mjs";
+import { polearmFits } from "../core/characters/feats.mjs";
 import { spendItemUses } from "./uses.mjs";
 import { victimsOf } from "./grapple.mjs";
 import { isSpellCast } from "./scrolls.mjs";
-import { needsCheck, plainReaction } from "../core/requests.mjs";
+import { needsCheck, plainReaction } from "../core/engine/requests.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 export const REACTION_QUERY = `${MODULE_ID}.reaction`;
@@ -389,7 +389,7 @@ export function setReactionSpellGate(fn) { reactionSpellGate = fn; }
 export async function handleReactionQuery(payload, { user=null }={}) {
   // §471 : d'un autre client qu'un MJ, ce client ne répond que pour
   // une créature qu'il contrôle et que l'expéditeur ne contrôle pas (sinon celui-ci se serait posé la question lui-même, `askReaction`),
-  // la fenêtre est toujours posée, et l'utilisation ne garde que les formes légitimes (core/requests.mjs). Refus de sécurité : non forçable.
+  // la fenêtre est toujours posée, et l'utilisation ne garde que les formes légitimes (core/engine/requests.mjs). Refus de sécurité : non forçable.
   const untrusted = needsCheck(user);
   const { actor: actorUuid, prompt, options, target, auto=false, castLevel=null } = untrusted ? plainReaction(payload) : payload;
   const actor = await fromUuid(actorUuid);

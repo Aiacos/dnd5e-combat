@@ -4,7 +4,7 @@
  * lexicon (core/text/lexicon.mjs); each returns the value, the exact fragment it read and where it stands in the text.
  *
  * These are data statements, not rules: an item that already carries them needs nothing more. The rule readers live in
- * core/spell-text.mjs.
+ * core/text/spell-text.mjs.
  *
  * Pure.
  */

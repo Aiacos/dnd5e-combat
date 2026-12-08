@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { flanks, crossesOpposite, touchesBox, cellCenters, flankingApplies } from "../module/scripts/core/flanking.mjs";
-import { attackModifiers, netMode } from "../module/scripts/core/conditions.mjs";
+import { flanks, crossesOpposite, touchesBox, cellCenters, flankingApplies } from "../module/scripts/core/attack/flanking.mjs";
+import { attackModifiers, netMode } from "../module/scripts/core/effects/conditions.mjs";
 
 // Espaces en cases : la cible Moyenne occupe la case (5, 5).
 const at = (x, y, w=1, h=1) => ({ x, y, w, h });

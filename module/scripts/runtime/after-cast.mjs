@@ -1,5 +1,5 @@
 /**
- * After casting one's own spell (content key `afterCast`, core/after-cast.mjs; Arcana Unleashed lot 3, family F1). On the active
+ * After casting one's own spell (content key `afterCast`, core/spells/after-cast.mjs; Arcana Unleashed lot 3, family F1). On the active
  * GM, at the usage message of a spell: each item of the caster that carries a matching rule either regains one expended use, or
  * offers its activity to the caster's owner ("No" first) — or plays it without asking (`ask: false`) — on the caster, on one of
  * the spell's targets, or on a creature the caster sees within the activity's range. `scaling: "slot"` uses it at the slot's level,
@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../core/after-cast.mjs";
+import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../core/spells/after-cast.mjs";
 import { castOf, afterCastCandidates } from "../adapter/after-cast.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";

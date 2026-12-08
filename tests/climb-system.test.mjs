@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { climbSystemOn, setClimbSystemState, whileClimbSystem } from "../module/scripts/core/climb-system.mjs";
-import { SETTINGS_TABS } from "../module/scripts/core/settings-layout.mjs";
-import { FEATURE_LEVELS } from "../module/scripts/core/levels.mjs";
+import { climbSystemOn, setClimbSystemState, whileClimbSystem } from "../module/scripts/core/movement/climb-system.mjs";
+import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
+import { FEATURE_LEVELS } from "../module/scripts/core/engine/levels.mjs";
 
 describe("§224 : interrupteur du système d'escalade et de chute", () => {
   afterEach(() => setClimbSystemState(true));

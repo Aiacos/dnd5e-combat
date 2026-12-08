@@ -11,28 +11,28 @@ import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
 import { basicActionData } from "../../adapter/basics.mjs";
 import { scrollSpellOf } from "../../adapter/scrolls.mjs";
-import { localizeEffectNames } from "../../core/localize.mjs";
-import { DDB_IMPORTER, importerErrors, importerOf } from "../../core/importer.mjs";
+import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
+import { DDB_IMPORTER, importerErrors, importerOf } from "../../core/diagnostic/importer.mjs";
 import { referenceReader, retranslationOf, applyRetranslation } from "../../adapter/retranslate.mjs";
 import { contentOf } from "../../adapter/content.mjs";
 import { dataFixPlanOf, applyDataFixes } from "../../adapter/data-fixes.mjs";
-import { sourceKind } from "../../core/item-sources.mjs";
-import { withDataFixes } from "../../core/data-fixes.mjs";
+import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
+import { withDataFixes } from "../../core/content/data-fixes.mjs";
 import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/antimagic.mjs";
 import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment }
-  from "../../core/phb-update.mjs";
-import { spellDuplicates } from "../../core/spell-duplicates.mjs";
-import { missingModifications, modifyOrigin } from "../../core/modify-item.mjs";
-import { summonGaps } from "../../core/summon-permissions.mjs";
+  from "../../core/diagnostic/phb-update.mjs";
+import { spellDuplicates } from "../../core/diagnostic/spell-duplicates.mjs";
+import { missingModifications, modifyOrigin } from "../../core/diagnostic/modify-item.mjs";
+import { summonGaps } from "../../core/summons/summon-permissions.mjs";
 import { summonFacts } from "../../adapter/summon-permissions.mjs";
-import { brokenSourceLinks } from "../../core/source-links.mjs";
-import { invalidEffectIds, hasInvalidEffects } from "../../core/invalid-effects.mjs";
-import { unknownStatusEffects } from "../../core/statuses.mjs";
+import { brokenSourceLinks } from "../../core/diagnostic/source-links.mjs";
+import { invalidEffectIds, hasInvalidEffects } from "../../core/diagnostic/invalid-effects.mjs";
+import { unknownStatusEffects } from "../../core/effects/statuses.mjs";
 import { isKnownStatus, actorEffectHolders } from "../../adapter/statuses.mjs";
 
 /**
  * §202 : les effets d'une référence du compendium, prêts à recopier — un effet au nom d'origine (anglais) de l'objet prend le nom
- * traduit de la référence, pour une traduction qui ne traduit pas les noms d'effets (core/localize.mjs).
+ * traduit de la référence, pour une traduction qui ne traduit pas les noms d'effets (core/diagnostic/localize.mjs).
  */
 const effectsOf = (reference, effects=reference.effects) =>
   localizeEffectNames(effects.map(e => (e.toObject ? e.toObject() : e)), reference.flags?.babele?.originalName ?? null, reference.name);
@@ -463,7 +463,7 @@ const IMPORTERS = new Map();
  * Un autre module déclare son importeur d'objets : le diagnostic liste ceux de ses objets dont la règle cite un id que l'objet n'a
  * pas, et les remplace par l'objet officiel comme pour DDB Importer (même id, état de la fiche et flags de l'importeur gardés ;
  * pas de verrou). Une seconde déclaration du même `id` par le même appelant remplace la première.
- * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  voir core/importer.mjs, `importerErrors`
+ * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  voir core/diagnostic/importer.mjs, `importerErrors`
  * @returns {string}  l'id de sa vérification
  */
 export function registerImporter(def) {
@@ -691,7 +691,7 @@ const creatures = {
  * du monde qui en viennent et dont des textes sont restés dans la langue d'origine — importés avant l'installation d'une traduction,
  * ou par un client dans une autre langue, ou par un joueur sans droit de parcourir les fichiers (Babele ne traduit rien pour lui).
  * Babele garde sur chaque document traduit ses valeurs d'origine (`flags.babele.originalPayload`) : un champ n'est repris que s'il
- * vaut encore exactement l'original — un texte modifié à la main ne bouge pas (core/localize.mjs) ; les identifiants, les ids
+ * vaut encore exactement l'original — un texte modifié à la main ne bouge pas (core/diagnostic/localize.mjs) ; les identifiants, les ids
  * d'activités et d'effets ne changent jamais (l'automatisation suit), un identifiant tiré du nom est figé. Les noms des tokens déjà posés
  * ne changent pas (ils ne sont pas dans la sauvegarde) ; ceux posés ensuite prennent le nom du token prototype.
  */
@@ -721,7 +721,7 @@ const retranslate = {
 /* -------------------------------------------- */
 
 /**
- * O1 (§335) : les objets premium dont la donnée contredit la règle et que le moteur sait corriger (`dataFixes`, core/data-fixes.mjs) —
+ * O1 (§335) : les objets premium dont la donnée contredit la règle et que le moteur sait corriger (`dataFixes`, core/content/data-fixes.mjs) —
  * ce que le MJ actif fait à la création (runtime/data-fixes.mjs) pour ce qui existait déjà. Seuls les champs du plan changent ; une
  * valeur modifiée à la main (différente de l'origine déclarée) ne bouge pas.
  */
@@ -924,7 +924,7 @@ const phb3Items = {
 /* -------------------------------------------- */
 
 /**
- * Les sorts en double d'une fiche (core/spell-duplicates.mjs) : un module de préparation des sorts qui reconnaît un sort par l'uuid de
+ * Les sorts en double d'une fiche (core/diagnostic/spell-duplicates.mjs) : un module de préparation des sorts qui reconnaît un sort par l'uuid de
  * son compendium d'origine ajoute une seconde copie d'un sort venu d'un autre compendium (SRD contre Manuel). Le sort gardé : celui du
  * Manuel des joueurs (les listes de sorts de classe du Manuel citent ses sorts), sinon du SRD 5.2. Une tâche par fiche.
  */
@@ -1002,7 +1002,7 @@ const spellDuplicatesCheck = {
 /**
  * §453 : la progression « ModifyItem » de dnd5e 6.1 pose un enchantement de l'aptitude sur un autre objet de la fiche, seulement quand
  * elle s'applique et seulement sur les objets déjà là (dnd5e.mjs `ModifyItemAdvancement#apply`). Un sort appris après, ou une aptitude
- * remplacée par sa version du Manuel 3.0.0 (`phb3-items`), reste sans enchantement (core/modify-item.mjs). La réparation le pose comme
+ * remplacée par sa version du Manuel 3.0.0 (`phb3-items`), reste sans enchantement (core/diagnostic/modify-item.mjs). La réparation le pose comme
  * dnd5e : copie de l'effet de l'aptitude, `transfer`, marques `advancementOrigin` / `sourceId`, origine = l'aptitude (dnd5e crée alors
  * ses riders à la création de l'effet, `_onCreateOperation` → `collectRiders`), et l'inscrit dans `value.modified` de la progression,
  * riders compris, pour qu'une redescente de niveau le retire.
@@ -1096,7 +1096,7 @@ const modifyItemCheck = {
 /* -------------------------------------------- */
 
 /**
- * Read-only: what stops the players from summoning (core/summon-permissions.mjs). Settings and role permissions are not documents:
+ * Read-only: what stops the players from summoning (core/summons/summon-permissions.mjs). Settings and role permissions are not documents:
  * nothing to back up, so the tasks are only reported — the fix is the GM's (load window, ui/summon-permissions.mjs, or Foundry's
  * own configuration).
  */
@@ -1116,7 +1116,7 @@ const summonPermissions = {
 /* -------------------------------------------- */
 
 /**
- * `_stats.compendiumSource` / `duplicateSource` values Foundry refuses (core/source-links.mjs). Read from the SOURCE (`_source`): an
+ * `_stats.compendiumSource` / `duplicateSource` values Foundry refuses (core/diagnostic/source-links.mjs). Read from the SOURCE (`_source`): an
  * item Foundry could not load because of such a value is not in `actor.items` (common/abstract/embedded-collection.mjs:204,
  * `invalidDocumentIds`), yet it is in the database and in every copy. The repair sets the link to null; Foundry accepts the update
  * of an invalid embedded document (client/data/client-backend.mjs:228, `get(id, { invalid: true })`).
@@ -1171,7 +1171,7 @@ const sourceLinks = {
 
 /**
  * Effects on creatures that carry a status nobody declares any more (a module switched off, a pack removed, a deleted custom
- * condition — core/statuses.mjs). Such an effect is an ordinary ActiveEffect: it stays, but the token HUD no longer removes it and
+ * condition — core/effects/statuses.mjs). Such an effect is an ordinary ActiveEffect: it stays, but the token HUD no longer removes it and
  * what the status did has stopped. Nothing is preselected: the status may come back with its module. The repair deletes the effect.
  */
 const unknownStatuses = {

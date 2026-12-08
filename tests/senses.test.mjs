@@ -1,13 +1,13 @@
 /**
- * Bloc générique `sense` (core/senses.mjs) : un sens déclaré par du contenu — il localise une créature sans la voir, ou compte
+ * Bloc générique `sense` (core/vision/senses.mjs) : un sens déclaré par du contenu — il localise une créature sans la voir, ou compte
  * comme une vue — et `wardsDetection`, ce qui en protège. Règle pure : portée, murs, cible détectée ou non, protection.
  */
 import { describe, it, expect } from "vitest";
 import { senseVerdict, bestVerdict, wardedAgainst, sensesIn, SENSE_VERDICTS, detectsTarget, mutedSenses, hidesIdentity, pinpoints, drawsSensed,
   onlyLocated }
-  from "../module/scripts/core/senses.mjs";
+  from "../module/scripts/core/vision/senses.mjs";
 import { validateEntry } from "../module/scripts/core/content/entry.mjs";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 const near = { distance: 20, walled: false, matches: true, wards: [] };
 

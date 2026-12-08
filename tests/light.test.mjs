@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { areaLightRadii, tokenLightChanges, dispelledBy, sensesThrough, devilsSightSees, senseReaches, DEVILS_SIGHT, CORE_JUDGED, WORKS_BLIND, senseless, countsAsSight, LOCATING } from "../module/scripts/core/light.mjs";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { areaLightRadii, tokenLightChanges, dispelledBy, sensesThrough, devilsSightSees, senseReaches, DEVILS_SIGHT, CORE_JUDGED, WORKS_BLIND, senseless, countsAsSight, LOCATING } from "../module/scripts/core/vision/light.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 
 describe("lumière des zones", () => {
   it("des ténèbres prennent le rayon de la zone, en source négative", () => {

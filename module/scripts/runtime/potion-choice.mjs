@@ -6,7 +6,7 @@
  *   suprême (§233) : la carte montre la valeur rendue, Dice So Nice n'a aucun dé à animer.
  *
  * Le choix : passé par l'appelant (`usageConfig["dnd5e-combat"].potionMode`, la Combat UI et le menu « Faire boire »), sinon demandé ici
- * quand l'action et l'action Bonus sont libres toutes les deux (core/potion-choice.mjs) ; hors combat, soin maximal sans question.
+ * quand l'action et l'action Bonus sont libres toutes les deux (core/items/potion-choice.mjs) ; hors combat, soin maximal sans question.
  * Le coût passe par la clé `cost` que la légalité et le budget lisent déjà (le Sort accéléré fait l'inverse) : inscrit avant
  * registerTurn. Seules les potions dont le soin coûte une action Bonus (donnée 2024) sont concernées (`offersPotionChoice`).
  *
@@ -15,8 +15,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { relaunchUse } from "./relaunch.mjs";
-import { potionChoice, chosenPotionMode, costForPotionMode } from "../core/potion-choice.mjs";
-import { maximizeDice } from "../core/max-dice.mjs";
+import { potionChoice, chosenPotionMode, costForPotionMode } from "../core/items/potion-choice.mjs";
+import { maximizeDice } from "../core/health/max-dice.mjs";
 import { offersPotionChoice, healingFormulaOf } from "../adapter/potions.mjs";
 import { combatantFor, readBudget, usageTokenOf } from "../adapter/turn.mjs";
 import { timedWait } from "../adapter/dialogs.mjs";

@@ -1,7 +1,7 @@
 /** M7 (SPEC §18.11) : auras de monstre qui agissent — lecture du texte anglais d'origine, et qui est atteint. */
 import { describe, it, expect } from "vitest";
-import { readEmanationText, emanationTargets } from "../module/scripts/core/emanation.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { readEmanationText, emanationTargets } from "../module/scripts/core/monsters/emanation.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 

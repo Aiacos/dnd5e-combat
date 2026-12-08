@@ -11,7 +11,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { stormOf, cloudOf, cloudCircle, dressCloud, placeBolt, isBoltRegion } from "../adapter/storm.mjs";
-import { clampToCircle } from "../core/storm.mjs";
+import { clampToCircle } from "../core/spells/storm.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { relaunchUse } from "./relaunch.mjs";

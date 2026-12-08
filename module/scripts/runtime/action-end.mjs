@@ -11,8 +11,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
-import { checkUse, spendUse } from "../core/turn.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
+import { checkUse, spendUse } from "../core/turn/turn.mjs";
 import { actionEndingsOf } from "../adapter/action-end.mjs";
 import { resaveAgainst } from "../adapter/areas.mjs";
 import { tokenOf } from "../adapter/facts.mjs";

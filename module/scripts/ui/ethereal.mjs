@@ -12,7 +12,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { theaterActive } from "../runtime/theater-state.mjs";
 import { isEthereal } from "../adapter/plane.mjs";
-import { etherealLight } from "../core/plane.mjs";
+import { etherealLight } from "../core/vision/plane.mjs";
 
 const GHOST_ALPHA = 0.45;
 
@@ -45,7 +45,7 @@ function onRefresh(token) {
 }
 
 /**
- * Un token Éthéré n'éclaire pas (core/plane.mjs `etherealLight`) : ses rayons préparés sont mis à zéro en mémoire, sur chaque
+ * Un token Éthéré n'éclaire pas (core/vision/plane.mjs `etherealLight`) : ses rayons préparés sont mis à zéro en mémoire, sur chaque
  * client, et sa source de lumière refaite — rien n'est écrit, la torche reste sur la fiche et se rallume au retour. La préparation
  * des données du token remet ses rayons à chaque mise à jour : on repasse ici à chaque rafraîchissement du token.
  */

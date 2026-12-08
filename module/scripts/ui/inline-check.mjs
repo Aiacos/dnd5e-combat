@@ -14,7 +14,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { INLINE_CHECK_SETTING, INLINE_HOOKS, inlineRequestOf, windowValuesOf } from "../core/inline-check.mjs";
+import { INLINE_CHECK_SETTING, INLINE_HOOKS, inlineRequestOf, windowValuesOf } from "../core/rolls/inline-check.mjs";
 import { inlineLinkOf } from "../adapter/inline-check.mjs";
 import { requestOwnRoll } from "../runtime/group-roll.mjs";
 import { route } from "../runtime/router.mjs";

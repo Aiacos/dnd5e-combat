@@ -1,5 +1,5 @@
 /**
- * §323, lot K2 de la repasse des créatures : la mort que le texte d'une capacité de monstre promet (`core/monster-text.mjs`,
+ * §323, lot K2 de la repasse des créatures : la mort que le texte d'une capacité de monstre promet (`core/monsters/monster-text.mjs`,
  * `monsterDeaths`). Arène des sorts : le Lanceur (PNJ) reçoit des capacités prêtées depuis les fiches du Monster Manual et de Ravenloft ;
  * le Héros (un personnage) et la Cible (999 PV).
  *  - Poing putréfié (Momie) : un personnage réduit à 0 PV par le coup meurt (Mort, pas Inconscient) ;

@@ -13,7 +13,7 @@
  * `sidebarButton`), comme le bouton « Ouvrir les réglages » de chaque module dans la liste de Foundry.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow, isSuiteTitle, shortTitle, orderModules, groupSettings, subState } from "../core/settings-layout.mjs";
+import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow, isSuiteTitle, shortTitle, orderModules, groupSettings, subState } from "../core/support/settings-layout.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { openWelcome } from "./welcome.mjs";

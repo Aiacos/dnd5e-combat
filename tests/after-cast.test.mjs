@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, startsCast, scalingFor, healBonusRoll, rolledActivity, SPELL_SCHOOLS } from "../module/scripts/core/after-cast.mjs";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, startsCast, scalingFor, healBonusRoll, rolledActivity, SPELL_SCHOOLS } from "../module/scripts/core/spells/after-cast.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 const ACT = "fnMTCyaHQHia4qsV";
 /** A cast as the adapter describes it: a 2nd-level Abjuration spell, one action, with a slot, on the caster's turn. */

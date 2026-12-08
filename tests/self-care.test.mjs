@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { ownConditionsRule, pickOwnCondition, initiativeRegain } from "../module/scripts/core/self-care.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { ownConditionsRule, pickOwnCondition, initiativeRegain } from "../module/scripts/core/effects/self-care.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const v = entry => validateEntry(entry, { facts: {} });
 
@@ -61,7 +61,7 @@ describe("regainOnInitiative `{ items, activity }` — Métabolisme surnaturel (
     expect(initiativeRegain(rule, { items: {}, usesLeft: 1 })).toBe(null);
   });
   it("le schéma et l'entrée", async () => {
-    const { validateEntry } = await import("../module/scripts/core/content.mjs");
+    const { validateEntry } = await import("../module/scripts/core/content/content.mjs");
     const { CONTENT } = await import("../module/scripts/content/index.mjs");
     expect(validateEntry(CONTENT["uncanny-metabolism"])).toEqual([]);
     expect(CONTENT["uncanny-metabolism"].regainOnInitiative).toEqual(rule);

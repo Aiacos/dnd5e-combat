@@ -1,10 +1,10 @@
 /**
  * Se libérer par un test (SPEC §16.54) : les effets d'Entravé d'un acteur dont l'item d'origine écrit le test d'évasion
- * dans son texte (core/escape.mjs). Le DD se calcule sur la créature qui a posé l'entrave (`@attributes.spell.dc` du
+ * dans son texte (core/effects/escape.mjs). Le DD se calcule sur la créature qui a posé l'entrave (`@attributes.spell.dc` du
  * lanceur, `@abilities.str.dc` ou `@skills.ath.passive` du monstre), par `simplifyBonus` de dnd5e comme les auras.
  */
 
-import { parseEscapeCheck, declaredEscapeCheck, escapableStatuses } from "../core/escape.mjs";
+import { parseEscapeCheck, declaredEscapeCheck, escapableStatuses } from "../core/effects/escape.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { englishDescription } from "./multiattack.mjs";

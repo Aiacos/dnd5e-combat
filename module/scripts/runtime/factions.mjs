@@ -1,7 +1,7 @@
 /**
  * §181 : les factions au jeu — réglages, table du cœur tenue à jour, disposition déduite, rancunes, API.
  *
- * - La table du cœur (`core/factions.mjs`) est rechargée au chargement du canevas, au changement du réglage et quand les rancunes
+ * - La table du cœur (`core/table/factions.mjs`) est rechargée au chargement du canevas, au changement du réglage et quand les rancunes
  *   de la scène affichée changent ; hook `dnd5e-combat.factionsChanged` ensuite (les auras se recalculent).
  * - **Disposition déduite** (MJ actif) : seule une relation **explicite** d'une faction avec les PJ (`party`) pose la disposition de
  *   ses tokens (hostile → Hostile, neutre → Neutre, alliée → Amical), à la création du token, à l'affectation et au changement de
@@ -14,7 +14,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
-import { pairKey, normalizeFactions, suggestedRelations, dispositionFor, factionRelation, RELATIONS } from "../core/factions.mjs";
+import { pairKey, normalizeFactions, suggestedRelations, dispositionFor, factionRelation, RELATIONS } from "../core/table/factions.mjs";
 import {
   FACTIONS_SETTING, RULES_SETTING, NONE, PARTY, defaultFactions, refreshFactionTable, factionSettings, factionOf, sideOf,
   relationBetween, factionName, explicitFaction

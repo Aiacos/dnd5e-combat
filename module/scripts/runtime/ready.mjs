@@ -15,7 +15,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { READY_TRIGGERS, readyPlanOf, readyTriggered } from "../core/ready.mjs";
+import { READY_TRIGGERS, readyPlanOf, readyTriggered } from "../core/turn/ready.mjs";
 import { readyOptionsOf, slotsFor, spendSlot, holdSpell } from "../adapter/ready.mjs";
 import { basicActionOf } from "../adapter/basics.mjs";
 import { combatantFor, readBudget, writeBudget, distanceBetween } from "../adapter/turn.mjs";
@@ -25,7 +25,7 @@ import { areEnemies } from "../adapter/factions.mjs";
 import { canSee } from "../adapter/vision.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
-import { current } from "../core/action.mjs";
+import { current } from "../core/engine/action.mjs";
 import { releaseReady } from "./reactions.mjs";
 import { route } from "./router.mjs";
 import { esc, log, loc, notice, say, sleep } from "./shared.mjs";

@@ -1,6 +1,6 @@
 /**
  * §322, lot K1 de la repasse des créatures : la fin des états d'une capacité de monstre, lue dans son texte anglais d'origine
- * (`core/monster-text.mjs`). Arène des sorts : le Lanceur (PNJ) reçoit des capacités prêtées depuis les fiches du Monster Manual, contre
+ * (`core/monsters/monster-text.mjs`). Arène des sorts : le Lanceur (PNJ) reçoit des capacités prêtées depuis les fiches du Monster Manual, contre
  * l'« Ennemi au contact ».
  *  - Spores pacificatrices (Myconide adulte) : Étourdi, sauvegarde rejouée à la fin de chacun de ses tours ; réussie, l'état tombe ;
  *  - Regard soporifique (Chacal-garou) : Inconscient, tombe dès que la cible subit des dégâts ;

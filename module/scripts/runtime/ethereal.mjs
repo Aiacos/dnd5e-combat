@@ -6,8 +6,8 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { isEthereal, perceivesPlane } from "../adapter/plane.mjs";
-import { etherealStepCost, nearestFreeCell, shuntDamage, etherealPlaneOn, setEtherealPlaneState } from "../core/plane.mjs";
-import { placementOf } from "../core/altitude.mjs";
+import { etherealStepCost, nearestFreeCell, shuntDamage, etherealPlaneOn, setEtherealPlaneState } from "../core/vision/plane.mjs";
+import { placementOf } from "../core/movement/altitude.mjs";
 import { cellOf } from "../adapter/movement.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";
 import { readUnitFactors, lengthIn } from "../adapter/units.mjs";

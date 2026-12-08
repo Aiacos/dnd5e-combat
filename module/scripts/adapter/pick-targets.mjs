@@ -15,7 +15,7 @@ import { areEnemies } from "./factions.mjs";
 import { excludedByRule } from "./eligibility.mjs";
 import { levelHidden } from "./level-gate.mjs";
 import { originItemOf } from "./facts.mjs";
-import { picksFor, withinCenters } from "../core/pick-after.mjs";
+import { picksFor, withinCenters } from "../core/areas/pick-after.mjs";
 
 /** En sang : à la moitié de ses PV maximum ou moins (et pas à 0 : Survivance ne relève personne). */
 const isBloodied = actor => { const hp = actor?.system?.attributes?.hp ?? {}; const max = hp.effectiveMax ?? hp.max ?? 0;

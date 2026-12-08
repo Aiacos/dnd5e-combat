@@ -1,12 +1,12 @@
 /**
- * §182 : le cône de vision d'un observateur, lu dans Foundry (`core/cone.mjs`). S'applique à une créature **du MJ** (ni PJ ni
+ * §182 : le cône de vision d'un observateur, lu dans Foundry (`core/vision/cone.mjs`). S'applique à une créature **du MJ** (ni PJ ni
  * possédée par un joueur), **hors d'un combat commencé** où elle figure, quand le réglage de monde `visionCones` est allumé.
  * Angle : flag du token `flags.dnd5e-combat.coneAngle` > réglage `coneAngles` par type > défaut ; un `sight.angle` de token plus
  * étroit l'emporte. Vision aveugle, perception des vibrations et vision véritable : 360° dans leur portée.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { parseConeAngles, coneAngleFor, inCone, formatConeAngles } from "../core/cone.mjs";
+import { parseConeAngles, coneAngleFor, inCone, formatConeAngles } from "../core/vision/cone.mjs";
 import { committedPosition, tokenCenter } from "./turn.mjs";
 import { settingOr } from "./settings.mjs";
 

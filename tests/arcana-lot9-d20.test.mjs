@@ -3,14 +3,14 @@
  * Erupting Spellpower, Detonate, Potion of Tirelessness. The bricks they extend, each with its non-regression case. Synthetic data.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { minThree, weaponStyle, spellSurge, surgeOffered, validateGreatWeaponFighting } from "../module/scripts/core/surge.mjs";
-import { burstCaught, burstSaveModes } from "../module/scripts/core/burst.mjs";
-import { rollBonusAnswers } from "../module/scripts/core/reroll.mjs";
-import { MOMENTS, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS } from "../module/scripts/core/triggers.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { minThree, weaponStyle, spellSurge, surgeOffered, validateGreatWeaponFighting } from "../module/scripts/core/damage/surge.mjs";
+import { burstCaught, burstSaveModes } from "../module/scripts/core/areas/burst.mjs";
+import { rollBonusAnswers } from "../module/scripts/core/rolls/reroll.mjs";
+import { MOMENTS, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS } from "../module/scripts/core/engine/triggers.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 const facts = Object.fromEntries(["activity.id", "activity.isSpell", "activity.school", "source.nearSelf", "self.seesSource", "self.familiarNear",
   "target.nearSelf", "target.isSelf", "self.hasEffect", "target.hasEffect"].map(k => [k, true]));

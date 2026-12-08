@@ -48,7 +48,7 @@ engine:
 
 ```js
 Hooks.once("dnd5e-combat.registerContent", register => register("my-module", {
-  "my-identifier": { /* keys documented at the top of module/scripts/core/content.mjs */ }
+  "my-identifier": { /* keys documented at the top of module/scripts/core/content/content.mjs */ }
 }));
 ```
 
@@ -62,7 +62,7 @@ registered; `unregister(source)` removes the table and its sources.
 For tools that build rules without code, `api.content.recipes` describes the common building blocks (bonus damage,
 advantage, condition on a hit or a failed save, push/pull, repeated save, lasting zone, aura, reaction, teleport,
 summon…) as typed form fields, and `api.content.recipes.build(recipes, { identifier })` turns them into an entry
-(`module/scripts/core/recipes.mjs`). [DAS · Homebrew](https://github.com/Darshyne/darsh-homebrew) uses it.
+(`module/scripts/core/content/recipes.mjs`). [DAS · Homebrew](https://github.com/Darshyne/darsh-homebrew) uses it.
 
 ## Automation levels
 

@@ -11,7 +11,7 @@
  *  - an `attack` activity of the spell itself (a conversion from text): its `hit` declarations hold as for any item.
  *
  * Data fixes (Core#63), for the official premium module `dnd-tashas-cauldron` (read on 4.0.0, checked again on 4.1.1): values of
- * its items and spells that differ from the book, corrected by identifier (`dataFixes`, core/data-fixes.mjs). Every fix names the
+ * its items and spells that differ from the book, corrected by identifier (`dataFixes`, core/content/data-fixes.mjs). Every fix names the
  * value it expects to find (`from`): an item of the same identifier from another book, or one edited by hand, is left as it is.
  * Activity ids read in the packs `tcoe-magic-items` and `tcoe-character-options` of the module.
  */

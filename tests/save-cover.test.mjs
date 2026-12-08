@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dexSaveTakesCover, coverSaveBonus } from "../module/scripts/core/save-cover.mjs";
+import { dexSaveTakesCover, coverSaveBonus } from "../module/scripts/core/attack/save-cover.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("l'abri et les jets de sauvegarde de Dextérité (issue #183)", () => {
   it("une sauvegarde de Dextérité qui vise sa cible reçoit le bonus ; une autre caractéristique, non", () => {

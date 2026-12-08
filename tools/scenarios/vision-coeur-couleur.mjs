@@ -1,6 +1,6 @@
 /**
  * Issue #318 (Aiacos): Truesight (or Devil's Sight) shorter than Darkvision. The token keeps dnd5e's `darkvision` vision mode, grey for
- * its whole radius; the Core now keeps in colour the inner disc where the shorter colour sense reaches (core/light.mjs `colourCore`,
+ * its whole radius; the Core now keeps in colour the inner disc where the shorter colour sense reaches (core/vision/light.mjs `colourCore`,
  * the darkvision background shader of ui/perception.mjs). A temporary dark scene of red / green / blue stripes, made the active scene
  * so the player client shows it, and three NPCs owned by « claude player »: A (left), B (50 ft to its right, so B's 40 ft disc
  * covers the right edge of A's colour disc), C (far right, for Devil's Sight). Colour is read on screen (widest gap between the colour

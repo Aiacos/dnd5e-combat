@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { grantInMemoryModes, DEVILS_SIGHT_MODE, HEARING_MODE, SENSE_MODE } from "../module/scripts/core/light.mjs";
+import { grantInMemoryModes, DEVILS_SIGHT_MODE, HEARING_MODE, SENSE_MODE } from "../module/scripts/core/vision/light.mjs";
 
 /**
  * Issue #42, suite (Archibald, 0.281.0) : depuis l'EXTÉRIEUR des Ténèbres, l'occultiste à Vision du diable ne voyait que le contour de l'ouïe

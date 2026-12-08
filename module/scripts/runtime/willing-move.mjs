@@ -3,7 +3,7 @@
  * the effect (`via: "effect"`, `distance`) counts the willing distance on the effect itself (`flags.dnd5e-combat.willingMove`,
  * cumulated over the effect's life, in the declaration's unit); once the distance is reached, the bearer takes the declaration's
  * damage (`damage`, `to: "bearer"`: an activity of the item, or a formula read on the item's roll data — `@scaling` is the cantrip's
- * step) and the effect ends (`remove`). Pushed, pulled, carried, dragged or teleported: nothing (core/willing-move.mjs).
+ * step) and the effect ends (`remove`). Pushed, pulled, carried, dragged or teleported: nothing (core/movement/willing-move.mjs).
  *
  * Active GM only, one queue per creature (the same as its turn's triggers: runtime/triggers.mjs).
  * Feedback: a floating text and a sound for every client (`notice`, action `willingMove`), the damage card, and the hook
@@ -13,8 +13,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { stepsOf, spareBearer } from "../core/triggers.mjs";
-import { WILLING_MOVE_MOMENT, accrueWillingMove } from "../core/willing-move.mjs";
+import { stepsOf, spareBearer } from "../core/engine/triggers.mjs";
+import { WILLING_MOVE_MOMENT, accrueWillingMove } from "../core/movement/willing-move.mjs";
 import { willingMoveOf, recordedWillingMove } from "../adapter/willing-move.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { inflict } from "../adapter/retaliation.mjs";

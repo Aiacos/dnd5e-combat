@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, COVER } from "../module/scripts/core/cover.mjs";
+import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, COVER } from "../module/scripts/core/attack/cover.mjs";
 
 // Cases de 100 px. Attaquant en (0,0), cible deux cases à droite.
 const cell = (i, j, w=1, h=1) => ({ x: j * 100, y: i * 100, width: w * 100, height: h * 100 });
@@ -79,7 +79,7 @@ describe("abri (règle du DMG, 2024)", () => {
   });
 });
 
-import { bodyGivesCover } from "../module/scripts/core/cover.mjs";
+import { bodyGivesCover } from "../module/scripts/core/attack/cover.mjs";
 
 describe("un mort interposé", () => {
   it("ne couvre que s'il est Grand ou plus", () => {
@@ -119,7 +119,7 @@ describe("a Prone creature in between (§626, house rule)", () => {
   });
 });
 
-import { pullBack } from "../module/scripts/core/cover.mjs";
+import { pullBack } from "../module/scripts/core/attack/cover.mjs";
 
 /** Le point où [a, b] coupe le segment [p, q], ou null. */
 function intersection(a, b, p, q) {
@@ -180,7 +180,7 @@ describe("§468 : une grille (barreaux, herse) n'est pas un abri total", () => {
   });
 });
 
-import { grateOf, GRATE_MODES } from "../module/scripts/core/cover.mjs";
+import { grateOf, GRATE_MODES } from "../module/scripts/core/attack/cover.mjs";
 
 describe("§476 : murs grilles d'office (réglage de monde) et choix du mur", () => {
   it("trois choix, « auto » d'abord", () => {
@@ -212,7 +212,7 @@ describe("§476 : murs grilles d'office (réglage de monde) et choix du mur", ()
   });
 });
 
-import { windowOpen, forcedCover } from "../module/scripts/core/cover.mjs";
+import { windowOpen, forcedCover } from "../module/scripts/core/attack/cover.mjs";
 
 describe("§518 : fenêtres (Discord, SpitFire) — ouvertes pour qui voit au travers ; attaque forcée malgré un abri total", () => {
   it("une fenêtre dont l'attaquant atteint le seuil de vue est ouverte", () => {

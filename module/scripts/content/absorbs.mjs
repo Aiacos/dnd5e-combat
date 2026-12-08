@@ -1,5 +1,5 @@
 /**
- * Réserves qui absorbent les dégâts (SPEC §16.11, clé `absorb` de core/content.mjs), par identifiant dnd5e.
+ * Réserves qui absorbent les dégâts (SPEC §16.11, clé `absorb` de core/content/content.mjs), par identifiant dnd5e.
  * Identifiants vérifiés dans l'extraction du PHB 2.2.0 (work/phb-en).
  */
 

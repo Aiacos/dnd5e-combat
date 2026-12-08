@@ -10,9 +10,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
-import { formRefusal, formMustEnd, knownFormsMax, moonLevelsFormula, moonSpellLists } from "../core/wildshape.mjs";
-import { expiryTime } from "../core/area.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
+import { formRefusal, formMustEnd, knownFormsMax, moonLevelsFormula, moonSpellLists } from "../core/characters/wildshape.mjs";
+import { expiryTime } from "../core/areas/area.mjs";
 import { readTimeFactors } from "./areas.mjs";
 import { evalRuleFormula } from "./projectiles.mjs";
 import { logQuiet, quietOr } from "../quiet.mjs";

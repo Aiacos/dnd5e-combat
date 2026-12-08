@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 
 describe("Glyphe de protection (SRD 5.2) : la rune explosive reçoit sa Sphère de 6 m", () => {
   const fixes = CONTENT["glyph-of-warding"].dataFixes;

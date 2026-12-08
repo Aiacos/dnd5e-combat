@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { typingIn } from "../module/scripts/core/typing.mjs";
+import { typingIn } from "../module/scripts/core/support/typing.mjs";
 
 describe("typingIn — la cible d'une touche est-elle un champ de saisie", () => {
   it("l'éditeur du chat (contenu éditable), une zone de texte, une liste, un champ de texte : oui", () => {

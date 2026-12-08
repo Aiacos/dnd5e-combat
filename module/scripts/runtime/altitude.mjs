@@ -4,7 +4,7 @@
  * token, sinon la base de son niveau (adapter/altitude.mjs).
  *
  *  - Chaque déplacement (glisser, clavier, clic au sol, champ d'élévation du HUD) est aligné AVANT de partir : ses points
- *    reçoivent l'élévation de leur mode (`alignPath`, core/altitude.mjs). `preMoveToken` est synchrone et ses points de
+ *    reçoivent l'élévation de leur mode (`alignPath`, core/movement/altitude.mjs). `preMoveToken` est synchrone et ses points de
  *    passage sont figés (client/documents/token.mjs:1976-1990) : un chemin à corriger est refusé puis relancé corrigé,
  *    comme les attaques d'opportunité le font déjà (runtime/actions.mjs). Au sol, une marche de 5 ft au plus : plus haut
  *    il faut grimper (refusé), plus bas c'est une chute — le chemin s'arrête au-dessus du vide et dnd5e met la créature
@@ -22,8 +22,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { placementOf, alignPath, modeShift, coherentElevation, speedFor, flightChoice } from "../core/altitude.mjs";
-import { climbSystemOn } from "../core/climb-system.mjs";
+import { placementOf, alignPath, modeShift, coherentElevation, speedFor, flightChoice } from "../core/movement/altitude.mjs";
+import { climbSystemOn } from "../core/movement/climb-system.mjs";
 import { walkOptions, continuedFlags } from "../adapter/movement.mjs";
 import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effectiveMode, grantSpeedFor, revokeSpeedsBut, grantedSpeedEffects, isAirborne, speedsOf } from "../adapter/altitude.mjs";
 import { pilotOf, isIntangible } from "../adapter/pilot.mjs";

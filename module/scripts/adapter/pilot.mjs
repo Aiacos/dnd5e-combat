@@ -11,11 +11,11 @@
  *    contenu, l'hostilité se juge d'après le lanceur.
  *
  * L'état de la commande du tour vit sur le combattant du LANCEUR (`flags["dnd5e-combat"].commands.<id du token>`),
- * écrit par le MJ actif ; un état d'un autre tour ne compte pas (core/pilot.mjs, `currentCommand`).
+ * écrit par le MJ actif ; un état d'un autre tour ne compte pas (core/summons/pilot.mjs, `currentCommand`).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { planCommand, currentCommand, canTranspose } from "../core/pilot.mjs";
+import { planCommand, currentCommand, canTranspose } from "../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "./content.mjs";
 import { combatantFor, isOwnTurn } from "./turn.mjs";
@@ -211,7 +211,7 @@ export function isPilotedCombatant(combatant) {
 
 /**
  * §38.2 : Troc du filou — depuis l'illusion ou depuis son lanceur, la paire qui peut échanger sa place maintenant : le lanceur porte un
- * item `transpose` qui vise l'item de l'invocation (identifiant), et la règle du tour le permet (core/pilot.mjs, `canTranspose`).
+ * item `transpose` qui vise l'item de l'invocation (identifiant), et la règle du tour le permet (core/summons/pilot.mjs, `canTranspose`).
  * `createdTurn` / `transposedTurn` : drapeaux de l'illusion (tour de sa création, tour du dernier échange). null sinon.
  * @param {TokenDocument} token  L'illusion, ou le lanceur.
  * @returns {{caster: TokenDocument, illusion: TokenDocument, pilot: object, turnKey: string|null}|null}

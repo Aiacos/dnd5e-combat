@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STATUS_REFERENCE, configOf, diffStatuses, isStatusId, mergeStatuses, normalizeStatus, placementOf, staticIdOf, unknownStatusEffects,
-  validateStatus } from "../module/scripts/core/statuses.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+  validateStatus } from "../module/scripts/core/effects/statuses.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const DND5E = new Set(["restrained", "prone", "poisoned", "coverHalf"]);
 const context = { reserved: id => DND5E.has(id), known: id => DND5E.has(id), effectKeys: ["noMovement", "halfMovement", "attackDisadvantage"] };

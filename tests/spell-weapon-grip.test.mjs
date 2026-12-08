@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spellWeaponGrip, allHeld, replacedSpellWeapon, somaticBlocked, wieldingHands } from "../module/scripts/core/hands.mjs";
+import { spellWeaponGrip, allHeld, replacedSpellWeapon, somaticBlocked, wieldingHands } from "../module/scripts/core/spells/hands.mjs";
 
 // §567: a spell weapon (Flame Blade, Produce Flame) needs a free hand — else the caster puts something away, or does not cast.
 const sword = { id: "sword", name: "Longsword", hands: 1, armament: true };

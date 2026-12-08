@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { HP_AUDIENCES, hpChangeSilent, hpFloatShown, isBarEdit } from "../module/scripts/core/float-text.mjs";
+import { HP_AUDIENCES, hpChangeSilent, hpFloatShown, isBarEdit } from "../module/scripts/core/table/float-text.mjs";
 import { hpByEngine, MODULE_ID } from "../module/scripts/constants.mjs";
 
 describe("floating hit point numbers: who sees them", () => {

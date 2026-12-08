@@ -5,13 +5,13 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { usageLimitIssues, lowestSlotLevel, effectRefs } from "../core/limits.mjs";
-import { resourceFeedback } from "../core/feedback.mjs";
+import { usageLimitIssues, lowestSlotLevel, effectRefs } from "../core/turn/limits.mjs";
+import { resourceFeedback } from "../core/table/feedback.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { carriesEffectFrom, comesFromItemEffect } from "./facts.mjs";
 import { combatantFor, movementOf, currentTurnKey, readBudget, writeBudget } from "./turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
-import { movementAllowance } from "../core/turn.mjs";
+import { movementAllowance } from "../core/turn/turn.mjs";
 import { lightOfActor } from "./effect-while.mjs";
 
 /**

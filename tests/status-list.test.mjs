@@ -1,9 +1,9 @@
 /**
- * Faits `target.hasStatus` et `source.hasStatus` : un état, ou l'un d'une liste — la forme que donne l'en-tête de core/triggers.mjs.
+ * Faits `target.hasStatus` et `source.hasStatus` : un état, ou l'un d'une liste — la forme que donne l'en-tête de core/engine/triggers.mjs.
  * Exemple générique : une morsure qui ne vaut que contre une créature Agrippée, Neutralisée ou Entravée.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("hasStatus : un état ou l'un d'une liste", () => {
   let factsFor;

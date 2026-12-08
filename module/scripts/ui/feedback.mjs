@@ -6,7 +6,7 @@
  *
  * Consommateur passif : le hook `dnd5e-combat.resolution` n'est publié que chez le MJ actif, qui
  * exécute le moteur ; ici chaque client lit la résolution sur le drapeau du message, qu'il reçoit
- * comme tout le monde, et n'écrit que ce qui a changé depuis l'état précédent (core/feedback.mjs).
+ * comme tout le monde, et n'écrit que ce qui a changé depuis l'état précédent (core/table/feedback.mjs).
  * Rien n'est décidé, rien n'est écrit dans le monde.
  *
  * §228 : le moteur dessine ses textes lui-même (un conteneur dans `canvas.interface`, animé par `CanvasAnimation` du cœur) au lieu du
@@ -17,10 +17,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { feedbackBetween } from "../core/feedback.mjs";
+import { feedbackBetween } from "../core/table/feedback.mjs";
 import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatLabel, floatFrame, floatDelays, checkKind, floatStyleOf, floatOffset,
   floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName, HP_AUDIENCES,
-  hpFloatShown, hpChangeSilent, isBarEdit } from "../core/float-text.mjs";
+  hpFloatShown, hpChangeSilent, isBarEdit } from "../core/table/float-text.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor, logQuiet } from "../runtime/shared.mjs";
 import { resourceChangesOf } from "../adapter/limits.mjs";
@@ -31,13 +31,13 @@ import { d20Mode } from "../adapter/messages.mjs";
 const seen = new Map();
 /** Un message qu'on n'a jamais vu passer : on n'en montre les faits que s'il est récent (pas un vieux message rejoué). */
 const FRESH_MS = 120000;
-/** Par token, l'heure (ms) où son prochain texte peut partir (core/float-text.mjs, `floatDelays`). */
+/** Par token, l'heure (ms) où son prochain texte peut partir (core/table/float-text.mjs, `floatDelays`). */
 const busyUntil = new Map();
 /** Le conteneur des textes, recréé avec le canevas. */
 let layer = null;
 
 /**
- * §400 : l'allure de chaque sorte vient du thème du monde (réglage `floatTheme`, importé en JSON depuis l'atelier ; core/float-text.mjs,
+ * §400 : l'allure de chaque sorte vient du thème du monde (réglage `floatTheme`, importé en JSON depuis l'atelier ; core/table/float-text.mjs,
  * `floatStyleOf`). Sans thème, celle d'avant : invite orange (Rebond !), refus rouge (Trop loin), fin d'effet bleue, ressource rendue verte,
  * dépensée orange, dégâts en plus rouges (§223), Inspiration héroïque dorée (§282), succès à un prix ambré (issue #32), tests (§292).
  */
@@ -69,7 +69,7 @@ function textOf(f) {
   switch ( f.kind ) {
     case "critical": return loc("Retour.Critique");
     case "miss": return loc("Retour.Rate");
-    case "hit": return null;   // §228 : « Touché » ou le jet seul (core/float-text.mjs, `floatLine`)
+    case "hit": return null;   // §228 : « Touché » ou le jet seul (core/table/float-text.mjs, `floatLine`)
     case "cover": return (f.degree === "total") ? loc("Retour.AbriTotal") : loc(`Abri.${f.degree}`);
     case "reaction": return f.name;
     case "saveSuccess": return f.text ?? loc("Retour.SauvegardeReussie");   // §400 : une sauvegarde de la fiche porte son libellé
@@ -214,7 +214,7 @@ function resultSound(name) {
 }
 
 /**
- * §400, lot 2 : l’hexagone de jet (façon BG3) — fond et bordure du thème, le pictogramme de dé au centre. `step(phase)` (core/float-text.mjs,
+ * §400, lot 2 : l’hexagone de jet (façon BG3) — fond et bordure du thème, le pictogramme de dé au centre. `step(phase)` (core/table/float-text.mjs,
  * `spinPhase`) : pendant le lancer, l’hexagone et le dé tournent ; à la révélation, le dé laisse la place au total, la bordure prend la
  * couleur de l’issue (`okColor` / `failColor`, gardée pour un jet neutre) et s’épaissit, et l’ensemble bat une fois.
  * @returns {Promise<{box: PIXI.Container, step: Function}>}

@@ -1,7 +1,7 @@
 // Which damage type a roll deals once chosen — Elemental Adept on Chromatic Orb / Sorcerous Burst (Discord report), Conjure Minor
 // Elementals' bonus 2d8 always acid (Core#321).
 import { describe, it, expect } from "vitest";
-import { rollDamageType, pickedType, adeptModifiers } from "../module/scripts/core/damage-type.mjs";
+import { rollDamageType, pickedType, adeptModifiers } from "../module/scripts/core/damage/damage-type.mjs";
 
 const ORB = ["acid", "cold", "fire", "lightning", "poison", "thunder"];
 

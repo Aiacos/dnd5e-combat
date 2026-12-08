@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { retypeOffers } from "../module/scripts/core/retype.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { retypeOffers } from "../module/scripts/core/spells/retype.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const SIX = ["acid", "cold", "fire", "lightning", "poison", "thunder"];

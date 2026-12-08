@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { reduceDamageOfType, hitDiceAllowed, halveUnresisted, attractorOf } from "../module/scripts/core/defenses.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { reduceDamageOfType, hitDiceAllowed, halveUnresisted, attractorOf } from "../module/scripts/core/damage/defenses.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("Résistance : réduire les dégâts d'un type", () => {
   it("retire au type protégé seulement", () => {
@@ -63,7 +63,7 @@ describe("O8d (§347) : défenses contre les attaques à distance", () => {
   });
 });
 
-import { weaponFeed } from "../module/scripts/core/defenses.mjs";
+import { weaponFeed } from "../module/scripts/core/damage/defenses.mjs";
 
 describe("§355 : armes qui nourrissent leur porteur", () => {
   const v = (id, o={}) => ({ id, type: "humanoid", hit: true, critical: false, fell: false, maxHp: 30, ...o });
@@ -82,7 +82,7 @@ describe("§355 : armes qui nourrissent leur porteur", () => {
   });
 });
 
-import { wrathSaveDue, wrathEnds } from "../module/scripts/core/defenses.mjs";
+import { wrathSaveDue, wrathEnds } from "../module/scripts/core/damage/defenses.mjs";
 
 describe("§356 : armes maudites, colère du porteur", () => {
   it("la sauvegarde : blessé par un autre, pas déjà en colère ; la vengeance seulement en combat", () => {

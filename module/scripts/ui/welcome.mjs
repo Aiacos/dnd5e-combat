@@ -9,7 +9,7 @@
  * rechargent (`game.socket.emit("reload")`, puis ce client).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { LEVELS } from "../core/levels.mjs";
+import { LEVELS } from "../core/engine/levels.mjs";
 import { LEVEL_SETTING } from "../runtime/levels.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

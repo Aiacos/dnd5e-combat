@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { etherealLight, planeOf, samePlane, perceivesAcross, crossesEtherealWall, etherealStepCost, nearestFreeCell, shuntDamage, etherealPlaneOn, setEtherealPlaneState, ETHEREAL } from "../module/scripts/core/plane.mjs";
-import { selectAreaTargets } from "../module/scripts/core/area.mjs";
+import { etherealLight, planeOf, samePlane, perceivesAcross, crossesEtherealWall, etherealStepCost, nearestFreeCell, shuntDamage, etherealPlaneOn, setEtherealPlaneState, ETHEREAL } from "../module/scripts/core/vision/plane.mjs";
+import { selectAreaTargets } from "../module/scripts/core/areas/area.mjs";
 
 describe("§225 : plan Éthéré (statut `ethereal`)", () => {
   const ethereal = new Set([ETHEREAL]);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseConeAngles, coneAngleFor, bearingOf, angleBetween, inCone, formatConeAngles, DEFAULT_CONE_ANGLES } from "../module/scripts/core/cone.mjs";
+import { parseConeAngles, coneAngleFor, bearingOf, angleBetween, inCone, formatConeAngles, DEFAULT_CONE_ANGLES } from "../module/scripts/core/vision/cone.mjs";
 
 describe("§182 cônes de vision", () => {
   it("caps dans la convention du cœur : 0 en bas, 90 à gauche, sens horaire", () => {

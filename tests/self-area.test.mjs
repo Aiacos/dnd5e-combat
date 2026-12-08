@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { selfAreaShape, aimedAreaShape, aimFrom, cubeBeside } from "../module/scripts/core/self-area.mjs";
+import { selfAreaShape, aimedAreaShape, aimFrom, cubeBeside } from "../module/scripts/core/areas/self-area.mjs";
 
 describe("zone « sur soi » posée d'office (§47)", () => {
   it("émanation de portée personnelle : rattachée au lanceur (Lames tourbillonnantes, Esprits gardiens)", () => {

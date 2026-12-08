@@ -1,5 +1,5 @@
 /**
- * §139 : le grimoire du Magicien, côté Foundry — ce que `core/grimoire.mjs` juge, lu sur l'acteur et le sort.
+ * §139 : le grimoire du Magicien, côté Foundry — ce que `core/characters/grimoire.mjs` juge, lu sur l'acteur et le sort.
  *  - Rituel : l'étiquette `ritual` du sort (`system.properties`), `requiresSpellSlot` et `consumption.spellSlot` de l'activité,
  *    `system.method` / `system.prepared` du sort ; Savoir rituel = un item de l'acteur qui déclare `ritualAdept: { class }`.
  *  - Restauration magique : un item qui déclare `slotRecovery: { class, maxLevel }`, ses utilisations (1 / Repos long).
@@ -7,7 +7,7 @@
 
 import { contentOf } from "./content.mjs";
 import { combatantFor } from "./turn.mjs";
-import { ritualMode, recoveryUses } from "../core/grimoire.mjs";
+import { ritualMode, recoveryUses } from "../core/characters/grimoire.mjs";
 import { spellClassOf } from "./spell-class.mjs";
 
 /** Le lanceur a-t-il encore un emplacement (ou un emplacement de pacte) du niveau du sort ou plus ? */

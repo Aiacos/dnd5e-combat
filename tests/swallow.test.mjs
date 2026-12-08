@@ -1,8 +1,8 @@
 /** M8 (SPEC §18.17) : Avaler / Engloutir — lecture du texte anglais d'origine, moment des dégâts, régurgitation. */
 import { describe, it, expect } from "vitest";
-import { readSwallow, swallowDamageNow, mustRegurgitateSave, fitsSize, enteredSpaces, sizeLimit } from "../module/scripts/core/swallow.mjs";
+import { readSwallow, swallowDamageNow, mustRegurgitateSave, fitsSize, enteredSpaces, sizeLimit } from "../module/scripts/core/monsters/swallow.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // Extraits de la forme de ceux du Monster Manual 2024, enrichers compris : créatures du SRD 5.2 (Béhir, Kraken, Crapaud
 // géant, Grenouille géante, Tarasque, Cube gélatineux) ; le texte d'engloutissement anonyme plus bas est synthétique.

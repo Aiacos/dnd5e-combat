@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { regenerationAtTurnStart, stopsRegeneration } from "../core/regeneration.mjs";
+import { regenerationAtTurnStart, stopsRegeneration } from "../core/monsters/regeneration.mjs";
 import { setDeathStatus, dropAutoDead, ensureDowned } from "../adapter/death.mjs";
 import { regenerationOf, isStopped, markStopped, clearStopped, regenerate, heldBy, damageItemIdentifier } from "../adapter/regeneration.mjs";
 import { actorOfEffect } from "../adapter/grapple.mjs";

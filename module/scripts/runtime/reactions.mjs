@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
-import { actsFor, needsCheck } from "../core/requests.mjs";
-import { opportunityAttackers, opportunityMisses, entersAt, reachStrikers } from "../core/reaction.mjs";
+import { actsFor, needsCheck } from "../core/engine/requests.mjs";
+import { opportunityAttackers, opportunityMisses, entersAt, reachStrikers } from "../core/engine/reaction.mjs";
 import { alertGM } from "./gm-alert.mjs";
 import {
   REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
@@ -8,12 +8,12 @@ import {
 import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../adapter/turn.mjs";
 import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
 import { hasLineOfEffect } from "../adapter/cover.mjs";
-import { coverAcBonus } from "../core/cover.mjs";
+import { coverAcBonus } from "../core/attack/cover.mjs";
 import { canSee } from "../adapter/vision.mjs";
 import { victimsOf } from "../adapter/grapple.mjs";
 import { pilotOf } from "../adapter/pilot.mjs";
 import { avoidsOpportunity } from "../adapter/opportunity.mjs";
-import { current } from "../core/action.mjs";
+import { current } from "../core/engine/action.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { originItemOf, tokenOf, comesFromItemEffect } from "../adapter/facts.mjs";
 import { duplicatesAgainst } from "../adapter/duplicates.mjs";
@@ -23,12 +23,12 @@ import { log, loc, sleep, notice, say } from "./shared.mjs";
 import { setSaveReactions } from "../adapter/saves.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { reactionApproach, withdrawFrom, weaponAttacks, reachCells, gapCells } from "./actions.mjs";
-import { missHolds, deflectTargets } from "../core/deflect.mjs";
+import { missHolds, deflectTargets } from "../core/attack/deflect.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
 import { poolsOf } from "../adapter/absorb.mjs";
 import { takeReactionDamage, noteReactionAttack } from "../adapter/marks.mjs";
 import { areEnemies, areSworn, sideOf } from "../adapter/factions.mjs";
-import { readyPlanOf, readyTriggered } from "../core/ready.mjs";
+import { readyPlanOf, readyTriggered } from "../core/turn/ready.mjs";
 import { readyOption } from "../adapter/ready.mjs";
 import { samePlane } from "../adapter/plane.mjs";
 import { offerCombatInspirationDefense, hasCombatInspiration } from "../adapter/inspiration.mjs";
@@ -37,14 +37,14 @@ import { askChoice } from "../adapter/choices.mjs";
 import { resaveChosen } from "./resave-choice.mjs";
 import { forceReroll } from "./forced-reroll.mjs";
 import { settledResolution } from "../adapter/messages.mjs";
-import { areaShapeOf, sparedFromArea } from "../core/area-shield.mjs";
-import { ownReactionSettlesFirst, targetWindowContext } from "../core/triggers.mjs";
-import { turnResistanceChanges } from "../core/turn-resistance.mjs";
+import { areaShapeOf, sparedFromArea } from "../core/areas/area-shield.mjs";
+import { ownReactionSettlesFirst, targetWindowContext } from "../core/engine/triggers.mjs";
+import { turnResistanceChanges } from "../core/damage/turn-resistance.mjs";
 import { attackDamageTypes } from "../adapter/smite.mjs";
-import { reduceParts, hurtsWith } from "../core/summon-source.mjs";
+import { reduceParts, hurtsWith } from "../core/summons/summon-source.mjs";
 import { spendReactionOf } from "./turn.mjs";
 import { caughtAround } from "./bursts.mjs";
-import { burstCaught, explosionRadius, explosionScaling } from "../core/burst.mjs";
+import { burstCaught, explosionRadius, explosionScaling } from "../core/areas/burst.mjs";
 import { explodeAround } from "../adapter/areas.mjs";
 
 /** §134 : Rapide — le nom de l'item qui donne le Désavantage aux attaques d'opportunité contre cet acteur, ou null. */
@@ -437,7 +437,7 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
 
 /**
  * Arcana lot 9 (6c, `explode`): the creature that dropped explodes — the reactor's activity on every creature within its template's
- * radius of it (not it), dice scaled by the Hit Point Dice it had left (core/burst.mjs). Every client sees and hears it.
+ * radius of it (not it), dice scaled by the Hit Point Dice it had left (core/areas/burst.mjs). Every client sees and hears it.
  */
 async function explodeSource(activityUuid, reactor, origin, name) {
   const activity = await fromUuid(activityUuid);

@@ -76,7 +76,7 @@ export const PALADIN = Object.freeze({
 
   // C12-b: Aura of Warding (Oath of the Ancients 7) — "you and your allies have Resistance to Necrotic, Psychic, and Radiant damage
   // while in your Aura of Protection". In the Player's Handbook 3.0.0 the effect is named by the "Grant Resistances" activity, so dnd5e
-  // never transfers it, not even to the paladin: the copy goes to the allies in the aura and to the paladin himself (core/aura.mjs
+  // never transfers it, not even to the paladin: the copy goes to the allies in the aura and to the paladin himself (core/areas/aura.mjs
   // `bearerGetsCopy`; Discord, Ceddy, 2026-12-05). A version whose effect does transfer keeps the paladin out of the copies.
   "aura-of-warding": { aura: { includeSelf: false, affects: "ally", radiusFormula: "@scale.paladin.aura", radius: 10, units: "ft", effect: "eJVeoCZ0lno8xK6O" } },
   // C12-b : Aura d'alacrité (Serment de gloire 7) — « votre Vitesse augmente de 3 m ; un allié qui entre dans votre Aura de protection ou

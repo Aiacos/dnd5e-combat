@@ -13,7 +13,7 @@ import { isObjectToken } from "./bodies.mjs";
 import { areEnemies } from "./factions.mjs";
 import { contentOf } from "./content.mjs";
 import { coverBodies, rectOf, bodySpaceOf, lineHeights } from "./cover.mjs";
-import { screenedByLarger } from "../core/hide-screen.mjs";
+import { screenedByLarger } from "../core/vision/hide-screen.mjs";
 
 export const OUT_OF_ACTION = ["incapacitated", "unconscious", "paralyzed", "petrified", "stunned", "dead"];
 

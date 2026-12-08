@@ -3,7 +3,7 @@
  *  - Panique (`panic`) — Terreur : « lâche ce qu'elle tient » sur l'échec (résolution close) ; Terreur et Mauvais œil (Paniqué) : à
  *    chacun de ses tours, la créature prend l'action Foncer et s'éloigne du lanceur par l'A* du moteur (attaques d'opportunité, murs).
  *    Mauvais œil : l'effet cesse si elle finit ce déplacement à `endsAt` du lanceur sans le voir. Le « chemin le plus sûr » reste au MJ.
- *  - Confusion (`confusion`) : 1d10 montré au début de son tour (core/control.mjs) — errance, rien, coup au hasard à son allonge
+ *  - Confusion (`confusion`) : 1d10 montré au début de son tour (core/spells/control.mjs) — errance, rien, coup au hasard à son allonge
  *    (annoncé : le jet d'attaque reste au joueur ou au MJ), ou libre. Ni action Bonus (`noBonus`) ni Réaction (`noReactions`).
  *  - Couronne du dément (`forcedAttack`, `upkeep`) : au début du tour de la créature Charmée, le rappel « attaque au corps à corps une
  *    créature que le lanceur choisit, avant de se déplacer » ; à la fin de chaque tour suivant du lanceur, le sort prend fin s'il ne
@@ -12,10 +12,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { confusionBehavior, wanderCells } from "../core/control.mjs";
-import { dash as dashBudget } from "../core/turn.mjs";
-import { isWithinRange } from "../core/units.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { confusionBehavior, wanderCells } from "../core/spells/control.mjs";
+import { dash as dashBudget } from "../core/turn/turn.mjs";
+import { isWithinRange } from "../core/movement/units.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../adapter/facts.mjs";
 import { dropHeld } from "../adapter/orders.mjs";
@@ -23,7 +23,7 @@ import { combatantFor, readBudget, writeBudget, currentTurnKey, turnKeyAt, dista
 import { readUnitFactors } from "../adapter/units.mjs";
 import { seesBetween } from "../adapter/vision.mjs";
 import { cellOf, footprintOf, sizeOf } from "../adapter/movement.mjs";
-import { footprintDistance } from "../core/orders.mjs";
+import { footprintDistance } from "../core/spells/orders.mjs";
 import { fleeFrom, approach } from "./actions.mjs";
 import { route } from "./router.mjs";
 import { enqueue } from "./queue.mjs";

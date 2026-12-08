@@ -3,8 +3,8 @@
  * ne regardait que l'état Neutralisé (le texte de 2014) : vu en jeu, un porteur Agrippé gardait le Désavantage des attaquants.
  */
 import { describe, it, expect } from "vitest";
-import { speedIsZero } from "../module/scripts/core/movement.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { speedIsZero } from "../module/scripts/core/movement/movement.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("speedIsZero", () => {

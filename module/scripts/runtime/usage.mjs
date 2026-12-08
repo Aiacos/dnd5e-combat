@@ -5,7 +5,7 @@
  * limite est atteinte), poser la zone. Sans elle, les trois s'appliquent tels quels (`dialogConfig.configure = false`).
  *
  *  - Emplacement de sort : celui que dnd5e propose s'il en reste, sinon le plus bas disponible au moins du niveau du sort
- *    (core/usage.mjs), et le niveau de lancement suit (`scaling`).
+ *    (core/engine/usage.mjs), et le niveau de lancement suit (`scaling`).
  *  - §106 : un sort qui peut se lancer plus haut (il reste un emplacement d'un niveau supérieur) garde la fenêtre de dnd5e, où se
  *    choisit le niveau — depuis la fiche notamment. Qui a déjà choisi l'emplacement la saute lui-même (`configure: false` : tiroir
  *    de la barre de darsh-dnd-ui), comme les utilisations du moteur.
@@ -20,7 +20,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { pickSpellSlot, misplacedSelfUses, canCastHigher, forcedSpellSlot, followUpScaling } from "../core/usage.mjs";
+import { pickSpellSlot, misplacedSelfUses, canCastHigher, forcedSpellSlot, followUpScaling } from "../core/engine/usage.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { formChangeOf } from "../adapter/coven.mjs";
 import { movableZoneOf } from "./zones.mjs";

@@ -1,7 +1,7 @@
 /**
  * Réduction et absorption de dégâts (SPEC §16.11, B14) : la réserve (Égide arcanique) sur `dnd5e.preApplyDamage`,
  * AVANT les 0 PV (runtime/death.mjs : ce qui est absorbé n'atteint pas la créature) — l'ordre des `register…()` de
- * dnd5e-combat.mjs le tient. L'Esquive instinctive (moitié des dégâts d'une attaque) est une réaction (core/action.mjs,
+ * dnd5e-combat.mjs le tient. L'Esquive instinctive (moitié des dégâts d'une attaque) est une réaction (core/engine/action.mjs,
  * `halved`) ; le Lien protecteur, un partage sur `isDamaged` (runtime/triggers.mjs).
  */
 

@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { effectHolds, sameChanges } from "../core/feats.mjs";
+import { effectHolds, sameChanges } from "../core/characters/feats.mjs";
 import { effectFacts, boostedAbilityOf } from "../adapter/effect-while.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { route } from "./router.mjs";

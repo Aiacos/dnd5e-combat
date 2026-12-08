@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { classesOf, relevantLevel, classesMissing } from "../tools/lib/balayage.mjs";
-import { hiddenAtLevel } from "../module/scripts/core/level-gate.mjs";
+import { hiddenAtLevel } from "../module/scripts/core/engine/level-gate.mjs";
 
 const fighter = [
   { type: "class", system: { identifier: "fighter", levels: 7 } },

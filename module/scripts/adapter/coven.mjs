@@ -11,8 +11,8 @@
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { sharedValue } from "../core/coven.mjs";
-import { formExpired, revertSeconds, sharedSlotUpdates } from "../core/form-revert.mjs";
+import { sharedValue } from "../core/monsters/coven.mjs";
+import { formExpired, revertSeconds, sharedSlotUpdates } from "../core/monsters/form-revert.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { tokenOf } from "./facts.mjs";
 import { spendItemUses } from "./uses.mjs";

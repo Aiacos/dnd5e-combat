@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { readEmanationText } from "../core/emanation.mjs";
+import { readEmanationText } from "../core/monsters/emanation.mjs";
 import { contentOf } from "./content.mjs";
 import { englishDescription } from "./multiattack.mjs";
 import { originItemOf } from "./facts.mjs";

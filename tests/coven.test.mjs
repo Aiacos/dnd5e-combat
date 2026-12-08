@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sharedValue } from "../module/scripts/core/coven.mjs";
+import { sharedValue } from "../module/scripts/core/monsters/coven.mjs";
 
 describe("§19.5 : PV partagés d'un cercle", () => {
   it("reporte l'écart, borné à 0 et au maximum", () => {

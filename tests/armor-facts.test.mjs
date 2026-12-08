@@ -3,9 +3,9 @@
  * électrique qui a l'Avantage contre une cible en armure de métal.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { wearsArmor, isMetal, validArmorArg, METAL_ARMOR } from "../module/scripts/core/armor.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { wearsArmor, isMetal, validArmorArg, METAL_ARMOR } from "../module/scripts/core/items/armor.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const plate = { category: "heavy", base: "plate", identifier: "plate-armor" };
 const leather = { category: "light", base: "leather", identifier: "leather-armor" };

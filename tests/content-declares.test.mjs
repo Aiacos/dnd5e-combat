@@ -5,9 +5,9 @@
  * Rien n'est gardé en mémoire : chaque réponse est relue sur les objets, la surcouche du monde et les tables du moment.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 import { CONTENT, registerTable, unregisterTable } from "../module/scripts/content/index.mjs";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 let contentOf, declaresKey, ownDarknessSight, forgetWorldOverrides;

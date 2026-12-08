@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { auraRecipients, wantedAuraEffects, planAuraChanges, bearerGetsCopy } from "../module/scripts/core/aura.mjs";
+import { auraRecipients, wantedAuraEffects, planAuraChanges, bearerGetsCopy } from "../module/scripts/core/areas/aura.mjs";
 import { AURAS } from "../module/scripts/content/auras.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const paladin = over => ({
   token: "T.pal", key: "aura-of-protection", disposition: 1, inactive: false,
@@ -102,7 +102,7 @@ describe("auras à bonus du Monster Manual (§18.12)", () => {
 
   it("le contenu livré déclare des changements valides, sans état", async () => {
     const { CONTENT } = await import("../module/scripts/content/index.mjs");
-    const { validateEntry } = await import("../module/scripts/core/content.mjs");
+    const { validateEntry } = await import("../module/scripts/core/content/content.mjs");
     for ( const id of ["aura-of-authority", "marshal-undead", "aura-of-bravery"] ) {
       expect(validateEntry(CONTENT[id], { at: `${id}.` })).toEqual([]);
     }

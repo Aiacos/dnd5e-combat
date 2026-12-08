@@ -9,10 +9,10 @@
  *    has damage (§419), and the resolution would wait for a roll forever;
  *  - the combat window delay and the table's hourglass (`closeRollDialogAfter`, §290 / §381), armed when the dialog first shows, with
  *    its countdown bar (`showCountdown`, §557);
- *  - no "Critical Hit" button when the engine settled the critical otherwise (`core/flow.mjs`, `criticalButtonLocked`).
+ *  - no "Critical Hit" button when the engine settled the critical otherwise (`core/engine/flow.mjs`, `criticalButtonLocked`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { criticalButtonLocked } from "../core/flow.mjs";
+import { criticalButtonLocked } from "../core/engine/flow.mjs";
 import { closeRollDialogAfter, showCountdown } from "./dialogs.mjs";
 
 let EngineDamageDialog = null;
@@ -78,7 +78,7 @@ export function engineDamageDialog() {
 }
 
 /**
- * The `dialog` argument of `activity.rollDamage` for a roll the engine makes. `mode` (`core/flow.mjs`, `damageDialog`): "required" —
+ * The `dialog` argument of `activity.rollDamage` for a roll the engine makes. `mode` (`core/engine/flow.mjs`, `damageDialog`): "required" —
  * the dialog shows; "offered" — it shows unless this client keeps "Rolls without dialog" (ui/pointer-offers.mjs); null — never.
  * @param {string|null} mode
  */

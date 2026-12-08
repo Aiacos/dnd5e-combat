@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { ZONE_CHOICE_MODES } from "../core/area.mjs";
+import { ZONE_CHOICE_MODES } from "../core/areas/area.mjs";
 import { contentOf } from "./content.mjs";
 import { timedWait } from "./dialogs.mjs";
 import { queryPlayer, waitLabel } from "./player-wait.mjs";

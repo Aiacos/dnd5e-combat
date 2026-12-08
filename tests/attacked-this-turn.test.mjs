@@ -3,9 +3,9 @@
  * qui riposte en réaction quand un ennemi finit son tour après l'avoir attaquée au corps à corps.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { attackKindOf, recordAttack, attacksDuring, attackedMatches, validAttackedArg } from "../module/scripts/core/attacked-this-turn.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { attackKindOf, recordAttack, attacksDuring, attackedMatches, validAttackedArg } from "../module/scripts/core/attack/attacked-this-turn.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const T1 = "c.1.0", T2 = "c.1.1";
 

@@ -21,12 +21,12 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
-import { chooseRoller } from "../core/roller.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
+import { chooseRoller } from "../core/rolls/roller.mjs";
 import { closeRollDialogAfter, inLine, timedWait } from "./dialogs.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
-import { asksEmptyConcentration, concentrationRuleOf, keepsAllConcentration } from "../core/concentration.mjs";
+import { asksEmptyConcentration, concentrationRuleOf, keepsAllConcentration } from "../core/spells/concentration.mjs";
 import { spellSchoolOf } from "./scrolls.mjs";
 
 /** §141 : la requête « sauvegarde de concentration » envoyée au joueur connecté ; sa réponse. */
@@ -41,7 +41,7 @@ export const CONCENTRATION_TIMEOUT = 40000;   // la fenêtre du jet est bornée 
 export function concentrationKeptBy(actor) {
   const effects = Array.from(actor?.concentration?.effects ?? []);
   if ( !effects.length ) return null;
-  // Arcana lot 5 (F5): with the spell school of each, for `keepsConcentration: true | { school }` (core/concentration.mjs).
+  // Arcana lot 5 (F5): with the spell school of each, for `keepsConcentration: true | { school }` (core/spells/concentration.mjs).
   const sources = effects.map(e => {
     const item = originItemOf(e);
     return { id: identifierOf(item ?? {}).id, school: (item?.type === "spell") ? spellSchoolOf(item) : null };

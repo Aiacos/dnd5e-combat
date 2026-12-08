@@ -3,8 +3,8 @@
  * difficile et la visibilité nulle sont des « tours 5 à 10 », comme l'interdit des attaques à distance — ils valaient dès la pose.
  */
 import { describe, it, expect } from "vitest";
-import { fromPulseReached } from "../module/scripts/core/area.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { fromPulseReached } from "../module/scripts/core/areas/area.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("fromPulseReached", () => {
   it("sans règle : non ; sans `fromPulse` : dès la pose", () => {

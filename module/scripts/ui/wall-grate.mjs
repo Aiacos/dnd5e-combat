@@ -8,7 +8,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { GRATE_MODES } from "../core/cover.mjs";
+import { GRATE_MODES } from "../core/attack/cover.mjs";
 import { GRATE_MODE_FLAG, grateModeOf, grateWallsAuto, isGrate } from "../adapter/cover.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

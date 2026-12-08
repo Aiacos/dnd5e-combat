@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
-import { hpCostFor, hpCostDamage } from "../module/scripts/core/hp-cost.mjs";
+import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
+import { hpCostFor, hpCostDamage } from "../module/scripts/core/health/hp-cost.mjs";
 import { resolveEntry } from "../module/scripts/core/content/selectors.mjs";
 
 const A = "aaaaaaaaaaaaaaaa";

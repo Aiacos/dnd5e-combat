@@ -3,7 +3,7 @@
  * in its data. The item already has its own identifier, `mm-riposte` (K6, §327: not the Battle Master's manoeuvre).
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 

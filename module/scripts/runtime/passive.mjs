@@ -2,7 +2,7 @@
  * Perception passive contre la Furtivité (SPEC §16.51), sur le MJ actif. Règle 2024 : « le MJ se sert de la Perception
  * passive pour savoir si une créature remarque quelque chose sans faire consciemment de test de Sagesse (Perception) ». Un
  * ennemi dont la Perception passive atteint le DD de la cachette (−5 s'il la voit en zone légèrement obscurcie, rien s'il ne
- * peut pas la voir) la repère (core/search.mjs, `passiveNotice`).
+ * peut pas la voir) la repère (core/vision/search.mjs, `passiveNotice`).
  *
  * Jugé quand une créature se cache (effet de Furtivité créé) et à chaque déplacement validé — de la créature cachée, ou d'un
  * de ses ennemis —, sur la scène affichée par le MJ actif. Réglage de monde :
@@ -14,7 +14,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { hiddenEffectsOf } from "../adapter/hide.mjs";
 import { hiddenDcOf, passiveObservers } from "../adapter/search.mjs";
-import { passiveNotice } from "../core/search.mjs";
+import { passiveNotice } from "../core/vision/search.mjs";
 import { stealthRules } from "../adapter/stealth.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, say, locEsc } from "./shared.mjs";

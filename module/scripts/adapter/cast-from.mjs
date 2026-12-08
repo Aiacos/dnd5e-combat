@@ -1,9 +1,9 @@
 /**
- * `castFromBearer` (core/cast-from-bearer.mjs): the tokens an actor may also measure their spell range from — those carrying an
+ * `castFromBearer` (core/spells/cast-from-bearer.mjs): the tokens an actor may also measure their spell range from — those carrying an
  * effect of one of their items that declares the key, within the stated distance (Gaze of Two Minds).
  */
 
-import { linkHolds } from "../core/cast-from-bearer.mjs";
+import { linkHolds } from "../core/spells/cast-from-bearer.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { distanceBetween } from "./turn.mjs";

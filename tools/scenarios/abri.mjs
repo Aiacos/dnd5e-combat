@@ -1,12 +1,12 @@
 /**
  * Abri (P1 b) : une créature interposée donne un abri partiel (+2 CA), calculé par le moteur au
  * verdict, sans rien poser sur le token. Le Guerrier est placé sur une case libre entre l'Ensorceleur et
- * le Zombi, choisie par la règle même du moteur (core/cover.mjs : depuis le meilleur coin de l'attaquant,
+ * le Zombi, choisie par la règle même du moteur (core/attack/cover.mjs : depuis le meilleur coin de l'attaquant,
  * au moins une ligne coupée par le Guerrier), puis remis à sa place. Deviner « la case du milieu » ne
  * tenait pas : à un saut de cavalier, elle laisse à l'attaquant un coin dégagé. Le Zombi (CA 8) : on lit `cover` et la CA
  * corrigée dans la résolution, contre la CA que dnd5e a écrite sur le jet d'attaque.
  */
-import { coverBetween } from "../../module/scripts/core/cover.mjs";
+import { coverBetween } from "../../module/scripts/core/attack/cover.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 

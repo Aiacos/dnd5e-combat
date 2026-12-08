@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
 
 export const TARGETS_QUERY = `${MODULE_ID}.setTargets`;
 

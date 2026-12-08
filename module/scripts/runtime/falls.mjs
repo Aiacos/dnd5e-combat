@@ -15,7 +15,7 @@ import { contentOf } from "../adapter/content.mjs";
 import { isFreeForm } from "../adapter/basics.mjs";
 import { actorOfEffect } from "../adapter/grapple.mjs";
 import { groundUnder, levelAt } from "../adapter/altitude.mjs";
-import { climbSystemOn } from "../core/climb-system.mjs";
+import { climbSystemOn } from "../core/movement/climb-system.mjs";
 import { fallLikeDnd5e, climbFallInProgress } from "./climb.mjs";
 import { setFallAction } from "./altitude.mjs";
 import { route } from "./router.mjs";

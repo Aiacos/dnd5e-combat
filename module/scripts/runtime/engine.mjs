@@ -1,6 +1,6 @@
 /**
  * Le moteur : il traduit ce qui se passe dans Foundry en ÉVÈNEMENTS pour la machine d'action
- * (core/action.mjs), et exécute les COMMANDES qu'elle rend. Aucune règle ici : le cœur décide,
+ * (core/engine/action.mjs), et exécute les COMMANDES qu'elle rend. Aucune règle ici : le cœur décide,
  * les adaptateurs lisent et écrivent, le répartiteur (runtime/dispatcher.mjs) tient l'ordre.
  *
  * Le PORTEUR d'une résolution est le message d'utilisation de l'activité. Un jet d'attaque lancé
@@ -10,10 +10,10 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { current, undoPlan, wantsDamageRoll, isCriticalHit, mixedCriticalTokens, pendingChoice, pendingAllocation, STEPS, creatureAutoSuccess }
-  from "../core/action.mjs";
-import { isAutoCritical, autoFailSave, typeAutoSave } from "../core/conditions.mjs";
-import { maximizeDice } from "../core/max-dice.mjs";
-import { spellCastLevel } from "../core/usage.mjs";
+  from "../core/engine/action.mjs";
+import { isAutoCritical, autoFailSave, typeAutoSave } from "../core/effects/conditions.mjs";
+import { maximizeDice } from "../core/health/max-dice.mjs";
+import { spellCastLevel } from "../core/engine/usage.mjs";
 import { unaffectedBy } from "../adapter/eligibility.mjs";
 import { restoreHp, rollDamageFor } from "../adapter/messages.mjs";
 import { removeEffects, TARGETS_QUERY, handleTargetsQuery, SAVE_QUERY, handleSaveQuery, magicEvasionAgainst,
@@ -25,7 +25,7 @@ import { CHOICE_QUERY, handleChoiceQuery, askChoice } from "../adapter/choices.m
 import { ALLOCATION_QUERY, handleAllocationQuery } from "../adapter/projectiles.mjs";
 import { ZONE_CHOICE_QUERY, handleZoneChoiceQuery, registerZoneChoiceSetting } from "../adapter/zone-choice.mjs";
 import { canJudgeCover, isCoverAvailable, conditionCoverOf } from "../adapter/cover.mjs";
-import { coverAcBonus } from "../core/cover.mjs";
+import { coverAcBonus } from "../core/attack/cover.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
 import { createDispatcher } from "./dispatcher.mjs";
 import { canReactToHit } from "./reactions.mjs";
@@ -36,7 +36,7 @@ import { contentOf, identifierOf, enchantmentSourcesOf } from "../adapter/conten
 import { duplicatesAgainst } from "../adapter/duplicates.mjs";
 import { log, loc, isExecutor, whenCanvasReady } from "./shared.mjs";
 import { damageFlow } from "./flow.mjs";
-import { damageDialog } from "../core/flow.mjs";
+import { damageDialog } from "../core/engine/flow.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { areAllies, areEnemies } from "../adapter/factions.mjs";
 import { COMMANDS } from "./engine-commands.mjs";
@@ -216,7 +216,7 @@ export function forcedThrough(message) {
 }
 
 /**
- * Complète des cibles avec ce qui dépend des états et de la situation (core/conditions.mjs) :
+ * Complète des cibles avec ce qui dépend des états et de la situation (core/effects/conditions.mjs) :
  * échec d'office à la sauvegarde du plan, coup critique d'office, réaction possible si touchée.
  */
 export async function enrich(targets, plan, originUuid, activityUuid=null, attackMode=null, castLevel=null, { forced=false }={}) {
@@ -269,7 +269,7 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
       // §74 : l'attaque et son auteur sont connus ici — une réaction qui en dépend (Parade : « au corps à corps ») est comptée.
       canReact: plan.attack ? await canReactToHit(target.token, { activity, source: origin?.actor ?? null }) : false,
       duplicates: plan.attack ? duplicatesAgainst(token?.actor, origin?.actor) : 0,
-      // §20 : Esquive totale (Roublard, Moine, monstres) — jugée à l'application (core/action.mjs, `applicationPlan`).
+      // §20 : Esquive totale (Roublard, Moine, monstres) — jugée à l'application (core/engine/action.mjs, `applicationPlan`).
       evasion: !!plan.save && (evades(token?.actor) || ((avoids(token?.actor) || magicEvasionAgainst(token?.actor, activity)) ? "any" : false)),
       sculpted: (!!plan.sculptSelf && !!token && !!caster && (token.actor === caster))
         || bondedSpared(plan.sculptBonds, caster, token, bonds)

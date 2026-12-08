@@ -1,5 +1,5 @@
 /**
- * La couche texte des capacités de PNJ (§322, `core/monster-text.mjs`), deux lectures du 2026-11-23 (§521), sur un vrai PNJ de l'Arène
+ * La couche texte des capacités de PNJ (§322, `core/monsters/monster-text.mjs`), deux lectures du 2026-11-23 (§521), sur un vrai PNJ de l'Arène
  * de test (le Bandit) qui reçoit des traits d'essai — textes synthétiques, réduits aux tournures lues :
  *  - DF #250, Sensibilité au soleil : « While in sunlight, … has Disadvantage on ability checks and attack rolls » → au soleil, ses tests
  *    de caractéristique ont le Désavantage (`rollDisadvantage`), plus seulement ses attaques. Une phrase qui ne nomme que les jets

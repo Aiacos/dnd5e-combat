@@ -17,8 +17,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, waitForDice, logQuiet, quietOr } from "../runtime/shared.mjs";
-import { attackMark } from "../core/attack.mjs";
-import { STEPS } from "../core/action.mjs";
+import { attackMark } from "../core/attack/attack.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { modifierLines, bonusLines, d20Nodes, fillLine, rowsEnabled } from "./chat.mjs";
 
 export const CHAT_COMPACT_SETTING = "chatCompact";

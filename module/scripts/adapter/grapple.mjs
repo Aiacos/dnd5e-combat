@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { rangeIssue } from "../core/range.mjs";
+import { rangeIssue } from "../core/movement/range.mjs";
 import { distanceBetween } from "./turn.mjs";
 import { unarmedAttackOf, basicActionOf } from "./basics.mjs";
 import { pilotOfActor, summonTokenFor } from "./pilot.mjs";

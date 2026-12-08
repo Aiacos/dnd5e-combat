@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { LOCK_DC_PRESETS } from "../core/locks.mjs";
+import { LOCK_DC_PRESETS } from "../core/movement/locks.mjs";
 import { LOCK_FLAG, lockOf } from "../adapter/locks.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";

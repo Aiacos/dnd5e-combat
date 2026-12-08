@@ -1,7 +1,7 @@
 /**
  * §225 : le plan d'une créature lu dans dnd5e 6.0 — le statut `ethereal` (config.mjs, `statusEffects.ethereal`, que posent Forme
  * éthérée, Clignotement, l'Huile d'éthéréalité ; dnd5e n'en fait rien d'autre que `neverBlockMovement`). Règle au cœur
- * (core/plane.mjs).
+ * (core/vision/plane.mjs).
  *
  * Lot 2, ce qui laisse voir l'Éthéré depuis le plan matériel :
  *  - « Ethereal Plane » dans les sens spéciaux (`system.attributes.senses.special`, chaîne libre) : Détection de l'invisibilité et le
@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { samePlane as samePlaneOf, planeOf, perceivesAcross, crossesEtherealWall, ETHEREAL } from "../core/plane.mjs";
+import { samePlane as samePlaneOf, planeOf, perceivesAcross, crossesEtherealWall, ETHEREAL } from "../core/vision/plane.mjs";
 import { identifierOf } from "./content.mjs";
 import { distanceBetween } from "./turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";

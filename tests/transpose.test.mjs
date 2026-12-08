@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canTranspose } from "../module/scripts/core/pilot.mjs";
+import { canTranspose } from "../module/scripts/core/summons/pilot.mjs";
 
 describe("§38.2 : Troc du filou", () => {
   const base = { inCombat: true, ownTurn: true, turnKey: "c.2.0", command: null, createdTurn: null, usedTurn: null };

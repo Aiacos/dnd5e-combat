@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { verdictFrom, VERDICT_STATUSES, VERDICT_LAYERS, DATA_ONLY_KEYS } from "../module/scripts/core/content/verdict.mjs";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 /**
  * The verdict on an item (core/content/verdict.mjs): what the engine reads for it, by layer. Synthetic entries only.

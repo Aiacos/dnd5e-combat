@@ -3,11 +3,11 @@
  *
  *  - a status goes the way every status does (`setStatus`: `Actor#toggleStatusEffect`), so implied statuses, exclusive groups and
  *    dnd5e's static effect ids hold; the chosen duration is then written on the effect it made;
- *  - an effect is copied bare (core/effect-applier.mjs `bareCopy`): no origin, so none of the engine's item rules follows it. A copy
+ *  - an effect is copied bare (core/effects/effect-applier.mjs `bareCopy`): no origin, so none of the engine's item rules follows it. A copy
  *    the applier already placed from the same source is replaced, never stacked — and never an effect a real cast placed.
  * The name of the effect floats over each token on every client (ui/feedback.mjs listens to `createActiveEffect`).
  */
-import { distinctActors, durationData, isApplicable, recipients } from "../core/effect-applier.mjs";
+import { distinctActors, durationData, isApplicable, recipients } from "../core/effects/effect-applier.mjs";
 import { setStatus } from "../adapter/conditions.mjs";
 import { appliedOn, copyOf, forgetEffectIndex, immuneTo, loadRowEffect } from "../adapter/effect-applier.mjs";
 import { route } from "./router.mjs";

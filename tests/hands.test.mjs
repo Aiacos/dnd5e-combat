@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { somaticBlocked, handsUsed, handsCheckedFor, stackHands, otherHandBusy, spellWeaponGrip } from "../module/scripts/core/hands.mjs";
-import { conditionUseIssues } from "../module/scripts/core/conditions.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { somaticBlocked, handsUsed, handsCheckedFor, stackHands, otherHandBusy, spellWeaponGrip } from "../module/scripts/core/spells/hands.mjs";
+import { conditionUseIssues } from "../module/scripts/core/effects/conditions.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 // §409 (issue #44, lot 2) : la main libre de la composante somatique ; le Neutralisé qui lance un rituel ou un sort long.

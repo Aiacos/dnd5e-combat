@@ -1,8 +1,8 @@
 /** §61 : Robustesse de la non-vie — sauvegarde de Constitution (DD 5 + dégâts) en tombant à 0 PV, sauf radiant ou critique. */
 import { describe, it, expect } from "vitest";
-import { fortitudeSave } from "../module/scripts/core/fortitude.mjs";
+import { fortitudeSave } from "../module/scripts/core/monsters/fortitude.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("fortitudeSave", () => {
   it("tomber à 0 PV : sauvegarde de Constitution, DD 5 + dégâts subis", () => {

@@ -3,8 +3,8 @@
  * d'un sort (au moins un) ; les nouveaux jets comptent.
  */
 import { describe, it, expect } from "vitest";
-import { empoweredPicks, empoweredDeltas } from "../module/scripts/core/empowered.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { empoweredPicks, empoweredDeltas } from "../module/scripts/core/characters/empowered.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("empoweredPicks — les dés proposés à la relance", () => {

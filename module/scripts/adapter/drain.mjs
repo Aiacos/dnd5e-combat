@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { readDrain, drains, drainEffectShape } from "../core/drain.mjs";
+import { readDrain, drains, drainEffectShape } from "../core/monsters/drain.mjs";
 import { englishDescription } from "./multiattack.mjs";
 
 /** @returns {ReturnType<typeof readDrain>|null} */

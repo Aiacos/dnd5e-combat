@@ -3,8 +3,8 @@
  * de Concentration si le sort en demande.
  */
 import { describe, it, expect } from "vitest";
-import { extendedSeconds } from "../module/scripts/core/extended.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { extendedSeconds } from "../module/scripts/core/characters/extended.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("extendedSeconds — la durée doublée", () => {

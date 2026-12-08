@@ -8,12 +8,12 @@ import { deathWardOf } from "../adapter/ward.mjs";
 import { banishToken } from "./banish.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { MODULE_ID, hpByEngine } from "../constants.mjs";
-import { STEPS, damageFor } from "../core/action.mjs";
+import { STEPS, damageFor } from "../core/engine/action.mjs";
 import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../adapter/retaliation.mjs";
 import { applyDamageToToken, maximizedHealing } from "../adapter/messages.mjs";
 import { requestSaves, applyEffectsToToken, applyStatusToToken, applyMarkToToken, splitPushes } from "../adapter/saves.mjs";
-import { holds } from "../core/triggers.mjs";
-import { effectsBeforeDamage } from "../core/conditions.mjs";
+import { holds } from "../core/engine/triggers.mjs";
+import { effectsBeforeDamage } from "../core/effects/conditions.mjs";
 import { creatureTypeOf, factsFor, originItemOf } from "../adapter/facts.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { removeTransientRegions, zoneCenter } from "../adapter/areas.mjs";
@@ -23,14 +23,14 @@ import { askAllocation } from "../adapter/projectiles.mjs";
 import { pushAway } from "../adapter/movement.mjs";
 import { combatantFor, readBudget, writeBudget, distanceBetween, speedOf, tokenCenter } from "../adapter/turn.mjs";
 import { summonTokenFor } from "../adapter/pilot.mjs";
-import { randomDirection, randomDie } from "../core/control.mjs";
-import { MOVE_DIRECTIONS } from "../core/content.mjs";
-import { rangeIssue } from "../core/range.mjs";
+import { randomDirection, randomDie } from "../core/spells/control.mjs";
+import { MOVE_DIRECTIONS } from "../core/content/content.mjs";
+import { rangeIssue } from "../core/movement/range.mjs";
 import { isObjectToken } from "../adapter/bodies.mjs";
-import { dodge as takeDodge } from "../core/turn.mjs";
-import { tallyAfter, stageAfter } from "../core/tally.mjs";
-import { exhaustionAfterFailure } from "../core/hp-moments.mjs";
-import { highestSlot } from "../core/slot-drain.mjs";
+import { dodge as takeDodge } from "../core/turn/turn.mjs";
+import { tallyAfter, stageAfter } from "../core/rolls/tally.mjs";
+import { exhaustionAfterFailure } from "../core/health/hp-moments.mjs";
+import { highestSlot } from "../core/spells/slot-drain.mjs";
 import { noteAttack } from "../adapter/attacked-this-turn.mjs";
 import { windowAttackOutcome, windowDealsDamage, askHitReactions, windowIsDamaged, windowIsMissed, windowEnemyAttacked, windowSavesAgainst, askDamageGuardians, askAreaReactions, askOwnDamageReactions } from "./reactions.mjs";
 import { markConcentrationBreaker, resistanceIgnoredBy, fortifiedExtra } from "./feats.mjs";
@@ -92,8 +92,8 @@ import { offerFumbleTable } from "./criticals.mjs";
 import { waitForAnimations } from "./animations.mjs";
 import { isRangedWeaponAttack } from "../adapter/cover.mjs";
 import { TRANSIENT_LINGER_MS, deserializeDamages, dispatcher, healsDownedToMax, healsMax, hpTierFor, prismaticFor, slotHealBonus, speakerTokenUuid } from "./engine.mjs";
-import { healingTotal, withMaxRaise } from "../core/heal-raises-max.mjs";
-import { braceCut } from "../core/forced-move.mjs";
+import { healingTotal, withMaxRaise } from "../core/health/heal-raises-max.mjs";
+import { braceCut } from "../core/movement/forced-move.mjs";
 
 /* -------------------------------------------- */
 /*  Commandes de la machine d'action            */
@@ -285,7 +285,7 @@ export const COMMANDS = {
       // §303 (repasse C8) : Aide — l'effet (PV maximum relevés) passe avant le soin, sinon dnd5e plafonne le soin aux PV maximum d'avant
       // et une cible à pleins PV ne gagnait rien (`effectsFirst`). Les effets sans condition seulement.
       // Mind Sliver (Discord, 2026-12-06): an effect consumed by the next saving throw goes first too — the damage asks for a
-      // Concentration save at once, and that save is the one the effect must reach (core/conditions.mjs `effectsBeforeDamage`).
+      // Concentration save at once, and that save is the one the effect must reach (core/effects/conditions.mjs `effectsBeforeDamage`).
       const first = (entry.multiplier > 0) && effectsBeforeDamage(contentOf(activity?.item).entry) && (entry.effects ?? []).some(e => !e.if);
       const early = first ? await applyEffectsToToken(carrier, entry.token, entry.effects.filter(e => !e.if)) : [];
       // Festin des héros : « ses PV maximum augmentent de 2d10, et elle gagne autant de PV » (`healRaisesMax`) — le soin tiré
@@ -411,7 +411,7 @@ export const COMMANDS = {
           }
         }
         else if ( step.type === "drainSlot" ) {
-          // Arcana lot 9 (Taisus, Brain Drain): "its highest-level unexpended spell slot is expended" (core/slot-drain.mjs).
+          // Arcana lot 9 (Taisus, Brain Drain): "its highest-level unexpended spell slot is expended" (core/spells/slot-drain.mjs).
           const slot = highestSlot(target?.actor?.system?.spells);
           if ( slot ) {
             const value = Number(target.actor.system.spells[slot.key]?.value) || 0;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { open, advance, applicationPlan, STEPS } from "../module/scripts/core/action.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { open, advance, applicationPlan, STEPS } from "../module/scripts/core/engine/action.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 

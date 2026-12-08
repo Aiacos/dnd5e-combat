@@ -2,7 +2,7 @@
  * M8 (SPEC §18.17) : Avaler / Engloutir en jeu. MJ actif.
  *  - l'effet « avalé » posé (la sauvegarde ratée du Béhir, l'action de la Grenouille) : l'agrippement par l'avaleur cesse (le
  *    texte : « no longer Grappled »), l'avalé est posé au centre de l'espace de l'avaleur, et le suit quand il marche ;
- *  - les dégâts à chaque tour, au moment que dit le texte (core/swallow.mjs) ; la Grenouille recrache après les siens ;
+ *  - les dégâts à chaque tour, au moment que dit le texte (core/monsters/swallow.mjs) ; la Grenouille recrache après les siens ;
  *  - « s'il subit 30 dégâts ou plus en un seul tour d'une créature à l'intérieur » : sauvegarde de Constitution à la fin de ce
  *    tour, ratée → tous régurgités, À terre, au contact ;
  *  - l'avaleur meurt : les avalés sont libérés, À terre, au contact.
@@ -15,8 +15,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { swallowDamageNow, mustRegurgitateSave, enteredSpaces, fitsSize } from "../core/swallow.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { swallowDamageNow, mustRegurgitateSave, enteredSpaces, fitsSize } from "../core/monsters/swallow.mjs";
 import { swallowAgainst, resaveAgainst } from "../adapter/areas.mjs";
 import { grappleEffectsOf, grapplerOf, actorOfEffect } from "../adapter/grapple.mjs";
 import {

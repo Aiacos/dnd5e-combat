@@ -450,7 +450,7 @@ export const SPELL_RULES = Object.freeze({
   // §161 (relevé des sorts, lot 5a). Détection de l'invisibilité : « vous voyez les créatures et objets Invisibles comme s'ils étaient
   // visibles » (le plan Éthéré : non repris).
   "see-invisibility": { seesInvisible: true },
-  // Sens déclarés (`sense`, core/senses.mjs) — sorts de Divination du lanceur, tant que leur effet dure ; arrêtés par les murs
+  // Sens déclarés (`sense`, core/vision/senses.mjs) — sorts de Divination du lanceur, tant que leur effet dure ; arrêtés par les murs
   // (une épaisseur de pierre, de terre, de bois, de métal ou de plomb : le moteur ne lit que « un mur »).
   // Détection du mal et du bien : l'emplacement des créatures de six types, à 9 m.
   "detect-evil-and-good": { sense: { kind: "locate", range: 30, units: "ft", via: "effect", magic: "div",

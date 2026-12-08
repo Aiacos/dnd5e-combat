@@ -10,7 +10,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
 import { forceOpenWindows, windowsUnlimited } from "./dialogs.mjs";
 
 export const FORCE_WINDOWS_QUERY = `${MODULE_ID}.forceWindows`;

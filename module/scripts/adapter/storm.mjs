@@ -11,7 +11,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
-import { shapeCenter } from "../core/area.mjs";
+import { shapeCenter } from "../core/areas/area.mjs";
 import { lengthIn } from "./units.mjs";
 
 /** La règle d'orage d'un item (`{ bonus }`), ou null. */

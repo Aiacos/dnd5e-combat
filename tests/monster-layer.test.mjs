@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { monsterTextLayer } from "../module/scripts/core/monster-layer.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { monsterEffectDurations } from "../module/scripts/core/monster-text.mjs";
+import { monsterTextLayer } from "../module/scripts/core/monsters/monster-layer.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { monsterEffectDurations } from "../module/scripts/core/monsters/monster-text.mjs";
 
 // §460 : la couche texte des capacités de PNJ, sortie de l'adaptateur pour que l'ATLAS calcule ce que joue le moteur. Exemples synthétiques.
 describe("§460 : monsterTextLayer", () => {

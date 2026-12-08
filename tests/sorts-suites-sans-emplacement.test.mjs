@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { dataFixPlan, planIsEmpty } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty } from "../module/scripts/core/content/data-fixes.mjs";
 
 /** La donnée du sort telle que dnd5e la rend sur une fiche : chaque activité avec `consumption.spellSlot` (vrai par défaut). */
 const spell = (activities) => ({ system: { activities: Object.fromEntries(Object.entries(activities)

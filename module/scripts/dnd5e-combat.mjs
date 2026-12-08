@@ -194,7 +194,7 @@ import { registerCompact } from "./ui/compact.mjs";
 import { registerPurge } from "./runtime/purge.mjs";
 import { registerPerf, perfApi } from "./runtime/perf.mjs";
 import { registerFeedback, playFloat, floatFonts, hpFloatTrace } from "./ui/feedback.mjs";
-import { hpChangeSilent } from "./core/float-text.mjs";
+import { hpChangeSilent } from "./core/table/float-text.mjs";
 import { openFloatTheme, importTheme, exportTheme, resetTheme, tryKind } from "./ui/float-theme.mjs";
 import { registerTimers, startTimer } from "./ui/timers.mjs";
 import { registerTracker } from "./ui/tracker.mjs";

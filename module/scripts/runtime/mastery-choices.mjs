@@ -12,7 +12,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { masteryVerdict, restChanges } from "../core/mastery.mjs";
+import { masteryVerdict, restChanges } from "../core/attack/mastery.mjs";
 import { MASTERY_REST_FLAG, chosenMasteries, masterySourcesOf, restAllowanceOf, weaponFacts, baseWeapons } from "../adapter/mastery.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
@@ -35,7 +35,7 @@ function dropProposal(changes) {
 }
 
 /**
- * Juge un choix de bottes pour cet acteur : le verdict de core/mastery.mjs, avec ses sources, ses armes et ce que le Repos long
+ * Juge un choix de bottes pour cet acteur : le verdict de core/attack/mastery.mjs, avec ses sources, ses armes et ce que le Repos long
  * laisse changer. Exposé à l'interface (la fenêtre des bottes juge avant d'enregistrer).
  */
 export function judgeMasteries(actor, after) {

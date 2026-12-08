@@ -1,5 +1,5 @@
 /**
- * The world's list of items that never go through DAS (core/vanilla-list.mjs), read from its world setting. `contentOf` asks for
+ * The world's list of items that never go through DAS (core/content/vanilla-list.mjs), read from its world setting. `contentOf` asks for
  * it for every item (adapter/content.mjs): like the world override, the setting is read once and kept until it changes
  * (`forgetWithoutDasList`, at its `onChange`: runtime/vanilla.mjs).
  *
@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { normalizeList } from "../core/vanilla-list.mjs";
+import { normalizeList } from "../core/content/vanilla-list.mjs";
 
 export const WITHOUT_DAS_SETTING = "withoutDas";
 

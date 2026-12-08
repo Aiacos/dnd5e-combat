@@ -6,14 +6,14 @@
  *    empreinte du code de chaque module de la suite (cache du navigateur), langue, droit de parcourir les fichiers (Babele), personnage,
  *    fenêtre cachée, son bloqué, Dice So Nice, carte graphique (rapport de support de Foundry), images par seconde mesurées 2 s, scène
  *    vue, erreurs DAS relevées, réglages DAS de cet ordinateur qui diffèrent du défaut.
- *  - Le MJ compare à son propre client (`core/connection.mjs`) et garde le dernier résultat par joueur (joint au rapport de bug).
+ *  - Le MJ compare à son propre client (`core/support/connection.mjs`) et garde le dernier résultat par joueur (joint au rapport de bug).
  * Rien n'est écrit dans le monde ; les noms ne sortent pas (rôles « Player 1 »…).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
-import { apiShape, browserFamily, browserName, diagnose, fingerprint, pingStats } from "../core/connection.mjs";
-import { safeSettings } from "../core/debug.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
+import { apiShape, browserFamily, browserName, diagnose, fingerprint, pingStats } from "../core/support/connection.mjs";
+import { safeSettings } from "../core/support/debug.mjs";
 import { addReportSection, debugApi, isSuitePackage, roles } from "./debug.mjs";
 import { describeRoutes } from "./router.mjs";
 

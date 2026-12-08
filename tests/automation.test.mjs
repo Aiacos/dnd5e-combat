@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { automationOf, reportsByActor, reportsText } from "../module/scripts/core/automation.mjs";
+import { automationOf, reportsByActor, reportsText } from "../module/scripts/core/content/automation.mjs";
 
 describe("pastille d'automatisation (§9.2)", () => {
   it("une règle du moteur prime sur tout", () => {

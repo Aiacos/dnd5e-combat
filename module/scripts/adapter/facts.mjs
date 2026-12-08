@@ -1,5 +1,5 @@
 /**
- * Les FAITS sur lesquels une condition du registre peut porter (core/triggers.mjs), lus dans
+ * Les FAITS sur lesquels une condition du registre peut porter (core/engine/triggers.mjs), lus dans
  * dnd5e 6.0. Séparés des déclarations pour que la validation du contenu (adapter/content.mjs)
  * connaisse les clés sans dépendre du registre.
  *
@@ -11,31 +11,31 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { areaShapeOf } from "../core/area-shield.mjs";
-import { coverAcBonus } from "../core/cover.mjs";
+import { areaShapeOf } from "../core/areas/area-shield.mjs";
+import { coverAcBonus } from "../core/attack/cover.mjs";
 import { seesBetween, canSee } from "./vision.mjs";
 import { chargedFeet } from "./variants.mjs";
 import { lightOnToken, inSunlight } from "./illumination.mjs";
 import { inRunningWater } from "./running-water.mjs";
-import { LIGHT } from "../core/illumination.mjs";
+import { LIGHT } from "../core/vision/illumination.mjs";
 import { contentOf, identifierOf, enchantmentSourcesOf, hasClassFeature } from "./content.mjs";
 import { distanceBetween } from "./turn.mjs";
 import { readUnitFactors } from "./units.mjs";
-import { isWithinRange } from "../core/units.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
-import { speedIsZero } from "../core/movement.mjs";
-import { subtypeMatches } from "../core/eligibility.mjs";
+import { isWithinRange } from "../core/movement/units.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
+import { speedIsZero } from "../core/movement/movement.mjs";
+import { subtypeMatches } from "../core/engine/eligibility.mjs";
 import { isDeadActor } from "./death.mjs";
 import { spellClassOf } from "./spell-class.mjs";
 import { isObjectToken } from "./bodies.mjs";
-import { hasNotActedYet } from "../core/sneak.mjs";
+import { hasNotActedYet } from "../core/characters/sneak.mjs";
 import { isSpellCast, spellSchoolOf, scrollSpellOf } from "./scrolls.mjs";
-import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../core/counter.mjs";
+import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../core/spells/counter.mjs";
 import { grapplerOf } from "./grapple.mjs";
 import { areEnemies, areAllies } from "./factions.mjs";
 import { isVanilla } from "./vanilla-state.mjs";
-import { wearsArmor } from "../core/armor.mjs";
-import { attackedMatches } from "../core/attacked-this-turn.mjs";
+import { wearsArmor } from "../core/items/armor.mjs";
+import { attackedMatches } from "../core/attack/attacked-this-turn.mjs";
 import { attackedDuring } from "./attacked-this-turn.mjs";
 import { isFamiliarToken, masterOf } from "./familiar.mjs";
 
@@ -46,7 +46,7 @@ const isLit = (doc, level) => !!doc && (lightOnToken(doc)?.level === level);
 
 /**
  * §491 : les pièces d'armure que l'acteur porte (items `equipment` équipés de type light / medium / heavy / shield ; dnd5e config.mjs
- * `armorTypes`), décrites pour `wearsArmor` (core/armor.mjs) : catégorie, armure de base (`system.type.baseItem`, clé de `armorIds`),
+ * `armorTypes`), décrites pour `wearsArmor` (core/items/armor.mjs) : catégorie, armure de base (`system.type.baseItem`, clé de `armorIds`),
  * identifiant, et la matière imposée par l'item (`flags["dnd5e-combat"].metal`).
  */
 export function armorPieces(actor) {
@@ -616,7 +616,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "activity.dealsType": types => !activity || damageTypesOf(activity).some(t => [types].flat().includes(t)),
     // Propriété de l'item (clés de dnd5e : "hvy" Lourde, "two" Deux mains, "fin" Finesse, "sil" Argentée…).
     "activity.hasProperty": id => (properties?.has?.(id) ?? properties?.includes?.(id)) === true,
-    // Un état, ou l'un d'une liste (`["grappled", "restrained"]`) : la forme que donne l'en-tête de core/triggers.mjs.
+    // Un état, ou l'un d'une liste (`["grappled", "restrained"]`) : la forme que donne l'en-tête de core/engine/triggers.mjs.
     "source.hasStatus": id => [id].flat().some(s => source?.statuses?.has(s) === true),
     "source.hasEffect": id => hasEffectFrom(source, id, null, BEARER),
     // §30 : sous une Forme sauvage (dnd5e : l'acteur métamorphosé, `isPolymorphed`) — Attaques primitives, Forme lunaire.
@@ -670,7 +670,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §301 : une arme (pas une arme naturelle) en main — Interception : « vous maniez un bouclier ou une arme courante ou de guerre ».
     "self.wieldsWeapon": want => (self?.items ?? []).some(i => (i.type === "weapon") && i.system.equipped && ["simpleM", "simpleR", "martialM", "martialR"].includes(i.system.type?.value)) === want,
     // §491 : la cible porte une armure — true / false (armure de corps), une catégorie ("heavy", ["medium", "heavy"], "shield"), ou
-    // { material: "metal", category? } (Poigne électrique, Métal brûlant). Table des armures de métal : core/armor.mjs.
+    // { material: "metal", category? } (Poigne électrique, Métal brûlant). Table des armures de métal : core/items/armor.mjs.
     "target.wearsArmor": want => wearsArmor(armorPieces(target), want),
     "self.hasShield": want => (self?.items ?? []).some(i => (i.type === "equipment") && (i.system.type?.value === "shield") && i.system.equipped) === want,
     // §132 : la cible est Agrippée par l'attaquant (Lutteur : « l'Avantage aux jets d'attaque contre une créature que vous agrippez »).

@@ -33,8 +33,8 @@ import { canHear } from "../adapter/hearing.mjs";
 import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING_MODE, SENSE_MODE, SENSE_OUTLINE,
   grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView, colourCore, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION,
   modeDrawsHidden
-} from "../core/light.mjs";
-import { hidesIdentity, onlyLocated, drawsSensed } from "../core/senses.mjs";
+} from "../core/vision/light.mjs";
+import { hidesIdentity, onlyLocated, drawsSensed } from "../core/vision/senses.mjs";
 import { route } from "../runtime/router.mjs";
 import { theaterActive } from "../runtime/theater-state.mjs";
 import { perceivesPlane } from "../adapter/plane.mjs";
@@ -255,7 +255,7 @@ function grantOn(doc) {
   blindIfSenseless(doc.object);
   // Avant les modes en mémoire : il lit ceux que dnd5e a projetés de la fiche.
   grantField(doc);
-  // L'ouïe d'un Aveuglé en DERNIER (core/light.mjs `grantInMemoryModes`) : le cœur essaie les modes spéciaux dans l'ordre.
+  // L'ouïe d'un Aveuglé en DERNIER (core/vision/light.mjs `grantInMemoryModes`) : le cœur essaie les modes spéciaux dans l'ordre.
   return grantInMemoryModes(doc.detectionModes, grantedSenses(doc));
 }
 
@@ -286,7 +286,7 @@ function grantedSenses(doc) {
 }
 
 /**
- * Le champ de vue d'un sens (core/light.mjs `fieldOfView`), posé en mémoire sur la vue PRÉPARÉE du token — portée, mode de vision,
+ * Le champ de vue d'un sens (core/vision/light.mjs `fieldOfView`), posé en mémoire sur la vue PRÉPARÉE du token — portée, mode de vision,
  * image — comme dnd5e y projette la vision dans le noir : la carte se voit jusqu'à la portée de la vision véritable, de la vision
  * aveugle ou de la Vision du diable. Rien n'est écrit ; la préparation des données du token efface tout, ce hook le remet. Changé,
  * la source de vision de ce token est refaite (elle seule). Ce que ce champ ne fait pas, faute de remplacer la source de vision du
@@ -321,7 +321,7 @@ function grantField(doc) {
 const FIELD_IDS = Object.values(FIELD_MODES).map(mode => mode.id);
 
 /**
- * Issue #318: the colour core of each token (core/light.mjs `colourCore`), read when its data is prepared (`grantField`) and given to
+ * Issue #318: the colour core of each token (core/vision/light.mjs `colourCore`), read when its data is prepared (`grantField`) and given to
  * the background shader of its vision source — at once, and each time the core builds that source's shaders again.
  */
 const colourCores = new WeakMap();

@@ -12,7 +12,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
-import { PARTY, pairKey, RELATIONS } from "../core/factions.mjs";
+import { PARTY, pairKey, RELATIONS } from "../core/table/factions.mjs";
 import { factionSettings, factionName, factionOf, explicitFaction, NONE } from "../adapter/factions.mjs";
 import { assignFaction, setRelation, addFaction, removeFaction, saveFactions, applySuggested } from "../runtime/factions.mjs";
 

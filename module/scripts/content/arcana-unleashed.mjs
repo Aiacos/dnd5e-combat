@@ -7,7 +7,7 @@
  * are pinned to an English identifier by their document id in `content/sources.mjs` (block "Arcana Unleashed"), so a rule written
  * here still finds them once the module is translated.
  *
- * Lot 1: what the module's data plays wrong. Mostly `dataFixes` (core/data-fixes.mjs), each naming the value it expects to find
+ * Lot 1: what the module's data plays wrong. Mostly `dataFixes` (core/content/data-fixes.mjs), each naming the value it expects to find
  * (`from`): an item of the same identifier from another source, or one edited by hand, is left as it is. Ids of activities and
  * effects read from a copy of the module's LevelDB packs (1.0.2, dnd5e 6.1.2).
  *
@@ -524,7 +524,7 @@ export const ARCANA_UNLEASHED = Object.freeze({
 
   // --- Lot 4 (F2: summons and familiars) ---
   // The number of attacks of Battle Familiar, Summon Plant and Summon Dinosaur follows the summon level: read in their Multiattack
-  // text (core/multiattack.mjs `atSummonLevel`), nothing to declare.
+  // text (core/monsters/multiattack.mjs `atSummonLevel`), nothing to declare.
   // Battle Familiar: its own Initiative; one at a time (a new one sends the previous one back); it vanishes at 0 Hit Points and when
   // its caster dies. Strengthening an existing Find Familiar familiar instead: left to the GM (user's decision, lot 9).
   "battle-familiar": { summon: { initiative: "own", replaces: true, vanishesAtZero: true, vanishesWithCaster: true } },

@@ -1,10 +1,10 @@
 /**
- * The text of a living item handed to the pure reader (core/spell-text.mjs), and its reading set beside the item's verdict
+ * The text of a living item handed to the pure reader (core/text/spell-text.mjs), and its reading set beside the item's verdict
  * (core/content/reading.mjs). ON DEMAND ONLY — a button, an inspection: nothing here is cached, nothing in play calls it,
  * and `contentOf` never does. A reading proposes; it is never applied.
  */
 
-import { readText } from "../core/spell-text.mjs";
+import { readText } from "../core/text/spell-text.mjs";
 import { readingVerdict } from "../core/content/reading.mjs";
 import { normalizeText, fingerprint } from "../core/text/normalize.mjs";
 import { contentOf } from "./content.mjs";

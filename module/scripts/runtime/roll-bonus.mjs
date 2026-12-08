@@ -15,14 +15,14 @@
  * en vigueur au moment de l'écrire : les deux corrections se cumulent dans n'importe quel ordre.
  */
 
-import { d20Keep } from "../core/d20.mjs";
+import { d20Keep } from "../core/rolls/d20.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../adapter/inspiration.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { askChoice } from "../adapter/choices.mjs";
-import { initiativeReroll, rerolledInitiative } from "../core/initiative.mjs";
-import { swapPartners } from "../core/feats.mjs";
-import { initiativeRegain } from "../core/self-care.mjs";
+import { initiativeReroll, rerolledInitiative } from "../core/turn/initiative.mjs";
+import { swapPartners } from "../core/characters/feats.mjs";
+import { initiativeRegain } from "../core/effects/self-care.mjs";
 import { enqueue } from "./queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
 import { route } from "./router.mjs";
@@ -69,7 +69,7 @@ function onPreUpdateCombatant(combatant, changes, options) {
 /**
  * §236 : Inspiration supérieure — « quand vous jouez l'initiative, vous regagnez des utilisations d'Inspiration bardique jusqu'à en avoir
  * deux ». La règle `regainOnInitiative` : les utilisations de l'item nommé remontent à `upTo` au moins. §278 : ou celles de plusieurs items
- * en entier, des niveaux d'Épuisement retirés, au prix d'une utilisation de l'item qui porte la règle (core/self-care.mjs).
+ * en entier, des niveaux d'Épuisement retirés, au prix d'une utilisation de l'item qui porte la règle (core/effects/self-care.mjs).
  */
 async function regainOnInitiative(actor) {
   const byId = new Map();

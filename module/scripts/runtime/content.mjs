@@ -8,7 +8,7 @@
  *   Hooks.once("dnd5e-combat.registerContent", register => register("mon-module", TABLE));
  *   game.modules.get("dnd5e-combat")?.api?.content.register("mon-module", TABLE);
  *
- * `TABLE` : `{ identifiant dnd5e: entrée }`, dans le schéma de core/content.mjs (le même que le contenu livré). Le hook est
+ * `TABLE` : `{ identifiant dnd5e: entrée }`, dans le schéma de core/content/content.mjs (le même que le contenu livré). Le hook est
  * appelé une fois, à `setup` (après tous les `init`) : s'y inscrire depuis son propre `init`. L'appel direct marche dès que l'API
  * existe (`init` du moteur passé) ; `api.content.registered()` dit ce qui est enregistré. Chaque entrée est validée comme le
  * contenu livré : une entrée fausse est écartée et dite dans la console, les autres sont prises. La table est fusionnée
@@ -32,15 +32,15 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { validateEntry, validateTable, validateSources, validateAliases, aliasConflicts, CONTENT_VERSION, ENTRY_KEYS } from "../core/content.mjs";
+import { validateEntry, validateTable, validateSources, validateAliases, aliasConflicts, CONTENT_VERSION, ENTRY_KEYS } from "../core/content/content.mjs";
 import { RECIPES, RECIPES_VERSION, FACTS, FACT_ARG_OPTIONS, FIELD_KINDS, FIRST_FIELD_KINDS, PUBLIC_KEYS, buildEntry, buildCondition, recipesFor }
-  from "../core/recipes.mjs";
+  from "../core/content/recipes.mjs";
 import { CONTENT, SHIPPED, registerTable, unregisterTable, registeredTables, registerSources, registeredSources,
   registerAliases, registeredAliases } from "../content/index.mjs";
 import { OVERRIDES_SETTING, KNOWN_FACTS, worldOverrides, forgetWorldOverrides, setWorldOverride, contentOf, inspect,
   identifierOf } from "../adapter/content.mjs";
 import { verdictOf } from "../adapter/verdict.mjs";
-import { readText } from "../core/spell-text.mjs";
+import { readText } from "../core/text/spell-text.mjs";
 import { readStatBlock } from "../core/text/statblock.mjs";
 import { readsText } from "../core/text/npc-feature.mjs";
 import { readingOf, textFingerprintOf } from "../adapter/reading.mjs";
@@ -158,7 +158,7 @@ export const contentApi = Object.freeze({
   verdict: verdictOf,
   /**
    * `readText({ html | text, language?, header?, activities?, effects?, entry?, recipes? })`: the on-demand text reader
-   * (core/spell-text.mjs) — the mechanics a description asks for, each with the fragment it was read from, how sure the reading
+   * (core/text/spell-text.mjs) — the mechanics a description asks for, each with the fragment it was read from, how sure the reading
    * is and what the engine has for it (a recipe, a key no recipe writes yet, dnd5e's data, nothing). Pure: it reads, it proposes,
    * it changes nothing. Rules are read in English only; the result says which language and markup it read.
    * Each mechanic has a `status` ("recipe": a recipe writes it, "native": dnd5e's data holds it, "manual": understood, not
@@ -209,7 +209,7 @@ export const contentApi = Object.freeze({
   /** §579: `{ source: { foreign identifier: engine identifier } }`: the aliases other modules registered. */
   aliases: registeredAliases,
   /**
-   * §114 : les recettes — les briques du schéma dites pour un outil sans code (core/recipes.mjs). `build(recettes, { identifier,
+   * §114 : les recettes — les briques du schéma dites pour un outil sans code (core/content/recipes.mjs). `build(recettes, { identifier,
    * base })` rend `{ entry, errors }` ; l'entrée se valide ensuite par `validate`, comme tout contenu.
    * `all`: every recipe — read it only if the tool draws every kind of `fieldKinds` (or ask `listFor(the kinds it draws)`).
    * `list`: the recipes whose fields are all of the first catalogue's kinds (`firstFieldKinds`), what a tool written before the new

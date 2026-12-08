@@ -13,7 +13,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { DIRECTIONS, directionTarget } from "../core/orders.mjs";
+import { DIRECTIONS, directionTarget } from "../core/spells/orders.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { askChoice } from "../adapter/choices.mjs";

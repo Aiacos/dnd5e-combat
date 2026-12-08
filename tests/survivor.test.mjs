@@ -3,9 +3,9 @@
  * héroïque : au début de chacun de ses tours, le Champion Ensanglanté qui a au moins 1 point de vie regagne des points de vie.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { turnStartHealDue, deathSaveCriticalOf } from "../module/scripts/core/self-care.mjs";
+import { turnStartHealDue, deathSaveCriticalOf } from "../module/scripts/core/effects/self-care.mjs";
 
 describe("Sursaut héroïque — turnStartHealDue", () => {
   const rule = { activity: "5Fo0QwzexIPyLP3W", bloodied: true };

@@ -9,11 +9,11 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { initiativeAfter } from "../core/turn.mjs";
+import { initiativeAfter } from "../core/turn/turn.mjs";
 import { summonRuleOf } from "./content.mjs";
-import { expiryTime } from "../core/area.mjs";
+import { expiryTime } from "../core/areas/area.mjs";
 import { readTimeFactors } from "./areas.mjs";
-import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../core/summon.mjs";
+import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../core/summons/summon.mjs";
 
 /**
  * §383 : ce qu'une activité « summon » laisse choisir à la pose (profils disponibles à ce niveau — `availableProfiles`,

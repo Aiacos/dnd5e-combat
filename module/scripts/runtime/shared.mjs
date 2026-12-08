@@ -1,7 +1,7 @@
 /** Ce que tout le runtime partage (SPEC §13, S1) : une seule définition de chaque chose. */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actionSound, noticeText } from "../core/action-feedback.mjs";
+import { actionSound, noticeText } from "../core/table/action-feedback.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 /** Swallowed errors, recorded silently for the debugger (quiet.mjs): `.catch(logQuiet)`, `.catch(quietOr(false))`. */
@@ -29,7 +29,7 @@ export const NOTICE_QUERY = `${MODULE_ID}.notice`;
  * §252 (règles DAS du 2026-10-27) : `all: true` en fait le retour d'une **action** pour toute la table — le texte est dessiné chez
  * chaque client connecté (requête `NOTICE_QUERY`) et un son est diffusé à tous. `text` peut alors être `{ key, data }` (clé sans le
  * préfixe `DND5ECOMBAT.`), traduit chez chacun. Le son : `sound` s'il est donné (null : aucun), sinon celui de `action` / `outcome`
- * (core/action-feedback.mjs). Avant de le jouer, le hook public `dnd5e-combat.feedback` `({ token, action, outcome, kind, text, sound })`
+ * (core/table/action-feedback.mjs). Avant de le jouer, le hook public `dnd5e-combat.feedback` `({ token, action, outcome, kind, text, sound })`
  * est appelé sur ce client seulement (`Hooks.call`) : un module voisin qui joue lui-même son animation et son son rend `false`, et le
  * moteur se tait. Les refus et les invites restent locaux (`all` faux).
  */

@@ -4,7 +4,7 @@
  * générique : une créature qui brûle au soleil.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const facts = Object.fromEntries(["self.inSunlight", "self.inBrightLight", "self.inRunningWater", "source.inSunlight", "target.atZero"]
   .map(k => [k, () => true]));

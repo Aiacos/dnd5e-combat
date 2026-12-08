@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maximizeDice } from "../module/scripts/core/max-dice.mjs";
+import { maximizeDice } from "../module/scripts/core/health/max-dice.mjs";
 
 describe("dés de soin au maximum (§233)", () => {
   it("NdF, dF et (expression)dF deviennent leur maximum ; le reste ne bouge pas", () => {

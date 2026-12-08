@@ -1,11 +1,11 @@
 /**
  * §492 : le registre « qui a attaqué qui ce tour » sur le Combat en cours (`flags.dnd5e-combat.attacksThisTurn`), lisible par tous les
- * clients, écrit par l'exécutant au verdict d'une attaque (runtime/engine-commands.mjs, `echo`). Règle pure : core/attacked-this-turn.mjs.
+ * clients, écrit par l'exécutant au verdict d'une attaque (runtime/engine-commands.mjs, `echo`). Règle pure : core/attack/attacked-this-turn.mjs.
  * Un tour = la clé `currentTurnKey()` (« combat.round.turn ») : une attaque d'opportunité pendant le tour d'un autre compte pour ce tour-là.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { recordAttack, attacksDuring, attackKindOf } from "../core/attacked-this-turn.mjs";
+import { recordAttack, attacksDuring, attackKindOf } from "../core/attack/attacked-this-turn.mjs";
 import { currentTurnKey } from "./turn.mjs";
 
 export const ATTACKS_FLAG = "attacksThisTurn";

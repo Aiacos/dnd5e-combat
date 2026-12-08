@@ -9,15 +9,15 @@
  *    Ouverture à la fin de son prochain tour.
  *  - Enchaînement : la visée de la seconde attaque s'ouvre chez l'auteur (ui/pointer.mjs, sans coût : `cost: "free"`, drapeau
  *    `cleave`) ; ses dégâts se lancent sans le modificateur positif ; une fois par tour de combat.
- *  - Coup double : budget du tour (core/turn.mjs).
+ *  - Coup double : budget du tour (core/turn/turn.mjs).
  *  - Renversement : la sauvegarde d'un PJ s'ouvre chez son joueur s'il est connecté (requête `toppleSave`), sinon le MJ la lance.
  * Limite : l'annulation d'une attaque ne défait pas ce que la botte a fait.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { fromTrusted } from "../core/requests.mjs";
-import { STEPS } from "../core/action.mjs";
-import { masteryEffect, grazeDamage, toppleDC, cleaveModifier, markExpires } from "../core/mastery.mjs";
+import { fromTrusted } from "../core/engine/requests.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { masteryEffect, grazeDamage, toppleDC, cleaveModifier, markExpires } from "../core/attack/mastery.mjs";
 import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel } from "../adapter/mastery.mjs";
 import { tokenOf } from "../adapter/facts.mjs";
 import { currentTurnKey, combatSceneActors, speakerTokenOf, turnKeyAt } from "../adapter/turn.mjs";

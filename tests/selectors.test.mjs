@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { validateEntry, validateAliases, aliasConflicts, validateSources, CONTENT_VERSION, SELECTOR_HEADS, SELECTOR_TYPES, isSelector, parseSelector,
-  hasSelectors, resolveEntry, resolveSelector, locateSelector, shapeSignature, selectorName } from "../module/scripts/core/content.mjs";
+  hasSelectors, resolveEntry, resolveSelector, locateSelector, shapeSignature, selectorName } from "../module/scripts/core/content/content.mjs";
 import { isId, isDocId } from "../module/scripts/core/content/shared.mjs";
 import { verdictFrom } from "../module/scripts/core/content/verdict.mjs";
 import { SHIPPED, CONTENT, ALIASES, registerTable, unregisterTable, registerAliases, registeredAliases, citesSelectors,
@@ -227,7 +227,9 @@ describe("role selectors: the schema accepts one exactly where it accepts an id"
     expect(validateEntry({ burns: ["@effect"] })).toEqual([]);
     const local = /\/\^\[A-Za-z0-9\]\{16\}\$\//;
     const dir = new URL("../module/scripts/core/content/", import.meta.url);
-    const stray = readdirSync(dir).filter(f => f.endsWith(".mjs") && !["shared.mjs"].includes(f))
+    // data-fixes.mjs is not an entry validator: it checks the `dataFixes` table, written by document ids. It sat beside this
+    // folder until the domain sub-folders of 2026-12-08 and was never read by this test.
+    const stray = readdirSync(dir).filter(f => f.endsWith(".mjs") && !["shared.mjs", "data-fixes.mjs"].includes(f))
       .filter(f => local.test(readFileSync(new URL(f, dir), "utf8")));
     expect(stray).toEqual([]);
   });

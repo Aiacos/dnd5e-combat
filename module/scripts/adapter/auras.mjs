@@ -12,12 +12,12 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { AURA_AFFECTS } from "../core/content.mjs";
-import { bearerGetsCopy } from "../core/aura.mjs";
+import { AURA_AFFECTS } from "../core/content/content.mjs";
+import { bearerGetsCopy } from "../core/areas/aura.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { summonInfoOf } from "./triggers.mjs";
-import { summonAnswers } from "../core/summon-source.mjs";
+import { summonAnswers } from "../core/summons/summon-source.mjs";
 
 /** Un effet de cet item (pas une copie d'aura) sur l'acteur. `concentration` : la concentration du sort compte. */
 function ownEffectsFrom(actor, item, { concentration=true }={}) {

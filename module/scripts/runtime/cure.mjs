@@ -9,15 +9,15 @@ import { route } from "./router.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { originItemOf } from "../adapter/facts.mjs";
 import { usageTokenOf } from "../adapter/turn.mjs";
-import { splitPool } from "../core/pools.mjs";
+import { splitPool } from "../core/health/pools.mjs";
 import { askAllocation } from "../adapter/projectiles.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { budgetIssues, spendBudget } from "./neighbours.mjs";
 import { log, loc, notice, viaOwnerOrGM } from "./shared.mjs";
 import { enqueue } from "./queue.mjs";
-import { temporaryExhaustionGain, exhaustionAfterRelease } from "../core/hp-moments.mjs";
+import { temporaryExhaustionGain, exhaustionAfterRelease } from "../core/health/hp-moments.mjs";
 import { exhaustionLockOf } from "./hp-moments.mjs";
-import { needsCheck, cureAllowed, healedHp, grantedTempHp } from "../core/requests.mjs";
+import { needsCheck, cureAllowed, healedHp, grantedTempHp } from "../core/engine/requests.mjs";
 
 export const CURE_QUERY = `${MODULE_ID}.cure`;
 

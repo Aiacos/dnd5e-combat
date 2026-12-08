@@ -1,5 +1,5 @@
 /**
- * Éclats (SPEC §16.19, clé `burst` de core/content.mjs) : une fois l'attaque tranchée — touchée **ou ratée** —, le moteur
+ * Éclats (SPEC §16.19, clé `burst` de core/content/content.mjs) : une fois l'attaque tranchée — touchée **ou ratée** —, le moteur
  * joue une activité sœur de l'item sur la cible et sur chaque créature à `radius` d'elle. Texte vérifié dans dnd5e 6
  * (spells24) et le PHB 2.2.0 :
  *  - Couteau de glace : que l'attaque touche ou non, l'éclat éclate ; la cible et ses voisins à 1,50 m font une sauvegarde

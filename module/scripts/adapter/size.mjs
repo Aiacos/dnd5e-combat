@@ -1,13 +1,13 @@
 /**
  * Changer de taille (SPEC §16.58). L'effet qu'un item déclare (`resize`, par l'id de l'effet de l'item) reçoit, à sa
  * création sur la cible, un changement `system.traits.size` en phase « initial » : la catégorie de la cible décalée de
- * ses crans (core/size.mjs). Le reste est à dnd5e 6 : avec le réglage « Autosize » (`tokenSizeSync`), la taille calculée
+ * ses crans (core/movement/size.mjs). Le reste est à dnd5e 6 : avec le réglage « Autosize » (`tokenSizeSync`), la taille calculée
  * de l'acteur devient celle du token (`applyActiveEffects`, dnd5e.mjs:42855-42867), que le MJ actif écrit sur le token
  * (`_onOverrideSize`, :93403) — et quand l'effet tombe, le token reprend sa taille. Le moteur lit la source du token :
  * il voit la nouvelle taille une fois écrite.
  */
 
-import { shiftSize } from "../core/size.mjs";
+import { shiftSize } from "../core/movement/size.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 

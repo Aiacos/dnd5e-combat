@@ -5,17 +5,17 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { normalize, select, stepsOf, holds } from "../core/triggers.mjs";
+import { normalize, select, stepsOf, holds } from "../core/engine/triggers.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "./content.mjs";
-import { summonAnswers } from "../core/summon-source.mjs";
+import { summonAnswers } from "../core/summons/summon-source.mjs";
 import { unpreparedSpell } from "./resources.mjs";
 import { originItemOf, factsFor, comesFromItemEffect, weaponKind, swornEnemyOf, tokenOf } from "./facts.mjs";
 import { hasReactionAdvantage, takeReactionAdvantage, hasReactionDisadvantage, takeReactionDisadvantage } from "./marks.mjs";
 import { markModifiers } from "./mastery.mjs";
-import { exclusiveWeaponHindrances } from "../core/attack.mjs";
+import { exclusiveWeaponHindrances } from "../core/attack/attack.mjs";
 import { isVanilla } from "./vanilla-state.mjs";
 import { shownActivityOf, usesHolderOf } from "./uses.mjs";
-import { tidyDice } from "../core/formula-tidy.mjs";
+import { tidyDice } from "../core/rolls/formula-tidy.mjs";
 export { factsFor, originItemOf, tokenOf, comesFromItemEffect } from "./facts.mjs";
 
 /**
@@ -202,7 +202,7 @@ export function consumedMarks(sourceToken, targetToken, activity) {
  * les items de l'attaquant (Tactique de meute), et les effets portés par l'attaquant comme par la cible
  * (`via: "effect"` : Lueurs féeriques sur la cible, Protection contre le mal et le bien sur la cible) — la
  * condition de chaque déclaration dit de quel côté elle regarde (`target.hasEffect`, `source.hasEffect`).
- * Par nom d'item, sans doublon ; c'est `attackModifiers` (core/conditions.mjs) qui en fait des raisons.
+ * Par nom d'item, sans doublon ; c'est `attackModifiers` (core/effects/conditions.mjs) qui en fait des raisons.
  * @param {TokenDocument} sourceToken
  * @param {TokenDocument} targetToken
  * @param {Activity} activity

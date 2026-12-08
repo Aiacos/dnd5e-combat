@@ -11,13 +11,13 @@ import { pilotOf, summonerToken, groupTokens } from "../adapter/pilot.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { continuedFlags, walkOptions } from "../adapter/movement.mjs";
 import { fearSources, leashesOf } from "../adapter/conditions.mjs";
-import { movesCloser } from "../core/conditions.mjs";
+import { movesCloser } from "../core/effects/conditions.mjs";
 import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { scatterStop } from "./scatter.mjs";
 import { levelAtLeast } from "./levels.mjs";
 import { loc, log } from "./shared.mjs";
 import { askAnyway } from "./turn.mjs";
-import { forcedKey } from "../core/forced.mjs";
+import { forcedKey } from "../core/engine/forced.mjs";
 import { windwardCost } from "../adapter/windward.mjs";
 import { isGrappled, movementCap, occupiedAt, pilotMove } from "./actions.mjs";
 

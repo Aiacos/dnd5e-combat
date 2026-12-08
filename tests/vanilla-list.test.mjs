@@ -4,7 +4,7 @@
  * and comes back whole when the identifier is taken off the list. Synthetic items and tables only.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from "vitest";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 import { registerTable, unregisterTable } from "../module/scripts/content/index.mjs";
 
 let contentOf, declaresKey, entryOfIdentifier, withoutDasOf, layersOf, forgetWorldOverrides, forgetWithoutDasList, verdictOf;

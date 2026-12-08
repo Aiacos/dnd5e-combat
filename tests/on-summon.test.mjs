@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateOnSummon, onSummonRules, summonMatches } from "../module/scripts/core/on-summon.mjs";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
-import { atSummonLevel, parseMultiattack } from "../module/scripts/core/multiattack.mjs";
+import { validateOnSummon, onSummonRules, summonMatches } from "../module/scripts/core/summons/on-summon.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
+import { atSummonLevel, parseMultiattack } from "../module/scripts/core/monsters/multiattack.mjs";
 
 const ACT = "DtYfx2U0H0qg3kz1";
 /** A summon as the adapter describes it: a 3rd-level Conjuration spell cast with a slot. */

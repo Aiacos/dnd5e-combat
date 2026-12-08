@@ -14,8 +14,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { placementOf, modeRefusal, speedFor } from "../core/altitude.mjs";
-import { convertLength } from "../core/units.mjs";
+import { placementOf, modeRefusal, speedFor } from "../core/movement/altitude.mjs";
+import { convertLength } from "../core/movement/units.mjs";
 import { readUnitFactors } from "./units.mjs";
 import { committedPosition, positionOf, tokenCenter } from "./turn.mjs";
 

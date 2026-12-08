@@ -20,7 +20,7 @@
  *    lui par un pas (1,50 m de son déplacement), tous deux sans attaque d'opportunité ; `rolledAc.to: "choose"` : le dé à la CA de
  *    l'un ou de l'autre, au choix de l'auteur.
  *    Arcana lot 7 (F6): `swapPlaces.teleport` — a teleport swap, as far as the activity reaches, no movement spent, from a teleport
- *    activity (Benign Transposition, Fiendish Swap); no creature targeted: no swap (core/swap.mjs).
+ *    activity (Benign Transposition, Fiendish Swap); no creature targeted: no swap (core/movement/swap.mjs).
  *  - `commandStrike` (Frappe commandée) : la créature visée reçoit l'ordre (`commanded` dans le budget de son tour : sa prochaine
  *    attaque d'arme ce tour-ci se paie par sa Réaction, runtime/turn.mjs) et le dé promis à ses dégâts (`pendingDie`, `against: "any"`).
  *
@@ -34,9 +34,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { maximizeDice } from "../core/max-dice.mjs";
+import { maximizeDice } from "../core/health/max-dice.mjs";
 import { weaponKind } from "../adapter/messages.mjs";
 import { originItemOf, tokenOf } from "../adapter/facts.mjs";
 import { currentTurnKey, combatantFor, readBudget, writeBudget, distanceBetween, historyCosts, speakerTokenOf } from "../adapter/turn.mjs";
@@ -46,7 +46,7 @@ import { payWithoutUse } from "../adapter/reactions.mjs";
 import { askChoice } from "../adapter/choices.mjs";
 import { movementCap } from "./actions.mjs";
 import { askAnyway } from "./turn.mjs";
-import { swapActivities, swapIssues } from "../core/swap.mjs";
+import { swapActivities, swapIssues } from "../core/movement/swap.mjs";
 import { lengthIn } from "../adapter/units.mjs";
 import { route } from "./router.mjs";
 import { log, loc, notice, sleep, say, locEsc, logQuiet } from "./shared.mjs";
@@ -177,7 +177,7 @@ function onPreRollDamage(config, dialog, message) {
 
 /** Feinte : une attaque RATÉE contre la cible désignée éteint la promesse (« votre prochain jet d'attaque contre elle »). §90 : Balayage. */
 async function onResolution(resolution) {
-  // Une attaque qui rate tout le monde finit en MISSED, pas en DONE (core/action.mjs, `afterVerdict`) : sans ce cas, la Feinte ratée
+  // Une attaque qui rate tout le monde finit en MISSED, pas en DONE (core/engine/action.mjs, `afterVerdict`) : sans ce cas, la Feinte ratée
   // gardait son dé pour le coup suivant (vu le 2026-10-26, scénario `maitre-de-guerre`).
   if ( ![STEPS.DONE, STEPS.MISSED].includes(resolution?.step) || !resolution.plan?.attack ) return;
   const source = fromUuidSync(resolution.source ?? "", { strict: false });

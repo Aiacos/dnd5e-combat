@@ -1,8 +1,8 @@
 /** §105 : partager la case d'une autre créature. */
 import { describe, it, expect, beforeAll } from "vitest";
-import { mayShareSpace, widerShare } from "../module/scripts/core/space-sharing.mjs";
+import { mayShareSpace, widerShare } from "../module/scripts/core/movement/space-sharing.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("partage de case (§105)", () => {
   it("entrer dans la case d'une créature, ou l'inverse pour une nuée", () => {

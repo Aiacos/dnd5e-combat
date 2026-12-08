@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { needsCheck } from "../core/requests.mjs";
+import { needsCheck } from "../core/engine/requests.mjs";
 import { isWildShape, transformActor, revertForm, isWildShaped, formShouldEnd, expiredForms, knownForms, formInfo, formRefusedBy } from "../adapter/wildshape.mjs";
 import { route } from "./router.mjs";
 import { log, viaActiveGM } from "./shared.mjs";

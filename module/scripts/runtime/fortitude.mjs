@@ -1,7 +1,7 @@
 /**
  * Robustesse de la non-vie (Monster Manual 2024, §61) : Zombi, Zombi ogre, Zombi tyrannœil. Des dégâts qui font tomber la
  * créature à 0 PV — sauf radiants ou coup critique — lui font jeter une sauvegarde de Constitution de DD 5 + les dégâts subis ;
- * réussie, elle reste à 1 PV. La règle est dans core/fortitude.mjs ; la sauvegarde due est inscrite avec les PV
+ * réussie, elle reste à 1 PV. La règle est dans core/monsters/fortitude.mjs ; la sauvegarde due est inscrite avec les PV
  * (adapter/death.mjs, `planDamageAtZero`), puis jouée ici par le MJ actif.
  */
 

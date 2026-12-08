@@ -8,16 +8,16 @@
  * Rien n'est patché : `preMoveToken` est un hook public du cœur.
  */
 
-import { mergeIssues } from "../core/forced.mjs";
+import { mergeIssues } from "../core/engine/forced.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { movementAllowance } from "../core/turn.mjs";
-import { footprintGap, chooseBasicAttack, dragMultiplierWith, dragAllowance } from "../core/movement.mjs";
+import { movementAllowance } from "../core/turn/turn.mjs";
+import { footprintGap, chooseBasicAttack, dragMultiplierWith, dragAllowance } from "../core/movement/movement.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf, speedOf, rangeOf, historyCosts, tokenCenter, positionOf, committedPosition, distanceBetween, currentTurnKey } from "../adapter/turn.mjs";
-import { jumpCost, LANDING_DC } from "../core/jump.mjs";
+import { jumpCost, LANDING_DC } from "../core/movement/jump.mjs";
 import { jumpOptionsOf, landsOnDifficult } from "../adapter/jump.mjs";
 import { groundUnder, boundsUnder } from "../adapter/altitude.mjs";
 import { fallNow, fallingAloft } from "./altitude.mjs";
-import { overlapsVertically, verticalExtent, verticalGap } from "../core/space.mjs";
+import { overlapsVertically, verticalExtent, verticalGap } from "../core/movement/space.mjs";
 import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible } from "../adapter/pilot.mjs";
 import { readUnitFactors, lengthIn } from "../adapter/units.mjs";
 import { sharesSpaceWith } from "../adapter/space-sharing.mjs";
@@ -26,8 +26,8 @@ import { hasLineOfSight } from "../adapter/vision.mjs";
 import { victimsOf, sizeRankOf } from "../adapter/grapple.mjs";
 import { grappleRulesOf } from "../adapter/grapple-rules.mjs";
 import { basicActionOf, unarmedAttackOf } from "../adapter/basics.mjs";
-import { cellsAtGap, footprintDistance } from "../core/orders.mjs";
-import { fleeGaps, withdrawCells } from "../core/flee.mjs";
+import { cellsAtGap, footprintDistance } from "../core/spells/orders.mjs";
+import { fleeGaps, withdrawCells } from "../core/spells/flee.mjs";
 import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { route } from "./router.mjs";
 import { loc, notice, log, rolledAndShown } from "./shared.mjs";
@@ -406,7 +406,7 @@ const MAX_DOORS_PER_MOVE = 3;
 
 /**
  * §208 : sauter jusqu'à la case visée, en longueur (`high` faux) ou en hauteur (`high` vrai : monter sur une surface plus haute — estrade,
- * rebord —, dans la limite du saut en hauteur). Distances des règles 2024 (core/jump.mjs) : élan lu dans l'historique en combat, Athlète,
+ * rebord —, dans la limite du saut en hauteur). Distances des règles 2024 (core/movement/jump.mjs) : élan lu dans l'historique en combat, Athlète,
  * Monte-en-l'air, Pas du vent, et le saut fixe une fois par tour (sort Saut, Bottes : 9 m pour 3 m, la différence rendue au budget).
  * Chaque pied coûte un pied (dnd5e : le mode « jump » sans multiplicateur ni terrain difficile). Arrivée en terrain difficile : test de
  * Dextérité (Acrobaties) DD 10, sinon À terre. Un saut en longueur garde sa hauteur : s'il arrive au-dessus d'un sol plus bas, dnd5e pose

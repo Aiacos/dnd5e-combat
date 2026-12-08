@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pushDirection, freePushPath } from "../module/scripts/core/movement.mjs";
+import { pushDirection, freePushPath } from "../module/scripts/core/movement/movement.mjs";
 
 describe("direction d'une poussée (Bousculade)", () => {
   it("droit devant : la direction de la source vers la cible", () => {
@@ -21,7 +21,7 @@ describe("direction d'une poussée (Bousculade)", () => {
   });
 });
 
-import { dragMultiplier, dragAllowance } from "../module/scripts/core/movement.mjs";
+import { dragMultiplier, dragAllowance } from "../module/scripts/core/movement/movement.mjs";
 
 describe("agrippeur qui traîne sa victime (Agrippé, « Déplaçable »)", () => {
   it("coût doublé, sauf victime TP ou d'au moins deux crans plus petite", () => {

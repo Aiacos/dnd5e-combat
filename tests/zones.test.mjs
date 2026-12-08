@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canMoveArea, translateShapes, shapeCenter, expiryTime } from "../module/scripts/core/area.mjs";
+import { canMoveArea, translateShapes, shapeCenter, expiryTime } from "../module/scripts/core/areas/area.mjs";
 
 describe("zone déplaçable (§16.14)", () => {
   it("pas au tour de la pose ; aux tours suivants, et hors combat, oui", () => {
@@ -25,7 +25,7 @@ describe("zone déplaçable (§16.14)", () => {
   });
 });
 
-import { stepsInside, actsOnPose, shouldTrigger as trig } from "../module/scripts/core/area.mjs";
+import { stepsInside, actsOnPose, shouldTrigger as trig } from "../module/scripts/core/areas/area.mjs";
 describe("zone parcourue (§16.20, moves)", () => {
   it("compte les cases d'arrivée dans la zone", () => {
     expect(stepsInside([false, true, true, false])).toBe(2);

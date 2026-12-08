@@ -11,10 +11,10 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { applyRoles, validateRoles } from "../module/scripts/core/content/roles.mjs";
 import { locateSelector } from "../module/scripts/core/content/selectors.mjs";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 import { CONTENT, SHIPPED, SHIPPED_ROLES, registerTable, unregisterTable } from "../module/scripts/content/index.mjs";
 import { ROLES } from "../module/scripts/content/roles.mjs";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 const never = () => { throw new Error("the selector resolver was reached on the id path"); };
 

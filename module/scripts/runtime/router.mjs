@@ -30,7 +30,7 @@ export const STARTUP_HOOKS = Object.freeze(["init", "i18nInit", "setup", "ready"
  * @param {(entry: {hook: string, label: string, notify?: string, level?: string}, err: Error) => void} deps.report
  * @param {(entry: {hook: string, label: string}) => void} [deps.refused]  Un inscrit a annulé l'opération (trace).
  * @param {{now: () => number, record: (hook: string, label: string, kind: "sync"|"async", ms: number) => void}} [deps.timing]
- *   §98 : chronomètre chaque appel — le temps synchrone, et pour une promesse, le temps jusqu'à sa fin (core/perf.mjs).
+ *   §98 : chronomètre chaque appel — le temps synchrone, et pour une promesse, le temps jusqu'à sa fin (core/support/perf.mjs).
  * @param {(hook: string, args: any[]) => boolean} [deps.paused]  §220 : Théâtre de l'esprit — rien ne passe, sauf les hooks de
  *   démarrage et les inscriptions `always`. §395 : reçoit le hook et ses arguments (une action lancée sans DAS ne fait taire que ses hooks).
  */

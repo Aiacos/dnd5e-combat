@@ -1,5 +1,5 @@
 /**
- * La chance de toucher lue dans Foundry pour le cœur (core/hitchance.mjs, SPEC §15.3) : ce que le
+ * La chance de toucher lue dans Foundry pour le cœur (core/attack/hitchance.mjs, SPEC §15.3) : ce que le
  * jet d'attaque de dnd5e ferait, sans le lancer.
  *
  *  - bonus : `AttackActivityData#getAttackData` (data/activity/attack-data.mjs:274), celui-là même
@@ -18,14 +18,14 @@
  * cible (Bouclier).
  */
 
-import { hitChance, saveFailChance } from "../core/hitchance.mjs";
-import { attackModifiers, netMode, isAutoCritical, autoFailSave } from "../core/conditions.mjs";
+import { hitChance, saveFailChance } from "../core/attack/hitchance.mjs";
+import { attackModifiers, netMode, isAutoCritical, autoFailSave } from "../core/effects/conditions.mjs";
 import { saveAdvantageAgainst, fightingAdvantageFor, sizeAdvantageFor, bestSaveAbility } from "./saves.mjs";
 import { critMargin } from "./criticals.mjs";
 import { conditionImmunitiesOf } from "./facts.mjs";
 import { attackContext, coverAgainst } from "./conditions.mjs";
 import { rangedAcBonus } from "./defenses.mjs";
-import { coverAcBonus } from "../core/cover.mjs";
+import { coverAcBonus } from "../core/attack/cover.mjs";
 import { readUnitFactors } from "./units.mjs";
 import { effectOfProfile } from "./usage.mjs";
 import { ammoState } from "./ammo.mjs";

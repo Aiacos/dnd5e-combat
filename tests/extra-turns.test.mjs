@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { takesAnotherTurn, movedForward, validateExtraTurns } from "../module/scripts/core/extra-turns.mjs";
+import { takesAnotherTurn, movedForward, validateExtraTurns } from "../module/scripts/core/turn/extra-turns.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("extraTurns : des tours d'affilée (Arrêt du temps)", () => {
   it("le tracker a avancé : round suivant, ou tour plus loin dans le même round", () => {

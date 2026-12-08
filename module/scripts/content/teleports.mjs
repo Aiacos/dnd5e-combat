@@ -1,5 +1,5 @@
 /**
- * Téléportations de soi à l'utilisation (SPEC §16.10, clé `teleport` de core/content.mjs) : la distance que le texte
+ * Téléportations de soi à l'utilisation (SPEC §16.10, clé `teleport` de core/content/content.mjs) : la distance que le texte
  * de la règle donne et que les données de l'item ne portent pas. Les sorts SRD du système ont une activité native
  * « teleport » (Foulée brumeuse, Porte dimensionnelle de spells24) ; ceux du module premium PHB, que la table utilise,
  * n'en ont pas (utilitaire, ou dégâts pour Porte dimensionnelle). Le moteur prend l'activité native quand elle existe.

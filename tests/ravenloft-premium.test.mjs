@@ -1,7 +1,7 @@
 /** §441 : relevé du contenu « personnage » de Ravenloft face au moteur — les trous comblés par les briques existantes. */
 import { describe, it, expect } from "vitest";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const AVATAR = "sjAc47PXRIIRKS0u";
@@ -50,8 +50,8 @@ describe("Ravenloft : sous-classes (§441)", () => {
 });
 
 /* §447 : le lot C12 de Ravenloft — briques ajoutées ou élargies. */
-import { resistanceRuleCovers } from "../module/scripts/core/feats.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { resistanceRuleCovers } from "../module/scripts/core/characters/feats.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const UMBRAL = "kkoILNOHSzVHTCZX";
 const umbralSource = () => ({

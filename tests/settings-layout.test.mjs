@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow } from "../module/scripts/core/settings-layout.mjs";
+import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("plan de la fenêtre de réglages", () => {
   it("chaque réglage n'est rangé qu'une fois", () => {
@@ -37,7 +37,7 @@ describe("plan de la fenêtre de réglages", () => {
 });
 
 describe("§291 : une seule fenêtre pour la suite DAS", async () => {
-  const { isSuiteTitle, shortTitle, orderModules } = await import("../module/scripts/core/settings-layout.mjs");
+  const { isSuiteTitle, shortTitle, orderModules } = await import("../module/scripts/core/support/settings-layout.mjs");
 
   it("un module de la suite se reconnaît à son titre public « DAS · … »", () => {
     expect(isSuiteTitle("DAS · Combat UI")).toBe(true);
@@ -59,7 +59,7 @@ describe("§291 : une seule fenêtre pour la suite DAS", async () => {
 });
 
 describe("§291 : un atelier à la fin", async () => {
-  const { orderModules, validateWindow } = await import("../module/scripts/core/settings-layout.mjs");
+  const { orderModules, validateWindow } = await import("../module/scripts/core/support/settings-layout.mjs");
 
   it("un module qui demande la fin passe après les autres, le moteur reste premier", () => {
     const order = orderModules([{ id: "hb", title: "Homebrew", end: true }, { id: "z", title: "Zeta" }, { id: "core", title: "Core" }, { id: "a", title: "Animations" }], "core");
@@ -75,7 +75,7 @@ describe("§291 : un atelier à la fin", async () => {
 });
 
 describe("réglages groupés par règle (2026-11-06)", async () => {
-  const { SETTINGS_TABS, groupSettings, subState, validateWindow } = await import("../module/scripts/core/settings-layout.mjs");
+  const { SETTINGS_TABS, groupSettings, subState, validateWindow } = await import("../module/scripts/core/support/settings-layout.mjs");
   const fr = JSON.parse((await import("node:fs")).readFileSync(new URL("../module/lang/fr.json", import.meta.url), "utf8"));
 
   it("chaque groupe ne range que des réglages de son onglet, une seule fois, et a son titre traduit", () => {

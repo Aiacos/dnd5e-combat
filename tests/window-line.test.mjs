@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createWindowLine } from "../module/scripts/core/window-line.mjs";
+import { createWindowLine } from "../module/scripts/core/table/window-line.mjs";
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 

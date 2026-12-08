@@ -1,5 +1,5 @@
 /**
- * Zones déplaçables (SPEC §16.14, clé `movable` de core/content.mjs) : relancer le sort quand sa zone est là la déplace.
+ * Zones déplaçables (SPEC §16.14, clé `movable` de core/content/content.mjs) : relancer le sort quand sa zone est là la déplace.
  * Le coût est l'activation de l'activité du sort (Rayon de lune : action → l'action Magie de la règle 2024).
  * Texte vérifié dans packs/_source/spells24 de dnd5e 6.0.3 et l'extraction du PHB 2.2.0.
  */

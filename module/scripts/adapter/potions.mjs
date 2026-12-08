@@ -12,7 +12,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { foldRiderStatuses } from "../core/effect-riders.mjs";
+import { foldRiderStatuses } from "../core/effects/effect-riders.mjs";
 import { contentOf, identifierOf } from "./content.mjs";
 import { originItemOf, comesFromItemEffect } from "./facts.mjs";
 
@@ -83,7 +83,7 @@ export function completeEffectStatuses(effect) {
 
 /**
  * §526 (issue #255) : un effet d'item posé sur une créature — les conditions qu'il demande en cavaliers deviennent ses propres états
- * (core/effect-riders.mjs), pour finir avec lui ; À terre reste à part. Rend les états repris.
+ * (core/effects/effect-riders.mjs), pour finir avec lui ; À terre reste à part. Rend les états repris.
  */
 export function foldEffectRiders(effect) {
   if ( (effect.parent?.documentName !== "Actor") || effect.transfer || !originItemOf(effect) ) return [];
@@ -147,7 +147,7 @@ export function healingPotionActivity(item) {
 
 /**
  * Les formules du soin d'une activité, et leur maximum (« ne lancez pas les dés ») : `{ formula, max }` ou null si la donnée n'en a pas.
- * `maximize` : la fonction pure qui met les dés à leur maximum (core/max-dice.mjs).
+ * `maximize` : la fonction pure qui met les dés à leur maximum (core/health/max-dice.mjs).
  */
 export function healingFormulaOf(activity, maximize) {
   try {

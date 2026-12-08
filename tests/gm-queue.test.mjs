@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { gmQueue, queueSignature } from "../module/scripts/core/gm-queue.mjs";
+import { gmQueue, queueSignature } from "../module/scripts/core/table/gm-queue.mjs";
 
 // §421 : la File du MJ — une ligne par fenêtre qui fait attendre la table, rangée pour le MJ.
 describe("gmQueue", () => {

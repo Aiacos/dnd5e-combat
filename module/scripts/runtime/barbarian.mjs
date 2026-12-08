@@ -28,7 +28,7 @@ import { areEnemies } from "../adapter/factions.mjs";
 import { spendItemUses } from "../adapter/uses.mjs";
 import { pushAway } from "../adapter/movement.mjs";
 import { readUnitFactors } from "../adapter/units.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { relaunchUse } from "./relaunch.mjs";
 
 /** Une des cibles du message est-elle hostile à ce token ? */

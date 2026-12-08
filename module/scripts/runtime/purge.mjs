@@ -8,8 +8,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { current, STEPS } from "../core/action.mjs";
-import { planPurge } from "../core/purge.mjs";
+import { current, STEPS } from "../core/engine/action.mjs";
+import { planPurge } from "../core/table/purge.mjs";
 import { route } from "./router.mjs";
 import { log, isExecutor } from "./shared.mjs";
 
@@ -25,7 +25,7 @@ function setting(key) {
   try { return Math.max(0, Math.floor(Number(game.settings.get(MODULE_ID, key)) || 0)); } catch { return 0; }
 }
 
-/** Les messages du plus ancien au plus récent, sous la forme que lit core/purge.mjs. */
+/** Les messages du plus ancien au plus récent, sous la forme que lit core/table/purge.mjs. */
 function entries() {
   return game.messages.contents.map(m => {
     const resolution = current(m.getFlag(MODULE_ID, "resolution"));

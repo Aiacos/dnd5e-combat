@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MERGE, mergeEntries } from "../module/scripts/core/content/merge.mjs";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 /**
  * La fusion des couches (core/content/merge.mjs) suit une table : une clé du schéma sans stratégie disparaîtrait sans bruit à la

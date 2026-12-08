@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { heroicWanted, keptOf, rerolledD20, damageDiceLow, rerolledDamage, liveDice } from "../module/scripts/core/heroic.mjs";
+import { heroicWanted, keptOf, rerolledD20, damageDiceLow, rerolledDamage, liveDice } from "../module/scripts/core/rolls/heroic.mjs";
 
 describe("§282 Inspiration héroïque", () => {
   it("suit le réglage du client : à chaque jet, sur un échec (ou une issue inconnue), jamais", () => {

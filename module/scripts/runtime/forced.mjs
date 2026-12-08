@@ -2,7 +2,7 @@
  * §408 (issue #44, lot 1) : une règle passée outre. Règle de l'utilisateur (2026-11-11) : tout refus du moteur ouvre une fenêtre qui dit
  * pourquoi, propose de faire quand même, et c'est **le joueur** qui décide ; s'il force, le MJ et la table sont **prévenus**, rien de plus
  * (aucun accord à demander).
- *  - issue #178 : réglage de monde `overrideVisibility` (core/forced.mjs `overridePublic`) — quand la dérogation n'est pas publique, le
+ *  - issue #178 : réglage de monde `overrideVisibility` (core/engine/forced.mjs `overridePublic`) — quand la dérogation n'est pas publique, le
  *    texte flottant ne part que chez celui qui force et chez les MJ, et le bandeau de la carte n'est montré qu'à eux ;
  *  - le MJ : l'alerte §364 (carte chuchotée aux MJ + bandeau), texte `DND5ECOMBAT.Force.Alerte` — réglage de monde `forcedAlerts` ;
  *  - la table : un texte flottant « Forcé » au-dessus du token, discret, sans son (`notice`, sorte `forced`) ;
@@ -15,7 +15,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { alertGM, gmAlertsOn } from "./gm-alert.mjs";
-import { REFUSAL_MODES, refusalOutcome, OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../core/forced.mjs";
+import { REFUSAL_MODES, refusalOutcome, OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../core/engine/forced.mjs";
 import { log, loc, notice } from "./shared.mjs";
 
 /**
@@ -46,7 +46,7 @@ export function overriddenShownOn(message) {
 /** §417 : réglage de monde « Action impossible » — fenêtre, simple avertissement, refus strict pour les joueurs, aucun contrôle. */
 export const REFUSAL_SETTING = "refusalMode";
 
-/** §417 : ce que devient un refus pour ce client (core/forced.mjs, `refusalOutcome`). */
+/** §417 : ce que devient un refus pour ce client (core/engine/forced.mjs, `refusalOutcome`). */
 export function refusal() {
   let mode = "level";
   try { mode = game.settings.get(MODULE_ID, REFUSAL_SETTING); } catch { /* réglage pas encore déclaré */ }

@@ -1,6 +1,6 @@
 /**
  * §409 (issue #44, lot 2) : ce que la créature tient en main pour incanter, et le refus « pas de main libre » d'un sort à composante
- * somatique (règle pure : core/hands.mjs).
+ * somatique (règle pure : core/spells/hands.mjs).
  *
  * En main : ce qui est **équipé** (darsh-dnd-ui équipe le jeu d'armes en main) — armes (hors armes naturelles et mains nues), boucliers,
  * sources de lumière allumées, focaliseurs tenus. Un focaliseur est une arme à la propriété « Focaliseur » (`foc`, dnd5e config.mjs :
@@ -14,7 +14,7 @@ import { carriedLightOf, carriedLightEffect } from "./carried-lights.mjs";
 import { pendingMetamagic } from "./metamagic.mjs";
 import { isSpellCast } from "./scrolls.mjs";
 import { waivedFor } from "./components.mjs";
-import { somaticBlocked, handsCheckedFor, spellWeaponGrip, allHeld, replacedSpellWeapon, stackHands } from "../core/hands.mjs";
+import { somaticBlocked, handsCheckedFor, spellWeaponGrip, allHeld, replacedSpellWeapon, stackHands } from "../core/spells/hands.mjs";
 import { traceRuleOf, spellWeapons } from "./traces.mjs";
 import { grapplingMarksOf, grapplesByHand } from "./grapple.mjs";
 
@@ -62,7 +62,7 @@ function uiHands(actor) {
 }
 
 /**
- * Ce que l'acteur tient en main, pour incanter (core/hands.mjs `Held`). §592: a stack of two or more that Combat UI holds in both hands
+ * Ce que l'acteur tient en main, pour incanter (core/spells/hands.mjs `Held`). §592: a stack of two or more that Combat UI holds in both hands
  * takes both (`stackHands`). §642: the Shield of a creature that carries an emblem bears it — a held focus.
  * @param {Actor5e} actor
  */
@@ -89,7 +89,7 @@ export function castingHands(actor) {
 }
 
 /**
- * §149, §584, §642: everything that takes a hand, the one list every hand rule reads (core/hands.mjs `allHeld`) — what is held for
+ * §149, §584, §642: everything that takes a hand, the one list every hand rule reads (core/spells/hands.mjs `allHeld`) — what is held for
  * casting (`castingHands`: weapons, shield, lit light, held focus), a spell weapon in hand (Flame Blade, Produce Flame: its trace) and
  * a creature grappled by hand. Read by the grip of a Versatile weapon, the Somatic component, the hand question of a spell weapon, the
  * return of the object put away, the lighting of a carried light. `except`: the item id of the spell being cast or used — its own

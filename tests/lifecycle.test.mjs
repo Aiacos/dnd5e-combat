@@ -1,6 +1,6 @@
 /** §636: the lifecycle of a use — what is judged without Foundry. */
 import { describe, it, expect } from "vitest";
-import { createUsageTracker, usageKind } from "../module/scripts/core/lifecycle.mjs";
+import { createUsageTracker, usageKind } from "../module/scripts/core/engine/lifecycle.mjs";
 
 function setup(options={}) {
   const events = [];

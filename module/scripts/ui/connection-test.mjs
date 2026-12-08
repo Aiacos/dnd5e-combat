@@ -5,7 +5,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { connectionMarkdown, worstLevel } from "../core/connection.mjs";
+import { connectionMarkdown, worstLevel } from "../core/support/connection.mjs";
 import { CONSENT_MS, connectionTestEnabled, setConsentPrompt, testConnection } from "../runtime/connection.mjs";
 import { roles } from "../runtime/debug.mjs";
 import { route } from "../runtime/router.mjs";

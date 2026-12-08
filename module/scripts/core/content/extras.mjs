@@ -2,12 +2,12 @@
  * Validation des autres clés d'une entrée (appelée par `validateEntry`). Fonctions pures, aucune dépendance à Foundry.
  */
 
-import { CREATURE_TYPES } from "../eligibility.mjs";
+import { CREATURE_TYPES } from "../engine/eligibility.mjs";
 import { ACTION_END_BY, ACTION_END_ROLLS, ACTION_END_STATUSES, ACTION_END_VERBS, EFFECT_ENDS, METAMAGIC_KINDS, ROLL_BONUS_ON, SIZES, WEAPON_KINDS } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
-import { validatePlan } from "../multiattack.mjs";
-import { validateHpCost } from "../hp-cost.mjs";
-import { STATUS_REFERENCE } from "../statuses.mjs";
+import { validatePlan } from "../monsters/multiattack.mjs";
+import { validateHpCost } from "../health/hp-cost.mjs";
+import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -15,7 +15,7 @@ import { STATUS_REFERENCE } from "../statuses.mjs";
 export function validateExtras(entry, at, errors) {
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
-  // B01 : le plan d'Attaques multiples déclaré, qui remplace la lecture du texte (core/multiattack.mjs).
+  // B01 : le plan d'Attaques multiples déclaré, qui remplace la lecture du texte (core/monsters/multiattack.mjs).
   if ( "multiattackPlan" in entry ) errors.push(...validatePlan(entry.multiattackPlan, at));
   // §293 : « chaque créature de votre choix dans un rayon de… » — la liste des créatures à portée, cochées par le joueur, devient les cibles
   // de l'activité ; `upgrade` : une autre activité (d'un autre item du lanceur) qui peut la remplacer, proposée par une case.
@@ -289,7 +289,7 @@ export function validateExtras(entry, at, errors) {
       && Object.keys(entry.smite.blast).every(k => ["activity", "radius", "units", "ability"].includes(k))))
     && Object.keys(entry.smite).every(k => ["damage", "fiends", "save", "effect", "ranged", "any", "burst", "saveAtMostHp", "replaces", "onMiss", "blast"].includes(k))) ) errors.push(`${at}smite: { damage, fiends?, save?, effect?, ranged?, any?, burst?, replaces?, onMiss?: "half", blast?: { activity, radius, units, ability } } (activity ids, effect id)`);
   // Sorcellerie incarnée, Apothéose arcanique : tant qu'un effet de l'item `whileEffect` est sur le lanceur, `limit` options par
-  // sort au lieu d'une, ou une option sans dépense à chacun de ses tours (`freePerTurn`) — core/metamagic-rules.mjs.
+  // sort au lieu d'une, ou une option sans dépense à chacun de ses tours (`freePerTurn`) — core/characters/metamagic-rules.mjs.
   if ( ("metamagicRules" in entry) && !(isObject(entry.metamagicRules) && (typeof entry.metamagicRules.whileEffect === "string")
     && !!entry.metamagicRules.whileEffect && (("limit" in entry.metamagicRules) || ("freePerTurn" in entry.metamagicRules))
     && (!("limit" in entry.metamagicRules) || (Number.isInteger(entry.metamagicRules.limit) && (entry.metamagicRules.limit >= 2)))
@@ -298,7 +298,7 @@ export function validateExtras(entry, at, errors) {
     errors.push(`${at}metamagicRules: { whileEffect: identifier, limit?: integer ≥ 2, freePerTurn?: true }`);
   }
   // Surcharge : les dégâts maximaux d'un sort lancé avec un emplacement de niveau `maxLevel` au plus (`class` : seulement un sort
-  // de cette classe), et le contrecoup en d`die` (core/overchannel.mjs).
+  // de cette classe), et le contrecoup en d`die` (core/characters/overchannel.mjs).
   if ( ("overchannel" in entry) && !(isObject(entry.overchannel) && Number.isInteger(entry.overchannel.maxLevel)
     && (entry.overchannel.maxLevel >= 1) && Number.isInteger(entry.overchannel.die) && (entry.overchannel.die >= 2)
     && (!("class" in entry.overchannel) || ((typeof entry.overchannel.class === "string") && !!entry.overchannel.class))
@@ -306,7 +306,7 @@ export function validateExtras(entry, at, errors) {
     errors.push(`${at}overchannel: { maxLevel: integer ≥ 1, die: faces, class?: identifier }`);
   }
   // Intervention divine : l'activité retient un lancement sans emplacement, « dans la même action », pour le sort suivant de
-  // niveau `maxLevel` au plus (`class` : seulement un sort de cette classe) — core/free-cast.mjs.
+  // niveau `maxLevel` au plus (`class` : seulement un sort de cette classe) — core/characters/free-cast.mjs.
   if ( ("freeCast" in entry) && !(isObject(entry.freeCast) && isId(entry.freeCast.activity)
     && Number.isInteger(entry.freeCast.maxLevel) && (entry.freeCast.maxLevel >= 1)
     && (!("class" in entry.freeCast) || ((typeof entry.freeCast.class === "string") && !!entry.freeCast.class))
@@ -361,7 +361,7 @@ export function validateExtras(entry, at, errors) {
     && (!("abilities" in entry.rollBonus) || (Array.isArray(entry.rollBonus.abilities) && entry.rollBonus.abilities.length && entry.rollBonus.abilities.every(a => (typeof a === "string") && a)))
     && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
   // Utilisation d'objets magiques : un d`die` à chaque propriété d'objet magique qui dépense des charges ; à `on` ou plus, elles
-  // ne sont pas dépensées (core/charges.mjs).
+  // ne sont pas dépensées (core/characters/charges.mjs).
   if ( ("savesCharges" in entry) && !(isObject(entry.savesCharges) && Number.isInteger(entry.savesCharges.die)
     && (entry.savesCharges.die >= 2) && Number.isInteger(entry.savesCharges.on) && (entry.savesCharges.on >= 1)
     && (entry.savesCharges.on <= entry.savesCharges.die)
@@ -371,7 +371,7 @@ export function validateExtras(entry, at, errors) {
   if ( ("transpose" in entry) && !(isObject(entry.transpose) && (typeof entry.transpose.summon === "string") && entry.transpose.summon
     && Object.keys(entry.transpose).every(k => k === "summon")) ) errors.push(`${at}transpose: { summon } (identifier of the summoning item)`);
   // Incantation puissante (Frappes bénies améliorées) : après un sort mineur de `class` qui a infligé des dégâts, `tempHp` points
-  // de vie temporaires au lanceur ou à une créature de son camp à `range` ; `requires` : l'option choisie (core/vitality.mjs).
+  // de vie temporaires au lanceur ou à une créature de son camp à `range` ; `requires` : l'option choisie (core/characters/vitality.mjs).
   if ( "cantripVitality" in entry ) {
     const v = entry.cantripVitality;
     const ok = isObject(v) && (typeof v.class === "string") && !!v.class && (typeof v.tempHp === "string") && !!v.tempHp.trim()
@@ -385,7 +385,7 @@ export function validateExtras(entry, at, errors) {
   if ( ("portent" in entry) && !(isObject(entry.portent) && Number.isInteger(entry.portent.dice) && (entry.portent.dice > 0)
     && Object.keys(entry.portent).every(k => k === "dice")) ) errors.push(`${at}portent: { dice } (positive integer)`);
   // Proie supérieure du chasseur : après des dégâts à une créature portant un effet de l'item `mark` du porteur, une fois par tour,
-  // `formula` de `damageType` à une autre créature vue à `range` de la première (core/mark-splash.mjs).
+  // `formula` de `damageType` à une autre créature vue à `range` de la première (core/characters/mark-splash.mjs).
   if ( "markSplash" in entry ) {
     const m = entry.markSplash;
     const ok = isObject(m) && (typeof m.mark === "string") && !!m.mark && (typeof m.formula === "string") && !!m.formula.trim()
@@ -400,7 +400,7 @@ export function validateExtras(entry, at, errors) {
     }
   }
   // Paume vibratoire : un effet de l'item qu'une seule créature porte à la fois (`single`), et que l'activité `endedBy` fait cesser
-  // une fois résolue (core/held-effect.mjs).
+  // une fois résolue (core/characters/held-effect.mjs).
   if ( ("heldEffect" in entry) && !(isObject(entry.heldEffect) && isId(entry.heldEffect.effect)
     && (!("single" in entry.heldEffect) || (entry.heldEffect.single === true))
     && (!("endedBy" in entry.heldEffect) || isId(entry.heldEffect.endedBy))

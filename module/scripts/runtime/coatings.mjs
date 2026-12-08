@@ -13,8 +13,8 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { coatingCandidates, coatingApplies } from "../core/coating.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { coatingCandidates, coatingApplies } from "../core/items/coating.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { enchantedBy } from "../adapter/usage.mjs";
 import { askChoice } from "../adapter/choices.mjs";

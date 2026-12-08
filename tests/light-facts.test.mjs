@@ -3,8 +3,8 @@
  * creature itself and the target, beside `inBrightLight`. Generic example: Advantage against a target in dim light or darkness.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const SUBJECTS = ["source", "self", "target"];
 const KEYS = SUBJECTS.flatMap(s => [`${s}.inDimLight`, `${s}.inDarkness`]);

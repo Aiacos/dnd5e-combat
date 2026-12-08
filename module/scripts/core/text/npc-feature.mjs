@@ -1,16 +1,16 @@
 /**
  * What the engine reads in play for an NPC feature, asked before the feature exists: a tool that builds a creature from a text
  * (a stat block pasted by the GM) shows which of its features the engine already plays from their text, so that it never
- * proposes those again as rules. The answer is the NPC text layer (core/monster-layer.mjs) the engine merges under any other
+ * proposes those again as rules. The answer is the NPC text layer (core/monsters/monster-layer.mjs) the engine merges under any other
  * content of a feature carried by an NPC, plus what the engine handles by itself in its code (a creature's Multiattack, its
  * Legendary Resistance).
  *
  * Pure: plain data in, plain data out.
  */
 
-import { monsterTextLayer } from "../monster-layer.mjs";
-import { isMultiattackId } from "../multiattack.mjs";
-import { plainText } from "../monster-text.mjs";
+import { monsterTextLayer } from "../monsters/monster-layer.mjs";
+import { isMultiattackId } from "../monsters/multiattack.mjs";
+import { plainText } from "../monsters/monster-text.mjs";
 import { detectLanguage } from "./normalize.mjs";
 
 /**
@@ -19,7 +19,7 @@ import { detectLanguage } from "./normalize.mjs";
  *                                       English only)
  * @param {string|null} [input.identifier]  the feature's identifier
  * @param {string} [input.name]          the feature's name
- * @param {object[]} [input.activities]  its activities, as plain data (see core/monster-layer.mjs `monsterTextLayer`)
+ * @param {object[]} [input.activities]  its activities, as plain data (see core/monsters/monster-layer.mjs `monsterTextLayer`)
  * @param {object[]} [input.effects]     its effects, as plain data
  * @returns {{entry: object|null, keys: string[], handled: string[], english: boolean}}
  *   `entry`: the content the text layer gives the feature on an NPC (null: nothing); `keys`: its keys; `handled`: what the

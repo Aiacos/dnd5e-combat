@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jumpLimits, jumpCost, hasRunningStart } from "../module/scripts/core/jump.mjs";
+import { jumpLimits, jumpCost, hasRunningStart } from "../module/scripts/core/movement/jump.mjs";
 
 describe("saut (§208)", () => {
   it("longueur : la valeur de Force avec élan, la moitié sans ; hauteur : 3 + mod. de Force, la moitié sans", () => {

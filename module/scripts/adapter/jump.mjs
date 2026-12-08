@@ -1,9 +1,9 @@
 /**
  * §208 : ce que le saut d'un token peut faire maintenant — d'après sa fiche (Force, Dextérité), son contenu (`jump` : Athlète,
  * Monte-en-l'air, sort *Saut* par son effet, Bottes équipées, Pas du vent), son élan (l'historique de déplacement du cœur, en combat) et
- * le budget du tour (saut fixe déjà pris, distance doublée). Les règles : core/jump.mjs. Longueurs en pieds, sauf mention.
+ * le budget du tour (saut fixe déjà pris, distance doublée). Les règles : core/movement/jump.mjs. Longueurs en pieds, sauf mention.
  */
-import { RUN_UP, jumpLimits, hasRunningStart } from "../core/jump.mjs";
+import { RUN_UP, jumpLimits, hasRunningStart } from "../core/movement/jump.mjs";
 import { contentOf } from "./content.mjs";
 import { originItemOf } from "./facts.mjs";
 import { combatantFor, readBudget, committedPosition } from "./turn.mjs";

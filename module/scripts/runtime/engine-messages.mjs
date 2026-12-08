@@ -4,26 +4,26 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { readAttackMessage, readDamageMessage, isCriticalExtra } from "../adapter/messages.mjs";
 import { readSaveMessage, repairSaveAbility } from "../adapter/saves.mjs";
-import { resolveAttack, hitsRegardless } from "../core/attack.mjs";
+import { resolveAttack, hitsRegardless } from "../core/attack/attack.mjs";
 import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20, offerSaveLowering } from "../adapter/inspiration.mjs";
 import { itemFacts } from "../adapter/antimagic.mjs";
-import { isMagicalUse } from "../core/antimagic.mjs";
+import { isMagicalUse } from "../core/spells/antimagic.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import { readUsage } from "../adapter/usage.mjs";
 import { canResistSave, askLegendary, resistSave, legendaryLeft } from "../adapter/legendary.mjs";
 import { offerInterpose, offerPeerlessAim, offerSpellDamageRerolls, offerOverchannel } from "./feats.mjs";
 import { offerHeroicD20, offerHeroicDamage } from "./heroic.mjs";
 import { hasHeroic } from "../adapter/heroic.mjs";
-import { rerolledDamage } from "../core/heroic.mjs";
+import { rerolledDamage } from "../core/rolls/heroic.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { critMargin } from "../adapter/criticals.mjs";
 import { log, loc, waitForDice } from "./shared.mjs";
 import { atCostMarginOf, holdForAtCost } from "./success-at-cost.mjs";
 import { LOOKBACK, castLevelOfMessage, dispatcher, enrich, forcedThrough, openingFor, resolutionOn, serializeDamages, speakerTokenUuid } from "./engine.mjs";
-import { saveResistApplies, saveReflectApplies } from "../core/save-resist.mjs";
+import { saveResistApplies, saveReflectApplies } from "../core/rolls/save-resist.mjs";
 import { combatantFor, readBudget, writeBudget } from "../adapter/turn.mjs";
 import { strikeAgainst } from "../adapter/areas.mjs";
 import { askChoice } from "../adapter/choices.mjs";
@@ -383,7 +383,7 @@ async function legendaryResistance(message, { dc, item, forced=null }) {
   return true;
 }
 
-/** Arcana lot 5 (F3): is the saving throw against a spell or a magical effect? The usage the resolution carries (core/antimagic.mjs). */
+/** Arcana lot 5 (F3): is the saving throw against a spell or a magical effect? The usage the resolution carries (core/spells/antimagic.mjs). */
 function magicalSave(carrier) {
   const activity = carrier?.getAssociatedActivity?.() ?? null;
   if ( !activity?.item ) return false;

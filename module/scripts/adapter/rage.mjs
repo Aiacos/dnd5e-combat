@@ -10,7 +10,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
 import { contentOf } from "./content.mjs";
 import { currentTurnKey } from "./turn.mjs";
 import { comesFromItemEffect } from "./triggers.mjs";

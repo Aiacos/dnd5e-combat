@@ -1,7 +1,7 @@
 /** §80 : Faim de Hadar (une activité sœur par moment de zone) et Frappe piégeuse (dégâts au début du tour de l'entravée). */
 import { describe, it, expect } from "vitest";
-import { siblingFor, hitKey, siblingsByMoment, shouldTrigger, markHit, openArea, pulseFor, pulseTargets } from "../module/scripts/core/area.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { siblingFor, hitKey, siblingsByMoment, shouldTrigger, markHit, openArea, pulseFor, pulseTargets } from "../module/scripts/core/areas/area.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("une activité sœur par moment", () => {
@@ -232,7 +232,7 @@ describe("Foulée des fées, Échappatoire brumeuse, Ange vengeur (§92)", () =>
 });
 
 describe("Dons sombres : 1 naturel (§93)", async () => {
-  const { rolledNaturalOne } = await import("../module/scripts/core/natural-one.mjs");
+  const { rolledNaturalOne } = await import("../module/scripts/core/rolls/natural-one.mjs");
   it("le d20 gardé fait 1", () => {
     expect(rolledNaturalOne([{ d20: { total: 1 } }])).toBe(true);
     expect(rolledNaturalOne([{ d20: { total: 2 } }])).toBe(false);
@@ -307,7 +307,7 @@ describe("§435 : la Submersion du Monster Manual n'est pas le marteau « Whelm 
   });
 
   it("le texte de la Submersion donne les dégâts au début du tour de la créature qui l'a posée", async () => {
-    const { monsterRecurring } = await import("../module/scripts/core/monster-text.mjs");
+    const { monsterRecurring } = await import("../module/scripts/core/monsters/monster-text.mjs");
     const html = "<p>While Grappled, the target takes [[/damage average activity=khxVwH3AB0sx1qRG]] damage at the start of each of the elemental's turns.</p>";
     expect(monsterRecurring(html, [{ id: "rN76liiHkUoMRMJN", statuses: ["grappled", "restrained"] }]).triggers)
       .toEqual([{ on: "originTurnStart", via: "effect", do: [{ type: "damage", to: "bearer", activity: "khxVwH3AB0sx1qRG" }] }]);

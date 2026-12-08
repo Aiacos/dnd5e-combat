@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { DEVILS_SIGHT_OUTLINE, drawnUnderVeil, tintOutlineShader } from "../module/scripts/core/light.mjs";
+import { DEVILS_SIGHT_OUTLINE, drawnUnderVeil, tintOutlineShader } from "../module/scripts/core/vision/light.mjs";
 
 /**
  * Issue #42, suite (0.281.1) : de l'extérieur des Ténèbres, l'occultiste à Vision du diable pouvait viser la créature à l'intérieur, mais son

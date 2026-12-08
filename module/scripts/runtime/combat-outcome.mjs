@@ -7,7 +7,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { isEvent } from "./combat-events.mjs";
-import { isDefeated, wasPlayed } from "../core/combat-outcome.mjs";
+import { isDefeated, wasPlayed } from "../core/turn/combat-outcome.mjs";
 
 /**
  * §555: on the active GM, when a combat that was played (begun) is deleted: `({ combat, scene, round, combatants, defeated })` —

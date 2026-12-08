@@ -5,7 +5,7 @@
  *    retrait à la main —, un autre effet du même item y est posé. Hâte : « quand le sort prend fin, la cible est Neutralisée et sa
  *    Vitesse est de 0 jusqu'à la fin de son prochain tour » (l'effet « Lethargy », que `effectEnds` fait tomber à la fin du
  *    prochain tour du porteur, runtime/cantrips.mjs).
- *  - §258 `endsWhen` (MJ actif) : les fins génériques relevées par l'audit CAT / CPR (core/endings.mjs) — armure enfilée, porteur et
+ *  - §258 `endsWhen` (MJ actif) : les fins génériques relevées par l'audit CAT / CPR (core/effects/endings.mjs) — armure enfilée, porteur et
  *    lanceur trop éloignés, 0 PV, et la concentration qui tombe quand l'utilisation n'a affecté personne (réglage `endUnaffected`) ;
  *    the bearer who can neither see nor hear the caster (`unperceived`), a new use of the activity that placed the effect (`reused`).
  * Les autres fins vivent avec leur brique : sauvegarde répétée et dégâts au tour du porteur (runtime/triggers.mjs), effet rompu
@@ -13,16 +13,16 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { STEPS } from "../core/action.mjs";
-import { damagedByOriginSide } from "../core/triggers.mjs";
+import { STEPS } from "../core/engine/action.mjs";
+import { damagedByOriginSide } from "../core/engine/triggers.mjs";
 import { itemFacts } from "../adapter/antimagic.mjs";
 import { areEnemies, sideOf } from "../adapter/factions.mjs";
 import { isSpellCast } from "../adapter/scrolls.mjs";
 import {
   ARMOR_WEIGHTS, armorEnds, healsMagically, isEndableEnchantment, isReplayUsage, nobodyAffected, reusedEnds, tooFarApart, unperceivedEnds,
   zeroHpEnds
-} from "../core/endings.mjs";
-import { INCAPACITATING } from "../core/conditions.mjs";
+} from "../core/effects/endings.mjs";
+import { INCAPACITATING } from "../core/effects/conditions.mjs";
 import { contentOf } from "../adapter/content.mjs";
 import { placeItemEffect } from "../adapter/effects.mjs";
 import { originActivityIdOf, originItemOf } from "../adapter/facts.mjs";

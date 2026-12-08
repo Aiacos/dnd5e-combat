@@ -10,7 +10,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { issueUrl, reportJson } from "../core/debug.mjs";
+import { issueUrl, reportJson } from "../core/support/debug.mjs";
 import { buildDebugReport, debugApi, reportRepos, roles } from "../runtime/debug.mjs";
 import { reports as itemReports } from "../adapter/automation.mjs";
 import { route } from "../runtime/router.mjs";

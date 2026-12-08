@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Faiblesses du vampire", () => {
   const entry = CONTENT["vampire-weakness"];

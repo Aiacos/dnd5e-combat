@@ -8,13 +8,13 @@
  * (helperFunctions.js:1711-1733, `waitForDiceSoNiceRoll`) : les deux partaient ensemble.
  *
  * Avant d'appliquer (commande `apply`, runtime/engine.mjs), chez le MJ actif : si Sequencer est là, on guette un court moment une
- * animation qui part de l'auteur ou arrive sur une cible (core/animations.mjs), puis on attend sa fin — borné par le réglage
+ * animation qui part de l'auteur ou arrive sur une cible (core/engine/animations.mjs), puis on attend sa fin — borné par le réglage
  * `animationWait` (secondes). Rien à attendre : on applique aussitôt. Fenêtre sans rendu (onglet masqué, réduite) : aucune
  * animation n'y joue, on n'attend pas.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { relevantAnimations } from "../core/animations.mjs";
+import { relevantAnimations } from "../core/engine/animations.mjs";
 import { route } from "./router.mjs";
 import { log, sleep } from "./shared.mjs";
 

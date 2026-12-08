@@ -23,7 +23,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { footprintDistance } from "../core/orders.mjs";
+import { footprintDistance } from "../core/spells/orders.mjs";
 import { footprintOf, continuedFlags } from "../adapter/movement.mjs";
 import { combatantFor } from "../adapter/turn.mjs";
 import { joinToken, followTrail } from "./actions.mjs";

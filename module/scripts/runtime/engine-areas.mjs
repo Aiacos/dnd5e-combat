@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { selectAreaTargets, eligibleAreaTargets, zoneChoiceNeeded, openArea, turnKeyOf, actsOnPose, sliceOf } from "../core/area.mjs";
+import { selectAreaTargets, eligibleAreaTargets, zoneChoiceNeeded, openArea, turnKeyOf, actsOnPose, sliceOf } from "../core/areas/area.mjs";
 import { isChoiceZone, zoneChoiceMode, askZoneChoice } from "../adapter/zone-choice.mjs";
 import { areEnemies } from "../adapter/factions.mjs";
 import { readActivityRegion, repairSaveAbility, showTargetsTo } from "../adapter/saves.mjs";

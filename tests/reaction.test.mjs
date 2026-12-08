@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { eligibleReactions, areHostile, opportunityAttackers, attributeTargetsAffordable } from "../module/scripts/core/reaction.mjs";
-import { resolveAttack } from "../module/scripts/core/attack.mjs";
+import { eligibleReactions, areHostile, opportunityAttackers, attributeTargetsAffordable } from "../module/scripts/core/engine/reaction.mjs";
+import { resolveAttack } from "../module/scripts/core/attack/attack.mjs";
 
 describe("fenêtres de réaction", () => {
   const declared = [{ on: ["isHit"], name: "Bouclier" }, { on: ["isDamaged"], name: "Représailles infernales" }];

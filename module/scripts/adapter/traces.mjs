@@ -14,8 +14,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { contentOf } from "./content.mjs";
 import { concentrationOn } from "./summons.mjs";
-import { favoriteIdOf, favoritePlan, favoriteRemoval } from "../core/spell-weapons.mjs";
-import { wieldingHands } from "../core/hands.mjs";
+import { favoriteIdOf, favoritePlan, favoriteRemoval } from "../core/spells/spell-weapons.mjs";
+import { wieldingHands } from "../core/spells/hands.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 /** La règle de trace d'un item, normalisée : `{ activity, show, attack }`, ou null. */

@@ -6,7 +6,7 @@
  * Limite : des dégâts appliqués hors du moteur (plateau du système, barre du token) ne sont pas vus.
  */
 
-import { STEPS } from "../core/action.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { contentOf, identifierOf } from "../adapter/content.mjs";
 import { comesFromItemEffect } from "../adapter/facts.mjs";
 import { distanceBetween } from "../adapter/turn.mjs";

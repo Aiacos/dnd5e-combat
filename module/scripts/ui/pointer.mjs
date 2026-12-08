@@ -13,13 +13,13 @@
  * lorsque le moteur le prend à son compte.
  */
 
-import { mergeIssues } from "../core/forced.mjs";
+import { mergeIssues } from "../core/engine/forced.mjs";
 import { theaterActive } from "../runtime/theater-state.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { stopWalking, forgetAllWalks, stopDeadMovements } from "../adapter/movement.mjs";
 import { stormOf, cloudOf, cloudCircle, boltRadiusPx } from "../adapter/storm.mjs";
 import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivityOf, launchStrike } from "../runtime/storm.mjs";
-import { clampToCircle } from "../core/storm.mjs";
+import { clampToCircle } from "../core/spells/storm.mjs";
 import { askStorm } from "./storm.mjs";
 import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content.mjs";
 import { projectilesOf, projectileCount, targetCount } from "../adapter/projectiles.mjs";
@@ -45,9 +45,9 @@ import { askEnchantWeapon } from "./enchant.mjs";
 import { takeForm } from "../runtime/wildshape.mjs";
 import { askSummonForm, askProfile } from "./summon-form.mjs";
 import { castWithForm, castWithProfile } from "../runtime/summon-handover.mjs";
-import { asksSummonForm, asksProfile } from "../core/summon.mjs";
-import { shapeCenter } from "../core/area.mjs";
-import { targetRule, targetRefusal } from "../core/targeting.mjs";
+import { asksSummonForm, asksProfile } from "../core/summons/summon.mjs";
+import { shapeCenter } from "../core/areas/area.mjs";
+import { targetRule, targetRefusal } from "../core/engine/targeting.mjs";
 import { relationForTargeting } from "../adapter/factions.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, log } from "../runtime/shared.mjs";
@@ -60,7 +60,7 @@ import { isPotion } from "../adapter/potions.mjs";
 import { chainOf } from "../adapter/chain.mjs";
 import { aimedAreaOf, aimedShapeData, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/self-area.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/self-area.mjs";
-import { clampPolyline, polylineLength, orthogonalize } from "../core/wall.mjs";
+import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
 import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
 import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
@@ -274,7 +274,7 @@ export function openTargeting(token, activity, usage, { prompt, notice=null, not
 /** Les options de fenêtre d'une utilisation, sans la fenêtre de dnd5e (le choix est déjà fait). */
 const noDialog = dialogConfig => ({ ...(dialogConfig ?? {}), configure: false });
 
-/** Qui l'activité vise d'un clic (core/targeting.mjs), ou null si elle ne se vise pas ainsi. */
+/** Qui l'activité vise d'un clic (core/engine/targeting.mjs), ou null si elle ne se vise pas ainsi. */
 function ruleOf(activity) {
   // §394 : une invocation ne se vise que si le contenu le demande (Doigt de mort : le cadavre). Ses données désignent souvent
   // l'objet lui-même (Tapis volant, Driftglobe) ou une case libre (Bouteille d'éfrit) : le moteur attendait un clic impossible.

@@ -6,7 +6,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { enchantTargetOf, applyEnchantmentTo, pactRuleOf, conjureWeapon } from "../adapter/enchant.mjs";
-import { rewritePactChanges } from "../core/pact.mjs";
+import { rewritePactChanges } from "../core/characters/pact.mjs";
 import { concentrationOn } from "../adapter/summons.mjs";
 import { tokenOnViewedScene } from "../adapter/vision.mjs";
 import { route } from "./router.mjs";

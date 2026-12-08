@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content.mjs";
-import { ammunitionHitTargets, validateAmmunitionHit } from "../module/scripts/core/ammunition-hit.mjs";
-import { validateSpellComponents, componentRuleCovers, waivedComponents, castsAtWill, noComponentLeft } from "../module/scripts/core/components.mjs";
+import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
+import { ammunitionHitTargets, validateAmmunitionHit } from "../module/scripts/core/attack/ammunition-hit.mjs";
+import { validateSpellComponents, componentRuleCovers, waivedComponents, castsAtWill, noComponentLeft } from "../module/scripts/core/spells/components.mjs";
 
 const ACT = "RzZlVb6EX2tbSZsN";
 const ADV = "dmBX0iiHGU3WSvLT";

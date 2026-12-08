@@ -14,7 +14,7 @@
  * que `dropItems`, adapter/orders.mjs).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { summonOwnership } from "../core/summon.mjs";
+import { summonOwnership } from "../core/summons/summon.mjs";
 import { route } from "./router.mjs";
 import { log } from "./shared.mjs";
 import { contentOf } from "../adapter/content.mjs";

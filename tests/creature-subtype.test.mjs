@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   subtypeMatches, saveDisadvantageAgainstHolds, validateSaveDisadvantageAgainst
-} from "../module/scripts/core/eligibility.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+} from "../module/scripts/core/engine/eligibility.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("fait target.creatureSubtype : le sous-type d'une créature (Armure démoniaque)", () => {
   it("sans égard à la casse ; une liste = l'un d'eux ; sans sous-type : non", () => {

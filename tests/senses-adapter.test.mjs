@@ -3,7 +3,7 @@
  * contenu qu'un autre module enregistre ; protections portées par la cible.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 import { registerTable, unregisterTable } from "../module/scripts/content/index.mjs";
 
 let declaredSensesOf, detectionWardsOf, sensedBy, detectedTypesOf, mutedSensesOf, forgetSenses;
@@ -247,7 +247,7 @@ describe("contenu livré : Détection de la magie", () => {
     ({ CONTENT } = await import("../module/scripts/content/index.mjs"));
     ({ validateEntry } = await import("../module/scripts/core/content/entry.mjs"));
     ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content.mjs"));
-    ({ senseVerdict } = await import("../module/scripts/core/senses.mjs"));
+    ({ senseVerdict } = await import("../module/scripts/core/vision/senses.mjs"));
     ({ carriesMagic } = await import("../module/scripts/adapter/facts.mjs"));
   });
   it("l'entrée : une aura à 30 ft, par l'effet du sort, une divination, sur qui porte de la magie", () => {

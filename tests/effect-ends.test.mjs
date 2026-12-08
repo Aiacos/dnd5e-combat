@@ -4,9 +4,9 @@
  * round 1, tenait un round entier et ne tombait qu'à la fin de son tour du round 2.
  */
 import { describe, it, expect } from "vitest";
-import { effectEndsNow } from "../module/scripts/core/effect-ends.mjs";
+import { effectEndsNow } from "../module/scripts/core/effects/effect-ends.mjs";
 import { EFFECT_ENDS } from "../module/scripts/core/content/enums.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("effectEndsNow", () => {

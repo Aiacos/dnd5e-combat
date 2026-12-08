@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // §373 : `hitFollowUp` — après un coup, des activités d'un item (par identifiant) proposées gratuitement contre la cible.
 const G = "gggggggggggggggg", S = "ssssssssssssssss";

@@ -1,6 +1,6 @@
 /** §276 : provenance d'un objet pour les réparations du diagnostic — un autre module officiel n'est jamais remplacé par un homonyme. */
 import { describe, it, expect } from "vitest";
-import { sourceKind } from "../module/scripts/core/item-sources.mjs";
+import { sourceKind } from "../module/scripts/core/diagnostic/item-sources.mjs";
 
 describe("provenance d'un objet (diagnostic)", () => {
   it("Manuel des joueurs, Manuel des monstres, dnd5e : référence", () => {

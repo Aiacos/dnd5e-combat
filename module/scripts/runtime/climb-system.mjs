@@ -16,7 +16,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { climbSystemOn, setClimbSystemState } from "../core/climb-system.mjs";
+import { climbSystemOn, setClimbSystemState } from "../core/movement/climb-system.mjs";
 import { route } from "./router.mjs";
 import { log, loc } from "./shared.mjs";
 

@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { tetherBreak } from "../core/tether.mjs";
+import { tetherBreak } from "../core/spells/tether.mjs";
 import { contentOf } from "./content.mjs";
 import { concentrationOn } from "./summons.mjs";
 import { distanceBetween } from "./turn.mjs";

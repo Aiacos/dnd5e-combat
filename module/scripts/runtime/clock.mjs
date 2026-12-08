@@ -1,11 +1,11 @@
 /**
  * §251 : l'horloge en temps réel (réglage de monde `realTimeClock`, coupé par défaut). Le MJ actif avance le temps du monde hors
- * combat, une seconde par seconde réelle, par pas d'un round (core/clock.mjs) : arrêtée pendant la pause et en combat (le cœur y
+ * combat, une seconde par seconde réelle, par pas d'un round (core/table/clock.mjs) : arrêtée pendant la pause et en combat (le cœur y
  * compte déjà 6 s par round), effacée devant un module qui fait déjà tourner l'horloge (Simple Timekeeping, Simple Calendar,
  * Calendaria…). Le moteur ne fait que lire le temps du monde partout ailleurs ; c'est le seul endroit où il le fait avancer de lui-même.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { clockHalt, clockTick, rivalClock } from "../core/clock.mjs";
+import { clockHalt, clockTick, rivalClock } from "../core/table/clock.mjs";
 import { route } from "./router.mjs";
 import { isExecutor, log } from "./shared.mjs";
 
