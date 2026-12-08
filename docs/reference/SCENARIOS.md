@@ -132,6 +132,7 @@ la sélection sans rien jouer.
 | `bourrasque` |  | §37.3 | poussée à la pose, rejeu en fin de tour |
 | `briques-367` |  | §367 | Marche dans l'ombre selon la lumière, Tempête de vengeance sans tir |
 | `briseur-concentration` |  | §133 §521 §523 | Tueur de mages, forme limitée à l'arme (#244, #240) |
+| `burst-heal-sibling` |  |  | as the scenario's title. const ITEM_NAME = |
 | `caresse-survivant` |  | §120 | Alara |
 | `chaine-corde` |  |  | Chain and Rope bind (fixed DC), the bound creature escapes (Acrobatics) |
 | `chance-sauvegarde` |  | §15.3 | calcul = vrai jet, Bénédiction, échec d'office |
