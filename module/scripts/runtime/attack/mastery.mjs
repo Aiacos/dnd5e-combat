@@ -1,9 +1,9 @@
 /**
  * Bottes d'arme (SPEC §21). dnd5e 6 note la botte employée sur le message d'attaque ; le moteur en tire les conséquences.
  *
- *  - Sur le MJ actif, une fois l'attaque tranchée et ses dégâts appliqués (`dnd5e-combat.resolution`) : Écorchure (dégâts égaux
- *    au modificateur, sur un raté), Poussée (3 m, au choix de l'attaquant), Renversement (sauvegarde de Constitution, À terre sur
- *    un échec — lancée par le MJ), et les marques Sape, Ouverture, Ralentissement (effets du moteur, adapter/attack/mastery.mjs).
+ *  - On the active GM, once the attack is settled and its damage applied (`dnd5e-combat.resolution`): Graze (damage equal to the
+ *    modifier, on a miss), Push (10 ft), Topple (Constitution save, Prone on a failure) and Slow (a mark) — these three only when the
+ *    attacker chooses to (§655, #358: "you can") —, and the Sap and Vex marks (engine effects, adapter/attack/mastery.mjs).
  *  - Les marques donnent leur Avantage / Désavantage au jet (adapter/engine/triggers.mjs, `declaredAttackModifiers`), tombent au jet
  *    qu'elles concernent (message d'attaque), ou à leur heure : Sape et Ralentissement au début du prochain tour de l'attaquant,
  *    Ouverture à la fin de son prochain tour.
@@ -79,15 +79,31 @@ async function graze(attackMessage, source, target, weapon) {
   log(`Graze: ${target.name} takes ${n} ${type}${logged ? ` (HP ${logged.before?.value} -> ${logged.after?.value})` : ""}`);
 }
 
-async function push(source, target, weapon) {
+/**
+ * §655 (#358): Push, Topple and Slow are the attacker's choice ("you can"). The question opens for whoever plays the attacker (its
+ * connected player, else the GM), with the combat windows' timer; the GM can answer in their place (askChoice). Without an answer in
+ * time, the first option (apply) is taken, as for every timed choice. Returns true when the attacker uses the mastery.
+ * @param {"Poussee"|"Renversement"|"Ralentissement"} key  The lang key of the question.
+ */
+async function attackerChooses(key, source, target, weapon, data={}) {
   const answer = await askChoice(source.actor, {
     actor: source.actor.uuid, item: weapon?.name ?? "",
-    prompt: loc("Botte.Poussee.Question", { name: target.name }),
-    options: [{ id: "push", label: loc("Botte.Poussee.Oui") }, { id: "none", label: loc("Botte.Poussee.Non") }]
+    prompt: loc(`Botte.${key}.Question`, { name: target.name, ...data }),
+    options: [{ id: "yes", label: loc(`Botte.${key}.Oui`) }, { id: "none", label: loc(`Botte.${key}.Non`) }]
   });
-  if ( answer?.id !== "push" ) return log(`Push: ${source.name} does not push ${target.name}`);
+  return answer?.id === "yes";
+}
+
+async function push(source, target, weapon) {
+  if ( !(await attackerChooses("Poussee", source, target, weapon)) ) return log(`Push: ${source.name} does not push ${target.name}`);
   const { cells, wanted } = await pushAway(source, target, { distance: 10, units: "ft" }, readUnitFactors());
   log(`Push: ${target.name} pushed ${cells} square(s) out of ${wanted}`);
+}
+
+/** §655 (#358): Slow, "you can reduce its Speed by 10 feet": asked, then the mark (no stacking beyond 10 feet: `mark`). */
+async function slow(source, target, weapon) {
+  if ( !(await attackerChooses("Ralentissement", source, target, weapon)) ) return log(`Slow: ${source.name} does not slow ${target.name}`);
+  await mark("slow", source, target, weapon);
 }
 
 /**
@@ -113,6 +129,8 @@ async function rollToppleSave({ token: uuid, dc, weapon, configure=false }, { us
 
 async function topple(attackMessage, source, target, weapon) {
   const dc = toppleDC(attackModOf(attackMessage), source.actor?.system?.attributes?.prof);
+  // §655 (#358): "you can force the creature to make a Constitution saving throw": the attacker chooses first.
+  if ( !(await attackerChooses("Renversement", source, target, weapon, { dc })) ) return log(`Topple: ${source.name} does not force ${target.name}'s save`);
   // §222 : un PJ dont le joueur est connecté lance sa sauvegarde chez lui ; sinon (PNJ, joueur absent, pas de réponse), ici.
   const payload = { token: target.uuid, dc, weapon: weapon?.name ?? "" };
   const userId = rollerFor(target.actor);
@@ -164,6 +182,7 @@ async function onResolution(resolution) {
     if ( effect === "graze" ) await graze(attackMessage, source, target, weapon);
     else if ( effect === "push" ) await push(source, target, weapon);
     else if ( effect === "topple" ) await topple(attackMessage, source, target, weapon);
+    else if ( effect === "slow" ) await slow(source, target, weapon);
     else await mark(effect, source, target, weapon);
   }
 }

@@ -5,8 +5,8 @@
  *  - Écorchure : sur un raté, le Bandit perd le modificateur de Force du Guerrier ;
  *  - Sape : touché, le Bandit porte la marque ; sa prochaine attaque a le Désavantage, et la marque tombe ;
  *  - Ouverture : touché et blessé, la prochaine attaque du Guerrier contre lui a l'Avantage, et la marque tombe ;
- *  - Ralentissement : la Vitesse du Bandit baisse de 10 ft, une seule fois ;
- *  - Renversement : la sauvegarde de Constitution du Bandit (DD 8 + For + maîtrise), À terre ⇔ ratée ;
+ *  - Ralentissement : la question s'ouvre (§655) ; la Vitesse du Bandit baisse de 10 ft, une seule fois ;
+ *  - Renversement : la question s'ouvre (§655) ; la sauvegarde de Constitution du Bandit (DD 8 + For + maîtrise), À terre ⇔ ratée ;
  *  - Poussée : la question s'ouvre ; « Repousser » l'éloigne de 10 ft ;
  *  - Enchaînement : la seconde attaque (drapeau `cleave`, sans coût) lance ses dégâts sans le modificateur de Force ;
  *  - en combat : Sape tombe au début du tour suivant du Guerrier, Ouverture à la fin de son tour suivant.
@@ -71,6 +71,8 @@ export default {
       await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label }).catch(() => {});
     };
 
+    const masteryDialog = d => /Topple|Renversement|Slow|Ralentissement/i.test(`${d.content ?? d.text ?? ""}`);
+
     /** Une attaque ; rend la résolution, les messages, le mode et le verdict. */
     const attack = async (attacker, itemId, target, usage={}) => {
       const since = await ctx.lastMessageId();
@@ -81,9 +83,16 @@ export default {
         while ( !done ) {
           const w = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 1500, details: true }).catch(() => null);
           for ( const d of (w?.windows ?? []).filter(savageDialog) ) { await confirmSavage(d); known.push(d.id); }
+          // §655 (#358): Topple and Slow ask the attacker; here the answer is always "use it" (bottes-choix plays "no").
+          for ( const d of (w?.windows ?? []).filter(masteryDialog) ) {
+            known.push(d.id);
+            const b = (d.buttons ?? []).find(x => /Force|Forcer|Reduce|Réduire/i.test(x.label ?? ""));
+            await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label }).catch(() => {});
+          }
         }
       })();
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+      await pause(3000);   // the mastery question opens after the resolution
       done = true;
       await watch;
       await pause(1500);
