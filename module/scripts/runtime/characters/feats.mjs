@@ -25,7 +25,7 @@ import { enqueue } from "../queue.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { factsFor } from "../../adapter/engine/facts.mjs";
 import { holds } from "../../core/engine/triggers.mjs";
-import { combatantFor, readBudget, writeBudget, movementOf } from "../../adapter/turn/turn.mjs";
+import { combatantFor, readBudget, writeBudget, movementOf, turnKeyOf } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { savageApplies, savageSpent, savageTurnOf, savageMode, SAVAGE_MODE_SETTING, SAVAGE_MODES } from "../../adapter/characters/savage.mjs";
@@ -46,7 +46,7 @@ const hasRule = (actor, key) => Array.from(actor?.items ?? []).some(i => content
 /** Le tour de combat où se bat l'acteur (« combat.round.tour »), ou null hors combat. */
 function turnOf(actor) {
   const combat = combatantFor(actor)?.parent ?? null;
-  return combat?.started ? `${combat.id}:${combat.round}:${combat.turn}` : null;
+  return combat?.started ? turnKeyOf(combat) : null;
 }
 
 function onPreRollDamage(config, dialog, message) {

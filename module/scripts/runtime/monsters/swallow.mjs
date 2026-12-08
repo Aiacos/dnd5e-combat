@@ -23,7 +23,7 @@ import {
   swallowedBy, swallowedIn, swallowerOf, swallowedTokenOf, swallowItemOf, swallowOf, placeInside, carrySwallowed, release,
   releasing, moveOut, footprint, englishNameOf, swallowerTokenFor
 } from "../../adapter/monsters/swallow.mjs";
-import { committedPosition, turnKeyAt } from "../../adapter/turn/turn.mjs";
+import { committedPosition, turnKeyAt, turnKeyOf } from "../../adapter/turn/turn.mjs";
 import { placeItemEffect } from "../../adapter/effects/effects.mjs";
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
@@ -31,7 +31,7 @@ import { askAnyway } from "../turn/turn.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
 
-const turnKey = combat => (combat?.started ? `${combat.id}.${combat.round}.${combat.turn}` : "hors-combat");
+const turnKey = combat => (combat?.started ? turnKeyOf(combat) : "hors-combat");
 
 /** L'effet « avalé » vient d'être posé. */
 async function onSwallowed(effect) {

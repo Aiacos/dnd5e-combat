@@ -5,9 +5,11 @@
  *
  *  - Client that asks for the next turn (`preUpdateCombat`): the update is cancelled, so Foundry starts and ends nobody's turn,
  *    no round passes and the world clock does not move.
- *  - Active GM: a new turn starts for the caster alone — one fewer turn left, its movement history cleared, and the engine's
- *    turn-change listeners called for it only (the end of its turn, then the start of its turn: budget, effects that end then…),
- *    with a notice and a sound for the table.
+ *  - Active GM: a new turn starts for the caster alone — one fewer turn left, its movement history cleared, the rank of the turn
+ *    in a row noted on the combat, with a notice and a sound for the table.
+ *  - Every client, when that note arrives (`updateCombat`): the engine's turn-change listeners are called for the caster only
+ *    (the end of its turn, then the start of its turn: budget, targets released, start-of-turn offers…), each where Foundry
+ *    would have called it — executor listeners on the active GM, the others on every client (§664).
  *
  * The GM setting the turn by hand (a click on a combatant, "previous turn") always goes through: that is how the sequence is
  * ended early ("if one of your actions affects another creature", left to the GM) — a move forward past the caster drops the
@@ -71,21 +73,31 @@ async function startExtraTurn({ combatId, combatantId }={}, { user=null }={}) {
   if ( !combat || (combat.combatant?.id !== combatantId) ) return false;
   if ( !holdsTheTurn(state, { combat: combat.id, direction: 1, defeated: isDefeated(combatant) }) ) return false;
   const next = nextExtraTurn(state);
-  const position = { round: combat.round, turn: combat.turn };
-  const prior = { ...combat.current, extra: state.taken ?? 0 };
-  const current = { ...combat.current, extra: next.taken };
   if ( next.left > 0 ) await actor.setFlag(MODULE_ID, FLAG, next);
   else await actor.unsetFlag(MODULE_ID, FLAG);
-  // The rank of the turn being played at this position of the tracker: what makes its "once per turn" a new turn.
-  await combat.setFlag(MODULE_ID, EXTRA_TURN_FLAG, { ...position, n: next.taken });
   await combatant.token?.clearMovementHistory?.();
-  emitRoute("combatTurnChange", combat, prior, current);
+  // The rank of the turn being played at this position of the tracker: what makes its "once per turn" a new turn. Its arrival
+  // on each client starts the turn there (onExtraTurnNoted); `id` makes every note a change, even a rank already seen here.
+  await combat.setFlag(MODULE_ID, EXTRA_TURN_FLAG,
+    { round: combat.round, turn: combat.turn, n: next.taken, id: foundry.utils.randomID() });
   if ( combatant.token ) {
     notice(combatant.token, { key: "ToursAffilee.Tour", data: { item: state.item ?? "", left: next.left } }, "gain",
       { all: true, action: "extraTurn", outcome: "success" });
   }
   log(`${state.item}: ${actor.name} takes another turn (${next.left} left)`);
   return true;
+}
+
+/**
+ * Every client: the GM noted a new turn in a row at the tracker's position. The engine's turn-change listeners are called here
+ * for the same combatant on both sides of the change, the rank of the turn in a row told apart by `extra` (turnKeyAt).
+ */
+function onExtraTurnNoted(combat, changes) {
+  if ( !foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${EXTRA_TURN_FLAG}`) ) return;
+  const noted = combat.getFlag(MODULE_ID, EXTRA_TURN_FLAG);
+  if ( !(noted?.n > 0) || (noted.round !== combat.round) || (noted.turn !== combat.turn) ) return;
+  const at = { ...combat.current };
+  emitRoute("combatTurnChange", combat, { ...at, extra: noted.n - 1 }, { ...at, extra: noted.n });
 }
 
 /** The note of this combat on an actor is removed (the combat ended, the creature left it, or it is defeated). */
@@ -112,6 +124,7 @@ export function registerExtraTurns() {
   CONFIG.queries[QUERY] = startExtraTurn;
   route("dnd5e.postUseActivity", onPostUse, { label: "turns in a row: number not rolled" });
   route("preUpdateCombat", onPreUpdateCombat, { cancellable: true, label: "turns in a row: tracker not held" });
+  route("updateCombat", onExtraTurnNoted, { label: "turns in a row: turn not started" });
   route("combatTurnChange", onTurnChange, { executor: true, label: "turns in a row: note not removed" });
   route("deleteCombat", combat => Promise.all(combat.combatants.map(c => forget(c.actor, combat.id))),
     { executor: true, label: "turns in a row: note not removed (combat ended)" });

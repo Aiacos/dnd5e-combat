@@ -22,6 +22,7 @@ import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivity
 import { clampToCircle } from "../core/spells/storm.mjs";
 import { askStorm } from "./storm.mjs";
 import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content/content.mjs";
+import { turnKeyAt } from "../adapter/turn/turn.mjs";
 import { projectilesOf, projectileCount, targetCount } from "../adapter/spells/projectiles.mjs";
 import { concentrationOn, summonChoicesOf } from "../adapter/summons/summons.mjs";
 import { engage, castOnTargets, lineDashOf } from "../runtime/engine/actions.mjs";
@@ -969,7 +970,7 @@ export function stopTargeting() {
 let offeredTurn = null;
 function offerTurnStart(combat, prior, current) {
   // Le cœur peut appeler `combatTurnChange` deux fois pour un même passage (changement de round) : une offre par tour.
-  const key = `${combat.id}.${current?.round}.${current?.turn}`;
+  const key = turnKeyAt(combat, current);   // a turn in a row (Time Stop) is a new turn at the same position
   if ( key === offeredTurn ) return;
   offeredTurn = key;
   const combatant = combat.combatants.get(current?.combatantId);

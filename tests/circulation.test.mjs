@@ -363,3 +363,31 @@ describe("circulation 10 — un token se déplace par move()", () => {
     expect(bad).toEqual([]);
   });
 });
+
+/* -------------------------------------------- */
+/*  11. A turn of play is keyed by turnKeyOf / turnKeyAt / currentTurnKey
+/* -------------------------------------------- */
+
+/**
+ * §664 (issue #274, Time Stop): during turns in a row the tracker does not move, yet each turn is a new one — the key of a turn
+ * carries its rank (`<combat>.<round>.<turn>+<n>`, adapter/turn/turn.mjs). A key built by hand from `round` and `turn` would keep
+ * "once per turn" spent (Sneak Attack, Savage Attacker, a smite) and skip start-of-turn moments on the caster's extra turns.
+ */
+const TURN_KEY_EXCEPTIONS = {
+  "runtime/turn/combat-events.mjs#announce": "initiative events (lair, a timed event): a combatant of their own, never the caster of turns in a row"
+};
+
+describe("circulation 11 — a turn of play is keyed by turnKeyOf / turnKeyAt", () => {
+  it("no turn key built by hand from round and turn, outside the justified exceptions", () => {
+    const sites = [];
+    for ( const file of FILES.filter(f => (f !== "core/turn/extra-turns.mjs") && !/testing/.test(f)) ) {
+      const text = code(file);
+      for ( const m of text.matchAll(/round\}[.:]\$\{[^}]*\.turn\}/g) ) {
+        sites.push({ file, line: lineAt(text, m.index), fn: enclosing(text, m.index).name, ok: false, what: m[0] });
+      }
+    }
+    const { bad, stale } = check(sites, TURN_KEY_EXCEPTIONS);
+    expect(bad).toEqual([]);
+    expect(stale).toEqual([]);
+  });
+});

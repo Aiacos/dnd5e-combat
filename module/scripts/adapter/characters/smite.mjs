@@ -10,7 +10,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { unpreparedSpell } from "../turn/resources.mjs";
-import { combatantFor, readBudget } from "../turn/turn.mjs";
+import { combatantFor, readBudget, turnKeyOf } from "../turn/turn.mjs";
 import { creatureTypeOf, originItemOf, carriesEffectFrom, weaponKind } from "../engine/facts.mjs";
 import { riderAffordable } from "../../core/characters/held-effect.mjs";
 import { timedWait } from "../table/dialogs.mjs";
@@ -91,7 +91,7 @@ export function smiteOptions(actor, { ranged=false }={}) {
  */
 function turnKey(actor) {
   const combat = combatantFor(actor)?.parent ?? null;
-  return combat?.started ? `${combat.id}:${combat.round}:${combat.turn}` : null;
+  return combat?.started ? turnKeyOf(combat) : null;
 }
 
 /**

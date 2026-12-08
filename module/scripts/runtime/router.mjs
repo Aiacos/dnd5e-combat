@@ -99,7 +99,8 @@ export function createRouter({ subscribe, isExecutor, report, refused=() => {}, 
 
     /**
      * Calls the handlers registered here for a hook, on this client only, without Foundry calling the hook: a turn change of the
-     * engine's own (turns in a row, runtime/extra-turns.mjs) that no other module and no other client must see as one.
+     * engine's own (turns in a row, runtime/turn/extra-turns.mjs) that no other module must see as one. Each client emits it
+     * for itself; the executor rule holds as for a hook.
      * @param {string} hook
      * @param {...any} args
      * @returns {boolean}  false when a cancellable handler refused; true otherwise (also when nobody listens).

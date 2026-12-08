@@ -18,7 +18,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { planCommand, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
-import { combatantFor, isOwnTurn } from "../turn/turn.mjs";
+import { combatantFor, isOwnTurn, turnKeyOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 
@@ -55,7 +55,7 @@ export function summonerToken(pilot) {
 
 /** Clé du tour en cours d'un combat. */
 export function turnKey(combat) {
-  return combat ? `${combat.id}.${combat.round}.${combat.turn}` : "";
+  return turnKeyOf(combat) ?? "";
 }
 
 /**

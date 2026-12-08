@@ -1331,9 +1331,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. debug: turn
 2. vision: declared senses to read again
-3. feat effect not synced _(MJ)_
-4. second turn not removed _(MJ)_
-5. sneak: cones redrawn
+3. turns in a row: turn not started
+4. feat effect not synced _(MJ)_
+5. second turn not removed _(MJ)_
+6. sneak: cones redrawn
 
 ### `updateCombatant`
 

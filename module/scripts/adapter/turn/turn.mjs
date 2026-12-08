@@ -43,9 +43,9 @@ export function combatantFor(actor) {
 
 /**
  * Combat flag: the rank of the turn in a row being played at a position of the tracker — `{ round, turn, n }` (turns in a row,
- * runtime/extra-turns.mjs: the tracker does not move, the turn is a new one all the same).
+ * runtime/turn/extra-turns.mjs: the tracker does not move, the turn is a new one all the same).
  */
-export const EXTRA_TURN_FLAG = "extraTurn";
+export const EXTRA_TURN_FLAG = "turnInARow";   // not the combatant flag `extraTurn` of runtime/rolls/roll-bonus.mjs
 
 /** The rank of the turn in a row at this position of the tracker (0: the ordinary turn), unless the entry tells its own. */
 function extraAt(combat, entry) {
@@ -54,10 +54,19 @@ function extraAt(combat, entry) {
   return (noted && (noted.round === entry?.round) && (noted.turn === entry?.turn)) ? (noted.n ?? 0) : 0;
 }
 
+/**
+ * The key of the turn of play a combat is at (« combat.round.turn », and `+n` during turns in a row), or null without a combat.
+ * Every "once per turn" reads its turn here, or through `turnKeyAt` / `currentTurnKey`: a key built by hand from `round` and
+ * `turn` would miss the turns in a row (Time Stop, §664).
+ */
+export function turnKeyOf(combat) {
+  return combat ? turnKey(combat.id, { round: combat.round, turn: combat.turn, extra: extraAt(combat, combat) }) : null;
+}
+
 /** Le tour de jeu en cours (« combat.round.turn »), pour « une réaction par tour » (§19.6). */
 export function currentTurnKey() {
   const c = game.combat;
-  return c?.started ? turnKey(c.id, { round: c.round, turn: c.turn, extra: extraAt(c, c) }) : null;
+  return c?.started ? turnKeyOf(c) : null;
 }
 
 /** La clé d'un tour donné du combat (`{ round, turn }`, le `prior` de `combatTurnChange`), au format de `currentTurnKey`, ou null. */

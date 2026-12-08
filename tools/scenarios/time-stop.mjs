@@ -1,6 +1,4 @@
 /**
- * Kept in tools/scenarios/to-fix/ (outside the full pass) until issue #274 is fixed: these checks expect the other creatures
- * frozen during the extra turns, and fail on the code merged from PR #231. Play: `node tools/scenario.mjs tools/scenarios/to-fix`.
  * Time Stop (SRD 5.2, `extraTurns`, PR #231): "No time passes for other creatures, while you take 1d4 + 1 turns in a row, during
  * which you can use actions and move as normal." Magicien, Zombi, Guerrier on the test arena; initiative Magicien, Zombi, Guerrier.
  *  1. Cast on the Magicien's turn: a visible roll of 2 to 5 turns, noted on the caster (then set to 2, so the run is repeatable).

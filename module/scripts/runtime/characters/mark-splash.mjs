@@ -9,7 +9,7 @@ import { STEPS } from "../../core/engine/action.mjs";
 import { splashTargets, splashAvailable, splashFormula } from "../../core/characters/mark-splash.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
-import { distanceBetween } from "../../adapter/turn/turn.mjs";
+import { distanceBetween, turnKeyOf as combatTurnKey } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
@@ -25,7 +25,7 @@ const seen = new Set();
  */
 function turnKeyOf(token) {
   const combat = game.combats.find(c => c.started && c.combatants.some(x => x.tokenId === token.id));
-  return combat ? `${combat.id}.${combat.round}.${combat.turn}` : null;
+  return combatTurnKey(combat);
 }
 
 /** La créature porte-t-elle un effet de l'item `mark` posé par cet acteur ? */

@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../content/content.mjs";
-import { combatantFor } from "../turn/turn.mjs";
+import { combatantFor, turnKeyOf } from "../turn/turn.mjs";
 
 /** Réglage de monde : la Sauvagerie martiale est demandée à chaque coup éligible (« ask ») ou mise d'office au premier (« auto »). */
 export const SAVAGE_MODE_SETTING = "savageAttackerMode";
@@ -25,7 +25,7 @@ export function savageMode() {
 /** Le tour de combat où se bat l'acteur (« combat.round.tour »), ou null hors combat. */
 export function savageTurnOf(actor) {
   const combat = combatantFor(actor)?.parent ?? null;
-  return combat?.started ? `${combat.id}:${combat.round}:${combat.turn}` : null;
+  return combat?.started ? turnKeyOf(combat) : null;
 }
 
 /** Une attaque d'arme (pas à mains nues) d'un acteur qui a la règle. */

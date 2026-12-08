@@ -294,7 +294,7 @@ function pulseReaches(source, pulse, token, { posSource, posToken }={}) {
   return distanceBetween(source, token, { posA: posSource, posB: posToken }).value <= radius + 1e-6;
 }
 
-const pulseTurnKey = () => game.combat?.started ? `${game.combat.id}.${game.combat.round}.${game.combat.turn}` : "hors-combat";
+const pulseTurnKey = () => currentTurnKey() ?? "hors-combat";
 
 /** « Une créature ne fait cette sauvegarde qu'une fois par tour » : mémoire sur le token de l'objet. MJ actif. */
 function pulseOnce(source, pulse, token, moment, turn=pulseTurnKey()) {

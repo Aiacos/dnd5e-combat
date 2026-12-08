@@ -73,7 +73,7 @@ async function onTurnChange(combat, prior, current) {
     }
   }
   if ( started?.actor && !outOfPlay(started) ) {
-    const turn = `${combat.id}.${current.round}.${current.turn}`;
+    const turn = turnKeyAt(combat, current);
     // §95 : au début du tour du porteur (Aura troublante du Gardien creux) — toutes les créatures atteintes, une carte.
     for ( const emanation of emanationsOf(started.actor).filter(e => e.on === "ownTurnStart") ) {
       const targets = reached(started, emanation, started.parent.tokens.contents);

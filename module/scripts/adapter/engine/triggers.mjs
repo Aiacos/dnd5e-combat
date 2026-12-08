@@ -9,6 +9,7 @@ import { normalize, select, stepsOf, holds } from "../../core/engine/triggers.mj
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
 import { summonAnswers } from "../../core/summons/summon-source.mjs";
 import { unpreparedSpell } from "../turn/resources.mjs";
+import { turnKeyOf } from "../turn/turn.mjs";
 import { originItemOf, factsFor, comesFromItemEffect, weaponKind, swornEnemyOf, tokenOf } from "./facts.mjs";
 import { hasReactionAdvantage, takeReactionAdvantage, hasReactionDisadvantage, takeReactionDisadvantage } from "./marks.mjs";
 import { markModifiers } from "../attack/mastery.mjs";
@@ -294,7 +295,7 @@ function exclusiveRules(sourceToken) {
 
 /** Le tour de combat d'une part « une fois par tour » (§19.9 : n'importe quel tour, en combat), ou null hors combat. */
 export function bonusTurnKey() {
-  return game.combat?.started ? `${game.combat.id}:${game.combat.round}:${game.combat.turn}` : null;
+  return game.combat?.started ? turnKeyOf(game.combat) : null;
 }
 
 /** Cette part « une fois par tour » (`once` : identifiant de la déclaration) a-t-elle déjà servi à ce tour ? */

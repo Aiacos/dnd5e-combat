@@ -1,6 +1,4 @@
 /**
- * Kept in tools/scenarios/to-fix/ (outside the full pass) until issue #274 is fixed: these checks expect the other creatures
- * frozen during the extra turns, and fail on the code merged from PR #231. Play: `node tools/scenario.mjs tools/scenarios/to-fix`.
  * Time Stop (`extraTurns`, PR #231): the GM edits the combat in the middle of the caster's turns in a row. Zombi, Magicien,
  * Guerrier in that order; the Magicien is given two extra turns (the flag the cast writes, checked by `time-stop`).
  *  1. "Previous turn" during an extra turn goes back to the Zombi and consumes nothing; "next turn" gives the Magicien his turn

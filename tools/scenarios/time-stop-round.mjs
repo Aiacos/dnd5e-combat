@@ -1,6 +1,4 @@
 /**
- * Kept in tools/scenarios/to-fix/ (outside the full pass) until issue #274 is fixed: these checks expect the other creatures
- * frozen during the extra turns, and fail on the code merged from PR #231. Play: `node tools/scenario.mjs tools/scenarios/to-fix`.
  * Time Stop (`extraTurns`, PR #231) when the caster is the last of the round: his extra turns must not end the round for the
  * others. Zombi, Guerrier, Magicien in that order; the Magicien is given two extra turns (the flag the cast writes, checked by
  * `time-stop`).
