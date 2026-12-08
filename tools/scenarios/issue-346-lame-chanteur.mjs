@@ -1,8 +1,15 @@
 /**
  * §652, issue #346: the Bladesinger's Extra Attack (Heroes of Faerûn, `hofBldExtraAttac`) — two attacks with the Attack action, and
  * one of them may be a Wizard cantrip with a casting time of an action. Arène des sorts (Héros: pre-built Barbarian, Cible).
- * Heroes of Faerûn is not installed here: the item is a stand-in, the Player's Handbook's Extra Attack (identifier `extra-attack`, no
- * activity, like the real item) lent with the Bladesinger item's compendium source, which is how the engine recognises it.
+ * First parts: a stand-in, the Player's Handbook's Extra Attack (identifier `extra-attack`, no activity, like the real item) lent with
+ * the Bladesinger item's compendium source, which is how the engine recognises it.
+ * §662, the real item (Heroes of Faerûn 2.1.1, read on disk: `extra-attack`, no activity, no effect), imported as a drop from the
+ * compendium does it, with the Player's Handbook's Fire Bolt / Ray of Sickness noted as Wizard spells. Needs the module active: the
+ * bench turns it on for a pass (`ACTIVER=dnd-heroes-faerun`); without it these parts say "not applicable".
+ *  - read as `bladesinger-extra-attack` by its compendium source alone; weapon then Fire Bolt = two attacks, a third refused;
+ *  - Fire Bolt first, a second Fire Bolt refused (one casting), given up / forced;
+ *  - contraries: Ray of Sickness (level 1) after a weapon attack is refused as a Magic action, forced it is no attack; Ray first does
+ *    not open the Attack action; Mending (a Wizard cantrip cast in 1 minute) takes no attack; a Sorcerer cantrip is refused.
  *  - Wizard cantrip: a weapon attack, then Fire Bolt (a Wizard cantrip) counts as the second attack, not as a second action;
  *  - contrary: the same Fire Bolt noted as a Sorcerer cantrip is not taken in the Attack action (the action is spent);
  *  - contrary: without the Bladesinger's source, the PHB Extra Attack alone does not let a cantrip replace an attack.
@@ -252,6 +259,163 @@ export default {
       ctx.expect(r.mid?.attacks?.granted === 2, `still two attacks (${JSON.stringify(r.mid?.attacks)})`);
       ctx.expect(r.refused, `a Sorcerer cantrip is a Magic action: refused once the action is spent (${r.issues})`);
     });
+
+    // The real Heroes of Faerûn item (2.1.1: identifier `extra-attack`, no activity, no effect). The module is not active in `dnd-6`:
+    // the bench turns it on in its world copy (`ACTIVER=dnd-heroes-faerun`); without it these parts are not applicable.
+    const hof = (await ctx.call("run-script", { code: `return !!game.modules.get("dnd-heroes-faerun")?.active;` }).catch(() => null))?.result === true;
+    if ( !hof ) { ctx.log("dnd-heroes-faerun inactive: the real item's parts are not applicable (ACTIVER=dnd-heroes-faerun)"); }
+    else {
+      // Imported as a drop from the compendium does it (`fromCompendium`: `_stats.compendiumSource`, no `flags.dnd5e.sourceId`).
+      const importReal = async (t, uuid, system={}) => {
+        const r = await ctx.call("run-script", { code: `
+          const actor = canvas.tokens.get(args.tokenId)?.actor;
+          const doc = await fromUuid(args.uuid);
+          if ( !actor || !doc ) return { error: "absent" };
+          const data = game.items.fromCompendium(doc, { keepId: false });
+          foundry.utils.mergeObject(data, { system: args.system });
+          if ( (data.type === "spell") && !data.system.prepared ) data.system.prepared = 1;
+          const [item] = await actor.createEmbeddedDocuments("Item", [data]);
+          return { itemId: item.id, identifier: item.system.identifier, source: item._stats?.compendiumSource ?? null,
+            sourceId: item.flags?.dnd5e?.sourceId ?? null, activities: item.system.activities?.size ?? 0, effects: item.effects.size };`,
+        args: { tokenId: t.id, uuid, system }, waitMs: 20000 });
+        const res = r?.result;
+        if ( !res?.itemId ) throw new Error(`import ${uuid}: ${res?.error ?? "no item"}`);
+        lent.push([t, res.itemId]);
+        return res;
+      };
+      const wizardSpell = (id, extra={}) => importReal(hero, `${PHB}.spells.Item.${id}`, { sourceItem: "class:wizard", ...extra });
+      const weaponOf = async () => { const actor = await ctx.call("get-actor", { actorId: hero.actorId });
+        return (actor.items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && (i.system?.type?.value !== "natural")); };
+      const fightNext = async () => {
+        const p = await ctx.position(target);
+        await ctx.call("move-token", { tokenId: hero.id, x: p.x - grid, y: p.y, elevation: 0 }); await pause(800);
+        await startFight([hero, target]);
+      };
+
+      await part("Real item: imported as from the compendium, read as the Bladesinger's", async () => {
+        const feat = await importReal(hero, BLADESINGER);
+        ctx.expect(feat.identifier === "extra-attack" && feat.source === BLADESINGER && !feat.sourceId && feat.activities === 0 && feat.effects === 0,
+          `the installed item: identifier extra-attack, no activity or effect, compendium source only (${JSON.stringify(feat)})`);
+        const entry = (await ctx.call("run-script", { code: `
+          const item = canvas.tokens.get(args.tokenId)?.actor?.items.get(args.itemId);
+          const c = game.modules.get("dnd5e-combat").api.content.of(item);
+          return (c?.entry ?? c)?.spellsInAttack ?? null;`,
+        args: { tokenId: hero.id, itemId: feat.itemId } }).catch(() => null))?.result;
+        ctx.expect(entry?.maxLevel === 0 && entry?.class === "wizard" && !(entry?.attacks > 1),
+          `api.content.of: the Bladesinger's rule, one Wizard cantrip for one attack (${JSON.stringify(entry)})`);
+      });
+
+      await part("Real item: a weapon attack, then a Wizard cantrip as the second attack", async () => {
+        await importReal(hero, BLADESINGER);
+        const bolt = (await wizardSpell("phbsplFireBolt00")).itemId;
+        const weapon = await weaponOf();
+        if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+        await fightNext();
+        await settled(await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        const mid = await budget(hero);
+        ctx.expect(mid?.attacks?.granted === 2 && mid?.attacks?.used === 1, `two attacks, one made (${JSON.stringify(mid?.attacks)})`);
+        ctx.expect(!(await issuesOf(bolt)).length, "Fire Bolt (Wizard) in place of the second attack: allowed");
+        await settled(await ctx.use({ tokenId: hero.id, itemId: bolt, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        const after = await budget(hero);
+        ctx.expect(after?.attacks?.used === 2 && after?.action === 0 && after?.bonus === mid?.bonus
+          && JSON.stringify(after?.spellsInAttack) === JSON.stringify(["bladesinger-extra-attack"]),
+          `Fire Bolt counts as the second attack, through the Bladesinger's feature (${JSON.stringify(after?.attacks)}, action ${after?.action}, bonus ${after?.bonus}, ${JSON.stringify(after?.spellsInAttack)})`);
+        ctx.expect((await issuesOf(weapon._id)).length > 0, "both attacks made: a third attack is refused");
+      });
+
+      await part("Real item: one cantrip per Attack action, forceable", async () => {
+        await importReal(hero, BLADESINGER);
+        const bolt = (await wizardSpell("phbsplFireBolt00")).itemId;
+        const weapon = await weaponOf();
+        if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+        await fightNext();
+        await settled(await ctx.use({ tokenId: hero.id, itemId: bolt, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        let b = await budget(hero);
+        ctx.expect(b?.attacks?.granted === 2 && b?.attacks?.used === 1 && b?.action === 0,
+          `Fire Bolt first opens the Attack action (${JSON.stringify(b?.attacks)}, action ${b?.action})`);
+        const second = await issuesOf(bolt);
+        ctx.expect(second.some(isReason), `a second Fire Bolt: refused, one casting per Attack action (${second.join(" | ")})`);
+        ctx.expect(!(await issuesOf(weapon._id)).length, "a weapon attack after the cantrip: allowed");
+        const giveUp = await attempt(bolt, "cancel", isReason);
+        if ( ctx.expect(!!giveUp.window, "second Fire Bolt: the do-it-anyway window opens") ) {
+          b = await budget(hero);
+          ctx.expect(b?.attacks?.used === 1, `given up: nothing spent (${JSON.stringify(b?.attacks)})`);
+        }
+        const forced = await attempt(bolt, "go", isReason);
+        if ( !ctx.expect(!!forced.window, "again: the window opens") ) return;
+        ctx.expect(usages(forced.messages, isReason).length > 0, "forced: the card carries the reason");
+        ctx.expect(alerts(forced.messages, isReason).length > 0, "forced: the GM is alerted with the reason");
+        b = await budget(hero);
+        ctx.expect(b?.attacks?.used === 2 && b?.action === 0, `forced: counted as the second attack (${JSON.stringify(b?.attacks)}, action ${b?.action})`);
+      });
+
+      await part("Real item: a levelled Wizard spell does not replace an attack (contrary)", async () => {
+        await importReal(hero, BLADESINGER);
+        const ray = (await wizardSpell("phbsplRayofSickn", { method: "atwill" })).itemId;
+        const weapon = await weaponOf();
+        if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+        await fightNext();
+        await settled(await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        const mid = await budget(hero);
+        ctx.expect(mid?.attacks?.granted === 2 && mid?.attacks?.used === 1 && mid?.action === 0, `one attack made, the action spent (${JSON.stringify(mid?.attacks)}, action ${mid?.action})`);
+        const refusals = await issuesOf(ray);
+        ctx.expect(refusals.length > 0 && !refusals.some(isReason) && !refusals.some(isLevelReason),
+          `Ray of Sickness (level 1): refused as a Magic action once the action is spent, not as an attack (${refusals.join(" | ")})`);
+        const forced = await attempt(ray, "go", t => refusals.some(r => String(t ?? "").includes(r.split(" (")[0])));
+        if ( ctx.expect(!!forced.window, "Ray of Sickness: the do-it-anyway window opens") ) {
+          const b = await budget(hero);
+          ctx.expect(b?.attacks?.used === 1 && !(b?.spellsInAttack ?? []).length,
+            `forced: not counted as an attack, the feature unused (${JSON.stringify(b?.attacks)}, ${JSON.stringify(b?.spellsInAttack)})`);
+        }
+      });
+
+      await part("Real item: a levelled Wizard spell first does not open the Attack action (contrary)", async () => {
+        await importReal(hero, BLADESINGER);
+        const ray = (await wizardSpell("phbsplRayofSickn", { method: "atwill" })).itemId;
+        const weapon = await weaponOf();
+        if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+        await fightNext();
+        await settled(await ctx.use({ tokenId: hero.id, itemId: ray, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        const b = await budget(hero);
+        ctx.expect(b?.action === 0 && !(b?.attacks?.used > 0) && !(b?.spellsInAttack ?? []).length,
+          `Ray of Sickness is a Magic action (${JSON.stringify(b?.attacks)}, action ${b?.action}, ${JSON.stringify(b?.spellsInAttack)})`);
+        ctx.expect((await issuesOf(weapon._id)).length > 0, "a weapon attack after it: refused, no Attack action was taken");
+      });
+
+      await part("Real item: a Wizard cantrip cast in 1 minute does not replace an attack (contrary)", async () => {
+        await importReal(hero, BLADESINGER);
+        const mending = (await wizardSpell("phbsplMending000")).itemId;
+        const weapon = await weaponOf();
+        if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+        await fightNext();
+        await settled(await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        ctx.log(`Mending after a weapon attack: ${(await issuesOf(mending)).join(" | ") || "no refusal"}`);
+        // `ctx.use` confirms for the engine: a refusal is forced, so only the count matters here.
+        await settled(await ctx.use({ tokenId: hero.id, itemId: mending, activityType: "utility" }).catch(err => ({ error: err.message })));
+        await pause(1500);
+        const b = await budget(hero);
+        ctx.expect(b?.attacks?.used === 1 && !(b?.spellsInAttack ?? []).length,
+          `Mending (casting time 1 minute) is not taken in place of the second attack (${JSON.stringify(b?.attacks)}, ${JSON.stringify(b?.spellsInAttack)})`);
+      });
+
+      await part("Real item: a Sorcerer cantrip (contrary)", async () => {
+        await importReal(hero, BLADESINGER);
+        const bolt = (await importReal(hero, `${PHB}.spells.Item.phbsplFireBolt00`, { sourceItem: "class:sorcerer" })).itemId;
+        const weapon = await weaponOf();
+        if ( !ctx.expect(!!weapon, `an equipped weapon (${weapon?.name ?? "none"})`) ) return;
+        await fightNext();
+        await settled(await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [target.id] }));
+        await pause(1500);
+        const refusals = await issuesOf(bolt);
+        ctx.expect(refusals.length > 0, `Fire Bolt noted as a Sorcerer cantrip: not in the Attack action, refused (${refusals.join(" | ")})`);
+      });
+    }
 
     await part("Plain Extra Attack (contrary)", async () => {
       const r = await attackThenBolt({ source: `${PHB}.classes.Item.phbbrbExtraAttac`, spellClass: "wizard" });
