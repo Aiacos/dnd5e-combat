@@ -14,7 +14,7 @@ import { identifierOf, contentOf } from "../content/content.mjs";
 import { askChoice } from "../engine/choices.mjs";
 import { combatantFor, readBudget, writeBudget } from "../turn/turn.mjs";
 import { inspirationOffer } from "../../core/characters/inspiration.mjs";
-import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, turnedToSuccess } from "../../core/rolls/reroll.mjs";
+import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, rollBonusFormula, turnedToSuccess } from "../../core/rolls/reroll.mjs";
 import { distanceBetween } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { seesBetween } from "../vision/vision.mjs";
@@ -319,7 +319,8 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     // §280 : un dé « quand vous ratez » (Fanfaronnade) n'est pas proposé sur un test déjà réussi, quand le DD est connu.
     if ( rule.failRefund && Number.isFinite(needed) && (total >= needed) ) continue;
     // La formule de l'activité, ses références résolues : la question montre « 1d10 », pas « @scale.bard.inspiration ».
-    const raw = rule.luck ? "1d20" : rollFormulaOf(activity);
+    // #354: `formula` on the rule — the activity pays, the rule says what is rolled.
+    const raw = rule.luck ? "1d20" : rollBonusFormula(rule, rollFormulaOf(activity));
     const formula = raw ? formulaShown(raw, activity?.getRollData?.() ?? actor.getRollData()) : raw;
     const left = usesLeftFor(activity);
     if ( !activity || !formula || !(left > 0) ) continue;

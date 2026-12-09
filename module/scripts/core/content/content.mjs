@@ -1064,6 +1064,8 @@
  *                                               Silence) : comportement `applyActiveEffect` du cœur (adapter/areas/zone-effects.mjs)
  *     rollBonus?: { activity, on, skills? }     un dé que la créature ajoute à SON jet, après l'avoir vu (§38, Chance du
  *                                               ténébreux) : le jet de l'activité (`roll.formula`), qui dépense ses consommations ;
+ *                                               #354 `formula: "2d4"` — the dice, when the activity pays the use but carries no
+ *                                               roll (an importer's utility activity); it wins over the activity's own formula ;
  *                                               `on` : "save" (ratée, lue par le moteur), "attack" (ratée, §90 Attaque précise),
  *                                               "check" (tout test, sitôt lancé), "initiative" (§90) ; `skills` : les seules
  *                                               compétences dont le test compte (Embuscade : ["ste"]) ; §94 `statuses` : une

@@ -55,6 +55,18 @@ export function rollBonusAnswers(rule, { magical=false, withItem=false, helping=
 }
 
 /**
+ * #354: the dice a `rollBonus` adds. The rule's own `formula` when it declares one — an item whose activity pays the use but carries
+ * no roll (D&D Beyond Importer's Favored by the Gods: a utility activity without `roll.formula`) —, else the activity's. Pure.
+ * @param {object} rule
+ * @param {string|null} [activityFormula]  the activity's `roll.formula`, as read by the adapter
+ * @returns {string|null}
+ */
+export function rollBonusFormula(rule, activityFormula=null) {
+  const own = (typeof rule?.formula === "string") ? rule.formula.trim() : "";
+  return own || activityFormula || null;
+}
+
+/**
  * Arcana bench C3: can the rule's activity be offered at all? An activity dnd5e hides (`canUse` false: a rider activity whose
  * enchantment is not on the item yet — the Keyholes Dagger's "Reroll Miss" before "Evolve to Many" —, a hidden item) is not, as
  * dnd5e would refuse its use. A rule without an activity, or an activity that does not say, answers as before. Pure.
