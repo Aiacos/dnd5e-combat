@@ -16,11 +16,33 @@ const lycanthropeCurse = kind => ({
   triggers: [{ on: "savedSave", do: [{ type: "mark", mark: `immune:${kind}-curse`, label: "Marque.Immunite", seconds: 86400 }] }]
 });
 
+/**
+ * #355: attack damage the module ships with dice and no damage type (Monster Manual module 1.4.0), so resistances, immunities and
+ * `activity.dealsType` see none. The type is the stat block's (page given per item). Values only: each fix names the empty list it
+ * expects (`from`), so a copy that already has a type, or one edited by hand, is left alone; a fix on an activity is read only by
+ * the item that has that activity (many creatures share the identifier `ram`).
+ */
+const untypedBase = type => ({ path: "system.damage.base.types", from: [], value: [type] });
+/** The one extra part of an activity. The list is replaced whole (a path into it would drop the part's dice), dice and bonus kept. */
+const untypedPart = (activity, number, denomination, type, bonus="") => ({ path: `system.activities.${activity}.damage.parts`,
+  from: [{ number, denomination, bonus, types: [] }],
+  value: [{ custom: { enabled: false, formula: "" }, number, denomination, bonus, types: [type], scaling: { number: 1 } }] });
+
 export const MONSTERS = Object.freeze({
   // Miasme nocif (dragons verts) : l'effet vise `system.armor.value`, sans effet sur une créature ; −2 à la CA.
   "noxious-miasma": { effectChanges: { TSWsGeApnMgxOyIF: [{ key: "system.attributes.ac.bonus", type: "add", value: "-2" }] } },
   // Frappe draconique (Dracomancien githyanki) : l'effet de la donnée pose À terre ; le texte dit Effrayé (lu dans le texte, §334).
-  "draconic-strike": { dropsEffects: ["3EaKpE9izXLyKuZ0"] },
+  // #355: its 2d6 has no type; Slashing (Githyanki Dracomancer, p. 135).
+  "draconic-strike": { dropsEffects: ["3EaKpE9izXLyKuZ0"], dataFixes: [untypedBase("slashing")] },
+  // #355, the same defect on six other attacks. The weapon's own dice:
+  "ritual-sickle": { dataFixes: [untypedBase("slashing")] },   // Cultist, p. 84
+  "frost-axe": { dataFixes: [untypedBase("slashing")] },   // Frost Giant, p. 124
+  "tail-stinger": { dataFixes: [untypedBase("piercing")] },   // Purple Worm, p. 250
+  "umbral-dagger": { dataFixes: [untypedBase("piercing")] },   // Vampire Familiar, p. 314 (its rule: content/spell-rules.mjs)
+  // The extra dice of one activity: Grave Strike's 3d8 Necrotic (Vampire Umbral Lord, p. 318), the 2d8 Bludgeoning of the Giant
+  // Seahorse's charge (p. 359).
+  "grave-strike": { dataFixes: [untypedPart("cyu0AKgdlXdB7Mys", 3, 8, "necrotic")] },
+  "ram": { dataFixes: [untypedPart("YI7aqJ7iiFSYAT7z", 2, 8, "bludgeoning", "@mod")] },
   // §334, restes de K1 à K9.
   // Dévorer l'intellect, Vol de poussière funéraire : l'état dure « jusqu'à la fin du prochain tour » de la créature.
   "devour-intellect": { effectEnds: { ZaYIN5Q0TftqUIDM: "casterTurnEnd" } },
