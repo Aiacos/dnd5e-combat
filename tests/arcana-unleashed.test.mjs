@@ -192,7 +192,7 @@ const shot = save => ({ pays: "arcane-shot", save, ammunition: true, oncePerTurn
 /** Lot 2: one declaration per element, on the Core's existing keys. */
 const LOT_2 = [
   ["uncertain-footing", { triggers: [resave()] }],
-  ["power-word-pain", { triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }] }],
+  ["power-word-pain", { triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", ability: "con" }] }] }],
   ["inflict-doubt", { triggers: [resave()] }],
   ["fractured-awareness", { triggers: [resave()] }],
   ["entrancing-mirrors", { triggers: [resave()] }],
@@ -739,6 +739,8 @@ describe("Arcana Unleashed module: saves and Exhaustion (family 3)", () => {
 
   it("Power Word Pain: a Constitution save to cast a spell (`spellFailure.save`)", () => {
     expect(CONTENT["power-word-pain"].spellFailure).toEqual({ save: "con" });
+    // #333: the repeated save names no effect id, so it holds on a copy of the spell whose effect has another id.
+    expect(CONTENT["power-word-pain"].triggers).toEqual([{ on: "endOfTurn", via: "effect", do: [{ type: "resave", ability: "con" }] }]);
     expect(validateEntry(CONTENT["power-word-pain"], { facts })).toEqual([]);
   });
 

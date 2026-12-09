@@ -162,11 +162,12 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Power Word Pain: the damage always lands; the effect (Charmed and the rest) only on a target with 100 Hit Points or fewer, read
   // before the damage. The two other activities (save to cast, repeated save) are left out of the tiers.
   // Lot 2: a Constitution save at the end of each of its turns ends the effect (placed by the damage activity: the save is declared,
-  // as Power Word Stun's). Family 3: a Constitution save to cast a spell while affected, against the caster's spell save DC
+  // as Power Word Stun's). The trigger names no effect id (#333): the spell has one effect, and Xanathar's copy brought by D&D Beyond
+  // Importer carries the same identifier with an effect of another id, which a `fromEffect` would leave without its save. Family 3: a Constitution save to cast a spell while affected, against the caster's spell save DC
   // (`spellFailure.save`); failed, the spell is lost before anything is spent — slot kept, action lost (as a countered spell).
   "power-word-pain": {
     hpTiers: [{ atMost: 100, activities: ["ac0OI2jWxjQy6Rji"] }, { effects: [], activities: ["ac0OI2jWxjQy6Rji"] }],
-    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }],
+    triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", ability: "con" }] }],
     spellFailure: { save: "con" }
   },
   // Lot 2 — spells whose effect ends on a saving throw repeated at the end of each of the target's turns.
