@@ -19,8 +19,8 @@ import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.
 import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
 import { withDataFixes } from "../../core/content/data-fixes.mjs";
 import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/spells/antimagic.mjs";
-import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment }
-  from "../../core/diagnostic/phb-update.mjs";
+import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment,
+  withoutAdvancementEnchantments, keepAdvancementEnchantments } from "../../core/diagnostic/phb-update.mjs";
 import { spellDuplicates } from "../../core/diagnostic/spell-duplicates.mjs";
 import { missingModifications, modifyOrigin } from "../../core/diagnostic/modify-item.mjs";
 import { summonGaps } from "../../core/summons/summon-permissions.mjs";
@@ -829,7 +829,7 @@ const phb3Subclasses = {
 
 /** L'objet du Manuel remplacé par sa référence : données de la référence, état de la fiche gardé (midiReplacement), plus sa classe. */
 function phb3Replacement(item, reference) {
-  const data = midiReplacement(item, reference);
+  const data = keepAdvancementEnchantments(midiReplacement(item, reference), item.toObject());   // issue #361: ModifyItem enchantments kept
   const old = item.toObject().system ?? {};
   if ( old.classIdentifier && !data.system.classIdentifier ) data.system.classIdentifier = old.classIdentifier;
   const grant = spellGrantOf(item);
@@ -876,10 +876,11 @@ async function phb3Outdated(actor) {
     if ( !["feat", "spell"].includes(item.type) || !PHB_ITEM.test(sourceOf(item)) ) continue;
     const reference = await fromUuid(sourceOf(item)).catch(logQuiet);
     if ( !reference ) { out.push({ item, reference: null, reasons: [] }); continue; }
-    const ref = phbShape(fixedReference(reference));
-    // §547: a granted spell's free-cast activity (added at the grant and at our replacement) is not a difference from the Handbook.
-    let own = spellGrantOf(item) ? withoutGrantedForwards(phbShape(item.toObject()), ref) : phbShape(item.toObject());
-    // Issue #297: a cast activity's "Spell Changes" enchantment is not a difference from the Handbook either.
+    const refData = fixedReference(reference), ref = phbShape(refData);
+    // Not differences from the Handbook: another item's ModifyItem enchantment and its riders (issue #361), a granted spell's free-cast
+    // activity (§547, added at the grant and at our replacement), a cast activity's "Spell Changes" enchantment (issue #297).
+    let own = phbShape(withoutAdvancementEnchantments(item.toObject(), refData));
+    if ( spellGrantOf(item) ) own = withoutGrantedForwards(own, ref);
     if ( isCachedSpell(item) ) own = withoutCastEnchantment(own);
     const reasons = phbDifferences(own, ref);
     if ( lostSpellGrant(item) ) reasons.push("grant");

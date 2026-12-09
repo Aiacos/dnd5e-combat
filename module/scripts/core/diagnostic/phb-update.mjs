@@ -122,3 +122,64 @@ export function keepCastEnchantment(data, oldEffects, changes) {
   data.effects = [...(data.effects ?? []).filter(e => e?._id !== CAST_ENCHANTMENT_ID), kept];
   return data;
 }
+
+/**
+ * Issue #361: what another item's ModifyItem advancement put on this item — dnd5e 6.1 copies the feature's enchantment onto the target
+ * (flagged `flags.dnd5e.advancementOrigin`, ModifyItemAdvancement#apply; the diagnostic's `modify-item` check does the same), and the
+ * enchantment's riders follow (activities and effects flagged `flags.dnd5e.dependentOn` = the enchantment's id,
+ * EnchantmentData#collectRiders). The Handbook's reference never has them: compared as is, Mage Hand enchanted by Mage Hand
+ * Legerdemain was "effects changed", and the replacement dropped the enchantment, which `modify-item` then listed again — a loop.
+ * Only ids absent from the reference count.
+ * @param {object} data            Item source data (`toObject()`): `{ effects, system: { activities } }`.
+ * @param {object} referenceData   The reference's source data.
+ * @returns {{ effects: string[], activities: string[] }}  Ids of the enchantments and riders.
+ */
+export function advancementEnchantments(data, referenceData) {
+  const refEffects = new Set((referenceData?.effects ?? []).map(e => e?._id));
+  const refActivities = new Set(Object.keys(referenceData?.system?.activities ?? {}));
+  const effects = (data?.effects ?? []).filter(e => e?._id && !refEffects.has(e._id));
+  const enchantments = effects.filter(e => e.flags?.dnd5e?.advancementOrigin).map(e => e._id);
+  if ( !enchantments.length ) return { effects: [], activities: [] };
+  const dependsOnOne = flags => {
+    const on = String(flags?.dnd5e?.dependentOn ?? "");
+    return !!on && enchantments.some(id => (on === id) || on.endsWith(`.ActiveEffect.${id}`));
+  };
+  const riders = effects.filter(e => !enchantments.includes(e._id) && dependsOnOne(e.flags)).map(e => e._id);
+  const activities = Object.entries(data?.system?.activities ?? {})
+    .filter(([id, a]) => !refActivities.has(id) && dependsOnOne(a?.flags)).map(([id]) => id);
+  return { effects: [...enchantments, ...riders], activities };
+}
+
+/**
+ * Issue #361: the item's source data without what another item's ModifyItem advancement put on it (`advancementEnchantments`), to
+ * compare with the reference. Returns `data` itself when there is nothing to drop.
+ * @param {object} data
+ * @param {object} referenceData
+ */
+export function withoutAdvancementEnchantments(data, referenceData) {
+  const drop = advancementEnchantments(data, referenceData);
+  if ( !drop.effects.length && !drop.activities.length ) return data;
+  const activities = Object.fromEntries(Object.entries(data.system?.activities ?? {}).filter(([id]) => !drop.activities.includes(id)));
+  return { ...data, effects: (data.effects ?? []).filter(e => !drop.effects.includes(e?._id)),
+    system: { ...(data.system ?? {}), activities } };
+}
+
+/**
+ * Issue #361: the replacement data keeps, under the same ids, what another item's ModifyItem advancement put on the old item — the
+ * enchantment and its riders — so the advancement's `value.modified` still names them and `modify-item` has nothing to add.
+ * Mutates and returns `data`.
+ * @param {object} data      Replacement item data (from the reference).
+ * @param {object} oldData   The old item's source data.
+ */
+export function keepAdvancementEnchantments(data, oldData) {
+  const kept = advancementEnchantments(oldData, data);
+  if ( !kept.effects.length && !kept.activities.length ) return data;
+  data.effects = [...(data.effects ?? []).filter(e => !kept.effects.includes(e?._id)),
+    ...(oldData.effects ?? []).filter(e => kept.effects.includes(e?._id)).map(e => structuredClone(e))];
+  if ( kept.activities.length ) {
+    data.system ??= {};
+    data.system.activities = { ...(data.system.activities ?? {}) };
+    for ( const id of kept.activities ) data.system.activities[id] = structuredClone(oldData.system.activities[id]);
+  }
+  return data;
+}
