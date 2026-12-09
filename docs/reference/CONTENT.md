@@ -321,7 +321,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `sweep` | 1 | `sweeping-attack` |
 | `swornEnemy` | 1 | `oathbow-enchanted` |
 | `targetedSummon` | 2 | `finger-of-death`, `negative-energy-flood` |
-| `targets` | 30 | `animal-friendship`, `blossom-rod`, `calm-emotions`, `cause-fear`, `channel-divinity`, `channel-divinity-cleric`, … |
+| `targets` | 31 | `animal-friendship`, `blossom-rod`, `calm-emotions`, `cause-fear`, `channel-divinity`, `channel-divinity-cleric`, … |
 | `teleport` | 9 | `boon-of-dimensional-travel`, `clouds-jaunt`, `dimension-door`, `mist-walker`, `misty-step`, `moonlight-step`, … |
 | `tempHpPool` | 1 | `power-word-fortify` |
 | `temporaryExhaustion` | 1 | `waves-of-exhaustion` |

@@ -230,9 +230,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Summon Plant, Summon Dinosaur: the spirit acts right after the caster and vanishes at 0 Hit Points (as the Player's Handbook summons).
   "summon-plant": { summon: { initiative: "after", vanishesAtZero: true } },
   "summon-dinosaur": { summon: { initiative: "after", vanishesAtZero: true } },
-  // Negative Energy Flood: "Raise Zombie" is aimed at the creature killed (as Finger of Death). Picking the activity by creature type
-  // and raising it at the start of the caster's next turn: left to the caster.
-  "negative-energy-flood": { targetedSummon: true },
+  // Negative Energy Flood: "Raise Zombie" is aimed at the creature killed (as Finger of Death). Raising it at the start of the
+  // caster's next turn: left to the caster.
+  // The save is for a target that is not Undead, the Temporary Hit Points for one that is: each activity leaves the other kind
+  // unaffected. Told by the activity's type, not by its id, so it holds on any copy of the spell (this book's, Xanathar's brought by
+  // D&D Beyond Importer: same identifier, other ids).
+  "negative-energy-flood": {
+    targetedSummon: true,
+    targets: { unaffectedIf: { any: [
+      { "activity.type": "save", "target.creatureType": "undead" },
+      { "activity.type": "heal", not: { "target.creatureType": "undead" } }
+    ] } }
+  },
   // Catnap: the sleep ends when the sleeper takes damage, or when another creature wakes it with an action (as Sleep). The Short Rest
   // after the full duration: left to the table.
   "catnap": {

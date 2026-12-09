@@ -16,12 +16,13 @@ import { withdrawCells } from "../module/scripts/core/spells/flee.mjs";
 import { dataBringsDifficultTerrain } from "../module/scripts/core/areas/area.mjs";
 import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 import { disadvantagedByType, CREATURE_TYPES } from "../module/scripts/core/engine/eligibility.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 /** The Arcana Unleashed entries of the shipped sources: every document id of the module starts with "aun". */
 const ARCANA_SOURCES = Object.fromEntries(Object.entries(SOURCE_IDENTIFIERS).filter(([key]) => key.startsWith("aun")));
 
 /** The facts this module's conditions read (adapter/engine/facts.mjs; tests/content.test.mjs checks the whole table against the full list). */
-const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "target.hasStatus",
+const facts = Object.fromEntries(["activity.isSpell", "activity.school", "activity.classSpell", "activity.id", "activity.type", "target.hasStatus",
   "target.immuneTo", "target.hasFeature", "target.hasEffect", "target.creatureType", "target.sizeAtMost", "activity.hasProperty", "activity.isMelee", "target.within", "target.seesSource",
   "source.nearSelf", "self.seesSource", "self.familiarNear", "target.nearSelf", "target.isSelf", "self.hasEffect", "source.creatureType", "source.summonedByTarget", "source.hasEffectFromTargetOrSummon"].map(k => [k, true]));
 
@@ -213,7 +214,9 @@ const LOT_2 = [
     atTurnStart: { activity: "nBroxslQNb4EYmwW" }, endsWhen: { unaffected: "failedSave" }, lifesteal: { damageType: "necrotic", fraction: 0.5 } }],
   ["summon-plant", { summon: { initiative: "after", vanishesAtZero: true } }],
   ["summon-dinosaur", { summon: { initiative: "after", vanishesAtZero: true } }],
-  ["negative-energy-flood", { targetedSummon: true }],
+  ["negative-energy-flood", { targetedSummon: true, targets: { unaffectedIf: { any: [
+    { "activity.type": "save", "target.creatureType": "undead" },
+    { "activity.type": "heal", not: { "target.creatureType": "undead" } }] } } }],
   ["catnap", { actionEnds: { f3Jeh6DvzX1HEpFL: { by: "other", verb: "wake" } }, triggers: [{ on: "isDamaged", via: "effect", do: [{ type: "remove" }] }] }],
   ["banishing-shot", { hitRider: shot("GapxhFx9rRDVJx6N"), banishes: ["ntOgCY2MQYnFamTw"] }],
   ["beguiling-shot", { hitRider: shot("P0uGMIBD8jkL3KHH"), chosenOrigin: { distance: 30, units: "ft" },
@@ -271,6 +274,19 @@ describe("Arcana Unleashed module: declarations on existing bricks (lot 2)", () 
   it("the Blossom Rod's sleep spares whoever magic can't put to sleep, as Sleep does", () => {
     const sleepless = CONTENT["blossom-rod"].targets.unaffectedIf.any;
     expect(sleepless).toEqual(expect.arrayContaining([{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" }]));
+  });
+
+  it("Negative Energy Flood: the save spares an Undead, the Temporary Hit Points anything else, the summon no one", () => {
+    const entry = CONTENT["negative-energy-flood"];
+    expect(validateEntry(entry, { facts })).toEqual([]);
+    const unaffected = (type, creatureType) => holds(entry.targets.unaffectedIf, { "activity.type": type, "target.creatureType": creatureType });
+    expect(unaffected("save", "undead")).toBe(true);
+    expect(unaffected("save", "humanoid")).toBe(false);
+    expect(unaffected("heal", "undead")).toBe(false);
+    expect(unaffected("heal", "humanoid")).toBe(true);
+    for ( const creatureType of ["undead", "humanoid"] ) expect(unaffected("summon", creatureType)).toBe(false);
+    // No activity or effect id in the rule: it holds on a copy of the spell brought by another tool.
+    expect(JSON.stringify(entry.targets)).not.toMatch(/[A-Za-z0-9]{16}/);
   });
 });
 
