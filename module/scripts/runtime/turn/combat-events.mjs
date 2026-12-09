@@ -7,6 +7,7 @@
  *
  * API publique (`api.combat`) : `addEvent({ combat, name, img, initiative, rounds, key, data, hidden })` → le combattant ;
  * `removeEvent(keyOrCombatant, combat)` ; `events(combat)` ; `isEvent(combatant)`. MJ seulement pour écrire.
+ * Dead creatures (issue #340): `isDead(combatant)` ; `removeDead(combat)` takes them out of the initiative, tokens kept (GM only).
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { route } from "../router.mjs";
