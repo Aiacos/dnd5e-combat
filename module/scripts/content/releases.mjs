@@ -20,6 +20,27 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: full two-bench pass of 2026-12-09 on bfd3bb01 + these notes (559 scenarios, 545 first try, 14 on the second, none failed
+    // twice). Heroes of Faerûn active; Arcana Unleashed not active in the copied world (last played with 0.300.1). Neighbour versions are
+    // the ones released with this Core, played from the same commits.
+    version: "0.302.0",
+    highlights: ["mainLibreArme", "arretDuTemps", "chantelame", "languesRapport", "correctifs1209"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.43.0", "darsh-loot": "0.26.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
     // `tested`: full two-bench pass of 2026-12-06 on a9028674 + Combat UI c0cf561 (540 scenarios, 527 first try, 12 on the second;
     // repasse-o8a failed twice from a scenario defect, fixed in ac6cf224 and replayed). Arcana Unleashed was not active in the copied
     // world: its 51 scenarios were not applicable (last played with 0.300.1).
