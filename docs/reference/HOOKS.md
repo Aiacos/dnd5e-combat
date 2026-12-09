@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-50 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+52 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -48,6 +48,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.registerContent` |  | `(source, table, options) => registerExternal(source, table, options)` | `runtime/content/content.mjs` |  | Le hook par lequel le moteur demande leur contenu aux autres modules (à `setup`). |
 | `dnd5e-combat.registerStatuses` |  | `(source, definitions) => registerStatuses(source, definitions)` | `runtime/effects/statuses.mjs` |  | The hook by which the engine asks other modules for their statuses (at its `init`). |
 | `dnd5e-combat.resolution` |  | `resolution, event` | `runtime/engine/engine.mjs` | §5.6 | SPEC §5.6 : à chaque étape d'une résolution (verdict, sauvegardes, dégâts, effets…), sur le client qui l'exécute (le MJ actif) : `(resolution, event)` — l'état de la résolution et ce qui l'a fait avancer. Sortie en lect… |
+| `dnd5e-combat.searched` |  | `{ actor, token: searcher, roll, total: roll.total, found }` | `runtime/vision/search.mjs` |  | Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found })` — `token` the searcher's TokenDocument, `found` the cre… |
 | `dnd5e-combat.sneak` |  | `tokensOf(actor)[0] ?? null, false`<br>`tokensOf(actor)[0] ?? null, true`<br>`t, true` | `runtime/vision/hide.mjs` | §183 | §183 : sur le client qui change l'état caché d'une créature : `(token, hidden)` — son premier token (TokenDocument, ou null) et le nouvel état. Lecture seule. |
 | `dnd5e-combat.spellWeapon` |  | `{ ...weapon, effect, active }` | `runtime/spells/spell-weapons.mjs` | §554 §567 | Hook `dnd5e-combat.spellWeapon`. §554: on every client, when a spell weapon appears (its trace is placed) or goes (concentration lost, duration over, ended by hand, cast again): `({ actor, item, activity, effect, active… |
 | `dnd5e-combat.stealthNoticed` |  | `obs, target, { level: "suspicious", point, reason: "failed" }`<br>`obs, target, { level: "spotted", point, reason }` | `runtime/vision/stealth.mjs` | §184 | §184 : chez le MJ actif, règles `bg3`, quand un ennemi remarque un token caché : `(observer, target, { level, point, reason })` — TokenDocuments ; `level` « suspicious » (un doute) ou « spotted » (repéré) ; `reason` « f… |
@@ -59,6 +60,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.themeChanged` |  | `theme` | `ui/theme.mjs` |  | On every client, when the theme this user sees changes (their choice, the table's, or Foundry's light / dark setting under « dnd5e auto »): `({ id, scheme, interfaceScheme })`, as `api.ui.theme()` gives it. Themed windo… |
 | `dnd5e-combat.tokenMenu` |  | `entries, { token, target, aggressive }` | `ui/pointer-menu.mjs` | §39.4 | §39.4 : sur le client qui construit le menu d'un autre token (clic droit, `api.ui.tokenMenu`) : `(entries, { token, target, aggressive })` — pousser `{ icon, label, run(event) }` dans `entries` ; rien d'autre (le hook p… |
 | `dnd5e-combat.usage` |  | `event` | `runtime/engine/lifecycle.mjs` | §636 | §636: on the client that uses an activity, when the use begins and when it ends: `({ id, phase: "begin"\|"end", reason, kind, activity, item, actor, token, user })` — `reason` (end only) `used` / `cancelled` / `wasted` /… |
+| `dnd5e-combat.useIssues` |  | `{ activity, actor: activity?.actor ?? null, basicAction: basicActionOf(activity?.item), i…` | `runtime/turn/neighbour-issues.mjs` |  | Core#327: on the client that checks a use (legality window, interface buttons), before the use: `({ activity, actor, basicAction, inCombat, reasons })`. A listener pushes translated strings into `reasons`; each becomes… |
 | `dnd5e-combat.withoutDasList` |  | `withoutDasList()` | `runtime/table/vanilla.mjs` |  | The hook every client gets when the list changes: `(identifiers: string[])`. |
 
 ## Moments

@@ -3,11 +3,11 @@ import { actsFor } from "../../core/engine/requests.mjs";
 import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash, takesDash } from "../../core/turn/turn.mjs";
 import { rangeIssue, tooClose } from "../../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../../core/attack/attack.mjs";
-import {
-  combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
+import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../../adapter/turn/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
+import { neighbourIssues } from "./neighbour-issues.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../../adapter/turn/basics.mjs";
 import { castItemOf, contentOf, identifierOf } from "../../adapter/content/content.mjs";
@@ -345,8 +345,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(silenced ? [loc("Souci.silenced")] : []),
     ...(handsFull ? [loc("Souci.noFreeHand", { items: handsFull.items.join(", ") })] : []),
     ...missing.keys.map(k => loc(`Souci.${k}`, { item: activity.item.name })),
-    ...(raging ? [loc("Souci.rage")] : []),
-    ...(heavyRage ? [loc("Souci.rageHeavyArmor")] : []),
+    ...(raging ? [loc("Souci.rage")] : []), ...(heavyRage ? [loc("Souci.rageHeavyArmor")] : []),
     ...(metaFull ? [loc("Souci.metamagicLimit", { item: activity.item.name, n: metaLimit })] : []),
     ...(secondOption ? [loc("Souci.rageOneOption", { item: activity.item.name, effect: optionsTaken.map(e => e.name).join(", ") })] : []),
     ...(familiarAttack ? [loc("Souci.familiarAttack")] : []),
@@ -362,7 +361,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
       { item: antimagic.name, use: activity.item.name })] : []),
     ...limits.issues.map(i => loc(`Souci.${i}`, { item: limits.item ?? "", effect: limits.effect ?? "", use: activity.item?.name ?? "",
       activity: activity.name || activity.item?.name || "" })),
-    ...incapacitated.map(i => loc(`Souci.${i}`))
+    ...incapacitated.map(i => loc(`Souci.${i}`)),
+    ...neighbourIssues(activity, { inCombat: !!combatant })   // Core#327: a neighbour module's reasons (dnd5e-combat.useIssues)
   ];
   return { combatant, budget, own, request, cost, lines, budgetLines, missing };
 }
