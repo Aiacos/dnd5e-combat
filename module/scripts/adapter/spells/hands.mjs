@@ -112,6 +112,20 @@ export function handsHeld(actor, { except=null }={}) {
 }
 
 /**
+ * §665 (user's decision, 2026-12-09): `weaponFocus.list` — the spell is on that class's spell list (dnd5e's registry
+ * `dnd5e.registry.spellLists`), whatever class it is cast as: Martial Training says "spells from your Bard spell list", so a
+ * Bard/Wizard's Sleep prepared as a Wizard spell counts. Registry not ready or spell without identifier: the class it is filed
+ * under, as without `list`.
+ */
+function onClassList(spell, cls, filed, actor) {
+  const registry = globalThis.dnd5e?.registry?.spellLists;
+  const id = spell?.system?.identifier;
+  const list = registry?.ready ? registry.forType("class", cls) : null;
+  if ( list?.identifiers && id ) return list.identifiers.has(id);
+  return filed ? (filed === cls) : !!actor?.classes?.[cls];
+}
+
+/**
  * #320: the held weapons a feature of the caster makes a Spellcasting Focus for this spell (content key `weaponFocus`: Valor Bard's
  * Martial Training, the Bladesinger's Training in War and Song, the Battle Smith's Battle Ready). The spell's class is the one it is
  * filed under (`spellClassOf`), or the rule's own when the spell names none and the caster has that class (as `spellRetypeOffers`).
@@ -123,8 +137,9 @@ export function withWeaponFoci(actor, spell, held) {
   const declared = Array.from(actor?.items ?? []).flatMap(i => [contentOf(i).entry?.weaponFocus ?? []].flat());
   if ( !declared.length ) return held;
   const filed = spellClassOf(spell);
-  const rules = declared.filter(rule => !rule.class || (filed ? (filed === rule.class) : !!actor.classes?.[rule.class]))
-    .map(rule => ({ ...rule, class: undefined }));
+  const rules = declared.filter(rule => !rule.class || (rule.list ? onClassList(spell, rule.class, filed, actor)
+    : (filed ? (filed === rule.class) : !!actor.classes?.[rule.class])))
+    .map(rule => ({ ...rule, class: undefined, list: undefined }));
   return held.map(h => (!h.focus && weaponIsFocus(rules, h)) ? { ...h, focus: true } : h);
 }
 

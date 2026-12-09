@@ -197,8 +197,10 @@ describe("#320: content keys weaponMaterial and weaponFocus", () => {
     expect(validateEntry({ weaponFocus: { weapons: "any" } })).toEqual([]);
     expect(validateEntry({ weaponFocus: { weapons: "standard", class: "bard" } })).toEqual([]);
     expect(validateEntry({ weaponFocus: { weapons: "melee", proficient: true, class: "wizard" } })).toEqual([]);
+    expect(validateEntry({ weaponFocus: { weapons: "standard", class: "bard", list: true } })).toEqual([]);   // §665
     for ( const bad of [true, "melee", { weapons: "ranged" }, {}, { weapons: "any", proficient: false }, { weapons: "any", class: "" },
-      { weapons: "any", class: 3 }, { weapons: "any", focus: true }, [{ weapons: "any" }]] ) {
+      { weapons: "any", class: 3 }, { weapons: "any", focus: true }, [{ weapons: "any" }],
+      { weapons: "any", list: true }, { weapons: "any", class: "bard", list: false }] ) {
       expect(validateEntry({ weaponFocus: bad }).length).toBeGreaterThan(0);
     }
   });
@@ -212,7 +214,7 @@ describe("#320: content keys weaponMaterial and weaponFocus", () => {
   });
 
   it("the three features that make a held weapon a Spellcasting Focus", () => {
-    expect(SHIPPED["martial-training"]?.weaponFocus).toEqual({ weapons: "standard", class: "bard" });
+    expect(SHIPPED["martial-training"]?.weaponFocus).toEqual({ weapons: "standard", class: "bard", list: true });
     expect(SHIPPED["training-in-war-and-song"]?.weaponFocus).toEqual({ weapons: "melee", proficient: true, class: "wizard" });
     expect(SHIPPED["battle-ready"]?.weaponFocus).toEqual({ weapons: "any", proficient: true, class: "artificer" });
     for ( const id of ["martial-training", "training-in-war-and-song", "battle-ready"] ) expect(validateEntry(SHIPPED[id])).toEqual([]);

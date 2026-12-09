@@ -90,7 +90,8 @@ export const WEAPON_MATERIALS = Object.freeze({ "booming-blade": "melee", "steel
  * class and no spell filed as Artificer.
  */
 export const WEAPON_FOCI = Object.freeze({
-  "martial-training": { weapons: "standard", class: "bard" },
+  // §665: "spells from your Bard spell list" — any spell on that list, whatever class it is cast as (user's decision, 2026-12-09).
+  "martial-training": { weapons: "standard", class: "bard", list: true },
   "training-in-war-and-song": { weapons: "melee", proficient: true, class: "wizard" },
   "battle-ready": { weapons: "any", proficient: true, class: "artificer" }
 });

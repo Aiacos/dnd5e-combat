@@ -12,14 +12,17 @@
  *     proficient longsword or greatsword (Heavy, Two-Handed: only the proficiency the feature grants excludes them); not with a
  *     longbow (Ranged), not with a longsword without proficiency, not when Sleep is a Bard spell.
  *  6. Martial Training (College of Valor): Sleep as a Bard spell passes with a dagger (Simple), a longbow (Martial) and a longsword
- *     without proficiency (none asked); not with an improvised weapon, not when Sleep is a Wizard spell.
+ *     without proficiency (none asked); not with an improvised weapon. §665 (literal reading, user's decision 2026-12-09): "spells
+ *     from your Bard spell list" — Sleep cast as a Wizard spell passes too (it is on the Bard list); Mage Armor (a Wizard spell, not
+ *     on the Bard list) does not.
  *  7. The refusal stays forceable: Sleep (a Wizard spell, no feature) with a longsword and a shield opens the legality window, which
  *     offers to cast anyway (answered « Do not »: nothing is cast).
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.";
 const SPELLS = { trueStrike: `${PHB}spells.Item.phbsplTrueStrike`, steelWind: `${PHB}spells.Item.phbsplSteelWindS`,
-  barrage: `${PHB}spells.Item.phbsplConjureBar`, volley: `${PHB}spells.Item.phbsplConjureVol`, sleep: `${PHB}spells.Item.phbsplSleep00000` };
+  barrage: `${PHB}spells.Item.phbsplConjureBar`, volley: `${PHB}spells.Item.phbsplConjureVol`, sleep: `${PHB}spells.Item.phbsplSleep00000`,
+  mageArmor: `${PHB}spells.Item.phbsplMageArmor0` };
 const MARTIAL_TRAINING = `${PHB}classes.Item.phbbrdMartialTra`;
 const WAR_AND_SONG = "Compendium.dnd-heroes-faerun.options.Item.hofBldTrainingin";
 const FREE_HAND = /free hand|main libre/i;
@@ -64,7 +67,7 @@ export default {
       const spell = key => made.find(i => i.getFlag("${MODULE_ID}", "bench663") === key)?.id ?? null;
       return { held, before, dagger: id("Bench dagger (§663)"), longsword: id("Bench longsword (§663)"),
         unproficient: id("Bench longsword, no proficiency (§663)"), longbow: id("Bench longbow (§663)"), greatsword: id("Bench greatsword (§663)"), improvised: id("Bench chair leg (§663)"),
-        shield: id("Bench shield (§663)"), shield2: id("Bench second shield (§663)"), trueStrike: spell("trueStrike"), steelWind: spell("steelWind"), barrage: spell("barrage"), volley: spell("volley"), sleep: spell("sleep"),
+        shield: id("Bench shield (§663)"), shield2: id("Bench second shield (§663)"), trueStrike: spell("trueStrike"), steelWind: spell("steelWind"), barrage: spell("barrage"), volley: spell("volley"), sleep: spell("sleep"), mageArmor: spell("mageArmor"),
         hof: !!game.modules.get("dnd-heroes-faerun")?.active };`, { spells: SPELLS });
     if ( setup?.missing ) { ctx.expect(false, `the spell ${setup.missing} is installed`); return; }
     if ( !ctx.expect(!!(setup?.dagger && setup?.shield && setup?.sleep), "the bench objects and spells are on the sheet") ) return;
@@ -146,8 +149,16 @@ export default {
       await check("Martial Training, Sleep (Bard), longsword without proficiency (no proficiency asked) + shield", setup.unproficient, setup.sleep, false);
       await check("Martial Training, Sleep (Bard), longbow (Martial) + shield", setup.longbow, setup.sleep, false);
       await check("Martial Training, Sleep (Bard), improvised weapon + shield", setup.improvised, setup.sleep, true);
+      // §665: the spell list, not the class the spell is cast as.
+      const lists = await script(`${actorJs} const r = dnd5e.registry.spellLists; const ids = r?.ready ? r.forType("class", "bard")?.identifiers : null;
+        const of = id => actor.items.get(id)?.system.identifier; return { ready: !!ids, sleep: ids?.has(of(A.sleep)) ?? null, mageArmor: ids?.has(of(A.mageArmor)) ?? null };`,
+        { sleep: setup.sleep, mageArmor: setup.mageArmor });
+      ctx.expect(lists?.ready && (lists.sleep === true) && (lists.mageArmor === false),
+        `dnd5e's Bard spell list holds Sleep, not Mage Armor (${JSON.stringify(lists)})`);
       await filedAs("wizard");
-      await check("Martial Training, Sleep (Wizard), dagger + shield", setup.dagger, setup.sleep, true);
+      await check("Martial Training, Sleep (Wizard, on the Bard list), dagger + shield", setup.dagger, setup.sleep, false);
+      await check("Martial Training, Mage Armor (Wizard, not on the Bard list), dagger + shield", setup.dagger, setup.mageArmor, true);
+      await check("Martial Training, Sleep (Wizard), improvised weapon + shield", setup.improvised, setup.sleep, true);
       await takeBack(valor);
     }
 

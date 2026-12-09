@@ -225,10 +225,12 @@
  *                                               §663 "proficient": one the caster is proficient with); the
  *                                               hand that holds such a weapon suffices for the Somatic component (Booming Blade,
  *                                               True Strike)
- *     weaponFocus?: { weapons, proficient?, class? }   #320: on a feature — a held weapon is a Spellcasting Focus for its bearer:
+ *     weaponFocus?: { weapons, proficient?, class?, list? }   #320: on a feature — a held weapon is a Spellcasting Focus for its bearer:
  *                                               `weapons` "any" | "melee" | "standard" (Simple or Martial), `proficient`: only a
  *                                               weapon the bearer is proficient with, `class`: only for the spells of that class
- *                                               (Training in War and Song, Martial Training, Battle Ready)
+ *                                               (Training in War and Song, Martial Training, Battle Ready); `list`
+ *                                               (§665, with `class`): any spell on that class's spell list, whatever
+ *                                               class it is cast as (Martial Training)
  *     projectiles?: { count, attack }           plusieurs projectiles par lancement (§16.27) — `count` : formule (données de
  *                                               l'activité mise à l'échelle : `@item.level`, `@details.level`) ; `attack` :
  *                                               false = ils touchent d'office, répartis entre les cibles (Projectile

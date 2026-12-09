@@ -836,8 +836,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     const f = entry.weaponFocus;
     if ( !isObject(f) || !WEAPON_FOCUS_WEAPONS.includes(f.weapons) || (("proficient" in f) && (f.proficient !== true))
       || (("class" in f) && ((typeof f.class !== "string") || !f.class))
-      || Object.keys(f).some(key => !["weapons", "proficient", "class"].includes(key)) ) {
-      errors.push(`${at}weaponFocus: { weapons: ${WEAPON_FOCUS_WEAPONS.join(" | ")}, proficient?: true, class?: class identifier }`);
+      || (("list" in f) && ((f.list !== true) || !f.class))
+      || Object.keys(f).some(key => !["weapons", "proficient", "class", "list"].includes(key)) ) {
+      errors.push(`${at}weaponFocus: { weapons: ${WEAPON_FOCUS_WEAPONS.join(" | ")}, proficient?: true, class?: class identifier, list?: true (with class) }`);
     }
   }
   if ( "light" in entry ) validateLight(entry.light, `${at}light`, errors);
