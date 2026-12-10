@@ -101,7 +101,8 @@
     }
   ],
   "styles": [
-    "styles/dnd5e-combat.css"
+    "styles/dnd5e-combat.css",
+    "styles/release-notes.css"
   ],
   "packs": [
     {

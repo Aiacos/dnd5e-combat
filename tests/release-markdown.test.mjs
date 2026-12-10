@@ -13,6 +13,11 @@ const LANG = {
   "DND5ECOMBAT.Nouveautes.NouveautesTitre": "What's new",
   "DND5ECOMBAT.Nouveautes.DiagnosticConseille": "Recommended checks:",
   "DND5ECOMBAT.Nouveautes.Point.a": "Point A.",
+  "DND5ECOMBAT.Nouveautes.Section.fonctions": "New features",
+  "DND5ECOMBAT.Nouveautes.Section.corrections": "Fixes",
+  "DND5ECOMBAT.Nouveautes.Section.changements": "Changes",
+  "DND5ECOMBAT.Nouveautes.Fonction.f.Titre": "Feature F",
+  "DND5ECOMBAT.Nouveautes.Fonction.f.Texte": "What F does.",
   "DND5ECOMBAT.Nouveautes.Point.b": "Point B for {who}.",
   "DND5ECOMBAT.Nouveautes.Risque.r.Titre": "Risk title.",
   "DND5ECOMBAT.Nouveautes.Risque.r.Texte": "Risk text.",
@@ -32,14 +37,26 @@ describe("release note as Markdown", () => {
     const md = releaseMarkdown(NOTE, LANG);
     expect(md).toContain("## What's new\n\n- Point A.\n- Point B for {who}.");
     expect(md).toContain("- **Risk title** — Risk text. _Only when DAS · Loot & Trade is active (before 0.22.1)._");
-    expect(md).toContain("Recommended checks:\n\n- Fix things _Only when dnd5e is 6.1.0 or later._");
-    expect(md).toContain("- Foundry VTT 14.370\n- dnd5e 6.1.1\n- Player's Handbook (2024) 3.0.0\n- other-book 1.0.0");
-    expect(md).toContain("| DAS · Loot & Trade | 0.22.6 |");
+    expect(md).toContain("- World Diagnostic: Fix things _Only when dnd5e is 6.1.0 or later._");
+    expect(md).toContain("- Tested with Foundry VTT 14.370 and dnd5e 6.1.1\n- Books: Player's Handbook (2024) 3.0.0, other-book 1.0.0");
+    expect(md).toContain("- Other DAS modules, this version or later: DAS · Loot & Trade 0.22.6");
+  });
+
+  it("renders the template's sections in order: features with screenshot, fixes, changes, compatibility, risks", () => {
+    const note = { ...NOTE, highlights: undefined, features: [{ id: "f", refs: ["#7"], image: "docs/releases/1.2.0/f.webp" }],
+      fixes: [{ id: "a", refs: ["#1", "#2"] }], changes: ["b"] };
+    const md = releaseMarkdown(note, LANG);
+    expect(md).toContain("## New features\n\n### Feature F\n\nWhat F does. (#7)\n\n"
+      + "![Feature F](https://raw.githubusercontent.com/Darshyne/dnd5e-combat/v1.2.0/docs/releases/1.2.0/f.webp)");
+    expect(md).toContain("## Fixes\n\n- Point A. (#1, #2)");
+    const order = ["## New features", "## Fixes", "## Changes", "## Compatibility", "## Risks and recommended checks"].map(t => md.indexOf(t));
+    expect(order.every((at, i) => at >= 0 && (!i || at > order[i - 1]))).toBe(true);
+    expect(md).not.toMatch(/bench|scenario/i);
   });
 
   it("leaves out empty sections", () => {
     const md = releaseMarkdown({ version: "1.0.0", highlights: ["a"], tested: { foundry: "14", system: "6" }, risks: [], checks: [] }, LANG);
-    expect(md).not.toMatch(/Compatibility risks|diagnostic|Other DAS modules/);
+    expect(md).not.toMatch(/Risks and recommended checks|Diagnostic|Other DAS modules/);
   });
 
   it("fails loudly on a missing text or a missing note", () => {
