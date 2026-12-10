@@ -7,11 +7,17 @@
  *  1. the save activity, failed (d20 forced to 1): the effect is on the Guerrier;
  *  2. in combat, the end of the Guerrier's turn, save failed (1): the effect stays;
  *  3. the end of his next turn, save made (20): the effect ends.
- * Restores the item, the effect, the dice and the combat.
+ * Then, when `dnd-arcana-unleashed` is active (`ACTIVER=dnd-arcana-unleashed`), the same three checks on the official item lent from
+ * the module's spells pack: its damage activity on the Guerrier (under the 100 Hit Points of `hpTiers`; Temporary Hit Points take the
+ * damage, so he stays up) places the effect.
+ * Restores the items, the effect, the dice, Hit Points and the combat.
  */
+import { aun, available, lend } from "../lib/arcana.mjs";
+
 const IDENTIFIER = "power-word-pain";
 const SAVE = "savePoweWordPain";
 const EFFECT = "zZ96n2pATqQe1y8v";
+const OFFICIAL = { uuid: aun("spells", "aunPowerWordPaww"), cast: "ac0OI2jWxjQy6Rji" };
 // Name as a constant: the bench and the reference take the first two-space indented "name:" as the scenario's title.
 const ITEM_NAME = "Power Word Pain";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -67,36 +73,60 @@ export default {
     if ( !ctx.expect(made?.activities?.includes(SAVE) && made?.effects?.includes(EFFECT), "the item has the importer's ids: its own save activity and effect") ) return;
     await pause(2000);
 
-    // 1. The cast: the save failed, the effect placed.
-    await rig(1);
-    const used = await ctx.use({ tokenId: mage.id, itemId: made.itemId, activityId: SAVE, targetTokenIds: [fighter.id], consume: false });
-    if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-    await unrig();
-    await pause(2500);
-    if ( !ctx.expect(await bears(), "1. the save failed: the effect is on the Guerrier") ) return;
-
-    await ctx.startCombat([fighter, mage]);
-    const cid = ctx.ownCombat;
-    const current = () => script(`return game.combats.get(args.cid)?.combatant?.tokenId ?? null;`, { cid });
-    const turnOf = async token => {
-      for ( let i = 0; (i < 4) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await pause(2500); }
-      return (await current()) === token.id;
-    };
-    /** Ends the Guerrier's turn with the d20 forced, then says whether he still bears the effect (waits up to 15 s for it to end). */
-    const endTurn = async face => {
-      await rig(face);
-      await ctx.nextTurn();
-      let still = true;
-      for ( const stop = Date.now() + 15000; still && (Date.now() < stop); ) { await pause(1000); still = await bears(); }
+    /** The three checks on one copy of the spell (`tag`: which copy); `card`: the activity waits for its damage click. */
+    const play = async (tag, itemId, activityId, card) => {
+      // 1. The cast: the save failed (if any), the effect placed.
+      await rig(1);
+      const used = await ctx.use({ tokenId: mage.id, itemId, activityId, targetTokenIds: [fighter.id], consume: false });
+      if ( card && used?.usageMessageId ) await ctx.engine("rollCard", { messageId: used.usageMessageId }).catch(() => null);
+      if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await unrig();
-      return still;
+      await pause(2500);
+      if ( !ctx.expect(await bears(), `${tag} 1. the cast: the effect is on the Guerrier`) ) return;
+
+      await ctx.startCombat([fighter, mage]);
+      const cid = ctx.ownCombat;
+      const current = () => script(`return game.combats.get(args.cid)?.combatant?.tokenId ?? null;`, { cid });
+      const turnOf = async token => {
+        for ( let i = 0; (i < 4) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await pause(2500); }
+        return (await current()) === token.id;
+      };
+      /** Ends the Guerrier's turn with the d20 forced, then says whether he still bears the effect (waits up to 15 s for it to end). */
+      const endTurn = async face => {
+        await rig(face);
+        await ctx.nextTurn();
+        let still = true;
+        for ( const stop = Date.now() + 15000; still && (Date.now() < stop); ) { await pause(1000); still = await bears(); }
+        await unrig();
+        return still;
+      };
+
+      // 2. The end of his turn, save failed: the effect stays.
+      if ( ctx.expect(await turnOf(fighter), `${tag} the Guerrier's turn`) ) {
+        ctx.expect((await endTurn(1)) === true, `${tag} 2. end of his turn, Constitution save failed: the effect stays`);
+        // 3. The end of his next turn, save made: the effect ends.
+        if ( ctx.expect(await turnOf(fighter), `${tag} the Guerrier's next turn`) ) {
+          ctx.expect((await endTurn(20)) === false, `${tag} 3. end of his next turn, Constitution save made: the effect ends`);
+        }
+      }
+      await ctx.call("end-combat", { combatId: cid }).catch(() => {});
+      ctx.ownCombat = null;
+      await ctx.removeEffectsFrom(fighter, IDENTIFIER).catch(() => {});
     };
 
-    // 2. The end of his turn, save failed: the effect stays.
-    if ( !ctx.expect(await turnOf(fighter), "the Guerrier's turn") ) return;
-    ctx.expect((await endTurn(1)) === true, "2. end of his turn, Constitution save failed: the effect stays");
-    // 3. The end of his next turn, save made: the effect ends.
-    if ( !ctx.expect(await turnOf(fighter), "the Guerrier's next turn") ) return;
-    ctx.expect((await endTurn(20)) === false, "3. end of his next turn, Constitution save made: the effect ends");
+    await play("[importer]", made.itemId, SAVE, false);
+
+    // The official item: the importer's copy removed first (same identifier), the module's spell lent by its uuid.
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: official item not played (ACTIVER=dnd-arcana-unleashed)"); return; }
+    await script(CLEANUP, { token: mage.id, identifier: IDENTIFIER, had: [] });
+    const official = (await lend(ctx, mage, OFFICIAL.uuid)).itemId;
+    await pause(2000);
+    // The damage would drop the Guerrier (his Hit Points are under the damage): Temporary Hit Points take it, he stays up.
+    const tempOf = () => script(`return canvas.tokens.get(args.t)?.actor?.system?.attributes?.hp?.temp ?? 0;`, { t: fighter.id }).then(Number);
+    const setTemp = value => script(`await canvas.tokens.get(args.t)?.actor?.update({ "system.attributes.hp.temp": args.value }); return true;`, { t: fighter.id, value });
+    const hp0 = await ctx.hp(fighter), temp0 = (await tempOf()) || 0;
+    ctx.restore(async () => { await ctx.setHp(fighter, hp0).catch(() => {}); await setTemp(temp0).catch(() => {}); });
+    await setTemp(80);
+    await play("[Arcana Unleashed]", official, OFFICIAL.cast, true);
   }
 };
