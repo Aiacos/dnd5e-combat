@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-589 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+590 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -292,6 +292,7 @@ la sélection sans rien jouer.
 | `issue-347-griffe-pourrissante` |  | §650 | Rotting Claw: Paralyzed only on an already Poisoned target, never Poisoned (Spell Arena) |
 | `issue-348-esprits-invoques` |  | §651 | PHB summon spirits: Multiattack count from "this spell's level" (Aberration, Construct, Dragon, Beast) |
 | `issue-349-souffle-petrifiant` |  | §658 | Gorgon's Petrifying Breath: Restrained first, Petrified only on the second failure (Spell Arena) |
+| `issue-355-faerun-damage-types` |  |  | Adventures in Faerûn attacks with no damage type: the Hill Giant's Tree Club gets Bludgeoning and meets resistance |
 | `issue-355-mm-damage-types` |  |  | Monster Manual attacks with no damage type: Grave Strike's 3d8 Necrotic and Ritual Sickle's Slashing meet resistance |
 | `issue-368-dynamite` |  | §363 | Stick of Dynamite: the data fix keeps the damage part's dice and type; one stick 3d6, three sticks 5d6 |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
