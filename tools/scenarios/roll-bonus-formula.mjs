@@ -7,14 +7,15 @@
  *  1. Rule without `formula`: the save fails, no question, no use spent (as before).
  *  2. Rule with `formula: "2d4"`: the question comes, "keep the roll" first; "add" → 2d4 rolled (2 to 8), the save's total is the roll
  *     plus the dice, one use spent.
- *  3. No use left: the save fails, no question.
+ *  3. Same rule, a missed attack (d20 forced to 2): the question comes, 2d4 added to the attack's total, one use spent.
+ *  4. No use left: the save fails, no question.
  * Restores the items and the dice.
  */
 const MODULE_ID = "dnd5e-combat";
 const IDENTIFIER = "favored-by-the-gods";
 const ACTIVITY = "utilityFBTGclNe0";
 const SAVE = "dasBenchWisSave0";
-// Names as constants: the bench and the reference take the first two-space indented "name:" as the scenario's title.
+// Item names as constants: the bench and the reference read the scenario's title from the first name key followed by a string.
 const FEATURE_NAME = "Favored by the Gods";
 const SAVE_NAME = "Bench Wisdom Save";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -100,6 +101,32 @@ export default {
       return { asked: !!dialog, first, raw, added, total: save?.total ?? null, success: save?.success ?? null };
     };
 
+    /** One weapon attack by the Guerrier on the Magicien, d20 forced to 2: the attack misses before the question. */
+    const missAttack = async answer => {
+      const weapon = await script(`const a = canvas.tokens.get(args.t).actor;
+        const w = a.items.find(i => (i.type === "weapon") && (i.system?.activities?.some?.(x => x.type === "attack") ?? false));
+        return w?.id ?? null;`, { t: fighter.id });
+      if ( !weapon ) return { asked: false, error: "no weapon" };
+      const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
+      const since = await ctx.lastMessageId();
+      await unrig(); await ctx.engine("rigD20", { face: 2, count: 1 });
+      const used = await ctx.use({ tokenId: fighter.id, itemId: weapon, activityType: "attack", targetTokenIds: [mage.id] });
+      let dialog = null;
+      for ( let k = 0; (k < 2) && !dialog; k++ ) {
+        dialog = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 5000 })).windows.find(w => /2d4/.test(w.text ?? "")) ?? null;
+      }
+      if ( dialog ) await ctx.call("answer-dialog", { id: dialog.id, button: dialog.buttons.find(b => answer.test(b.label ?? ""))?.action ?? "pick1" });
+      const r = await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+      await unrig();
+      await pause(1500);
+      const msgs = await ctx.messagesSince(since);
+      const card = msgs.find(m => m.flags?.[MODULE_ID]?.rollBonus?.kind === "attack");
+      const rolled = msgs.find(m => (m.type === "attack") && (m.alias ?? "").includes(fighter.name));
+      const raw = (rolled?.rolls ?? []).reduce((s, x) => s + (x.total ?? 0), 0);
+      const t = (r?.targets ?? []).find(x => String(x?.token ?? "").endsWith(`.Token.${mage.id}`)) ?? r?.targets?.[0] ?? null;
+      return { asked: !!dialog, raw, added: card?.flags?.[MODULE_ID]?.rollBonus?.added ?? null, total: r?.attack?.roll?.total ?? null, ac: t?.ac ?? null, hit: t?.hit ?? null };
+    };
+
     // 1. Without `formula`: nothing is offered, as before.
     const s0 = await spent();
     const plain = await failSave(/Ajouter|Add/i);
@@ -116,9 +143,20 @@ export default {
       ctx.expect(Number.isInteger(withDice.added) && (withDice.added >= 2) && (withDice.added <= 8), `2d4 rolled: ${withDice.added}`);
       ctx.expect(withDice.total === withDice.raw + withDice.added, `the save's total ${withDice.total} = the roll ${withDice.raw} + the dice ${withDice.added}`);
       ctx.expect((await spent()) === 1, `one use spent (${await spent()})`);
-      // 3. No use left: no question.
+      // 3. The same rule on a missed attack: the Guerrier's first weapon attack on the Magicien, d20 forced to 2 (not a natural 1).
+      await setRule({ ...base, formula: "2d4" });
+      await pause(2000);
+      const missed = await missAttack(/Ajouter|Add/i);
+      ctx.log(`attack with formula "2d4": ${JSON.stringify(missed)}`);
+      if ( ctx.expect(missed.asked, "3. rule with `formula`: the question comes on the missed attack") ) {
+        ctx.expect(Number.isInteger(missed.added) && (missed.added >= 2) && (missed.added <= 8), `attack: 2d4 rolled: ${missed.added}`);
+        ctx.expect(Number.isFinite(missed.total) && (missed.total === missed.raw + missed.added), `attack: the total ${missed.total} = the roll ${missed.raw} + the dice ${missed.added}`);
+        ctx.expect(Number.isFinite(missed.ac) && (missed.hit === (missed.total >= missed.ac)), `attack: total ${missed.total} against AC ${missed.ac}, ${missed.hit ? "hit" : "miss"}`);
+        ctx.expect((await spent()) === 1, `attack: one use spent (${await spent()})`);
+      }
+      // 4. No use left: no question.
       const empty = await failSave(/Ajouter|Add/i);
-      ctx.expect(!empty.asked && (empty.success === false), "3. no use left: the save fails, no question");
+      ctx.expect(!empty.asked && (empty.success === false), "4. no use left: the save fails, no question");
     }
   }
 };

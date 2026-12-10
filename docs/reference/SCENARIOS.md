@@ -506,7 +506,7 @@ la sélection sans rien jouer.
 | `riposte` |  | §16.9 | Bouclier de feu (chaud), Armure d'Agathys |
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |
 | `rodeur` |  | §26 §223 | Marque du chasseur, Frappe effroyable, Tueur de colosses, Tueur implacable, Chasseur précis |
-| `roll-bonus-formula` |  |  | as the scenario's title. const FEATURE_NAME = |
+| `roll-bonus-formula` |  |  | a die added to a failed save when the paying activity has no roll (importer-shaped Favored by the Gods) |
 | `roublard-choix` |  | §223 | Attaque sournoise au choix, activité de l'item |
 | `roublard` |  | §20 | Attaque sournoise, Frappe malicieuse, Ruse, Visée appliquée, Esquive totale, Insaisissable, Assassinat |
 | `sanctuaire` |  | §16 | le Zombi doit réussir une sauvegarde pour attaquer le Magicien |
