@@ -236,7 +236,7 @@ describe("contenu livré", () => {
       "distracting-strike", "divination-adept", "divine-fury", "divine-intervention", "divine-power", "divine-smite", "divine-word", "dominate-beast",
       "dominate-mind", "dominate-monster", "dominate-person", "draconic-flight", "draconic-strike", "dragon-orb",
       "dragon-scale-mail-enchanted", "dragon-slayer-enchanted", "dragons-breath", "draining-kiss",
-      "draining-swipe", "dread-ambusher", "dreadful-strikes", "dream", "dream-of-the-blue-veil", "dueling", "duplicitous-manuscript",
+      "draining-swipe", "dread-ambusher", "dreadful-strikes", "dreadful-swipe", "dream", "dream-of-the-blue-veil", "dueling", "duplicitous-manuscript",
       "durable-summons", "dust-of-disappearance",
       "dust-of-sneezing-and-choking",
       "dwarven-plate-enchanted", "dwarven-resilience", "dwarven-thrower", "dynamite-stick", "earth-element", "earthquake",
