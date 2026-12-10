@@ -9,9 +9,14 @@
  *  2. the save activity on the Guerrier: a save, necrotic damage;
  *  3. the heal activity on the Guerrier: unaffected, no Temporary Hit Points;
  *  4. the heal activity on the Zombi: Temporary Hit Points.
- * Restores the item, Hit Points and Temporary Hit Points.
+ * Then, when `dnd-arcana-unleashed` is active (`ACTIVER=dnd-arcana-unleashed`), the same four checks on the official item lent from
+ * the module's spells pack (its own activity ids).
+ * Restores the items, Hit Points and Temporary Hit Points.
  */
+import { aun, available } from "../lib/arcana.mjs";
+
 const IDENTIFIER = "negative-energy-flood";
+const OFFICIAL = { uuid: aun("spells", "aunNegativeEne16"), save: "d8FRQC8HzbZjrnWa", heal: "2hLBV02f8tkqdeXS" };
 const SAVE = "saveNegaEnerFloo";
 const HEAL = "addUndeadTarget1";
 // Name as a constant: the bench and the reference take the first two-space indented "name:" as the scenario's title.
@@ -75,8 +80,8 @@ export default {
     await pause(2000);
 
     /** One use of an activity on one token: the card's roll is clicked when the resolution waits for it. Returns the target's line. */
-    const once = async (activityId, target) => {
-      const used = await ctx.use({ tokenId: mage.id, itemId: made.itemId, activityId, targetTokenIds: [target.id], consume: false });
+    const once = async (itemId, activityId, target) => {
+      const used = await ctx.use({ tokenId: mage.id, itemId, activityId, targetTokenIds: [target.id], consume: false });
       if ( !used?.usageMessageId ) throw new Error(`use of ${activityId} refused (${used?.reason ?? used?.error ?? "no usage message"})`);
       let first = null;
       for ( let i = 0; (i < 8) && !first; i++ ) { first = await ctx.resolution(used.usageMessageId); if ( !first ) await pause(500); }
@@ -87,15 +92,31 @@ export default {
     };
     const line = r => JSON.stringify({ unaffected: r?.unaffected ?? null, save: r?.save?.total ?? null, outcome: r?.outcome ?? null });
 
-    const zHp = await ctx.hp(zombi), fHp = await ctx.hp(fighter);
-    const r1 = await once(SAVE, zombi);
-    ctx.expect(!!r1?.unaffected && ((await ctx.hp(zombi)) === zHp), `1. save activity on the Zombi: unaffected, no damage (${line(r1)})`);
-    const r2 = await once(SAVE, fighter);
-    ctx.expect(!!r2 && !r2.unaffected && ((await ctx.hp(fighter)) < fHp), `2. save activity on the Guerrier: a save and necrotic damage (${line(r2)}, HP ${fHp} → ${await ctx.hp(fighter)})`);
-    const r3 = await once(HEAL, fighter);
-    ctx.expect(!!r3?.unaffected && ((await tempOf(fighter)) === 0), `3. heal activity on the Guerrier: unaffected, no Temporary Hit Points (${line(r3)})`);
-    const r4 = await once(HEAL, zombi);
-    const temp = await tempOf(zombi);
-    ctx.expect(!!r4 && !r4.unaffected && (temp > 0), `4. heal activity on the Zombi: Temporary Hit Points (${line(r4)}, temp ${temp})`);
+    /** The four checks on one copy of the spell (`tag`: which copy); Hit Points and Temporary Hit Points put back after. */
+    const play = async (tag, itemId, save, heal) => {
+      for ( const t of [zombi, fighter] ) await setTemp(t, 0);
+      const zHp = await ctx.hp(zombi), fHp = await ctx.hp(fighter);
+      const r1 = await once(itemId, save, zombi);
+      ctx.expect(!!r1?.unaffected && ((await ctx.hp(zombi)) === zHp), `${tag} 1. save activity on the Zombi: unaffected, no damage (${line(r1)})`);
+      const r2 = await once(itemId, save, fighter);
+      ctx.expect(!!r2 && !r2.unaffected && ((await ctx.hp(fighter)) < fHp), `${tag} 2. save activity on the Guerrier: a save and necrotic damage (${line(r2)}, HP ${fHp} → ${await ctx.hp(fighter)})`);
+      const r3 = await once(itemId, heal, fighter);
+      ctx.expect(!!r3?.unaffected && ((await tempOf(fighter)) === 0), `${tag} 3. heal activity on the Guerrier: unaffected, no Temporary Hit Points (${line(r3)})`);
+      const r4 = await once(itemId, heal, zombi);
+      const temp = await tempOf(zombi);
+      ctx.expect(!!r4 && !r4.unaffected && (temp > 0), `${tag} 4. heal activity on the Zombi: Temporary Hit Points (${line(r4)}, temp ${temp})`);
+      await ctx.setHp(zombi, zHp);
+      await ctx.setHp(fighter, fHp);
+      for ( const t of [zombi, fighter] ) await setTemp(t, 0);
+    };
+
+    await play("[importer]", made.itemId, SAVE, HEAL);
+
+    // The official item: the importer's copy removed first (same identifier), the module's spell lent by its uuid.
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: official item not played (ACTIVER=dnd-arcana-unleashed)"); return; }
+    await script(CLEANUP, { token: mage.id, identifier: IDENTIFIER, had });
+    const officialId = await ctx.ensureItem(mage, OFFICIAL.uuid, { byUuid: true });
+    await pause(2000);
+    await play("[Arcana Unleashed]", officialId, OFFICIAL.save, OFFICIAL.heal);
   }
 };
