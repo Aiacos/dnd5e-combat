@@ -20,6 +20,32 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: full two-bench pass of 2026-12-10 on 4f424510 + Combat UI e877c65 + Loot & Trade 56cbc68 (575 scenarios, 564 first
+    // try, 10 on the second; armes-a-deux-mains-des-de-l-arme failed twice from a scenario defect, fixed in f9c31fad and replayed).
+    // Heroes of Faerûn active; Arcana Unleashed not active in the copied world. Neighbour versions are the ones released with this
+    // Core, played from the same commits. rollBonus.formula (#366) is API only: no Core rule uses it yet, so no highlight.
+    version: "0.303.0",
+    highlights: ["degatsFlottantsTypes", "uneSeuleFouille", "formeSauvage", "diagnosticMonde", "correctifs1210"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.44.0", "darsh-loot": "0.27.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: [
+      { id: "phb3-items", when: { module: PHB, min: "3.0.0" } },
+      { id: "data-fixes", when: { module: "dnd-dungeon-masters-guide" } },
+      { id: "data-fixes", when: { module: "dnd-monster-manual" } }
+    ]
+  },
+  {
     // `tested`: full two-bench pass of 2026-12-09 on bfd3bb01 + these notes (559 scenarios, 545 first try, 14 on the second, none failed
     // twice). Heroes of Faerûn active; Arcana Unleashed not active in the copied world (last played with 0.300.1). Neighbour versions are
     // the ones released with this Core, played from the same commits.
