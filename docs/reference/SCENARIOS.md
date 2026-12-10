@@ -382,6 +382,7 @@ la sélection sans rien jouer.
 | `projectiles` |  | §16.27 | Projectile magique, Rayon ardent, Décharge occulte |
 | `protection-contre-la-mort` |  | §73 | à 1 PV au lieu de 0, puis le sort prend fin |
 | `protection-mal-bien` |  | §268 | ni Charmé ni Effrayé par un fiélon |
+| `pv-flottants-types-separes` |  | §400 | floating damage numbers by type stay apart (§400, three damage types on one hit) |
 | `pv-flottants-visibilite` |  |  | floating hit point numbers: who sees them, GM's manual changes silent (GM and player) |
 | `rampe` |  | §17.2 | À terre : mode ramper posé et retiré |
 | `rangees-sans-details` | Arène des sorts |  | one row per target: dice blocks, no Details button |
