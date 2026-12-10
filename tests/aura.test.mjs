@@ -30,6 +30,26 @@ describe("qui reçoit l'aura", () => {
   });
 });
 
+describe("an aura carried by a summon (#359)", () => {
+  // A Hostile summoned cannon of a Friendly summoner: the Guerrier (Friendly) and the Zombi (Hostile) both 5 feet from it.
+  const cannon = over => paladin({ token: "T.cannon", disposition: -1, radius: 5, ...over });
+  const around = [at("T.cannon", 0, -1), at("T.artificer", 5), at("T.fighter", 5), at("T.zombie", 5, -1)];
+
+  it("judges allies from the summoner's side, not the summoned token's", () => {
+    expect(auraRecipients(cannon({ side: { disposition: 1 } }), around)).toEqual(["T.artificer", "T.fighter"]);
+  });
+  it("judges enemies from the summoner's side too", () => {
+    expect(auraRecipients(cannon({ side: { disposition: 1 }, affects: "enemy" }), around)).toEqual(["T.zombie"]);
+  });
+  it("a carrier that is not a summon keeps its own side", () => {
+    expect(auraRecipients(cannon(), around)).toEqual(["T.zombie"]);
+  });
+  it("the summoner's faction relation wins over dispositions, as for any aura", () => {
+    const sided = [at("T.cannon", 0, -1), { ...at("T.ally", 5, -1), faction: "f1" }];
+    expect(auraRecipients(cannon({ side: { disposition: 1, faction: "f1" } }), sided)).toEqual(["T.ally"]);
+  });
+});
+
 describe("plusieurs auras", () => {
   it("deux auras de même nom ne se cumulent pas : la plus forte l'emporte", () => {
     const wanted = wantedAuraEffects([
