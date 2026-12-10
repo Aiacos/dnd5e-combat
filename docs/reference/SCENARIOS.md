@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-581 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+583 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -297,6 +297,7 @@ la sélection sans rien jouer.
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
+| `kyllian-description-tchat` |  |  | the usage card shows the Chat Description when filled, the full one otherwise (dnd5e) |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-flamme-tenue` |  | §640 §567 §554 §75 | Flame Blade with Produce Flame's flame and a sword in hand: the flame is one of the hand choices, put away it ends (Core §640, §567, Combat UI §76) |
 | `lame-de-feu-joueur` |  | §554 §106 §603 §567 | Flame Blade cast by a player: the slot level window opens (§554) |
@@ -598,3 +599,9 @@ la sélection sans rien jouer.
 | `drain` |  | §18.16 §105 | Absorption de vie, Morsure du Vampire, Drain d'énergie |
 | `fiches-2014` |  |  | Attaques multiples sans identifiant ou traduites, sauvegarde au toucher |
 | `pj-quatre` |  | §65 | Échappée agile au choix, Eau bénite, Suggestion, Anneau de chaleur maudit |
+
+## `to-fix/`
+
+| Scénario | Scène | § | Ce qu'il vérifie |
+|---|---|---|---|
+| `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
