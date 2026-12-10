@@ -363,7 +363,7 @@ describe("contenu livré", () => {
       "thorn-whip", "thrown-weapon-fighting", "thunderous-smite", "thunderwave", "time-stop", "tinderbox", "tiny-hut",
       "toll-the-dead",
       "tome-of-clear-thought", "tome-of-leadership-and-influence", "tome-of-understanding", "torch", "torpor", "touch-of-death",
-      "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tricksters-transposition",
+      "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tree-club", "tricksters-transposition",
       "trident-of-fish-command", "trip-attack", "true-resurrection",
       "true-seeing-crystal-ball-of", "true-strike", "truth-serum", "tsunami",
       "twinned-spell", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
