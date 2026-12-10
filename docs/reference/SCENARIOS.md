@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-576 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+588 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -104,6 +104,7 @@ la sélection sans rien jouer.
 | `aura-allies-only` |  | §659 | as the scenario's title. const ITEM_NAME = |
 | `aura-de-feu-chaque` |  |  | Balor (essai) |
 | `aura-de-vie-3` |  | §601 | 1 HP at the start of a 0 HP turn inside the aura, not outside, and the aura follows |
+| `aura-invocation-camp` |  |  | as the scenario's title. const ITEM_NAME = |
 | `aura-of-warding-importer` |  | §438 | as the scenario's title. const ITEM_NAME = |
 | `aura-of-warding` |  |  | resistances for the paladin and the allies in his aura |
 | `aura-sacree` |  | §86 | aura, Désavantage des attaquants, un Mort-vivant qui touche au corps à corps est Aveuglé s'il rate |
@@ -132,6 +133,8 @@ la sélection sans rien jouer.
 | `bourrasque` |  | §37.3 | poussée à la pose, rejeu en fin de tour |
 | `briques-367` |  | §367 | Marche dans l'ombre selon la lumière, Tempête de vengeance sans tir |
 | `briseur-concentration` |  | §133 §521 §523 | Tueur de mages, forme limitée à l'arme (#244, #240) |
+| `buck-critique-des` |  | §207 | a Critical Hit doubles the weapon dice, or adds their maximum under dnd5e's Max Dice setting |
+| `buck-theatre-degats` |  | §220 | Theatre of the Mind: the dnd5e card's Damage button still rolls damage |
 | `burst-heal-sibling` |  |  | as the scenario's title. const ITEM_NAME = |
 | `caresse-survivant` |  | §120 | Alara |
 | `chaine-corde` |  |  | Chain and Rope bind (fixed DC), the bound creature escapes (Acrobatics) |
@@ -253,6 +256,7 @@ la sélection sans rien jouer.
 | `fins-generiques` |  | §258 | armure enfilée, personne d'affecté, lien trop loin |
 | `forme-gazeuse` |  | §269 | ni attaque ni sort |
 | `forme-limitee` |  | §498 | forme prise pour 10 rounds : retour automatique avec PV gardés et emplacements dépensés partagés, ou retour à la main par le menu (§498, brique B18) |
+| `forme-sauvage-concentration` |  |  | ${MARK} |
 | `forme-sauvage` |  | §16.39 | prendre une forme, la quitter, la perdre à 0 PV |
 | `frappe-occulte` |  | §47 | proposée au toucher, emplacement de pacte, À terre, une fois par tour |
 | `frappe-piegeuse` |  | §206 | proposée après un coup d'arme, jet de Force, Avantage des créatures Grandes |
@@ -288,11 +292,14 @@ la sélection sans rien jouer.
 | `issue-347-griffe-pourrissante` |  | §650 | Rotting Claw: Paralyzed only on an already Poisoned target, never Poisoned (Spell Arena) |
 | `issue-348-esprits-invoques` |  | §651 | PHB summon spirits: Multiattack count from "this spell's level" (Aberration, Construct, Dragon, Beast) |
 | `issue-349-souffle-petrifiant` |  | §658 | Gorgon's Petrifying Breath: Restrained first, Petrified only on the second failure (Spell Arena) |
+| `issue-355-mm-damage-types` |  |  | Monster Manual attacks with no damage type: Grave Strike's 3d8 Necrotic and Ritual Sickle's Slashing meet resistance |
+| `issue-368-dynamite` |  | §363 | Stick of Dynamite: the data fix keeps the damage part's dice and type; one stick 3d6, three sticks 5d6 |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
+| `kyllian-description-tchat` |  |  | the usage card shows the Chat Description when filled, the full one otherwise (dnd5e) |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-flamme-tenue` |  | §640 §567 §554 §75 | Flame Blade with Produce Flame's flame and a sword in hand: the flame is one of the hand choices, put away it ends (Core §640, §567, Combat UI §76) |
 | `lame-de-feu-joueur` |  | §554 §106 §603 §567 | Flame Blade cast by a player: the slot level window opens (§554) |
@@ -318,6 +325,7 @@ la sélection sans rien jouer.
 | `maitre-de-guerre` |  | §87 | Croc-en-jambe, Attaque provocante (dé de supériorité, sauvegarde) |
 | `maitre-tacticien` |  | §537 | standing mastery per weapon, chosen from the token menu (issue #160) |
 | `malediction` |  | §37 | caractéristique, attaques, actions, résilience |
+| `manoeuvres-ca-duree` |  | §89 §90 §669 | rolled AC bonus ends at the start of the Fighter's next turn |
 | `marche-interrompue` |  | §99 §166 | clic ailleurs, pause |
 | `marque-du-sacrifice` |  | §456 | retirée, elle laisse son Désavantage de Sagesse (leavesEffects) |
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
@@ -333,6 +341,7 @@ la sélection sans rien jouer.
 | `murmures-fuite` |  | §147 §152 | Murmures dissonants : la fuite par la Réaction |
 | `murs-epais` |  | §172 | Mur d'épines, Barrière de lames : sur les cases, ×4, traversée, anneau, abri |
 | `murs-fins` |  | §173 | vent, glace, pierre, force, prismatique : sans diagonale, apparition, abri, anneau, couches |
+| `negative-energy-flood-targets` |  |  | as the scenario's title. const ITEM_NAME = |
 | `nick-second-offhand` |  | §532 | the Light extra attack once per turn, a second off-hand attack refused then forced |
 | `niveau-sort-reaction` |  | §481 | réaction réservée aux sorts de niveau 1 ou moins (§481) |
 | `niveau-superieur-attaques` |  | §404 | dés en plus (§404) |
@@ -360,6 +369,7 @@ la sélection sans rien jouer.
 | `pirate-captain-riposte` |  | §19.6 | +3 AC against the triggering attack only (PR #268) |
 | `plafond` | Escalade | §192 | Pattes d'araignée, marche au plafond, hors d'allonge, retournement, descente, chute, DD 20 maison |
 | `porte-passager` |  | §264 | le passager suit le lanceur |
+| `porte-portee-joueur` |  |  | a player's core door click has no reach limit, DAS adds none |
 | `porte-serrure` |  | §244 §247 §243 | crocheter, forcer, clé, DD caché |
 | `porte` |  | §18.24 §152 §147 | ouvrir et fermer une porte à distance |
 | `potions-action` |  |  | issue #31 |
@@ -376,6 +386,7 @@ la sélection sans rien jouer.
 | `projectiles` |  | §16.27 | Projectile magique, Rayon ardent, Décharge occulte |
 | `protection-contre-la-mort` |  | §73 | à 1 PV au lieu de 0, puis le sort prend fin |
 | `protection-mal-bien` |  | §268 | ni Charmé ni Effrayé par un fiélon |
+| `pv-flottants-types-separes` |  | §400 | floating damage numbers by type stay apart (§400, three damage types on one hit) |
 | `pv-flottants-visibilite` |  |  | floating hit point numbers: who sees them, GM's manual changes silent (GM and player) |
 | `rampe` |  | §17.2 | À terre : mode ramper posé et retiré |
 | `rangees-sans-details` | Arène des sorts |  | one row per target: dice blocks, no Details button |
@@ -593,3 +604,9 @@ la sélection sans rien jouer.
 | `drain` |  | §18.16 §105 | Absorption de vie, Morsure du Vampire, Drain d'énergie |
 | `fiches-2014` |  |  | Attaques multiples sans identifiant ou traduites, sauvegarde au toucher |
 | `pj-quatre` |  | §65 | Échappée agile au choix, Eau bénite, Suggestion, Anneau de chaleur maudit |
+
+## `to-fix/`
+
+| Scénario | Scène | § | Ce qu'il vérifie |
+|---|---|---|---|
+| `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |

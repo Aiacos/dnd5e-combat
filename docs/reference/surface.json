@@ -455,6 +455,7 @@
     "dnd5e-combat.registerContent",
     "dnd5e-combat.registerStatuses",
     "dnd5e-combat.resolution",
+    "dnd5e-combat.searched",
     "dnd5e-combat.sneak",
     "dnd5e-combat.spellWeapon",
     "dnd5e-combat.stealthNoticed",
@@ -466,6 +467,7 @@
     "dnd5e-combat.themeChanged",
     "dnd5e-combat.tokenMenu",
     "dnd5e-combat.usage",
+    "dnd5e-combat.useIssues",
     "dnd5e-combat.withoutDasList"
   ],
   "moments": [

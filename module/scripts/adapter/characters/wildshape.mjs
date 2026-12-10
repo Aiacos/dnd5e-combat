@@ -16,6 +16,7 @@ import { expiryTime } from "../../core/areas/area.mjs";
 import { readTimeFactors } from "../areas/areas.mjs";
 import { evalRuleFormula } from "../spells/projectiles.mjs";
 import { logQuiet, quietOr } from "../../quiet.mjs";
+import { concentrationToForm, concentrationToOriginal } from "./wildshape-concentration.mjs";
 
 /** Une activité de Forme sauvage (ou de Formes du cercle) : transformation « cr » au préréglage `wildshape`. */
 export function isWildShape(activity) {
@@ -108,11 +109,15 @@ function revertItemData() {
  */
 export async function transformActor(actor, source, activity) {
   let original = actor;
-  if ( actor.isPolymorphed ) original = (await actor.revertOriginalForm({ renderSheet: false })) ?? originalOf(actor);
+  if ( actor.isPolymorphed ) {
+    await concentrationToOriginal(actor);
+    original = (await actor.revertOriginalForm({ renderSheet: false })) ?? originalOf(actor);
+  }
   await original.transformInto(await withConcreteImage(source), moonSettings(activity.settings), { renderSheet: false });
   const shaped = game.actors.filter(a => a.isPolymorphed && (a.getFlag("dnd5e", "originalActor") === original.id))
     .sort((a, b) => (b._stats?.createdTime ?? 0) - (a._stats?.createdTime ?? 0))[0] ?? null;
   if ( !shaped ) return null;
+  await concentrationToForm(original, shaped);
   await shaped.setFlag(MODULE_ID, "wildShape", { item: activity.item?.name ?? null, expiresAt: formExpiry(activity) });
   if ( !revertActivityOf(shaped) ) await shaped.createEmbeddedDocuments("Item", [revertItemData()]);
   return shaped;
@@ -174,6 +179,7 @@ async function wildcardFiles(path) {
 /** Revient à la forme d'origine. MJ actif. */
 export async function revertForm(actor) {
   if ( !actor?.isPolymorphed ) return null;
+  await concentrationToOriginal(actor);
   return actor.revertOriginalForm({ renderSheet: false });
 }
 
