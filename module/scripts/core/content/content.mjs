@@ -24,11 +24,11 @@
  *                                               (effet absent, vide ou faux dans le Monster Manual, §18.12) — la copie ne
  *                                               porte alors aucun état ; `types` : seulement ces types de créature ;
  *                                               Arcana lot 9 (6b): `carrier: "familiar" | "summon"` (+ `summonedBy?`) — centred
- *                                               on that summon of the item's actor, `affects: "summoner"` then the actor;
+ *                                               on that summon of the item's actor, `affects: "summoner"` then the actor,
+ *                                               `ally` / `enemy` judged from the actor's side, not the summon's token (#359);
  *                                               `within?: { distance, units }` — off while the summon is farther from its
- *                                               summoner; `copiesResistances: true` — the copy carries the summon's damage
- *                                               Resistances (Vestige Power); `healingDiceMin: n` — healing dice of "heal"
- *                                               activities rolled under n count n (Soothing Familiar)
+ *                                               summoner; `copiesResistances: true` — the copy carries the summon's damage Resistances
+ *                                               (Vestige Power); `healingDiceMin: n` — "heal" dice rolled under n count n (Soothing Familiar)
  *     onHit?: { save: <id d'activité> | "sole" } attaque qui impose une sauvegarde (adapter/engine/usage.mjs) ; `"sole"` : la seule
  *                                               sauvegarde de l'item, quand son id n'est pas fixe (activité ajoutée par un
  *                                               enchantement : Épée de blessure)

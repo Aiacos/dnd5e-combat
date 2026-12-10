@@ -9,6 +9,8 @@
  *                                               ModifyItem pose avec un id neuf (Arcana Unleashed, Undead Thralls sur Animation des morts)
  * Une correction ne s'applique que si sa cible existe (l'activité, l'effet), que le champ diffère déjà de `value`, et, avec `from`,
  * qu'il vaut encore exactement `from` : une donnée modifiée à la main ne bouge pas. Un tableau se remplace en entier.
+ * #368: a path never goes through a list index (`damage.parts.0.custom.formula`): Foundry rebuilds the whole list from such an
+ * update and the element loses every other field (the Stick of Dynamite lost its dice and damage type). Fix the whole list instead.
  * Écrit par le MJ actif à la création de l'objet (runtime/content/data-fixes.mjs) et par le diagnostic pour ce qui existe déjà.
  */
 
@@ -141,8 +143,13 @@ export function withDataFixes(source, fixes) {
   return { data, fields: plan.fields };
 }
 
+/** #368: does this dotted path go through a list index (a numeric segment)? */
+export const throughListIndex = path => String(path).split(".").some(k => /^\d+$/.test(k));
+
 /** Validation de la clé `dataFixes` d'une entrée : un message par défaut trouvé. */
 export function validateDataFixes(fixes, at="") {
+  const indexed = Array.isArray(fixes) ? fixes.filter(f => f && (typeof f.path === "string") && throughListIndex(f.path)) : [];
+  if ( indexed.length ) return indexed.map(f => `${at}dataFixes: "${f.path}" goes through a list index, fix the whole list (#368)`);
   const ok = Array.isArray(fixes) && fixes.length && fixes.every(f => {
     if ( !f || (typeof f !== "object") || Array.isArray(f) ) return false;
     const keys = Object.keys(f);

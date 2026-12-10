@@ -62,3 +62,22 @@ export function moonSpellLists(lists) {
   if ( !keys.some(k => all.includes(k)) ) return all;
   return Array.from(new Set([...all, ...keys]));
 }
+
+/**
+ * Issue #370: what to do with the original actor's concentrations when a Wild Shape ends. Shape-shifting does not break
+ * Concentration (PHB 2024), so the form carries a copy of each concentration effect under the same id; whatever changed in the
+ * form wins. Ids only.
+ * @param {string[]} formIds      Concentration effect ids on the form.
+ * @param {string[]} originalIds  Concentration effect ids on the original actor.
+ * @returns {{remove: string[], add: string[], keep: string[]}}  `remove`: ended in the form; `add`: started in the form;
+ *   `keep`: held through the form.
+ */
+export function concentrationSync(formIds=[], originalIds=[]) {
+  const form = new Set(formIds);
+  const original = new Set(originalIds);
+  return {
+    remove: [...original].filter(id => !form.has(id)),
+    add: [...form].filter(id => !original.has(id)),
+    keep: [...form].filter(id => original.has(id))
+  };
+}

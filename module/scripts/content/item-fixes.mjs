@@ -17,6 +17,9 @@ const D20_TEST_ADVANTAGE = Object.freeze([
 const part = (number, denomination, types, bonus="") => ({ custom: { enabled: false, formula: "" }, number, denomination, bonus, types, scaling: { number: 1 } });
 const formulaPart = (formula, types) => ({ custom: { enabled: true, formula }, number: null, denomination: 0, bonus: "", types, scaling: { number: 1 } });
 const DART = types => [formulaPart("1d6", types)];
+/** #368: the Stick of Dynamite's bundle damage part (Dungeon Master's Guide 3.0.0), and what the old fix through `parts.0` left of it. */
+const DYNAMITE = formula => ({ custom: { enabled: true, formula }, number: 3, denomination: 6, bonus: "", types: ["force"], scaling: { mode: "", number: 1 } });
+const DYNAMITE_DAMAGED = Object.freeze({ custom: { enabled: false, formula: "(2 + @scaling)d6" }, number: null, types: [] });
 
 /** Une consommation d'utilisations (de l'item ou de l'activité). */
 const spend = (type, value) => ({ type, value: String(value), target: "", scaling: {} });
@@ -178,8 +181,13 @@ export const ITEM_FIXES = Object.freeze({
   // Bâton de dynamite : le lancer est en portée « personnelle » (la sphère tombait sur le lanceur) ; « lancé jusqu'à 18 m ».
   // O9h (§363) : la liasse — « chaque bâton après le premier augmente les dégâts de 1d6 » ; `@scaling` vaut 1 pour un seul bâton (dnd5e,
   // Scaling : l'augmentation + 1), la formule de la donnée donnait 4d6 au lieu de 3d6.
+  // #368: the whole list is fixed (a path through `parts.0` made Foundry rebuild the list from that one field: dice and type lost);
+  // the second fix repairs a stick that the old one damaged (formula fixed, custom off, no type, no dice).
   "dynamite-stick": { ranges: { "8vYrGCuiK0BcQ8k9": { value: 60, units: "ft" }, "4aJqDXopO4psnUXg": { value: 60, units: "ft" } },
-    dataFixes: [{ path: "system.activities.4aJqDXopO4psnUXg.damage.parts.0.custom.formula", from: "(3 + @scaling)d6", value: "(2 + @scaling)d6" }] },
+    dataFixes: [
+      { path: "system.activities.4aJqDXopO4psnUXg.damage.parts", from: [DYNAMITE("(3 + @scaling)d6")], value: [DYNAMITE("(2 + @scaling)d6")] },
+      { path: "system.activities.4aJqDXopO4psnUXg.damage.parts", from: [DYNAMITE_DAMAGED], value: [DYNAMITE("(2 + @scaling)d6")] }
+    ] },
   // Torche : son attaque dépense une utilisation que l'item n'a pas (attaque refusée).
   // O9a (§354) : « utilisée comme une arme courante de corps à corps » — dnd5e n'ajoute pas la maîtrise à l'attaque d'un consommable
   // (`@prof` y vaut 0 : la maîtrise de l'item) ; celle du personnage.

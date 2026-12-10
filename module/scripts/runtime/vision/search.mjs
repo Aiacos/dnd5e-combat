@@ -78,6 +78,8 @@ async function onPostUse(activity) {
     { all: true, action: "search", outcome: found.length ? "success" : "failure" });
   if ( found.length ) ui.notifications.info(loc("Chercher.Trouves", { name: actor.name, names: found.map(t => t.name).join(", ") }));
   else ui.notifications.info(loc("Chercher.Rien", { name: actor.name, total: roll.total }));
+  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found })` — `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only.
+  Hooks.callAll(`${MODULE_ID}.searched`, { actor, token: searcher, roll, total: roll.total, found });
 }
 
 export function registerSearch() {

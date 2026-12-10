@@ -162,11 +162,12 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Power Word Pain: the damage always lands; the effect (Charmed and the rest) only on a target with 100 Hit Points or fewer, read
   // before the damage. The two other activities (save to cast, repeated save) are left out of the tiers.
   // Lot 2: a Constitution save at the end of each of its turns ends the effect (placed by the damage activity: the save is declared,
-  // as Power Word Stun's). Family 3: a Constitution save to cast a spell while affected, against the caster's spell save DC
+  // as Power Word Stun's). The trigger names no effect id (#333): the spell has one effect, and Xanathar's copy brought by D&D Beyond
+  // Importer carries the same identifier with an effect of another id, which a `fromEffect` would leave without its save. Family 3: a Constitution save to cast a spell while affected, against the caster's spell save DC
   // (`spellFailure.save`); failed, the spell is lost before anything is spent — slot kept, action lost (as a countered spell).
   "power-word-pain": {
     hpTiers: [{ atMost: 100, activities: ["ac0OI2jWxjQy6Rji"] }, { effects: [], activities: ["ac0OI2jWxjQy6Rji"] }],
-    triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "1qjFYS35vxzKXGUD", do: [{ type: "resave", ability: "con" }] }],
+    triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", ability: "con" }] }],
     spellFailure: { save: "con" }
   },
   // Lot 2 — spells whose effect ends on a saving throw repeated at the end of each of the target's turns.
@@ -230,9 +231,18 @@ export const ARCANA_UNLEASHED = Object.freeze({
   // Summon Plant, Summon Dinosaur: the spirit acts right after the caster and vanishes at 0 Hit Points (as the Player's Handbook summons).
   "summon-plant": { summon: { initiative: "after", vanishesAtZero: true } },
   "summon-dinosaur": { summon: { initiative: "after", vanishesAtZero: true } },
-  // Negative Energy Flood: "Raise Zombie" is aimed at the creature killed (as Finger of Death). Picking the activity by creature type
-  // and raising it at the start of the caster's next turn: left to the caster.
-  "negative-energy-flood": { targetedSummon: true },
+  // Negative Energy Flood: "Raise Zombie" is aimed at the creature killed (as Finger of Death). Raising it at the start of the
+  // caster's next turn: left to the caster.
+  // The save is for a target that is not Undead, the Temporary Hit Points for one that is: each activity leaves the other kind
+  // unaffected. Told by the activity's type, not by its id, so it holds on any copy of the spell (this book's, Xanathar's brought by
+  // D&D Beyond Importer: same identifier, other ids).
+  "negative-energy-flood": {
+    targetedSummon: true,
+    targets: { unaffectedIf: { any: [
+      { "activity.type": "save", "target.creatureType": "undead" },
+      { "activity.type": "heal", not: { "target.creatureType": "undead" } }
+    ] } }
+  },
   // Catnap: the sleep ends when the sleeper takes damage, or when another creature wakes it with an action (as Sleep). The Short Rest
   // after the full duration: left to the table.
   "catnap": {
