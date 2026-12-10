@@ -31,6 +31,17 @@ function summonerTokens(token) {
   return (actor.token ? [actor.token] : actor.getActiveTokens(false, true)).map(t => t.uuid);
 }
 
+/**
+ * #359: the side an aura carried by a summon judges its allies from — its summoner's (user's decision, 2026-12-09), whatever the summoned
+ * token's own disposition (the Tasha's Eldritch Cannon comes out Hostile). The summoner's token on this scene first, else any of its
+ * tokens, else its prototype token's disposition.
+ */
+function summonerSide(summoner, scene) {
+  const tokens = summoner.token ? [summoner.token] : summoner.getActiveTokens(false, true);
+  const token = tokens.find(t => t.parent === scene) ?? tokens[0];
+  return token ? sideOf(token) : { disposition: summoner.prototypeToken?.disposition ?? null };
+}
+
 function aurasActiveOn(scene) {
   if ( !game.settings.get(MODULE_ID, "aurasOnlyInCombat") ) return true;
   return game.combats.some(c => c.started && (!c.scene || (c.scene.id === scene.id)));
@@ -64,7 +75,8 @@ async function refreshScene(scene) {
       ...sideOf(sourceToken), token: sourceToken.uuid, key: aura.key,
       inactive: isInactive(sourceToken.actor) || leashed, radius, affects: aura.affects,
       includeSelf: aura.includeSelf === true, value: auraValue(aura, sourceToken.actor), types: aura.types ?? null,
-      ...(aura.affects === "summoner" ? { summoners: summonerTokens(sourceToken) } : {})
+      ...(aura.affects === "summoner" ? { summoners: summonerTokens(sourceToken) } : {}),
+      ...(aura.summoner ? { side: summonerSide(aura.summoner, scene) } : {})
     };
     // P2 : distance en 3D ; une émanation est arrêtée par un abri total (plancher, mur plein) — testé
     // seulement pour qui est à portée, la ligne d'effet coûte des rayons.

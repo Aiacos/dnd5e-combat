@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-581 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+582 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -104,6 +104,7 @@ la sélection sans rien jouer.
 | `aura-allies-only` |  | §659 | as the scenario's title. const ITEM_NAME = |
 | `aura-de-feu-chaque` |  |  | Balor (essai) |
 | `aura-de-vie-3` |  | §601 | 1 HP at the start of a 0 HP turn inside the aura, not outside, and the aura follows |
+| `aura-invocation-camp` |  |  | as the scenario's title. const ITEM_NAME = |
 | `aura-of-warding-importer` |  | §438 | as the scenario's title. const ITEM_NAME = |
 | `aura-of-warding` |  |  | resistances for the paladin and the allies in his aura |
 | `aura-sacree` |  | §86 | aura, Désavantage des attaquants, un Mort-vivant qui touche au corps à corps est Aveuglé s'il rate |
