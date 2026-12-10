@@ -21,6 +21,7 @@ import { feedbackBetween } from "../core/table/feedback.mjs";
 import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatLabel, floatFrame, floatDelays, checkKind, floatStyleOf, floatOffset,
   floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName, HP_AUDIENCES,
   hpFloatShown, hpChangeSilent, isBarEdit } from "../core/table/float-text.mjs";
+import { arcSlot, arcPath } from "../core/table/float-arcs.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor, logQuiet } from "../runtime/shared.mjs";
 import { resourceChangesOf } from "../adapter/turn/limits.mjs";
@@ -46,8 +47,9 @@ const THEME_SETTING = "floatTheme";
 export const FLOAT_SYSTEM = "floatSystem";
 const CORE_MUTED = "floatCoreMuted";
 let themeCache = null;
-/** Par token, le côté du dernier texte en arc : ils alternent gauche / droite. */
+/** Per token, the side of the last arcing text, and the slots of the arcs still in the air (core/table/float-arcs.mjs). */
 const lastSide = new Map();
+const arcsInAir = new Map();
 
 function theme() {
   if ( themeCache ) return themeCache;
@@ -319,24 +321,27 @@ async function drawLine(token, line, kind, options, { factor=1, roll=null, waitF
   // Le point de départ : défile vers le bas depuis le pied (dnd5e écrivait les PV depuis le centre en montant, actor.mjs:3557), vers
   // le haut depuis la tête ; reste au-dessus de la tête ; l'arc part du haut du token.
   const up = (motion === "anchor") || ((motion === "float") && options.up);
-  const start = (motion === "anchor") ? cy - (token.h / 2) - (grid * 0.05)
+  const start0 = (motion === "anchor") ? cy - (token.h / 2) - (grid * 0.05)
     : (motion === "arc") ? cy - (token.h * 0.25)
     : up ? cy - (token.h / 2) : cy + (token.h / 2);
   box.pivot.set(width / 2, (motion === "arc") ? height / 2 : up ? height : 0);
-  const path = { travel: (up ? -1 : 1) * options.distance * grid };
-  if ( motion === "arc" ) {
-    const id = token.document?.id ?? token.id;
-    const side = -(lastSide.get(id) ?? 1);
-    lastSide.set(id, side);
-    Object.assign(path, { side, spread: look.spread * grid * (0.7 + (Math.random() * 0.6)), rise: grid * (0.5 + (Math.random() * 0.3)), drop: grid * 0.35 });
-  }
+  let path = { travel: (up ? -1 : 1) * options.distance * grid };
   const s = canvas.dimensions.uiScale ?? 1;
-  const x0 = cx + ((motion === "float") ? (Math.random() - 0.5) * 0.1 * width : 0);
+  let x0 = cx + ((motion === "float") ? (Math.random() - 0.5) * 0.1 * width : 0);
+  let start = start0;
+  // §400, lot 3: an arc takes a free side and lane among this token's arcs in the air, so the numbers of one hit never cover each other.
+  const arc = (motion === "arc") ? takeArc(token, { grid, spread: look.spread, width: width * s, height: height * s }) : null;
+  if ( arc ) {
+    path = arc.path;
+    x0 += path.dx0;
+    start += path.dy0;
+  }
   box.position.set(x0, start);
   box.alpha = 0;
   layerOf().addChild(box);
   if ( spin && waitFor ) {
-    await spinWithDice(box, { spin, text, waitFor, look, options, motion, path, x0, start, scale: s, fontSize });
+    try { await spinWithDice(box, { spin, text, waitFor, look, options, motion, path, x0, start, scale: s, fontSize }); }
+    finally { arc?.release(); }
     return;
   }
   // §400 : un état perdu, barré de gauche à droite une fois le texte apparu — la barre à la couleur du texte, sur un trait sombre.
@@ -376,10 +381,30 @@ async function drawLine(token, line, kind, options, { factor=1, roll=null, waitF
       }
     });
   } finally {
+    arc?.release();
     spin?.dispose?.();
     // Les textures des pictogrammes sont celles du cache du cœur : on ne les détruit pas.
     if ( !box.destroyed ) box.destroy({ children: true, texture: false });
   }
+}
+
+/**
+ * §400, lot 3: take a slot for an arcing text on a token (core/table/float-arcs.mjs) — `height` is the tallest text in the air on that
+ * side, this one included, so lanes clear the bigger numbers. `release()` frees it when the text is gone.
+ */
+function takeArc(token, { grid, spread, width, height }) {
+  const id = token.document?.id ?? token.id;
+  const taken = arcsInAir.get(id) ?? [];
+  const slot = { ...arcSlot(taken, lastSide.get(id) ?? 1), height };
+  lastSide.set(id, slot.side);
+  const tallest = Math.max(height, ...taken.filter(t => t.side === slot.side).map(t => t.height));
+  arcsInAir.set(id, [...taken, slot]);
+  const release = () => {
+    const left = (arcsInAir.get(id) ?? []).filter(t => t !== slot);
+    if ( left.length ) arcsInAir.set(id, left);
+    else arcsInAir.delete(id);
+  };
+  return { path: arcPath(slot, { grid, spread, width, height: tallest }), release };
 }
 
 /**
@@ -452,8 +477,9 @@ function show(feedback, { burst=false }={}) {
   if ( !canvas?.ready || !floatsActive() ) return;
   feedback = feedback.filter(f => !duplicateEnd(f));
   const options = floatOptions();
-  // §400, lot 3 : les dégâts d'un même coup partent presque ensemble (un tiers de l'écart réglé).
-  if ( burst ) options.spacing *= 0.3;
+  // §400, lot 3: the damage numbers of one hit leave almost together (0.1 s apart at most), each in its own arc lane (takeArc): a longer
+  // stagger let a later number climb its lane while an earlier one crossed it.
+  if ( burst ) options.spacing = Math.min(options.spacing * 0.3, 0.1);
   const lines = [];
   for ( const f of feedback ) {
     const token = fromUuidSync(f.token)?.object;

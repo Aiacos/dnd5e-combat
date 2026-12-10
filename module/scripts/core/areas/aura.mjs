@@ -16,6 +16,8 @@ import { alliedSides } from "../table/factions.mjs";
  * @property {number} radius         Dans la même unité que les distances fournies.
  * @property {"ally"|"enemy"|"any"|"summoner"} affects
  * @property {string[]} [summoners]  §403 : avec `summoner`, les tokens de celui qui a invoqué le porteur.
+ * @property {{disposition: number|null, faction?: string|null}} [side]  #359: the side `ally` and `enemy` are judged from — the
+ *   summoner's, for an aura a summon carries for it (`carrier`); without it, the carrier's own side.
  * @property {boolean} includeSelf   Le porteur reçoit-il lui aussi la copie ? (non s'il a déjà l'effet d'origine)
  * @property {number} value          Force de l'aura, pour départager deux auras de même nom.
  * @property {string[]} [types]      Seulement ces types de créature (« les morts-vivants de son choix »).
@@ -49,8 +51,8 @@ export function auraRecipients(source, candidates) {
     if ( c.lineOfEffect === false ) return false;
     if ( source.types?.length && !source.types.includes(c.type) ) return false;
     if ( source.affects === "summoner" ) return (source.summoners ?? []).includes(c.token);
-    if ( source.affects === "ally" ) return alliedSides(c, source);     // §181 : factions, sinon dispositions
-    if ( source.affects === "enemy" ) return !alliedSides(c, source);
+    if ( source.affects === "ally" ) return alliedSides(c, source.side ?? source);     // §181 : factions, sinon dispositions
+    if ( source.affects === "enemy" ) return !alliedSides(c, source.side ?? source);
     return true;
   }).map(c => c.token);
 }

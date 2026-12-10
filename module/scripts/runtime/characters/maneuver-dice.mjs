@@ -58,11 +58,15 @@ const MAX_FLAG = "maxDamage";
  * Le bonus de CA d'un dé lancé (`rolledAc`) posé sur `recipient`. L'effet modèle de l'item (Manuel 2.2.0, vide dans la donnée) reçoit le
  * total. §438 : le Manuel 3.0.0 n'a plus d'effet sur l'item ; l'activité pointe douze effets « AC +N » de son compendium — celui dont le
  * bonus vaut le total est posé. Rien ne convient : rien (le joueur garde les boutons de la carte).
+ * §669: the placed effect gets the activity's duration, as dnd5e gives it when it applies an effect itself
+ * (`Activity#getAppliedEffectChanges`): "until the start of your next turn" is the activity's `sourceStart` expiry, the
+ * compendium effects have none (the bonus stayed forever).
  */
 async function placeAcBonus(activity, rule, recipient, total, name=null) {
   const own = await placeItemEffect(activity.item, rule.effect, recipient);
   if ( own ) {
-    await own.update({ ...(name ? { name } : {}), "system.changes": [{ key: "system.attributes.ac.bonus", type: "add", value: String(total) }] });
+    await own.update({ ...(name ? { name } : {}), "system.changes": [{ key: "system.attributes.ac.bonus", type: "add", value: String(total) }],
+      ...activityDuration(activity, own) });
     return own;
   }
   for ( const ref of activity.effects ?? [] ) {
@@ -70,9 +74,18 @@ async function placeAcBonus(activity, rule, recipient, total, name=null) {
     const source = await fromUuid(ref.uuid).catch(logQuiet);
     const changes = source?.system?.changes ?? source?.changes ?? [];
     if ( !changes.some(c => (c.key === "system.attributes.ac.bonus") && (Number(c.value) === total)) ) continue;
-    return placeRemoteEffect(activity.item, ref.uuid, recipient);
+    const placed = await placeRemoteEffect(activity.item, ref.uuid, recipient);
+    const duration = placed ? activityDuration(activity, placed) : {};
+    if ( !foundry.utils.isEmpty(duration) ) await placed.update(duration);
+    return placed;
   }
   return null;
+}
+
+/** §669: the duration dnd5e would give `effect` when applying it from `activity` (empty when the effect has its own expiry). */
+function activityDuration(activity, effect) {
+  const changes = activity.getAppliedEffectChanges?.(effect) ?? {};
+  return changes.duration ? { duration: changes.duration } : {};
 }
 
 /** La formule de la première part de dégâts de l'activité, lue avec les données de l'acteur. */
