@@ -363,6 +363,7 @@ la sélection sans rien jouer.
 | `pirate-captain-riposte` |  | §19.6 | +3 AC against the triggering attack only (PR #268) |
 | `plafond` | Escalade | §192 | Pattes d'araignée, marche au plafond, hors d'allonge, retournement, descente, chute, DD 20 maison |
 | `porte-passager` |  | §264 | le passager suit le lanceur |
+| `porte-portee-joueur` |  |  | a player's core door click has no reach limit, DAS adds none |
 | `porte-serrure` |  | §244 §247 §243 | crocheter, forcer, clé, DD caché |
 | `porte` |  | §18.24 §152 §147 | ouvrir et fermer une porte à distance |
 | `potions-action` |  |  | issue #31 |
