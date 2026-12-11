@@ -28,6 +28,7 @@ import { shownActivityOf, usesHolderOf } from "../../adapter/turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { castOfDamageRoll, spendInCast, spentInCast } from "../../adapter/spells/once-per-cast.mjs";
 import { pickedType } from "../../core/damage/damage-type.mjs";
+import { pickOneTarget } from "../../core/engine/action.mjs";
 import { removalWaits } from "../../core/effects/effect-ends.mjs";
 
 /**
@@ -115,7 +116,7 @@ function onPreRollDamage(config, dialog, message) {
   const perTarget = targets.map(target => fire("preDamageRoll", { actor: source, source, target: target.actor, activity, sourceToken: origin, targetToken: target, pickedType: picked })
     .flatMap(d => stepsOf(d, "damage").filter(s => typeOf(s)).map(s => ({ name: d.name, formula: s.formula, damageType: typeOf(s),
       once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
-      key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null }))));
+      key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null, oneTarget: d.oneTarget === true }))));
   const candidates = new Map(perTarget.flat().map(s => [partKey(s), s]));
   if ( !candidates.size ) return true;
   // §223 (#12) : une part au choix (`ask`, Frappe effroyable) n'est mise que si l'auteur l'a acceptée avant le jet
@@ -131,7 +132,15 @@ function onPreRollDamage(config, dialog, message) {
   // #291 (§569): « once per cast » (Elemental Affinity: « one damage roll of that spell ») — every ray, dart or leap of one cast shares it.
   const cast = castOfDamageRoll(message);
   const spent = s => bonusSpent(source, s.once) || spentInCast(cast, s.perCast);
-  const agreed = Array.from(candidates.values()).filter(s => !spent(s) && perTarget.every(list => list.some(o => partKey(o) === partKey(s))));
+  // Core#358 (DAMAGE.md DAM-04, DAM-11): a part for one target only needs only the target it goes to — the author's choice
+  // (`bonusTargets`, adapter/engine/messages.mjs) among the targets that justify it, else the first of them.
+  const holders = s => targets.filter((t, i) => perTarget[i].some(o => partKey(o) === partKey(s))).map(t => t.uuid);
+  for ( const s of Array.from(candidates.values()).filter(x => x.oneTarget) ) {
+    const token = pickOneTarget(config[MODULE_ID]?.bonusTargets?.[s.key] ?? null, holders(s));
+    const target = targets.find(t => t.uuid === token);
+    if ( target ) Object.assign(s, { target: token, targetName: target.name });
+  }
+  const agreed = Array.from(candidates.values()).filter(s => !spent(s) && (s.oneTarget ? !!s.target : perTarget.every(list => list.some(o => partKey(o) === partKey(s)))));
   for ( const s of agreed ) {
     if ( s.once && turn ) source.setFlag(MODULE_ID, `oncePerTurn.${s.once}`, turn).catch(err => console.warn(`${MODULE_ID} | ${s.name}: turn not marked`, err));
   }
@@ -174,8 +183,10 @@ function onPreRollDamage(config, dialog, message) {
     const type = pickedType(types, config[MODULE_ID]?.bonusTypes?.[s.key]);
     if ( types.length > 1 ) s.chosenType = type;
     // `bonusPart`: the type of the spell's own parts (runtime/areas/areas.mjs, §16.27) does not overwrite it.
-    config.rolls.push({ data, parts: [s.formula], options: { type, types, properties: [], [MODULE_ID]: { bonusPart: s.key } } });
-    log(`bonus damage: ${s.name} +${s.formula} ${type}${types.length > 1 ? ` (of ${types.join("/")})` : ""}`);
+    const one = s.target ? { oneTarget: s.target } : {};
+    config.rolls.push({ data, parts: [s.formula], options: { type, types, properties: [], [MODULE_ID]: { bonusPart: s.key, ...one },
+      ...(s.target ? { flavor: loc("DegatsBonusUneCible", { name: s.name, target: s.targetName }) } : {}) } });
+    log(`bonus damage: ${s.name} +${s.formula} ${type}${types.length > 1 ? ` (of ${types.join("/")})` : ""}${s.target ? ` for ${s.targetName} only` : ""}`);
   }
   if ( agreed.length ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.bonuses`, agreed);
   return true;

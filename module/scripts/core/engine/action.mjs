@@ -129,7 +129,19 @@ export function damageFor(resolution, token) {
   if ( !roll ) return [];
   const target = resolution.targets.find(t => t.token === token);
   const critical = (roll.critical?.length && target?.hit && target.critical) ? roll.critical : [];
-  return [...(roll.damages ?? []), ...critical];
+  // Core#358 (DAMAGE.md DAM-11): a bonus part for one target only, read apart from the roll, goes to that target alone.
+  const own = (roll.oneTarget ?? []).filter(p => p.token === token).flatMap(p => p.damages ?? []);
+  return [...(roll.damages ?? []), ...critical, ...own];
+}
+
+/**
+ * Core#358 (DAMAGE.md DAM-11): the target a one-target bonus part goes to — the author's choice when it is one of the offered targets,
+ * otherwise (no answer in time, a choice not offered) the first of the list; null when no target is offered.
+ * @param {string|null} chosen     The chosen token uuid.
+ * @param {string[]} offered       The offered token uuids, in the roll's order.
+ */
+export function pickOneTarget(chosen, offered=[]) {
+  return offered.includes(chosen) ? chosen : (offered[0] ?? null);
 }
 
 /** L'auteur doit-il encore répartir ses projectiles (Projectile magique, plusieurs cibles) ? */
@@ -524,11 +536,12 @@ function saveRolled(resolution, { actor, total, messageId, mode=null, resisted=f
 
 /**
  * `critical` (#269, §545): the extra critical dice, rolled apart when only some hit targets are Critical Hits — added at
- * application to those targets only (`damageFor`).
+ * application to those targets only (`damageFor`). `oneTarget` (Core#358, DAM-11): `[{ token, damages }]`, the bonus parts for one
+ * target only.
  */
-function damageRolled(resolution, { messageId, damages, critical=null }) {
+function damageRolled(resolution, { messageId, damages, critical=null, oneTarget=null }) {
   if ( (resolution.step !== STEPS.AWAITING_ROLLS) || !resolution.plan.damage || resolution.damageRoll ) return same(resolution);
-  return settle({ ...resolution, damageRoll: { messageId, damages, ...(critical?.length ? { critical } : {}) } });
+  return settle({ ...resolution, damageRoll: { messageId, damages, ...(critical?.length ? { critical } : {}), ...(oneTarget?.length ? { oneTarget } : {}) } });
 }
 
 /**

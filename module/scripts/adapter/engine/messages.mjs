@@ -93,8 +93,9 @@ export function readAttackMessage(message) {
 export function readDamageMessage(message) {
   const activity = message.system?.activity?.uuid;
   const all = message.rolls?.filter(r => r instanceof CONFIG.Dice.DamageRoll) ?? [];
-  // #269 (§545): the extra critical dice rolled apart for some targets only, read on their own.
-  const rolls = all.filter(r => !isCriticalExtra(r));
+  // #269 (§545): the extra critical dice rolled apart for some targets only, read on their own. Core#358 (DAM-11): so are the bonus parts
+  // for one target only.
+  const rolls = all.filter(r => !isCriticalExtra(r) && !oneTargetOf(r));
   if ( !activity || !rolls.length ) return null;
   // Même agrégation que le plateau de dégâts du système (applications/components/damage-application.mjs:271).
   const aggregate = list => dnd5e.dice.aggregateDamageRolls(list, { respectProperties: true }).map(roll => ({
@@ -105,7 +106,10 @@ export function readDamageMessage(message) {
   const extra = all.filter(isCriticalExtra);
   // Core#353 (§660): a heal's roll (message type "healing", activity/heal.mjs `rollDamage`) is healing whatever type its data carries.
   const healing = (message.type === "healing") ? asHealingParts(aggregate(rolls), message) : null;
-  return { origin: originOf(message), activity, damages: healing ?? aggregate(rolls), ...(extra.length ? { critical: aggregate(extra) } : {}) };
+  const tokens = [...new Set(all.map(oneTargetOf).filter(Boolean))];
+  const oneTarget = tokens.map(token => ({ token, damages: aggregate(all.filter(r => oneTargetOf(r) === token)) }));
+  return { origin: originOf(message), activity, damages: healing ?? aggregate(rolls), ...(extra.length ? { critical: aggregate(extra) } : {}),
+    ...(oneTarget.length ? { oneTarget } : {}) };
 }
 
 /**
@@ -121,6 +125,9 @@ function asHealingParts(parts, message=null) {
 
 /** #269 (§545): a roll of extra critical dice, added to the damage message for the Critical Hit targets only. */
 export const isCriticalExtra = roll => roll?.options?.[MODULE_ID]?.criticalExtra === true;
+
+/** Core#358 (DAMAGE.md DAM-11): the token a bonus part for one target only goes to (runtime/engine/triggers.mjs), or null. */
+export const oneTargetOf = roll => roll?.options?.[MODULE_ID]?.oneTarget ?? null;
 
 /**
  * #269 (§545): the terms of a configured, not yet evaluated, damage roll, as `core/attack/critical-dice.mjs` reads them.
@@ -152,7 +159,7 @@ function termsOf(roll) {
 export function criticalExtraRolls(rolls, flavor) {
   const out = [];
   for ( const roll of rolls ) {
-    if ( isCriticalExtra(roll) ) continue;
+    if ( isCriticalExtra(roll) || oneTargetOf(roll) ) continue;
     const formula = criticalExtraFormula(termsOf(roll), roll.options?.critical ?? {});
     if ( !formula ) continue;
     const { type, types, properties } = roll.options;
@@ -198,12 +205,15 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   // A spell only: a weapon's save or area activity (a thrown bolt) is not a weapon hit, and asks nothing.
   const optional = (activity.item?.type !== "spell") ? [] : optionalBonusesFor({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier),
     targetTokens, pickedType: damageType, cast: castOfUsage(carrier) }).filter(b => !b.crit);
-  const accepted = optional.length ? (await askHitOptions(activity.actor, null, null, optional, { spell: activity.item?.name ?? "" })).bonuses : [];
+  const answer = optional.length ? await askHitOptions(activity.actor, null, null, optional, { spell: activity.item?.name ?? "" }) : null;
+  const accepted = answer?.bonuses ?? [];
+  // Core#358 (DAM-11): the target picked for each one-target part (runtime/engine/triggers.mjs; none: the first that justifies it).
+  const bonusTargets = answer?.targets ?? {};
   // Core#321: the type of a bonus part that leaves it to the author.
   const bonusTypes = await chosenBonusTypes({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier), pickedType: damageType,
     targetTokens, accepted });
   const ours = { ...(times > 1 ? { times } : {}), ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
-    ...(accepted.length ? { acceptedBonuses: accepted } : {}),
+    ...(accepted.length ? { acceptedBonuses: accepted } : {}), ...(Object.keys(bonusTargets).length ? { bonusTargets } : {}),
     ...(dialog ? { dialog } : {}),
     ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}) };
   // Les modules d'animation (BLFX, `_afterAttackOrDamageRoll`) prennent les cibles de l'utilisateur au hook du jet, à défaut les
@@ -309,6 +319,7 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const ours = { ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
     ...(strikes.length ? { strikes } : {}), ...(smite ? { smite } : {}),
     ...(typeof hitOptions.sneak === "boolean" ? { sneak: hitOptions.sneak } : {}), ...(hitOptions.bonuses.length ? { acceptedBonuses: hitOptions.bonuses } : {}),
+    ...(Object.keys(hitOptions.targets ?? {}).length ? { bonusTargets: hitOptions.targets } : {}),
     ...(criticalTable ? { criticalHit: criticalTable } : {}), ...(inspired ? { combatInspiration: inspired } : {}),
     ...(typeof hitOptions.savage === "boolean" ? { savageAttacker: hitOptions.savage } : {}),
     ...(criticalExtra ? { criticalExtra } : {}), ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}), ...(dialog ? { dialog } : {}), ...((dialog && noCritical) ? { noCritical } : {}) };

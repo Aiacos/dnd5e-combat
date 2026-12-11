@@ -343,14 +343,17 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
  */
 export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=null, targetTokens=null, pickedType=null, cast=null }) {
   // Core#358: a save or area spell asks once for all its targets (`targetTokens`); like the roll (DAMAGE.md DAM-04), a part is offered
-  // only when every target justifies it.
+  // only when every target justifies it — one for one target only (DAM-11), when one does.
   const targets = (targetTokens ?? [targetToken]).filter(t => t?.actor);
   if ( !actor || !targets.length ) return [];
   const holding = targets.map(t => select(declarationsOf(actor), "preDamageRoll",
     factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })));
   const out = [];
-  for ( const d of holding[0] ) {
-    if ( !holding.every(list => list.some(o => bonusKeyOf(o) === bonusKeyOf(d))) ) continue;
+  // Core#358 (DAM-11): a part for one target only is offered when one target justifies it, for those targets only.
+  const all = [...new Map(holding.flat().map(d => [bonusKeyOf(d), d])).values()];
+  for ( const d of all ) {
+    const holders = targets.filter((t, i) => holding[i].some(o => bonusKeyOf(o) === bonusKeyOf(d)));
+    if ( (d.oneTarget === true) ? !holders.length : (holders.length < targets.length) ) continue;
     if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
     // Core#358 (DAM-05): a once-per-cast part the cast already used (`cast`: its first usage message) is not offered again.
     if ( (d.oncePerCast === true) && spentInCast(cast, bonusKeyOf(d)) ) continue;
@@ -365,7 +368,8 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=n
     const damageType = [stepsOf(d, "damage")[0]?.damageType].flat()[0] ?? null;
     // Arcana family 5: `crit` — the choice turns the hit into a Critical Hit instead of adding damage (adapter/engine/messages.mjs).
     const crit = stepsOf(d, "crit").length > 0;
-    out.push({ key: bonusKeyOf(d), name: d.name, formula, damageType, uses, left, ...(crit ? { crit: true } : {}) });
+    const one = (d.oneTarget === true) ? { targets: holders.map(t => ({ uuid: t.uuid, name: t.name })) } : {};
+    out.push({ key: bonusKeyOf(d), name: d.name, formula, damageType, uses, left, ...(crit ? { crit: true } : {}), ...one });
   }
   return out;
 }
