@@ -1,0 +1,17 @@
+{
+  "locked": [
+    "REACTIONS.md"
+  ],
+  "exceptions": {
+    "REACTIONS.md": {
+      "REA-01": { "kind": "partial", "reason": "Reaction back at the start of turn is only a side check of a scenario" },
+      "REA-10": { "kind": "engine differs", "issue": 394, "reason": "three callers still open their own reaction window" }
+    },
+    "TURN.md": {
+      "TRN-36": { "kind": "partial", "reason": "the Slow failure path is not played on the bench" },
+      "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" },
+      "TRN-75": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early" },
+      "TRN-110": { "kind": "engine differs", "issue": 396, "reason": "some start-of-turn effects replay when going back" }
+    }
+  }
+}
