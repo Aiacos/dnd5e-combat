@@ -25,7 +25,7 @@ const [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: a
   color: game.user.color, shapes: [{ type: "circle", x: args.x, y: args.y, radius: args.radius }], restriction: { enabled: true, type: "move" }, levels: canvas.level ? [canvas.level.id] : [],
   visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage",
   flags: { dnd5e: { activity: activity.uuid, item: activity.item.uuid, origin: token.uuid } } }]);
-return { message: results?.message?.id ?? null, region: region.id };
+return { message: results?.message?.id ?? null, region: region.id, visibility: region.visibility, setting: game.settings.get("dnd5e-combat", "areaVisibility") };
 `;
 
 export default {
@@ -88,6 +88,7 @@ export default {
     const cast = await script(CAST, { token: caster.id, item: fireball, x: cx, y: cy, radius: 0.75 * g });
     if ( cast?.region ) regions.push(cast.region);
     if ( !ctx.expect(!!cast?.message && !!cast?.region, `Fireball used and its area placed (${JSON.stringify(cast)})`) ) return;
+    ctx.log(`Fireball area created with visibility ${cast.visibility} (areaVisibility ${cast.setting})`);
     let visibility = null;
     for ( let i = 0; i < 20; i++ ) {
       visibility = await script(`return canvas.scene.regions.get("${cast.region}")?.visibility ?? "gone";`);
@@ -119,6 +120,7 @@ export default {
     if ( lasting?.message ) await ctx.settle(lasting.message).catch(() => null);
     await pause(1500);
     const still = await ctx.call("list-scene-objects", { sceneId, types: ["Region"] }).then(o => (o.objects?.Region ?? []).find(x => x.id === lasting?.region));
+    ctx.log(`Moonbeam area created with visibility ${lasting?.visibility} (areaVisibility ${lasting?.setting})`);
     const seen = await script(`return canvas.scene.regions.get("${lasting?.region}")?.visibility ?? "gone";`);
     ctx.expect(!!still && (seen === 2), `Moonbeam's lasting area stays visible to everyone (visibility ${seen})`);
   }
