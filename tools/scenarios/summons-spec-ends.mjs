@@ -2,7 +2,7 @@
  * Summons spec (prive/specs/SUMMONS.md), how a summon ends and when it joins the combat, GM side, Arène de test. Spells lent from the
  * Player's Handbook; creatures placed by the summon activity (a test placement instead of dnd5e's clicks).
  *  1. Find Steed out of combat, then in a combat not started: the steed is not added (SUM-27).
- *  2. Its copy on another scene (made while the replacement rule is overridden off), then Find Steed again: the old steed and its copy
+ *  2. Its copy on another scene (created under another origin, then given the steed's), then Find Steed again: the old steed and its copy
  *     are both removed (SUM-91).
  *  3. The combat started: a new steed joins it right after the Paladin (SUM-27); at 0 Hit Points it disappears and its combat entry
  *     goes with it (SUM-92).
@@ -128,12 +128,14 @@ export default {
       return s ? { id: s.id, name: s.name } : null;`);
     let copy = null;
     if ( ctx.expect(!!other, `another scene for the copy (${other?.name ?? "none"})`) ) {
-      await override("find-steed", { summon: { initiative: "after", replaces: false } });
+      // Created under another origin (so that the copy itself replaces nothing), then given the steed's origin back.
       copy = await gm(`const t = canvas.scene.tokens.get(args.id).toObject(); delete t._id; t.x = 0; t.y = 0;
-        const [c] = await game.scenes.get(args.scene).createEmbeddedDocuments("Token", [t]); return c?.id ?? null;`, { id: first.id, scene: other.id });
+        foundry.utils.setProperty(t, "delta.flags.dnd5e.summon.origin", "Compendium.none.none.Item.none");
+        const [c] = await game.scenes.get(args.scene).createEmbeddedDocuments("Token", [t]);
+        await new Promise(r => setTimeout(r, 1000));
+        await c?.update({ "delta.flags.dnd5e.summon.origin": args.origin });
+        return c?.actor?.getFlag("dnd5e", "summon.origin") === args.origin ? c.id : null;`, { id: first.id, scene: other.id, origin: steedOrigin });
       await pause(1500);
-      await ctx.engine("overrideContent", { identifier: "find-steed", entry: overrides.get("find-steed") });
-      await pause(500);
       ctx.expect(!!copy && (await live(first.id)), `the copy is on ${other.name} and the first steed is still here`);
     }
     const second = await place(paladin, steed, 1, 1);
