@@ -104,14 +104,13 @@ export default {
       const b1 = await pos(b);
       ctx.expect((free === 1) && (afterA === 0) && (b1.y === b0.y + grid) && ((await bonus(mage)) === 0),
         `SUM-44: one light moved pays the Bonus Action (${free} → ${afterA}), a second light moves in the same command (${b0.y} → ${b1.y}), nothing more paid`);
-      // Raised rather than moved aside: the scene is not 120 ft wide everywhere (distances are measured in three dimensions).
-      const bp = await pos(b);
-      await ctx.call("move-token", { tokenId: b.id, x: bp.x, y: bp.y, elevation: 110 });
+      // Raised rather than moved aside: the scene is not 120 ft wide everywhere (distances are measured in three dimensions). A flown
+      // step (`rawMove`, as the elevation field would), not the connector's placement: a teleport is not a move for the leash.
+      await ctx.engine("rawMove", { tokenId: b.id, elevation: 110, action: "fly", settleMs: 1000 });
       await pause(2500);
       const high = await gm(`return canvas.scene.tokens.get(args.id)?.elevation ?? null;`, { id: b.id });
       ctx.expect(high === 110, `SUM-44: a light raised 110 ft above the Magicien stays (range 120 ft; elevation ${high})`);
-      const cp = await pos(c);
-      await ctx.call("move-token", { tokenId: c.id, x: cp.x, y: cp.y, elevation: 140 });
+      await ctx.engine("rawMove", { tokenId: c.id, elevation: 140, action: "fly", settleMs: 1000 });
       await pause(2500);
       const where = await gm(`const t = canvas.scene.tokens.get(args.c); if ( !t ) return null;
         return { x: t.x, y: t.y, elevation: t.elevation };`, { c: c.id });

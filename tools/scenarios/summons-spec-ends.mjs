@@ -11,6 +11,8 @@
  *     passes it (SUM-83).
  *  6. Summon Beast again: 150 ft from the Druide it stays, same disposition; the concentration ended, it is removed, never left
  *     hostile (SUM-94).
+ *  7. Find Steed cast on a target (the Zombi) with a neighbour that takes the summon over (`dnd5e-combat.summonOnTargets`, a test taker):
+ *     the taker succeeds — nothing is placed; the taker fails — dnd5e's own placement places the steed (SUM-18).
  * Fixed: initiative, content overrides. Restored: combat, overrides, positions, effects, concentration, summoned tokens (every scene).
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -31,6 +33,26 @@ try {
 } finally { delete activity.getPlacement; }`;
 
 /** Every token whose actor was summoned by the item `origin`, on every scene. */
+/** GM page: Find Steed used on the Zombi, a test taker answering `args.ok`; dnd5e's placement given a fixed point. */
+const HANDOVER = `
+const caster = canvas.scene.tokens.get(args.caster);
+const activity = caster.actor.items.get(args.item).system.activities.find(a => a.type === "summon");
+const proto = Object.getPrototypeOf(activity);
+const own = Object.prototype.hasOwnProperty.call(proto, "getPlacement") ? proto.getPlacement : undefined;
+proto.getPlacement = async () => [{ x: args.x, y: args.y, elevation: 0, rotation: 0 }];
+let asked = 0;
+const hook = Hooks.on("dnd5e-combat.summonOnTargets", takers => takers.push(async () => { asked++; return args.ok; }));
+game.user.updateTokenTargets([args.target]);
+try {
+  await activity.use({ consume: false, "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false });
+  await new Promise(r => setTimeout(r, 2500));
+} finally {
+  Hooks.off("dnd5e-combat.summonOnTargets", hook);
+  if ( own ) proto.getPlacement = own; else delete proto.getPlacement;
+  game.user.updateTokenTargets([]);
+}
+return { asked };`;
+
 const BY_ORIGIN = `return game.scenes.contents.flatMap(s => s.tokens.filter(t => t.actor?.getFlag("dnd5e", "summon.origin") === args.origin)
   .map(t => ({ id: t.id, scene: s.id, disposition: t.disposition, expiresAt: t.getFlag("dnd5e-combat", "expiresAt") ?? null })));`;
 
@@ -106,7 +128,7 @@ export default {
       return s ? { id: s.id, name: s.name } : null;`);
     let copy = null;
     if ( ctx.expect(!!other, `another scene for the copy (${other?.name ?? "none"})`) ) {
-      await override("find-steed", { summon: { replaces: false } });
+      await override("find-steed", { summon: { initiative: "after", replaces: false } });
       copy = await gm(`const t = canvas.scene.tokens.get(args.id).toObject(); delete t._id; t.x = 0; t.y = 0;
         const [c] = await game.scenes.get(args.scene).createEmbeddedDocuments("Token", [t]); return c?.id ?? null;`, { id: first.id, scene: other.id });
       await pause(1500);
@@ -153,7 +175,7 @@ export default {
     }
 
     // 5. SUM-83: an own duration given by the item's content, whatever the spell (Summon Beast is a concentration spell).
-    await override("summon-beast", { summon: { lasts: { value: 10, units: "minute" } } });
+    await override("summon-beast", { summon: { initiative: "after", lasts: { value: 10, units: "minute" } } });
     const now = await gm(`return game.time.worldTime;`);
     const timed = await place(druid, beast, 1, 0);
     if ( ctx.expect(!!timed, `Summon Beast places the beast (${timed?.name ?? "nothing"})`) ) {
@@ -182,6 +204,16 @@ export default {
       await pause(3000);
       ctx.expect(conc.length > 0 && !(await live(far.id)), "SUM-94: the concentration ended, the beast is removed — not left on the scene, hostile or not");
     }
+    // 7. SUM-18: a neighbour's take-over of a summon cast on a target; if it fails, dnd5e's placement.
+    const pal = await ctx.position(paladin);
+    const ids = async () => ((await gm(BY_ORIGIN, { origin: steedOrigin })) ?? []).map(t => t.id).sort().join(",");
+    const n0 = await ids();
+    const taken = await gm(HANDOVER, { caster: paladin.id, item: steed, target: zombi.id, ok: true, x: pal.x + grid, y: pal.y });
+    const n1 = await ids();
+    ctx.expect((taken?.asked === 1) && (n1 === n0), `SUM-18 contrary: the taker succeeds — dnd5e places nothing (asked ${taken?.asked}, steeds [${n0}] → [${n1}])`);
+    const failed = await gm(HANDOVER, { caster: paladin.id, item: steed, target: zombi.id, ok: false, x: pal.x + grid, y: pal.y });
+    const n2 = await ids();
+    ctx.expect((failed?.asked === 1) && !!n2 && (n2 !== n1), `SUM-18: the taker fails — dnd5e's own placement places the steed (asked ${failed?.asked}, steeds [${n1}] → [${n2}])`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
