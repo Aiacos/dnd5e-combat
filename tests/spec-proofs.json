@@ -44,11 +44,9 @@
       "VIS-172": { "kind": "partial", "reason": "that only the GM places darkness, flags sunlight and sets a token cone is Foundry document rights, not tested" }
     },
     "SPELLS.md": {
-      "SPL-29": { "kind": "partial", "reason": "sentence to correct (V7): a free casting is taken first, slots left or not" },
       "SPL-49": { "kind": "partial", "reason": "the focus-or-pouch check waits for P1 (issue #44)" },
       "SPL-70": { "kind": "partial", "reason": "the roll on the player own client is player side, not played" },
       "SPL-82": { "kind": "partial", "reason": "the player 40-second roll window is player side, not played" },
-      "SPL-93": { "kind": "partial", "reason": "sentence to correct (V8): no undo gives back a concentration the damage ended" },
       "SPL-131": { "kind": "partial", "reason": "the own initiative roll of a summoned creature is not checked by value" }
     }
   }
