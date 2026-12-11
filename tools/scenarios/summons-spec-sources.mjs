@@ -26,13 +26,16 @@ const pick = (set, test) => [...set].find(test) ?? null;
 const both = pick(mm, id => srd24.has(id));
 const srd24Only = pick(srd24, id => !mm.has(id));
 const phbOnly = pick(phb, id => !mm.has(id) && !srd24.has(id));
-const srd14Only = pick(srd14, id => !mm.has(id) && !srd24.has(id) && !phb.has(id) && !elsewhere(id));
+// An SRD 2014 creature with no 2024 counterpart of the same English name (one with a counterpart is taken from it, SUM-11).
+const newer = new Set([args.MM, args.SRD24].flatMap(id => pack(id)?.index?.map(e => e.name.toLowerCase()) ?? []));
+const srd14Only = pick(srd14, id => !mm.has(id) && !srd24.has(id) && !phb.has(id) && !elsewhere(id)
+  && !newer.has(pack(args.SRD14).index.get(id)?.name?.toLowerCase()));
 const out = { installed: { mm: mm.size, srd24: srd24.size, srd14: srd14.size, phb: phb.size } };
 if ( ghoul ) out.ghoul = preferredSummonUuid(\`Compendium.\${args.SRD14}.Actor.\${ghoul}\`);
 if ( both ) out.both = { id: both, to: preferredSummonUuid(broken(both)) };
 if ( srd24Only ) out.srd24Only = { id: srd24Only, to: preferredSummonUuid(broken(srd24Only)) };
 if ( phbOnly ) out.phbOnly = { id: phbOnly, to: preferredSummonUuid(broken(phbOnly)) };
-if ( srd14Only ) out.srd14Only = { id: srd14Only, to: preferredSummonUuid(broken(srd14Only)) };
+if ( srd14Only ) out.srd14Only = { id: srd14Only, name: pack(args.SRD14).index.get(srd14Only)?.name, to: preferredSummonUuid(broken(srd14Only)) };
 if ( both ) out.kept = { from: \`Compendium.\${args.SRD24}.Actor.\${both}\`, to: preferredSummonUuid(\`Compendium.\${args.SRD24}.Actor.\${both}\`) };
 return out;`;
 
@@ -48,7 +51,7 @@ export default {
     if ( r.srd24Only ) ctx.expect(r.srd24Only.to === `Compendium.${SRD24}.Actor.${r.srd24Only.id}`, `SUM-11, SUM-12: an id in the 2024 SRD only → the 2024 SRD (${r.srd24Only.to})`);
     else ctx.log("no 2024 SRD creature missing from the Monster Manual on this world: that step is not played");
     ctx.expect(r.phbOnly?.to === `Compendium.${PHB}.Actor.${r.phbOnly?.id}`, `SUM-11, SUM-12: an id in the Player's Handbook and not before it → the Player's Handbook (${r.phbOnly?.to})`);
-    ctx.expect(r.srd14Only?.to === `Compendium.${SRD14}.Actor.${r.srd14Only?.id}`, `SUM-11, SUM-12: an id only in the 2014 SRD → the 2014 SRD, last (${r.srd14Only?.to})`);
+    ctx.expect(r.srd14Only?.to === `Compendium.${SRD14}.Actor.${r.srd14Only?.id}`, `SUM-11, SUM-12: an id only in the 2014 SRD, with no 2024 creature of its name → the 2014 SRD, last (${r.srd14Only?.name}: ${r.srd14Only?.to})`);
     ctx.expect(r.kept?.to === r.kept?.from, `SUM-12 contrary: a link that is not broken is kept (${r.kept?.to})`);
   }
 };

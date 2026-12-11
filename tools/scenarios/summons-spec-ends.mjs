@@ -42,14 +42,14 @@ const own = Object.prototype.hasOwnProperty.call(proto, "getPlacement") ? proto.
 proto.getPlacement = async () => [{ x: args.x, y: args.y, elevation: 0, rotation: 0 }];
 let asked = 0;
 const hook = Hooks.on("dnd5e-combat.summonOnTargets", takers => takers.push(async () => { asked++; return args.ok; }));
-game.user.updateTokenTargets([args.target]);
+canvas.tokens.get(args.target)?.setTarget(true, { releaseOthers: true });
 try {
   await activity.use({ consume: false, "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false });
   await new Promise(r => setTimeout(r, 2500));
 } finally {
   Hooks.off("dnd5e-combat.summonOnTargets", hook);
   if ( own ) proto.getPlacement = own; else delete proto.getPlacement;
-  game.user.updateTokenTargets([]);
+  for ( const t of [...game.user.targets] ) t.setTarget(false, { releaseOthers: false });
 }
 return { asked };`;
 

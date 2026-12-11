@@ -85,7 +85,8 @@ export default {
     const temp = wolf.actor.system.attributes.hp.temp ?? 0;
     ctx.log(`form: HP ${wolf.actor.system.attributes.hp.value}/${wolf.actor.system.attributes.hp.max}, temporary ${temp}`);
     await leave();
-    const after = (await actorOf(original)).system.attributes.hp;
+    let after = (await actorOf(original)).system.attributes.hp;
+    for ( let i = 0; (i < 6) && (after.temp !== temp); i++ ) { await pause(1000); after = (await actorOf(original)).system.attributes.hp; }
     ctx.expect((temp > 0) && !(await actorOf(wolf.id)) && (after.temp === temp),
       `SUM-110: returning removes the form actor; the temporary HP stay (form ${temp}, druid after ${after.temp})`);
 
