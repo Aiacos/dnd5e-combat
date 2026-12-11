@@ -104,3 +104,42 @@ describe("VIS-101 — passive Perception is judged for each enemy able to act", 
     expect(passiveObservers(hider)).toEqual([]);
   });
 });
+
+describe("VIS-143 — \"enemy\" on the vision page follows the factions: same faction, whatever the disposition, is never an enemy", () => {
+  let refreshFactionTable, hiddenFrom, searchCandidates;
+  beforeAll(async () => {
+    ({ refreshFactionTable } = await import("../module/scripts/adapter/table/factions.mjs"));
+    ({ hiddenFrom } = await import("../module/scripts/adapter/vision/stealth.mjs"));
+    ({ searchCandidates } = await import("../module/scripts/adapter/vision/search.mjs"));
+  });
+  afterEach(() => refreshFactionTable(null));
+
+  const faction = id => ({ "dnd5e-combat": { faction: id } });
+  /** A hider of faction `undead` (Friendly) hidden at DC 15, and a watcher of faction `mine` with the opposite disposition. */
+  const pair = mine => {
+    const scene = sceneOf();
+    globalThis.canvas = { ready: true, scene };
+    refreshFactionTable(null);
+    const hider = token(scene, { disposition: 1, flags: faction("undead") });
+    hider.actor.effects = [{ disabled: false, getFlag: (s, k) => ((k === "hidden") ? { dc: 15 } : undefined) }];
+    const watcher = token(scene, { cx: 2, disposition: -1, flags: faction(mine) });
+    watcher.actor.system.skills = { prc: { passive: 13 } };
+    return { hider, watcher };
+  };
+
+  it("same faction, opposite dispositions: Hidden does not hide from it, and it does not count against Hide, passive Perception or Search", () => {
+    const { hider, watcher } = pair("undead");
+    expect(hiddenFrom(watcher, hider)).toBe(false);
+    expect(enemiesSeeing(hider)).toEqual([]);
+    expect(passiveObservers(hider)).toEqual([]);
+    expect(searchCandidates(watcher)).toEqual([]);
+  });
+
+  it("factions with no relation set: the opposite dispositions make them enemies on all four counts", () => {
+    const { hider, watcher } = pair("fiends");
+    expect(hiddenFrom(watcher, hider)).toBe(true);
+    expect(enemiesSeeing(hider)).toEqual([watcher]);
+    expect(passiveObservers(hider).map(o => o.token)).toEqual([watcher]);
+    expect(searchCandidates(watcher).map(c => c.token)).toEqual([hider]);
+  });
+});
