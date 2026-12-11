@@ -120,8 +120,8 @@ export default {
       ctx.expect(!!far.refused && (far.at.y === c0.y), `SUM-44: moved 30 ft away from the other lights, refused for the player (${far.refused ?? "no window"})`);
       const near = await playerMove(c, c0.x, c0.y + (2 * grid));
       ctx.expect(!near.refused && (near.at.y === c0.y + (2 * grid)), `SUM-44 contrary: 10 ft from the others, the light moves (${near.refused ?? "no window"})`);
-      for ( const t of [a, b, c] ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
       await gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id: mage.id });
+      await pause(2500);   // the lights go with the concentration (`endsSpell`)
     }
 
     // 2. SUM-45: the illusion within 120 ft of the Magicien; SUM-52: dismissed with no concentration.
