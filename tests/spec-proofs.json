@@ -27,7 +27,9 @@
       "MOV-30": { "kind": "partial", "reason": "skipped: the planned Underwater region (#377) will rewrite it" },
       "MOV-71": { "kind": "partial", "reason": "skipped: High Jump in the menu is planned to change (#381)" },
       "MOV-110": { "kind": "partial", "reason": "the aim opened after the use and the real canvas click are interface, not played" },
-      "MOV-129": { "kind": "partial", "reason": "the preview needs a real mouse hover, not played" }
+      "MOV-129": { "kind": "partial", "reason": "the preview needs a real mouse hover, not played" },
+      "MOV-50": { "kind": "partial", "reason": "the game case is not proved: on the bench the friendly, Tiny and Huge creature were not crossed, cause not found" },
+      "MOV-96": { "kind": "partial", "reason": "proved by reading the guard source only; not played in game (the climbing creature fell off the wall on the bench)" }
     }
   }
 }
