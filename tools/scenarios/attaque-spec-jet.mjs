@@ -134,10 +134,13 @@ export default {
       const d = await legality(token.name, 4000);
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
       await pause(2000);
-      return { asked: !!d, text: textOf(d), card: (await ctx.messagesSince(since)).find(m => m.type === "usage") ?? null };
+      const made = await ctx.messagesSince(since);
+      return { asked: !!d, text: textOf(d), types: made.map(m => m.type ?? "?"), card: made.find(m => m.type === "usage") ?? null };
     };
     const notes = async () => (await script(`return globalThis.__atkNotes ?? [];`)).filter(n => /long range|portée longue/i.test(n));
     let u = await useBow(fighter, shortbow, far);
+    const allNotes = await script("return globalThis.__atkNotes ?? [];");
+    ctx.log(`  notices: ${JSON.stringify(allNotes)}; cards since: ${u.types.join(", ")}`);
     ctx.expect(!u.asked && !!u.card && (await notes()).length === 1, `ATK-17: long range: no window, a card, one notice (window ${u.asked}, card ${!!u.card}, ${(await notes()).length} notice(s))`);
     u = await useBow(fighter, shortbow, far);
     ctx.expect(!u.asked && !!u.card && (await notes()).length === 1, `ATK-17: again: no second notice (${(await notes()).length})`);
@@ -164,9 +167,11 @@ export default {
       let d = null;
       for ( const stop = Date.now() + 8000; !d && (Date.now() < stop); ) {
         const w = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 1000 }).catch(() => null);
-        d = (w?.windows ?? []).find(x => (x.buttons ?? []).some(b => b.action === "yes"));
+        // The engine's choice window: one button per option (`pick0`, `pick1`…), "Hit instead" among them.
+        d = (w?.windows ?? []).find(x => (x.buttons ?? []).some(b => /^pick\d/.test(b.action ?? "") && /hit instead|toucher/i.test(b.label ?? "")));
       }
-      if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "yes" });
+      const yes = d?.buttons?.find(b => /hit instead|toucher/i.test(b.label ?? ""));
+      if ( yes ) await ctx.call("answer-dialog", { id: d.id, button: yes.action });
       const out = await pending;
       let hit = null;
       for ( const stop = Date.now() + 8000; (hit === null) && (Date.now() < stop); await pause(500) ) {
@@ -190,7 +195,11 @@ export default {
       const used = await ctx.use({ tokenId: fighter.id, itemId: greatsword, activityType: "attack", targetTokenIds: [dummy.id, far.id] });
       await ctx.settle(used.usageMessageId).catch(() => null);
       await pause(1500);
-      return script(`return document.querySelectorAll('#chat .chat-message[data-message-id="' + args.m + '"] .dnd5e-combat-rows li').length;`, { m: used.usageMessageId });
+      const seen = await script(`const el = document.querySelector('#chat .chat-message[data-message-id="' + args.m + '"]');
+        return { found: !!el, rows: el?.querySelectorAll('.dnd5e-combat-rows li').length ?? 0, results: el?.querySelectorAll('.dnd5e-combat-result').length ?? 0,
+          anyRows: document.querySelectorAll('.dnd5e-combat-rows li').length };`, { m: used.usageMessageId });
+      ctx.log(`  chatRows ${on}: card ${used.usageMessageId} ${JSON.stringify(seen)}, step ${(await ctx.resolution(used.usageMessageId))?.step}`);
+      return seen?.rows ?? 0;
     };
     const withRows = await rowsOf(true);
     ctx.expect(withRows === 2, `ATK-110: chatRows on, two targets: ${withRows} row(s)`);

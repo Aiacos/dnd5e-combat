@@ -26,7 +26,7 @@ export default {
     const far = await ctx.token("Cible lointaine des refus");
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result;
     const fixed = [["refusalMode", "window"], ["savageAttackerMode", "auto"], ["sneakAttackMode", "auto"], ["heroicInspiration", "off"],
-      ["successAtCost", false]];
+      ["successAtCost", false], ["autoFall", "off"]];
     for ( const [key, value] of fixed ) {
       const before = (await ctx.engine("setting", { key }))?.now;
       ctx.restore(() => ctx.engine("setting", { key, value: before }));
@@ -114,7 +114,7 @@ export default {
     if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
     await pause(1500);
     const still = await at(fighter);
-    ctx.expect((still.x === before.x) && (still.y === before.y) && !(await ctx.messagesSince(since)).length, "ATK-20: given up, the Guerrier has not moved, no card");
+    ctx.expect((still.x === before.x) && (still.y === before.y) && !(await ctx.messagesSince(since)).some(m => ["usage", "attack"].includes(m.type)), "ATK-20: given up, the Guerrier has not moved, no card");
     await place(dummy, home.fighter.x + grid, home.fighter.y, 0);
 
     // 3. ATK-164: the Unarmed Strike walks only to a target it reaches this turn.
