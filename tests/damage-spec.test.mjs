@@ -126,6 +126,20 @@ describe("DAM-47 — a damage step follows the half-on-success rule", () => {
   });
 });
 
+describe("DAM-47 — the damage an effect's repeated save carries: whole on a failure, nothing on a success (§19.6)", () => {
+  const commands = read("module/scripts/runtime/engine/engine-commands.mjs");
+  /** `failDamage`: the damage of `resave.onFail`, from its declaration to the next helper. */
+  const failDamage = commands.slice(commands.indexOf("const failDamage = async t =>"), commands.indexOf("const failExhaustion"));
+  it("a failed repeated save deals each onFail step whole: no multiplier is passed", () => {
+    expect(failDamage).toMatch(/for \( const step of resave\.onFail\.steps \?\? \[\] \)/);
+    expect(failDamage).not.toMatch(/multiplier|0\.5/);
+  });
+  it("opposite: a successful (or missing) repeated save deals nothing", () => {
+    expect(failDamage).toMatch(/if \( !resave\.onFail \|\| !t\.save \|\| \(t\.save\.success === true\) \) return;/);
+    expect(commands).toMatch(/const onFailure = async t => \{ await failDamage\(t\); await failExhaustion\(t\); \};/);
+  });
+});
+
 describe("DAM-52 — before applying, the engine waits for the 3D dice and the action's animation", () => {
   it("a damage message waits for its dice before the resolution moves on", () => {
     const handler = body("module/scripts/runtime/engine/engine-messages.mjs", "onDamageMessage");

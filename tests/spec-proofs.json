@@ -1,7 +1,8 @@
 {
   "locked": [
     "REACTIONS.md",
-    "TURN.md"
+    "TURN.md",
+    "DAMAGE.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
@@ -18,7 +19,9 @@
       "DAM-03": { "kind": "partial", "reason": "the one On hit window with every addition together is not played" },
       "DAM-90": { "kind": "partial", "reason": "how the non-lethal switch is set is not played; issue 388 rewrites the sentence" },
       "DAM-94": { "kind": "partial", "reason": "First Aid's check on a player's own screen is player side, not played" },
-      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" }
+      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" },
+      "DAM-54": { "kind": "engine differs", "issue": 398, "reason": "the correction's Critical Hit rolls ordinary damage" },
+      "DAM-55": { "kind": "engine differs", "issue": 397, "reason": "undoing a lethal correction stops on an error" }
     }
   }
 }
