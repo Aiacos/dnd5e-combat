@@ -1,5 +1,5 @@
 /**
- * Rolls spec (prive/specs/ROLLS.md) ROL-80, ROL-94, ROL-95, ROL-106: what follows a check rolled freely from a sheet, and an Initiative
+ * Rolls spec (prive/specs/ROLLS.md) ROL-80, ROL-94, ROL-95, ROL-106, ROL-110: what follows a check rolled freely from a sheet, and an Initiative
  * card, in runtime/rolls/roll-bonus.mjs. The router is mocked (the handlers are called as dnd5e's `dnd5e.rollSkill` hook and the
  * `createChatMessage` hook would call them); every offer of adapter/characters/inspiration.mjs, the Heroic Inspiration's pending answer
  * (`heroicAfter`) and the questions (`askChoice`) are mocked and record the order in which they are reached.
@@ -125,5 +125,41 @@ describe("ROL-106 — Hypervigilance: not offered when Heroic Inspiration alread
     state.heroic = { total: 15, delta: 7 };
     await play(card());
     expect(calls.some(c => c[0] === "ask")).toBe(false);
+  });
+});
+
+describe("ROL-110 — Thief's Reflexes: a second turn in round 1 at Initiative minus 10; not when Surprised; removed in round 2", () => {
+  /** A combatant whose first Initiative was just written, its actor bearing Thief's Reflexes (`extraFirstTurn`). */
+  const firstInitiative = async ({ surprised=false, round=1 }={}) => {
+    const created = [];
+    const combat = { round, combatants: [], createEmbeddedDocuments: async (type, data) => { created.push(...data); return data; } };
+    const combatant = { tokenId: "tok1", sceneId: "scn", actorId: "act", initiative: 20, hidden: false, name: "Thief", combat,
+      getFlag: () => undefined,
+      actor: { items: [{ id: "thiefs-reflexes", rule: { extraFirstTurn: { minus: 10 } } }], statuses: new Set(surprised ? ["surprised"] : []) } };
+    combat.combatants.push(combatant);
+    for ( const handler of routes.get("updateCombatant") ) await handler(combatant, { initiative: 20 }, { "dnd5e-combat": { firstInitiative: true } });
+    return created;
+  };
+
+  it("round 1: a second combatant for the same token, at Initiative 20 − 10, flagged as the extra turn", async () => {
+    const created = await firstInitiative();
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({ tokenId: "tok1", initiative: 10, flags: { "dnd5e-combat": { extraTurn: true } } });
+  });
+
+  it("opposite: a Surprised creature, or an Initiative written after round 1: no second turn", async () => {
+    expect(await firstInitiative({ surprised: true })).toHaveLength(0);
+    expect(await firstInitiative({ round: 2 })).toHaveLength(0);
+  });
+
+  it("round 2: the extra turns are removed, the creature's own turn stays", async () => {
+    const removed = [];
+    const own = { id: "own", getFlag: () => undefined };
+    const extra = { id: "extra", getFlag: (scope, key) => (key === "extraTurn") };
+    const combat = { combatants: [own, extra], deleteEmbeddedDocuments: async (type, ids) => removed.push(...ids) };
+    for ( const handler of routes.get("updateCombat") ) await handler(combat, { round: 1 });
+    expect(removed).toEqual([]);
+    for ( const handler of routes.get("updateCombat") ) await handler(combat, { round: 2 });
+    expect(removed).toEqual(["extra"]);
   });
 });
