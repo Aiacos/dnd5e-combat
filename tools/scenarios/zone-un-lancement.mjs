@@ -12,8 +12,8 @@
  *     offered again.
  * Lent items, abilities, positions, HP, regions, combat and settings restored.
  */
-import { ARENE_SORTS } from "../../lib/stages.mjs";
-import { aun, available } from "../../lib/arcana.mjs";
+import { ARENE_SORTS } from "../lib/stages.mjs";
+import { aun, available } from "../lib/arcana.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e";
