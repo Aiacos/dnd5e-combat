@@ -1,7 +1,7 @@
 /**
  * Summons spec (prive/specs/SUMMONS.md), how a Wild Shape form ends, GM side. Sylaene (druid, Circle of the Moon) on her scene; the
  * form is given directly (`wildForm`), without the known-forms window. Wild Shape's uses are put back before each form.
- *  1. Wolf: the form's temporary Hit Points; "Return to your form" removes the form actor and the temporary Hit Points stay on the
+ *  1. Wolf: a Bonus Action item to return (SUM-109); the form's temporary Hit Points; "Return to your form" removes the form actor and the temporary Hit Points stay on the
  *     druid (SUM-110).
  *  2. Wolf, then Incapacitated: the form ends (SUM-112).
  *  3. Wolf, then the clock past the form's end time: the form ends (SUM-113).
@@ -78,6 +78,9 @@ export default {
     await reset();
     const wolf = await shape("wild-shape", WOLF);
     if ( !ctx.expect(!!wolf.actor, `Wild Shape into a Wolf (${wolf.actor?.name ?? "no form"})`) ) return;
+    const revert = revertItemOf(wolf.actor);
+    const activations = Object.values(revert?.system?.activities ?? {}).map(a => a.activation?.type);
+    ctx.expect(activations.includes("bonus"), `SUM-109: the form has a Bonus Action item to return (${revert?.name ?? "none"}: ${activations.join(", ")})`);
     const temp = wolf.actor.system.attributes.hp.temp ?? 0;
     ctx.log(`form: HP ${wolf.actor.system.attributes.hp.value}/${wolf.actor.system.attributes.hp.max}, temporary ${temp}`);
     await leave();

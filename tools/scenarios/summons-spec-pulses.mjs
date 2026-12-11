@@ -8,7 +8,10 @@
  *     to the sphere, hits it (SUM-53: any creature that ends its turn within 5 ft, not only at the caster's turn).
  *  3. Conjure Elemental, the Magicien's turn: the Guerrier (the caster's ally) enters the spirit's reach — not affected; the Zombi
  *     enters — affected (SUM-56, SUM-60 enemies judged from the caster); the Zombi starts its turn there — affected again (SUM-56).
- *  4. Find Familiar: a familiar sent to its pocket, then a new familiar summoned — the pocket is empty (SUM-68).
+ *  4. Find Familiar in combat, the Magicien's turn: the familiar joins the combat with its own Initiative (SUM-29, SUM-62); Blinded and
+ *     hurt, it goes to its pocket — token and combat entry removed (SUM-64); recalled on his next turn next to him — same Hit Points,
+ *     still Blinded, back in the combat with its own Initiative (SUM-67).
+ *  5. Out of combat: a familiar sent to its pocket, then a new familiar summoned — the pocket is empty (SUM-68).
  * Fixed: initiative, NPC saves ("best"), Legendary Resistance ("never"). Restored: combat, HP, statuses, hidden, positions, summoned
  * tokens, the familiar's pocket, effects, concentration.
  */
@@ -138,12 +141,42 @@ export default {
           `SUM-56: the Zombi starts its turn there — affected again (${JSON.stringify(started)})`);
       }
     }
-    await ctx.call("end-combat", { combatId: ctx.ownCombat });
-    ctx.ownCombat = null;
     await endConcentration();
     await pause(1500);
 
-    // 4. SUM-68: a new familiar empties the old one's pocket.
+    // 4. SUM-29, SUM-62, SUM-64, SUM-67: a familiar in combat, to its pocket and back.
+    const entry = async id => (await state()).combatants?.find(c => c.tokenId === id) ?? null;
+    if ( ctx.expect(await advanceTo(mage), "the Magicien's turn, for the familiar") ) {
+      const fighting = await summon(familiarSpell, m.x + (2 * grid), m.y, STIRGE);
+      const joined = fighting ? await entry(fighting.id) : null;
+      ctx.expect(Number.isFinite(joined?.initiative), `SUM-29, SUM-62: the familiar joins the combat with its own Initiative (${joined?.initiative ?? "none"})`);
+      if ( fighting ) {
+        await ctx.call("set-status", { tokenId: fighting.id, statusId: "blinded", active: true });
+        const famHp = (await ctx.hp(fighting)) - 1;
+        await ctx.setHp(fighting, famHp);
+        await pause(1000);
+        await ctx.engine("familiarPocket", { tokenId: fighting.id });
+        await pause(2500);
+        ctx.expect(!(await ctx.liveTokens()).some(t => t.id === fighting.id) && !(await entry(fighting.id)), "SUM-64: in its pocket, its token and its combat entry are removed");
+        if ( ctx.expect(await advanceTo(fighter) && await advanceTo(mage), "the Magicien's next turn (an Action again)") ) {
+          const back = await ctx.engine("familiarRecall", { tokenId: mage.id, point: { x: m.x + (2 * grid) + (grid / 2), y: m.y - grid + (grid / 2) } });
+          await pause(2500);
+          const again = (await ctx.liveTokens()).find(t => !tokens0.has(t.id) && (t.name === fighting.name));
+          const statuses = again ? await gm(`return Array.from(canvas.scene.tokens.get(args.id)?.actor?.statuses ?? []);`, { id: again.id }) : [];
+          const rejoined = again ? await entry(again.id) : null;
+          ctx.expect(back?.done === true && !!again && ((await ctx.hp(again)) === famHp) && statuses.includes("blinded"),
+            `SUM-67: recalled, it keeps its Hit Points (${again ? await ctx.hp(again) : "?"} / ${famHp}) and its effects (${statuses.join(", ")})`);
+          ctx.expect(Number.isFinite(rejoined?.initiative), `SUM-67: back in the combat with its own Initiative (${rejoined?.initiative ?? "none"})`);
+        }
+      }
+    }
+    await ctx.call("end-combat", { combatId: ctx.ownCombat });
+    ctx.ownCombat = null;
+    await ctx.engine("familiar", { tokenId: mage.id, clear: true });
+    for ( const t of await ctx.liveTokens() ) if ( !tokens0.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
+    await pause(1500);
+
+    // 5. SUM-68: a new familiar empties the old one's pocket.
     const fam = await summon(familiarSpell, m.x + (2 * grid), m.y, STIRGE);
     if ( ctx.expect(!!fam, `a familiar (${fam?.name ?? "nothing"})`) ) {
       await ctx.engine("familiarPocket", { tokenId: fam.id });
