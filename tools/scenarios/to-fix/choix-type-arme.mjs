@@ -20,12 +20,15 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const only = (process.env.PART ?? "").toLowerCase();
 const wanted = name => !only || name.toLowerCase().includes(only);
 
-/** The four features: what to lend, the bonus key (`bonus-<key>` box), the types in the engine's order, optional or not. */
+/**
+ * The four features: what to lend, the item name (the type window's title), the bonus key (`bonus-<key>` box), the types in the
+ * engine's order, optional or not.
+ */
 const FEATURES = [
-  { name: "Divine Fury", key: "divine-fury", lend: ["phbbrbBarbarian0", "phbbrbDivineFury"], rage: true, types: ["radiant", "necrotic"], optional: false },
-  { name: "Divine Strike", key: "blessed-strikes", lend: ["phbclcBlessedStr"], types: ["radiant", "necrotic"], optional: true, ownTurn: true },
-  { name: "Primal Strike", key: "elemental-fury", lend: ["phbdrdElementalF"], types: ["fire", "cold", "lightning", "thunder"], optional: true, ownTurn: true },
-  { name: "Lifedrinker", key: "lifedrinker", lend: ["phbinvPactBlade0", "phbinvLifedrinke"], pact: true, types: ["necrotic", "psychic", "radiant"], optional: true, ownTurn: false }
+  { name: "Divine Fury", item: "Divine Fury", key: "divine-fury", lend: ["phbbrbBarbarian0", "phbbrbDivineFury"], rage: true, types: ["radiant", "necrotic"], optional: false },
+  { name: "Divine Strike", item: "Blessed Strikes", key: "blessed-strikes", lend: ["phbclcBlessedStr"], types: ["radiant", "necrotic"], optional: true, ownTurn: true },
+  { name: "Primal Strike", item: "Elemental Fury", key: "elemental-fury", lend: ["phbdrdElementalF"], types: ["fire", "cold", "lightning", "thunder"], optional: true, ownTurn: true },
+  { name: "Lifedrinker", item: "Lifedrinker", key: "lifedrinker", lend: ["phbinvPactBlade0", "phbinvLifedrinke"], pact: true, types: ["necrotic", "psychic", "radiant"], optional: true, ownTurn: false }
 ];
 
 export default {
@@ -99,7 +102,9 @@ export default {
       return null;
     };
     const boxOf = (d, f) => (d.fields ?? []).find(x => x.name === `bonus-${f.key}`) ?? null;
-    const typeWindow = (d, f) => f.types.every(type => (d.buttons ?? []).some(b => b.action === type));
+    const typeWindow = (d, f) => String(d.title ?? "").startsWith(f.item) && f.types.every(type => (d.buttons ?? []).some(b => b.action === type));
+    /** The pact weapon's own damage type window (Pact of the Blade): it keeps the weapon's slashing damage. */
+    const weaponType = d => ((d.buttons ?? []).some(b => b.action === "slashing") ? { button: "slashing" } : null);
     const told = h => `${JSON.stringify(h.per)}, ${h.lost} HP lost; windows: ${h.seen.map(d => d.title).join(" | ") || "none"}`;
     /** The extra damage of the feature on this hit: the types of `f` the roll carries. */
     const extra = (h, f) => f.types.filter(type => (h.per[type] ?? 0) > 0);
@@ -139,7 +144,7 @@ export default {
         if ( f.optional ) {
           // "None": no extra damage, nothing spent.
           let box = null;
-          const none = await hit(d => { if ( boxOf(d, f) ) { box = boxOf(d, f); return { button: "none" }; } return null; });
+          const none = await hit(d => { if ( boxOf(d, f) ) { box = boxOf(d, f); return { button: "none" }; } return weaponType(d); });
           if ( ctx.expect(!!none, `${f.name}: the first attack hits`) ) {
             ctx.log(`${f.name}, "None": ${told(none)}`);
             ctx.expect(!!box, `${f.name}: the "On hit" window offers the extra damage`);
@@ -153,7 +158,7 @@ export default {
         const chosen = await hit(d => {
           if ( boxOf(d, f) ) { offered = boxOf(d, f); return { fields: { [`bonus-${f.key}`]: true }, button: "strike" }; }
           if ( typeWindow(d, f) ) { asked = d; return { button: second }; }
-          return null;
+          return weaponType(d);
         });
         if ( ctx.expect(!!chosen, `${f.name}: an attack hits`) ) {
           ctx.log(`${f.name}, ${second} chosen: ${told(chosen)}`);
@@ -165,23 +170,23 @@ export default {
             `${f.name}: the Cible, immune to ${f.types[0]}, takes the ${second} damage (${told(chosen)})`);
         }
         // Once per turn: the next hit of the turn asks nothing and adds nothing.
-        const again = await hit(() => null);
+        const again = await hit(weaponType);
         if ( again ) {
           ctx.log(`${f.name}, same turn: ${told(again)}`);
           ctx.expect(!again.seen.some(d => boxOf(d, f) || typeWindow(d, f)), `${f.name}: the next hit of the turn opens no window for it`);
           ctx.expect(!extra(again, f).length, `${f.name}: the next hit of the turn adds nothing (${extra(again, f).join(", ") || "none"})`);
         }
-        // Outside the bearer's turn.
-        if ( f.optional && await toTurnOf(target) ) {
+        // Outside the bearer's turn (Divine Fury: only to end this turn).
+        if ( await toTurnOf(target) && f.optional ) {
           let off = null;
-          const out = await hit(d => { if ( boxOf(d, f) ) { off = boxOf(d, f); return { button: "none" }; } return null; });
+          const out = await hit(d => { if ( boxOf(d, f) ) { off = boxOf(d, f); return { button: "none" }; } return weaponType(d); });
           if ( out ) ctx.log(`${f.name}, the Cible's turn: ${told(out)}`);
           if ( f.ownTurn ) ctx.expect(!off, `${f.name}: "once on each of your turns" — not offered on the Cible's turn`);
           else ctx.expect(!!off, `${f.name}: "once per turn" — offered on the Cible's turn too`);
         }
         // A new turn, no answer at all: the timer uses the extra damage with the first type.
         if ( ctx.expect(await toTurnOf(hero), `${f.name}: the Frappeur's next turn`) ) {
-          const timed = await hit(() => null);
+          const timed = await hit(d => (typeWindow(d, f) || boxOf(d, f) ? null : weaponType(d)));
           if ( timed ) {
             ctx.log(`${f.name}, timer: ${told(timed)}`);
             ctx.expect(extra(timed, f).join() === f.types[0], `${f.name}: no answer — the extra damage is used, ${f.types[0]} (${extra(timed, f).join(", ") || "none"})`);
