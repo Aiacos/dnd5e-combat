@@ -170,10 +170,9 @@ export default {
     // 6. SUM-94: far from the Druide it stays and keeps its side; the concentration ended, it is removed, not turned hostile.
     const far = await place(druid, beast, 0, 1);
     if ( ctx.expect(!!far, `Summon Beast again (${far?.name ?? "nothing"})`) ) {
-      const d = await ctx.position(druid);
-      const rect = await gm(`const r = canvas.scene.dimensions.sceneRect; return { x: r.x, w: r.width };`);
-      const dir = (d.x + (31 * grid) <= rect.x + rect.w) ? 1 : -1;
-      await ctx.call("move-token", { tokenId: far.id, x: d.x + (dir * 30 * grid), y: d.y, elevation: 0 });
+      // Raised rather than moved aside: the scene is not 150 ft wide everywhere (distances are measured in three dimensions).
+      const fp = await ctx.position(far);
+      await ctx.call("move-token", { tokenId: far.id, x: fp.x, y: fp.y, elevation: 150 });
       await pause(2500);
       const after = ((await gm(BY_ORIGIN, { origin: beastOrigin })) ?? []).find(t => t.id === far.id);
       ctx.expect(!!after && (after.disposition === far.disposition), `SUM-94: 150 ft from the Druide the beast stays, same disposition (${far.disposition} → ${after?.disposition})`);

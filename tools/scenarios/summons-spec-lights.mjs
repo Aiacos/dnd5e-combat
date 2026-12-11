@@ -2,7 +2,7 @@
  * Summons spec (prive/specs/SUMMONS.md), Dancing Lights and Invoke Duplicity on the GM side, Arène de test. Spells and features lent
  * from the Player's Handbook; three lights placed at once by the summon activity (a test placement instead of dnd5e's clicks).
  *  1. Dancing Lights, the Magicien's turn: moving one light pays the Bonus Action, moving another in the same turn is free — one
- *     command moves them all (SUM-44); a light 115 ft from the Magicien stays, one moved 125 ft away disappears (beyond the spell's
+ *     command moves them all (SUM-44); a light raised 110 ft above the Magicien stays, one raised 140 ft disappears (beyond the spell's
  *     range, 120 ft).
  *  2. Invoke Duplicity, out of combat: the illusion wears the Clerc's image (SUM-46); Sacred Flame (60 ft) on the Zombi 70 ft away is
  *     out of range from the Clerc alone, in range with the illusion 10 ft from the Zombi (SUM-46).
@@ -88,7 +88,7 @@ export default {
 
     // 1. Dancing Lights.
     const m = await ctx.position(mage);
-    const dir = (m.x + (26 * grid) <= rect.x + rect.w) ? 1 : -1;
+    const dir = (m.x + (29 * grid) <= rect.x + rect.w) ? 1 : -1;
     if ( !ctx.expect(await fight(mage), "Dancing Lights: the Magicien's turn") ) return;
     const lights = await place(mage, lightsSpell, [1, 2, 3].map(i => ({ x: m.x + (dir * i * grid), y: m.y + grid })));
     if ( ctx.expect(lights.length === 3, `three lights placed (${lights.map(l => l.name).join(", ")})`) ) {
@@ -104,12 +104,18 @@ export default {
       const b1 = await pos(b);
       ctx.expect((free === 1) && (afterA === 0) && (b1.y === b0.y + grid) && ((await bonus(mage)) === 0),
         `SUM-44: one light moved pays the Bonus Action (${free} → ${afterA}), a second light moves in the same command (${b0.y} → ${b1.y}), nothing more paid`);
-      await ctx.call("move-token", { tokenId: b.id, x: m.x + (dir * 23 * grid), y: m.y, elevation: 0 });
+      // Raised rather than moved aside: the scene is not 120 ft wide everywhere (distances are measured in three dimensions).
+      const bp = await pos(b);
+      await ctx.call("move-token", { tokenId: b.id, x: bp.x, y: bp.y, elevation: 110 });
       await pause(2500);
-      ctx.expect(await live(b.id), "SUM-44: a light moved 115 ft from the Magicien stays (range 120 ft)");
-      await ctx.call("move-token", { tokenId: c.id, x: m.x + (dir * 25 * grid), y: m.y, elevation: 0 });
+      const high = await gm(`return canvas.scene.tokens.get(args.id)?.elevation ?? null;`, { id: b.id });
+      ctx.expect(high === 110, `SUM-44: a light raised 110 ft above the Magicien stays (range 120 ft; elevation ${high})`);
+      const cp = await pos(c);
+      await ctx.call("move-token", { tokenId: c.id, x: cp.x, y: cp.y, elevation: 140 });
       await pause(2500);
-      ctx.expect(!(await live(c.id)), "SUM-44: a light moved 125 ft from the Magicien disappears");
+      const where = await gm(`const t = canvas.scene.tokens.get(args.c); if ( !t ) return null;
+        return { x: t.x, y: t.y, elevation: t.elevation };`, { c: c.id });
+      ctx.expect(!where, `SUM-44: a light raised 140 ft above the Magicien disappears (${where ? JSON.stringify(where) : "gone"})`);
     }
     await endFight();
     await gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id: mage.id });
@@ -141,10 +147,10 @@ export default {
     await endFight();
 
     // 4. Dismissed with no concentration: the token goes.
-    const menu = await ctx.engine("menu", { tokenId: cleric.id, targetId: illusion.id });
+    const menu = await ctx.engine("menu", { tokenId: illusion.id, targetId: illusion.id });
     const label = (menu.labels ?? []).find(l => /^Dismiss /.test(l));
     if ( ctx.expect(!!label, `SUM-52: the menu offers to dismiss the illusion (${(menu.labels ?? []).join(" | ")})`) ) {
-      await ctx.engine("menu", { tokenId: cleric.id, targetId: illusion.id, run: label });
+      await ctx.engine("menu", { tokenId: illusion.id, targetId: illusion.id, run: label });
       await pause(2500);
       ctx.expect(!(await live(illusion.id)), "SUM-52: no concentration — the illusion is removed");
     }

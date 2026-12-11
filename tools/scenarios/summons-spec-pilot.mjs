@@ -221,10 +221,10 @@ export default {
     ctx.expect(issuesAfter.length > 0, `SUM-40: a second attack needs a new command — refused without a Bonus Action (${issuesAfter.join(" | ")})`);
 
     // SUM-52: "Dismiss" from the token menu ends the concentration; the weapon goes with it.
-    const menu = await ctx.engine("menu", { tokenId: cleric.id, targetId: weapon.id });
+    const menu = await ctx.engine("menu", { tokenId: weapon.id, targetId: weapon.id });
     const label = (menu.labels ?? []).find(l => /^Dismiss /.test(l) && l.includes(weapon.name));
     if ( ctx.expect(!!label, `SUM-52: the menu offers to dismiss the weapon (${(menu.labels ?? []).join(" | ")})`) ) {
-      await ctx.engine("menu", { tokenId: cleric.id, targetId: weapon.id, run: label });
+      await ctx.engine("menu", { tokenId: weapon.id, targetId: weapon.id, run: label });
       await pause(3000);
       const gone = !(await ctx.liveTokens()).some(t => t.id === weapon.id);
       const clericsConc = await concentrating(cleric.id);
