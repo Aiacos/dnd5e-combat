@@ -21,7 +21,7 @@ vi.mock("../module/scripts/adapter/engine/choices.mjs", () => ({
   askChoice: async (actor, question) => { calls.push(["ask", question.options.map(o => o.id)]); return state.choice; }
 }));
 vi.mock("../module/scripts/runtime/rolls/heroic.mjs", () => ({
-  heroicAfter: key => { calls.push(["heroic"]); return state.heroic; }
+  heroicAfter: () => { calls.push(["heroic"]); return state.heroic; }
 }));
 vi.mock("../module/scripts/adapter/characters/inspiration.mjs", () => ({
   keptD20: () => 7,

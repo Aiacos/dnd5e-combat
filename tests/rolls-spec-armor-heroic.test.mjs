@@ -15,7 +15,7 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) 
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, loc: k => k }));
 vi.mock("../module/scripts/adapter/spells/concentration.mjs", () => ({ rollerFor: () => roller }));
 vi.mock("../module/scripts/adapter/table/player-wait.mjs", () => ({
-  waitLabel: k => k, queryPlayer: async (user, query, payload) => { asked.push(["player", user?.id]); return { id: "keep" }; }
+  waitLabel: k => k, queryPlayer: async user => { asked.push(["player", user?.id]); return { id: "keep" }; }
 }));
 vi.mock("../module/scripts/adapter/engine/choices.mjs", () => ({
   handleChoiceQuery: async () => { asked.push(["here"]); return { id: "keep" }; }
