@@ -37,9 +37,9 @@ export const WARLOCK = Object.freeze({
   // the warlock (Core#358; necrotic first, the type used with no answer). The Hit Point Die healing stays with the player (not automated).
   "lifedrinker": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, if: { "activity.enchantedBy": "pact-of-the-blade" },
     do: [{ type: "damage", formula: "1d6", damageType: ["necrotic", "psychic", "radiant"] }] }] },
-  // Âme radieuse (Céleste 6) : le modificateur de Charisme s'ajoute, une fois par tour, aux dégâts radiants ou de feu d'un sort
-  // de l'occultiste.
-  "radiant-soul": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.isSpell": true, "activity.dealsType": ["radiant", "fire"] },
+  // Radiant Soul (Celestial 6): once per turn, the Charisma modifier is added to a spell's radiant or fire damage against one of its
+  // targets — a choice (Core#358, DAM-11: ticked in advance, it spends no use; the target picked in the window, else the first).
+  "radiant-soul": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true, if: { "activity.isSpell": true, "activity.dealsType": ["radiant", "fire"] },
     do: [{ type: "damage", formula: "@abilities.cha.mod", damageType: "weapon" }] }] },
   // Défenses envoûtantes (Archifée 10) : touché par un attaquant visible, l'occultiste peut, en Réaction, diviser les dégâts par
   // deux et soumettre l'attaquant à une sauvegarde de Sagesse — l'activité vise l'attaquant.
