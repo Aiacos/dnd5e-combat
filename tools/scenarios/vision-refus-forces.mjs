@@ -7,11 +7,14 @@
  *  2. VIS-67 — out of combat, the Mannequin Hidden (engine effect, DC 30, so no passive Perception finds it): Ray of Frost at it is refused
  *     in the same window (« hidden »), and forced: the card carries the reason.
  *  3. VIS-170 — the Cible lointaine Hidden too, 155 ft away: one window lists both reasons (out of range, hidden), forced together.
- * Settings fixed (`stealthRules` 2024, `passivePerception` auto, `forcedAlerts` on) and restored; effects removed.
+ *  4. VIS-170 — Hex (needs a creature the caster sees, lent at will) at the Mannequin, Hidden and Ethereal: one window, three vision reasons
+ *     (Hidden, not seen, another plane), forced together.
+ * Settings fixed (`stealthRules` 2024, `passivePerception` auto, `forcedAlerts` on, `etherealPlane` on) and restored; effects removed.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const MARK = "Hidden (vision-refus-forces)";
+const HEX = "Compendium.dnd-players-handbook.spells.phbsplHex0000000";
 
 export default {
   name: "vision-refus-forces — Hide while seen, a Hidden target, two reasons in one window: refused, then forced (Vision spec)",
@@ -21,7 +24,7 @@ export default {
     const mage = await ctx.token("Mage des refus");
     const dummy = await ctx.token("Mannequin des refus");
     const far = await ctx.token("Cible lointaine des refus");
-    for ( const [key, value] of [["stealthRules", "2024"], ["passivePerception", "auto"], ["forcedAlerts", true]] ) {
+    for ( const [key, value] of [["stealthRules", "2024"], ["passivePerception", "auto"], ["forcedAlerts", true], ["etherealPlane", true]] ) {
       const was = (await ctx.engine("setting", { key })).now;
       ctx.restore(() => ctx.engine("setting", { key, value: was }));
       await ctx.engine("setting", { key, value });
@@ -97,6 +100,18 @@ export default {
     const two = await forced(ray, "attack", [far]);
     ctx.expect(!!two.window, "Ray of Frost at the Hidden Cible lointaine: one legality window");
     ctx.expect(two.reasons.length === 2, `forced: both reasons on the card, out of range and Hidden (${two.reasons.join(" | ") || "none"})`);
+
+    // 4. Three vision reasons in one window: Hex (« a creature you can see ») at the Mannequin, Hidden and on the Ethereal Plane.
+    const hex = await ctx.ensureItem(mage, HEX, { system: { method: "atwill" } });
+    ctx.restore(() => ctx.removeEffectsNamed(mage, /concentr/i));
+    ctx.restore(() => ctx.removeEffectsNamed(dummy, /hex|maléfice/i));
+    ctx.restore(() => ctx.call("set-status", { tokenId: dummy.id, statusId: "ethereal", active: false }).catch(() => {}));
+    await ctx.call("set-status", { tokenId: dummy.id, statusId: "ethereal", active: true });
+    await pause(1000);
+    const three = await forced(hex, undefined, [dummy]);
+    ctx.expect(!!three.window, "Hex at the Hidden, Ethereal Mannequin: one legality window");
+    ctx.expect(three.reasons.length === 3, `forced: three reasons on the card, Hidden, not seen, another plane (${three.reasons.join(" | ") || "none"})`);
+    await ctx.call("set-status", { tokenId: dummy.id, statusId: "ethereal", active: false });
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
