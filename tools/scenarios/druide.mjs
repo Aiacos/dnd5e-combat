@@ -90,7 +90,7 @@ export default {
       await pause(1000);
       const msgs = await ctx.messagesSince(since);
       return { formula: msgs.find(m => m.type === "attack")?.rolls?.[0]?.formula ?? "", hit: r?.targets?.find(t => t.name === "Bandit")?.hit === true,
-        bonuses: (msgs.find(m => m.type === "damage")?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`) };
+        bonuses: (msgs.find(m => m.type === "damage")?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`) };
     };
     const hit = async () => { for ( let n = 0; n < 10; n++ ) { const s = await swing(); if ( s.hit ) return s.bonuses; } return null; };
 

@@ -147,12 +147,18 @@ export default {
           activities: { [sa]: { _id: sa, type: "enchant", name: "Enchant (test)", activation: { type: "bonus" }, effects: [{ _id: sp }],
             restrictions: { type: "weapon", allowMagical: true } } } },
         effects: [profile(sp, "Frost Edge (test)", "cold")] };
+      // Found by identifier, not by position: the server does not always return created documents in the order asked
+      // (full pass 2026-12-10: Plain, Frost Edge, Ignis — the spell's id was the Ignis greatsword's).
       const made = await actor.createEmbeddedDocuments("Item", [ignis, plain, spell]);
-      return { ignis: made[0].id, ignite: ia, igniteProfile: ip, plain: made[1].id, spell: made[2].id, spellActivity: sa };`,
+      const byId = key => made.find(i => i.system.identifier === key)?.id ?? null;
+      return { ignis: byId("ignis-greatsword-test"), ignite: ia, igniteProfile: ip, plain: byId("plain-greatsword-test"),
+        spell: byId("frost-edge-test"), spellActivity: sa };`,
     { tokenId: fighter.id, swordId: sword });
-    if ( ctx.expect(!!enchanted?.ignis && !!enchanted?.spell, "enchantment test items lent") ) {
+    if ( enchanted ) {
       ctx.restore(() => script(`const a = canvas.tokens.get(args.t)?.actor; for ( const i of args.ids ) await a?.items.get(i)?.delete();`,
-        { t: fighter.id, ids: [enchanted.ignis, enchanted.plain, enchanted.spell] }).catch(() => {}));
+        { t: fighter.id, ids: [enchanted.ignis, enchanted.plain, enchanted.spell].filter(Boolean) }).catch(() => {}));
+    }
+    if ( ctx.expect(!!enchanted?.ignis && !!enchanted?.plain && !!enchanted?.spell, `enchantment test items lent (${JSON.stringify(enchanted)})`) ) {
       try {
         // The enchantment as dnd5e creates it when an activity enchants its own item (activity/enchant.mjs `applyEnchantment`: a copy of the
         // profile, transferred, its origin the activity). Not through the engine's self path: there the profile is switched on in place
