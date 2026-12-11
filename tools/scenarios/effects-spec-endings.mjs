@@ -4,8 +4,8 @@
  *  1. EFF-103 (§366): Friends on the Bandit until it fails; the Magicien uses Friends' save again on the Guerrier, with no new
  *     concentration — the item that placed the charm forces a save, and the charm stays. (Charm Person ending it: `effects-endings-acts`.)
  *  2. EFF-107 (§43.2): in combat, on the Zombi's turn, Gaseous Form's effect on it — its own ending, with no roll: the Escape action
- *     ends it, no roll is made, the Action is spent. Then Gaseous Form and Otto's dance on the Zombi: Escape asks which; the second
- *     choice (not the default one) is answered, and only that one ends.
+ *     ends it, no roll is made, the Action is spent. Then Gaseous Form and Otto's dance on the Zombi: Escape asks which (its window held 60 s);
+ *     Gaseous Form is answered, and only that one ends.
  *  3. EFF-108 (§43.2): in combat, Ensnaring Strike's effect on the Bandit; on the Clerc's turn, « Free » from the Clerc: it comes into
  *     contact, spends its Action and makes the Athletics check — a 1: the Bandit stays Ensnared; next round, a 20: it is freed.
  *  4. EFF-117 (§367): Shade Spirit on the Clerc, alone far from everyone — its effect ends: no emanation card. Control: the Bandit next
@@ -14,7 +14,6 @@
  */
 import { RESTORED_KEEP } from "../lib/stages.mjs";
 
-const MODULE_ID = "dnd5e-combat";
 const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
 const RHW = "Compendium.dnd-ravenloft-horrors-within.options.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -92,8 +91,12 @@ export default {
     await part("EFF-107 Escape", async () => {
       const gaseous = await ctx.ensureItem(mage, `${SPELLS}phbsplGaseousFor`, { system: { method: "atwill" } });
       const otto = await ctx.ensureItem(mage, `${SPELLS}phbsplOttosIrres`, { system: { method: "atwill" } });
+      for ( const [key, value] of [["combatWindowSeconds", 60], ["combatWindowUnlimited", false]] ) {
+        const was = await ctx.engine("setting", { key, value });
+        ctx.restore(() => ctx.engine("setting", { key, value: was.before }));
+      }
       if ( !ctx.expect(await fight(zombi, mage), "combat: the Zombi's turn") ) return;
-      const gas = await place(zombi, mage, gaseous, "QeYsfnjEj2T9A3C8");
+      const gas =await place(zombi, mage, gaseous, "QeYsfnjEj2T9A3C8");
       await pause(1000);
       const own = (await ctx.engine("endings", { tokenId: zombi.id })).own ?? [];
       ctx.expect((own.length === 1) && (own[0].roll === null), `Gaseous Form: its own ending, with no roll (${JSON.stringify(own)})`);
@@ -120,14 +123,14 @@ export default {
       }
       const labels = (dialog?.buttons ?? []).map(b => b.label ?? "");
       if ( !ctx.expect(!!dialog && labels.some(l => /Gaseous|gazeuse/i.test(l)) && labels.some(l => /Otto/i.test(l)), `Escape asks which (${dialog?.title ?? "no window"}: ${labels.join(" | ")})`) ) { await running; return; }
-      const pick = dialog.buttons[1];
+      // Gaseous Form is answered (it ends with no roll; Otto's would open a repeated save): the window waits 60 s, so the answer is ours.
+      const pick = dialog.buttons.find(b => /Gaseous|gazeuse/i.test(b.label ?? ""));
       await ctx.call("answer-dialog", { id: dialog.id, button: pick.action ?? pick.label });
       await running;
       await pause(2500);
       const gasLeft = (await fromEffect(zombi, gas2.effectId)).length > 0;
       const danceLeft = (await fromEffect(zombi, dance.effectId)).length > 0;
-      const pickedGas = /Gaseous|gazeuse/i.test(pick.label ?? "");
-      ctx.expect(pickedGas ? (!gasLeft && danceLeft) : (gasLeft && !danceLeft), `answered « ${pick.label} » (the second choice): only that one ends (Gaseous Form ${gasLeft ? "stays" : "ends"}, dance ${danceLeft ? "stays" : "ends"})`);
+      ctx.expect(!gasLeft && danceLeft, `answered « ${pick.label} »: only that one ends (Gaseous Form ${gasLeft ? "stays" : "ends"}, dance ${danceLeft ? "stays" : "ends"})`);
     });
 
     await part("EFF-108 Free", async () => {

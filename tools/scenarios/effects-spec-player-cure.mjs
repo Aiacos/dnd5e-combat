@@ -54,11 +54,13 @@ export default {
     const bandit = await ctx.token("Bandit");
     const gm = async code => (await ctx.call("run-script", { code }))?.result;
     const itemId = await ctx.ensureItem(mage, LESSER, { system: { method: "atwill" } });
+    await pause(1500);
     const who = await ctx.asPlayer(`
       if ( canvas.scene?.id !== args.scene ) { await game.scenes.get(args.scene)?.view(); for ( let i = 0; (i < 40) && !canvas.ready; i++ ) await new Promise(r => setTimeout(r, 250)); }
+      for ( let i = 0; (i < 20) && !canvas.tokens.get(args.mt)?.actor?.items.get(args.i); i++ ) await new Promise(r => setTimeout(r, 250));
       return { gm: game.user.isGM, name: game.user.name, mage: !!game.actors.get(args.m)?.isOwner, bandit: !!canvas.tokens.get(args.b)?.actor?.isOwner,
-        sees: !!canvas.tokens.get(args.b), activeGM: !!game.users.activeGM, spell: !!game.actors.get(args.m)?.items.get(args.i) };`,
-    { scene: sceneId, m: mage.actorId, b: bandit.id, i: itemId });
+        sees: !!canvas.tokens.get(args.b), activeGM: !!game.users.activeGM, spell: !!canvas.tokens.get(args.mt)?.actor?.items.get(args.i) };`,
+    { scene: sceneId, m: mage.actorId, mt: mage.id, b: bandit.id, i: itemId });
     if ( !ctx.expect(!who.gm && who.mage && !who.bandit && who.sees && who.activeGM && who.spell,
       `a player client that owns the Magicien (with the spell), not the Bandit, a GM connected (${JSON.stringify(who)})`) ) return;
     const conditions = ["blinded", "deafened"];
@@ -73,10 +75,10 @@ export default {
       const r = await ctx.asPlayer(`
         try {
           canvas.tokens.get(args.b)?.setTarget(true, { releaseOthers: true });
-          const activity = game.actors.get(args.m).items.get(args.i).system.activities.contents[0];
+          const activity = canvas.tokens.get(args.mt).actor.items.get(args.i).system.activities.contents[0];
           const u = await activity.use({ "${MODULE_ID}": { confirmed: true, autoReact: "none" } }, { configure: false }, {});
           return { message: u?.message?.id ?? null };
-        } catch(err) { return { error: String(err?.message ?? err).slice(0, 300) }; }`, { b: bandit.id, m: mage.actorId, i: itemId });
+        } catch(err) { return { error: String(err?.message ?? err).slice(0, 300) }; }`, { b: bandit.id, mt: mage.id, i: itemId });
       await pause(4000);
       const asked = await ctx.asPlayer("return window.__dasCureAsked ?? [];");
       const calls = await gm("return window.__dasCureSpy?.calls ?? [];");

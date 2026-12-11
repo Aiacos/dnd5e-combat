@@ -96,8 +96,8 @@ export default {
     await pause(2000);
     const kept = await raw(guerrier, b);
     ctx.expect((await level()) === 2, `an effect carrying Exhaustion and a change: level 1 → 2 (${await level()})`);
-    ctx.expect(!!kept && !(kept.statuses ?? []).includes("exhaustion") && (kept.changes?.length === 1),
-      `that effect stays, without the condition, its change kept (${JSON.stringify(kept ? { statuses: kept.statuses, changes: kept.changes?.length } : null)})`);
+    ctx.expect(!!kept && !(kept.statuses ?? []).includes("exhaustion") && ((kept.system?.changes ?? kept.changes ?? []).length === 1),
+      `that effect stays, without the condition, its change kept (${JSON.stringify(kept ? { statuses: kept.statuses, changes: (kept.system?.changes ?? kept.changes ?? []).length } : null)})`);
     await setLevel(6);
     await pause(500);
     const c = await create({ name: "Test: exh C", statuses: ["exhaustion"] });
