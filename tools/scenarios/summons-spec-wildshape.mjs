@@ -8,7 +8,8 @@
  *  4. Wolf, then Brown Bear (Wild Shape again) while in it: the wolf actor is removed, the bear's return leads to Sylaene (SUM-114).
  *  5. Wolf, then damage beyond the druid's Hit Points: the form ends (SUM-111), no Unconscious condition is put on the form actor
  *     (SUM-119); what the druid is left with (Hit Points, Unconscious) is written to the log (spec T1, T2).
- * Restored: form left, Hit Points, temporary Hit Points, statuses, Wild Shape's uses, the hook watching conditions.
+ *  6. Wolf, in the Magicien's Moonbeam, its save failed: back to Sylaene (SUM-123).
+ * Fixed: NPC saves ("best"), Legendary Resistance ("never"). Restored: form left, Hit Points, temporary Hit Points, statuses, Wild Shape's uses, the hook watching conditions.
  */
 const MODULE_ID = "dnd5e-combat";
 const BEAR = "Compendium.dnd-monster-manual.actors.mmBrownBear00000";
@@ -23,7 +24,7 @@ return true;`;
 const UNWATCH = `if ( globalThis.__sumWatch ) Hooks.off("createActiveEffect", globalThis.__sumWatch); delete globalThis.__sumWatch; return true;`;
 
 export default {
-  name: "summons spec — Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, T1, T2)",
+  name: "summons spec — Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, 123, T1, T2)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -32,6 +33,7 @@ export default {
     const original = druid.actorId;
     const gm = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 })).result;
     const tokenData = async () => (await ctx.call("get-scene-object", { type: "Token", objectId: druid.id })).data;
+    const grid = await ctx.gridSize();
     const actorOf = id => ctx.call("get-actor", { actorId: id }).catch(() => null);
     const start = await actorOf(original);
     const hp0 = start.system.attributes.hp.value;
@@ -56,6 +58,10 @@ export default {
       await gm(`const a = game.actors.get(args.a); for ( const u of args.uses ) await a.items.get(u.id)?.update({ "system.uses.spent": u.spent }); return true;`,
         { a: original, uses: uses0 }).catch(() => {});
     });
+    for ( const [key, value] of [["npcSaveChoice", "best"], ["legendaryResistance", "never"]] ) {
+      const was = await ctx.engine("setting", { key, value });
+      ctx.restore(() => ctx.engine("setting", { key, value: was?.before ?? value }));
+    }
     const reset = async () => {
       await leave();
       for ( const s of ["unconscious", "incapacitated"] ) await ctx.removeStatusEffects(druid, s).catch(() => {});
@@ -141,6 +147,27 @@ export default {
         + `statuses ${JSON.stringify(await statuses(original))}, Unconscious put on Sylaene: ${marked.includes(original)}`);
     }
     await gm(UNWATCH);
+
+    // 6. SUM-123: in the wolf form, a failed save in the Magicien's Moonbeam — back to Sylaene. The form's Constitution saves get -40
+    // (a failure whatever the roll; the form actor goes away with the form).
+    await reset();
+    const mage = tokens.some(t => t.name === "Magicien") ? await ctx.token("Magicien") : null;
+    const w6 = mage ? await shape("wild-shape", WOLF) : null;
+    if ( mage && ctx.expect(!!w6?.actor, "Wolf again, the Magicien on the scene") ) {
+      await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplMoonbeam00");
+      ctx.restore(async () => {
+        await gm(`const ids = canvas.scene.regions.filter(r => /Moonbeam|Rayon de lune/i.test(r.name)).map(r => r.id);
+          await canvas.scene.deleteEmbeddedDocuments("Region", ids); const a = canvas.scene.tokens.get(args.id)?.actor;
+          if ( a?.concentration?.effects?.size ) await a.endConcentration(); return ids.length;`, { id: mage.id }).catch(() => {});
+      });
+      await ctx.call("update-actor", { actorId: w6.id, actorData: { "system.abilities.con.bonuses.save": "-40" } });
+      const at = await ctx.position(druid);
+      const used = await ctx.use({ tokenId: mage.id, identifier: "moonbeam", activityType: "save", consume: false,
+        area: { shape: "circle", x: at.x + (grid / 2), y: at.y + (grid / 2), radius: grid } });
+      if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+      ctx.expect(await back(), `SUM-123: the wolf fails its save in Moonbeam — back to Sylaene (${(await tokenData()).actorId === original ? "Sylaene" : "still the wolf"})`);
+    }
+
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

@@ -5,7 +5,8 @@
  *  1. Summon Beast (three forms): from the bar, the engine's window opens (witness); from the sheet, dnd5e's window and not the
  *     engine's (SUM-04); nothing to place — no window; the form already chosen, or the use confirmed — no window, and the chosen
  *     form is the one placed (SUM-05). The Magicien's player owners own his beast (SUM-20); the Zombi's beast gets no player owner (SUM-21).
- *  2. Animate Dead (a chosen count): from the sheet too, the engine's window opens (SUM-08); confirmed — no window (SUM-08).
+ *  2. Animate Dead (a chosen count): from the sheet too, the engine's window opens (SUM-08); confirmed — no window (SUM-08). Create
+ *     Undead from the bar: one form offered at level 6, three at level 8 (SUM-06).
  *  3. Elemental Weapon (several element profiles at its level): from the bar, the engine's profile window opens (SUM-13); from the
  *     sheet, dnd5e's window and not the engine's (SUM-14). Magic Weapon at level 2 (one profile): no profile window (SUM-14).
  *  4. Conjure Animals, Phantom Steed and Summon Undead from the bar: their creatures are placed on cast (SUM-15).
@@ -50,7 +51,7 @@ const OWNERS = `const a = canvas.scene.tokens.get(args.id)?.actor;
 return Object.entries(a?.ownership ?? {}).filter(([u, l]) => (l >= 3) && game.users.get(u) && !game.users.get(u).isGM).map(([u]) => game.users.get(u).name);`;
 
 export default {
-  name: "summons spec — the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 08, 13, 14, 15, 20, 21, 29, 30)",
+  name: "summons spec — the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 06, 08, 13, 14, 15, 20, 21, 29, 30)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -127,6 +128,23 @@ export default {
     const deadConfirmed = await use(dead, { consume: false, create: { summons: true }, "dnd5e-combat": { confirmed: true } }, square(3, 2));
     const deadConfirmedWin = await newWindows(500);
     ctx.expect(!deadConfirmedWin.engine.length && (deadConfirmed?.tokens?.length > 0), `SUM-08: confirmed — no window, the undead placed (${deadConfirmedWin.titles})`);
+
+    // 2b. SUM-06: Create Undead — the forms offered follow the cast level (one form at level 6, three at level 8).
+    const createUndead = await lend("phbsplCreateUnde");
+    const formsAt = async slot => {
+      await ctx.engine("castFromBar", { tokenId: mage.id, itemId: createUndead, slot, ...square(3, 3) });
+      let win = null;
+      for ( let i = 0; (i < 8) && !win; i++ ) {
+        const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 800, details: true }).catch(() => null);
+        win = (r?.windows ?? []).find(w => !windows0.has(w.id) && (w.buttons ?? []).some(b => b.action === "summon"));
+      }
+      const options = (win?.fields ?? []).find(f => f.name === "profile")?.options ?? [];
+      await newWindows(300);
+      return win ? options.length : null;
+    };
+    const at6 = await formsAt("spell6");
+    const at8 = await formsAt("spell8");
+    ctx.expect((at6 === 1) && (at8 === 3), `SUM-06: Create Undead offers 1 form at level 6, 3 at level 8 (${at6}, ${at8})`);
 
     // 3. Elemental Weapon, Magic Weapon.
     const elemental = await lend("phbsplElementalW");

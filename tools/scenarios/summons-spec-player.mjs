@@ -10,6 +10,7 @@
  *  3. Spiritual Weapon in combat: on the Zombi's turn, the player's 5 ft — refused (SUM-38, only on its caster's turn).
  *  4. Wild Shape asked by the player (the GM's query): a form Sylaene does not know — refused; a known one — granted, then the
  *     player's return — granted (SUM-117).
+ *  5. dnd5e's "Allow Summoning" off, the player uses Find Familiar: warned on their client, the usage card posted, the GM alerted (SUM-24).
  * Restored: combat, ownership, known forms, form left, statuses, positions, summoned tokens, lent items, the pause.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -42,7 +43,7 @@ for ( const t of created ?? [] ) {
 return { tokens: (created ?? []).map(t => ({ id: t.id, name: t.name })), owners };`;
 
 export default {
-  name: "summons spec — player side: lights' cluster, illusion's tether, weapon's turn, dismissal, form request (SUM-38, 44, 45, 52, 117)",
+  name: "summons spec — player side: lights' cluster, illusion's tether, weapon's turn, dismissal, form request (SUM-24, 38, 44, 45, 52, 117)",
   players: true,
 
   async run(ctx) {
@@ -195,6 +196,31 @@ export default {
           `the player's return, granted (${back})`);
       }
     }
+
+    // 5. SUM-24: dnd5e's "Allow Summoning" off, the player uses Find Familiar — a warning on the player's client, and the use goes on
+    // (a usage card): the engine blocks nothing.
+    const allow = await ctx.engine("foreignSetting", { namespace: "dnd5e", key: "allowSummoning", value: false });
+    ctx.restore(() => ctx.engine("foreignSetting", { namespace: "dnd5e", key: "allowSummoning", value: allow.before }));
+    const alerts = await ctx.engine("setting", { key: "gmAlerts", value: true });
+    ctx.restore(() => ctx.engine("setting", { key: "gmAlerts", value: alerts.before }));
+    const familiarSpell = await ctx.ensureItem(mage, PHB + "spells.Item.phbsplFindFamili");
+    const mark = await ctx.lastMessageId();
+    const told = await ctx.asPlayer(`
+      const warned = []; const orig = ui.notifications.warn.bind(ui.notifications);
+      ui.notifications.warn = (msg, ...rest) => { warned.push(String(msg)); return orig(msg, ...rest); };
+      try {
+        const activity = game.actors.get(args.a).items.get(args.item).system.activities.find(x => x.type === "summon");
+        await Promise.race([activity.use({ consume: false, create: { summons: true }, summons: { profile: activity.profiles[0]?._id },
+          "${MODULE_ID}": { confirmed: true, summonForm: true, autoReact: "none" } }, { configure: false }), new Promise(r => setTimeout(r, 10000))]);
+        await new Promise(r => setTimeout(r, 1500));
+      } finally { ui.notifications.warn = orig; }
+      return warned;`, { a: mage.actorId, item: familiarSpell });
+    await pause(1500);
+    const cards = await ctx.messagesSince(mark);
+    ctx.expect((told ?? []).length > 0, `SUM-24: the player is warned on their own client (${(told ?? []).join(" | ") || "no warning"})`);
+    ctx.expect(cards.some(m => m.type === "usage"), `SUM-24: nothing blocked — the spell's usage card is posted (${cards.map(m => m.type).join(", ") || "no card"})`);
+    ctx.expect(cards.some(m => m.flags?.[MODULE_ID]?.gmAlert), "SUM-24: the GM gets the alert card");
+
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

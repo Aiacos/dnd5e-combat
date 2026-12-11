@@ -7,8 +7,9 @@
  *     stays there and ends its turn — hit again (SUM-55, "ends its turn").
  *  3. Mordenkainen's Faithful Hound: the Zombi and the Bandit both within 5 ft, the Guerrier too, the Bandit 10 ft away first: at the
  *     start of the Magicien's turn the hound bites one enemy only, never the ally (SUM-59).
+ *  4. Find Familiar: the familiar dropped to 0 Hit Points — what happens is logged (a gap of the spec, not asserted).
  * Fixed: initiative, NPC saves ("best"), Legendary Resistance ("never"). Restored: combat, HP, statuses, positions, summoned tokens,
- * concentration, lent items.
+ * concentration, the familiar, lent items.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -35,6 +36,7 @@ export default {
       if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
       ctx.ownCombat = null;
       await endConcentration().catch(() => {});
+      await ctx.engine("familiar", { tokenId: mage.id, clear: true }).catch(() => {});
       await pause(1500);
       for ( const t of await ctx.liveTokens() ) if ( !tokens0.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
       for ( const t of [zombi, bandit, fighter] ) for ( const s of ["restrained", "prone", "frightened"] ) await ctx.call("set-status", { tokenId: t.id, statusId: s, active: false }).catch(() => {});
@@ -113,6 +115,19 @@ export default {
         ctx.expect(((await current()) === mage.id) && (hit.length === 1) && [zombi.id, bandit.id].includes(hit[0]),
           `SUM-59: at the start of the Magicien's turn, one enemy within 5 ft is bitten, not the ally (${JSON.stringify(bite)})`);
       }
+    }
+
+    // 4. Spec gap (Find Familiar at 0 HP): what happens today when a familiar drops to 0 Hit Points — logged, not asserted.
+    const familiar = await summon("phbsplFindFamili", m.x - (2 * grid), m.y);
+    if ( ctx.expect(!!familiar, `the familiar is placed (${familiar?.name ?? "nothing"})`) ) {
+      const blow = (await ctx.hp(familiar)) + 10;
+      await ctx.engine("hurt", { tokenId: familiar.id, amount: blow, type: "force" });
+      await pause(4000);
+      const still = (await ctx.liveTokens()).find(t => t.id === familiar.id);
+      const facts = still ? await gm(`const t = canvas.scene.tokens.get(args.id); return { hp: t.actor?.system.attributes.hp.value ?? null,
+        statuses: Array.from(t.actor?.statuses ?? []), inCombat: !!game.combat?.combatants.find(c => c.tokenId === t.id),
+        pocket: canvas.scene.tokens.get(args.mage)?.actor?.getFlag("dnd5e-combat", "familiar") ?? null };`, { id: familiar.id, mage: mage.id }) : null;
+      ctx.log(`Find Familiar at 0 HP today: ${still ? `the token stays — ${JSON.stringify(facts)}` : "the token is gone"}`);
     }
 
     const errors = await ctx.clientErrors();

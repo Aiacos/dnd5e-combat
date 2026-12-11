@@ -4,7 +4,8 @@
  * Magicien 15, Zombi 10, Guerrier 5.
  *  Round 1, Clerc: the weapon is cast next to the Zombi — its free command is a use, not a move (SUM-42); the attack costs nothing;
  *    a move afterwards needs a new command (SUM-38, SUM-42). The weapon neither provokes nor threatens an Opportunity Attack, the
- *    Guerrier does (SUM-49); it gives no cover, the Guerrier does (SUM-50).
+ *    Guerrier does (SUM-49); it gives no cover, the Guerrier does; it does not flank the Zombi with the Guerrier, the Magicien
+ *    does (SUM-50; flanking fixed to "advantage").
  *  Round 1, Magicien: Bigby's Hand moves and strikes on its cast for free (SUM-42).
  *  Round 2, Magicien: the hand's unused command of round 1 does not count — moving it pays the Bonus Action (SUM-41, SUM-38).
  *  Round 2, Clerc: a move of 10 ft pays the Bonus Action once; a second move in the same command is free; a move past 20 ft stops at
@@ -167,6 +168,31 @@ export default {
     await ctx.call("move-token", { tokenId: fighter.id, x: homes.get(fighter.id).pos.x, y: homes.get(fighter.id).pos.y, elevation: 0 });
     await ctx.call("move-token", { tokenId: weapon.id, x: w0.x, y: w0.y, elevation: 0 });
     await pause(1200);
+
+    // SUM-50 (flanking, house rule "advantage"): the Guerrier west of the Zombi, the weapon east of it — no flanking; the Magicien there
+    // instead — flanking.
+    const sword = ((await ctx.call("get-actor", { actorId: fighter.actorId })).items ?? []).find(i => (i.type === "weapon")
+      && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value !== "ranged"))
+      && !i.flags?.["dnd5e-combat"]?.basicAction);
+    if ( ctx.expect(!!sword, "the Guerrier has a melee weapon") ) {
+      for ( const [key, value] of [["flanking", "advantage"], ["flankingSide", "all"], ["flankingConga", false]] ) {
+        const was = await ctx.engine("setting", { key, value });
+        ctx.restore(() => ctx.engine("setting", { key, value: was?.before ?? value }));
+      }
+      const flanked = async () => (await ctx.engine("attackReasons", { attackerId: fighter.id, targetId: zombi.id, itemId: sword._id })).advantage.includes("situation.flanking");
+      const m0 = homes.get(mage.id).pos;
+      await ctx.call("move-token", { tokenId: fighter.id, x: z.x - grid, y: z.y, elevation: 0 });
+      await ctx.call("move-token", { tokenId: weapon.id, x: z.x + grid, y: z.y, elevation: 0 });
+      await pause(1500);
+      ctx.expect(!(await flanked()), "SUM-50: the weapon on the other side of the Zombi does not flank it with the Guerrier");
+      await ctx.call("move-token", { tokenId: weapon.id, x: w0.x, y: w0.y, elevation: 0 });
+      await ctx.call("move-token", { tokenId: mage.id, x: z.x + grid, y: z.y, elevation: 0 });
+      await pause(1500);
+      ctx.expect(await flanked(), "SUM-50 witness: the Magicien in the same place flanks it");
+      await ctx.call("move-token", { tokenId: mage.id, x: m0.x, y: m0.y, elevation: 0 });
+      await ctx.call("move-token", { tokenId: fighter.id, x: homes.get(fighter.id).pos.x, y: homes.get(fighter.id).pos.y, elevation: 0 });
+      await pause(1200);
+    }
 
     // SUM-33: the weapon is in the combat right after the Clerc, and one next turn goes past it to the Magicien.
     const weaponEntry = (await state()).combatants?.find(x => x.tokenId === weapon.id);

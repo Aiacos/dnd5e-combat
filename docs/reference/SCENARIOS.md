@@ -600,12 +600,12 @@ la sélection sans rien jouer.
 | `summons-spec-ends` |  |  | ends of a summon: joining the combat, replaced steed, at 0 HP, hurt, own duration, distance, concentration (SUM-27, 83, 88, 89, 91, 92, 94) |
 | `summons-spec-lights` |  |  | Dancing Lights and Invoke Duplicity: shared command, range, image, cast from, distance, ends (SUM-44…47, 52) |
 | `summons-spec-pilot` |  |  | piloted objects: command cost, one move and one use, distance, no opportunity attack, end (SUM-38…52) |
-| `summons-spec-player` |  |  | player side: lights' cluster, illusion's tether, weapon's turn, dismissal, form request (SUM-38, 44, 45, 52, 117) |
+| `summons-spec-player` |  |  | player side: lights' cluster, illusion's tether, weapon's turn, dismissal, form request (SUM-24, 38, 44, 45, 52, 117) |
 | `summons-spec-pulses-2` |  |  | more pulses: Guardian of Faith on entering, the pack on entering and on ending a turn, the hound's one bite (SUM-55, 57, 59) |
-| `summons-spec-pulses` |  |  | pulses: who is hit, once per turn, end of any turn, the elemental's enemies; a new familiar empties the pocket (SUM-53, 56, 60, 61, 68) |
+| `summons-spec-pulses` |  |  | pulses: who is hit, once per turn, end of any turn, the elemental's enemies; a new familiar empties the pocket (SUM-53, 56, 60, 61, 65, 68) |
 | `summons-spec-sources` |  |  | where a summoned creature is taken from: Monster Manual first, broken links repaired by id (SUM-11, SUM-12) |
-| `summons-spec-wildshape` |  |  | Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, T1, T2) |
-| `summons-spec-windows` |  |  | the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 08, 13, 14, 15, 20, 21, 29, 30) |
+| `summons-spec-wildshape` |  |  | Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, 123, T1, T2) |
+| `summons-spec-windows` |  |  | the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 06, 08, 13, 14, 15, 20, 21, 29, 30) |
 | `taille` |  | §16.26 | Taille |
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
@@ -674,4 +674,5 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
+| `probe-player-weapon-move` |  |  | a player's in-combat move of Spiritual Weapon: what the move gate got and answered, compared with a summon, the GM and a character |
 | `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the point aimed at |

@@ -76,6 +76,12 @@ export default {
       ctx.expect(invisible, "le Lanceur est Invisible");
       const doubleStatuses = (await ctx.engine("stats", { tokenId: double.id }).catch(() => null))?.statuses ?? [];
       ctx.expect(!doubleStatuses.includes("invisible"), `le double ne l'est pas (${doubleStatuses.join(", ") || "aucun état"})`);
+      // SUM-19: the Invisible condition ends with the caster's concentration.
+      const concentrating = (await ctx.call("run-script", { code: `const a = canvas.scene.tokens.get(args.id)?.actor;
+        const n = a?.concentration?.effects?.size ?? 0; if ( n ) await a.endConcentration(); return n;`, args: { id: caster.id } }))?.result ?? 0;
+      let still = true;
+      for ( let n = 0; (n < 20) && still; n++ ) { await pause(500); still = (await statuses(caster)).includes("invisible"); }
+      ctx.expect((concentrating > 0) && !still, `SUM-19: the caster's concentration ends — no longer Invisible (concentration ${concentrating}, ${still ? "still Invisible" : "visible"})`);
     });
 
     await part("Main de l'ultime miséricorde", async () => {

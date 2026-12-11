@@ -11,7 +11,8 @@
  *  4. Find Familiar in combat, the Magicien's turn: the familiar joins the combat with its own Initiative (SUM-29, SUM-62); Blinded and
  *     hurt, it goes to its pocket — token and combat entry removed (SUM-64); recalled on his next turn next to him — same Hit Points,
  *     still Blinded, back in the combat with its own Initiative (SUM-67).
- *  5. Out of combat: a familiar sent to its pocket, then a new familiar summoned — the pocket is empty (SUM-68).
+ *  5. Out of combat: a familiar carrying a pebble sent to its pocket — the pebble, not its natural weapons, handed to be dropped (the
+ *     `dnd5e-combat.dropItems` hook; SUM-65); then a new familiar summoned — the pocket is empty (SUM-68).
  * Fixed: initiative, NPC saves ("best"), Legendary Resistance ("never"). Restored: combat, HP, statuses, hidden, positions, summoned
  * tokens, the familiar's pocket, effects, concentration.
  */
@@ -20,7 +21,7 @@ const STIRGE = "Actor.mmStirge00000000";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "summons spec — pulses: who is hit, once per turn, end of any turn, the elemental's enemies; a new familiar empties the pocket (SUM-53, 56, 60, 61, 68)",
+  name: "summons spec — pulses: who is hit, once per turn, end of any turn, the elemental's enemies; a new familiar empties the pocket (SUM-53, 56, 60, 61, 65, 68)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -179,8 +180,18 @@ export default {
     // 5. SUM-68: a new familiar empties the old one's pocket.
     const fam = await summon(familiarSpell, m.x + (2 * grid), m.y, STIRGE);
     if ( ctx.expect(!!fam, `a familiar (${fam?.name ?? "nothing"})`) ) {
+      // SUM-65: it carries a pebble (an object): on pocketing, the engine hands the pebble — not its natural weapons — to be dropped.
+      await gm(`await canvas.scene.tokens.get(args.id).actor.createEmbeddedDocuments("Item", [{ name: "Spec pebble", type: "loot" }]);
+        globalThis.__sumDropped = null; if ( globalThis.__sumDrop ) Hooks.off("dnd5e-combat.dropItems", globalThis.__sumDrop);
+        globalThis.__sumDrop = Hooks.on("dnd5e-combat.dropItems", (takers, { items }) => { globalThis.__sumDropped = items.map(i => i.name); });
+        return true;`, { id: fam.id });
+      ctx.restore(() => gm(`if ( globalThis.__sumDrop ) Hooks.off("dnd5e-combat.dropItems", globalThis.__sumDrop); delete globalThis.__sumDrop; return true;`).catch(() => {}));
+      const natural = await gm(`return canvas.scene.tokens.get(args.id).actor.items.filter(i => i.type === "weapon").map(i => i.name);`, { id: fam.id });
       await ctx.engine("familiarPocket", { tokenId: fam.id });
       await pause(2000);
+      const dropped = await gm("return globalThis.__sumDropped;");
+      ctx.expect(JSON.stringify(dropped) === JSON.stringify(["Spec pebble"]),
+        `SUM-65: on pocketing, the pebble is handed to be dropped, not its natural weapons (${JSON.stringify(dropped)}; weapons ${natural.join(", ")})`);
       const pocketed = (await ctx.engine("familiar", { tokenId: mage.id })).pocket;
       ctx.expect(!!pocketed, `the familiar is in its pocket (${pocketed?.name ?? "empty"})`);
       const other = await summon(familiarSpell, m.x + (2 * grid), m.y + grid, STIRGE);
