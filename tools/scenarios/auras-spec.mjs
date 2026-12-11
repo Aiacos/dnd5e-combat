@@ -106,10 +106,10 @@ export default {
     }
 
     // 3. AOE-136: hidden tokens, another plane.
-    // The Guerrier hidden while it holds a copy: today it keeps it (the refresh leaves hidden tokens out). A fact, logged only.
+    // Accepted limit L7: the Guerrier hidden while it holds a copy keeps it (the refresh leaves hidden tokens out).
     await hide(fighter, true);
     await pause(2500);
-    ctx.log(`fact: the Guerrier hidden while in the aura ${(await resistsAcid()) ? "keeps" : "loses"} its copy`);
+    ctx.expect(await resistsAcid(), "the Guerrier hidden while in the aura keeps its copy until shown (limit L7)");
     // The Guerrier out of reach, hidden, then brought back into the aura: it does not receive it.
     await hide(fighter, false);
     await ctx.call("move-token", { tokenId: fighter.id, x: home.x + (8 * g), y: home.y, elevation: z });
