@@ -8,10 +8,11 @@
  *  2. Animate Dead (a chosen count): from the sheet too, the engine's window opens (SUM-08); confirmed — no window (SUM-08). Create
  *     Undead from the bar: one form offered at level 6, three at level 8 (SUM-06).
  *  3. Elemental Weapon (several element profiles at its level): from the bar, the engine's profile window opens (SUM-13); from the
- *     sheet, dnd5e's window and not the engine's (SUM-14). Magic Weapon at level 2 (one profile): no profile window (SUM-14).
+ *     sheet, dnd5e's window and not the engine's (SUM-14); its profile already chosen — none (SUM-14); Sylaene's Wild Shape from the bar —
+ *     not the engine's profile window (SUM-14). Magic Weapon at level 2 (one profile): no profile window (SUM-14).
  *  4. Conjure Animals, Phantom Steed and Summon Undead from the bar: their creatures are placed on cast (SUM-15).
  *  5. In combat: Mage Hand and Arcane Eye placed — not in the combat, a Summon Beast placed — in it (SUM-30); Animate Dead's zombie
- *     joins with its own Initiative (SUM-29).
+ *     joins with its own Initiative (SUM-29). The combat launch window's list offers neither object (SUM-31).
  * Restored: combat, windows, summoned tokens and their world actors, lent items.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -51,7 +52,7 @@ const OWNERS = `const a = canvas.scene.tokens.get(args.id)?.actor;
 return Object.entries(a?.ownership ?? {}).filter(([u, l]) => (l >= 3) && game.users.get(u) && !game.users.get(u).isGM).map(([u]) => game.users.get(u).name);`;
 
 export default {
-  name: "summons spec — the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 06, 08, 13, 14, 15, 20, 21, 29, 30)",
+  name: "summons spec — the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 06, 08, 13, 14, 15, 20, 21, 29, 30, 31)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -160,6 +161,20 @@ export default {
     await ctx.engine("castFromBar", { tokenId: mage.id, itemId: elemental, type: "enchant", sheet: true, ...square(1, 3) });
     const enchantSheet = await newWindows();
     ctx.expect(!enchantSheet.engine.length && (enchantSheet.others.length > 0), `SUM-14: from the sheet, dnd5e's window and not the engine's (${enchantSheet.titles})`);
+    const elementalProfile = (await gm(`return canvas.scene.tokens.get(args.c).actor.items.get(args.i).system.activities.find(a => a.type === "enchant")?.profiles?.[1]?._id ?? null;`,
+      { c: mage.id, i: elemental }));
+    await use(elemental, { consume: false, enchantmentProfile: elementalProfile, "dnd5e-combat": { summonForm: true } }, square(1, 3), "enchant");
+    const chosenProfile = await newWindows(500);
+    ctx.expect(!chosenProfile.engine.length, `SUM-14: the profile already chosen — no profile window (${chosenProfile.titles})`);
+    if ( tokens.some(t => t.name === "Sylaene") ) {
+      const druid = await ctx.token("Sylaene");
+      const wild = await gm(`return canvas.scene.tokens.get(args.id).actor.items.find(i => i.system.identifier === "wild-shape")?.id ?? null;`, { id: druid.id });
+      if ( wild ) {
+        await ctx.engine("castFromBar", { tokenId: druid.id, itemId: wild, type: "transform", ...square(1, 3) });
+        const shape = await newWindows();
+        ctx.expect(!shape.engine.length, `SUM-14: Wild Shape from the bar — not the engine's profile window (${shape.titles}; its own known-forms window: ${shape.others.some(w => (w.buttons ?? []).some(b => b.action === "pick"))})`);
+      }
+    }
     const magic = await lend("phbsplMagicWeapo");
     await ctx.engine("castFromBar", { tokenId: mage.id, itemId: magic, type: "enchant", ...square(1, 3) });
     const single = await newWindows();
@@ -194,6 +209,10 @@ export default {
     ctx.expect((objects.length === 2) && !(await inCombat(objects.map(t => t.id))).length,
       `SUM-30: Mage Hand and Arcane Eye placed in a started combat stay out of it (${objects.map(t => t.name).join(", ")})`);
     ctx.expect(!!beastToken && (await inCombat([beastToken.id])).length === 1, `SUM-30 witness: the beast placed then joins it (${beastToken?.name ?? "nothing"})`);
+    // SUM-31: the combat launch window's list (`api.combatLaunch.candidates`) offers neither object.
+    const offered = (await gm(`return Object.values(game.modules.get("dnd5e-combat").api.combatLaunch.candidates()).flat().map(e => e.id);`)) ?? [];
+    ctx.expect(objects.length && objects.every(t => !offered.includes(t.id)),
+      `SUM-31: the combat launch window does not offer Mage Hand or Arcane Eye (${offered.length} offered; the beast ${offered.includes(beastToken?.id) ? "offered" : "not offered"})`);
     const zombie = await use(dead, { consume: false, create: { summons: true }, summons: { profile: undefined }, "dnd5e-combat": { confirmed: true } }, square(2, -3));
     await pause(2000);
     const [entry] = await inCombat(zombie?.tokens ?? []);
