@@ -226,6 +226,10 @@ export function validateTrigger(declaration, at, facts, errors) {
     if ( !ok ) errors.push(`${at}.ask: true or { uses?: activity id (16 characters) or a list of them }`);
     if ( (d.on.length !== 1) || (d.on[0] !== "preDamageRoll") ) errors.push(`${at}.ask: preDamageRoll as the only moment`);
   }
+  // Core#358 (DAM-11): `oneTarget` — a bonus part for one target only of the roll.
+  if ( ("oneTarget" in declaration) && ((declaration.oneTarget !== true) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
+    errors.push(`${at}.oneTarget: true, with preDamageRoll as the only moment`);
+  }
   // §129 : `free` — une fenêtre de réaction qui ne coûte pas la Réaction (Chanceux : un point de chance), proposée même si elle est prise.
   if ( ("free" in declaration) && (declaration.free !== true) ) errors.push(`${at}.free: true or absent`);
   // §334 : `defends` — une déclaration `preAttackRoll` de l'item de la cible (Déplacement).

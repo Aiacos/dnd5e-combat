@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { open, advance, damageFor, pickOneTarget } from "../module/scripts/core/engine/action.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 const T = (n, extra={}) => ({ token: `T${n}`, actor: `A${n}`, name: `Target ${n}`, ac: 12, ...extra });
@@ -42,5 +43,18 @@ describe("pickOneTarget: which target a one-target part goes to", () => {
   });
   it("nobody offered: nobody", () => {
     expect(pickOneTarget("T1", [])).toBe(null);
+  });
+});
+
+describe("Core#358 (DAM-11): the oneTarget key of a trigger", () => {
+  const part = [{ type: "damage", formula: "@prof", damageType: "radiant" }];
+  it("is accepted as true on a preDamageRoll bonus", () => {
+    expect(validateEntry({ triggers: [{ on: "preDamageRoll", ask: true, oneTarget: true, do: part }] })).toEqual([]);
+  });
+  it("is refused with another value or on another moment", () => {
+    expect(validateEntry({ triggers: [{ on: "preDamageRoll", oneTarget: "yes", do: part }] }))
+      .toEqual(["triggers[0].oneTarget: true, with preDamageRoll as the only moment"]);
+    expect(validateEntry({ triggers: [{ on: "hit", oneTarget: true, do: [{ type: "status", status: "prone" }] }] }))
+      .toEqual(["triggers[0].oneTarget: true, with preDamageRoll as the only moment"]);
   });
 });

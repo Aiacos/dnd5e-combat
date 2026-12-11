@@ -9,6 +9,8 @@
  *     triggers?: [{ on, if?, do, via? }]        déclarations du registre (core/engine/triggers.mjs) ; `via: "effect"` :
  *                                               portée par les effets que l'item pose (sauvegarde répétée) ; #291 (§569):
  *                                               `oncePerCast: true` on a `preDamageRoll` bonus — one damage roll per cast ;
+ *                                               Core#358 (DAM-11): `oneTarget: true` on a `preDamageRoll` bonus (with `ask`) — the part
+ *                                               goes to one target only, picked in the window, else the first that justifies it ;
  *                                               Arcana lot 9 (6b, core/summons/summon-source.mjs): `reactor: "familiar" | "summon"`
  *                                               (+ `summonedBy?: <item identifier(s)>`) — a creature the item's actor summoned
  *                                               reacts with the item's "use" activity (its Reaction spent, the item's actor
