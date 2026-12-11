@@ -1,6 +1,7 @@
 {
   "locked": [
-    "REACTIONS.md"
+    "REACTIONS.md",
+    "TURN.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
