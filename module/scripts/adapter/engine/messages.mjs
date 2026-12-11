@@ -514,8 +514,9 @@ export async function applyDamageToToken(tokenUuid, raw, originMessage, { multip
  * rendu dans la forme des dégâts sérialisés (un par type). null si le message manque.
  */
 export async function maximizedHealing(damageMessage, { critical=false }={}) {
-  // #269 (§545): the critical dice rolled apart count only for a Critical Hit target.
-  const rolls = (damageMessage?.rolls ?? []).filter(r => critical || !isCriticalExtra(r));
+  // #269 (§545): the critical dice rolled apart count only for a Critical Hit target. Core#358 (DAM-11): a part for one target only is
+  // left out of the maximum, so it never reaches the other targets (limit: the chosen target, maximised, loses it too).
+  const rolls = (damageMessage?.rolls ?? []).filter(r => (critical || !isCriticalExtra(r)) && !oneTargetOf(r));
   if ( !rolls.length ) return null;
   const out = [];
   for ( const roll of rolls ) {

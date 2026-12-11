@@ -352,7 +352,10 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=n
   // Core#358 (DAM-11): a part for one target only is offered when one target justifies it, for those targets only.
   const all = [...new Map(holding.flat().map(d => [bonusKeyOf(d), d])).values()];
   for ( const d of all ) {
-    const holders = targets.filter((t, i) => holding[i].some(o => bonusKeyOf(o) === bonusKeyOf(d)));
+    // The caster in its own area is never the one target: the roll leaves the origin out (runtime/engine/triggers.mjs).
+    const self = sourceToken?.document ?? sourceToken;
+    const holders = targets.filter((t, i) => holding[i].some(o => bonusKeyOf(o) === bonusKeyOf(d))
+      && ((d.oneTarget !== true) || !self || (t.uuid !== self.uuid)));
     if ( (d.oneTarget === true) ? !holders.length : (holders.length < targets.length) ) continue;
     if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
     // Core#358 (DAM-05): a once-per-cast part the cast already used (`cast`: its first usage message) is not offered again.
