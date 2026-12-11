@@ -612,6 +612,8 @@ la sélection sans rien jouer.
 | `variantes-attaque` |  | §18.8 | charge, En sang, avantage |
 | `verrou-forme-porte` |  | §488 | tentative punie et refusée, Régénération suspendue (§488, brique B09) |
 | `vision-coeur-couleur` |  |  | issue #318: Truesight shorter than Darkvision keeps its disc in colour (GM and player) |
+| `vision-lumiere-regles` |  | §16.48 §184 | twilight, Adjust darkness regions, a token without its own vision, the scene padding (Vision spec) |
+| `vision-refus-forces` | Arène des refus | §62 §15.2 §408 | Hide while seen, a Hidden target, two reasons in one window: refused, then forced (Vision spec) |
 | `vision-tenebres` |  | §62 | Ténèbres, Vision du diable, vision dans le noir, vision véritable, vision aveugle (Arène de la vision) |
 | `vision-zones` |  |  | brume, Silence, murs (vue, son), vibrations et vol (Arène de la vision) |
 | `vision` |  |  | non vu, invisible, aveuglé |
