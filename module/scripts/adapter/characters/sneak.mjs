@@ -183,9 +183,9 @@ export async function armSneak(actor, armed=true) {
  * §223 : sur le client de l'auteur, avant ses dégâts, une seule fenêtre pour ce qui se décide « au toucher » :
  *  - l'Attaque sournoise elle-même, en mode « ask » (case cochée d'avance), sauf si l'auteur l'a réservée par l'activité de l'item ;
  *  - les Frappes rusées qu'il peut payer (elles retirent des dés à l'Attaque sournoise ; sans elle, ignorées) ;
- *  - les dégâts bonus au choix (`ask` : Frappe effroyable), décochés d'avance ;
+ *  - the optional bonus damage (`ask`): ticked in advance when it spends no use (Divine Strike), unticked when it does (Dread Ambusher);
  *  - §516 : la Sauvagerie martiale (`savage`, adapter/characters/savage.mjs), cochée d'avance.
- * Sans réponse dans le délai : ce que la fenêtre propose par défaut (l'Attaque sournoise et la Sauvagerie martiale, rien d'autre). Sans
+ * Without an answer in time: what the window ticks in advance (Sneak Attack, Savage Attacker, the bonuses that spend no use). Sans
  * rien à demander, pas de fenêtre.
  * @param {Actor} actor
  * @param {TokenDocument} target
@@ -199,7 +199,9 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
   const eligible = !!sneak && !sneak.issue;
   const ask = eligible && (sneakMode() === "ask") && !sneakArmed(actor);
   const options = eligible ? affordableStrikes(strikeOptionsOf(actor, target), sneak.dice.number) : [];
-  const fallback = { sneak: eligible ? true : null, strikes: [], bonuses: [], savage: savage ? true : null };
+  // Core#358: an optional bonus that spends no use is ticked in advance, and used when the timer runs out; one that spends a use is not.
+  const ticked = bonuses.filter(b => !b.uses).map(b => b.key);
+  const fallback = { sneak: eligible ? true : null, strikes: [], bonuses: ticked, savage: savage ? true : null };
   if ( !ask && !options.length && !bonuses.length && !savage ) return fallback;
   const t = (key, data={}) => game.i18n.format(`DND5ECOMBAT.Sournoise.${key}`, data);
   // Une ligne par case : la case, le libellé, puis les dés à droite (sans `.form-group`, qui empilait le libellé mot à mot).
@@ -218,7 +220,8 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
   if ( bonuses.length ) {
     const type = d => (d ? game.i18n.localize(CONFIG.DND5E.damageTypes[d]?.label ?? d) : "");
     parts.push(`<p>${t("QuestionBonus", { name: target.name })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
-      [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", ")))));
+      [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", "),
+      ticked.includes(b.key)))));
   }
   const checked = (dialog, button, name) => !!(dialog.element ?? button.form)?.querySelector(`input[name="${name}"]`)?.checked;
   const picked = await timedWait({

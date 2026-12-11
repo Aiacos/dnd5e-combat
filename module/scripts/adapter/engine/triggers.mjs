@@ -324,6 +324,8 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
     if ( !targetToken?.actor ) continue;
     const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
     for ( const d of select(declarations, "preDamageRoll", facts) ) {
+      // Core#358: a once-per-turn part already spent this turn is not rolled again (runtime/engine/triggers.mjs): no type to ask.
+      if ( (d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d)) ) continue;
       const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
       if ( (types.length > 1) && !out.has(bonusKeyOf(d)) ) out.set(bonusKeyOf(d), { key: bonusKeyOf(d), name: d.name, types, ask: !!d.ask });
     }
