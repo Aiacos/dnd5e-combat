@@ -3,7 +3,8 @@
     "REACTIONS.md",
     "TURN.md",
     "DAMAGE.md",
-    "MOVEMENT.md"
+    "MOVEMENT.md",
+    "ATTACK.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
@@ -32,6 +33,9 @@
       "MOV-50": { "kind": "partial", "reason": "the game case is not proved: on the bench the friendly, Tiny and Huge creature were not crossed, cause not found" },
       "MOV-96": { "kind": "partial", "reason": "proved by reading the guard source only; not played in game (the climbing creature fell off the wall on the bench)" },
       "MOV-114": { "kind": "engine differs", "issue": 399, "reason": "the GM is not told when no unoccupied space is in reach" }
+    },
+    "ATTACK.md": {
+      "ATK-17": { "kind": "engine differs", "issue": 400, "reason": "the long-range notice is shown twice for one attack (use, then roll)" }
     }
   }
 }
