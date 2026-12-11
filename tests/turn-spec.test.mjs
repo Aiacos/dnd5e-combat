@@ -1,10 +1,12 @@
 /**
  * Turn spec (prive/specs/TURN.md): proofs of the sentences that had none, each with its opposite case. The budget rules live in
  * core/turn/turn.mjs; what an actor gives them (attacks per Attack action, a slot spell, an effect that takes the actions away, the
- * base actions it is given) is read by adapter/turn/*.mjs, loaded here with synthetic actors and the shipped content.
+ * base actions it is given) is read by adapter/turn/*.mjs, loaded here with synthetic actors and the shipped content; the automation
+ * levels are read from core/engine/levels.mjs.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { freshBudget, checkUse, spendUse } from "../module/scripts/core/turn/turn.mjs";
+import { freshBudget, checkUse, spendUse, basicAction } from "../module/scripts/core/turn/turn.mjs";
+import { atLeast, featureLevel } from "../module/scripts/core/engine/levels.mjs";
 
 let attacksPerAction, requestFor, readBudget, isUtilize, missingBasicActions, BASIC_ACTIONS;
 const docs = new Map();
@@ -171,5 +173,40 @@ describe("TRN-82 — Utilize and Magic have no base item", () => {
     const spell = use("spell", { level: 1, method: "spell" });
     spell.activation = { type: "bonus" };
     expect(requestFor(spell)).toMatchObject({ cost: "bonus", utilize: false, usesSpellSlot: true });
+  });
+});
+
+describe("TRN-76 — a base action confirmed with no Action left still sets its state", () => {
+  it("Dash, Disengage and Dodge with the Action already spent: the state is set, the Action stays at zero", () => {
+    const spent = { ...freshBudget(), action: 0 };
+    expect(basicAction(spent, "dash")).toMatchObject({ action: 0, dashed: true });
+    expect(basicAction(spent, "disengage")).toMatchObject({ action: 0, disengaged: true });
+    expect(basicAction(spent, "dodge")).toMatchObject({ action: 0, dodging: true });
+  });
+  it("opposite: with the Action free, it is spent", () => {
+    expect(basicAction(freshBudget(), "disengage")).toMatchObject({ action: 0, disengaged: true });
+  });
+});
+
+describe("TRN-131 to TRN-133 — what each automation level keeps", () => {
+  const at = names => names.map(featureLevel);
+  it("Essentials: turn budget, base actions, combat launch, skipping defeated NPCs, combat events and outcome, forcing", () => {
+    const names = ["registerTurn", "registerBasics", "registerCombatLaunch", "registerSkipDefeated", "registerCombatEvents",
+      "registerCombatOutcome", "registerForced"];
+    expect(at(names)).toEqual(names.map(() => "essentials"));
+  });
+  it("Assisted: resolution, Ready, Improvised weapon, Help, Hide, Search, reactions, conditions, grappling", () => {
+    const names = ["registerEngine", "registerReady", "registerImprovised", "registerHelp", "registerHide", "registerSearch",
+      "registerReactions", "registerConditions", "registerGrapple"];
+    expect(at(names)).toEqual(names.map(() => "assisted"));
+  });
+  it("Full: Time Stop's turns in a row, Fighter and Monk features, rules read from items", () => {
+    const names = ["registerExtraTurns", "registerFighter", "registerMonk", "registerFeats", "registerGates"];
+    expect(at(names)).toEqual(names.map(() => "full"));
+  });
+  it("opposite: a level below does not reach them", () => {
+    expect(atLeast("essentials", featureLevel("registerReady"))).toBe(false);
+    expect(atLeast("assisted", featureLevel("registerExtraTurns"))).toBe(false);
+    expect(atLeast("essentials", featureLevel("registerTurn"))).toBe(true);
   });
 });
