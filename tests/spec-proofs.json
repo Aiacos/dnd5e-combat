@@ -6,7 +6,8 @@
     "MOVEMENT.md",
     "ATTACK.md",
     "VISION.md",
-    "SPELLS.md"
+    "SPELLS.md",
+    "AREAS.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
@@ -48,6 +49,31 @@
       "SPL-70": { "kind": "partial", "reason": "the roll on the player own client is player side, not played" },
       "SPL-82": { "kind": "partial", "reason": "the player 40-second roll window is player side, not played" },
       "SPL-131": { "kind": "partial", "reason": "the own initiative roll of a summoned creature is not checked by value" }
+    },
+    "AREAS.md": {
+      "AOE-01": { "kind": "partial", "reason": "dnd5e's own drawing of an area needs a real mouse" },
+      "AOE-04": { "kind": "partial", "reason": "sentence to correct: a circle placed through dnd5e is a true circle, not drawn on the grid" },
+      "AOE-17": { "kind": "partial", "reason": "Escape played; right-click is the core's own placement skip, not played" },
+      "AOE-18": { "kind": "partial", "reason": "the owner check is read in the code; a non-owner's client is not played" },
+      "AOE-20": { "kind": "partial", "reason": "the placement preview is local; a second client is not played" },
+      "AOE-21": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-30": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-31": { "kind": "partial", "reason": "the window and the Surface paths are not played" },
+      "AOE-33": { "kind": "partial", "reason": "giving up reopens dnd5e's placement, which needs a real mouse" },
+      "AOE-40": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-41": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-42": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-43": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-44": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-45": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-46": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-47": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-51": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-52": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-70": { "kind": "partial", "reason": "the player side is checked by hand only" },
+      "AOE-101": { "kind": "partial", "reason": "needs a real mouse; sentence to correct since the forceable window of §411" },
+      "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, as VIS-10" },
+      "AOE-136": { "kind": "partial", "reason": "sentence to correct: a token hidden while it holds a copy keeps it" }
     }
   }
 }
