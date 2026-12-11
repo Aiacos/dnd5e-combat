@@ -7,7 +7,6 @@
  *  2. Opposite, "Window": the same window on the player's client offers "Use anyway"; given up, nothing goes.
  * The GM side of both modes is `deroulement-refus`. The setting is put back.
  */
-const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
