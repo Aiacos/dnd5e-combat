@@ -52,7 +52,6 @@
     },
     "AREAS.md": {
       "AOE-01": { "kind": "partial", "reason": "dnd5e's own drawing of an area needs a real mouse" },
-      "AOE-04": { "kind": "partial", "reason": "sentence to correct: a circle placed through dnd5e is a true circle, not drawn on the grid" },
       "AOE-17": { "kind": "partial", "reason": "Escape played; right-click is the core's own placement skip, not played" },
       "AOE-18": { "kind": "partial", "reason": "the owner check is read in the code; a non-owner's client is not played" },
       "AOE-20": { "kind": "partial", "reason": "the placement preview is local; a second client is not played" },
@@ -71,9 +70,8 @@
       "AOE-51": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
       "AOE-52": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
       "AOE-70": { "kind": "partial", "reason": "the player side is checked by hand only" },
-      "AOE-101": { "kind": "partial", "reason": "needs a real mouse; sentence to correct since the forceable window of §411" },
-      "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" },
-      "AOE-136": { "kind": "partial", "reason": "sentence to correct: a token hidden while it holds a copy keeps it" }
+      "AOE-101": { "kind": "partial", "reason": "the snapping to the grid and the red colour need a real mouse, not played" },
+      "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     }
   }
 }
