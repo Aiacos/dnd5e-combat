@@ -9,7 +9,8 @@
     "SPELLS.md",
     "AREAS.md",
     "EFFECTS.md",
-    "ROLLS.md"
+    "ROLLS.md",
+    "SUMMONS.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
@@ -107,6 +108,51 @@
       "ROL-150": { "kind": "partial", "reason": "not concerned: dnd5e's own window; Help and Guidance played, Bardic Inspiration not" },
       "ROL-162": { "kind": "partial", "reason": "the 30 s silence on a player's client is not played" },
       "ROL-167": { "kind": "partial", "reason": "not concerned: purely visual feedback (floating text, glow, sound)" }
+    },
+    "SUMMONS.md": {
+      "SUM-01": { "kind": "partial", "reason": "left to dnd5e (accepted limit L1): the placement is dnd5e's own, nothing of the engine to play" },
+      "SUM-04": { "kind": "partial", "reason": "that the engine's form window stays shut beside dnd5e's is not asserted in game (pure test only)" },
+      "SUM-05": { "kind": "partial", "reason": "not played in game (pure test only)" },
+      "SUM-06": { "kind": "partial", "reason": "the forms offered at a given level are not asserted in game (the scenario checks the counts)" },
+      "SUM-08": { "kind": "partial", "reason": "the window from the sheet and the chosen or confirmed cases are not played in game (pure test only)" },
+      "SUM-13": { "kind": "partial", "reason": "not played in game (pure test only)" },
+      "SUM-14": { "kind": "partial", "reason": "not played in game (pure test only)" },
+      "SUM-15": { "kind": "partial", "reason": "only Animate Dead is played; Conjure Animals, Summon Undead, Grasping Vine, Phantom Steed and Project Image are not" },
+      "SUM-19": { "kind": "partial", "reason": "the end with the caster's concentration is not played" },
+      "SUM-20": { "kind": "partial", "reason": "not played in game (pure test only)" },
+      "SUM-21": { "kind": "partial", "reason": "not played in game (pure test only)" },
+      "SUM-24": { "kind": "partial", "reason": "the player's warning and \"nothing is blocked\" are not asserted (the GM's alert is)" },
+      "SUM-26": { "kind": "partial", "reason": "\"no form at this level\" and \"no scene shown\" are not played in game" },
+      "SUM-29": { "kind": "partial", "reason": "Animate Dead, Create Undead, the Horns, the djinni, the efreeti and the Iron Flask rolling their own Initiative are not played in game (familiars are)" },
+      "SUM-30": { "kind": "partial", "reason": "Mage Hand and Arcane Eye are not tested; \"never enters the combat\" is not played" },
+      "SUM-31": { "kind": "partial", "reason": "not played in game (pure test only)" },
+      "SUM-32": { "kind": "partial", "reason": "the declaration only; the snake acting right after its master is not played" },
+      "SUM-34": { "kind": "partial", "reason": "the scenario is not applicable on the bench (it needs dnd-arcana-unleashed, absent there)" },
+      "SUM-37": { "kind": "partial", "reason": "left to the player (accepted limit L6), nothing of the engine to play" },
+      "SUM-44": { "kind": "partial", "reason": "sentence to correct (the leash is the spell's range, 120 ft, measured from the caster, not 60 ft; the 20 ft cluster binds the player only)" },
+      "SUM-50": { "kind": "partial", "reason": "flanking, allies next to a target and hiding are not played (cover is)" },
+      "SUM-53": { "kind": "partial", "reason": "sentence to correct (every creature that ends its own turn within 5 ft, the caster included, not the end of the caster's turn only)" },
+      "SUM-55": { "kind": "partial", "reason": "\"enters\" and \"ends its turn\" are not played (moving next to it is)" },
+      "SUM-57": { "kind": "partial", "reason": "\"enters within 10 ft\" is not played (the start of turn is)" },
+      "SUM-59": { "kind": "partial", "reason": "the nearest of several enemies is not played (one Zombi)" },
+      "SUM-62": { "kind": "partial", "reason": "Investment of the Chain Master is not checked" },
+      "SUM-65": { "kind": "partial", "reason": "the carried items dropped on pocketing are not played in game (pure test only)" },
+      "SUM-69": { "kind": "partial", "reason": "a planned change rewrites it (issue #407); the re-cast with the old familiar on the scene is not played" },
+      "SUM-77": { "kind": "partial", "reason": "the mount Incapacitated and the rider at 0 Hit Points without Prone are not tested" },
+      "SUM-80": { "kind": "partial", "reason": "\"seen and heard by every client\" is not played (the sound is chosen in a pure test)" },
+      "SUM-92": { "kind": "partial", "reason": "the floating text and the sound are visual feedback, not asserted" },
+      "SUM-98": { "kind": "partial", "reason": "the scenario is not applicable on the bench (it needs dnd-arcana-unleashed, absent there)" },
+      "SUM-99": { "kind": "partial", "reason": "the scenario is not applicable on the bench (it needs dnd-arcana-unleashed, absent there)" },
+      "SUM-100": { "kind": "partial", "reason": "the scenario is not applicable on the bench (it needs dnd-arcana-unleashed, absent there)" },
+      "SUM-101": { "kind": "partial", "reason": "the summon held at 1 Hit Point pending the ward is not played in game (pure test only)" },
+      "SUM-103": { "kind": "partial", "reason": "the scenario is not applicable on the bench (it needs dnd-arcana-unleashed, absent there)" },
+      "SUM-105": { "kind": "partial", "reason": "the known-forms window greying a form with its reason is not played" },
+      "SUM-106": { "kind": "partial", "reason": "accepted limit L2 (user's decision); changing the known forms from their window is not played" },
+      "SUM-118": { "kind": "partial", "reason": "the no-GM path cannot be played on the bench, where a GM is always connected (accepted limit L5)" },
+      "SUM-120": { "kind": "partial", "reason": "the opposite cases (no Hit Points kept, no slots shared when not declared) are not played" },
+      "SUM-123": { "kind": "partial", "reason": "the return to its own form on a failed save is not played (the form lock inside the light is)" },
+      "SUM-124": { "kind": "partial", "reason": "the sound and \"allowed once no longer worn\" are not asserted in game" },
+      "SUM-125": { "kind": "partial", "reason": "no scenario plays Polymorph; a beast form given by an item stays on at 0 temporary HP, scenario arcana-c2-objets (logged, not asserted)" }
     }
   }
 }

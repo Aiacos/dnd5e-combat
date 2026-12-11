@@ -113,7 +113,7 @@ export default {
     const along = (from, cells) => ({ x: from.x + (vx * cells * grid), y: from.y + (vy * cells * grid) });
 
     // 1. SUM-44: a light must stay within 20 ft of another.
-    const [a, b, c] = await place(lights, [1, 2, 3].map(i => ({ x: home.x + (dir * i * grid), y: home.y + grid })));
+    const [, , c] = await place(lights, [1, 2, 3].map(i => ({ x: home.x + (dir * i * grid), y: home.y + grid })));
     if ( ctx.expect(!!c, "three lights placed") ) {
       const c0 = await pos(c);
       const far = await playerMove(c, c0.x, c0.y + (6 * grid));
