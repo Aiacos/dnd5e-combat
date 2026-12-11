@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-618 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+622 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -566,6 +566,10 @@ la sélection sans rien jouer.
 | `sorts-restants` |  |  | Représailles infernales, Vigueur arcanique, Foulée brumeuse |
 | `sous-classes-ravenloft` |  | §95 §441 | Patron Mort-vivant, Sorcellerie de l'ombre, Fantôme, Gardien creux |
 | `soutien-intention` |  | §15.2 | avantage d'un allié, action préparée |
+| `spell-antimagic-limits` | Arène des refus | §436 | Antimagic Field: GM alert for summons, unaffected target named on the card, teleport in or out refused and forceable |
+| `spell-legendary-ask` | Arène des refus | §18.9 | Legendary Resistance on "ask": the GM is asked after a failed save, yes spends one, no keeps the failure |
+| `spell-long-casting` | Arène des refus |  | a one-minute spell is cast at once in combat, Action free; refused to an Incapacitated caster |
+| `spell-refusals` | Arène des refus | §22 §17.3 §225 §408 | what stops a spell: charm, plane, sight, range in one forceable window; no spell while raging |
 | `sphere-otiluke` |  | §232 | cible consentante, rien ne traverse |
 | `srd61-barbare` |  | §434 §433 | Coup brutal du SRD 6.1 : handicapant, puissant, chancelant, fendant, deux effets |
 | `srd61-clerc` |  | §434 §433 | Disciple de la vie du SRD 6.1 : sort enchanté, non enchanté, ancienne forme (bonus compté une fois) |
