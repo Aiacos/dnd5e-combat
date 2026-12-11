@@ -8,11 +8,23 @@
  *     everyone, is put on the Region layer only as soon as its use resolves. A circle on one square of the Grande cible (Large) but not
  *     on its centre takes it.
  *  3. AOE-162, opposite: a lasting area (Moonbeam) stays visible to everyone after its first resolution.
+ * The visibility writes are traced by module: Boss Loot FX, when active, sets its spell areas to GM only on its own; that is logged as
+ * a fact, the checks judge what the engine writes.
  * Hit points, regions, concentration, lent spells and the GM's targets are put back.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
 const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
+/** Records every visibility write on a region, with whether the engine made it (its module path in the call stack). */
+const TRACE_ON = `
+globalThis.__dasVis = [];
+globalThis.__dasVisHook = Hooks.on("preUpdateRegion", (region, changes) => {
+  if ( !("visibility" in changes) ) return;
+  const stack = new Error().stack ?? "";
+  const by = (/modules\\/([\\w-]+)\\//.exec(stack.split("\\n").slice(2).join(" ")) ?? [])[1] ?? "?";
+  globalThis.__dasVis.push({ id: region.id, name: region.name, visibility: changes.visibility, engine: by === "dnd5e-combat", by });
+});
+return true;`;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Uses the activity with no placement, then creates its region as dnd5e's placement does (same data, flags, visibility). */
@@ -40,6 +52,7 @@ export default {
     const g = await ctx.gridSize();
     const script = (code, args) => ctx.call("run-script", { code, ...(args ? { args } : {}) }).then(r => r?.result);
     const regions = [];
+    const traced = id => script("return (globalThis.__dasVis ?? []).filter(w => w.id === args.id);", { id }).then(r => r ?? []);
     const hp = new Map();
     for ( const t of [near, next, large] ) hp.set(t.id, await ctx.hp(t));
     ctx.restore(async () => {
@@ -79,9 +92,9 @@ export default {
     ctx.expect(JSON.stringify(grid?.onCorner?.sort()) === JSON.stringify(["17,29", "17,30", "18,29", "18,30"]),
       `centred on an intersection: a 2×2 block (${grid?.onCorner?.join(" ")})`);
 
-    // Diagnostic: who changes an area's visibility (stack of the update).
-    await script("globalThis.__dasVis = []; globalThis.__dasVisHook = Hooks.on(\"preUpdateRegion\", (r, c) => { if ( \"visibility\" in c ) globalThis.__dasVis.push(c.visibility + \" \" + new Error().stack.split(\"\\n\").slice(2, 9).join(\" | \")); }); globalThis.__dasVisHook2 = Hooks.on(\"updateRegion\", (r, c, o, u) => { if ( \"visibility\" in c ) globalThis.__dasVis.push(\"updated \" + r.name + \" to \" + c.visibility + \" by \" + game.users.get(u)?.name); }); return true;");
-    ctx.restore(() => script("Hooks.off(\"preUpdateRegion\", globalThis.__dasVisHook); Hooks.off(\"updateRegion\", globalThis.__dasVisHook2); return true;"));
+    // Who writes an area's visibility: the engine, or another module (Boss Loot FX hides its spell areas from players on its own).
+    await script(TRACE_ON);
+    ctx.restore(() => script("Hooks.off(\"preUpdateRegion\", globalThis.__dasVisHook); delete globalThis.__dasVis; return true;"));
     // 2. AOE-60, AOE-72, AOE-162: Fireball on the edge of the Cible's square and the centre of the Cible voisine.
     const nearBox = await ctx.box(near);
     const nextBox = await ctx.box(next);
@@ -91,16 +104,13 @@ export default {
     const cast = await script(CAST, { token: caster.id, item: fireball, x: cx, y: cy, radius: 0.75 * g });
     if ( cast?.region ) regions.push(cast.region);
     if ( !ctx.expect(!!cast?.message && !!cast?.region, `Fireball used and its area placed (${JSON.stringify(cast)})`) ) return;
-    ctx.log(`Fireball area created with visibility ${cast.visibility} (areaVisibility ${cast.setting})`);
-    let visibility = null;
-    for ( let i = 0; i < 20; i++ ) {
-      visibility = await script(`return canvas.scene.regions.get("${cast.region}")?.visibility ?? "gone";`);
-      if ( visibility !== 2 ) break;
-      await pause(250);
-    }
-    ctx.expect(visibility === 0, `the instant area goes to the Region layer only as its use resolves (visibility ${visibility})`);
+    ctx.expect(cast.visibility === 2, `the area is created visible to everyone (visibility ${cast.visibility}, areaVisibility ${cast.setting})`);
     const shown = await script("return [...game.user.targets].map(t => t.document.name);");
     const r = await ctx.settle(cast.message);
+    await pause(1000);
+    const writes = await traced(cast.region);
+    ctx.expect(writes.some(w => w.engine && (w.visibility === 0)),
+      `as its use resolves, the engine puts the instant area on the Region layer (${JSON.stringify(writes)})`);
     const taken = (r.targets ?? []).map(t => t.name);
     ctx.expect(taken.includes("Cible voisine") && !taken.includes("Cible"),
       `the creature whose centre is inside is taken, not the one whose square only is (${taken.join(", ") || "nobody"})`);
@@ -123,9 +133,9 @@ export default {
     if ( lasting?.message ) await ctx.settle(lasting.message).catch(() => null);
     await pause(1500);
     const still = await ctx.call("list-scene-objects", { sceneId, types: ["Region"] }).then(o => (o.objects?.Region ?? []).find(x => x.id === lasting?.region));
-    ctx.log(`Moonbeam area created with visibility ${lasting?.visibility} (areaVisibility ${lasting?.setting})`);
-    const seen = await script(`return canvas.scene.regions.get("${lasting?.region}")?.visibility ?? "gone";`);
-    for ( const line of (await script("return globalThis.__dasVis;")) ?? [] ) ctx.log(`visibility update: ${line}`);
-    ctx.expect(!!still && (seen === 2), `Moonbeam's lasting area stays visible to everyone (visibility ${seen})`);
+    const kept = await traced(lasting?.region);
+    ctx.expect(!!still && (lasting?.visibility === 2) && !kept.some(w => w.engine),
+      `Moonbeam's lasting area, created visible to everyone, is not hidden by the engine (${JSON.stringify(kept)})`);
+    for ( const w of [...await traced(cast.region), ...kept].filter(x => !x.engine) ) ctx.log(`fact: another module set ${w.name}'s visibility to ${w.visibility} (${w.by})`);
   }
 };
