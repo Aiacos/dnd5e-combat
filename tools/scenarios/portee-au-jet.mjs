@@ -3,8 +3,9 @@
  * already forced at the use does not ask a second time. "Arène des refus" (`node tools/arene-refus.mjs`), `refusalMode` "window",
  * automatic rolls off (`autoUsage`) so the scenario rolls the attack itself, from the usage card, with the mode it wants.
  *  1. The Guerrier des refus's javelin (thrown 30/120 ft, reach 5 ft) at the Mannequin moved 20 ft away: the use passes (thrown is
- *     possible); rolled in melee mode, the window opens after the roll window (out of reach); given up, no attack.
- *  2. Opposite: the same use rolled as thrown: no window, the attack goes.
+ *     possible). Melee mode chosen in the roll window (simulated by `modeChosen`: the engine preselects "thrown" before that window
+ *     when every target is beyond reach, and keeps a mode already chosen): the window opens after it (out of reach); given up, no attack.
+ *  2. Opposite: rolled with dnd5e's default mode, the engine preselects "thrown": no window, the attack goes.
  *  3. At the Cible lointaine (155 ft): the use asks, "Use anyway"; the attack rolled after it does not ask again and its card is marked.
  * Settings, the Mannequin's place and the javelin's quantity are put back.
  */
@@ -57,12 +58,17 @@ export default {
       await pause(2500);
       return { asked: !!d, card: (await ctx.messagesSince(since)).find(m => m.type === "usage") ?? null };
     };
-    /** Rolls the attack from the usage card with this attack mode; a legality window is answered "cancel". */
-    const rollAs = async (card, mode) => {
+    /**
+     * Rolls the attack from the usage card at `target` with this attack mode (`chosen`: as picked in the roll window); a legality
+     * window is answered "cancel". The target is designated again: the engine releases targets once an attack is resolved.
+     */
+    const rollAs = async (card, target, mode, { chosen=false }={}) => {
       const since = await ctx.lastMessageId();
-      await script(`const activity = canvas.tokens.get(args.t).actor.items.get(args.i).system.activities.find(a => a.type === "attack");
-        activity.rollAttack({ attackMode: args.mode }, { configure: false }, { data: { system: { origin: args.origin } } }); return true;`,
-        { t: fighter.id, i: javelin, mode, origin: card.id });
+      await script(`canvas.tokens.get(args.target).setTarget(true, { releaseOthers: true });
+        const activity = canvas.tokens.get(args.t).actor.items.get(args.i).system.activities.find(a => a.type === "attack");
+        activity.rollAttack({ attackMode: args.mode, ...(args.chosen ? { [args.module]: { modeChosen: true } } : {}) }, { configure: false },
+          { data: { system: { origin: args.origin } } }); return true;`,
+        { t: fighter.id, i: javelin, mode, chosen, module: MODULE_ID, origin: card.id, target: target.id });
       const d = await legality(4000);
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
       await pause(2000);
@@ -72,16 +78,21 @@ export default {
     // 1 and 2. The Mannequin at 20 ft.
     let u = await useAt(dummy, "cancel");
     if ( ctx.expect(!u.asked && !!u.card, `20 ft: the use passes without a window (window ${u.asked}, card ${!!u.card})`) ) {
-      let r = await rollAs(u.card, "oneHanded");
-      ctx.expect(r.asked && !r.attack, `rolled in melee mode: the window opens after the roll window; given up, no attack (window ${r.asked}, attack ${!!r.attack})`);
-      r = await rollAs(u.card, "thrown");
-      ctx.expect(!r.asked && !!r.attack, `opposite, rolled as thrown: no window, the attack goes (window ${r.asked}, attack ${!!r.attack})`);
+      let r = await rollAs(u.card, dummy, "oneHanded", { chosen: true });
+      ctx.expect(r.asked && !r.attack, `melee mode chosen: the window opens after the roll window; given up, no attack (window ${r.asked}, attack ${!!r.attack})`);
+      // A thrown javelin is spent by dnd5e: the quantity tells which mode the attack went with.
+      const count = () => script(`return canvas.tokens.get(args.t).actor.items.get(args.i)?.system.quantity ?? 0;`, { t: fighter.id, i: javelin });
+      const held = await count();
+      r = await rollAs(u.card, dummy, "oneHanded");
+      const left = await count();
+      ctx.expect(!r.asked && !!r.attack && (left === held - 1),
+        `opposite, default mode: the engine preselects thrown, no window, the attack goes (window ${r.asked}, attack ${!!r.attack}, javelins ${held} → ${left})`);
     }
 
     // 3. Forced at the use.
     u = await useAt(far, "go");
     if ( ctx.expect(u.asked && !!u.card, `155 ft: the use asks, forced, the card goes (window ${u.asked}, card ${!!u.card})`) ) {
-      const r = await rollAs(u.card, "thrown");
+      const r = await rollAs(u.card, far, "thrown");
       ctx.expect(!r.asked && !!r.attack, `the attack after it does not ask again (window ${r.asked}, attack ${!!r.attack})`);
       ctx.expect(!!r.attack?.flags?.[MODULE_ID]?.overridden?.length, "its attack card is marked forced");
     }
