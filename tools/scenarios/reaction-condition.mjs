@@ -8,7 +8,6 @@
  *  3. Opposite: Frightened on the Mage des refus (no such feat) opens no window.
  * Puts back statuses, the test feat and the overlay.
  */
-const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const FEAT = "essai-reaction-etat-das";

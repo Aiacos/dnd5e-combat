@@ -102,7 +102,7 @@ export default {
     await place(dummy, side.x, side.y);
     await pause(1000);
     since = await ctx.lastMessageId();
-    ctx.use({ tokenId: fighter.id, itemId: sword, activityType: "attack", targetTokenIds: [dummy.id] }).catch(() => {});
+    ctx.use({ tokenId: fighter.id, itemId: sword, activityType: "attack", targetTokenIds: [dummy.id], usageConfig: { [MODULE_ID]: { autoReact: false } } }).catch(() => {});
     const own = await windowOf(dummy.name, 15000);
     if ( own ) await ctx.call("answer-dialog", { id: own.id, button: "none" }).catch(() => {});
     ctx.expect(!!own, `REA-16 opposite: an ordinary attack opens the Mannequin's « before the attack » window${own ? ` (« ${own.title} »)` : ""}`);

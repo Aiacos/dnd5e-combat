@@ -60,7 +60,7 @@ export default {
     const shoot = async face => {
       await ctx.engine("rigD20", { face, count: 1 });
       const u = await ctx.use({ tokenId: mage.id, itemId: ray, activityType: "attack", targetTokenIds: [fighter.id],
-        usageConfig: { [MODULE_ID]: { confirmed: true, cost: "free" } } });
+        usageConfig: { [MODULE_ID]: { confirmed: true, cost: "free", autoReact: false } } });
       const res = u?.usageMessageId ? await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null) : null;
       const hit = res?.targets?.find?.(t => t.name === fighter.name)?.hit ?? null;
       const d = await windowOf(6000);
