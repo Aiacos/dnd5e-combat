@@ -198,7 +198,7 @@ export default {
     await place(far, home.fighter.x + grid, home.fighter.y + grid);
     await setting("autoUsage", true);
     await setting("chatCompact", true);
-    /** Rows and result blocks drawn on the cards this attack made (the rows sit on the action's last card). */
+    /** Rows (the target list, which the compact card moves out of its rows block) and text lines on the cards this attack made. */
     const rowsOf = async (on, face) => {
       await ctx.engine("setting", { key: "chatRows", value: on });
       const since = await ctx.lastMessageId();
@@ -212,7 +212,7 @@ export default {
         const ids = (await ctx.messagesSince(since)).map(m => m.id);
         seen = await script(`return Object.fromEntries(args.ids.map(id => {
           const card = document.querySelector('#chat .chat-message[data-message-id="' + id + '"]');
-          return [id, { rows: card?.querySelectorAll('.dnd5e-combat-rows li').length ?? 0, lines: card?.querySelectorAll('.dnd5e-combat-result > p').length ?? 0 }];
+          return [id, { rows: card?.querySelectorAll('.midi-qol-hits-display li').length ?? 0, lines: card?.querySelectorAll('.dnd5e-combat-result > p').length ?? 0 }];
         }));`, { ids }) ?? {};
         if ( on && Object.values(seen).some(n => n.rows > 0) ) break;
       }
