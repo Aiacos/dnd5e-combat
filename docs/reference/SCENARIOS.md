@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-589 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+597 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -391,7 +391,15 @@ la sélection sans rien jouer.
 | `rampe` |  | §17.2 | À terre : mode ramper posé et retiré |
 | `rangees-sans-details` | Arène des sorts |  | one row per target: dice blocks, no Details button |
 | `ravenloft-options` |  | §19.9 | Morsure vampirique, Attraction de la mort, Retour à la vie, Chemin vers la tombe, Sentinelle au seuil de la mort |
+| `reaction-at-zero-hp` | Arène des refus |  | no « damaged » or « missed » window at 0 Hit Points |
+| `reaction-condition` | Arène des refus | §19.8 | gaining a condition opens a reaction window |
+| `reaction-disengage` | Arène des refus | §133 §179 | a hostile creature disengaging next to you opens a reaction window (Sentinel's line) |
+| `reaction-free` | Arène des refus | §129 §489 | a « free » reaction is offered without the Reaction and does not spend it |
+| `reaction-legality` | Arène des refus | §408 §418 | legality window: « Use my Reaction » outside its turn, no Reaction left is refused and forceable |
+| `reaction-no-preattack` | Arène des refus | §34 | an Opportunity Attack opens no « before the attack » window |
 | `reaction-perdue` |  | §501 | réactions multiples : Neutralisé ou Étourdi ne lui ôtent qu'une réaction chacun, avec un avis ; sans la règle, il ne réagit plus (§501, brique B21) |
+| `reaction-window-owner` | Arène des refus | §38.6 §418 | the window opens for the reacting creature's player, never for the attacking player |
+| `reaction-window-timer` | Arène des refus | §290 §421 §422 | the reaction window has a timer; the GM answers it from the GM queue |
 | `reduction` |  | §16.11 §156 §414 §415 | Égide arcanique, Esquive instinctive |
 | `refus-clics` | Arène des refus | §411 | attaque, menu, zone hors de portée, téléportation |
 | `regard-deux-esprits` |  |  | Gaze of Two Minds: spell range measured from the linked creature |
