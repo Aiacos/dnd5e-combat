@@ -16,8 +16,8 @@
  *     (played by the GM, no arrows): no window.
  *  6. ATK-124: a rigged d20 of 2 misses the Mannequin: no question, missed; Boon of Combat Prowess lent: the question "hit instead"
  *     opens, accepted, the target is hit.
- *  7. ATK-110: `chatRows` on, automatic rolls, the greatsword at the Mannequin and the Cible lointaine moved next to him: one row per
- *     target on the card; `chatRows` off: no rows.
+ *  7. ATK-110: `chatRows` on, automatic rolls, the greatsword at the Mannequin and the Cible lointaine moved next to him, d20 forced
+ *     to 20 then to 2: one row per target, hit and missed alike; `chatRows` off: no rows.
  *  8. ATK-23: the Mage des refus's Fire Bolt at the Mannequin three squares away: in sight, not blind; a wall between: blind, and the
  *     click opens the window (given up). The Darkness edge part is `vision-tenebres` (step 2 ter).
  * Settings, positions, statuses, quantities, lent items, the wall and the Blade Ward effect are put back.
@@ -185,18 +185,24 @@ export default {
     };
     let p = await peerless();
     ctx.expect(!p.asked && (p.hit === false), `ATK-124: a d20 of ${p.d20}, no boon: no question, missed (question ${p.asked}, hit ${p.hit})`);
-    await ctx.ensureItem(fighter, `${PHB}.feats.Item.phbBoonofCombatP`);
+    const boon = await ctx.ensureItem(fighter, `${PHB}.feats.Item.phbBoonofCombatP`);
     await pause(800);
     p = await peerless();
     ctx.expect(p.asked && (p.hit === true), `ATK-124: Boon of Combat Prowess: "hit instead" asked, accepted, hit (question ${p.asked}, hit ${p.hit})`);
 
-    // 7. ATK-110: one row per target.
+    // The boon would ask again on the misses below.
+    const { data: own } = await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id });
+    await ctx.call("remove-embedded-item", { documentType: "Actor", id: own.actorId, itemId: boon });
+
+    // 7. ATK-110: one row per target, on a hit (d20 forced to 20) and on a miss (forced to 2); chatCompact fixed, it moves the rows.
     await place(far, home.fighter.x + grid, home.fighter.y + grid);
     await setting("autoUsage", true);
-    /** Rows drawn on the cards this attack made (the resolution may sit on the usage card or the attack roll card). */
-    const rowsOf = async on => {
+    await setting("chatCompact", true);
+    /** Rows and result blocks drawn on the cards this attack made (the rows sit on the action's last card). */
+    const rowsOf = async (on, face) => {
       await ctx.engine("setting", { key: "chatRows", value: on });
       const since = await ctx.lastMessageId();
+      await ctx.engine("rigD20", { face, count: 1 });
       const used = await ctx.use({ tokenId: fighter.id, itemId: greatsword, activityType: "attack", targetTokenIds: [dummy.id, far.id] });
       await ctx.settle(used.usageMessageId).catch(() => null);
       await pause(1500);
@@ -204,17 +210,21 @@ export default {
       let seen = {};
       for ( const stop = Date.now() + (on ? 10000 : 2000); Date.now() < stop; await pause(1000) ) {
         const ids = (await ctx.messagesSince(since)).map(m => m.id);
-        seen = await script(`return Object.fromEntries(args.ids.map(id => [id,
-          document.querySelectorAll('#chat .chat-message[data-message-id="' + id + '"] .dnd5e-combat-rows li').length]));`, { ids }) ?? {};
-        if ( on && Object.values(seen).some(n => n > 0) ) break;
+        seen = await script(`return Object.fromEntries(args.ids.map(id => {
+          const card = document.querySelector('#chat .chat-message[data-message-id="' + id + '"]');
+          return [id, { rows: card?.querySelectorAll('.dnd5e-combat-rows li').length ?? 0, lines: card?.querySelectorAll('.dnd5e-combat-result > p').length ?? 0 }];
+        }));`, { ids }) ?? {};
+        if ( on && Object.values(seen).some(n => n.rows > 0) ) break;
       }
-      ctx.log(`  chatRows ${on}: rows per card ${JSON.stringify(seen)}, step ${(await ctx.resolution(used.usageMessageId))?.step}, cards ${(await ctx.messagesSince(since)).map(m => m.type).join(", ")}`);
-      return Object.values(seen ?? {}).reduce((sum, n) => sum + n, 0);
+      ctx.log(`  chatRows ${on}, d20 ${face}: ${JSON.stringify(seen)}, step ${(await ctx.resolution(used.usageMessageId))?.step}, cards ${(await ctx.messagesSince(since)).map(m => m.type).join(", ")}`);
+      return Object.values(seen).reduce((sum, n) => sum + n.rows, 0);
     };
-    const withRows = await rowsOf(true);
-    ctx.expect(withRows === 2, `ATK-110: chatRows on, two targets: ${withRows} row(s)`);
-    const without = await rowsOf(false);
-    ctx.expect(without === 0, `ATK-110: chatRows off: ${without} row(s)`);
+    for ( const [face, what] of [[20, "a hit"], [2, "a miss"]] ) {
+      const withRows = await rowsOf(true, face);
+      ctx.expect(withRows === 2, `ATK-110: chatRows on, ${what}, two targets: ${withRows} row(s)`);
+      const without = await rowsOf(false, face);
+      ctx.expect(without === 0, `ATK-110: chatRows off, ${what}: ${without} row(s)`);
+    }
     await ctx.engine("setting", { key: "autoUsage", value: false });
     await place(far, home.far.x, home.far.y);
 
