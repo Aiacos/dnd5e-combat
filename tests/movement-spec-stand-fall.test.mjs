@@ -45,7 +45,9 @@ let standUp, registerFalls, jumpRulesOf;
 beforeAll(async () => {
   globalThis.game ??= {};
   globalThis.game.settings = { register() {}, get: () => "always" };
-  ({ standUp } = await import("../module/scripts/runtime/movement/prone.mjs"));
+  let registerProne;
+  ({ standUp, registerProne } = await import("../module/scripts/runtime/movement/prone.mjs"));
+  registerProne();
   ({ registerFalls } = await import("../module/scripts/runtime/movement/falls.mjs"));
   ({ jumpRulesOf } = await import("../module/scripts/adapter/movement/jump.mjs"));
   registerFalls();
@@ -118,6 +120,45 @@ describe("MOV-64 — standing up is refused while Prone comes from Unconscious o
 
   it("opposite: a Prone that comes from a plain shove is left at once", async () => {
     expect(await standUp(proneToken({ effects: [{ statuses: ["prone"] }] }))).toBe(true);
+  });
+});
+
+/* -------------------------------------------- */
+
+/** A token of a creature that crawls while `prone.on`; `update` applies the change to the token, as Foundry would. */
+function crawler(mode) {
+  const prone = { on: false };
+  const token = { name: "Creature", movementAction: mode, _source: { movementAction: mode }, flags: {},
+    getFlag: (_scope, key) => token.flags[key] ?? null,
+    update: vi.fn(async changes => {
+      if ( "movementAction" in changes ) token.movementAction = token._source.movementAction = changes.movementAction;
+      const flag = Object.entries(changes).find(([k]) => k.endsWith(".crawl"));
+      if ( flag ) token.flags.crawl = flag[1];
+    }) };
+  const actor = { hasConditionEffect: key => (key === "crawl") && prone.on, getDependentTokens: () => [token] };
+  return { token, actor, prone };
+}
+const proneChanged = async actor => { for ( const fn of world.handlers.get("createActiveEffect") ) await fn({ parent: actor }); };
+
+describe("MOV-60, MOV-65 — Prone crawls, and the mode comes back when Prone ends; a flier stands up walking", () => {
+  it("a walker knocked Prone crawls; Prone ended, it walks again", async () => {
+    const { token, actor, prone } = crawler("walk");
+    prone.on = true;
+    await proneChanged(actor);
+    expect(token.movementAction).toBe("crawl");
+    prone.on = false;
+    await proneChanged(actor);
+    expect(token.movementAction).toBe("walk");
+  });
+
+  it("a flier knocked Prone crawls (it fell); Prone ended, it stands up walking, not flying", async () => {
+    const { token, actor, prone } = crawler("fly");
+    prone.on = true;
+    await proneChanged(actor);
+    expect(token.movementAction).toBe("crawl");
+    prone.on = false;
+    await proneChanged(actor);
+    expect(token.movementAction).toBe("walk");
   });
 });
 
