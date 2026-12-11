@@ -7,7 +7,8 @@
  *     when every target is beyond reach, and keeps a mode already chosen): the window opens after it (out of reach); given up, no attack.
  *  2. Opposite: rolled with dnd5e's default mode, the engine preselects "thrown": no window, the attack goes.
  *  3. At the Cible lointaine (155 ft): the use asks, "Use anyway"; the attack rolled after it does not ask again and its card is marked.
- * Settings, the Mannequin's place and the javelin's quantity are put back.
+ * Settings (refusals, automatic rolls, and the questions that could open in front of the range window), the Mannequin's place and the
+ * javelin's quantity are put back.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -23,7 +24,11 @@ export default {
     const javelin = await ctx.itemId(fighter.id, "javelin").catch(() => null);
     if ( !ctx.expect(!!javelin, "the Guerrier des refus has a javelin") ) return;
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result;
-    for ( const [key, value] of [["refusalMode", "window"], ["autoUsage", false]] ) {
+    // Questions that would open in front of the range window (§422: a question waits behind the one already open) are fixed: Savage
+    // Attacker, Sneak Attack, Heroic Inspiration and Success at a Cost never ask during the scenario.
+    const fixed = [["refusalMode", "window"], ["autoUsage", false], ["savageAttackerMode", "auto"], ["sneakAttackMode", "auto"],
+      ["heroicInspiration", "off"], ["successAtCost", false]];
+    for ( const [key, value] of fixed ) {
       const before = (await ctx.engine("setting", { key }))?.now;
       ctx.restore(() => ctx.engine("setting", { key, value: before }));
       await ctx.engine("setting", { key, value });
