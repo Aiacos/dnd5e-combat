@@ -9,9 +9,10 @@
  *  3. No answer: Radiant Soul used (ticked in advance), on the first target of the list.
  *  4. In combat, the Lanceur's turn: a Fireball (answered by its timer), then a second Fireball the same turn: no Radiant Soul box,
  *     no part (once per turn).
- *  5. Celestial Revelation in Necrotic Shroud (Radiant Soul removed), the next round's turn of the Lanceur: a Fireball → its box,
- *     necrotic, on one target only; on the Cible's turn: not offered; on the Lanceur's next turn, a Dagger attack on the Cible: the
- *     part on the hit target, no "for whom" list.
+ *  5. Celestial Revelation (Radiant Soul removed). Heavenly Wings: on the Cible's turn not offered; on the Lanceur's turn a Fireball →
+ *     its box ticked in advance, radiant, on one target only; on a later turn of the Lanceur, a Dagger attack on the Cible: the part,
+ *     no "for whom" list. Necrotic Shroud (its effect lands on the enemies, not on the aasimar): nothing offered, nothing added —
+ *     today's behaviour, until the engine marks that form (a step of its own).
  * Lent items, abilities, positions, HP, effects, combat and settings restored.
  */
 import { ARENE_SORTS } from "../../lib/stages.mjs";
@@ -19,6 +20,7 @@ import { ARENE_SORTS } from "../../lib/stages.mjs";
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e";
 const PHB = "Compendium.dnd-players-handbook";
+const WINGS = "LP871kJdn8h4YNYZ";
 const SHROUD = "CbkwF9PTlPUvnv7Q";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -163,49 +165,78 @@ export default {
       ctx.expect(!b.damages.some(d => has(d, SOUL)), "second Fireball of the turn: no Radiant Soul part");
     }
 
-    // --- 5. Celestial Revelation, Necrotic Shroud --------------------------------------------------------------------------------------------
+    // --- 5. Celestial Revelation ----------------------------------------------------------------------------------------------------------
+    // Only Heavenly Wings puts an effect on the aasimar: Necrotic Shroud and Inner Radiance are not seen (a step of its own, Core#358).
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: soul }).catch(() => {});
     const reveal = await ctx.ensureItem(caster, `${PHB}.origins.Item.phbsptCelestialR`);
     const dagger = await ctx.ensureItem(caster, `${SRD}.equipment24.Item.phbwepDagger0000`, { system: { equipped: true, proficient: 1 } });
+    const { sceneId } = await ctx.scene();
+    const holderOf = async tok => {
+      const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: tok.id });
+      return data.actorLink ? { documentType: "Actor", id: data.actorId } : { uuid: `Scene.${sceneId}.Token.${tok.id}.Actor.${data.actorId}` };
+    };
+    const before = new Map();
+    for ( const x of [caster, target, second] ) before.set(x.id, new Set((await ctx.effects(x)).map(e => e._id ?? e.id)));
+    const dropNew = async () => {
+      for ( const x of [caster, target, second] ) {
+        const holder = await holderOf(x);
+        for ( const e of (await ctx.effects(x)).filter(e => !before.get(x.id).has(e._id ?? e.id)) ) {
+          await ctx.call("remove-embedded-effect", { ...holder, effectId: e._id ?? e.id }).catch(err => ctx.log(`effect not removed: ${err.message}`));
+        }
+      }
+    };
+    ctx.restore(dropNew);
     await ctx.call("move-token", { tokenId: caster.id, x: t.x - grid, y: t.y, elevation: 0 });
     await pause(800);
-    await ctx.use({ tokenId: caster.id, itemId: reveal, activityId: SHROUD, consume: false, targetTokenIds: [], usageConfig: { [MODULE_ID]: { confirmed: true } } }).catch(err => ctx.log(`Necrotic Shroud: ${err.message}`));
-    await pause(3000);
-    const effects = (await ctx.call("get-actor", { actorId: caster.actorId }))?.effects ?? [];
-    ctx.log(`effects on the Lanceur: ${effects.map(e => e.name).join(", ")}`);
-    if ( !ctx.expect(effects.some(e => /Necrotic Shroud|Linceul/i.test(e.name ?? "")), "Necrotic Shroud on the Lanceur") ) return;
-    const prof = String((await ctx.engine("stats", { tokenId: caster.id }))?.prof ?? "");
-
-    if ( ctx.expect(await turnOf(target), "combat: the Cible's turn") ) {
-      const off = await cast(fireballUse, () => null);
-      ctx.expect(!off.seen.some(d => boxLike(d, REVEAL)) && !off.damages.some(d => has(d, REVEAL)), "on the Cible's turn: Celestial Revelation not offered, no part");
-    }
-    if ( ctx.expect(await turnOf(caster), "combat: the Lanceur's next turn") ) {
-      const on = await cast(fireballUse, () => null);
-      const d = on.damages.at(-1);
-      const w = on.seen.find(x => boxLike(x, REVEAL));
-      ctx.expect(!!w && (boxLike(w, REVEAL).checked === true), "Fireball on the Lanceur's turn: a Celestial Revelation box, ticked in advance");
-      if ( ctx.expect(!!d && has(d, REVEAL), "Celestial Revelation's part on the roll") ) {
-        const p = part(d, REVEAL);
-        ctx.expect((p?.chosenType ?? p?.damageType) === "necrotic", `necrotic in Necrotic Shroud (${p?.chosenType ?? p?.damageType})`);
-        const who = takers(on, d, REVEAL, Number(prof));
-        ctx.expect(who.length === 1, `on one target only (${who.map(x => nameOf(on, x)).join(", ") || "nobody"})`);
+    const transform = async activityId => {
+      await ctx.use({ tokenId: caster.id, itemId: reveal, activityId, consume: false, targetTokenIds: [], usageConfig: { [MODULE_ID]: { confirmed: true } } })
+        .catch(err => ctx.log(`transformation ${activityId}: ${err.message}`));
+      await pause(3000);
+      return (await ctx.effects(caster)).map(e => e.name);
+    };
+    const prof = Number((await ctx.engine("stats", { tokenId: caster.id }))?.prof ?? 0);
+    const wings = await transform(WINGS);
+    ctx.log(`effects on the Lanceur: ${wings.join(", ")}`);
+    if ( ctx.expect(wings.some(n => /Heavenly Wings|Ailes/i.test(n ?? "")), "Heavenly Wings on the Lanceur") ) {
+      if ( ctx.expect(await turnOf(target), "combat: the Cible's turn") ) {
+        const off = await cast(fireballUse, () => null);
+        ctx.expect(!off.seen.some(d => boxLike(d, REVEAL)) && !off.damages.some(d => has(d, REVEAL)), "Heavenly Wings, on the Cible's turn: Celestial Revelation not offered, no part");
       }
-    }
-    await ctx.nextTurn();
-    await pause(1500);
-    if ( ctx.expect(await turnOf(caster), "combat: a later turn of the Lanceur") ) {
+      if ( ctx.expect(await turnOf(caster), "combat: the Lanceur's turn") ) {
+        const on = await cast(fireballUse, () => null);
+        const w = on.seen.find(x => boxLike(x, REVEAL));
+        ctx.expect(!!w && (boxLike(w, REVEAL).checked === true) && (lists(w).length === 1), "Heavenly Wings, Fireball on the Lanceur's turn: a Celestial Revelation box ticked in advance, a \"for whom\" list");
+        const d = on.damages.at(-1);
+        if ( ctx.expect(!!d && has(d, REVEAL), "Celestial Revelation's part on the roll") ) {
+          const p = part(d, REVEAL);
+          ctx.expect((p?.chosenType ?? p?.damageType) === "radiant", `radiant (${p?.chosenType ?? p?.damageType})`);
+          const who = takers(on, d, REVEAL, prof);
+          ctx.expect((who.length === 1) && (who[0] === on.r?.targets?.[0]?.token), `no answer: on the first target only (${who.map(x => nameOf(on, x)).join(", ") || "nobody"})`);
+        }
+      }
       let hit = null;
       for ( let i = 0; (i < 8) && !hit; i++ ) {
+        await ctx.nextTurn();
+        await pause(1500);
+        if ( !(await turnOf(caster)) ) continue;
         const r = await cast({ tokenId: caster.id, itemId: dagger, activityType: "attack", consume: false, targetTokenIds: [target.id] }, () => null);
         if ( r.r?.targets?.[0]?.hit ) hit = r;
-        else if ( i < 7 ) { await ctx.nextTurn(); await pause(1500); await turnOf(caster); }
       }
-      if ( ctx.expect(!!hit, "the Dagger hits the Cible (8 tries)") ) {
+      if ( ctx.expect(!!hit, "the Dagger hits the Cible on a turn of the Lanceur (8 tries)") ) {
         const w = hit.seen.find(x => boxLike(x, REVEAL));
         ctx.expect(!!w && !lists(w).length, "an attack: the Celestial Revelation box, no \"for whom\" list");
         ctx.expect(hit.damages.some(d => has(d, REVEAL)), "an attack: the part on the hit target's roll");
       }
+    }
+    // Necrotic Shroud: today nothing is offered and nothing added (held so the step that marks it sees the change).
+    await dropNew();
+    const shroud = await transform(SHROUD);
+    ctx.log(`effects on the Lanceur after Necrotic Shroud: ${shroud.join(", ") || "none"}`);
+    await ctx.nextTurn();
+    await pause(1500);
+    if ( ctx.expect(await turnOf(caster), "combat: a later turn of the Lanceur") ) {
+      const n = await cast(fireballUse, () => null);
+      ctx.expect(!n.seen.some(d => boxLike(d, REVEAL)) && !n.damages.some(d => has(d, REVEAL)), "Necrotic Shroud: Celestial Revelation not offered, no part (not seen by the engine yet)");
     }
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
