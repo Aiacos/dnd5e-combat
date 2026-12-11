@@ -14,9 +14,9 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 
 /** On the GM's client: opens the actor's check window, optionally clicks an aid, then a roll button; returns what was seen. */
 const WINDOW = `
-  const actor = canvas.tokens.get(args.tokenId).actor;
+  const actor = canvas.tokens.get(p.tokenId).actor;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const done = actor.rollSkill({ skill: args.skill }, { configure: true });
+  const done = actor.rollSkill({ skill: p.skill }, { configure: true });
   let app = null;
   for ( let i = 0; (i < 40) && !app; i++ ) {
     app = Array.from(foundry.applications.instances.values()).find(a => (a.config?.subject === actor) && a.rendered);
@@ -24,8 +24,8 @@ const WINDOW = `
   }
   if ( !app ) return { error: "no roll window" };
   const out = { advantage: !!app.config.rolls?.[0]?.options?.advantage };
-  if ( args.aid ) {
-    const button = app.element.querySelector('.dnd5e-combat-aid[data-aid^="' + args.aid + '."]');
+  if ( p.aid ) {
+    const button = app.element.querySelector('.dnd5e-combat-aid[data-aid^="' + p.aid + '."]');
     if ( !button ) return { error: "no aid button", aids: Array.from(app.element.querySelectorAll(".dnd5e-combat-aid")).map(b => b.dataset.aid) };
     button.click();
     for ( let i = 0; i < 60; i++ ) {
@@ -35,7 +35,7 @@ const WINDOW = `
     await sleep(800);
     out.guided = actor.effects.some(e => !e.disabled && /guidance|assistance/i.test(e.name ?? ""));
   }
-  app.element.querySelector('button[data-action="' + args.button + '"]')?.click();
+  app.element.querySelector('button[data-action="' + p.button + '"]')?.click();
   const rolls = await done;
   return { ...out, formula: rolls?.[0]?.formula ?? null, d20: rolls?.[0]?.dice?.[0]?.results?.length ?? null };`;
 
@@ -47,11 +47,11 @@ export default {
     if ( ["Guerrier", "Paladin"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier and Paladin required: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const paladin = await ctx.token("Paladin");
-    const script = async (code, args) => (await ctx.call("run-script", { code: `const args = ${JSON.stringify(args ?? {})};\n${code}` }))?.result;
+    const script = async (code, args) => (await ctx.call("run-script", { code: `const p = ${JSON.stringify(args ?? {})};\n${code}` }))?.result;
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before }).catch(() => {})); return r; };
     await setting("heroicInspiration", "off");
     await setting("successAtCost", false);
-    const skill = await script(`const s = canvas.tokens.get(args.id).actor.system.skills;
+    const skill = await script(`const s = canvas.tokens.get(p.id).actor.system.skills;
       return ["ath", "itm", "prc", "sur", "ani", "his"].find(k => (s[k]?.proficient ?? s[k]?.value ?? 0) >= 1) ?? "ath";`, { id: fighter.id });
     const part = async (name, fn) => {
       try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
