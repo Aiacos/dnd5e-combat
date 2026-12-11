@@ -37,8 +37,10 @@ export default {
       const ids = actor?.effects.filter(e => e.getFlag("world", args.tag)).map(e => e.id) ?? [];
       if ( ids.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
       return ids.length;`));
-    const use = async (token, itemId, targets) => {
+    const use = async (token, itemId, targets, { roll=false }={}) => {
       const used = await ctx.use({ tokenId: token.id, itemId, activityId: "dnd5eactivity000", targetTokenIds: targets });
+      // A healing spell waits for its roll (the card button) before its effect is placed.
+      if ( roll && used?.usageMessageId ) { await pause(800); await ctx.engine("rollCard", { messageId: used.usageMessageId }); }
       if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(1500);
     };
@@ -46,7 +48,7 @@ export default {
     // 1. Prayer of Healing, then the rests.
     const prayer = await ctx.ensureItem(clerc, `${SPELLS}.phbsplPrayerofHe`);
     await ctx.setHp(guerrier, Math.max(1, hp0 - 5));
-    await use(clerc, prayer, [guerrier.id]);
+    await use(clerc, prayer, [guerrier.id], { roll: true });
     const prayed = async () => (await ctx.effectsFrom(guerrier, "prayer-of-healing")).length > 0;
     if ( ctx.expect(await prayed(), "Prayer of Healing: the Guerrier carries its effect") ) {
       await ctx.engine("shortRest", { tokenId: guerrier.id });
