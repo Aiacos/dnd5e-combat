@@ -176,7 +176,7 @@ export async function replayAgainst(usageMessage, token, tick, { activity: sibli
     system,
     flags: {
       dnd5e: foundry.utils.deepClone(usageMessage.flags?.dnd5e ?? {}),
-      [MODULE_ID]: { areaTick: { ...tick, token: token.uuid } }
+      [MODULE_ID]: { areaTick: { origin: usageMessage.id, ...tick, token: token.uuid } }
     }
   });
 }
