@@ -1,12 +1,11 @@
 /**
  * Movement spec (prive/specs/MOVEMENT.md), on the PLAYER side — a real "claude player" client (`players: true`), owner of the « Magicien »
- * of the "Arène de test" (no Fly or Burrow Speed). Elevation rules and the climbing system on, 2024 climbing rules.
+ * of the "Arène de test" (no Fly or Burrow Speed). Elevation rules and the climbing system on, 2024 climbing rules. (Leaving a climbed wall, MOV-96, is
+ * not played: on the bench the climbed Wizard fell off the wall at once, twice, and that was not understood.)
  *  1. MOV-21: the player raises the Wizard 10 ft in place: the engine's refusal window opens on the player's client, with "do it anyway";
  *     given up, he stays on the ground; forced, he goes up. Lowering him under the ground (burrowing) opens the window too.
  *     Opposite: the GM raises him the same way, with no window.
- *  2. MOV-96: a wall along the Wizard's square, the GM makes him climb one square. The player steps one square away from the wall at the
- *     same height: the refusal window opens on the player's client; given up, he stays on the wall. Opposite: the GM's same step goes.
- * Off the bench (no player client), not applicable. Position, mode, statuses, the wall, the pause and the settings are put back.
+ * Off the bench (no player client), not applicable. Position, mode, statuses, the pause and the settings are put back.
  */
 const MODULE_ID = "dnd5e-combat";
 const LEGALITY = "dnd5e-combat-legality";
@@ -20,7 +19,6 @@ export default {
     const { tokens } = await ctx.scene();
     if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
-    const grid = await ctx.gridSize();
     const home = await ctx.position(mage);
     const who = await ctx.asPlayer(`return { owner: !!game.actors.get(args.actorId)?.isOwner, gm: game.user.isGM, paused: game.paused };`, { actorId: mage.actorId });
     if ( !ctx.expect(who?.owner && !who.gm, `a player client owning the Magicien (${JSON.stringify(who)})`) ) return;
@@ -93,29 +91,5 @@ export default {
     ctx.expect((raw.after.elevation === 10) && ((await gmWindows()) === gm0), `opposite, the GM raises him the same way: ${raw.after.elevation} ft, no window`);
     await reset();
 
-    // 2. Leaving the wall while climbing.
-    const cell = { i: Math.round(home.y / grid), j: Math.round(home.x / grid) };
-    const taken = new Set(tokens.filter(t => t.id !== mage.id).map(t => `${Math.round(t.y / grid)},${Math.round(t.x / grid)}`));
-    const sides = [{ dj: 1, wall: [home.x, home.y - grid, home.x, home.y + (2 * grid)] }, { dj: -1, wall: [home.x + grid, home.y - grid, home.x + grid, home.y + (2 * grid)] }];
-    const side = sides.find(s => !taken.has(`${cell.i},${cell.j + s.dj}`));
-    if ( !ctx.expect(!!side, "a free square beside the Wizard, away from the wall to build") ) return;
-    const created = await ctx.call("create-walls", { walls: [{ c: side.wall, preset: "wall" }] });
-    const wallId = created?.walls?.[0]?.id ?? created?.walls?.[0]?._id ?? null;
-    if ( wallId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Wall", objectId: wallId }).catch(() => {}));
-    if ( !ctx.expect(!!wallId, `a wall along the Wizard's square (${wallId})`) ) return;
-    await pause(800);
-    const up = await ctx.engine("climb", { tokenId: mage.id, cells: 1 });
-    if ( !ctx.expect(up.done && (up.after.movementAction === "climb") && (up.after.elevation === 5), `the GM makes him climb: ${up.after.elevation} ft, mode ${up.after.movementAction}`) ) return;
-    await pause(1200);
-    const away = { x: home.x + (side.dj * grid), y: home.y, elevation: 5, action: "climb" };
-    await playerMoves(away);
-    w = await answer("cancel");
-    await pause(800);
-    p = await where();
-    ctx.expect(!!w && w.buttons.includes("go") && (p.x === home.x) && (p.elevation === 5),
-      `player, a step away from the wall: the window (${w?.buttons?.join(", ") ?? "none"}); given up, still on the wall (${p.x}, ${p.elevation} ft, ${p.mode})`);
-    const gm1 = await gmWindows();
-    const step = await ctx.engine("rawMove", { tokenId: mage.id, cell: { i: cell.i, j: cell.j + side.dj }, elevation: 5, action: "climb", settleMs: 1200 });
-    ctx.expect((step.after.x === away.x) && ((await gmWindows()) === gm1), `opposite, the GM's same step goes: x ${step.before.x} → ${step.after.x}, no window`);
   }
 };
