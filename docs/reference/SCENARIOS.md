@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-622 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+623 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -629,6 +629,7 @@ la sélection sans rien jouer.
 | `zone-sur-soi` |  | §47 §531 §438 | émanation posée sur le lanceur sans clic (Esprits gardiens) |
 | `zones-spec-deplacement` |  |  | moving Moonbeam: same turn, cost, too far, who may move it |
 | `zones-spec-pose` |  |  | grid circle, who is inside, targets shown, instant area hidden at resolution |
+| `zones-spec-visee` |  |  | Escape gives up an aimed area; using Moonbeam again moves its area |
 | `zones-visibilite` |  | §530 | spell areas visible to everyone / GM / Region layer: the setting applies to activity areas only, never shows more (§530) |
 
 ## `ravenloft/`

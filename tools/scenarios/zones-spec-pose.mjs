@@ -1,7 +1,8 @@
 /**
  * Areas spec (prive/specs/AREAS.md): who an area takes when it appears and what the table sees, in the "Arène des sorts".
- *  1. AOE-04: a circle of one square's radius, drawn as dnd5e draws it (a plain circle, not grid-based), centred on a square: the core
- *     finds the centres of a cross of five squares inside it, not the four diagonal ones; centred on a grid intersection: a 2×2 block.
+ *  1. AOE-04: a circle drawn as dnd5e draws it (a plain circle, not grid-based) takes the squares whose centre it holds: of one
+ *     square's radius on a square's centre, that square only (the neighbours' centres sit on its edge); a little wider, a cross of five;
+ *     on a grid intersection, a 2×2 block.
  *  2. AOE-60, AOE-72, AOE-162: the Lanceur casts Fireball on a circle that covers the edge of the Cible's square but not its centre,
  *     and the centre of the Cible voisine: only the Cible voisine is taken, shown as the GM's target; the area, placed visible to
  *     everyone, is put on the Region layer only as soon as its use resolves. A circle on one square of the Grande cible (Large) but not
@@ -21,7 +22,7 @@ const activity = token.actor.items.get(args.item).system.activities.find(a => a.
 const results = await activity.use({ consume: false, create: { measuredTemplate: false }, subsequentActions: false,
   "dnd5e-combat": { confirmed: true, autoReact: "none", areaPlaced: true } }, { configure: false }, {});
 const [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: activity.item.name + " [" + game.user.name + "]",
-  color: game.user.color, shapes: [{ type: "circle", x: args.x, y: args.y, radius: args.radius }], restriction: { enabled: true, type: "move" },
+  color: game.user.color, shapes: [{ type: "circle", x: args.x, y: args.y, radius: args.radius }], restriction: { enabled: true, type: "move" }, levels: canvas.level ? [canvas.level.id] : [],
   visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage",
   flags: { dnd5e: { activity: activity.uuid, item: activity.item.uuid, origin: token.uuid } } }]);
 return { message: results?.message?.id ?? null, region: region.id };
@@ -55,18 +56,23 @@ export default {
     // 1. AOE-04: a circle of one square's radius on a free part of the scene (row 17, columns 28 to 32).
     const grid = await script(`
       const g = canvas.scene.grid.size;
-      const make = async (x, y) => (await canvas.scene.createEmbeddedDocuments("Region", [{ name: "grid circle (scenario)",
-        shapes: [{ type: "circle", x, y, radius: g }] }]))[0];
+      const make = async (x, y, radius = g) => (await canvas.scene.createEmbeddedDocuments("Region", [{ name: "grid circle (scenario)",
+        shapes: [{ type: "circle", x, y, radius }] }]))[0];
       const inside = (r, cells) => cells.filter(([i, j]) => r.testPoint({ x: (j + 0.5) * g, y: (i + 0.5) * g, elevation: 0 })).map(c => c.join(","));
       const ring = (i0, j0, n) => { const out = []; for ( let i = i0; i < i0 + n; i++ ) for ( let j = j0; j < j0 + n; j++ ) out.push([i, j]); return out; };
       const a = await make(29.5 * g, 17.5 * g);
       const onSquare = inside(a, ring(16, 28, 3));
       const b = await make(30 * g, 18 * g);
       const onCorner = inside(b, ring(16, 28, 4));
-      await canvas.scene.deleteEmbeddedDocuments("Region", [a.id, b.id]);
-      return { onSquare, onCorner };`);
-    ctx.expect(JSON.stringify(grid?.onSquare?.sort()) === JSON.stringify(["16,29", "17,28", "17,29", "17,30", "18,29"]),
-      `centred on a square: a cross of five squares (${grid?.onSquare?.join(" ")})`);
+      const c = await make(29.5 * g, 17.5 * g, 1.1 * g);
+      const wider = inside(c, ring(16, 28, 3));
+      await canvas.scene.deleteEmbeddedDocuments("Region", [a.id, b.id, c.id]);
+      return { onSquare, onCorner, wider };`);
+    // A true circle, not drawn on the grid: at exactly one square's radius the four neighbours' centres sit on its edge, outside.
+    ctx.expect(JSON.stringify(grid?.onSquare?.sort()) === JSON.stringify(["17,29"]),
+      `centred on a square, one square's radius: that square only (${grid?.onSquare?.join(" ")})`);
+    ctx.expect(JSON.stringify(grid?.wider?.sort()) === JSON.stringify(["16,29", "17,28", "17,29", "17,30", "18,29"]),
+      `a little wider: a cross of five squares (${grid?.wider?.join(" ")})`);
     ctx.expect(JSON.stringify(grid?.onCorner?.sort()) === JSON.stringify(["17,29", "17,30", "18,29", "18,30"]),
       `centred on an intersection: a 2×2 block (${grid?.onCorner?.join(" ")})`);
 

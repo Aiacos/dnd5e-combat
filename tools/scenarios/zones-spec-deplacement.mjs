@@ -21,7 +21,7 @@ const activity = token.actor.items.get(args.item).system.activities.find(a => a.
 const results = await activity.use({ consume: false, create: { measuredTemplate: false }, subsequentActions: false,
   "dnd5e-combat": { confirmed: true, autoReact: "none", areaPlaced: true } }, { configure: false }, {});
 const [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: activity.item.name + " [" + game.user.name + "]",
-  color: game.user.color, shapes: [{ type: "circle", x: args.x, y: args.y, radius: args.radius }], restriction: { enabled: true, type: "move" },
+  color: game.user.color, shapes: [{ type: "circle", x: args.x, y: args.y, radius: args.radius }], restriction: { enabled: true, type: "move" }, levels: canvas.level ? [canvas.level.id] : [],
   visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage",
   flags: { dnd5e: { activity: activity.uuid, item: activity.item.uuid, origin: token.uuid } } }]);
 return { message: results?.message?.id ?? null, region: region.id };
@@ -108,8 +108,17 @@ export default {
     let centre = await script(CENTRE, { region: cast.region });
     ctx.expect(centre?.x === Math.round(at.x) && centre?.y === Math.round(at.y), `given up: the area stays (${JSON.stringify(centre)})`);
 
-    // 2. Next turn of the Lanceur: two squares, no window; the action spent, a card.
+    // Not the Lanceur's turn (the Cible's): refused too, given up.
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500);
+    await script(MOVE, { token: caster.id, item: moonbeam, ...two });
+    d = await windowFor();
+    ctx.expect(!!d, `on the Cible's turn: a window (${textOf(d).slice(0, 200)})`);
+    if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
+    await result();
+    centre = await script(CENTRE, { region: cast.region });
+    ctx.expect(centre?.y === Math.round(at.y), `given up: the area stays (${JSON.stringify(centre)})`);
+
+    // 2. Next turn of the Lanceur: two squares, no window; the action spent, a card.
     if ( !ctx.expect(await casterTurn(), "the Lanceur's next turn") ) return;
     const fresh = await ctx.engine("budget", { tokenId: caster.id }).catch(() => null);
     ctx.expect(fresh?.action === 1, `a new turn: the Lanceur has his action (${fresh?.action})`);
