@@ -34,19 +34,19 @@ function tellsWhenNone(file) {
   return !!none && /\b(notice|say|ui\.notifications|ChatMessage)\b/.test(none[1]);
 }
 
-describe("MOV-114 — a creature that must land in the nearest unoccupied space is told when there is none", () => {
+describe("MOV-114 — when no unoccupied space is in reach, the GM is told", () => {
   it("the nearest unoccupied space is searched where a creature comes back on an occupied space (Banishment, the Ethereal Plane)", () => {
     expect(callers).toEqual(["runtime/spells/banish.mjs", "runtime/vision/ethereal.mjs"]);
   });
 
-  // Engine differs: the creature is moved to the space at once, it is never offered (runtime/spells/banish.mjs `onDeleteEffect`, lines
-  // 59-66; runtime/vision/ethereal.mjs `returnToken`, lines 184-190 — only Blink asks, §401, `handleNearSpace`). With no free space in
-  // reach, Banishment says nothing and the Ethereal Plane writes a console line (`log`): nobody at the table is told.
-  it.fails("with no free space in reach, every caller tells the table", () => {
+  // Engine differs (issue #399): with no free space in reach, Banishment (runtime/spells/banish.mjs `onDeleteEffect`, lines 59-66) says
+  // nothing and the Ethereal Plane (runtime/vision/ethereal.mjs `returnToken`, lines 184-190) only writes a console line (`log`):
+  // the GM is not told. Moving the creature to the nearest space at once, with no choice, is the rule (only Blink asks, §401).
+  it.fails("with no free space in reach, every caller tells the GM", () => {
     for ( const file of callers ) expect(tellsWhenNone(file), file).toBe(true);
   });
 
-  it("today: no caller tells the table when no space is found", () => {
+  it("today: no caller tells the GM when no space is found", () => {
     expect(callers.filter(f => !tellsWhenNone(f))).toEqual(["runtime/spells/banish.mjs", "runtime/vision/ethereal.mjs"]);
   });
 });
