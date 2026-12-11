@@ -5,7 +5,8 @@
  *     object (the Clerc's Spiritual Weapon) next to it too — only the Zombi is hit (SUM-60); moved away and back the same turn, it is not hit
  *     again: same Hit Points (SUM-61).
  *  2. The turns go on: the end of the Magicien's turn hits nobody (he is not next to the sphere); the end of the Zombi's own turn, next
- *     to the sphere, hits it (SUM-53: any creature that ends its turn within 5 ft, not only at the caster's turn).
+ *     to the sphere, hits it (SUM-53: any creature that ends its turn within 5 ft, not only at the caster's turn); on his next turn the
+ *     Magicien ends it next to his own sphere — hit (SUM-53, the caster included).
  *  3. Conjure Elemental, the Magicien's turn: the Guerrier (the caster's ally) enters the spirit's reach — not affected; the Zombi
  *     enters — affected (SUM-56, SUM-60 enemies judged from the caster); the Zombi starts its turn there — affected again (SUM-56).
  *  4. Find Familiar in combat, the Magicien's turn: the familiar joins the combat with its own Initiative (SUM-29, SUM-62); Blinded and
@@ -32,7 +33,7 @@ export default {
     const grid = await ctx.gridSize();
     const tokens0 = new Set(tokens.map(t => t.id));
     const hp0 = new Map();
-    for ( const t of [zombi, fighter, wraith] ) hp0.set(t, await ctx.hp(t));
+    for ( const t of [zombi, fighter, wraith, mage] ) hp0.set(t, await ctx.hp(t));
     const effects0 = new Set((await ctx.effects(mage)).map(e => e._id ?? e.id));
     for ( const [key, value] of [["npcSaveChoice", "best"], ["legendaryResistance", "never"], ["automationLevel", "full"]] ) {
       const was = await ctx.engine("setting", { key, value });
@@ -118,6 +119,17 @@ export default {
         const afterZombi = await memory(sphere.id);
         ctx.expect((afterZombi?.turn !== afterMage?.turn) && (afterZombi?.hit ?? []).includes(zombi.id) && ((await ctx.hp(zombi)) < zHp),
           `SUM-53: the Zombi ends its own turn next to the sphere — hit (${JSON.stringify(afterZombi)}, HP ${zHp} → ${await ctx.hp(zombi)})`);
+        // SUM-53, the caster included: on his next turn the Magicien ends it next to his own sphere — hit.
+        if ( ctx.expect(await advanceTo(mage), "the Magicien's next turn, next to his sphere") ) {
+          await put(mage, Z.x + (2 * grid), Z.y - grid);
+          const before = await memory(sphere.id);
+          await ctx.nextTurn();
+          await pause(4000);
+          const afterCaster = await memory(sphere.id);
+          ctx.expect((afterCaster?.turn !== before?.turn) && (afterCaster?.hit ?? []).includes(mage.id),
+            `SUM-53: the caster ends his turn next to his own sphere — hit (${JSON.stringify(afterCaster)})`);
+          await put(mage, m.x, m.y);
+        }
       }
     }
     await endConcentration();

@@ -3,7 +3,8 @@
  * from the Player's Handbook; three lights placed at once by the summon activity (a test placement instead of dnd5e's clicks).
  *  1. Dancing Lights, the Magicien's turn: moving one light pays the Bonus Action, moving another in the same turn is free — one
  *     command moves them all (SUM-44); a light raised 110 ft above the Magicien stays, one raised 140 ft disappears (beyond the spell's
- *     range, 120 ft).
+ *     range, 120 ft). The GM moves the ground light 30 ft along, alone: it moves (the 20 ft rule binds players only); the
+ *     Magicien flies up 130 ft: the ground light disappears, the high one stays (the caster moving away).
  *  2. Invoke Duplicity, out of combat: the illusion wears the Clerc's image (SUM-46); Sacred Flame (60 ft) on the Zombi 70 ft away is
  *     out of range from the Clerc alone, in range with the illusion 10 ft from the Zombi (SUM-46).
  *  3. In combat, the Clerc's turn: the illusion asked to go 40 ft stops at 30 ft and the move pays the Bonus Action (SUM-45).
@@ -117,6 +118,20 @@ export default {
       const where = await gm(`const t = canvas.scene.tokens.get(args.c); if ( !t ) return null;
         return { x: t.x, y: t.y, elevation: t.elevation };`, { c: c.id });
       ctx.expect(!where, `SUM-44: a light raised 140 ft above the Magicien disappears (${where ? JSON.stringify(where) : "gone"})`);
+      // SUM-44: the 20 ft rule binds players only — the GM moves the ground light 30 ft along, more than 20 ft from the other one.
+      const a1 = await pos(a);
+      const lone = { i: Math.round(a1.y / grid), j: Math.round(a1.x / grid) + (dir * 6) };
+      await ctx.engine("rawMove", { tokenId: a.id, cell: lone, action: "fly", settleMs: 3000 });
+      await pause(1500);
+      const a2 = await pos(a);
+      ctx.expect(Math.round(a2.x / grid) === lone.j, `SUM-44: the GM is not bound by the 20 ft rule — the light ends 30 ft away, alone (${a1.x} → ${a2.x})`);
+      // SUM-44: the caster moving away — the Magicien flies up 130 ft: the ground light is now beyond 120 ft and disappears; the light
+      // 110 ft up is 20 ft from him and stays.
+      await ctx.engine("rawMove", { tokenId: mage.id, elevation: 130, action: "fly", settleMs: 6000 });
+      await pause(2500);
+      ctx.expect(!(await live(a.id)) && (await live(b.id)),
+        `SUM-44: the caster moves away — the light now beyond 120 ft disappears, the one still within range stays (ground light ${(await live(a.id)) ? "still there" : "gone"}, high light ${(await live(b.id)) ? "there" : "gone"})`);
+      await ctx.engine("rawMove", { tokenId: mage.id, elevation: 0, action: "fly", settleMs: 3000 });
     }
     await endFight();
     await gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id: mage.id });
