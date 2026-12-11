@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-651 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+653 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -601,9 +601,11 @@ la sélection sans rien jouer.
 | `summons-spec-lights` |  |  | Dancing Lights and Invoke Duplicity: shared command, range, image, cast from, distance, ends (SUM-44…47, 52) |
 | `summons-spec-pilot` |  |  | piloted objects: command cost, one move and one use, distance, no opportunity attack, end (SUM-38…52) |
 | `summons-spec-player` |  |  | player side: lights' cluster, illusion's tether, weapon's turn, dismissal, form request (SUM-38, 44, 45, 52, 117) |
+| `summons-spec-pulses-2` |  |  | more pulses: Guardian of Faith on entering, the pack on entering and on ending a turn, the hound's one bite (SUM-55, 57, 59) |
 | `summons-spec-pulses` |  |  | pulses: who is hit, once per turn, end of any turn, the elemental's enemies; a new familiar empties the pocket (SUM-53, 56, 60, 61, 68) |
 | `summons-spec-sources` |  |  | where a summoned creature is taken from: Monster Manual first, broken links repaired by id (SUM-11, SUM-12) |
 | `summons-spec-wildshape` |  |  | Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, T1, T2) |
+| `summons-spec-windows` |  |  | the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 08, 13, 14, 15, 20, 21, 29, 30) |
 | `taille` |  | §16.26 | Taille |
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
