@@ -49,6 +49,9 @@ export default {
       await ctx.removeEffectsNamed(caster, /concentr/i).catch(() => {});
       await script("for ( const t of [...game.user.targets] ) t.setTarget(false, { releaseOthers: false }); return true;").catch(() => {});
     });
+    // §530: the world setting can make areas less visible; this scenario checks the default (visible to everyone).
+    const was = await ctx.engine("setting", { key: "areaVisibility", value: "all" });
+    ctx.restore(() => ctx.engine("setting", { key: "areaVisibility", value: was?.before ?? "all" }));
     for ( const t of [near, next, large] ) await ctx.setHp(t, 999);
     const fireball = await ctx.ensureItem(caster, `${SPELLS}phbsplFireball00`);
     const moonbeam = await ctx.ensureItem(caster, `${SPELLS}phbsplMoonbeam00`);

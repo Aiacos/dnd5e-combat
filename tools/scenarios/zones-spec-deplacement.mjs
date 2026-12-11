@@ -163,7 +163,7 @@ export default {
       await token.actor.update({ [\`ownership.\${user.id}\`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
       let allowed;
       try { allowed = await handleMoveZone(payload({ x: args.x, y: args.y }), { user }); }
-      finally { await token.actor.update(before === undefined ? { [\`ownership.-=\${user.id}\`]: null } : { [\`ownership.\${user.id}\`]: before }); }
+      finally { await token.actor.update({ [\`ownership.\${user.id}\`]: before ?? CONST.DOCUMENT_OWNERSHIP_LEVELS.INHERIT }); }
       return { name: user.name, refused, stayed: Math.round(stayed), allowed, after: Math.round(canvas.scene.regions.get(args.region).shapes[0].x) };`,
     { token: caster.id, item: moonbeam, region: cast.region, x: far.x - (2 * g), y: far.y });
     if ( !player ) { ctx.log("no player user in the world: part 3 not applicable"); return; }
