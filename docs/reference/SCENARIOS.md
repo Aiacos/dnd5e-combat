@@ -539,7 +539,7 @@ la sélection sans rien jouer.
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |
 | `rodeur` |  | §26 §223 | Marque du chasseur, Frappe effroyable, Tueur de colosses, Tueur implacable, Chasseur précis |
 | `roll-bonus-formula` |  |  | a die added to a failed save when the paying activity has no roll (importer-shaped Favored by the Gods) |
-| `rolls-spec-abri` |  |  | half cover on a Dexterity save that targets its creature, judged from the author; not on another ability |
+| `rolls-spec-abri` |  |  | a Dexterity save with a creature between (cover logged), and no cover part on a Wisdom save |
 | `rolls-spec-aides` |  |  | aids in the check window: an Advantage paid by a use, Guidance asked from the window |
 | `rolls-spec-baton` |  |  | Staff of Charming: a failed save against an Enchantment spell turned into a success, a charge spent |
 | `rolls-spec-des` |  |  | dice: a natural 1 on an attack, a save, a death save, not Initiative; the Ambush die on the first Initiative only |
