@@ -7,6 +7,7 @@
  *     window delay (`combatWindowSeconds` fixed at 5) the Guerrier resists and rolls its save.
  *  4. ROL-154: the Paladin, next to the Guerrier and proficient in the skill, helps him — dnd5e's roll window of the Guerrier
  *     offers Help; asked, the window turns to Advantage and the check is rolled with two d20 keeping the higher.
+ *  5. ROL-125: an Initiative request for the Guerrier, in a combat: its total becomes his Initiative.
  * Settings fixed and restored; tokens moved back, items lent removed, effects taken off.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -147,7 +148,18 @@ export default {
           formula: rolls?.[0]?.formula ?? null, dice: rolls?.[0]?.dice?.[0]?.results?.length ?? null };`);
       if ( !ctx.expect(!out?.error, `ROL-154: the Guerrier's roll window offers Help (${JSON.stringify(out)})`) ) return;
       ctx.expect(out.advantage && (out.mode === out.adv), `ROL-154: granted, the window turns to Advantage (mode ${out.mode}, default button ${out.advDefault})`);
-      ctx.expect(/kh/.test(out.formula ?? "") && (out.dice === 2), `ROL-154: the check is rolled with Advantage (${out.formula}, ${out.dice} d20)`);
+      ctx.expect(/kh|adv/.test(out.formula ?? "") && (out.dice === 2), `ROL-154: the check is rolled with Advantage (${out.formula}, ${out.dice} d20)`);
+    });
+
+    await part("ROL-125", async () => {
+      await ctx.startCombat([fighter, zombi]);
+      const r = await ctx.engine("groupRoll", { tokenIds: [fighter.id], type: "initiative", combat: ctx.ownCombat, label: "DAS test — initiative" });
+      const total = r?.entries?.[0]?.total;
+      await pause(1500);
+      const s = await ctx.combat();
+      const combat = s.combat ?? s.combats?.[0] ?? s;
+      const init = combat.combatants?.find(x => x.tokenId === fighter.id)?.initiative;
+      ctx.expect(Number.isFinite(total) && (init === total), `ROL-125: the Initiative request's total becomes the Guerrier's Initiative (${total} → ${init})`);
     });
 
     const errors = await ctx.clientErrors();

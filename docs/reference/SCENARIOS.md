@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-636 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+640 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -539,8 +539,12 @@ la sélection sans rien jouer.
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |
 | `rodeur` |  | §26 §223 | Marque du chasseur, Frappe effroyable, Tueur de colosses, Tueur implacable, Chasseur précis |
 | `roll-bonus-formula` |  |  | a die added to a failed save when the paying activity has no roll (importer-shaped Favored by the Gods) |
+| `rolls-spec-aides` |  |  | aids in the check window: an Advantage paid by a use, Guidance asked from the window |
+| `rolls-spec-baton` |  |  | Staff of Charming: a failed save against an Enchantment spell turned into a success, a charge and the Reaction spent |
 | `rolls-spec-des` |  |  | dice: a natural 1 on an attack, a save, a death save, not Initiative; the Ambush die on the first Initiative only |
+| `rolls-spec-heroique` |  |  | Heroic Inspiration on a saving throw: its own card, the save message kept, the verdict on the new total |
 | `rolls-spec-joueur` |  |  | the player's side: save window delay, closed window and request card, ability choice, group roll delay, contest |
+| `rolls-spec-lutte` |  |  | escaping a grapple: no window, the better skill, the DC on the roll, Inescapable, Powerful Build |
 | `rolls-spec-mj` |  |  | GM side: rolled at once, free check, unanswered willing question, Help on a check |
 | `rolls-spec-sorts` | Arène des sorts |  | spells: Enthralling Speech on a creature not fought, Magical Ambush |
 | `roublard-choix` |  | §223 | Attaque sournoise au choix, activité de l'item |

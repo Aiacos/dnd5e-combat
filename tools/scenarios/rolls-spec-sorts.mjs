@@ -73,11 +73,11 @@ export default {
       await ctx.call("set-status", { tokenId: caster.id, statusId: "invisible", active: false });
       await pause(500);
       const seen = await cast();
-      ctx.expect(seen && !/kl/.test(seen), `ROL-38: the Lanceur seen — a plain save (${seen || "no save roll"})`);
+      ctx.expect(seen && !/kl|dis/.test(seen), `ROL-38: the Lanceur seen — a plain save (${seen || "no save roll"})`);
       await ctx.call("set-status", { tokenId: caster.id, statusId: "invisible", active: true });
       await pause(800);
       const hidden = await cast();
-      ctx.expect(/kl/.test(hidden), `ROL-38: the Lanceur Invisible with Magical Ambush — the save has Disadvantage (${hidden || "no save roll"})`);
+      ctx.expect(/kl|dis/.test(hidden), `ROL-38: the Lanceur Invisible with Magical Ambush — the save has Disadvantage (${hidden || "no save roll"})`);
       await ctx.call("set-status", { tokenId: caster.id, statusId: "invisible", active: false });
     });
 

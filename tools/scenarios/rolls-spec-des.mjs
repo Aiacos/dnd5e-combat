@@ -5,6 +5,8 @@
  *     (rigged); not after an Initiative roll of 1.
  *  2. ROL-108: Ambush (Battle Master manoeuvre, lent with the subclass to a level 3 Guerrier): its die is offered on the Guerrier's
  *     first Initiative; a second value given to the same combatant is not offered the die.
+ *  3. ROL-107: Alert (a test feat declared `initiativeSwap`) on the Guerrier: after his Initiative roll, the swap is offered with the
+ *     Clerc, not with the Paladin at 0 Hit Points; the Clerc is not asked; the two Initiatives are swapped.
  * The Guerrier's level, items, Hit Points, death saves and statuses are put back.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -12,6 +14,7 @@ const PHB = "Compendium.dnd-players-handbook.classes";
 const ONE_ID = "essai-un-naturel";
 const ONE_NAME = "Test: natural one";
 const ONE_ACTIVITY = "essaiUnNaturel01";
+const ALERT = "essai-vigilant";
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 export default {
@@ -59,6 +62,8 @@ export default {
       const { before } = await ctx.engine("overrideContent", { identifier: ONE_ID, entry: { onNatural1: { activity: ONE_ACTIVITY } } });
       ctx.restore(() => ctx.engine("overrideContent", { identifier: ONE_ID, entry: before }).catch(() => {}));
       await pause(1000);
+      // The engine's log line for each natural 1 acted on (runtime/rolls/natural-one.mjs), counted from here.
+      let seenLogs = (await ctx.engineLog()).filter(l => l.includes("natural 1 (") && l.includes(ONE_NAME)).length;
       /** Rolls with the next d20 rigged to `face`; did the test feat's activity follow? */
       const after = async (face, roll) => {
         await pause(1500);
@@ -67,7 +72,10 @@ export default {
         const rolled = await roll();
         await pause(3500);
         const msgs = await ctx.messagesSince(since);
-        return { rolled, used: msgs.some(m => JSON.stringify(m).includes(ONE_NAME)) };
+        const logged = (await ctx.engineLog()).filter(l => l.includes(`natural 1 (`) && l.includes(ONE_NAME)).length;
+        const used = msgs.some(m => JSON.stringify(m).includes(ONE_NAME)) || (logged > seenLogs);
+        seenLogs = logged;
+        return { rolled, used };
       };
       const sword = await ctx.itemId(fighter.id, "greatsword");
       const attack = await after(1, async () => {
@@ -113,9 +121,7 @@ export default {
         ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: fighter.actorId, itemId: r.id }).catch(() => {}));
         return r.id;
       };
-      await lend("phbftrBattleMast");
-      await lend("phbftrCombatSupe");
-      await lend("phbmnvAmbush0000");
+      const lentIds = [await lend("phbftrBattleMast"), await lend("phbftrCombatSupe"), await lend("phbmnvAmbush0000")];
       await pause(1500);
       await ctx.startCombat([fighter, bandit]);
       const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -139,6 +145,55 @@ export default {
       ctx.expect(first.asked && (first.now > 20) && (first.now <= 28), `ROL-108: the first Initiative is offered the Ambush die (20 → ${first.now})`);
       const second = await give(12);
       ctx.expect(!second.asked && (second.now === 12), `ROL-108: a second value — no die offered (12 → ${second.now})`);
+      await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
+      ctx.ownCombat = null;
+      for ( const itemId of lentIds ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: fighter.actorId, itemId }).catch(() => {});
+      await ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.levels": cls.system.levels }, match: { path: "_id", value: cls._id } });
+      await pause(1000);
+    });
+
+    await part("ROL-107", async () => {
+      if ( !tokens.some(t => t.name === "Clerc") || !tokens.some(t => t.name === "Paladin") ) { ctx.log("ROL-107: Clerc and Paladin required"); return; }
+      const cleric = await ctx.token("Clerc");
+      const paladin = await ctx.token("Paladin");
+      const php = await ctx.hp(paladin);
+      ctx.restore(() => ctx.setHp(paladin, php));
+      ctx.restore(async () => { for ( const st of ["unconscious", "prone", "incapacitated"] ) await ctx.removeStatusEffects(paladin, st).catch(() => {}); });
+      const itemData = { name: "Test: alert", type: "feat", img: "icons/svg/eye.svg", system: { identifier: ALERT } };
+      await ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData, match: { path: "system.identifier", value: ALERT } });
+      const lent = await ctx.itemId(fighter.id, ALERT);
+      ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: fighter.actorId, itemId: lent }).catch(() => {}));
+      const { before } = await ctx.engine("overrideContent", { identifier: ALERT, entry: { initiativeSwap: true } });
+      ctx.restore(() => ctx.engine("overrideContent", { identifier: ALERT, entry: before }).catch(() => {}));
+      await ctx.startCombat([fighter, cleric, paladin, bandit]);
+      const state = async () => { const st = await ctx.combat(); return st.combat ?? st.combats?.[0] ?? st; };
+      let combat = await state();
+      const cid = t => combat.combatants.find(x => x.tokenId === t.id)?.id;
+      for ( const [t, v] of [[cleric, 18], [paladin, 22], [bandit, 3]] ) await ctx.call("set-initiative", { combatantId: cid(t), value: v, combatId: ctx.ownCombat });
+      await ctx.setHp(paladin, 0);
+      await pause(1500);
+      const ids = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
+      await script(`const c = game.combats.get(${JSON.stringify(ctx.ownCombat)}); await c.rollInitiative([${JSON.stringify(cid(fighter))}]); return true;`);
+      const asked = [];
+      for ( const stop = Date.now() + 15000; !asked.length && (Date.now() < stop); ) {
+        const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: ids, waitMs: 1500, details: true }).catch(() => null);
+        for ( const d of r?.windows ?? [] ) asked.push(d);
+      }
+      const q = asked.find(d => (d.buttons ?? []).some(b => /Clerc|Paladin/.test(b.label ?? "")));
+      const labels = (q?.buttons ?? []).map(b => b.label ?? "");
+      ctx.expect(!!q && labels.some(l => /Clerc/.test(l)) && !labels.some(l => /Paladin/.test(l)),
+        `ROL-107: the swap is offered with the Clerc, not with the Paladin at 0 Hit Points (${labels.join(" / ") || "no question"})`);
+      if ( !q ) return;
+      const mine = (await state()).combatants.find(x => x.tokenId === fighter.id)?.initiative;
+      const b = q.buttons.find(x => /Clerc/.test(x.label ?? ""));
+      await ctx.call("answer-dialog", { id: q.id, button: b.action ?? b.label });
+      await pause(2500);
+      const more = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: [...ids, ...asked.map(d => d.id)], waitMs: 1500 }).catch(() => null);
+      ctx.expect(asked.length === 1 && !(more?.windows ?? []).length, `ROL-107: the Clerc is not asked (${asked.length + (more?.windows?.length ?? 0)} question(s))`);
+      combat = await state();
+      const f = combat.combatants.find(x => x.tokenId === fighter.id)?.initiative;
+      const c = combat.combatants.find(x => x.tokenId === cleric.id)?.initiative;
+      ctx.expect((f === 18) && (c === mine), `ROL-107: Initiatives swapped (Guerrier ${mine} → ${f}, Clerc 18 → ${c})`);
     });
 
     const errors = await ctx.clientErrors();
