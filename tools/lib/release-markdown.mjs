@@ -1,7 +1,10 @@
 /**
  * Issue #257: the release note of one version (module/scripts/content/releases.mjs, §439) rendered as Markdown for the body of
  * its GitHub release. Pure: the caller hands the note, the English lang table and the display names; nothing is read here.
+ * Sections, always in this order, empty ones left out (template: prive/NOTES-DE-VERSION.md): New features (title, paragraph,
+ * screenshot), Fixes, Changes, Compatibility, Risks and recommended checks.
  */
+import { imageUrl, noteSections } from "../../module/scripts/core/support/release-notes.mjs";
 
 /** Display names of the ids a note's `tested` block lists. An id missing here is shown as is. */
 export const DISPLAY_NAMES = Object.freeze({
@@ -9,6 +12,8 @@ export const DISPLAY_NAMES = Object.freeze({
   "dnd-monster-manual": "Monster Manual (2024)",
   "dnd-dungeon-masters-guide": "Dungeon Master's Guide (2024)",
   "dnd-ravenloft-horrors-within": "Ravenloft: The Horrors Within",
+  "dnd-heroes-borderlands": "Heroes of the Borderlands",
+  "dnd-heroes-faerun": "Heroes of Faerûn",
   "dnd-arcana-unleashed": "Arcana Unleashed",
   "darsh-dnd-ui": "DAS · Combat UI",
   "darsh-loot": "DAS · Loot & Trade",
@@ -48,6 +53,55 @@ export function describeWhen(when, names = DISPLAY_NAMES) {
   return parts.length ? `Only when ${parts.join(" and ")}.` : "";
 }
 
+const refs = list => (list?.length ? ` (${list.join(", ")})` : "");
+
+/** One bulleted section, or nothing when empty. */
+function listSection(out, titleKey, entries, lang) {
+  if ( !entries.length ) return;
+  out.push(`## ${text(lang, titleKey)}`, "");
+  for ( const e of entries ) out.push(`- ${text(lang, `Nouveautes.Point.${e.id}`)}${refs(e.refs)}`);
+  out.push("");
+}
+
+function features(out, note, entries, lang) {
+  if ( !entries.length ) return;
+  out.push(`## ${text(lang, "Nouveautes.Section.fonctions")}`, "");
+  for ( const f of entries ) {
+    const title = text(lang, `Nouveautes.Fonction.${f.id}.Titre`);
+    out.push(`### ${title}`, "", `${text(lang, `Nouveautes.Fonction.${f.id}.Texte`)}${refs(f.refs)}`, "");
+    if ( f.image ) out.push(`![${title}](${imageUrl(note.version, f.image)})`, "");
+  }
+}
+
+function compatibility(out, note, names) {
+  const tested = note.tested ?? {};
+  const name = id => names[id] ?? id;
+  out.push("## Compatibility", "");
+  out.push(`- Tested with Foundry VTT ${tested.foundry} and dnd5e ${tested.system}`);
+  const books = Object.entries(tested.books ?? {});
+  if ( books.length ) out.push(`- Books: ${books.map(([id, v]) => `${name(id)} ${v}`).join(", ")}`);
+  const modules = Object.entries(tested.modules ?? {});
+  if ( modules.length ) out.push(`- Other DAS modules, this version or later: ${modules.map(([id, v]) => `${name(id)} ${v}`).join(", ")}`);
+  out.push("");
+}
+
+function risksAndChecks(out, note, lang, names) {
+  const risks = note.risks ?? [];
+  const checks = note.checks ?? [];
+  if ( !risks.length && !checks.length ) return;
+  out.push("## Risks and recommended checks", "");
+  for ( const r of risks ) {
+    const when = describeWhen(r.when, names);
+    const title = text(lang, `Nouveautes.Risque.${r.id}.Titre`).replace(/[.:]\s*$/, "");
+    out.push(`- **${title}** — ${text(lang, `Nouveautes.Risque.${r.id}.Texte`)}${when ? ` _${when}_` : ""}`);
+  }
+  for ( const c of checks ) {
+    const when = describeWhen(c.when, names);
+    out.push(`- World Diagnostic: ${text(lang, `Diagnostic.Verif.${c.id}.Nom`)}${when ? ` _${when}_` : ""}`);
+  }
+  out.push("");
+}
+
 /**
  * The Markdown body of a note.
  * @param {object} note     one entry of RELEASES
@@ -57,47 +111,13 @@ export function describeWhen(when, names = DISPLAY_NAMES) {
  */
 export function releaseMarkdown(note, lang, names = DISPLAY_NAMES) {
   if ( !note ) throw new Error("no release note");
-  const name = id => names[id] ?? id;
+  const s = noteSections(note);
   const out = [];
-
-  out.push(`## ${text(lang, "Nouveautes.NouveautesTitre")}`, "");
-  for ( const id of note.highlights ?? [] ) out.push(`- ${text(lang, `Nouveautes.Point.${id}`)}`);
-  out.push("");
-
-  const risks = note.risks ?? [];
-  if ( risks.length ) {
-    out.push("## Compatibility risks", "");
-    for ( const r of risks ) {
-      const when = describeWhen(r.when, names);
-      const title = text(lang, `Nouveautes.Risque.${r.id}.Titre`).replace(/[.:]\s*$/, "");
-      out.push(`- **${title}** — ${text(lang, `Nouveautes.Risque.${r.id}.Texte`)}${when ? ` _${when}_` : ""}`);
-    }
-    out.push("");
-  }
-
-  const checks = note.checks ?? [];
-  if ( checks.length ) {
-    out.push("## Recommended World diagnostic checks", "", text(lang, "Nouveautes.DiagnosticConseille"), "");
-    for ( const c of checks ) {
-      const when = describeWhen(c.when, names);
-      out.push(`- ${text(lang, `Diagnostic.Verif.${c.id}.Nom`)}${when ? ` _${when}_` : ""}`);
-    }
-    out.push("");
-  }
-
-  const tested = note.tested ?? {};
-  out.push("## Tested with", "");
-  out.push(`- Foundry VTT ${tested.foundry}`, `- dnd5e ${tested.system}`);
-  for ( const [id, v] of Object.entries(tested.books ?? {}) ) out.push(`- ${name(id)} ${v}`);
-  out.push("");
-
-  const modules = Object.entries(tested.modules ?? {});
-  if ( modules.length ) {
-    out.push("## Other DAS modules", "", `DAS · Core ${note.version} was tested with these versions or later:`, "");
-    out.push("| Module | Version |", "| --- | --- |");
-    for ( const [id, v] of modules ) out.push(`| ${name(id)} | ${v} |`);
-    out.push("");
-  }
-
+  features(out, note, s.features, lang);
+  listSection(out, "Nouveautes.Section.corrections", s.fixes, lang);
+  listSection(out, "Nouveautes.Section.changements", s.changes, lang);
+  listSection(out, "Nouveautes.NouveautesTitre", s.legacy, lang);
+  compatibility(out, note, names);
+  risksAndChecks(out, note, lang, names);
   return out.join("\n");
 }

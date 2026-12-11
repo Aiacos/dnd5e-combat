@@ -1,0 +1,160 @@
+/**
+ * Movement spec (prive/specs/MOVEMENT.md): what holds a move back, in runtime/movement/move-gate.mjs — the player's checks (movement of the
+ * turn, occupied end, Gust of Wind's extra cost), the limits that hold the GM too (barrier, Ethereal Wall of Force, leash), and the
+ * memory of a forced reason. Every Foundry-facing import is replaced by a stub that the test drives through `world`.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+const world = vi.hoisted(() => ({
+  combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
+  leashes: [], distance: null, answer: true, asked: 0
+}));
+
+vi.mock("../module/scripts/adapter/areas/barriers.mjs", () => ({ barrierCrossed: () => world.barrier }));
+vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => world.ethereal, etherealWallBetween: () => world.forceWall }));
+vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
+  combatantFor: () => world.combatant, readBudget: () => ({}), writeBudget: async () => {}, positionOf: w => ({ x: w.x }),
+  distanceBetween: (token, other, { posA }={}) => ({ value: world.distance ? world.distance((posA ?? token._source).x, other) : 0 })
+}));
+vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, summonerToken: () => null, groupTokens: () => [] }));
+vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ lengthIn: n => n }));
+vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
+vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources: () => [], leashesOf: () => world.leashes }));
+vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => world.windward }));
+vi.mock("../module/scripts/runtime/engine/reactions.mjs", () => ({
+  opportunityThreats: () => [], resolveOpportunity: async () => true, splitForReady: () => null, movedByReaction: () => false
+}));
+vi.mock("../module/scripts/runtime/items/scatter.mjs", () => ({ scatterStop: () => true }));
+vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: () => true }));
+vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key, log: () => {} }));
+vi.mock("../module/scripts/runtime/turn/turn.mjs", () => ({ askAnyway: async () => { world.asked++; return world.answer; } }));
+vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
+  isGrappled: () => world.grappled, movementCap: () => world.cap, occupiedAt: () => world.occupied, pilotMove: () => ({})
+}));
+
+const { moveIssues, onPreMoveToken } = await import("../module/scripts/runtime/movement/move-gate.mjs");
+
+const reset = { combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
+  leashes: [], distance: null, answer: true, asked: 0 };
+beforeEach(() => {
+  Object.assign(world, reset);
+  globalThis.game = { user: { isGM: false } };
+  globalThis.CONFIG = { Token: { movement: { actions: { walk: {}, blink: { teleport: true }, displace: {} } } } };
+});
+afterEach(() => { delete globalThis.game; delete globalThis.CONFIG; vi.restoreAllMocks(); });
+
+let n = 0;
+/** A token at x = 0, and a walk of `cost` to x (one step), its last step's action `action`. */
+const token = () => ({ name: "Hero", uuid: `Scene.s.Token.t${++n}`, _source: { x: 0 }, actor: { statuses: new Set() },
+  parent: { grid: { units: "ft" } }, getCenterPoint: p => p, move: vi.fn(async () => true) });
+const walk = (x, cost, action="walk") => ({
+  passed: { waypoints: [{ x, action }], cost }, pending: { waypoints: [], cost: 0 }, history: { cost: 0 }, destination: { x, action }, origin: { x: 0 }
+});
+const keys = issues => issues.map(i => i.key);
+
+describe("MOV-12 — no movement budget out of combat", () => {
+  it("out of combat, a player's walk of 200 ft is not refused for distance", () => {
+    expect(moveIssues(token(), walk(200, 200))).toEqual([]);
+  });
+  it("opposite: in combat, the same walk beyond the movement of the turn is refused", () => {
+    world.combatant = { id: "c" };
+    expect(keys(moveIssues(token(), walk(200, 200)))).toEqual(["exhausted"]);
+    expect(moveIssues(token(), walk(30, 30))).toEqual([]);
+  });
+});
+
+describe("MOV-11 — Gust of Wind's extra cost counts in the movement of the turn", () => {
+  it("a 20 ft walk with 10 ft against the wind goes over a 25 ft movement left", () => {
+    world.combatant = { id: "c" };
+    world.cap = 25;
+    expect(moveIssues(token(), walk(20, 20))).toEqual([]);
+    world.windward = 10;
+    expect(keys(moveIssues(token(), walk(20, 20)))).toEqual(["exhausted"]);
+  });
+});
+
+describe("MOV-51 — a move may not end in another creature's space", () => {
+  it("a player whose walk ends in an occupied space is refused", () => {
+    world.occupied = true;
+    expect(keys(moveIssues(token(), walk(5, 5)))).toEqual(["occupied"]);
+  });
+  it("opposite: a free end is not; the GM is not held back by an occupied end", () => {
+    expect(moveIssues(token(), walk(5, 5))).toEqual([]);
+    world.occupied = true;
+    game.user.isGM = true;
+    expect(moveIssues(token(), walk(5, 5))).toEqual([]);
+  });
+  it("forced by the player, the same path goes again, marked as forced and allowed to end on the creature", async () => {
+    world.occupied = true;
+    const t = token();
+    expect(onPreMoveToken(t, walk(5, 5), {})).toBe(false);
+    await vi.waitFor(() => expect(t.move).toHaveBeenCalledTimes(1));
+    const [, options] = t.move.mock.calls[0];
+    expect(options["dnd5e-combat"]).toEqual({ forcedMove: true });
+    expect(options.constrainOptions).toEqual({ ignoreTokens: true });
+  });
+});
+
+describe("MOV-151 — a reason already forced for the same token is not asked again for 60 seconds", () => {
+  it("the second refused step within 60 s goes without the window; after 60 s, or for another reason, the window again", async () => {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    world.occupied = true;
+    const t = token();
+    let moves = 0;
+    const step = async () => {
+      onPreMoveToken(t, walk(5, 5), {});
+      moves++;
+      await vi.waitFor(() => expect(t.move).toHaveBeenCalledTimes(moves));
+    };
+    await step();
+    expect(world.asked).toBe(1);
+    now += 30_000;
+    await step();
+    expect(world.asked).toBe(1);
+    now += 31_000;
+    await step();
+    expect(world.asked).toBe(2);
+    world.occupied = false;
+    world.grappled = true;
+    await step();
+    expect(world.asked).toBe(3);
+  });
+  it("opposite: a reason given up is asked again at once", async () => {
+    world.occupied = true;
+    world.answer = false;
+    const t = token();
+    onPreMoveToken(t, walk(5, 5), {});
+    await vi.waitFor(() => expect(world.asked).toBe(1));
+    onPreMoveToken(t, walk(5, 5), {});
+    await vi.waitFor(() => expect(world.asked).toBe(2));
+    expect(t.move).not.toHaveBeenCalled();
+  });
+});
+
+describe("MOV-155 — limits that hold the GM too", () => {
+  beforeEach(() => { game.user.isGM = true; });
+  it("crossing a barrier (Antilife Shell)", () => {
+    world.barrier = { item: { name: "Antilife Shell" } };
+    expect(keys(moveIssues(token(), walk(5, 5)))).toEqual(["barrier"]);
+  });
+  it("an Ethereal creature crossing a Wall of Force", () => {
+    world.ethereal = true;
+    world.forceWall = true;
+    expect(keys(moveIssues(token(), walk(5, 5)))).toEqual(["forceWall"]);
+  });
+  it("leaving Compelled Duel's leash (farther than its distance and than at the start)", () => {
+    world.leashes = [{ distance: 30, units: "ft", source: { name: "Paladin", x: 0 }, item: { name: "Compelled Duel" } }];
+    world.distance = (x, source) => Math.abs(x - source.x);
+    expect(keys(moveIssues(token(), walk(35, 35)))).toEqual(["leash"]);
+    expect(moveIssues(token(), walk(25, 25))).toEqual([]);
+  });
+  it("opposite: a teleport or a forced move crosses the barrier; a material creature ignores the Wall of Force rule", () => {
+    world.barrier = { item: { name: "Antilife Shell" } };
+    expect(moveIssues(token(), walk(5, 5, "blink"))).toEqual([]);
+    expect(moveIssues(token(), walk(5, 5, "displace"))).toEqual([]);
+    world.barrier = null;
+    world.forceWall = true;
+    expect(moveIssues(token(), walk(5, 5))).toEqual([]);
+  });
+});

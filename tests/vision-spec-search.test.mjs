@@ -1,0 +1,191 @@
+/**
+ * Vision spec (prive/specs/VISION.md), section 6: the Search action as runtime/vision/search.mjs plays it on the searcher's client —
+ * who gets the action (runtime/turn/basics.mjs), one Perception roll against every hidden enemy, who is told what, the removal of
+ * Hidden (through the GM's client and its check when the searcher does not own the creature), and what neighbouring modules are told.
+ * Which hidden creatures are candidates and what the searcher perceives of each (adapter/vision/search.mjs `searchCandidates`) is
+ * mocked: `candidates`; the verdicts (core/vision/search.mjs) are real.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+const routes = new Map();
+vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler]) }));
+const notices = [];
+vi.mock("../module/scripts/runtime/shared.mjs", () => ({
+  log: () => {}, loc: (k, d) => (d ? `${k} ${JSON.stringify(d)}` : k), rolledAndShown: fn => fn(),
+  notice: (token, text) => notices.push({ token: token.id, text }),
+  // The owner acts itself; otherwise the request goes to the active GM's client, which runs the registered query for this user.
+  viaOwnerOrGM: async (isOwner, query, handler, payload) => (isOwner ? handler(payload) : CONFIG.queries[query](payload, { user: game.user }))
+}));
+vi.mock("../module/scripts/runtime/queue.mjs", () => ({ enqueue: (k, fn) => fn() }));
+vi.mock("../module/scripts/adapter/turn/basics.mjs", async orig => ({ ...await orig(), basicActionData: kind => ({ name: kind }),
+  basicActionOf: item => item?.kind ?? null }));
+vi.mock("../module/scripts/adapter/summons/familiar.mjs", () => ({ isFamiliarActor: () => false, isFamiliarToken: () => false }));
+vi.mock("../module/scripts/adapter/effects/conditions.mjs", async orig => ({ ...await orig(), rangedFeatsOf: () => ({}) }));
+vi.mock("../module/scripts/adapter/turn/uses.mjs", () => ({ spendItemUses: async () => {} }));
+let candidates = [];
+vi.mock("../module/scripts/adapter/vision/search.mjs", async orig => ({ ...await orig(), searchCandidates: () => candidates }));
+
+await import("../module/scripts/adapter/content/content.mjs");   // import order of the adapters' circular imports
+const { registerSearch, SEARCH_QUERY } = await import("../module/scripts/runtime/vision/search.mjs");
+const { registerBasics } = await import("../module/scripts/runtime/turn/basics.mjs");
+const { neighbourIssues } = await import("../module/scripts/runtime/turn/neighbour-issues.mjs");
+
+const docs = new Map();
+let info, hooks, warned;
+const player = { id: "p1", isGM: false, isSelf: false };
+beforeEach(() => {
+  routes.clear(); notices.length = 0; candidates = []; docs.clear(); info = []; hooks = [];
+  globalThis.game = { user: { id: "gm", isGM: true, isSelf: true }, actors: [], scenes: [], settings: { register: () => {}, get: () => true } };
+  globalThis.CONFIG = { queries: {} };
+  globalThis.ui = { notifications: { info: m => info.push(m) } };
+  globalThis.Hooks = { callAll: (hook, data) => hooks.push({ hook, data }) };
+  globalThis.fromUuid = async uuid => docs.get(uuid) ?? null;
+  warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  registerSearch();
+});
+afterEach(() => { vi.restoreAllMocks(); for ( const k of ["game", "CONFIG", "ui", "Hooks", "fromUuid"] ) delete globalThis[k]; });
+
+let n = 0;
+/** A token and its actor on `scene`; `dc` hides it with that DC; `owner` the player who owns it; `isOwner` for this client. */
+function creature(scene, { name=`c${++n}`, dc=null, disposition=-1, owner=null, isOwner=false, roll=15 }={}) {
+  const actor = { name, uuid: `Actor.${name}`, type: "npc", isOwner, items: [], effects: [],
+    testUserPermission: user => user.id === owner,
+    rollSkill: vi.fn(async () => [{ total: roll }]),
+    deleteEmbeddedDocuments: vi.fn(async (type, ids) => { actor.effects = actor.effects.filter(e => !ids.includes(e.id)); }) };
+  if ( dc !== null ) actor.effects.push({ id: `e-${name}`, disabled: false, getFlag: (s, k) => ((k === "hidden") ? { dc } : undefined) });
+  const token = { id: `t-${name}`, uuid: `Token.${name}`, name, parent: scene, disposition, actor };
+  docs.set(token.uuid, token);
+  scene.tokens.push(token);
+  return token;
+}
+const candidate = (token, extra={}) => ({ id: token.uuid, token, dc: token.actor.effects[0].getFlag("dnd5e-combat", "hidden").dc,
+  sensed: false, seeable: true, disadvantage: false, ...extra });
+const searchBy = async searcher => {
+  const activity = { item: { kind: "search" }, actor: searcher.actor, getUsageToken: () => searcher };
+  for ( const h of routes.get("dnd5e.postUseActivity") ) h(activity, {});
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+};
+
+describe("VIS-105 — Search is a base action for player characters: one Perception roll against every hidden enemy", () => {
+  it("a player character is given the Search action; an NPC is given none", async () => {
+    registerBasics();
+    const created = [];
+    const actorOf = type => ({ name: type, uuid: `Actor.${type}`, type, items: [], createEmbeddedDocuments: async (k, data) => created.push([type, data.map(d => d.name)]) });
+    for ( const h of routes.get("createActor") ) await h(actorOf("character"));
+    for ( const h of routes.get("createActor") ) await h(actorOf("npc"));
+    expect(created).toHaveLength(1);
+    expect(created[0][0]).toBe("character");
+    expect(created[0][1]).toContain("search");
+  });
+
+  it("one Wisdom (Perception) roll judges every hidden enemy of the scene", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { disposition: 1, isOwner: true, roll: 15 });
+    const a = creature(scene, { dc: 12, isOwner: true });
+    const b = creature(scene, { dc: 14, isOwner: true });
+    candidates = [candidate(a), candidate(b)];
+    await searchBy(searcher);
+    expect(searcher.actor.rollSkill).toHaveBeenCalledTimes(1);
+    expect(searcher.actor.rollSkill.mock.calls[0][0].skill).toBe("prc");
+    expect(a.actor.effects).toEqual([]);
+    expect(b.actor.effects).toEqual([]);
+  });
+
+  it("another item's use is not a Search: no roll", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { disposition: 1, isOwner: true });
+    candidates = [candidate(creature(scene, { dc: 5, isOwner: true }))];
+    const activity = { item: { kind: "dash" }, actor: searcher.actor, getUsageToken: () => searcher };
+    for ( const h of routes.get("dnd5e.postUseActivity") ) h(activity, {});
+    await new Promise(r => setTimeout(r, 0));
+    expect(searcher.actor.rollSkill).not.toHaveBeenCalled();
+  });
+});
+
+describe("VIS-110 — the searcher is told who was found; creatures not found are never named", () => {
+  it("one found, one not: only the found one is named", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { name: "Searcher", disposition: 1, isOwner: true, roll: 15 });
+    const found = creature(scene, { name: "Found", dc: 12, isOwner: true });
+    const missed = creature(scene, { name: "Missed", dc: 25, isOwner: true });
+    candidates = [candidate(found), candidate(missed)];
+    await searchBy(searcher);
+    expect(info).toEqual([`Chercher.Trouves ${JSON.stringify({ name: "Searcher", names: "Found" })}`]);
+    expect(info.join()).not.toContain("Missed");
+    expect(missed.actor.effects).toHaveLength(1);
+  });
+
+  it("nothing found: the total is told, no creature is named", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { name: "Searcher", disposition: 1, isOwner: true, roll: 9 });
+    candidates = [candidate(creature(scene, { name: "Missed", dc: 25, isOwner: true }))];
+    await searchBy(searcher);
+    expect(info).toEqual([`Chercher.Rien ${JSON.stringify({ name: "Searcher", total: 9 })}`]);
+  });
+});
+
+describe("VIS-109 / VIS-78 — a creature found loses Hidden; the GM's client removes it after checking the request", () => {
+  it("the searcher owns the creature found: Hidden is removed at once", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { disposition: 1, isOwner: true, roll: 15 });
+    const hidden = creature(scene, { dc: 10, isOwner: true });
+    candidates = [candidate(hidden)];
+    await searchBy(searcher);
+    expect(hidden.actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("ActiveEffect", [`e-${hidden.name}`]);
+    expect(hidden.actor.effects).toEqual([]);
+  });
+
+  it("a player's searcher finds a GM creature: the GM's client checks the request and removes Hidden", async () => {
+    game.user = player;
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { disposition: 1, owner: "p1", isOwner: true, roll: 15 });
+    const hidden = creature(scene, { dc: 10, isOwner: false });
+    candidates = [candidate(hidden)];
+    await searchBy(searcher);
+    expect(hidden.actor.effects).toEqual([]);
+    expect(warned).not.toHaveBeenCalled();
+  });
+
+  it("a request from a player for a searcher it does not own, or for a creature not hidden, is refused, with no way to force it", async () => {
+    const scene = { tokens: [] };
+    const someoneElse = creature(scene, { disposition: 1, owner: "p2" });
+    const hidden = creature(scene, { dc: 10 });
+    const ally = creature(scene, { disposition: 1, dc: 10, owner: "p1" });
+    const ask = (searcher, target) => CONFIG.queries[SEARCH_QUERY]({ target: target.uuid, searcher: searcher.uuid }, { user: player });
+    expect(await ask(someoneElse, hidden)).toBe(0);
+    expect(hidden.actor.effects).toHaveLength(1);
+    const mine = creature(scene, { disposition: 1, owner: "p1" });
+    expect(await ask(mine, ally)).toBe(0);
+    expect(ally.actor.effects).toHaveLength(1);
+    expect(warned).toHaveBeenCalledTimes(2);
+    expect(await ask(mine, hidden)).toBe(1);
+    expect(hidden.actor.effects).toEqual([]);
+  });
+});
+
+describe("VIS-111 — after a Search the engine tells neighbouring modules: the searched event and the shared issues list", () => {
+  it("the searched event carries the searcher, its roll and total, and the creatures found", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { disposition: 1, isOwner: true, roll: 15 });
+    const found = creature(scene, { dc: 12, isOwner: true });
+    candidates = [candidate(found), candidate(creature(scene, { dc: 25, isOwner: true }))];
+    await searchBy(searcher);
+    const searched = hooks.filter(h => h.hook === "dnd5e-combat.searched");
+    expect(searched).toHaveLength(1);
+    expect(searched[0].data).toMatchObject({ actor: searcher.actor, token: searcher, total: 15, found: [found] });
+  });
+
+  it("the searched event comes even when nothing is found", async () => {
+    const scene = { tokens: [] };
+    const searcher = creature(scene, { disposition: 1, isOwner: true, roll: 3 });
+    await searchBy(searcher);
+    expect(hooks.filter(h => h.hook === "dnd5e-combat.searched").map(h => h.data.found)).toEqual([[]]);
+  });
+
+  it("the shared issues list: a neighbour's reason against a Search use is read back; what is not a string is dropped", () => {
+    globalThis.Hooks = { callAll: (hook, data) => { if ( (hook === "dnd5e-combat.useIssues") && (data.basicAction === "search") ) data.reasons.push("a reason", 3, ""); } };
+    expect(neighbourIssues({ item: { kind: "search" }, actor: {} }, { inCombat: false })).toEqual(["a reason"]);
+    expect(neighbourIssues({ item: { kind: "dash" }, actor: {} })).toEqual([]);
+  });
+});

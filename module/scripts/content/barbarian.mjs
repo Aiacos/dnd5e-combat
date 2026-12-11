@@ -117,7 +117,8 @@ export const BARBARIAN = Object.freeze({
   // autant de d6 supplémentaires que votre bonus de dégâts de Rage, du type de l'arme ».
   "frenzy": { triggers: [onceOnOwnTurn({ all: [{ "source.hasEffect": "rage" }, { "source.hasEffect": "reckless-attack" }] },
     "(@scale.barbarian.rage-damage)d6", "weapon")] },
-  // Fureur divine (Zélateur 3) : en Rage, une fois par tour du barbare, son premier coup d'arme ou à mains nues ajoute 1d6 + la
-  // moitié de son niveau de Barbare, en nécrotique ou en radiant — radiants ici ; l'item peut le changer dans son flag `triggers`.
-  "divine-fury": { triggers: [onceOnOwnTurn({ "source.hasEffect": "rage" }, "1d6 + floor(@classes.barbarian.levels / 2)", "radiant")] }
+  // Divine Fury (Zealot 3): raging, once on each of the barbarian's turns, the first weapon or Unarmed Strike hit adds 1d6 + half the
+  // Barbarian level; the damage is automatic, its type (necrotic or radiant) is chosen each time (Core#358) — radiant first, the type
+  // used when no one answers.
+  "divine-fury": { triggers: [onceOnOwnTurn({ "source.hasEffect": "rage" }, "1d6 + floor(@classes.barbarian.levels / 2)", ["radiant", "necrotic"])] }
 });
