@@ -12,7 +12,7 @@ describe("SPL-72 — Legendary Resistance setting", () => {
   const basics = source("runtime/turn/basics.mjs");
   const block = basics.slice(basics.indexOf("\"legendaryResistance\""), basics.indexOf("});", basics.indexOf("\"legendaryResistance\"")));
 
-  it("a world setting whose default is \"ask\", with always and never as the other choices", () => {
+  it("a world setting whose default is ask, with always and never as the other choices", () => {
     expect(block).toMatch(/scope: "world"/);
     expect(block).toMatch(/default: "ask"/);
     for ( const choice of ["ask", "always", "never"] ) expect(block).toMatch(new RegExp(`\\b${choice}: "DND5ECOMBAT`));

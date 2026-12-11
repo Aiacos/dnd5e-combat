@@ -8,7 +8,6 @@
  * The settings it reads (`legendaryResistance`, `combatWindowSeconds`, `combatWindowUnlimited`) are fixed and put back; so are the
  * Mannequin's resistances, Hit Points and effects.
  */
-const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const TITLE = /Legendary Resistance|Résistance légendaire/i;
 

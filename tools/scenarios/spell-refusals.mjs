@@ -78,15 +78,17 @@ export default {
     ctx.expect(!d, `Mind Sliver on the Mannequin, nothing wrong: no window${d ? ` (${textOf(d).slice(0, 200)})` : ""}`);
 
     // 1. Charmed by the Mannequin.
-    const charm = await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: mage.actorId,
-      effectData: { name: "Bench charm (SPL-10)", statuses: ["charmed"], origin: `Actor.${dummy.actorId}`, flags: { [MODULE_ID]: { benchCharm: true } } },
+    // The engine reads the charmer through the effect's origin item (adapter/engine/facts.mjs, `originActorOf`).
+    const dummyItem = ((await ctx.call("get-actor", { actorId: dummy.actorId })).items ?? [])[0]?._id;
+    if ( !ctx.expect(!!dummyItem, "the Mannequin has an item to stand as the charm's origin") ) return;
+    await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: mage.actorId,
+      effectData: { name: "Bench charm (SPL-10)", statuses: ["charmed"], origin: `Actor.${dummy.actorId}.Item.${dummyItem}`,
+        flags: { [MODULE_ID]: { benchCharm: true } } },
       match: { path: `flags.${MODULE_ID}.benchCharm`, value: true } });
     await pause(800);
     d = await attempt(dummy);
     ctx.expect(!!d && CHARM.test(textOf(d)), `charmed by the Mannequin: the window names the charm (${textOf(d).slice(0, 200) || "no window"})`);
-    const charmId = charm?.id ?? charm?.effectId ?? charm?.effect?._id ?? null;
-    if ( charmId ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: mage.actorId, effectId: charmId });
-    else for ( const e of (await ctx.effects(mage)).filter(e => e.flags?.[MODULE_ID]?.benchCharm) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: mage.actorId, effectId: e._id ?? e.id });
+    for ( const e of (await ctx.effects(mage)).filter(e => e.flags?.[MODULE_ID]?.benchCharm || (e.name === "Bench charm (SPL-10)")) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: mage.actorId, effectId: e._id ?? e.id });
     await pause(800);
 
     // 2. The Mannequin on the Ethereal plane.

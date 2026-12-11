@@ -63,8 +63,8 @@ export default {
     const lend = (t, id) => ctx.ensureItem(t, PHB + id, { system: { method: "atwill" } });
 
     const m = homes.get(mage.id).pos;
-    await blink(cleric, m.x, m.y + 7 * grid);
-    await blink(fighter, m.x, m.y + 6 * grid);
+    await blink(cleric, m.x + 7 * grid, m.y);
+    await blink(fighter, m.x + 6 * grid, m.y);
     await pause(1200);
 
     // 1. The Field, and its GM alert.
@@ -78,8 +78,8 @@ export default {
     const fieldAlerts = alertsOf(await ctx.messagesSince(since));
     ctx.expect(fieldAlerts.length === 1, `casting the Field: one GM alert naming summoned creatures (${fieldAlerts.join(" | ") || "none"})`);
     const statuses = async t => new Set((await ctx.effects(t)).flatMap(e => e.statuses ?? []));
-    if ( !ctx.expect((await statuses(dummy)).has("antimagic") && !(await statuses(fighter)).has("antimagic"),
-      "the Mannequin is inside the Field, the Guerrier outside") ) return;
+    if ( !ctx.expect((await statuses(dummy)).has("antimagic") && !(await statuses(fighter)).has("antimagic") && !(await statuses(cleric)).has("antimagic"),
+      "the Mannequin is inside the Field, the Guerrier and the Clerc outside") ) return;
 
     // 2. Sacred Flame from outside: the Mannequin inside is unaffected and the card says why; the Guerrier outside is affected.
     const flame = await ctx.ensureItem(cleric, `${PHB}phbsplSacredFlam`);
@@ -112,7 +112,7 @@ export default {
       const doc = canvas.scene.tokens.get(args.id); const activity = doc.actor.items.get(args.item).system.activities.contents[0];
       return teleportIssues(activity, doc, { x: args.x, y: args.y }).map(i => i.line);`, { id: fighter.id, item: fighterMisty, x: m.x, y: m.y + grid });
     ctx.expect((issues ?? []).some(l => NO_TELEPORT.test(l)), `the reason is the Field (${(issues ?? []).join(" | ")})`);
-    const away = await ctx.engine("teleport", { tokenId: fighter.id, itemId: fighterMisty, x: m.x, y: m.y + 9 * grid });
+    const away = await ctx.engine("teleport", { tokenId: fighter.id, itemId: fighterMisty, x: m.x + 9 * grid, y: m.y });
     ctx.expect(away?.accepted === true, `opposite, a jump that stays outside: accepted (${JSON.stringify(away)})`);
 
     // 4. Leaving, on the click path: the refusal window with the Field's reason; forced, the Mage goes.
@@ -122,7 +122,7 @@ export default {
       const activity = canvas.scene.tokens.get(args.id).actor.items.get(args.item).system.activities.contents[0];
       teleportSelf(activity).catch(err => console.error(err)); return true;`, { id: mage.id, item: mageMisty });
     await pause(1500);
-    const spot = { x: m.x + 4 * grid, y: m.y };
+    const spot = { x: m.x + 4 * grid, y: m.y + grid };
     await ctx.engine("teleportPick", { x: spot.x + grid / 2, y: spot.y + grid / 2 });
     const d = await legality(mage);
     const text = [d?.title, d?.content, d?.text].filter(Boolean).join(" ");
