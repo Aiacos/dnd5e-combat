@@ -1,7 +1,7 @@
 /**
  * Proofs of the Movement spec page (prive/specs/MOVEMENT.md) for the geometry the engine reads from the scene: distances in
  * three dimensions (MOV-44), the level that follows the elevation (MOV-28), the doors a path may open (MOV-122) and forced
- * movement on a hexagonal grid (MOV-105). Fake scenes and grids, no canvas.
+ * movement on a hexagonal grid (MOV-105), and when an engine walk shows the coloured ruler (MOV-129). Fake scenes and grids, no canvas.
  */
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -153,5 +153,24 @@ describe("MOV-105 — on a hex grid, forced movement moves nothing and the GM is
     expect(await pushAway(target(scene), target(scene), { distance: 10, units: "ft" }, {})).toMatchObject({ cells: 0, blocked: true });
     expect(warnings).toEqual([]);
     game.user = { isGM: true, can: () => true };
+  });
+});
+
+/* -------------------------------------------- */
+
+describe("MOV-129 — the coloured ruler of an engine walk appears only in combat", () => {
+  it("in a started combat, an engine walk asks the core for its ruler", async () => {
+    const { walkOptions } = await import("../module/scripts/adapter/movement/movement.mjs");
+    game.combat = { started: true };
+    expect(walkOptions({ autoRotate: false }).showRuler).toBe(true);
+  });
+
+  it("opposite: out of combat (or a combat not started), no ruler", async () => {
+    const { walkOptions } = await import("../module/scripts/adapter/movement/movement.mjs");
+    game.combat = null;
+    expect(walkOptions({ autoRotate: false }).showRuler).toBe(false);
+    game.combat = { started: false };
+    expect(walkOptions({ autoRotate: false }).showRuler).toBe(false);
+    game.combat = null;
   });
 });
