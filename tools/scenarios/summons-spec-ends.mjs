@@ -130,7 +130,8 @@ export default {
     if ( ctx.expect(!!other, `another scene for the copy (${other?.name ?? "none"})`) ) {
       // Created under another origin (so that the copy itself replaces nothing), then given the steed's origin back.
       copy = await gm(`const t = canvas.scene.tokens.get(args.id).toObject(); delete t._id; t.x = 0; t.y = 0;
-        foundry.utils.setProperty(t, "delta.flags.dnd5e.summon.origin", "Compendium.none.none.Item.none");
+        t.actorLink = false;
+        t.delta = foundry.utils.mergeObject(t.delta ?? {}, { flags: { dnd5e: { summon: { origin: "Compendium.none.none.Item.none" } } } });
         const [c] = await game.scenes.get(args.scene).createEmbeddedDocuments("Token", [t]);
         await new Promise(r => setTimeout(r, 1000));
         await c?.update({ "delta.flags.dnd5e.summon.origin": args.origin });
