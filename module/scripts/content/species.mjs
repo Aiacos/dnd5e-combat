@@ -38,13 +38,15 @@ export const SPECIES = Object.freeze({
   // dégâts de tonnerre à cette créature ».
   "storms-thunder": { triggers: [{ on: "isDamaged", if: { "target.within": { distance: 60, units: "ft" } },
     do: [{ type: "use", activity: "3eWfDnXfYJVJqT1z", target: "source" }] }] },
-  // Révélation céleste (Aasimar 3) : pendant la transformation, une fois par tour de l'aasimar, une cible de son attaque ou de son
-  // sort subit en plus son bonus de maîtrise en dégâts — radiants (nécrotiques pour
-  // le Linceul nécrotique : au joueur).
+  // Celestial Revelation (Aasimar 3): while transformed, once on each of the aasimar's turns, extra damage equal to its Proficiency
+  // Bonus to one target of its attack or spell — a choice (Core#358, DAM-11: ticked in advance; on an attack the hit target). Only
+  // Heavenly Wings puts an effect on the aasimar today: Necrotic Shroud and Inner Radiance are not seen (no extra damage, a step of
+  // its own), hence radiant only.
   // §299 : Vol draconique — « l'effet prend fin si vous avez l'état Neutralisé ».
   "draconic-flight": { endsWhen: { incapacitated: "bearer" } },
-  "celestial-revelation": { triggers: [{ on: "preDamageRoll", oncePerTurn: true,
-    if: { "source.hasEffect": "celestial-revelation", any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] },
+  "celestial-revelation": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true,
+    if: { "source.hasEffect": { item: "celestial-revelation", effect: "ImizUNJTv9cWt2bV" }, "source.onOwnTurn": true,
+      any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] },
     do: [{ type: "damage", formula: "@prof", damageType: "radiant" }] }],
     // §295 : Linceul nécrotique — « Effrayé jusqu'à la fin de votre prochain tour » (la donnée : une minute).
     effectEnds: { "33dHubd4zYAkSAbE": "casterTurnEnd" } }
