@@ -5,7 +5,7 @@
  *     druid (SUM-110).
  *  2. Wolf, then Incapacitated: the form ends (SUM-112).
  *  3. Wolf, then the clock past the form's end time: the form ends (SUM-113).
- *  4. Wolf, then Brown Bear (Circle Forms) while in it: the wolf actor is removed, the bear's return leads to Sylaene (SUM-114).
+ *  4. Wolf, then Brown Bear (Wild Shape again) while in it: the wolf actor is removed, the bear's return leads to Sylaene (SUM-114).
  *  5. Wolf, then damage beyond the druid's Hit Points: the form ends (SUM-111), no Unconscious condition is put on the form actor
  *     (SUM-119); what the druid is left with (Hit Points, Unconscious) is written to the log (spec T1, T2).
  * Restored: form left, Hit Points, temporary Hit Points, statuses, Wild Shape's uses, the hook watching conditions.
@@ -64,11 +64,12 @@ export default {
       await pause(800);
     };
     const shape = async (identifier, form) => {
+      const was = (await tokenData()).actorId;
       const used = await ctx.use({ tokenId: druid.id, identifier, activityType: "transform",
         usageConfig: { transform: { profile: MODULE_ID }, [MODULE_ID]: { wildForm: form } } });
-      const was = (await tokenData()).actorId;
       for ( let i = 0; (i < 10) && ((await tokenData()).actorId === was); i++ ) await pause(1000);
       const t = await tokenData();
+      if ( t.actorId === was ) ctx.log(`${identifier}: no new form (${JSON.stringify(used).slice(0, 300)})`);
       return { used: !!used.used, id: t.actorId, actor: (t.actorId !== original) ? await actorOf(t.actorId) : null };
     };
     const statuses = id => gm(`return Array.from(game.actors.get(args.id)?.statuses ?? []);`, { id });
@@ -115,7 +116,7 @@ export default {
     await reset();
     const w4 = await shape("wild-shape", WOLF);
     if ( ctx.expect(!!w4.actor, "Wolf again") ) {
-      const bear = await shape("circle-forms", BEAR);
+      const bear = await shape("wild-shape", BEAR);
       ctx.expect(!!bear.actor && (bear.id !== w4.id) && !(await actorOf(w4.id)),
         `SUM-114: the Brown Bear form replaces the wolf, whose actor is removed (${bear.actor?.name ?? "no bear"})`);
       await leave();
