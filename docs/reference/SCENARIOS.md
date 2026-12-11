@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-614 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+616 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -97,6 +97,8 @@ la sélection sans rien jouer.
 | `assommer` |  | §210 | coups non létaux, réveil, surprise à l'initiative |
 | `attaque-ce-tour` |  | §492 | réaction quand un ennemi finit son tour après l'avoir attaqué au corps à corps |
 | `attaque-puis-lutte` |  |  | Attaque supplémentaire, la Bousculade remplace une attaque |
+| `attaque-spec-approche` | Arène des refus | §16.29 §18.22 §192 §281 | walk to a melee target, reach in three dimensions, contact gestures and their refusals |
+| `attaque-spec-jet` | Arène des refus | §16.46 §135 §142 | the attack roll, declared bonuses, long range, ammunition, Peerless Aim, rows and line of sight |
 | `attaque` |  |  | Trait de feu → Zombi |
 | `attaques-multiples-plan` |  | §483 | plan déclaré : deux attaques de mêlée, une seule Morsure |
 | `attaques-multiples` |  | §18.6 | Ours brun : une Morsure et une Griffe |
