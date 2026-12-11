@@ -5,9 +5,9 @@
  *  2. MOV-23: in combat, taking off, landing, burrowing and surfacing each cost 5 ft.
  *  3. MOV-40: a band of Difficult Terrain across the line, two squares deep: the engine walks straight through, 4 squares for 30 ft.
  *  4. MOV-60, MOV-41: Prone, the Guerrier crawls: a square outside the band costs 10 ft, a square inside 15 ft.
- *  5. To check V5: the scene's diagonals set to "alternating" (5-10-5): 6 diagonal squares asked, the walk stops after 4 (30 ft);
+ *  5. To check V5: the world's diagonals (`core.gridDiagonals`, read by the scene's grid in V14) set to "alternating" (5-10-5): 6 diagonal squares asked, the walk stops after 4 (30 ft);
  *     opposite, "equidistant": the 6 squares for 30 ft.
- * Settings, the scene's diagonals, positions, modes, statuses, the effect and the region are put back.
+ * Settings, the diagonal rule, positions, modes, statuses, the effect and the region are put back.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -135,11 +135,14 @@ export default {
     }
 
     // 5. Alternating diagonals (5-10-5), against equidistant ones.
-    const modes = await script("return { now: canvas.scene.grid.diagonals, ...CONST.GRID_DIAGONALS };");
-    ctx.restore(() => script("await canvas.scene.update({ \"grid.diagonals\": args.d }); return true;", { d: modes.now }));
+    // The setting asks for a reload; the scene is prepared again and the canvas drawn instead, on the GM's client.
+    const setDiagonals = d => script("await game.settings.set(\"core\", \"gridDiagonals\", args.d); canvas.scene.reset(); await canvas.draw(); return canvas.scene.grid.diagonals;", { d });
+    const modes = await script("return { now: game.settings.get(\"core\", \"gridDiagonals\"), ...CONST.GRID_DIAGONALS };");
+    ctx.restore(() => setDiagonals(modes.now));
     for ( const [name, value] of [["equidistant", modes.EQUIDISTANT], ["alternating", modes.ALTERNATING_1]] ) {
-      await script("await canvas.scene.update({ \"grid.diagonals\": args.d }); return true;", { d: value });
+      const now = await setDiagonals(value);
       await pause(2500);
+      ctx.expect(now === value, `${name}: the grid measures with rule ${now}`);
       await fight();
       const walk = await ctx.engine("move", { tokenId: hero.id, cell: diag(6) });
       const cost = await spent();

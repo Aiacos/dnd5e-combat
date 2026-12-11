@@ -6,8 +6,8 @@
  *     next to him, the climbing system on): a plain refusal too, no window.
  *  3. MOV-126: a region marked "to avoid" (`flags.dnd5e-combat.avoid`) on the first two squares of the line: the path to the third goes
  *     around it; opposite, the region itself may be the destination, and the path ends in it.
- *  4. MOV-50: the Zombi on the first square of the line: hostile, the path to the second goes around it; opposite, made friendly, Tiny or Huge,
- *     the path goes straight through its square (dnd5e's rule, `TokenLayer5e#isOccupiedGridSpaceBlocking`, read by the engine).
+ *  4. MOV-50: the Zombi on the first square of the line, in a closed corridor: hostile, there is no way to the second square;
+ *     opposite, made friendly, Tiny or Huge, the path goes straight through its square (dnd5e's rule, `TokenLayer5e#isOccupiedGridSpaceBlocking`, read by the engine).
  * Walls, region, positions, the Zombi's disposition and size, and the settings are put back.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -112,7 +112,7 @@ export default {
       await pause(600);
     }
 
-    // 4. The Zombi on the first square: hostile it blocks; friendly or Tiny it does not.
+    // 4. The Zombi on the first square: hostile it blocks; friendly, Tiny or Huge it does not.
     const zdata = (await ctx.call("get-scene-object", { type: "Token", objectId: zombi.id })).data;
     const sizeBefore = await script(`return canvas.scene.tokens.get(args.id).actor.system.traits.size;`, { id: zombi.id });
     ctx.restore(() => script(`const t = canvas.scene.tokens.get(args.id); await t.actor.update({ "system.traits.size": args.size });
@@ -122,8 +122,19 @@ export default {
     await ctx.call("move-token", { tokenId: zombi.id, x: zAt.x, y: zAt.y, elevation: 0 });
     await script(`await canvas.scene.tokens.get(args.id).update({ disposition: -1 }); return true;`, { id: zombi.id });
     await pause(800);
-    const throughZombi = async () => cellsOf(await ctx.engine("plan", { tokenId: hero.id, cell: a2 })).some(c => same(c, a1));
-    ctx.expect(!(await throughZombi()), "a hostile Medium Zombi blocks: the path goes around its square");
+    // A closed corridor from the Guerrier to the third square: the only way to the second square is through the Zombi's. (Without it,
+    // a crossed space is Difficult Terrain in the 2024 rules, and the path prefers to go around a creature it could cross.)
+    const cells = [start, at(1), at(2), at(3)];
+    const left = Math.min(...cells.map(c => c.j)) * grid, right = (Math.max(...cells.map(c => c.j)) + 1) * grid;
+    const top = Math.min(...cells.map(c => c.i)) * grid, bottom = (Math.max(...cells.map(c => c.i)) + 1) * grid;
+    const corridor = await ctx.call("create-walls", { walls: [[left, top, right, top], [left, bottom, right, bottom], [left, top, left, bottom],
+      [right, top, right, bottom]].map(c => ({ c, preset: "wall" })) });
+    const corridorIds = (corridor?.walls ?? []).map(w => w.id ?? w._id).filter(Boolean);
+    ctx.restore(async () => { for ( const id of corridorIds ) await ctx.call("delete-scene-object", { type: "Wall", objectId: id }).catch(() => {}); });
+    ctx.expect(corridorIds.length === 4, `a closed corridor along the line (${corridorIds.length} walls)`);
+    await pause(800);
+    const throughZombi = async () => { const p = await ctx.engine("plan", { tokenId: hero.id, cell: a2 }); return !!p.found && p.arrives && cellsOf(p).some(c => same(c, a1)); };
+    ctx.expect(!(await throughZombi()), "a hostile Medium Zombi blocks: no way through its square");
     await script(`const t = canvas.scene.tokens.get(args.id); await t.update({ disposition: args.d }); return true;`,
       { id: zombi.id, d: (await ctx.call("get-scene-object", { type: "Token", objectId: hero.id })).data.disposition });
     await pause(800);

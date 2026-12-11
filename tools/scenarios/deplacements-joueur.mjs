@@ -34,10 +34,15 @@ export default {
       ctx.restore(() => ctx.engine("setting", { key, value: was?.before ?? value }));
     }
     const { data: tdata } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
+    // A fall from 10 ft ends Prone once its damage is rolled (dice wait): the statuses are cleared again after a while.
     const reset = async () => {
-      for ( const statusId of ["falling", "prone"] ) await ctx.call("set-status", { tokenId: mage.id, statusId, active: false }).catch(() => {});
-      await ctx.call("update-scene-object", { type: "Token", objectId: mage.id, data: { movementAction: tdata.movementAction ?? "walk", [`flags.${MODULE_ID}.climb`]: null } }).catch(() => {});
-      await ctx.call("move-token", { tokenId: mage.id, x: home.x, y: home.y, elevation: 0 }).catch(() => {});
+      for ( let round = 0; round < 2; round++ ) {
+        if ( round ) await pause(3000);
+        for ( const statusId of ["falling", "prone"] ) await ctx.call("set-status", { tokenId: mage.id, statusId, active: false }).catch(() => {});
+        await pause(600);
+        await ctx.call("update-scene-object", { type: "Token", objectId: mage.id, data: { movementAction: tdata.movementAction ?? "walk", [`flags.${MODULE_ID}.climb`]: null } }).catch(() => {});
+        await ctx.call("move-token", { tokenId: mage.id, x: home.x, y: home.y, elevation: 0 }).catch(() => {});
+      }
       await pause(800);
     };
     const closeAll = () => ctx.asPlayer(`for ( const app of foundry.applications.instances.values() ) {
