@@ -50,7 +50,9 @@ export default {
     await ctx.setHp(guerrier, Math.max(1, hp0 - 5));
     await use(clerc, prayer, [guerrier.id], { roll: true });
     const prayed = async () => (await ctx.effectsFrom(guerrier, "prayer-of-healing")).length > 0;
-    if ( ctx.expect(await prayed(), "Prayer of Healing: the Guerrier carries its effect") ) {
+    const placed = await prayed();
+    if ( !placed ) ctx.log(`Guerrier effects: ${JSON.stringify(await ctx.engine("effectOrigins", { tokenId: guerrier.id }))}`);
+    if ( ctx.expect(placed, "Prayer of Healing: the Guerrier carries its effect") ) {
       await ctx.engine("shortRest", { tokenId: guerrier.id });
       await pause(1000);
       ctx.expect(await prayed(), "opposite: after a Short Rest the effect stays");
