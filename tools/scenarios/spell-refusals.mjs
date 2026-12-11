@@ -3,7 +3,8 @@
  * « Arène des refus » (`node tools/arene-refus.mjs`), GM side. The Mage des refus gets Mind Sliver (a save, 60 ft, "one creature you can
  * see") at will, and the Rage of the Player's Handbook, lent.
  *  0. Opposite: Mind Sliver on the Mannequin, nothing wrong — no window.
- *  1. Charmed by the Mannequin (an effect whose origin is the Mannequin): the window names the charm.
+ *  1. Charmed by the Guerrier des refus (an effect whose origin is one of its items; the Mannequin has none): Mind Sliver on the
+ *     Guerrier, the window names the charm.
  *  2. The Mannequin on the Ethereal plane: the window says it is not on the same plane.
  *  3. The Mage Blinded: the window says the target cannot be seen.
  *  4. The Cible lointaine (155 ft): out of range; "Use anyway" — the spell goes, its card marked with the reason.
@@ -29,14 +30,15 @@ export default {
     const mage = await ctx.token("Mage des refus");
     const dummy = await ctx.token("Mannequin des refus");
     const far = await ctx.token("Cible lointaine des refus");
-    const hp = { dummy: await ctx.hp(dummy), far: await ctx.hp(far) };
-    ctx.restore(async () => { await ctx.setHp(dummy, hp.dummy); await ctx.setHp(far, hp.far); });
+    const fighter = await ctx.token("Guerrier des refus");
+    const hp = { dummy: await ctx.hp(dummy), far: await ctx.hp(far), fighter: await ctx.hp(fighter) };
+    ctx.restore(async () => { await ctx.setHp(dummy, hp.dummy); await ctx.setHp(far, hp.far); await ctx.setHp(fighter, hp.fighter); });
     const sliver = await ctx.ensureItem(mage, `${PHB}spells.Item.phbsplMindSliver`, { system: { method: "atwill" } });
     const before = new Set((await ctx.effects(mage)).map(e => e._id ?? e.id));
     const others = new Map();
-    for ( const t of [dummy, far] ) others.set(t.id, new Set((await ctx.effects(t)).map(e => e._id ?? e.id)));
+    for ( const t of [dummy, far, fighter] ) others.set(t.id, new Set((await ctx.effects(t)).map(e => e._id ?? e.id)));
     ctx.restore(async () => {
-      for ( const t of [dummy, far] ) {
+      for ( const t of [dummy, far, fighter] ) {
         for ( const e of (await ctx.effects(t)).filter(e => !others.get(t.id).has(e._id ?? e.id)) ) {
           await ctx.call("remove-embedded-effect", { documentType: "Actor", id: t.actorId, effectId: e._id ?? e.id }).catch(() => {});
         }
@@ -77,17 +79,18 @@ export default {
     let d = await attempt(dummy);
     ctx.expect(!d, `Mind Sliver on the Mannequin, nothing wrong: no window${d ? ` (${textOf(d).slice(0, 200)})` : ""}`);
 
-    // 1. Charmed by the Mannequin.
+    // 1. Charmed by the Guerrier.
     // The engine reads the charmer through the effect's origin item (adapter/engine/facts.mjs, `originActorOf`).
-    const dummyItem = ((await ctx.call("get-actor", { actorId: dummy.actorId })).items ?? [])[0]?._id;
-    if ( !ctx.expect(!!dummyItem, "the Mannequin has an item to stand as the charm's origin") ) return;
+    // The Guerrier is the charmer: the Mannequin carries no item.
+    const charmerItem = ((await ctx.call("get-actor", { actorId: fighter.actorId })).items ?? [])[0]?._id;
+    if ( !ctx.expect(!!charmerItem, "the Guerrier has an item to stand as the charm's origin") ) return;
     await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: mage.actorId,
-      effectData: { name: "Bench charm (SPL-10)", statuses: ["charmed"], origin: `Actor.${dummy.actorId}.Item.${dummyItem}`,
+      effectData: { name: "Bench charm (SPL-10)", statuses: ["charmed"], origin: `Actor.${fighter.actorId}.Item.${charmerItem}`,
         flags: { [MODULE_ID]: { benchCharm: true } } },
       match: { path: `flags.${MODULE_ID}.benchCharm`, value: true } });
     await pause(800);
-    d = await attempt(dummy);
-    ctx.expect(!!d && CHARM.test(textOf(d)), `charmed by the Mannequin: the window names the charm (${textOf(d).slice(0, 200) || "no window"})`);
+    d = await attempt(fighter);
+    ctx.expect(!!d && CHARM.test(textOf(d)), `charmed by the Guerrier: Mind Sliver on it, the window names the charm (${textOf(d).slice(0, 200) || "no window"})`);
     for ( const e of (await ctx.effects(mage)).filter(e => e.flags?.[MODULE_ID]?.benchCharm || (e.name === "Bench charm (SPL-10)")) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: mage.actorId, effectId: e._id ?? e.id });
     await pause(800);
 

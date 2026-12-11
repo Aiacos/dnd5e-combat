@@ -83,8 +83,8 @@ export default {
 
     // 2. Sacred Flame from outside: the Mannequin inside is unaffected and the card says why; the Guerrier outside is affected.
     const flame = await ctx.ensureItem(cleric, `${PHB}phbsplSacredFlam`);
-    const cardText = id => script(`const el = document.querySelector(\`[data-message-id="\${args.id}"]\`)
-      ?? await game.messages.get(args.id)?.renderHTML?.(); return el?.textContent ?? "";`, { id });
+    // The card as dnd5e renders it now (`renderHTML` fires `dnd5e.renderChatMessage`, where the engine adds its rows).
+    const cardText = id => script(`const el = await game.messages.get(args.id)?.renderHTML?.(); return el?.outerHTML ?? "";`, { id });
     const flameOn = async target => {
       const at = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: cleric.id, itemId: flame, activityType: "save", targetTokenIds: [target.id], consume: false });
@@ -97,7 +97,7 @@ export default {
     const inside = await flameOn(dummy);
     ctx.expect(inside.entry?.unaffected?.reason === "antimagic", `the Mannequin, inside: unaffected (${JSON.stringify(inside.entry?.unaffected ?? null)})`);
     ctx.expect((await ctx.hp(dummy)) === 999, "the Mannequin's Hit Points are unchanged");
-    ctx.expect(INSIDE.test(inside.text), `the card says it is inside the Field (${inside.text.replace(/\s+/g, " ").slice(0, 200)})`);
+    ctx.expect(INSIDE.test(inside.text), `the card says it is inside the Field (${inside.text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(-300)})`);
     ctx.expect(!alertsOf(inside.messages).length, "opposite: Sacred Flame posts no Field alert");
     await ctx.setHp(fighter, homes.get(fighter.id).hp);
     const outside = await flameOn(fighter);
