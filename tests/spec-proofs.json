@@ -13,6 +13,12 @@
       "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" },
       "TRN-75": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early" },
       "TRN-110": { "kind": "engine differs", "issue": 396, "reason": "some start-of-turn effects replay when going back" }
+    },
+    "DAMAGE.md": {
+      "DAM-03": { "kind": "partial", "reason": "the one On hit window with every addition together is not played" },
+      "DAM-90": { "kind": "partial", "reason": "how the non-lethal switch is set is not played; issue 388 rewrites the sentence" },
+      "DAM-94": { "kind": "partial", "reason": "First Aid's check on a player's own screen is player side, not played" },
+      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" }
     }
   }
 }
