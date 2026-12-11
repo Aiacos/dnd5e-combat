@@ -7,6 +7,7 @@
  *  3. GM, SRD 2024 Find Familiar from the bar: form window, then compendium browser.
  *  4. A copy with no summon profile: no window, the GM gets an alert card that names the item (noProfile).
  *  5. A copy whose profile names no creature (not CR mode): the GM gets an alert card (noCreature).
+ *  5b. A copy whose profiles all start at level 9, cast at level 1: the GM gets an alert card (no form at this level; SUM-26).
  *  6. Player client (claude player, Clerc): Find Familiar from the bar opens the form window, then the compendium browser, on the
  *     player's screen; the no-profile copy warns the player and sends the GM an alert card that names the player.
  * Nothing is consumed from the bar; the sheet case gives the Magicien a slot and puts it back. Lent spells and copies are removed.
@@ -155,6 +156,20 @@ export default {
     await pause(2500);
     texts = await alertCards(mark);
     ctx.expect(texts.some(t => t.includes(blank.name)), `5. profil sans créature : carte d'alerte au MJ (${texts.join(" | ") || "aucune"})`);
+    await closeAll();
+
+    // 5b. SUM-26: profiles, but none at this cast level (every profile from level 9): the GM is told.
+    const high = await lendCopy(PHB, "Familier hors niveau", a => ({
+      profiles: (a.profiles ?? []).map(p => ({ ...p, level: { min: 9, max: null } }))
+    }));
+    mark = await ctx.lastMessageId();
+    await ctx.engine("castFromBar", { tokenId: mage.id, itemId: high.id, x: pos.x + grid, y: pos.y + grid });
+    await pause(1500);
+    form = ((await ctx.call("list-dialogs", { dialogsOnly: true })).windows ?? []).find(d => (d.buttons ?? []).some(b => b.action === "summon"));
+    if ( form ) await ctx.call("answer-dialog", { id: form.id, button: "summon" });
+    await pause(2500);
+    texts = await alertCards(mark);
+    ctx.expect(texts.some(t => t.includes(high.name)), `5b. SUM-26: no form at this level — alert card to the GM (${texts.join(" | ") || "none"})`);
     await closeAll();
 
     // 6. The player's client.

@@ -152,7 +152,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.correction.apply` | `(input)` | `runtime/table/correction.mjs` | Applique une correction (MJ). Rend `{ ok, message, lines }` ou `{ ok: false, reason }`. @param {object} input @param {string} input.activity uuid de l'activité (sur la fiche du personnage). @param {number\|null} [input.l… |
 | `api.correction.open` | `(subject)` | `ui/correction.mjs` | Ouvre la fenêtre de correction (MJ) sur un objet ou une activité. |
 | `api.correction.shape` | `(activity)` | `runtime/table/correction.mjs` | L'activité fait-elle un jet d'attaque, impose-t-elle une sauvegarde, a-t-elle des dégâts, des effets ? |
-| `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris), Inconscient / Mort retirés s'ils sont venus avec ces dégâts et que la créature a de nouveau des PV, les effets posés retir… |
+| `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris ; Inconscient / Mort partent alors avec leurs propriétaires, voir plus bas), les effets posés retirés, la concentration repr… |
 
 ## `api.debug`
 

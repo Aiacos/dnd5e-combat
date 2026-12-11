@@ -5,8 +5,13 @@
  * UNE ENTRÉE PAR VERSION PUBLIÉE, ajoutée en tête au moment du changement de version de `module/module.json`
  * (tests/release-notes.test.mjs échoue sinon) :
  *  - `version`    : celle de `module.json`.
- *  - `highlights` : les nouveautés, quelques-unes. Chaque id a son texte `DND5ECOMBAT.Nouveautes.Point.<id>` dans module/lang/
- *                   (en, fr, pt-BR) : une phrase pour un MJ, pas pour un développeur.
+ *  Since 0.303.0 the template of prive/NOTES-DE-VERSION.md (fixed sections, always in this order, empty ones left out; texts in
+ *  module/lang/ en, fr, pt-BR; never a word about bench passes, scenarios or tests):
+ *  - `features`   : new features, `{ id, refs?, image? }` — `Nouveautes.Fonction.<id>.Titre` / `.Texte` (2–3 sentences: what it does,
+ *                   where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the tag.
+ *  - `fixes`      : one line each, `"id"` or `{ id, refs }` (`refs`: `["#369"]`) — `Nouveautes.Point.<id>`.
+ *  - `changes`    : same shape, for what is neither a feature nor a fix (API, hooks, content rules).
+ *  - `highlights` : notes before 0.303.0 only — one list of `Nouveautes.Point.<id>`.
  *  - `tested`     : avec quoi cette version a été jouée sur le banc de test (les versions du résumé de la dernière passe complète) —
  *                   `foundry`, `system` (dnd5e), `books` (modules premium, par id), `modules` (le reste de la suite DAS, par id :
  *                   la version la plus ancienne avec laquelle cette version du moteur a été testée). Ces ids sont des données
@@ -19,6 +24,43 @@
 const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
+  {
+    // `tested`: full two-bench pass of 2026-12-10 on 4f424510 + Combat UI e877c65 + Loot & Trade 56cbc68 (575 scenarios, 564 first
+    // try, 10 on the second; armes-a-deux-mains-des-de-l-arme failed twice from a scenario defect, fixed in f9c31fad and replayed).
+    // Heroes of Faerûn active; Arcana Unleashed not active in the copied world. Neighbour versions are the ones released with this
+    // Core, played from the same commits. rollBonus.formula (#366) is API only: no Core rule uses it yet (listed under changes).
+    // First note written with the template of prive/NOTES-DE-VERSION.md.
+    version: "0.303.0",
+    features: [{ id: "uneSeuleFouille", refs: ["#327"], image: "docs/releases/0.303.0/une-seule-fouille.webp" }],
+    fixes: [
+      { id: "formeSauvage", refs: ["#370"] }, { id: "manoeuvresCa", refs: ["#369"] }, { id: "auraInvocation", refs: ["#359"] },
+      "degatsFlottantsTypes", { id: "dynamite", refs: ["#368"] }, { id: "diagnosticCorde", refs: ["#362"] },
+      { id: "diagnosticEnchantements", refs: ["#361"] }, { id: "monstresTypes", refs: ["#355", "#367"] },
+      { id: "sortsImportes", refs: ["#333", "#364", "#365"] }
+    ],
+    changes: [
+      { id: "apiMorts", refs: ["#340"] }, { id: "hooksFouille", refs: ["#327"] }, { id: "contenuRegles", refs: ["#354", "#364", "#365", "#366"] },
+      { id: "statutsEffets", refs: ["#341"] }
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.44.0", "darsh-loot": "0.27.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: [
+      { id: "phb3-items", when: { module: PHB, min: "3.0.0" } },
+      { id: "data-fixes", when: { module: "dnd-dungeon-masters-guide" } },
+      { id: "data-fixes", when: { module: "dnd-monster-manual" } }
+    ]
+  },
   {
     // `tested`: full two-bench pass of 2026-12-09 on bfd3bb01 + these notes (559 scenarios, 545 first try, 14 on the second, none failed
     // twice). Heroes of Faerûn active; Arcana Unleashed not active in the copied world (last played with 0.300.1). Neighbour versions are

@@ -16,10 +16,12 @@ const primalHit = { any: [{ "activity.isWeapon": true }, { "source.wildShaped": 
  */
 const POTENT_IDS = ["elemental-fury-potent-spellcasting", "potent-spellcasting"];
 const potentOption = { any: [{ "source.hasFeature": POTENT_IDS[0] }, { "source.hasClassFeature": { id: POTENT_IDS[1], class: "druid" } }] };
-const primalStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true,
-  if: { all: [primalHit, { not: potentOption },
+// Core#358: "you can" — an optional part (ask), on the druid's own turn, its type chosen when hitting (fire first, the type used with
+// no answer).
+const primalStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true, ask: true,
+  if: { all: [primalHit, { "source.onOwnTurn": true }, { not: potentOption },
     improved ? { "source.hasFeature": "improved-elemental-fury" } : { not: { "source.hasFeature": "improved-elemental-fury" } }] },
-  do: [{ type: "damage", formula, damageType: "fire" }] });
+  do: [{ type: "damage", formula, damageType: ["fire", "cold", "lightning", "thunder"] }] });
 
 /**
  * Incantation puissante, l'autre option de Fureur élémentaire : « ajoutez votre modificateur de Sagesse aux dégâts de tout sort
@@ -76,8 +78,8 @@ export const DRUID = Object.freeze({
   "natural-recovery": { slotRecovery: { class: "druid", maxLevel: 5, activity: "u0UF6WePUutyp6e6" } },
   // §601: Stormborn (Sea 14) needs no entry since the Player's Handbook 3.0.0: its effect and the "Another" activity are on
   // wrath-of-the-sea, covered above.
-  // Fureur élémentaire (niveau 7), option Attaques primitives : « une fois à chacun de vos tours, 1d8 dégâts de feu, de foudre, de
-  // froid ou de tonnerre » — feu d'office (le choix n'est pas demandé) ; 2d8 avec Fureur élémentaire améliorée (niveau 15).
+  // Elemental Fury (level 7), Primal Strike option: once on each of the druid's turns, 1d8 cold, fire, lightning or thunder, offered and
+  // typed by the druid (Core#358); 2d8 with Improved Elemental Fury (level 15).
   "elemental-fury": { triggers: [primalStrike("1d8", false), primalStrike("2d8", true)] },
   "elemental-fury-potent-spellcasting": potentSpellcasting("druid"),
   // §236 : Fureur élémentaire améliorée (niveau 15) — l'Attaque primitive passe à 2d8 (« elemental-fury ») ; Incantation puissante : « un

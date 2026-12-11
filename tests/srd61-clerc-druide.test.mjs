@@ -56,6 +56,7 @@ describe("§431 : la classe d'une aptitude au même identifiant (potent-spellcas
 
 describe("§431 : Impact divin et Attaque primitive retirés par l'une ou l'autre forme de l'option", () => {
   const facts = (features, classFeatures=[]) => ({ "activity.isWeapon": () => true, "source.wildShaped": () => false, "activity.isAttack": () => true,
+    "source.onOwnTurn": want => want === true,
     "source.hasFeature": f => features.includes(f),
     "source.hasClassFeature": ({ id, class: cls }) => classFeatures.some(([i, c]) => [id].flat().includes(i) && (c === cls)) });
 
