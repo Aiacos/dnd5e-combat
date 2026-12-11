@@ -106,6 +106,8 @@ export default {
         `SUM-44: one light moved pays the Bonus Action (${free} → ${afterA}), a second light moves in the same command (${b0.y} → ${b1.y}), nothing more paid`);
       // Raised rather than moved aside: the scene is not 120 ft wide everywhere (distances are measured in three dimensions). A flown
       // step (`rawMove`, as the elevation field would), not the connector's placement: a teleport is not a move for the leash.
+      // Out of combat: no command caps the step (the leash holds whatever the turn).
+      await endFight();
       await ctx.engine("rawMove", { tokenId: b.id, elevation: 110, action: "fly", settleMs: 6000 });
       await pause(2500);
       const high = await gm(`return canvas.scene.tokens.get(args.id)?.elevation ?? null;`, { id: b.id });
