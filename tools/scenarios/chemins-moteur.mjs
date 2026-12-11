@@ -6,7 +6,7 @@
  *     next to him, the climbing system on): a plain refusal too, no window.
  *  3. MOV-126: a region marked "to avoid" (`flags.dnd5e-combat.avoid`) on the first two squares of the line: the path to the third goes
  *     around it; opposite, the region itself may be the destination, and the path ends in it.
- *  4. MOV-50: the Zombi on the first square of the line: hostile, the path to the second goes around it; opposite, made friendly, or Tiny,
+ *  4. MOV-50: the Zombi on the first square of the line: hostile, the path to the second goes around it; opposite, made friendly, Tiny or Huge,
  *     the path goes straight through its square (dnd5e's rule, `TokenLayer5e#isOccupiedGridSpaceBlocking`, read by the engine).
  * Walls, region, positions, the Zombi's disposition and size, and the settings are put back.
  */
@@ -132,5 +132,10 @@ export default {
       await t.actor.update({ "system.traits.size": "tiny" }); await t.update({ x: args.x, y: args.y }); return true;`, { id: zombi.id, ...zAt });
     await pause(1200);
     ctx.expect(await throughZombi(), "opposite: a hostile Tiny Zombi is crossed too");
+    // Two sizes apart (Huge against the Medium Guerrier), kept on one square so that the path is the same.
+    await script(`const t = canvas.scene.tokens.get(args.id); await t.actor.update({ "system.traits.size": "huge" });
+      await t.update({ x: args.x, y: args.y, width: 1, height: 1 }); return true;`, { id: zombi.id, ...zAt });
+    await pause(1200);
+    ctx.expect(await throughZombi(), "opposite: a hostile Huge Zombi (two sizes apart) is crossed too");
   }
 };
