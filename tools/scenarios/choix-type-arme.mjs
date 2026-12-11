@@ -48,8 +48,8 @@ export default {
       const { before } = await ctx.engine("setting", { key, value });
       ctx.restore(() => ctx.engine("setting", { key, value: before }).catch(() => {}));
     }
-    const traits = await script("return foundry.utils.deepClone(canvas.tokens.get(args.t).actor.system.traits.di.value ?? []);", { t: target.id });
-    ctx.restore(() => script("await canvas.tokens.get(args.t).actor.update({ 'system.traits.di.value': args.v }); return true;", { t: target.id, v: [...(traits ?? [])] }).catch(() => {}));
+    const traits = await script("return Array.from(canvas.tokens.get(args.t).actor._source.system.traits.di.value ?? []);", { t: target.id });
+    ctx.restore(() => script("await canvas.tokens.get(args.t).actor.update({ 'system.traits.di.value': args.v }); return true;", { t: target.id, v: traits ?? [] }));
     ctx.restore(() => ctx.setHp(target, 999).catch(() => {}));
     const weapon = await script(`const a = canvas.tokens.get(args.t).actor;
       return (a.items.find(i => (i.type === "weapon") && i.system.equipped && i.system.activities?.some(x => x.type === "attack"))
@@ -163,6 +163,7 @@ export default {
         if ( ctx.expect(!!chosen, `${f.name}: an attack hits`) ) {
           ctx.log(`${f.name}, ${second} chosen: ${told(chosen)}`);
           if ( f.optional ) ctx.expect(!!offered, `${f.name}: refused before, the extra damage is offered again on the next hit of the turn`);
+          else ctx.expect(!chosen.seen.some(w => boxOf(w, f)), `${f.name}: not optional, no box in the "On hit" window`);
           ctx.expect(!!asked, `${f.name}: a window asks the type (${f.types.join(", ")})`);
           ctx.expect(extra(chosen, f).join() === second, `${f.name}: the extra damage is ${second} (${extra(chosen, f).join(", ") || "none"})`);
           const total = Object.values(chosen.per).reduce((a, b) => a + b, 0);
