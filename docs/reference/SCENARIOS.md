@@ -172,6 +172,7 @@ la sélection sans rien jouer.
 | `critiques` |  | §207 §603 | écart à la CA, table de critiques, choix de l'attaquant |
 | `dague-des-ombres` |  | §71 | stabilisée, empoisonnée et paralysée seulement à 0 PV |
 | `damage-bonus-all-targets` |  | §16 §19 | a bonus part joins a roll only when every target justifies it, otherwise dropped with a warning |
+| `damage-correction-undo-lethal` |  | §396 | undoing a correction that dropped a creature to 0 gives everything back; one already Dead stays Dead (DAM-55) |
 | `damage-gm-correction` |  | §396 | the GM's correction replays an outcome (hit, Critical Hit, miss, save, max/min/none) and undoes it |
 | `damage-knockout-aid` |  | §210 | First Aid wakes a knocked-out creature (Medicine DC 10), new damage drops it to 0 |
 | `damage-trait-effect-ends` |  |  | Aversion to Fire, Freeze: until the end of the bearer's next turn (PR #264) |
@@ -647,5 +648,4 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
-| `damage-correction-undo-lethal` |  | §396 | undoing a correction that dropped a creature to 0 gives everything back (DAM-55, to fix) |
 | `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the point aimed at |

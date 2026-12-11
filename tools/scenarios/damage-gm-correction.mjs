@@ -8,8 +8,7 @@
  *     opposite: a second undo changes nothing. Hold Person (lent, save failed): its effect and the Magicien's concentration, then
  *     undone.
  * Engine differs, guarded in tests/damage-spec-guards.test.mjs: the Critical Hit outcome rolls ordinary damage (DAM-54, logged here,
- * not expected); the undo of a correction that dropped a creature to 0 stops on an error (DAM-55, scenario
- * to-fix/damage-correction-undo-lethal).
+ * not expected). The undo of a correction that dropped a creature to 0 is played in `damage-correction-undo-lethal` (DAM-55).
  * The Bandit (an ordinary NPC: the Zombi's Undead Fortitude could keep it at 1 HP) gets 200 more maximum HP while the scenario
  * runs, so that no correction drops it to 0 unless meant to.
  * Put back: Hit Points, Temporary HP, maximum HP, resistances, effects, concentration.
