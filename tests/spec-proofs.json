@@ -4,7 +4,8 @@
     "TURN.md",
     "DAMAGE.md",
     "MOVEMENT.md",
-    "ATTACK.md"
+    "ATTACK.md",
+    "VISION.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
@@ -36,6 +37,13 @@
     },
     "ATTACK.md": {
       "ATK-17": { "kind": "engine differs", "issue": 400, "reason": "the long-range notice is shown twice for one attack (use, then roll)" }
+    },
+    "VISION.md": {
+      "VIS-10": { "kind": "partial", "reason": "the planned Weather region (P1, issue 382) rewrites this sentence; no GM fog region to test today" },
+      "VIS-40": { "kind": "partial", "reason": "sentence to correct: only the screen leaves the padding out (core); the engine rules still see from it" },
+      "VIS-82": { "kind": "partial", "reason": "sentence to correct: in combat the shortcut does not use the Hide item, it tells the player to take the Hide action" },
+      "VIS-125": { "kind": "partial", "reason": "sentence to correct: the launch finds a creature that is only located; only a Hidden one stays unfound" },
+      "VIS-172": { "kind": "partial", "reason": "that only the GM places darkness, flags sunlight and sets a token cone is Foundry document rights, not tested" }
     }
   }
 }
