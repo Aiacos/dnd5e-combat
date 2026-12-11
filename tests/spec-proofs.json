@@ -38,7 +38,8 @@
       "MOV-114": { "kind": "engine differs", "issue": 399, "reason": "the GM is not told when no unoccupied space is in reach" }
     },
     "ATTACK.md": {
-      "ATK-17": { "kind": "engine differs", "issue": 400, "reason": "the long-range notice is shown twice for one attack (use, then roll)" }
+      "ATK-17": { "kind": "engine differs", "issue": 400, "reason": "the long-range notice is shown twice for one attack (use, then roll)" },
+      "ATK-161": { "kind": "partial", "reason": "the ability chosen in the target player's window is played nowhere; scenarios force the better one" }
     },
     "VISION.md": {
       "VIS-10": { "kind": "partial", "reason": "the planned Weather region (P1, issue 382) rewrites this sentence; no GM fog region to test today" },
