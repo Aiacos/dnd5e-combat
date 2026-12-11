@@ -12,8 +12,8 @@
  *  5. Fireball with no class recorded (the NPC has no Wizard class, the spell no source class) → no Empowered Evocation.
  * Lent items, abilities, AC, HP and settings restored.
  */
-import { ARENE_SORTS } from "../../lib/stages.mjs";
-import { aun, available } from "../../lib/arcana.mjs";
+import { ARENE_SORTS } from "../lib/stages.mjs";
+import { aun, available } from "../lib/arcana.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e";
