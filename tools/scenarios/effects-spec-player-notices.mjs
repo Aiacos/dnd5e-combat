@@ -166,7 +166,7 @@ export default {
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: pal.actorId, itemId: shadowId }).catch(() => {}));
     const WILL = /Ominous Will|Volonté funeste/i;
     ctx.restore(() => ctx.removeEffectsNamed(pal, WILL));
-    const drawnSince = async since => (await ctx.messagesSince(since)).filter(m => m.flags?.core?.RollTable || /Shadow.s Will|Volonté de l.ombre/i.test(`${m.flavor ?? ""} ${m.text ?? ""}`));
+    const drawnSince = async since => (await ctx.messagesSince(since)).filter(m => /Shadow|Volonté|ombre/i.test(`${m.flavor ?? ""} ${m.text ?? ""}`));
     const endShadow = async () => {
       const placed = await ctx.engine("placeItemEffect", { tokenId: pal.id, casterId: pal.id, itemId: shadowId, effectId: SHADOW_EFFECT });
       await pause(800);

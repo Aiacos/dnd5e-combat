@@ -109,6 +109,10 @@ export default {
         const resave = await resaveSince(since, last);
         if ( !resave ) continue;
         last = resave.id;
+        // EFF-93 (§43.1): the repeated save's card says the count from before this roll.
+        const said = /(?:successes|réussites) (\d)\/3, (?:failures|échecs) (\d)\/3/.exec(resave.flavor ?? "");
+        ctx.expect(!!said && (Number(said[1]) === successes) && (Number(said[2]) === failures),
+          `the card says the count before this roll: ${successes}/3 successes, ${failures}/3 failures (« ${resave.flavor ?? ""} »)`);
         const r = await ctx.settle(resave.id, { timeoutMs: 45000 }).catch(() => null);
         const save = r?.targets?.find(x => x.name === "Zombi")?.save;
         if ( !save ) continue;
