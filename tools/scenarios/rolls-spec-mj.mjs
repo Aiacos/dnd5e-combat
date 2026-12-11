@@ -46,6 +46,7 @@ export default {
     ctx.restore(async () => { for ( const [t, p] of homes ) await ctx.call("move-token", { tokenId: t.id, x: p.x, y: p.y }).catch(() => {}); });
     const hp0 = new Map();
     for ( const t of [fighter, zombi] ) { hp0.set(t.id, await ctx.hp(t)); ctx.restore(() => ctx.setHp(t, hp0.get(t.id))); }
+    ctx.restore(async () => { for ( const st of ["unconscious", "prone", "incapacitated"] ) await ctx.removeStatusEffects(fighter, st).catch(() => {}); });
     const targetOf = (r, t) => r?.targets?.find(x => x.name === t.name) ?? null;
     const part = async (name, fn) => {
       try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
@@ -84,6 +85,10 @@ export default {
     });
 
     await part("ROL-46", async () => {
+      // Sacred Flame (ROL-06) may have dropped the Guerrier: a creature at 0 Hit Points fails without a roll.
+      await ctx.setHp(fighter, Math.max(hp0.get(fighter.id) ?? 0, 30));
+      for ( const st of ["unconscious", "prone", "incapacitated"] ) await ctx.removeStatusEffects(fighter, st).catch(() => {});
+      await pause(1000);
       const sphere = await ctx.ensureItem(mage, `${PHB}phbsplOtilukesRe`, atWill);
       ctx.restore(() => ctx.removeEffectsNamed(fighter, /sph[eè]re|sphere/i).catch(() => {}));
       ctx.restore(() => ctx.removeStatusEffects(mage, "concentrating").catch(() => {}));
