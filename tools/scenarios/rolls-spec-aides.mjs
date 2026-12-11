@@ -7,7 +7,6 @@
  *     concentrates, the Guidance effect is on the Guerrier before the roll, and the check's formula has the 1d4.
  * Settings, items, effects and tokens put back.
  */
-const MODULE_ID = "dnd5e-combat";
 const FRIEND = "essai-ami-serviable";
 const FRIEND_ACTIVITY = "essaiAmiServ0001";
 const pause = ms => new Promise(r => setTimeout(r, ms));

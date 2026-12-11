@@ -7,7 +7,6 @@
  *  - the Guerrier's Reaction: logged only — the engine does not spend it today (seen on the bench 2026-12-11, reported).
  * Not applicable without the premium module. Effects, statuses, items and the combat put back.
  */
-const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 export default {

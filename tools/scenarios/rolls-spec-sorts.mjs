@@ -7,7 +7,6 @@
  *     the save is rolled with Disadvantage (two d20 keeping the lower).
  * Effects, statuses and lent items taken off at the end.
  */
-const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const AMBUSH = "magical-ambush";
 const pause = ms => new Promise(r => setTimeout(r, ms));

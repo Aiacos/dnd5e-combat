@@ -9,7 +9,6 @@
  *     Clerc, not with the Paladin at 0 Hit Points; the Clerc is not asked; the two Initiatives are swapped.
  * The Guerrier's level, items, Hit Points, death saves and statuses are put back.
  */
-const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.classes";
 const ONE_ID = "essai-un-naturel";
 const ONE_NAME = "Test: natural one";
