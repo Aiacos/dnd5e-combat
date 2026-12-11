@@ -17,6 +17,7 @@ import { exclusiveWeaponHindrances } from "../../core/attack/attack.mjs";
 import { isVanilla } from "../table/vanilla-state.mjs";
 import { shownActivityOf, usesHolderOf } from "../turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
+import { spentInCast } from "../spells/once-per-cast.mjs";
 export { factsFor, originItemOf, tokenOf, comesFromItemEffect } from "./facts.mjs";
 
 /**
@@ -340,12 +341,19 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
  * @returns {Array<{key: string, name: string, formula: string, damageType: string|null, uses: Activity|null, left: number,
  *   crit?: true}>}  `crit`: the choice makes the hit a Critical Hit (step `crit`), no damage part.
  */
-export function optionalBonusesFor({ actor, activity, sourceToken, targetToken, pickedType=null }) {
-  if ( !actor || !targetToken?.actor ) return [];
-  const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
+export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=null, targetTokens=null, pickedType=null, cast=null }) {
+  // Core#358: a save or area spell asks once for all its targets (`targetTokens`); like the roll (DAMAGE.md DAM-04), a part is offered
+  // only when every target justifies it.
+  const targets = (targetTokens ?? [targetToken]).filter(t => t?.actor);
+  if ( !actor || !targets.length ) return [];
+  const holding = targets.map(t => select(declarationsOf(actor), "preDamageRoll",
+    factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })));
   const out = [];
-  for ( const d of select(declarationsOf(actor), "preDamageRoll", facts) ) {
+  for ( const d of holding[0] ) {
+    if ( !holding.every(list => list.some(o => bonusKeyOf(o) === bonusKeyOf(d))) ) continue;
     if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
+    // Core#358 (DAM-05): a once-per-cast part the cast already used (`cast`: its first usage message) is not offered again.
+    if ( (d.oncePerCast === true) && spentInCast(cast, bonusKeyOf(d)) ) continue;
     const item = fromUuidSync(d.item ?? "", { strict: false });
     // §438 : l'activité visible à ce niveau, et ce qui tient son compte (ses utilisations, ou celles de l'item : Manuel 3.0.0).
     const uses = (d.ask.uses && item) ? shownActivityOf(item, d.ask.uses) : null;

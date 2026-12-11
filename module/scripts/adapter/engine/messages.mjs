@@ -29,6 +29,7 @@ import { atCastLevel } from "../../core/engine/usage.mjs";
 import { criticalExtraFormula } from "../../core/attack/critical-dice.mjs";
 import { contentOf } from "../content/content.mjs";
 import { spellClassOf } from "../spells/spell-class.mjs";
+import { castOfUsage } from "../spells/once-per-cast.mjs";
 import { weaponKind } from "./facts.mjs";
 import { retypeOffers } from "../../core/spells/retype.mjs";
 import { asHealing } from "../../core/health/healing-types.mjs";
@@ -192,10 +193,16 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   const surge = await askSpellSurge(carrier);
   // Arcana lot 9 (Evocation Adept): Hit Point Dice added to the spell's damage.
   const hitDice = await askHitDiceDamage(carrier);
+  const targetTokens = resolution.targets.map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean);
+  // Core#358 (DAMAGE.md DAM-03): the optional bonus damage of a save or area spell, asked once for the cast, before the roll.
+  const optional = optionalBonusesFor({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier), targetTokens, pickedType: damageType,
+    cast: castOfUsage(carrier) }).filter(b => !b.crit);
+  const accepted = optional.length ? (await askHitOptions(activity.actor, null, null, optional, { spell: activity.item?.name ?? "" })).bonuses : [];
   // Core#321: the type of a bonus part that leaves it to the author.
   const bonusTypes = await chosenBonusTypes({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier), pickedType: damageType,
-    targetTokens: resolution.targets.map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean) });
+    targetTokens, accepted });
   const ours = { ...(times > 1 ? { times } : {}), ...(damageType ? { damageType } : {}), ...(Object.keys(bonusTypes).length ? { bonusTypes } : {}),
+    ...(accepted.length ? { acceptedBonuses: accepted } : {}),
     ...(dialog ? { dialog } : {}),
     ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}) };
   // Les modules d'animation (BLFX, `_afterAttackOrDamageRoll`) prennent les cibles de l'utilisateur au hook du jet, à défaut les
@@ -255,7 +262,7 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   // target that can be critically hit.
   const optional = ((attackMessage.system?.targets ?? []).length === 1)
     ? optionalBonusesFor({ actor: used.actor, activity, sourceToken: sneak?.source ?? speakerTokenOf(attackMessage), targetToken: target,
-      pickedType: damageType })
+      pickedType: damageType, cast: castOfUsage(game.messages.get(origin ?? "")) })
       .filter(b => !b.crit || (!isCritical && !noCritical)) : [];
   // §516 : la Sauvagerie martiale au choix (réglage « ask »), dans la même fenêtre.
   const hitOptions = await askHitOptions(used.actor, target, sneak, optional, { savage: savageToAsk(used) });

@@ -1281,6 +1281,7 @@
   "DND5ECOMBAT.Sournoise.Utiliser": "Attaque sournoise contre {name}",
   "DND5ECOMBAT.Sournoise.QuestionFrappes": "Renoncer à des dés pour des effets de Frappe malicieuse ({max} au plus) ?",
   "DND5ECOMBAT.Sournoise.QuestionBonus": "Dégâts en plus contre {name}, au choix :",
+  "DND5ECOMBAT.Sournoise.QuestionBonusSort": "Dégâts en plus pour {spell}, au choix :",
   "DND5ECOMBAT.Sournoise.Restantes": "{n} restante(s)",
   "DND5ECOMBAT.Sournoise.Rien": "Rien de tout cela",
   "DND5ECOMBAT.Sournoise.Critique": "Coup critique",

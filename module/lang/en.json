@@ -1281,6 +1281,7 @@
   "DND5ECOMBAT.Sournoise.Utiliser": "Sneak Attack against {name}",
   "DND5ECOMBAT.Sournoise.QuestionFrappes": "Give up dice for Cunning Strike effects (up to {max})?",
   "DND5ECOMBAT.Sournoise.QuestionBonus": "Extra damage against {name}, your choice:",
+  "DND5ECOMBAT.Sournoise.QuestionBonusSort": "Extra damage for {spell}, your choice:",
   "DND5ECOMBAT.Sournoise.Restantes": "{n} left",
   "DND5ECOMBAT.Sournoise.Rien": "None of these",
   "DND5ECOMBAT.Sournoise.Critique": "Critical Hit",

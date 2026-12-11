@@ -191,11 +191,12 @@ export async function armSneak(actor, armed=true) {
  * @param {TokenDocument} target
  * @param {{dice: {number: number, faces: number}, issue: string|null}|null} sneak   sneakAttackFor (null : pas d'Attaque sournoise).
  * @param {Array<{key: string, name: string, formula: string, damageType: string|null, left: number}>} bonuses   optionalBonusesFor.
- * @param {{savage?: boolean}} [options]   `savage` : demander la Sauvagerie martiale pour ce coup.
+ * @param {{savage?: boolean, spell?: string}} [options]   `savage` : demander la Sauvagerie martiale pour ce coup. `spell`: Core#358, the
+ *   window of a save or area spell (no `target`): the spell's name in its question.
  * @returns {Promise<{sneak: boolean|null, strikes: string[], bonuses: string[], savage: boolean|null}>}  `sneak` : null sans Attaque
  *   sournoise possible ; `savage` : null sans question de Sauvagerie martiale.
  */
-export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=false }={}) {
+export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=false, spell="" }={}) {
   const eligible = !!sneak && !sneak.issue;
   const ask = eligible && (sneakMode() === "ask") && !sneakArmed(actor);
   const options = eligible ? affordableStrikes(strikeOptionsOf(actor, target), sneak.dice.number) : [];
@@ -219,7 +220,7 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
   }
   if ( bonuses.length ) {
     const type = d => (d ? game.i18n.localize(CONFIG.DND5E.damageTypes[d]?.label ?? d) : "");
-    parts.push(`<p>${t("QuestionBonus", { name: target.name })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
+    parts.push(`<p>${target ? t("QuestionBonus", { name: target.name }) : t("QuestionBonusSort", { spell })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
       [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", "),
       ticked.includes(b.key)))));
   }
