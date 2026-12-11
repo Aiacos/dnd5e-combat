@@ -12,10 +12,10 @@
  *  5. Celestial Revelation (Radiant Soul removed). Heavenly Wings: on the Cible's turn not offered; on the Lanceur's turn a Fireball →
  *     its box ticked in advance, radiant, on one target only; on a later turn of the Lanceur, a Dagger attack on the Cible: the part,
  *     no "for whom" list. Necrotic Shroud (its effect lands on the enemies, not on the aasimar): nothing offered, nothing added —
- *     today's behaviour, until the engine marks that form (a step of its own).
+ *     today's behaviour, until the engine marks that form (Core#409).
  * Lent items, abilities, positions, HP, effects, combat and settings restored.
  */
-import { ARENE_SORTS } from "../../lib/stages.mjs";
+import { ARENE_SORTS } from "../lib/stages.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e";
@@ -166,7 +166,7 @@ export default {
     }
 
     // --- 5. Celestial Revelation ----------------------------------------------------------------------------------------------------------
-    // Only Heavenly Wings puts an effect on the aasimar: Necrotic Shroud and Inner Radiance are not seen (a step of its own, Core#358).
+    // Only Heavenly Wings puts an effect on the aasimar: Necrotic Shroud and Inner Radiance are not seen (Core#409).
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: soul }).catch(() => {});
     const reveal = await ctx.ensureItem(caster, `${PHB}.origins.Item.phbsptCelestialR`);
     const dagger = await ctx.ensureItem(caster, `${SRD}.equipment24.Item.phbwepDagger0000`, { system: { equipped: true, proficient: 1 } });

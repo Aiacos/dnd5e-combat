@@ -41,7 +41,7 @@ export const SPECIES = Object.freeze({
   // Celestial Revelation (Aasimar 3): while transformed, once on each of the aasimar's turns, extra damage equal to its Proficiency
   // Bonus to one target of its attack or spell — a choice (Core#358, DAM-11: ticked in advance; on an attack the hit target). Only
   // Heavenly Wings puts an effect on the aasimar today: Necrotic Shroud and Inner Radiance are not seen (no extra damage, a step of
-  // its own), hence radiant only.
+  // its own, Core#409), hence radiant only.
   // §299 : Vol draconique — « l'effet prend fin si vous avez l'état Neutralisé ».
   "draconic-flight": { endsWhen: { incapacitated: "bearer" } },
   "celestial-revelation": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true,
