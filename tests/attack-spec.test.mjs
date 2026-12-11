@@ -138,3 +138,34 @@ describe("ATK-99 — cover is judged only on the scene the GM's canvas shows", (
     expect(enrich.indexOf("for ( const target of targets )")).toBeGreaterThan(check);
   });
 });
+
+describe("ATK-51 — for a player, cover counts only the creatures that player sees", () => {
+  let coverBodies;
+  beforeAll(async () => {
+    ({ coverBodies } = await import("../module/scripts/adapter/attack/cover.mjs"));
+  });
+  const creature = (id, visible) => ({ id, hidden: false, flags: {}, _source: { level: null }, getFlag: () => null, object: { isVisible: visible },
+    actor: { type: "npc", flags: {}, statuses: new Set(), system: { traits: { size: "med" } } } });
+  const scene = () => {
+    const attacker = creature("attacker", true), target = creature("target", true);
+    const seen = creature("seen", true), unseen = creature("unseen", false);
+    const tokens = [attacker, target, seen, unseen];
+    const parent = { tokens: Object.assign(tokens, { get: id => tokens.find(t => t.id === id) }) };
+    for ( const t of tokens ) t.parent = parent;
+    return { attacker, target };
+  };
+
+  it("seen only: a creature this client does not see gives no cover", () => {
+    const { attacker, target } = scene();
+    expect(coverBodies(attacker, target, true).map(t => t.id)).toEqual(["seen"]);
+  });
+  it("opposite: for the GM (everything), both creatures count", () => {
+    const { attacker, target } = scene();
+    expect(coverBodies(attacker, target, false).map(t => t.id)).toEqual(["seen", "unseen"]);
+  });
+  it("the chance to hit, the cover preview and the attack line ask for seen only when the user is not the GM", () => {
+    for ( const file of ["adapter/attack/hitchance.mjs", "adapter/attack/cover-preview.mjs", "adapter/attack/attack-line.mjs"] ) {
+      expect(read(file)).toMatch(/seenOnly(: |\s*=\s*)!game\.user\?\.isGM/);
+    }
+  });
+});
