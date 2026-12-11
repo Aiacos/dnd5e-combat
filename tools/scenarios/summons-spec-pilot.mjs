@@ -168,6 +168,13 @@ export default {
     await ctx.call("move-token", { tokenId: weapon.id, x: w0.x, y: w0.y, elevation: 0 });
     await pause(1200);
 
+    // SUM-33: the weapon is in the combat right after the Clerc, and one next turn goes past it to the Magicien.
+    const weaponEntry = (await state()).combatants?.find(x => x.tokenId === weapon.id);
+    await ctx.nextTurn();
+    await pause(2000);
+    ctx.expect(!!weaponEntry && ((await current()) === mage.id),
+      `SUM-33: the weapon is a combatant (initiative ${weaponEntry?.initiative ?? "none"}) whose turn is skipped: the Clerc's next turn is the Magicien's`);
+
     // Round 1, Magicien: Bigby's Hand moves and strikes on its cast, for free.
     if ( !ctx.expect(await advanceTo(mage), "the Magicien's turn") ) return;
     const hand = await summon(mage, handSpell, z.x - (2 * grid), z.y);
