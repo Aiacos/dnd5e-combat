@@ -12,7 +12,7 @@
  * Settings it depends on fixed and restored (timed windows, 4 s). Lent items, rage effect, pact enchantment, the Cible's immunities and
  * HP, combat and positions put back. Not covered (no player client on the bench): the windows opening on the owning player's screen.
  */
-import { ARENE_FRAPPES } from "../../lib/stages.mjs";
+import { ARENE_FRAPPES } from "../lib/stages.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";

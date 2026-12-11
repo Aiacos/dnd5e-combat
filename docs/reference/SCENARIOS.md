@@ -149,6 +149,7 @@ la sélection sans rien jouer.
 | `chausse-trapes` |  | §187 | la zone reste, on s'arrête dessus, on la ramasse |
 | `chemins-moteur` |  |  | engine paths: doors opened on the way, no path, regions to avoid, creatures that block |
 | `choix-sorts` |  | §401 | choix laissés au lanceur par le texte des sorts (§401) |
+| `choix-type-arme` |  |  | Divine Fury |
 | `chute-niveaux` | keep | §218 | après un saut, ou en bougeant un token en chute |
 | `cible-armure-metal` |  | §491 | fait target.wearsArmor, Avantage déclaré |
 | `cible-enfouie` |  | §589 | a burrowed creature is behind total cover: no attack, no area from above |
@@ -663,5 +664,4 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
-| `choix-type-arme` |  |  | Divine Fury |
 | `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the point aimed at |
