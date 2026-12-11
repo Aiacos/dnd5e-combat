@@ -74,7 +74,7 @@
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     },
     "EFFECTS.md": {
-      "EFF-21": { "kind": "partial", "reason": "sentence to correct: the item in use keeps its own effect only on a use that is not an attack roll" },
+      "EFF-21": { "kind": "partial", "reason": "not played: the item's own use (casting Invisibility does not end it) and an attack roll with that same item ending its effect" },
       "EFF-36": { "kind": "partial", "reason": "the effect removed whole, or only its condition taken off, is not played" },
       "EFF-42": { "kind": "partial", "reason": "the status going before the fall is not checked in that order" },
       "EFF-47": { "kind": "partial", "reason": "already in a flammable area when catching fire, and fire immunity under fireSpread, are not played" },
