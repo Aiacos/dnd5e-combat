@@ -217,7 +217,7 @@ export default {
         if ( on && Object.values(seen).some(n => n.rows > 0) ) break;
       }
       ctx.log(`  chatRows ${on}, d20 ${face}: ${JSON.stringify(seen)}, step ${(await ctx.resolution(used.usageMessageId))?.step}, cards ${(await ctx.messagesSince(since)).map(m => m.type).join(", ")}`);
-      return Object.values(seen).reduce((sum, n) => sum + n.rows, 0);
+      return Math.max(0, ...Object.values(seen).map(n => n.rows));   // the card that shows them (the usage card, or the last one)
     };
     for ( const [face, what] of [[20, "a hit"], [2, "a miss"]] ) {
       const withRows = await rowsOf(true, face);
