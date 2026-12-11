@@ -140,14 +140,16 @@ export default {
     const createUndead = await lend("phbsplCreateUnde");
     const formsAt = async slot => {
       await ctx.engine("castFromBar", { tokenId: mage.id, itemId: createUndead, slot, ...square(3, 3) });
-      let win = null;
-      for ( let i = 0; (i < 8) && !win; i++ ) {
-        const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 800, details: true }).catch(() => null);
-        win = (r?.windows ?? []).find(w => !windows0.has(w.id) && (w.buttons ?? []).some(b => b.action === "summon"));
+      // The forms are hidden radio inputs (ui/summon-form.mjs), counted in the open window on the GM page.
+      let count = null;
+      for ( let i = 0; (i < 10) && (count === null); i++ ) {
+        await pause(600);
+        count = await gm(`for ( const app of foundry.applications.instances.values() ) {
+          const el = app.element; if ( el?.querySelector?.('button[data-action="summon"]') ) return el.querySelectorAll('input[name="profile"]').length; }
+          return null;`);
       }
-      const options = (win?.fields ?? []).find(f => f.name === "profile")?.options ?? [];
       await newWindows(300);
-      return win ? options.length : null;
+      return count;
     };
     const at6 = await formsAt("spell6");
     const at8 = await formsAt("spell8");

@@ -42,8 +42,8 @@ export default {
       for ( const t of [zombi, bandit, fighter] ) for ( const s of ["restrained", "prone", "frightened"] ) await ctx.call("set-status", { tokenId: t.id, statusId: s, active: false }).catch(() => {});
       for ( const [t, hp] of hp0 ) await ctx.setHp(t, hp).catch(() => {});
     });
-    const summon = async (id, x, y) => {
-      const s = await ctx.engine("summonAt", { tokenId: mage.id, itemId: await ctx.ensureItem(mage, PHB + id), x, y });
+    const summon = async (id, x, y, actorUuid=null) => {
+      const s = await ctx.engine("summonAt", { tokenId: mage.id, itemId: await ctx.ensureItem(mage, PHB + id), x, y, ...(actorUuid ? { actorUuid } : {}) });
       await pause(2500);
       return s?.tokens?.[0] ?? null;
     };
@@ -118,7 +118,7 @@ export default {
     }
 
     // 4. Spec gap (Find Familiar at 0 HP): what happens today when a familiar drops to 0 Hit Points — logged, not asserted.
-    const familiar = await summon("phbsplFindFamili", m.x - (2 * grid), m.y);
+    const familiar = await summon("phbsplFindFamili", m.x - (2 * grid), m.y, "Actor.mmStirge00000000");
     if ( ctx.expect(!!familiar, `the familiar is placed (${familiar?.name ?? "nothing"})`) ) {
       const blow = (await ctx.hp(familiar)) + 10;
       await ctx.engine("hurt", { tokenId: familiar.id, amount: blow, type: "force" });

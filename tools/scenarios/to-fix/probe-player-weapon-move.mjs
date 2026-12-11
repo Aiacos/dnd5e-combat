@@ -6,7 +6,7 @@
  * which hooks ran on the player's and the GM's clients (`preMoveToken` seen AFTER the engine's listener, so missing = the engine or an
  * earlier listener stopped it; `updateToken`, `moveToken`), the engine's logs ("dnd5e-combat |") and every console error with its stack.
  *  A. the player moves Spiritual Weapon 10 ft;
- *  B. the player moves an ordinary summon (Summon Beast's beast) 10 ft;
+ *  B. the player moves an ordinary summon (Find Familiar's stirge, no concentration) 10 ft;
  *  C. the GM moves Spiritual Weapon 10 ft;
  *  D. the player moves their own Magicien 10 ft.
  * Everything is logged; the only checks are that each case ran. Restored: combat, summoned tokens, positions, ownership, pause.
@@ -99,15 +99,19 @@ export default {
       for ( const t of await ctx.liveTokens() ) if ( !tokens0.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
       await ctx.call("move-token", { tokenId: mage.id, x: home.x, y: home.y, elevation: 0 }).catch(() => {});
     });
-    const pos = async t => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: t.id }); return { x: data.x, y: data.y }; };
+    const pos = async t => { const r = await ctx.call("get-scene-object", { type: "Token", objectId: t.id }).catch(() => null); return r?.data ? { x: r.data.x, y: r.data.y } : null; };
     const weaponSpell = await ctx.ensureItem(mage, PHB + "phbsplSpiritualW");
-    const beastSpell = await ctx.ensureItem(mage, PHB + "phbsplSummonBeas");
+    // An ordinary summon without concentration (Summon Beast would end Spiritual Weapon's concentration): Find Familiar's stirge.
+    const familiarSpell = await ctx.ensureItem(mage, PHB + "phbsplFindFamili");
+    ctx.restore(() => ctx.engine("familiar", { tokenId: mage.id, clear: true }).catch(() => {}));
     const [weapon] = await gm(PLACE, { caster: mage.id, item: weaponSpell, x: home.x + grid, y: home.y + grid }) ?? [];
     await pause(2000);
-    const [beast] = await gm(PLACE, { caster: mage.id, item: beastSpell, x: home.x - (2 * grid), y: home.y + grid }) ?? [];
-    await pause(2000);
+    const beast = (await ctx.engine("summonAt", { tokenId: mage.id, itemId: familiarSpell, x: home.x - (2 * grid), y: home.y + grid,
+      actorUuid: "Actor.mmStirge00000000" }))?.tokens?.[0] ?? null;
+    await pause(2500);
     if ( !ctx.expect(!!weapon && !!beast, `the weapon and the beast are placed (${weapon?.name}, ${beast?.name})`) ) return;
-    const access = await ctx.asPlayer(`return Object.fromEntries(args.ids.map(id => [canvas.tokens.get(id)?.name ?? id, !!canvas.tokens.get(id)?.document.isOwner]));`, { ids: [weapon.id, beast.id] });
+    const access = await ctx.asPlayer(`return args.ids.map(id => { const d = canvas.scene.tokens.get(id); return { id, name: d?.name ?? null, onCanvas: !!canvas.tokens.get(id),
+      visible: !!canvas.tokens.get(id)?.visible, owner: !!d?.isOwner, canUpdate: !!d?.canUserModify(game.user, "update") }; });`, { ids: [weapon.id, beast.id] });
     ctx.log(`player ownership: ${JSON.stringify(access)}`);
 
     await ctx.startCombat([mage, zombi]);
@@ -125,6 +129,7 @@ export default {
     await gm(RECORD);
     const play = async (label, t, side) => {
       const before = await pos(t);
+      if ( !before ) { ctx.log(`${label}: the token is gone before the case`); return { moved: false }; }
       const target = { x: before.x + (2 * grid), y: before.y };
       const run = side === "player" ? code => ctx.asPlayer(code, { id: t.id, ...target }) : code => gm(code, { id: t.id, ...target });
       const answer = await run(MOVE);
@@ -135,11 +140,12 @@ export default {
       ctx.log(`${label}: ${JSON.stringify(before)} → ${JSON.stringify(after)} (asked ${JSON.stringify(target)}); move(): ${JSON.stringify(answer)}`);
       ctx.log(`${label}, player client: hooks ${JSON.stringify(playerSide?.hooks)}; engine logs ${JSON.stringify(playerSide?.logs)}; errors ${JSON.stringify(playerSide?.errors)}`);
       ctx.log(`${label}, GM client: hooks ${JSON.stringify(gmSide?.hooks)}; engine logs ${JSON.stringify(gmSide?.logs)}; errors ${JSON.stringify(gmSide?.errors)}`);
-      ctx.expect(!answer?.error, `${label}: the case ran (${(after.x !== before.x) ? "moved" : "did not move"})`);
-      return { moved: after.x !== before.x };
+      const moved = !!after && (after.x !== before.x);
+      ctx.expect(!answer?.error, `${label}: the case ran (${after ? (moved ? "moved" : "did not move") : "token gone"})`);
+      return { moved };
     };
     await play("A. player moves Spiritual Weapon 10 ft", weapon, "player");
-    await play("B. player moves the beast 10 ft", beast, "player");
+    await play("B. player moves the familiar 10 ft", beast, "player");
     await play("C. GM moves Spiritual Weapon 10 ft", weapon, "gm");
     await play("D. player moves the Magicien 10 ft", mage, "player");
   }
