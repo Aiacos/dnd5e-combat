@@ -541,7 +541,7 @@ la sélection sans rien jouer.
 | `roll-bonus-formula` |  |  | a die added to a failed save when the paying activity has no roll (importer-shaped Favored by the Gods) |
 | `rolls-spec-abri` |  |  | half cover: +2 on a Dexterity save that targets its creature, judged from the author; none on Wisdom nor for Sacred Flame |
 | `rolls-spec-aides` |  |  | aids in the check window: an Advantage paid by a use, Guidance asked from the window |
-| `rolls-spec-baton` |  |  | Staff of Charming: a failed save against an Enchantment spell turned into a success, a charge spent |
+| `rolls-spec-baton` |  |  | Staff of Charming: a failed save against an Enchantment spell turned into a success, once until dawn, no charge, no Reaction |
 | `rolls-spec-des` |  |  | dice: a natural 1 on an attack, a save, a death save, not Initiative; the Ambush die on the first Initiative only |
 | `rolls-spec-heroique` |  |  | Heroic Inspiration on a saving throw: its own card, the save message kept, the verdict on the new total |
 | `rolls-spec-intensifie` |  |  | Heightened Spell: the first hostile target, not an ally before it |
