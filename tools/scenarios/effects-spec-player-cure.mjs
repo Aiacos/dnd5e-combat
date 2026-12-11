@@ -18,9 +18,10 @@ const WATCH = `
   if ( window.__dasCureHook ) Hooks.off("renderDialogV2", window.__dasCureHook);
   window.__dasCureAsked = [];
   window.__dasCureHook = Hooks.on("renderDialogV2", app => {
-    const buttons = Array.from(app.element?.querySelectorAll?.("button[data-action]") ?? []);
+    const conditions = ["blinded", "deafened", "poisoned", "paralyzed"];
+    const buttons = Array.from(app.element?.querySelectorAll?.("button[data-action]") ?? []).filter(b => conditions.includes(b.dataset.action));
     const actions = buttons.map(b => b.dataset.action);
-    if ( !actions.some(a => ["blinded", "deafened", "poisoned", "paralyzed"].includes(a)) ) return;
+    if ( !actions.length ) return;
     const other = buttons.find(b => !b.classList.contains("default") && !b.autofocus) ?? buttons.at(-1);
     window.__dasCureAsked.push({ title: String(app.title ?? ""), actions, picked: other?.dataset.action ?? null });
     setTimeout(() => other?.click(), 400);
@@ -97,6 +98,7 @@ export default {
     const picked = asked?.picked;
     const left = await statuses();
     const kept = conditions.find(c => c !== picked);
+    ctx.expect(conditions.includes(picked), `the player answered with a condition button (${picked})`);
     ctx.expect(!!picked && !left.has(picked) && left.has(kept), `the player picked « ${picked} »: it ends, « ${kept} » stays (${[...left].join(", ") || "none"})`);
     ctx.expect(one.calls.some(c => (c.status === picked) && (c.user === who.name) && c.gm && (c.result !== 0)),
       `the active GM removed it, at the player's query (${JSON.stringify(one.calls)})`);

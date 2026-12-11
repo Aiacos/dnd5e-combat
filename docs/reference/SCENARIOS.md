@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-656 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+662 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -227,6 +227,12 @@ la sélection sans rien jouer.
 | `effects-endings-acts` |  | §299 §366 §49 §212 | a forced save ends the veil and the caster's charm, healing does not; « Put out the flames » in the menu |
 | `effects-icons-start` |  | §15 §146 | a condition effect always shows its icon (created, updated, loaded); an effect born expired starts now |
 | `effects-rest-zero-fear` |  | §16.38 §42.2 §53 §17.3 | an effect ends on the rest its item names; no lethargy at 0 HP; the fear's source is the effect's creature |
+| `effects-spec-climb-order` | Escalade | §192 §193 | the Climbing or On the ceiling status goes before the fall (wall, Prone on the wall, ceiling) |
+| `effects-spec-endings` |  | §366 §43.2 §367 | the placing item's own save, Escape with no roll and its choice, Free with an Action and a check, nobody around |
+| `effects-spec-fire` |  | §212 | already in a puddle when catching fire, it lights; fire immunity under fireSpread |
+| `effects-spec-placing` |  | §16.47 §333 §5.3 §16 | the item's own use keeps its effect, its attack ends it; Exhaustion effects; a placed effect's origin; a mark replaced |
+| `effects-spec-player-cure` |  | §16.47 §471 | Lesser Restoration from a player on an NPC: which condition is asked, the active GM removes it; one condition, no question |
+| `effects-spec-player-notices` |  | §456 §458 §289 | the player's client sees the effect floats, the table notices and the public cards (left effects, uses spent, a table drawn) |
 | `effects-turn-markers` |  | §6 §15.2 | turn markers (Reaction used, Dashing, Disengaged, Readied, Dodging) follow the budget and leave with the combat |
 | `effet-concentration-lanceur` |  | §616 §611 | the caster's concentration effect is not the spell's effect (Faerie Fire, Compelled Duel, Shining Smite, Phantasmal Killer, Heat Metal, Ray of Enfeeblement) |
 | `egide-abjurateur` | Arène de l'abjuration | §414 §16.11 §38 §156 | création, absorption, recharge, Lien protecteur, Égide projetée |
