@@ -1,0 +1,5 @@
+/* Update message (§439): the sections of a note written with the release-notes template — feature title, paragraph, screenshot. */
+.das-news__version h4 { margin: 0.7em 0 0.2em; font-size: 1em; }
+.das-news__feature h5 { margin: 0.4em 0 0.1em; font-size: 0.95em; }
+.das-news__feature p { margin: 0 0 0.4em; line-height: 1.4; }
+.das-news__feature img { display: block; max-width: 100%; border-radius: 6px; border: 1px solid var(--das-line); }

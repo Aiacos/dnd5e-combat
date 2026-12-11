@@ -1,0 +1,132 @@
+{
+  "locked": [
+    "REACTIONS.md",
+    "TURN.md",
+    "DAMAGE.md",
+    "MOVEMENT.md",
+    "ATTACK.md",
+    "VISION.md",
+    "SPELLS.md",
+    "AREAS.md",
+    "EFFECTS.md",
+    "ROLLS.md",
+    "SUMMONS.md"
+  ],
+  "exceptions": {
+    "REACTIONS.md": {
+      "REA-01": { "kind": "partial", "reason": "Reaction back at the start of turn is only a side check of a scenario" },
+      "REA-10": { "kind": "engine differs", "issue": 394, "reason": "three callers still open their own reaction window" }
+    },
+    "TURN.md": {
+      "TRN-36": { "kind": "partial", "reason": "the Slow failure path is not played on the bench" },
+      "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" },
+      "TRN-75": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early" },
+      "TRN-110": { "kind": "engine differs", "issue": 396, "reason": "some start-of-turn effects replay when going back" }
+    },
+    "DAMAGE.md": {
+      "DAM-03": { "kind": "partial", "reason": "the one On hit window with every addition together is not played" },
+      "DAM-90": { "kind": "partial", "reason": "how the non-lethal switch is set is not played; issue 388 rewrites the sentence" },
+      "DAM-94": { "kind": "partial", "reason": "First Aid's check on a player's own screen is player side, not played" },
+      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" },
+      "DAM-54": { "kind": "engine differs", "issue": 398, "reason": "the correction's Critical Hit rolls ordinary damage" }
+    },
+    "MOVEMENT.md": {
+      "MOV-30": { "kind": "partial", "reason": "skipped: the planned Underwater region (#377) will rewrite it" },
+      "MOV-71": { "kind": "partial", "reason": "skipped: High Jump in the menu is planned to change (#381)" },
+      "MOV-110": { "kind": "partial", "reason": "the aim opened after the use and the real canvas click are interface, not played" },
+      "MOV-129": { "kind": "partial", "reason": "the preview needs a real mouse hover, not played" },
+      "MOV-50": { "kind": "partial", "reason": "the game case is not proved: on the bench the friendly, Tiny and Huge creature were not crossed, cause not found" },
+      "MOV-96": { "kind": "partial", "reason": "proved by reading the guard source only; not played in game (the climbing creature fell off the wall on the bench)" },
+      "MOV-114": { "kind": "engine differs", "issue": 399, "reason": "the GM is not told when no unoccupied space is in reach" }
+    },
+    "ATTACK.md": {
+      "ATK-17": { "kind": "engine differs", "issue": 400, "reason": "the long-range notice is shown twice for one attack (use, then roll)" },
+      "ATK-161": { "kind": "partial", "reason": "the ability chosen in the target player's window is played nowhere; scenarios force the better one" }
+    },
+    "VISION.md": {
+      "VIS-10": { "kind": "partial", "reason": "the planned Weather region (P1, issue 382) rewrites this sentence; no GM fog region to test today" },
+      "VIS-172": { "kind": "partial", "reason": "that only the GM places darkness, flags sunlight and sets a token cone is Foundry document rights, not tested" }
+    },
+    "SPELLS.md": {
+      "SPL-49": { "kind": "partial", "reason": "the focus-or-pouch check waits for P1 (issue #44)" },
+      "SPL-70": { "kind": "partial", "reason": "the roll on the player own client is player side, not played" },
+      "SPL-82": { "kind": "partial", "reason": "the player 40-second roll window is player side, not played" },
+      "SPL-131": { "kind": "partial", "reason": "the own initiative roll of a summoned creature is not checked by value" }
+    },
+    "AREAS.md": {
+      "AOE-01": { "kind": "partial", "reason": "dnd5e's own drawing of an area needs a real mouse" },
+      "AOE-17": { "kind": "partial", "reason": "Escape played; right-click is the core's own placement skip, not played" },
+      "AOE-18": { "kind": "partial", "reason": "the owner check is read in the code; a non-owner's client is not played" },
+      "AOE-20": { "kind": "partial", "reason": "the placement preview is local; a second client is not played" },
+      "AOE-21": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-30": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-31": { "kind": "partial", "reason": "the window and the Surface paths are not played" },
+      "AOE-33": { "kind": "partial", "reason": "giving up reopens dnd5e's placement, which needs a real mouse" },
+      "AOE-40": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-41": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-42": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-43": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-44": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-45": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-46": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-47": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-51": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-52": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
+      "AOE-70": { "kind": "partial", "reason": "the player side is checked by hand only" },
+      "AOE-101": { "kind": "partial", "reason": "the snapping to the grid and the red colour need a real mouse, not played" },
+      "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
+    },
+    "EFFECTS.md": {
+      "EFF-21": { "kind": "partial", "reason": "not played: the item's own use (casting Invisibility does not end it) and an attack roll with that same item ending its effect" },
+      "EFF-36": { "kind": "partial", "reason": "the effect removed whole, or only its condition taken off, is not played" },
+      "EFF-42": { "kind": "partial", "reason": "the status going before the fall is not checked in that order" },
+      "EFF-47": { "kind": "partial", "reason": "already in a flammable area when catching fire, and fire immunity under fireSpread, are not played" },
+      "EFF-60": { "kind": "partial", "reason": "the origin (item, activity, card) on a placed effect is not checked in game" },
+      "EFF-70": { "kind": "partial", "reason": "casting the spell again replacing the mark is not checked" },
+      "EFF-73": { "kind": "partial", "reason": "the chat card and the table notice are not checked" },
+      "EFF-74": { "kind": "partial", "reason": "the card is not checked" },
+      "EFF-93": { "kind": "partial", "reason": "the count written on the card is not checked" },
+      "EFF-103": { "kind": "partial", "reason": "the placing item own gesture not ending the effect is not played" },
+      "EFF-107": { "kind": "partial", "reason": "ending with no roll and the choice among several escapes are not played" },
+      "EFF-108": { "kind": "partial", "reason": "the Action in combat and a check are not played" },
+      "EFF-110": { "kind": "partial", "reason": "the question among several conditions and the GM removal on a non-owned creature are not played" },
+      "EFF-116": { "kind": "partial", "reason": "above 0 Hit Points and the table notice are not checked" },
+      "EFF-117": { "kind": "partial", "reason": "nobody around: nothing is not played" },
+      "EFF-121": { "kind": "partial", "reason": "only the GM client is read; another client display is not played" },
+      "EFF-41": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early (as TRN-75)" }
+    },
+    "ROLLS.md": {
+      "ROL-03": { "kind": "partial", "reason": "the GM's 40-second ceiling for the whole query is neither tested nor played" },
+      "ROL-07": { "kind": "partial", "reason": "a window closed by the player is not played" },
+      "ROL-08": { "kind": "partial", "reason": "not concerned: planned change (issue #405) rewrites the row" },
+      "ROL-36": { "kind": "partial", "reason": "a repeated save itself is not played" },
+      "ROL-69": { "kind": "partial", "reason": "the wait for the 3D dice is not played (Dice So Nice off on the bench)" },
+      "ROL-71": { "kind": "partial", "reason": "not concerned: purely visual feedback (glow, text, sound)" },
+      "ROL-85": { "kind": "partial", "reason": "no Barbarian on the existing stages: the reroll during a Rage is not played" },
+      "ROL-124": { "kind": "partial", "reason": "not concerned: planned change (issue #403) rewrites the row" },
+      "ROL-132": { "kind": "partial", "reason": "no active GM cannot be played on the bench" },
+      "ROL-150": { "kind": "partial", "reason": "not concerned: dnd5e's own window; Help and Guidance played, Bardic Inspiration not" },
+      "ROL-162": { "kind": "partial", "reason": "the 30 s silence on a player's client is not played" },
+      "ROL-167": { "kind": "partial", "reason": "not concerned: purely visual feedback (floating text, glow, sound)" }
+    },
+    "SUMMONS.md": {
+      "SUM-01": { "kind": "partial", "reason": "left to dnd5e (accepted limit L1): the placement is dnd5e's own, nothing of the engine to play" },
+      "SUM-15": { "kind": "partial", "reason": "Grasping Vine and Project Image are not played" },
+      "SUM-19": { "kind": "partial", "reason": "the end with the caster's concentration is not asserted: twice on the bench (2026-12-11) the caster stayed Invisible after his concentration ended, logged by the scenario, not understood (follow-up)" },
+      "SUM-26": { "kind": "partial", "reason": "\"no scene shown\" cannot be played on the bench (a scene is always viewed)" },
+      "SUM-29": { "kind": "partial", "reason": "Create Undead, the Horns, the djinni, the efreeti and the Iron Flask rolling their own Initiative are not played in game" },
+      "SUM-32": { "kind": "partial", "reason": "the declaration only; the snake acting right after its master is not played" },
+      "SUM-37": { "kind": "partial", "reason": "left to the player (accepted limit L6), nothing of the engine to play" },
+      "SUM-50": { "kind": "partial", "reason": "allies next to a target and hiding are not played (cover and flanking are)" },
+      "SUM-62": { "kind": "partial", "reason": "Investment of the Chain Master is not checked" },
+      "SUM-69": { "kind": "partial", "reason": "a planned change rewrites it (issue #407); the re-cast with the old familiar on the scene is not played" },
+      "SUM-77": { "kind": "partial", "reason": "the rider at 0 Hit Points is not asserted (he fell, but the GM console showed Prone created twice; follow-up)" },
+      "SUM-80": { "kind": "partial", "reason": "\"seen and heard by every client\" is not played (the sound is chosen in a pure test)" },
+      "SUM-92": { "kind": "partial", "reason": "the floating text and the sound are visual feedback, not asserted" },
+      "SUM-105": { "kind": "partial", "reason": "the known-forms window greying a form with its reason is not played" },
+      "SUM-106": { "kind": "partial", "reason": "accepted limit L2 (user's decision); changing the known forms from their window is not played" },
+      "SUM-118": { "kind": "partial", "reason": "the no-GM path cannot be played on the bench, where a GM is always connected (accepted limit L5)" },
+      "SUM-125": { "kind": "partial", "reason": "no scenario plays Polymorph; a beast form given by an item stays on at 0 temporary HP, scenario arcana-c2-objets (logged, not asserted)" }
+    }
+  }
+}

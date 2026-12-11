@@ -29,8 +29,10 @@ export const WIZARD = Object.freeze({
   // l'emplacement (+1d12 par niveau à chaque fois), qui ignorent la Résistance et l'Immunité ». Proposée après le jet de dégâts ;
   // le compteur est celui de l'item (ses utilisations, remises à zéro au Repos long). Un sort sans classe notée est admis.
   "overchannel": { overchannel: { class: "wizard", maxLevel: 5, die: 12 } },
-  // Évocation améliorée (Évocateur 10) : « ajoutez votre modificateur d'Intelligence à un jet de dégâts » d'un sort d'Évocation.
-  "empowered-evocation": { triggers: [{ on: "preDamageRoll", if: { "activity.isSpell": true, "activity.school": "evo" },
+  // Empowered Evocation (Evoker 10): the Intelligence modifier added to one damage roll of a Wizard spell of the Evocation school —
+  // the first damage roll of the cast (`oncePerCast`, Core#358), without a question (a written exception, prive/AUTOMATISER_UN_ITEM.md).
+  "empowered-evocation": { triggers: [{ on: "preDamageRoll", oncePerCast: true,
+    if: { "activity.isSpell": true, "activity.school": "evo", "activity.classSpell": "wizard" },
     do: [{ type: "damage", formula: "@abilities.int.mod", damageType: "weapon" }] }] },
   // Calque illusoire (Illusionniste 10) : en Réaction, un jet d'attaque qui touchait le magicien est changé en échec —
   // l'activité « Interposer » (une utilisation par repos court).

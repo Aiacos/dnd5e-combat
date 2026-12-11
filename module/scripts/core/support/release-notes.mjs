@@ -39,6 +39,39 @@ export function versionGap(installed, tested) {
   return { way: diff < 0 ? "older" : "newer", level: first < last ? "warn" : "info" };
 }
 
+/** Raw files of the public repo: where a release note's screenshots are read from (GitHub page and in-game window). */
+export const RAW_URL = "https://raw.githubusercontent.com/Darshyne/dnd5e-combat";
+
+/** The URL of a note's screenshot (`image`: a path in the repo, e.g. `docs/releases/0.303.0/x.webp`), pinned to the version's tag. */
+export const imageUrl = (version, image) => `${RAW_URL}/v${version}/${image}`;
+
+/** A list entry: its lang id and its issue / PR references (`#369`), shown after the text. */
+const listEntry = entry => (typeof entry === "string" ? { id: entry, refs: [] } : { id: entry?.id, refs: entry?.refs ?? [] });
+
+/**
+ * The sections of a note, always in the same order (template: prive/NOTES-DE-VERSION.md): `features` (title, short paragraph,
+ * optional screenshot: `Nouveautes.Fonction.<id>.Titre` / `.Texte`), then `fixes` and `changes` (one line each:
+ * `Nouveautes.Point.<id>`). A note written before the template has only `highlights`, one list, returned as `legacy`.
+ */
+export function noteSections(note) {
+  return {
+    features: (note?.features ?? []).map(f => ({ id: f?.id, refs: f?.refs ?? [], image: f?.image ?? null })),
+    fixes: (note?.fixes ?? []).map(listEntry),
+    changes: (note?.changes ?? []).map(listEntry),
+    legacy: (note?.highlights ?? []).map(listEntry)
+  };
+}
+
+/** Every lang key (without the module prefix) the texts of a note need. */
+export function noteKeys(note) {
+  const s = noteSections(note);
+  return [
+    ...s.features.flatMap(f => [`Nouveautes.Fonction.${f.id}.Titre`, `Nouveautes.Fonction.${f.id}.Texte`]),
+    ...[...s.fixes, ...s.changes, ...s.legacy].map(e => `Nouveautes.Point.${e.id}`),
+    ...(note?.risks ?? []).flatMap(x => [`Nouveautes.Risque.${x.id}.Titre`, `Nouveautes.Risque.${x.id}.Texte`])
+  ];
+}
+
 /** La note d'une version exacte, ou `null`. */
 export const noteOf = (releases, version) => releases.find(r => r.version === version) ?? null;
 
@@ -152,8 +185,13 @@ export function validateReleases(releases, { version=null, checkIds=null }={}) {
     if ( !VERSION.test(r?.version ?? "") ) { problems.push(`${at} : version illisible`); continue; }
     if ( ids.has(r.version) ) problems.push(`${at} : en double`);
     ids.add(r.version);
-    if ( !Array.isArray(r.highlights) || !r.highlights.length ) problems.push(`${at} : aucune nouveauté (highlights)`);
-    for ( const h of r.highlights ?? [] ) if ( !/^[a-z][A-Za-z0-9]*$/.test(h) ) problems.push(`${at} : nouveauté « ${h} » mal nommée`);
+    const s = noteSections(r);
+    const entries = [...s.features, ...s.fixes, ...s.changes, ...s.legacy];
+    if ( !entries.length ) problems.push(`${at} : aucune nouveauté (features, fixes, changes ou highlights)`);
+    for ( const e of entries ) if ( !/^[a-z][A-Za-z0-9]*$/.test(e.id ?? "") ) problems.push(`${at} : nouveauté « ${e.id} » mal nommée`);
+    for ( const f of s.features ) {
+      if ( f.image && !/^docs\/releases\/[\w.-]+\/[\w.-]+\.(webp|png|jpg)$/.test(f.image) ) problems.push(`${at} : capture « ${f.image} » hors de docs/releases/`);
+    }
     const t = r.tested;
     if ( !t || !VERSION.test(t.foundry ?? "") || !VERSION.test(t.system ?? "") ) problems.push(`${at} : versions testées de Foundry et du système manquantes (tested)`);
     for ( const [id, v] of [...Object.entries(t?.modules ?? {}), ...Object.entries(t?.books ?? {})] ) {

@@ -180,16 +180,14 @@ export async function applyCorrection(input) {
   });
 
   // Ce que « Annuler » défera : les PV (en écart, pour ne pas écraser ce qui a changé depuis), les effets posés, la concentration.
-  const undo = { hp: [], effects: [], concentration: concentration?.uuid ?? null, statuses: [] };
+  const undo = { hp: [], effects: [], concentration: concentration?.uuid ?? null };
   for ( const { token, damages } of perTarget ) {
     if ( refs.length ) undo.effects.push(...await applyEffectsToToken(message, token.uuid, refs));
     if ( !damages.length ) continue;
     const before = hpOf(token.actor);
-    const had = new Set(token.actor.statuses ?? []);
     await token.actor.applyDamage(damages);
     const after = hpOf(token.actor);
     undo.hp.push({ actor: token.actor.uuid, value: before.value - after.value, temp: before.temp - after.temp });
-    undo.statuses.push({ actor: token.actor.uuid, had: [...had] });
   }
   await message.setFlag(MODULE_ID, "correction", { ...message.getFlag(MODULE_ID, "correction"), undo });
   log(`correction: ${original.item.name} by ${actor.name} on ${tokens.map(t => t.name).join(", ") || "nobody"}`);
@@ -218,7 +216,7 @@ async function correctZone(original, { level, input, whisper }) {
     const regions = (canvas.scene?.regions ?? []).filter(r => !regionsBefore.has(r.id) && [r.getFlag("dnd5e", "item"), r.getFlag("dnd5e", "activity")]
       .some(u => [original.uuid, original.item.uuid].includes(u))).map(r => r.uuid);
     const concentration = actor.effects.find(e => !effectsBefore.has(e.id) && e.statuses?.has("concentrating"))?.uuid ?? null;
-    await message.setFlag(MODULE_ID, "correctionUndo", { activity: original.uuid, regions, concentration, effects: [], hp: [], statuses: [] });
+    await message.setFlag(MODULE_ID, "correctionUndo", { activity: original.uuid, regions, concentration, effects: [], hp: [] });
   }
   log(`correction: zone of ${original.item.name} placed again for ${actor.name}`);
   return { ok: !!results, message: results?.message?.id ?? null, lines: [loc("Correction.Ligne.Zone")] };
@@ -236,8 +234,8 @@ export function undoOf(message) {
 }
 
 /**
- * MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris), Inconscient / Mort retirés s'ils
- * sont venus avec ces dégâts et que la créature a de nouveau des PV, les effets posés retirés, la concentration reprise rompue (et ce
+ * MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris ; Inconscient / Mort partent alors
+ * avec leurs propriétaires, voir plus bas), les effets posés retirés, la concentration reprise rompue (et ce
  * qui en dépend, zone comprise), les régions de la zone retirées, la consommation rendue par dnd5e (`activity.refund`).
  */
 export async function undoCorrection(messageId) {
@@ -253,13 +251,9 @@ export async function undoCorrection(messageId) {
     await actor.update({ "system.attributes.hp.value": Math.clamp((Number(hp.value) || 0) + value, 0, max || Infinity),
       "system.attributes.hp.temp": Math.max(0, (Number(hp.temp) || 0) + temp) }, hpByEngine());
   }
-  for ( const { actor: uuid, had } of undo.statuses ?? [] ) {
-    const actor = fromUuidSync(uuid, { strict: false });
-    if ( !actor || !((Number(actor.system.attributes.hp.value) || 0) > 0) ) continue;
-    for ( const status of ["dead", "unconscious"] ) {
-      if ( !had.includes(status) && actor.statuses.has(status) ) await actor.toggleStatusEffect(status, { active: false });
-    }
-  }
+  // Dead / Unconscious are not touched here (#397): Hit Points back above 0 make their owners take them off — the engine's marks
+  // (runtime/health/death.mjs, `clearDeathMarks`), dnd5e's `autoDowned` ones (`updateDowned`), a knockout (runtime/health/knockout.mjs).
+  // Deleting them here too raced those owners and threw, which skipped every step below.
   // Ce qui est déjà parti (rompu avec la concentration, retiré à la main) est ignoré.
   const remove = async uuid => {
     const doc = fromUuidSync(uuid, { strict: false });
