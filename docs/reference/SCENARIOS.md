@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-611 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+614 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -144,6 +144,7 @@ la sélection sans rien jouer.
 | `chance-toucher-joueurs` | Arène des refus |  | pourcentage et CA, pourcentage, avantage et désavantage seuls, rien (#247) |
 | `charge-size-limit` |  | §18.8 | Boar's Gore: no charge variant against a Large target (PR #260) |
 | `chausse-trapes` |  | §187 | la zone reste, on s'arrête dessus, on la ramasse |
+| `chemins-moteur` |  |  | engine paths: doors opened on the way, no path, regions to avoid, creatures that block |
 | `choix-sorts` |  | §401 | choix laissés au lanceur par le texte des sorts (§401) |
 | `chute-niveaux` | keep | §218 | après un saut, ou en bougeant un token en chute |
 | `cible-armure-metal` |  | §491 | fait target.wearsArmor, Avantage déclaré |
@@ -183,6 +184,7 @@ la sélection sans rien jouer.
 | `degats-joueurs-au-clic` | Arène des refus | §524 | dégâts au clic pour les joueurs, d'office pour les créatures du MJ (#173) |
 | `deplacement-aleatoire` |  | §497 | Infestation : 1d4 visible, déplacement subi dans la direction tirée, rien si bloqué ou trop lent (§497, brique B17) |
 | `deplacements-forces` | Arène des refus | §412 | saut trop long, Agrippé |
+| `deplacements-joueur` |  |  | refused with a window for the player, not for the GM |
 | `deroulement-degats` |  | §419 §556 | au clic de l'auteur, validés par le MJ, les deux, d'office |
 | `deroulement-reactions` | Arène des refus | §418 | demander à chacun, aux joueurs seulement, jamais |
 | `deroulement-refus` | Arène des refus | §417 §416 | fenêtre, refus strict, simple avertissement, aucun contrôle |
@@ -348,6 +350,7 @@ la sélection sans rien jouer.
 | `monture` |  | §490 | monter, déplacement commun, monture contrôlée et ordre, chute (§490, B08) |
 | `morsure-agrippe` |  | §504 | au lieu d'infliger les dégâts, l'attaquant agrippe la cible (DD 11 pour s'échapper) ; ou il inflige les dégâts, sans empoignade (§504, brique B24) |
 | `mort-explosive` |  | §18.14 | le Méphite explose en mourant |
+| `mouvement-couts` |  |  | movement costs: the altitude setting, mode changes, Difficult Terrain, crawling, alternating diagonals |
 | `mur-de-feu` |  | §169 §170 §171 | sans diagonale, opaque, face brûlante, traversée, anneau |
 | `murmures-fuite` |  | §147 §152 | Murmures dissonants : la fuite par la Réaction |
 | `murs-epais` |  | §172 | Mur d'épines, Barrière de lames : sur les cases, ×4, traversée, anneau, abri |
