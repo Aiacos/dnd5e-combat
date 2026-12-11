@@ -152,3 +152,16 @@ describe("AOE-67 — chests, trap tokens and Trap NPCs are never taken by an are
     expect(saves).toMatch(/candidates: region\.parent\.tokens\.filter\(t => t\.actor && !isObjectToken\(t\)/);
   });
 });
+
+describe("AOE-18, AOE-20 — the mouse aiming (read in ui/pointer.mjs; played only with a real mouse)", () => {
+  const pointer = readFileSync(join(import.meta.dirname, "..", "module", "scripts", "ui", "pointer.mjs"), "utf8");
+  it("the aiming starts only when the user owns the caster's token", () => {
+    expect(pointer).toMatch(/if \( aim && aim\.token\.object && aim\.token\.isOwner \) \{/);
+    expect(pointer).toMatch(/if \( !aim\?\.token\.object \|\| !aim\.token\.isOwner \) return;/);
+  });
+  it("the shape under the mouse is the core's placement preview, not a document (create: false)", () => {
+    const aim = pointer.slice(pointer.indexOf("async function aimArea("), pointer.indexOf("const gridUnits = px =>"));
+    expect(aim).toContain("canvas.regions.placeRegion(");
+    expect(aim).toMatch(/create: false, allowRotation: true/);
+  });
+});
