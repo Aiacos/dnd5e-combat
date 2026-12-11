@@ -7,7 +7,8 @@
     "ATTACK.md",
     "VISION.md",
     "SPELLS.md",
-    "AREAS.md"
+    "AREAS.md",
+    "EFFECTS.md"
   ],
   "exceptions": {
     "REACTIONS.md": {
@@ -71,6 +72,25 @@
       "AOE-70": { "kind": "partial", "reason": "the player side is checked by hand only" },
       "AOE-101": { "kind": "partial", "reason": "the snapping to the grid and the red colour need a real mouse, not played" },
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
+    },
+    "EFFECTS.md": {
+      "EFF-21": { "kind": "partial", "reason": "sentence to correct: the item in use keeps its own effect only on a use that is not an attack roll" },
+      "EFF-36": { "kind": "partial", "reason": "the effect removed whole, or only its condition taken off, is not played" },
+      "EFF-42": { "kind": "partial", "reason": "the status going before the fall is not checked in that order" },
+      "EFF-47": { "kind": "partial", "reason": "already in a flammable area when catching fire, and fire immunity under fireSpread, are not played" },
+      "EFF-60": { "kind": "partial", "reason": "the origin (item, activity, card) on a placed effect is not checked in game" },
+      "EFF-70": { "kind": "partial", "reason": "casting the spell again replacing the mark is not checked" },
+      "EFF-73": { "kind": "partial", "reason": "the chat card and the table notice are not checked" },
+      "EFF-74": { "kind": "partial", "reason": "the card is not checked" },
+      "EFF-93": { "kind": "partial", "reason": "the count written on the card is not checked" },
+      "EFF-103": { "kind": "partial", "reason": "the placing item own gesture not ending the effect is not played" },
+      "EFF-107": { "kind": "partial", "reason": "ending with no roll and the choice among several escapes are not played" },
+      "EFF-108": { "kind": "partial", "reason": "the Action in combat and a check are not played" },
+      "EFF-110": { "kind": "partial", "reason": "the question among several conditions and the GM removal on a non-owned creature are not played" },
+      "EFF-116": { "kind": "partial", "reason": "above 0 Hit Points and the table notice are not checked" },
+      "EFF-117": { "kind": "partial", "reason": "nobody around: nothing is not played" },
+      "EFF-121": { "kind": "partial", "reason": "only the GM client is read; another client display is not played" },
+      "EFF-41": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early (as TRN-75)" }
     }
   }
 }
