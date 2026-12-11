@@ -4,8 +4,8 @@
  * Player's Handbook; creatures placed by the summon activity on the GM's page (a test placement instead of dnd5e's clicks).
  *  1. Dancing Lights, out of combat: the player moves a light 30 ft away from the two others — refused (SUM-44, 20 ft cluster);
  *     10 ft, still near another — it moves.
- *  2. Invoke Duplicity, out of combat: the GM puts the illusion 110 ft from the Magicien; the player moves it to 125 ft — refused
- *     (SUM-45, 120 ft); back towards the Magicien — it moves. The player dismisses it from its menu: with no concentration, the GM
+ *  2. Invoke Duplicity, out of combat: the GM puts the illusion 100 ft from the Magicien; the player moves it 110 ft away and 60 ft up (about 125 ft) — refused
+ *     (SUM-45, 120 ft); 110 ft away on the ground — it moves. The player dismisses it from its menu: with no concentration, the GM
  *     removes it (SUM-52).
  *  3. Spiritual Weapon in combat, the Magicien's turn: the player asks for 30 ft — refused (SUM-43, 20 ft); 20 ft — it moves and
  *     pays the Bonus Action (SUM-38). On the Zombi's turn, 5 ft — refused (SUM-38, only on its caster's turn).
@@ -81,12 +81,12 @@ export default {
       for ( const o of r?.owners ?? [] ) if ( !owners.some(x => x.id === o.id) ) owners.push(o);
       return r?.tokens ?? [];
     };
-    const pos = async t => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: t.id }); return { x: data.x, y: data.y }; };
+    const pos = async t => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: t.id }); return { x: data.x, y: data.y, elevation: data.elevation ?? 0 }; };
     const live = async id => (await ctx.liveTokens()).some(t => t.id === id);
     const bonus = async () => (await ctx.engine("budget", { tokenId: mage.id }))?.bonus ?? null;
     /** The player moves `t` to the square (x, y); the engine's refusal window, if any, is given up: its text, or null. */
-    const playerMove = async (t, x, y) => {
-      await ctx.asPlayer(`canvas.tokens.get(args.id)?.document.move([{ x: args.x, y: args.y }]); return true;`, { id: t.id, x, y });
+    const playerMove = async (t, x, y, elevation = 0) => {
+      await ctx.asPlayer(`canvas.tokens.get(args.id)?.document.move([{ x: args.x, y: args.y, elevation: args.elevation }]); return true;`, { id: t.id, x, y, elevation });
       const w = await ctx.asPlayer(`
         for ( let i = 0; i < 12; i++ ) {
           const app = [...foundry.applications.instances.values()].find(a => a.element?.classList?.contains("${LEGALITY}"));
@@ -106,7 +106,7 @@ export default {
     const weaponSpell = await ctx.ensureItem(mage, PHB + "spells.Item.phbsplSpiritualW");
     const rect = await gm(`const r = canvas.scene.dimensions.sceneRect; return { x: r.x, y: r.y, w: r.width, h: r.height };`);
     const dir = (home.x + (4 * grid) <= rect.x + rect.w) ? 1 : -1;
-    // The side of the Magicien with the most room, in squares (the illusion goes 125 ft away along it).
+    // The side of the Magicien with the most room, in squares (the illusion goes 110 ft away along it, then up: distances are 3D).
     const sides = [[1, 0, (rect.x + rect.w - home.x) / grid - 1], [-1, 0, (home.x - rect.x) / grid], [0, 1, (rect.y + rect.h - home.y) / grid - 1],
       [0, -1, (home.y - rect.y) / grid]].sort((p, q) => q[2] - p[2]);
     const [vx, vy, room] = sides[0];
@@ -126,16 +126,16 @@ export default {
 
     // 2. SUM-45: the illusion within 120 ft of the Magicien; SUM-52: dismissed with no concentration.
     const [illusion] = await place(duplicity, [along(home, 1)]);
-    if ( ctx.expect(!!illusion, `the illusion is placed (${illusion?.name ?? "nothing"})`) && ctx.expect(room >= 26, `26 squares of room beside the Magicien (${room})`) ) {
-      const i0 = along(home, 22);
+    if ( ctx.expect(!!illusion, `the illusion is placed (${illusion?.name ?? "nothing"})`) && ctx.expect(room >= 23, `23 squares of room beside the Magicien (${room})`) ) {
+      const i0 = along(home, 20);
       await ctx.call("move-token", { tokenId: illusion.id, x: i0.x, y: i0.y, elevation: 0 });
       await pause(1500);
-      const outside = along(home, 25);
-      const out = await playerMove(illusion, outside.x, outside.y);
-      ctx.expect(!!out.refused && (out.at.x === i0.x) && (out.at.y === i0.y), `SUM-45: moved to 125 ft from the Magicien, refused for the player (${out.refused ?? "no window"})`);
-      const back = along(home, 20);
-      const inside = await playerMove(illusion, back.x, back.y);
-      ctx.expect(!inside.refused && (inside.at.x === back.x) && (inside.at.y === back.y), `SUM-45 contrary: back to 100 ft, the illusion moves (${inside.refused ?? "no window"})`);
+      // 110 ft along the ground and 60 ft up: about 125 ft from the Magicien.
+      const outside = along(home, 22);
+      const out = await playerMove(illusion, outside.x, outside.y, 60);
+      ctx.expect(!!out.refused && (out.at.x === i0.x) && (out.at.elevation === 0), `SUM-45: moved to about 125 ft from the Magicien (110 ft away, 60 ft up), refused for the player (${out.refused ?? "no window"})`);
+      const inside = await playerMove(illusion, outside.x, outside.y, 0);
+      ctx.expect(!inside.refused && (inside.at.x === outside.x) && (inside.at.y === outside.y), `SUM-45 contrary: 110 ft away on the ground, the illusion moves (${inside.refused ?? "no window"})`);
       const dismissed = await ctx.asPlayer(`
         const t = canvas.tokens.get(args.id); t?.control({ releaseOthers: true });
         const entries = game.modules.get("${MODULE_ID}").api.ui.tokenMenu(t.document);
@@ -148,7 +148,7 @@ export default {
 
     // 3. SUM-43, SUM-38: Spiritual Weapon's 20 ft per command, only on the Magicien's turn. Placed before the combat: no command
     //    from its cast, the Bonus Action of the turn untouched.
-    const [weapon] = await place(weaponSpell, [{ x: home.x + (dir * grid), y: home.y - grid }]);
+    const [weapon] = await place(weaponSpell, [along({ x: home.x + (vy ? grid : 0), y: home.y + (vx ? grid : 0) }, 1)]);
     await ctx.startCombat([mage, zombi]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     for ( const [i, t] of [mage, zombi].entries() ) {
@@ -160,17 +160,20 @@ export default {
     if ( ctx.expect(!!weapon && ((await current()) === mage.id), `the Magicien's turn, Spiritual Weapon placed (${weapon?.name ?? "nothing"})`) ) {
       const w0 = await pos(weapon);
       const paidBefore = await bonus();
-      const tooFar = await playerMove(weapon, w0.x, w0.y - (6 * grid));
-      ctx.expect(!!tooFar.refused && (tooFar.at.y === w0.y), `SUM-43: asked for 30 ft, refused for the player (${tooFar.refused ?? "no window"})`);
-      const ok = await playerMove(weapon, w0.x, w0.y - (4 * grid));
+      const far6 = along(w0, 6);
+      const tooFar = await playerMove(weapon, far6.x, far6.y);
+      ctx.expect(!!tooFar.refused && (tooFar.at.x === w0.x) && (tooFar.at.y === w0.y), `SUM-43: asked for 30 ft, refused for the player (${tooFar.refused ?? "no window"})`);
+      const far4 = along(w0, 4);
+      const ok = await playerMove(weapon, far4.x, far4.y);
       const paidAfter = await bonus();
-      ctx.expect(!ok.refused && (ok.at.y === w0.y - (4 * grid)) && (paidBefore === 1) && (paidAfter === 0),
+      ctx.expect(!ok.refused && (ok.at.x === far4.x) && (ok.at.y === far4.y) && (paidBefore === 1) && (paidAfter === 0),
         `SUM-43, SUM-38: 20 ft, the weapon moves and the command pays the Bonus Action (${paidBefore} → ${paidAfter}; ${ok.refused ?? "no window"})`);
       await ctx.nextTurn();
       await pause(2000);
       const w1 = await pos(weapon);
-      const notMine = await playerMove(weapon, w1.x, w1.y + grid);
-      ctx.expect(!!notMine.refused && (notMine.at.y === w1.y), `SUM-38: on the Zombi's turn, refused for the player (${notMine.refused ?? "no window"})`);
+      const step = along(w1, -1);
+      const notMine = await playerMove(weapon, step.x, step.y);
+      ctx.expect(!!notMine.refused && (notMine.at.x === w1.x) && (notMine.at.y === w1.y), `SUM-38: on the Zombi's turn, refused for the player (${notMine.refused ?? "no window"})`);
     }
     await ctx.call("end-combat", { combatId: ctx.ownCombat });
     ctx.ownCombat = null;
