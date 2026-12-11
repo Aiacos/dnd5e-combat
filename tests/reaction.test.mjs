@@ -23,6 +23,19 @@ describe("fenêtres de réaction", () => {
   });
 });
 
+describe("REA-03 — a « free » reaction (§129)", () => {
+  const declared = [{ on: ["isMissed"], name: "Free", free: true }, { on: ["isMissed"], name: "Paid" }];
+  it("is offered when the Reaction is already taken; a paid one is not", () => {
+    expect(eligibleReactions(declared, "isMissed", { reactionAvailable: false }).map(r => r.name)).toEqual(["Free"]);
+  });
+  it("both are offered while the Reaction is available", () => {
+    expect(eligibleReactions(declared, "isMissed", { reactionAvailable: true }).map(r => r.name)).toEqual(["Free", "Paid"]);
+  });
+  it("is still not offered to an Incapacitated creature", () => {
+    expect(eligibleReactions(declared, "isMissed", { reactionAvailable: false, incapacitated: true })).toEqual([]);
+  });
+});
+
 describe("camps", () => {
   it("seuls amicaux et hostiles s'opposent", () => {
     expect(areHostile(1, -1)).toBe(true);
