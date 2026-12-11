@@ -114,6 +114,7 @@ la sélection sans rien jouer.
 | `aura-suit-porteur` |  | §438 | la zone suit le porteur |
 | `auras-bonus` |  | §18.12 | Autorité, Commandement des morts-vivants, Bravoure |
 | `auras-monstres` |  | §18.11 | Aura de feu (fin de tour), Puanteur (début de tour) |
+| `auras-spec` |  |  | as the scenario's title. const ITEM_NAME = |
 | `avaler` |  | §18.17 | Béhir : avalé, abri total, emporté, dégâts, régurgité, libéré |
 | `avant-attaque` |  | §34 §36 | Esquive des ombres, Éclat protecteur, Présage cosmique (Péril, Fortune) |
 | `avantage-declare` |  | §16 | Tactique de meute (allié au contact), Lueurs féeriques (effet sur la cible) |
@@ -626,6 +627,8 @@ la sélection sans rien jouer.
 | `zone-duree` |  |  | Rayon de lune, fin de tour du Zombi dedans |
 | `zone-soeur` |  | §16 §16.8 | Nuage nauséabond, début de tour du Guerrier dedans |
 | `zone-sur-soi` |  | §47 §531 §438 | émanation posée sur le lanceur sans clic (Esprits gardiens) |
+| `zones-spec-deplacement` |  |  | moving Moonbeam: same turn, cost, too far, who may move it |
+| `zones-spec-pose` |  |  | grid circle, who is inside, targets shown, instant area hidden at resolution |
 | `zones-visibilite` |  | §530 | spell areas visible to everyone / GM / Region layer: the setting applies to activity areas only, never shows more (§530) |
 
 ## `ravenloft/`
@@ -644,3 +647,4 @@ la sélection sans rien jouer.
 |---|---|---|---|
 | `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
 | `damage-correction-undo-lethal` |  | §396 | undoing a correction that dropped a creature to 0 gives everything back (DAM-55, to fix) |
+| `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the point aimed at |
