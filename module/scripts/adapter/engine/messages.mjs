@@ -195,8 +195,9 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   const hitDice = await askHitDiceDamage(carrier);
   const targetTokens = resolution.targets.map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(Boolean);
   // Core#358 (DAMAGE.md DAM-03): the optional bonus damage of a save or area spell, asked once for the cast, before the roll.
-  const optional = optionalBonusesFor({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier), targetTokens, pickedType: damageType,
-    cast: castOfUsage(carrier) }).filter(b => !b.crit);
+  // A spell only: a weapon's save or area activity (a thrown bolt) is not a weapon hit, and asks nothing.
+  const optional = (activity.item?.type !== "spell") ? [] : optionalBonusesFor({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier),
+    targetTokens, pickedType: damageType, cast: castOfUsage(carrier) }).filter(b => !b.crit);
   const accepted = optional.length ? (await askHitOptions(activity.actor, null, null, optional, { spell: activity.item?.name ?? "" })).bonuses : [];
   // Core#321: the type of a bonus part that leaves it to the author.
   const bonusTypes = await chosenBonusTypes({ actor: activity.actor, activity, sourceToken: speakerTokenOf(carrier), pickedType: damageType,
