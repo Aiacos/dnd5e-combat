@@ -200,10 +200,15 @@ export default {
       const used = await ctx.use({ tokenId: fighter.id, itemId: greatsword, activityType: "attack", targetTokenIds: [dummy.id, far.id] });
       await ctx.settle(used.usageMessageId).catch(() => null);
       await pause(1500);
-      const ids = (await ctx.messagesSince(since)).map(m => m.id);
-      const seen = await script(`return Object.fromEntries(args.ids.map(id => [id,
-        document.querySelectorAll('#chat .chat-message[data-message-id="' + id + '"] .dnd5e-combat-rows li').length]));`, { ids });
-      ctx.log(`  chatRows ${on}: rows per card ${JSON.stringify(seen)}`);
+      // The rows are drawn once the verdict is out: looked for a few seconds (none are expected with the setting off).
+      let seen = {};
+      for ( const stop = Date.now() + (on ? 10000 : 2000); Date.now() < stop; await pause(1000) ) {
+        const ids = (await ctx.messagesSince(since)).map(m => m.id);
+        seen = await script(`return Object.fromEntries(args.ids.map(id => [id,
+          document.querySelectorAll('#chat .chat-message[data-message-id="' + id + '"] .dnd5e-combat-rows li').length]));`, { ids }) ?? {};
+        if ( on && Object.values(seen).some(n => n > 0) ) break;
+      }
+      ctx.log(`  chatRows ${on}: rows per card ${JSON.stringify(seen)}, step ${(await ctx.resolution(used.usageMessageId))?.step}, cards ${(await ctx.messagesSince(since)).map(m => m.type).join(", ")}`);
       return Object.values(seen ?? {}).reduce((sum, n) => sum + n, 0);
     };
     const withRows = await rowsOf(true);
