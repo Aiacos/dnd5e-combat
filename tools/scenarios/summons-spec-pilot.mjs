@@ -80,7 +80,32 @@ export default {
     const command = (caster, objectId) => gm(`const c = game.combats.get(args.combat)?.combatants.find(x => x.tokenId === args.caster);
       const all = c?.getFlag("${MODULE_ID}", "commands") ?? {}; return all[args.object] ?? null;`, { combat: ctx.ownCombat, caster: caster.id, object: objectId });
     const pos = async t => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: t.id }); return { x: data.x, y: data.y }; };
-    const moveTo = async (t, x, y) => { await ctx.engine("move", { tokenId: t.id, point: { x: x + (grid / 2), y: y + (grid / 2) } }); await pause(2000); return pos(t); };
+    /** The refusal window a move may open for `name` (titled "… — name", with a cancel button). */
+    const refusal = async (name, ms) => {
+      for ( const stop = Date.now() + ms; Date.now() < stop; ) {
+        const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 500 }).catch(() => null);
+        const d = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${name}`) && (w.buttons ?? []).some(b => b.action === "cancel"));
+        if ( d ) return d;
+      }
+      return null;
+    };
+    /** An engine move of `t` to the square (x, y); a refusal window is answered "cancel" and kept in `refused`. */
+    let refused = null;
+    const moveTo = async (t, x, y) => {
+      refused = null;
+      const going = ctx.engine("move", { tokenId: t.id, point: { x: x + (grid / 2), y: y + (grid / 2) } });
+      const raced = await Promise.race([going.then(() => "done"), pause(2500).then(() => "wait")]);
+      if ( raced === "wait" ) {
+        const d = await refusal(t.name, 6000);
+        if ( d ) {
+          refused = [d.title, d.content, d.text].filter(Boolean).join(" ").replace(/\s+/g, " ").slice(0, 160);
+          await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
+        }
+      }
+      await going;
+      await pause(1500);
+      return pos(t);
+    };
     const itemWith = (t, activation) => gm(`const a = canvas.scene.tokens.get(args.id)?.actor;
       const item = a?.items.find(i => i.system.activities?.some(x => (x.type === "attack") && (x.activation?.type === args.activation)));
       return item ? { id: item.id, name: item.name } : null;`, { id: t.id, activation });
@@ -112,7 +137,7 @@ export default {
     const w1 = await moveTo(weapon, w0.x, w0.y + grid);
     const moved = (w1.y !== w0.y);
     ctx.expect((afterCast === 0) ? !moved : (moved && (await bonus(cleric)) === 0),
-      `SUM-38, SUM-42: a move after the cast's attack needs a new command (Bonus Action left ${afterCast}, moved: ${moved})`);
+      `SUM-38, SUM-42: a move after the cast's attack needs a new command (Bonus Action left ${afterCast}, moved: ${moved}, refusal: ${refused ?? "none"})`);
     if ( moved ) await ctx.call("move-token", { tokenId: weapon.id, x: w0.x, y: w0.y, elevation: 0 });
 
     // SUM-49: the weapon neither provokes nor threatens; the Guerrier, next to the Zombi, does.
@@ -191,7 +216,7 @@ export default {
     ctx.expect((closed?.used === 1) && (closed?.move === false) && ((await bonus(cleric)) === 0),
       `SUM-39: move then attack — one Bonus Action, the attack closes the move (${JSON.stringify(closed)})`);
     const s3 = await moveTo(weapon, s2.x, s2.y - grid);
-    ctx.expect(s3.y === s2.y, `SUM-39: no more move after the attack (weapon at ${s3.y}, was ${s2.y})`);
+    ctx.expect(s3.y === s2.y, `SUM-39: no more move after the attack (weapon at ${s3.y}, was ${s2.y}; refusal: ${refused ?? "none"})`);
     const issuesAfter = await ctx.engine("issues", { tokenId: weapon.id, itemId: strike.id, activityType: "attack" });
     ctx.expect(issuesAfter.length > 0, `SUM-40: a second attack needs a new command — refused without a Bonus Action (${issuesAfter.join(" | ")})`);
 
