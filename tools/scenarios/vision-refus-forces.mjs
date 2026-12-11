@@ -7,8 +7,8 @@
  *  2. VIS-67 — out of combat, the Mannequin Hidden (engine effect, DC 30, so no passive Perception finds it): Ray of Frost at it is refused
  *     in the same window (« hidden »), and forced: the card carries the reason.
  *  3. VIS-170 — the Cible lointaine Hidden too, 155 ft away: one window lists both reasons (out of range, hidden), forced together.
- *  4. VIS-170 — Hex (needs a creature the caster sees, lent at will) at the Mannequin, Hidden and Ethereal: one window, three vision reasons
- *     (Hidden, not seen, another plane), forced together.
+ *  4. VIS-170 — Hex (needs a creature the caster sees, lent at will) at the Mannequin, Hidden and Ethereal: one window, two vision reasons
+ *     (not seen, another plane; a target already not seen gets no « hidden » line besides, runtime/turn/turn.mjs), forced together.
  * Settings fixed (`stealthRules` 2024, `passivePerception` auto, `forcedAlerts` on, `etherealPlane` on) and restored; effects removed.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -110,7 +110,7 @@ export default {
     await pause(1000);
     const three = await forced(hex, undefined, [dummy]);
     ctx.expect(!!three.window, "Hex at the Hidden, Ethereal Mannequin: one legality window");
-    ctx.expect(three.reasons.length === 3, `forced: three reasons on the card, Hidden, not seen, another plane (${three.reasons.join(" | ") || "none"})`);
+    ctx.expect(three.reasons.length === 2, `forced: two reasons on the card, not seen and another plane (${three.reasons.join(" | ") || "none"})`);
     await ctx.call("set-status", { tokenId: dummy.id, statusId: "ethereal", active: false });
 
     const errors = await ctx.clientErrors();

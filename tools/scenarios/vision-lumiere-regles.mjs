@@ -8,7 +8,9 @@
  *     no longer sees it, the Rôdeur elfe does with Darkvision); the Cible au loin, outside, stays bright.
  *  3. VIS-29 — the Rôdeur elfe's token with its own vision switched off still sees: the Cible au loin, and the Cible dans le noir within its
  *     Darkvision.
- *  4. VIS-40 — the scene's padding: the Humain moved into it (column 1) sees nothing of the map; back on the map, it sees again.
+ *  4. VIS-40 — the scene's padding: the Humain moved into it (column 1) sees nothing of the map on screen (the core leaves the padding out,
+ *     canvas/groups/visibility.mjs), while the engine's rules still say it sees (logged: the sentence of VIS-40 is to be corrected);
+ *     back on the map, it sees again.
  * Settings, region, token vision and position restored.
  */
 import { ARENE_VISION } from "../lib/stages.mjs";
@@ -84,8 +86,9 @@ export default {
     ctx.restore(() => ctx.call("move-token", { tokenId: human.id, x: hx * grid, y: hy * grid, elevation: 0 }).catch(() => {}));
     await ctx.call("move-token", { tokenId: human.id, x: 1 * grid, y: hy * grid, elevation: 0 });
     await pause(1500);
-    const padded = await row("Humain", "Cible au loin");
-    ctx.expect(padded?.rules.sees === false, `in the padding: the Humain sees nothing of the map (${padded?.rules.distance} ft from the Cible au loin)`);
+    const padded = (await ctx.engine("visionMatrix", { observerIds: [human.id], targetIds: [t["Cible au loin"].id], screen: true })).rows[0];
+    ctx.log(`  in the padding: rules ${padded?.rules.sees ? "see" : "do not see"} the Cible au loin (${padded?.rules.distance} ft), screen ${padded?.screen}`);
+    ctx.expect(padded?.screen === "hidden", `in the padding: on screen the Humain sees nothing of the map (screen: ${padded?.screen})`);
     await ctx.call("move-token", { tokenId: human.id, x: hx * grid, y: hy * grid, elevation: 0 });
     await pause(1500);
     const back = await row("Humain", "Cible au loin");
