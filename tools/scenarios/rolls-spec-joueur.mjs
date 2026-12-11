@@ -48,8 +48,17 @@ const WATCH = `
   return true;`;
 const SEEN = "return window.__dasRolls ?? null;";
 
+/** On the GM's client: dnd5e's roll windows from now on (ROL-140). */
+const GM_WATCH = `
+  if ( window.__dasGmRollHook ) Hooks.off("renderRollConfigurationDialog", window.__dasGmRollHook);
+  window.__dasGmRolls = [];
+  window.__dasGmRollHook = Hooks.on("renderRollConfigurationDialog", app => window.__dasGmRolls.push(String(app.title ?? "")));
+  return true;`;
+const GM_UNWATCH = `if ( window.__dasGmRollHook ) Hooks.off("renderRollConfigurationDialog", window.__dasGmRollHook);
+  window.__dasGmRollHook = null; return window.__dasGmRolls ?? [];`;
+
 export default {
-  name: "rolls spec — the player's side: save window delay, closed window and request card, ability choice, group roll delay, contest",
+  name: "rolls spec — the player's side: save window delay, closed window and request card, ability choice, group roll delay, contest (both rolls without a window)",
   players: true,
 
   async run(ctx) {
@@ -199,6 +208,8 @@ export default {
       ctx.restore(() => ctx.engine("overrideContent", { identifier: CONTEST_ID, entry: before }).catch(() => {}));
       ctx.restore(() => ctx.removeEffectsNamed(mage, /Test: contest/).catch(() => {}));
       await ctx.asPlayer(WATCH, { action: "none" });
+      await ctx.call("run-script", { code: GM_WATCH });
+      ctx.restore(() => ctx.call("run-script", { code: GM_UNWATCH }).catch(() => {}));
       const since = await ctx.lastMessageId();
       await ctx.use({ tokenId: bandit.id, itemId: lent, targetTokenIds: [mage.id] });
       let card = null;
@@ -210,6 +221,10 @@ export default {
       ctx.expect(!!dec, `ROL-142: the target's Deception is rolled on ${who.name}'s client (${JSON.stringify(seen?.skills)})`);
       const c = card?.flags?.[MODULE_ID]?.contest;
       ctx.expect(!!c && (c.theirs === dec?.total) && Number.isFinite(c.mine), `ROL-142: the card shows both totals, the target's from the player (${JSON.stringify(c)})`);
+      // ROL-140: both rolls without a window — none on the GM's client (the author's), none on the player's (the target's).
+      const gmWindows = (await ctx.call("run-script", { code: GM_UNWATCH }))?.result ?? null;
+      ctx.expect(Array.isArray(gmWindows) && !gmWindows.length, `ROL-140: the author's roll opens no window on the GM's client (${JSON.stringify(gmWindows)})`);
+      ctx.expect(Array.isArray(seen?.opened) && !seen.opened.length, `ROL-140: the target's roll opens no window on the player's client (${JSON.stringify(seen?.opened)})`);
     });
 
     const errors = await ctx.clientErrors();
