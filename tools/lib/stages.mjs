@@ -129,3 +129,15 @@ export const ARENE_ABJURATION = Object.freeze({
   cols: 20, rows: 10, grid: 140,
   tokens: Object.freeze({ "Abjurateur": [6, 5], "Protégé": [8, 5], "Ogre": [7, 6] })
 });
+
+/**
+ * Core#358 step 1: the "Arène des frappes" (`tools/arene-frappes.mjs`) — a flat scene of 14 × 10 squares of 140 px (5 ft) for the
+ * bonus damage a weapon hit offers (Divine Fury, Divine Strike, Primal Strike, Lifedrinker): the Frappeur (the Player's Handbook
+ * pre-made Fighter, a player character owned by `claude player`) next to the Cible des frappes (the Monster Manual Ogre, 999 HP,
+ * AC 1). Positions in canvas squares, margin included.
+ */
+export const ARENE_FRAPPES = Object.freeze({
+  name: "Arène des frappes",
+  cols: 14, rows: 10, grid: 140,
+  tokens: Object.freeze({ "Frappeur": [6, 5], "Cible des frappes": [7, 5] })
+});
