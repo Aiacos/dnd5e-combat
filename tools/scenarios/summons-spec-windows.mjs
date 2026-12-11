@@ -113,6 +113,12 @@ export default {
     const beastOwners = confirmed?.tokens?.[0] ? await gm(OWNERS, { id: confirmed.tokens[0] }) : null;
     ctx.expect(casterOwners.length > 0 && casterOwners.every(u => beastOwners?.includes(u)),
       `SUM-20: the Magicien's player owners own the summoned beast (${casterOwners.join(", ")} → ${beastOwners?.join(", ") ?? "no beast"})`);
+    // dnd5e reuses the world actor it imported for the Magicien's beast, now owned by his player: that player is taken off it first.
+    const base = await gm(`const t = canvas.scene.tokens.get(args.id); const a = game.actors.get(t?.actorId);
+      if ( !a ) return null; const before = { ...a.ownership }; const next = Object.fromEntries(Object.entries(before)
+        .filter(([u]) => (u === "default") || game.users.get(u)?.isGM)); await a.update({ ownership: next }, { diff: false, recursive: false });
+      return { id: a.id, before };`, { id: confirmed?.tokens?.[0] });
+    if ( base ) ctx.restore(() => gm(`await game.actors.get(args.id)?.update({ ownership: args.before }, { diff: false, recursive: false }); return true;`, base).catch(() => {}));
     const zombiBeast = await gm(USE, { caster: zombi.id, item: await ctx.ensureItem(zombi, PHB + "phbsplSummonBeas"), type: "summon",
       usage: { consume: false, create: { summons: true }, "dnd5e-combat": { confirmed: true } }, ...square(-2, 3) });
     await newWindows(500);
