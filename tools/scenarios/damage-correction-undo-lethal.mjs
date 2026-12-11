@@ -75,18 +75,22 @@ export default {
     await ctx.setHp(bandit, 0);
     const dead = await waitFor(s => s.statuses.includes("dead"));
     if ( !ctx.expect(dead.statuses.includes("dead"), `the Bandit at 0 HP is Dead before the correction (${JSON.stringify(dead)})`) ) return;
+    await pause(1000);
+    const before = await state();
     const again = await correct();
     await pause(800);
     const hit = await state();
     const undoneAgain = await undo(again?.message);
-    const after = await waitFor(s => !s.effects.length);
+    // Effects already there once Dead (Loot & Trade marks a corpse lootable) are not the correction's.
+    const extra = s => s.effects.filter(name => !before.effects.includes(name));
+    const after = await waitFor(s => !extra(s).length);
     await pause(800);
     const settled = await state();
-    ctx.expect(again?.ok && hit.effects.length > 0, `the correction on a Dead Bandit sets its effect (${hit.effects.join(", ") || "none"})`);
+    ctx.expect(again?.ok && extra(hit).length > 0, `the correction on a Dead Bandit sets its effect (${extra(hit).join(", ") || "none"})`);
     ctx.expect(undoneAgain.ok === true, `the undo answers without an error (${JSON.stringify(undoneAgain)})`);
     ctx.expect((settled.hp === 0) && settled.statuses.includes("dead"),
       `opposite: the Bandit already Dead stays Dead at 0 HP (${settled.hp} HP, ${settled.statuses.join(", ") || "no state"})`);
-    ctx.expect(!after.effects.length, `the effect is gone (${after.effects.join(", ") || "none"})`);
+    ctx.expect(!extra(after).length, `the effect is gone (${extra(after).join(", ") || "none"})`);
     ctx.expect(await marked(again?.message), "the correction card is marked undone");
   }
 };
