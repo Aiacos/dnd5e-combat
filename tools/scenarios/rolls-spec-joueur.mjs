@@ -34,9 +34,14 @@ const WATCH = `
     ["renderDialogV2", Hooks.on("renderDialogV2", app => {
       const buttons = Array.from(app.element?.querySelectorAll?.("button[data-action]") ?? []).map(b => b.dataset.action);
       if ( !buttons.includes("str") || !buttons.includes("dex") ) return;
-      const labels = Array.from(app.element.querySelectorAll("button[data-action]")).map(b => b.textContent.trim());
-      window.__dasRolls.choices.push({ buttons, labels });
-      if ( args.pick ) setTimeout(() => app.element.querySelector('button[data-action="' + args.pick + '"]')?.click(), 500);
+      const bonus = {};
+      for ( const b of app.element.querySelectorAll("button[data-action]") ) {
+        const inner = (b.textContent.split("(")[1] ?? "").split(")")[0].replace("−", "-").split(" ").join("");
+        if ( inner && ["str", "dex"].includes(b.dataset.action) ) bonus[b.dataset.action] = Number(inner);
+      }
+      const worse = (bonus.str ?? 0) <= (bonus.dex ?? 0) ? "str" : "dex";
+      window.__dasRolls.choices.push({ buttons, bonus, worse });
+      if ( args.pick === "worse" ) setTimeout(() => app.element.querySelector('button[data-action="' + worse + '"]')?.click(), 500);
     })],
     ["dnd5e.rollSkill", Hooks.on("dnd5e.rollSkill", (rolls, data) => window.__dasRolls.skills.push({ skill: data?.skill, total: rolls?.[0]?.total }))]
   ];
@@ -139,27 +144,33 @@ export default {
         unarmed = ((await ctx.call("get-actor", { actorId: paladin.actorId })).items ?? []).find(i => i.flags?.[MODULE_ID]?.basicAction === "unarmed");
       }
       if ( !ctx.expect(!!unarmed, "the Paladin has the engine's unarmed strike") ) return;
-      const saves = (await ctx.call("get-actor", { actorId: mage.actorId })).system?.abilities ?? {};
-      const bonus = a => Number(saves[a]?.save?.value ?? saves[a]?.save ?? saves[a]?.mod ?? 0);
-      const worse = bonus("str") < bonus("dex") ? "str" : "dex";
-      const better = worse === "str" ? "dex" : "str";
+      const abilityOf = async save => save?.messageId
+        ? (await ctx.call("run-script", { code: `return game.messages.get(${JSON.stringify(save.messageId)})?.system?.ability ?? null;` }))?.result ?? null
+        : null;
       const grapple = async pick => {
         await ctx.asPlayer(WATCH, { action: "none", pick });
         const u = await ctx.use({ tokenId: paladin.id, itemId: unarmed._id, activityType: "save", targetTokenIds: [mage.id],
           usageConfig: { [MODULE_ID]: { confirmed: true, choice: "dnd5eCombatGrapl" } } });
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 60000 });
         await ctx.removeStatusEffects(mage, "grappled").catch(() => {});
-        return { r, seen: await ctx.asPlayer(SEEN, {}) };
+        return { r, seen: await ctx.asPlayer(SEEN, {}), ability: await abilityOf(targetOf(r, mage)?.save) };
       };
-      const a = await grapple(worse);
+      const a = await grapple("worse");
       const choice = a.seen?.choices?.[0];
-      ctx.expect(!!choice && choice.labels.every(l => /\([+-]\d+\)/.test(l)), `ROL-07: the player's window offers both abilities with their bonus (${JSON.stringify(choice?.labels)})`);
-      ctx.expect(targetOf(a.r, mage)?.save?.ability === worse, `ROL-07: the player's pick is rolled (${worse}: ${targetOf(a.r, mage)?.save?.ability})`);
+      const shown = !!choice && Number.isFinite(choice.bonus.str) && Number.isFinite(choice.bonus.dex);
+      ctx.expect(shown, `ROL-07: the player's window offers Strength and Dexterity, each with its bonus (${JSON.stringify(choice?.bonus)})`);
+      if ( !shown ) return;
+      const better = choice.worse === "str" ? "dex" : "str";
+      ctx.expect(a.ability === choice.worse, `ROL-07: the player's pick, the worse one, is rolled (${choice.worse}: ${a.ability})`);
       const b = await grapple(null);
-      ctx.expect(targetOf(b.r, mage)?.save?.ability === better, `ROL-07: no answer — the better ability (${better}: ${targetOf(b.r, mage)?.save?.ability})`);
+      ctx.expect(b.ability === better, `ROL-07: no answer — the better ability (${better}: ${b.ability})`);
     });
 
     await part("ROL-120", async () => {
+      const ui = await ctx.asPlayer(`const key = "darsh-dnd-ui.rollWindow"; if ( !game.settings.settings.has(key) ) return null;
+        const before = game.settings.get("darsh-dnd-ui", "rollWindow"); await game.settings.set("darsh-dnd-ui", "rollWindow", false); return before;`, {});
+      if ( ui !== null ) ctx.restore(() => ctx.asPlayer(`await game.settings.set("darsh-dnd-ui", "rollWindow", args.v); return true;`, { v: ui }).catch(() => {}));
+      ctx.log(`Combat UI's roll window on the player's client: ${ui === null ? "absent" : `switched off for the scenario (was ${ui})`}`);
       const ask = async action => {
         await ctx.asPlayer(WATCH, { action });
         const card = await ctx.engine("groupRoll", { tokenIds: [mage.id], type: "skill", key: "ath", label: "DAS test — rolls spec", wait: false });
