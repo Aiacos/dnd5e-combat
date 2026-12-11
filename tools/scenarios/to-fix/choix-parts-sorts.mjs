@@ -57,9 +57,9 @@ export default {
     const usesLeft = () => script(`return canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.system.uses.value ?? null;`, { t: caster.id, i: overload });
     const refillUses = () => ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData: { "system.uses.max": "3", "system.uses.spent": 0 }, match: { path: "_id", value: overload } });
     if ( overload ) await refillUses();
-    const ray = await ctx.ensureItem(caster, `${SRD}.spells24.Item.phbsplScorchingR`, { system: { method: "atwill", sourceClass: "wizard" } });
-    const fireball = await ctx.ensureItem(caster, `${SRD}.spells24.Item.phbsplFireball00`, { system: { method: "atwill", sourceClass: "wizard" } });
-    const setClass = cls => ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData: { "system.sourceClass": cls }, match: { path: "_id", value: fireball } });
+    const ray = await ctx.ensureItem(caster, `${SRD}.spells24.Item.phbsplScorchingR`, { system: { method: "atwill", sourceItem: "class:wizard" } });
+    const fireball = await ctx.ensureItem(caster, `${SRD}.spells24.Item.phbsplFireball00`, { system: { method: "atwill", sourceItem: "class:wizard" } });
+    const setClass = cls => ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData: { "system.sourceItem": cls ? `class:${cls}` : "" }, match: { path: "_id", value: fireball } });
     await pause(800);
 
     const bonusNames = d => (d.flags?.[MODULE_ID]?.bonuses ?? []).map(b => b.name ?? b.key ?? "");
