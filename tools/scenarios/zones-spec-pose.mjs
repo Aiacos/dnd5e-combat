@@ -79,6 +79,9 @@ export default {
     ctx.expect(JSON.stringify(grid?.onCorner?.sort()) === JSON.stringify(["17,29", "17,30", "18,29", "18,30"]),
       `centred on an intersection: a 2×2 block (${grid?.onCorner?.join(" ")})`);
 
+    // Diagnostic: who changes an area's visibility (stack of the update).
+    await script("globalThis.__dasVis = []; globalThis.__dasVisHook = Hooks.on(\"preUpdateRegion\", (r, c) => { if ( \"visibility\" in c ) globalThis.__dasVis.push(c.visibility + \" \" + new Error().stack.split(\"\\n\").slice(2, 9).join(\" | \")); }); globalThis.__dasVisHook2 = Hooks.on(\"updateRegion\", (r, c, o, u) => { if ( \"visibility\" in c ) globalThis.__dasVis.push(\"updated \" + r.name + \" to \" + c.visibility + \" by \" + game.users.get(u)?.name); }); return true;");
+    ctx.restore(() => script("Hooks.off(\"preUpdateRegion\", globalThis.__dasVisHook); Hooks.off(\"updateRegion\", globalThis.__dasVisHook2); return true;"));
     // 2. AOE-60, AOE-72, AOE-162: Fireball on the edge of the Cible's square and the centre of the Cible voisine.
     const nearBox = await ctx.box(near);
     const nextBox = await ctx.box(next);
@@ -122,6 +125,7 @@ export default {
     const still = await ctx.call("list-scene-objects", { sceneId, types: ["Region"] }).then(o => (o.objects?.Region ?? []).find(x => x.id === lasting?.region));
     ctx.log(`Moonbeam area created with visibility ${lasting?.visibility} (areaVisibility ${lasting?.setting})`);
     const seen = await script(`return canvas.scene.regions.get("${lasting?.region}")?.visibility ?? "gone";`);
+    for ( const line of (await script("return globalThis.__dasVis;")) ?? [] ) ctx.log(`visibility update: ${line}`);
     ctx.expect(!!still && (seen === 2), `Moonbeam's lasting area stays visible to everyone (visibility ${seen})`);
   }
 };
