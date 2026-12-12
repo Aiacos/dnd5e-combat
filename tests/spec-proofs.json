@@ -71,8 +71,14 @@
       "AOE-171": { "kind": "partial", "reason": "the window losing focus needs a real window, checked by hand only" },
       "AOE-179": { "kind": "partial", "reason": "the redraw rate is checked by hand only" },
       "AOE-181": { "kind": "partial", "reason": "a real player client is not played; the refused view switch is simulated" },
+      "AOE-182": { "kind": "partial", "reason": "the player rule of the aim (a token the player cannot see is bare ground) is read in the code; a real player client is not played" },
       "AOE-184": { "kind": "partial", "reason": "Foundry's highlight during a real mouse placement is not played" },
       "AOE-187": { "kind": "partial", "reason": "a real player client is not played (the player's filter is applied on the GM's client)" },
+      "AOE-192": { "kind": "partial", "reason": "a Line points at the token but stays level until #380 step 8; a Line aimed by the mouse is not played" },
+      "AOE-193": { "kind": "partial", "reason": "the wheel doing nothing is read in the code, not played; a real mouse is not played" },
+      "AOE-194": { "kind": "partial", "reason": "no test or scenario aims a Cube at a token above or below" },
+      "AOE-195": { "kind": "partial", "reason": "the drawing of the label under a real mouse and a real player client are not played" },
+      "AOE-196": { "kind": "partial", "reason": "the drawing of the label under a real mouse and several templates in a row are not played" },
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     },
     "EFFECTS.md": {
