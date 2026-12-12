@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { areaTiltOf, lineDrawOf, lineStartOf, withinLine } from "../module/scripts/core/movement/space.mjs";
+import { areaTiltOf, lineDrawOf, lineStartOf, withinLine, regionElevationFor } from "../module/scripts/core/movement/space.mjs";
 
 // Issue #380 step 8b: the Line tilted by the mouse. Its tilt (`areaTiltOf`), its flat drawing — the shadow of its true box on the map
 // (`lineDrawOf`) — and the way back to its true start (`lineStartOf`). Pixels: a 100-px square = 5 ft.
@@ -83,5 +83,20 @@ describe("a tilted Line takes what its true box holds (issue #380 step 8b)", () 
   });
   it("a creature on the ground under the flat drawing, 25 ft ahead, is spared: the Line is already 20 ft below it", () => {
     expect(withinLine(down, box(600, 0))).toBe(false);
+  });
+});
+
+describe("a Huge caster's Line on flat ground (issue #380 step 8b, AOE-46)", () => {
+  // A Huge caster, 3 × 3 squares, 15 ft tall, at (0, 0) on the ground: its mid-height 7.5 ft (150 px), its Line starting on its right edge.
+  const flat = (col, feet=0) => ({ x0: col * 100, y0: 100, x1: (col + 1) * 100, y1: 200, z0: feet * 20, z1: (feet + 5) * 20 });
+  it("aimed at a Medium creature on the ground at its feet: tilted down toward its middle, it takes it", () => {
+    const { tilt } = areaTiltOf("line", 2.5 - 7.5, 2.5);
+    expect(tilt).toBeCloseTo(-63.43, 1);
+    expect(withinLine({ x: 300, y: 150, z: 150, rotation: 0, length: 2000, width: 100, tilt }, flat(3))).toBe(true);
+  });
+  it("aimed at bare ground on its floor: level, with the band of its space, 0 → 15 ft — the ground taken", () => {
+    const { tilt } = areaTiltOf("line", 0, 10);
+    expect(tilt).toBe(0);
+    expect(regionElevationFor({ type: "line", size: 100, width: 5, tilt }, { elevation: 0, depth: 3 }, 5)).toEqual({ bottom: 0, top: 15 });
   });
 });
