@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-666 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+668 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -664,9 +664,12 @@ la sélection sans rien jouer.
 | `zone-duree-volume` |  |  | a lasting area tests the true ball and the floors each time it acts (#380 step 2) |
 | `zone-duree` |  |  | Rayon de lune, fin de tour du Zombi dedans |
 | `zone-hauteur-etiquettes` |  |  | while a key is held, each area shows how high and how low it reaches (#416) |
+| `zone-niveau-visee` | keep |  | a Fireball from a balcony at the courtyard below lands on the lower level (#380 step 4) |
 | `zone-soeur` |  | §16 §16.8 | Nuage nauséabond, début de tour du Guerrier dedans |
 | `zone-sur-soi` |  | §47 §531 §438 | émanation posée sur le lanceur sans clic (Esprits gardiens) |
 | `zone-un-lancement` |  |  | a lasting area's later damage belongs to its cast: no once-per-cast bonus again on a tick (Core#358) |
+| `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the token aimed at (#380 step 4) |
+| `zone-visee-volant` |  |  | an area cast at a point takes its height from the token or ground aimed at (#380 step 4) |
 | `zones-spec-deplacement` |  |  | moving Moonbeam: same turn, cost, too far, who may move it |
 | `zones-spec-pose` |  |  | grid circle, who is inside, targets shown, instant area hidden at resolution |
 | `zones-spec-visee` |  |  | Escape gives up an aimed area; using Moonbeam again moves its area |
@@ -687,4 +690,3 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
-| `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the point aimed at |

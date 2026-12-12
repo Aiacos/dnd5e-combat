@@ -120,7 +120,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `dnd5e.createMeasuredTemplate` | oui | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs` |
 | `dnd5e.determineOccupiedGridSpaceBlocking` |  | `adapter/movement/path-world.mjs` |
 | `dnd5e.determineOccupiedGridSpaceDifficult` |  | `adapter/movement/path-world.mjs` |
-| `dnd5e.postCreateMeasuredTemplate` |  | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs`, `ui/pointer.mjs` |
+| `dnd5e.postCreateMeasuredTemplate` |  | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs`, `runtime/movement/space.mjs`, `ui/pointer.mjs` |
 | `dnd5e.teleport` | oui | `runtime/movement/teleport.mjs` |
 
 ## Hooks écoutés, dans l'ordre d'appel
@@ -690,7 +690,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.createMeasuredTemplate`
 
 1. ranged area: within range, clear path _(stop)_
-2. area: elevation slice not set
+2. area: elevation slice not set _(stop)_
 
 ### `dnd5e.createScrollFromSpell`
 
