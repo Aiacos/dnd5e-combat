@@ -68,3 +68,15 @@ export function lackingAfterWaivers(lacking, consume) {
   if ( (lacking === "noSlot") && (consume?.spellSlot === false) ) return null;
   return lacking ?? null;
 }
+
+/**
+ * #406: did dnd5e itself spend a legendary (or mythic) action for this use? dnd5e 6.x adds the activation cost to
+ * `resources.legact.spent` when its consumption is on and the activity has no explicit `legact` target (`_prepareUsageUpdates`);
+ * the applied updates come back in `postUseActivity`'s results (`results.updates.actor`, flat keys).
+ * @param {object|null} results  The results of `dnd5e.postUseActivity`.
+ * @returns {boolean}
+ */
+export function dnd5eSpent(results) {
+  const actor = results?.updates?.actor ?? {};
+  return Object.hasOwn(actor, "system.resources.legact.spent") || (actor.system?.resources?.legact?.spent !== undefined);
+}
