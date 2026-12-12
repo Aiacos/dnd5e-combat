@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-397 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+398 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -543,6 +543,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.cell` | `(activity)` | `ui/api.mjs` | §205 : les raisons (`issues`) et le coût (`cost`) d'une case d'interface en un seul calcul. Les deux passent par `useIssues` : une barre qui les demandait séparément le faisait deux fois par case (28 cases : ~14 ms chac… |
 | `api.ui.cost` | `(activity)` | `ui/api.mjs` | §137 : ce que coûterait cette activité au budget du tour, tel que le moteur le jugera — « action », « bonus », « reaction », autre chose ou null. Diffère de l'activation de la donnée quand une règle la change (Observate… |
 | `api.ui.cover` | `(attacker, target, activity, options={})` | `ui/api.mjs` | #33 : l'abri qu'aurait `target` contre une attaque de `attacker` avec `activity`, tel que CE client peut le montrer — le calcul du verdict, mais un joueur ne compte que les créatures qu'il voit (l'invisible ne se trahit… |
+| `api.ui.cursorKinds` | `()` | `ui/cursor-kinds.mjs` | A copy of the list, for `api.ui.cursorKinds()`. |
 | `api.ui.doorMenu` | `(wall)` | `ui/pointer-menu.mjs` | Le menu d'une porte (`wall` : Wall, WallDocument ou id) et celui d'une case (`point` : `{ x, y }` de la scène) pour le token en main, comme `menuEntriesFor` : les mêmes entrées que le clic droit, celles des voisins comp… |
 | `api.ui.effectApplier` | `(tokens=null)` | `ui/effect-applier.mjs` | Opens the effect applier (GM) on these tokens (tokens, token documents or uuids; none: the selected tokens). Returns the window, or null for a player. |
 | `api.ui.globalLight` | `()` | `ui/illumination.mjs` | Ce que donne la lumière globale de la scène affichée, selon les règles du moteur (§16.52 : plage d'obscurité, « vive », crépuscule) — pour un module d'affichage qui veut le même « plein jour » que les règles (`api.ui.gl… |

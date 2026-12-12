@@ -377,6 +377,7 @@
     "ui.cell",
     "ui.cost",
     "ui.cover",
+    "ui.cursorKinds",
     "ui.doorMenu",
     "ui.effectApplier",
     "ui.globalLight",
