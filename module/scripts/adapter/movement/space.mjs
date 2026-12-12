@@ -332,11 +332,11 @@ export function coneTiltToward(caster, apex, point, elevation=null) {
 /**
  * Issue #380 step 8 (AOE-42, AOE-46): the true Line or Emanation of an area, as a test of a creature's box; null for any other area,
  * or without what it needs. A Line: the region's one line shape, from its start at the middle of the band (the caster's mid-height),
- * as high as it is wide; level (a tilted Line is step 8b). An Emanation: within its size of the space of the creature it is attached
- * to (else its caster), read where that creature stands now, so it follows the creature, its size and its height.
+ * as high as it is wide; level (a tilted Line is step 8b). An Emanation: within its size of the space of its creature, read from the
+ * region (`emanationSpace`), which follows the creature, its size and its height.
  * @returns {{kind: "line"|"emanation", test: (box: object) => boolean}|null}
  */
-export function volumeOf(region, activity, originToken=null) {
+export function volumeOf(region, activity) {
   if ( !available ) return null;
   const type = templateOf(activity)?.type;
   const scene = region.parent;
@@ -351,14 +351,37 @@ export function volumeOf(region, activity, originToken=null) {
     return { kind: "line", test: box => withinLine(line, box) };
   }
   if ( type === "radius" ) {
-    const attached = region.attachment?.token ? scene.tokens.get(region.attachment.token) : null;
-    const anchor = attached ?? originToken;
     const size = areaOf(activity, scene, region.getFlag("dnd5e", "dimensions") ?? null)?.size;
-    if ( !anchor || !(size > 0) ) return null;
-    const around = bodyBox(anchor);
-    return { kind: "emanation", test: box => withinEmanation({ around, size: size * pxPerUnit }, box) };
+    const around = (size > 0) ? emanationSpace(region, size, pxPerUnit) : null;
+    return around ? { kind: "emanation", test: box => withinEmanation({ around, size: size * pxPerUnit }, box) } : null;
   }
   return null;
+}
+
+/**
+ * Issue #380 step 8: the space an Emanation surrounds, read from the region itself, which the core moves with its creature (its shape's
+ * `base`: the creature's footprint) and the engine raises with it (its band: feet − size to head + size). Read so, it is right while the
+ * creature is still moving, when the region's events fire. null for any other shape.
+ */
+function emanationSpace(region, size, pxPerUnit) {
+  const shapes = region.shapes.map(s => s.toObject?.() ?? s).filter(s => !s.hole);
+  const base = (shapes.length === 1) && (shapes[0].type === "emanation") ? shapes[0].base : null;
+  const { bottom, top } = region.elevation;
+  if ( !base || !Number.isFinite(bottom) || !Number.isFinite(top) ) return null;
+  let x0, y0, x1, y1;
+  // A "token" base (dnd5e's attached Emanation): the token's footprint, x and y its top-left corner, width and height in grid spaces.
+  if ( base.type === "token" ) {
+    [x0, y0] = [base.x, base.y];
+    [x1, y1] = [x0 + (base.width * region.parent.grid.sizeX), y0 + (base.height * region.parent.grid.sizeY)];
+  }
+  else if ( base.type === "ellipse" ) [x0, y0, x1, y1] = [base.x - base.radiusX, base.y - base.radiusY, base.x + base.radiusX, base.y + base.radiusY];
+  else if ( Number.isFinite(base.width) ) {
+    x0 = base.x - ((base.anchorX ?? 0) * base.width);
+    y0 = base.y - ((base.anchorY ?? 0) * base.height);
+    [x1, y1] = [x0 + base.width, y0 + base.height];
+  }
+  if ( !Number.isFinite(x0) ) return null;
+  return { x0, y0, x1, y1, z0: (bottom + size) * pxPerUnit, z1: (top - size) * pxPerUnit };
 }
 
 /** Issue #380 step 8: is the creature in this true Line or Emanation? null without one. */
@@ -400,7 +423,7 @@ export function areaReachesAt(region, token, at=null) {
   }
   const sphere = sphereOf(region, activity, originToken);
   const inVolume = sphere ? insideSphere(sphere, token, pos)
-    : (insideCone(coneOf(region, activity, originToken), token, pos) ?? insideVolume(volumeOf(region, activity, originToken), token, pos));
+    : (insideCone(coneOf(region, activity, originToken), token, pos) ?? insideVolume(volumeOf(region, activity), token, pos));
   return (inVolume !== false) && (reachesFromPoint(areaOriginOf(region, originToken), token, pos) !== false);
 }
 

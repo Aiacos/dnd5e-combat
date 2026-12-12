@@ -83,7 +83,7 @@ export async function readActivityRegion(region) {
   // Issue #380: a true Cone — its band is a flat slab; above or below the cone near its point, a creature is spared.
   const cone = sphere ? null : coneOf(region, activity, originToken);
   // Issue #380 step 8: a true Line (as high as it is wide) or Emanation (within its size of its creature's space, in 3D).
-  const volume = (sphere || cone) ? null : volumeOf(region, activity, originToken);
+  const volume = (sphere || cone) ? null : volumeOf(region, activity);
   const thinWall = isThinWall(region);
   // §286 : les `count` gabarits que dnd5e pose dans une seule région — pas les segments d'un mur (une forme par segment).
   const several = !thinWall && ((Number(activity?.target?.template?.count) || 1) > 1) && ((region.shapes?.length ?? 0) > 1);

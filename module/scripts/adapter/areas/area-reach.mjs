@@ -38,6 +38,6 @@ export function reachReason(region, token) {
   if ( ball && (insideSphere(ball, token, pos) === false) ) return "outsideBall";
   if ( !ball && (insideCone(coneOf(region, activity, origin), token, pos) === false) ) return "outsideCone";
   // Issue #380 step 8a: out of a true Line or Emanation — no mark yet rather than a wrong reason (their own marks: step 8b).
-  if ( !ball && (insideVolume(volumeOf(region, activity, origin), token, pos) === false) ) return null;
+  if ( !ball && (insideVolume(volumeOf(region, activity), token, pos) === false) ) return null;
   return (reachesFromPoint(areaOriginOf(region, origin), token, pos) === false) ? "floor" : "reached";
 }
