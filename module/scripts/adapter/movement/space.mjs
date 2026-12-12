@@ -20,7 +20,8 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, rectOfShape, pointInRect, anyShapeTakes } from "../../core/movement/space.mjs";
+import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, rectOfShape, pointInRect, anyShapeTakes, coneTiltOf } from "../../core/movement/space.mjs";
+import { MODULE_ID } from "../../constants.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
 import { eyeElevation, isBuried } from "../attack/cover.mjs";
@@ -74,13 +75,18 @@ export function areaOf(activity, scene, dimensions=null) {
  * @param {object|null} [context.dimensions]          `flags.dnd5e.dimensions` de la région, s'ils existent.
  * @returns {{bottom: number, top: number, topInclusive: boolean}|null}
  */
-export function elevationSliceFor(activity, { scene, originToken=null, dimensions=null }) {
-  const area = areaOf(activity, scene, dimensions);
+export function elevationSliceFor(activity, { scene, originToken=null, dimensions=null, cone=null }) {
+  let area = areaOf(activity, scene, dimensions);
   if ( !area ) return null;
+  // Issue #380 step 5: a tilted Cone's band reaches as far as its tilt takes it (`regionElevationFor`).
+  if ( cone?.tilt && (area.type === "cone") ) area = { ...area, tilt: cone.tilt, angle: cone.angle ?? null };
   const origin = originToken ? committedPosition(originToken) : { elevation: 0, depth: 1 };
   const slice = regionElevationFor(area, origin, scene.grid.distance);
   return slice ? { ...slice, topInclusive: false } : null;
 }
+
+/** Issue #380 step 5: the region flag of a tilted Cone, `{ tilt, angle }` (degrees: its tilt, its true opening). */
+export const CONE_FLAG = "cone";
 
 /** Range units that are lengths: an area cast "at a point within range". */
 const LENGTH_UNITS = new Set(["ft", "m", "km", "mi"]);
@@ -174,7 +180,8 @@ export async function ensureRegionElevation(region) {
   // only for a viewed level and leaves it empty otherwise (client/documents/region.mjs:389-391, 1098-1107). Else it stays as it is.
   const elsewhere = aimed?.level && region.levels.size && !region.levels.has(aimed.level);
   if ( elsewhere && region.restriction?.enabled && !((canvas?.scene === region.parent) && (canvas.level?.id === aimed.level)) ) aimed = null;
-  const slice = aimed?.slice ?? elevationSliceFor(activity, { scene: region.parent, originToken, dimensions });
+  const cone = region.getFlag(MODULE_ID, CONE_FLAG) ?? null;
+  const slice = aimed?.slice ?? elevationSliceFor(activity, { scene: region.parent, originToken, dimensions, cone });
   if ( !slice ) return null;
   // Comme dnd5e à la pose (template-placement.mjs:139) : la zone est limitée au niveau du lanceur. Une
   // région créée sans `levels` (connecteur) est « sur tous les niveaux », et BLFX vient alors lui écrire
@@ -293,7 +300,32 @@ export function coneOf(region, activity, originToken=null) {
   const origin = areaOriginOf(region, originToken);
   const scene = region.parent;
   const pxPerUnit = scene.grid.size / scene.grid.distance;
-  return { x: shape.x, y: shape.y, z: origin.elevation * pxPerUnit, rotation: shape.rotation ?? 0, angle: shape.angle, length: shape.radius };
+  // Issue #380 step 5: a tilted Cone keeps its tilt and its true opening in a flag (its drawing is widened); without it, level.
+  const tilted = region.getFlag?.(MODULE_ID, CONE_FLAG) ?? null;
+  const tilt = Number.isFinite(tilted?.tilt) ? tilted.tilt : 0;
+  const angle = (tilt && Number.isFinite(tilted?.angle)) ? tilted.angle : shape.angle;
+  return { x: shape.x, y: shape.y, z: origin.elevation * pxPerUnit, rotation: shape.rotation ?? 0, angle, length: shape.radius, tilt };
+}
+
+/**
+ * Issue #380 step 5 (AOE-V11, AOE-V12): the tilt of a caster's Cone from its point (`apex`, pixels, at the caster's mid-height) toward
+ * `point`: the token aimed there by its middle; else the ground there (or `elevation`, a ground given by the caller) plus the caster's
+ * half-height, so that a Cone aimed at bare ground on the caster's own floor stays level.
+ * @param {TokenDocument} caster
+ * @param {{x: number, y: number}} apex
+ * @param {{x: number, y: number}} point
+ * @param {number|null} [elevation]
+ * @returns {{tilt: number, held: boolean, aimed: number}}  Degrees; the aimed height (scene units).
+ */
+export function coneTiltToward(caster, apex, point, elevation=null) {
+  const scene = caster.parent;
+  const pos = committedPosition(caster);
+  const point0 = eyeElevation(caster, pos);
+  const half = point0 - (pos.elevation ?? 0);
+  const aim = aimAt(scene, point, pos.level ?? canvas?.level?.id ?? null);
+  const aimed = (aim.onToken && (aim.token !== caster)) ? aim.z : ((Number.isFinite(elevation) ? elevation : aim.ground) + half);
+  const flat = Math.hypot(point.x - apex.x, point.y - apex.y) / (scene.grid.size / scene.grid.distance);
+  return { ...coneTiltOf(aimed - point0, flat), aimed };
 }
 
 /** Is the creature in the true Cone (and not only in the region's flat drawing and band)? null without a cone. */

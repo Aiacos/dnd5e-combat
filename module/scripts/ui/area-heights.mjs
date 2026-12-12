@@ -51,7 +51,7 @@ function areaOf(doc) {
   return {
     name: named ? (item?.name ?? doc.name) : "", band: doc.elevation, hidden: doc.hidden,
     sphere: ball ? { centre: ball.z / px, radius: ball.radius / px } : null,
-    cone: cone ? { point: cone.z / px, length: cone.length / px, angle: cone.angle } : null,
+    cone: cone ? { point: cone.z / px, length: cone.length / px, angle: cone.angle, tilt: cone.tilt } : null,
     // Step H3: the column under a point of the map, in scene units; null outside the true shape, or without one.
     columnAt: at => {
       const column = ball ? sphereColumn(ball, at) : (cone ? coneColumn(cone, at) : null);

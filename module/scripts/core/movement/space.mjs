@@ -56,7 +56,7 @@ export function verticalGap(a, b) {
  * @param {number} gridDistance
  * @returns {{bottom: number, top: number}|null}  null : forme inconnue ou sans taille, on ne touche à rien.
  */
-export function regionElevationFor({ type, size, width, height }, { elevation=0, depth=1 }={}, gridDistance) {
+export function regionElevationFor({ type, size, width, height, tilt=0, angle=null }, { elevation=0, depth=1 }={}, gridDistance) {
   const has = v => Number.isFinite(v) && (v > 0);
   const e = elevation;
   const body = depth * gridDistance;
@@ -72,7 +72,9 @@ export function regionElevationFor({ type, size, width, height }, { elevation=0,
     case "cylinder":
       return has(size) ? { bottom: e, top: e + (has(height) ? height : 2 * size) } : null;
     case "cone":
-      return has(size) ? { bottom: e + (body / 2) - (size / 2), top: e + (body / 2) + (size / 2) } : null;
+      if ( !has(size) ) return null;
+      if ( !tilt ) return { bottom: e + (body / 2) - (size / 2), top: e + (body / 2) + (size / 2) };
+      return { bottom: e + (body / 2) - tiltedConeHalf(size, tilt, angle), top: e + (body / 2) + tiltedConeHalf(size, tilt, angle) };
     case "line":
       return has(size) ? { bottom: e, top: e + Math.max(has(width) ? width : 0, body) } : null;
     case "wall":
@@ -83,6 +85,46 @@ export function regionElevationFor({ type, size, width, height }, { elevation=0,
     default:
       return null;
   }
+}
+
+/**
+ * Issue #380 step 5: half the band of a tilted Cone, around its point — the reach of its far disc (its length along the axis, the
+ * opening around it) above or below, whichever is further, never more than its length.
+ */
+function tiltedConeHalf(size, tilt, angle) {
+  const phi = (tilt * Math.PI) / 180;
+  const k = Math.tan(((Number.isFinite(angle) ? angle : DEFAULT_CONE_ANGLE) * Math.PI) / 360);
+  return Math.min(size, size * (Math.abs(Math.sin(phi)) + (k * Math.cos(phi))));
+}
+
+/** The core's default Cone opening (CONFIG.MeasuredTemplate.defaults.angle), for a tilted Cone stored without its own. */
+const DEFAULT_CONE_ANGLE = 53.13;
+
+/**
+ * Issue #380 step 5 (AOE-V11, AOE-V12): how much a Cone tilts toward an aimed height. `rise` is the aimed height minus the Cone's point,
+ * `flat` the distance on the map from the point to the aimed point (same units). Up is positive; steeper than `max`, it is held there.
+ * @returns {{tilt: number, held: boolean}}  Degrees.
+ */
+export function coneTiltOf(rise, flat, max=60) {
+  if ( !(Math.abs(rise) > 1e-6) ) return { tilt: 0, held: false };
+  const raw = (Math.atan2(rise, Math.max(flat, 0)) * 180) / Math.PI;
+  const held = Math.abs(raw) > max;
+  return { tilt: held ? Math.sign(raw) * max : raw, held };
+}
+
+/**
+ * Issue #380 step 5 (AOE-V13): the opening of a tilted Cone's drawing on the map — the widest angle its sides make seen from above,
+ * so that the drawing holds the whole true cone. A Cone of half-opening a, tilted by t, spreads on the map by atan(sin a /
+ * sqrt(cos²a cos²t − sin²a sin²t)) on each side; level, its own opening. Full turn when a side points straight up or down.
+ * @param {number} angle  Full opening, degrees.
+ * @param {number} tilt   Degrees.
+ */
+export function coneDrawAngle(angle, tilt) {
+  if ( !tilt ) return angle;
+  const a = (angle * Math.PI) / 360, t = (tilt * Math.PI) / 180;
+  const room = ((Math.cos(a) * Math.cos(t)) ** 2) - ((Math.sin(a) * Math.sin(t)) ** 2);
+  if ( room <= 1e-9 ) return 360;
+  return Math.min(360, (2 * Math.atan(Math.sin(a) / Math.sqrt(room)) * 180) / Math.PI);
 }
 
 /**
@@ -196,6 +238,7 @@ export function withinSphere(sphere, box) {
 export function withinCone(cone, box) {
   const eps = 1e-6;
   if ( pointBoxDistance(cone, box) > cone.length + eps ) return false;
+  if ( cone.tilt ) return minOverBox(coneGapOf(cone), box) <= 1e-3;
   const r = (cone.rotation * Math.PI) / 180;
   const ux = Math.cos(r), uy = Math.sin(r);
   const k = Math.tan((cone.angle * Math.PI) / 360);
@@ -216,6 +259,41 @@ export function withinCone(cone, box) {
   });
   const dz = Math.max(box.z0 - cone.z, 0, cone.z - box.z1);
   return best >= (dz * dz) - eps;
+}
+
+/**
+ * Issue #380 step 5: how far a point is outside a tilted true Cone (`cone.tilt` degrees up from level along `rotation`); zero or less
+ * inside. The larger of "beyond the opening" and "beyond the length", both convex in the point, so the gap is convex too.
+ * @param {{x: number, y: number, z: number, rotation: number, angle: number, length: number, tilt?: number}} cone
+ * @param {{x: number, y: number, z: number}} p
+ */
+export function coneGap(cone, p) {
+  return coneGapOf(cone)(p);
+}
+
+/** `coneGap` for one Cone, its axis and opening worked out once. */
+export function coneGapOf(cone) {
+  const r = (cone.rotation * Math.PI) / 180, t = ((cone.tilt ?? 0) * Math.PI) / 180;
+  const ux = Math.cos(t) * Math.cos(r), uy = Math.cos(t) * Math.sin(r), uz = Math.sin(t);
+  const k = Math.tan((cone.angle * Math.PI) / 360);
+  return p => {
+    const dx = p.x - cone.x, dy = p.y - cone.y, dz = p.z - cone.z;
+    const along = (dx * ux) + (dy * uy) + (dz * uz);
+    const len2 = (dx * dx) + (dy * dy) + (dz * dz);
+    return Math.max(Math.sqrt(Math.max(0, len2 - (along * along))) - (k * along), Math.sqrt(len2) - cone.length);
+  };
+}
+
+/** The least value of a convex function over a box (nested ternary searches: the least over the other axes stays convex). */
+function minOverBox(f, box, steps=24) {
+  const least = (lo, hi, g) => {
+    for ( let i = 0; i < steps; i++ ) {
+      const a = lo + ((hi - lo) / 3), b = hi - ((hi - lo) / 3);
+      if ( g(a) <= g(b) ) hi = b; else lo = a;
+    }
+    return g((lo + hi) / 2);
+  };
+  return least(box.x0, box.x1, x => least(box.y0, box.y1, y => least(box.z0, box.z1, z => f({ x, y, z }))));
 }
 
 /** The part of a polygon (points {t, s}) in front of the cone's point (t ≥ 0): one half-plane cut. */

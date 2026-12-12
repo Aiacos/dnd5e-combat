@@ -5,6 +5,8 @@
  * Each label is a list of lines `{ key, data }`; the caller localizes them (`HauteurZones.<key>`) and formats the numbers.
  */
 
+import { coneGapOf } from "../movement/space.mjs";
+
 /** Rounded to the hundredth, as the core rounds its measurement labels. */
 const round = v => Math.round(v * 100) / 100;
 const finite = v => Number.isFinite(v);
@@ -34,14 +36,17 @@ export function sphereLine({ centre, radius }, base=0) {
 }
 
 /**
- * A level true Cone's line: the height of its point, and the band it reaches at its far end — its length times the tangent of half its
- * opening, above and below the point (AOE-45, AOE-166). Near the point it reaches almost nothing: no single "top" is given.
- * @param {{point: number, length: number, angle: number}} cone  Point height and length (scene units), full opening (degrees).
+ * A true Cone's line: the height of its point, and the band its far disc reaches — its length times the tangent of half its opening,
+ * above and below the point (AOE-45, AOE-166). Issue #380 step 5: tilted by `tilt` degrees, that disc is centred `length · sin tilt`
+ * higher and spreads `cos tilt` as much. Near the point it reaches almost nothing: no single "top" is given.
+ * @param {{point: number, length: number, angle: number, tilt?: number}} cone  Point height and length (scene units), degrees.
  * @param {number} [base=0]
  */
-export function coneLine({ point, length, angle }, base=0) {
-  const half = length * Math.tan((angle * Math.PI) / 360);
-  return { key: "Cone", data: { point: round(point - base), bottom: round(point - half - base), top: round(point + half - base) } };
+export function coneLine({ point, length, angle, tilt=0 }, base=0) {
+  const t = ((tilt ?? 0) * Math.PI) / 180;
+  const end = point + (length * Math.sin(t));
+  const half = length * Math.tan((angle * Math.PI) / 360) * Math.cos(t);
+  return { key: "Cone", data: { point: round(point - base), bottom: round(end - half - base), top: round(end + half - base) } };
 }
 
 /**
@@ -83,11 +88,12 @@ export function sphereColumn(ball, at) {
  * Step H3: the column of a true Cone at a point of the map, `{ bottom, top }`, or null where the Cone reaches nothing. The Cone of
  * `withinCone` (core/movement/space.mjs): point at (x, y, z), level axis along `rotation`, full opening `angle`, round end at `length`.
  * Both the opening (s² + w² ≤ k²t²) and the length (t² + s² + w² ≤ length²) bound w, the height from the point, so the column is one
- * interval. A tilted Cone (issue #380, step 5) is still convex, so its column stays one interval: only this function's inside changes.
+ * interval. A tilted Cone (issue #380, step 5) is still convex, so its column stays one interval (`tiltedColumn`).
  * @param {{x: number, y: number, z: number, rotation: number, angle: number, length: number}} cone  As `coneOf` gives it (pixels).
  * @param {{x: number, y: number}} at
  */
 export function coneColumn(cone, at) {
+  if ( cone.tilt ) return tiltedColumn(coneGapOf(cone), at, cone.z, cone.length);
   const r = (cone.rotation * Math.PI) / 180;
   const dx = at.x - cone.x, dy = at.y - cone.y;
   const t = (dx * Math.cos(r)) + (dy * Math.sin(r));
@@ -99,6 +105,29 @@ export function coneColumn(cone, at) {
   if ( (opening < 0) || (reach < 0) ) return null;
   const half = Math.sqrt(Math.min(opening, reach));
   return { bottom: cone.z - half, top: cone.z + half };
+}
+
+/**
+ * Issue #380 step 5: a tilted Cone's column at a point — the heights where its gap (convex) is not above zero, found around its least
+ * value between the point's height minus and plus the Cone's length. null where the Cone reaches nothing.
+ */
+function tiltedColumn(gap, at, z, length, steps=48) {
+  const g = h => gap({ x: at.x, y: at.y, z: h });
+  let lo = z - length, hi = z + length;
+  for ( let i = 0; i < steps; i++ ) {
+    const a = lo + ((hi - lo) / 3), b = hi - ((hi - lo) / 3);
+    if ( g(a) <= g(b) ) hi = b; else lo = a;
+  }
+  const mid = (lo + hi) / 2;
+  if ( g(mid) > 1e-3 ) return null;
+  const edge = (inside, outside) => {
+    for ( let i = 0; i < steps; i++ ) {
+      const m = (inside + outside) / 2;
+      if ( g(m) <= 0 ) inside = m; else outside = m;
+    }
+    return inside;
+  };
+  return { bottom: edge(mid, z - length), top: edge(mid, z + length) };
 }
 
 /** Step H3: the line giving the column under the pointer, already in scene units. */
