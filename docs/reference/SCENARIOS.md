@@ -404,7 +404,7 @@ la sélection sans rien jouer.
 | `porte-portee-joueur` |  |  | a player's core door click has no reach limit, DAS adds none |
 | `porte-serrure` |  | §244 §247 §243 | crocheter, forcer, clé, DD caché |
 | `porte` |  | §18.24 §152 §147 | ouvrir et fermer une porte à distance |
-| `portee-au-jet` | Arène des refus | §416 | checked again with the attack mode, not asked twice once forced |
+| `portee-au-jet` | Arène des refus | §416 §655 §422 | checked again with the attack mode, not asked twice once forced |
 | `potions-action` |  |  | issue #31 |
 | `potions-audit` |  | §53 | ce que chacune fait vraiment |
 | `potions-dmg` |  | §53 | bues et consommées |
