@@ -10,7 +10,8 @@ import { areaReachesAt, areaOriginOf, sphereOf, coneOf, insideSphere, insideCone
 import { committedPosition } from "../turn/turn.mjs";
 
 /**
- * The reason for one token and one area: "reached", "above", "below", "outsideBall", "outsideCone", "floor"; null when the token
+ * The reason for one token and one area: "reached", "above", "below", "outsideBall", "outsideCone", "outsideLine", "outsideEmanation",
+ * "floor"; null when the token
  * is not in the area's drawing at all (another place, another level), so it gets no mark.
  * @param {RegionDocument} region  An area placed from an activity.
  * @param {TokenDocument} token
@@ -37,7 +38,8 @@ export function reachReason(region, token) {
   if ( several ) return (shapesReach(region, activity, origin, token, pos).inVolume === false) ? (ball ? "outsideBall" : "outsideCone") : "floor";
   if ( ball && (insideSphere(ball, token, pos) === false) ) return "outsideBall";
   if ( !ball && (insideCone(coneOf(region, activity, origin), token, pos) === false) ) return "outsideCone";
-  // Issue #380 step 8a: out of a true Line or Emanation — no mark yet rather than a wrong reason (their own marks: step 8b).
-  if ( !ball && (insideVolume(volumeOf(region, activity), token, pos) === false) ) return null;
+  // Issue #380 step 8b: out of a tilted Line or an Emanation, by the very test the area makes.
+  const volume = ball ? null : volumeOf(region, activity);
+  if ( insideVolume(volume, token, pos) === false ) return (volume.kind === "line") ? "outsideLine" : "outsideEmanation";
   return (reachesFromPoint(areaOriginOf(region, origin), token, pos) === false) ? "floor" : "reached";
 }

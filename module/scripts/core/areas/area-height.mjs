@@ -5,7 +5,7 @@
  * Each label is a list of lines `{ key, data }`; the caller localizes them (`HauteurZones.<key>`) and formats the numbers.
  */
 
-import { coneGapOf } from "../movement/space.mjs";
+import { coneGapOf, lineGapOf } from "../movement/space.mjs";
 
 /** Rounded to the hundredth, as the core rounds its measurement labels. */
 const round = v => Math.round(v * 100) / 100;
@@ -50,6 +50,19 @@ export function coneLine({ point, length, angle, tilt=0 }, base=0) {
 }
 
 /**
+ * Issue #380 step 8b: a tilted Line's line — the height of its start (the caster's mid-height) and the band its far end reaches, its
+ * width wide around its axis. A level Line keeps its band (`bandLine`): its drawing over that band is what it takes (AOE-46).
+ * @param {{start: number, length: number, width: number, tilt: number}} line  Scene units, degrees.
+ * @param {number} [base=0]
+ */
+export function lineLine({ start, length, width, tilt }, base=0) {
+  const t = (tilt * Math.PI) / 180;
+  const end = start + (length * Math.sin(t));
+  const half = (width / 2) * Math.cos(t);
+  return { key: "Ligne", data: { point: round(start - base), bottom: round(end - half - base), top: round(end + half - base) } };
+}
+
+/**
  * The whole label of an area: its name, its height line (the true shape when the engine has one, else the band), and, for the GM, a
  * hidden area's mark.
  * @param {object} area
@@ -61,11 +74,14 @@ export function coneLine({ point, length, angle, tilt=0 }, base=0) {
  * @param {number} [base=0]
  * @returns {{name: string, lines: {key: string, data: object}[]}}
  */
-export function heightLabel({ name, band=null, sphere=null, cone=null, hidden=false }, base=0) {
+export function heightLabel({ name, band=null, sphere=null, cone=null, line: bolt=null, emanation=false, hidden=false }, base=0) {
   let line;
   if ( sphere && finite(sphere.centre) && (sphere.radius > 0) ) line = sphereLine(sphere, base);
   else if ( cone && finite(cone.point) && (cone.length > 0) && (cone.angle > 0) ) line = coneLine(cone, base);
+  else if ( bolt && finite(bolt.start) && (bolt.length > 0) && bolt.tilt ) line = lineLine(bolt, base);
   else line = bandLine(band ?? {}, base);
+  // Issue #380 step 8b: an Emanation's band is its creature's space, feet to head, widened by its size: said as an Emanation's.
+  if ( emanation && (line.key === "Band") ) line = { key: "Emanation", data: line.data };
   const lines = [line];
   if ( hidden ) lines.push({ key: "Hidden", data: {} });
   return { name: name ?? "", lines };
@@ -130,6 +146,27 @@ function tiltedColumn(gap, at, z, length, steps=48) {
   return { bottom: edge(mid, z - length), top: edge(mid, z + length) };
 }
 
+/**
+ * Issue #380 step 8b: the column of an Emanation at a point of the map, or null past its reach: within `size` of its creature's space
+ * (a box `x0..x1, y0..y1, z0..z1`), so as far above its head and below its feet as the point's flat distance to that space leaves.
+ * @param {{x0: number, y0: number, x1: number, y1: number, z0: number, z1: number}} around
+ * @param {number} size
+ * @param {{x: number, y: number}} at
+ */
+export function emanationColumn(around, size, at) {
+  const dx = Math.max(around.x0 - at.x, 0, at.x - around.x1);
+  const dy = Math.max(around.y0 - at.y, 0, at.y - around.y1);
+  const room = (size ** 2) - (dx ** 2) - (dy ** 2);
+  if ( room < 0 ) return null;
+  const half = Math.sqrt(room);
+  return { bottom: around.z0 - half, top: around.z1 + half };
+}
+
+/** Issue #380 step 8b: a tilted Line's column at a point of the map (its box is convex: one interval), or null off it. */
+export function lineColumn(line, at) {
+  return tiltedColumn(lineGapOf(line), at, line.z, line.length + line.width);
+}
+
 /** Step H3: the line giving the column under the pointer, already in scene units. */
 export function columnLine({ bottom, top }, base=0) {
   return { key: "Column", data: { bottom: round(bottom - base), top: round(top - base) } };
@@ -153,7 +190,8 @@ export function labelShown({ fromActivity, drawn, hidden, inSight }, isGM) {
  * sides, the caster's choices and defeated creatures are judged when the area acts.
  */
 export const MARK_KEYS = Object.freeze({ reached: "Marque.Atteint", above: "Marque.Dessus", below: "Marque.Dessous",
-  outsideBall: "Marque.HorsBoule", outsideCone: "Marque.HorsCone", floor: "Marque.Surface" });
+  outsideBall: "Marque.HorsBoule", outsideCone: "Marque.HorsCone", outsideLine: "Marque.HorsLigne",
+  outsideEmanation: "Marque.HorsEmanation", floor: "Marque.Surface" });
 
 /**
  * Step H2: which tokens get a mark on this client. Only in an area whose label this client already gets; a player never gets a

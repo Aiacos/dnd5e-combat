@@ -146,8 +146,9 @@ describe("area height marks — who gets one (issue #416, step H2)", () => {
   });
 
   it("each reason the area's tests can give has its own text, and \"reached\" speaks of the volume", () => {
-    expect(Object.keys(MARK_KEYS).sort()).toEqual(["above", "below", "floor", "outsideBall", "outsideCone", "reached"]);
-    expect(new Set(Object.values(MARK_KEYS)).size).toBe(6);
+    expect(Object.keys(MARK_KEYS).sort()).toEqual(["above", "below", "floor", "outsideBall", "outsideCone", "outsideEmanation", "outsideLine",
+      "reached"]);
+    expect(new Set(Object.values(MARK_KEYS)).size).toBe(8);
     expect(MARK_KEYS.reached).toBe("Marque.Atteint");
   });
 });

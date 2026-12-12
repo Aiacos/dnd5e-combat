@@ -19,8 +19,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
-import { sphereOf, coneOf } from "../adapter/movement/space.mjs";
-import { heightLabel, labelShown, sphereColumn, coneColumn, columnLine, markShown, MARK_KEYS } from "../core/areas/area-height.mjs";
+import { sphereOf, coneOf, volumeOf } from "../adapter/movement/space.mjs";
+import { templateOf } from "../adapter/areas/template.mjs";
+import { heightLabel, labelShown, sphereColumn, coneColumn, emanationColumn, lineColumn, columnLine, markShown, MARK_KEYS }
+  from "../core/areas/area-height.mjs";
 import { reachReason } from "../adapter/areas/area-reach.mjs";
 import { formatHeight, labelStyle, onPlacementStart, stopAimLabel } from "./area-aim-indicator.mjs";
 
@@ -41,6 +43,10 @@ function areaOf(doc) {
   const px = grid.size / grid.distance;
   const ball = activity ? sphereOf(doc, activity, origin) : null;
   const cone = (activity && !ball) ? coneOf(doc, activity, origin) : null;
+  // Issue #380 step 8b: a tilted Line or an Emanation (`volumeOf`); a level Line is its drawing over its band (AOE-46).
+  const volume = (activity && !ball && !cone) ? volumeOf(doc, activity) : null;
+  const bolt = (volume?.kind === "line") ? volume.line : null;
+  const levelLine = !volume && (templateOf(activity)?.type === "line");
   // A player reads the spell's name only for an item they may already look at; otherwise the heights alone.
   const item = activity?.item ?? null;
   const named = game.user.isGM || !!item?.testUserPermission?.(game.user, "OBSERVER");
@@ -48,9 +54,16 @@ function areaOf(doc) {
     name: named ? (item?.name ?? doc.name) : "", band: doc.elevation, hidden: doc.hidden,
     sphere: ball ? { centre: ball.z / px, radius: ball.radius / px } : null,
     cone: cone ? { point: cone.z / px, length: cone.length / px, angle: cone.angle, tilt: cone.tilt } : null,
+    line: bolt ? { start: bolt.z / px, length: bolt.length / px, width: bolt.width / px, tilt: bolt.tilt } : null,
+    emanation: volume?.kind === "emanation",
     // Step H3: the column under a point of the map, in scene units; null outside the true shape, or without one.
     columnAt: at => {
-      const column = ball ? sphereColumn(ball, at) : (cone ? coneColumn(cone, at) : null);
+      if ( levelLine ) return { bottom: doc.elevation.bottom, top: doc.elevation.top };
+      let column = null;
+      if ( ball ) column = sphereColumn(ball, at);
+      else if ( cone ) column = coneColumn(cone, at);
+      else if ( bolt ) column = lineColumn(bolt, at);
+      else if ( volume?.kind === "emanation" ) column = emanationColumn(volume.around, volume.size, at);
       return column ? { bottom: column.bottom / px, top: column.top / px } : null;
     }
   };
