@@ -2323,6 +2323,8 @@
   "DND5ECOMBAT.Embrase.Allumer": "Ignite: {item}",
   "DND5ECOMBAT.Embrase.SansMJ": "A GM must be connected to ignite this.",
   "DND5ECOMBAT.Zone.HorsPortee": "{item}: out of range ({max} {units} at most).",
+  "DND5ECOMBAT.Zone.AutreNiveau": "{item}: the area stays on the caster's level; {name} is on another level, out of its reach.",
+  "DND5ECOMBAT.Zone.NiveauNonAffiche": "{item}: the aimed level cannot be shown; the area stays on the level shown, at the caster's height.",
   "DND5ECOMBAT.Zone.SansChemin": "{item}: no clear path to that point (a wall or floor stands between it and the caster).",
   "DND5ECOMBAT.Zone.NonContigue": "{item}: each cube must touch at least one other cube along a face.",
   "DND5ECOMBAT.Diagnostic.Verif.retranslate.Nom": "Texts left in the original language",

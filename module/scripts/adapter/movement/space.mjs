@@ -20,11 +20,11 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, originPointOfShapes, withinSphere, withinCone, rectOfShape, pointInRect, anyShapeTakes } from "../../core/movement/space.mjs";
+import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, rectOfShape, pointInRect, anyShapeTakes } from "../../core/movement/space.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
 import { eyeElevation, isBuried } from "../attack/cover.mjs";
-import { groundUnder } from "./altitude.mjs";
+import { groundUnder, groundAt, levelAt } from "./altitude.mjs";
 import { templateOf } from "../areas/template.mjs";
 
 let available = false;
@@ -82,6 +82,73 @@ export function elevationSliceFor(activity, { scene, originToken=null, dimension
   return slice ? { ...slice, topInclusive: false } : null;
 }
 
+/** Range units that are lengths: an area cast "at a point within range". */
+const LENGTH_UNITS = new Set(["ft", "m", "km", "mi"]);
+const AIMED_TYPES = new Set(["sphere", "circle", "cylinder", "cube", "square"]);
+
+/** Issue #380 step 4: an area cast at a point at range (Fireball, Moonbeam, Web) takes its height and level from the aim. */
+export function castAtPoint(activity) {
+  const range = activity?.range;
+  return LENGTH_UNITS.has(range?.units) && (Number(range?.value) > 0) && AIMED_TYPES.has(templateOf(activity)?.type);
+}
+
+/**
+ * AOE-V06 to AOE-V08: what is aimed at this point — the token under it (the one Foundry highlights, else the one drawn on top), else
+ * the ground of the shown level there, whose level is the one holding that ground (a courtyard past a balcony's edge: the lower one).
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point
+ * @param {string|null} shownLevel
+ * @returns {{z: number, ground: number, level: string|null, onToken: boolean, token: TokenDocument|null}}
+ */
+export function aimAt(scene, point, shownLevel=null) {
+  const token = tokenUnder(scene, point, shownLevel);
+  if ( token ) {
+    const pos = committedPosition(token);
+    const level = pos.level ?? shownLevel;
+    return { z: eyeElevation(token, pos), ground: groundAt(scene, level, point), level, onToken: true, token };
+  }
+  const ground = groundAt(scene, shownLevel, point);
+  return { z: ground, ground, level: shownLevel ? levelAt(scene, ground, shownLevel) : null, onToken: false, token: null };
+}
+
+/** The token aimed at this point, among those drawn there: another level's only where the shown level has no floor above it. */
+function tokenUnder(scene, point, shownLevel) {
+  const shown = shownLevel ? scene.levels?.get?.(shownLevel) : null;
+  const floor = groundAt(scene, shownLevel, point);
+  const covers = t => {
+    const p = committedPosition(t);
+    const w = (p.width ?? 1) * scene.grid.sizeX, h = (p.height ?? 1) * scene.grid.sizeY;
+    return (point.x >= p.x) && (point.x < p.x + w) && (point.y >= p.y) && (point.y < p.y + h);
+  };
+  const seen = t => {
+    if ( t.hidden && !game.user.isGM ) return false;
+    const p = committedPosition(t);
+    if ( !shown || !p.level || (p.level === shown.id) ) return true;
+    return !!shown.visibility?.levels?.has(p.level) && ((p.elevation ?? 0) >= floor - 1e-6);
+  };
+  const hover = (canvas?.scene === scene) ? canvas.tokens?.hover?.document : null;
+  if ( hover && covers(hover) && seen(hover) ) return hover;
+  const top = t => committedPosition(t).elevation ?? 0;
+  return scene.tokens.filter(t => covers(t) && seen(t)).sort((a, b) => (top(b) - top(a)) || ((b.sort ?? 0) - (a.sort ?? 0)))[0] ?? null;
+}
+
+/**
+ * Issue #380 step 4 (AOE-21, AOE-30, AOE-40 to AOE-44): the band, level and origin height of an area cast at a point, from the first
+ * origin of its shapes; null for any other area (its band stays the caster's, `elevationSliceFor`).
+ * @returns {{slice: object, level: string|null, height: number, aim: object}|null}  `height`: the origin's (a Cylinder's base).
+ */
+export function aimedPlacementFor(activity, { scene, shapes, dimensions=null, shownLevel=null }) {
+  if ( !castAtPoint(activity) ) return null;
+  const point = originPointOfShapes((shapes ?? []).map(s => s?.toObject?.() ?? s));
+  const area = areaOf(activity, scene, dimensions);
+  if ( !point || !area ) return null;
+  const aim = aimAt(scene, point, shownLevel);
+  const band = aimedBandFor(area, aim);
+  if ( !band ) return null;
+  const height = (area.type === "cylinder") ? band.bottom : (band.bottom + band.top) / 2;
+  return { slice: { ...band, topInclusive: false }, level: aim.level, height, aim };
+}
+
 /** La région a-t-elle déjà une tranche (posée par nous, par BLFX, par le MJ) ? Lue à la source : la préparation met ±Infinity. */
 export function hasElevationSlice(region) {
   const { bottom, top } = region._source.elevation ?? {};
@@ -100,15 +167,22 @@ export async function ensureRegionElevation(region) {
   const activity = await fromUuid(uuid);
   const originUuid = region.getFlag("dnd5e", "origin");
   const originToken = originUuid ? await fromUuid(originUuid) : null;
-  const slice = elevationSliceFor(activity, { scene: region.parent, originToken, dimensions: region.getFlag("dnd5e", "dimensions") ?? null });
+  const dimensions = region.getFlag("dnd5e", "dimensions") ?? null;
+  const shownLevel = (region.levels.size === 1) ? region.levels.first() : ((canvas?.scene === region.parent) ? canvas.level?.id : null);
+  let aimed = aimedPlacementFor(activity, { scene: region.parent, shapes: region.shapes, dimensions, shownLevel: shownLevel ?? null });
+  // #380 step 4: a wall-restricted area moves to another aimed level only if this client views it — the core cuts a region by walls
+  // only for a viewed level and leaves it empty otherwise (client/documents/region.mjs:389-391, 1098-1107). Else it stays as it is.
+  const elsewhere = aimed?.level && region.levels.size && !region.levels.has(aimed.level);
+  if ( elsewhere && region.restriction?.enabled && !((canvas?.scene === region.parent) && (canvas.level?.id === aimed.level)) ) aimed = null;
+  const slice = aimed?.slice ?? elevationSliceFor(activity, { scene: region.parent, originToken, dimensions });
   if ( !slice ) return null;
   // Comme dnd5e à la pose (template-placement.mjs:139) : la zone est limitée au niveau du lanceur. Une
   // région créée sans `levels` (connecteur) est « sur tous les niveaux », et BLFX vient alors lui écrire
   // le niveau du lanceur par socket, parfois après que le moteur l'a retirée (« does not exist in the
   // EmbeddedCollection », vu le 2026-09-23) : on le fait d'abord.
   const update = { elevation: slice };
-  const level = originToken?._source?.level;
-  if ( !region.levels.size && level && region.parent.levels?.has?.(level) ) update.levels = [level];
+  const level = aimed?.level ?? originToken?._source?.level;
+  if ( (!region.levels.size || (elsewhere && aimed)) && level && region.parent.levels?.has?.(level) && !region.levels.has(level) ) update.levels = [level];
   await region.update(update);
   return slice;
 }

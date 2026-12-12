@@ -86,6 +86,31 @@ export function regionElevationFor({ type, size, width, height }, { elevation=0,
 }
 
 /**
+ * Issue #380 step 4: the height band of an area cast at a point, from what was aimed at — `aim.z` the aimed height (a token's
+ * middle, else the ground), `aim.ground` the ground under the point, `aim.onToken` whether a token was aimed at. A Sphere is centred
+ * on the aimed height; a Cylinder always stands on the ground; a Cube is centred on an aimed token's middle, else rests on the
+ * ground, as high as it is wide. null for any other shape: its band stays the caster's (`regionElevationFor`).
+ * @param {{type: string, size?: number, height?: number}} area  Grid units.
+ * @param {{z: number, ground: number, onToken: boolean}} aim
+ * @returns {{bottom: number, top: number}|null}
+ */
+export function aimedBandFor({ type, size, height }, aim) {
+  if ( !(Number.isFinite(size) && (size > 0)) || !aim ) return null;
+  switch ( type ) {
+    case "sphere":
+    case "circle":
+      return { bottom: aim.z - size, top: aim.z + size };
+    case "cylinder":
+      return { bottom: aim.ground, top: aim.ground + ((Number.isFinite(height) && (height > 0)) ? height : 2 * size) };
+    case "cube":
+    case "square":
+      return aim.onToken ? { bottom: aim.z - (size / 2), top: aim.z + (size / 2) } : { bottom: aim.ground, top: aim.ground + size };
+    default:
+      return null;
+  }
+}
+
+/**
  * Point d'origine d'une zone, en pixels, d'après sa première forme (formes de région du cœur V14,
  * common/data/data.mjs) : centre d'un cercle ou d'une ellipse, origine d'un cône, d'une ligne ou
  * d'un anneau, centre d'un rectangle (son origine décalée par son ancre), origine ou centre de

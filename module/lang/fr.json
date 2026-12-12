@@ -2323,6 +2323,8 @@
   "DND5ECOMBAT.Embrase.Allumer": "Allumer : {item}",
   "DND5ECOMBAT.Embrase.SansMJ": "Il faut un MJ connecté pour allumer.",
   "DND5ECOMBAT.Zone.HorsPortee": "{item} : hors de portée ({max} {units} au plus).",
+  "DND5ECOMBAT.Zone.AutreNiveau": "{item} : la zone reste au niveau du lanceur ; {name} est sur un autre niveau, hors de sa portée.",
+  "DND5ECOMBAT.Zone.NiveauNonAffiche": "{item} : le niveau visé ne peut pas être affiché ; la zone reste au niveau affiché, à la hauteur du lanceur.",
   "DND5ECOMBAT.Zone.SansChemin": "{item} : aucun chemin dégagé jusqu'à ce point (un mur ou un plancher le sépare du lanceur).",
   "DND5ECOMBAT.Zone.NonContigue": "{item} : chaque cube doit toucher au moins un autre cube par une face.",
   "DND5ECOMBAT.Diagnostic.Verif.retranslate.Nom": "Textes restés dans la langue d'origine",
