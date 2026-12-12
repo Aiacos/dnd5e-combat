@@ -5,7 +5,7 @@
  */
 
 import { isInside } from "./areas.mjs";
-import { areaReachesAt, areaOriginOf, sphereOf, coneOf, insideSphere, insideCone, shapesReach, reachesFromPoint }
+import { areaReachesAt, areaOriginOf, sphereOf, coneOf, insideSphere, insideCone, volumeOf, insideVolume, shapesReach, reachesFromPoint }
   from "../movement/space.mjs";
 import { committedPosition } from "../turn/turn.mjs";
 
@@ -37,5 +37,7 @@ export function reachReason(region, token) {
   if ( several ) return (shapesReach(region, activity, origin, token, pos).inVolume === false) ? (ball ? "outsideBall" : "outsideCone") : "floor";
   if ( ball && (insideSphere(ball, token, pos) === false) ) return "outsideBall";
   if ( !ball && (insideCone(coneOf(region, activity, origin), token, pos) === false) ) return "outsideCone";
+  // Issue #380 step 8a: out of a true Line or Emanation — no mark yet rather than a wrong reason (their own marks: step 8b).
+  if ( !ball && (insideVolume(volumeOf(region, activity, origin), token, pos) === false) ) return null;
   return (reachesFromPoint(areaOriginOf(region, origin), token, pos) === false) ? "floor" : "reached";
 }

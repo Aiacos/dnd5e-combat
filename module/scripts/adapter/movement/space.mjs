@@ -20,7 +20,7 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, rectOfShape, pointInRect, anyShapeTakes, coneTiltOf } from "../../core/movement/space.mjs";
+import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, coneTiltOf } from "../../core/movement/space.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
@@ -329,6 +329,44 @@ export function coneTiltToward(caster, apex, point, elevation=null) {
   return { ...coneTiltOf(aimed - point0, flat), aimed };
 }
 
+/**
+ * Issue #380 step 8 (AOE-42, AOE-46): the true Line or Emanation of an area, as a test of a creature's box; null for any other area,
+ * or without what it needs. A Line: the region's one line shape, from its start at the middle of the band (the caster's mid-height),
+ * as high as it is wide; level (a tilted Line is step 8b). An Emanation: within its size of the space of the creature it is attached
+ * to (else its caster), read where that creature stands now, so it follows the creature, its size and its height.
+ * @returns {{kind: "line"|"emanation", test: (box: object) => boolean}|null}
+ */
+export function volumeOf(region, activity, originToken=null) {
+  if ( !available ) return null;
+  const type = templateOf(activity)?.type;
+  const scene = region.parent;
+  const pxPerUnit = scene.grid.size / scene.grid.distance;
+  if ( type === "line" ) {
+    const shapes = region.shapes.map(s => s.toObject?.() ?? s).filter(s => !s.hole);
+    const shape = (shapes.length === 1) && (shapes[0].type === "line") ? shapes[0] : null;
+    const { bottom, top } = region.elevation;
+    if ( !shape || !Number.isFinite(bottom) || !Number.isFinite(top) ) return null;
+    const line = { x: shape.x, y: shape.y, z: ((bottom + top) / 2) * pxPerUnit, rotation: shape.rotation ?? 0, length: shape.length,
+      width: shape.width };
+    return { kind: "line", test: box => withinLine(line, box) };
+  }
+  if ( type === "radius" ) {
+    const attached = region.attachment?.token ? scene.tokens.get(region.attachment.token) : null;
+    const anchor = attached ?? originToken;
+    const size = areaOf(activity, scene, region.getFlag("dnd5e", "dimensions") ?? null)?.size;
+    if ( !anchor || !(size > 0) ) return null;
+    const around = bodyBox(anchor);
+    return { kind: "emanation", test: box => withinEmanation({ around, size: size * pxPerUnit }, box) };
+  }
+  return null;
+}
+
+/** Issue #380 step 8: is the creature in this true Line or Emanation? null without one. */
+export function insideVolume(volume, token, pos=committedPosition(token)) {
+  if ( !volume || !token?.parent ) return null;
+  return volume.test(bodyBox(token, pos));
+}
+
 /** Is the creature in the true Cone (and not only in the region's flat drawing and band)? null without a cone. */
 export function insideCone(cone, token, pos=committedPosition(token)) {
   if ( !cone || !token?.parent ) return null;
@@ -337,7 +375,7 @@ export function insideCone(cone, token, pos=committedPosition(token)) {
 
 /**
  * Issue #380, step 2: does an area that lasts reach this creature — at `at` (a waypoint, a square crossed), else where it stands —
- * with the tests made when it appeared (`readActivityRegion`): its true ball or Cone, and no floor or ceiling between its point of
+ * with the tests made when it appeared (`readActivityRegion`): its true ball, Cone, Line or Emanation (step 8), and no floor or ceiling between its point of
  * origin and the creature. true for a region that is not an activity's area, or without what the tests need. Made for the creature
  * the area acts on only: two uuid lookups, one shape test and one surface test per call.
  * @param {RegionDocument} region
@@ -361,7 +399,8 @@ export function areaReachesAt(region, token, at=null) {
     return (r.inVolume !== false) && (r.lineOfEffect !== false);
   }
   const sphere = sphereOf(region, activity, originToken);
-  const inVolume = sphere ? insideSphere(sphere, token, pos) : insideCone(coneOf(region, activity, originToken), token, pos);
+  const inVolume = sphere ? insideSphere(sphere, token, pos)
+    : (insideCone(coneOf(region, activity, originToken), token, pos) ?? insideVolume(volumeOf(region, activity, originToken), token, pos));
   return (inVolume !== false) && (reachesFromPoint(areaOriginOf(region, originToken), token, pos) !== false);
 }
 

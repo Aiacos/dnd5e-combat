@@ -65,10 +65,10 @@ describe("regionElevationFor — tranche d'élévation d'une zone", () => {
     // Issue #380: around the caster's mid-height (2.5 ft for a Medium caster on the ground), no longer its feet.
     expect(regionElevationFor({ type: "cone", size: 15 }, ground, 5)).toEqual({ bottom: -5, top: 10 });
   });
-  it("une ligne a l'épaisseur du lanceur ou sa largeur, la plus grande (Éclair, 100 × 5 ft)", () => {
+  it("a Line is as high as it is wide, around the caster's mid-height (Lightning Bolt, 100 × 5 ft; issue #380 step 8, AOE-46)", () => {
     expect(regionElevationFor({ type: "line", size: 100, width: 5 }, ground, 5)).toEqual({ bottom: 0, top: 5 });
-    expect(regionElevationFor({ type: "line", size: 100, width: 5 }, huge, 5)).toEqual({ bottom: 0, top: 15 });
-    expect(regionElevationFor({ type: "line", size: 60, width: 10 }, ground, 5)).toEqual({ bottom: 0, top: 10 });
+    expect(regionElevationFor({ type: "line", size: 100, width: 5 }, huge, 5)).toEqual({ bottom: 5, top: 10 });
+    expect(regionElevationFor({ type: "line", size: 60, width: 10 }, ground, 5)).toEqual({ bottom: -2.5, top: 7.5 });
   });
   it("un mur est posé, de sa hauteur ; un anneau de sa hauteur ou comme une sphère", () => {
     expect(regionElevationFor({ type: "wall", size: 60, width: 1, height: 20 }, ground, 5)).toEqual({ bottom: 0, top: 20 });

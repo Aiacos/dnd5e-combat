@@ -75,8 +75,12 @@ export function regionElevationFor({ type, size, width, height, tilt=0, angle=nu
       if ( !has(size) ) return null;
       if ( !tilt ) return { bottom: e + (body / 2) - (size / 2), top: e + (body / 2) + (size / 2) };
       return { bottom: e + (body / 2) - tiltedConeHalf(size, tilt, angle), top: e + (body / 2) + tiltedConeHalf(size, tilt, angle) };
-    case "line":
-      return has(size) ? { bottom: e, top: e + Math.max(has(width) ? width : 0, body) } : null;
+    case "line": {
+      // Issue #380 step 8 (AOE-46): a true box as high as it is wide, from the caster's mid-height; tilted, its far end rises or sinks.
+      if ( !has(size) ) return null;
+      const half = lineHalf(size, has(width) ? width : gridDistance, tilt);
+      return { bottom: e + (body / 2) - half, top: e + (body / 2) + half };
+    }
     case "wall":
       return has(size) ? { bottom: e, top: e + (has(height) ? height : (has(width) ? width : body)) } : null;
     case "ring":
@@ -85,6 +89,12 @@ export function regionElevationFor({ type, size, width, height, tilt=0, angle=nu
     default:
       return null;
   }
+}
+
+/** Issue #380 step 8: half the band of a Line around its start — half its width, plus the rise of its far end when tilted. */
+function lineHalf(size, width, tilt=0) {
+  const phi = (tilt * Math.PI) / 180;
+  return (size * Math.abs(Math.sin(phi))) + ((width / 2) * Math.cos(phi));
 }
 
 /**
@@ -376,4 +386,41 @@ export function anyShapeTakes(results) {
   if ( takes ) return { inVolume: takes.inShape ?? null, lineOfEffect: takes.lineOfEffect ?? null };
   if ( results.some(r => r.inShape !== false) ) return { inVolume: null, lineOfEffect: false };
   return { inVolume: false, lineOfEffect: null };
+}
+
+/**
+ * Issue #380 step 8 (AOE-46): a Line's true box — from its start (x, y, z: the caster's mid-height) along `rotation` (degrees, level)
+ * tilted by `tilt` (degrees, up > 0), `length` long, `width` wide and as high as it is wide; pixels. The gap of a point: ≤ 0 inside.
+ */
+export function lineGapOf({ x, y, z, rotation=0, length, width, tilt=0 }) {
+  const r = (rotation * Math.PI) / 180, t = (tilt * Math.PI) / 180;
+  const u = [Math.cos(t) * Math.cos(r), Math.cos(t) * Math.sin(r), Math.sin(t)];
+  const across = [-Math.sin(r), Math.cos(r), 0];
+  const up = [-Math.sin(t) * Math.cos(r), -Math.sin(t) * Math.sin(r), Math.cos(t)];
+  const half = width / 2;
+  return p => {
+    const d = [p.x - x, p.y - y, p.z - z];
+    const dot = v => (d[0] * v[0]) + (d[1] * v[1]) + (d[2] * v[2]);
+    return Math.max(Math.abs(dot(u) - (length / 2)) - (length / 2), Math.abs(dot(across)) - half, Math.abs(dot(up)) - half);
+  };
+}
+
+/** Issue #380 step 8: does a creature's box (pixels, feet to head) reach into a Line's true box? */
+export function withinLine(line, box) {
+  if ( !(line.length > 0) || !(line.width > 0) ) return false;
+  return minOverBox(lineGapOf(line), box) <= 1e-3;
+}
+
+/**
+ * Issue #380 step 8 (AOE-42): an Emanation holds every point within `size` of the space its creature fills — its footprint from feet
+ * to head (`around`, a box in pixels) — measured in three dimensions: past the corners of that box, the reach rounds off. A creature is
+ * in it when its own box comes within `size` of the caster's box.
+ * @param {{around: {x0: number, x1: number, y0: number, y1: number, z0: number, z1: number}, size: number}} emanation
+ * @param {{x0: number, x1: number, y0: number, y1: number, z0: number, z1: number}} box
+ */
+export function withinEmanation({ around, size }, box) {
+  const gap = (a0, a1, b0, b1) => Math.max(0, b0 - a1, a0 - b1);
+  const d = Math.hypot(gap(around.x0, around.x1, box.x0, box.x1), gap(around.y0, around.y1, box.y0, box.y1),
+    gap(around.z0, around.z1, box.z0, box.z1));
+  return d <= size + 1e-6;
 }
