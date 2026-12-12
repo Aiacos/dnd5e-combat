@@ -20,7 +20,7 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, originPointOfShapes, withinSphere, rectOfShape, pointInRect, anyShapeTakes } from "../../core/movement/space.mjs";
+import { regionElevationFor, originPointOfShapes, withinSphere, withinCone, rectOfShape, pointInRect, anyShapeTakes } from "../../core/movement/space.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
 import { eyeElevation, isBuried } from "../attack/cover.mjs";
@@ -186,15 +186,47 @@ export function shapesReach(region, activity, originToken, token) {
 /** La créature est-elle dans la sphère (et pas seulement dans le cylindre de la région) ? null sans sphère. */
 export function insideSphere(sphere, token) {
   if ( !sphere || !token?.parent ) return null;
+  return withinSphere(sphere, bodyBox(token));
+}
+
+/** A token's box in pixels, feet to head (`depth`), at its committed position. */
+function bodyBox(token) {
   const grid = token.parent.grid;
   const pos = committedPosition(token);
   const pxPerUnit = grid.size / grid.distance;
-  const box = {
+  return {
     x0: pos.x, x1: pos.x + (Math.max(pos.width ?? 1, 0.5) * grid.sizeX),
     y0: pos.y, y1: pos.y + (Math.max(pos.height ?? 1, 0.5) * grid.sizeY),
     z0: (pos.elevation ?? 0) * pxPerUnit, z1: ((pos.elevation ?? 0) + ((pos.depth ?? 1) * grid.distance)) * pxPerUnit
   };
-  return withinSphere(sphere, box);
+}
+
+/**
+ * Issue #380, step 1: the true Cone of an area, in pixels — the region's one core cone shape (point, direction, opening, length),
+ * its point at the middle of the region's height band (the caster's mid-height, `regionElevationFor`). null when the activity's area
+ * is not a Cone, when the region holds anything else than one cone shape (a rectangle drawn for it, several shapes), or without a band.
+ * @param {RegionDocument} region
+ * @param {Activity} activity
+ * @param {TokenDocument|null} originToken
+ * @returns {{x: number, y: number, z: number, rotation: number, angle: number, length: number}|null}
+ */
+export function coneOf(region, activity, originToken=null) {
+  if ( !available || (templateOf(activity)?.type !== "cone") ) return null;
+  const shapes = region.shapes.map(s => s.toObject?.() ?? s).filter(s => !s.hole);
+  const shape = (shapes.length === 1) && (shapes[0].type === "cone") ? shapes[0] : null;
+  if ( !shape || !(shape.radius > 0) || !(shape.angle > 0) ) return null;
+  const { bottom, top } = region.elevation;
+  if ( !Number.isFinite(bottom) || !Number.isFinite(top) ) return null;
+  const origin = areaOriginOf(region, originToken);
+  const scene = region.parent;
+  const pxPerUnit = scene.grid.size / scene.grid.distance;
+  return { x: shape.x, y: shape.y, z: origin.elevation * pxPerUnit, rotation: shape.rotation ?? 0, angle: shape.angle, length: shape.radius };
+}
+
+/** Is the creature in the true Cone (and not only in the region's flat drawing and band)? null without a cone. */
+export function insideCone(cone, token) {
+  if ( !cone || !token?.parent ) return null;
+  return withinCone(cone, bodyBox(token));
 }
 
 /**

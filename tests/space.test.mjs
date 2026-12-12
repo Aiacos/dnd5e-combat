@@ -62,7 +62,8 @@ describe("regionElevationFor — tranche d'élévation d'une zone", () => {
     expect(regionElevationFor({ type: "cylinder", size: 10 }, ground, 5)).toEqual({ bottom: 0, top: 20 });
   });
   it("un cône a la moitié de sa longueur en haut et en bas (Mains brûlantes, 15 ft)", () => {
-    expect(regionElevationFor({ type: "cone", size: 15 }, ground, 5)).toEqual({ bottom: -7.5, top: 7.5 });
+    // Issue #380: around the caster's mid-height (2.5 ft for a Medium caster on the ground), no longer its feet.
+    expect(regionElevationFor({ type: "cone", size: 15 }, ground, 5)).toEqual({ bottom: -5, top: 10 });
   });
   it("une ligne a l'épaisseur du lanceur ou sa largeur, la plus grande (Éclair, 100 × 5 ft)", () => {
     expect(regionElevationFor({ type: "line", size: 100, width: 5 }, ground, 5)).toEqual({ bottom: 0, top: 5 });

@@ -17,7 +17,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { committedPosition, usageTokenOf, tokenCenter } from "../turn/turn.mjs";
-import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, shapesReach } from "../movement/space.mjs";
+import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, shapesReach } from "../movement/space.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
 import { timedWait, closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
@@ -80,6 +80,8 @@ export async function readActivityRegion(region) {
   const areaOrigin = areaOriginOf(region, originToken);
   // P2 : une vraie sphère — la tranche de la région en fait un cylindre, ses coins sont hors de la sphère.
   const sphere = sphereOf(region, activity, originToken);
+  // Issue #380: a true Cone — its band is a flat slab; above or below the cone near its point, a creature is spared.
+  const cone = sphere ? null : coneOf(region, activity, originToken);
   const thinWall = isThinWall(region);
   // §286 : les `count` gabarits que dnd5e pose dans une seule région — pas les segments d'un mur (une forme par segment).
   const several = !thinWall && ((Number(activity?.target?.template?.count) || 1) > 1) && ((region.shapes?.length ?? 0) > 1);
@@ -108,7 +110,7 @@ export async function readActivityRegion(region) {
       faction: factionOf(t), stance: t.getFlag(MODULE_ID, "stance") ?? null,   // §181
       defeated: t.actor.statuses?.has(CONFIG.specialStatusEffects.DEFEATED) === true,
       // §286 : plusieurs formes (Nuée de météores, Tempête de feu) — chacune son origine ; prise une seule fois.
-      ...(several ? shapesReach(region, activity, originToken, t) : { lineOfEffect: reachesFromPoint(areaOrigin, t), inVolume: insideSphere(sphere, t) }),
+      ...(several ? shapesReach(region, activity, originToken, t) : { lineOfEffect: reachesFromPoint(areaOrigin, t), inVolume: insideSphere(sphere, t) ?? insideCone(cone, t) }),
       offPlane: originToken ? !samePlane(originToken, t) : false,   // §225 : la zone est sur le plan de son lanceur
       distance: areaOrigin ? Math.hypot(tokenCenter(t).x - areaOrigin.x, tokenCenter(t).y - areaOrigin.y) : null
     }))

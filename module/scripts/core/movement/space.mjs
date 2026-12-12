@@ -46,9 +46,8 @@ export function verticalGap(a, b) {
  *  - émanation (`radius`) : autour du corps du lanceur, des pieds moins le rayon à la tête plus le rayon ;
  *  - cube (et carré) : posé sur l'élévation d'origine, aussi haut que large ;
  *  - cylindre : posé, de la hauteur déclarée (à défaut, aussi haut que son diamètre) ;
- *  - cône : à plat, mais un cône s'élargit — on lui donne la moitié de sa longueur en haut et en bas.
- *    Trop large près de l'origine, juste au bout : on préfère inclure de trop (le MJ annule)
- *    qu'oublier une créature en vol au bout du cône ;
+ *  - cone (issue #380): the envelope of a level cone whose point is at the caster's mid-height — half its length above and below
+ *    that height; who is really inside is then judged by `withinCone` ;
  *  - ligne : à plat, de l'épaisseur du lanceur ou de sa largeur, la plus grande des deux ;
  *  - mur : posé, de sa hauteur (à défaut, de sa largeur) ; anneau : posé, de sa hauteur (à défaut, comme une sphère).
  *
@@ -73,7 +72,7 @@ export function regionElevationFor({ type, size, width, height }, { elevation=0,
     case "cylinder":
       return has(size) ? { bottom: e, top: e + (has(height) ? height : 2 * size) } : null;
     case "cone":
-      return has(size) ? { bottom: e - (size / 2), top: e + (size / 2) } : null;
+      return has(size) ? { bottom: e + (body / 2) - (size / 2), top: e + (body / 2) + (size / 2) } : null;
     case "line":
       return has(size) ? { bottom: e, top: e + Math.max(has(width) ? width : 0, body) } : null;
     case "wall":
@@ -151,6 +150,61 @@ export function pointBoxDistance(point, box) {
  */
 export function withinSphere(sphere, box) {
   return pointBoxDistance(sphere, box) <= sphere.radius + 1e-6;
+}
+
+/* -------------------------------------------- */
+/*  A true Cone (issue #380)                    */
+/* -------------------------------------------- */
+
+/**
+ * Issue #380, step 1: does a creature (its box, feet to head) reach inside a true Cone, aimed level? The cone's point is at
+ * (x, y, z), its axis points along `rotation` (degrees, the core's convention: 0 = towards +x) and stays level; its full opening is
+ * `angle` (degrees, the region shape's own angle); it reaches `length` from its point. Same units everywhere (pixels).
+ * Exact for the opening: the highest "room" k²t² − s² (t along the axis, s across it, k the tangent of half the angle) over the
+ * box's footprint is compared with the height between the point and the box. The length is the distance from the point to the box,
+ * like the core's round-ended cone; near the far rim, a box reaching the length and the opening only at two different corners is
+ * still counted (the creature's centre is already inside the drawing there).
+ * @param {{x: number, y: number, z: number, rotation: number, angle: number, length: number}} cone
+ * @param {{x0: number, x1: number, y0: number, y1: number, z0: number, z1: number}} box
+ * @returns {boolean}
+ */
+export function withinCone(cone, box) {
+  const eps = 1e-6;
+  if ( pointBoxDistance(cone, box) > cone.length + eps ) return false;
+  const r = (cone.rotation * Math.PI) / 180;
+  const ux = Math.cos(r), uy = Math.sin(r);
+  const k = Math.tan((cone.angle * Math.PI) / 360);
+  const local = ([x, y]) => ({ t: ((x - cone.x) * ux) + ((y - cone.y) * uy), s: ((y - cone.y) * ux) - ((x - cone.x) * uy) });
+  const corners = [[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]].map(local);
+  const footprint = clipAhead(corners);
+  if ( !footprint.length ) return false;
+  const room = p => (k * k * p.t * p.t) - (p.s * p.s);
+  let best = -Infinity;
+  footprint.forEach((p, i) => {
+    const q = footprint[(i + 1) % footprint.length];
+    best = Math.max(best, room(p));
+    const dt = q.t - p.t, ds = q.s - p.s;
+    const a = (k * k * dt * dt) - (ds * ds);
+    if ( a >= 0 ) return;   // convex along this edge: its ends hold the highest room
+    const l = -((k * k * p.t * dt) - (p.s * ds)) / a;
+    if ( (l > 0) && (l < 1) ) best = Math.max(best, room({ t: p.t + (l * dt), s: p.s + (l * ds) }));
+  });
+  const dz = Math.max(box.z0 - cone.z, 0, cone.z - box.z1);
+  return best >= (dz * dz) - eps;
+}
+
+/** The part of a polygon (points {t, s}) in front of the cone's point (t ≥ 0): one half-plane cut. */
+function clipAhead(points) {
+  const out = [];
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length];
+    if ( p.t >= 0 ) out.push(p);
+    if ( (p.t >= 0) !== (q.t >= 0) ) {
+      const l = p.t / (p.t - q.t);
+      out.push({ t: 0, s: p.s + (l * (q.s - p.s)) });
+    }
+  });
+  return out;
 }
 
 /**
