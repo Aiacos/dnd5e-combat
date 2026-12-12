@@ -345,6 +345,7 @@ la sélection sans rien jouer.
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
 | `lenteur-lanceur` |  | §616 | Slow does not hinder its own caster (d100, Reactions, action or Bonus Action, one attack); a slowed creature still is |
 | `liane-traction` |  | §502 | Liane avide : la cible touchée est tirée vers la liane invoquée et agrippée par elle ; une seule à la fois, l'ancienne relâchée (§502, brique B22) |
+| `ligne-emanation-volume` |  |  | the Line and the Emanation as true volumes (#380 step 8a) |
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |
 | `lot-c12-ravenloft` |  | §447 | Forme ombrale, Toucher de la mort, Courroux sauvage (aura, Représailles, fin), Seconde peau |
 | `lumiere-vive-scene` |  |  | la case de l'illumination globale dans la configuration de scène |
