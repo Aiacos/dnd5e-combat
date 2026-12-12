@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-396 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+397 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -259,6 +259,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.mcp.actionEnd` | `({ tokenId, targetId=null })` | `runtime/testing/testing-rules.mjs` | §43.2 : sans `targetId`, le token `tokenId` s'échappe de son agrippement ; avec, il met fin au premier effet de la cible que son action termine → `{ done }`. |
 | `api.mcp.advanceTime` | `({ seconds })` | `runtime/testing/testing.mjs` | MJ : avance le temps du monde de `seconds` secondes (`game.time.advance`) → `{ worldTime }`. |
+| `api.mcp.aimCone` | `({ tokenId, itemId, x, y, elevation=null })` | `runtime/testing/testing-areas.mjs` | Issue #380 step 5 (AOE-V11 to AOE-V13): casts a caster's Cone of range Self toward the point (x, y) — a token there by its middle, else the ground there (or `elevation`, a ground given here: a pit the scene does not mod… |
 | `api.mcp.animations` | `()` | `runtime/engine/animations.mjs` | Les animations suivies et le relevé récent (test). |
 | `api.mcp.atCost` | `({ action="list", id=null, cost, card=null, tokenId=null, message=null }={})` | `runtime/testing/testing.mjs` | Issue #32 : succès à un prix, pour les scénarios — `list` (les pauses ouvertes chez le MJ actif), `offer` (une pause prise ; `cost` donné : sans la fenêtre du MJ), `dismiss`, `row` (une ligne d'un jet demandé, `card` +… |
 | `api.mcp.attackReasons` | `({ attackerId, targetId, itemId, attackMode=null })` | `runtime/testing/testing-rules.mjs` | Les raisons d'Avantage et de Désavantage que le moteur donnerait à cette attaque (core/effects/conditions.mjs), et les créatures hostiles au contact de l'attaquant — pour comprendre un jet « normal » inattendu. |

@@ -147,6 +147,7 @@
     "mastery.sources",
     "mcp.actionEnd",
     "mcp.advanceTime",
+    "mcp.aimCone",
     "mcp.animations",
     "mcp.atCost",
     "mcp.attackReasons",
