@@ -331,8 +331,8 @@ export function coneTiltToward(caster, apex, point, elevation=null) {
 
 /**
  * Issue #380 step 8 (AOE-42, AOE-46): the true Line or Emanation of an area, as a test of a creature's box; null for any other area,
- * or without what it needs. A Line: the region's one line shape, from its start at the middle of the band (the caster's mid-height),
- * as high as it is wide; level (a tilted Line is step 8b). An Emanation: within its size of the space of its creature, read from the
+ * or without what it needs, and for a level Line (its drawing over its band decides, AOE-46). A tilted Line (step 8b): the region's one
+ * line shape, from its start at the middle of the band (the caster's mid-height), as high as it is wide. An Emanation: within its size of the space of its creature, read from the
  * region (`emanationSpace`), which follows the creature, its size and its height.
  * @returns {{kind: "line"|"emanation", test: (box: object) => boolean}|null}
  */
@@ -346,6 +346,9 @@ export function volumeOf(region, activity) {
     const shape = (shapes.length === 1) && (shapes[0].type === "line") ? shapes[0] : null;
     const { bottom, top } = region.elevation;
     if ( !shape || !Number.isFinite(bottom) || !Number.isFinite(top) ) return null;
+    // A level Line is its drawing over its band, nothing narrower (AOE-46): no test of its own. Only a tilted one is a true box.
+    const tilt = Number(region.getFlag?.(MODULE_ID, "line")?.tilt) || 0;
+    if ( !tilt ) return null;
     const line = { x: shape.x, y: shape.y, z: ((bottom + top) / 2) * pxPerUnit, rotation: shape.rotation ?? 0, length: shape.length,
       width: shape.width };
     return { kind: "line", test: box => withinLine(line, box) };

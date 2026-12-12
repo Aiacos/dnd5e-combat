@@ -1,10 +1,10 @@
 /**
- * Areas as volumes, step 8a (issue #380; AOE-46, AOE-42): the Line is a box as high as it is wide from its caster's mid-height, and
+ * Areas as volumes, step 8a (issue #380; AOE-46, AOE-42): a level Line keeps the height of its caster's space, and
  * the Emanation holds every point within its size of its creature's space, in three dimensions. In the "Arène des sorts", out of combat,
  * the climbing system off.
- *  1. A Large caster (the Grande cible, an Ogre) casts Lightning Bolt through the engine's aim (synthetic pointer events, as in
- *     `cone-vise-token`): its band is 2.5 → 7.5 ft (its mid-height ± 2.5), no longer 0 → 10 ft; the Cible voisine on the ground in its
- *     path is taken, the Cible hovering 9 ft up in its path — inside the old band, above the true box — is spared.
+ *  1. A Huge caster (the Grande cible, an Ogre made Huge for the test) casts a level Lightning Bolt through the engine's aim (synthetic
+ *     pointer events, as in `cone-vise-token`): its band is the height of its space, 0 → 15 ft — no caster's size spares the ground
+ *     (AOE-46); the Cible voisine on the ground in its path and the Cible hovering 12 ft up in its path are both taken.
  *  2. The Lanceur keeps Spirit Guardians up (15 ft). The Cible comes in two squares away 17 ft up — inside the Emanation's band
  *     (−15 → 20 ft) but 10 ft out and 12 ft above the caster's head, past 15 ft: no save. Out again, then in at 10 ft up (11 ft away in
  *     3D): one save.
@@ -59,12 +59,16 @@ export default {
     const walk = (token, x, y, elevation) => ctx.call("move-token", { tokenId: token.id, x, y, elevation });
     const drop = id => ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {});
 
-    ctx.log("1. Lightning Bolt from a Large caster");
+    ctx.log("1. A level Lightning Bolt from a Huge caster");
     {
+      const { data: size0 } = await ctx.call("get-scene-object", { type: "Token", objectId: ogre.id });
+      ctx.restore(() => ctx.call("update-scene-object", { type: "Token", objectId: ogre.id,
+        data: { width: size0.width, height: size0.height, depth: size0.depth } }));
       await place(caster, c0.x, c0.y, 0);
       await place(ogre, c0.x, c0.y + (3 * g), 0);
-      await place(target, c0.x + (5 * g), c0.y + (3 * g), 9);
-      await place(other, c0.x + (8 * g), c0.y + (3 * g), 0);
+      await ctx.call("update-scene-object", { type: "Token", objectId: ogre.id, data: { width: 3, height: 3, depth: 3 } });
+      await place(target, c0.x + (5 * g), c0.y + (4 * g), 12);
+      await place(other, c0.x + (8 * g), c0.y + (4 * g), 0);
       for ( const t of [target, other] ) await ctx.setHp(t, 300);
       await pause(600);
       const bolt = await ctx.ensureItem(ogre, `${PHB}phbsplLightningB`, { system: { method: "atwill" } });
@@ -73,7 +77,7 @@ export default {
       let open = false;
       for ( let n = 0; (n < 20) && !open; n++ ) { open = !!(await script("return !!canvas.regions._placementContext;")); if ( !open ) await pause(150); }
       if ( ctx.expect(open, "the engine's aim of the Line is open") ) {
-        await script(POINTER, { x: c0.x + (5.5 * g), y: c0.y + (3.5 * g) });
+        await script(POINTER, { x: c0.x + (5.5 * g), y: c0.y + (4.5 * g) });
         let r = used;
         for ( let n = 0; !r?.settled && (n < 20); n++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 4000 });
         await pause(1500);
@@ -84,11 +88,12 @@ export default {
         const resolution = (message && made.length) ? await ctx.settle(message, { timeoutMs: 60000 }).catch(() => null) : null;
         const taken = (resolution?.targets ?? []).map(t => t.name);
         ctx.log(`band ${JSON.stringify(band)}, taken ${taken.join(", ") || "none"}`);
-        ctx.expect(!!band && Math.abs(band.bottom - 2.5) < 0.01 && Math.abs(band.top - 7.5) < 0.01, `the Line's band is the Ogre's mid-height ± 2.5 ft (${JSON.stringify(band)})`);
+        ctx.expect(!!band && Math.abs(band.bottom) < 0.01 && Math.abs(band.top - 15) < 0.01, `the level Line's band is the Huge caster's height, 0 → 15 ft (${JSON.stringify(band)})`);
         ctx.expect(taken.includes("Cible voisine"), "the creature on the ground in the path is taken");
-        ctx.expect(!taken.includes("Cible"), "the creature hovering 9 ft up in the path, above the true box, is spared");
+        ctx.expect(taken.includes("Cible"), "the creature hovering 12 ft up in the path, within the caster's height, is taken");
         for ( const id of made ) await drop(id);
       }
+      await ctx.call("update-scene-object", { type: "Token", objectId: ogre.id, data: { width: size0.width, height: size0.height, depth: size0.depth } });
       await place(ogre, c0.x + (14 * g), c0.y - (6 * g), 0);
     }
 

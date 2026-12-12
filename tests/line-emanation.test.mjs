@@ -30,17 +30,33 @@ describe("a Line is a box as high as it is wide (AOE-46)", () => {
     expect(withinLine(down, creature(4, 0))).toBe(false);
     expect(withinLine(bolt, creature(4, 0, { feet: -21 }))).toBe(false);
   });
-  it("its band: the caster's mid-height ± half its width; tilted, its far end's rise added", () => {
-    expect(regionElevationFor({ type: "line", size: 100, width: 5 }, { elevation: 0, depth: 1 }, 5)).toEqual({ bottom: 0, top: 5 });
+  it("its band, tilted: the caster's mid-height ± half its width, its far end's rise added", () => {
     const tilted = regionElevationFor({ type: "line", size: 100, width: 5, tilt: -30 }, { elevation: 0, depth: 1 }, 5);
     expect(tilted.bottom).toBeCloseTo(2.5 - 50 - (2.5 * Math.cos(Math.PI / 6)), 6);
   });
+});
+
+describe("a level Line takes the ground whatever its caster's size (AOE-46)", () => {
+  // Lightning Bolt, 90 × 5 ft, level; its band from the caster's feet to the larger of its width and the caster's height; a creature
+  // on the ground in its drawing is taken when its body meets the band.
+  const meets = (band, feet, height) => (band.bottom < feet + height) && (band.top > feet);
+  for ( const [size, depth] of [["Medium", 1], ["Large", 2], ["Huge", 3], ["Gargantuan", 4]] ) {
+    it(`a ${size} caster: a Medium and a Tiny creature on the ground in the drawing are taken`, () => {
+      const band = regionElevationFor({ type: "line", size: 90, width: 5 }, { elevation: 0, depth }, 5);
+      expect(band).toEqual({ bottom: 0, top: Math.max(5, depth * 5) });
+      expect(meets(band, 0, 5)).toBe(true);
+      expect(meets(band, 0, 2.5)).toBe(true);
+    });
+  }
 });
 
 describe("an Emanation holds every point within its size of its creature's space (AOE-42)", () => {
   // Spirit Guardians, 15 ft, around a Medium caster at (0, 0) on the ground.
   const guardians = around => ({ around, size: ft(15) });
   const medium = creature(0, 0);
+  it("a Huge and a Gargantuan caster on flat ground: every creature of the drawing is taken, corners included", () => {
+    for ( const size of [3, 4] ) expect(withinEmanation(guardians(creature(0, 0, { size, height: size * 5 })), creature(size + 2, size + 2))).toBe(true);
+  });
   it("takes every creature on the ground in its drawn square, corners included (flat tables unchanged)", () => {
     expect(withinEmanation(guardians(medium), creature(3, 3))).toBe(true);
     expect(withinEmanation(guardians(medium), creature(-3, 2))).toBe(true);

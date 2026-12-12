@@ -76,8 +76,12 @@ export function regionElevationFor({ type, size, width, height, tilt=0, angle=nu
       if ( !tilt ) return { bottom: e + (body / 2) - (size / 2), top: e + (body / 2) + (size / 2) };
       return { bottom: e + (body / 2) - tiltedConeHalf(size, tilt, angle), top: e + (body / 2) + tiltedConeHalf(size, tilt, angle) };
     case "line": {
-      // Issue #380 step 8 (AOE-46): a true box as high as it is wide, from the caster's mid-height; tilted, its far end rises or sinks.
+      // Issue #380 step 8 (AOE-46): level, the box swept over the height of its creator's space — from its feet to the larger of its
+      // width and its height, so no caster's size spares the ground. Tilted on purpose (step 8b), a true box as high as it is wide from
+      // the caster's mid-height, its far end rising or sinking.
       if ( !has(size) ) return null;
+      const w = has(width) ? width : gridDistance;
+      if ( !tilt ) return { bottom: e, top: e + Math.max(w, body) };
       const half = lineHalf(size, has(width) ? width : gridDistance, tilt);
       return { bottom: e + (body / 2) - half, top: e + (body / 2) + half };
     }
