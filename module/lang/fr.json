@@ -3535,5 +3535,6 @@
   "DND5ECOMBAT.HauteurZones.Marque.HorsBoule": "hors de la boule",
   "DND5ECOMBAT.HauteurZones.Marque.HorsCone": "hors du cône",
   "DND5ECOMBAT.HauteurZones.Marque.Surface": "plancher ou plafond entre les deux",
-  "DND5ECOMBAT.HauteurZones.MarqueDe": "{area} : {mark}"
+  "DND5ECOMBAT.HauteurZones.MarqueDe": "{area} : {mark}",
+  "DND5ECOMBAT.UseLock.Waiting": "{name} : {item} attend la fin de l’action en cours."
 }
