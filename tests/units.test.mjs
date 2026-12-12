@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { convertLength, isWithinRange } from "../module/scripts/core/units.mjs";
+import { convertLength, isWithinRange } from "../module/scripts/core/movement/units.mjs";
 
 // Values of CONFIG.DND5E.movementUnits (dnd5e 6.0.1, config.mjs:2588): length in feet,
 // simplified conversion 5 ft = 1.5 m.

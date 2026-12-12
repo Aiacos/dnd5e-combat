@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { d20Law, bonusLaw, hitChance, asPercent, hitChanceShows, HIT_CHANCE_LEVELS } from "../module/scripts/core/hitchance.mjs";
+import { d20Law, bonusLaw, hitChance, asPercent, hitChanceShows, HIT_CHANCE_LEVELS } from "../module/scripts/core/attack/hitchance.mjs";
 
 const sum = law => law.reduce((a, b) => a + b, 0);
 
@@ -76,7 +76,7 @@ describe("affichage", () => {
   });
 });
 
-import { saveFailChance } from "../module/scripts/core/hitchance.mjs";
+import { saveFailChance } from "../module/scripts/core/attack/hitchance.mjs";
 
 describe("save failure chance (§15.3)", () => {
   it("d20 + bonus < DD, sans 1 ni 20 automatiques", () => {

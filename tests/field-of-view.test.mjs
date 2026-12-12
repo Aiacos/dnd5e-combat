@@ -1,9 +1,9 @@
 /**
- * A sense's field of view (core/light.mjs `fieldOfView`): the map is seen up to the range of Truesight, Blindsight or Devil's
- * Sight, when that sense reaches at least as far as the Darkvision projected by dnd5e.
+ * The field of view of a sense (core/vision/light.mjs `fieldOfView`): the map is seen up to the range of Truesight,
+ * Blindsight or Devil's Sight, when this sense reaches at least as far as the Darkvision projected by dnd5e.
  */
 import { describe, it, expect } from "vitest";
-import { fieldOfView, FIELD_MODES } from "../module/scripts/core/light.mjs";
+import { fieldOfView, FIELD_MODES } from "../module/scripts/core/vision/light.mjs";
 
 describe("fieldOfView — quel sens fait le champ de vue", () => {
   it("none of these senses: nothing to change", () => {

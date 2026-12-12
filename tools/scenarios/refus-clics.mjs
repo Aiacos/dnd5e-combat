@@ -22,8 +22,8 @@ export default {
     const fighter = await ctx.token("Guerrier des refus");
     const dummy = await ctx.token("Mannequin des refus");
     const far = await ctx.token("Cible lointaine des refus");
-    // Fire Bolt (120 ft), not the Ray of Frost of `regle-forcee`: forcing the range takes it as acknowledged for 60 s, per activity
-    // and targets (`acknowledge`, runtime/turn.mjs) — the next scenario would no longer see its window.
+    // Fire Bolt (120 ft), not the Ray of Frost of `regle-forcee`: forcing the range holds it as acknowledged for 60 s, per activity
+    // and targets (`acknowledge`, runtime/turn/turn.mjs) — the next scenario would no longer see its window.
     const ray = await ctx.ensureItem(mage, `${PHB}phbsplFireBolt00`);
     const fireball = await ctx.ensureItem(mage, `${PHB}phbsplFireball00`);
     const misty = await ctx.ensureItem(mage, `${PHB}phbsplMistyStep0`);
@@ -53,7 +53,7 @@ export default {
     const marked = messages => messages.filter(m => m.flags?.[MODULE_ID]?.overridden?.length);
 
     // 1. Attack click out of range: `engage`, the path of the left click and of the menu.
-    const engage = () => script(`const { engage } = await import("/modules/${MODULE_ID}/scripts/runtime/actions.mjs");
+    const engage = () => script(`const { engage } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/actions.mjs");
       const token = canvas.scene.tokens.get("${mage.id}"); const target = canvas.scene.tokens.get("${far.id}");
       const activity = token.actor.items.get("${ray}").system.activities.find(a => a.type === "attack");
       engage(token, target, activity, { fast: true }); return true;`);
@@ -122,7 +122,7 @@ export default {
     since = await ctx.lastMessageId();
     // The targeting that the use opens (`teleportSelf`, ui/pointer-offers.mjs); the connector, for its part,
     // does not chain the actions that follow.
-    await script(`const { teleportSelf } = await import("/modules/${MODULE_ID}/scripts/runtime/teleport.mjs");
+    await script(`const { teleportSelf } = await import("/modules/${MODULE_ID}/scripts/runtime/movement/teleport.mjs");
       const activity = canvas.scene.tokens.get("${mage.id}").actor.items.get("${misty}").system.activities.contents[0];
       teleportSelf(activity).catch(err => console.error(err)); return true;`);
     await pause(1500);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { masteryEffect, grazeDamage, toppleDC, cleaveModifier, markExpires, MASTERIES, masterySources, masterySlots, restChanges, removedCount,
-  masteryVerdict, allowanceLeft, standingMastery, standingChoiceToStore } from "../module/scripts/core/mastery.mjs";
+  masteryVerdict, allowanceLeft, standingMastery, standingChoiceToStore } from "../module/scripts/core/attack/mastery.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 const hit = { hit: true, damaged: true, melee: true, size: "med", down: false };
@@ -68,7 +68,7 @@ describe("§21 marques : quand elles tombent", () => {
   });
 });
 
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("§21 Fighter: schema and content", () => {
@@ -100,7 +100,7 @@ describe("§22 Barbarian: schema, content, Recklessness", () => {
     expect(CONTENT.rage.rage.effect).toBe("G5XZTi4zYTFiHVll");
     expect(CONTENT["instinctive-pounce"].movesAfter).toEqual({ item: "rage", disengage: false });
     expect(CONTENT.frenzy.triggers[0].oncePerTurn).toBe(true);
-    expect(CONTENT["divine-fury"].triggers[0].do[0]).toEqual({ type: "damage", formula: "1d6 + floor(@classes.barbarian.levels / 2)", damageType: "radiant" });
+    expect(CONTENT["divine-fury"].triggers[0].do[0]).toEqual({ type: "damage", formula: "1d6 + floor(@classes.barbarian.levels / 2)", damageType: ["radiant", "necrotic"] });
   });
   it("Recklessness ends at the start of its next turn", () => {
     expect(markExpires("reckless", { moment: "turnStart", sourceTurn: true, turnKey: null, placedOn: "c.1.0" })).toBe(true);
@@ -129,7 +129,7 @@ describe("§23 cantrips: schema and content", () => {
   });
 });
 
-import { open, advance, applicationPlan, STEPS } from "../module/scripts/core/action.mjs";
+import { open, advance, applicationPlan, STEPS } from "../module/scripts/core/engine/action.mjs";
 
 describe("§24 Monk: Deflect Attacks and schema", () => {
   const T = (n, extra={}) => ({ token: `T${n}`, actor: `A${n}`, name: `Cible ${n}`, ac: 12, ...extra });

@@ -6,14 +6,14 @@ const read = path => readFileSync(new URL(`../module/scripts/${path}`, import.me
 
 describe("Heroic Inspiration window: dice as tiles", () => {
   it("the heroic question asks for tiles", () => {
-    expect(read("adapter/heroic.mjs")).toMatch(/handleChoiceQuery\(\{[^}]*tiles: true/);
+    expect(read("adapter/rolls/heroic.mjs")).toMatch(/handleChoiceQuery\(\{[^}]*tiles: true/);
   });
   it("tiles turn the dropdown off whatever the number of options", () => {
-    expect(read("adapter/choices.mjs")).toMatch(/const many = !tiles && \(options\.length > LIST_ABOVE\)/);
+    expect(read("adapter/engine/choices.mjs")).toMatch(/const many = !tiles && \(options\.length > LIST_ABOVE\)/);
   });
   it("« Keep the roll » stays the first option, the one a timed-out window picks", () => {
-    const src = read("runtime/heroic.mjs");
+    const src = read("runtime/rolls/heroic.mjs");
     expect(src.match(/options: \[keepOption\(\)/g)?.length).toBe(2);
-    expect(read("adapter/choices.mjs")).toMatch(/fallback: "pick0"/);
+    expect(read("adapter/engine/choices.mjs")).toMatch(/fallback: "pick0"/);
   });
 });

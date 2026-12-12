@@ -4,7 +4,7 @@
  * (`rollDisadvantage`). Generic example: a creature that burns in sunlight.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const facts = Object.fromEntries(["self.inSunlight", "self.inBrightLight", "self.inRunningWater", "source.inSunlight", "target.atZero"]
   .map(k => [k, () => true]));
@@ -47,8 +47,8 @@ describe("§484 : eau courante et faits `self.*`", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    ({ inRunningWater } = await import("../module/scripts/adapter/running-water.mjs"));
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    ({ inRunningWater } = await import("../module/scripts/adapter/monsters/running-water.mjs"));
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
 
   /** A square scene of 100 px per cell; a marked region covers x < 300. */

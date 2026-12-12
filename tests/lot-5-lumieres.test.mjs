@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { dispelledBy, tokenLightChanges } from "../module/scripts/core/light.mjs";
+import { dispelledBy, tokenLightChanges } from "../module/scripts/core/vision/light.mjs";
 
 describe("§287: spell lights", () => {
   it("Sunbeam: the caster glows (9 m bright, a further 9 m dim) at the \"Initial Cast\" only", () => {

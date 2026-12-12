@@ -3,8 +3,8 @@
  * no visibility are "turns 5 to 10", like the ban on ranged attacks — they applied from placement.
  */
 import { describe, it, expect } from "vitest";
-import { fromPulseReached } from "../module/scripts/core/area.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { fromPulseReached } from "../module/scripts/core/areas/area.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("fromPulseReached", () => {
   it("no rule: no; without `fromPulse`: from placement", () => {

@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { holds, unknownFacts } from "../module/scripts/core/triggers.mjs";
-import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../module/scripts/core/counter.mjs";
+import { holds, unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
+import { knownCastLevel, castLevelAtMost, castLevelAtLeast } from "../module/scripts/core/spells/counter.mjs";
 
-// §481: the `spell.castLevel…` facts (adapter/facts.mjs, re-read in the source: it touches Foundry, so it is not imported here).
-const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
+// §481: the `spell.castLevel…` facts (adapter/engine/facts.mjs, reread in the source: it touches Foundry, it is not imported here).
+const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
-const gatesSource = readFileSync(new URL("../module/scripts/runtime/gates.mjs", import.meta.url), "utf8");
+const gatesSource = readFileSync(new URL("../module/scripts/runtime/engine/gates.mjs", import.meta.url), "utf8");
 
 /** The facts as the adapter composes them for a given level. */
 const factsAt = cast => ({

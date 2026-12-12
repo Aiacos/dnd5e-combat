@@ -1,25 +1,26 @@
 /**
  * §222: the chosen mastery properties, on screen.
  *
- *  - **Sheet** (`renderBaseActorSheet`, for everyone): each weapon that has a mastery property gets a badge — bright when the
- *    character has mastery of it (dnd5e: `masteryOptions`, data/item/weapon.mjs:331, non-empty), dull otherwise; the tooltip says
- *    why, and a click opens the mastery window.
- *  - **Mastery window**: the count (chosen / allowed), where the slots come from (classes, feats), what a Long Rest lets
- *    change, the weapons the character has mastery of, grouped by type, tickable, with their mastery property; "Reset" unticks
- *    everything, the rule judges the final choice (runtime/mastery-choices.mjs) before "Save".
- *  - **Feature**: using a class's "Weapon Mastery" or the "Weapon Master" feat (no activity: dnd5e would show its card,
+ *  - **Sheet** (`renderBaseActorSheet`, for everyone): each weapon that carries a mastery property receives a badge — bright when
+ *    the character has its mastery (dnd5e: `masteryOptions`, data/item/weapon.mjs:331, not empty), dull otherwise; the tooltip
+ *    says why, and a click opens the mastery window.
+ *  - **Mastery window**: the count (chosen / allowed), where the places come from (classes, feats), what a Long Rest lets one
+ *    change, the weapons the character is proficient with, grouped by type, checkable, with their mastery property; "Reset"
+ *    unchecks everything, the rule judges the final choice (runtime/attack/mastery-choices.mjs) before "Save".
+ *  - **Feature**: using a class's "Weapon Mastery" or the "Weapon Master" feat (without an activity: dnd5e would display its card,
  *    `dnd5e.preDisplayCardV2`, documents/item.mjs:805) opens the window instead.
- *  - **Long Rest** (`dnd5e-combat.masteryRest`): the window opens for the actor's player (request), otherwise on this client.
+ *  - **Long Rest** (`dnd5e-combat.masteryRest`): the window opens on the client of the actor's player (query), otherwise on this
+ *    client.
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc, log } from "../runtime/shared.mjs";
-import { judgeMasteries, masteryRulesOn } from "../runtime/mastery-choices.mjs";
-import { masterySlots, allowanceLeft } from "../core/mastery.mjs";
-import { MASTERY_FEATURES, chosenMasteries, masterySourcesOf, restAllowanceOf, baseWeapons, proficientWith } from "../adapter/mastery.mjs";
-import { identifierOf } from "../adapter/content.mjs";
-import { playerOwnerOf } from "../adapter/contest.mjs";
+import { judgeMasteries, masteryRulesOn } from "../runtime/attack/mastery-choices.mjs";
+import { masterySlots, allowanceLeft } from "../core/attack/mastery.mjs";
+import { MASTERY_FEATURES, chosenMasteries, masterySourcesOf, restAllowanceOf, baseWeapons, proficientWith } from "../adapter/attack/mastery.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
+import { playerOwnerOf } from "../adapter/rolls/contest.mjs";
 
 const PATH = "system.traits.weaponProf.mastery.value";
 const BADGE = "das-mastery-badge";
@@ -152,7 +153,7 @@ const MasteryApp = () => MasteryClass ??= class MasteryApp extends foundry.appli
     const before = chosenMasteries(this.actor);
     if ( (keys.length === before.length) && keys.every(k => before.includes(k)) ) return this.close();
     await this.actor.update({ [PATH]: keys });
-    // Refused by the rule (runtime/mastery-choices.mjs): the sheet keeps the old choice, the window stays open.
+    // Refused by the rule (runtime/attack/mastery-choices.mjs): the sheet keeps the former choice, the window stays open.
     const saved = chosenMasteries(this.actor);
     if ( (saved.length === keys.length) && keys.every(k => saved.includes(k)) ) {
       ui.notifications.info(loc("Bottes.Enregistre", { name: this.actor.name, list: keys.map(k => labelOf(k)).join(", ") || "—" }));
@@ -235,7 +236,7 @@ function onPreDisplayCard(item) {
 function onMasteryRest(actor) {
   const player = playerOwnerOf(actor);
   if ( player && !player.isSelf ) {
-    player.query(MASTERY_WINDOW_QUERY, { actor: actor.uuid }, { timeout: 30000 }).catch(() => null);
+    player.query(MASTERY_WINDOW_QUERY, { actor: actor.uuid }, { timeout: 30000 }).catch(() => null);   // silent: a display for another client, which may have left
     log(`${actor.name}: weapon mastery window opened for ${player.name}`);
     return;
   }

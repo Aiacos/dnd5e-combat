@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { settled, STEPS } from "../module/scripts/core/action.mjs";
+import { settled, STEPS } from "../module/scripts/core/engine/action.mjs";
 
 describe("settled — the action is settled for good", () => {
   it("finished or missed: yes", () => {

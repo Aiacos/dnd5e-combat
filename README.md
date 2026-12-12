@@ -48,7 +48,7 @@ engine:
 
 ```js
 Hooks.once("dnd5e-combat.registerContent", register => register("my-module", {
-  "my-identifier": { /* keys documented at the top of module/scripts/core/content.mjs */ }
+  "my-identifier": { /* keys documented at the top of module/scripts/core/content/content.mjs */ }
 }));
 ```
 
@@ -62,7 +62,7 @@ registered; `unregister(source)` removes the table and its sources.
 For tools that build rules without code, `api.content.recipes` describes the common building blocks (bonus damage,
 advantage, condition on a hit or a failed save, push/pull, repeated save, lasting zone, aura, reaction, teleport,
 summon…) as typed form fields, and `api.content.recipes.build(recipes, { identifier })` turns them into an entry
-(`module/scripts/core/recipes.mjs`). [DAS · Homebrew](https://github.com/Darshyne/darsh-homebrew) uses it.
+(`module/scripts/core/content/recipes.mjs`). [DAS · Homebrew](https://github.com/Darshyne/darsh-homebrew) uses it.
 
 ## Automation levels
 
@@ -121,6 +121,20 @@ first, so a restore can be undone too). The macros of the "GM tools" compendium 
 | [`darsh-animations`](https://github.com/Darshyne/darsh-animations) | Boss Loot (BLFX) animations for abilities it does not recognise |
 | [`darsh-homebrew`](https://github.com/Darshyne/darsh-homebrew) | Step-by-step creator of automated items, no code |
 
+## Reporting a bug
+
+DAS · Core has a built-in bug report. Right after the problem, before reloading: *Game Settings* tab → **DAS Settings** →
+*General* → **DAS bug report** → *Open the report* (or right-click a token → **Bug report…**). It gathers your Foundry,
+dnd5e and DAS versions, your active modules, the errors DAS recorded (on the active GM, the players' too) and the engine's
+latest actions. Player names become roles and the world name is hidden; nothing leaves your computer until you click.
+
+Then [open a bug report](https://github.com/Darshyne/dnd5e-combat/issues/new?template=bug-report.yml): say what happens, what you
+expected and how to make it happen again, and paste the report (**Copy** in its window). The window's **Open on GitHub**
+button also opens a new issue with the report already in it. Never paste text from a book: this tracker is public.
+
+Questions are welcome on [Discord](https://discord.gg/PDSq8dYdTP); a bug reported there is copied here, so GitHub stays the
+one list to follow.
+
 ## Installation
 
 In Foundry (or on The Forge), *Install Module* → paste the manifest URL:
@@ -139,7 +153,7 @@ Status: under active development, used at the author's table.
 
 ## Translations
 
-The module ships English, French, Brazilian Portuguese (pt-BR translation by Henrique, [@henriquebot](https://github.com/henriquebot)) and Italian. To add a language, copy `module/lang/en.json` to `module/lang/<code>.json`,
+The module ships English, French, Brazilian Portuguese (pt-BR translation by Henrique, [@henriquebot](https://github.com/henriquebot)), Italian, and Simplified Chinese (cn). To add a language, copy `module/lang/en.json` to `module/lang/<code>.json`,
 translate the values (keep the `{placeholders}`), and add an entry to `languages` in `module/module.json`; missing keys
 fall back to English. `tests/das-i18n.test.mjs` checks that every key used in the code exists, and that a translation has no
 extra key, empty value or different `{placeholder}`.

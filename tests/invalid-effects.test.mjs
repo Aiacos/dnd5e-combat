@@ -3,7 +3,7 @@
  * listed by the diagnostic, and the core kept logging the error. The condition that now lists it.
  */
 import { describe, it, expect } from "vitest";
-import { invalidEffectIds, hasInvalidEffects } from "../module/scripts/core/invalid-effects.mjs";
+import { invalidEffectIds, hasInvalidEffects } from "../module/scripts/core/diagnostic/invalid-effects.mjs";
 
 const effects = (...ids) => ({ invalidDocumentIds: new Set(ids) });
 

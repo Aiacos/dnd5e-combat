@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, METAMAGIC_KINDS } from "../module/scripts/core/content.mjs";
+import { validateEntry, METAMAGIC_KINDS } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("§32 Sorcerer: schema and content", () => {

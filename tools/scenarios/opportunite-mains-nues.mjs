@@ -1,10 +1,10 @@
 /**
- * §428: the unarmed Opportunity Attack. 2024 rules: "a melee attack with a weapon or an Unarmed Strike" —
- * a character holding only a bow therefore keeps theirs. The Unarmed Strike that the engine places on characters is created
- * unequipped (adapter/basics.mjs): it counts anyway (`meleeAttacksOf`, adapter/reactions.mjs).
- *  1. All the Rogue's weapons stowed, except their bow: the Zombie leaving their reach is threatened by them.
- *  2. The Rogue's Reaction window offers the Unarmed Strike; "do not react": the Reaction remains.
- * The Rogue's equipment and the Zombie's place are restored.
+ * §428: the unarmed Opportunity Attack. 2024 rules: "one melee attack with a weapon or an Unarmed Strike" —
+ * so a character with only a bow in hand keeps theirs. The Unarmed Strike the engine sets on characters is created
+ * unequipped (adapter/turn/basics.mjs): it counts all the same (`meleeAttacksOf`, adapter/engine/reactions.mjs).
+ *  1. All the Roublard's weapons put away, except his bow: the Zombi that leaves his reach is threatened by him.
+ *  2. The Roublard's reaction window offers the Unarmed Strike; "do not react": the Reaction stays.
+ * The Roublard's equipment and the Zombi's place are put back.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 

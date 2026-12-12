@@ -1,12 +1,12 @@
 /**
- * §16.46: Arcane Vigor — after casting, how many Hit Dice to spend (from 1 up to the maximum allowed by the spell slot
- * level and by those remaining). The interface asks; runtime/defenses.mjs heals.
+ * §16.46: Arcane Vigor — after the casting, how many Hit Dice to spend (from 1 to the maximum allowed by the slot
+ * level and by those that are left). The interface asks; runtime/damage/defenses.mjs heals.
  */
 
-import { hitDiceHealOf, hitDiceChoice } from "../adapter/defenses.mjs";
-import { healWithHitDice } from "../runtime/defenses.mjs";
+import { hitDiceHealOf, hitDiceChoice } from "../adapter/damage/defenses.mjs";
+import { healWithHitDice } from "../runtime/damage/defenses.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 async function onPostUse(activity, usageConfig, results) {
   if ( !hitDiceHealOf(activity) || !activity.actor?.isOwner ) return;
@@ -19,7 +19,7 @@ async function onPostUse(activity, usageConfig, results) {
     window: { title: activity.item.name, icon: "fa-solid fa-heart-pulse" },
     content: `<p>${loc("Vigueur.Combien", { die, available, max })}</p>`,
     buttons, rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   const count = Number(answer);
   if ( count > 0 ) await healWithHitDice(activity, die, count);
 }

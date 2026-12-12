@@ -14,7 +14,7 @@ const PANEL = "das-player-waits";
 const PROBE = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const api = game.modules.get("${MODULE_ID}").api;
-  const dialogs = await import("/modules/${MODULE_ID}/scripts/adapter/dialogs.mjs");
+  const dialogs = await import("/modules/${MODULE_ID}/scripts/adapter/table/dialogs.mjs");
   const panel = () => foundry.applications.instances.get("${PANEL}");
   const read = () => {
     const el = panel()?.element;

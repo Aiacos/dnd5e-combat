@@ -17,9 +17,9 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, waitForDice } from "../runtime/shared.mjs";
-import { attackMark } from "../core/attack.mjs";
-import { STEPS } from "../core/action.mjs";
+import { loc, waitForDice, logQuiet, quietOr } from "../runtime/shared.mjs";
+import { attackMark } from "../core/attack/attack.mjs";
+import { STEPS } from "../core/engine/action.mjs";
 import { modifierLines, bonusLines, d20Nodes, fillLine, rowsEnabled } from "./chat.mjs";
 
 export const CHAT_COMPACT_SETTING = "chatCompact";
@@ -112,7 +112,7 @@ const escapeHTML = text => foundry.utils.escapeHTML(String(text ?? ""));
  * annotated like on the Midi-QOL card: the name of what each constant term of an attack is worth, the type under the damage total.
  */
 async function breakdownOf(rolls, message) {
-  const parts = await Promise.all(rolls.map(roll => roll.getTooltip().catch(() => "")));
+  const parts = await Promise.all(rolls.map(roll => roll.getTooltip().catch(quietOr(""))));
   const holder = document.createElement("div");
   const attack = message.type === "attack";
   rolls.forEach((roll, index) => {
@@ -245,7 +245,7 @@ async function midiBlockOf(message, carrier) {
  * (the list that ui/chat.mjs placed lower on the same card is moved up there), then the damage.
  */
 async function fillMidiBlocks(host, messages, carrier) {
-  const blocks = (await Promise.all(messages.map(m => midiBlockOf(m, carrier).catch(() => null)))).filter(Boolean);
+  const blocks = (await Promise.all(messages.map(m => midiBlockOf(m, carrier).catch(logQuiet)))).filter(Boolean);
   const template = document.createElement("template");
   template.innerHTML = blocks.filter(b => b.attack).map(b => b.html).join("");
   const damage = document.createElement("template");
@@ -317,18 +317,22 @@ function renderSummary(carrier, html) {
     if ( line.title ) p.title = line.title;
     div.append(p);
   }
-  const button = document.createElement("button");
-  button.type = "button";
-  button.classList.add("dnd5e-combat-details");
-  const open = unfolded.has(carrier.id);
-  button.textContent = loc(open ? "Compact.Masquer" : "Compact.Details", { n: folded.length });
-  button.addEventListener("click", event => {
-    event.stopPropagation();
-    if ( unfolded.has(carrier.id) ) unfolded.delete(carrier.id); else unfolded.add(carrier.id);
-    for ( const m of foldedIn(carrier) ) setFolded(m, !unfolded.has(carrier.id));
-    ui.chat?.updateMessage?.(carrier);
-  });
-  div.append(button);
+  // In rows (`chatRows`) the dice blocks already hold each roll's formula, dice and total (a click unfolds them): no "Details"
+  // button, which would only bring back the roll cards the blocks stand for.
+  if ( !native ) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.classList.add("dnd5e-combat-details");
+    const open = unfolded.has(carrier.id);
+    button.textContent = loc(open ? "Compact.Masquer" : "Compact.Details", { n: folded.length });
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      if ( unfolded.has(carrier.id) ) unfolded.delete(carrier.id); else unfolded.add(carrier.id);
+      for ( const m of foldedIn(carrier) ) setFolded(m, !unfolded.has(carrier.id));
+      ui.chat?.updateMessage?.(carrier);
+    });
+    div.append(button);
+  }
   // Before the verdict per target (ui/chat.mjs adds it afterwards): the dice, then what they did.
   html.querySelector(".message-content")?.append(div);
 }
@@ -363,7 +367,7 @@ function onRender(message, html) {
   if ( !enabled() ) return;
   if ( message.type === "usage" ) return renderSummary(message, html);
   const carrier = carrierOf(message);
-  if ( carrier && !unfolded.has(carrier.id) ) html.classList.add("dnd5e-combat-folded");
+  if ( carrier && (rowsEnabled() || !unfolded.has(carrier.id)) ) html.classList.add("dnd5e-combat-folded");
 }
 
 function applyCompact() {

@@ -1,7 +1,7 @@
 /** §258: generic endings (`endsWhen`) raised by the CAT / CPR audit — pure decisions, schema, shipped content. */
 import { describe, it, expect } from "vitest";
-import { armorEnds, isReplayUsage, tooFarApart, nobodyAffected, zeroHpEnds } from "../module/scripts/core/endings.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { armorEnds, isReplayUsage, tooFarApart, nobodyAffected, zeroHpEnds } from "../module/scripts/core/effects/endings.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const target = (over={}) => ({ unaffected: null, hit: null, save: null, ...over });

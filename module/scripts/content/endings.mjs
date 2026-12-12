@@ -1,5 +1,6 @@
 /**
- * §258: generic endings (`endsWhen`, core/endings.mjs), by dnd5e identifier — found by the CAT / CPR audit of 2026-10-28.
+ * §258: generic endings (`endsWhen`, core/effects/endings.mjs), by dnd5e identifier — surveyed by the CAT / CPR audit of
+ * 2026-10-28.
  */
 
 const NOBODY = { unaffected: "failedSave" };

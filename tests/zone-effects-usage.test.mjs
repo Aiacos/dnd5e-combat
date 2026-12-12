@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { readUsage } from "../module/scripts/adapter/usage.mjs";
+import { readUsage } from "../module/scripts/adapter/engine/usage.mjs";
 
 // §226: the effects of a `zoneEffects` item are carried by its area (the core's `applyActiveEffect` behavior) — the use never
 // places them on the targets, whatever the activity's type. Synthetic examples, without Foundry: `identifier` of a shipped spell

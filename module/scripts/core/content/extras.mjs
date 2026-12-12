@@ -2,11 +2,12 @@
  * Validation of the other keys of an entry (called by `validateEntry`). Pure functions, no dependency on Foundry.
  */
 
-import { CREATURE_TYPES } from "../eligibility.mjs";
+import { CREATURE_TYPES } from "../engine/eligibility.mjs";
 import { ACTION_END_BY, ACTION_END_ROLLS, ACTION_END_STATUSES, ACTION_END_VERBS, EFFECT_ENDS, METAMAGIC_KINDS, ROLL_BONUS_ON, SIZES, WEAPON_KINDS } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
-import { validatePlan } from "../multiattack.mjs";
-import { validateHpCost } from "../hp-cost.mjs";
+import { validatePlan } from "../monsters/multiattack.mjs";
+import { validateHpCost } from "../health/hp-cost.mjs";
+import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 /**
  * The keys validated outside `validateEntry`: first those of the Rogue (§20: extra parts of Sneak Attack, Cunning Strike),
  * then all those added since (walls, globes, HP tiers, spell recall…).
@@ -14,7 +15,7 @@ import { validateHpCost } from "../hp-cost.mjs";
 export function validateExtras(entry, at, errors) {
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
-  // B01: the declared Multiattack plan, which replaces reading the text (core/multiattack.mjs).
+  // B01: the declared Multiattack plan, which replaces the reading of the text (core/monsters/multiattack.mjs).
   if ( "multiattackPlan" in entry ) errors.push(...validatePlan(entry.multiattackPlan, at));
   // §293: "each creature of your choice within a radius of…" — the list of creatures in range, ticked by the player, becomes
   // the targets of the activity; `upgrade`: another activity (of another item of the caster) that can replace it, offered by
@@ -49,9 +50,11 @@ export function validateExtras(entry, at, errors) {
   // §298: a spell cast in place of attacks of the Attack action (War Magic).
   if ( "spellsInAttack" in entry ) {
     const s = entry.spellsInAttack;
+    // §652: `minLevel` — Improved War Magic takes a level 1 or 2 spell, not a cantrip.
     if ( !isObject(s) || !Number.isInteger(s.maxLevel) || (s.maxLevel < 0) || (("attacks" in s) && !(Number.isInteger(s.attacks) && (s.attacks > 0)))
-      || (("class" in s) && (typeof s.class !== "string")) || !Object.keys(s).every(k => ["maxLevel", "class", "attacks"].includes(k)) ) {
-      errors.push(`${at}spellsInAttack: { maxLevel, class?, attacks? }`);
+      || (("minLevel" in s) && !(Number.isInteger(s.minLevel) && (s.minLevel >= 0) && (s.minLevel <= s.maxLevel)))
+      || (("class" in s) && (typeof s.class !== "string")) || !Object.keys(s).every(k => ["minLevel", "maxLevel", "class", "attacks"].includes(k)) ) {
+      errors.push(`${at}spellsInAttack: { minLevel?, maxLevel, class?, attacks? }`);
     }
   }
   // §296: cap on the creatures of an area; pool of healing or Temporary Hit Points to split.
@@ -163,7 +166,7 @@ export function validateExtras(entry, at, errors) {
       && (!("disengage" in m) || (typeof m.disengage === "boolean")) && Object.keys(m).every(k => ["item", "disengage"].includes(k)));
     if ( !ok ) errors.push(`${at}movesAfter: item identifier, or { item, disengage? }`);
   }
-  for ( const key of ["limitedAction", "noActions", "blink", "oneThingPerTurn"] ) if ( (key in entry) && !isId(entry[key]) ) errors.push(`${at}${key}: effect id (16 characters)`);
+  for ( const key of ["limitedAction", "noActions", "blink", "oneThingPerTurn", "spellSaveDisadvantage", "noDash"] ) if ( (key in entry) && !isId(entry[key]) ) errors.push(`${at}${key}: effect id (16 characters)`);
   if ( "hpTiers" in entry ) {
     const ok = Array.isArray(entry.hpTiers) && entry.hpTiers.length && entry.hpTiers.every(t => isObject(t)
       && (!("atMost" in t) || Number.isFinite(t.atMost)) && (!("damage" in t) || (t.damage === false))
@@ -252,7 +255,8 @@ export function validateExtras(entry, at, errors) {
     const e = entry.effectEnds;
     if ( !isObject(e) || !Object.keys(e).length ) errors.push(`${at}effectEnds: { effect id: ${EFFECT_ENDS.join(" | ")} }`);
     else for ( const [id, when] of Object.entries(e) ) {
-      if ( !isId(id) && !/^status:[a-z]+$/.test(id) ) errors.push(`${at}effectEnds.${id}: effect id (16 characters) or status:<condition>`);
+      // §594: `mark:<name>` — the engine's mark of that name placed by the item (step `mark`).
+      if ( !isId(id) && !STATUS_REFERENCE.test(id) && !/^mark:[a-z0-9-]+$/.test(id) ) errors.push(`${at}effectEnds.${id}: effect id (16 characters), status:<condition> or mark:<name>`);
       if ( !EFFECT_ENDS.includes(when) ) errors.push(`${at}effectEnds.${id}: ${EFFECT_ENDS.join(", ")}`);
     }
   }
@@ -260,7 +264,7 @@ export function validateExtras(entry, at, errors) {
     const e = entry.actionEnds;
     if ( !isObject(e) || !Object.keys(e).length ) errors.push(`${at}actionEnds: { effect id: { by, roll?, verb? } }`);
     else for ( const [id, rule] of Object.entries(e) ) {
-      const ok = (isId(id) || /^status:[a-z]+$/.test(id)) && isObject(rule) && ACTION_END_BY.includes(rule.by)
+      const ok = (isId(id) || STATUS_REFERENCE.test(id)) && isObject(rule) && ACTION_END_BY.includes(rule.by)
         && (!("roll" in rule) || ACTION_END_ROLLS.includes(rule.roll)) && !((rule.by === "other") && (rule.roll === "save"))
         && (!("verb" in rule) || ACTION_END_VERBS.includes(rule.verb))
         && (!("status" in rule) || ((rule.by === "bearer") && ACTION_END_STATUSES.includes(rule.status)))
@@ -288,8 +292,8 @@ export function validateExtras(entry, at, errors) {
       && (entry.smite.blast.radius > 0) && (typeof entry.smite.blast.units === "string") && (typeof entry.smite.blast.ability === "string")
       && Object.keys(entry.smite.blast).every(k => ["activity", "radius", "units", "ability"].includes(k))))
     && Object.keys(entry.smite).every(k => ["damage", "fiends", "save", "effect", "ranged", "any", "burst", "saveAtMostHp", "replaces", "onMiss", "blast"].includes(k))) ) errors.push(`${at}smite: { damage, fiends?, save?, effect?, ranged?, any?, burst?, replaces?, onMiss?: "half", blast?: { activity, radius, units, ability } } (activity ids, effect id)`);
-  // Innate Sorcery, Arcane Apotheosis: while an item effect `whileEffect` is on the caster, `limit` options per
-  // spell instead of one, or a free option on each of their turns (`freePerTurn`) — core/metamagic-rules.mjs.
+  // Sorcery Incarnate, Arcane Apotheosis: while an effect of the item `whileEffect` is on the caster, `limit` options per
+  // spell instead of one, or one option at no cost on each of its turns (`freePerTurn`) — core/characters/metamagic-rules.mjs.
   if ( ("metamagicRules" in entry) && !(isObject(entry.metamagicRules) && (typeof entry.metamagicRules.whileEffect === "string")
     && !!entry.metamagicRules.whileEffect && (("limit" in entry.metamagicRules) || ("freePerTurn" in entry.metamagicRules))
     && (!("limit" in entry.metamagicRules) || (Number.isInteger(entry.metamagicRules.limit) && (entry.metamagicRules.limit >= 2)))
@@ -297,16 +301,16 @@ export function validateExtras(entry, at, errors) {
     && Object.keys(entry.metamagicRules).every(k => ["whileEffect", "limit", "freePerTurn"].includes(k))) ) {
     errors.push(`${at}metamagicRules: { whileEffect: identifier, limit?: integer ≥ 2, freePerTurn?: true }`);
   }
-  // Overchannel: the maximum damage of a spell cast with a spell slot of level `maxLevel` or lower (`class`: only a spell
-  // of this class), and the backlash in d`die` (core/overchannel.mjs).
+  // Overchannel: the maximum damage of a spell cast with a slot of level `maxLevel` at most (`class`: only a spell
+  // of this class), and the backlash in d`die` (core/characters/overchannel.mjs).
   if ( ("overchannel" in entry) && !(isObject(entry.overchannel) && Number.isInteger(entry.overchannel.maxLevel)
     && (entry.overchannel.maxLevel >= 1) && Number.isInteger(entry.overchannel.die) && (entry.overchannel.die >= 2)
     && (!("class" in entry.overchannel) || ((typeof entry.overchannel.class === "string") && !!entry.overchannel.class))
     && Object.keys(entry.overchannel).every(k => ["maxLevel", "die", "class"].includes(k))) ) {
     errors.push(`${at}overchannel: { maxLevel: integer ≥ 1, die: faces, class?: identifier }`);
   }
-  // Divine Intervention: the activity holds back a cast without a spell slot, "in the same action", for the next spell of
-  // level `maxLevel` or lower (`class`: only a spell of this class) — core/free-cast.mjs.
+  // Divine Intervention: the activity records a cast without a slot, "as part of the same action", for the next spell of
+  // level `maxLevel` at most (`class`: only a spell of this class) — core/characters/free-cast.mjs.
   if ( ("freeCast" in entry) && !(isObject(entry.freeCast) && isId(entry.freeCast.activity)
     && Number.isInteger(entry.freeCast.maxLevel) && (entry.freeCast.maxLevel >= 1)
     && (!("class" in entry.freeCast) || ((typeof entry.freeCast.class === "string") && !!entry.freeCast.class))
@@ -326,13 +330,35 @@ export function validateExtras(entry, at, errors) {
   const reroll = entry.rollBonus?.reroll;
   const paid = isId(entry.rollBonus?.activity);
   // `sets`: the d20 takes this value instead of being rerolled (Stroke of Luck), paid for by an activity, without Advantage.
-  const rerollKeys = ["bonus", "during", "advantage", "sets"];
+  const rerollKeys = ["bonus", "during", "advantage", "sets", "natural"];
   const rerollOk = (reroll === undefined) || (isObject(reroll) && Object.keys(reroll).every(k => rerollKeys.includes(k))
     && (!("advantage" in reroll) || ((reroll.advantage === true) && paid))
     && (!("sets" in reroll) || (Number.isInteger(reroll.sets) && (reroll.sets >= 1) && (reroll.sets <= 20) && paid
       && !("advantage" in reroll)))
+    && (!("natural" in reroll) || (Number.isInteger(reroll.natural) && (reroll.natural >= 1) && (reroll.natural <= 20) && paid
+      && !("sets" in reroll)))
     && (!("bonus" in reroll) || ((typeof reroll.bonus === "string") && !!reroll.bonus.trim()))
     && (paid ? !("during" in reroll) : ((typeof reroll.bonus === "string") && (typeof reroll.during === "string") && !!reroll.during)));
+  // Arcana Unleashed lot 5 (F3): `magic` (a save against magic), `withItem` (an attack with this item), `others` (another creature's
+  // roll, within range), `then` (an activity of the item once the roll succeeds).
+  if ( isObject(entry.rollBonus) ) {
+    const rb = entry.rollBonus;
+    if ( ("magic" in rb) && !((rb.magic === true) && Array.isArray(rb.on) && rb.on.includes("save")) ) errors.push(`${at}rollBonus.magic: true, with on: ["save"]`);
+    if ( ("withItem" in rb) && !((rb.withItem === true) && Array.isArray(rb.on) && rb.on.includes("attack")) ) errors.push(`${at}rollBonus.withItem: true, with on: ["attack"]`);
+    if ( ("others" in rb) && !(isObject(rb.others) && (Number(rb.others.range) > 0) && (typeof rb.others.units === "string") && rb.others.units
+      && Object.keys(rb.others).every(k => ["range", "units", "allies"].includes(k)) && (!("allies" in rb.others) || (rb.others.allies === true))
+      && isId(rb.activity)
+      && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack"].includes(k))) ) {
+      errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack only`);
+    }
+    if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
+    // Arcana bench C3: `destroys` — the item is removed once the activity has spent its last use (Lucky Foot).
+    if ( ("destroys" in rb) && !((rb.destroys === true) && isId(rb.activity)) ) errors.push(`${at}rollBonus.destroys: true, with an activity`);
+    // #354: the dice the rule adds when its activity carries no roll — never with what replaces the die (`luck`, `succeed`, `reroll`).
+    if ( ("formula" in rb) && !((typeof rb.formula === "string") && rb.formula.trim() && isId(rb.activity) && !rb.luck && !rb.succeed && !rb.reroll) ) {
+      errors.push(`${at}rollBonus.formula: a roll formula ("2d4"), with an activity, without luck, succeed or reroll`);
+    }
+  }
   const refundOk = !isObject(entry.rollBonus) || !("failRefund" in entry.rollBonus) || ((entry.rollBonus.failRefund === true) && paid && !reroll && !entry.rollBonus.luck);
   if ( ("rollBonus" in entry) && !(isObject(entry.rollBonus) && (paid || (!!reroll && !("activity" in entry.rollBonus)))
     && rerollOk && refundOk && Array.isArray(entry.rollBonus.on)
@@ -341,9 +367,9 @@ export function validateExtras(entry, at, errors) {
     && (!("luck" in entry.rollBonus) || (entry.rollBonus.luck === true))
     && (!("succeed" in entry.rollBonus) || (entry.rollBonus.succeed === true))
     && (!("abilities" in entry.rollBonus) || (Array.isArray(entry.rollBonus.abilities) && entry.rollBonus.abilities.length && entry.rollBonus.abilities.every(a => (typeof a === "string") && a)))
-    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
-  // Use Magic Device: a d`die` on each magic item property that spends charges; at `on` or more, they
-  // are not spent (core/charges.mjs).
+    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys", "formula"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
+  // Use Magic Device: a d`die` on each magic item property that expends charges; on `on` or more, they
+  // are not expended (core/characters/charges.mjs).
   if ( ("savesCharges" in entry) && !(isObject(entry.savesCharges) && Number.isInteger(entry.savesCharges.die)
     && (entry.savesCharges.die >= 2) && Number.isInteger(entry.savesCharges.on) && (entry.savesCharges.on >= 1)
     && (entry.savesCharges.on <= entry.savesCharges.die)
@@ -352,8 +378,9 @@ export function validateExtras(entry, at, errors) {
   }
   if ( ("transpose" in entry) && !(isObject(entry.transpose) && (typeof entry.transpose.summon === "string") && entry.transpose.summon
     && Object.keys(entry.transpose).every(k => k === "summon")) ) errors.push(`${at}transpose: { summon } (identifier of the summoning item)`);
-  // Potent Spellcasting (Improved Blessed Strikes): after a cantrip of `class` that dealt damage, `tempHp` Temporary Hit Points
-  // to the caster or a creature on their side within `range`; `requires`: the chosen option (core/vitality.mjs).
+  // Potent Spellcasting (Improved Blessed Strikes): after a `class` cantrip that dealt damage, `tempHp` Temporary Hit
+  // Points to the caster or to a creature of its side within `range`; `requires`: the chosen option
+  // (core/characters/vitality.mjs).
   if ( "cantripVitality" in entry ) {
     const v = entry.cantripVitality;
     const ok = isObject(v) && (typeof v.class === "string") && !!v.class && (typeof v.tempHp === "string") && !!v.tempHp.trim()
@@ -366,8 +393,8 @@ export function validateExtras(entry, at, errors) {
   }
   if ( ("portent" in entry) && !(isObject(entry.portent) && Number.isInteger(entry.portent.dice) && (entry.portent.dice > 0)
     && Object.keys(entry.portent).every(k => k === "dice")) ) errors.push(`${at}portent: { dice } (positive integer)`);
-  // Superior Hunter's Prey: after damage to a creature bearing an item effect `mark` of the bearer, once per turn,
-  // `formula` of `damageType` to another creature seen within `range` of the first (core/mark-splash.mjs).
+  // Superior Hunter's Prey: after damage to a creature bearing an effect of the bearer's item `mark`, once per turn,
+  // `formula` of `damageType` to another creature seen within `range` of the first (core/characters/mark-splash.mjs).
   if ( "markSplash" in entry ) {
     const m = entry.markSplash;
     const ok = isObject(m) && (typeof m.mark === "string") && !!m.mark && (typeof m.formula === "string") && !!m.formula.trim()
@@ -381,8 +408,8 @@ export function validateExtras(entry, at, errors) {
         + " upgrades?: [{ feature, formula }] }");
     }
   }
-  // Quivering Palm: an item effect that only one creature bears at a time (`single`), and that the `endedBy` activity ends
-  // once resolved (core/held-effect.mjs).
+  // Quivering Palm: an effect of the item that only one creature bears at a time (`single`), and that the activity `endedBy`
+  // ends once resolved (core/characters/held-effect.mjs).
   if ( ("heldEffect" in entry) && !(isObject(entry.heldEffect) && isId(entry.heldEffect.effect)
     && (!("single" in entry.heldEffect) || (entry.heldEffect.single === true))
     && (!("endedBy" in entry.heldEffect) || isId(entry.heldEffect.endedBy))
@@ -393,7 +420,7 @@ export function validateExtras(entry, at, errors) {
   if ( ("hitRider" in entry) && !(Array.isArray(entry.hitRider)
     ? (entry.hitRider.length > 1) && entry.hitRider.every(r => validRider(r) && isId(r.name))
     : validRider(entry.hitRider)) ) {
-    errors.push(`${at}hitRider: { damage?, effect?, status?, sizeAtMost?, slot?: "pact", weapon?, oncePerTurn?: true, save?, item?, pays?, weaponDamage?: true, push?: { distance, units }, unarmed?: true, melee?: true, shield?: true, damageType?, sizeAbove?, formula?, weapons?: [weapon kinds], perTurn?: { count, while } }, or a list of at least two such options, each with name (activity id)`);
+    errors.push(`${at}hitRider: { damage?, effect?, status?, sizeAtMost?, slot?: "pact", weapon?, oncePerTurn?: true | shared key, save?, item?, pays?, weaponDamage?: true, push?: { distance, units }, unarmed?: true, melee?: true, shield?: true, damageType?, sizeAbove?, formula?, weapons?: [weapon kinds], perTurn?: { count, while }, ammunition?: true }, or a list of at least two such options, each with name (activity id)`);
   }
   // §373: after a hit, activities of an item (Grapple, Shove of the Unarmed Strike) offered for free against the target.
   if ( "hitFollowUp" in entry ) {
@@ -432,7 +459,7 @@ export function validateExtras(entry, at, errors) {
 /** A boon on hit (`hitRider`), alone or in a list (§372). */
 function validRider(r) {
   return isObject(r) && Object.keys(r).length
-    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn"].includes(k))
+    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition"].includes(k))
     && ["melee", "shield"].every(k => !(k in r) || (r[k] === true))
     && (!("damageType" in r) || ((typeof r.damageType === "string") && !!r.damageType))
     && (!("sizeAbove" in r) || (Number.isInteger(r.sizeAbove) && (r.sizeAbove >= 0)))
@@ -445,7 +472,9 @@ function validRider(r) {
     && (!("weaponDamage" in r) || (r.weaponDamage === true))
     && (!("slot" in r) || (r.slot === "pact"))
     && (!("weapon" in r) || (typeof r.weapon === "string"))
-    && (!("oncePerTurn" in r) || (r.oncePerTurn === true))
+    // Arcana lot 6: `oncePerTurn` may name a mark shared by several items (Arcane Shot); `ammunition` — an attack that fires it.
+    && (!("oncePerTurn" in r) || (r.oncePerTurn === true) || ((typeof r.oncePerTurn === "string") && !!r.oncePerTurn))
+    && (!("ammunition" in r) || (r.ammunition === true))
     && ["damage", "effect", "save"].every(k => !(k in r) || isId(r[k]))
     && (!("item" in r) || (typeof r.item === "string"))
     && (!("status" in r) || (typeof r.status === "string"))
@@ -456,5 +485,5 @@ function validRider(r) {
     && (!("formula" in r) || ((typeof r.formula === "string") && !!r.formula.trim()))
     && (!("weapons" in r) || (Array.isArray(r.weapons) && r.weapons.length && r.weapons.every(k => WEAPON_KINDS.includes(k))))
     && (!("perTurn" in r) || (isObject(r.perTurn) && Number.isInteger(r.perTurn.count) && (r.perTurn.count > 1) && (typeof r.perTurn.while === "string")
-      && !!r.perTurn.while && Object.keys(r.perTurn).every(k => ["count", "while"].includes(k)) && (r.oncePerTurn === true)));
+      && !!r.perTurn.while && Object.keys(r.perTurn).every(k => ["count", "while"].includes(k)) && !!r.oncePerTurn));
 }

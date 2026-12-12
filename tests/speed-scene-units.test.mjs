@@ -1,7 +1,7 @@
 /** Speed is read in the unit of the token's scene, not in that of the scene this client is viewing. */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
-const { movementOf } = await import("../module/scripts/adapter/turn.mjs");
+const { movementOf } = await import("../module/scripts/adapter/turn/turn.mjs");
 
 const factors = { ft: 1, m: 3.28084 };
 

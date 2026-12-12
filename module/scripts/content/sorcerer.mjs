@@ -6,7 +6,7 @@
  * Revelation, Innate Sorcery (+1 to the DC: the effect), Sorcerous Restoration, the point costs of the Metamagic options.
  */
 
-/** A Metamagic option: its activity retains the kind for the next spell (runtime/metamagic.mjs). */
+/** A Metamagic option: its activity records the kind for the next spell (runtime/characters/metamagic.mjs). */
 const meta = (activity, kind) => ({ metamagic: { activity, kind } });
 
 /** Elemental Affinity: "a chosen type" — the one of the Resistance that the feature gave. */
@@ -59,8 +59,8 @@ export const SORCERER = Object.freeze({
   // even if another Metamagic option was used); the item's activity pays the point.
   "seeking-spell": { rollBonus: { activity: "vudKvHh2PbAiDXSE", on: ["attack"], reroll: {}, spellAttack: true } },
   // Extended Spell (Metamagic) — "a spell of at least 1 minute: its duration doubled, 24 hours at most; if it requires
-  // Concentration, Advantage on saving throws to maintain it" (runtime/cantrips.mjs when the effects are applied,
-  // runtime/feats.mjs at the roll).
+  // Concentration, Advantage on the saves to maintain it" (runtime/spells/cantrips.mjs when effects are applied,
+  // runtime/characters/feats.mjs on the roll).
   "extended-spell": meta("WGQHGHweOlSpZDHp", "extended"),
   // Transmuted Spell (SRD 5.2): "when you cast a spell that deals a damage type from the list — acid, cold, fire, lightning,
   // poison, thunder —, you can spend 1 Sorcery Point to change that type to one of the others on the list". The

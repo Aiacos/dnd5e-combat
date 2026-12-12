@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { FLOAT_KINDS, floatStyleDefault, floatThemeFrom, floatThemeExport, floatStyleOf, floatOffset, floatEntrance, hpFloat }
-  from "../module/scripts/core/float-text.mjs";
+  from "../module/scripts/core/table/float-text.mjs";
 
 describe("floating text theme (§400)", () => {
   it("without a theme, each kind keeps the engine's original look", () => {
@@ -63,7 +63,7 @@ describe("floating text theme (§400)", () => {
   });
 });
 
-import { floatOutcome, floatRolled, spinPhase, FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine } from "../module/scripts/core/float-text.mjs";
+import { floatOutcome, floatRolled, spinPhase, FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine } from "../module/scripts/core/table/float-text.mjs";
 
 describe("hexagone de jet et initiative (§400, lot 2)", () => {
   it("the outcome colors the border: success, miss, neutral", () => {
@@ -90,7 +90,7 @@ describe("hexagone de jet et initiative (§400, lot 2)", () => {
   });
 });
 
-import { damageParts, damageKind, DAMAGE_KINDS } from "../module/scripts/core/float-text.mjs";
+import { damageParts, damageKind, DAMAGE_KINDS } from "../module/scripts/core/table/float-text.mjs";
 
 describe("damage by type (§400, batch 3)", () => {
   it("the dnd5e parts grouped by type, healing and Temporary Hit Points set aside, the strongest first", () => {
@@ -109,7 +109,7 @@ describe("damage by type (§400, batch 3)", () => {
   });
 });
 
-import { saveKind } from "../module/scripts/core/float-text.mjs";
+import { saveKind } from "../module/scripts/core/table/float-text.mjs";
 
 describe("sauvegarde de la fiche (§400)", () => {
   it("succeeded, failed, or neutral without a DC", () => {
@@ -143,7 +143,7 @@ describe("tests comme les sauvegardes (§400)", () => {
   });
 });
 
-import { strikeProgress } from "../module/scripts/core/float-text.mjs";
+import { strikeProgress } from "../module/scripts/core/table/float-text.mjs";
 
 describe("lost condition struck through (§400)", () => {
   it("struck through by default for the ending effect only, adjustable in the theme", () => {

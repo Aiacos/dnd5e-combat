@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { skipTarget } from "../module/scripts/core/skip-defeated.mjs";
+import { skipTarget } from "../module/scripts/core/turn/skip-defeated.mjs";
 
 // 2026-11-28 (user's request): the turn passes defeated NPCs.
 describe("skipTarget", () => {
@@ -38,9 +38,9 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({
 }));
 const notices = [];
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, notice: (...args) => notices.push(args) }));
-vi.mock("../module/scripts/runtime/combat-events.mjs", () => ({ isEvent: c => !!c.event }));
+vi.mock("../module/scripts/runtime/turn/combat-events.mjs", () => ({ isEvent: c => !!c.event }));
 
-const { registerSkipDefeated, SKIP_DEFEATED } = await import("../module/scripts/runtime/skip-defeated.mjs");
+const { registerSkipDefeated, SKIP_DEFEATED } = await import("../module/scripts/runtime/turn/skip-defeated.mjs");
 
 describe("on the active GM, at a turn change", () => {
   const settings = new Map();

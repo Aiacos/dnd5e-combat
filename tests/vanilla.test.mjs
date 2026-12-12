@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { isVanilla, concernsVanilla, markPending, clearPending, isPending, resetVanilla, PENDING_MS } from "../module/scripts/adapter/vanilla-state.mjs";
+import { isVanilla, concernsVanilla, markPending, clearPending, isPending, resetVanilla, PENDING_MS } from "../module/scripts/adapter/table/vanilla-state.mjs";
 
 const ID = "dnd5e-combat";
 const flagged = (extra={}) => ({ flags: { [ID]: { vanilla: true } }, ...extra });
@@ -61,5 +61,38 @@ describe("§395: what comes from an action cast without DAS", () => {
     // An effect placed by the correction becomes DAS's business again.
     expect(concernsVanilla([{ system: { origin: { message: "ChatMessage.fix" } } }])).toBe(false);
     expect(concernsVanilla([{ a: 1 }])).toBe(false);
+  });
+});
+
+describe("the world's \"without DAS\" list (pure)", () => {
+  it("keeps valid identifiers, each once, sorted", async () => {
+    const { normalizeList } = await import("../module/scripts/core/content/vanilla-list.mjs");
+    expect(normalizeList(["shield", "fireball", "shield", 3, "", "Not An Id", null])).toEqual(["fireball", "shield"]);
+    expect(normalizeList({ fireball: true })).toEqual([]);
+    expect(normalizeList(undefined)).toEqual([]);
+  });
+
+  it("adds what is not there, refuses what cannot be listed", async () => {
+    const { addToList } = await import("../module/scripts/core/content/vanilla-list.mjs");
+    const result = addToList(["shield"], ["fireball", "shield", "Bad Id", "dnd5e-combat-dash", "fireball"], id => id.startsWith("dnd5e-combat-"));
+    expect(result.list).toEqual(["fireball", "shield"]);
+    expect(result.added).toEqual(["fireball"]);
+    expect(result.refused).toEqual([{ id: "Bad Id", reason: "invalid" }, { id: "dnd5e-combat-dash", reason: "reserved" }]);
+  });
+
+  it("removes what is there", async () => {
+    const { removeFromList } = await import("../module/scripts/core/content/vanilla-list.mjs");
+    expect(removeFromList(["fireball", "shield"], ["shield", "absent"])).toEqual({ list: ["fireball"], removed: ["shield"] });
+  });
+});
+
+describe("the world's \"without DAS\" list: the verdict says it", () => {
+  it("withoutDas is carried, the layers still shown", async () => {
+    const { verdictFrom } = await import("../module/scripts/core/content/verdict.mjs");
+    const layers = [{ layer: "shipped", entry: { triggers: [] } }];
+    expect(verdictFrom({ identifier: { id: "x", from: "item" }, layers }).withoutDas).toBe(false);
+    const listed = verdictFrom({ identifier: { id: "x", from: "item" }, layers, withoutDas: true });
+    expect(listed.withoutDas).toBe(true);
+    expect(listed.status).toBe("rules");
   });
 });

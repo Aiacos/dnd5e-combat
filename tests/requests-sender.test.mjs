@@ -64,7 +64,7 @@ describe("requests between clients: the sender (§472)", () => {
   it("each handler reads its sender, or its exception is justified", () => {
     const missing = registrations.filter(r => !readsSender(r.handler, r.file) && !allowed[r.key])
       .map(r => `${r.file.path} : ${r.key}`);
-    expect(missing, "lire { user } (core/requests.mjs) ou motiver dans das-tests.json → requests.noSender").toEqual([]);
+    expect(missing, "lire { user } (core/engine/requests.mjs) ou motiver dans das-tests.json → requests.noSender").toEqual([]);
   });
 
   it("each exception is still useful", () => {

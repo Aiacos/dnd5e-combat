@@ -1,26 +1,26 @@
 /**
- * Summoned creatures that join combat (SPEC §16.13, key `summon` of core/content.mjs). Attachment to
- * Concentration holds for any summon from a Concentration spell, without declaring anything.
- * Text checked in the PHB 2.2.0 extraction (work/phb-en): the summon takes the caster's Initiative and acts right
- * after it (`after`), or rolls its own Initiative and plays its own turn (`own`).
+ * Summoned creatures that enter combat (SPEC §16.13, `summon` key of core/content/content.mjs). The link to
+ * concentration, for its part, holds for any summon of a concentration spell, without declaring anything.
+ * Text checked in the extraction of the PHB 2.2.0 (work/phb-en): the summon takes the caster's Initiative and acts right
+ * after them (`after`), or rolls its own Initiative and plays its own turn (`own`).
  *
- * Piloted objects (§16.15, B19): they line up right after the caster, their turn is skipped, and the caster commands them
- * during its own. 2024 texts (dnd5e 6 spells24, PHB 2.2.0):
- *  - Spiritual Weapon: "you can immediately make an attack"; "as a Bonus Action on your later turns,
- *    you can move the force 6 m and repeat the attack";
- *  - Flaming Sphere: "as a Bonus Action, you can move the sphere 9 m"; "any creature that ends its
- *    turn within 1.50 m of the sphere makes a Dexterity saving throw" (`pulse`, "Flames" item of the sphere);
+ * Piloted objects (§16.15, B19): they are placed right after the caster, their turn is skipped, and the caster commands them
+ * during their own. 2024 texts (dnd5e 6 spells24, PHB 2.2.0):
+ *  - Spiritual Weapon: "you can immediately make one attack"; "as a Bonus Action on your later
+ *    turns, you can move the force up to 6 m and repeat the attack";
+ *  - Flaming Sphere: "as a Bonus Action, you can move the sphere up to 9 m"; "any creature that ends
+ *    its turn within 1.5 m of the sphere makes a Dexterity saving throw" (`pulse`, "Flames" item of the sphere);
  *  - Bigby's Hand (`bigbys-hand` in the PHB, `arcane-hand` in the SRD): "when you cast the spell and as a Bonus Action
- *    on your later turns, you can move the hand 18 m and then" choose an effect; "the hand doesn't occupy
+ *    on your later turns, you can move the hand up to 18 m and then" choose an effect; "the hand doesn't occupy
  *    its space"; "if it drops to 0 Hit Points, the spell ends".
- *  - Arcane Eye: "as a Bonus Action, you can move the eye 9 m in any direction"; invisible,
+ *  - Arcane Eye: "as a Bonus Action, you can move the eye up to 9 m in any direction"; invisible,
  *    invulnerable;
  *  - Dancing Lights: the Bonus Action moves them up to 18 m, within range; they stay within 6 m of one
  *    another and go out when out of range.
- *  Neither of the two acts: they do not join combat (`none`) and hinder no one.
- *  - Invoke Duplicity (Trickery Domain, PHB 2.2.0): an illusory double of the cleric, without substance, that does not block
- *    its cell; it disappears if the cleric is Incapacitated; the cleric can cast spells from the double's cell; a
- *    Bonus Action moves the double 9 m to a free, visible cell, at most 36 m from the cleric. No Concentration.
+ *  Neither of them acts: they do not enter combat (`none`) and hinder nobody.
+ *  - Invoke Duplicity (Trickery Domain, PHB 2.2.0): an illusory double of the cleric, without substance, which does not block
+ *    its cell; it disappears if the cleric is Incapacitated; the cleric can cast its spells from the double's cell; a
+ *    Bonus Action moves the double up to 9 m to a free, visible cell, at most 36 m from the cleric. No concentration.
  * `endsSpell`: at the user's request (2026-09-25), removing the object ends the spell — for these three only,
  * not for the summonings.
  */

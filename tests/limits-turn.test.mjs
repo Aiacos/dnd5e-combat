@@ -1,17 +1,17 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 /**
- * "Once per turn" (§16.40 `usageLimits.oncePerTurn`, §16.46 `damageShield.oncePerTurn`): the mark placed on the actor or
- * the effect carried only `round-turn`, never cleared. In a later combat, at the same round and the same rank, the activity was
- * judged already used. The key now carries the combat id (`currentTurnKey` of adapter/turn.mjs).
+ * "Once per turn" (§16.40 `usageLimits.oncePerTurn`, §16.46 `damageShield.oncePerTurn`): the mark set on the actor or
+ * the effect carried only `round-turn`, never erased. In a later combat, at the same round and the same rank, the activity was
+ * judged already used. The key now carries the combat's id (`currentTurnKey` of adapter/turn/turn.mjs).
  */
-vi.mock("../module/scripts/adapter/content.mjs", async importOriginal => ({
+vi.mock("../module/scripts/adapter/content/content.mjs", async importOriginal => ({
   ...(await importOriginal()),
   contentOf: item => ({ entry: item?.rule ?? null }),
   identifierOf: item => ({ id: item?.identifier ?? null })
 }));
-const { usageLimitProblems, markUsedThisTurn } = await import("../module/scripts/adapter/limits.mjs");
-const { applyDamageShields } = await import("../module/scripts/adapter/defenses.mjs");
+const { usageLimitProblems, markUsedThisTurn } = await import("../module/scripts/adapter/turn/limits.mjs");
+const { applyDamageShields } = await import("../module/scripts/adapter/damage/defenses.mjs");
 
 /** A document that keeps its flags: getFlag / setFlag. */
 function withFlags(doc) {

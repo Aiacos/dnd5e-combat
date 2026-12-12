@@ -3,8 +3,8 @@
  * extra damage of Hunter's Mark to another creature seen within 9 m of the first.
  */
 import { describe, it, expect } from "vitest";
-import { splashTargets, splashAvailable, splashFormula } from "../module/scripts/core/mark-splash.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { splashTargets, splashAvailable, splashFormula } from "../module/scripts/core/characters/mark-splash.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("splashTargets", () => {

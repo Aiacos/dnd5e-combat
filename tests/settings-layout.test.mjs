@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow } from "../module/scripts/core/settings-layout.mjs";
+import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("layout of the settings window", () => {
   it("each setting is filed only once", () => {
@@ -37,7 +37,7 @@ describe("layout of the settings window", () => {
 });
 
 describe("§291: a single window for the DAS suite", async () => {
-  const { isSuiteTitle, shortTitle, orderModules } = await import("../module/scripts/core/settings-layout.mjs");
+  const { isSuiteTitle, shortTitle, orderModules } = await import("../module/scripts/core/support/settings-layout.mjs");
 
   it("a suite module is recognized by its public title \"DAS · …\"", () => {
     expect(isSuiteTitle("DAS · Combat UI")).toBe(true);
@@ -59,7 +59,7 @@ describe("§291: a single window for the DAS suite", async () => {
 });
 
 describe("§291: a workshop at the end", async () => {
-  const { orderModules, validateWindow } = await import("../module/scripts/core/settings-layout.mjs");
+  const { orderModules, validateWindow } = await import("../module/scripts/core/support/settings-layout.mjs");
 
   it("a module that asks for the end goes after the others, the engine stays first", () => {
     const order = orderModules([{ id: "hb", title: "Homebrew", end: true }, { id: "z", title: "Zeta" }, { id: "core", title: "Core" }, { id: "a", title: "Animations" }], "core");
@@ -75,7 +75,7 @@ describe("§291: a workshop at the end", async () => {
 });
 
 describe("settings grouped by rule (2026-11-06)", async () => {
-  const { SETTINGS_TABS, groupSettings, subState, validateWindow } = await import("../module/scripts/core/settings-layout.mjs");
+  const { SETTINGS_TABS, groupSettings, subState, validateWindow } = await import("../module/scripts/core/support/settings-layout.mjs");
   const fr = JSON.parse((await import("node:fs")).readFileSync(new URL("../module/lang/fr.json", import.meta.url), "utf8"));
 
   it("each group files only settings of its tab, only once, and has its translated title", () => {

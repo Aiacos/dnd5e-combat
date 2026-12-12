@@ -9,8 +9,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
-import { coneOf } from "../adapter/cone.mjs";
-import { isHidden, setHidden, OUT } from "../runtime/stealth.mjs";
+import { coneOf } from "../adapter/vision/cone.mjs";
+import { isHidden, setHidden, OUT } from "../runtime/vision/stealth.mjs";
 
 const FILL = 0xd94040;
 const RANGE_CELLS = 12;   // range drawn when the token has no sight range: twelve cells
@@ -81,7 +81,7 @@ export function registerStealthUI() {
     onDown: () => {
       const tokens = (canvas?.tokens?.controlled ?? []).filter(t => t.document.isOwner);
       if ( !tokens.length ) return false;
-      // §185: the Stealth action (out of combat, no cost) or leaving it; its messages come from runtime/hide.mjs.
+      // §185: the Hide action (out of combat, at no cost) or leaving it; its messages come from runtime/vision/hide.mjs.
       Promise.all(tokens.map(t => setHidden(t.document))).then(results => {
         if ( results.some(r => r.reason === "inCombat") ) ui.notifications.info(loc("Furtif.EnCombat"));
       });

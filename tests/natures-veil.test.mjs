@@ -3,9 +3,9 @@
  * no duration in the data: seen in play, it lasted past the end of the next turn.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { effectEndsNow } from "../module/scripts/core/effect-ends.mjs";
+import { effectEndsNow } from "../module/scripts/core/effects/effect-ends.mjs";
 
 describe("Voile de la nature", () => {
   it("the item's effect ends at the end of the Ranger's next turn", () => {

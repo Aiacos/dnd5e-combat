@@ -2,7 +2,7 @@
  * Issue #47: the card says which d20s rolled — the kept die and the discarded die of an Advantage or a Disadvantage.
  */
 import { describe, it, expect } from "vitest";
-import { keptAndDropped } from "../module/scripts/core/d20.mjs";
+import { keptAndDropped } from "../module/scripts/core/rolls/d20.mjs";
 
 describe("kept and discarded dice of a d20", () => {
   it("normal roll: nothing to say", () => {
@@ -43,9 +43,9 @@ describe("kept and discarded dice of a d20", () => {
  * §435: the keep of a d20 — dnd5e 6 notes `adv` / `dis` (D20Die#applyAdvantage), not `kh` / `kl`. A Disadvantage read as an
  * Advantage made the wrong d20 be kept after a Heroic Inspiration reroll, and Hypervigilance rerolled "2d20" (the sum).
  */
-import { d20Keep } from "../module/scripts/core/d20.mjs";
-import { rerolledD20 } from "../module/scripts/core/heroic.mjs";
-import { initiativeReroll } from "../module/scripts/core/initiative.mjs";
+import { d20Keep } from "../module/scripts/core/rolls/d20.mjs";
+import { rerolledD20 } from "../module/scripts/core/rolls/heroic.mjs";
+import { initiativeReroll } from "../module/scripts/core/turn/initiative.mjs";
 
 describe("garde d'un d20 (§435)", () => {
   it("reads adv / dis from dnd5e 6, kh / kl written by hand", () => {

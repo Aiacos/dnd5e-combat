@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { holds } from "../module/scripts/core/triggers.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 /**
@@ -22,7 +22,7 @@ const actorWith = (classes, items) => {
 };
 
 describe("§431: the class of a feature with the same identifier (potent-spellcasting)", async () => {
-  const { featureClassOf, hasClassFeature } = await import("../module/scripts/adapter/content.mjs");
+  const { featureClassOf, hasClassFeature } = await import("../module/scripts/adapter/content/content.mjs");
 
   it("lit system.classIdentifier (6.1), puis l'item racine de l'avancement (6.0), puis requirements s'il nomme une classe de l'acteur", () => {
     expect(featureClassOf({ system: { classIdentifier: "druid" } })).toBe("druid");
@@ -56,6 +56,7 @@ describe("§431: the class of a feature with the same identifier (potent-spellca
 
 describe("§431: Divine Strike and Primal Strike removed by either form of the option", () => {
   const facts = (features, classFeatures=[]) => ({ "activity.isWeapon": () => true, "source.wildShaped": () => false, "activity.isAttack": () => true,
+    "source.onOwnTurn": want => want === true,
     "source.hasFeature": f => features.includes(f),
     "source.hasClassFeature": ({ id, class: cls }) => classFeatures.some(([i, c]) => [id].flat().includes(i) && (c === cls)) });
 
@@ -91,7 +92,7 @@ describe("§431: Divine Strike and Primal Strike removed by either form of the o
 });
 
 describe("§431 : Calcination des morts-vivants, ancienne et nouvelle forme", async () => {
-  const { upgradeOf } = await import("../module/scripts/adapter/pick-targets.mjs");
+  const { upgradeOf } = await import("../module/scripts/adapter/areas/pick-targets.mjs");
   const TURN = "aOptL5pMaj3WtR8S", SEAR_OLD = "fW3U8L8Ca9a6O9Wx", SEAR_61 = "rprxorXdFoHbRERZ";
   const rule = SHIPPED["channel-divinity-cleric"].pickTargets;
 

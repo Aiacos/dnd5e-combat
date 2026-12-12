@@ -1,10 +1,10 @@
 /**
- * §323, batch K2 of the creature pass: the death that the text of a monster ability promises (`core/monster-text.mjs`,
- * `monsterDeaths`). Spell arena: the Caster (NPC) receives abilities borrowed from the Monster Manual and Ravenloft sheets;
- * the Hero (a character) and the Target (999 HP).
- *  - Rotting Fist (Mummy): a character reduced to 0 HP by the hit dies (Dead, not Unconscious);
- *  - Death Gaze (Sea Hag): at 20 HP or less, a failed saving throw drops to 0 HP — a character Unconscious, not Dead;
- *  - Death Touch (Ankhtepot): at 80 HP or less, Dead without damage; above, the damage alone, not the data's Dead effect.
+ * §323, batch K2 of the creature re-pass: the death that the text of a monster's ability promises
+ * (`core/monsters/monster-text.mjs`, `monsterDeaths`). Arène des sorts: the Lanceur (NPC) gets abilities lent from the Monster
+ * Manual and Ravenloft sheets; the Héros (a character) and the Cible (999 HP).
+ *  - Rotting Fist (Mummy): a character reduced to 0 HP by the blow dies (Dead, not Unconscious);
+ *  - Death Glare (Sea Hag): at 20 HP or less, a failed save drops it to 0 HP — a character Unconscious, not Dead;
+ *  - "Touch of Death" (Ankhtepot): at 80 HP or less, Dead without damage; above, the damage alone, not the data's Dead effect.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 

@@ -1,5 +1,5 @@
 /**
- * §149, §584: the grip of a Versatile weapon, read from the one list of what is held (`handsHeld`, adapter/hands.mjs). « Arène des
+ * §149, §584: the grip of a Versatile weapon, read from the one list of what is held (`handsHeld`, adapter/spells/hands.mjs). « Arène des
  * refus » (`node tools/arene-refus.mjs`), the pregen Wizard and his Quarterstaff (1d6, 1d8 with two hands), Full automation.
  *  1. The staff alone in hand: two hands (1d8).
  * *  2. The staff and a lit torch (lit through api.ui.toggleLight): one hand (1d6) — before 2026-12-01 a torch was not counted.

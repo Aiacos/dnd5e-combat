@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { areaLightRadii, tokenLightChanges, dispelledBy, sensesThrough, devilsSightSees, senseReaches, DEVILS_SIGHT, CORE_JUDGED, WORKS_BLIND, senseless, countsAsSight, LOCATING } from "../module/scripts/core/light.mjs";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { areaLightRadii, tokenLightChanges, dispelledBy, sensesThrough, devilsSightSees, senseReaches, DEVILS_SIGHT, CORE_JUDGED, WORKS_BLIND, senseless, countsAsSight, LOCATING } from "../module/scripts/core/vision/light.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 
 describe("light from areas", () => {
   it("Darkness takes the area's radius, as a negative source", () => {

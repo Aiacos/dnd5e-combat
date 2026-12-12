@@ -1,26 +1,27 @@
 /**
- * §383 (issue #38): the "Choose the form" window of a summon cast without the dnd5e window (action bar, gamepad).
+ * §383 (issue #38): the "Choose the form" window of a summon cast without dnd5e's window (action bar, gamepad).
  * One card per form (image and name of the creature, name of the profile when it has one — Avenger / Defender), plus the size or
- * creature type when the activity offers several. A click on a card summons that form (if there is nothing else to
- * choose); "Summon" takes the ticked card. It opens on the caster's screen (the player on theirs, the GM on theirs),
- * with the "waiting" hourglass above the caster for the table (§381). The interface asks; runtime/summon-handover.mjs casts.
+ * the creature type when the activity offers several. A click on a card summons this form (if there is nothing else to
+ * choose); "Summon" takes the checked card. It opens on the screen of the one who casts (the player on theirs, the GM on theirs),
+ * with the "waiting" hourglass above the caster for the table (§381). The interface asks; runtime/summons/summon-handover.mjs
+ * casts.
  *
- * §385: for "up to N" creatures (content `summon.chooseCount`, Create Undead), also the **number** (1 to N, N depending on the
- * level) and, opened from the sheet, the **level** (the slots that remain) — the permitted forms and N follow the level
- * (ghouls and ghasts at level 8, mummies at 9).
+ * §385: for "up to N" creatures (content `summon.chooseCount`, Create Undead), also the **number** (1 to N, N according to the
+ * level) and, opened from the sheet, the **level** (the slots that are left) — the allowed forms and N follow the level
+ * (ghasts and wights at level 8, mummies at 9).
  */
 
-import { loc, esc } from "../runtime/shared.mjs";
-import { summonChoicesOf, summonCountAt, summonProfilesAt, castLevelsOf, preferredSummonUuid } from "../adapter/summons.mjs";
-import { countChoices } from "../core/summon.mjs";
-import { whileAwaiting } from "../adapter/awaiting.mjs";
+import { loc, esc, logQuiet } from "../runtime/shared.mjs";
+import { summonChoicesOf, summonCountAt, summonProfilesAt, castLevelsOf, preferredSummonUuid } from "../adapter/summons/summons.mjs";
+import { countChoices } from "../core/summons/summon.mjs";
+import { whileAwaiting } from "../adapter/table/awaiting.mjs";
 
 /** dnd5e's label for a profile (name, otherwise "CR x or less", otherwise the creature's name; "2 × " in front of a number). */
 function profileLabel(activity, profile, rollData) {
   const dialog = globalThis.dnd5e?.applications?.activity?.SummonUsageDialog;
   try {
     if ( dialog?.prototype?.getProfileLabel ) return dialog.prototype.getProfileLabel.call({ activity }, profile, rollData);
-  } catch(err) { /* repli ci-dessous */ }
+  } catch(err) { logQuiet(err); /* repli ci-dessous */ }
   return profile.name || fromUuidSync(profile.uuid, { strict: false })?.name || "—";
 }
 
@@ -153,7 +154,7 @@ export async function askSummonForm(activity, current={}, { chooseCount=false, c
       wire();
     },
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   const answer = await whileAwaiting(activity.actor ?? null, "choice", ask);
   return (answer && (typeof answer === "object")) ? answer : null;
 }
@@ -200,7 +201,7 @@ export async function askProfile(activity, usageConfig={}) {
       });
     },
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   const id = await whileAwaiting(activity.actor ?? null, "choice", ask);
   if ( !id || (typeof id !== "string") ) return null;
   return enchant ? { enchantmentProfile: id } : { transform: { ...(usageConfig.transform ?? {}), profile: id } };

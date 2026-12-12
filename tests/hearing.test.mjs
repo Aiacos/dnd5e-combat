@@ -1,6 +1,6 @@
 /** §62: hearing — you know where a creature you cannot see is, unless it is Hidden. */
 import { describe, it, expect } from "vitest";
-import { hears, locationUnknown, hearingRange, beyondHearing } from "../module/scripts/core/hearing.mjs";
+import { hears, locationUnknown, hearingRange, beyondHearing } from "../module/scripts/core/vision/hearing.mjs";
 
 describe("hears", () => {
   it("by default, you hear", () => {

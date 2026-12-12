@@ -1,14 +1,15 @@
 /**
- * §439: the update message. Opened for the active GM the first time a world is opened after an engine version change
- * (world setting `welcomeSeen`: the last version seen, ui/welcome.mjs), and afterwards from the welcome screen or the settings.
- * Four parts: the news of the versions released since the last one seen, the suite modules to update, the gaps
- * between Foundry, dnd5e and the books and the tested versions (and the risks written for those versions), the recommended
- * checks of the world Diagnostic. The notes are data (content/releases.mjs), the rules are pure
- * (core/release-notes.mjs); here, only the reading of the world and the display. Look: that of the welcome screen (`das-screen`).
+ * §439: the update message. Opened for the active GM at the first opening of a world after a change of version of the
+ * engine (world setting `welcomeSeen`: the last version seen, ui/welcome.mjs), and afterwards from the welcome screen or the
+ * settings. Four parts: what is new in the versions released since the last one seen, the modules of the suite to update, the gaps
+ * of Foundry, dnd5e and the books with the tested versions (and the risks written for these versions), the recommended checks of
+ * the World diagnostic. The notes are data (content/releases.mjs), the rules are pure
+ * (core/support/release-notes.mjs); here, only the reading of the world and the display. Look: that of the welcome screen
+ * (`das-screen`).
  */
 import { MODULE_ID } from "../constants.mjs";
 import { RELEASES } from "../content/releases.mjs";
-import { compareVersions, hasNews, releaseReport } from "../core/release-notes.mjs";
+import { compareVersions, hasNews, imageUrl, noteSections, releaseReport } from "../core/support/release-notes.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { LOGO } from "../runtime/diagnostic/backup.mjs";
 import { openDiagnostic } from "./diagnostic.mjs";
@@ -66,6 +67,7 @@ export const ReleaseNotesApp = () => ReleaseNotesClass ??= class ReleaseNotesApp
     for ( const button of el.querySelectorAll("[data-check]") ) {
       button.addEventListener("click", () => openDiagnostic({ check: button.dataset.check || null }));
     }
+    for ( const img of el.querySelectorAll(".das-news__feature img") ) img.addEventListener("error", () => img.remove());
     el.querySelector("[data-action=close]")?.addEventListener("click", () => this.close());
   }
 
@@ -86,11 +88,36 @@ function hero(report) {
   </header>`;
 }
 
+const refs = list => (list.length ? ` (${list.join(", ")})` : "");
+
+/** A one-line list (fixes, changes, or the single list of a note written before the template), with its title. */
+function lines(titleKey, entries) {
+  if ( !entries.length ) return "";
+  const title = titleKey ? `<h4>${esc(loc(titleKey))}</h4>` : "";
+  return `${title}<ul>${entries.map(e => `<li>${esc(loc(`Nouveautes.Point.${e.id}`) + refs(e.refs))}</li>`).join("")}</ul>`;
+}
+
+/** New features: a title, a short paragraph, the screenshot (read from the GitHub tag; hidden when it does not load). */
+function features(version, entries) {
+  if ( !entries.length ) return "";
+  return `<h4>${esc(loc("Nouveautes.Section.fonctions"))}</h4>${entries.map(f => `<section class="das-news__feature">
+      <h5>${esc(loc(`Nouveautes.Fonction.${f.id}.Titre`))}</h5>
+      <p>${esc(loc(`Nouveautes.Fonction.${f.id}.Texte`) + refs(f.refs))}</p>
+      ${f.image ? `<img src="${esc(imageUrl(version, f.image))}" alt="" loading="lazy">` : ""}
+    </section>`).join("")}`;
+}
+
 function news(report) {
-  const blocks = report.notes.map(n => `<article class="das-news__version">
+  const blocks = report.notes.map(n => {
+    const s = noteSections(n);
+    return `<article class="das-news__version">
       <h3>${esc(n.version)}</h3>
-      <ul>${n.highlights.map(id => `<li>${esc(loc(`Nouveautes.Point.${id}`))}</li>`).join("")}</ul>
-    </article>`).join("");
+      ${features(n.version, s.features)}
+      ${lines("Nouveautes.Section.corrections", s.fixes)}
+      ${lines("Nouveautes.Section.changements", s.changes)}
+      ${lines(null, s.legacy)}
+    </article>`;
+  }).join("");
   return `<h2><i class="fa-solid fa-star"></i> ${esc(loc("Nouveautes.NouveautesTitre"))}</h2>
     ${blocks || `<p class="das-muted">${esc(loc("Nouveautes.SansNote"))}</p>`}`;
 }

@@ -1,8 +1,8 @@
 /**
- * §202: the world diagnostic restores the lost enchantment of a Dungeon Master's Guide item (Ammunition of Impact), on an actor
- * created for the test: the item, without effect, is found by "Items with lost effects"; repaired (backup first), it is replaced
- * by a fresh compendium copy that keeps its name and carries the enchantment — under the translated item name, never under
- * the English name when the item is translated (core/localize.mjs).
+ * §202: the world diagnostic restores the lost enchantment of an item of the Dungeon Master's Guide (Walloping Ammunition), on an
+ * actor created for the test: the item, with no effect, is found by "Items with lost effects"; repaired (backup first), it is
+ * replaced by a fresh copy from the compendium that keeps its name and carries the enchantment — under the translated item's name,
+ * never under the English name when the item is translated (core/diagnostic/localize.mjs).
  * Restores everything: actor, backup entries, and the compendium if it did not exist before.
  */
 const MODULE_ID = "dnd5e-combat";

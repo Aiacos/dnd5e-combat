@@ -1,7 +1,7 @@
 /** §441: survey of Ravenloft's "character" content against the engine — gaps filled by the existing building blocks. */
 import { describe, it, expect } from "vitest";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const AVATAR = "sjAc47PXRIIRKS0u";
@@ -50,8 +50,8 @@ describe("Ravenloft : sous-classes (§441)", () => {
 });
 
 /* §447: Ravenloft batch C12 — building blocks added or widened. */
-import { resistanceRuleCovers } from "../module/scripts/core/feats.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { resistanceRuleCovers } from "../module/scripts/core/characters/feats.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const UMBRAL = "kkoILNOHSzVHTCZX";
 const umbralSource = () => ({

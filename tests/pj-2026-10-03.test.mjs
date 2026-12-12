@@ -1,7 +1,7 @@
 /** §65: Suggestion (damage from the caster or an ally), Holy Water (Fiends and Undead), shield of a worn item, basic action of choice. */
 import { describe, it, expect } from "vitest";
-import { damagedByOriginSide } from "../module/scripts/core/triggers.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { damagedByOriginSide } from "../module/scripts/core/engine/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("damagedByOriginSide: \"if you or your allies deal damage to it\"", () => {

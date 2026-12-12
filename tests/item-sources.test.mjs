@@ -1,6 +1,6 @@
 /** §276: provenance of an item for the diagnostic's repairs — another official module is never replaced by a namesake. */
 import { describe, it, expect } from "vitest";
-import { sourceKind } from "../module/scripts/core/item-sources.mjs";
+import { sourceKind } from "../module/scripts/core/diagnostic/item-sources.mjs";
 
 describe("provenance d'un objet (diagnostic)", () => {
   it("Player's Handbook, Monster Manual, dnd5e: reference", () => {

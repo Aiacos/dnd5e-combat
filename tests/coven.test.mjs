@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sharedValue } from "../module/scripts/core/coven.mjs";
+import { sharedValue } from "../module/scripts/core/monsters/coven.mjs";
 
 describe("§19.5: shared HP of a coven", () => {
   it("carries over the difference, bounded to 0 and to the maximum", () => {

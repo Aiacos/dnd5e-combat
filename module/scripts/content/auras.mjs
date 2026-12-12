@@ -1,7 +1,7 @@
 /**
- * Passive auras shipped with the module (adapter/auras.mjs). An item can correct its own
- * in `flags["dnd5e-combat"].aura`; without `effect`, it is the item's first transferred effect
- * that is copied onto allies.
+ * Passive auras shipped with the module (adapter/areas/auras.mjs). An item can correct its own
+ * in `flags["dnd5e-combat"].aura`; without `effect`, it is the first transferred effect of the item
+ * that is copied onto the allies.
  */
 
 /** "Advantage on attack rolls and saving throws": one source of advantage per ability (dnd5e 6's AdvantageModeField). */
@@ -33,14 +33,14 @@ export const AURAS = Object.freeze({
   // §16.47: Pass without Trace (PHB 2024) — "you and each creature of your choice within 9 m of you": an aura
   // held as long as the spell is (`whileActive`); dnd5e places its +10 only once, on the cast's targets.
   "pass-without-trace": { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft" },
-  // §159 (spell survey, batch 3): spell auras placed once on the cast's targets by the data — held as long as the spell
-  // is, they follow the caster (9 m Emanation) and apply to the allies who enter.
-  "crusaders-mantle": { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "A0Ygu7lYccaS4Q1K" },
-  "aura-of-life": { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "GV4hKah5zwQ3Bisx" },
-  "aura-of-purity": { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "oKsHTNzigUbEVvxo" },
-  "circle-of-power": { whileActive: true, includeSelf: true, affects: "ally", radius: 30, units: "ft", effect: "WuYsg2mftQltuDIK" },
-  // §18.12: Monster Manual bonus auras whose effect is missing, empty or wrong — the changes are declared here.
-  // Aura of Authority (Hobgoblin Captain and Warlord): the hobgoblin itself and its allies within 3 m — no effect in the MM.
+  // §159 (spell survey, lot 3): spell auras placed once on the targets of the cast by the data — held as long as the spell
+  // is, they follow the caster (9 m Emanation) and hold for the allies that enter it.
+  // §601: the Player's Handbook 3.0.0 versions of Crusader's Mantle, Aura of Life, Aura of Purity and Circle of Power carry no
+  // effect of their own (dnd5e's `applyActiveEffect` behavior holds the aura, adapter/areas/auras.mjs `systemAura`): their entries
+  // here, which only named the 2.2.0 effects, were removed.
+  // §18.12: Monster Manual bonus auras, whose effect is absent, empty or wrong — the changes are declared here.
+  // Aura of Authority (Hobgoblin Captain and Hobgoblin Warlord): the hobgoblin itself and its allies within 3 m — no effect in
+  // the MM.
   "aura-of-authority": { includeSelf: true, affects: "ally", changes: ADVANTAGE_ATTACKS_AND_SAVES },
   // Marshal Undead (Death Knights): the Undead it designates, except itself, within 18 m — "Adv: Attacks & Saves"
   // effect with no change at all in the MM.

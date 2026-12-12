@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { typingIn } from "../module/scripts/core/typing.mjs";
+import { typingIn } from "../module/scripts/core/support/typing.mjs";
 
 describe("typingIn — is the target of a key an input field", () => {
   it("the chat editor (editable content), a text area, a list, a text field: yes", () => {

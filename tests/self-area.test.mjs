@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { selfAreaShape, aimedAreaShape, aimFrom, cubeBeside } from "../module/scripts/core/self-area.mjs";
+import { selfAreaShape, aimedAreaShape, aimFrom, cubeBeside } from "../module/scripts/core/areas/self-area.mjs";
 
 describe("\"on self\" area placed automatically (§47)", () => {
   it("Emanation with a Self range: attached to the caster (\"Whirling Blades\", Spirit Guardians)", () => {

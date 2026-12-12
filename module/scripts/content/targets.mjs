@@ -1,10 +1,10 @@
 /**
- * Who an action can affect (SPEC §16.8, key `targets` of core/content.mjs), by dnd5e identifier. The dnd5e activity
- * data only say "creature": the type required by the rule text is declared here.
+ * Who an action can affect (SPEC §16.8, `targets` key of core/content/content.mjs), by dnd5e identifier. dnd5e's activity
+ * data only says "creature": the type required by the text of the rule is declared here.
  *   types         the creature types allowed: a target of another type is not affected (neither save nor
- *                 effect), and legality says so before use
- *   unaffectedIf  a condition (facts from adapter/facts.mjs, the target as `target`) that leaves it out of reach
- * Immunities to conditions are not declared: they are read from the sheet (`traits.ci`).
+ *                 effect), and legality says so before the use
+ *   unaffectedIf  a condition (facts of adapter/engine/facts.mjs, the target as `target`) that leaves it out of reach
+ * Condition immunities, for their part, are not declared: they are read on the sheet (`traits.ci`).
  *
  * Texts checked in packs/_source/spells24 of dnd5e 6.0.3.
  */
@@ -29,11 +29,12 @@ export const TARGETS = Object.freeze({
   "flask-of-holy-water": { types: ["fiend", "undead"] },
   "animal-friendship": { types: ["beast"] },
   // Sleep 2024: "creatures that don't sleep, such as elves, or that have Immunity to the Exhaustion condition
-  // automatically succeed on saving throws against this spell". Immunity is read; "doesn't sleep" (elves) is not.
-  // §302: elves (Trance, Eternal Elf) are read through their trait.
-  // §447: Ravenloft — "magic can't put you to sleep" (Grave-Marked, Deathless of the Reborn).
+  // automatically succeed on saves against this spell". The Immunity is read; "doesn't sleep" (elves) is not.
+  // §302: the elves (Trance, "Eternal Elf") are read through their trait.
+  // §447: Ravenloft — "magic can't put you to sleep" ("Marked by the Grave", "Imperishable" of the Reborn).
+  // Arcana lot 9: Potion of Tirelessness — « magic can't put you to sleep » for 24 hours (its effect, the potion drunk and gone).
   "sleep": { unaffectedIf: { any: [{ "target.immuneTo": "exhaustion" }, { "target.hasFeature": "trance" },
-    { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }] } },
+    { "target.hasFeature": "grave-touched" }, { "target.hasFeature": "everlasting" }, { "target.hasEffect": "potion-of-tirelessness" }] } },
   // §302: Hypnotic Pattern — "each creature in the Cube that sees the pattern": a Blinded creature is not affected.
   "hypnotic-pattern": { unaffectedIf: { "target.hasStatus": "blinded" } },
   // §16.47: Spare the Dying — "a creature at 0 Hit Points that isn't dead".

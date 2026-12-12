@@ -1,7 +1,7 @@
-/** §474: DDB Importer's Arcane Ward absorbed a second time — its automations turned off (adapter/interop.mjs), on a fake world. */
+/** §474: DDB Importer's Arcane Ward absorbed a second time — its automations cut (adapter/support/interop.mjs), on a fake world. */
 import { describe, it, expect, afterEach } from "vitest";
 
-const { foreignEnhancers, disarmForeignEnhancers } = await import("../module/scripts/adapter/interop.mjs");
+const { foreignEnhancers, disarmForeignEnhancers } = await import("../module/scripts/adapter/support/interop.mjs");
 
 const KEYS = ["allow-arcane-ward-enhancer", "allow-warding-bond-enhancer"];
 

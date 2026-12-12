@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave } from "../module/scripts/core/death.mjs";
+import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave } from "../module/scripts/core/health/death.mjs";
 
 describe("who makes death saving throws", () => {
   it("PCs and important NPCs, not the other NPCs", () => {
@@ -61,7 +61,7 @@ describe("after a death saving throw", () => {
   });
 });
 
-import { downedStatus, isDead } from "../module/scripts/core/death.mjs";
+import { downedStatus, isDead } from "../module/scripts/core/health/death.mjs";
 
 describe("§17.1: the mandatory condition at 0 HP", () => {
   it("ordinary NPC at 0 HP: Dead; PC: Unconscious; three failures: Dead", () => {
@@ -81,7 +81,7 @@ describe("§17.1: the mandatory condition at 0 HP", () => {
   });
 });
 
-import { canStabilize } from "../module/scripts/core/death.mjs";
+import { canStabilize } from "../module/scripts/core/health/death.mjs";
 
 describe("§50 : stabiliser (trousse de soins)", () => {
   it("at 0 HP, neither dead nor already stable", () => {

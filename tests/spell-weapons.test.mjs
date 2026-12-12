@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { favoriteIdOf, favoritePlan, favoriteRemoval } from "../module/scripts/core/spell-weapons.mjs";
+import { favoriteIdOf, favoritePlan, favoriteRemoval } from "../module/scripts/core/spells/spell-weapons.mjs";
 
 describe("§554: spell weapons in the sheet's favorites", () => {
   const id = favoriteIdOf("itemAAAAAAAAAAAA", "dnd5eactivity000");

@@ -1,6 +1,6 @@
 /** §364: GM alert — the content key `gmAlert`. */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import fs from "node:fs";
 

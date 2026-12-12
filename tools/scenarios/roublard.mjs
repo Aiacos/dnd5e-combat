@@ -1,20 +1,21 @@
 /**
- * The Rogue from the 2024 Player's Handbook (SPEC §20), world `dnd-6`. The Rogue (halfling, level 1) goes to level 5 for the
- * scenario (Sneak Attack 3d6) and receives, lent from the Player's Handbook compendium, Cunning Strike, Cunning Action,
- * Steady Aim, Evasion, Elusive and Assassinate. The Bandit receives 300 HP to survive the hits.
- *  - no Advantage or ally within 1.50 m of the Bandit: no Sneak Attack;
- *  - the Fighter next to the Bandit: Sneak Attack; the Cunning Strike question opens, Trip checked: 2d6
+ * The Rogue of the Player's Handbook 2024 (SPEC §20), world `dnd-6`. The Roublard (Halfling, level 1) goes to level 5 for the
+ * length of the scenario (Sneak Attack 3d6) and gets, lent from the Player's Handbook compendium, Cunning Strike, Cunning Action,
+ * Steady Aim, Evasion, Elusive and Assassinate. The Bandit gets 300 HP to survive the blows.
+ *  - no Advantage and no ally within 1.50 m of the Bandit: no Sneak Attack;
+ *  - the Guerrier next to the Bandit: Sneak Attack; the Cunning Strike question opens, Trip ticked: 2d6
  *    rolled instead of 3d6, then the Bandit's Dexterity saving throw — Prone ⇔ failed;
- *  - the Rogue Prone (Disadvantage), the Fighter next to him: no Sneak Attack;
- *  - in combat, two hits in the same turn: Sneak Attack only once;
+ *  - the Roublard Prone (Disadvantage), the Guerrier next to it: no Sneak Attack;
+ *  - in combat, two hits in the same turn: Sneak Attack once only;
  *  - Withdraw: half the Speed more in the budget, and Disengage;
  *  - Cunning Action: Disengage and Dash as a Bonus Action;
- *  - Steady Aim: Speed to 0, then the shortbow fires with Advantage (Sneak Attack without an ally), the mark falls;
- *  - Evasion: the Sorcerer's Burning Hands on the Rogue — 0 on a success, half on a failure;
- *  - Elusive: the Restrained Rogue is not attacked with Advantage (he is without the feature);
- *  - Assassinate: in the first round, the Bandit who has not played is attacked with Advantage, and Sneak Attack adds the
+ *  - Steady Aim: Speed at 0, then the shortbow shoots with Advantage (Sneak Attack without an ally), the trace drops;
+ *  - Steady Aim unused (#351): the trace drops at the end of the Roublard's turn, with no Advantage on the next turn;
+ *  - Evasion: the Ensorceleur's Burning Hands on the Roublard — 0 on a success, half on a failure;
+ *  - Elusive: the Roublard Restrained is not attacked with Advantage (it is without the feature);
+ *  - Assassinate: in the first round, the Bandit that has not taken a turn is attacked with Advantage, and Sneak Attack adds the
  *    Rogue level (5).
- * Puts back positions, HP, conditions, level; removes the lent items.
+ * Restores positions, HP, conditions, level; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "dnd-players-handbook.classes";
@@ -303,6 +304,26 @@ export default {
       if ( a.hit ) ctx.expect(a.sneak?.dice === 3, `touché : Attaque sournoise sans allié (${a.sneak?.dice ?? "aucune"})`);
       const left = (await ctx.effects(rogue)).some(e => /Visée|Steady/i.test(e.name ?? ""));
       ctx.expect(!left, "la trace tombe au jet d'attaque");
+      await endFight();
+    });
+
+    // #351: Steady Aim unused this turn — "until the end of the current turn", so the trace falls at the end of the Rogue's turn and
+    // gives nothing to the first attack of the next one.
+    await part("Visée appliquée inutilisée : tombe à la fin du tour (#351)", async () => {
+      await tough();
+      await place(bandit, r0.x - 3 * grid, by);
+      if ( !ctx.expect(await fight([[rogue, 20], [bandit, 10]]), "combat : au tour du Roublard") ) return;
+      await ctx.use({ tokenId: rogue.id, itemId: steady, activityId: "VGVYnecMRcu0f5Sq" });
+      await pause(2500);
+      const trace = (await ctx.effects(rogue)).some(e => /Visée|Steady/i.test(e.name ?? ""));
+      ctx.expect(trace, "la trace de Visée appliquée est sur le Roublard");
+      await ctx.nextTurn();
+      await pause(2500);
+      ctx.expect((await current()) === bandit.id, "au tour du Bandit");
+      const left = (await ctx.effects(rogue)).some(e => /Visée|Steady/i.test(e.name ?? ""));
+      ctx.expect(!left, "la trace tombe à la fin du tour du Roublard, sans attaque");
+      const why = await ctx.engine("attackReasons", { attackerId: rogue.id, targetId: bandit.id, itemId: shortbow });
+      ctx.expect(!why.advantage.some(r => /Visée|Steady/i.test(String(r))), `plus d'Avantage de Visée appliquée (raisons : [${why.advantage}])`);
       await endFight();
     });
 

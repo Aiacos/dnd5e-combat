@@ -1,14 +1,14 @@
 /**
- * §494 (B14) — several concentrations at once, lost together. Test arena, Wizard (linked token). A test feature is lent to the
- * Wizard; its rule `concentration: { limit: 3, loseAll: true }` is placed in the world overlay (`overrideContent`, never as an
- * item flag), BEFORE the item, so that the engine places the limit effect on arrival (runtime/speed-grants.mjs).
- *  1. The prepared limit goes to 3; three Concentration spells held together (Hold Person, Faerie Fire, Tasha's Hideous
+ * §494 (B14) — several concentrations at once, lost together. Arène de test, Magicien (linked token). A test feature is lent to
+ * him; its rule `concentration: { limit: 3, loseAll: true }` is set in the world overlay (`overrideContent`, never as an
+ * item flag), BEFORE the item, so that the engine sets the limit effect when it arrives (runtime/movement/speed-grants.mjs).
+ *  1. The prepared limit goes to 3; three concentration spells held together (Hold Person, Faerie Fire, Tasha's Hideous
  *     Laughter: `concentrate`, without casting); removing one (the spell ends) leaves the other two.
- *  2. 1 damage (DC 10), replayed until both outcomes have been seen (16 tries at most): on a success, all three stay; on a failure,
- *     all three end together (never one or two), and the engine log announces "all 3 concentrations lost".
- *  3. Incapacitated: all three end without a roll.
+ *  2. 1 damage (DC 10), replayed until both outcomes have been seen (16 tries at most): succeeded, the three stay; failed, the
+ *     three drop together (never one or two), and the engine's log announces "all 3 concentrations lost".
+ *  3. Incapacitated: the three drop without a roll.
  *  4. Feature removed: the limit goes back to 1.
- * Concentration and conditions left over from a previous scenario removed first; HP, spells, feature, overlay, conditions restored.
+ * Concentration and conditions left from an earlier scenario removed first; HP, spells, feature, overlay, conditions put back.
  */
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e.spells24.Item.";

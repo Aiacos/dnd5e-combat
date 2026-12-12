@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Sunlight Weakness (Shadow, SRD 5.2): Disadvantage on D20 Tests in sunlight", () => {
   const entry = CONTENT["sunlight-weakness"];

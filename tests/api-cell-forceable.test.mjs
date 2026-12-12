@@ -6,10 +6,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
 // The legality check and the movable areas are replaced: only the link between the setting and `forceable` is tested here.
-vi.mock("../module/scripts/runtime/turn.mjs", async importOriginal => ({
+vi.mock("../module/scripts/runtime/turn/turn.mjs", async importOriginal => ({
   ...(await importOriginal()), useIssues: () => ({ lines: ["Hors de portée"], request: { cost: "action" } })
 }));
-vi.mock("../module/scripts/runtime/zones.mjs", async importOriginal => ({ ...(await importOriginal()), movableZoneOf: () => null }));
+vi.mock("../module/scripts/runtime/areas/zones.mjs", async importOriginal => ({ ...(await importOriginal()), movableZoneOf: () => null }));
 
 let cell;
 let mode = "level";

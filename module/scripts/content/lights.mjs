@@ -1,15 +1,15 @@
 /**
- * Light and darkness of spells (SPEC §16.31, `light` key of core/content.mjs). Texts of PHB 2.2.0 (FR) and of dnd5e 6:
- *  - Darkness: "magical Darkness spreads […] a 4.50 m Sphere"; "Darkvision can't see through it, and nonmagical light can't
- *    illuminate it" — utility activity with a 15 ft Sphere, nothing else;
- *  - Daylight: "a Sphere of Bright Light with an 18 m radius, and Dim Light for 18 m more"; "if any part of the
+ * Light and darkness of spells (SPEC §16.31, `light` key of core/content/content.mjs). Texts of the PHB 2.2.0 (FR) and of dnd5e 6:
+ *  - Darkness: "magical Darkness spreads […] 4.5 m Sphere"; "Darkvision can't see through
+ *    it, and nonmagical light can't illuminate it" — utility activity with a 15 ft sphere, nothing else;
+ *  - Daylight: "Sphere of Bright Light with an 18 m radius, and Dim Light for 18 m more"; "if any of the
  *    area overlaps Darkness created by a spell of level 3 or lower, that spell is dispelled";
- *  - Starry Wisp: the target glows with Dim Light for 3 m ("Illuminated" effect, no change);
- *  - Faerie Fire: "affected objects and creatures shed Dim Light in a 3 m radius" ("Haloed" effect);
- *  - Light: the touched object "sheds Bright Light for 6 m and Dim Light for 6 m more";
- *    "the spell ends if you cast it again" — summoning activity of an object "Light" (TP, light 20/40 on the token);
- *  - Continual Flame: same setup, no end on recast.
- * `carried` (§16.35): "You touch an object" — when cast, the object is placed on the ground or held by the caster, as chosen.
+ *  - Starry Wisp: the target sheds Dim Light within 3 m ("Illuminé" effect, without changes);
+ *  - Faerie Fire: "the affected objects and creatures shed Dim Light in a 3 m radius" ("Nimbée" effect);
+ *  - Light: the touched object "sheds Bright Light within 6 m and Dim Light for 6 m more"; "the spell ends if you
+ *    cast it again" — summon activity of a "Lumière" object (TP, 20/40 light on the token);
+ *  - Continual Flame: same setup, without the end on recast.
+ * `carried` (§16.35): "You touch one object" — at cast time, the object is put on the ground or held by the caster, as chosen.
  */
 
 /**
@@ -26,7 +26,9 @@ export const LIGHTS = Object.freeze({
   // §158: Hunger of Hadar — "the Sphere is filled with magical Darkness" (whoever is entirely in it sees nothing: vision
   // judges that).
   "hunger-of-hadar": { on: "area", darkness: true },
-  "daylight": { on: "area", bright: 60, dim: 120, units: "ft", dispels: 3 },
+  // Core#289: SRD 5.2 — "sunlight spreads from a point […] The sunlight's area is Bright Light and sheds Dim Light for an additional
+  // 60 feet": only the Bright Light is sunlight.
+  "daylight": { on: "area", bright: 60, dim: 120, units: "ft", dispels: 3, sunlight: "bright" },
   "starry-wisp": { on: "effect", dim: 10, units: "ft" },
   "faerie-fire": { on: "effect", dim: 10, units: "ft" },
   // §157: Branding Smite — "the target sheds Bright Light in a 1.50 m radius".
@@ -42,9 +44,10 @@ export const LIGHTS = Object.freeze({
   "wall-of-fire": { on: "wall", bright: 10, dim: 20, units: "ft", color: "#ff8a2b", animation: { type: "torch", speed: 3, intensity: 3 } },
   // §173: Prismatic Wall — "Bright Light in a 30 m radius and Dim Light for 30 m more".
   "prismatic-wall": { on: "wall", bright: 100, dim: 200, units: "ft" },
-  // §287: Sunbeam — "a brilliant point of radiance shines above you: Bright Light in a 9 m radius and Dim Light for 9 m more.
-  // This light is sunlight" — at the "Initial Cast" (o3kffaumfNGjVvg9), not at the new ray.
-  "sunbeam": { on: "caster", activity: "o3kffaumfNGjVvg9", bright: 30, dim: 60, units: "ft", color: "#fff1c4" },
+  // §287: Sunbeam — "a mote of brilliant radiance shines above you: Bright Light in a 9 m radius and Dim Light
+  // for 9 m more. This light is sunlight" — on the "Initial Cast" (o3kffaumfNGjVvg9), not on the new beam.
+  // Core#289: "This light is sunlight" — all of it, Dim Light included.
+  "sunbeam": { on: "caster", activity: "o3kffaumfNGjVvg9", bright: 30, dim: 60, units: "ft", color: "#fff1c4", sunlight: true },
   "light": { on: "summon", carried: true, single: true },
   "continual-flame": { on: "summon", carried: true }
 });

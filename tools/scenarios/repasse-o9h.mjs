@@ -1,19 +1,23 @@
 /**
- * §363, batch O9h of the item pass: the bricks requested by the user. Test arena (Fighter, Zombie, Cleric).
- * `ONLY=poison,othur` only plays the parts whose name contains one of these words.
+ * §363, batch O9h of the item re-pass: the bricks the user asked for. Arène de test (Guerrier, Zombi, Clerc).
+ * `ONLY=poison,othur` plays only the parts whose name contains one of these words.
  *  - poison: Basic Poison — "Coat Weapon" coats the Greatsword; the next hit adds 1d4 poison, the coating drops.
- *  - othur: Burnt Othur Fumes — failed, the tracked effect is placed; at the start of the Cleric's turn, the saving throw is
- *    replayed.
- *  - pugilistes: Potion of Pugilism — a 10-minute effect; the Unarmed Strike adds 1d6 force.
- *  - résistance: Potion of Resistance given to the Cleric — it is the one who gets the fire Resistance, not the Fighter.
- *  - perle: Pearl of Power — the failed Zombie is enclosed; the Fighter's attack no longer reaches it.
- *  - cor: Horn of Blasting — after the blast, the explosion roll; forced to 100%: damage to the Fighter, horn destroyed.
- *  - parchemin: Scroll of Protection (Undead), read and consumed — 5 minutes; the Zombie does not enter, does not strike inside;
- *    the Fighter goes into contact: the Emanation drops.
- *  - poussière: Dust of Disappearance — the Fighter and the Cleric (at 3 m) Invisible, same duration of 2 to 8 minutes;
- *    not the Zombie.
+ *  - othur: Burnt Othur Fumes — failed, the tracked effect is set; at the start of the Clerc's turn, the save is replayed.
+ *  - pugilistes: Potion of Pugilism — an effect of 10 minutes; the Unarmed Strike adds 1d6 force.
+ *  - résistance: Potion of Resistance given to the Clerc — he is the one who gets the Resistance to fire, not the Guerrier.
+ *  - perle: Bead of Force — the Zombi that failed is enclosed; the Guerrier's attack no longer reaches it.
+ *  - cor: Horn of Blasting — after the blast, the explosion roll; forced to 100 %: damage to the Guerrier, horn destroyed.
+ *  - parchemin: Scroll of Protection (Undead), read and consumed — 5 minutes; the Zombi does not enter, does not strike inside;
+ *    the Guerrier goes into contact: the Emanation drops.
+ *  - poussière: Dust of Disappearance — the Guerrier and the Clerc (within 3 m) Invisible, same duration of 2 to 8 minutes; not the
+ *    Zombi.
  *  - huile: Oil of Slipperiness — Freedom of Movement 8 hours; Grease on the ground 8 hours.
- *  - dynamite: the bundle of one stick does 3d6.
+ *  - dynamite: the bundle of one stick deals 3d6.
+ * Dice (§601): the outcomes this scenario reads are forced through `api.mcp.rigD20` (Core#26) instead of tried until chance gives
+ * them — the attack d20 shows 15 (a hit on the Zombi, never a critical that doubles the 1d4 / 1d6 being read), the saves of the
+ * Clerc and of the Zombi show 2 (a failure by more than one point). A probe on the bench (2026-12-02) gave the order of the dice:
+ * the save is rolled before its damage, an attack may roll two d20 (advantage, disadvantage). `successAtCost` is fixed off: a save
+ * missed by one or two points opened its 20 s window and the scenario read before it closed.
  */
 const MODULE_ID = "dnd5e-combat";
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
@@ -50,6 +54,11 @@ export default {
     const fixes = await ctx.engine("setting", { key: "dataFixes" });
     ctx.restore(() => ctx.engine("setting", { key: "dataFixes", value: fixes.before }));
     await ctx.engine("setting", { key: "dataFixes", value: true });
+    const atCost = await ctx.engine("setting", { key: "successAtCost" });
+    ctx.restore(() => ctx.engine("setting", { key: "successAtCost", value: atCost.before }));
+    await ctx.engine("setting", { key: "successAtCost", value: false });
+    /** The next `count` dice on the GM client show `face` on a d20 (a smaller die shows the same fraction of its faces). */
+    const rig = (face, count) => ctx.engine("rigD20", { face, count });
     /** The compendium's item, recreated brand new (data repairs happen on creation). */
     const fresh = async (token, uuid) => {
       const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: token.id });
@@ -73,6 +82,7 @@ export default {
     const hitWith = async (itemId, target) => {
       for ( let i = 0; i < 15; i++ ) {
         await ctx.setHp(target, target === zombi ? hpZ : hpC);
+        await rig(15, 2);   // a hit, not a critical: two draws in case of advantage or disadvantage
         const used = await ctx.use({ tokenId: fighter.id, itemId, activityType: "attack", consume: false, targetTokenIds: [target.id],
           usageConfig: { [MODULE_ID]: { confirmed: true, autoReact: "none" } } });
         const r = await ctx.settle(used.usageMessageId).catch(() => null);
@@ -115,6 +125,7 @@ export default {
       const fumes = await fresh(fighter, `${DMG}dmgBurntOthurFum`);
       let poisoned = false;
       for ( let i = 0; (i < 10) && !poisoned; i++ ) {
+        await rig(2, 2);   // the Clerc's save, rolled before the damage, fails
         await use(fighter, fumes, "13ZvV9bxzM90FeQO", [cleric.id]);
         poisoned = (await added(cleric)).some(e => /Othur/i.test(e.name ?? ""));
       }
@@ -124,6 +135,7 @@ export default {
       for ( const [t, v] of [[fighter, 20], [cleric, 5]] ) await ctx.call("set-initiative", { combatantId: started.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
       await pause(800);
       const hpBefore = await ctx.hp(cleric);
+      await rig(2, 2);        // the save repeated at the start of his turn fails
       await ctx.nextTurn();   // the Cleric: start of its turn
       await pause(6000);
       const effectNow = (await added(cleric)).find(e => /Othur/i.test(e.name ?? ""));
@@ -175,6 +187,7 @@ export default {
       let trapped = false;
       for ( let i = 0; (i < 10) && !trapped; i++ ) {
         await clean();
+        await rig(2, 2);   // the Zombi's save, rolled before the 5d4, fails
         await use(fighter, bead, "OZHtgfnTZWKOg9JP", [], { area: { shape: "circle", x: centre.x + g / 2, y: centre.y + g / 2, radius: 2 * g } });
         trapped = (await added(zombi)).some(e => /Sphere of Force/i.test(e.name ?? ""));
       }

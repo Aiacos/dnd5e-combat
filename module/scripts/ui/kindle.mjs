@@ -1,19 +1,19 @@
 /**
- * §52: the tinderbox (`kindles`) — "using it to light a Candle, a Lamp, a Lantern or a Torch […] takes a Bonus
- * Action". After the use, the source to light (or to put out): automatically if there is only one, otherwise by choice.
- * The interface asks; runtime/lights.mjs lights it.
+ * §52: the tinderbox (`kindles`) — "using it to light a Candle, Lamp, Lantern, or Torch […] takes a
+ * Bonus Action". After the use, the source to light (or to put out): automatically if there is only one, otherwise by choice.
+ * The interface asks; runtime/vision/lights.mjs lights.
  *
  * §121: the right-click menu of a source in dnd5e's inventory (`dnd5e.getItemContextOptions`,
- * applications/components/inventory.mjs:636) — "Light" / "Extinguish", with the time remaining. The Player's Handbook Torch
- * has only an attack activity: that is how it is lit (or with the tinderbox, or the HUD). No action cost.
+ * applications/components/inventory.mjs:636) — "Light" / "Put out", with the time left. The Torch of the Player's Handbook
+ * has only an attack activity: this is how (or with the tinderbox, or the HUD) it is lit. At no action cost.
  */
 
-import { contentOf } from "../adapter/content.mjs";
-import { carriedLightsOf, carriedLightEffect, carriedLightOf, burnLeftOf, hoodedDown } from "../adapter/lights.mjs";
-import { toggleCarriedLight, toggleHood, burnLabel } from "../runtime/lights.mjs";
-import { tokenOf } from "../adapter/facts.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { carriedLightsOf, carriedLightEffect, carriedLightOf, burnLeftOf, hoodedDown } from "../adapter/vision/lights.mjs";
+import { toggleCarriedLight, toggleHood, burnLabel } from "../runtime/vision/lights.mjs";
+import { tokenOf } from "../adapter/engine/facts.mjs";
 import { route } from "../runtime/router.mjs";
-import { log, loc, notice } from "../runtime/shared.mjs";
+import { log, loc, notice, logQuiet } from "../runtime/shared.mjs";
 
 async function onPostUse(activity) {
   const actor = activity?.actor;
@@ -31,7 +31,7 @@ async function onPostUse(activity) {
       content: `<p>${loc("Amadou.Choisir")}</p>`,
       buttons: sources.map((item, i) => ({ action: item.id, label: label(item), default: i === 0 })),
       rejectClose: false
-    }).catch(() => null);
+    }).catch(logQuiet);
     chosen = sources.find(i => i.id === id) ?? null;
   }
   if ( !chosen ) return;

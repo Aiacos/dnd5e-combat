@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { jumpLimits, jumpCost, hasRunningStart } from "../module/scripts/core/jump.mjs";
+import { jumpLimits, jumpCost, hasRunningStart } from "../module/scripts/core/movement/jump.mjs";
 
 describe("saut (§208)", () => {
   it("length: the Strength value with a running start, half without; height: 3 + Strength mod., half without", () => {

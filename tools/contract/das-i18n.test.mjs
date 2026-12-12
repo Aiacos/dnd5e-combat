@@ -1,36 +1,36 @@
 /**
  * DAS test base — TRANSLATIONS. File COPIED as is from the engine repository (`tools/contract/das-i18n.test.mjs`):
- * do not modify it here. In the engine, `node tools/contract/sync.mjs` copies it again into all modules; what is specific
+ * do not modify it here. In the engine, `node tools/contract/sync.mjs` copies it into all modules; what is specific
  * to a module goes in `tests/das-tests.json`, section `"i18n"` (without it, the survey of the code's keys is skipped).
  *
  * The suite's rule: `en` is Foundry's fallback language, `fr` has all its keys; another language (`pt-BR`, translated
  * by a contributor) may lag behind, but never has an extra key, an empty value or other `{variables}`.
  * Checks:
- *   1. each file of `module/lang/` is valid JSON and listed in `module.json` (`languages`), `en` and `fr` included;
- *   2. each value is a non-empty text;
- *   3. `fr` has all the keys of `en`; no language has a key absent from `en`, nor other `{variables}` than `en`;
- *   4. no key is the prefix of another ("A.B" and "A.B.C": Foundry stores keys as a tree, one overwrites the other);
- *   5. each key written literally in the code exists in `en` (so in `fr`), and each start of a built key
+ *   1. every file in `module/lang/` is valid JSON and listed in `module.json` (`languages`), `en` and `fr` included;
+ *   2. every value is a non-empty text;
+ *   3. `fr` has all the keys of `en`; no language has a key missing from `en`, nor other `{variables}` than `en`;
+ *   4. no key is the prefix of another ("A.B" and "A.B.C": Foundry stores keys in a tree, one overwrites the other);
+ *   5. every key hard-coded in the code exists in `en` (hence in `fr`), and every start of a built key
  *      (`` `DLO.Tables.${…}` ``) starts at least one key of `en`;
  *   6. the code's `LOCALIZATION_PREFIXES`, the compendium labels and the document types declared by
  *      `module.json` (`TYPES.RegionBehavior.<id>.<type>`) have their translations.
  *
  * Setting, `tests/das-tests.json`:
  *   "i18n": {
- *     "namespaces": ["DLO"],                       // first segments of the module's keys: "DLO.Window.Title" is a key
+ *     "namespaces": ["DLO"],                       // first segments of the module's keys: "DLO.Window.Title" is one
  *     "sources": ["module/scripts", "tools/macros"],   // folders read (.mjs, .js, .hbs); default: module/scripts
  *     "minKeys": 100,                              // safeguard: the survey must find at least this many keys
- *     "constants": { "NS": "DLO" },                // `${NS}` in a template equals "DLO"
+ *     "constants": { "NS": "DLO" },                // `${NS}` in a template is "DLO"
  *     "calls": [{ "fn": "loc", "prefix": "DLO." }],    // loc("Window.Title") asks for DLO.Window.Title
  *     "groups": "DLO",                             // "Window.Title" (first segment = a group of DLO.*) counts as a key
  *     "fileHelpers": [{ "define": "const L = key => [^\\n]*`(?:DLO\\.)?([\\w.]+)\\.\\$\\{key\\}`",
  *                       "call": "L", "prefix": "DLO." }],
  *                                                  // helper local to a file: L("X") asks for <captured prefix>.X
  *     "patterns": [{ "pattern": "\\btoggle\\(\"(\\w+)\"", "keys": ["DLO.Settings.$1.Name", "DLO.Settings.$1.Hint"] }],
- *     "keys": ["DLO.Niveau.off"],                  // keys asked for in another way, to check too
+ *     "keys": ["DLO.Niveau.off"],                  // keys requested otherwise, to check as well
  *     "lists": [{ "prefix": "DLO.Erreur", "file": "core/x.mjs", "export": "CODES" }, { "prefix": "DLO.Mode", "values": ["a"] }],
- *     "allow": { "DLO.Vieux.Nom": "raison" },      // key or start of a key quoted by the code, absent from en: named exception
- *     "langAllow": { "pt-BR:DLO.X": "raison" }     // exception on the language files (key of the failure message)
+ *     "allow": { "DLO.Vieux.Nom": "reason" },      // key or start of key cited by the code, absent from en: named exception
+ *     "langAllow": { "pt-BR:DLO.X": "reason" }     // exception on the language files (key of the failure message)
  *   }
  */
 import { describe, it, expect, vi } from "vitest";
@@ -58,7 +58,7 @@ const filesUnder = (dir, exts) => existsSync(dir) ? readdirSync(dir).sort().flat
   return statSync(full).isDirectory() ? filesUnder(full, exts) : (exts.some(e => name.endsWith(e)) ? [full] : []);
 }) : [];
 
-/** The leaves of a language file as dotted keys, whether it is nested or flat. */
+/** The leaves of a language file as dotted keys, whether nested or flat. */
 function flatten(object, prefix = "", out = {}) {
   for ( const [key, value] of Object.entries(object) ) {
     const path = prefix ? `${prefix}.${key}` : key;
@@ -146,12 +146,12 @@ describe("fichiers de langue", () => {
   });
 });
 
-// ——— Survey of the keys asked for by the code ———
+// ——— Survey of the keys requested by the code ———
 
 /**
  * The code without comments (replaced by spaces: positions and lines stay correct). With `strings: false`, the
- * content of strings is blanked too (the quotation marks stay; the text of a `${…}` of a template stays code).
- * Literal regular expressions are recognized (a `"` or a `//` inside one opens nothing).
+ * content of strings is blanked too (quotes stay; the text of a `${…}` in a template stays code).
+ * Literal regular expressions are recognized (a `"` or a `//` inside does not open anything).
  */
 function clean(src, { strings = true } = {}) {
   let out = "";
@@ -166,7 +166,7 @@ function clean(src, { strings = true } = {}) {
     if ( "(,=:[!&|?{};+-*%<>~^".includes(out[k]) ) return true;
     return /\b(return|typeof|case|in|of|new|delete|void|throw|else|yield|await)$/.test(out.slice(Math.max(0, k - 9), k + 1));
   };
-  const stack = [];   // for each `${` opened in a template: the depth of braces inside it
+  const stack = [];   // for each `${` opened in a template: the brace depth inside
   while ( i < src.length ) {
     const c = src[i];
     const next = src[i + 1];
@@ -247,7 +247,7 @@ function scan() {
     const prefixLists = [...code.matchAll(/LOCALIZATION_PREFIXES\s*=\s*\[([^\]]*)\]/g)];
     for ( const m of prefixLists ) for ( const p of m[1].matchAll(/["'`]([^"'`]*)["'`]/g) ) add(branches, p[1], at(m.index));
     const text = prefixLists.reduce((t, m) => t.slice(0, m.index) + " ".repeat(m[0].length) + t.slice(m.index + m[0].length), code);
-    // A complete key between quotation marks, or the fixed start of a built key (`DLO.X.${…}`, "DLO.X." + y).
+    // A full key between quotes, or the fixed start of a built key (`DLO.X.${…}`, "DLO.X." + y).
     const take = (m, key) => { if ( (m[3] === "${") || key.endsWith(".") ) add(prefixes, key, at(m.index)); else add(keys, key, at(m.index)); };
     if ( nsRe ) for ( const m of text.matchAll(new RegExp(`(["'\`])((?:${nsRe})\\.[\\w.-]*)(\\1|\\$\\{)`, "g")) ) take(m, m[2]);
     if ( groups.size ) for ( const m of text.matchAll(new RegExp(`(["'\`])([A-Za-z0-9_]+\\.[\\w.-]*)(\\1|\\$\\{)`, "g")) ) {

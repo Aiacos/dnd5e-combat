@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   CONCENTRATION_LIMIT_KEY, validateConcentrationRule, concentrationRuleOf, concentrationLimitChanges, replacesConcentration
-} from "../module/scripts/core/concentration.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+} from "../module/scripts/core/spells/concentration.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { mergeEntries } from "../module/scripts/core/content/merge.mjs";
 
 describe("several Concentrations at once (§494, brick B14)", () => {

@@ -1,19 +1,20 @@
 /**
- * §381 (issue #35): the hourglass above the token of the creature being waited for — a Reaction, a choice, a roll open for a
- * player or for the GM —, seen by the whole table except whoever answers. It flips while the window is open, no name or delay.
- * It only says that the table is waiting for this token, never what the window asks. (Tests of
- * 2026-11-06: a pink delay ring, then three waving dots; the user kept the plain hourglass.)
+ * §381 (issue #35): the hourglass above the token of the creature being waited for — a reaction, a choice, a roll open on a
+ * player's client or on the GM's —, seen by the whole table except the one who answers. It turns over as long as the window is
+ * open, with no name or delay. It only says that the table is waiting for this token, never what the window asks. (Trials of
+ * 2026-11-06: a pink ring of the delay, then three rippling dots; the user kept the simple hourglass.)
  *
- * A GM window for a creature with no player: according to `awaitingGm`, a "The GM decides…" banner that does not
- * designate any creature (default), the hourglass on the token, or nothing — the GM always sees the hourglass.
+ * A GM window for a creature without a player: depending on `awaitingGm`, a banner "The GM decides…" without naming a creature
+ * (default), the hourglass on the token, or nothing — the GM always sees the hourglass.
  *
  * Each client draws by itself, in `canvas.interface`, at the token's displayed position, and only if it sees the token
- * (`Token#isVisible`). Nothing is written to a document. State: adapter/awaiting.mjs; display rules: core/awaiting.mjs.
+ * (`Token#isVisible`). Nothing is written to a document. State: adapter/table/awaiting.mjs; display rules:
+ * core/table/awaiting.mjs.
  */
 
-import { awaitingAlive, awaitingPlacement } from "../core/awaiting.mjs";
-import { AWAITING_HOOK, awaitingList } from "../adapter/awaiting.mjs";
-import { AWAITING_SETTINGS_HOOK, awaitingViewer } from "../runtime/awaiting.mjs";
+import { awaitingAlive, awaitingPlacement } from "../core/table/awaiting.mjs";
+import { AWAITING_HOOK, awaitingList } from "../adapter/table/awaiting.mjs";
+import { AWAITING_SETTINGS_HOOK, awaitingViewer } from "../runtime/table/awaiting.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { applyTheme } from "./theme.mjs";

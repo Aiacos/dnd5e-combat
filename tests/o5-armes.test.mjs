@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { freshBudget, checkUse, spendUse } from "../module/scripts/core/turn.mjs";
-import { attackModifiers } from "../module/scripts/core/conditions.mjs";
-import { rangedFeatsFor } from "../module/scripts/core/feats.mjs";
+import { freshBudget, checkUse, spendUse } from "../module/scripts/core/turn/turn.mjs";
+import { attackModifiers } from "../module/scripts/core/effects/conditions.mjs";
+import { rangedFeatsFor } from "../module/scripts/core/characters/feats.mjs";
 
 const crossbow = { cost: "action", weaponAttack: true, loading: true };
 const sword = { cost: "action", weaponAttack: true };
@@ -49,7 +49,7 @@ describe("O5a (§339): Heavy property", () => {
 
 describe("O5b (§340): the item that enchants a weapon", () => {
   it("is recognized by the id of the enchantment effect, and not if it is disabled or of another type", async () => {
-    const { enchantmentSourcesOf } = await import("../module/scripts/adapter/content.mjs");
+    const { enchantmentSourcesOf } = await import("../module/scripts/adapter/content/content.mjs");
     const ench = (id, extra={}) => ({ id, type: "enchantment", disabled: false, ...extra });
     expect(enchantmentSourcesOf({ effects: [ench("ZveR6kPKafjcwQdY")] })).toEqual(["dragon-slayer"]);
     expect(enchantmentSourcesOf({ effects: [ench("ZveR6kPKafjcwQdY", { disabled: true })] })).toEqual([]);
@@ -67,7 +67,7 @@ describe("O5b (§340): the item that enchants a weapon", () => {
 
 describe("O7 (§343): condition \"no armor or shield\"", () => {
   it("holds without armor or shield, fails with either", async () => {
-    const { effectHolds } = await import("../module/scripts/core/feats.mjs");
+    const { effectHolds } = await import("../module/scripts/core/characters/feats.mjs");
     expect(effectHolds({ unarmored: true }, { armor: null, shield: false })).toBe(true);
     expect(effectHolds({ unarmored: true }, { armor: "light", shield: false })).toBe(false);
     expect(effectHolds({ unarmored: true }, { armor: null, shield: true })).toBe(false);

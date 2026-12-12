@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maximizeDice } from "../module/scripts/core/max-dice.mjs";
+import { maximizeDice } from "../module/scripts/core/health/max-dice.mjs";
 
 describe("healing dice at maximum (§233)", () => {
   it("NdF, dF and (expression)dF become their maximum; the rest does not move", () => {

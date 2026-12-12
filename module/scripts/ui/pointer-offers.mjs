@@ -4,17 +4,17 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn.mjs";
-import { stormOf } from "../adapter/storm.mjs";
-import { strike } from "../runtime/storm.mjs";
-import { contentOf, identifierOf } from "../adapter/content.mjs";
-import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/projectiles.mjs";
-import { teleportSelf, selfTeleportOf } from "../runtime/actions.mjs";
-import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/mastery.mjs";
-import { originItemOf } from "../adapter/facts.mjs";
-import { rollerFor } from "../adapter/concentration.mjs";
+import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn/turn.mjs";
+import { stormOf } from "../adapter/spells/storm.mjs";
+import { strike } from "../runtime/spells/storm.mjs";
+import { contentOf, identifierOf } from "../adapter/content/content.mjs";
+import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/projectiles.mjs";
+import { teleportSelf, selfTeleportOf } from "../runtime/engine/actions.mjs";
+import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
+import { originItemOf } from "../adapter/engine/facts.mjs";
+import { rollerFor } from "../adapter/spells/concentration.mjs";
 import { loc, log } from "../runtime/shared.mjs";
-import { lengthIn } from "../adapter/units.mjs";
+import { lengthIn } from "../adapter/movement/units.mjs";
 import { openTargeting, reticle, setting, stormAfterUse } from "./pointer.mjs";
 import { offerChainedPick } from "./pick-targets.mjs";
 
@@ -69,9 +69,9 @@ export function onResolutionSettled(message) {
 }
 
 /**
- * §464: "right after the attack hits or misses, the spirit can teleport up to 9 m" (Yugoloth spirit's mind claws) — once the
- * attack is judged, the teleportation aim opens for its author (Esc: stay). The validation, the forceable refusal and the return
- * for the table are those of any self-teleportation (runtime/teleport.mjs).
+ * §464: "immediately after the attack hits or misses, the spirit can teleport up to 9 m" (Claws of the yugoloth spirit) — once the
+ * attack is judged, the aiming of the teleportation opens for its author (Esc: stay). The validation, the forceable refusal and the
+ * feedback for the table are those of any self-teleportation (runtime/movement/teleport.mjs).
  */
 function offerTeleportAfterAttack(message, resolution) {
   if ( !resolution.plan?.attack || !setting("teleportPlanning") ) return;
@@ -141,9 +141,10 @@ export function onFlurryUsed(message) {
 }
 
 /**
- * §23: True Strike — "you make an attack with the weapon used to cast the spell": as soon as the enchantment (content
- * `oneAttack`) is placed on the weapon, the aim of its attack opens for whoever plays the creature (the connected player, otherwise
- * the active GM), at no cost — the spell paid the action. The enchantment drops after the attack (runtime/cantrips.mjs).
+ * §23: True Strike — "you make one attack with the weapon used in the spell's casting": as soon as the enchantment (content
+ * `oneAttack`) is applied to the weapon, the aiming of its attack opens for the one who plays the creature (the connected player,
+ * otherwise the active GM), at no cost — the spell paid the action. The enchantment ends after the attack
+ * (runtime/spells/cantrips.mjs).
  */
 export function offerEnchantedAttack(effect) {
   const weapon = effect.parent;
@@ -159,9 +160,10 @@ export function offerEnchantedAttack(effect) {
 }
 
 /**
- * §16.27: Chromatic Orb — the attack hit and the damage dice show a double: the aim opens for the author to
- * make the orb bounce (same activity, no slot or action, same damage type, at the casting level). The target is
- * validated at use (runtime/projectiles.mjs): within 9 m of the last one, never aimed. Right click to give up.
+ * §16.27: Chromatic Orb — the attack hit and the damage dice show a double: the aiming opens for the author to
+ * make the orb leap (same activity, without a slot or an action, same damage type, at the casting level). The target is
+ * validated at the use (runtime/spells/projectiles.mjs): within 9 m of the last one, never targeted before. Right-click to give it
+ * up.
  */
 function offerLeap(message, resolution) {
   if ( !resolution.plan?.attack ) return;
@@ -245,13 +247,13 @@ export function onPostUseActivity(activity, usageConfig, results) {
 }
 
 /**
- * §16.34: attack, damage and healing rolls go off without dnd5e's configuration window (per-player setting,
- * on by default) — those that dnd5e chains after the use (activity/attack.mjs:69, heal.mjs:61, damage.mjs:52), from
- * the sheet, the HUD or the card button. Advantage and Disadvantage come from the engine; the attack mode ("throw") is
- * preselected by runtime/turn.mjs.
- * #173 (§556): it also covers the damage the engine rolls itself (adapter/messages.mjs), which offers dnd5e's dialog —
- * except when the world's "Damage and healing" setting asks the author to roll (`dialog: "required"`): the dialog then
- * shows anyway.
+ * §16.34: the attack, damage and healing rolls go without dnd5e's configuration window (per-player setting,
+ * enabled by default) — those dnd5e chains after the use (activity/attack.mjs:69, heal.mjs:61, damage.mjs:52), from
+ * the sheet, the HUD or the card's button. Advantage and Disadvantage come from the engine; the attack mode ("thrown") is
+ * preselected by runtime/turn/turn.mjs.
+ * #173 (§556): it also covers the damage the engine rolls itself (adapter/engine/messages.mjs), which offers dnd5e's dialog —
+ * except when the world's "Damage and healing" setting asks the author to roll (`dialog: "required"`): the dialog then shows
+ * anyway.
  */
 export function onPreRollDamage(config, dialog) {
   if ( config?.[MODULE_ID]?.dialog === "required" ) return;

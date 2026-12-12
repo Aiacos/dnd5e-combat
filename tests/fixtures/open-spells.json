@@ -1,0 +1,1642 @@
+{
+ "attribution": {
+  "srd-2024": "System Reference Document 5.2 by Wizards of the Coast (CC-BY-4.0)",
+  "srd-2014": "System Reference Document 5.1 by Wizards of the Coast (CC-BY-4.0)",
+  "a5e-ag": "Adventurer's Guide by EN Publishing (CC-BY-4.0)",
+  "spells-that-dont-suck": "Spells That Don't Suck by Somanyrobots (CC-BY-4.0)"
+ },
+ "source": "https://api.open5e.com/v2/spells/",
+ "spells": [
+  {
+   "key": "srd-2024_acid-splash",
+   "name": "Acid Splash",
+   "level": 0,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You create an acidic bubble at a point within range, where it explodes in a 5-foot-radius Sphere. Each creature in that Sphere must succeed on a Dexterity saving throw or take 1d6 Acid damage.",
+   "higher_level": "The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+   "saving_throw_ability": "dexterity",
+   "attack_roll": false,
+   "damage_roll": "1d6",
+   "damage_types": [
+    "acid"
+   ],
+   "shape_type": "sphere",
+   "shape_size": 5,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_alarm",
+   "name": "Alarm",
+   "level": 1,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Ranger"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": true,
+   "casting_time": "1minute",
+   "range_text": "30 feet",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a bell and silver wire",
+   "desc": "You set an alarm against intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot Cube. Until the spell ends, an alarm alerts you whenever a creature touches or enters the warded area. When you cast the spell, you can designate creatures that won't set off the alarm. You also choose whether the alarm is audible or mental:\n\n**Audible Alarm.** The alarm produces the sound of a handbell for 10 seconds within 60 feet of the warded area.\n\n**Mental Alarm.** You are alerted by a mental ping if you are within 1 mile of the warded area. This ping awakens you if you're asleep.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": "cube",
+   "shape_size": 20,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_animal-friendship",
+   "name": "Animal Friendship",
+   "level": 1,
+   "school": {
+    "name": "Enchantment",
+    "key": "enchantment"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Ranger"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "24 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a morsel of food",
+   "desc": "Target a Beast that you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. If you or one of your allies deals damage to the target, the spells ends.",
+   "higher_level": "You can target one additional Beast for each spell slot level above 1.",
+   "saving_throw_ability": "wisdom",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_acid-arrow",
+   "name": "Acid Arrow",
+   "level": 2,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "90 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "powdered rhubarb leaf",
+   "desc": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.",
+   "higher_level": "The damage (both initial and later) increases by 1d4 for each spell slot level above 2.",
+   "saving_throw_ability": "",
+   "attack_roll": true,
+   "damage_roll": "4d4",
+   "damage_types": [
+    "acid"
+   ],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_burning-hands",
+   "name": "Burning Hands",
+   "level": 1,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "A thin sheet of flames shoots forth from you. Each creature in a 15-foot Cone makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the Cone that aren't being worn or carried start burning.",
+   "higher_level": "The damage increases by 1d6 for each spell slot level above 1.",
+   "saving_throw_ability": "dexterity",
+   "attack_roll": false,
+   "damage_roll": "3d6",
+   "damage_types": [
+    "fire"
+   ],
+   "shape_type": "cone",
+   "shape_size": 15,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_alter-self",
+   "name": "Alter Self",
+   "level": 2,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one. _Aquatic Adaptation._ You sprout gills and grow webs between your fingers. You can breathe underwater and gain a Swim Speed equal to your Speed. _Change Appearance._ You alter your appearance. You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and other distinguishing characteristics. You can make yourself appear as a member of another species, though none of your statistics change. You can't appear as a creature of a different size, and your basic shape stays the same; if you're bipedal, you can't use this spell to become quadrupedal, for instance. For the duration, you can take a Magic action to change your appearance in this way again. _Natural Weapons._ You grow claws (Slashing), fangs (Piercing), horns (Piercing), or hooves (Bludgeoning). When you use your Unarmed Strike to deal damage with that new growth, it deals 1d6 damage of the type in parentheses instead of dealing the normal damage for your Unarmed Strike, and you use your spellcasting ability modifier for the attack and damage rolls rather than using Strength.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "1d6",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_counterspell",
+   "name": "Counterspell",
+   "level": 3,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Warlock"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "reaction",
+   "range_text": "60 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": false,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn't expended.",
+   "higher_level": "",
+   "saving_throw_ability": "constitution",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_aid",
+   "name": "Aid",
+   "level": 2,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Cleric"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Paladin"
+    },
+    {
+     "name": "Ranger"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a strip of white cloth",
+   "desc": "Choose up to three creatures within range. Each target's Hit Point maximum and current Hit Points increase by 5 for the duration.",
+   "higher_level": "Each target's Hit Points increase by 5 for each spell slot level above 2.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_animal-messenger",
+   "name": "Animal Messenger",
+   "level": 2,
+   "school": {
+    "name": "Enchantment",
+    "key": "enchantment"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Ranger"
+    }
+   ],
+   "ritual": true,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "24 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a morsel of food",
+   "desc": "A Tiny Beast of your choice that you can see within range must succeed on a Charisma saving throw, or it attempts to deliver a message for you (if the target's Challenge Rating isn't 0, it automatically succeeds). You specify a location you have visited and a recipient who matches a general description, such as \"a person dressed in the uniform of the town guard\" or \"a red-haired dwarf wearing a pointed hat.\" You also communicate a message of up to twenty-five words. The Beast travels for the duration toward the specified location, covering about 25 miles per 24 hours or 50 miles if the Beast can fly. When the Beast arrives, it delivers your message to the creature that you described, mimicking your communication. If the Beast doesn't reach its destination before the spell ends, the message is lost, and the Beast returns to where you cast the spell.",
+   "higher_level": "The spell's duration increases by 48 hours for each spell slot level above 2.",
+   "saving_throw_ability": "charisma",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd-2024_animal-shapes",
+   "name": "Animal Shapes",
+   "level": 8,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Druid"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "24 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "Choose any number of willing creatures that you can see within range. Each target shape-shifts into a Large or smaller Beast of your choice that has a Challenge Rating of 4 or lower. You can choose a different form for each target. On later turns, you can take a Magic action to transform the targets again. A target's game statistics are replaced by the chosen Beast's statistics, but the target retains its creature type; Hit Points; Hit Point Dice; alignment; ability to communicate; and Intelligence, Wisdom, and Charisma scores. The target's actions are limited by the Beast form's anatomy, and it can't cast spells. The target's equipment melds into the new form, and the target can't use any of that equipment while in that form. The target gains a number of Temporary Hit Points equal to the Hit Points of the first form into which it shape-shifts. These Temporary Hit Points vanish if any remain when the spell ends. The transformation lasts for the duration or until the target ends it as a Bonus Action.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2024",
+    "name": "System Reference Document 5.2",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_acid-splash",
+   "name": "Acid Splash",
+   "level": 0,
+   "school": {
+    "name": "Conjuration",
+    "key": "conjuration"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You hurl a bubble of acid. Choose one creature within range, or choose two creatures within range that are within 5 feet of each other. A target must succeed on a dexterity saving throw or take 1d6 acid damage.",
+   "higher_level": "This spell's damage increases by 1d6 when you reach 5th level (2d6), 11th level (3d6), and 17th level (4d6).",
+   "saving_throw_ability": "dexterity",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_alarm",
+   "name": "Alarm",
+   "level": 1,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Ranger"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": true,
+   "casting_time": "1minute",
+   "range_text": "30 feet",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "A tiny bell and a piece of fine silver wire.",
+   "desc": "You set an alarm against unwanted intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot cube. Until the spell ends, an alarm alerts you whenever a Tiny or larger creature touches or enters the warded area. \n\nWhen you cast the spell, you can designate creatures that won't set off the alarm. You also choose whether the alarm is mental or audible. A mental alarm alerts you with a ping in your mind if you are within 1 mile of the warded area. This ping awakens you if you are sleeping. An audible alarm produces the sound of a hand bell for 10 seconds within 60 feet.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": "cube",
+   "shape_size": 20,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_animal-friendship",
+   "name": "Animal Friendship",
+   "level": 1,
+   "school": {
+    "name": "Enchantment",
+    "key": "enchantment"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Ranger"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "24 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "A morsel of food.",
+   "desc": "This spell lets you convince a beast that you mean it no harm. Choose a beast that you can see within range. It must see and hear you. If the beast's Intelligence is 4 or higher, the spell fails. Otherwise, the beast must succeed on a Wisdom saving throw or be charmed by you for the spell's duration. If you or one of your companions harms the target, the spells ends.",
+   "higher_level": "When you cast this spell using a spell slot of 2nd level or higher, you can affect one additional beast for each slot level above 1st.",
+   "saving_throw_ability": "intelligence",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_acid-arrow",
+   "name": "Acid Arrow",
+   "level": 2,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "90 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "Powdered rhubarb leaf and an adder's stomach.",
+   "desc": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 acid damage immediately and 2d4 acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage and no damage at the end of its next turn.",
+   "higher_level": "When you cast this spell using a spell slot of 3rd level or higher, the damage (both initial and later) increases by 1d4 for each slot level above 2nd.",
+   "saving_throw_ability": "",
+   "attack_roll": true,
+   "damage_roll": "4d4",
+   "damage_types": [
+    "acid"
+   ],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_antimagic-field",
+   "name": "Antimagic Field",
+   "level": 8,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Cleric"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "A pinch of powdered iron or iron filings.",
+   "desc": "A 10-foot-radius invisible sphere of antimagic surrounds you. This area is divorced from the magical energy that suffuses the multiverse. Within the sphere, spells can't be cast, summoned creatures disappear, and even magic items become mundane. Until the spell ends, the sphere moves with you, centered on you. Spells and other magical effects, except those created by an artifact or a deity, are suppressed in the sphere and can't protrude into it. A slot expended to cast a suppressed spell is consumed. While an effect is suppressed, it doesn't function, but the time it spends suppressed counts against its duration.\n\n**Targeted Effects.** Spells and other magical effects, such as magic missile and charm person, that target a creature or an object in the sphere have no effect on that target.\n\n**Areas of Magic.** The area of another spell or magical effect, such as fireball, can't extend into the sphere. If the sphere overlaps an area of magic, the part of the area that is covered by the sphere is suppressed. For example, the flames created by a wall of fire are suppressed within the sphere, creating a gap in the wall if the overlap is large enough.\n\n**Spells.** Any active spell or other magical effect on a creature or an object in the sphere is suppressed while the creature or object is in it.\n\n**Magic Items.** The properties and powers of magic items are suppressed in the sphere. For example, a +1 longsword in the sphere functions as a nonmagical longsword. A magic weapon's properties and powers are suppressed if it is used against a target in the sphere or wielded by an attacker in the sphere. If a magic weapon or a piece of magic ammunition fully leaves the sphere (for example, if you fire a magic arrow or throw a magic spear at a target outside the sphere), the magic of the item ceases to be suppressed as soon as it exits.\n\n**Magical Travel.** Teleportation and planar travel fail to work in the sphere, whether the sphere is the destination or the departure point for such magical travel. A portal to another location, world, or plane of existence, as well as an opening to an extradimensional space such as that created by the rope trick spell, temporarily closes while in the sphere.\n\n**Creatures and Objects.** A creature or object summoned or created by magic temporarily winks out of existence in the sphere. Such a creature instantly reappears once the space the creature occupied is no longer within the sphere.\n\n**Dispel Magic.** Spells and magical effects such as dispel magic have no effect on the sphere. Likewise, the spheres created by different antimagic field spells don't nullify each other.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": "sphere",
+   "shape_size": 10,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_alter-self",
+   "name": "Alter Self",
+   "level": 2,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You assume a different form. When you cast the spell, choose one of the following options, the effects of which last for the duration of the spell. While the spell lasts, you can end one option as an action to gain the benefits of a different one.\n\n**Aquatic Adaptation.** You adapt your body to an aquatic environment, sprouting gills and growing webbing between your fingers. You can breathe underwater and gain a swimming speed equal to your walking speed.\n\n**Change Appearance.** You transform your appearance. You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and distinguishing characteristics, if any. You can make yourself appear as a member of another race, though none of your statistics change. You also can't appear as a creature of a different size than you, and your basic shape stays the same; if you're bipedal, you can't use this spell to become quadrupedal, for instance. At any time for the duration of the spell, you can use your action to change your appearance in this way again.\n\n**Natural Weapons.** You grow claws, fangs, spines, horns, or a different natural weapon of your choice. Your unarmed strikes deal 1d6 bludgeoning, piercing, or slashing damage, as appropriate to the natural weapon you chose, and you are proficient with your unarmed strikes. Finally, the natural weapon is magic and you have a +1 bonus to the attack and damage rolls you make using it.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_counterspell",
+   "name": "Counterspell",
+   "level": 3,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Warlock"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "reaction",
+   "range_text": "60 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": false,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You attempt to interrupt a creature in the process of casting a spell. If the creature is casting a spell of 3rd level or lower, its spell fails and has no effect. If it is casting a spell of 4th level or higher, make an ability check using your spellcasting ability. The DC equals 10 + the spell's level. On a success, the creature's spell fails and has no effect.",
+   "higher_level": "When you cast this spell using a spell slot of 4th level or higher, the interrupted spell has no effect if its level is less than or equal to the level of the spell slot you used.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_aid",
+   "name": "Aid",
+   "level": 2,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Cleric"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "A tiny strip of white cloth.",
+   "desc": "Your spell bolsters your allies with toughness and resolve. Choose up to three creatures within range. Each target's hit point maximum and current hit points increase by 5 for the duration.",
+   "higher_level": "When you cast this spell using a spell slot of 3rd level or higher, a target's hit points increase by an additional 5 for each slot level above 2nd.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_animal-messenger",
+   "name": "Animal Messenger",
+   "level": 2,
+   "school": {
+    "name": "Enchantment",
+    "key": "enchantment"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Ranger"
+    }
+   ],
+   "ritual": true,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "24 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "A morsel of food.",
+   "desc": "By means of this spell, you use an animal to deliver a message. Choose a Tiny beast you can see within range, such as a squirrel, a blue jay, or a bat. You specify a location, which you must have visited, and a recipient who matches a general description, such as \"a man or woman dressed in the uniform of the town guard\" or \"a red-haired dwarf wearing a pointed hat.\" You also speak a message of up to twenty-five words. The target beast travels for the duration of the spell toward the specified location, covering about 50 miles per 24 hours for a flying messenger, or 25 miles for other animals. \n\nWhen the messenger arrives, it delivers your message to the creature that you described, replicating the sound of your voice. The messenger speaks only to a creature matching the description you gave. If the messenger doesn't reach its destination before the spell ends, the message is lost, and the beast makes its way back to where you cast this spell.",
+   "higher_level": "If you cast this spell using a spell slot of 3nd level or higher, the duration of the spell increases by 48 hours for each slot level above 2nd.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "srd_animal-shapes",
+   "name": "Animal Shapes",
+   "level": 8,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Druid"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "24 hours",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "Your magic turns others into beasts. Choose any number of willing creatures that you can see within range. You transform each target into the form of a Large or smaller beast with a challenge rating of 4 or lower. On subsequent turns, you can use your action to transform affected creatures into new forms. \n\nThe transformation lasts for the duration for each target, or until the target drops to 0 hit points or dies. You can choose a different form for each target. A target's game statistics are replaced by the statistics of the chosen beast, though the target retains its alignment and Intelligence, Wisdom, and Charisma scores. The target assumes the hit points of its new form, and when it reverts to its normal form, it returns to the number of hit points it had before it transformed. If it reverts as a result of dropping to 0 hit points, any excess damage carries over to its normal form. As long as the excess damage doesn't reduce the creature's normal form to 0 hit points, it isn't knocked unconscious. The creature is limited in the actions it can perform by the nature of its new form, and it can't speak or cast spells. \n\nThe target's gear melds into the new form. The target can't activate, wield, or otherwise benefit from any of its equipment.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "srd-2014",
+    "name": "System Reference Document 5.1",
+    "publisher": {
+     "name": "Wizards of the Coast"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_acid-splash",
+   "name": "Acid Splash",
+   "level": 0,
+   "school": {
+    "name": "Conjuration",
+    "key": "conjuration"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "A stinking bubble of acid is conjured out of thin air to fly at the targets, dealing 1d6 acid damage.",
+   "higher_level": "This spell's damage increases by 1d6 when you reach 5th level (2d6), 11th level (3d6), and 17th level (4d6).",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_alarm",
+   "name": "Alarm",
+   "level": 1,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [],
+   "ritual": true,
+   "casting_time": "1minute",
+   "range_text": "60 feet",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "",
+   "desc": "You set an alarm against unwanted intrusion that alerts you whenever a creature of size Tiny or larger touches or enters the warded area. When you cast the spell, choose any number of creatures. These creatures don't set off the alarm.\n\nChoose whether the alarm is silent or audible. The silent alarm is heard in your mind if you are within 1 mile of the warded area and it awakens you if you are sleeping. An audible alarm produces a loud noise of your choosing for 10 seconds within 60 feet.",
+   "higher_level": "You may create an additional alarm for each slot level above 1st. The spell's range increases to 600 feet, but you must be familiar with the locations you ward, and all alarms must be set within the same physical structure. Setting off one alarm does not activate the other alarms.\n\nYou may choose one of the following effects in place of creating an additional alarm. The effects apply to all alarms created during the spell's casting.\n\nIncreased Duration. The spell's duration increases to 24 hours.\n\nImproved Audible Alarm. The audible alarm produces any sound you choose and can be heard up to 300 feet away.\n\nImproved Mental Alarm. The mental alarm alerts you regardless of your location, even if you and the alarm are on different planes of existence.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_accelerando",
+   "name": "Accelerando",
+   "level": 4,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "6 rounds",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "",
+   "desc": "You play a complex and quick up-tempo piece that gradually gets faster and more complex, instilling the targets with its speed. You cannot cast another spell through your spellcasting focus while concentrating on this spell.\n\nUntil the spell ends, targets gain cumulative benefits the longer you maintain concentration on this spell (including the turn you cast it).\n\n* **1 Round:** Double Speed.\n* **2 Rounds:** +2 bonus to AC.\n* **3 Rounds:** Advantage on Dexterity saving throws.\n* **4 Rounds:** An additional action each turn. This action can be used only to take the Attack (one weapon attack only), Dash, Disengage, Hide, or Use an Object action.\n\nWhen the spell ends, a target can't move or take actions until after its next turn as the impact of their frenetic speed catches up to it.",
+   "higher_level": "You may maintain concentration on this spell for an additional 2 rounds for each slot level above 4th.",
+   "saving_throw_ability": "dexterity",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_acid-arrow",
+   "name": "Acid Arrow",
+   "level": 2,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "120 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "",
+   "desc": "A jet of acid streaks towards the target like a hissing, green arrow. Make a ranged spell attack.\n\nOn a hit the target takes 4d4 acid damage and 2d4 ongoing acid damage for 1 round. On a miss the target takes half damage.",
+   "higher_level": "Increase this spell's initial and ongoing damage by 1d4 per slot level above 2nd.",
+   "saving_throw_ability": "",
+   "attack_roll": true,
+   "damage_roll": "4d4",
+   "damage_types": [
+    "acid"
+   ],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_control-water",
+   "name": "Control Water",
+   "level": 4,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "120 feet",
+   "duration": "10 minutes",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "",
+   "desc": "Water inside the area is yours to command. On the round you cast it, and as an action on subsequent turns until the spell ends, you can choose one of the following effects. When you choose a different effect, the current one ends.\n\n* **Flood:** The standing water level rises by up to 20 feet. The flood water spills onto land if the area includes a shore, but when the area is in a large body of water you instead create a 20-foottall wave. The wave travels across the area and crashes down, carrying Huge or smaller vehicles to the other side, each of which has a 25% chance of capsizing. The wave repeats on the start of your next turn while this effect continues.\n* **Part Water:** You create a 20-foot wide trench spanning the area with walls of water to either side. When this effect ends, the trench slowly refills over the course of the next round.\nRedirect Flow: Flowing water in the area moves in a direction you choose, including up. Once the water moves beyond the spell's area, it resumes its regular flow based on the terrain.\n* **Whirlpool:** If the affected body of water is at least 50 feet square and 25 feet deep, a whirlpool forms within the area in a 50-foot wide cone that is 25 feet long. Creatures and objects that are in the area and within 25 feet of the whirlpool make an Athletics check against your spell save DC or are pulled 10 feet toward it. Once within the whirlpool, checks made to swim out of it have disadvantage. When a creature first enters the whirlpool on a turn or starts its turn there, it makes a Strength saving throw or takes 2d8 bludgeoning damage and is pulled into the center of the whirlpool. On a successful save, the creature takes half damage and isn't pulled.",
+   "higher_level": "",
+   "saving_throw_ability": "strength",
+   "attack_roll": false,
+   "damage_roll": "2d8",
+   "damage_types": [
+    "bludgeoning"
+   ],
+   "shape_type": "cone",
+   "shape_size": 50,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_alter-self",
+   "name": "Alter Self",
+   "level": 2,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You use magic to mold yourself into a new form. Choose one of the options below. Until the spell ends, you can use an action to choose a different option.\n\n* **Amphibian:** Your body takes on aquatic adaptations. You can breathe underwater normally and gain a swimming speed equal to your base Speed.\n* **Altered State:** You decide what you look like.  \n    \nNone of your gameplay statistics change but you can alter anything about your body's appearance, including but not limited to: your heritage, 1 foot of height, weight, clothing, tattoos, piercings, facial features, sound of your voice, hair style and length, skin and eye coloration, sex, and any other distinguishing features. You cannot become a creature of a different size category, and your limb structure remains the same; for example if you're bipedal, you can't use this spell to become a quadruped. Until the spell ends, you can use an action to change your appearance.\n* **Red in Tooth and Claw:** You grow magical natural weapons of your choice with a +1 bonus to attack and damage. Your unarmed strikes deal 1d6 bludgeoning, piercing, or slashing damage of a type determined by the natural weapon you chose; for example a tentacle deals bludgeoning, a horn deals piercing, and claws deal slashing.",
+   "higher_level": "When using a spell slot of 5th-level, add the following to the list of forms you can adopt.\n\n* **Greater Natural Weapons:** The damage dealt by your natural weapon increases to 2d6, and you gain a +2 bonus to attack and damage rolls with your natural weapons.\n* **Mask of the Grave:** You adopt the appearance of a skeleton or zombie (your choice). Your type changes to undead, and mindless undead creatures ignore your presence, treating you as one of their own. You don't need to breathe and you become immune to poison.\n* **Wings:** A pair of wings sprouts from your back. The wings can appear bird-like, leathery like a bat or dragon's wings, or like the wings of an insect. You gain a fly speed equal to your base Speed.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_arcane-riposte",
+   "name": "Arcane Riposte",
+   "level": 1,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "reaction",
+   "range_text": "Self",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You respond to an incoming attack with a magically-infused attack of your own. Make a melee spell attack against the creature that attacked you. If you hit, the creature takes 3d6 acid, cold, fire, lightning, poison, or thunder damage.",
+   "higher_level": "The spell deals an extra 1d6 damage for each slot level above 1st. When using a 4th-level spell slot, you may choose to deal psychic, radiant, or necrotic damage. When using a 6th-level spell slot, you may choose to deal force damage.",
+   "saving_throw_ability": "",
+   "attack_roll": true,
+   "damage_roll": "3d6",
+   "damage_types": [
+    "acid",
+    "cold",
+    "fire",
+    "lightning",
+    "poison",
+    "thunder"
+   ],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_aid",
+   "name": "Aid",
+   "level": 2,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Cleric"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 feet",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "",
+   "desc": "You draw upon divine power, imbuing the targets with fortitude. Until the spell ends, each target increases its hit point maximum and current hit points by 5.",
+   "higher_level": "The granted hit points increase by an additional 5 for each slot level above 2nd.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_air-wave",
+   "name": "Air Wave",
+   "level": 1,
+   "school": {
+    "name": "Conjuration",
+    "key": "conjuration"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 feet",
+   "duration": "instantaneous",
+   "concentration": false,
+   "verbal": true,
+   "somatic": false,
+   "material": false,
+   "material_specified": "",
+   "desc": "Your deft weapon swing sends a wave of cutting air to assault a creature within range. Make a melee weapon attack against the target. If you are wielding one weapon in each hand, your attack deals an additional 1d6 damage. Regardless of the weapon you are wielding, your attack deals slashing damage.",
+   "higher_level": "The spell's range increases by 30 feet for each slot level above 1st.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "a5e-ag_altered-strike",
+   "name": "Altered Strike",
+   "level": 0,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self",
+   "duration": "1 round",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "",
+   "desc": "You briefly transform your weapon or fist into another material and strike with it, making a melee weapon attack against a target within your reach.\n\nYou use your spellcasting ability for your attack and damage rolls, and your melee weapon attack counts as if it were made with a different material for the purpose of overcoming resistance and immunity to nonmagical attacks and damage: either bone, bronze, cold iron, steel, stone, or wood.",
+   "higher_level": "When you reach 5th level, you can choose silver or mithral as the material. When you reach 11th level, if you have the Extra Attack feature you make two melee weapon attacks as part of the casting of this spell instead of one. In addition, you can choose adamantine as the material.\n\nWhen you reach 17th level, your attacks with this spell deal an extra 1d6 damage.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "a5e-ag",
+    "name": "Adventurer's Guide",
+    "publisher": {
+     "name": "EN Publishing"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_befriend",
+   "name": "Befriend",
+   "level": 0,
+   "school": {
+    "name": "Enchantment",
+    "key": "enchantment"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Warlock"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "1minute",
+   "range_text": "30 ft",
+   "duration": "10 minutes",
+   "concentration": true,
+   "verbal": false,
+   "somatic": true,
+   "material": true,
+   "material_specified": "1 copper piece, which the spell consumes",
+   "desc": "You ensorcel one creature you can see within range, compelling them to like and trust you. For the duration, you have advantage on Charisma (Persuasion) or Charisma (Deception) checks to interact with the target. Afterward, the target is aware you magically influenced it, and becomes hostile toward you. A violent creature might attack you, while others might spread word of your treachery, summon the authorities, or otherwise attempt to thwart you.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_arcane-shelter",
+   "name": "Arcane Shelter",
+   "level": 3,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": true,
+   "casting_time": "1minute",
+   "range_text": "Self (10-foot dome)",
+   "duration": "8 hours",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a flake of tortoise shell",
+   "desc": "You construct a 10-foot radius dome of arcane energy, centered on yourself. The dome is stationary and disappears if you exit its area. If you cast it in a location without enough space to accommodate it, the spell fails.\n\nTen Medium creatures can fit inside the dome; a Large creature takes as much space as four Medium creatures. You can designate up to ten creatures when you cast the spell who can freely pass in and out of the dome, spending 25 feet of movement to move through the dome. Other creatures cannot pass through.\n\nThe dome is translucent, with only vague shapes visible through it. Projectiles that touch the dome are slowed to a stop, and spells and other magical effects can’t pass through the dome or be cast through it.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_animal-transformation",
+   "name": "Animal Transformation",
+   "level": 4,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 ft",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a lump of clay",
+   "desc": "You gesture at a creature you can see within range, magically molding them into a new form. The spell has no effect on a creature with 0 hit points. An unwilling creature must make a Charisma saving throw or be transformed. At the end of each of its turns, an affected target can repeat the save, ending the spell on a success.\n\nThe transformation lasts for the duration, or until the target drops to 0 hit points. The new form can be any beast whose challenge rating is equal to or less than the target’s challenge rating or level, but no greater than 4. The target’s game statistics are replaced by the statistics of the chosen beast. It retains its alignment, personality, allegiances, and broad plan of action.\n\nThe target assumes the hit points of its new form. When it reverts to its normal form, the creature returns to the number of hit points it had before it transformed. If it reverts as a result of dropping to 0 hit points, any excess damage carries over to its normal form.\n\nThe creature is limited in the actions it can perform by the nature of its new form, and it can’t speak, cast spells, or take any other action that requires hands or speech. Its items meld into the new form, and the creature can’t activate, use, wield, or otherwise benefit from any of it.",
+   "higher_level": "When you cast this spell using a spell slot of 5th level or higher, the new form’s maximum challenge rating increases by 1 for each slot level above 4th.",
+   "saving_throw_ability": "charisma",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_adaptation",
+   "name": "Adaptation",
+   "level": 2,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Touch",
+   "duration": "1 hour",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "You touch a creature, modifying it for a specific environment. The target chooses one of the following options for the duration. It can end one option as an action to gain the benefits of a different one. The spell ends if you cast it again or dismiss it as an action.\n\n -  The creature grows gills and webbing between its digits. It can breathe underwater and gains a swimming speed equal to its walking speed.\n\n -  The creature grows a membrane between its limbs. When the creature falls, it can use its reaction to subtract up to 100 feet from the fall when calculating falling damage and can glide horizontally a number of feet equal to its walking speed.\n\n -  The creature grows a prehensile tail. The tail has a 5-foot reach and can lift a number of pounds equal to five times the creature’s Strength score. It can grasp, lift, drop, hold, push, or pull an object or a creature, open or close a door or a container, grapple someone, or make an unarmed strike.\n\n -  The creature’s appearance changes. For the duration, it can use an action to change its height, weight, facial features, voice, hair length and coloration, and distinguishing characteristics. It cannot change its size or number of limbs.\n\n -  The creature grows a natural weapon. Unarmed strikes with the weapon deal 1d6 bludgeoning, piercing, or slashing damage as appropriate. The natural weapon is magical and has a +1 bonus to its attack and damage rolls.",
+   "higher_level": "When you cast this spell using a spell slot of 4th level or higher, the natural weapon’s bonus increases to +2. When you use a spell slot of 6th level or higher, the natural weapon’s bonus increases to +3. Additionally, the target can select one additional option for every two slot levels above 2nd.",
+   "saving_throw_ability": "",
+   "attack_roll": true,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_brilliance",
+   "name": "Brilliance",
+   "level": 3,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [
+    {
+     "name": "Cleric"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Paladin"
+    },
+    {
+     "name": "Ranger"
+    },
+    {
+     "name": "Sorcerer"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 ft",
+   "duration": "1 hour",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "A 60-foot radius sphere of light spreads out from a point you choose within range. The sphere is bright light and sheds dim light for an additional 60 feet. This light isn’t sunlight.\n\nIf you target a point on an object you are holding or one that isn’t being worn or carried, the light shines from the object and moves with it. Completely covering the affected object with an opaque object, such as a bowl or a helm, blocks the light.\n\nIf any of this spell’s area overlaps with an area of darkness created by a spell of its own level or lower, or an equivalent magical effect, the spell or effect that created the darkness is dispelled.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": "sphere",
+   "shape_size": 60,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_alter-weather",
+   "name": "Alter Weather",
+   "level": 6,
+   "school": {
+    "name": "Transmutation",
+    "key": "transmutation"
+   },
+   "classes": [
+    {
+     "name": "Cleric"
+    },
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "Self (1-mile radius)",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a silver dish and a glass tube filled with quicksilver",
+   "desc": "You seize the air currents above you, taking control of the local weather. You must have clear sight of the sky to cast this spell, and the spell ends early if you end your turn unable to see it.\n\nWhen you cast the spell, you can choose to shift the precipitation, temperature, and wind each by one stage on the charts below. It takes 30 minutes for the conditions to change, after which you can change them again. The charts suggest weather effects, and your GM may determine any additional effects resulting from the change in weather. Your GM may rule that fire or cold resistance, hot or cold weather gear, or other measures partly or completely protect a creature against the effects. After the spell ends, the weather returns to its original state, changing at the same rate. The spell ends if you cast it again or dismiss it as an action.\n\n##### Precipitation\n\nHigher stages include all the effects of lower stages.\n<table>\n<thead><tr>\n<th>Stage</th>\n<th>Condition</th>\n<th>Effects</th>\n</tr></thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>Clear</td>\n<td>—</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Light clouds</td>\n<td>—</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Overcast or ground fog</td>\n<td>The area lacks sunlight, for effects or traits dependent on it.</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Rain, hail, or snow</td>\n<td>Objects and creatures are lightly obscured more than 60 feet away.</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Torrential rain, driving hail, or blizzard</td>\n<td>Objects and creatures are heavily obscured more than 30 feet away, and all terrain is difficult terrain.</td>\n</tr>\n</tbody>\n</table>\n<h5>Temperature</h5>\nStage 1 includes the effects of stage 2, and stage 7 includes the effects of stage 6.\n<table>\n<thead><tr>\n<th>Stage</th>\n<th>Condition</th>\n<th>Effects</th>\n</tr></thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>Unbearable heat</td>\n<td>All creatures must make a DC 10 Constitution saving throw every hour or suffer one level of exhaustion.</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Hot</td>\n<td>All creatures suffer disadvantage on all Constitution saves except against weather effects.</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Warm</td>\n<td>—</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Pleasant</td>\n<td>—</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Cool</td>\n<td>—</td>\n</tr>\n<tr>\n<td>6</td>\n<td>Cold</td>\n<td>All creatures suffer disadvantage on Dexterity checks.</td>\n</tr>\n<tr>\n<td>7</td>\n<td>Bitter cold</td>\n<td>All creatures must make a DC 10 Constitution saving throw every hour or suffer one level of exhaustion.</td>\n</tr>\n</tbody>\n</table>\n<h5>Wind</h5>\nHigher stages include all the effects of lower stages.\n<table>\n<thead><tr>\n<th>Stage</th>\n<th>Condition</th>\n<th>Effects</th>\n</tr></thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>Calm</td>\n<td>—</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Moderate wind</td>\n<td>—</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Strong wind</td>\n<td>Ranged attacks are made at disadvantage.</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Gale</td>\n<td>All creatures have resistance to damage from ranged attacks.</td>\n</tr>\n<tr>\n<td>5</td>\n<td>Hurricane</td>\n<td>Ranged attacks are impossible, and all movement against the wind costs twice as much.</td>\n</tr>\n</tbody>\n</table>\n<em><strong>At Higher Levels.</strong></em> When you cast this spell using a spell slot of 7th level, the duration is 8 hours, and the area increases to a 5-mile radius. When you cast this spell using a spell slot of 8th level, the duration is 24 hours, and the area increases to a 10-mile radius. When you cast this spell using a spell slot of 9th level, the duration is 7 days, and the area increases to a 25-mile radius.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_deflect",
+   "name": "Deflect",
+   "level": 1,
+   "school": {
+    "name": "Abjuration",
+    "key": "abjuration"
+   },
+   "classes": [
+    {
+     "name": "Sorcerer"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "reaction",
+   "range_text": "Self",
+   "duration": "1 round",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": false,
+   "material_specified": "",
+   "desc": "A transparent sphere of arcane force appears, averting incoming attacks. Until the start of your next turn, you have a +5 bonus to AC, to a maximum of 21 AC, including against the triggering attack, and you take no damage from magic missile.",
+   "higher_level": "When you cast this spell using a spell slot of 3rd level or higher, the bonus to AC (and the maximum AC) increases by 1 for every two slot levels above 1st (for example, when cast with a 5th-level spell slot, you have a +7 bonus to AC, to a maximum of 23 AC).",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "d",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_animal-ally",
+   "name": "Animal Ally",
+   "level": 2,
+   "school": {
+    "name": "Enchantment",
+    "key": "enchantment"
+   },
+   "classes": [
+    {
+     "name": "Druid"
+    },
+    {
+     "name": "Ranger"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "30 ft",
+   "duration": "1 hour",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a biscuit baked out of meat and grain",
+   "desc": "You connect your mind to that of a friendly beast within range. You can use your action to use its senses instead of your own until the start of your next turn. While the beast is within 120 feet of you, you and the beast can communicate telepathically, and the beast gains the following benefits:\n\n -  The beast can add your proficiency bonus to all of its ability checks.\n\n -  The beast deals an extra 1d6 damage to a target whenever it hits with an attack\n\n -  The beast has advantage on attack rolls against any creature you have attacked since the start of your last turn.",
+   "higher_level": "When you cast this spell using a spell slot of 4th level or higher, the spell’s duration increases to 8 hours. When you cast this spell using a spell slot of 6th level or higher, the spell’s duration increases to 24 hours.",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_arcane-wall",
+   "name": "Arcane Wall",
+   "level": 5,
+   "school": {
+    "name": "Evocation",
+    "key": "evocation"
+   },
+   "classes": [
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "120 ft",
+   "duration": "10 minutes",
+   "concentration": true,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a pinch of powdered gemstone",
+   "desc": "An invisible wall of force springs into existence at a point you choose within range. The wall appears in any orientation you choose, as a horizontal or vertical barrier or at an angle. It can be free floating or resting on a solid surface. You can form it into a hemispherical dome or a sphere with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. In any form, the wall is 1/4 inch thick. It lasts for the duration. If the wall cuts through a creature’s space when it appears, the creature is pushed to one side of the wall (your choice which side).\n\nNothing can physically pass through the wall. Each panel has AC 15 and 100 hit points. The wall can’t be dispelled by dispel magic, and is immune to psychic and nonmagical bludgeoning, piercing, and slashing damage. A disintegrate spell destroys the wall instantly, however. The wall also extends into the Ethereal Plane, blocking ethereal travel through the wall.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": false,
+   "damage_roll": "",
+   "damage_types": [],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  },
+  {
+   "key": "spells-that-dont-suck_arcanists-sword",
+   "name": "Arcanist's Sword",
+   "level": 7,
+   "school": {
+    "name": "Conjuration",
+    "key": "conjuration"
+   },
+   "classes": [
+    {
+     "name": "Bard"
+    },
+    {
+     "name": "Wizard"
+    }
+   ],
+   "ritual": false,
+   "casting_time": "action",
+   "range_text": "60 ft",
+   "duration": "1 minute",
+   "concentration": false,
+   "verbal": true,
+   "somatic": true,
+   "material": true,
+   "material_specified": "a miniature platinum sword with a grip and pommel of copper and zinc, worth 250 gp",
+   "desc": "You create a glowing sword-shaped plane of force that hovers within range for the duration. When the sword appears and as a bonus action on subsequent turns, you can give the sword one of the following commands.\n\n -  **Attack.** The sword moves up to 20 feet toward a creature and makes a melee spell attack against it. On a hit, the target takes force damage equal to 3d10 + your spellcasting ability modifier.\n\n -  **Guard.** The sword moves up to 20 feet into a creature’s space and grants the creature half cover as it attempts to deflect incoming attacks. The first time a hostile creature comes within 5 feet of the sword, the sword makes a melee spell attack against that creature. On a hit, the target takes force damage equal to 3d10 + your spellcasting ability modifier. The sword cannot attack again until you command it again.\n\n -  **Whirl.** The sword moves up to 20 feet toward a point and then begins to spin in a deadly whirl. A creature that starts in the sword’s space or passes within 5 feet of the sword on its turn must succeed on a Dexterity saving throw or take 3d10 force damage.",
+   "higher_level": "",
+   "saving_throw_ability": "",
+   "attack_roll": true,
+   "damage_roll": "3d10",
+   "damage_types": [
+    "force"
+   ],
+   "shape_type": null,
+   "shape_size": null,
+   "document": {
+    "key": "spells-that-dont-suck",
+    "name": "Spells That Don't Suck",
+    "publisher": {
+     "name": "Somanyrobots"
+    }
+   }
+  }
+ ]
+}

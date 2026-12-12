@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { versatileGrip } from "../module/scripts/core/attack.mjs";
-import { otherHandBusy } from "../module/scripts/core/hands.mjs";
+import { versatileGrip } from "../module/scripts/core/attack/attack.mjs";
+import { otherHandBusy } from "../module/scripts/core/spells/hands.mjs";
 
 const modes = ["oneHanded", "twoHanded", "thrown"];
 describe("§149 : arme Polyvalente, la prise", () => {

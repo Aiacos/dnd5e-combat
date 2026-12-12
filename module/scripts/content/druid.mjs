@@ -1,10 +1,9 @@
 /**
  * The Druid of the 2024 Player's Handbook (SPEC §30), premium module `dnd-players-handbook` 2.2.0 (pack `classes`, items
- * `phbdrd…`).
- * Already there: Wild Shape (§19.x, runtime/wildshape.mjs), Wild Companion, Wild Resurgence.
+ * `phbdrd…`). Already there: Wild Shape (§19.x, runtime/characters/wildshape.mjs), Wild Companion, Wild Resurgence.
  *
- * What dnd5e already does by itself: Circle Forms (transformation), Improved Circle Forms (Constitution saving throws),
- * Nature's Ward, Star Plenitude, Child of the Storm, Aquatic Affinity (effects), Starry Form (Archer, Chalice,
+ * What dnd5e already does alone: Circle Forms (transformation), Improved Circle Forms (Constitution saves),
+ * Nature's Ward, Full of Stars, Stormborn, Aquatic Affinity (effects), Starry Form (Archer, Chalice,
  * Dragon: activities and effects), Land's Aid (save and healing), Archdruid.
  */
 
@@ -17,10 +16,12 @@ const primalHit = { any: [{ "activity.isWeapon": true }, { "source.wildShaped": 
  */
 const POTENT_IDS = ["elemental-fury-potent-spellcasting", "potent-spellcasting"];
 const potentOption = { any: [{ "source.hasFeature": POTENT_IDS[0] }, { "source.hasClassFeature": { id: POTENT_IDS[1], class: "druid" } }] };
-const primalStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true,
-  if: { all: [primalHit, { not: potentOption },
+// Core#358: "you can" — an optional part (ask), on the druid's own turn, its type chosen when hitting (fire first, the type used with
+// no answer).
+const primalStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true, ask: true,
+  if: { all: [primalHit, { "source.onOwnTurn": true }, { not: potentOption },
     improved ? { "source.hasFeature": "improved-elemental-fury" } : { not: { "source.hasFeature": "improved-elemental-fury" } }] },
-  do: [{ type: "damage", formula, damageType: "fire" }] });
+  do: [{ type: "damage", formula, damageType: ["fire", "cold", "lightning", "thunder"] }] });
 
 /**
  * Potent Spellcasting, the other Elemental Fury option: "add your Wisdom modifier to the damage of any Druid cantrip". The
@@ -47,13 +48,12 @@ export const DRUID = Object.freeze({
   // C12-c: Improved Circle Forms (Moon 6) — "while in a Wild Shape, add your Wisdom modifier to your Constitution saving throws":
   // the data's effect, switched off, is switched on only under Wild Shape.
   "improved-circle-forms": { effectWhile: { yvjaO9R5qoRxtDKY: { if: { wildShaped: true } } } },
-  // C12-c: Star Plenitude (Stars 14) — "while in your Starry Form, Resistance to Bludgeoning, Piercing and Slashing damage":
-  // the data's effect, switched on as long as an effect of the Starry Form is active.
-  "full-of-stars": { effectWhile: { Z3dPVHxaYqTIvLPg: { if: { hasEffect: "starry-form" } } } },
-  // Cosmic Omen (Stars 6): as a Reaction, facing the D20 Test of a visible creature within 9 m or less, the druid rolls a d6 and
+  // §601: Full of Stars (Stars 14) needs no entry since the Player's Handbook 3.0.0: its resistances are changes of the "Starry
+  // Form" effect of starry-form, conditioned on `classes.druid.levels >= 14` in the data.
+  // Cosmic Omen (Stars 6): as a Reaction, facing the D20 Test of a visible creature within 9 m, the druid rolls a d6 and
   // subtracts it (Woe, against an enemy's attack roll, §34) or adds it (Weal, to an ally's
-  // attack roll, §36). The sheet does not keep the omen of the day (even or odd): each window offers the activity that
-  // suits it, and the player takes only their own. Checks other than an attack are left to the player.
+  // attack roll, §36). The sheet does not keep the day's omen (even or odd): each window offers the activity that
+  // suits it, up to the player to take only their own. Checks other than an attack are left to the player.
   "cosmic-omen": { triggers: [
     { on: "enemyAttacks", if: { "source.nearSelf": { distance: 30, units: "ft" }, "self.seesSource": true },
       do: [{ type: "use", activity: "RUVw6UxNL4FIdDrJ" }, { type: "penalty", formula: "1d6" }] },
@@ -80,13 +80,14 @@ export const DRUID = Object.freeze({
   // Long Rest". The data's "Recover Spell Slots" activity only counts its use: it is the one that is
   // spent.
   "natural-recovery": { slotRecovery: { class: "druid", maxLevel: 5, activity: "u0UF6WePUutyp6e6" } },
-  "stormborn": { ...seaPush, pickTargets: { activities: ["jOppnQcyBPpUizBN"], radius: "5 + 5 * min(1, floor(@classes.druid.levels / 6))", units: "ft", max: 1, check: "enemies" } },
-  // Elemental Fury (level 7), Primal Strike option: "once on each of your turns, 1d8 fire, lightning, cold or thunder damage" —
-  // fire by default (the choice is not asked); 2d8 with Improved Elemental Fury (level 15).
+  // §601: Stormborn (Sea 14) needs no entry since the Player's Handbook 3.0.0: its effect and the "Another" activity are on
+  // wrath-of-the-sea, covered above.
+  // Elemental Fury (level 7), Primal Strike option: once on each of the druid's turns, 1d8 cold, fire, lightning or thunder, offered and
+  // typed by the druid (Core#358); 2d8 with Improved Elemental Fury (level 15).
   "elemental-fury": { triggers: [primalStrike("1d8", false), primalStrike("2d8", true)] },
   "elemental-fury-potent-spellcasting": potentSpellcasting("druid"),
-  // §236: Improved Elemental Fury (level 15) — the Primal Strike goes to 2d8 ("elemental-fury"); Potent Spellcasting: "a Druid
-  // cantrip with a range of at least 3 m reaches 90 m farther" (adapter/turn.mjs, `rangeOf`).
+  // §236: Improved Elemental Fury (level 15) — Primal Strike goes to 2d8 ("elemental-fury"); Potent Spellcasting: "a
+  // Druid cantrip with a range of at least 3 m reaches 90 m farther" (adapter/turn/turn.mjs, `rangeOf`).
   "improved-elemental-fury": { cantripRange: { class: "druid", add: { value: 300, units: "ft" }, requires: POTENT_IDS } },
   // Lunar Form (Moon 10), improved Lunar Radiance: a hit made under Wild Shape adds 2d10 radiant, at most once per
   // turn.
@@ -101,7 +102,7 @@ export const DRUID = Object.freeze({
     trace: { activity: "dnd5eactivity000", show: true },
     triggers: [
       { on: "preAttackRoll", via: "effect", if: { "source.hasEffect": "moonlight-step" }, do: [{ type: "advantage" }, { type: "consume", side: "source" }] },
-      { on: "endOfTurn", via: "effect", do: [{ type: "remove" }] }   // "before the end of this turn", like Steady Aim (§20)
+      { on: "endOfTurn", via: "effect", do: [{ type: "remove", currentTurn: true }] }   // "before the end of this turn", like Steady Aim (#351)
     ]
   }
 });

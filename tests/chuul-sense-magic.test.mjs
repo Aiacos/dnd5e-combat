@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("Sense Magic (Chuul, SRD 5.2): the sense of Detect Magic, permanent, at 36 m", () => {
   it("same sense as the spell, without an effect to carry or school of magic", () => {

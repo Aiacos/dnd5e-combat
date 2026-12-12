@@ -39,6 +39,9 @@ export default {
 
     /** The Zombie casts the spell on the Fighter (Reactions taken automatically); returns the HP lost. */
     const cast = async (itemId, activityType, usage={}) => {
+      // A spell that is not absorbed can drop the Guerrier to 0 HP (Guiding Bolt, 4d6): unconscious, he could no longer react
+      // to the next spell. Back on his feet before each cast.
+      for ( const status of ["unconscious", "prone"] ) await ctx.removeStatusEffects(fighter, status);
       await ctx.setHp(fighter, hp0);
       await ctx.use({ tokenId: zombi.id, itemId, activityType, targetTokenIds: [fighter.id], consume: false,
         usageConfig: { ...usage, [MODULE_ID]: { confirmed: true, autoReact: "first" } } }).catch(() => null);

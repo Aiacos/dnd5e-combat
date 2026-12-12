@@ -17,10 +17,11 @@ import { potentSpellcasting } from "./druid.mjs";
  */
 const potentOption = { any: [{ "source.hasFeature": "blessed-strikes-potent-spellcasting" },
   { "source.hasClassFeature": { id: "potent-spellcasting", class: "cleric" } }] };
-const divineStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true,
-  if: { all: [{ "activity.isWeapon": true }, { not: potentOption },
+// Core#358: "you can" — an optional part (ask), on the cleric's own turn, its type chosen (radiant first, the type used with no answer).
+const divineStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true, ask: true,
+  if: { all: [{ "activity.isWeapon": true }, { "source.onOwnTurn": true }, { not: potentOption },
     improved ? { "source.hasFeature": "improved-blessed-strikes" } : { not: { "source.hasFeature": "improved-blessed-strikes" } }] },
-  do: [{ type: "damage", formula, damageType: "radiant" }] });
+  do: [{ type: "damage", formula, damageType: ["radiant", "necrotic"] }] });
 
 /**
  * Potent Spellcasting, the other Blessed Strikes option: "add your Wisdom modifier to the damage of any Cleric cantrip".
@@ -59,18 +60,17 @@ export const CLERIC = Object.freeze({
   "improved-warding-flare": { regainOnShortRest: ["warding-flare"] },
   "warding-flare": { triggers: [{ on: "enemyAttacks", if: { "source.nearSelf": { distance: 30, units: "ft" }, "self.seesSource": true },
     do: [{ type: "use", activity: "dnd5eactivity000" }, { type: "disadvantage" }] },
-    // §438: Handbook 3.0.0 — from level 6, Radiance is the activity `6V4FAVqgjzctbpoC` (with the Temporary Hit Points of
-    // improved Radiance on top) and `dnd5eactivity000` is hidden: only the activity visible at that level is offered
-    // (adapter/level-gate.mjs, `levelHidden`).
+    // §438: Handbook 3.0.0 — from level 6 on, Warding Flare is the activity `6V4FAVqgjzctbpoC` (the Temporary Hit Points of
+    // Improved Warding Flare as well) and `dnd5eactivity000` is hidden: only the activity visible at this level is offered
+    // (adapter/engine/level-gate.mjs, `levelHidden`).
     { on: "enemyAttacks", if: { "source.nearSelf": { distance: 30, units: "ft" }, "self.seesSource": true },
       do: [{ type: "use", activity: "6V4FAVqgjzctbpoC" }, { type: "disadvantage" }] }] },
-  // Blessed Strikes (level 7), Divine Strike option: 1d8 radiant (necrotic or radiant at the player's choice: radiant by default);
-  // 2d8 with improved Blessed Strikes (level 14).
-  // Improved Blessed Strikes (level 14), Potent Spellcasting — "when you cast a Cleric cantrip and deal damage to a
-  // creature with it, you can give yourself or another creature within 18 m Temporary Hit Points equal to twice your
-  // Wisdom modifier".
-  // Only if Potent Spellcasting is the chosen option (`requires`); the other half, Divine Strike at 2d8, is in the Blessed
-  // Strikes entry.
+  // Blessed Strikes (level 7), Divine Strike option: 1d8 necrotic or radiant, offered and typed by the cleric (Core#358); 2d8 with
+  // Improved Blessed Strikes (level 14).
+  // Improved Blessed Strikes (level 14), Potent Spellcasting — "when you cast a Cleric cantrip and deal
+  // damage to a creature with it, you can give yourself or another creature within 18 m Temporary Hit
+  // Points equal to twice your Wisdom modifier". Only if Potent Spellcasting is the chosen option
+  // (`requires`); the other half, Divine Strike at 2d8, is in the Blessed Strikes entry.
   "improved-blessed-strikes": { cantripVitality: { class: "cleric", tempHp: "2 * @abilities.wis.mod",
     range: { value: 60, units: "ft" }, requires: ["blessed-strikes-potent-spellcasting", "potent-spellcasting"] } },
   "blessed-strikes": { triggers: [divineStrike("1d8", false), divineStrike("2d8", true)] },
@@ -83,8 +83,8 @@ export const CLERIC = Object.freeze({
   "preserve-life": { pickTargets: { activities: ["dnd5eactivity000"], radius: 30, units: "ft", self: true, check: "allies", filter: "bloodied" },
     healPool: { activities: ["dnd5eactivity000"], cap: "halfMax", choose: true } },
   "blessing-of-the-trickster": { effectDurations: { "1PrZ25K0vYo5oLtP": { seconds: 86400 } }, effectsExpire: "longRest" },
-  // §236: Avatar of Battle (War 17) — "Resistance to Bludgeoning, Piercing and Slashing damage": no effect in the data, the effect
-  // is kept on the actor (runtime/speed-grants.mjs).
+  // §236: Avatar of Battle (War 17) — "Resistance to Bludgeoning, Piercing, and Slashing damage": no effect in the
+  // data, the effect is held on the actor (runtime/movement/speed-grants.mjs).
   "avatar-of-battle": { grantsResistances: ["bludgeoning", "piercing", "slashing"] },
   // Disciple of Life (Life 3): "2 plus the level of the slot" extra; Blessed Healer (Life 6): the same amount for the caster when
   // the spell heals another creature.

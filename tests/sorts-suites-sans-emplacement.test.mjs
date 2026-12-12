@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { dataFixPlan, planIsEmpty } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty } from "../module/scripts/core/content/data-fixes.mjs";
 
 /** The spell data as dnd5e renders it on a sheet: each activity with `consumption.spellSlot` (true by default). */
 const spell = (activities) => ({ system: { activities: Object.fromEntries(Object.entries(activities)

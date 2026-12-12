@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { monsterTextLayer } from "../module/scripts/core/monster-layer.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { monsterEffectDurations } from "../module/scripts/core/monster-text.mjs";
+import { monsterTextLayer } from "../module/scripts/core/monsters/monster-layer.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { monsterEffectDurations } from "../module/scripts/core/monsters/monster-text.mjs";
 
 // §460: the text layer of NPC abilities, moved out of the adapter so ATLAS computes what the engine plays. Synthetic examples.
 describe("§460 : monsterTextLayer", () => {
@@ -130,3 +130,62 @@ describe("§334: the duration in turns of an effect with no condition, said of t
   });
 });
 
+
+// #347: "If the target has the Poisoned condition, it has the Paralyzed condition…" (Rotting Claw of the Undead Spirit). The first clause is
+// the sentence's condition, not its effect: no Poisoned is applied, and the item's own effect only lands on an already Poisoned target.
+// Synthetic examples of the same shape.
+describe("#347: a condition the target must already have", () => {
+  const facts = { "target.hasStatus": () => true };
+  const html = "<p><em>Melee Attack Roll:</em> +5, reach 5 ft. <em>Hit:</em> 7 Slashing damage. If the target has the "
+    + "&amp;Reference[poisoned apply=false] condition, it has the &amp;Reference[paralyzed apply=false] condition until the end of its next turn.</p>";
+  it("the item's own effect is gated on the condition, and the condition itself is never applied", () => {
+    const layer = monsterTextLayer({ html, activities: [{ id: "aaaaaaaaaaaaaaaa", type: "attack", effects: ["cccccccccccccccc"] }],
+      effects: [{ id: "cccccccccccccccc", statuses: ["paralyzed"] }] });
+    expect(layer.effectsIf).toEqual({ "target.hasStatus": "poisoned" });
+    expect((layer.triggers ?? []).filter(t => t.do?.some(d => d.type === "status"))).toEqual([]);
+    expect(layer.effectEnds?.["status:poisoned"]).toBeUndefined();
+    expect(validateEntry(layer, { facts })).toEqual([]);
+  });
+  it("with no effect in the data, the missing status is applied under the same condition", () => {
+    const layer = monsterTextLayer({ html, activities: [{ id: "aaaaaaaaaaaaaaaa", type: "attack" }] });
+    expect(layer.triggers).toEqual([{ on: "hit", if: { "target.hasStatus": "poisoned" }, do: [{ type: "status", status: "paralyzed" }] }]);
+    expect(layer.effectEnds).toEqual({ "status:paralyzed": "bearerTurnEnd" });
+    expect(layer.effectsIf).toBeUndefined();
+    expect(validateEntry(layer, { facts })).toEqual([]);
+  });
+});
+
+// #349: "First Failure: Restrained, repeats the save at the end of its next turn… Second Failure: Petrified instead of the Restrained
+// condition." When the data puts both conditions' effects on the one save activity (Gorgon's Petrifying Breath), dnd5e applied both at
+// the first failure. The second stage's effect is left out (the tally applies it), and "instead of" replaces the first condition.
+// Synthetic examples of the same shapes.
+describe("#349: a second failure's condition is not applied at the first failure", () => {
+  const html = "<p>Constitution Saving Throw: DC 13, each creature in a 30-foot Cone. First Failure: The target has the "
+    + "&amp;Reference[Restrained apply=false] condition and repeats the save at the end of its next turn if it is still Restrained, ending "
+    + "the effect on itself on a success. Second Failure: The target has the &amp;Reference[Petrified apply=false] condition instead of "
+    + "the Restrained condition.</p>";
+  const effects = [{ id: "rrrrrrrrrrrrrrrr", statuses: ["restrained"] }, { id: "pppppppppppppppp", statuses: ["petrified"] }];
+  it("one save activity with both effects: the Petrified effect is dropped, the tally replaces Restrained", () => {
+    const layer = monsterTextLayer({ html, effects, activities: [{ id: "aaaaaaaaaaaaaaaa", type: "save", effects: ["rrrrrrrrrrrrrrrr", "pppppppppppppppp"] }] });
+    expect(layer.dropsEffects).toEqual(["pppppppppppppppp"]);
+    expect(layer.triggers).toEqual([{ on: "endOfTurn", via: "effect", do: [{ type: "resave",
+      tally: { successes: 1, failures: 1, status: "petrified", replaces: "restrained" } }] }]);
+    expect(validateEntry(layer)).toEqual([]);
+  });
+  it("the second stage on its own activity (Basilisk, Medusa, Cockatrice shape): nothing dropped", () => {
+    const layer = monsterTextLayer({ html, effects, activities: [{ id: "aaaaaaaaaaaaaaaa", type: "save", effects: ["rrrrrrrrrrrrrrrr"] },
+      { id: "bbbbbbbbbbbbbbbb", type: "save", effects: ["pppppppppppppppp"] }] });
+    expect(layer.dropsEffects).toBeUndefined();
+    expect(layer.triggers[0].do[0].tally).toEqual({ successes: 1, failures: 1, status: "petrified", replaces: "restrained" });
+  });
+  it("without \"instead of\" the first condition stays (Paralyzing Breath shape)", () => {
+    const breath = "<p>Constitution Saving Throw: DC 18, each creature in a 15-foot Cone. First Failure: The target has the "
+      + "&amp;Reference[Incapacitated apply=false] condition until the end of its next turn, when it repeats the save. Second Failure: The "
+      + "target has the &amp;Reference[Paralyzed apply=false] condition, and it repeats the save at the end of each of its turns, ending the "
+      + "effect on itself on a success. After 1 minute, it succeeds automatically.</p>";
+    const layer = monsterTextLayer({ html: breath, effects: [{ id: "iiiiiiiiiiiiiiii", statuses: ["incapacitated"] }, { id: "qqqqqqqqqqqqqqqq", statuses: ["paralyzed"] }],
+      activities: [{ id: "aaaaaaaaaaaaaaaa", type: "save", effects: ["iiiiiiiiiiiiiiii", "qqqqqqqqqqqqqqqq"] }] });
+    expect(layer.dropsEffects).toEqual(["qqqqqqqqqqqqqqqq"]);
+    expect(layer.triggers.find(t => t.on === "endOfTurn").do[0].tally).toEqual({ successes: 1, failures: 1, status: "paralyzed" });
+  });
+});

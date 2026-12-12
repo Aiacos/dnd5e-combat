@@ -24,14 +24,14 @@ export const ROGUE = Object.freeze({
   // §299: Psychic Veil (Soulknife 13) — the invisibility "ends immediately after you deal damage to a creature or
   // force a creature to make a saving throw" (an attack roll counts: it deals the damage of the hit).
   "psychic-veil": { breaksOn: ["attack", "damage", "forcesSave"] },
-  // Sneak Attack: the item's dice (`@scale.rogue.sneak-attack`), once per turn (core/sneak.mjs).
+  // Sneak Attack: the item's dice (`@scale.rogue.sneak-attack`), once per turn (core/characters/sneak.mjs).
   "sneak-attack": { sneakAttack: true },
   // §208: Second-Story Work (Thief 3), Jumper — "the jump distance with Dexterity instead of Strength".
   "second-story-work": { jump: { useDex: true } },
 
   // Cunning Action (level 2): "on your turn, you can take one of the following actions as a Bonus Action: Dash,
-  // Disengage, or Hide". The item's three activities already cost the Bonus Action; the engine applies the turn's condition (Dash,
-  // Disengage) or makes the Stealth check for Hide (runtime/hide.mjs) — the item's "Hiding" effect is not applied.
+  // Disengage, or Hide". The item's three activities already cost the Bonus Action; the engine sets the turn state there (Dash,
+  // Disengage) or makes the Stealth check of Hide (runtime/vision/hide.mjs) — the item's "Hiding" effect is not applied.
   "cunning-action": { basicActions: { NtS3iThuWWwm8O62: "dash", AeCciDTvw3kS583a: "disengage", NiI5qEhg9TepZxMh: "hide" } },
 
   // Steady Aim (level 3): Bonus Action that gives Advantage on the next attack of the turn; only if the rogue has not
@@ -43,7 +43,8 @@ export const ROGUE = Object.freeze({
     trace: { activity: "VGVYnecMRcu0f5Sq", show: true },
     triggers: [
       { on: "preAttackRoll", via: "effect", if: { "source.hasEffect": "steady-aim" }, do: [{ type: "advantage" }, { type: "consume", side: "source" }] },
-      { on: "endOfTurn", via: "effect", do: [{ type: "remove" }] }
+      // #351: "on the current turn" — the unused trace ends with the turn it was placed in.
+      { on: "endOfTurn", via: "effect", do: [{ type: "remove", currentTurn: true }] }
     ]
   },
 
@@ -58,13 +59,15 @@ export const ROGUE = Object.freeze({
       { on: "endOfTurn", via: "effect", fromEffect: "wAnw5y4atBxNJHUP", do: [{ type: "resave" }] }
     ]
   },
-  // §236: Supreme Sneak (Thief 9) — Cunning Strike option Stealth Attack (1d6): Hidden through Hide, the attack does not end it
-  // if the rogue ends their turn behind Three-Quarters Cover or Total Cover (runtime/sneak.mjs, runtime/hide.mjs).
+  // §236: Supreme Sneak (Thief 9) — Cunning Strike option Stealth Attack (1d6): hidden through Hide, the attack does not end
+  // it if the rogue ends its turn behind Three-Quarters Cover or Total Cover (runtime/characters/sneak.mjs,
+  // runtime/vision/hide.mjs).
   "supreme-sneak": { cunningStrikes: { stealthAttack: { cost: 1, keepsHidden: true } } },
-  // §236: Thief's Reflexes (Thief 17) — two turns in the first round, the second at Initiative minus 10 (runtime/roll-bonus.mjs).
+  // §236: Thief's Reflexes (Thief 17) — two turns in the first round, the second at Initiative minus 10
+  // (runtime/rolls/roll-bonus.mjs).
   // Use Magic Device (Thief 13), Charges — "whenever you use a magic item property that expends
-  // charges, roll 1d6; on a 6, you use it without expending them". The fourth attunement is the item's effect, the
-  // reading of any scroll is in adapter/scrolls.mjs.
+  // charges, roll 1d6; on a 6, you use the property without expending the charges". The fourth attunement is the item's effect, the
+  // reading of any scroll is in adapter/items/scrolls.mjs.
   "use-magic-device": { savesCharges: { die: 6, on: 6 } },
   "thiefs-reflexes": { extraFirstTurn: { minus: 10 } },
   // Improved Cunning Strike (level 11): "up to two Cunning Strike effects".

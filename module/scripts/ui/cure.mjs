@@ -1,14 +1,14 @@
 /**
- * §16.47: Lesser Restoration (`cures`) — after the use, the condition to end on the target: automatically if there is only
- * one, otherwise by choice. The interface asks; runtime/cure.mjs removes.
+ * §16.47: Lesser Restoration (`cures`) — after the use, the condition to end on the target: automatically if there is
+ * only one, otherwise by choice. The interface asks; runtime/effects/cure.mjs removes.
  */
 
-import { curable } from "../core/conditions.mjs";
-import { contentOf } from "../adapter/content.mjs";
-import { usageTokenOf } from "../adapter/turn.mjs";
-import { cureStatus } from "../runtime/cure.mjs";
+import { curable } from "../core/effects/conditions.mjs";
+import { contentOf } from "../adapter/content/content.mjs";
+import { usageTokenOf } from "../adapter/turn/turn.mjs";
+import { cureStatus } from "../runtime/effects/cure.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, notice } from "../runtime/shared.mjs";
+import { loc, notice, logQuiet } from "../runtime/shared.mjs";
 
 async function onPostUse(activity, usageConfig, results) {
   const entry = contentOf(activity?.item).entry;
@@ -29,9 +29,9 @@ async function onPostUse(activity, usageConfig, results) {
       content: `<p>${loc("Guerison.Choisir", { name: target.name })}</p>`,
       buttons: present.map((s, i) => ({ action: s, label: label(s), default: i === 0 })),
       rejectClose: false
-    }).catch(() => null);
+    }).catch(logQuiet);
   }
-  // The use card: the proof the GM reads when the target belongs to someone else (runtime/cure.mjs, §471).
+  // The use card: the proof the GM reads when the target belongs to someone else (runtime/effects/cure.mjs, §471).
   if ( status ) await cureStatus(target, status, { usage: results?.message?.id ?? null });
 }
 

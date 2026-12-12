@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { normalize, holds, unknownFacts, select, stepsOf, MOMENTS, spareBearer } from "../module/scripts/core/triggers.mjs";
-import { STEP_TYPES } from "../module/scripts/core/content.mjs";
+import { normalize, holds, unknownFacts, select, stepsOf, MOMENTS, spareBearer } from "../module/scripts/core/engine/triggers.mjs";
+import { STEP_TYPES } from "../module/scripts/core/content/content.mjs";
 import { TRIGGERS } from "../module/scripts/content/triggers.mjs";
-import { eligibleReactions } from "../module/scripts/core/reaction.mjs";
+import { eligibleReactions } from "../module/scripts/core/engine/reaction.mjs";
 
 const facts = {
   "activity.isAttack": true,
@@ -87,7 +87,7 @@ describe("shipped content", () => {
   });
 
   it("n'emploie que des faits que l'adaptateur fournit", () => {
-    // The keys of adapter/facts.mjs, `factsFor` — to be kept in sync with it (tests/content.test.mjs restates them).
+    // The keys of adapter/engine/facts.mjs, `factsFor` — to be kept up to date with it (tests/content.test.mjs repeats them).
     const provided = ["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.identifier", "activity.id", "activity.hasProperty",
       "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
       "target.hasStatus", "target.hasEffect", "target.hasEffectFrom", "target.sizeAtMost", "target.within", "target.seesSource",
@@ -127,7 +127,7 @@ describe("shipped content", () => {
   });
 });
 
-import { OUTCOME_MOMENTS, TURN_MOMENTS } from "../module/scripts/core/triggers.mjs";
+import { OUTCOME_MOMENTS, TURN_MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("briques (SPEC §16) : moments d'issue et de tour, via", () => {
   it("the outcome and turn moments are known to the registry", () => {

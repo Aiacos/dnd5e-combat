@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   subtypeMatches, saveDisadvantageAgainstHolds, validateSaveDisadvantageAgainst
-} from "../module/scripts/core/eligibility.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+} from "../module/scripts/core/engine/eligibility.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("fact target.creatureSubtype: a creature's subtype (Demon Armor)", () => {
   it("case-insensitive; a list = any one of them; no subtype: no", () => {

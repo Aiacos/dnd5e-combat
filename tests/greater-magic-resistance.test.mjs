@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { ENTRY_KEYS } from "../module/scripts/core/content/enums.mjs";
 
 describe("saveAutoSuccessAgainst: automatic success against magic (Greater Magic Resistance)", () => {

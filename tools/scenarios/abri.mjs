@@ -1,12 +1,12 @@
 /**
  * Cover (P1 b): an interposed creature gives Half Cover (+2 AC), computed by the engine at the
  * verdict, without placing anything on the token. The Fighter is placed on a free cell between the Sorcerer and
- * the Zombie, chosen by the engine's own rule (core/cover.mjs: from the attacker's best corner,
- * at least one line cut by the Fighter), then put back in place. Guessing "the middle cell" did not
+ * the Zombie, chosen by the engine's own rule (core/attack/cover.mjs: from the attacker's best corner,
+ * at least one line cut by the Fighter), then put back in its place. Guessing "the middle cell" did not
  * hold: at a knight's move, it leaves the attacker a clear corner. The Zombie (AC 8): we read `cover` and the corrected AC
  * in the resolution, against the AC that dnd5e wrote on the attack roll.
  */
-import { coverBetween } from "../../module/scripts/core/cover.mjs";
+import { coverBetween } from "../../module/scripts/core/attack/cover.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 

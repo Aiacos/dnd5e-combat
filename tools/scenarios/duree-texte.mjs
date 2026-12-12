@@ -60,9 +60,9 @@ export default {
     await sleep(800);
     const effect = await poison();
     ctx.expect(!!effect, "l'Ours est Empoisonné");
-    // In combat, the engine itself handles the end of turn (runtime/cantrips.mjs: `placedOn`, core duration emptied, §42.2);
-    // outside that rule, the core expiry read from the text (adapter/effects.mjs, `setTextExpiry`). The next two checks
-    // say whether the end falls at the right moment.
+    // In combat, the engine itself takes charge of the end of turn (runtime/spells/cantrips.mjs: `placedOn`, core duration emptied,
+    // §42.2); outside this rule, the core's expiry read from the text (adapter/effects/effects.mjs, `setTextExpiry`). The next two
+    // checks tell whether the end falls at the right moment.
     const engineEnd = !!effect?.flags?.["dnd5e-combat"]?.placedOn;
     ctx.expect((effect?.duration?.expiry === "sourceStart") || engineEnd,
       `durée lue dans le texte : expiration « ${effect?.duration?.expiry} »${engineEnd ? ", fin de tour tenue par le moteur" : ""} (attendu sourceStart ou la règle du moteur)`);

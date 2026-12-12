@@ -179,8 +179,8 @@ export default {
       await tough(); await place(bandit, 4, 0); await place(zombi, 5, 0);
       await setSlots({ ...slots0, spell3: 1 });
       if ( !ctx.expect(await fight([pal, bandit, zombi]), "combat : au tour du Paladin") ) return;
-      // §435: a near miss first goes through the GM's "success at a cost" window (up to 16 s, runtime/success-at-cost.mjs);
-      // the Lightning Arrow question comes after — beyond the 8 s of listening, it stayed unanswered (one run in two).
+      // §435: a narrow miss first goes through the GM's "success at a cost" window (up to 16 s, runtime/rolls/success-at-cost.mjs);
+      // the Lightning Arrow question comes after — beyond the 8 s of listening, it stayed unanswered (one pass in two).
       const res = await until(false, [[/rate |misses/i, LIGHTNING], [/Châtiment|Smite|toucher|hit/i, NONE]], 30000);
       if ( !ctx.expect(!!res, "la javeline rate le Bandit (12 essais au plus)") ) return;
       const offered = res.asked.flatMap(d => d.buttons ?? []);

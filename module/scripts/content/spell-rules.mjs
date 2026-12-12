@@ -139,17 +139,17 @@ export const SPELL_RULES = Object.freeze({
   // a creature with a weapon"); the target makes its Strength roll, with Advantage if it is Large or larger.
   "ensnaring-strike": { actionEnds: { tFGMG3cjQTEeAhv2: { by: "other", roll: "check" } }, noDamage: ["dnd5eactivity000"],
     smite: { save: "dnd5eactivity000", any: true }, saveAdvantageSize: "lg" },
-  // Haste (level 3), `phbsplHaste00000`: "when the spell ends, the target is Incapacitated and its Speed is 0 until the end
-  // of its next turn" — the "Lethargy" effect (S5XcFawnnNHO8bUr) applied when "Hasted" (NEFWcyysYgsE6de3) ends, however
-  // the end comes (duration, broken concentration, dispelling); §42.2, runtime/endings.mjs.
-  // §157: "an additional action on each of its turns, which can only be used to Attack (one attack only), Dash,
-  // Disengage, Hide, or Utilize" — `limitedAction` on the "Hasted" effect.
+  // Haste (level 3), `phbsplHaste00000`: "when the spell ends, the target is Incapacitated and has a Speed of 0 until the end
+  // of its next turn" — the "Lethargy" effect (S5XcFawnnNHO8bUr) applied when "Hasted" (NEFWcyysYgsE6de3) stops, wherever
+  // the end comes from (duration, broken concentration, dispelling); §42.2, runtime/effects/endings.mjs.
+  // §157: "an additional action on each of its turns, which can be used only to take the Attack (one attack only), Dash,
+  // Disengage, Hide, or Utilize action" — `limitedAction` on the "Hasted" effect.
   "haste": { limitedAction: "NEFWcyysYgsE6de3", effectThen: { NEFWcyysYgsE6de3: "S5XcFawnnNHO8bUr" }, effectEnds: { S5XcFawnnNHO8bUr: "bearerTurnEnd" } },
   "bestow-curse": BESTOW_CURSE,
-  // Dispel Magic (level 3, Cleric, Druid…), `phbsplDispelMagi`: a utility activity without an effect; the engine ends
-  // the spells in progress on the designated targets (§37.2, runtime/dispel.mjs).
+  // Dispel Magic (level 3, Cleric, Druid…), `phbsplDispelMagi`: a utility activity without effect; the engine
+  // ends the ongoing spells on the designated targets (§37.2, runtime/spells/dispel.mjs).
   "dispel-magic": { dispel: true },
-  // §403: Gust of Wind — "each meter traveled toward you costs 2 m of movement" in the Line (runtime/move-gate.mjs).
+  // §403: Gust of Wind — "each metre moved toward you costs 2 m of movement" in the Line (runtime/movement/move-gate.mjs).
   "gust-of-wind": { windward: true },
   // §403: Moonbeam — "while it is in the light, it cannot take another form": a transformation cast from
   // the cylinder is refused (the creature that targets another one inside: left to the GM).
@@ -171,12 +171,12 @@ export const SPELL_RULES = Object.freeze({
   // §469: Handbook 3.0.0 — "Cast Spell" (utility) only places the cloud; the bolt is "Lightning Strike" (3d10), and
   // "Lightning Strike (Storm)" (4d10) is its variant when the storm was already there.
   "call-lightning": { storm: { bonus: "1d10", strike: "dnd5eactivity000", stormStrike: "8DvTC5lYcdKn1Q3r" } },
-  // §120: Vampiric Touch (level 3) — "you regain HP equal to half the necrotic damage dealt" (runtime/lifesteal.mjs);
-  // "while the spell lasts, you can make the attack again on each of your turns as a Magic action": the recast without
-  // a slot (content/bursts.mjs).
+  // §120: Vampiric Touch (level 3) — "you regain HP equal to half the Necrotic damage dealt" (runtime/damage/lifesteal.mjs);
+  // "until the spell ends, you can make the attack again on each of your turns as a Magic action": the recast without a slot
+  // (content/bursts.mjs).
   "vampiric-touch": { lifesteal: { damageType: "necrotic", fraction: 0.5 } },
-  // §73: Death Ward (level 4) — "the first time the target would drop to 0 HP, it drops to 1 HP instead, and the spell
-  // ends" (adapter/ward.mjs). The effect that would kill outright without damage: left to the GM.
+  // §73: Death Ward (level 4) — "the first time the target would drop to 0 HP, the target instead drops to 1 HP, and the spell
+  // ends" (adapter/health/ward.mjs). The effect that would kill instantly without damage: left to the GM.
   "death-ward": { wardsAtZero: true },
   // §303: Aid — the maximum HP raised before the healing of the current HP.
   "aid": { effectsFirst: true },
@@ -236,8 +236,10 @@ export const SPELL_RULES = Object.freeze({
     dataFixes: [{ effect: "dasMagicCircle00", create: { name: "Inside the Magic Circle", type: "base", transfer: false,
       disabled: false, statuses: [], system: { changes: [] } } },
     { path: "system.activities.dnd5eactivity000.effects", from: [], value: [{ _id: "dasMagicCircle00" }] }] },
-  // Time Stop ("time-stop": { extraTurns: { formula: "1d4 + 1" } }) is held back until issue #274: the extra turns must not start
-  // and end the next combatant's turn. The key and its runtime stay; the spell is played by hand until then.
+  // Time Stop (SRD 5.2): "You briefly stop the flow of time for everyone but yourself. No time passes for other creatures, while
+  // you take 1d4 + 1 turns in a row" — the tracker stays on the caster for those turns (issue #274). What ends the spell early
+  // (an action that affects another creature, moving more than 1,000 feet away) is left to the GM.
+  "time-stop": { extraTurns: { formula: "1d4 + 1" } },
   // Zone of Truth, Control Water's whirlpool (SRD 5.2): nothing when placed — the save comes on entering and on each
   // creature's turn (content/triggers.mjs).
   "zone-of-truth": { quietPose: true },
@@ -333,9 +335,9 @@ export const SPELL_RULES = Object.freeze({
   // Feign Death: the "Cataleptic" effect (LEOWoE0nlVC8VRka: Blinded, Incapacitated, Speed 0, resistances) is linked to no
   // activity.
   "feign-death": { choice: { pool: { dnd5eactivity000: ["LEOWoE0nlVC8VRka"] } } },
-  // Compelled Duel: "Disadvantage on attack rolls against any creature other than you" — the "Compelled" effect is empty. (The 9 m
+  // Compelled Duel: "Disadvantage on attack rolls against creatures other than you" — the "Compelled" effect is empty. (The 9 m
   // leash and the ends of the spell: left to the GM.)
-  // §402: "it cannot willingly move to a space more than 9 m from you" (`leash`, runtime/move-gate.mjs).
+  // §402: "it can't willingly move to a space that is more than 9 m away from you" (`leash`, runtime/movement/move-gate.mjs).
   "compelled-duel": { leash: { distance: 30, units: "ft" },
     triggers: [{ on: "preAttackRoll", via: "effect",
       if: { "source.hasEffect": "compelled-duel", not: { "source.hasEffectFromTarget": "compelled-duel" } }, do: [{ type: "disadvantage" }] }]
@@ -429,9 +431,9 @@ export const SPELL_RULES = Object.freeze({
   // the summoning activity goes to the caster (dnd5e applied it to the double); it ends when the caster attacks, deals
   // damage, or casts a spell (`breaksOn`, content/spells.mjs).
   "mislead": { summonEffectsOnCaster: true },
-  // C12-d: Dragon's Breath — "touch a willing creature": the creature touched receives "Exhale", which it uses with its own
-  // Magic action, at the caster's DC and level, until concentration ends (`grants`, runtime/grants.mjs). "Cast" is given on
-  // contact ("self" range in the data).
+  // C12-d: Dragon's Breath — "you touch one willing creature": the touched creature receives "Exhale", which it uses with its own
+  // Magic action, at the caster's DC and level, until the concentration ends (`grants`, runtime/spells/grants.mjs). "Cast" is given
+  // at touch ("self" range in the data).
   "dragons-breath": { ranges: { dnd5eactivity000: { value: 5, units: "ft" } }, grants: { from: "dnd5eactivity000", activity: "61nfYLT1M7MOTibf" } },
   // C12-f: Disintegrate — "a creature reduced to 0 HP by this spell is disintegrated": dead, without death saving throws.
   "disintegrate": { killsAtZero: true },
@@ -455,8 +457,8 @@ export const SPELL_RULES = Object.freeze({
   // §161 (spell survey, batch 5a). See Invisibility: "you see Invisible creatures and objects as if they were
   // visible" (the Ethereal Plane: not included).
   "see-invisibility": { seesInvisible: true },
-  // Declared senses (`sense`, core/senses.mjs) — the caster's Divination spells, as long as their effect lasts; stopped by
-  // walls (a thickness of stone, earth, wood, metal or lead: the engine only reads "a wall").
+  // Declared senses (`sense`, core/vision/senses.mjs) — Divination spells of the caster, while their effect lasts; stopped by walls
+  // (a thickness of stone, dirt, wood, metal or lead: the engine only reads "a wall").
   // Detect Evil and Good: the location of creatures of six types, within 9 m.
   "detect-evil-and-good": { sense: { kind: "locate", range: 30, units: "ft", via: "effect", magic: "div",
     detects: { "target.creatureType": ["aberration", "celestial", "elemental", "fey", "fiend", "undead"] } } },
@@ -478,10 +480,10 @@ export const SPELL_RULES = Object.freeze({
   // (phase spider); Etherealness also takes the designated creatures along.
   "ethereal-jaunt": { etherealShift: true },
   "ethereal-stride": { etherealShift: { others: true } },
-  // Compulsion: §403 — "you can use a Bonus Action to designate a direction… each target must use as much of its movement as
-  // possible to move in that direction on its next turn… after moving this way, it repeats the Wisdom save": the direction
-  // requested at the start of the caster's turn, the walk on the target's turn (runtime/compulsion.mjs), the save at its end
-  // of turn only after that walk (`ifCompelled`).
+  // Compulsion: §403 — "you can take a Bonus Action to designate a direction… each target must use as much of its
+  // movement as possible to move in that direction on its next turn… after moving in this way, it repeats the Wisdom
+  // save": the direction asked at the start of the caster's turn, the walk on the target's turn (runtime/spells/compulsion.mjs),
+  // the save at the end of its turn only after that walk (`ifCompelled`).
   "compulsion": { compels: true, triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", ifCompelled: true }] }] },
   // Telekinesis: on a failed Strength save, "… Restrained until the end of your next turn"; retried with a Magic action during
   // Concentration, without a spell slot (the 9 m move in the chosen direction: up to the GM).
@@ -505,14 +507,18 @@ export const SPELL_RULES = Object.freeze({
   // Globe of Invulnerability: "a spell of level 5 or lower cast from outside can't affect anything within the 3 m Emanation"
   // (the globe's slot upcasting: not taken over).
   "globe-of-invulnerability": { globe: { radius: 10, units: "ft", maxLevel: 5 } },
-  // Leomund's Tiny Hut (SRD 5.2): "spells of level 3 or lower can't be cast through it, and the effects of such spells can't
-  // extend into it" — the same `globe`, at level 3. The spell has neither Concentration nor an effect in the data: a created
-  // mark, linked to the activity and placed on the caster (`ranges`: self) holds the globe, for the duration of the spell.
+  // Tiny Hut (SRD 5.2): "spells of level 3 or lower can't be cast through it, and the effects of such
+  // spells can't extend into it" — the same `globe`, at level 3. The spell has neither concentration nor effect in the data: a
+  // created mark, linked to the activity and applied to the caster (`ranges`: on self) holds the globe, for the duration of the
+  // spell.
+  // Discord 2026-12-06 (Buck): the mark also holds the Emanation (adapter/areas/held-areas.mjs) — removing one removes the other.
+  // "The spell ends early if you leave the Emanation or if you cast it again": `leavesArea`, `reused`.
   "tiny-hut": { globe: { radius: 10, units: "ft", maxLevel: 3 }, ranges: { dnd5eactivity000: { units: "self" } },
+    endsWhen: { leavesArea: true, reused: true },
     dataFixes: [{ effect: "dasTinyHut000000", create: { name: "Tiny Hut", type: "base", transfer: false, disabled: false,
       statuses: [], duration: { value: 8, units: "hours" }, system: { changes: [] } } },
     { path: "system.activities.dnd5eactivity000.effects", from: [], value: [{ _id: "dasTinyHut000000" }] }] },
-  // Blink: 1d6 at end of turn, 4–6 → Ethereal until the start of the next turn (runtime/blink.mjs).
+  // Blink: 1d6 at the end of the turn, 4–6 → Ethereal until the start of the next turn (runtime/spells/blink.mjs).
   "blink": { blink: "La5ofK0TnPSTL3iq" },
   // Conjure Minor Elementals: "while the spell lasts, your attacks deal 2d8 extra damage (acid, cold, fire or lightning, your
   // choice) to a creature within the 4.50 m Emanation". §403: "the Emanation is Difficult Terrain for your enemies" — the "Cast"
@@ -580,6 +586,9 @@ export const SPELL_RULES = Object.freeze({
   "conjure-fey": { dataFixes: [{ path: "system.activities.sKmRcy0IDp9aOuAt.consumption.spellSlot", from: true, value: false }] },
   "guardian-of-faith": { dataFixes: [{ path: "system.activities.dnd5eactivity100.consumption.spellSlot", from: true, value: false }] },
   "flaming-sphere": { dataFixes: [{ path: "system.activities.dnd5eactivity100.consumption.spellSlot", from: true, value: false }] },
+  // §644, Flame Blade: « if you let go of the blade, it disappears, but you can evoke it again as a Bonus Action » — while its
+  // concentration holds and the blade is no longer in hand, evoking it again spends no slot (runtime/spells/recast.mjs: only then).
+  "flame-blade": { recast: true, recastCost: "bonus" },
   // Swift Quiver: "when you cast the spell, and as a Bonus Action on each of your later turns, two attacks with a weapon that
   // has Ammunition" — two free open attacks (like Flurry of Blows), the retry on the Bonus Action. (Only a weapon with
   // Ammunition: up to the player.)
@@ -626,8 +635,9 @@ export const SPELL_RULES = Object.freeze({
   // its turn.
   "maze": { checkPoses: true, banishes: ["y7cYsJ0DCzXt4Tvy"], actionEnds: { y7cYsJ0DCzXt4Tvy: { by: "bearer", roll: "check", spell: true, turnStart: true } } },
   "antimagic-field": { globe: { radius: 10, units: "ft", maxLevel: 9, everywhere: true } },
-  // §459: Handbook 3.0.0 lost the "Antilife Shell" effect that its activity places (SRD 6.1 has it: a one-hour mark on the
-  // caster) — recreated; the barrier also holds through Concentration (adapter/barriers.mjs, any effect coming from the spell).
+  // §459: the Handbook 3.0.0 lost the "Antilife Shell" effect that its activity applies (the SRD 6.1 has it: a one-hour mark on the
+  // caster) — recreated; the barrier also holds through concentration (adapter/areas/barriers.mjs, any effect that came from the
+  // spell).
   "antilife-shell": { barrier: { radius: 10, units: "ft", exceptTypes: ["construct", "undead"] },
     dataFixes: [{ effect: "IrE5td3goSQtcc0U", create: { name: "Antilife Shell", type: "base", transfer: false, disabled: false, statuses: [],
       img: "icons/magic/control/silhouette-hold-beam-blue.webp", duration: { value: 3600, units: "seconds", expiry: "turnStart" },

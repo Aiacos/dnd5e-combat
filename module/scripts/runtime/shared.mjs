@@ -1,7 +1,11 @@
 /** What the whole runtime shares (SPEC §13, S1): a single definition of each thing. */
 
 import { MODULE_ID } from "../constants.mjs";
-import { actionSound, noticeText } from "../core/action-feedback.mjs";
+import { actionSound, noticeText } from "../core/table/action-feedback.mjs";
+import { logQuiet } from "../quiet.mjs";
+
+/** Swallowed errors, recorded silently for the debugger (quiet.mjs): `.catch(logQuiet)`, `.catch(quietOr(false))`. */
+export { logQuiet, quietOr } from "../quiet.mjs";
 
 export const log = (...args) => console.log(`${MODULE_ID} |`, ...args);
 
@@ -19,15 +23,16 @@ export const FEEDBACK_HOOK = `${MODULE_ID}.feedback`;
 export const NOTICE_QUERY = `${MODULE_ID}.notice`;
 
 /**
- * An engine notice above a token (refusal, prompt: "Already targeted", "Too far"), on this client: published for the
- * interface (ui/feedback.mjs), which writes it as scrolling text. The runtime does not know the interface.
+ * A notice of the engine above a token (refusal, prompt: "Already targeted", "Too far"), on this client: published for
+ * the interface (ui/feedback.mjs), which writes it as scrolling text. The runtime does not know the interface.
  *
  * §252 (DAS rules of 2026-10-27): `all: true` makes it the feedback of an **action** for the whole table — the text is drawn on
- * every connected client (`NOTICE_QUERY` query) and a sound is played for everyone. `text` can then be `{ key, data }` (key
- * without the `DND5ECOMBAT.` prefix), translated on each client. The sound: `sound` if given (null: none), otherwise the one
- * for `action` / `outcome` (core/action-feedback.mjs). Before playing it, the public hook `dnd5e-combat.feedback`
- * `({ token, action, outcome, kind, text, sound })` is called on this client only (`Hooks.call`): a neighbouring module that
- * plays its own animation and sound returns `false`, and the engine stays silent. Refusals and prompts stay local (`all` false).
+ * each connected client (request `NOTICE_QUERY`) and a sound is broadcast to all. `text` can then be `{ key, data }` (key without
+ * the prefix `DND5ECOMBAT.`), translated on each. The sound: `sound` if it is given (null: none), otherwise that of `action` /
+ * `outcome` (core/table/action-feedback.mjs). Before playing it, the public hook `dnd5e-combat.feedback`
+ * `({ token, action, outcome, kind, text, sound })` is called on this client only (`Hooks.call`): a neighboring module that
+ * plays its animation and its sound itself returns `false`, and the engine stays silent. The refusals and the prompts stay local
+ * (`all` false).
  */
 export function notice(token, text, kind="refused", { all=false, gmOnly=false, action=null, outcome=null, sound=undefined }={}) {
   const uuid = token?.uuid ?? token?.document?.uuid ?? token ?? null;
@@ -37,11 +42,11 @@ export function notice(token, text, kind="refused", { all=false, gmOnly=false, a
   // Issue #178: `gmOnly` — the text goes to the GMs only, and the sound stays on this machine.
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf || (gmOnly && !user.isGM) ) continue;
-    user.query(NOTICE_QUERY, { token: uuid, text, kind }, { timeout: 5000 }).catch(() => {});
+    user.query(NOTICE_QUERY, { token: uuid, text, kind }, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
   const src = (sound === undefined) ? actionSound(action, outcome) : sound;
   const allowed = Hooks.call(FEEDBACK_HOOK, { token: uuid, action, outcome, kind, text: noticeText(text, loc), sound: src });
-  if ( (allowed !== false) && src ) foundry.audio.AudioHelper.play({ src, volume: 0.8, loop: false }, !gmOnly)?.catch?.(() => {});
+  if ( (allowed !== false) && src ) foundry.audio.AudioHelper.play({ src, volume: 0.8, loop: false }, !gmOnly)?.catch?.(logQuiet);
 }
 
 /** §252: on another client, the notice that an action of the table shows it (`NOTICE_QUERY` query). */

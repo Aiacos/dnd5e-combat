@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { parseMultiattack, fitMultiattack, attackCount, expandPlan, multiattackStatus, ANY, ANY_ATTACK, MELEE_ATTACK, isMultiattackId, validatePlan, declaredPlan } from "../module/scripts/core/multiattack.mjs";
-import { freshBudget, checkUse, spendUse, refundUse } from "../module/scripts/core/turn.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { parseMultiattack, fitMultiattack, attackCount, expandPlan, multiattackStatus, ANY, ANY_ATTACK, MELEE_ATTACK, isMultiattackId, validatePlan, declaredPlan } from "../module/scripts/core/monsters/multiattack.mjs";
+import { freshBudget, checkUse, spendUse, refundUse } from "../module/scripts/core/turn/turn.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // English texts of the same form as the 2024 Monster Manual's: SRD 5.2 creatures, or synthetic texts of the same
 // grammar (invented creature and attack names) for creatures outside the SRD.

@@ -147,13 +147,12 @@ export default {
     });
 
     await part("Agrandissement sur un allié consentant", async () => {
-      // §435: the engine's buttons are "unwilling" then "willing" (runtime/engine.mjs, question "willing?"); the old pattern
-      // ("oui / yes / fail…") recognized neither: the first, "not willing", was clicked, and an Ally who succeeded on his
-      // save carried nothing (one pass in two). The button is chosen by its id: `^willing`.
+      // §435: the engine's buttons are "unwilling" then "willing" (runtime/engine/engine.mjs, "willing?" question); the old pattern
+      // ("oui / yes / fail…") recognised neither: the first, "unwilling", was clicked, and an Allié that succeeded on its
+      // save bore nothing (one pass in two). The button is chosen by its id: `^willing`.
       const spell = await lend(caster, `${PHB}.spells.Item.phbsplEnlargeRed`, { "system.method": "atwill" });
-      // The buttons are `pick0` "Unwilling (saving throw)" then `pick1` "Willing (no roll)" (adapter/choices.mjs): the rule reads
-      // "<action> <label>", so `^willing` never matched and the first button was clicked — the Ally rolled, and held one
-      // pass in two.
+      // The buttons are `pick0` "Unwilling (saving throw)" then `pick1` "Willing (no roll)" (adapter/engine/choices.mjs): the rule reads
+      // "<action> <label>", so `^willing` never matched and the first button was clicked — the Allié rolled, and held one pass in two.
       const { seen } = await answering([[/consent|willing/i, /(^|\s)willing\b/i]],
         async () => settled(await ctx.use({ tokenId: caster.id, itemId: spell, activityType: "save", targetTokenIds: [ally.id] })));
       const effects = await ctx.effectsFrom(ally, "enlarge-reduce");

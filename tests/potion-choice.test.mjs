@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { potionChoice, chosenPotionMode, costForPotionMode, POTION_MODES } from "../module/scripts/core/potion-choice.mjs";
-import { maximizeDice } from "../module/scripts/core/max-dice.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { potionChoice, chosenPotionMode, costForPotionMode, POTION_MODES } from "../module/scripts/core/items/potion-choice.mjs";
+import { maximizeDice } from "../module/scripts/core/health/max-dice.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 describe("potions de soins : action Bonus ou action (issue #31)", () => {
   it("hors combat : soin maximal sans question", () => {

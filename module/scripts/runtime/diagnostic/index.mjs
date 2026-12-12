@@ -4,7 +4,7 @@
  * alone: an error does not stop the following ones and is read in the report. A backup can be restored (backup.mjs).
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { uniqueRoots } from "../../core/backup.mjs";
+import { uniqueRoots } from "../../core/diagnostic/backup.mjs";
 import { CHECKS, allChecks, registerImporter, unregisterImporter } from "./checks.mjs";
 import { createBackup, listBackups, restoreBackup } from "./backup.mjs";
 import { loc, log } from "../shared.mjs";

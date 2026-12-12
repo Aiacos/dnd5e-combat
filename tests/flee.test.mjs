@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { fleeGaps } from "../module/scripts/core/flee.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { fleeGaps } from "../module/scripts/core/spells/flee.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 describe("§147 : Murmures dissonants, la fuite", () => {

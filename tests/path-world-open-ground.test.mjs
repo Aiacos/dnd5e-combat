@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 
 globalThis.PIXI ??= { Rectangle: class { constructor(x, y, width, height) { Object.assign(this, { x, y, width, height }); } } };
-const { occupancyIndex, noEdgeBetween } = await import("../module/scripts/adapter/path-world.mjs");
+const { occupancyIndex, noEdgeBetween } = await import("../module/scripts/adapter/movement/path-world.mjs");
 
 const SIZE = 100;
 const grid = { getOffset: ({ x, y }) => ({ i: Math.floor(y / SIZE), j: Math.floor(x / SIZE) }) };

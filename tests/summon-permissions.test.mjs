@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { summonGaps, gapSignature, hasNewGap, summonBlocker, SUMMON_GAPS, summonDataProblem, SUMMON_DATA_PROBLEMS } from "../module/scripts/core/summon-permissions.mjs";
+import { summonGaps, gapSignature, hasNewGap, summonBlocker, SUMMON_GAPS, summonDataProblem, SUMMON_DATA_PROBLEMS } from "../module/scripts/core/summons/summon-permissions.mjs";
 
 const player = (name, tokenCreate=false, actorCreate=false) => ({ name, tokenCreate, actorCreate });
 

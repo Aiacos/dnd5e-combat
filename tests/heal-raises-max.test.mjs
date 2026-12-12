@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { healingTotal, withMaxRaise } from "../module/scripts/core/heal-raises-max.mjs";
+import { healingTotal, withMaxRaise } from "../module/scripts/core/health/heal-raises-max.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("healRaisesMax: the healing rolled also raises maximum HP (Heroes' Feast)", () => {
   it("the total of the healing parts, and only of them", () => {

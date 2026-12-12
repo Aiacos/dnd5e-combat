@@ -1,18 +1,20 @@
 /**
- * B09 (§488) — Worn item that locks the form and suspends a trait. Synthetic examples, lent to the Brown Bear:
+ * B09 (§488) — A worn item that locks the form and suspends a trait. Synthetic examples, lent to the Ours brun:
  * - the Troll's Regeneration (Monster Manual);
- * - "Test Form" (identifier `das-essai-forme`): a utility activity and a transferred effect left off, the form of a sheet;
- * - "Test Collar" (identifier `das-essai-collier`, capability: worn as long as it is on the sheet), declared in the world's
- *   overlay (`overrideContent`, like the other building-block scenarios; no item flag):
+ * - "Forme d'essai" (identifier `das-essai-forme`): a utility activity and a transferred effect switched off, the form of a sheet;
+ * - "Collier d'essai" (identifier `das-essai-collier`, capability: worn as long as it is on the sheet), declared in the world's
+ *   overlay (`overrideContent`, like the other brick scenarios; no item flag):
  *   `formLock: { worn: true, forms: ["das-essai-forme"], onAttempt: [1 dégât perforant au porteur] }`,
  *   `suspends: ["regeneration"]`.
- *  1. At the start of its turn, the Bear does not regenerate (trait suspended).
- *  2. Form activity, from the sheet (no confirmation): the legality window gives the collar's reason; the Bear loses 1 HP;
- *     "Give up": no use card.
- *  3. Form effect turned on by hand on the token's actor (the one the token sheet shows): refused (the effect stays off),
- *     1 HP less, window; "Use anyway": the effect turns on, alert to the GM.
- *  4. The collar removed: at the start of its turn, the Bear regenerates again.
- * Initiative imposed: Kaalisti, then the Bear. Items, HP and effects reset as before.
+ *  1. At the start of its turn, the Ours does not regenerate (trait suspended).
+ *  2. The form's activity, from the sheet (without confirmation): the legality window gives the collar's reason; the Ours loses
+ *     1 HP; "Give up": no usage card.
+ *  3. The form's effect switched on by hand on the token's actor (the one the token's sheet shows): refused (the effect stays off),
+ *     1 HP less, window; "Use anyway": the effect switches on, alert to the GM.
+ *  4. The collar removed: at the start of its turn, the Ours regenerates again; the form's activity is then used without a window.
+ * SUM-124: the collar's sound on an attempt is played for the whole table (`AudioHelper.play` with push, recorded on the GM
+ * client).
+ * Initiative imposed: Kaalisti, then the Ours. Items, HP and effects put back as before.
  */
 const MODULE_ID = "dnd5e-combat";
 const TROLL = "Compendium.dnd-monster-manual.actors.Actor.mmTroll000000000";
@@ -100,7 +102,11 @@ export default {
     await ctx.nextTurn(); await sleep(2500);
     ctx.expect((await ctx.hp(bear)) === 10, `collier porté : pas de régénération au début du tour (10 → ${await ctx.hp(bear)} PV)`);
 
-    // 2. The form's activity: punished, refused.
+    // 2. The form's activity: punished, refused. SUM-124: the sound played for the table is recorded on the GM client.
+    await ctx.call("run-script", { code: `globalThis.__sumSounds = []; const AH = foundry.audio.AudioHelper;
+      if ( !globalThis.__sumPlay ) { globalThis.__sumPlay = AH.play; AH.play = function(data, push) { globalThis.__sumSounds.push({ src: data?.src, push: !!push }); return globalThis.__sumPlay.call(this, data, push); }; }
+      return true;` });
+    ctx.restore(() => ctx.call("run-script", { code: `if ( globalThis.__sumPlay ) { foundry.audio.AudioHelper.play = globalThis.__sumPlay; delete globalThis.__sumPlay; } return true;` }).catch(() => {}));
     await ctx.setHp(bear, 15);
     const since = await ctx.lastMessageId();
     await ctx.use({ tokenId: bear.id, itemId: shapeId, activityType: "utility", usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(() => null);
@@ -112,6 +118,8 @@ export default {
     const after = await ctx.messagesSince(since);
     ctx.expect(!after.some(m => m.type === "usage"), "activité, « Renoncer » : aucune carte d'utilisation");
     ctx.expect(after.some(m => m.flags?.[MODULE_ID]?.formLock), "activité : la carte de dégâts du collier est dans le chat");
+    const sounds = (await ctx.call("run-script", { code: "return globalThis.__sumSounds ?? [];" }))?.result ?? [];
+    ctx.expect(sounds.some(x => /doors\/jail/.test(x.src ?? "") && x.push), `SUM-124: the collar's sound is played for the whole table (${JSON.stringify(sounds)})`);
 
     // 3. The form's effect turned on by hand.
     // The effect turns on on the token's actor, as from the token sheet: for an unlinked token, the synthetic actor (the item
@@ -146,6 +154,14 @@ export default {
     await ctx.setHp(bear, 10);
     await ctx.nextTurn(); await sleep(2500);
     ctx.expect((await ctx.hp(bear)) > 10, `collier retiré : la régénération revient (10 → ${await ctx.hp(bear)} PV)`);
+    // SUM-124: no longer worn — the form's activity is allowed: no window, a usage card.
+    const free = await ctx.lastMessageId();
+    await ctx.use({ tokenId: bear.id, itemId: shapeId, activityType: "utility", usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(() => null);
+    const stillAsked = await legality();
+    if ( stillAsked ) await ctx.call("answer-dialog", { id: stillAsked.id, button: "cancel" });
+    await sleep(1500);
+    ctx.expect(!stillAsked && (await ctx.messagesSince(free)).some(m => m.type === "usage"),
+      `SUM-124: the collar removed, the form's activity is used without a window (${stillAsked ? "window" : "no window"})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

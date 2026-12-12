@@ -40,8 +40,8 @@ export default {
         ctx.restore(() => ctx.call("upsert-embedded-item", { uuid, itemData: { "system.uses.spent": protective.system.uses.spent }, match }).catch(() => {}));
         ctx.log(`Magie protectrice du Mage (token) : ${protective.system.uses.spent} utilisation(s) dépensée(s) → 0 le temps du scénario`);
       }
-      // "On seeing the caster": the Mage has no Darkvision (sight 0 ft); it sees by the scene's light
-      // — which the simulated vision refused before the fix of 2026-09-24 (adapter/vision.mjs, lightRadius).
+      // "On seeing the caster": the Mage has no Darkvision (sight 0 ft); he sees by the light of the
+      // scene — which the simulated vision refused before the fix of 2026-09-24 (adapter/vision/vision.mjs, lightRadius).
       ctx.log(`contre-lanceur : Mage (emplacements de niveau 3 : ${spell3.value ?? 0}/${spell3.override ?? "max 0"} → 3/3)`);
     } else {
       await ctx.ensureItem(zombi, "Compendium.dnd5e.spells24.Item.phbsplCounterspe", { system: { method: "atwill" } });

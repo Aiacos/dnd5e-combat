@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 /** Gap survey (2026-10-22, SPEC §235): the passive features that had no effect. */
 describe("passive features from the gap survey", () => {
@@ -19,7 +19,7 @@ describe("passive features from the gap survey", () => {
     for ( const [id, option] of [["elemental-fury", "elemental-fury-potent-spellcasting"], ["blessed-strikes", "blessed-strikes-potent-spellcasting"]] ) {
       for ( const d of SHIPPED[id].triggers ) {
         const facts = has => ({ "activity.isWeapon": () => true, "source.wildShaped": () => false, "activity.isAttack": () => true,
-          "source.hasFeature": f => has.includes(f) });
+          "source.onOwnTurn": want => want === true, "source.hasFeature": f => has.includes(f) });
         expect(holds(d.if, facts([]))).toBe(!d.if.all.some(c => c["source.hasFeature"]));   // sans option : seule la version de base
         expect(holds(d.if, facts([option, "improved-elemental-fury", "improved-blessed-strikes"]))).toBe(false);
       }

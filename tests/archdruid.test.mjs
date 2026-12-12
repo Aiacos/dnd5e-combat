@@ -3,9 +3,9 @@
  * regain one". Seen in play: nothing came back, the item's activity had to be used by hand.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { initiativeRegain } from "../module/scripts/core/self-care.mjs";
+import { initiativeRegain } from "../module/scripts/core/effects/self-care.mjs";
 
 describe("Archidruide — Forme sauvage persistante", () => {
   const rule = CONTENT["archdruid"].regainOnInitiative;

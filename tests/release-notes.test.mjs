@@ -1,16 +1,16 @@
 /**
  * §439: the update message. Two things held here:
- *  - the RELEASE GUARD: the version of `module/module.json` has its note in `content/releases.mjs`, every novelty and every
- *    risk has its text in the three languages, every recommended check exists in the diagnostic;
- *  - the pure rules of `core/release-notes.mjs` (which notes to show, outdated modules, version gaps, conditions).
+ *  - the RELEASE SAFEGUARD: the version of `module/module.json` has its note in `content/releases.mjs`, each new item and each
+ *    risk has its text in the three languages, each recommended check exists in the diagnostic;
+ *  - the pure rules of `core/support/release-notes.mjs` (which notes to show, modules behind, version gaps, conditions).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { RELEASES } from "../module/scripts/content/releases.mjs";
 import {
-  compareVersions, versionGap, notesBetween, testedFor, lateModules, compatibility, matches, activeRisks, recommendedChecks,
+  noteKeys, noteSections, compareVersions, versionGap, notesBetween, testedFor, lateModules, compatibility, matches, activeRisks, recommendedChecks,
   releaseReport, hasNews, validateReleases
-} from "../module/scripts/core/release-notes.mjs";
+} from "../module/scripts/core/support/release-notes.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const MANIFEST = JSON.parse(read("module/module.json"));
@@ -27,8 +27,7 @@ describe("garde-fou de release : les notes de version", () => {
     const missing = [];
     for ( const r of RELEASES ) {
       const keys = [
-        ...r.highlights.map(id => `DND5ECOMBAT.Nouveautes.Point.${id}`),
-        ...(r.risks ?? []).flatMap(x => [`DND5ECOMBAT.Nouveautes.Risque.${x.id}.Titre`, `DND5ECOMBAT.Nouveautes.Risque.${x.id}.Texte`]),
+        ...noteKeys(r).map(k => `DND5ECOMBAT.${k}`),
         ...(r.checks ?? []).map(c => `DND5ECOMBAT.Diagnostic.Verif.${c.id}.Nom`)
       ];
       for ( const [lang, table] of Object.entries(LANGS) ) {
@@ -39,14 +38,33 @@ describe("garde-fou de release : les notes de version", () => {
   });
 
   it("no novelty text without a note that cites it", () => {
-    const used = new Set(RELEASES.flatMap(r => [...r.highlights.map(id => `Point.${id}`), ...(r.risks ?? []).map(x => `Risque.${x.id}`)]));
-    const orphans = Object.keys(LANGS.en).map(k => /^DND5ECOMBAT\.Nouveautes\.((?:Point|Risque)\.[A-Za-z0-9]+)/.exec(k)?.[1])
+    const used = new Set(RELEASES.flatMap(r => noteKeys(r).map(k => /^Nouveautes\.((?:Point|Risque|Fonction)\.[A-Za-z0-9]+)/.exec(k)[1])));
+    const orphans = Object.keys(LANGS.en).map(k => /^DND5ECOMBAT\.Nouveautes\.((?:Point|Risque|Fonction)\.[A-Za-z0-9]+)/.exec(k)?.[1])
       .filter(k => k && !used.has(k));
     expect(orphans).toEqual([]);
   });
 
   it("the notes' French does not use the pronoun \"on\"", () => {
     const bad = Object.entries(LANGS.fr).filter(([k, v]) => k.startsWith("DND5ECOMBAT.Nouveautes.") && /(^|[\s'’(«])on\s/i.test(v)).map(([k]) => k);
+    expect(bad).toEqual([]);
+  });
+
+  it("the template: sections in order, references, screenshots under docs/releases/", () => {
+    const note = { version: "1.0.0", features: [{ id: "f", image: "docs/releases/1.0.0/f.webp" }], fixes: ["a", { id: "b", refs: ["#1"] }],
+      changes: [{ id: "c" }], tested: { foundry: "14.370", system: "6.1.0" } };
+    expect(validateReleases([note])).toEqual([]);
+    expect(noteSections(note).fixes).toEqual([{ id: "a", refs: [] }, { id: "b", refs: ["#1"] }]);
+    expect(noteKeys(note)).toEqual(["Nouveautes.Fonction.f.Titre", "Nouveautes.Fonction.f.Texte", "Nouveautes.Point.a", "Nouveautes.Point.b",
+      "Nouveautes.Point.c"]);
+    expect(validateReleases([{ ...note, features: [{ id: "f", image: "module/x.png" }] }])[0]).toMatch(/hors de docs\/releases/);
+    // Every screenshot a shipped note names is in the repo.
+    for ( const r of RELEASES ) for ( const f of noteSections(r).features ) {
+      if ( f.image ) expect(() => read(f.image), f.image).not.toThrow();
+    }
+  });
+
+  it("no release note text speaks of the bench, scenarios or tests", () => {
+    const bad = Object.entries(LANGS.en).filter(([k, v]) => k.startsWith("DND5ECOMBAT.Nouveautes.") && /\b(bench|scenarios?)\b/i.test(v)).map(([k]) => k);
     expect(bad).toEqual([]);
   });
 

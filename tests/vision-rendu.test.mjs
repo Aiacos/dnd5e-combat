@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { DEVILS_SIGHT_OUTLINE, drawnUnderVeil, tintOutlineShader } from "../module/scripts/core/light.mjs";
+import { DEVILS_SIGHT_OUTLINE, drawnUnderVeil, tintOutlineShader } from "../module/scripts/core/vision/light.mjs";
 
 /**
  * Issue #42, continued (0.281.1): from outside the Darkness, the warlock with Devil's Sight could target the creature inside,

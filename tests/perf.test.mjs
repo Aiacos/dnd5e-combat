@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createPerf } from "../module/scripts/core/perf.mjs";
+import { createPerf } from "../module/scripts/core/support/perf.mjs";
 import { createRouter } from "../module/scripts/runtime/router.mjs";
 
 describe("timing survey (§98)", () => {
@@ -50,15 +50,15 @@ describe("timing survey (§98)", () => {
 });
 
 /**
- * Issue #49: the "slow:" line is a measurement, not an error. The debugger (runtime/debug.mjs) picks up every `console.warn`
- * prefixed with the module id: written as a warning, the line raised the "DAS caught an error" notice at every load,
- * for the GM as well as for the players.
+ * Issue #49: the "slow:" line is a measurement, not an error. The debugger (runtime/support/debug.mjs) records every `console.warn`
+ * prefixed with the module's identifier: written as a warning, the line raised the notice "DAS recorded an error" at each
+ * load, for the GM as for the players.
  */
 describe("\"slow:\" line and debugger (issue #49)", () => {
   let debug, perf, info;
   beforeEach(async () => {
-    debug = await import("../module/scripts/runtime/debug.mjs");
-    perf = await import("../module/scripts/runtime/perf.mjs");
+    debug = await import("../module/scripts/runtime/support/debug.mjs");
+    perf = await import("../module/scripts/runtime/support/perf.mjs");
     const modules = [{ id: "dnd5e-combat", title: "DAS · Core", active: true }];
     globalThis.game = { user: { id: "u-joueur" }, modules: Object.assign(modules, { get: id => modules.find(m => m.id === id) }) };
     info = vi.spyOn(console, "info").mockImplementation(() => {});

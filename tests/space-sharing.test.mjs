@@ -1,8 +1,8 @@
 /** §105: sharing another creature's cell. */
 import { describe, it, expect, beforeAll } from "vitest";
-import { mayShareSpace, widerShare } from "../module/scripts/core/space-sharing.mjs";
+import { mayShareSpace, widerShare } from "../module/scripts/core/movement/space-sharing.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("partage de case (§105)", () => {
   it("entering a creature's cell, or the reverse for a swarm", () => {
@@ -30,9 +30,9 @@ describe("partage de case (§105)", () => {
 });
 
 /**
- * The engine's path (adapter/path-world.mjs, `worldFor`): the cells where one cannot end up are those of the other tokens,
- * except those whose cell can be shared. What the mover can do does not depend on the other: its items are read only once
- * per search, not once per scene token.
+ * The engine's path (adapter/movement/path-world.mjs, `worldFor`): the cells where one cannot end are those of the other tokens,
+ * except those whose cell can be shared. What the one who moves can do does not depend on the other: its items are read
+ * only once per search, not once per token of the scene.
  */
 describe("cell sharing in the engine's path (§105)", () => {
   let worldFor, sharesSpaceWith, shareKindOf;
@@ -73,8 +73,8 @@ describe("cell sharing in the engine's path (§105)", () => {
     globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {}, Token: { movement: { actions: {} } },
       Canvas: { polygonBackends: { move: { testCollision: () => false } } } };
     globalThis.canvas = { dimensions: { sceneRect: { contains: () => true } }, tokens: {}, level: null };
-    ({ worldFor } = await import("../module/scripts/adapter/path-world.mjs"));
-    ({ sharesSpaceWith, shareKindOf } = await import("../module/scripts/adapter/space-sharing.mjs"));
+    ({ worldFor } = await import("../module/scripts/adapter/movement/path-world.mjs"));
+    ({ sharesSpaceWith, shareKindOf } = await import("../module/scripts/adapter/movement/space-sharing.mjs"));
   }, 60000);
 
   it("a scene of 40 tokens: the mover's items are read once, not once per token", () => {

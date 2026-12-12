@@ -7,11 +7,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  * on a fake square grid. A token without an actor is out of combat: `movementCap` = Infinity.
  */
 const calls = [];
-vi.mock("../module/scripts/adapter/movement.mjs", async importOriginal => ({
+vi.mock("../module/scripts/adapter/movement/movement.mjs", async importOriginal => ({
   ...(await importOriginal()),
   planPath: (token, to, options) => { calls.push(options); return { arrives: true, waypoints: [] }; }
 }));
-const { approachDoor, walkToGap } = await import("../module/scripts/runtime/actions.mjs");
+const { approachDoor, walkToGap } = await import("../module/scripts/runtime/engine/actions.mjs");
 
 const grid = { isGridless: false, isSquare: true, size: 100, sizeX: 100, sizeY: 100,
   getOffset: ({ x, y }) => ({ i: Math.floor(y / 100), j: Math.floor(x / 100) }) };

@@ -3,9 +3,9 @@
  * read as a `preAttackRoll` trigger under the fact `combat.firstRound`, for the item's own attacks only.
  */
 import { describe, it, expect } from "vitest";
-import { monsterActivationAdvantage } from "../module/scripts/core/monster-text.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { monsterActivationAdvantage } from "../module/scripts/core/monsters/monster-text.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Advantage during the first round of combat", () => {
   const read = monsterActivationAdvantage(["with Advantage during the first round of each combat"], "slam");

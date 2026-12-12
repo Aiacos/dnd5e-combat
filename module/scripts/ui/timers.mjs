@@ -1,17 +1,17 @@
 /**
- * §272: timers above tokens, seen by the whole table — a gesture that takes time (searching, disarming…) shows, above
- * the token, a turning gear and a rounded gauge with a white outline, filled with the DAS logo gradient (core/timers.mjs); the
- * remaining seconds on the right, unless the table hides them (world setting `timerHideSeconds`).
+ * §272: timers above the tokens, seen by the whole table — an action that takes time (searching, disarming…) shows, above
+ * the token, a turning gear and a rounded gauge with a white rim, filled with the gradient of the DAS logo (core/table/timers.mjs);
+ * the seconds left on the right, unless the table hides them (world setting `timerHideSeconds`).
  *
- * Each client draws it itself, in `canvas.interface`, above the token at its displayed position, and only if it sees the token
- * (`Token#isVisible`: hidden by the GM, out of sight — nothing). `start` launches it on this client and broadcasts it to the
- * others (request `dnd5e-combat.timer`); `stop` stops it everywhere (interrupted gesture). Nothing is written to a document.
+ * Each client draws it by itself, in `canvas.interface`, above the token at its displayed position, and only if it sees the token
+ * (`Token#isVisible`: hidden by the GM, out of sight — nothing). `start` starts it on this client and broadcasts it to the others
+ * (query `dnd5e-combat.timer`); `stop` stops it everywhere (action interrupted). Nothing is written to a document.
  *
- * API for neighbours: `api.ui.timer({ token, seconds, label?, icon?, id? })` → `{ id, done: Promise<void>, stop() }`.
+ * API for the neighbours: `api.ui.timer({ token, seconds, label?, icon?, id? })` → `{ id, done: Promise<void>, stop() }`.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { TIMER_GRADIENT, TIMER_LAYOUT, timerSecondsText, timerState } from "../core/timers.mjs";
+import { TIMER_GRADIENT, TIMER_LAYOUT, timerSecondsText, timerState } from "../core/table/timers.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 
@@ -138,7 +138,7 @@ function receive({ action="start", id, token, seconds, label="", icon="gear", st
 function broadcast(payload) {
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf ) continue;
-    user.query(TIMER_QUERY, payload, { timeout: 5000 }).catch(() => {});
+    user.query(TIMER_QUERY, payload, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
 }
 

@@ -1,15 +1,15 @@
 import { MODULE_ID } from "../constants.mjs";
-import { critMargin } from "../adapter/criticals.mjs";
-import { current, pendingChoice, settled, STEPS } from "../core/action.mjs";
-import { undo, CHAT_LIGHT_SETTING } from "../runtime/engine.mjs";
+import { critMargin } from "../adapter/attack/criticals.mjs";
+import { current, pendingChoice, settled, STEPS } from "../core/engine/action.mjs";
+import { undo, CHAT_LIGHT_SETTING } from "../runtime/engine/engine.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc } from "../runtime/shared.mjs";
-import { overriddenShownOn } from "../runtime/forced.mjs";
-import { typesLabel } from "../adapter/eligibility.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { convertLength } from "../core/units.mjs";
-import { keptAndDropped } from "../core/d20.mjs";
-import { manualModeOverride } from "../core/conditions.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
+import { overriddenShownOn } from "../runtime/engine/forced.mjs";
+import { typesLabel } from "../adapter/engine/eligibility.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { convertLength } from "../core/movement/units.mjs";
+import { keptAndDropped } from "../core/rolls/d20.mjs";
+import { manualModeOverride } from "../core/effects/conditions.mjs";
 
 /**
  * World setting (off by default: up to the GM to enable it): one row per target — verdict icon, portrait, name, detail —,
@@ -272,7 +272,7 @@ function saveTooltip(roll, save, outcome) {
     template.innerHTML = html;
     const tip = template.content.querySelector(".dice-tooltip");
     if ( tip ) collapser.replaceChildren(tip);
-  }).catch(() => {});
+  }).catch(logQuiet);
   block.append(result);
   tip.append(block);
   return tip;
@@ -307,7 +307,7 @@ export function fillLine(p, { text, nodes }) {
   }
 }
 
-// An automatic reason per creature type (`type:plant`, core/conditions.mjs) is read through the type's name.
+// An automatic reason per creature type (`type:plant`, core/effects/conditions.mjs) is read through the name of the type.
 const statusName = id => String(id).startsWith("type:")
   ? game.i18n.localize(CONFIG.DND5E.creatureTypes[String(id).slice(5)]?.label ?? String(id).slice(5))
   : game.i18n.localize(CONFIG.statusEffects[id]?.name ?? id);
@@ -322,7 +322,7 @@ function sceneLength(feet) {
   catch { return dnd5e.utils.formatLength(feet, "ft"); }   // scene unit unknown to dnd5e: the rule in feet
 }
 
-/** A source of Advantage or Disadvantage (core/conditions.mjs), in plain words. */
+/** A source of Advantage or Disadvantage (core/effects/conditions.mjs), in plain words. */
 export function describeReason(r) {
   if ( r.who === "situation" ) return game.i18n.format(`DND5ECOMBAT.Raison.${r.key}`, { distance: sceneLength(5), ally: r.ally ?? "" });
   if ( r.who === "content" ) return r.key;   // the name of the item that declares it (§16, B6)
@@ -416,6 +416,15 @@ function unaffectedText({ reason, detail }) {
   return loc("NonAffecte.content");
 }
 
+/** §624: the cover note of a verdict — "Half Cover +2", and "…, from a condition" when a condition on the target states it. */
+function coverNoteOf(cover) {
+  if ( !cover ) return null;
+  const from = text => cover.manual ? loc("Abri.DEtat", { cover: text }) : text;
+  if ( cover.bonus === null ) return cover.manual ? loc("Abri.Etat") : null;   // total cover: the verdict itself says it
+  if ( cover.degree === "none" ) return (cover.manual && !cover.ignoredDegree) ? from(loc("Abri.none")) : null;
+  return from(`${loc(`Abri.${cover.degree}`)} +${cover.bonus}`);
+}
+
 /** A target's verdict, in plain words. AC is never displayed. */
 function verdictText(t) {
   const key = t.critical ? "Critique" : t.hit ? "Touche" : (t.reason === "cover" ? "AbriTotal" : "Rate");
@@ -425,8 +434,10 @@ function verdictText(t) {
   else if ( t.reason === "autoCritical" ) notes.push(loc("CritiqueDOffice"));
   else if ( t.reason === "beatsAc" ) notes.push(loc("CritOption.Ecart", { margin: critMargin() }));   // §207
   else if ( t.reason === "atCost" ) notes.push(loc("APrix.Note"));   // issue #32: success at a cost
-  // P1 (b): the Cover computed by the engine, without the AC.
-  if ( t.cover && (t.cover.bonus !== null) ) notes.push(`${loc(`Abri.${t.cover.degree}`)} +${t.cover.bonus}`);
+  // P1 (b): the cover computed by the engine, without the AC.
+  // §624: a cover that comes from a condition on the target says so ("No cover" included); an ignored one says nothing.
+  const coverNote = coverNoteOf(t.cover);
+  if ( coverNote ) notes.push(coverNote);
   return `${loc(key)}${notes.length ? ` (${notes.join(", ")})` : ""}`;
 }
 

@@ -30,7 +30,7 @@ export default {
         const target = r.targets.find(t => t.name === "Zombi");
         if ( !target?.hit ) continue;
         const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-        // Bonus damage is added as a separate roll in the same message (runtime/triggers.mjs): all the rolls.
+        // Bonus damage is added as a separate roll in the same message (runtime/engine/triggers.mjs): all the rolls.
         return { r, target, formula: (damage?.rolls ?? []).map(x => x.formula).join(" | "), damages: r.damageRoll?.damages ?? [] };
       }
       return null;

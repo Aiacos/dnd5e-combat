@@ -81,7 +81,7 @@ describe("un seul chemin pour toute action", () => {
   });
 
   it("engaging (click, menu, aiming) ends in activity.use()", () => {
-    const code = source("runtime/actions.mjs");
+    const code = source("runtime/engine/actions.mjs");
     const body = code.slice(code.indexOf("export async function engage"), code.indexOf("/*", code.indexOf("export async function engage")));
     // §436: through `useDespiteAntimagic` (the forceable window under the `antimagic` status), which always calls `activity.use`.
     expect(body).toMatch(/await (activity\.use\(|useDespiteAntimagic\(activity, extra => activity\.use\()/);

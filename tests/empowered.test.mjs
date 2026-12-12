@@ -3,8 +3,8 @@
  * of a spell (at least one); the new rolls count.
  */
 import { describe, it, expect } from "vitest";
-import { empoweredPicks, empoweredDeltas } from "../module/scripts/core/empowered.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { empoweredPicks, empoweredDeltas } from "../module/scripts/core/characters/empowered.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("empoweredPicks — the dice offered for the reroll", () => {

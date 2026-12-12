@@ -24,11 +24,11 @@ import { tmpdir } from "node:os";
 import { ClassicLevel } from "classic-level";
 import { CONTENT, SOURCES } from "../module/scripts/content/index.mjs";
 import { ENTRY_KEYS, STEP_TYPES } from "../module/scripts/core/content/enums.mjs";
-import { MOMENTS } from "../module/scripts/core/triggers.mjs";
-import { withDataFixes } from "../module/scripts/core/data-fixes.mjs";
-import { monsterTextLayer } from "../module/scripts/core/monster-layer.mjs";
-import { mergeEntries } from "../module/scripts/core/content.mjs";
-import { readDrain } from "../module/scripts/core/drain.mjs";
+import { MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
+import { withDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
+import { monsterTextLayer } from "../module/scripts/core/monsters/monster-layer.mjs";
+import { mergeEntries } from "../module/scripts/core/content/content.mjs";
+import { readDrain } from "../module/scripts/core/monsters/drain.mjs";
 
 const [out, data = "F:/Foundry V14/Data"] = process.argv.slice(2);
 if ( !out ) { console.error("usage : node tools/atlas.mjs <dossier de sortie> [Data]"); process.exit(1); }
@@ -45,7 +45,9 @@ const MODULES = [
   { id: "dnd-monster-manual", label: "MM 2025", packs: ["actors"], fr: "../Foundry dnd5 module trad bestiaire/compendium/fr" },
   { id: "dnd-ravenloft-horrors-within", label: "Ravenloft", packs: ["options", "items", "actors"],
     fr: "../Foundry dnd5 module trad Ravenloft/module/compendium/fr" },
-  { id: "dnd-heroes-borderlands", label: "Heroes of the Borderlands", packs: ["options", "items", "actors"], fr: null }
+  { id: "dnd-heroes-borderlands", label: "Heroes of the Borderlands", packs: ["options", "items", "actors"], fr: null },
+  { id: "dnd-heroes-faerun", label: "Heroes of Faerûn", packs: ["options", "items", "actors"], fr: null },
+  { id: "dnd-arcana-unleashed", label: "Arcana Unleashed", packs: ["spells", "feats", "subclasses", "items", "actors"], fr: null }
 ];
 
 async function read(dir, fn) {
@@ -328,10 +330,11 @@ function activation(a) {
 }
 
 /**
- * The identifier under which the engine recognizes the item, like `identifierOf` (adapter/content.mjs): first its compendium
- * source (content/sources.mjs — "actor.item", then the id alone), then `system.identifier`, then the kebab-case name, which dnd5e
- * writes at the creation of an item without an identifier. Before (§441) the atlas only read `system.identifier`: the Ravenloft
- * features with no identifier (Form of Dread, Vampiric Bite…) appeared there as "dnd5e only" although the engine automates them.
+ * The identifier under which the engine recognizes the item, like `identifierOf` (adapter/content/content.mjs): first its
+ * compendium source (content/sources.mjs — "acteur.item", then the id alone), then `system.identifier`, then the name in
+ * kebab-case, which dnd5e writes at the creation of an item without an identifier. Before (§441) the atlas read only
+ * `system.identifier`: the Ravenloft features without an identifier (Form of Dread, Vampiric Bite…) appeared there as "dnd5e only"
+ * whereas the engine automates them.
  */
 function kebab(name) {
   return String(name ?? "").replaceAll(/(\w+)([\\|/])(\w+)/g, "$1-$3").normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -342,8 +345,8 @@ function identOf(item, actorId) {
 }
 
 /**
- * §455: the data as the Core renders it, `dataFixes` applied (core/data-fixes.mjs `withDataFixes`, as at the creation of the item
- * and by the diagnostic). The history fingerprint (`h`) remains that of the raw premium data.
+ * §455: the data as the Core returns it, `dataFixes` applied (core/content/data-fixes.mjs `withDataFixes`, as at the creation of
+ * the item and by the diagnostic). The fingerprint of the history (`h`) remains that of the raw premium data.
  */
 function fixedForAtlas(item, effects, fixes) {
   const { data, fields } = withDataFixes({ ...item, effects }, fixes);
@@ -356,9 +359,9 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   const ident = identOf(rawItem, actorId);
   const shipped = CONTENT[ident];
   const { item, effects, fixed } = fixedForAtlas(rawItem, rawEffects, shipped?.dataFixes);
-  // §460: on a creature ability, the engine also plays the "text" layer (K1–K12, core/monster-layer.mjs) — ends, pushes,
-  // drains, absorptions read from the English text —, under the shipped content (adapter/content.mjs, `contentOf`). The atlas
-  // did not read it: what it carries appeared as "carried by nobody".
+  // §460: on a creature's feature, the engine also plays the "text" layer (K1–K12, core/monsters/monster-layer.mjs) — endings,
+  // pushes, drains, absorptions read in the English text —, under the shipped content (adapter/content/content.mjs, `contentOf`).
+  // The atlas did not read it: what it carries appeared as "carried by nobody".
   const html = owner ? String(item.system?.description?.value ?? "") : "";
   const textEntry = owner ? monsterTextLayer({ html, identifier: ident, swallow: !!shipped?.swallow,
     effects: effects.map(e => ({ id: e._id, statuses: e.statuses ?? [], changes: e.changes ?? e.system?.changes ?? [] })),
@@ -494,8 +497,9 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   const field = (key, sys, man, isBad=false) => { S[key] = isBad ? "bad" : das(key) ? "das" : sys ? "sys" : man ? "man" : ""; };
   field("at", attacks.length, says.at);
   field("dm", damages.length, says.dm && !damages.length, emptyDamage);
-  // §460: a drain that the text says gives back to the drainer ("regains Hit Points equal to that amount", runtime/drain.mjs)
-  // is a carried heal. `lifesteal` (runtime/lifesteal.mjs) also gives HP back to the author.
+  // §460: a drain the text says to give back to the drainer ("regains Hit Points equal to that amount",
+  // runtime/monsters/drain.mjs) is a carried healing.
+  // `lifesteal` (runtime/damage/lifesteal.mjs) also gives HP back to the author.
   const healsBack = !!entry?.lifesteal || (!!entry?.drain && readDrain(owner ? html : (s.description?.value ?? "")).regains);
   S.he = healsBack ? "das" : null;
   if ( !healsBack ) field("he", heals.length, says.he);
@@ -621,9 +625,10 @@ for ( const tab of TABS ) {
   for ( const [key, n] of Object.entries(byReview) ) summary.push({ tab, kind: "repasse", key, n });
 }
 /* ---- building blocks (§367): the content keys, moments and steps of the engine, from its code ---- */
-// Description: the schema comment of core/content.mjs (keys, `{ type }` steps), the text of MOMENTS (core/triggers.mjs).
+// Description: the schema comment of core/content/content.mjs (keys, `{ type }` steps), the text of MOMENTS
+// (core/engine/triggers.mjs).
 function schemaDocs() {
-  const lines = readFileSync("module/scripts/core/content.mjs", "utf8").split(/\r?\n/);
+  const lines = readFileSync("module/scripts/core/content/content.mjs", "utf8").split(/\r?\n/);
   const keys = new Map(), steps = new Map();
   let cur = null;
   const split = rest => { const m = rest.match(/^(.*?\S)\s{2,}(\S.*)$/); return m ? { sig: m[1], d: [m[2]] } : { sig: rest.trim(), d: [] }; };
@@ -704,7 +709,7 @@ for ( const tab of TABS ) {
   if ( list.length ) md.push(`| ${tab} | ${list.length} | ${Object.values(REVIEW_LABEL).map(l => list.filter(r => r.rp === l).length || "").join(" | ")} | ${list.filter(r => r.rpg === "haute").length || ""} |`);
 }
 md.push("", "## Briques du moteur", "",
-  "Les clés de contenu (`core/content/enums.mjs`), les moments de déclencheur (`core/triggers.mjs`) et les étapes (`do: [{ type }]`)",
+  "Les clés de contenu (`core/content/enums.mjs`), les moments de déclencheur (`core/engine/triggers.mjs`) et les étapes (`do: [{ type }]`)",
   "qu'un item peut déclarer, par nombre d'entrées de contenu qui s'en servent. Détail (description, exemples, onglets) : onglet",
   "« Briques » de la page locale.", "");
 for ( const kind of ["clé", "moment", "étape"] ) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { feedbackBetween } from "../module/scripts/core/feedback.mjs";
+import { feedbackBetween } from "../module/scripts/core/table/feedback.mjs";
 
 const target = (over={}) => ({ token: "Scene.s.Token.z", hit: null, critical: false, cover: null, reaction: null, save: null, ...over });
 const state = (targets, step="awaitingRolls") => ({ step, targets });

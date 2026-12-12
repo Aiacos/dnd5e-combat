@@ -1,10 +1,9 @@
 /**
- * §16.41: choose the weapon to enchant among those of the targeted creature (Elemental Weapon) — one portrait per weapon,
- * those that the enchantment refuses (already magical…) greyed out with their reason. The interface asks;
- * runtime/enchant.mjs casts.
+ * §16.41: choosing the weapon to enchant among those of the targeted creature (Elemental Weapon) — one portrait per weapon, those
+ * the enchantment refuses (already magical…) greyed out with their reason. The interface asks; runtime/spells/enchant.mjs casts.
  */
 
-import { enchantableWeapons } from "../adapter/enchant.mjs";
+import { enchantableWeapons } from "../adapter/spells/enchant.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { weaponCard, pickCard } from "./cards.mjs";
 

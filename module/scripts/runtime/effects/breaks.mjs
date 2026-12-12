@@ -1,0 +1,133 @@
+/**
+ * §16.47: effects that end when their bearer acts (`breaksOn`: Invisibility, PHB 2024 — "the spell ends
+ * immediately after the target makes an attack roll, deals damage, or casts a spell"). On the client of
+ * the author, who owns its effects:
+ *  - attack roll: after the roll (`dnd5e.rollAttackV2`), which benefited from the invisibility;
+ *  - spell or damaging use that is not an attack: after the use (`dnd5e.postUseActivity`). The effects
+ *    of the used item itself do not drop (casting Invisibility on oneself does not break it);
+ *  - §23: saving throw (`save`): after the roll (`dnd5e.rollSavingThrow`, actor.mjs:1657), which suffered the effect (Mind Sliver:
+ *    "subtracts 1d4 from the next saving throw"). A Concentration save is one (dnd5e's `rollConcentration` calls
+ *    `rollSavingThrow`); only the effects present when the roll began end (`dnd5e.preRollSavingThrowV2`).
+ */
+
+import { MODULE_ID } from "../../constants.mjs";
+import { breakMoments, effectBreakMoments, presentAtSaveStart } from "../../core/effects/conditions.mjs";
+import { contentOf } from "../../adapter/content/content.mjs";
+import { originActivityIdOf, originActorOf, originItemOf } from "../../adapter/engine/facts.mjs";
+import { originBreaks } from "../../core/effects/endings.mjs";
+import { tokenOnViewedScene } from "../../adapter/vision/vision.mjs";
+import { route } from "../router.mjs";
+import { log, notice } from "../shared.mjs";
+import { isSpellCast } from "../../adapter/items/scrolls.mjs";
+
+/**
+ * Full pass 2026-12-05: removes the effects still on the actor and returns those it removed. Two endings can take the same effect at
+ * once (Friends: the caster's attack card and the end of its concentration): the one that comes second finds it gone, without an error.
+ */
+async function endEffects(actor, broken) {
+  const live = broken.filter(e => actor.effects.has(e.id));
+  if ( !live.length ) return [];
+  try {
+    await actor.deleteEmbeddedDocuments("ActiveEffect", live.map(e => e.id));
+  } catch ( err ) {
+    if ( !/does not exist/i.test(err?.message ?? "") ) throw err;
+    const rest = live.filter(e => actor.effects.has(e.id));
+    if ( rest.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", rest.map(e => e.id)).catch(() => {});   // silent: may already be deleted (another client, a cascade)
+  }
+  return live;
+}
+
+async function breakEffects(actor, moments, exceptItem=null, { present=null }={}) {
+  if ( !actor?.isOwner || !moments.length ) return;
+  const broken = actor.effects.filter(e => {
+    // Only the effects already there when the save began: the save that PLACES the effect (Mind Sliver) does not consume it.
+    if ( !presentAtSaveStart(e.id, present) ) return false;
+    const item = originItemOf(e);
+    if ( !item || (exceptItem && (item.uuid === exceptItem.uuid)) ) return false;
+    // §438: `breaksOnActivity` — only the effects placed by this activity ("Evanescent Stride", not "Taunted" of the same item).
+    const entry = contentOf(item).entry;
+    const on = entry?.breaksOnActivity ? effectBreakMoments(entry, originActivityIdOf(e, item)) : (entry?.breaksOn ?? []);
+    return moments.some(m => on.includes(m));
+  });
+  if ( !broken.length ) return;
+  const ended = await endEffects(actor, broken);
+  const token = tokenOnViewedScene(actor);
+  for ( const e of ended ) {
+    log(`${actor.name}: ${e.name} ends (${moments.join(", ")})`);
+    if ( token ) notice(token, e.name, "effectOff");
+  }
+}
+
+/**
+ * §366: `breaksOnOrigin` — on the active GM, at each attack card, damage card (not healing) or save use card: the
+ * effects that the card's author placed (through another item) and whose item declares this moment drop, on every creature of the
+ * scene.
+ * `against: "bearer"`: only on the creature the card aims at; the author is the effect's chosen origin when there is one
+ * (`chosenOrigin`, adapter/engine/facts.mjs `originActorOf`).
+ */
+async function breakOnOrigin(message) {
+  let moment = null;
+  // dnd5e 6: when the card's item no longer exists, `getAssociatedItem` goes through `getOriginatingMessage()`, which may
+  // return `system.origin` (data, not a message) — "Receiver must be an instance of class ChatMessage5e". Safe read.
+  const read = fn => { try { return fn() ?? null; } catch { return null; } };
+  const activity = read(() => message.getAssociatedActivity?.());
+  if ( message.type === "attack" ) moment = "attack";
+  else if ( (message.type === "damage") && (activity?.type !== "heal") ) moment = "damage";
+  else if ( (message.type === "usage") && (activity?.type === "save") ) moment = "forcesSave";
+  if ( !moment ) return;
+  const item = activity?.item ?? read(() => message.getAssociatedItem?.());
+  const caster = read(() => message.getAssociatedActor?.()) ?? item?.actor ?? null;
+  if ( !caster ) return;
+  // Who the gesture aims at (`system.targets` of attack, damage and usage cards): for `against: "bearer"` (Beguiling Shot).
+  const aimed = (message.system?.targets ?? []).flatMap(t => [t.token, t.actor]).filter(Boolean);
+  for ( const token of canvas.scene?.tokens ?? [] ) {
+    const actor = token.actor;
+    if ( !actor ) continue;
+    const aimsAtBearer = aimed.includes(token.uuid) || aimed.includes(actor.uuid);
+    const broken = actor.effects.filter(e => {
+      const source = originItemOf(e);
+      if ( !source || (item && (source.uuid === item.uuid)) ) return false;
+      // The origin is the creature `chosenOrigin` named (an ally of the archer), else the item's owner.
+      if ( originActorOf(e)?.uuid !== caster.uuid ) return false;
+      return originBreaks(contentOf(source).entry?.breaksOnOrigin, moment, { aimsAtBearer });
+    });
+    if ( !broken.length ) continue;
+    const ended = await endEffects(actor, broken);
+    for ( const e of ended ) {
+      log(`${actor.name}: ${e.name} ends (${caster.name}: ${moment})`);
+      if ( token.object ) notice(token.object, e.name, "effectOff");
+    }
+  }
+}
+
+/**
+ * The ids of each actor's effects when its saving throw began, read on the rolling client (`dnd5e.preRollSavingThrowV2`, which a
+ * Concentration save fires too: `rollConcentration` goes through `rollSavingThrow`) and taken back by `dnd5e.rollSavingThrow`.
+ */
+const atSaveStart = new Map();
+
+export function registerBreaks() {
+  route("createChatMessage", message => {
+    breakOnOrigin(message).catch(err => console.error(`${MODULE_ID} | effect end`, err));
+  }, { executor: true, label: "effect ending on the caster's action not removed" });
+  route("dnd5e.rollAttackV2", (rolls, { subject }={}) => {
+    breakEffects(subject?.actor, breakMoments({ attack: true, damage: false, spell: false })).catch(err => console.error(`${MODULE_ID} | effect end`, err));
+  }, { label: "effect ending on attack roll not removed" });
+  route("dnd5e.preRollSavingThrowV2", config => {
+    const actor = config?.subject;
+    if ( actor?.uuid && actor.effects ) atSaveStart.set(actor.uuid, new Set(actor.effects.map(e => e.id)));
+  }, { label: "effects present at the start of a saving throw not read" });
+  route("dnd5e.rollSavingThrow", (rolls, { subject }={}) => {
+    const present = atSaveStart.get(subject?.uuid) ?? null;
+    atSaveStart.delete(subject?.uuid);
+    breakEffects(subject, ["save"], null, { present }).catch(err => console.error(`${MODULE_ID} | effect end`, err));
+  }, { label: "effect ending on saving throw not removed" });
+  route("dnd5e.postUseActivity", activity => {
+    if ( !activity?.actor || (activity.type === "attack") ) return;
+    const moments = breakMoments({ attack: false, damage: (activity.damage?.parts?.length ?? 0) > 0, spell: isSpellCast(activity.item) });
+    // §299: "forcesSave" — the use imposes a saving throw ("Psychic Veil": "or force a creature to make a saving
+    // throw").
+    if ( activity.type === "save" ) moments.push("forcesSave");
+    breakEffects(activity.actor, moments, activity.item).catch(err => console.error(`${MODULE_ID} | effect end`, err));
+  }, { label: "effect ending on spell or damage not removed" });
+}

@@ -1,5 +1,5 @@
 /**
- * Measure of the text reader (core/spell-text.mjs) against spells whose right answer is known: the entries the engine ships for
+ * Measure of the text reader (core/text/spell-text.mjs) against spells whose right answer is known: the entries the engine ships for
  * them. For each spell: does the reader propose what the shipped entry declares, what does it propose that the entry does not
  * have (a likely false positive), what does it miss.
  *
@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import * as yaml from "js-yaml";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
-import { readText } from "../module/scripts/core/spell-text.mjs";
+import { readText } from "../module/scripts/core/text/spell-text.mjs";
 import { declaredIn, BRICKS } from "../module/scripts/core/text/bricks.mjs";
 
 const args = process.argv.slice(2);

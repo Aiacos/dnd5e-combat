@@ -1,11 +1,11 @@
 /**
- * The content shipped with the module, in one table per dnd5e identifier (core/content.mjs for the
- * schema, SPEC §13.4 for the overlay). Updating this folder updates all the actors
+ * The content shipped with the module, as one table keyed by dnd5e identifier (core/content/content.mjs for the
+ * schema, SPEC §13.4 for the overlay). Updating this folder updates every actor
  * of the world, PCs and NPCs, without writing anything on their sheets.
  *
  * Another module can add its own table (creatures of a campaign, options of a supplement): `registerTable(source,
- * table)`, called by the public API `api.content.register` or the hook `dnd5e-combat.registerContent` (runtime/content.mjs).
- * Each registered table is merged on top of the shipped content, entry by entry (`mergeEntries`), in the order of the
+ * table)`, called by public API `api.content.register` or the hook `dnd5e-combat.registerContent` (runtime/content/content.mjs).
+ * Each registered table is merged over the shipped content, entry by entry (`mergeEntries`), in the order of the
  * registrations. `SHIPPED` stays the shipped content alone; `CONTENT` is the content in force, which the whole engine reads.
  */
 
@@ -25,7 +25,12 @@ import { TETHERS } from "./tethers.mjs";
 import { BANISHES, ENDS_WHEN, WARDS_CONDITIONS } from "./endings.mjs";
 import { DAMAGE_SHIELDS, HIT_DICE_HEALS } from "./defenses.mjs";
 import { BREAKS_ON, NO_REACTIONS, ACTION_OR_BONUS, SINGLE_ATTACK, SPELL_FAILURES, NO_ATTACKS_OR_SPELLS, NO_SPELLS, KNOWN_TO_ORIGIN, CONTROL, CURES, FIGHTING_ADVANTAGE, SAVED_EFFECTS, SIZE_CHANGES, ORDER_LISTS, FLEE_ON_FAILED_SAVE } from "./spells.mjs";
+import { PHANDELVER } from "./phandelver.mjs";
+import { ADVENTURES_IN_FAERUN } from "./adventures-in-faerun.mjs";
 import { RAVENLOFT } from "./ravenloft.mjs";
+import { TASHAS } from "./tashas.mjs";
+import { TOMB_OF_ANNIHILATION } from "./tomb-of-annihilation.mjs";
+import { ARCANA_UNLEASHED } from "./arcana-unleashed.mjs";
 import { MONSTERS } from "./monsters.mjs";
 import { ROGUE } from "./rogue.mjs";
 import { FIGHTER } from "./fighter.mjs";
@@ -46,9 +51,10 @@ import { SPELL_RULES } from "./spell-rules.mjs";
 import { GEAR } from "./gear.mjs";
 import { ITEM_FIXES } from "./item-fixes.mjs";
 import { GM_ALERTS } from "./gm-alerts.mjs";
-import { mergeEntries, hasSelectors } from "../core/content.mjs";
+import { mergeEntries, hasSelectors } from "../core/content/content.mjs";
 import { SOURCE_IDENTIFIERS } from "./sources.mjs";
-import { BURSTS, RECASTS, TURN_STARTS, BOLTS, OBSCURES, HEAL_MAX, DUPLICATES, SAVE_ADVANTAGES, ON_FELL, BONUS_ATTACKS, REACTIVE_SPELLS, FREE_SOMATIC, PROJECTILES, LEAPS } from "./bursts.mjs";
+import { ROLES } from "./roles.mjs";
+import { BURSTS, RECASTS, TURN_STARTS, BOLTS, OBSCURES, HEAL_MAX, DUPLICATES, SAVE_ADVANTAGES, ON_FELL, BONUS_ATTACKS, REACTIVE_SPELLS, FREE_SOMATIC, WEAPON_MATERIALS, WEAPON_FOCI, PROJECTILES, LEAPS } from "./bursts.mjs";
 
 /**
  * The "per building block" tables: a table (`identifiant → valeur`, or a list of identifiers: the value `true`) and the entry key
@@ -63,6 +69,7 @@ export const BRICKS = Object.freeze([
   [ABSORBS, "absorb"], [SUMMONS, "summon"], [MOVABLES, "movable"], [BURSTS, "burst"], [RECASTS, "recast"], [BOLTS, "bolt"],
   [OBSCURES, "obscures"], [LIGHTS, "light"], [REVEALS_INVISIBLE, "revealsInvisible"], [HEAL_MAX, "healMax"],
   [DUPLICATES, "duplicates"], [SAVE_ADVANTAGES, "saveAdvantage"], [ON_FELL, "onFell"], [REACTIVE_SPELLS, "reactiveSpell"], [FREE_SOMATIC, "freeSomatic"],
+  [WEAPON_MATERIALS, "weaponMaterial"], [WEAPON_FOCI, "weaponFocus"],
   [PROJECTILES, "projectiles"], [LEAPS, "leap"], [BONUS_ATTACKS, "bonusAttack"], [TURN_STARTS, "atTurnStart"],
   [TETHERS, null], [DAMAGE_SHIELDS, "damageShield"], [HIT_DICE_HEALS, "hitDiceHeal"], [BREAKS_ON, "breaksOn"],
   [NO_REACTIONS, "noReactions"], [ACTION_OR_BONUS, "actionOrBonus"], [SINGLE_ATTACK, "singleAttack"], [SPELL_FAILURES, "spellFailure"], [NO_ATTACKS_OR_SPELLS, "noAttacksOrSpells"], [NO_SPELLS, "noSpells"], [KNOWN_TO_ORIGIN, "knownToOrigin"], [CURES, "cures"],
@@ -77,8 +84,9 @@ export const BRICKS = Object.freeze([
  * multiple rules (§37), the items (§49), the corrections to their data (§335).
  */
 export const ENTRY_TABLES = Object.freeze([
-  FLEE_ON_FAILED_SAVE, CONTROL, RAVENLOFT, MONSTERS, ROGUE, FIGHTER, BARBARIAN, CANTRIPS, MONK, PALADIN, RANGER, CLERIC, WIZARD, WARLOCK,
-  DRUID, SPECIES, FEATS, SORCERER, BARD, SPELL_RULES, GEAR, ITEM_FIXES
+  FLEE_ON_FAILED_SAVE, CONTROL, RAVENLOFT, TASHAS, MONSTERS, ROGUE, FIGHTER, BARBARIAN, CANTRIPS, MONK, PALADIN, RANGER, CLERIC, WIZARD, WARLOCK,
+  DRUID, SPECIES, FEATS, SORCERER, BARD, SPELL_RULES, GEAR, ITEM_FIXES, PHANDELVER, TOMB_OF_ANNIHILATION, ADVENTURES_IN_FAERUN,
+  ARCANA_UNLEASHED
 ]);
 
 /**
@@ -127,6 +135,21 @@ function build() {
 /** The content shipped with the engine, alone. */
 export const SHIPPED = build();
 
+/**
+ * §597: the role fallbacks of the shipped rules (content/roles.mjs), by identifier — kept BESIDE `SHIPPED`, not merged into its entries,
+ * so the entries every item reads stay what they were (and cost what they cost): `contentOf` reads them only to check the item carries
+ * the ids. An SRD alias reads the fallbacks of the identifier whose entry it shares (same object, see `build`).
+ */
+export const SHIPPED_ROLES = (() => {
+  const out = { ...ROLES };
+  for ( const [srd, phb] of Object.entries(SRD_ALIASES) ) {
+    if ( (SHIPPED[srd] === SHIPPED[phb]) && ROLES[phb] && !ROLES[srd] ) out[srd] = ROLES[phb];
+    else if ( (SHIPPED[srd] === SHIPPED[phb]) && ROLES[srd] && !ROLES[phb] ) out[phb] = ROLES[srd];
+  }
+  return Object.freeze(out);
+})();
+
+
 /** The content in force: the shipped content, plus the registered tables. Same object for the whole session (read by reference). */
 export const CONTENT = { ...SHIPPED };
 
@@ -141,7 +164,7 @@ export const tablesStamp = () => stamp;
 /**
  * The identifiers under which a registered table cites a role selector (core/content/selectors.mjs). `contentOf` asks for every
  * item of every actor: an identifier that is not here is read straight from `CONTENT`, as before; one that is has its tables
- * resolved against the item first (adapter/content.mjs). Shipped content cites none (tests/selectors.test.mjs).
+ * resolved against the item first (adapter/content/content.mjs). Shipped content cites none (tests/selectors.test.mjs).
  */
 const SELECTED = new Set();
 export const citesSelectors = id => SELECTED.has(id);
@@ -160,7 +183,7 @@ function rebuild() {
 }
 
 /**
- * Registers (or replaces) a module's table. Validates nothing: runtime/content.mjs passes only valid entries here.
+ * Registers (or replaces) a module's table. Validates nothing: runtime/content/content.mjs only passes valid entries here.
  * @param {string} source  The id of the module that brings it.
  * @param {Record<string, object>} table  `{ identifiant dnd5e: entrée }`.
  * @returns {string[]}  The registered identifiers.
@@ -182,14 +205,14 @@ export function unregisterTable(source) {
 
 /**
  * §277: the sources (document id → identifier) shipped (content/sources.mjs) then registered by other modules, in the order
- * of the registrations — the last one wins. Same object for the whole session (read by reference, adapter/content.mjs
+ * of the registrations — the last one wins. Same object for the whole session (read by reference, adapter/content/content.mjs
  * `identifierOf`).
  */
 export const SOURCES = { ...SOURCE_IDENTIFIERS };
 
 /**
  * How many times what `identifierOf` reads outside the item changed (registered sources, registered aliases): a kept
- * identifier older than this is computed again (adapter/content.mjs).
+ * identifier older than this is computed again (adapter/content/content.mjs).
  */
 let identity = 0;
 export const identityStamp = () => identity;
@@ -205,8 +228,8 @@ function rebuildSources() {
 }
 
 /**
- * §277: registers (or replaces, or removes with an empty table) a module's sources. Validates nothing: runtime/content.mjs passes
- * only valid pairs here. @returns {string[]} The registered document ids.
+ * §277: registers (or replaces, or removes with an empty table) a module's sources. Validates nothing: runtime/content/content.mjs
+ * only passes valid pairs here. @returns {string[]} The registered document ids.
  */
 export function registerSources(source, sources) {
   if ( sources && Object.keys(sources).length ) REGISTERED_SOURCES.set(source, Object.freeze({ ...sources }));
@@ -222,7 +245,7 @@ export function registeredSources() {
 
 /**
  * Aliases (foreign identifier → engine identifier) registered by other modules with their table, in registration order — the
- * last one wins. Same object for the whole session (read by reference, adapter/content.mjs `identifierOf`). The engine ships
+ * last one wins. Same object for the whole session (read by reference, adapter/content/content.mjs `identifierOf`). The engine ships
  * none: its own renames are written at build time (`SRD_ALIASES`).
  */
 export const ALIASES = {};
@@ -237,7 +260,7 @@ function rebuildAliases() {
 }
 
 /**
- * Registers (or replaces, or removes with an empty table) the aliases of a module. Validates nothing: runtime/content.mjs only
+ * Registers (or replaces, or removes with an empty table) the aliases of a module. Validates nothing: runtime/content/content.mjs only
  * passes valid pairs. @returns {string[]} The foreign identifiers registered.
  */
 export function registerAliases(source, aliases) {
@@ -254,7 +277,7 @@ export function registeredAliases() {
 
 /**
  * What each table says under one identifier, in merge order: the shipped entry (`source` null), then each registered table that
- * has one. For the item verdict (adapter/verdict.mjs): who brings which key.
+ * has one. For the item verdict (adapter/content/verdict.mjs): who brings which key.
  * @param {string} id
  * @returns {Array<{source: string|null, entry: object}>}
  */

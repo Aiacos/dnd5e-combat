@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backupName, restorePlan, rootFields, rootKey, uniqueRoots, verifyBackup } from "../module/scripts/core/backup.mjs";
+import { backupName, restorePlan, rootFields, rootKey, uniqueRoots, verifyBackup } from "../module/scripts/core/diagnostic/backup.mjs";
 
 describe("sauvegardes du diagnostic (§177)", () => {
   it("restore plan: delete what was added, recreate what disappeared, put back the rest", () => {

@@ -1,9 +1,9 @@
 /** M8 (SPEC §18.13): Regeneration — reading the original English text, decision at the start of the turn. */
 import { describe, it, expect } from "vitest";
-import { readRegeneration, regenerationAtTurnStart, stopsRegeneration } from "../module/scripts/core/regeneration.mjs";
-import { downedStatus } from "../module/scripts/core/death.mjs";
+import { readRegeneration, regenerationAtTurnStart, stopsRegeneration } from "../module/scripts/core/monsters/regeneration.mjs";
+import { downedStatus } from "../module/scripts/core/health/death.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const TROLL = `<p>The [[lookup @name lowercase]] regains [[lookup @activities.healing.formula]] Hit Points at the start of each of its turns. If the troll takes Acid or Fire damage, this trait doesn't function on the troll's next turn. The troll dies only if it starts its turn with 0 Hit Points and doesn't regenerate.</p>`;
 // Troll: SRD 5.2; the next two are synthetic (invented creatures), with the same grammar as the Monster Manual.
@@ -60,7 +60,7 @@ describe("§78: Lycanthrope Regeneration (silvered weapon)", () => {
 
 describe("K2 (§323): regeneration cut by a Critical Hit", () => {
   it("\"Radiant damage or damage from a Critical Hit\"", async () => {
-    const { readRegeneration, stopsRegeneration } = await import("../module/scripts/core/regeneration.mjs");
+    const { readRegeneration, stopsRegeneration } = await import("../module/scripts/core/monsters/regeneration.mjs");
     const r = readRegeneration("<p>It regains 10 Hit Points at the start of each of its turns. If it takes Radiant damage or damage from a Critical Hit, this trait doesn't function on its next turn. It dies only if it starts its turn with 0 Hit Points and doesn't regenerate.</p>");
     expect(r).toEqual({ needsHp: false, silveredBy: [], stoppedBy: ["radiant"], stoppedByItems: [], stoppedWhile: [], survivesZero: true, critical: true });
     expect(stopsRegeneration(r.stoppedBy, ["slashing"], [], [], { byCritical: true, critical: true })).toBe(true);
@@ -70,7 +70,7 @@ describe("K2 (§323): regeneration cut by a Critical Hit", () => {
 });
 
 describe("B04: regeneration — agreement, silvered weapon \"this trait doesn't function\", Holy Water, sun, declared form", async () => {
-  const { resolveRegeneration, validateRegeneration, REGENERATION_STOPS } = await import("../module/scripts/core/regeneration.mjs");
+  const { resolveRegeneration, validateRegeneration, REGENERATION_STOPS } = await import("../module/scripts/core/monsters/regeneration.mjs");
   const { DAMAGE_TYPES } = await import("../module/scripts/core/content/enums.mjs");
   // Invented creatures, grammar of the Monster Manual and of the adventures.
   const HAG = "<p>The swamp hag regains 10 Hit Points at the start of her turn if she has at least 1 Hit Point and isn’t in sunlight or running water. If she takes Radiant damage or damage from holy water, this trait doesn't function at the start of her next turn.</p>";

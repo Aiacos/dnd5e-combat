@@ -1,8 +1,9 @@
 /**
- * #33: Cover preview (`api.ui.cover`, badge at the cursor). Read on the GM's side, it must say the same as the verdict computation
- * (`cover`), and in addition: "none" when there is nothing, the source ("creature" for an interposed Fighter), the Cover state set
- * by hand (source "manual", which the verdict leaves to dnd5e). The player-side filter (invisible creatures not counted) is not
- * checked from here: to try with `claude player`.
+ * #33: cover preview (`api.ui.cover`, badge at the cursor). Read on the GM side, it must say the same thing as the verdict's
+ * computation (`cover`), and in addition: "none" when there is nothing, the source ("creature" for an interposed Fighter), the
+ * cover condition applied by hand (source "manual"; §624: the verdict uses the same condition instead of calculating). The
+ * player-side filter (invisible creatures not counted) cannot be
+ * checked from here: to be tried with `claude player`.
  */
 import { coveringCell } from "./abri.mjs";
 
@@ -45,13 +46,15 @@ export default {
     }
     else ctx.log("aucune case libre où le Guerrier couvrirait : étape 2 non applicable");
 
-    // 3. Cover set by hand: returned as is, source "manual" (the verdict leaves it to dnd5e: null).
+    // 3. Cover applied by hand: returned as is, source "manual".
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "coverThreeQuarters", active: true });
     ctx.restore(() => ctx.call("set-status", { tokenId: zombi.id, statusId: "coverThreeQuarters", active: false }).catch(() => {}));
     await new Promise(r => setTimeout(r, 400));
     p = await preview();
     ctx.expect(p?.manual === true && p.degree === "threeQuarters" && p.bonus === 5 && p.sources[0] === "manual",
       `état posé : abri supérieur +5, posé par le MJ (${JSON.stringify(p)})`);
-    ctx.expect(!(await verdict()), "état posé : le verdict n'ajoute rien (dnd5e l'a dans la CA)");
+    // §624: the verdict reads the same condition (it replaces the calculation); dnd5e already has its +5 in the sheet's AC (`inAc`).
+    v = await verdict();
+    ctx.expect((v?.manual === true) && (v.degree === "threeQuarters") && (v.inAc === 5), `condition: the verdict uses it, nothing added twice (${JSON.stringify(v)})`);
   }
 };

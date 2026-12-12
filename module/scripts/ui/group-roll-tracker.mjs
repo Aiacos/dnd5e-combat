@@ -1,19 +1,19 @@
 /**
- * §242: the GM tracking window — the requested rolls **in progress**, like the player's window (Combat UI): per request, the
- * label, the check, the DC, then one card per character, side by side — portrait, name, player (green dot: connected),
- * a d20 ("?" that pulses until it has rolled, then the number rolled), the total, success or failure, a green up arrow
- * for Advantage, red down for Disadvantage ("forced" when the player imposed it), the aid granted (helper's portrait) and,
- * until it has rolled, "Roll for them" — its window closes on its player's side (the roll arrives from elsewhere,
- * runtime/group-roll.mjs).
+ * §242: the GM's tracking window — the requested rolls **in progress**, in the manner of the player's window (Combat UI): per
+ * request, the label, the check, the DC, then one card per character, side by side — portrait, name, player (green dot:
+ * connected), a d20 (a "?" that pulses as long as it has not rolled, then the number rolled), the total, success or failure, a
+ * green arrow pointing up for Advantage, a red one pointing down for Disadvantage ("forced" when the player imposed it), the
+ * helps granted (portrait of the helper) and, as long as it has not rolled, "Roll for it" — its window closes on its player's
+ * client (the roll comes from elsewhere, runtime/rolls/group-roll.mjs).
  *
- * A finished request shows its verdict a few seconds, then leaves the list (user feedback: "not the previous rolls,
- * just the checks in progress"); the window closes when none is left. It opens by itself on the GM who makes a request, and
+ * A finished request shows its verdict for a few seconds, then leaves the list (the user's feedback: "not the previous rolls,
+ * just the checks in progress"); the window closes when none is left. It opens by itself for the GM who makes a request, and
  * from the request window ("Rolls in progress") or `api.rolls.tracker()`.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { requestOf, viewOf, testTitle } from "../adapter/group-roll.mjs";
-import { forceGroupRoll } from "../runtime/group-roll.mjs";
+import { requestOf, viewOf, testTitle } from "../adapter/rolls/group-roll.mjs";
+import { forceGroupRoll, closeGroupRoll } from "../runtime/rolls/group-roll.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 
@@ -38,7 +38,8 @@ function trackedViews() {
   const since = Date.now() - RECENT_MS;
   return game.messages.contents.filter(m => requestOf(m) && (m.timestamp >= since) && !dismissed.has(m.id)).reverse()
     .map(m => viewOf(m)).filter(view => {
-      if ( !view ) return false;
+      // §638: a request the GM closed is not followed any more.
+      if ( !view || view.closed ) return false;
       const end = finishedAt(view);
       return (end === null) || ((Date.now() - end) < DONE_KEEP_MS);
     });
@@ -118,7 +119,7 @@ const TrackerApp = () => TrackerClass ??= class GroupRollTracker extends foundry
         <p class="das-tracker__meta">${dc}${r.group ? `<span>${esc(loc("JetGroupe.CarteGroupe"))}</span>` : ""}
           <span>${esc(loc("JetGroupe.Suivi.Compte", { rolled: view.rolled, count: view.entries.length }))}</span></p>
         <button type="button" class="das-tracker__dismiss" data-action="dismiss" data-card="${esc(view.id)}"
-          data-tooltip="${esc(loc("JetGroupe.Suivi.Retirer"))}"><i class="fa-solid fa-xmark"></i></button>
+          data-tooltip="${esc(loc(view.done ? "JetGroupe.Suivi.Retirer" : "JetGroupe.Clore.Aide"))}"><i class="fa-solid fa-xmark"></i></button>
       </header>
       <div class="das-tracker__people">${view.entries.map(e => this.#person(view, e)).join("")}</div>
       ${verdict}
@@ -156,8 +157,14 @@ const TrackerApp = () => TrackerClass ??= class GroupRollTracker extends foundry
     }
   }
 
-  static #dismiss(event, target) {
+  /**
+   * A finished request is only taken off this window. §638 (Fanarie): one still waiting is closed for good — before, it left this
+   * window only, and stayed in the GM queue with no way out.
+   */
+  static async #dismiss(event, target) {
     dismissed.add(target.dataset.card);
+    const view = viewOf(game.messages.get(target.dataset.card));
+    if ( view && !view.done ) await closeGroupRoll(view.id);
     refresh();
   }
 };

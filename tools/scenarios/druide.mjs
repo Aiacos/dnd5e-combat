@@ -1,10 +1,11 @@
 /**
- * The Player's Handbook 2024 Druid (SPEC §30), `dnd-6` world. The Fighter receives, lent from the Player's Handbook
- * compendium, Elemental Fury (and its improved version), Moonlight Step and Wrath of the Sea; the Bandit receives 300 HP. Checks:
- *  - Primal Strike: +1d8 fire on the first weapon hit of the turn, not on the second; 2d8 with improved Elemental Fury;
- *  - Moonlight Step: the next attack has Advantage, the mark consumed (the attack after, not);
- *  - Wrath of the Sea: a failed Constitution save pushes the Bandit back 15 ft (three cells); Handbook 3.0.0: the manifestation
- *    chains the save without a second Bonus Action, on oneself or (level 14) around another creature (§438).
+ * The Druid of the Player's Handbook 2024 (SPEC §30), world `dnd-6`. The Guerrier gets, lent from the Player's Handbook
+ * compendium, Elemental Fury (and its improved version), Moonlight Step and Wrath of the Sea; the Bandit gets 300 HP. Checks:
+ *  - Primal Strike: +1d8 fire on the first weapon hit of the turn, not on the second; 2d8 with Improved Elemental Fury;
+ *  - Moonlight Step: the next attack has Advantage, the mark consumed (the attack after it does not);
+ *  - Moonlight Step unused (#351): the effect drops at the end of the druid's turn;
+ *  - Wrath of the Sea: a failed Constitution saving throw pushes the Bandit 15 ft away (three cells); Handbook 3.0.0: the
+ *    manifestation chains the save with no second Bonus Action, on self or (level 14) around another creature (§438).
  * Restores positions, HP, conditions; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -89,7 +90,7 @@ export default {
       await pause(1000);
       const msgs = await ctx.messagesSince(since);
       return { formula: msgs.find(m => m.type === "attack")?.rolls?.[0]?.formula ?? "", hit: r?.targets?.find(t => t.name === "Bandit")?.hit === true,
-        bonuses: (msgs.find(m => m.type === "damage")?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`) };
+        bonuses: (msgs.find(m => m.type === "damage")?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`) };
     };
     const hit = async () => { for ( let n = 0; n < 10; n++ ) { const s = await swing(); if ( s.hit ) return s.bonuses; } return null; };
 
@@ -126,6 +127,23 @@ export default {
       ctx.expect(/adv|kh/.test(after.formula), `attaque suivante : ${after.formula}`);
       const again = await swing();
       ctx.expect(!/adv|kh/.test(again.formula), `celle d'après (marque consommée) : ${again.formula}`);
+      await unlend(step);
+    });
+
+    // #351: "before the end of this turn" — unused, the mark falls at the end of the druid's turn, nothing left for the next one.
+    await part("Foulée sélène inutilisée : tombe à la fin du tour (#351)", async () => {
+      const step = await lend("phbdrdMoonlightS");
+      await tough(); await place(bandit, g.x + grid, g.y);
+      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      const u = await ctx.use({ tokenId: hero.id, itemId: step, activityId: "dnd5eactivity000", usageConfig: { [MODULE_ID]: { confirmed: true } } });
+      await ctx.settle(u.usageMessageId, { timeoutMs: 15000 }).catch(() => null);
+      await pause(2000);
+      const marked = async () => (await ctx.call("get-actor", { actorId: hero.actorId })).effects?.some(e => /Foulée sélène|Moonlight/i.test(e.name));
+      ctx.expect(await marked(), "le Guerrier porte l'effet de la Foulée sélène");
+      await ctx.nextTurn();
+      await pause(2500);
+      ctx.expect((await current()) === bandit.id, "au tour du Bandit");
+      ctx.expect(!(await marked()), "l'effet tombe à la fin du tour du Guerrier, sans attaque");
       await unlend(step);
     });
 

@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * an error from a router subscriber is counted only once, with its label; a player sends its new entries to the active GM
  * and keeps them if sending fails.
  */
-const debug = await import("../module/scripts/runtime/debug.mjs");
+const debug = await import("../module/scripts/runtime/support/debug.mjs");
 const { debugApi, installCapture, uninstallCapture, noteRouterError, noteRefused, trail, flush, receive, collectSections,
   knownRepos, isSuitePackage } = debug;
 
@@ -239,7 +239,7 @@ describe("noise discarded (§380, seen in play on the player side)", () => {
   it("a repeated notification in the console is not an error; the wrapper does not implicate the engine", () => {
     const realError = globalThis.Error;
     const fake = frames => class extends realError { constructor(m) { super(m); this.stack = `Error\n${frames}`; } };
-    const wrap = "    at c.warn (http://h/modules/dnd5e-combat/scripts/runtime/debug.mjs:144:65)";
+    const wrap = "    at c.warn (http://h/modules/dnd5e-combat/scripts/runtime/support/debug.mjs:144:65)";
     try {
       globalThis.Error = fake(`${wrap}\n    at #fetch (http://h/scripts/foundry.mjs:1:1)\n    at Notifications.notify (http://h/scripts/foundry.mjs:2:2)`);
       target.console.warn("DAS recorded an error.");

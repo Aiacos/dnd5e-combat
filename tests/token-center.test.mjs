@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tokenCenter } from "../module/scripts/adapter/turn.mjs";
+import { tokenCenter } from "../module/scripts/adapter/turn/turn.mjs";
 
 /** `tokenCenter`: the center in pixels, at foot height, at the validated position (`_source`) or at a given position. */
 const grid = { sizeX: 100, sizeY: 100 };

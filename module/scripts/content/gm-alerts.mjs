@@ -1,6 +1,6 @@
 /**
- * §365: GM alerts — what the automation of an ability leaves to the GM, signaled when the item is used (banner at the top of its
- * screen, whispered card: runtime/gm-alert.mjs). Identifier → `gmAlert` rule (`key`: the text `DND5ECOMBAT.AlerteMJ.<key>`,
+ * §365: GM alerts — what the automation of a feature leaves to the GM, signalled when the item is used (banner at the top of their
+ * screen, whispered card: runtime/table/gm-alert.mjs). Identifier → `gmAlert` rule (`key`: the text `DND5ECOMBAT.AlerteMJ.<key>`,
  * `activities`: only when these activities are used). The items of the item survey have theirs in content/item-fixes.mjs.
  * Only what goes through a use (a spell cast, an activity) is listed here: a passive trait has no moment at which to alert.
  */

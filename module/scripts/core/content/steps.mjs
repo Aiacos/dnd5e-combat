@@ -2,15 +2,17 @@
  * Validation of a step (`do`), a declaration (`triggers`) and an aura. Pure functions, no dependency on Foundry.
  */
 
-import { CREATURE_TYPES } from "../eligibility.mjs";
-import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, DAMAGED_BY } from "../triggers.mjs";
-import { ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
+import { CREATURE_TYPES } from "../engine/eligibility.mjs";
+import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../engine/triggers.mjs";
+import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summons/summon-source.mjs";
+import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
-import { SAME_DAMAGE } from "../damage-return.mjs";
+import { SAME_DAMAGE } from "../damage/damage-return.mjs";
+import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
 
 /** §485: `resave.own` — the save of an effect borne by the reacting creature, which their player chooses (Indomitable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
-/** §485: the windows where `resave.own` plays out (runtime/resave-choice.mjs). */
+/** §485: the windows where `resave.own` is played (runtime/rolls/resave-choice.mjs). */
 export const RESAVE_OWN_MOMENTS = Object.freeze(["enemyTurnEnd"]);
 
 function validateStep(step, at, errors) {
@@ -46,8 +48,36 @@ function validateStep(step, at, errors) {
   if ( (step.type === "use") && ("consume" in step) && (step.consume !== false) ) errors.push(`${at}.consume: false or absent`);
   // §489: a use that costs the budget nothing (the retort of a Parry, part of the Reaction already taken).
   if ( (step.type === "use") && ("free" in step) && (step.free !== true) ) errors.push(`${at}.free: true or absent`);
+  // Arcana lot 8 (F12): a window's use paid with another part of the budget than the Reaction (Curving Shot: a Bonus Action).
+  if ( (step.type === "use") && ("cost" in step) && (!["action", "bonus"].includes(step.cost) || (step.free === true)) ) errors.push(`${at}.cost: "action" or "bonus", without free`);
+  // Arcana lot 8 (F12): `retarget` — the missed attack again, against another creature within `within` of the one missed.
+  if ( (step.type === "retarget") && !(Number.isFinite(step.within) && (step.within > 0) && (typeof step.units === "string") && step.units
+    && Object.keys(step).every(k => ["type", "within", "units"].includes(k))) ) errors.push(`${at}: "retarget" takes { within, units }`);
+  // Arcana family 4: `withdraw` — the reactor moves away from the source, up to `fraction` of its Speed, without provoking Opportunity
+  // Attacks (Masterful Shots: "half your Speed").
+  if ( (step.type === "withdraw") && !(Number.isFinite(step.fraction) && (step.fraction > 0) && (step.fraction <= 1)
+    && Object.keys(step).every(k => ["type", "fraction"].includes(k))) ) errors.push(`${at}: "withdraw" takes { fraction } (0 < fraction ≤ 1)`);
+  // Arcana family 4: `strike` — then a free weapon attack of that kind against the source, if it is within the weapon's range.
+  if ( (step.type === "strike") && !(["ranged", "melee"].includes(step.attack) && Object.keys(step).every(k => ["type", "attack"].includes(k))) ) {
+    errors.push(`${at}: "strike" takes { attack: "ranged"|"melee" }`);
+  }
+  // Arcana family 4: `deflect` — the attack made to miss lands on another creature within its range, with the same roll. No option.
+  if ( (step.type === "deflect") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "deflect" takes no option`);
+  // Arcana family 5: `crit` — a hit the author chooses (before the damage roll) to turn into a Critical Hit (Namer's Needle). No option.
+  if ( (step.type === "crit") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "crit" takes no option`);
+  // Arcana lot 9 (Taisus): the target's highest unexpended spell slot is expended (outcome moments).
+  if ( (step.type === "drainSlot") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "drainSlot" takes no option`);
+  // Arcana lot 9 (Death's Master): the source explodes — the item's activity played around it (its template radius), scaled by its Hit Dice.
+  if ( (step.type === "explode") && !(isId(step.activity) && Object.keys(step).every(k => ["type", "activity"].includes(k))) ) errors.push(`${at}: "explode" takes { activity } (id, 16 characters)`);
+  // Arcana family 4: `miss.ifSourceFails` — the attack misses only if the attacker fails the reaction's saving throw.
+  if ( (step.type === "miss") && ("ifSourceFails" in step) && (step.ifSourceFails !== true) ) errors.push(`${at}.ifSourceFails: true or absent`);
+  if ( (step.type === "miss") && Object.keys(step).some(k => !["type", "ifSourceFails"].includes(k)) ) errors.push(`${at}: "miss" takes only ifSourceFails`);
   // §489: the forced reroll has no option.
-  if ( (step.type === "reroll") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "reroll" takes no option`);
+  // Arcana lot 9: `keep: "lower"` — the reactor's choice between the two rolls is the lower one (Defensive Divination: a hit on
+  // an ally).
+  if ( (step.type === "reroll") && (Object.keys(step).some(k => !["type", "keep"].includes(k)) || (("keep" in step) && (step.keep !== "lower"))) ) {
+    errors.push(`${at}: "reroll" takes only keep: "lower"`);
+  }
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
   // §88: attack with a melee weapon of the actor (Riposte).
   if ( (step.type === "use") && ("weapon" in step) && ((step.weapon !== true) || (step.target !== "source")) ) errors.push(`${at}.weapon: true, with target: "source"`);
@@ -96,6 +126,8 @@ function validateStep(step, at, errors) {
     if ( (typeof step.mark !== "string") || !step.mark ) errors.push(`${at}.mark: mark name required`);
     if ( (typeof step.label !== "string") || !step.label ) errors.push(`${at}.label: translation key required`);
     if ( ("seconds" in step) && !(Number.isFinite(step.seconds) && (step.seconds > 0)) ) errors.push(`${at}.seconds: positive number`);
+    // §594: the mark's origin is the item that declares the step (the spell that enchanted the weapon), not the weapon.
+    if ( ("ofItem" in step) && (step.ofItem !== true) ) errors.push(`${at}.ofItem: true or absent`);
   }
   // C12-b: `disarm` — the item effect applied instead when the target has nothing to drop (Heat Metal).
   if ( (step.type === "disarm") && ("elseEffect" in step) && !isId(step.elseEffect) ) errors.push(`${at}.elseEffect: effect id`);
@@ -107,8 +139,10 @@ function validateStep(step, at, errors) {
   if ( (step.type === "resave") && ("tally" in step) ) {
     const t = step.tally;
     const count = n => Number.isInteger(n) && (n > 0);
-    if ( !isObject(t) || !count(t.successes) || !count(t.failures) || (("status" in t) && ((typeof t.status !== "string") || !t.status))
-      || !Object.keys(t).every(k => ["successes", "failures", "status"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status? } (positive integers, condition)`);
+    const condition = k => !(k in t) || ((typeof t[k] === "string") && !!t[k]);
+    // #349 (§658): `replaces` — the condition the settled `status` takes the place of ("Petrified instead of Restrained").
+    if ( !isObject(t) || !count(t.successes) || !count(t.failures) || !condition("status") || !condition("replaces") || (("replaces" in t) && !("status" in t))
+      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces? } (positive integers, conditions; replaces needs status)`);
     if ( step.keep === true ) errors.push(`${at}.tally: not applicable with keep`);
   }
   // §495 (brick B15): condition ladder — `stages: [{ effect?, status? }]`, `onSuccess`, `critEnds`.
@@ -124,6 +158,10 @@ function validateStep(step, at, errors) {
   // C12-e: a save the data lacks (Power Word Stun: utility activity) — its ability, at the caster's spell DC.
   if ( (step.type === "resave") && ("ability" in step) && !ABILITIES.includes(step.ability) ) errors.push(`${at}.ability: ${ABILITIES.join(", ")}`);
   if ( (step.type === "resave") && ("onFail" in step) && !RESAVE_ON_FAIL.includes(step.onFail) ) errors.push(`${at}.onFail: ${RESAVE_ON_FAIL.join(", ")}`);
+  // Arcana family 3: `exhaustion` — each failed repeated save adds that many levels of Exhaustion (Vision of Elapsing Eons).
+  if ( (step.type === "resave") && ("exhaustion" in step) && !(Number.isInteger(step.exhaustion) && (step.exhaustion >= 1) && (step.exhaustion <= 6)) ) {
+    errors.push(`${at}.exhaustion: integer 1–6`);
+  }
   // §485: `own: "choose"` — the reacting creature replays the save of an effect they bear, chosen by their player (Indomitable).
   // Only `advantage` goes with it: the rest (counter, declared ability, outcome) belongs to the effect, not to the reaction.
   if ( (step.type === "resave") && ("own" in step) ) {
@@ -136,6 +174,8 @@ function validateStep(step, at, errors) {
   // §33: a die subtracted from the attack roll (Cutting Words: "subtract the result of the roll") — the attack is judged again.
   if ( ["penalty", "bonus"].includes(step.type) && ((typeof step.formula !== "string") || !step.formula.trim()) ) errors.push(`${at}.formula: formula required`);
   if ( (step.type === "reduce") && ("bonus" in step) && ((typeof step.bonus !== "string") || !step.bonus.trim()) ) errors.push(`${at}.bonus: formula`);
+  // Arcana lot 9 (6b): `formula` — the reduction rolled without an activity, paid with the Reaction alone (Heat Tolerant, takesDamage).
+  if ( (step.type === "reduce") && ("formula" in step) && ((typeof step.formula !== "string") || !step.formula.trim()) ) errors.push(`${at}.formula: formula`);
   // §493 (B13): `cancelForSelf` — the damage of the area is not applied to the reacting creature; `ifSourceFails`: only if the
   // author fails the save the reaction imposes on them.
   if ( step.type === "cancelForSelf" ) {
@@ -156,6 +196,16 @@ export function validateTrigger(declaration, at, facts, errors) {
     if ( !isId(declaration.fromEffect) ) errors.push(`${at}.fromEffect: effect id (16 characters)`);
     if ( d.via !== "effect" ) errors.push(`${at}.fromEffect: requires via: "effect"`);
   }
+  // §594: `distance` — the willing movement that sets off `movesWillingly`, cumulated over the effect's life; that moment needs it.
+  // `fromMark` — the declaration is carried only by the engine's mark of that name (an item whose data has no effect of its own).
+  if ( d.on.includes(WILLING_MOVE_MOMENT) || ("distance" in declaration) ) {
+    if ( (d.on.length !== 1) || (d.on[0] !== WILLING_MOVE_MOMENT) || (d.via !== "effect") ) errors.push(`${at}: ${WILLING_MOVE_MOMENT} is the only moment, with via: "effect" and a distance`);
+    errors.push(...distanceErrors(declaration.distance, at));
+  }
+  if ( "fromMark" in declaration ) {
+    if ( (typeof declaration.fromMark !== "string") || !declaration.fromMark ) errors.push(`${at}.fromMark: mark name`);
+    if ( d.via !== "effect" ) errors.push(`${at}.fromMark: requires via: "effect"`);
+  }
   // §65: `by: "originSide"` — the effect only reacts to damage from the caster or their allies (Suggestion);
   // §294 `by: "otherActivity"` — not to that of the activity that applied it ("Sear Undead").
   if ( "by" in declaration ) {
@@ -175,6 +225,10 @@ export function validateTrigger(declaration, at, facts, errors) {
     const ok = (a === true) || (isObject(a) && Object.keys(a).every(k => k === "uses") && (!("uses" in a) || (ids.length > 0 && ids.every(isId))));
     if ( !ok ) errors.push(`${at}.ask: true or { uses?: activity id (16 characters) or a list of them }`);
     if ( (d.on.length !== 1) || (d.on[0] !== "preDamageRoll") ) errors.push(`${at}.ask: preDamageRoll as the only moment`);
+  }
+  // Core#358 (DAM-11): `oneTarget` — a bonus part for one target only of the roll.
+  if ( ("oneTarget" in declaration) && ((declaration.oneTarget !== true) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
+    errors.push(`${at}.oneTarget: true, with preDamageRoll as the only moment`);
   }
   // §129: `free` — a reaction window that does not cost the Reaction (Lucky: a luck point), offered even if it is taken.
   if ( ("free" in declaration) && (declaration.free !== true) ) errors.push(`${at}.free: true or absent`);
@@ -198,9 +252,18 @@ export function validateTrigger(declaration, at, facts, errors) {
       }
       if ( isObject(s) && (s.type === "resave") && (!resave || (d.via !== "effect")) ) errors.push(`${at}.do: "resave" requires moments among ${RESAVE_MOMENTS.join(", ")} and via: "effect"`);
       if ( isObject(s) && (s.type === "remove") && (!bearer || (d.via !== "effect")) ) errors.push(`${at}.do: "remove" requires bearer moments (${BEARER_MOMENTS.join(", ")}) and via: "effect"`);
+      // #351: `currentTurn` — the effect ends with the turn it was placed in, not the next one; only at the end of a turn.
+      if ( isObject(s) && (s.type === "remove") && ("currentTurn" in s) && ((s.currentTurn !== true) || !d.on.includes("endOfTurn")) ) {
+        errors.push(`${at}.do: "remove" currentTurn must be true, with endOfTurn among the moments`);
+      }
       // §34: the Disadvantage can also come from a reaction before the roll ("Shadowy Dodge", "Protective Shard").
       const preAttackReaction = d.on.some(m => PRE_ATTACK_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
-      if ( isObject(s) && ATTACK_STEPS.includes(s.type) && !d.on.includes("preAttackRoll") && !((s.type === "disadvantage") && preAttackReaction) ) errors.push(`${at}.do: "${s.type}" requires the preAttackRoll moment`);
+      // Arcana lot 9: Advantage given by a reaction before an attack roll (Prescient Intervention on an ally, Trip on one's own attack),
+      // and Advantage or Disadvantage before a saving throw (allySaves, enemySaves).
+      const preSaveReaction = d.on.some(m => PRE_SAVE_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
+      const reactionRollMode = ["disadvantage", "advantage"].includes(s?.type) && (preAttackReaction || preSaveReaction);
+      if ( isObject(s) && ATTACK_STEPS.includes(s.type) && !d.on.includes("preAttackRoll") && !reactionRollMode ) errors.push(`${at}.do: "${s.type}" requires the preAttackRoll moment`);
+      if ( preSaveReaction && isObject(s) && !["use", "advantage", "disadvantage"].includes(s.type) ) errors.push(`${at}.do: before a saving throw (${PRE_SAVE_WINDOWS.join(", ")}), only "use", "advantage" and "disadvantage"`);
       if ( isObject(s) && (s.type === "consume") && (!d.on.includes("preAttackRoll") || (d.via !== "effect")) ) errors.push(`${at}.do: "consume" requires the preAttackRoll moment and via: "effect"`);
       if ( isObject(s) && (s.type === "ward") && (!d.on.includes("isAttacked") || (d.via !== "effect")) ) errors.push(`${at}.do: "ward" requires the isAttacked moment and via: "effect"`);
       if ( isObject(s) && (s.type === "damage") && (s.to === "source") && !("same" in s) && ((d.on.length !== 1) || (d.on[0] !== "isHit")) ) errors.push(`${at}.do: a riposte (to: "source") requires isHit as the only moment`);
@@ -213,7 +276,10 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "damage") && ("onSave" in s) && ((d.on.length !== 1) || (d.on[0] !== "failedSave") || ("to" in s)) ) errors.push(`${at}.do: "onSave" requires failedSave as the only moment, without "to"`);
       // §301: `reduce` also at the fall windows (Slow Fall), like `cancel` ("Feather Fall").
       const fallReaction = d.on.some(m => FALL_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
-      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && fallReaction) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      // Arcana lot 9 (6b): `reduce` before one's own damage (takesDamage) — with a "use" reaction, or rolled from its own `formula`.
+      const selfDamage = (d.on.length === 1) && (d.on[0] === "takesDamage") && (d.do.some(x => isObject(x) && (x.type === "use")) || (isObject(s) && !!s.formula));
+      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      if ( isObject(s) && (s.type === "reduce") && ("formula" in s) && !selfDamage ) errors.push(`${at}.do: "reduce" with a formula requires takesDamage as the only moment`);
       // §344: `cancel` also at the `isTargeted` window (Rod of Absorption: the spell that targets the bearer is canceled).
       const targetedReaction = d.on.includes("isTargeted") && d.do.some(x => isObject(x) && (x.type === "use"));
       if ( isObject(s) && (s.type === "cancel") && !fallReaction && !targetedReaction ) errors.push(`${at}.do: "cancel" requires the falls, allyFalls or isTargeted moment and a "use" reaction`);
@@ -229,11 +295,27 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "absorb") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "absorb" requires the allyIsDamaged moment and a "use" reaction`);
       // §375: `redirect` — on a miss, the attacker makes the same attack again against a creature the reacting creature grapples.
       if ( isObject(s) && (s.type === "redirect") && !(d.on.includes("isMissed") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "redirect" requires the isMissed moment and a "use" reaction`);
+      // Arcana family 4: `withdraw` and `strike` follow a reaction taken when an attack misses the reactor (Masterful Shots).
+      if ( isObject(s) && ["withdraw", "strike"].includes(s.type) && !(d.on.includes("isMissed") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isMissed moment and a "use" reaction`);
+      // Arcana family 4: `deflect` sends the attack the reaction made miss onto another creature (Instinctive Charm).
+      // Arcana family 5: `crit` is chosen by the author before its damage roll (`ask`), alone in its declaration (the use it spends is
+      // spent with the choice, not with a bonus damage part).
+      if ( isObject(s) && (s.type === "crit") && !(("ask" in declaration) && (d.on.length === 1) && (d.on[0] === "preDamageRoll")
+        && d.do.every(x => isObject(x) && (x.type === "crit"))) ) errors.push(`${at}.do: "crit" requires preDamageRoll as the only moment, "ask", and no other step`);
+      if ( isObject(s) && (s.type === "deflect") && !(d.on.includes("isHit") && d.do.some(x => isObject(x) && (x.type === "miss"))) ) errors.push(`${at}.do: "deflect" requires the isHit moment and a "miss" step`);
+      if ( isObject(s) && (s.type === "miss") && (s.ifSourceFails === true) && !d.do.some(x => isObject(x) && (x.type === "use") && (x.target === "source")) ) errors.push(`${at}.do: "miss" with ifSourceFails requires a "use" reaction with target: "source"`);
+      if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);
       if ( isObject(s) && (s.type === "interpose") && !(d.on.includes("allyIsDamaged") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "interpose" requires the allyIsDamaged moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "bonus") && !(d.on.includes("allyAttacks") && preAttackReaction) ) errors.push(`${at}.do: "bonus" requires the allyAttacks moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "endCondition") && (!d.on.includes("gainsCondition") || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "endCondition" requires the gainsCondition moment and a "use" reaction`);
+      if ( isObject(s) && (s.type === "explode") && ((d.on.length !== 1) || (d.on[0] !== "seesDrop") || (d.via !== null)) ) errors.push(`${at}.do: "explode" requires seesDrop as the only moment, without via`);
     }
   }
+  // Arcana lot 9 (6b): `reactor` — a summon of the item's actor takes the reaction; `damageTypes` — takesDamage only for these types.
+  const reactionWindow = Array.isArray(d.do) && d.do.some(x => isObject(x) && ((x.type === "use") || ((x.type === "reduce") && !!x.formula) || (x.type === "explode")));
+  errors.push(...validateReactor(declaration, at, { reactionWindow }));
+  errors.push(...validateDamageTypes(declaration, at, { moments: d.on, damageTypes: DAMAGE_TYPES }));
+  if ( ("reactor" in declaration) && d.do.some(x => isObject(x) && (x.type === "reduce") && x.formula) ) errors.push(`${at}.reactor: a "use" reaction, not a formula`);
   for ( const key of unknownFacts(d.if, facts) ) errors.push(`${at}.if: unknown fact "${key}"`);
 }
 
@@ -254,7 +336,9 @@ export function validateAura(aura, at, errors) {
   if ( ("types" in aura) && (!Array.isArray(aura.types) || !aura.types.length || !aura.types.every(t => CREATURE_TYPES.includes(t))) ) {
     errors.push(`${at}.types: creature types (${CREATURE_TYPES.join(", ")})`);
   }
+  // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summons/summon-source.mjs).
+  errors.push(...validateCarriedAura(aura, at));
   for ( const key of Object.keys(aura) ) {
-    if ( !["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }

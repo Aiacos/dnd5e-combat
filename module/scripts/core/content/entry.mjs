@@ -2,30 +2,46 @@
  * Validation of a content entry (`validateEntry`) and of a whole table (`validateTable`). Pure functions, no dependency on Foundry.
  */
 
-import { CREATURE_TYPES } from "../eligibility.mjs";
-import { ORDERS } from "../orders.mjs";
-import { unknownFacts } from "../triggers.mjs";
+import { CREATURE_TYPES } from "../engine/eligibility.mjs";
+import { ORDERS } from "../spells/orders.mjs";
+import { unknownFacts } from "../engine/triggers.mjs";
 import { validateAbsorb, validateCarriedLight, validateChoice, validateEmanation, validateLight, validateSummon, validateTargets, validateTeleport } from "./annex.mjs";
 import { BASIC_ACTION_KINDS, BONUS_ATTACK_AFTER, BREAK_MOMENTS, EFFECT_EXPIRIES, ENDS_APART_AT, ENDS_ARMOR, ENDS_UNAFFECTED, ENTRY_KEYS, SIZES, WEAPON_KINDS, DAMAGE_TYPES, ROLL_DISADVANTAGE_ON } from "./enums.mjs";
-import { hasPaidForm } from "../basic-kinds.mjs";
+import { hasPaidForm } from "../turn/basic-kinds.mjs";
 import { validateExtras } from "./extras.mjs";
-import { validateConcentrationRule } from "../concentration.mjs";
-import { SPELL_COMPONENTS } from "../spell-failure.mjs";
+import { ORIGIN_BREAK_AGAINST } from "../effects/endings.mjs";
+import { validateConcentrationRule, validateKeepsConcentration } from "../spells/concentration.mjs";
+import { validateSpellFailure } from "../spells/spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
-import { validateDataFixes } from "../data-fixes.mjs";
-import { validateSaveDisadvantageAgainst } from "../eligibility.mjs";
-import { validateOnDamageTaken } from "../damage-traits.mjs";
-import { validateReducesForcedMove } from "../forced-move.mjs";
-import { validateSaveResist } from "../save-resist.mjs";
-import { validateCastFromBearer } from "../cast-from-bearer.mjs";
-import { validateExtraTurns } from "../extra-turns.mjs";
-import { validateDamageByCount } from "../damage-by-count.mjs";
-import { validateRegeneration } from "../regeneration.mjs";
-import { validateFormLock, validateSuspends } from "../form-lock.mjs";
-import { revertAfterErrors } from "../form-revert.mjs";
-import { validateCommands, validateMount } from "../mount.mjs";
+import { validateDataFixes } from "./data-fixes.mjs";
+import { WEAPON_MATERIALS, WEAPON_FOCUS_WEAPONS } from "../spells/hands.mjs";
+import { validateRoles } from "./roles.mjs";
+import { validateSaveDisadvantageAgainst } from "../engine/eligibility.mjs";
+import { validateOnDamageTaken } from "../damage/damage-traits.mjs";
+import { validateReducesForcedMove } from "../movement/forced-move.mjs";
+import { validateSaveResist } from "../rolls/save-resist.mjs";
+import { validateLowersSave } from "../rolls/lowers-save.mjs";
+import { validateCastFromBearer } from "../spells/cast-from-bearer.mjs";
+import { validateAfterCast } from "../spells/after-cast.mjs";
+import { validateOnSummon } from "../summons/on-summon.mjs";
+import { validateAmmunitionHit } from "../attack/ammunition-hit.mjs";
+import { validateSwapPlaces } from "../movement/swap.mjs";
+import { validateExhaustionOnUse, validateTemporaryExhaustion } from "../health/hp-moments.mjs";
+import { validateHitDiceDamage } from "../damage/hit-dice-damage.mjs";
+import { validateWeaponDamage } from "../damage/weapon-damage.mjs";
+import { validateSculpt } from "../characters/sculpt.mjs";
+import { validateWardsAtZero, validateSummonZone } from "../summons/summon-source.mjs";
+import { validateSpellComponents } from "../spells/components.mjs";
+import { validateExtraTurns } from "../turn/extra-turns.mjs";
+import { validateGreatWeaponFighting } from "../damage/surge.mjs";
+import { validateDamageByCount } from "../damage/damage-by-count.mjs";
+import { validateHitInstead } from "../attack/hit-instead.mjs";
+import { validateRegeneration } from "../monsters/regeneration.mjs";
+import { validateFormLock, validateSuspends } from "../items/form-lock.mjs";
+import { revertAfterErrors } from "../monsters/form-revert.mjs";
+import { validateCommands, validateMount } from "../summons/mount.mjs";
 import { validateAura, validateTrigger } from "./steps.mjs";
-import { SENSE_KINDS, SENSE_THROUGH, SENSE_NEEDS, SENSE_REVEALS } from "../senses.mjs";
+import { SENSE_KINDS, SENSE_THROUGH, SENSE_NEEDS, SENSE_REVEALS } from "../vision/senses.mjs";
 /**
  * The errors of an entry. Empty = valid.
  * @param {object} entry
@@ -119,10 +135,12 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( "onDamageTaken" in entry ) errors.push(...validateOnDamageTaken(entry.onDamageTaken, at, DAMAGE_TYPES, isId));
   if ( "reducesForcedMove" in entry ) errors.push(...validateReducesForcedMove(entry.reducesForcedMove, at));
   if ( "saveResist" in entry ) errors.push(...validateSaveResist(entry.saveResist, at, isId));
+  if ( "lowersSave" in entry ) errors.push(...validateLowersSave(entry.lowersSave, at, isId));
   if ( "saveReflect" in entry ) errors.push(...validateSaveResist(entry.saveReflect, at, isId, "saveReflect"));
   if ( "castFromBearer" in entry ) errors.push(...validateCastFromBearer(entry.castFromBearer, at));
   if ( "extraTurns" in entry ) errors.push(...validateExtraTurns(entry.extraTurns, at));
   if ( "damageByCount" in entry ) errors.push(...validateDamageByCount(entry.damageByCount, at, isId));
+  if ( "hitInstead" in entry ) errors.push(...validateHitInstead(entry.hitInstead, at, isId));
   if ( "trace" in entry ) {
     const t = entry.trace;
     if ( isObject(t) ) {
@@ -177,10 +195,20 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( ("healsDownedMax" in entry) && (entry.healsDownedMax !== true) ) errors.push(`${at}healsDownedMax: true or absent`);
   // §366: the item's effects end when their CASTER does this (Friends).
+  // Arcana Unleashed (Beguiling Shot): `{ on, against: "bearer" }` — only the origin's gestures aimed at the bearer end them.
   if ( "breaksOnOrigin" in entry ) {
     const b = entry.breaksOnOrigin;
-    if ( !Array.isArray(b) || !b.length || !b.every(m => ["attack", "damage", "forcesSave"].includes(m)) ) errors.push(`${at}breaksOnOrigin: list among attack, damage, forcesSave`);
+    const list = Array.isArray(b) ? b : (isObject(b) ? b.on : null);
+    if ( !Array.isArray(list) || !list.length || !list.every(m => ["attack", "damage", "forcesSave"].includes(m)) ) errors.push(`${at}breaksOnOrigin: list among attack, damage, forcesSave, or { on: list, against? }`);
+    if ( isObject(b) ) {
+      if ( ("against" in b) && !ORIGIN_BREAK_AGAINST.includes(b.against) ) errors.push(`${at}breaksOnOrigin.against: ${ORIGIN_BREAK_AGAINST.join(", ")}`);
+      for ( const key of Object.keys(b) ) if ( !["on", "against"].includes(key) ) errors.push(`${at}breaksOnOrigin.${key}: unknown key`);
+    }
   }
+  // Arcana Unleashed (Beguiling Shot): the creature the item's effects come from is chosen when they are placed — the owner or an ally
+  // within `distance` of the bearer (runtime/effects/chosen-origin.mjs).
+  if ( ("chosenOrigin" in entry) && !(isObject(entry.chosenOrigin) && (Number(entry.chosenOrigin.distance) > 0)
+    && (typeof entry.chosenOrigin.units === "string") && entry.chosenOrigin.units && (Object.keys(entry.chosenOrigin).length === 2)) ) errors.push(`${at}chosenOrigin: { distance, units }`);
   if ( "breaksOn" in entry ) {
     const b = entry.breaksOn;
     if ( !Array.isArray(b) || !b.length || !b.every(m => BREAK_MOMENTS.includes(m)) ) errors.push(`${at}breaksOn: list among ${BREAK_MOMENTS.join(", ")}`);
@@ -361,8 +389,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     if ( !isObject(b) || !Object.keys(b).length ) errors.push(`${at}basicActions: { activity id: ${BASIC_ACTION_KINDS.join(" | ")} }`);
     else for ( const [id, kind] of Object.entries(b) ) {
       if ( !isId(id) ) errors.push(`${at}basicActions.${id}: activity id (16 characters)`);
-      // §24: several actions for one activity (Patient Defense: Disengage and Dodge); §65: one of the player's choice.
-      // Two forms depending on what the activity spends (`{ paid, free }`, core/basic-kinds.mjs): each a kind or a list.
+      // §24: several actions for one activity (Patient Defense: Disengage and Dodge); §65: one of them, as chosen.
+      // Two shapes depending on what the activity spends (`{ paid, free }`, core/turn/basic-kinds.mjs): each a kind or a list.
       if ( hasPaidForm(kind) ) {
         const kindsOk = v => { const list = [v].flat(); return !!list.length && list.every(k => BASIC_ACTION_KINDS.includes(k)); };
         const ok = Object.keys(kind).every(k => ["paid", "free"].includes(k)) && Object.values(kind).every(kindsOk);
@@ -379,7 +407,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       if ( !kinds.length || !kinds.every(k => BASIC_ACTION_KINDS.includes(k)) ) errors.push(`${at}basicActions.${id}: ${BASIC_ACTION_KINDS.join(", ")} (or a list)`);
     }
   }
-  // B04: `regeneration` — true (reading of the English text) or the declared form (core/regeneration.mjs).
+  // B04: `regeneration` — true (reading of the English text) or the declared shape (core/monsters/regeneration.mjs).
   if ( "regeneration" in entry ) errors.push(...validateRegeneration(entry.regeneration, DAMAGE_TYPES).map(e => `${at}${e}`));
   // B09 (§488): `formLock` — true (the area, §403) or the lock carried; `suspends` — the traits that the worn item suspends.
   if ( "formLock" in entry ) errors.push(...validateFormLock(entry.formLock, DAMAGE_TYPES).map(e => `${at}${e}`));
@@ -393,7 +421,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       && (!("activities" in k) || (Array.isArray(k.activities) && k.activities.length && k.activities.every(isId)));
     if ( !ok ) errors.push(`${at}killsAtZero: true or { types?, sizeAtMost?, activities? }`);
   }
-  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "wardsAtZero", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "evasion", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "greatWeaponFighting", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "sculptSpells", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
+  // Arcana lot 9: `greatWeaponFighting` — true (the fighting style), or the spell form (Erupting Spellpower, core/damage/surge.mjs).
+  if ( "greatWeaponFighting" in entry ) errors.push(...validateGreatWeaponFighting(entry.greatWeaponFighting).map(e => `${at}${e}`));
+  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules", "enchantmentSpent"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
   // Like `saveIgnoresCover` for a saving throw: the item's attacks ignore half cover and three-quarters cover (`"half"`: half
   // cover only).
   if ( ("attackIgnoresCover" in entry) && ![true, "half"].includes(entry.attackIgnoresCover) ) {
@@ -432,9 +462,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( ("cures" in entry) && (!Array.isArray(entry.cures) || !entry.cures.length || !entry.cures.every(s => (typeof s === "string") && s)) ) {
     errors.push(`${at}cures: list of condition identifiers`);
   }
-  // Survey of gaps (2026-10-22): the spells whose damage does not break Concentration (Relentless Hunter: Hunter's Mark).
-  if ( ("keepsConcentration" in entry) && (!Array.isArray(entry.keepsConcentration) || !entry.keepsConcentration.length
-    || !entry.keepsConcentration.every(s => (typeof s === "string") && s)) ) errors.push(`${at}keepsConcentration: list of item identifiers`);
+  // Survey of the gaps (2026-10-22): the spells whose damage does not break concentration (Relentless Hunter: Hunter's Mark).
+  // Arcana lot 5 (F5): or `true` (Iron Mind), or `{ school }` (Focused Conjuration).
+  if ( "keepsConcentration" in entry ) errors.push(...validateKeepsConcentration(entry.keepsConcentration).map(e => `${at}${e}`));
   // §494 (brick B14): several Concentrations at once, lost together.
   if ( "concentration" in entry ) errors.push(...validateConcentrationRule(entry.concentration).map(e => `${at}${e}`));
   // Survey of gaps: this class's spells that deal damage can take these types (Psionic Spells: psychic).
@@ -456,14 +486,15 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   for ( const key of ["grantsResistances", "scoreFloor"] ) {
     if ( (key in entry) && !strings(entry[key]) ) errors.push(`${at}${key}: list of identifiers`);
   }
-  // Empowered Spell: after a spell's damage roll, the activity (which pays) rerolls up to `count` dice (core/empowered.mjs).
+  // Empowered Spell: after a spell's damage roll, the activity (which pays) rerolls up to `count` dice
+  // (core/characters/empowered.mjs).
   if ( ("spellDamageRerolls" in entry) && !(isObject(entry.spellDamageRerolls) && isId(entry.spellDamageRerolls.activity)
     && (typeof entry.spellDamageRerolls.count === "string") && !!entry.spellDamageRerolls.count.trim()
     && Object.keys(entry.spellDamageRerolls).every(k => ["activity", "count"].includes(k))) ) {
     errors.push(`${at}spellDamageRerolls: { activity, count: formula }`);
   }
-  // Survivor (Champion 18): a healing activity of the item used at the start of each of the bearer's turns, if Bloodied
-  // (`bloodied`); the d20 from which a death saving throw counts as a natural 20 (core/self-care.mjs).
+  // Survivor (Champion 18): a healing activity of the item used at the start of each of the bearer's turns, if it is Bloodied
+  // (`bloodied`); the d20 from which a Death Saving Throw counts as a natural 20 (core/effects/self-care.mjs).
   if ( ("turnStartHeal" in entry) && !(isObject(entry.turnStartHeal) && isId(entry.turnStartHeal.activity)
     && (!("bloodied" in entry.turnStartHeal) || (entry.turnStartHeal.bloodied === true))
     && Object.keys(entry.turnStartHeal).every(k => ["activity", "bloodied"].includes(k))) ) {
@@ -473,7 +504,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (entry.deathSaveCritical <= 19)) ) {
     errors.push(`${at}deathSaveCritical: integer from 2 to 19 (the lowest d20 that counts as a 20)`);
   }
-  // §278: the list of conditions, or { statuses?, at?, exhaustion?, uses? } (core/self-care.mjs).
+  // §278: the list of conditions, or { statuses?, at?, exhaustion?, uses? } (core/effects/self-care.mjs).
   if ( "endsOwnConditions" in entry ) {
     const e = entry.endsOwnConditions;
     const ok = Array.isArray(e) ? strings(e) : (isObject(e) && Object.keys(e).every(k => ["statuses", "at", "exhaustion", "uses"].includes(k))
@@ -518,8 +549,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     if ( !isObject(p) || (("effect" in p) && !isId(p.effect)) || (("drop" in p) && (p.drop !== true)) || (("endsAt" in p) && !okEnd(p.endsAt))
       || !Object.keys(p).every(k => ["effect", "drop", "endsAt"].includes(k)) ) errors.push(`${at}panic: { effect?: <effect id>, drop?: true, endsAt?: { distance, units } }`);
   }
-  // O1 (§335): fixes to the premium data of an item (core/data-fixes.mjs).
+  // O1 (§335): fixes to the premium data of an item (core/content/data-fixes.mjs).
   if ( "dataFixes" in entry ) errors.push(...validateDataFixes(entry.dataFixes, at));
+  // §597: the role fallback of each id the rule cites (core/content/roles.mjs).
+  if ( "roles" in entry ) errors.push(...validateRoles(entry.roles, at));
   if ( "spellFixes" in entry ) {
     if ( !isObject(entry.spellFixes) ) errors.push(`${at}spellFixes: { cast activity id: [fixes] }`);
     else for ( const [id, fixes] of Object.entries(entry.spellFixes) ) {
@@ -611,6 +644,21 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     }
   }
   if ( "teleport" in entry ) validateTeleport(entry.teleport, `${at}teleport`, errors);
+  if ( "escapeCheck" in entry ) {
+    const c = entry.escapeCheck;
+    if ( !isObject(c) ) errors.push(`${at}escapeCheck: an object`);
+    else {
+      if ( !("ability" in c) && !("skill" in c) ) errors.push(`${at}escapeCheck: an ability or a skill`);
+      if ( ("ability" in c) && !/^[a-z]{3}$/.test(String(c.ability)) ) errors.push(`${at}escapeCheck.ability: ability key ("dex")`);
+      if ( ("skill" in c) && !/^[a-z]{3}$/.test(String(c.skill)) ) errors.push(`${at}escapeCheck.skill: skill key ("acr")`);
+      if ( !(Number.isFinite(c.dc) && (c.dc > 0)) && !((typeof c.dc === "string") && c.dc.trim()) ) {
+        errors.push(`${at}escapeCheck.dc: a positive number, or a roll-data formula`);
+      }
+      for ( const key of Object.keys(c) ) {
+        if ( !["ability", "skill", "dc"].includes(key) ) errors.push(`${at}escapeCheck.${key}: unknown key`);
+      }
+    }
+  }
   if ( "contest" in entry ) {
     const c = entry.contest;
     const skill = x => (typeof x === "string") && /^[a-z]{3}$/.test(x);
@@ -618,10 +666,16 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     else {
       if ( ("activity" in c) && !isId(c.activity) ) errors.push(`${at}contest.activity: activity id (16 characters) expected`);
       if ( !skill(c.skill) ) errors.push(`${at}contest.skill: skill key ("ins")`);
-      if ( !Array.isArray(c.against) || !c.against.length || !c.against.every(skill) ) errors.push(`${at}contest.against: list of skill keys`);
+      // `dc`: a fixed DC instead of the target's roll (Chain, Rope) — one or the other.
+      if ( "dc" in c ) {
+        if ( !Number.isFinite(c.dc) || ("against" in c) ) errors.push(`${at}contest.dc: a number, instead of against`);
+      }
+      else if ( !Array.isArray(c.against) || !c.against.length || !c.against.every(skill) ) {
+        errors.push(`${at}contest.against: list of skill keys`);
+      }
       if ( !isId(c.effect) ) errors.push(`${at}contest.effect: effect id (16 characters) expected`);
       if ( ("exclusive" in c) && (c.exclusive !== true) ) errors.push(`${at}contest.exclusive: true or absent`);
-      for ( const key of Object.keys(c) ) if ( !["activity", "skill", "against", "effect", "exclusive"].includes(key) ) errors.push(`${at}contest.${key}: unknown key`);
+      for ( const key of Object.keys(c) ) if ( !["activity", "skill", "against", "dc", "effect", "exclusive"].includes(key) ) errors.push(`${at}contest.${key}: unknown key`);
     }
   }
   if ( ("zoneCharges" in entry) && !((Number.isInteger(entry.zoneCharges) && (entry.zoneCharges > 0)) || ((typeof entry.zoneCharges === "string") && entry.zoneCharges.trim())) ) errors.push(`${at}zoneCharges: positive integer or formula`);
@@ -671,10 +725,30 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( ("rolledAc" in entry) && !(isObject(entry.rolledAc) && isId(entry.rolledAc.activity) && isId(entry.rolledAc.effect)
     && (!("to" in entry.rolledAc) || (entry.rolledAc.to === "choose"))
     && Object.keys(entry.rolledAc).every(k => ["activity", "effect", "to"].includes(k))) ) errors.push(`${at}rolledAc: { activity, effect, to?: "choose" }`);
-  for ( const key of ["swapPlaces", "sweep", "commandStrike", "zoneEnd", "onNatural1"] ) {
+  // Arcana lot 7 (F6): `swapPlaces` also from a teleport activity (core/movement/swap.mjs).
+  if ( "swapPlaces" in entry ) errors.push(...validateSwapPlaces(entry.swapPlaces, at));
+  for ( const key of ["sweep", "commandStrike", "zoneEnd", "onNatural1"] ) {
     if ( (key in entry) && !(isObject(entry[key]) && isId(entry[key].activity) && (Object.keys(entry[key]).length === 1)) ) errors.push(`${at}${key}: { activity }`);
   }
   if ( ("zoneAffects" in entry) && !["enemy", "ally"].includes(entry.zoneAffects) ) errors.push(`${at}zoneAffects: enemy, ally`);
+  if ( ("zoneGroup" in entry) && (entry.zoneGroup !== true) ) errors.push(`${at}zoneGroup: true or absent`);
+  // Arcana lot 8 (F8, F13): Exhaustion locked / lowered on use; the weapon's damage in a replacing save.
+  if ( ("locksExhaustion" in entry) && (entry.locksExhaustion !== true) ) errors.push(`${at}locksExhaustion: true or absent`);
+  if ( "exhaustionOnUse" in entry ) errors.push(...validateExhaustionOnUse(entry.exhaustionOnUse, at));
+  // Arcana lot 9 (6c): Exhaustion given by the item's effects, capped and taken back when the spell ends; Hit Dice added to spell damage.
+  if ( "temporaryExhaustion" in entry ) errors.push(...validateTemporaryExhaustion(entry.temporaryExhaustion, at));
+  if ( "hitDiceDamage" in entry ) errors.push(...validateHitDiceDamage(entry.hitDiceDamage, at));
+  if ( "weaponDamage" in entry ) errors.push(...validateWeaponDamage(entry.weaponDamage, at));
+  if ( "sculptSpells" in entry ) errors.push(...validateSculpt(entry.sculptSpells, `${at}sculptSpells`));
+  // Arcana lot 9 (6b): `wardsAtZero` keeps `true` (Death Ward) and takes a paid reaction's object (Vestige Recovery); `summonZone`.
+  if ( "wardsAtZero" in entry ) errors.push(...validateWardsAtZero(entry.wardsAtZero, `${at}wardsAtZero`));
+  if ( "summonZone" in entry ) errors.push(...validateSummonZone(entry.summonZone, `${at}summonZone`));
+  // Arcana lot 9 (F15): the activity whose use gives Heroic Inspiration.
+  if ( ("givesInspiration" in entry) && !(isObject(entry.givesInspiration) && isId(entry.givesInspiration.activity)
+    && Object.keys(entry.givesInspiration).every(k => ["activity", "self"].includes(k))
+    && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
+    errors.push(`${at}givesInspiration: { activity, self?: true }`);
+  }
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
   }
@@ -749,7 +823,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       if ( (typeof b.units !== "string") || !b.units ) errors.push(`${at}burst.units: unit required`);
       if ( ("from" in b) && (!Array.isArray(b.from) || !b.from.length || !b.from.every(isId)) ) errors.push(`${at}burst.from: list of activity ids`);
       if ( ("affects" in b) && (b.affects !== "enemy") ) errors.push(`${at}burst.affects: "enemy" or absent`);
-      for ( const key of Object.keys(b) ) if ( !["activity", "radius", "units", "from", "affects"].includes(key) ) errors.push(`${at}burst.${key}: unknown key`);
+      // Arcana lot 9 (Detonate): the origin left out of the burst; Disadvantage on its save when the origin fell.
+      for ( const key of ["excludesOrigin", "fallenDisadvantage"] ) if ( (key in b) && (b[key] !== true) ) errors.push(`${at}burst.${key}: true or absent`);
+      if ( ("fallenDisadvantage" in b) && !Array.isArray(b.from) ) errors.push(`${at}burst.fallenDisadvantage: with from (the burst follows damage)`);
+      for ( const key of Object.keys(b) ) if ( !["activity", "radius", "units", "from", "affects", "excludesOrigin", "fallenDisadvantage"].includes(key) ) errors.push(`${at}burst.${key}: unknown key`);
     }
   }
   if ( ("recast" in entry) && (entry.recast !== true) ) errors.push(`${at}recast: true or absent`);
@@ -758,6 +835,17 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   const fogFromPulse = isObject(fog) && (Object.keys(fog).length === 1) && Number.isInteger(fog.fromPulse) && (fog.fromPulse > 0);
   if ( ("obscures" in entry) && (fog !== true) && !fogFromPulse ) errors.push(`${at}obscures: true or { fromPulse }`);
   for ( const flag of ["silences", "healMax", "duplicates", "reactiveSpell", "revealsInvisible", "freeSomatic"] ) if ( (flag in entry) && (entry[flag] !== true) ) errors.push(`${at}${flag}: true or absent`);
+  // #320: the spell's Material component is a weapon; a feature makes a held weapon a Spellcasting Focus.
+  if ( ("weaponMaterial" in entry) && !WEAPON_MATERIALS.includes(entry.weaponMaterial) ) errors.push(`${at}weaponMaterial: ${WEAPON_MATERIALS.join(" | ")}`);
+  if ( "weaponFocus" in entry ) {
+    const f = entry.weaponFocus;
+    if ( !isObject(f) || !WEAPON_FOCUS_WEAPONS.includes(f.weapons) || (("proficient" in f) && (f.proficient !== true))
+      || (("class" in f) && ((typeof f.class !== "string") || !f.class))
+      || (("list" in f) && ((f.list !== true) || !f.class))
+      || Object.keys(f).some(key => !["weapons", "proficient", "class", "list"].includes(key)) ) {
+      errors.push(`${at}weaponFocus: { weapons: ${WEAPON_FOCUS_WEAPONS.join(" | ")}, proficient?: true, class?: class identifier, list?: true (with class) }`);
+    }
+  }
   if ( "light" in entry ) validateLight(entry.light, `${at}light`, errors);
   if ( "carriedLight" in entry ) validateCarriedLight(entry.carriedLight, `${at}carriedLight`, errors);
   if ( "usageLimits" in entry ) {
@@ -781,7 +869,12 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
         const ok = ((typeof v === "string") && v) || (Array.isArray(v) && v.length && v.every(x => (typeof x === "string") && x));
         if ( !ok ) errors.push(`${at}usageLimits.${id}.${key}: item identifier or effect id, or a non-empty list of them`);
       }
-      for ( const key of Object.keys(rule) ) if ( !["oncePerTurn", "whenEmpty", "lowestSlot", "noDialog", "cost", "unmoved", "whileEffect", "unlessEffect", "automatic", "light"].includes(key) ) errors.push(`${at}usageLimits.${id}.${key}: unknown key`);
+      // Arcana lot 7 (F6): the use costs movement (Portal Jumper).
+      if ( ("movement" in rule) && !(isObject(rule.movement) && Number.isFinite(rule.movement.distance) && (rule.movement.distance > 0)
+        && (typeof rule.movement.units === "string") && rule.movement.units && Object.keys(rule.movement).every(k => ["distance", "units"].includes(k))) ) {
+        errors.push(`${at}usageLimits.${id}.movement: { distance, units }`);
+      }
+      for ( const key of Object.keys(rule) ) if ( !["oncePerTurn", "whenEmpty", "lowestSlot", "noDialog", "cost", "unmoved", "whileEffect", "unlessEffect", "automatic", "light", "movement"].includes(key) ) errors.push(`${at}usageLimits.${id}.${key}: unknown key`);
     }
   }
   if ( ("effectsExpire" in entry) && !EFFECT_EXPIRIES.includes(entry.effectsExpire) ) errors.push(`${at}effectsExpire: ${EFFECT_EXPIRIES.join(", ")}`);
@@ -811,11 +904,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // §212: the item effects that count as "Burning" (Alchemist's Fire) — effect ids, in the format of an `_id`.
   if ( ("burns" in entry) && !(Array.isArray(entry.burns) && entry.burns.length && entry.burns.every(isId)) ) errors.push(`${at}burns: [effect ids]`);
   if ( ("untypedDamage" in entry) && !DAMAGE_TYPES.includes(entry.untypedDamage) ) errors.push(`${at}untypedDamage: one of ${DAMAGE_TYPES.join(", ")}`);
-  if ( "spellFailure" in entry ) {
-    const f = entry.spellFailure;
-    if ( !isObject(f) || !Number.isInteger(f.chance) || (f.chance < 1) || (f.chance > 100) ) errors.push(`${at}spellFailure: { chance: 1–100, component? }`);
-    else if ( ("component" in f) && !SPELL_COMPONENTS.includes(f.component) ) errors.push(`${at}spellFailure.component: one of ${SPELL_COMPONENTS.join(", ")}`);
-  }
+  if ( "spellFailure" in entry ) errors.push(...validateSpellFailure(entry.spellFailure, at));
   if ( ("saveAdvantageSize" in entry) && !SIZES.includes(entry.saveAdvantageSize) ) errors.push(`${at}saveAdvantageSize: one of ${SIZES.join(", ")}`);
   if ( "chain" in entry ) {
     const c = entry.chain;
@@ -858,14 +947,20 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       if ( ("activity" in f) && !isId(f.activity) ) errors.push(`${at}onFell.activity: activity id (16 characters) expected`);
       if ( !(Number.isFinite(f.radius) && (f.radius >= 0)) ) errors.push(`${at}onFell.radius: non-negative number`);
       if ( (typeof f.units !== "string") || !f.units ) errors.push(`${at}onFell.units: unit required`);
-      for ( const key of Object.keys(f) ) if ( !["activity", "radius", "units"].includes(key) ) errors.push(`${at}onFell.${key}: unknown key`);
+      // Arcana lot 9 (6c, Spirit Lantern): `whileEffect` — only while the bearer carries that effect of the item (the lantern lit);
+      // `nearOnly` — only a creature that falls within `radius`, not one the bearer felled farther.
+      if ( ("whileEffect" in f) && !isId(f.whileEffect) ) errors.push(`${at}onFell.whileEffect: effect id (16 characters) expected`);
+      if ( ("nearOnly" in f) && (f.nearOnly !== true) ) errors.push(`${at}onFell.nearOnly: true or absent`);
+      for ( const key of Object.keys(f) ) if ( !["activity", "radius", "units", "whileEffect", "nearOnly"].includes(key) ) errors.push(`${at}onFell.${key}: unknown key`);
     }
   }
   if ( ("saveDamage" in entry) && !(isObject(entry.saveDamage) && Object.keys(entry.saveDamage).length
     && Object.entries(entry.saveDamage).every(([id, v]) => isId(id) && ["none", "half"].includes(v))) ) errors.push(`${at}saveDamage: { <activity id>: none|half }`);
+  // `Array.isArray` first: another module may add an `Array.prototype.set` method.
+  const statusList = list => (Array.isArray(list) ? list : list?.set);
   if ( ("effectStatuses" in entry) && !(isObject(entry.effectStatuses) && Object.keys(entry.effectStatuses).length
-    && Object.entries(entry.effectStatuses).every(([id, list]) => isId(id) && Array.isArray(list?.set ?? list) && (list?.set ?? list).length
-      && (list?.set ?? list).every(s => (typeof s === "string") && s))) ) {
+    && Object.entries(entry.effectStatuses).every(([id, list]) => isId(id) && Array.isArray(statusList(list)) && statusList(list).length
+      && statusList(list).every(s => (typeof s === "string") && s))) ) {
     errors.push(`${at}effectStatuses: { <effect id>: [conditions] | { set: [conditions] } }`);
   }
   if ( ("atZero" in entry) && !(isObject(entry.atZero) && isId(entry.atZero.activity)
@@ -874,6 +969,18 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && Object.keys(entry.atZero).every(k => ["activity", "save", "whileEffect"].includes(k))) ) errors.push(`${at}atZero: { activity, save?: { ability, dc }, whileEffect? }`);
   if ( ("afterSneak" in entry) && !(isObject(entry.afterSneak) && isId(entry.afterSneak.activity) && Number.isFinite(entry.afterSneak.radius)
     && (entry.afterSneak.radius > 0) && (typeof entry.afterSneak.units === "string") && (Object.keys(entry.afterSneak).length === 3)) ) errors.push(`${at}afterSneak: { activity, radius, units }`);
+  // Arcana Unleashed lot 3 (F1): after casting one's own spell, an activity offered or played, or a use regained (core/spells/after-cast.mjs).
+  if ( "afterCast" in entry ) errors.push(...validateAfterCast(entry.afterCast, at, CREATURE_TYPES));
+  if ( "onSummon" in entry ) errors.push(...validateOnSummon(entry.onSummon, at));
+  // Arcana lot 6 (F7): the rule of an ammunition, played on the creature its attack hit (core/attack/ammunition-hit.mjs).
+  if ( "ammunitionHit" in entry ) errors.push(...validateAmmunitionHit(entry.ammunitionHit, at));
+  // Arcana lot 6 (F10): spells cast without some of their components, or a granted spell cast at will (core/spells/components.mjs).
+  if ( "spellComponents" in entry ) errors.push(...validateSpellComponents(entry.spellComponents, at));
+  // Arcana lot 5 (F3): after another item's die or reroll turned a failure into a success, this item's activity is offered.
+  if ( ("afterRollBonus" in entry) && !(isObject(entry.afterRollBonus) && (typeof entry.afterRollBonus.item === "string") && entry.afterRollBonus.item
+    && isId(entry.afterRollBonus.activity) && Object.keys(entry.afterRollBonus).every(k => ["item", "activity"].includes(k))) ) {
+    errors.push(`${at}afterRollBonus: { item: identifier of the item whose rollBonus it follows, activity }`);
+  }
   // §120
   if ( ("lifesteal" in entry) && !(isObject(entry.lifesteal)
     && (!("damageType" in entry.lifesteal) || ((typeof entry.lifesteal.damageType === "string") && entry.lifesteal.damageType))
@@ -893,6 +1000,15 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     errors.push(`${at}slotRecovery: { class, maxLevel?, activity? }`);
   }
   for ( const key of ["elementalAdept", "quickSearch", "reactiveStrike", "fleeOnFailedSave", "hardToPerceive"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
+  // Arcana family 2: `evasion: "effect"` — Evasion for whoever bears an effect the item placed (aura copies included), not for the
+  // item's owner as such (Aura of Evasion).
+  if ( ("evasion" in entry) && !["effect", true].includes(entry.evasion) ) errors.push(`${at}evasion: true, "effect" or absent`);
+  // Arcana family 2: a reaction offered when a hostile creature enters a space within `distance` of the bearer (Dissuader, Repel).
+  if ( ("onApproach" in entry) && !(isObject(entry.onApproach) && isId(entry.onApproach.activity) && Number.isFinite(entry.onApproach.distance)
+    && (entry.onApproach.distance > 0) && (!("units" in entry.onApproach) || ((typeof entry.onApproach.units === "string") && !!entry.onApproach.units))
+    && Object.keys(entry.onApproach).every(k => ["activity", "distance", "units"].includes(k))) ) {
+    errors.push(`${at}onApproach: { activity, distance, units? }`);
+  }
   // O9g (§362): `{ whileEffect }` — only while this effect of the item applies (Boots of Speed, clicked heels).
   if ( ("opportunityDisadvantage" in entry) && (entry.opportunityDisadvantage !== true)
     && !(isObject(entry.opportunityDisadvantage) && isId(entry.opportunityDisadvantage.whileEffect) && (Object.keys(entry.opportunityDisadvantage).length === 1)) ) {
@@ -920,10 +1036,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( "rollAdvantage" in entry ) {
     // The counterpart: the bearer makes these rolls with Advantage when the condition holds on it (Bloodied Frenzy: Bloodied).
+    // Arcana lot 9: `uses` — paid with a use of this activity of the item, offered (the roll's dialog preselects Advantage); `proficient`
+    // — only a check with a skill or tool the bearer is proficient in (Familiar Friend, Helpful Friend).
     const r = entry.rollAdvantage;
     if ( !(isObject(r) && Array.isArray(r.on) && r.on.length && r.on.every(o => ROLL_DISADVANTAGE_ON.includes(o))
-      && (!("if" in r) || isObject(r.if)) && Object.keys(r).every(k => ["on", "if"].includes(k))) ) {
-      errors.push(`${at}rollAdvantage: { on: [${ROLL_DISADVANTAGE_ON.join(", ")}], if?: condition }`);
+      && (!("if" in r) || isObject(r.if)) && (!("uses" in r) || isId(r.uses)) && (!("proficient" in r) || (r.proficient === true))
+      && Object.keys(r).every(k => ["on", "if", "uses", "proficient"].includes(k))) ) {
+      errors.push(`${at}rollAdvantage: { on: [${ROLL_DISADVANTAGE_ON.join(", ")}], if?: condition, uses?: activity id, proficient?: true }`);
     }
     else if ( r.if ) for ( const key of unknownFacts(r.if, facts) ) errors.push(`${at}rollAdvantage.if: unknown fact "${key}"`);
   }
@@ -965,7 +1084,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // §130 : effets de don conditionnels.
   if ( "effectWhile" in entry ) {
     const ARMORS = ["light", "medium", "heavy"];
-    const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored"].includes(k))
+    const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored", "concentratingOn", "boosted"].includes(k))
+      && (!("concentratingOn" in c) || (Array.isArray(c.concentratingOn) && c.concentratingOn.length
+        && c.concentratingOn.every(x => ["abj", "con", "div", "enc", "evo", "ill", "nec", "trs"].includes(x))))
+      && (!("boosted" in c) || ["str", "dex", "con", "int", "wis", "cha"].includes(c.boosted))
       && (!("notArmor" in c) || (Array.isArray(c.notArmor) && c.notArmor.length && c.notArmor.every(a => ARMORS.includes(a))))
       && (!("unarmored" in c) || (c.unarmored === true))
       && (!("wildShaped" in c) || (c.wildShaped === true)) && (!("hasEffect" in c) || ((typeof c.hasEffect === "string") && c.hasEffect))
@@ -1025,8 +1147,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
 
 /** The errors of a whole `{ identifiant: entrée }` table. */
 /**
- * `sense`: a sense the item grants (or a list); `wardsDetection`: what the effects of the item protect their bearer from.
- * Schema: core/content.mjs.
+ * `sense`: a sense the item gives (or a list); `wardsDetection`: what the item's effects protect their bearer from.
+ * Schema: core/content/content.mjs.
  */
 function validateSenses(entry, at, facts, errors) {
   if ( "sense" in entry ) {
@@ -1149,10 +1271,10 @@ export function aliasConflicts(aliases, registered) {
   return out;
 }
 
-/** §258: `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic? }` (§495) — the generic endings of a spell or an effect (core/endings.mjs). */
+/** §258: `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic?, unperceived?, reused?, leavesArea? }` (§495) — the generic ends of a spell or of an effect (core/effects/endings.mjs). */
 function validateEndsWhen(w, at, errors) {
   if ( !isObject(w) || !Object.keys(w).length ) return errors.push(`${at}: { armor?, apart?, zeroHp?, unaffected?, spell? }`);
-  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "unperceived", "reused", "leavesArea"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) ) errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}`);
   if ( "apart" in w ) {
     const a = w.apart;
@@ -1166,5 +1288,5 @@ function validateEndsWhen(w, at, errors) {
   // §299: Incapacitated (or dead) — the bearer, the caster, or either one.
   if ( ("incapacitated" in w) && !["bearer", "caster", "either"].includes(w.incapacitated) ) errors.push(`${at}.incapacitated: bearer, caster, either`);
   if ( ("unaffected" in w) && !ENDS_UNAFFECTED.includes(w.unaffected) ) errors.push(`${at}.unaffected: ${ENDS_UNAFFECTED.join(", ")}`);
-  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
+  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "tempHpGone", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
 }

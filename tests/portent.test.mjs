@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { readPortent, canForetell, portentChoices, spendPortent, foretoldRange } from "../module/scripts/core/portent.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { readPortent, canForetell, portentChoices, spendPortent, foretoldRange } from "../module/scripts/core/characters/portent.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("§36: Portent", () => {

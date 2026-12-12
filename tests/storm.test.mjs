@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clampToCircle } from "../module/scripts/core/storm.mjs";
+import { clampToCircle } from "../module/scripts/core/spells/storm.mjs";
 
 describe("§70: the lightning stays under the cloud", () => {
   const center = { x: 100, y: 100 };

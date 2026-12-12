@@ -1,12 +1,11 @@
 /**
- * Elevation and volumes (P2, SPEC §14.2): the Zombie rises to 30 ft above its cell; Burning
- * Hands placed on that cell does not reach it — the Cone gets an elevation slice
- * (−7.5 → 7.5 ft around the caster on the ground) and the core judges the Zombie outside: "zone placed on
- * nobody", HP intact. Back on the ground, the same placement reaches it. Restores elevation and HP.
+ * Elevation and volumes (P2, SPEC §14.2): the Zombi rises 30 ft above its cell; Burning Hands placed on that cell does not reach
+ * it — the cone gets an elevation slice (−7.5 → 7.5 ft around the caster on the ground) and the core judges the Zombi outside:
+ * "area placed on nobody", HP intact. Back down on the ground, the same placement reaches it. Restores the elevation and the HP.
  *
- * The rise goes through the connector's `move-token` (0.27.0: `token.move` in `displace`, regions
- * warmed up against the core's "reading 'testPoint'" trap, see runtime/space.mjs) — an
- * `update-scene-object` of elevation is refused as soon as a floor is crossed.
+ * The rise goes through the connector's `move-token` (0.27.0: `token.move` as `displace`, regions warmed up against the core's
+ * "reading 'testPoint'" trap, see runtime/movement/space.mjs) — an elevation `update-scene-object` is refused as soon as a floor
+ * is crossed.
  */
 export default {
   name: "élévation — une zone au sol épargne une créature en vol",

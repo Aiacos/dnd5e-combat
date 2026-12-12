@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("Otiluke's Resilient Sphere (§232)", () => {

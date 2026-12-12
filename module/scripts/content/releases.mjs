@@ -1,24 +1,211 @@
 /**
- * §439: the engine's release notes, from newest to oldest — what the update message shows the GM the first time a world
- * is opened after an update (ui/release-notes.mjs, rules in core/release-notes.mjs).
+ * §439: the engine's release notes, from the most recent to the oldest — what the update message shows the GM the
+ * first time a world is opened after an update (ui/release-notes.mjs, rules in core/support/release-notes.mjs).
  *
  * ONE ENTRY PER PUBLISHED VERSION, added at the top when the version of `module/module.json` changes
  * (tests/release-notes.test.mjs fails otherwise):
  *  - `version`    : that of `module.json`.
- *  - `highlights` : what is new, a few items. Each id has its text `DND5ECOMBAT.Nouveautes.Point.<id>` in module/lang/
- *                   (en, fr, pt-BR): one sentence for a GM, not for a developer.
- *  - `tested`     : what this version was played with on the test bench (the versions in the summary of the last full pass) —
+ *  Since 0.303.0 the template of prive/NOTES-DE-VERSION.md (fixed sections, always in this order, empty ones left out; texts in
+ *  module/lang/ en, fr, pt-BR; never a word about bench passes, scenarios or tests):
+ *  - `features`   : new features, `{ id, refs?, image? }` — `Nouveautes.Fonction.<id>.Titre` / `.Texte` (2–3 sentences: what it
+ *                   does, where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the
+ *                   tag.
+ *  - `fixes`      : one line each, `"id"` or `{ id, refs }` (`refs`: `["#369"]`) — `Nouveautes.Point.<id>`.
+ *  - `changes`    : same shape, for what is neither a feature nor a fix (API, hooks, content rules).
+ *  - `highlights` : notes before 0.303.0 only — one list of `Nouveautes.Point.<id>`.
+ *  - `tested`     : what this version was played with on the test bench (the versions of the summary of the last full pass) —
  *                   `foundry`, `system` (dnd5e), `books` (premium modules, by id), `modules` (the rest of the DAS suite, by id:
- *                   the oldest version this engine version was tested with). These ids are display
+ *                   the oldest version this version of the engine was tested with). These ids are display
  *                   data: the engine asks nothing of these modules.
  *  - `risks`      : the compatibility risks written by hand, `{ id, when? }` — texts `Nouveautes.Risque.<id>.Titre` / `.Texte`.
- *  - `checks`     : the recommended World Diagnostic checks, `{ id, when? }` (id from runtime/diagnostic/checks.mjs).
- *  `when`: `{ module, min?, below? }` (that module is active, from `min`, before `below`) and / or `{ system: "6.1.0" }`.
+ *  - `checks`     : the recommended checks of the world Diagnostic, `{ id, when? }` (id from runtime/diagnostic/checks.mjs).
+ *  `when`: `{ module, min?, below? }` (this module is active, from `min`, before `below`) and / or `{ system: "6.1.0" }`.
  */
 
 const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
+  {
+    // `tested`: full two-bench pass of 2026-12-10 on 4f424510 + Combat UI e877c65 + Loot & Trade 56cbc68 (575 scenarios, 564 first
+    // try, 10 on the second; armes-a-deux-mains-des-de-l-arme failed twice from a scenario defect, fixed in f9c31fad and replayed).
+    // Heroes of Faerûn active; Arcana Unleashed not active in the copied world. Neighbour versions are the ones released with this
+    // Core, played from the same commits. rollBonus.formula (#366) is API only: no Core rule uses it yet (listed under changes).
+    // First note written with the template of prive/NOTES-DE-VERSION.md.
+    version: "0.303.0",
+    features: [{ id: "uneSeuleFouille", refs: ["#327"], image: "docs/releases/0.303.0/une-seule-fouille.webp" }],
+    fixes: [
+      { id: "formeSauvage", refs: ["#370"] }, { id: "manoeuvresCa", refs: ["#369"] }, { id: "auraInvocation", refs: ["#359"] },
+      "degatsFlottantsTypes", { id: "dynamite", refs: ["#368"] }, { id: "diagnosticCorde", refs: ["#362"] },
+      { id: "diagnosticEnchantements", refs: ["#361"] }, { id: "monstresTypes", refs: ["#355", "#367"] },
+      { id: "sortsImportes", refs: ["#333", "#364", "#365"] }
+    ],
+    changes: [
+      { id: "apiMorts", refs: ["#340"] }, { id: "hooksFouille", refs: ["#327"] }, { id: "contenuRegles", refs: ["#354", "#364", "#365", "#366"] },
+      { id: "statutsEffets", refs: ["#341"] }
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.44.0", "darsh-loot": "0.27.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: [
+      { id: "phb3-items", when: { module: PHB, min: "3.0.0" } },
+      { id: "data-fixes", when: { module: "dnd-dungeon-masters-guide" } },
+      { id: "data-fixes", when: { module: "dnd-monster-manual" } }
+    ]
+  },
+  {
+    // `tested`: full two-bench pass of 2026-12-09 on bfd3bb01 + these notes (559 scenarios, 545 first try, 14 on the second, none failed
+    // twice). Heroes of Faerûn active; Arcana Unleashed not active in the copied world (last played with 0.300.1). Neighbour versions are
+    // the ones released with this Core, played from the same commits.
+    version: "0.302.0",
+    highlights: ["mainLibreArme", "arretDuTemps", "chantelame", "languesRapport", "correctifs1209"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.43.0", "darsh-loot": "0.26.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
+    // `tested`: full two-bench pass of 2026-12-06 on a9028674 + Combat UI c0cf561 (540 scenarios, 527 first try, 12 on the second;
+    // repasse-o8a failed twice from a scenario defect, fixed in ac6cf224 and replayed). Arcana Unleashed was not active in the copied
+    // world: its 51 scenarios were not applicable (last played with 0.300.1).
+    version: "0.301.0",
+    highlights: ["lameDeFeuMains", "objetsTasha", "jetsDemandes", "cacheInvisible", "sortsZones", "portesTuiles", "correctifs1201"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.5.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
+    // `tested`: as 0.300.0 (full two-bench pass of 2026-12-05) — the two changes replayed in double bench on c2dab0f6 (arcana-c4-rune,
+    // arcana-c1-vestige, repasse-c12c: 3/3 held first try).
+    version: "0.300.1",
+    highlights: ["runePrismatique", "compagnonEsquive"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-arcana-unleashed": "1.0.2"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.5.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
+    // `tested`: full two-bench pass of 2026-12-05 on 1c533abf (522 scenarios, Arcana Unleashed active; two failed twice, both fixed in
+    // 3a0685d0 and replayed). No risk and no recommended check: Arcana's rules only play when its module is active.
+    version: "0.300.0",
+    highlights: ["arcana", "sansDasListe", "ligneAttaque", "sortsAVolonte"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-arcana-unleashed": "1.0.2"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.5.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
+    // `tested`: full two-bench pass of 2026-12-04 on d0ae0276 (470 scenarios, none failed twice). No risk and no recommended check:
+    // a cover condition already won over the calculation (through the sheet's AC), every new behaviour is opt-in or asks first.
+    version: "0.299.0",
+    highlights: [
+      "abriEtats", "abriATerre", "etatsRapides", "applicateurEffets", "concentrationVide", "reglagesFichier", "lecteurSuite"
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: { [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0" },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.4.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
+  {
+    version: "0.298.0",
+    highlights: [
+      "secoursRoles", "donneesAventures", "visionVeritableCouleur", "pvFlottants", "rangeesSansDetails", "mainSecondaireMemoire",
+      "reglesPhb22", "echecsCritiques", "abriHauteur", "prisePolyvalente", "deplacementVolontaire", "egideRepos", "sansDasChoix",
+      "concentrationLanceur", "preparationHomebrew"
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: { [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0" },
+      modules: {
+        "darsh-dnd-ui": "0.41.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.4.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [
+      { id: "pvMjMuets" },
+      { id: "secoursImport" },
+      { id: "phb22Fiches", when: { module: PHB } }
+    ],
+    checks: [
+      { id: "phb3-items", when: { module: PHB, min: "3.0.0" } },
+      { id: "data-fixes", when: { module: "dnd-phandelver-below" } },
+      { id: "data-fixes", when: { module: "dnd-tomb-annihilation" } },
+      { id: "data-fixes", when: { module: "dnd-adventures-faerun" } }
+    ]
+  },
+  {
+    version: "0.297.2",
+    highlights: ["egideCreation"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: { [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0" },
+      modules: {
+        "darsh-dnd-ui": "0.40.0", "darsh-loot": "0.24.0", "dnd5e-lumiere": "0.16.1", "darsh-animations": "0.17.0",
+        "darsh-homebrew": "0.4.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [],
+    checks: []
+  },
   {
     version: "0.297.1",
     highlights: ["themeTheatre", "diagnosticSortsLances", "seRelever"],

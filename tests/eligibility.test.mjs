@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { typeAllowed, blockedStatuses, immuneToAll, CREATURE_TYPES } from "../module/scripts/core/eligibility.mjs";
+import { typeAllowed, blockedStatuses, immuneToAll, CREATURE_TYPES } from "../module/scripts/core/engine/eligibility.mjs";
 
 describe("creature type (§16.8)", () => {
   it("\"a Humanoid\": yes for a humanoid, no for an Undead", () => {

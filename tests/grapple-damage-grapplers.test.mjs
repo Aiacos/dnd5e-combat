@@ -3,7 +3,7 @@
  * of the Barbed Devil, SRD 5.2: "any creature it grapples or that grapples it").
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("grappleDamage: the creatures that grapple the author", () => {

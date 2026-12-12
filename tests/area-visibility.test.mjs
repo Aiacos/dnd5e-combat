@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { AREA_VISIBILITY_CHOICES, areaVisibilityFor } from "../module/scripts/core/area-visibility.mjs";
+import { AREA_VISIBILITY_CHOICES, areaVisibilityFor } from "../module/scripts/core/areas/area-visibility.mjs";
 
 // The core's REGION_VISIBILITY (common/constants.mjs:2202).
 const V = { LAYER_UNLOCKED: 4, LAYER: 0, GAMEMASTER: 1, OBSERVER: 3, ALWAYS: 2 };

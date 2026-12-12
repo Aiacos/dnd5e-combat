@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 
 // Dungeon Master's Guide 2.0.0: the data contradicts the Guide's firearms table. Synthetic shapes (ids of the `equipment` pack).

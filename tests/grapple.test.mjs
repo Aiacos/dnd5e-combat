@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { attackModifiers, grappleHolds } from "../module/scripts/core/conditions.mjs";
+import { attackModifiers, grappleHolds } from "../module/scripts/core/effects/conditions.mjs";
 
 const base = { attacker: ["grappled"], target: [], adjacent: true, ranged: false };
 

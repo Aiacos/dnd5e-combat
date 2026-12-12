@@ -24,26 +24,30 @@ function check(sites, allowed) {
 
 /**
  * An activity reread by its uuid (`fromUuid(message.system.activity.uuid)`), taken from the sheet (`item.system.activities.get`) or
- * by `getAssociatedActivity()` without `{ scaled: true }` is the sheet's, **at base level**: its "Using a Higher-Level
+ * by `getAssociatedActivity()` without `{ scaled: true }` is the sheet's, **at the base level**: its "Using a Higher-Level
  * Spell Slot" dice are missing (§404: Chromatic Orb cast at level 3 → 3d8 instead of 5d8, present from 0.166.0 to 0.281.1). Any
  * function that rolls the dice of an activity (`rollDamage`, `getDamageConfig`, an activity formula in `new Roll`) therefore goes
- * through the casting level: `atCastLevel` (core/usage.mjs), `item.scaledClone(n)`, `getAssociatedActivity({ scaled: true })` or
- * `followUpScaling` — or is listed below with its reason.
+ * through the casting level: `atCastLevel` (core/engine/usage.mjs), `item.scaledClone(n)`,
+ * `getAssociatedActivity({ scaled: true })` or `followUpScaling` — or appears below with its reason.
  */
 const CAST_LEVEL = /atCastLevel\(|scaledClone\(|scaled:\s*true|followUpScaling\(/;
 
 const CAST_LEVEL_EXCEPTIONS = {
-  "adapter/defenses.mjs#spendHitDiceToHeal": "dés de vie dépensés (Résilience…) : le nombre est choisi, rien ne monte avec un emplacement",
-  "adapter/potions.mjs#healingFormulaOf": "potion de soins (issue #31) : un consommable, jamais lancé avec un emplacement ; ne lance rien, lit la formule et son maximum",
-  "adapter/inspiration.mjs#offerRollBonus": "dé ajouté à un jet (Inspiration, Chanceux, Se ressaisir) : formule de la règle, pas de montée",
-  "adapter/regeneration.mjs#regenerate": "Régénération d'un monstre : une aptitude, jamais lancée avec un emplacement",
-  "adapter/usage.mjs#hasDamageParts": "ne lance rien : regarde seulement si l'activité a des dés de dégâts",
-  "runtime/correction.mjs#rollDamage": "reçoit l'activité déjà au niveau choisi (applyCorrection : `item.scaledClone(scaling)`)",
-  "runtime/cure.mjs#sharePool": "repli quand le jet de dnd5e manque : le chemin normal lit le message `healing` de dnd5e, déjà au niveau "
+  "adapter/damage/defenses.mjs#spendHitDiceToHeal": "dés de vie dépensés (Résilience…) : le nombre est choisi, rien ne monte avec un emplacement",
+  "adapter/items/potions.mjs#healingFormulaOf": "potion de soins (issue #31) : un consommable, jamais lancé avec un emplacement ; ne lance rien, lit la formule et son maximum",
+  "adapter/characters/inspiration.mjs#offerRollBonus": "dé ajouté à un jet (Inspiration, Chanceux, Se ressaisir) : formule de la règle, pas de montée",
+  "runtime/health/hp-moments.mjs#onPreRollDamage": "Arcana lot 8 (F13): the weapon's base damage added to a save (Piercing Shot) — a weapon attack, never cast with a slot",
+  "adapter/monsters/regeneration.mjs#regenerate": "Régénération d'un monstre : une aptitude, jamais lancée avec un emplacement",
+  "adapter/engine/usage.mjs#hasDamageParts": "ne lance rien : regarde seulement si l'activité a des dés de dégâts",
+  "runtime/table/correction.mjs#rollDamage": "reçoit l'activité déjà au niveau choisi (applyCorrection : `item.scaledClone(scaling)`)",
+  "runtime/effects/cure.mjs#sharePool": "repli quand le jet de dnd5e manque : le chemin normal lit le message `healing` de dnd5e, déjà au niveau "
     + "lancé ; réserves d'aptitudes (Survivance, Châtiment exaltant…) et Guérison de groupe (niveau 9, ne monte pas)",
-  "runtime/felled.mjs#onResolution": "soin d'une aptitude déclenché par une créature qui tombe (`fellRule`) : aucun sort, aucune montée",
-  "runtime/maneuver-dice.mjs#onPostUse": "dé de supériorité (Maître de guerre) : la taille suit le niveau de classe, pas un emplacement",
-  "runtime/maneuver-dice.mjs#chosenAc": "dé de supériorité (Parade) : même raison"
+  "runtime/characters/felled.mjs#onResolution": "soin d'une aptitude déclenché par une créature qui tombe (`fellRule`) : aucun sort, aucune montée",
+  "runtime/spells/after-cast.mjs#useOn": "a feature's healing after casting one's own spell (`afterCast`): not a spell; `scaling: \"slot\"` is given to its use",
+  "adapter/characters/inspiration.mjs#offerSaveLowering": "a die subtracted from a save (`lowersSave`, Tenacious Spell): a feature's fixed formula, no upcast",
+  "adapter/characters/inspiration.mjs#useActivityOn": "the healing that follows a successful reroll (`rollBonus.then`, Reweave Fate's Temporary Hit Points): a fixed formula, no upcast",
+  "runtime/characters/maneuver-dice.mjs#onPostUse": "dé de supériorité (Maître de guerre) : la taille suit le niveau de classe, pas un emplacement",
+  "runtime/characters/maneuver-dice.mjs#chosenAc": "dé de supériorité (Parade) : même raison"
 };
 
 /** The sites that roll the dice of an activity. */
@@ -79,15 +83,16 @@ describe("circulation 1 — the dice of an activity at the casting level (§404)
 });
 
 /**
- * 1 bis (§406): the same rule for an activity that the engine **reuses** later from a usage message (an area that
- * falls, a pulse at the caster's turn, a prepared spell): `activity.use()` recomputes the scaling from the proposed slot, at the
- * spell's level (§405) — without `scaling` or a slot in the configuration, the activity goes out at base level. Found when the
- * guard was created: the explosion of Delayed Blast Fireball (`zoneEnd`, runtime/areas.mjs). The guard looks at `.use(` calls of
- * functions that reread a usage message; the configuration passes `scaling`, a `slot` or `castLevelUsage` (core/usage.mjs).
+ * 1 bis (§406): the same rule for an activity that the engine **uses again** later from a use message (an area that
+ * ends, a pulse on the caster's turn, a readied spell): `activity.use()` recomputes the scaling from the proposed slot, at
+ * the spell's level (§405) — without `scaling` or a slot in the configuration, the activity goes at the base level. Found when the
+ * guard was created: the explosion of Delayed Blast Fireball (`zoneEnd`, runtime/areas/areas.mjs). The guard looks at the `.use(`
+ * of the functions that reread a use message; the configuration passes `scaling`, a `slot` or `castLevelUsage`
+ * (core/engine/usage.mjs).
  */
 const REUSE_EXCEPTIONS = {
-  "runtime/after-sneak.mjs#onResolution": "aptitude après une Attaque sournoise (`afterSneak`) : pas un sort, rien ne monte",
-  "runtime/correction.mjs#correctZone": "la configuration `usage` est bâtie plus haut avec l'emplacement du niveau choisi par le MJ (`slotKey`)"
+  "runtime/characters/after-sneak.mjs#onResolution": "aptitude après une Attaque sournoise (`afterSneak`) : pas un sort, rien ne monte",
+  "runtime/table/correction.mjs#correctZone": "la configuration `usage` est bâtie plus haut avec l'emplacement du niveau choisi par le MJ (`slotKey`)"
 };
 
 describe("circulation 1 bis — an activity reused from a usage message keeps its level (§406)", () => {
@@ -113,8 +118,8 @@ describe("circulation 1 bis — an activity reused from a usage message keeps it
  * the chosen damage type (§16) are lost.
  */
 const ORIGIN_EXCEPTIONS = {
-  "adapter/messages.mjs#rollDamageForAttack": "`system` bâti plus haut avec `origin: originOf(attackMessage)` (et les cibles, §373)",
-  "runtime/ammo.mjs#onPreRollAttack": "relance le même jet après le choix de la munition, avec la configuration de message d'origine (`message`)"
+  "adapter/engine/messages.mjs#rollDamageForAttack": "`system` bâti plus haut avec `origin: originOf(attackMessage)` (et les cibles, §373)",
+  "runtime/attack/ammo.mjs#onPreRollAttack": "relance le même jet après le choix de la munition, avec la configuration de message d'origine (`message`)"
 };
 
 describe("circulation 2 — rolls attached to their originating card", () => {
@@ -133,12 +138,12 @@ describe("circulation 2 — rolls attached to their originating card", () => {
 /* -------------------------------------------- */
 
 /**
- * Foundry V14 trap (seen on 2026-09-20, adapter/turn.mjs `committedPosition`): `token.x` / `token.y` of a TokenDocument and
- * `token.object.center` follow the movement animation; read right after a `move`, they still give a starting cell (in a
- * hidden tab, always). Any engine measurement (adapter/, runtime/, core/) starts from `token._source`: `committedPosition`,
- * `getCenterPoint(token._source)`. The interface (ui/) may draw at the animated position. The guard reads the usual names of a
- * token (`token`, `tok`) and any read through `.document` or `.object`; it found two defects when created (§406: Darkness
- * dispelling spell lights, spell areas near a caster).
+ * Foundry V14 pitfall (seen on 2026-09-20, adapter/turn/turn.mjs `committedPosition`): `token.x` / `token.y` of a TokenDocument and
+ * `token.object.center` follow the animation of the movement; read just after a `move`, they still give a starting cell (in a
+ * hidden tab, always). Every measurement of the engine (adapter/, runtime/, core/) starts from `token._source`:
+ * `committedPosition`, `getCenterPoint(token._source)`. The interface (ui/) may draw at the animated position. The guard reads the
+ * usual names of a token (`token`, `tok`) and any reading through `.document` or `.object`; it found two defects when it was
+ * created (§406: Darkness dispelling spell lights, spell areas close to a caster).
  */
 const ANIMATED = /\b(?:token|tok)\??\.(?:x|y)\b|\.document\??\.(?:x|y)\b|\.object\??\.(?:x|y|center)\b|getCenterPoint\??\.?\(\s*\)/g;
 const ANIMATED_EXCEPTIONS = {};
@@ -163,14 +168,15 @@ describe("circulation 3 — validated position (`_source`), not animated", () =>
 /* -------------------------------------------- */
 
 /**
- * `Actor5e#applyDamage(nombre)` sets `options.ignore = true`: Resistances, Immunities and Vulnerabilities are skipped (dnd5e 6.0.6,
- * dnd5e.mjs:43266-43269). The engine always passes a list `[{ value, type, properties }]` — a literal, or a list named
- * `damages` / `applied` built earlier (adapter/messages.mjs `applyDamageToToken`). A bare number is wanted only where the rule
+ * `Actor5e#applyDamage(nombre)` sets `options.ignore = true`: resistances, immunities and vulnerabilities are skipped (dnd5e 6.0.6,
+ * dnd5e.mjs:43266-43269). The engine always passes a list `[{ value, type, properties }]` — a literal, or a named list
+ * `damages` / `applied` built above (adapter/engine/messages.mjs `applyDamageToToken`). A bare number is wanted only where the rule
  * requires it, listed below.
  */
 const TYPED_DAMAGE_EXCEPTIONS = {
-  "runtime/engine-commands.mjs#COMMANDS": "« elle tombe à 0 PV » (Regard mortel, K2 §323) : des dégâts égaux à ses PV, sans type ni résistance",
-  "runtime/triggers.mjs#onDamaged": "Lien protecteur sans formule (§156) : le lanceur subit le même montant que le porteur, déjà après ses résistances, sans type"
+  "runtime/engine/engine-commands.mjs#COMMANDS": "« elle tombe à 0 PV » (Regard mortel, K2 §323) : des dégâts égaux à ses PV, sans type ni résistance",
+  "runtime/engine/triggers.mjs#onDamaged": "Lien protecteur sans formule (§156) : le lanceur subit le même montant que le porteur, déjà après ses résistances, sans type",
+  "runtime/health/ward.mjs#settleHeldWard": "Arcana lot 9 (6b), Vestige Recovery declined: the rest of damage already reduced by the creature's resistances at preApplyDamage, without type"
 };
 
 describe("circulation 4 — applyDamage receives typed damage", () => {
@@ -210,10 +216,10 @@ describe("circulation 5 — a message's scaling is read in system.scaling", () =
   });
 
   /**
-   * A usage card made by the engine (replayed area, repeated saving throw, pulse, Emanation, riposte, correction) carries
-   * the scaling: it copies the `system` of a real usage card, or passes `scaling` (`cardScaling`, adapter/areas.mjs).
-   * Without it, `getAssociatedActivity({ scaled: true })` returns the activity at base level (found at creation: riposte by
-   * saving throw and the five `getCardData` factories of adapter/areas.mjs).
+   * A use card made by the engine (replayed area, repeated save, pulse, emanation, retaliation, correction) carries
+   * the scaling: it copies the `system` of a real use card, or passes `scaling` (`cardScaling`, adapter/areas/areas.mjs).
+   * Without it, `getAssociatedActivity({ scaled: true })` returns the activity at the base level (found at creation: retaliation by
+   * save and the five `getCardData` factories of adapter/areas/areas.mjs).
    */
   it("any `type: \"usage\"` card created by the engine carries `scaling` or copies the `system` of a usage card", () => {
     const bad = [];
@@ -233,12 +239,11 @@ describe("circulation 5 — a message's scaling is read in system.scaling", () =
 /* -------------------------------------------- */
 
 /**
- * `system.origin` of a dnd5e message is a `ForeignDocumentField` (dnd5e.mjs:86248): read on the document, it returns the
- * originating message itself (or null), not its id — `game.messages.get(message.system.origin)` never finds anything. The id is
- * read in `_source.system.origin` (adapter/messages.mjs `originOf`); in a message configuration
- * (`messageConfig.data.system.origin`),
- * it is indeed an id. Defect found at creation (§406): the casting level of an attack reread on the attack card instead of
- * the usage card (runtime/engine-messages.mjs).
+ * `system.origin` of a dnd5e message is a `ForeignDocumentField` (dnd5e.mjs:86248): read on the document, it returns the original
+ * message itself (or null), not its id — `game.messages.get(message.system.origin)` never finds anything. The id is read in
+ * `_source.system.origin` (adapter/engine/messages.mjs `originOf`); in a message configuration
+ * (`messageConfig.data.system.origin`), it is indeed an id. Defect found at creation (§406): the casting level of an attack reread
+ * on the attack card instead of the use card (runtime/engine/engine-messages.mjs).
  */
 describe("circulation 6 — the id of the originating card is read in _source", () => {
   it("no game.messages.get(…system.origin) outside `_source` or a `data.system.origin` configuration", () => {
@@ -259,16 +264,16 @@ describe("circulation 6 — the id of the originating card is read in _source", 
 /* -------------------------------------------- */
 
 /**
- * An item created without an identifier (premium, or in a French client) receives from dnd5e `formatIdentifier(nom)` — the
- * name **translated** by Babele (dnd5e.mjs:35923-35926): "pied-de-biche" instead of "crowbar". The engine recognizes an item by
- * `identifierOf` (adapter/content.mjs: source, English name kept by Babele…) and reads its content through `contentOf`. Comparing
- * `system.identifier` to a value is wanted only where raw data is read, listed below. Defect found at creation (§406): the Crowbar
- * (runtime/doors.mjs).
+ * An item created without an identifier (premium, or in a French client) receives from dnd5e `formatIdentifier(nom)` — the name
+ * **translated** by Babele (dnd5e.mjs:35923-35926): "pied-de-biche" instead of "crowbar". The engine recognizes an item by
+ * `identifierOf` (adapter/content/content.mjs: source, English name kept by Babele…) and reads its content through `contentOf`.
+ * Comparing `system.identifier` with a value is wanted only where raw data is read, listed below. Defect found at creation (§406):
+ * the Crowbar (runtime/movement/doors.mjs).
  */
 const RAW_IDENTIFIER_EXCEPTIONS = {
-  "adapter/apply-effects.mjs#lostEffectOf": "index d'un compendium (données sources, identifiant anglais du module)",
-  "adapter/sneak.mjs#owns": "identifierOf d'abord ; l'identifiant brut en repli, pour un item que le moteur a lui-même créé",
-  "adapter/turn.mjs#costFor": "l'item d'action de base que le moteur crée lui-même, d'identifiant fixe (`dnd5e-combat-search`)",
+  "adapter/engine/apply-effects.mjs#lostEffectOf": "index d'un compendium (données sources, identifiant anglais du module)",
+  "adapter/characters/sneak.mjs#owns": "identifierOf d'abord ; l'identifiant brut en repli, pour un item que le moteur a lui-même créé",
+  "adapter/turn/turn.mjs#costFor": "l'item d'action de base que le moteur crée lui-même, d'identifiant fixe (`dnd5e-combat-search`)",
   "runtime/diagnostic/checks.mjs#officialFor": "diagnostic : compare les données brutes d'un monde à celles du compendium",
   "runtime/diagnostic/checks.mjs#cleanActor": "diagnostic : nettoyage Midi d'une fiche, sur les identifiants bruts de ses items",
   "runtime/diagnostic/checks.mjs#creatures": "diagnostic : répare justement l'identifiant brut"
@@ -312,23 +317,23 @@ describe("circulation 8 — un lancer de rayon passe le niveau", () => {
 /* -------------------------------------------- */
 
 /**
- * Since §181, every friend / foe rule goes through the factions (`areEnemies`, `areAllies`, `sideOf`, adapter/factions.mjs;
- * `hostileSides` / `alliedSides`, core/factions.mjs), which fall back exactly on the dispositions when no relation is
+ * Since §181, every friend / enemy rule goes through the factions (`areEnemies`, `areAllies`, `sideOf`, adapter/table/factions.mjs;
+ * `hostileSides` / `alliedSides`, core/table/factions.mjs), which fall back exactly on the dispositions when no relation is
  * declared. Comparing `disposition` elsewhere would ignore a declared faction (a neutral NPC allied with the group).
  */
 const DISPOSITION_EXCEPTIONS = {
-  "core/area.mjs#pulseTargets": "teste seulement qu'un lanceur a une disposition ; le camp est jugé par `alliedSides`",
-  "adapter/help.mjs#helperAllied": "repli quand le token qui aide a disparu (plus de camp à lire)",
-  "adapter/summons.mjs#makeSummonHostile": "écriture : une invocation qui se retourne contre son lanceur",
-  "runtime/factions.mjs#syncDispositions": "écriture : le module des factions aligne les dispositions",
-  "runtime/factions.mjs#onPreCreateToken": "écriture : le module des factions aligne les dispositions",
-  "runtime/factions.mjs#onResolution": "écriture : rancune (une créature attaquée devient hostile)"
+  "core/areas/area.mjs#pulseTargets": "teste seulement qu'un lanceur a une disposition ; le camp est jugé par `alliedSides`",
+  "adapter/attack/help.mjs#helperAllied": "repli quand le token qui aide a disparu (plus de camp à lire)",
+  "adapter/summons/summons.mjs#makeSummonHostile": "écriture : une invocation qui se retourne contre son lanceur",
+  "runtime/table/factions.mjs#syncDispositions": "écriture : le module des factions aligne les dispositions",
+  "runtime/table/factions.mjs#onPreCreateToken": "écriture : le module des factions aligne les dispositions",
+  "runtime/table/factions.mjs#onResolution": "écriture : rancune (une créature attaquée devient hostile)"
 };
 
 describe("circulation 9 — friend or foe by factions", () => {
   it("no disposition comparison outside the faction files and the justified exceptions", () => {
     const sites = [];
-    for ( const file of FILES.filter(f => !["adapter/factions.mjs", "core/factions.mjs"].includes(f) && !/testing/.test(f)) ) {
+    for ( const file of FILES.filter(f => !["adapter/table/factions.mjs", "core/table/factions.mjs"].includes(f) && !/testing/.test(f)) ) {
       const text = code(file);
       for ( const m of text.matchAll(/disposition\s*(?:===|!==|==)|(?:===|!==)\s*[\w.?]*disposition\b|TOKEN_DISPOSITIONS\.(?:HOSTILE|FRIENDLY|NEUTRAL)/g) ) {
         sites.push({ file, line: lineAt(text, m.index), fn: enclosing(text, m.index).name, ok: false, what: m[0] });
@@ -357,5 +362,33 @@ describe("circulation 10 — a token moves through move()", () => {
       for ( const m of text.matchAll(/\.update\(\s*\{\s*(?:x|y|elevation)\s*:/g) ) bad.push(`${file}:${lineAt(text, m.index)}`);
     }
     expect(bad).toEqual([]);
+  });
+});
+
+/* -------------------------------------------- */
+/*  11. A turn of play is keyed by turnKeyOf / turnKeyAt / currentTurnKey
+/* -------------------------------------------- */
+
+/**
+ * §664 (issue #274, Time Stop): during turns in a row the tracker does not move, yet each turn is a new one — the key of a turn
+ * carries its rank (`<combat>.<round>.<turn>+<n>`, adapter/turn/turn.mjs). A key built by hand from `round` and `turn` would keep
+ * "once per turn" spent (Sneak Attack, Savage Attacker, a smite) and skip start-of-turn moments on the caster's extra turns.
+ */
+const TURN_KEY_EXCEPTIONS = {
+  "runtime/turn/combat-events.mjs#announce": "initiative events (lair, a timed event): a combatant of their own, never the caster of turns in a row"
+};
+
+describe("circulation 11 — a turn of play is keyed by turnKeyOf / turnKeyAt", () => {
+  it("no turn key built by hand from round and turn, outside the justified exceptions", () => {
+    const sites = [];
+    for ( const file of FILES.filter(f => (f !== "core/turn/extra-turns.mjs") && !/testing/.test(f)) ) {
+      const text = code(file);
+      for ( const m of text.matchAll(/round\}[.:]\$\{[^}]*\.turn\}/g) ) {
+        sites.push({ file, line: lineAt(text, m.index), fn: enclosing(text, m.index).name, ok: false, what: m[0] });
+      }
+    }
+    const { bad, stale } = check(sites, TURN_KEY_EXCEPTIONS);
+    expect(bad).toEqual([]);
+    expect(stale).toEqual([]);
   });
 });

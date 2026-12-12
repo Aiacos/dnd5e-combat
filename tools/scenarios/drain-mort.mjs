@@ -1,16 +1,15 @@
 /**
- * §500 (B20) — death by drain announced to the whole table: when a drain brings the target's Hit Point maximum to 0, it dies
- * (existing rule, runtime/drain.mjs) AND the engine places a chat card (flag `drainDeath`) with a notice and a sound on every
- * client. Test arena: Zombie (the attacker), Bandit (the target, the token's synthetic actor). A test feature is lent to the
- * Zombie: an attack
- * whose text states the Monster Manual 2024 drain ("Hit Point maximum decreases by an amount equal to the Necrotic damage taken …
- * dies if this effect reduces its Hit Point maximum to 0"). The damage is applied by the GM's client like the button of a damage
- * card (`applyDamage` with an origin message in memory that names the Zombie and the feature's activity): exact amounts, no roll,
- * no window. The Bandit receives 999 Temporary Hit Points: its HP do not drop to 0 through the damage (death is only due to
- * the drain).
- *  1. Necrotic damage = half of its maximum: the maximum drops by that much, no death, no card.
- *  2. Necrotic damage = the rest of the maximum: maximum at 0 → Dead, a single `drainDeath` card (the Bandit, the feature, "hp").
- * Drain effect, Dead, Temporary Hit Points, HP and feature restored.
+ * §500 (B20) — death by drain announced to the whole table: when a drain brings the target's maximum HP to 0, it dies (existing
+ * rule, runtime/monsters/drain.mjs) AND the engine posts a chat card (flag `drainDeath`) with a notice and a sound on every client.
+ * Arène de test: Zombi (the attacker), Bandit (the target, the token's synthetic actor). A test feature is lent to the Zombi: an
+ * attack whose text states the drain of the Monster Manual 2024 ("Hit Point maximum decreases by an amount equal to the Necrotic
+ * damage taken … dies if this effect reduces its Hit Point maximum to 0"). The damage is applied by the GM's client like the
+ * button of a damage card (`applyDamage` with an origin message in memory that names the Zombi and the feature's activity): exact
+ * amounts, no roll, no window. The Bandit gets 999 Temporary HP: its HP do not drop to 0 through the damage (the death is due to
+ * the drain alone).
+ *  1. Necrotic damage = half its maximum: the maximum drops by as much, no death, no card.
+ *  2. Necrotic damage = the rest of the maximum: maximum at 0 → Dead, one single `drainDeath` card (the Bandit, the feature, "hp").
+ * Drain effect, Dead, Temporary HP, HP and feature put back.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(r => setTimeout(r, ms));

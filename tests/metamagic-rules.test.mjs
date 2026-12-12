@@ -3,8 +3,8 @@
  * one option at no cost each turn under Arcane Apotheosis (Sorcerer 20), likewise.
  */
 import { describe, it, expect } from "vitest";
-import { metamagicLimit, mayHold, freeOption } from "../module/scripts/core/metamagic-rules.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { metamagicLimit, mayHold, freeOption } from "../module/scripts/core/characters/metamagic-rules.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("metamagicLimit — combien d'options un sort peut porter", () => {

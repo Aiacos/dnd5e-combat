@@ -1,8 +1,8 @@
 // #269 (journal §545): one attack, several hit targets, only some of them Critical Hits — the damage is rolled normally, the
 // extra critical dice apart, and each target takes the critical part only if it is a Critical Hit.
 import { describe, it, expect } from "vitest";
-import { criticalExtraFormula, criticalSplit } from "../module/scripts/core/critical-dice.mjs";
-import { open, advance, mixedCriticalTokens, damageFor, isCriticalHit } from "../module/scripts/core/action.mjs";
+import { criticalExtraFormula, criticalSplit } from "../module/scripts/core/attack/critical-dice.mjs";
+import { open, advance, mixedCriticalTokens, damageFor, isCriticalHit } from "../module/scripts/core/engine/action.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 const dice = (number, faces, extra={}) => ({ number, faces, modifiers: [], ...extra });

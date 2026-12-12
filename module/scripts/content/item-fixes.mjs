@@ -1,7 +1,7 @@
 /**
- * O1 (SPEC §335): defects in the data of the premium items (2024 Dungeon Master's Guide, 2024 Player's Handbook, Ravenloft),
- * fixed by identifier — key `dataFixes` (core/data-fixes.mjs), written when the item is created and by the diagnostic. Activity and
- * effect ids surveyed in the `equipment` / `items` packs of the premium modules (DMG 2.0.0, PHB 2.2.0, Ravenloft 1.0.1).
+ * O1 (SPEC §335): defects in the data of the premium items (Dungeon Master's Guide 2024, Player's Handbook 2024, Ravenloft), fixed
+ * by identifier — `dataFixes` key (core/content/data-fixes.mjs), written when the item is created and by the diagnostic. Activity
+ * and effect ids surveyed in the `equipment` / `items` packs of the premium modules (DMG 2.0.0, PHB 2.2.0, Ravenloft 1.0.1).
  * `from`: the module's original value; a value changed by hand does not move.
  */
 
@@ -17,6 +17,9 @@ const D20_TEST_ADVANTAGE = Object.freeze([
 const part = (number, denomination, types, bonus="") => ({ custom: { enabled: false, formula: "" }, number, denomination, bonus, types, scaling: { number: 1 } });
 const formulaPart = (formula, types) => ({ custom: { enabled: true, formula }, number: null, denomination: 0, bonus: "", types, scaling: { number: 1 } });
 const DART = types => [formulaPart("1d6", types)];
+/** #368: the Stick of Dynamite's bundle damage part (Dungeon Master's Guide 3.0.0), and what the old fix through `parts.0` left of it. */
+const DYNAMITE = formula => ({ custom: { enabled: true, formula }, number: 3, denomination: 6, bonus: "", types: ["force"], scaling: { mode: "", number: 1 } });
+const DYNAMITE_DAMAGED = Object.freeze({ custom: { enabled: false, formula: "(2 + @scaling)d6" }, number: null, types: [] });
 
 /** A consumption of uses (of the item or of the activity). */
 const spend = (type, value) => ({ type, value: String(value), target: "", scaling: {} });
@@ -102,7 +105,7 @@ export const ITEM_FIXES = Object.freeze({
     effectEnds: CHARMED_UNTIL_NEXT_TURN, triggers: ELEMENTAL_BANE,
     dataFixes: [{ effect: "dasWaterFocus000", create: worn("Water Focus", [change("system.traits.languages.value", "add", "aquan"), change("system.attributes.movement.swim", "upgrade", 60)]) }]
   },
-  // Ring of X-ray Vision: the failed save targets an absent effect; "you suffer a level of Exhaustion" (runtime/cure.mjs raises
+  // Ring of X-ray Vision: the failed save targets an absent effect; "you gain 1 Exhaustion level" (runtime/effects/cure.mjs raises
   // it).
   "ring-of-x-ray-vision": {
     dataFixes: [{ effect: "InZzuugyN8PbtKGR", create: { name: "Exhaustion", type: "base", transfer: false, disabled: false, statuses: ["exhaustion"], system: { changes: [] } } },
@@ -118,7 +121,8 @@ export const ITEM_FIXES = Object.freeze({
   // Guide weapons with reloading: without a "Reload" activity (the Automatic Rifle has two), the weapon stays empty.
   "antimatter-rifle": { dataFixes: reloads(2) },
   "laser-pistol": { dataFixes: reloads(50) },
-  "laser-rifle": { dataFixes: reloads(30) },
+  // The Laser Rifle of the Tasha's module (4.0.0) has no damage type: radiant, as in the Dungeon Master's Guide's own copy.
+  "laser-rifle": { dataFixes: [...reloads(30), { path: "system.damage.base.types", from: [], value: ["radiant"] }] },
   // Trebuchet: the shot spends the activity's uses (none) instead of the item's charges that "Load" fills.
   // O8h (§351): and its minimum range ("can't hit a target within 18 m"), like the Mangonel below.
   "trebuchet": {
@@ -176,11 +180,16 @@ export const ITEM_FIXES = Object.freeze({
   },
   // Glittering Helm: typed light armor, it replaced the worn armor (Unarmored Defense, Mage Armor, formation): a wondrous item.
   "helm-of-brilliance": { dataFixes: [{ path: "system.type.value", from: "light", value: "wondrous" }] },
-  // Dynamite Stick: the throw has "personal" range (the Sphere fell on the caster); "thrown up to 18 m".
+  // Dynamite Stick: the throw has a "self" range (the sphere fell on the thrower); "thrown up to 18 m".
   // O9h (§363): the bundle — "each stick after the first increases the damage by 1d6"; `@scaling` is 1 for a single stick (dnd5e,
-  // Scaling: the increase + 1), the data's formula gave 4d6 instead of 3d6.
+  // Scaling: the increase + 1), the formula of the data gave 4d6 instead of 3d6.
+  // #368: the whole list is fixed (a path through `parts.0` made Foundry rebuild the list from that one field: dice and type lost);
+  // the second fix repairs a stick that the old one damaged (formula fixed, custom off, no type, no dice).
   "dynamite-stick": { ranges: { "8vYrGCuiK0BcQ8k9": { value: 60, units: "ft" }, "4aJqDXopO4psnUXg": { value: 60, units: "ft" } },
-    dataFixes: [{ path: "system.activities.4aJqDXopO4psnUXg.damage.parts.0.custom.formula", from: "(3 + @scaling)d6", value: "(2 + @scaling)d6" }] },
+    dataFixes: [
+      { path: "system.activities.4aJqDXopO4psnUXg.damage.parts", from: [DYNAMITE("(3 + @scaling)d6")], value: [DYNAMITE("(2 + @scaling)d6")] },
+      { path: "system.activities.4aJqDXopO4psnUXg.damage.parts", from: [DYNAMITE_DAMAGED], value: [DYNAMITE("(2 + @scaling)d6")] }
+    ] },
   // Torch: its attack spends a use that the item does not have (attack refused).
   // O9a (§354): "used as a Simple melee weapon" — dnd5e does not add proficiency to the attack of a consumable
   // (`@prof` is 0 there: the item's proficiency); the character's.
@@ -358,11 +367,11 @@ export const ITEM_FIXES = Object.freeze({
   // ours doubled it (`unless`).
   "robe-of-stars": { dataFixes: [{ effect: "dasRobeOfStars00", unless: "RcwWrY6u4OPM5qZl",
     create: worn("Robe of Stars", [change("system.bonuses.abilities.save", "add", "+1")]) }] },
-  // §457–§458: the six "48 hours of reading over 6 days" books of the Dungeon Master's Guide (+2 to an ability score,
-  // maximum 30). "Read" ticks off one hour (48 uses). Its data applied the effect of another book (copy-paste from Guide
-  // 2.0.0: Quickness, Gainful Exercise, Bodily Health, Clear Thought) or its own at every hour (Leadership, Understanding):
-  // removed; the +2 is applied once, when the last hour exhausts the book (`onUsesSpent`, runtime/uses-spent.mjs). It
-  // replaces the GM alert of §366 and §457.
+  // §457–§458: the six "48 hours of reading over 6 days" books of the Guide (+2 to an ability score, maximum 30). "Read" ticks off
+  // one hour (48 uses). Its data applied the effect of another book (copy-paste in the Guide 2.0.0: Quickness of Action, Gainful
+  // Exercise, Bodily Health, Clear Thought) or its own at every hour (Leadership and Influence, Understanding): removed; the +2 is
+  // applied once, when the last hour exhausts the book (`onUsesSpent`, runtime/effects/uses-spent.mjs). It replaces the GM alert of
+  // §366 and §457.
   "manual-of-quickness-of-action": { onUsesSpent: { activity: "MeBH48FuUmQFEhUM", effects: ["yjQAL2g65jahNoBP"] },  // Dexterity
     dataFixes: [{ path: "system.activities.MeBH48FuUmQFEhUM.effects", from: [{ _id: "9npFjYvEL3twc99F" }], value: [] }] },
   "manual-of-gainful-exercise": { onUsesSpent: { activity: "QoMjlu00wQebXPDg", effects: ["ME2J4WX5cDLqGWDW"] },  // Force
@@ -396,7 +405,7 @@ export const ITEM_FIXES = Object.freeze({
   },
   /* ---- O2 (§336): saving throws and defenses, through the existing keys ---- */
 
-  // "Advantage on saving throws against spells" — worn and attuned (adapter/saves.mjs).
+  // "Advantage on saving throws against spells" — worn and attuned (adapter/rolls/saves.mjs).
   "mantle-of-spell-resistance": { saveAdvantage: ["magic"] },
   "ring-of-spell-turning": { saveAdvantage: ["magic"] },
   // O9e (§358): "… and spell attack rolls have Disadvantage against you" (the shield held).
@@ -413,8 +422,8 @@ export const ITEM_FIXES = Object.freeze({
   // "Advantage on saving throws against the Poisoned condition".
   "necklace-of-adaptation": { saveAdvantage: ["poisoned"] },
   "periapt-of-health": { saveAdvantage: ["poisoned"] },
-  // Antitoxin: "Advantage on saving throws against the Poisoned condition for 1 hour" — the applied effect is empty; it now
-  // carries the mark that adapter/saves.mjs reads (the vial is often consumed before the effect is applied).
+  // Antitoxin: "Advantage on saving throws to avoid or end the Poisoned condition for 1 hour" — the applied effect is empty; it now
+  // carries the mark that adapter/rolls/saves.mjs reads (the vial is often consumed before the effect is applied).
   "antitoxin": {
     dataFixes: [{ effect: "DzWVacNiq6ggXbU9", path: "system.changes", from: [], value: [change("flags.dnd5e-combat.saveAdvantage.poisoned", "override", true)] }]
   },
@@ -558,15 +567,14 @@ export const ITEM_FIXES = Object.freeze({
 
   /* ---- O5b (§340): extra damage against a creature type ---- */
 
-  // Enchanted weapons (`<identifiant>-enchanted`: the weapon that carries the enchantment, adapter/content.mjs) —
-  // Dragon Slayer: "an extra 3d6 damage of the weapon's type if the target is a Dragon"; Giant Slayer: "2d6 of the weapon's type"
-  // against a Giant (its saving throw against Prone: batch O5c); Holy Avenger: "2d10 radiant" against a Fiend or an Undead;
-  // "Executioner's Axe": "2d6 slashing" against a Humanoid (Temporary Hit Points: left to the GM).
-  // §346: weapon light. Moon-Touched Sword: "drawn in Darkness, the blade sheds moonlight: Bright Light for 4.50 m
-  // and Dim Light for 4.50 m more" (drawing: item menu), the item itself or the weapon it enchants.
-  // Flame Tongue: "these flames shed Bright Light for 12 m and Dim Light for 12 m more",
-  // as long as the "Ablaze" enchantment is on the weapon; flames of the Helm of Brilliance
-  // ("Burst Into Flames"): bright for 3 m, dim for 3 m more.
+  // Enchanted weapons (`<identifiant>-enchanted`: the weapon that bears the enchantment, adapter/content/content.mjs) — Dragon
+  // Slayer: "an extra 3d6 damage of the weapon's type if the target is a Dragon"; Giant Slayer: "2d6 of the weapon's type" against
+  // a Giant (its save against Prone: batch O5c); Holy Avenger: "2d10 Radiant" against a Fiend or an Undead; Executioner's Axe: "2d6
+  // Slashing" against a Humanoid (the Temporary Hit Points: left to the GM).
+  // §346: light of a weapon. Moon-Touched Sword: "unsheathed in Darkness, the blade sheds moonlight: Bright Light within 4.5 m and
+  // Dim Light for 4.5 m more" (unsheathing: the item's menu), the item itself or the weapon it enchants. Flame Tongue: "these
+  // flames shed Bright Light within 12 m and Dim Light for 12 m more", while the "Ablaze" enchantment is on the weapon; flames of
+  // the Helm of Brilliance ("Burst Into Flames"): Bright within 3 m, Dim for 3 m more.
   "moon-touched-sword": { carriedLight: MOONLIGHT },
   // Wand of the War Mage (SRD 5.2): "you ignore half cover when making a spell attack roll" —
   // the data's object carries only the bonus to spell attack rolls.
@@ -589,6 +597,11 @@ export const ITEM_FIXES = Object.freeze({
     dataFixes: [{ path: "system.activities.GLyk6XaqTk5JOVQ8.damage.parts", from: [],
       value: [{ number: 4, denomination: 12, bonus: "", types: ["lightning"], custom: { enabled: false, formula: "" },
         scaling: { mode: "", number: 1 } }] }] },
+  // Energy Bow (SRD 5.2), Arrow of Restraint: "Whenever you make a ranged attack with this weapon against a creature, you can
+  // choose to restrain the target instead of dealing damage. If the arrow hits, the target must succeed on a DC 15 Strength saving
+  // throw or have the Restrained condition for 1 minute."
+  // The activity the enchantment adds to the bow changes id each time it is applied: it is its only save (`"sole"`).
+  "energy-bow-enchanted": { hitInstead: { activity: "sole" } },
   "moon-touched-sword-enchanted": { carriedLight: MOONLIGHT },
   "flame-tongue-enchanted": { carriedLight: { bright: 40, dim: 80, units: "ft", animation: FLAMES, whileEnchanted: "MHnAqxEXBhUbnjPq" } },
   "helm-of-brilliance-enchanted": { carriedLight: { bright: 10, dim: 20, units: "ft", animation: FLAMES, whileEnchanted: "oZBFpi117yOXca3k" } },
@@ -615,7 +628,7 @@ export const ITEM_FIXES = Object.freeze({
   },
   // §346: "the luminous blade emits Bright Light for 4.50 m and Dim Light for 4.50 m more" (the blade appears and disappears:
   // item menu; setting the radius with a Magic action remains with the GM).
-  "sun-blade": { ...BANE("sun-blade", ["undead"], "1d8", "radiant"), carriedLight: { bright: 15, dim: 30, units: "ft" } },
+  "sun-blade": { ...BANE("sun-blade", ["undead"], "1d8", "radiant"), carriedLight: { bright: 15, dim: 30, units: "ft", sunlight: true } },  // Core#289: "The light is sunlight"
   "sword-of-kas": BANE("sword-of-kas", ["undead"], "2d10", "slashing"),
 
   /* ---- O5c (§341) : options au toucher, critiques ---- */
@@ -633,7 +646,7 @@ export const ITEM_FIXES = Object.freeze({
   "dagger-of-venom": { onHit: { save: "VHStJ3hZGwHAHcUQ", whileEnchanted: "f0WvHHwmTfdkF3OP", spends: true } },
   "ring-of-the-ram": { triggers: [{ on: "hit", do: [{ type: "move", mode: "push", distance: 5, units: "ft" }] }] },
 
-  /* ---- O6 (§342): item Reactions (worn, and attuned if needed: adapter/triggers.mjs) ---- */
+  /* ---- O6 (§342): item reactions (worn, and attuned when required: adapter/engine/triggers.mjs) ---- */
 
   // Ring of Evasion: "when you fail a Dexterity saving throw, a Reaction and 1 charge: you succeed".
   "ring-of-evasion": { rollBonus: { activity: "8uTVtEN7h4Mp33gB", on: ["save"], abilities: ["dex"], succeed: true } },
@@ -901,8 +914,8 @@ export const ITEM_FIXES = Object.freeze({
     triggers: [{ on: "preDamageRoll", via: "effect", fromEffect: "dasPugilismEff00", if: { "activity.weaponKind": ["unarmed"] },
       do: [{ type: "damage", formula: "1d6", damageType: "force" }] }]
   },
-  // O9h (§363) — Potion of Resistance: a potion is drunk or fed to someone (Bonus Action) — the data limits it to the drinker.
-  // On hit: the designated target, otherwise the drinker (adapter/usage.mjs).
+  // O9h (§363) — Potion of Resistance: a potion is drunk or administered (Bonus Action) — the data limits it to the drinker. At
+  // touch: the designated target, else the drinker (adapter/engine/usage.mjs).
   "potion-of-resistance": {
     dataFixes: [
       { path: "system.activities.n52xzzYU7CI8sywr.range.units", from: "self", value: "touch" },

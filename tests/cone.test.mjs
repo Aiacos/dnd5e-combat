@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseConeAngles, coneAngleFor, bearingOf, angleBetween, inCone, formatConeAngles, DEFAULT_CONE_ANGLES } from "../module/scripts/core/cone.mjs";
+import { parseConeAngles, coneAngleFor, bearingOf, angleBetween, inCone, formatConeAngles, DEFAULT_CONE_ANGLES } from "../module/scripts/core/vision/cone.mjs";
 
 describe("§182 vision cones", () => {
   it("headings in the core's convention: 0 down, 90 left, clockwise", () => {

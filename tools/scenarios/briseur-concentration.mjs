@@ -1,15 +1,14 @@
 /**
- * Concentration Breaker (§133, DF #244 of 2026-11-23, §521): the concentrating creature that the author has just wounded has
- * Disadvantage on its Concentration check. The mark was never placed (the wounded actor arrived by its uuid): Mage Slayer
- * did nothing. Test arena, Fighter and Zombie in contact. The Zombie concentrates on a lent Moonbeam (`concentrate`), the
- * Fighter strikes until a hit; the engine rolls the Zombie's Concentration saving throw (runtime/concentration.mjs): its roll
- * is read.
- *  1. control, with nothing: saving throw without Disadvantage;
- *  2. a `mage-slayer` feat (minimal test item: it is the identifier the engine reads): Disadvantage, whatever the weapon;
- *  A mark left from a previous hit is erased before each hit: the one from a hit must hold for ITS saving throw (§523).
- *  3. without the feat, `concentrationBreaker: "item"` on the greatsword (world overlay, #240): Disadvantage with the greatsword,
+ * Concentration breaker (§133, DF #244 of 2026-11-23, §521): the concentrating creature the author has just hurt has Disadvantage
+ * on its concentration roll. The mark was never set (the hurt actor came in by its uuid): Mage Slayer did nothing.
+ * Arène de test, Guerrier and Zombi in contact. The Zombi concentrates on a lent Moonbeam (`concentrate`), the Guerrier strikes
+ * until he hits; the engine rolls the Zombi's concentration save (runtime/spells/concentration.mjs): its roll is read.
+ *  1. control, with nothing: save without Disadvantage;
+ *  2. a `mage-slayer` feat (minimal test item: this is the identifier the engine reads): Disadvantage, whatever the weapon;
+ *  A mark left by an earlier blow is cleared before each blow: the mark of a blow must hold for ITS save (§523).
+ *  3. without the feat, `concentrationBreaker: "item"` on the greatsword (world overlay, #240): Disadvantage with the sword,
  *     not with a dagger.
- * Restored: HP, the Zombie's Concentration, feat, lent dagger, overlay, the Zombie's position.
+ * Restored: HP, the Zombi's concentration, feat, lent dagger, overlay, the Zombi's position.
  */
 const MODULE_ID = "dnd5e-combat";
 const DAGGER = "Compendium.dnd-players-handbook.equipment.Item.phbwepDagger0000";

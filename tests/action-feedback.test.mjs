@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { actionSound, noticeText, CORE_SOUNDS } from "../module/scripts/core/action-feedback.mjs";
+import { actionSound, noticeText, CORE_SOUNDS } from "../module/scripts/core/table/action-feedback.mjs";
 
 describe("§252 retour d'action pour toute la table", () => {
   it("gives a core sound per action and per outcome", () => {

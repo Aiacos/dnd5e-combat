@@ -1,19 +1,20 @@
 /**
- * §421: the "GM Queue" panel (the former tracking window of §290) — in three parts, what the engine asks of the GM, the players
- * it waits for (who, for which character, what, since when, "Force"), and the actions blocked by an author who left
- * ("Roll in their place"). The queue itself: runtime/gm-queue.mjs.
+ * §421: the "GM queue" panel (the former tracking window of §290) — in three parts, what the engine asks of the GM, the players
+ * it is waiting for (who, for which character, what, for how long, "Force"), and the actions blocked by an author who left
+ * ("Use in their place"). The queue itself: runtime/table/gm-queue.mjs.
  *
- * It opens by itself for a GM when the game is held up: a blocked action, or a player awaited beyond the combat windows' delay
- * (possible only when they have no delay — with a delay, they resolve by themselves). `api.queue.open()` (or `api.waits.open()`)
- * reopens it. The GM's windows keep opening as before: the panel keeps their list, it does not replace them.
+ * It opens by itself for a GM when the game is held up: a blocked action, or a player awaited beyond the delay of the combat
+ * windows (possible only when they have no delay — with a delay, they resolve by themselves). `api.queue.open()` (or
+ * `api.waits.open()`) reopens it. The GM's windows keep opening as before: the panel keeps the list of them, it does not replace
+ * them.
  *
- * Since §568 it no longer closes itself when the queue empties: it stays where the GM put it and fades (class `das-queue-empty`, see the
- * CSS) until hovered; the next line brings it back to full opacity. Only the GM closes it.
+ * Since §568 it no longer closes itself when the queue empties: it stays where the GM put it and fades (class `das-queue-empty`,
+ * see the CSS) until hovered; the next line brings it back to full opacity. Only the GM closes it.
  */
 export const EMPTY_CLASS = "das-queue-empty";
 
-import { GM_QUEUE_HOOK, queue, refreshQueue, forceLine, rollBlocked, answerLine } from "../runtime/gm-queue.mjs";
-import { combatWindowSeconds, windowsUnlimited } from "../adapter/dialogs.mjs";
+import { GM_QUEUE_HOOK, queue, refreshQueue, forceLine, rollBlocked, answerLine, closeLine } from "../runtime/table/gm-queue.mjs";
+import { combatWindowSeconds, windowsUnlimited } from "../adapter/table/dialogs.mjs";
 import { openTracker } from "./group-roll-tracker.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
@@ -73,6 +74,7 @@ function groupRow(line) {
     <div class="das-wait__answers">
       <button type="button" data-action="tracker"><i class="fa-solid fa-dice-d20"></i>${esc(loc("File.VoirSuivi"))}</button>
       <button type="button" data-action="force" data-id="${esc(line.id)}"><i class="fa-solid fa-forward"></i>${esc(loc("JetGroupe.Suivi.LancerTous", { count: line.count }))}</button>
+      <button type="button" data-action="closeRequest" data-id="${esc(line.id)}" data-tooltip="${esc(loc("JetGroupe.Clore.Aide"))}"><i class="fa-solid fa-ban"></i>${esc(loc("JetGroupe.Clore.Bouton"))}</button>
     </div>
   </li>`;
 }
@@ -84,7 +86,8 @@ const WaitsApp = () => WaitsClass ??= class PlayerWaits extends foundry.applicat
     classes: ["das-player-waits", "das-themed"],
     window: { icon: "fa-solid fa-list-check", resizable: true },
     position: { width: 440, height: "auto" },
-    actions: { force: PlayerWaits.#force, forceAll: PlayerWaits.#forceAll, roll: PlayerWaits.#roll, answer: PlayerWaits.#answer, tracker: PlayerWaits.#tracker }
+    actions: { force: PlayerWaits.#force, forceAll: PlayerWaits.#forceAll, roll: PlayerWaits.#roll, answer: PlayerWaits.#answer, tracker: PlayerWaits.#tracker,
+      closeRequest: PlayerWaits.#closeRequest }
   };
 
   get title() {
@@ -154,6 +157,12 @@ const WaitsApp = () => WaitsClass ??= class PlayerWaits extends foundry.applicat
   static async #roll(event, target) {
     target.disabled = true;
     await rollBlocked(target.dataset.id);
+  }
+
+  /** §638: a requested roll nobody will make — the GM closes it. */
+  static async #closeRequest(event, target) {
+    target.disabled = true;
+    await closeLine(target.dataset.id);
   }
 
   static #tracker() {

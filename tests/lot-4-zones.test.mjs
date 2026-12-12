@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { rectOfShape, pointInRect, contiguousRects, anyShapeTakes } from "../module/scripts/core/space.mjs";
+import { rectOfShape, pointInRect, contiguousRects, anyShapeTakes } from "../module/scripts/core/movement/space.mjs";
 
 const cube = (x, y, side=100) => ({ x0: x, y0: y, x1: x + side, y1: y + side });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { lengthIn } from "../module/scripts/adapter/units.mjs";
+import { lengthIn } from "../module/scripts/adapter/movement/units.mjs";
 
 /** `lengthIn`: the core's conversion with the dnd5e factors, and the value as is when a unit is missing. */
 afterEach(() => { delete globalThis.CONFIG; });

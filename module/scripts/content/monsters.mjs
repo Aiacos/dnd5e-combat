@@ -9,19 +9,41 @@ const ATTACK_AND_CHECK_DISADVANTAGE = Object.freeze(["str", "dex", "con", "int",
 /**
  * A lycanthrope's curse (SRD 5.2): "If the target is a Humanoid, it is subjected to the following effect", and "Success: The
  * target is immune to this werewolf's curse for 24 hours". The mark is held in the effects gate: a targets gate would also
- * drop the hit's damage (core/monster-text.mjs, `monsterImmunity`). One mark per kind.
+ * drop the hit's damage (core/monsters/monster-text.mjs, `monsterImmunity`). One mark per kind.
  */
 const lycanthropeCurse = kind => ({
   effectsIf: { "target.creatureType": "humanoid", not: { "target.hasMark": `immune:${kind}-curse` } },
   triggers: [{ on: "savedSave", do: [{ type: "mark", mark: `immune:${kind}-curse`, label: "Marque.Immunite", seconds: 86400 }] }]
 });
 
+/**
+ * #355: attack damage the module ships with dice and no damage type (Monster Manual module 1.4.0), so resistances, immunities and
+ * `activity.dealsType` see none. The type is the stat block's (page given per item). Values only: each fix names the empty list it
+ * expects (`from`), so a copy that already has a type, or one edited by hand, is left alone; a fix on an activity is read only by
+ * the item that has that activity (many creatures share the identifier `ram`).
+ */
+const untypedBase = type => ({ path: "system.damage.base.types", from: [], value: [type] });
+/** The one extra part of an activity. The list is replaced whole (a path into it would drop the part's dice), dice and bonus kept. */
+const untypedPart = (activity, number, denomination, type, bonus="") => ({ path: `system.activities.${activity}.damage.parts`,
+  from: [{ number, denomination, bonus, types: [] }],
+  value: [{ custom: { enabled: false, formula: "" }, number, denomination, bonus, types: [type], scaling: { number: 1 } }] });
+
 export const MONSTERS = Object.freeze({
   // "Noxious Miasma" (green dragons): the effect targets `system.armor.value`, which does nothing on a creature; −2 to AC.
   "noxious-miasma": { effectChanges: { TSWsGeApnMgxOyIF: [{ key: "system.attributes.ac.bonus", type: "add", value: "-2" }] } },
-  // "Draconic Strike" (githyanki dragonmancer): the data's effect applies Prone; the text says Frightened
-  // (read from the text, §334).
-  "draconic-strike": { dropsEffects: ["3EaKpE9izXLyKuZ0"] },
+  // "Draconic Strike" (Githyanki Dracomancer): the effect of the data applies Prone; the text says Frightened (read in the text,
+  // §334).
+  // #355: its 2d6 has no type; Slashing (Githyanki Dracomancer, p. 135).
+  "draconic-strike": { dropsEffects: ["3EaKpE9izXLyKuZ0"], dataFixes: [untypedBase("slashing")] },
+  // #355, the same defect on six other attacks. The weapon's own dice:
+  "ritual-sickle": { dataFixes: [untypedBase("slashing")] },   // Cultist, p. 84
+  "frost-axe": { dataFixes: [untypedBase("slashing")] },   // Frost Giant, p. 124
+  "tail-stinger": { dataFixes: [untypedBase("piercing")] },   // Purple Worm, p. 250
+  "umbral-dagger": { dataFixes: [untypedBase("piercing")] },   // Vampire Familiar, p. 314 (its rule: content/spell-rules.mjs)
+  // The extra dice of one activity: Grave Strike's 3d8 Necrotic (Vampire Umbral Lord, p. 318), the 2d8 Bludgeoning of the Giant
+  // Seahorse's charge (p. 359).
+  "grave-strike": { dataFixes: [untypedPart("cyu0AKgdlXdB7Mys", 3, 8, "necrotic")] },
+  "ram": { dataFixes: [untypedPart("YI7aqJ7iiFSYAT7z", 2, 8, "bludgeoning", "@mod")] },
   // §334, leftovers from K1 to K9.
   // Devour Intellect, "Grave Dust Theft": the condition lasts "until the end of the creature's next turn".
   "devour-intellect": { effectEnds: { ZaYIN5Q0TftqUIDM: "casterTurnEnd" } },
@@ -100,16 +122,16 @@ export const MONSTERS = Object.freeze({
   // Life Drain (Wight): the data leaves the damage untyped; necrotic.
   "mm-wight-life-drain": { untypedDamage: "necrotic" },
   // Eye Rays (Beholder, Death Tyrant; own identifier, content/sources.mjs): each ray by its effect or its
-  // activity. Charm and sleep end on damage; paralysis replayed at end of turn; petrification: Restrained on the first failure,
-  // Petrified on the second (the data's "Restrained" effect carries Petrified, its duplicate Petrified is discarded);
-  // slowing: neither Reaction nor "action and Bonus Action" (its speed copy discarded); enervation: no healing while Poisoned;
-  // durations "until the end of its next turn"; the sleep ray spares Constructs and Undead.
+  // activity. Charm and sleep drop on damage; paralysis rerolled at the end of the turn; petrification: Restrained on the first
+  // failure, Petrified on the second, in place of Restrained (#349, §658; the "Restrained" effect of the data carries Petrified,
+  // its Petrified duplicate is discarded); slowing: neither Reaction nor "action and Bonus Action" (its speed copy discarded);
+  // enervation: no healing while Poisoned; durations "until the end of its next turn"; the sleep ray spares Constructs and Undead.
   "mm-beholder-eye-rays": {
     triggers: [
       { on: "isDamaged", via: "effect", fromEffect: "OZBZrDI0m8zZSCxq", do: [{ type: "remove" }] },
       { on: "endOfTurn", via: "effect", fromEffect: "uqejMIv7S1xZmEcD", do: [{ type: "resave" }] },
       { on: "isDamaged", via: "effect", fromEffect: "TlR4l9cSFcUEbsJW", do: [{ type: "remove" }] },
-      { on: "endOfTurn", via: "effect", fromEffect: "K1dTJYj98PUwPBTZ", do: [{ type: "resave", tally: { successes: 1, failures: 1, status: "petrified" } }] }
+      { on: "endOfTurn", via: "effect", fromEffect: "K1dTJYj98PUwPBTZ", do: [{ type: "resave", tally: { successes: 1, failures: 1, status: "petrified", replaces: "restrained" } }] }
     ],
     dropsEffects: ["l6MomayhxYuMYQR3", "DDygZ3FWo4nRabwO"],
     effectStatuses: { K1dTJYj98PUwPBTZ: { set: ["restrained"] } },
@@ -133,9 +155,9 @@ export const MONSTERS = Object.freeze({
   // which can be used only for Opportunity Attacks" — five heads: five Reactions per round (it has no other Reaction). The count
   // follows the five heads of the stat block; dead or driven-off heads remain with the GM.
   "reactive-heads": { reactions: { perRound: 5 } },
-  // Disappearance: nothing here. Several monsters carry the same item (identifier, ids) without the same rule;
-  // that of the Will-o'-Wisp drops after an attack roll — read from its text (core/monster-text.mjs, `monsterBreaksOn`).
-  // Ravenloft. "Esoteric Ward" (Gennifer): Stunned only for an Undead.
+  // "Vanish": nothing here. Several monsters carry the same item (identifier, ids) without the same rule; the Will-o'-Wisp's
+  // drops after an attack roll — read in its text (core/monsters/monster-text.mjs, `monsterBreaksOn`).
+  // Ravenloft. "Esoteric Protection" (Gennifer): Stunned only for an Undead.
   "esoteric-ward": { effectsIf: { "target.creatureType": "undead" } },
   // "Warp Body" ("Lesser Star Spawn Emissary"): Stunned "until the start of its next turn" — the target's.
   "warp-body": { effectEnds: { TWb6uCeWCkVjk9eZ: "bearerTurnStart" } },
@@ -145,7 +167,7 @@ export const MONSTERS = Object.freeze({
   "whirling-form": { sharesSpace: "enter" },
   // "Unraveling Flesh" ("Boneless"): then moves without provoking Opportunity Attacks.
   "unraveling-flesh": { noOpportunity: "afterUse" },
-  // §460, Ravenloft. Energy Absorption (Jiangshi): on a failure as on a success, it regains as many HP as the necrotic damage
-  // taken by the target (runtime/lifesteal.mjs). The Fly Speed gain and the Bonus Action offered remain with the GM.
+  // §460, Ravenloft. "Energy Absorption" (Jiangshi): on a failure as on a success, it regains as many HP as the Necrotic
+  // damage taken by the target (runtime/damage/lifesteal.mjs). The Fly Speed gain and the Bonus Action offered stay with the GM.
   "consume-energy": { lifesteal: { damageType: "necrotic" } }
 });

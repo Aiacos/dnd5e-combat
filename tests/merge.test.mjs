@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MERGE, mergeEntries } from "../module/scripts/core/content/merge.mjs";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 /**
  * The layer merge (core/content/merge.mjs) follows a table: a schema key without a strategy would vanish silently at

@@ -1,6 +1,6 @@
 /**
- * Setting `hearingRange` read on an actor (adapter/hearing.mjs): empty — no range, the official rule; otherwise the formula,
- * in feet, with the actor's roll data, converted to the scene's unit and read again when the sheet changes.
+ * `hearingRange` setting read on an actor (adapter/vision/hearing.mjs): empty — no range, the official rule; otherwise the formula,
+ * in feet, with the actor's roll data, converted to the scene's unit and reread when the sheet changes.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 
@@ -31,7 +31,7 @@ beforeAll(async () => {
       return Function(`return (${text});`)();
     }
   };
-  ({ hearingRangeOf, clearHearingRanges } = await import("../module/scripts/adapter/hearing.mjs"));
+  ({ hearingRangeOf, clearHearingRanges } = await import("../module/scripts/adapter/vision/hearing.mjs"));
 }, 60000);
 
 beforeEach(() => { formula = ""; evaluated = 0; clearHearingRanges(); });

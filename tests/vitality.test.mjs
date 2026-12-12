@@ -3,8 +3,8 @@
  * Temporary Hit Points (twice the Wisdom modifier) to the caster or to another creature within 18 m.
  */
 import { describe, it, expect } from "vitest";
-import { vitalityApplies, vitalityRecipients, vitalityGain } from "../module/scripts/core/vitality.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { vitalityApplies, vitalityRecipients, vitalityGain } from "../module/scripts/core/characters/vitality.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("vitalityApplies", () => {

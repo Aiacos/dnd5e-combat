@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { forcedReasons } from "../module/scripts/core/forced.mjs";
-import { FLOAT_CATEGORIES, FLOAT_KINDS, floatStyleDefault } from "../module/scripts/core/float-text.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { forcedReasons } from "../module/scripts/core/engine/forced.mjs";
+import { FLOAT_CATEGORIES, FLOAT_KINDS, floatStyleDefault } from "../module/scripts/core/table/float-text.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 // §408 (issue #44, batch 1): a rule overridden — what is flagged to the GM and marked on the card.
 describe("forcedReasons", () => {
@@ -42,7 +42,7 @@ describe("\"Forced\" feedback", () => {
 
 // §417: the "Impossible action" setting — what a refusal becomes.
 describe("refusalOutcome", async () => {
-  const { refusalOutcome, REFUSAL_MODES } = await import("../module/scripts/core/forced.mjs");
+  const { refusalOutcome, REFUSAL_MODES } = await import("../module/scripts/core/engine/forced.mjs");
   it("by default and \"by level\": the window, the one who acts decides, the GM is warned", () => {
     for ( const mode of ["level", "window", undefined, "inconnu"] ) {
       expect(refusalOutcome(mode)).toMatchObject({ window: true, proceed: null, report: true });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { LIGHT, lightLevel, perceivedLight, obscurement, lightIndicator, globalLightLevel } from "../module/scripts/core/illumination.mjs";
+import { LIGHT, lightLevel, perceivedLight, obscurement, lightIndicator, globalLightLevel } from "../module/scripts/core/vision/illumination.mjs";
 
 describe("light level at a point", () => {
   it("with nothing: Darkness", () => {

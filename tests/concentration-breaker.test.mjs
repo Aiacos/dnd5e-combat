@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { breaksConcentration } from "../module/scripts/core/concentration-breaker.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { breaksConcentration } from "../module/scripts/core/spells/concentration-breaker.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("§133: Concentration breaker — to the bearer (true) or to the item that wounded (\"item\")", () => {
   it("true: as soon as the bearer wounds, whatever the item", () => {

@@ -7,11 +7,14 @@
     "scenario": "node tools/scenario.mjs",
     "reference": "node tools/reference.mjs",
     "releve-invocations": "node tools/releve-invocations.mjs \"F:/Foundry V14/Data\" \"E:/Darsh MJ/Dev Foundry/atlas-das/releve-invocations.json\" --md prive/RELEVE_INVOCATIONS.md",
-    "packs": "node tools/packs.mjs"
+    "packs": "node tools/packs.mjs",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.4",
     "classic-level": "^3.0.0",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
     "vitest": "^3.0.0"
   }
 }

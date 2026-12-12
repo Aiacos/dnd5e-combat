@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { skillAids, AID_REACH, GUIDANCE_REACH } from "../module/scripts/core/skill-aid.mjs";
+import { skillAids, AID_REACH, GUIDANCE_REACH } from "../module/scripts/core/rolls/skill-aid.mjs";
 
 const me = { id: "moi", self: true, inReach: true, able: true };
 const clerc = { id: "clerc", inReach: true, able: true, knowsGuidance: true, canCast: true, proficient: false };

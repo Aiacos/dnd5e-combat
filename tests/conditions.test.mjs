@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   attackModifiers, netMode, combineTargets, isAutoCritical, autoFailSave, verbalSpellBlocked, typeAutoSave
-} from "../module/scripts/core/conditions.mjs";
+} from "../module/scripts/core/effects/conditions.mjs";
 
 const attack = over => attackModifiers({ attacker: [], target: [], adjacent: true, ranged: false, ...over });
 const keys = list => list.map(r => `${r.who}.${r.key}`);
@@ -179,7 +179,7 @@ describe("reasons declared by the content (SPEC §16, B6)", () => {
   });
 });
 
-import { hampersRangedAttack } from "../module/scripts/core/conditions.mjs";
+import { hampersRangedAttack } from "../module/scripts/core/effects/conditions.mjs";
 
 describe("point-blank shot: which hinders", () => {
   it("an enemy who sees the attacker and is not Incapacitated", () => {
@@ -193,7 +193,7 @@ describe("point-blank shot: which hinders", () => {
   });
 });
 
-import { conditionUseIssues, forbiddenAgainstCharmer, requiresSight, movesCloser } from "../module/scripts/core/conditions.mjs";
+import { conditionUseIssues, forbiddenAgainstCharmer, requiresSight, movesCloser } from "../module/scripts/core/effects/conditions.mjs";
 
 describe("§17.3: what conditions forbid", () => {
   it("Incapacitated: no action, no Bonus Action, no Reaction", () => {
@@ -222,8 +222,8 @@ describe("§17.3: what conditions forbid", () => {
   });
 });
 
-import { breakMoments, curable, fightingAdvantage } from "../module/scripts/core/conditions.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { breakMoments, curable, fightingAdvantage } from "../module/scripts/core/effects/conditions.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("§16.47: spell rules", () => {

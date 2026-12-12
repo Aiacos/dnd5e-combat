@@ -3,9 +3,9 @@
  * that retaliates with a Reaction when an enemy ends its turn after attacking it in melee.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { attackKindOf, recordAttack, attacksDuring, attackedMatches, validAttackedArg } from "../module/scripts/core/attacked-this-turn.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { attackKindOf, recordAttack, attacksDuring, attackedMatches, validAttackedArg } from "../module/scripts/core/attack/attacked-this-turn.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const T1 = "c.1.0", T2 = "c.1.1";
 
@@ -72,9 +72,9 @@ describe("§492 : le fait source.attackedSelfThisTurn", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // same loading order as armor-facts.test.mjs (facts ↔ content cycle)
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
-    ({ noteAttack } = await import("../module/scripts/adapter/attacked-this-turn.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // same loading order as armor-facts.test.mjs (facts ↔ content cycle)
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
+    ({ noteAttack } = await import("../module/scripts/adapter/attack/attacked-this-turn.mjs"));
     KNOWN_FACTS = factsFor();
   });
 

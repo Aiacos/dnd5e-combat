@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { sneakAttackIssue, parseDice, sneakDiceAtLevel, affordableStrikes, settleStrikes, hasNotActedYet } from "../module/scripts/core/sneak.mjs";
-import { open, advance, applicationPlan } from "../module/scripts/core/action.mjs";
-import { attackModifiers } from "../module/scripts/core/conditions.mjs";
-import { usageLimitIssues } from "../module/scripts/core/limits.mjs";
-import { movementAllowance, freshBudget } from "../module/scripts/core/turn.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { sneakAttackIssue, parseDice, sneakDiceAtLevel, affordableStrikes, settleStrikes, hasNotActedYet } from "../module/scripts/core/characters/sneak.mjs";
+import { open, advance, applicationPlan } from "../module/scripts/core/engine/action.mjs";
+import { attackModifiers } from "../module/scripts/core/effects/conditions.mjs";
+import { usageLimitIssues } from "../module/scripts/core/turn/limits.mjs";
+import { movementAllowance, freshBudget } from "../module/scripts/core/turn/turn.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 

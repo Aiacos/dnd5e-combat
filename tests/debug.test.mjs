@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
 import {
   stackFrames, packagesOfStack, attribute, formatArgs, errorIn, signature, createRing, createErrorLog, roleLabels,
-  createScrubber, scrubDeep, safeSettings, buildReport, reportMarkdown, reportJson, githubRepo, pickRepo, truncateForUrl,
+  createScrubber, scrubDeep, safeSettings, buildReport, reportMarkdown, reportJson, githubRepo, pickRepo, ISSUE_FORM, ISSUE_REPORT_FIELD, ISSUE_URL_MAX,
   issueUrl, MAX_FRAMES, MAX_MESSAGE, formatAgo, errorTitle, isBareStack, isDeprecation, isBrowserNoise, noticeMatcher, translationTexts
-} from "../module/scripts/core/debug.mjs";
+} from "../module/scripts/core/support/debug.mjs";
 
 const CHROME = `TypeError: Cannot read properties of undefined (reading 'x')
-    at onUse (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/debug.mjs:12:3)
+    at onUse (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/support/debug.mjs:12:3)
     at wrapper (https://dandd.forge-vtt.com/modules/lib-wrapper/lib-wrapper.js:5:1)
-    at resolve (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/engine.mjs:180:22)
+    at resolve (https://dandd.forge-vtt.com/modules/dnd5e-combat/scripts/runtime/engine/engine.mjs:180:22)
     at Activity.use (https://dandd.forge-vtt.com/systems/dnd5e/dnd5e.mjs:9000:10)
     at Hooks.callAll (https://dandd.forge-vtt.com/scripts/foundry.mjs:100:5)`;
 const FIREFOX = `use@http://localhost:30000/modules/darsh-loot/scripts/a.mjs?v=3:4:9
@@ -27,7 +27,7 @@ describe("piles d'appels (§380)", () => {
 
   it("attributes to the first non-ignored package", () => {
     expect(attribute(CHROME)).toBe("dnd5e-combat");
-    expect(attribute(CHROME, { ignore: ["dnd5e-combat/scripts/runtime/debug.mjs", "lib-wrapper"] })).toBe("dnd5e-combat");
+    expect(attribute(CHROME, { ignore: ["dnd5e-combat/scripts/runtime/support/debug.mjs", "lib-wrapper"] })).toBe("dnd5e-combat");
     expect(attribute(CHROME, { ignore: ["dnd5e-combat", "lib-wrapper"] })).toBe("system:dnd5e");
     expect(attribute(FIREFOX)).toBe("darsh-loot");
     expect(attribute("Error: x\n    at f (https://h/scripts/foundry.mjs:1:1)")).toBeNull();
@@ -166,7 +166,7 @@ describe("rapport (§380)", () => {
     expect(report.description).toBe("Player 2 attacked");
     expect(report.errors).toHaveLength(1);
     expect(report.errors[0]).toMatchObject({ message: "boom by Player 2", count: 1, lastAgo: 2, module: "dnd5e-combat" });
-    expect(report.errors[0].stack[0]).toBe("at onUse (/modules/dnd5e-combat/scripts/runtime/debug.mjs:12:3)");
+    expect(report.errors[0].stack[0]).toBe("at onUse (/modules/dnd5e-combat/scripts/runtime/support/debug.mjs:12:3)");
     expect(report.errors[0].trail[0]).toMatchObject({ ago: 4, kind: "use" });
     expect(report.trail[0]).toMatchObject({ ago: 1, kind: "walk", text: "3 cells" });
     expect(JSON.stringify(report)).not.toMatch(/Zoé|forge-vtt/);
@@ -210,21 +210,36 @@ describe("GitHub (§380)", () => {
     expect(pickRepo([{ module: "x" }], repos, "D/core")).toBe("D/core");
   });
 
-  it("cuts the body at a line end, closes the code block, adds the note", () => {
-    const body = ["intro", "```", ...Array.from({ length: 500 }, (_, i) => `    at frame${i} (/modules/m/a.mjs:${i}:1)`), "```"].join("\n");
-    const cut = truncateForUrl(body, 2000, "Attach the file.");
-    expect(encodeURIComponent(cut).length).toBeLessThanOrEqual(2000);
-    expect(cut.endsWith("Attach the file.\n")).toBe(true);
-    expect((cut.match(/^```/gm) ?? []).length % 2).toBe(0);
-    expect(truncateForUrl("short", 2000, "note")).toBe("short");
+  it("opens the bug report form with the report in its \"report\" field (§646)", () => {
+    const body = "## Environment\n- dnd5e 6.1.2 & Foundry 14 #1\n```\nError: boom\n```";
+    const issue = issueUrl({ repo: "Darshyne/dnd5e-combat", title: "Bug: Rage", body, fallback: "Paste it." });
+    expect(issue.complete).toBe(true);
+    const url = new URL(issue.url);
+    expect(`${url.origin}${url.pathname}`).toBe("https://github.com/Darshyne/dnd5e-combat/issues/new");
+    expect(url.searchParams.get("template")).toBe(ISSUE_FORM);
+    expect(url.searchParams.get("title")).toBe("Bug: Rage");
+    expect(url.searchParams.get(ISSUE_REPORT_FIELD)).toBe(body);
+    expect(url.searchParams.has("body")).toBe(false);
+    expect(url.searchParams.has("labels")).toBe(false);
+    expect(issueUrl({ repo: null, body: "x" })).toBeNull();
   });
 
-  it("gives the \"New issue\" address under the wanted length", () => {
-    const url = issueUrl({ repo: "Darshyne/dnd5e-combat", title: "Bug: Rage", body: "x\n".repeat(10_000), max: 7000, note: "Attach." });
-    expect(url.startsWith("https://github.com/Darshyne/dnd5e-combat/issues/new?title=Bug%3A%20Rage&body=")).toBe(true);
-    expect(url.length).toBeLessThanOrEqual(7000);
-    expect(decodeURIComponent(url.split("&body=")[1])).toMatch(/Attach\.\n$/);
-    expect(issueUrl({ repo: null, body: "x" })).toBeNull();
+  it("past the address limit, opens the form with the paste line and reports it is not complete", () => {
+    const issue = issueUrl({ repo: "Darshyne/dnd5e-combat", title: "Bug: Rage", body: "x\n".repeat(10_000), fallback: "Paste it." });
+    expect(issue.complete).toBe(false);
+    expect(issue.url.length).toBeLessThanOrEqual(ISSUE_URL_MAX);
+    const url = new URL(issue.url);
+    expect(url.searchParams.get("template")).toBe(ISSUE_FORM);
+    expect(url.searchParams.get(ISSUE_REPORT_FIELD)).toBe("Paste it.");
+    expect(issueUrl({ repo: "a/b", body: "y".repeat(50), max: 200 }).complete).toBe(true);
+    expect(issueUrl({ repo: "a/b", body: "y".repeat(500), max: 200 }).complete).toBe(false);
+  });
+
+  it("the form exists with a \"report\" field and the bug label", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const yml = await readFile(new URL(`../.github/ISSUE_TEMPLATE/${ISSUE_FORM}`, import.meta.url), "utf8");
+    expect(yml).toMatch(/^labels: \["bug"\]$/m);
+    expect(yml.split("\n").map(l => l.trim())).toContain(`id: ${ISSUE_REPORT_FIELD}`);
   });
 });
 

@@ -56,7 +56,7 @@ describe("repairTasks — a task without a document is skipped", () => {
       createBackup: async () => ({ uuid: "Compendium.world.das-backups.Adventure.b", name: "backup" }),
       listBackups: async () => [], restoreBackup: async () => null
     }));
-    vi.doMock("../module/scripts/core/backup.mjs", () => ({ uniqueRoots: tasks => tasks.map(t => t.root) }));
+    vi.doMock("../module/scripts/core/diagnostic/backup.mjs", () => ({ uniqueRoots: tasks => tasks.map(t => t.root) }));
     vi.doMock("../module/scripts/runtime/shared.mjs", () => ({ loc: (k, d) => (d ? `${k} ${d.error}` : k), log: () => {} }));
     const { fresh } = await import("../module/scripts/runtime/diagnostic/fresh.mjs");
     const { repairTasks } = await import("../module/scripts/runtime/diagnostic/index.mjs");
@@ -88,7 +88,7 @@ describe("cleanActor — an item removed earlier in the loop is skipped (#111)",
   it("does not delete a second time the spell that dnd5e removed along with the item that gave it", async () => {
     vi.doUnmock("../module/scripts/runtime/diagnostic/checks.mjs");
     vi.doUnmock("../module/scripts/runtime/diagnostic/backup.mjs");
-    vi.doUnmock("../module/scripts/core/backup.mjs");
+    vi.doUnmock("../module/scripts/core/diagnostic/backup.mjs");
     vi.doUnmock("../module/scripts/runtime/shared.mjs");
     globalThis.foundry.data = { operators: { ForcedDeletion: class {} } };
     const { cleanActor } = await import("../module/scripts/runtime/diagnostic/checks.mjs");

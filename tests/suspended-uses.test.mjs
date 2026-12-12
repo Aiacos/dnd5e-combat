@@ -4,7 +4,7 @@
  * stopped. It now reads the relaunch recorded here.
  */
 import { describe, it, expect, vi } from "vitest";
-import { suspendUse, suspendedUse } from "../module/scripts/runtime/suspended-uses.mjs";
+import { suspendUse, suspendedUse } from "../module/scripts/runtime/engine/suspended-uses.mjs";
 
 describe("uses suspended by a gate", () => {
   it("nothing recorded: no relaunch to wait for", () => {

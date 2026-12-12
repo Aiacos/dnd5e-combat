@@ -3,8 +3,8 @@
  * Concentration saves if the spell requires one.
  */
 import { describe, it, expect } from "vitest";
-import { extendedSeconds } from "../module/scripts/core/extended.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { extendedSeconds } from "../module/scripts/core/characters/extended.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("extendedSeconds — the doubled duration", () => {

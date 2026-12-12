@@ -3,9 +3,9 @@
  * the new roll, `attack.fumble` / `attack.rerolled` facts (riposte on a critical failure of the new roll). Synthetic examples.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { open, advance, STEPS } from "../module/scripts/core/action.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { nearMissTargets } from "../module/scripts/core/success-at-cost.mjs";
+import { open, advance, STEPS } from "../module/scripts/core/engine/action.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { nearMissTargets } from "../module/scripts/core/rolls/success-at-cost.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 const facts = { "hit.critical": true, "activity.isMelee": true, "attack.fumble": true, "attack.rerolled": true };
@@ -38,7 +38,9 @@ describe("§489 : validation de reroll", () => {
     expect(v({ triggers: [{ on: "isMissed", do: [{ type: "use" }, { type: "reroll" }] }] })).toEqual([misplaced]);
     expect(v({ triggers: [{ on: "allyIsHit", do: [{ type: "use" }, { type: "reroll" }] }] })).toEqual([]);
     expect(v({ triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "reroll", keep: "best" }] }] }))
-      .toEqual(["triggers[0].do[1]: \"reroll\" takes no option"]);
+      .toEqual(["triggers[0].do[1]: \"reroll\" takes only keep: \"lower\""]);
+    // Arcana lot 9: `keep: "lower"` is the one option (Defensive Divination).
+    expect(v({ triggers: [{ on: "allyIsHit", do: [{ type: "use" }, { type: "reroll", keep: "lower" }] }] })).toEqual([]);
   });
   it("use free : true ou absent", () => {
     expect(v({ triggers: [{ on: "isMissed", do: [{ type: "use", free: false }] }] })).toEqual(["triggers[0].do[0].free: true or absent"]);
@@ -90,8 +92,8 @@ describe("§489 : faits attack.fumble et attack.rerolled", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.fromUuidSync = uuid => ((uuid === "T1") ? { actor } : null);
-    await import("../module/scripts/adapter/content.mjs");
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/content/content.mjs");
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   const resolutionWith = (target, attackRoll=roll(15)) => ({ attack: { roll: attackRoll }, targets: [{ token: "T1", ...target }] });
   it("a Parry's new roll decides the critical failure", () => {

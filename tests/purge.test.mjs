@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { planPurge } from "../module/scripts/core/purge.mjs";
+import { planPurge } from "../module/scripts/core/table/purge.mjs";
 
 const msgs = (n, extra={}) => Array.from({ length: n }, (_, i) => ({ id: `m${i}`, origin: null, open: false, ...(extra[i] ?? {}) }));
 

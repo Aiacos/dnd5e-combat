@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeTargetModes, saveModeFor, attackModeAgainst } from "../module/scripts/core/target-modes.mjs";
+import { normalizeTargetModes, saveModeFor, attackModeAgainst } from "../module/scripts/core/attack/target-modes.mjs";
 
 describe("§249: Advantage / Disadvantage given per target", () => {
   it("unknown modes are removed; nothing: null", () => {

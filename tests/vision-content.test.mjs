@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 /**
- * Issue #42: the content declarations that sight and hearing depend on (adapter/vision.mjs `blockingRegions`,
- * adapter/hearing.mjs) — an area that obscures, magical Darkness, a silence. Changing one of them changes what each creature
- * sees and hears.
+ * Issue #42: the content declarations on which sight and hearing depend (adapter/vision/vision.mjs `blockingRegions`,
+ * adapter/vision/hearing.mjs) — an area that obscures, magical darkness, a silence. Changing one of them changes what each
+ * creature sees and hears.
  */
 describe("issue #42: areas that cut off sight or sound", () => {
   it("Fog Cloud obscures (mist), Darkness is magical Darkness", () => {

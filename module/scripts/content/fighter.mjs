@@ -1,16 +1,16 @@
 /**
  * The Fighter of the 2024 Player's Handbook (SPEC §21), premium module `dnd-players-handbook` 2.2.0 (packs `classes`, items
- * `phbftr…`, and `feats` for the fighting styles). Vocabulary of the French PHB: Action Surge, Second Wind, Tactical Shift,
- * Studied Attacks, Hero of the Field of Honor, Great Weapon Fighting and Thrown Weapon Fighting styles.
+ * `phbftr…`, and `feats` for the fighting styles). PHB vocabulary: Action Surge, Second Wind, Tactical Shift, Studied
+ * Attacks, "Hero of the Battlefield", the Great Weapon Fighting and Thrown Weapon Fighting styles.
  *
- * What dnd5e already does by itself: Second Wind (healing 1d10 + level, Bonus Action), Extra Attack (the engine's budget
- * counts the attacks: adapter/turn.mjs, `attacksPerAction`), Improved Critical (threshold 19, the item's effect), Archery,
- * Defense, Dueling, Blind Fighting styles (effects). The weapon masteries: runtime/mastery.mjs.
+ * What dnd5e already does alone: Second Wind (heal 1d10 + level, Bonus Action), Extra Attack (the engine's budget
+ * counts the attacks: adapter/turn/turn.mjs, `attacksPerAction`), Improved Critical (threshold 19, effect of the item), the
+ * Archery, Defense, Dueling, Blind Fighting styles (effects). The weapon mastery properties: runtime/attack/mastery.mjs.
  */
 
 export const FIGHTER = Object.freeze({
-  // Remarkable Athlete (Champion 3): Advantage on Initiative and on Athletics is dnd5e's flag; "right after a Critical Hit,
-  // you can move up to half your Speed without provoking Opportunity Attacks" — on its turn (runtime/feats.mjs).
+  // Remarkable Athlete (Champion 3): the Advantage on Initiative and Athletics is dnd5e's flag; "right after a Critical Hit,
+  // you can move up to half your Speed without provoking an Opportunity Attack" — on its turn (runtime/characters/feats.mjs).
   "remarkable-athlete": { critMove: true },
   // §123: Rally (Purple Dragon Knight) — "an ally within 9 m or less"; Interception (fighting style) — "another
   // creature within 1.50 m of you". "Personal" in the Player's Handbook data.
@@ -41,7 +41,7 @@ export const FIGHTER = Object.freeze({
   // War Magic (Eldritch Knight 7): "replace one of the attacks of the Attack action with a Wizard cantrip";
   // Improved War Magic (18): "two of the attacks with a Wizard spell of level 1 or 2".
   "war-magic": { spellsInAttack: { maxLevel: 0, class: "wizard" } },
-  "improved-war-magic": { spellsInAttack: { maxLevel: 2, class: "wizard", attacks: 2 } },
+  "improved-war-magic": { spellsInAttack: { minLevel: 1, maxLevel: 2, class: "wizard", attacks: 2 } },   // §652: "level 1 or level 2", not a cantrip
   // Psionic Energy, Psionic Strike (Psi Warrior 3): "once on each of your turns, right after hitting a target with a
   // weapon" — offered on the hit, paid with a Psionic Energy die, at no action cost (the data says "action").
   // §301: Protective Field — "when you or a creature you can see within 9 m takes damage, your Reaction and a die: reduced by
@@ -55,7 +55,7 @@ export const FIGHTER = Object.freeze({
         do: [{ type: "use", activity: "IasIclPwvvEjwvzf", target: "target" }, { type: "reduce" }] }
     ] },
   // Studied Attacks (level 13): "if you miss a creature with an attack roll, you have Advantage on your next attack
-  // roll against it before the end of your next turn" — a mark, like Opening (runtime/mastery.mjs).
+  // roll against it before the end of your next turn" — a mark, like Vex (runtime/attack/mastery.mjs).
   "studied-attacks": { studiedAttacks: true },
   // Hero of the Field of Honor (Champion 10): "in combat, you can give yourself Heroic Inspiration whenever you
   // start your turn without it".
@@ -66,11 +66,11 @@ export const FIGHTER = Object.freeze({
   // Thrown Weapon Fighting style: +2 to the damage of a ranged hit made with a Thrown weapon.
   "thrown-weapon-fighting": { thrownDamage: 2 },
 
-  // §87: Battle Master maneuvers that play on a hit — "when you hit a creature with an attack roll, you can
-  // expend a Superiority Die": the question of the smites at the damage roll (adapter/smite.mjs, only one per hit, like the rule:
-  // one maneuver per attack), paid by Martial Superiority (`pays`); the die, from the maneuver's "Superiority Die" activity,
-  // of the weapon's damage type; then the maneuver's save on the target still standing, and what a failure does.
-  // Disarming Attack: Strength or drop an item (its melee weapon: `disarm` step).
+  // §87: Battle Master maneuvers that are played on hit — "when you hit a creature with an attack roll, you can
+  // expend a Superiority Die": the boons question at the damage roll (adapter/characters/smite.mjs, only one per hit, like the
+  // rule: one maneuver per attack), paid by Combat Superiority (`pays`); the die, from the maneuver's "Superiority Die"
+  // activity, of the weapon's damage type; then the maneuver's save on the target still standing, and what a failure does.
+  // Disarming Attack: Strength or drop an object (its melee weapon: step `disarm`).
   "disarming-attack": {
     hitRider: { pays: "combat-superiority", damage: "mlUC7IiS8ZyTvDpZ", save: "5y3EDGj0EGN3xVzO", weaponDamage: true },
     triggers: [{ on: "failedSave", do: [{ type: "disarm" }] }]

@@ -1,12 +1,13 @@
 /**
- * Condition facts take a condition or a list (DF #253 of 2026-11-23): `{ "target.hasStatus": ["restrained", "grappled"] }` holds
- * when the target has one of these conditions — the form given by the header of core/triggers.mjs, which the validator accepted
- * but never held. Test Arena, Sorcerer and Zombie. A test rule on Fire Bolt (world overlay): "+5 fire if the target is
- * Restrained or Grappled" (`preDamageRoll`). Fire Bolt fires until it hits:
- *  1. Zombie without condition: no "5" in the damage roll;
- *  2. Zombie Restrained: the "5" is added;
- *  3. the same rule under `not` ("except Restrained or Grappled"), Zombie Restrained: no "5".
- * Restored: overlay, condition, Zombie's HP.
+ * Condition facts take one condition or a list (DF #253 of 2026-11-23): `{ "target.hasStatus": ["restrained", "grappled"] }` holds
+ * when the target has one of these conditions — the form the header of core/engine/triggers.mjs gives, which the validator
+ * accepted but which never held.
+ * Arène de test, Ensorceleur and Zombi. A test rule on Fire Bolt (world overlay): "+5 fire if the target is Restrained or
+ * Grappled" (`preDamageRoll`). Fire Bolt shoots until it hits:
+ *  1. Zombi with no condition: no "5" in the damage roll;
+ *  2. Zombi Restrained: the "5" is added;
+ *  3. the same rule under `not` ("unless Restrained or Grappled"), Zombi Restrained: no "5".
+ * Restored: overlay, condition, the Zombi's HP.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const LIST = ["restrained", "grappled"];

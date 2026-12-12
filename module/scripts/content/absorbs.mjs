@@ -1,6 +1,6 @@
 /**
- * Pools that absorb damage (SPEC §16.11, `absorb` key of core/content.mjs), by dnd5e identifier.
- * Identifiers verified in the PHB 2.2.0 extraction (work/phb-en).
+ * Pools that absorb damage (SPEC §16.11, key `absorb` of core/content/content.mjs), by dnd5e identifier.
+ * Identifiers verified in the extraction of the PHB 2.2.0 (work/phb-en).
  */
 
 export const ABSORBS = Object.freeze({

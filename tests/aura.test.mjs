@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../module/scripts/core/aura.mjs";
+import { auraRecipients, wantedAuraEffects, planAuraChanges, bearerGetsCopy } from "../module/scripts/core/areas/aura.mjs";
 import { AURAS } from "../module/scripts/content/auras.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const paladin = over => ({
   token: "T.pal", key: "aura-of-protection", disposition: 1, inactive: false,
@@ -27,6 +27,26 @@ describe("who receives the aura", () => {
   });
   it("an aura without a side affects everyone in range", () => {
     expect(auraRecipients(paladin({ affects: "any" }), around)).toEqual(["T.mage", "T.roublard", "T.zombi"]);
+  });
+});
+
+describe("an aura carried by a summon (#359)", () => {
+  // A Hostile summoned cannon of a Friendly summoner: the Guerrier (Friendly) and the Zombi (Hostile) both 5 feet from it.
+  const cannon = over => paladin({ token: "T.cannon", disposition: -1, radius: 5, ...over });
+  const around = [at("T.cannon", 0, -1), at("T.artificer", 5), at("T.fighter", 5), at("T.zombie", 5, -1)];
+
+  it("judges allies from the summoner's side, not the summoned token's", () => {
+    expect(auraRecipients(cannon({ side: { disposition: 1 } }), around)).toEqual(["T.artificer", "T.fighter"]);
+  });
+  it("judges enemies from the summoner's side too", () => {
+    expect(auraRecipients(cannon({ side: { disposition: 1 }, affects: "enemy" }), around)).toEqual(["T.zombie"]);
+  });
+  it("a carrier that is not a summon keeps its own side", () => {
+    expect(auraRecipients(cannon(), around)).toEqual(["T.zombie"]);
+  });
+  it("the summoner's faction relation wins over dispositions, as for any aura", () => {
+    const sided = [at("T.cannon", 0, -1), { ...at("T.ally", 5, -1), faction: "f1" }];
+    expect(auraRecipients(cannon({ side: { disposition: 1, faction: "f1" } }), sided)).toEqual(["T.ally"]);
   });
 });
 
@@ -102,7 +122,7 @@ describe("Monster Manual bonus auras (§18.12)", () => {
 
   it("the shipped content declares valid changes, without a condition", async () => {
     const { CONTENT } = await import("../module/scripts/content/index.mjs");
-    const { validateEntry } = await import("../module/scripts/core/content.mjs");
+    const { validateEntry } = await import("../module/scripts/core/content/content.mjs");
     for ( const id of ["aura-of-authority", "marshal-undead", "aura-of-bravery"] ) {
       expect(validateEntry(CONTENT[id], { at: `${id}.` })).toEqual([]);
     }
@@ -121,5 +141,52 @@ describe("Weapon of Warning (SRD 5.2): the Advantage on Initiative also goes to 
   });
   it("the entry is valid", () => {
     expect(validateEntry({ aura })).toEqual([]);
+  });
+});
+
+describe("bearerGetsCopy — an activity effect is never transferred to the bearer (Aura of Warding)", () => {
+  it("an ally aura whose effect an activity names covers its bearer, when the declaration says nothing of includeSelf", () => {
+    expect(bearerGetsCopy({ affects: "ally" }, true)).toBe(true);
+    expect(bearerGetsCopy({}, true)).toBe(true);
+  });
+  it("#352: an explicit includeSelf: false wins over the activity-effect rule (allies only, never the bearer)", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, true)).toBe(false);
+    expect(bearerGetsCopy({ includeSelf: false }, true)).toBe(false);
+  });
+  it("#352: allies inside an allies-only activity-effect aura are covered, the bearer and the enemies are not", () => {
+    const source = paladin({ key: "allies-only", includeSelf: bearerGetsCopy({ includeSelf: false, affects: "ally" }, true) });
+    expect(auraRecipients(source, [at("T.pal", 0), at("T.ally", 5), at("T.far", 15), at("T.foe", 5, -1)])).toEqual(["T.ally"]);
+  });
+  it("a transferred effect keeps the bearer out of its own copies (Aura of Protection)", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "ally" }, false)).toBe(false);
+  });
+  it("includeSelf stays true whatever the effect", () => {
+    expect(bearerGetsCopy({ includeSelf: true, affects: "ally" }, false)).toBe(true);
+  });
+  it("an aura for the summoner or for enemies does not reach its bearer", () => {
+    expect(bearerGetsCopy({ includeSelf: false, affects: "summoner" }, true)).toBe(false);
+    expect(bearerGetsCopy({ includeSelf: false, affects: "enemy" }, true)).toBe(false);
+  });
+  it("the Paladin then receives the Aura of Warding with his allies", () => {
+    const source = paladin({ key: "aura-of-warding", includeSelf: bearerGetsCopy({ affects: "ally" }, true) });
+    expect(auraRecipients(source, [at("T.pal", 0), at("T.mage", 5), at("T.loin", 15)])).toEqual(["T.pal", "T.mage"]);
+  });
+});
+
+describe("Aura of Warding: declared resistances, whatever copy of the item carries them (§653)", () => {
+  /** What the shipped rule reads on an item, through its layers and its role fallbacks (adapter/content/content.mjs). */
+  let CONTENT, SHIPPED_ROLES;
+  it("the rule declares the three resistances as changes, for the paladin and his allies, and cites no effect id", async () => {
+    ({ CONTENT, SHIPPED_ROLES } = await import("../module/scripts/content/index.mjs"));
+    const aura = CONTENT["aura-of-warding"].aura;
+    expect(aura).toMatchObject({ includeSelf: true, affects: "ally", radiusFormula: "@scale.paladin.aura", radius: 10, units: "ft" });
+    expect(aura.changes).toEqual(["necrotic", "psychic", "radiant"].map(value => ({ key: "system.traits.dr.value", value, type: "add" })));
+    expect(aura.effect).toBeUndefined();
+    expect(SHIPPED_ROLES["aura-of-warding"]).toBeUndefined();
+    expect(validateEntry(CONTENT["aura-of-warding"])).toEqual([]);
+  });
+  it("an importer's copy (no effect on the item) reaches the paladin and his allies in range, not those beyond", () => {
+    const source = paladin({ key: "aura-of-warding", includeSelf: bearerGetsCopy(CONTENT["aura-of-warding"].aura, false) });
+    expect(auraRecipients(source, [at("T.pal", 0), at("T.ally", 5), at("T.far", 30), at("T.foe", 5, -1)])).toEqual(["T.pal", "T.ally"]);
   });
 });

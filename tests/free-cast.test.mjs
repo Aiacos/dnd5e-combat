@@ -3,8 +3,8 @@
  * without a spell slot.
  */
 import { describe, it, expect } from "vitest";
-import { freeCastApplies, freeCastHeld } from "../module/scripts/core/free-cast.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { freeCastApplies, freeCastHeld } from "../module/scripts/core/characters/free-cast.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("freeCastApplies — the spell that takes the free cast", () => {

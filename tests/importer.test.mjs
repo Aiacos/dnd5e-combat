@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { DDB_IMPORTER, importerErrors, importerOf } from "../module/scripts/core/importer.mjs";
+import { DDB_IMPORTER, importerErrors, importerOf } from "../module/scripts/core/diagnostic/importer.mjs";
 
 const read = path => readFileSync(new URL(`../module/${path}`, import.meta.url), "utf8");
 const other = { id: "other-importer", flag: "otherimporter", name: "Items imported by Other" };
@@ -50,7 +50,7 @@ describe("importerErrors — an importer's declaration", () => {
 
 describe("le moteur ne nomme que DDB Importer", () => {
   it("no other importer in the diagnostic code, its translations, or the API", () => {
-    const sources = ["scripts/core/importer.mjs", "scripts/runtime/diagnostic/checks.mjs", "scripts/runtime/diagnostic/index.mjs",
+    const sources = ["scripts/core/diagnostic/importer.mjs", "scripts/runtime/diagnostic/checks.mjs", "scripts/runtime/diagnostic/index.mjs",
       "scripts/ui/diagnostic.mjs", "lang/en.json", "lang/fr.json", "lang/it.json"].map(read).join("\n");
     expect(sources).not.toMatch(/plutonium/i);
   });

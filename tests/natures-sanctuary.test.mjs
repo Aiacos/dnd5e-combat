@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 
 // §454: the shape of the compendium data (public SRD 5.2 ids of dnd5e 6.1), with no effect on the item.
@@ -50,7 +50,7 @@ describe("Sanctuaire de dame Nature : effets perdus du compendium (dataFixes)", 
 
 describe("§456: the corrected data, and the corrected compared reference (no endless replacement)", () => {
   it("withDataFixes returns the corrected data, without touching the source", async () => {
-    const { withDataFixes } = await import("../module/scripts/core/data-fixes.mjs");
+    const { withDataFixes } = await import("../module/scripts/core/content/data-fixes.mjs");
     const source = broken();
     const { data, fields } = withDataFixes(source, ITEM_FIXES["natures-sanctuary"].dataFixes);
     expect(fields.length).toBe(8);
@@ -62,8 +62,8 @@ describe("§456: the corrected data, and the corrected compared reference (no en
   });
 
   it("an item corrected on the sheet no longer looks different from its corrected reference", async () => {
-    const { withDataFixes } = await import("../module/scripts/core/data-fixes.mjs");
-    const { phbDifferences, phbShape } = await import("../module/scripts/core/phb-update.mjs");
+    const { withDataFixes } = await import("../module/scripts/core/content/data-fixes.mjs");
+    const { phbDifferences, phbShape } = await import("../module/scripts/core/diagnostic/phb-update.mjs");
     const fixes = ITEM_FIXES["natures-sanctuary"].dataFixes;
     const onSheet = withDataFixes(broken(), fixes).data;
     expect(phbDifferences(phbShape(onSheet), phbShape(broken())).length).toBeGreaterThan(0);
@@ -72,7 +72,7 @@ describe("§456: the corrected data, and the corrected compared reference (no en
 
   it("Brutal Strike: the orphan id of \"Sundering Blow\" is removed, \"Sundered\" stays", async () => {
     const { BARBARIAN } = await import("../module/scripts/content/barbarian.mjs");
-    const { dataFixPlan } = await import("../module/scripts/core/data-fixes.mjs");
+    const { dataFixPlan } = await import("../module/scripts/core/content/data-fixes.mjs");
     const item = { effects: [{ _id: "Q0ou16II1WEcCdyW" }], system: { activities: { MP1qQsApCj19F2M5: { _id: "MP1qQsApCj19F2M5",
       effects: [{ _id: "tUyuyTQGmpUqMcFe", level: {} }, { _id: "Q0ou16II1WEcCdyW", level: {} }] } } } };
     const plan = dataFixPlan(item, BARBARIAN["brutal-strike"].dataFixes);

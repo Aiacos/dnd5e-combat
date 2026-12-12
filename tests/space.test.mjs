@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { depthOf, verticalExtent, verticalGap, regionElevationFor, originPointOfShapes, withinSphere, pointBoxDistance } from "../module/scripts/core/space.mjs";
+import { depthOf, verticalExtent, verticalGap, regionElevationFor, originPointOfShapes, withinSphere, pointBoxDistance } from "../module/scripts/core/movement/space.mjs";
 
 describe("depthOf — height of a creature in cells", () => {
   it("a Medium (1×1) is one cell high", () => {
@@ -62,7 +62,8 @@ describe("regionElevationFor — elevation slice of an area", () => {
     expect(regionElevationFor({ type: "cylinder", size: 10 }, ground, 5)).toEqual({ bottom: 0, top: 20 });
   });
   it("a Cone has half its length above and below (Burning Hands, 15 ft)", () => {
-    expect(regionElevationFor({ type: "cone", size: 15 }, ground, 5)).toEqual({ bottom: -7.5, top: 7.5 });
+    // Issue #380: around the caster's mid-height (2.5 ft for a Medium caster on the ground), no longer its feet.
+    expect(regionElevationFor({ type: "cone", size: 15 }, ground, 5)).toEqual({ bottom: -5, top: 10 });
   });
   it("a Line has the caster's thickness or its width, whichever is greater (Lightning Bolt, 100 × 5 ft)", () => {
     expect(regionElevationFor({ type: "line", size: 100, width: 5 }, ground, 5)).toEqual({ bottom: 0, top: 5 });

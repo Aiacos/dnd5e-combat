@@ -1,6 +1,6 @@
 /** §272: timers above the tokens — what can be computed without Foundry. */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { TIMER_GRADIENT, timerSecondsText, timerState } from "../module/scripts/core/timers.mjs";
+import { TIMER_GRADIENT, timerSecondsText, timerState } from "../module/scripts/core/table/timers.mjs";
 
 describe("minuteries", () => {
   it("avance, secondes restantes arrondies au-dessus, fin", () => {

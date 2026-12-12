@@ -3,9 +3,9 @@
  * electric discharge that has Advantage against a target in metal armor.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { wearsArmor, isMetal, validArmorArg, METAL_ARMOR } from "../module/scripts/core/armor.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { wearsArmor, isMetal, validArmorArg, METAL_ARMOR } from "../module/scripts/core/items/armor.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 const plate = { category: "heavy", base: "plate", identifier: "plate-armor" };
 const leather = { category: "light", base: "leather", identifier: "leather-armor" };
@@ -69,8 +69,8 @@ describe("§491 : le fait `target.wearsArmor`", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // same loading order as self-facts.test.mjs (facts ↔ content cycle)
-    ({ factsFor, armorPieces } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // same loading order as self-facts.test.mjs (facts ↔ content cycle)
+    ({ factsFor, armorPieces } = await import("../module/scripts/adapter/engine/facts.mjs"));
     KNOWN_FACTS = factsFor();
   });
 

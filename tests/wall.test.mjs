@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { polylineLength, clampPolyline, wallLineShapes, lineAxis, polygonEdges, orthogonalize, sideOfSegment, wallGeometry, defaultSide, sideShapes, ringShapes, crossesWall, touchesWall, wallLightPoints, cellWallShapes, innerRingShapes, auraShapes } from "../module/scripts/core/wall.mjs";
+import { polylineLength, clampPolyline, wallLineShapes, lineAxis, polygonEdges, orthogonalize, sideOfSegment, wallGeometry, defaultSide, sideShapes, ringShapes, crossesWall, touchesWall, wallLightPoints, cellWallShapes, innerRingShapes, auraShapes } from "../module/scripts/core/areas/wall.mjs";
 
 describe("§162: wall placed by points", () => {
   it("the broken line brought back to the spell's length", () => {

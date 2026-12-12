@@ -5,29 +5,29 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * made in one piece (drag, keyboard) arrives at `preMoveToken` with its whole path in `passed` and nothing in `pending` (§225).
  */
 const source = { name: "Dragon", x: 0 };
-vi.mock("../module/scripts/adapter/barriers.mjs", () => ({ barrierCrossed: () => null }));
-vi.mock("../module/scripts/adapter/plane.mjs", () => ({ isEthereal: () => false, etherealWallBetween: () => false }));
-vi.mock("../module/scripts/adapter/turn.mjs", () => ({
+vi.mock("../module/scripts/adapter/areas/barriers.mjs", () => ({ barrierCrossed: () => null }));
+vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => false, etherealWallBetween: () => false }));
+vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
   combatantFor: () => null, readBudget: () => ({}), writeBudget: async () => {}, positionOf: w => ({ x: w.x }),
   distanceBetween: (token, other, { posA }={}) => ({ value: Math.abs((posA ?? token._source).x - other.x) })
 }));
-vi.mock("../module/scripts/adapter/pilot.mjs", () => ({ pilotOf: () => null, summonerToken: () => null, groupTokens: () => [] }));
-vi.mock("../module/scripts/adapter/units.mjs", () => ({ lengthIn: n => n }));
-vi.mock("../module/scripts/adapter/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
-vi.mock("../module/scripts/adapter/conditions.mjs", () => ({ fearSources: () => [source], leashesOf: () => [] }));
-vi.mock("../module/scripts/adapter/windward.mjs", () => ({ windwardCost: () => 0 }));
-vi.mock("../module/scripts/runtime/reactions.mjs", () => ({
+vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, summonerToken: () => null, groupTokens: () => [] }));
+vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ lengthIn: n => n }));
+vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
+vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources: () => [source], leashesOf: () => [] }));
+vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => 0 }));
+vi.mock("../module/scripts/runtime/engine/reactions.mjs", () => ({
   opportunityThreats: () => [], resolveOpportunity: async () => true, splitForReady: () => null
 }));
-vi.mock("../module/scripts/runtime/scatter.mjs", () => ({ scatterStop: () => true }));
-vi.mock("../module/scripts/runtime/levels.mjs", () => ({ levelAtLeast: () => true }));
+vi.mock("../module/scripts/runtime/items/scatter.mjs", () => ({ scatterStop: () => true }));
+vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: () => true }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key, log: () => {} }));
-vi.mock("../module/scripts/runtime/turn.mjs", () => ({ askAnyway: async () => false }));
-vi.mock("../module/scripts/runtime/actions.mjs", () => ({
+vi.mock("../module/scripts/runtime/turn/turn.mjs", () => ({ askAnyway: async () => false }));
+vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
   isGrappled: () => false, movementCap: () => 30, occupiedAt: () => false, pilotMove: () => ({})
 }));
 
-const { moveIssues } = await import("../module/scripts/runtime/move-gate.mjs");
+const { moveIssues } = await import("../module/scripts/runtime/movement/move-gate.mjs");
 
 beforeEach(() => {
   globalThis.game = { user: { isGM: false } };

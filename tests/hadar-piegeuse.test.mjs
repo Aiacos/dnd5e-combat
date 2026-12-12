@@ -1,7 +1,7 @@
 /** §80: Hunger of Hadar (a sibling activity per area moment) and Ensnaring Strike (damage at the Restrained one's turn start). */
 import { describe, it, expect } from "vitest";
-import { siblingFor, hitKey, siblingsByMoment, shouldTrigger, markHit, openArea, pulseFor, pulseTargets } from "../module/scripts/core/area.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { siblingFor, hitKey, siblingsByMoment, shouldTrigger, markHit, openArea, pulseFor, pulseTargets } from "../module/scripts/core/areas/area.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("one sibling activity per moment", () => {
@@ -217,9 +217,8 @@ describe("spells on the caster's turn (§91)", () => {
 describe("Steps of the Fey, Misty Escape, Avenging Angel (§92)", () => {
   it("contenu", () => {
     expect(CONTENT["steps-of-the-fey"].afterTeleport.options.slice(0, 2)).toEqual([{ activity: "QUbshQXhUDQqlu2s" }, { activity: "48TdRWDqCVcC9mh4", around: "left" }]);
-    expect(CONTENT["misty-escape"].saveDamage).toEqual({ kj8zIhPbjs4UIHtc: "none" });
     expect(CONTENT["avenging-angel"].emanation).toMatchObject({ on: "turnStart", affects: "enemy", radiusFormula: "@scale.paladin.aura", whileActive: true });
-    for ( const id of ["steps-of-the-fey", "misty-escape", "avenging-angel"] ) {
+    for ( const id of ["steps-of-the-fey", "avenging-angel"] ) {
       expect(validateEntry(CONTENT[id], { facts: { "source.hasEffect": true, "source.hasEffectFromTarget": true, "target.hasEffect": true } }), id).toEqual([]);
     }
   });
@@ -233,7 +232,7 @@ describe("Steps of the Fey, Misty Escape, Avenging Angel (§92)", () => {
 });
 
 describe("Dons sombres : 1 naturel (§93)", async () => {
-  const { rolledNaturalOne } = await import("../module/scripts/core/natural-one.mjs");
+  const { rolledNaturalOne } = await import("../module/scripts/core/rolls/natural-one.mjs");
   it("the kept d20 is 1", () => {
     expect(rolledNaturalOne([{ d20: { total: 1 } }])).toBe(true);
     expect(rolledNaturalOne([{ d20: { total: 2 } }])).toBe(false);
@@ -297,6 +296,13 @@ describe("College of Spirits (§96)", () => {
     expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: [] } }).length).toBeGreaterThan(0);
     expect(validateEntry({ effectStatuses: { court: ["frightened"] } }).length).toBeGreaterThan(0);
   });
+  it("accepts a status list even when a module adds Array.prototype.set", () => {
+    Object.defineProperty(Array.prototype, "set", { value() {}, configurable: true, writable: true });
+    try {
+      expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: ["frightened"] } })).toEqual([]);
+      expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: { set: ["frightened"] } } })).toEqual([]);
+    } finally { delete Array.prototype.set; }
+  });
 });
 
 describe("§435: the Monster Manual's \"Submersion\" is not the Dungeon Master's Guide's \"Whelm\" hammer", () => {
@@ -308,7 +314,7 @@ describe("§435: the Monster Manual's \"Submersion\" is not the Dungeon Master's
   });
 
   it("the \"Submersion\" text gives the damage at the start of the turn of the creature that placed it", async () => {
-    const { monsterRecurring } = await import("../module/scripts/core/monster-text.mjs");
+    const { monsterRecurring } = await import("../module/scripts/core/monsters/monster-text.mjs");
     const html = "<p>While Grappled, the target takes [[/damage average activity=khxVwH3AB0sx1qRG]] damage at the start of each of the elemental's turns.</p>";
     expect(monsterRecurring(html, [{ id: "rN76liiHkUoMRMJN", statuses: ["grappled", "restrained"] }]).triggers)
       .toEqual([{ on: "originTurnStart", via: "effect", do: [{ type: "damage", to: "bearer", activity: "khxVwH3AB0sx1qRG" }] }]);

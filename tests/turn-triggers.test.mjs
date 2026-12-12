@@ -8,19 +8,21 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const routes = new Map();
 const inflict = vi.fn(async () => null);
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
-vi.mock("../module/scripts/adapter/retaliation.mjs", () => ({ inflict: (...args) => inflict(...args) }));
-vi.mock("../module/scripts/adapter/areas.mjs", () => ({ resaveAgainst: vi.fn(async () => null) }));
-vi.mock("../module/scripts/adapter/plane.mjs", () => ({ samePlane: () => true }));
-vi.mock("../module/scripts/adapter/death.mjs", () => ({ isDeadActor: () => false }));
-vi.mock("../module/scripts/adapter/triggers.mjs", () => ({
+vi.mock("../module/scripts/adapter/damage/retaliation.mjs", () => ({ inflict: (...args) => inflict(...args) }));
+vi.mock("../module/scripts/adapter/areas/areas.mjs", () => ({ resaveAgainst: vi.fn(async () => null) }));
+vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ samePlane: () => true }));
+vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: () => false }));
+vi.mock("../module/scripts/adapter/engine/triggers.mjs", () => ({
   declarationsOf: actor => actor.own ?? [], declarationsOfEffects: actor => actor.declarations ?? [], factsFor: context => { contexts.push(context); return {}; },
   tokenOf: () => null, consumedMarks: () => [], bonusTurnKey: () => null, bonusSpent: () => false, bonusKeyOf: () => null,
   declaredRollDisadvantage: actor => actor.disadvantaged ?? [],
-  declaredRollAdvantage: actor => actor.favoured ?? []
+  declaredRollAdvantage: actor => actor.favoured ?? [],
+  paidRollAdvantage: () => [],
+  summonerDeclarations: () => []
 }));
 const contexts = [];
 
-const { registerTriggers } = await import("../module/scripts/runtime/triggers.mjs");
+const { registerTriggers } = await import("../module/scripts/runtime/engine/triggers.mjs");
 
 const documents = new Map();
 let errors;

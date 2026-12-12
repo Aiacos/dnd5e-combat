@@ -10,9 +10,9 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
-import { theaterActive } from "../runtime/theater-state.mjs";
-import { isEthereal } from "../adapter/plane.mjs";
-import { etherealLight } from "../core/plane.mjs";
+import { theaterActive } from "../runtime/table/theater-state.mjs";
+import { isEthereal } from "../adapter/vision/plane.mjs";
+import { etherealLight } from "../core/vision/plane.mjs";
 
 const GHOST_ALPHA = 0.45;
 
@@ -45,9 +45,9 @@ function onRefresh(token) {
 }
 
 /**
- * An Ethereal token does not light (core/plane.mjs `etherealLight`): its prepared radii are set to zero in memory, on each
- * client, and its light source rebuilt — nothing is written, the torch stays on the sheet and relights on return. The token
- * data preparation resets its radii at each update: we pass here again at each token refresh.
+ * An Ethereal token sheds no light (core/vision/plane.mjs `etherealLight`): its prepared radii are set to zero in memory, on each
+ * client, and its light source rebuilt — nothing is written, the torch stays on the sheet and lights again on the way back. The
+ * preparation of the token's data restores its radii at each update: we come back here at each refresh of the token.
  */
 const shaded = new Set();   // ids of the tokens we turned off
 function shadeLight(token) {

@@ -71,7 +71,7 @@ export default {
           }
           const b = (d.buttons ?? []).find(x => re.test(x.label ?? ""));
           if ( b ) { await ctx.call("answer-dialog", { id: d.id, button: b.action ?? b.label }); return { labels: (d.buttons ?? []).map(x => x.label) }; }
-          // Many options: a dropdown list (adapter/choices.mjs, §113) and a "Confirm" button.
+          // Many options: a drop-down list (adapter/engine/choices.mjs, §113) and a "Validate" button.
           for ( const f of (d.fields ?? []).filter(x => x.type === "select") ) {
             const o = (f.options ?? []).find(x => re.test(x.label ?? ""));
             if ( !o ) continue;

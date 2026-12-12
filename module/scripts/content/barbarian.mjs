@@ -1,11 +1,11 @@
 /**
- * The 2024 Player's Handbook Barbarian (SPEC §22), premium module `dnd-players-handbook` 2.2.0 (pack `classes`, items
- * `phbbrb…`). French PHB vocabulary: Rage, Reckless Attack, Instinctive Pounce, Relentless Rage, Persistent Rage, Frenzy
- * (Path of the Berserker), Divine Fury (Path of the Zealot).
+ * The Barbarian of the 2024 Player's Handbook (SPEC §22), premium module `dnd-players-handbook` 2.2.0 (pack `classes`, items
+ * `phbbrb…`). PHB vocabulary: Rage, Reckless Attack, Instinctive Pounce, Relentless Rage, Persistent Rage, Frenzy (Path of the
+ * Berserker), Divine Fury (Path of the Zealot).
  *
- * What dnd5e already does alone: the Rage effects (Resistances, melee damage bonus, Advantage on Strength), Unarmored
+ * What dnd5e already does alone: the effects of Rage (Resistances, bonus to melee damage, Advantage on Strength), Unarmored
  * Defense, Danger Sense, Fast Movement, Feral Instinct, Mindless Rage, Primal Knowledge; Extra Attack is in
- * the budget. Duration and end of Rage, Reckless Attack: runtime/barbarian.mjs.
+ * the budget. Duration and end of Rage, Reckless Attack: runtime/characters/barbarian.mjs.
  */
 
 /** A share of bonus damage, once per turn, on your turn, on a weapon or unarmed hit. */
@@ -36,12 +36,12 @@ export const BARBARIAN = Object.freeze({
   // Reckless Attack (level 2): chosen at the first attack roll of the turn; until the start of the barbarian's next turn,
   // their Strength-based attacks have Advantage, and those that target them too.
   "reckless-attack": { reckless: true },
-  // C12-e: Brutal Strike (level 9) — with Reckless Attack, giving up Advantage on a Strength attack: on a hit, 1d10 (2d10 at
-  // level 17: the subclass's scale) of the weapon's type and an effect. Forceful Blow: push of 4.50 m (the barbarian's
-  // movement toward it stays with the player); Hamstring Blow: -4.50 m of Speed until the start of your next turn
-  // ("Hamstrung"). The question, the mark and the effects: runtime/barbarian.mjs.
-  // §433: dnd5e 6.1's SRD puts the four blows on this item — "Staggered" (`uacly0JAXLVwAS6y`) and "Sundered"
-  // (`Q0ou16II1WEcCdyW`) are effects of Brutal Strike there, no longer of Improved Brutal Strike: their rules are restated
+  // C12-e: Brutal Strike (level 9) — with Reckless Attack, forgo Advantage on a Strength attack: on a hit, 1d10 (2d10 at level
+  // 17: the subclass's scale) of the weapon's type and one effect. Forceful Blow: push of 4.50 m (the barbarian's movement toward
+  // it is left to the player); Hamstring Blow: -4.50 m of Speed until the start of your next turn ("Hamstrung"). The question,
+  // the mark and the effects: runtime/characters/barbarian.mjs.
+  // §433: the dnd5e 6.1 SRD files the four blows on this item — "Staggered" (`uacly0JAXLVwAS6y`) and "Sundered"
+  // (`Q0ou16II1WEcCdyW`) are effects of Brutal Strike there, and no longer of Improved Brutal Strike: their rules are restated
   // here under these identifiers. The options, for their part, are still given by Improved Brutal Strike (level 13).
   "brutal-strike": {
     // §456: the "Sundering Blow" activity also cites `tUyuyTQGmpUqMcFe`, absent from the item — the id of the same effect on the
@@ -87,11 +87,11 @@ export const BARBARIAN = Object.freeze({
   // Instinctive Pounce (level 7): "as part of the Bonus Action to enter Rage, you can move up to half your
   // Speed" — saying nothing about Opportunity Attacks.
   "instinctive-pounce": { movesAfter: { item: "rage", disengage: false } },
-  // §236: Indomitable Might (level 18) — "if your total for a Strength check or saving throw is less than your Strength score,
-  // you can use that score in place of the total" (runtime/feats.mjs: the d20 minimum).
+  // §236: Indomitable Might (level 18) — "if your total for a Strength check or Strength saving throw is less than your
+  // Strength score, you can use that score instead" (runtime/characters/feats.mjs: the d20's minimum).
   "indomitable-might": { scoreFloor: ["str"] },
-  // §299 (pass C4) — features held by Rage (`duringRage`, runtime/barbarian.mjs):
-  // Mindless Rage (Berserker): "Immunity to Charmed and Frightened while Raging; such a condition ends when you enter Rage".
+  // §299 (second pass C4) — features held by Rage (`duringRage`, runtime/characters/barbarian.mjs):
+  // Mindless Rage (Berserker): "Immunity to Charmed and Frightened while raging; such a condition ends when you enter your Rage".
   "mindless-rage": { duringRage: { enable: ["Y9LOXK6Q4vot2cxi"], cures: ["charmed", "frightened"] } },
   // Rage of the Wilds (Wild Heart): the chosen option only applies during the Rage — the copies its activities place fall with it.
   // (The item's "Rage of the Bear" effect is an activity effect: dnd5e 6.0.6 never transfers it, despite the active data.)
@@ -118,7 +118,8 @@ export const BARBARIAN = Object.freeze({
   // as many extra d6 as your Rage damage bonus, of the weapon's type".
   "frenzy": { triggers: [onceOnOwnTurn({ all: [{ "source.hasEffect": "rage" }, { "source.hasEffect": "reckless-attack" }] },
     "(@scale.barbarian.rage-damage)d6", "weapon")] },
-  // Divine Fury (Zealot 3): while Raging, once per barbarian turn, their first weapon or unarmed hit adds 1d6 + half
-  // their Barbarian level, necrotic or radiant — radiant here; the item can change it in its `triggers` flag.
-  "divine-fury": { triggers: [onceOnOwnTurn({ "source.hasEffect": "rage" }, "1d6 + floor(@classes.barbarian.levels / 2)", "radiant")] }
+  // Divine Fury (Zealot 3): raging, once on each of the barbarian's turns, the first weapon or Unarmed Strike hit adds 1d6 + half the
+  // Barbarian level; the damage is automatic, its type (necrotic or radiant) is chosen each time (Core#358) — radiant first, the type
+  // used when no one answers.
+  "divine-fury": { triggers: [onceOnOwnTurn({ "source.hasEffect": "rage" }, "1d6 + floor(@classes.barbarian.levels / 2)", ["radiant", "necrotic"])] }
 });

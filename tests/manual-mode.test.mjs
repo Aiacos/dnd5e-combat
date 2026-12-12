@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { manualModeOverride } from "../module/scripts/core/conditions.mjs";
+import { manualModeOverride } from "../module/scripts/core/effects/conditions.mjs";
 
 // §480: an engine Disadvantage dismissed by hand at the time of the roll.
 describe("Disadvantage dismissed by hand", () => {

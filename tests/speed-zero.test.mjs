@@ -3,8 +3,8 @@
  * only looked at the Incapacitated condition (the 2014 text): seen in play, a Grappled bearer kept the attackers' Disadvantage.
  */
 import { describe, it, expect } from "vitest";
-import { speedIsZero } from "../module/scripts/core/movement.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { speedIsZero } from "../module/scripts/core/movement/movement.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("speedIsZero", () => {

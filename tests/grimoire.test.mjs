@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { ritualMode, recoveryBudget, recoverableLevels, recoveryUses } from "../module/scripts/core/grimoire.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { ritualMode, recoveryBudget, recoverableLevels, recoveryUses } from "../module/scripts/core/characters/grimoire.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 

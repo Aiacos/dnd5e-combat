@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { slotLeft, plainCost, resourceIssues, isShort } from "../module/scripts/core/resources.mjs";
+import { slotLeft, plainCost, resourceIssues, isShort } from "../module/scripts/core/turn/resources.mjs";
 
 // §410 (issue #44, batch 3): what a use is missing — judged before dnd5e, forceable.
 const spells = {
@@ -39,6 +39,13 @@ describe("costs and shortfalls", () => {
     expect(plainCost("1d4")).toBe(1);
   });
 
+  it("a formula with a leading minus is a gain, never missing (Create Ward at 0 after a Long Rest)", () => {
+    expect(plainCost("-@item.uses.max")).toBe(-1);
+    expect(plainCost(" -1d4")).toBe(-1);
+    expect(plainCost("-2")).toBe(-2);
+    expect(isShort({ cost: plainCost("-@item.uses.max"), available: 0 })).toBe(false);
+  });
+
   it("shortfall: positive cost above what remains", () => {
     expect(isShort({ cost: 1, available: 0 })).toBe(true);
     expect(isShort({ cost: 2, available: 1 })).toBe(true);
@@ -60,12 +67,12 @@ describe("resourceIssues", () => {
 // which the engine checked only at casting. A single rule for both.
 describe("awaitsPreparation — a spell waiting to be prepared", () => {
   it("a method that is prepared, level 1 or more, not prepared: yes", async () => {
-    const { awaitsPreparation } = await import("../module/scripts/core/resources.mjs");
+    const { awaitsPreparation } = await import("../module/scripts/core/turn/resources.mjs");
     expect(awaitsPreparation({ level: 1, prepares: true, prepared: 0 })).toBe(true);
     expect(awaitsPreparation({ level: 3, prepares: true, prepared: false })).toBe(true);
   });
   it("prepared (1), always prepared (2), cantrip, a method that is not prepared: no", async () => {
-    const { awaitsPreparation } = await import("../module/scripts/core/resources.mjs");
+    const { awaitsPreparation } = await import("../module/scripts/core/turn/resources.mjs");
     expect(awaitsPreparation({ level: 1, prepares: true, prepared: 1 })).toBe(false);
     expect(awaitsPreparation({ level: 1, prepares: true, prepared: 2 })).toBe(false);
     expect(awaitsPreparation({ level: 0, prepares: true, prepared: 0 })).toBe(false);
@@ -75,9 +82,23 @@ describe("awaitsPreparation — a spell waiting to be prepared", () => {
   it("the smite list and the casting use the same rule", async () => {
     const { readFileSync } = await import("node:fs");
     const read = path => readFileSync(new URL(`../module/scripts/adapter/${path}`, import.meta.url), "utf8");
-    expect(read("smite.mjs")).toMatch(/if \( rule && unpreparedSpell\(item\) && [^\n]*cachedFor[^\n]* \) continue;/);
-    expect(read("resources.mjs")).toContain("const unprepared = spell && !linked && unpreparedSpell(item) && !ritual;");
+    expect(read("characters/smite.mjs")).toMatch(/if \( rule && unpreparedSpell\(item\) && [^\n]*cachedFor[^\n]* \) continue;/);
+    expect(read("turn/resources.mjs")).toContain("const unprepared = spell && !linked && unpreparedSpell(item) && !ritual;");
     // Issue #145: and what the sheet declares — the Reaction of an unprepared Shield was offered.
-    expect(read("triggers.mjs")).toMatch(/if \( wornOrNotEquipment\(item\) && preparedOrNotSpell\(item\) \) out\.push\(/);
+    expect(read("engine/triggers.mjs")).toMatch(/if \( wornOrNotEquipment\(item\) && preparedOrNotSpell\(item\) \) out\.push\(/);
+  });
+});
+
+// Arcana F10: a Mastered School spell cast at will with no slot left — usage.mjs marked `noSlot` before the at-will route waived it.
+import { lackingAfterWaivers } from "../module/scripts/core/turn/resources.mjs";
+describe("lackingAfterWaivers", () => {
+  it("a slot waived by the at-will route is no longer lacking", () => {
+    expect(lackingAfterWaivers("noSlot", { spellSlot: false })).toBe(null);
+  });
+  it("otherwise what usage.mjs found stays", () => {
+    expect(lackingAfterWaivers("noSlot", { spellSlot: true })).toBe("noSlot");
+    expect(lackingAfterWaivers("noSlot", undefined)).toBe("noSlot");
+    expect(lackingAfterWaivers("noUses", { spellSlot: false })).toBe("noUses");
+    expect(lackingAfterWaivers(null, {})).toBe(null);
   });
 });

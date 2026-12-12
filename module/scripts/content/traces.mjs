@@ -1,6 +1,6 @@
 /**
- * Items whose use leaves a trace on the caster (SPEC §16.9, key `trace` of core/content.mjs): an
- * effect that carries their declarations `via: "effect"`, for lack of an effect in the item's data.
+ * The items whose use leaves a trace on the caster (SPEC §16.9, `trace` key of core/content/content.mjs): an
+ * effect that carries their `via: "effect"` declarations, for want of an effect in the item's data.
  */
 
 export const TRACES = Object.freeze([

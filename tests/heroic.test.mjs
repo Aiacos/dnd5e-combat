@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { heroicWanted, keptOf, rerolledD20, damageDiceLow, rerolledDamage, liveDice } from "../module/scripts/core/heroic.mjs";
+import { heroicWanted, keptOf, rerolledD20, damageDiceLow, rerolledDamage, liveDice } from "../module/scripts/core/rolls/heroic.mjs";
 
 describe("§282 Heroic Inspiration", () => {
   it("follows the client setting: on each roll, on a failure (or an unknown outcome), never", () => {

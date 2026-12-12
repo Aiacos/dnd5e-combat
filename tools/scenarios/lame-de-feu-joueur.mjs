@@ -1,9 +1,11 @@
 /**
- * §554: Flame Blade cast by a player — from a real player client (« claude player », opened by the test bench:
- * `players: true`), the player's own character (claude, a wizard with level 3 slots, token « Magicien » on the
- * « Arène de test ») casts « Evoke Blade »: the slot level window opens on the player's client, with « roll without dialog »
- * on and off (§106). The window is closed without casting. Its level 2 and 3 slots are refilled for the scenario. Off the
- * bench (no player client), not applicable.
+ * §554: Flame Blade cast by a player — from a real player client (« claude player », opened by the test bench: `players: true`), the
+ * player's own character (claude, a wizard with level 3 slots, token « Magicien » on the « Arène de test ») casts « Evoke Blade »:
+ * the slot level window opens on the player's client, with « roll without dialog » on and off (§106). The window is closed without
+ * casting. Its level 2 and 3 slots are refilled for the scenario. Off the bench (no player client), not applicable.
+ * §603: the wizard's hands are emptied for the scenario (`ctx.freeHands`): with both hands full, §567 asks what to put away before
+ * the slot window, and lame-de-feu-mains-joueur tests that question. The launcher now waits for the player's canvas before the
+ * scenario (the pass of 2026-12-02 cast on a client still drawing its sidebar: the first use was cancelled without a window).
  */
 const MODULE_ID = "dnd5e-combat";
 const FLAME_BLADE = "Compendium.dnd-players-handbook.spells.Item.phbsplFlameBlade";
@@ -18,6 +20,7 @@ export default {
     if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const wizard = await ctx.token("Magicien");
     const itemId = await ctx.ensureItem(wizard, FLAME_BLADE);
+    await ctx.freeHands(wizard);   // §567: a free hand for the blade, else the hand question comes before the slot window
     // Slots of level 2 and 3 full for the scenario (the copied world may have spent them: the engine would refuse, rightly).
     const gm = code => ctx.call("run-script", { code: `const actor = game.actors.get(${JSON.stringify(wizard.actorId)});
 ${code}` });

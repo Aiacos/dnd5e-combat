@@ -99,7 +99,7 @@ export default {
       poisoned = (await ctx.effects(target)).find(e => /Empoisonn|Poison/i.test(e.name));
     }
     if ( !ctx.expect(!!poisoned, `la cible rate et est Empoisonnée (${poisoned?.name})`) ) return;
-    // In combat, the engine itself keeps the end of turn (runtime/cantrips.mjs: `placedOn`, core duration replaced, §42.2).
+    // In combat, the engine itself holds the end of turn (runtime/spells/cantrips.mjs: `placedOn`, core duration replaced, §42.2).
     const engineEnd = !!poisoned.flags?.["dnd5e-combat"]?.placedOn;
     ctx.expect((poisoned.duration?.expiry === "targetEnd") || engineEnd,
       `jusqu'à la fin de son tour suivant (${JSON.stringify(poisoned.duration ?? {})}${engineEnd ? ", fin de tour tenue par le moteur" : ""})`);

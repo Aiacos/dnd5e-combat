@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, COVER } from "../module/scripts/core/cover.mjs";
+import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, COVER } from "../module/scripts/core/attack/cover.mjs";
 
 // Cells of 100 px. Attacker at (0,0), target two cells to the right.
 const cell = (i, j, w=1, h=1) => ({ x: j * 100, y: i * 100, width: w * 100, height: h * 100 });
@@ -79,7 +79,7 @@ describe("cover (DMG rule, 2024)", () => {
   });
 });
 
-import { bodyGivesCover } from "../module/scripts/core/cover.mjs";
+import { bodyGivesCover } from "../module/scripts/core/attack/cover.mjs";
 
 describe("a dead creature interposed", () => {
   it("covers only if it is Large or bigger", () => {
@@ -91,7 +91,35 @@ describe("a dead creature interposed", () => {
   });
 });
 
-import { pullBack } from "../module/scripts/core/cover.mjs";
+describe("a Prone creature in between (§626, house rule)", () => {
+  const med = { attackerSize: "med", targetSize: "med" };
+  it("covers as usual while the rule is off", () => {
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, med)).toBe(true);
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true })).toBe(true);
+  });
+  it("gives no cover with the rule on, unless larger than both the attacker and the target", () => {
+    const on = { proneRule: true, ...med };
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, on)).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "sm", prone: true }, on)).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "lg", prone: true }, on)).toBe(true);
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "sm", targetSize: "lg" })).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "lg", targetSize: "sm" })).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "lg", prone: true }, { proneRule: true, attackerSize: "sm", targetSize: "med" })).toBe(true);
+    expect(bodyGivesCover({ dead: false, size: "med", prone: true }, { proneRule: true, attackerSize: "lg", targetSize: "lg" })).toBe(false);
+  });
+  it("leaves a standing creature and a corpse to their own rules", () => {
+    const on = { proneRule: true, ...med };
+    expect(bodyGivesCover({ dead: false, size: "med", prone: false }, on)).toBe(true);
+    expect(bodyGivesCover({ dead: true, size: "med", prone: true }, on)).toBe(false);
+    expect(bodyGivesCover({ dead: true, size: "lg", prone: true }, { proneRule: true, attackerSize: "huge", targetSize: "huge" })).toBe(true);
+  });
+  it("counts an unknown size as Medium", () => {
+    expect(bodyGivesCover({ dead: false, prone: true }, { proneRule: true })).toBe(false);
+    expect(bodyGivesCover({ dead: false, size: "lg", prone: true }, { proneRule: true })).toBe(true);
+  });
+});
+
+import { pullBack } from "../module/scripts/core/attack/cover.mjs";
 
 /** The point where [a, b] cuts the segment [p, q], or null. */
 function intersection(a, b, p, q) {
@@ -152,7 +180,7 @@ describe("§468: a grate (bars, portcullis) is not Total Cover", () => {
   });
 });
 
-import { grateOf, GRATE_MODES } from "../module/scripts/core/cover.mjs";
+import { grateOf, GRATE_MODES } from "../module/scripts/core/attack/cover.mjs";
 
 describe("§476: walls that are grates by default (world setting) and wall choice", () => {
   it("three choices, \"auto\" first", () => {
@@ -184,7 +212,7 @@ describe("§476: walls that are grates by default (world setting) and wall choic
   });
 });
 
-import { windowOpen, forcedCover } from "../module/scripts/core/cover.mjs";
+import { windowOpen, forcedCover } from "../module/scripts/core/attack/cover.mjs";
 
 describe("§518: windows (Discord, SpitFire) — open for whoever sees through; forced attack despite Total Cover", () => {
   it("a window whose sight threshold the attacker reaches is open", () => {
@@ -209,7 +237,8 @@ describe("§518: windows (Discord, SpitFire) — open for whoever sees through; 
   it("an open window cuts no line: no cover", () => {
     const attacker = { x: 0, y: 0, width: 100, height: 100 };
     const target = { x: 500, y: 0, width: 100, height: 100 };
-    // The window between the two, open for the attacker: `blocked` does not return it (adapter/cover.mjs, `wallKindBetween`).
+    // The window between the two, open for the attacker: `blocked` does not return it (adapter/attack/cover.mjs,
+    // `wallKindBetween`).
     expect(coverBetween({ attacker, target, blocked: () => false, inset: 10 }).degree).toBe("none");
   });
 

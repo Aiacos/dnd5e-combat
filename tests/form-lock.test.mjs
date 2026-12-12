@@ -1,8 +1,8 @@
 /** B09 (§488): form lock carried by an item (`formLock: { worn: true }`) and suspended traits (`suspends`). Synthetic examples. */
 import { describe, it, expect } from "vitest";
-import { validateFormLock, validateSuspends, wornFormLock, isWorn, isFormAttempt } from "../module/scripts/core/form-lock.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { actionSound, CORE_SOUNDS } from "../module/scripts/core/action-feedback.mjs";
+import { validateFormLock, validateSuspends, wornFormLock, isWorn, isFormAttempt } from "../module/scripts/core/items/form-lock.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { actionSound, CORE_SOUNDS } from "../module/scripts/core/table/action-feedback.mjs";
 
 // An invented collar: it prevents its bearer from changing form and from regenerating.
 const COLLAR = {

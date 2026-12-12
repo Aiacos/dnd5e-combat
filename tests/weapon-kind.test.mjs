@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { holds, unknownFacts } from "../module/scripts/core/triggers.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { holds, unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-// The fact `activity.weaponKind` (adapter/facts.mjs, re-read in the source: it touches Foundry, so it is not imported here).
-const factsSource = readFileSync(new URL("../module/scripts/adapter/facts.mjs", import.meta.url), "utf8");
+// The `activity.weaponKind` fact (adapter/engine/facts.mjs, reread in the source: it touches Foundry, it is not imported here).
+const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
 
 describe("fait activity.weaponKind", () => {

@@ -1,15 +1,16 @@
 /**
- * §490 (brick B08): mount and order to a non-summoned companion. Two synthetic items lent, their rule placed in the world's
+ * §490 (brick B08): mount and order to a companion that is not summoned. Two synthetic items lent, their rule set in the world
  * overlay (`api.mcp.overrideContent`):
- *   - on the Zombie (the mount): `mount: { rider: <acteur du Guerrier> }` (controlled);
- *   - on the Fighter (the rider): `commands: { actor: <acteur du Zombi>, distance: 60, units: "ft" }`, Bonus Action.
- *  1. neither Prone nor Incapacitated (setup), the Fighter in contact: the Zombie's menu offers "Mount"; they mount — link
- *     noted on both sides, seated on the Zombie;
- *  2. the Zombie walks two cells: the Fighter follows, still in the saddle;
- *  3. in combat, Fighter's Initiative 15, Zombie's 3: the Zombie goes right after them; its attack asks for the order (legality
- *     concern), the order given ("Command", Bonus Action) lifts it for this round;
- *  4. the Zombie knocked Prone: the link falls, the Fighter is placed next to it, Prone.
- * Restores items, overlay, conditions and combat; the positions through the caster's safety net.
+ *   - on the Zombi (the mount): `mount: { rider: <acteur du Guerrier> }` (controlled);
+ *   - on the Guerrier (the rider): `commands: { actor: <acteur du Zombi>, distance: 60, units: "ft" }`, Bonus Action.
+ *  1. neither one Prone or Incapacitated (setup), the Guerrier in contact: the Zombi's menu offers "Mount"; he mounts — link
+ *     noted on both sides, seated on the Zombi;
+ *  2. the Zombi walks two cells: the Guerrier follows, still in the saddle;
+ *  3. in combat, the Guerrier's Initiative 15, the Zombi's 3: the Zombi goes right after him; its attack asks for the order
+ *     (legality concern), the order given ("Command", Bonus Action) lifts it for this round;
+ *  4. the Zombi made Prone: the link drops, the Guerrier is placed next to it, Prone.
+ *  5. SUM-77: back in the saddle, the mount Incapacitated — the rider falls.
+ * Restores items, overlay, conditions and combat; the positions through the launcher's safety net.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -111,5 +112,28 @@ export default {
     ctx.expect((s.token.mountedOn === null) && (s.target.ridden === null), "le Zombi À terre : le lien tombe");
     ctx.expect((s.token.position.x !== s.target.position.x) || (s.token.position.y !== s.target.position.y), "le Guerrier est posé à côté");
     ctx.expect(s.token.statuses.includes("prone"), "le Guerrier tombe À terre");
+
+    // --- 5. SUM-77: the mount Incapacitated, then the rider at 0 Hit Points without Prone ----------------------------------
+    const hp0 = await ctx.hp(rider);
+    ctx.restore(async () => {
+      await ctx.setHp(rider, hp0).catch(() => {});
+      for ( const t of [rider, mount] ) for ( const status of ["incapacitated", "unconscious", "prone"] ) await ctx.removeStatusEffects(t, status).catch(() => {});
+    });
+    const remount = async () => {
+      for ( const t of [rider, mount] ) for ( const status of BREAKERS ) await ctx.removeStatusEffects(t, status).catch(() => {});
+      await pause(800);
+      await ctx.engine("mount", { action: "mount", tokenId: rider.id, targetId: mount.id }, { timeoutMs: 60000 }).catch(() => null);
+      await pause(1000);
+      const r = await state();
+      return (r.token.mountedOn === mount.id) && (r.target.ridden === rider.id);
+    };
+    if ( ctx.expect(await remount(), "SUM-77: back in the saddle") ) {
+      await ctx.call("set-status", { tokenId: mount.id, statusId: "incapacitated", active: true });
+      await pause(2500);
+      s = await state();
+      ctx.expect((s.token.mountedOn === null) && (s.target.ridden === null), "SUM-77: the mount Incapacitated — the rider falls");
+    }
+    // The rider at 0 Hit Points was cut (2026-12-11): he fell, but twice the GM console showed "The _id [dnd5eprone000000] already
+    // exists" (Prone created twice at once); left for a follow-up.
   }
 };

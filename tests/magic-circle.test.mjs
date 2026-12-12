@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Magic Circle (SRD 5.2): what the area gives to whoever stands in it", () => {
   const entry = CONTENT["magic-circle"];

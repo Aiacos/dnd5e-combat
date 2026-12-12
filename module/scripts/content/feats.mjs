@@ -12,8 +12,8 @@ export const FEATS = Object.freeze({
   // Tavern Brawler: "when you hit a creature with an Unarmed Strike as part of the Attack action on your turn,
   // you can deal the damage and push it 1.50 m. Once per turn." Offered on the hit, like a smite.
   "tavern-brawler": { hitRider: { push: { distance: 5, units: "ft" }, unarmed: true, oncePerTurn: true } },
-  // Savage Attacker: "once per turn, when you hit with a weapon, roll its damage dice twice, keep either
-  // one" (runtime/feats.mjs).
+  // Savage Attacker: "once per turn, when you hit with a weapon, roll its damage dice twice, keep
+  // either" (runtime/characters/feats.mjs).
   "savage-attacker": { savageAttacker: true },
   // §295: the Soldier background feature (Heroes of the Borderlands) — "once per turn, on a weapon hit, its dice rolled twice":
   // the same rule as Savage Attacker.
@@ -25,13 +25,13 @@ export const FEATS = Object.freeze({
     rollBonus: { activity: "DEX2YgxfqdMse2bT", on: ["attack", "save", "check"], luck: true },
     triggers: [{ on: "isAttacked", free: true, do: [{ type: "use", activity: "jBTnM51FdGwjlBuK", target: "source" }, { type: "disadvantage" }] }]
   },
-  // Alert: the Initiative swap with an ally, right after the roll (runtime/roll-bonus.mjs).
+  // Alert: the Initiative swap with an ally, right after the roll (runtime/rolls/roll-bonus.mjs).
   "alert": { initiativeSwap: true },
-  // Healer: "when you roll a die for the HP a spell restores… you can reroll a 1" (runtime/feats.mjs).
+  // Healer: "when you roll a die for the HP a spell restores… you can reroll a 1" (runtime/characters/feats.mjs).
   "healer": { healingRerolls: true },
 
-  // §130 — effects that the data applies without their condition (runtime/effect-while.mjs).
-  // Defense: "while you are wearing Light, Medium or Heavy armor, +1 to AC".
+  // §130 — effects the data applies without their condition (runtime/characters/effect-while.mjs).
+  // Defense: "while you wear Light, Medium, or Heavy armor, +1 to AC".
   "defense": { effectWhile: { W0ObItz7sS8ZJ09Y: { if: { armor: ["light", "medium", "heavy"] } } } },
   // Dueling: "when you wield a melee weapon in one hand and no other weapon, +2 to damage with it".
   "dueling": { effectWhile: { VEodDUQvYPHhl0Ya: { if: { oneHanded: true } } } },
@@ -41,16 +41,17 @@ export const FEATS = Object.freeze({
   // Dexterity" — that is, +1 to AC; the data key (`system.attributes.bonus`) does not exist.
   "medium-armor-master": { effectWhile: { r6D3Ach1DcRanNcj: { if: { armor: ["medium"], abilityAtLeast: { dex: 16 } },
     changes: [{ key: "system.attributes.ac.bonus", type: "add", value: "1" }] } } },
-  // Skulker, Fog of War: "Advantage on Dexterity (Stealth) checks of the Hide action during a combat" —
-  // in combat (the engine does not know which check is the Hide one).
-  // C12-i: Sharpshooter — "if you are Hidden and miss an attack roll, the attack does not reveal you" (`sniper`, runtime/hide.mjs).
+  // Skulker, Fog of War: "Advantage on the Dexterity (Stealth) checks of the Hide action during combat" —
+  // in combat (the engine does not know which check is that of Hide).
+  // C12-i: Sniper — "if you are hidden and miss an attack roll, the attack does not reveal you" (`sniper`,
+  // runtime/vision/hide.mjs).
   "skulker": { effectWhile: { "6moNnOl0izLMgVNl": { if: { inCombat: true } } }, sniper: true },
 
   // §131 — shooting feats. Sharpshooter: "your ranged attacks with a weapon ignore half Cover and three-quarters Cover;
   // being within 1.50 m of an enemy does not impose Disadvantage on you; attacking at long range does not either".
   "sharpshooter": { rangedFeat: { kind: "weapon", cover: true, closeCombat: true, longRange: true } },
-  // Crossbow Expert: no Disadvantage in melee with a crossbow; the damage modifier of the extra attack of the
-  // Light property with a Light crossbow. O5a (§339): "you ignore the Loading property of crossbows" (core/turn.mjs).
+  // Crossbow Expert: no Disadvantage in close combat with a crossbow; the damage modifier of the extra attack of the
+  // Light property with a Light crossbow. O5a (§339): "you ignore the Loading property of crossbows" (core/turn/turn.mjs).
   "crossbow-expert": { rangedFeat: { kind: "crossbow", closeCombat: true, offhandModifier: true, loading: true } },
   // Spell Sniper: spell attack rolls ignore half and three-quarters Cover, no Disadvantage in melee, and +18 m to
   // the range of a spell of at least 3 m that requires an attack roll.
@@ -63,7 +64,8 @@ export const FEATS = Object.freeze({
   // attack rolls against it have Advantage until the start of your next turn".
   "crusher": { hitRider: { push: { distance: 5, units: "ft" }, damageType: "bludgeoning", sizeAbove: 1, oncePerTurn: true },
     critMark: { damageType: "bludgeoning", side: "against" } },
-  // Piercer: one die rerolled once per turn (the better kept), one more die on a piercing Critical Hit (runtime/feats.mjs).
+  // Piercer: one die rerolled once per turn (the best kept), one more die on a piercing critical
+  // (runtime/characters/feats.mjs).
   "piercer": { piercer: true },
   // Slasher: "once per turn… reduce its Speed by 3 m until the start of your next turn" (the Handbook's "Slashed" effect,
   // offered on the hit); "a slashing Critical Hit: Disadvantage on its attack rolls until the start of your next turn".
@@ -80,8 +82,8 @@ export const FEATS = Object.freeze({
   // offered); once per turn. Shield Interpose: next batch.
   // §133: Shield Interpose — successful Dexterity save against damage halved: the Reaction to take none.
   "shield-master": { hitRider: { save: "VjSe0vA0dmGhNDAA", melee: true, shield: true, oncePerTurn: true }, interposeShield: true },
-  // Unarmed Fighting: its two attacks (1d6 / 1d8 without weapon or shield) are those of dnd5e; "at the start of each of your
-  // turns, 1d4 bludgeoning damage to a creature you are grappling" (runtime/feats.mjs).
+  // Unarmed Fighting: its two attacks (1d6 / 1d8 without weapon or shield) are dnd5e's; "at the start of each of your turns,
+  // 1d4 Bludgeoning damage to a creature you grapple" (runtime/characters/feats.mjs).
   "unarmed-fighting": { grappleDamage: { formula: "1d4", damageType: "bludgeoning" } },
 
   // §133 — reactions. Defensive Duelist, Parry: "if you are holding a Finesse weapon and another creature hits you with a melee
@@ -109,13 +111,14 @@ export const FEATS = Object.freeze({
     rollBonus: { activity: "hPeMN85cO9DEPDCI", on: ["save"], abilities: ["int", "wis", "cha"], succeed: true },
     concentrationBreaker: true
   },
-  // Sentinel: Guardian — "right after a creature within 1.50 m of you takes the Disengage action or hits a target other than you,
-  // you can make an Opportunity Attack against it"; Halt — "when you hit a creature with an Opportunity Attack, its
-  // Speed drops to 0 for the rest of the turn" (the Handbook's "Halted" effect, placed by runtime/feats.mjs on every Reaction
-  // attack).
-  // §136: Polearm Master, Reactive Strike — "while you are holding a Quarterstaff, a Spear or a Heavy weapon with Reach, you
-  // can take a Reaction to make a melee attack against a creature that enters the reach you have with that weapon"
-  // (runtime/reactions.mjs, with the Opportunity Attacks). Pole Strike (the Bonus Action attack with the butt): dnd5e's activity.
+  // Sentinel: Guardian — "right after a creature within 1.50 m of you takes the Disengage action or hits a target other than
+  // you, you can make an Opportunity Attack against it"; Halt — "when you hit a creature with an Opportunity Attack, its
+  // Speed drops to 0 for the rest of the turn" (the Handbook's "Halted" effect, placed by runtime/characters/feats.mjs on any
+  // attack made as a Reaction).
+  // §136: Polearm Master, Reactive Strike — "while you hold a Quarterstaff, a Spear or a Heavy weapon with Reach, you can take
+  // a Reaction to make a melee attack against a creature that enters the reach you have with that weapon"
+  // (runtime/engine/reactions.mjs, with the Opportunity Attacks). Pole Strike (the Bonus attack with the butt end): dnd5e's
+  // activity.
   "polearm-master": { reactiveStrike: true },
   "sentinel": {
     triggers: [
@@ -136,8 +139,9 @@ export const FEATS = Object.freeze({
   // Speedy: "Opportunity Attacks against you have Disadvantage" (the Speed: the Handbook's effect; Dash without Difficult
   // Terrain: not played).
   "speedy": { opportunityDisadvantage: true },
-  // Athlete, Leap: "when Prone, you stand up using only 1.50 m of movement". Climb Speed: "a climb Speed
-  // equal to your Speed" — the data has no effect for it: the active GM keeps it on the actor (§195, runtime/speed-grants.mjs).
+  // Athlete, Hop Up: "Prone, you stand up with only 1.50 m of movement". Climb Speed: "a Climb Speed
+  // equal to your Speed" — the data has no effect for it: the active GM holds it on the actor (§195,
+  // runtime/movement/speed-grants.mjs).
   // Running jumps "after only 1.50 m" (§208).
   "athlete": { quickStand: { value: 5, units: "ft" }, grantsSpeeds: { climb: "walk" }, jump: { runUp: 5 } },
   // Observant, Quick Search: "the Search action as a Bonus Action".

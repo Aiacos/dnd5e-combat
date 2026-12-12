@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   normalizeLock, isKey, judgeAttempt, normalizeTries, alreadyTried, recordTry, lockChoices, stateAfter, triesKey, attemptReport
-} from "../module/scripts/core/locks.mjs";
+} from "../module/scripts/core/movement/locks.mjs";
 
 describe("serrure d'une porte (§244)", () => {
   it("reads the flag without trusting it: empty or invalid DC = the GM decides", () => {

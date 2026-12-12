@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   open, advance, STEPS, RESOLUTION_VERSION, current, affectedTargets, pendingSaves, wantsDamageRoll,
-  isCriticalHit, applicationPlan, undoPlan, pendingAllocation, allocateDarts
-} from "../module/scripts/core/action.mjs";
+  isCriticalHit, applicationPlan, undoPlan, pendingAllocation, allocateDarts, critBlocked
+} from "../module/scripts/core/engine/action.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
 const T = (n, extra={}) => ({ token: `T${n}`, actor: `A${n}`, name: `Cible ${n}`, ac: 12, ...extra });
@@ -659,7 +659,7 @@ describe("Critical Hit by exceeding the AC (§207)", () => {
 
 describe("§402: automatic success by type", () => {
   it("a target marked autoSucceed is recorded as succeeded without a roll", async () => {
-    const { open, STEPS } = await import("../module/scripts/core/action.mjs");
+    const { open, STEPS } = await import("../module/scripts/core/engine/action.mjs");
     const r = open({ id: "r", activity: "a", source: "s", origin: "m", plan: { save: { ability: "con", dc: 15 }, effects: [] },
       targets: [{ token: "t1", actor: "a1", name: "Golem", autoSucceed: "type:construct" }, { token: "t2", actor: "a2", name: "Orc" }] });
     const golem = r.resolution.targets.find(t => t.token === "t1");
@@ -675,5 +675,19 @@ describe("unknown event", () => {
     for ( const type of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__", "inconnu", undefined] ) {
       expect(advance(resolution, { type })).toEqual({ resolution, commands: [] });
     }
+  });
+});
+
+describe("critBlocked: a hit that can't become a Critical Hit", () => {
+  it("a target in adamantine armour (noCrit) blocks it on a normal hit", () => {
+    expect(critBlocked([{ hit: true, critical: false, noCrit: true }])).toBe(true);
+  });
+  it("a critical already turned into a normal hit blocks it", () => {
+    expect(critBlocked([{ hit: true, uncritted: true }])).toBe(true);
+  });
+  it("a missed target, or one that can be crit, does not", () => {
+    expect(critBlocked([{ hit: false, noCrit: true }, { hit: true }])).toBe(false);
+    expect(critBlocked([])).toBe(false);
+    expect(critBlocked(undefined)).toBe(false);
   });
 });

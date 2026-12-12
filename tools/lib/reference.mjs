@@ -74,7 +74,11 @@ async function load() {
     (once.init ?? []).forEach(fn => fn());
   }
   finally { console.log = log; }
-  loaded = { api: holder.api, settings, routes: holder.api.routes() };
+  // `api.mcp` holds stand-ins that load runtime/testing/testing.mjs on first call (runtime/testing/test-loader.mjs): the reference documents the
+  // real test functions (signature, file, comment), so the stand-ins are swapped for them here.
+  const { testApi } = await import(pathToFileURL(join(SCRIPTS, "runtime", "testing", "testing.mjs")).href);
+  const api = { ...holder.api, mcp: Object.freeze({ ...holder.api.mcp, ...testApi }) };
+  loaded = { api, settings, routes: holder.api.routes() };
   for ( const [key, value] of Object.entries(saved) ) if ( value !== undefined ) globalThis[key] = value;
   return loaded;
 }
@@ -275,7 +279,7 @@ function emittedHooks(sources) {
 const hookDoc = entries => entries.map(e => e.constantDoc).find(Boolean) ?? entries.map(e => e.doc).find(Boolean) ?? "";
 
 async function hooksPage(routes, sources) {
-  const { MOMENTS } = await import(pathToFileURL(join(SCRIPTS, "core/triggers.mjs")).href);
+  const { MOMENTS } = await import(pathToFileURL(join(SCRIPTS, "core/engine/triggers.mjs")).href);
   const emitted = emittedHooks(sources);
   const own = [...emitted.keys()].filter(name => name.startsWith(`${MODULE_ID}.`) && !name.includes("<")).sort();
   const foreign = [...emitted.keys()].filter(name => !name.startsWith(`${MODULE_ID}.`) && !name.startsWith("(")).sort();
@@ -304,7 +308,7 @@ async function hooksPage(routes, sources) {
   const unresolved = [...emitted.keys()].filter(name => name.startsWith("("));
   if ( unresolved.length ) out.push("", `Non résolus (à nommer par une constante) : ${unresolved.join(", ")}.`);
   out.push("", "## Moments", "",
-    "Chaque moment de `core/triggers.mjs` (`MOMENTS`) est publié par `announce()` en `dnd5e-combat.<moment>` (`Hooks.callAll`, avec le",
+    "Chaque moment de `core/engine/triggers.mjs` (`MOMENTS`) est publié par `announce()` en `dnd5e-combat.<moment>` (`Hooks.callAll`, avec le",
     "contexte du moment) et sert de clé `on` aux déclarations de contenu.", "", "| Moment | Sens |", "|---|---|");
   for ( const [moment, meaning] of Object.entries(MOMENTS) ) out.push(`| \`${moment}\` | ${cell(meaning)} |`);
   out.push("", "## Hooks d'autres espaces émis par le moteur", "", "| Hook | Annulable | Émis dans |", "|---|---|---|");
@@ -331,7 +335,7 @@ async function hooksPage(routes, sources) {
 /* ------------------------------------------------------------------ settings ---- */
 
 async function settingsPage(settings) {
-  const { SETTINGS_TABS } = await import(pathToFileURL(join(SCRIPTS, "core/settings-layout.mjs")).href);
+  const { SETTINGS_TABS } = await import(pathToFileURL(join(SCRIPTS, "core/support/settings-layout.mjs")).href);
   const lang = JSON.parse(readFileSync(join(ROOT, "module/lang/fr.json"), "utf8"));
   const tabOf = {};
   for ( const tab of SETTINGS_TABS ) for ( const key of tab.keys ?? [] ) tabOf[key] = tab.id;
@@ -355,7 +359,7 @@ async function settingsPage(settings) {
     GENERATED,
     "",
     `${rows.length} réglages, relevés sur chaque \`game.settings.register\` du module chargé. **Portée** : \`world\` = la table (MJ),`,
-    "`client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/settings-layout.mjs`) ; sans onglet,",
+    "`client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,",
     "le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.",
     ""
   ];
@@ -393,7 +397,7 @@ async function contentPage() {
     "",
     GENERATED,
     "",
-    `${Object.keys(SHIPPED).length} identifiants dnd5e ont une entrée dans le contenu livré (\`content/\`, schéma \`core/content.mjs\`). Cette page`,
+    `${Object.keys(SHIPPED).length} identifiants dnd5e ont une entrée dans le contenu livré (\`content/\`, schéma \`core/content/content.mjs\`). Cette page`,
     "répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item",
     "précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.",
     "",
@@ -493,23 +497,49 @@ async function addressingSection() {
     "",
     "| Selector | Designates |",
     "|---|---|",
-    "| `@save` | the first save activity of the item (any activity type: " + SELECTOR_TYPES.map(t => `\`${t}\``).join(", ") + ") |",
-    "| `@save:2` | its second save activity |",
-    "| `@any:3` | its third activity, whatever the type |",
-    "| `@effect`, `@effect:2` | its first effect, its second effect |",
-    "| `@save:on-a-failed-save`, `@effect:prone` | the activity or effect of that name, in kebab-case |",
+    "| `@save` | the item's only save activity (any activity type: " + SELECTOR_TYPES.map(t => `\`${t}\``).join(", ") + "; `@any`: any type) |",
+    "| `@save:wis` | its only Wisdom save activity |",
+    "| `@damage:fire`, `@attack:ranged`, `@attack:spell` | its only activity dealing Fire damage, its only ranged attack, its only spell attack |",
+    "| `@effect:restrained` | its only effect that carries the Restrained status |",
+    "| `@save:wis/effect`, `@save/effect:prone` | the only effect its Wisdom save applies; the effect with Prone that its save applies |",
+    "| `@save:wis:2` | its second Wisdom save activity (a rank, always last: the last resort) |",
+    "| `@save:on-a-failed-save` | the save activity of that name, in kebab-case |",
     "",
-    "Ranks follow the order the item sheet shows (`sort`, then the order of the data). A rank is the sturdy form; a name only works",
-    "when every source gives the same name, in the same language.",
+    "**Which form to prefer.** Data first: a word after the head is what the activity or the effect must show — a save or check",
+    "ability (`str`…`cha`), a damage or healing type (`fire`, `healing`, `temphp`…), an attack kind (`melee`, `ranged`) or classification",
+    "(`weapon`, `spell`, `unarmed`), a status id for an effect (`prone`, `restrained`…). Several words must all hold (`@any:fire:ranged`).",
+    "A rank is the last resort: two tools do not always order or count activities alike, and an update that adds one shifts every",
+    "rank after it. A name is weaker still: names change with the language (Babele translates them) and from one tool to another.",
     "",
-    "- A selector that finds nothing on an item never fails in play and never applies half a rule: in `triggers`, the declaration that",
+    "**Fail closed.** Without a rank, a selector designates something only when exactly one activity (or effect) matches. Zero or",
+    "several: it designates nothing — never a guess. A rank picks the n-th of what matches, in the order the item sheet shows (`sort`,",
+    "then the order of the data).",
+    "",
+    "- A selector that designates nothing never fails in play and never applies half a rule: in `triggers`, the declaration that",
     "  cites it is left out; as a direct key of a map, that pair only; anywhere else, the whole entry key. `api.content.verdict(item)`",
-    "  lists them in `unresolved`.",
+    "  lists them in `unresolved`, with why: `none` (nothing matches) or `several` (more than one, and no rank).",
+    "- `api.content.verdict(item).selectors` lists each selector that resolved, with the id it designates on this item.",
     "- In a map, a written id wins over a selector that resolves to the same id.",
     "- Each table is resolved against the item before the layers are merged, so a selector and an id that designate the same activity",
     "  merge as one. World overrides and item flags take selectors too.",
     "- A string that is exactly a selector is read as one wherever it stands in an entry.",
-    "- Shipped content keeps citing ids: they are the ids of the official documents, and nothing changes for them."
+    "- Shipped content keeps citing ids: they are the ids of the official documents, and nothing changes for them. Where a role",
+    "  selector can stand in for one safely, it is added beside it as a fallback (`roles`, below).",
+    "",
+    "#### Role fallbacks (`roles`)",
+    "",
+    "An entry may add `roles: { \"<activity or effect id>\": \"<selector>\" }` beside its rule, whose body keeps citing ids. It is how a",
+    "shipped rule reaches a copy of the same item that another tool brought with other ids (an importer, a home copy):",
+    "",
+    "- **The id first.** When the item carries every id of `roles`, the entry is read exactly as written, and no selector is resolved.",
+    "- **Only when an id is missing** is its selector read, **all or nothing**: every missing id must designate exactly one activity or",
+    "  effect, one the entry does not cite already and no other fallback took; then the missing ids are replaced by those, as values and",
+    "  as map keys (`dataFixes` aside). If one of them does not resolve, the entry is read as written.",
+    "- A fallback takes no rank (refused by validation): on another layout a rank would pick the wrong activity silently.",
+    "- `api.content.verdict(item).roles` says, for each id, which of the two designated it: `via: \"id\"`, `\"selector\"` (with `to`, the",
+    "  id on this item), or `\"none\"` (with `reason`: `none`, `several`, `taken`, or `blocked` when another missing id did not resolve).",
+    "- The shipped fallbacks live in `module/scripts/content/roles.mjs`, generated and proved against the official items by",
+    "  `node tools/roles.mjs <Foundry Data> --family <family>` (`--check`: every shipped fallback still holds)."
   ];
 }
 

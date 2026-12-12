@@ -1,17 +1,17 @@
 /**
- * Issue #178: world setting "Overrides visible by" (`overrideVisibility`), seen from a REAL player client ("claude player",
- * opened by the bench: `players: true`), in the "Refusals Arena" (`node tools/arene-refus.mjs`). The GM forces the Mage's
- * Ray of Frost of the refusals out of range (the Distant Target), in each of the three modes:
- *  - `all` (default): the player receives the floating text "Forced" and sees the "Rule overridden" banner on the card;
- *  - `hideGM` and `gmOnly`: the player receives neither the text nor the banner; the GM always sees the banner.
- * Then a marked card whose author is a player (created by the GM in another player's name, for lack of a second client):
+ * Issue #178: world setting "Overrides visible to" (`overrideVisibility`), seen from a REAL player client ("claude player",
+ * opened by the bench: `players: true`), in the "Arène des refus" (`node tools/arene-refus.mjs`). The GM forces the Ray of Frost of
+ * the Mage des refus out of range (the Cible lointaine), in each of the three modes:
+ *  - `all` (default): the player gets the floating text "Forced" and sees the "Rule overridden" banner on the card;
+ *  - `hideGM` and `gmOnly`: the player gets neither the text nor the banner; the GM still sees the banner.
+ * Then a marked card whose author is a player (created by the GM in the name of another player, for lack of a second client):
  *  - `hideGM`: the player sees it marked (a player's override, public); `gmOnly`: no;
- *  - the one the player creates themselves: they always see their own mark.
- * The same flagged range is not asked again for a minute (runtime/turn.mjs, `ACK_LIFETIME`): each forced blow waits 61 s
- * after the previous one, and the scenario waits for the end of that minute before handing back (the next one,
+ *  - the one the player creates himself: he always sees his own mark.
+ * The same reported range is not asked again for one minute (runtime/turn/turn.mjs, `ACK_LIFETIME`): each forced blow waits 61 s
+ * after the previous one, and the scenario waits for the end of that minute before handing back control (the next one,
  * `regle-forcee`, casts the same spell).
- * Not covered here: the floating text of an override forced by a player (the window opens on their side). Restored: the
- * setting, the created cards, the player's listener.
+ * Not covered here: the floating text of an override forced by a player (the window opens on his client). Restored: the setting,
+ * the cards created, the player's listener.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));

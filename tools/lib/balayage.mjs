@@ -19,6 +19,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { CONTENT } from "../../module/scripts/content/index.mjs";
+import { hiddenAtLevel } from "../../module/scripts/core/engine/level-gate.mjs";
 import { ARENE_SORTS } from "./stages.mjs";
 
 const SLOTS = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`spell${i + 1}`, { value: 9, override: 9 }]));
@@ -63,6 +64,31 @@ export function missingDice(expected, formulas) {
   const terms = formulas.flatMap(f => [...String(f ?? "").matchAll(/(\d+)d(\d+)/g)].map(m => ({ count: Number(m[1]), faces: Number(m[2]) })));
   return expected.filter(e => !terms.some(t => (t.faces === e.faces) && ((t.count === e.count) || (t.count === 2 * e.count))))
     .map(e => `${e.count}d${e.faces} attendu`);
+}
+
+/**
+ * §601: the classes and subclasses of an actor's items — `levels` per class identifier, and the set of every class and subclass
+ * identifier (a class scale is read under either: `@scale.battle-master.superiority.die`).
+ */
+export function classesOf(items) {
+  const levels = new Map();
+  const known = new Set();
+  for ( const i of items ?? [] ) {
+    if ( !["class", "subclass"].includes(i?.type) || !i.system?.identifier ) continue;
+    known.add(i.system.identifier);
+    if ( i.type === "class" ) levels.set(i.system.identifier, Number(i.system.levels) || 0);
+  }
+  return { levels, known };
+}
+
+/** dnd5e's `Activity#relevantLevel` for a feature: the level in the named class, else the character level (0 for a classless NPC). */
+export function relevantLevel(identifier, { levels }) {
+  return identifier ? (levels.get(identifier) ?? 0) : [...levels.values()].reduce((a, b) => a + b, 0);
+}
+
+/** The classes or subclasses a formula reads (`@scale.<id>.…`, `@classes.<id>.…`) that the actor does not have. */
+export function classesMissing(formula, { known }) {
+  return [...String(formula ?? "").matchAll(/@(?:scale|classes)\.([a-z0-9-]+)/g)].map(m => m[1]).filter(c => !known.has(c));
 }
 
 /**
@@ -116,6 +142,12 @@ export async function sweep(ctx, { kind, packs = [], select, sortKey, lend = {},
     const hp = (await ctx.call("get-actor", { actorId: tok.actorId })).system?.attributes?.hp ?? {};
     return (Number(hp.value) || 0) + (Number(hp.temp) || 0);
   };
+
+  // §601: the caster's classes and subclasses (identifier → levels). The arena's Lanceur is an NPC with none: an activity reserved to a
+  // class level, or a die rolled from a class scale, cannot be played on it — a limit of the sweep, not of the engine.
+  const classes = classesOf((await ctx.call("get-actor", { actorId: caster.actorId })).items);
+  const levelFor = identifier => relevantLevel(identifier, classes);
+  const missingClasses = formula => classesMissing(formula, classes);
 
   // The effects already there (those of a PC sheet: species, feats, worn items) are never removed.
   const baseline = new Set();
@@ -214,6 +246,17 @@ export async function sweep(ctx, { kind, packs = [], select, sortKey, lend = {},
       try {
         const plan = await aim(data, activity);
         if ( plan.skip ) { run.skipped = plan.skip; continue; }
+        // §601: a level gate (dnd5e 6.1 `visibility.level`, read against `relevantLevel`): dnd5e hides the activity and refuses its use
+        // below that level — Disappearing Step at Warlock 6, Staggering Blow at Barbarian 13 (Player's Handbook 3.0.0).
+        const gate = activity.visibility?.level;
+        if ( !isSpell && hiddenAtLevel(gate, levelFor(activity.visibility?.identifier)) ) {
+          run.skipped = `réservée au niveau ${gate.min ?? 0}${(gate.max != null) ? `–${gate.max}` : ""} (${activity.visibility?.identifier || "personnage"}), absent du ${casterName}`;
+          continue;
+        }
+        // §601: a die the engine rolls from the activity's own roll formula after the use (`rolledAc`: Evasive Footwork, Bait and Switch
+        // roll the Battle Master's superiority die) — without that class scale nothing is rolled, so nothing is placed, and no error shows.
+        const rolledFrom = (CONTENT[ident]?.rolledAc?.activity === activity._id) ? missingClasses(activity.roll?.formula) : [];
+        if ( !isSpell && rolledFrom.length ) { run.skipped = `dé lancé d'une échelle de classe (${rolledFrom.join(", ")}) absente du ${casterName}`; continue; }
         if ( activity.type === "heal" ) await ctx.setHp(t["Allié"], 500);
         const hp0 = new Map();
         for ( const tok of Object.values(t) ) hp0.set(tok.id, await hpOf(tok));

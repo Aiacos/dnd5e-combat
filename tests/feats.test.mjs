@@ -1,14 +1,28 @@
-import { dataFixPlan } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { describe, it, expect } from "vitest";
-import { twiceKeepHighest, rerollOnesOnce, swapPartners } from "../module/scripts/core/feats.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { eligibleReactions } from "../module/scripts/core/reaction.mjs";
+import { twiceKeepHighest, rerollOnesOnce, swapPartners, savageVerdict } from "../module/scripts/core/characters/feats.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { eligibleReactions } from "../module/scripts/core/engine/reaction.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 describe("§129 : Sauvagerie martiale", () => {
   it("each dice term rolled twice, the best kept; the modifier does not move", () => {
     expect(twiceKeepHighest("1d12 + @mod")).toBe("{1d12,1d12}kh + @mod");
     expect(twiceKeepHighest("2d6min3 + 3")).toBe("{2d6min3,2d6min3}kh + 3");
+  });
+  it("§516: declined in the window, it is kept; already spent this turn, nothing", () => {
+    expect(savageVerdict({ answer: false, mode: "ask", spent: false })).toBe("declined");
+    expect(savageVerdict({ answer: false, mode: "auto", spent: false })).toBe("declined");
+    expect(savageVerdict({ answer: true, mode: "ask", spent: true })).toBe("spent");
+    expect(savageVerdict({ answer: null, mode: "auto", spent: true })).toBe("spent");
+  });
+  it("§516: ticked in the window, it applies; a roll without an answer applies in auto mode only (Slagmoth)", () => {
+    expect(savageVerdict({ answer: true, mode: "ask", spent: false })).toBe("apply");
+    expect(savageVerdict({ answer: null, mode: "auto", spent: false })).toBe("apply");
+    expect(savageVerdict({ mode: "auto", spent: false })).toBe("apply");
+    // dnd5e's Damage button on the card after an unticked hit: no answer, "ask" mode.
+    expect(savageVerdict({ answer: null, mode: "ask", spent: false })).toBe("unasked");
+    expect(savageVerdict({ mode: "ask", spent: false })).toBe("unasked");
   });
 });
 
@@ -73,7 +87,7 @@ describe("§129 : fusion", () => {
   });
 });
 
-import { effectHolds, sameChanges } from "../module/scripts/core/feats.mjs";
+import { effectHolds, sameChanges } from "../module/scripts/core/characters/feats.mjs";
 
 describe("§130 : effets de don conditionnels", () => {
   const facts = (o={}) => ({ armor: null, weapons: [], inCombat: false, abilities: { dex: 14 }, ...o });
@@ -105,7 +119,7 @@ describe("§130 : effets de don conditionnels", () => {
   });
 });
 
-import { rangedFeatsFor, coverLeft } from "../module/scripts/core/feats.mjs";
+import { rangedFeatsFor, coverLeft } from "../module/scripts/core/characters/feats.mjs";
 
 describe("§131 : dons de tir", () => {
   const ss = SHIPPED["sharpshooter"].rangedFeat, ce = SHIPPED["crossbow-expert"].rangedFeat, sp = SHIPPED["spell-sniper"].rangedFeat;
@@ -138,7 +152,7 @@ describe("§131 : dons de tir", () => {
   });
 });
 
-import { oneMoreKeepBest } from "../module/scripts/core/feats.mjs";
+import { oneMoreKeepBest } from "../module/scripts/core/characters/feats.mjs";
 
 describe("§132 : coups", () => {
   it("Piercer: one more die, the best kept; a pool or a \"kh\" left alone", () => {
@@ -166,7 +180,7 @@ describe("§133: feat reactions", () => {
   });
 });
 
-import { standUpCost } from "../module/scripts/core/turn.mjs";
+import { standUpCost } from "../module/scripts/core/turn/turn.mjs";
 
 describe("§134 : le reste", () => {
   it("Athlete: standing up for 1.50 m (at most half the Speed)", () => {
@@ -198,8 +212,8 @@ describe("§135: epic boons", () => {
   });
 });
 
-import { polearmFits } from "../module/scripts/core/feats.mjs";
-import { entersAt, reachStrikers } from "../module/scripts/core/reaction.mjs";
+import { polearmFits } from "../module/scripts/core/characters/feats.mjs";
+import { entersAt, reachStrikers } from "../module/scripts/core/engine/reaction.mjs";
 
 describe("§136: Polearm Master, Reactive Strike", () => {
   it("staff, spear, or Heavy weapon with Reach", () => {

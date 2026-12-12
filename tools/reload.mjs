@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * The GM client's F5, without a human hand: `api.mcp.reload` (runtime/testing.mjs) through the connector, then waiting for the
- * client to come back with the fresh code (`api.mcp.status`, load time changed). Run after any engine change, before a scenario:
+ * The F5 of the GM's client, without a human hand: `api.mcp.reload` (runtime/testing/testing.mjs) through the connector, then
+ * waiting for the client to come back with the fresh code (`api.mcp.status`, load time changed). To be run after any change of the
+ * engine, before a scenario:
  *
  *   node tools/reload.mjs && node tools/scenario.mjs entrave
  *
- * Prerequisite: the GM client has already loaded a version that has `reload` (0.112.0 and later) — otherwise, an F5 by hand.
+ * Prerequisite: the GM's client has already loaded a version that has `reload` (0.112.0 and later) — otherwise, an F5 by hand.
  * `call-module-api` exists only in a world where the connector's "Test tools" setting is enabled.
  */
 

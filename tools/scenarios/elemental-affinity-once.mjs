@@ -1,7 +1,7 @@
 /**
  * #291 (§569) — Elemental Affinity adds the Charisma modifier to ONE damage roll of the spell (SRD 5.2), not to every ray of Scorching
  * Ray. Spell arena (Lanceur, Cible). The caster gets fire Resistance and Charisma 18 (+4), the target AC 1, and casts Scorching Ray
- * (dnd5e's SRD spell, 3 rays: the engine chains rays 2 and 3, runtime/projectiles.mjs):
+ * (dnd5e's SRD spell, 3 rays: the engine chains rays 2 and 3, runtime/spells/projectiles.mjs):
  *  1. engine's bonus: with the Elemental Affinity feature alone (no per-type feature), exactly one ray's damage carries the
  *     engine's "Elemental Affinity" part;
  *  2. dnd5e rule bonus: with "Elemental Affinity: Fire" (dnd5e 6.1 SRD or Player's Handbook 3.0.0, an effect whose `dnd5e.bonus`

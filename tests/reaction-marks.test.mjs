@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { markReactionDamage, takeReactionDamage, markReactionAdvantage, takeReactionAdvantage } from "../module/scripts/adapter/marks.mjs";
+import { markReactionDamage, takeReactionDamage, markReactionAdvantage, takeReactionAdvantage } from "../module/scripts/adapter/engine/marks.mjs";
 
 // §438 continued: the timer of an old mark must not erase the mark that replaced it (a missed Riposte, then a Riposte
 // that hits less than a minute later: the superiority die disappeared from the damage).
@@ -35,7 +35,7 @@ describe("reaction marks: timers", () => {
   });
 });
 
-import { noteReactionAttack } from "../module/scripts/adapter/marks.mjs";
+import { noteReactionAttack } from "../module/scripts/adapter/engine/marks.mjs";
 
 describe("reaction marks: missed Riposte", () => {
   it("missed then saved by a reroll (Lucky): the die stays for that attack's damage", () => {

@@ -1,11 +1,10 @@
 /**
- * §322, batch K1 of the creature pass: the end of the conditions of a monster ability, read in its original English text
- * (`core/monster-text.mjs`). Spell arena: the Caster (NPC) receives abilities borrowed from the Monster Manual sheets, against
- * the "Enemy in contact".
- *  - Pacifying Spores (Adult Myconid): Stunned, saving throw replayed at the end of each of its turns; on a success, the
- *    condition drops;
+ * §322, batch K1 of the creature re-pass: the end of the conditions of a monster's ability, read in its original English text
+ * (`core/monsters/monster-text.mjs`). Arène des sorts: the Lanceur (NPC) gets abilities lent from the Monster Manual sheets,
+ * against the "Ennemi au contact".
+ *  - Pacifying Spores (Myconid Adult): Stunned, save replayed at the end of each of its turns; succeeded, the condition drops;
  *  - Sleep Gaze (Jackalwere): Unconscious, drops as soon as the target takes damage;
- *  - Petrifying Gaze (Basilisk): first failure Restrained, saving throw at the end of its next turn; second failure, Petrified.
+ *  - Petrifying Gaze (Basilisk): first failure Restrained, save at the end of its next turn; second failure, Petrified.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 

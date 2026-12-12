@@ -1,10 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 /** The facts of an attacker, in Wild Shape or not, with or without improved Elemental Fury. */
-const facts = ({ shaped=false, weapon=false, attack=true, improved=false }={}) => ({
+const facts = ({ shaped=false, weapon=false, attack=true, improved=false, ownTurn=true }={}) => ({
   "source.wildShaped": want => (shaped === want),
+  "source.onOwnTurn": want => (ownTurn === want),
   "activity.isWeapon": weapon,
   "activity.isAttack": attack,
   "source.hasFeature": id => improved && (id === "improved-elemental-fury")
@@ -26,6 +27,14 @@ describe("§30 Druide : conditions du contenu", () => {
     expect(holds(basic.if, facts({ weapon: true, improved: true }))).toBe(false);
     expect(holds(improved.if, facts({ weapon: true, improved: true }))).toBe(true);
     expect([basic.do[0].formula, improved.do[0].formula]).toEqual(["1d8", "2d8"]);
+  });
+  it("Primal Strike (Core#358): offered (ask) on the druid's own turn only, its type chosen — fire first", () => {
+    for ( const d of CONTENT["elemental-fury"].triggers ) {
+      expect(d.ask).toBe(true);
+      expect(d.do[0].damageType).toEqual(["fire", "cold", "lightning", "thunder"]);
+    }
+    const [basic] = CONTENT["elemental-fury"].triggers;
+    expect(holds(basic.if, facts({ weapon: true, ownTurn: false }))).toBe(false);
   });
   it("\"Moonlight Step\": teleportation, trail, Advantage consumed, end of turn", () => {
     const e = CONTENT["moonlight-step"];

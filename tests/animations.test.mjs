@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { relevantAnimations } from "../module/scripts/core/animations.mjs";
+import { relevantAnimations } from "../module/scripts/core/engine/animations.mjs";
 
 describe("§112: the animations to wait for before applying", () => {
   const now = 10000;

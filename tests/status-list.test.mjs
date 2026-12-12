@@ -1,9 +1,10 @@
 /**
- * Facts `target.hasStatus` and `source.hasStatus`: one condition, or any of a list — the form given by the header of
- * core/triggers.mjs. Generic example: a bite that only applies against a Grappled, Incapacitated or Restrained creature.
+ * Facts `target.hasStatus` and `source.hasStatus`: one condition, or one of a list — the form given by the header of
+ * core/engine/triggers.mjs.
+ * Generic example: a bite that only works against a Grappled, Incapacitated or Restrained creature.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("hasStatus: one condition or any of a list", () => {
   let factsFor;
@@ -14,8 +15,8 @@ describe("hasStatus: one condition or any of a list", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // same load order as armor-facts.test.mjs
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // same load order as armor-facts.test.mjs
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
 
   const bound = { statuses: new Set(["restrained"]) };

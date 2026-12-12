@@ -66,11 +66,11 @@ export const RANGER = Object.freeze({
   // The data carries one Resistance effect per damage type: the Reaction applies only that of the hit (step `resist`).
   "superior-hunters-defense": { triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "resist" }] }] },
 
-  // Dread Ambusher (Gloom Stalker 3), Dreadful Strike: "you can" add 2d6 psychic damage to a weapon hit, at
-  // most once per turn (2d8 with Stalker's Flurry: the subclass's scale), as many times as your Wisdom modifier per Long Rest —
-  // §223 (#12): offered before the damage roll, one use of the activity spent.
-  // §438: Player's Handbook 3.0.0 — two activities, "(2d6)" up to level 10, "(2d8)" after, which consume the item's uses
-  // (and no longer their own): the one visible at that level counts (adapter/uses.mjs).
+  // Dread Ambusher (Gloom Stalker 3), Dreadful Strike: "you can" add 2d6 Psychic to a weapon hit, at
+  // most once per turn (2d8 with Stalker's Flurry: the subclass scale), as many times as the Wisdom modifier
+  // per Long Rest — §223 (#12): offered before the damage roll, one use of the activity spent.
+  // §438: Handbook 3.0.0 — two activities, "(2d6)" up to level 10, "(2d8)" after, which consume the item's uses
+  // (and no longer their own): the one visible at this level counts (adapter/turn/uses.mjs).
   "dread-ambusher": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: { uses: ["DMVf7FTyTC2HCAf9", "NGiX54LWGJGvMMwL"] }, if: { "activity.isWeapon": true },
     do: [{ type: "damage", formula: "2d(6 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "psychic" }] }] },
   // Dreadful Strikes (Fey Wanderer 3): a weapon hit adds 1d4 psychic damage, limited to once per turn and per target,

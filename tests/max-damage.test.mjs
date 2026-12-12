@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, WEAPON_KINDS } from "../module/scripts/core/content.mjs";
-import { maximizeDice } from "../module/scripts/core/max-dice.mjs";
+import { validateEntry, WEAPON_KINDS } from "../module/scripts/core/content/content.mjs";
+import { maximizeDice } from "../module/scripts/core/health/max-dice.mjs";
 
 const v = entry => validateEntry(entry, { facts: {} });
 

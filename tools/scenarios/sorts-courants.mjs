@@ -42,7 +42,7 @@ export default {
       await clearZombi();
       await ctx.setHp(zombi, zhp);
     });
-    // Le maximum en vigueur : le drain passe par `hp.tempmax` (adapter/drain.mjs).
+    // Le maximum en vigueur : le drain passe par `hp.tempmax` (adapter/monsters/drain.mjs).
     const maxHp = async t => { const hp = (await ctx.engine("stats", { tokenId: t.id }))?.hp; return hp ? (hp.max + (hp.tempmax ?? 0)) : null; };
 
     const part = async (label, fn) => {

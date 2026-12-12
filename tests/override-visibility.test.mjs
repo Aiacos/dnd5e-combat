@@ -3,8 +3,8 @@
  * banner. Default: the whole table, as before. The GM always sees everything; whoever forced sees their own mark.
  */
 import { describe, it, expect } from "vitest";
-import { OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../module/scripts/core/forced.mjs";
-import { SETTINGS_TABS } from "../module/scripts/core/settings-layout.mjs";
+import { OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../module/scripts/core/engine/forced.mjs";
+import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #178: overrides visible to", () => {
   it("trois choix, `all` d'abord", () => {

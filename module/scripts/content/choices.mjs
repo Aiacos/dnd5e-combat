@@ -1,10 +1,10 @@
 /**
- * Exclusive effects shipped with the module (SPEC §7, `choice` step): the activity carries several
- * effects of which the rule applies only ONE, at the author's choice. The engine asks the author for it
- * (adapter/choices.mjs) before applying, instead of placing everything as a utility plan does.
+ * Exclusive effects shipped with the module (SPEC §7, step `choice`): the activity carries several
+ * effects of which the rule has only ONE applied, at the author's choice. The engine asks them
+ * (adapter/engine/choices.mjs) before applying, instead of placing everything as a utility plan does.
  * An item can declare its own in `flags["dnd5e-combat"].choice`.
  *
- *   { effects: "one", prompt?: <text> }   — `prompt`: question shown, otherwise the generic question.
+ *   { effects: "one", prompt?: <text> }    — `prompt`: question displayed, failing that the generic question.
  *
  * Identifiers verified in packs/_source/spells24 of dnd5e 6.0.3 (`system.identifier`).
  */

@@ -11,9 +11,9 @@
 
 /** Giant Ancestry (Goliath): the boons offered on a hit, one use each. */
 export const SPECIES = Object.freeze({
-  // Brave (Halfling): "Advantage on saving throws to avoid or end the Frightened condition".
+  // Brave (Halfling): "Advantage on saving throws you make to avoid or end the Frightened condition".
   // Halfling, Naturally Stealthy (SRD 5.2): "you can take the Hide action even when you are obscured only by a
-  // creature at least one size larger than you" (core/hide-screen.mjs).
+  // creature that is at least one size larger than you" (core/vision/hide-screen.mjs).
   "naturally-stealthy": { hidesBehindLarger: true },
   "brave": { saveAdvantage: ["frightened"] },
   // Dwarven Resilience: "Advantage on saving throws to avoid the Poisoned condition".
@@ -39,13 +39,15 @@ export const SPECIES = Object.freeze({
   // thunder damage to that creature".
   "storms-thunder": { triggers: [{ on: "isDamaged", if: { "target.within": { distance: 60, units: "ft" } },
     do: [{ type: "use", activity: "3eWfDnXfYJVJqT1z", target: "source" }] }] },
-  // Celestial Revelation (Aasimar 3): during the transformation, once per aasimar turn, a target of its attack or its
-  // spell takes extra damage equal to its proficiency bonus — radiant (necrotic for
-  // the Necrotic Shroud: left to the player).
+  // Celestial Revelation (Aasimar 3): while transformed, once on each of the aasimar's turns, extra damage equal to its Proficiency
+  // Bonus to one target of its attack or spell — a choice (Core#358, DAM-11: ticked in advance; on an attack the hit target). Only
+  // Heavenly Wings puts an effect on the aasimar today: Necrotic Shroud and Inner Radiance are not seen (no extra damage, a step of
+  // its own, Core#409), hence radiant only.
   // §299: Draconic Flight — "the effect ends if you have the Incapacitated condition".
   "draconic-flight": { endsWhen: { incapacitated: "bearer" } },
-  "celestial-revelation": { triggers: [{ on: "preDamageRoll", oncePerTurn: true,
-    if: { "source.hasEffect": "celestial-revelation", any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] },
+  "celestial-revelation": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true,
+    if: { "source.hasEffect": { item: "celestial-revelation", effect: "ImizUNJTv9cWt2bV" }, "source.onOwnTurn": true,
+      any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] },
     do: [{ type: "damage", formula: "@prof", damageType: "radiant" }] }],
     // §295: Necrotic Shroud — "Frightened until the end of your next turn" (the data: one minute).
     effectEnds: { "33dHubd4zYAkSAbE": "casterTurnEnd" } }

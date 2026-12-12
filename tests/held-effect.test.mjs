@@ -3,8 +3,8 @@
  * time; ending them imposes a Constitution save (10d12 force, half on a success).
  */
 import { describe, it, expect } from "vitest";
-import { supersededEffects, endsHeldEffect, riderAffordable } from "../module/scripts/core/held-effect.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { supersededEffects, endsHeldEffect, riderAffordable } from "../module/scripts/core/characters/held-effect.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("supersededEffects — one creature at a time", () => {

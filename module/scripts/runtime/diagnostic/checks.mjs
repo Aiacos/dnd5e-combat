@@ -6,38 +6,40 @@
  * a task without `apply` is only flagged. The texts are the macros' (keys DND5ECOMBAT.Macro.*).
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { loc, esc } from "../shared.mjs";
+import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
-import { basicActionData } from "../../adapter/basics.mjs";
-import { scrollSpellOf } from "../../adapter/scrolls.mjs";
-import { localizeEffectNames } from "../../core/localize.mjs";
-import { DDB_IMPORTER, importerErrors, importerOf } from "../../core/importer.mjs";
-import { referenceReader, retranslationOf, applyRetranslation } from "../../adapter/retranslate.mjs";
-import { contentOf } from "../../adapter/content.mjs";
-import { dataFixPlanOf, applyDataFixes } from "../../adapter/data-fixes.mjs";
-import { sourceKind } from "../../core/item-sources.mjs";
-import { withDataFixes } from "../../core/data-fixes.mjs";
-import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/antimagic.mjs";
-import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment }
-  from "../../core/phb-update.mjs";
-import { spellDuplicates } from "../../core/spell-duplicates.mjs";
-import { missingModifications, modifyOrigin } from "../../core/modify-item.mjs";
-import { summonGaps } from "../../core/summon-permissions.mjs";
-import { summonFacts } from "../../adapter/summon-permissions.mjs";
-import { brokenSourceLinks } from "../../core/source-links.mjs";
-import { invalidEffectIds, hasInvalidEffects } from "../../core/invalid-effects.mjs";
+import { basicActionData } from "../../adapter/turn/basics.mjs";
+import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
+import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
+import { DDB_IMPORTER, importerErrors, importerOf } from "../../core/diagnostic/importer.mjs";
+import { referenceReader, retranslationOf, applyRetranslation } from "../../adapter/support/retranslate.mjs";
+import { contentOf } from "../../adapter/content/content.mjs";
+import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";
+import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
+import { withDataFixes } from "../../core/content/data-fixes.mjs";
+import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/spells/antimagic.mjs";
+import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment,
+  withoutAdvancementEnchantments, keepAdvancementEnchantments } from "../../core/diagnostic/phb-update.mjs";
+import { spellDuplicates } from "../../core/diagnostic/spell-duplicates.mjs";
+import { missingModifications, modifyOrigin } from "../../core/diagnostic/modify-item.mjs";
+import { summonGaps } from "../../core/summons/summon-permissions.mjs";
+import { summonFacts } from "../../adapter/summons/summon-permissions.mjs";
+import { brokenSourceLinks } from "../../core/diagnostic/source-links.mjs";
+import { invalidEffectIds, hasInvalidEffects } from "../../core/diagnostic/invalid-effects.mjs";
+import { unknownStatusEffects } from "../../core/effects/statuses.mjs";
+import { isKnownStatus, actorEffectHolders } from "../../adapter/effects/statuses.mjs";
 
 /**
- * §202: the effects of a compendium reference, ready to copy — an effect with the item's original (English) name
- * takes the reference's translated name, for a translation that does not translate effect names (core/localize.mjs).
+ * §202: the effects of a compendium reference, ready to copy — an effect with the item's original (English) name takes the
+ * translated name of the reference, for a translation that does not translate effect names (core/diagnostic/localize.mjs).
  */
 const effectsOf = (reference, effects=reference.effects) =>
   localizeEffectNames(effects.map(e => (e.toObject ? e.toObject() : e)), reference.flags?.babele?.originalName ?? null, reference.name);
 
 const tr = prefix => (key, data) => loc(`Macro.${prefix}.${key}`, data);
 
-/** §456: an item deleted to be recreated right away (replacement) — `leavesEffects` must not apply (runtime/leaves.mjs). */
+/** §456: an item deleted to be recreated at once (replacement) — `leavesEffects` must not play (runtime/effects/leaves.mjs). */
 const replacing = () => ({ [MODULE_ID]: { replacing: true } });
 
 /**
@@ -111,7 +113,7 @@ const touchedByMidi = actor => hasBad(actor.flags) || actor.effects.some(e => ha
 async function officialFor(item) {
   const src = item._stats?.compendiumSource ?? "";
   const kind = sourceKind(src);
-  if ( (kind === "reference") || (kind === "premium") ) { const doc = await fromUuid(src).catch(() => null); if ( doc ) return doc; }
+  if ( (kind === "reference") || (kind === "premium") ) { const doc = await fromUuid(src).catch(logQuiet); if ( doc ) return doc; }
   // §276: never a namesake by identifier for an item from another official module — seen on 2026-10-28, the feat
   // "Survivor" from Ravenloft (identifier `survivor`) replaced by the Champion's "Survivor" feature.
   if ( kind === "premium" ) return null;
@@ -271,7 +273,7 @@ const phbEffects = {
     for ( const actor of game.actors ) for ( const item of actor.items ) {
       const source = item._stats?.compendiumSource ?? item.flags?.dnd5e?.sourceId;
       if ( !source || !SOURCES.test(source) ) continue;
-      const reference = await fromUuid(source).catch(() => null);
+      const reference = await fromUuid(source).catch(logQuiet);
       if ( !reference?.effects?.size ) continue;
       // §438: an item from an older version whose identifier or activities changed (Handbook 3.0.0) is replaced (`phb3-items`);
       // copying the new effects onto it would mix the two forms.
@@ -462,7 +464,8 @@ const IMPORTERS = new Map();
  * Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item does not
  * have, and replaces them with the official item as for DDB Importer (same id, sheet state and importer flags kept;
  * no lock). A second declaration of the same `id` by the same caller replaces the first.
- * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  see core/importer.mjs, `importerErrors`
+ * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  see core/diagnostic/importer.mjs,
+ *        `importerErrors`
  * @returns {string}  the id of its check
  */
 export function registerImporter(def) {
@@ -490,7 +493,7 @@ async function importedItemsAtRisk(importer) {
     if ( !entry ) continue;
     const cited = new Set(JSON.stringify(entry).match(/[A-Za-z0-9]{16}/g) ?? []);
     if ( !cited.size ) continue;
-    const official = await officialFor(item).catch(() => null);
+    const official = await officialFor(item).catch(logQuiet);
     const idsOf = doc => new Set([...Object.keys(doc?._source?.system?.activities ?? {}), ...(doc?.effects?.map(e => e.id) ?? [])]);
     const own = idsOf(item);
     const reference = official ? idsOf(official) : null;
@@ -686,14 +689,13 @@ const creatures = {
 /* -------------------------------------------- */
 
 /**
- * §203: take over the current translation of the compendiums (that of this client's language, through Babele) for the world's
- * items and actors that come from them and whose texts were left in the original language — imported before a translation was
- * installed, or by a client in another language, or by a player without the right to browse files
- * (Babele translates nothing for them). Babele keeps its original values on each translated document
- * (`flags.babele.originalPayload`): a field is only taken over if it still equals the original exactly — a hand-edited text
- * does not move (core/localize.mjs); identifiers and the activity and effect ids never change (the automation follows),
- * an identifier drawn from the name is frozen. The names of tokens already placed do not change (they are not in the backup);
- * those placed afterwards take the prototype token's name.
+ * §203: take up the current translation of the compendiums (that of this client's language, by Babele) for the items and actors
+ * of the world that come from them and whose texts stayed in the original language — imported before a translation was installed,
+ * or by a client in another language, or by a player without the right to browse files (Babele translates nothing for them).
+ * Babele keeps on each translated document its original values (`flags.babele.originalPayload`): a field is taken up only if it
+ * still equals the original exactly — a text edited by hand does not move (core/diagnostic/localize.mjs); the identifiers, the ids
+ * of activities and effects never change (the automation follows), an identifier derived from the name is frozen. The names of
+ * tokens already placed do not change (they are not in the backup); those placed afterwards take the name of the prototype token.
  */
 const retranslate = {
   id: "retranslate", icon: "fa-solid fa-language",
@@ -721,9 +723,9 @@ const retranslate = {
 /* -------------------------------------------- */
 
 /**
- * O1 (§335): the premium items whose data contradicts the rule and that the engine knows how to correct (`dataFixes`,
- * core/data-fixes.mjs) — what the active GM does at creation (runtime/data-fixes.mjs) for what already existed.
- * Only the plan's fields change; a value edited by hand (different from the declared origin) does not move.
+ * O1 (§335): the premium items whose data contradicts the rule and that the engine knows how to fix (`dataFixes`,
+ * core/content/data-fixes.mjs) — what the active GM does at creation (runtime/content/data-fixes.mjs) for what already existed.
+ * Only the fields of the plan change; a value edited by hand (different from the declared original) does not move.
  */
 const dataFixes = {
   id: "data-fixes", icon: "fa-solid fa-screwdriver-wrench",
@@ -751,10 +753,10 @@ const dataFixes = {
 /* -------------------------------------------- */
 
 /**
- * §436: the `system.magical` mark that dnd5e 6.1's migration puts on the effects of a spell, scroll or `mgc` item, and
- * that the engine puts at creation (runtime/antimagic.mjs) — without it, the `antimagic` status does not suspend the effect.
- * Here, what was already on the sheets: the effects of magic items, and the effects placed on actors from them.
- * Nothing else changes.
+ * §436: the `system.magical` mark that the dnd5e 6.1 migration places on the effects of a spell, a scroll or an `mgc` item, and
+ * that the engine places at creation (runtime/spells/antimagic.mjs) — without it, the `antimagic` status does not suspend the
+ * effect. Here, what was already on the sheets: the effects of magic items, and the effects placed on actors from them. Nothing
+ * else changes.
  */
 const magicalEffects = {
   id: "magical-effects", icon: "fa-solid fa-wand-sparkles",
@@ -806,7 +808,7 @@ const phb3Subclasses = {
     const tasks = [];
     for ( const item of allItems() ) {
       if ( (item.type !== "subclass") || !PHB_ITEM.test(sourceOf(item)) ) continue;
-      const reference = await fromUuid(sourceOf(item)).catch(() => null);
+      const reference = await fromUuid(sourceOf(item)).catch(logQuiet);
       const from = item._source.system?.identifier ?? item.system.identifier;
       const to = reference?.system?.identifier;
       if ( !to || (from === to) ) continue;
@@ -830,7 +832,7 @@ const phb3Subclasses = {
 
 /** The Handbook item replaced by its reference: the reference's data, sheet state kept (midiReplacement), plus its class. */
 function phb3Replacement(item, reference) {
-  const data = midiReplacement(item, reference);
+  const data = keepAdvancementEnchantments(midiReplacement(item, reference), item.toObject());   // issue #361: ModifyItem enchantments kept
   const old = item.toObject().system ?? {};
   if ( old.classIdentifier && !data.system.classIdentifier ) data.system.classIdentifier = old.classIdentifier;
   const grant = spellGrantOf(item);
@@ -875,12 +877,13 @@ async function phb3Outdated(actor) {
   const out = [];
   for ( const item of actor.items ) {
     if ( !["feat", "spell"].includes(item.type) || !PHB_ITEM.test(sourceOf(item)) ) continue;
-    const reference = await fromUuid(sourceOf(item)).catch(() => null);
+    const reference = await fromUuid(sourceOf(item)).catch(logQuiet);
     if ( !reference ) { out.push({ item, reference: null, reasons: [] }); continue; }
-    const ref = phbShape(fixedReference(reference));
-    // §547: a granted spell's free-cast activity (added at the grant and at our replacement) is not a difference from the Handbook.
-    let own = spellGrantOf(item) ? withoutGrantedForwards(phbShape(item.toObject()), ref) : phbShape(item.toObject());
-    // Issue #297: a cast activity's "Spell Changes" enchantment is not a difference from the Handbook either.
+    const refData = fixedReference(reference), ref = phbShape(refData);
+    // Not differences from the Handbook: another item's ModifyItem enchantment and its riders (issue #361), a granted spell's free-cast
+    // activity (§547, added at the grant and at our replacement), a cast activity's "Spell Changes" enchantment (issue #297).
+    let own = phbShape(withoutAdvancementEnchantments(item.toObject(), refData));
+    if ( spellGrantOf(item) ) own = withoutGrantedForwards(own, ref);
     if ( isCachedSpell(item) ) own = withoutCastEnchantment(own);
     const reasons = phbDifferences(own, ref);
     if ( lostSpellGrant(item) ) reasons.push("grant");
@@ -925,10 +928,10 @@ const phb3Items = {
 /* -------------------------------------------- */
 
 /**
- * A sheet's duplicate spells (core/spell-duplicates.mjs): a spell-preparation module that recognizes a spell by the uuid of
- * its origin compendium adds a second copy of a spell from another compendium (SRD against Handbook).
- * The spell kept: the one from the Player's Handbook (the Handbook's class spell lists cite its spells),
- * otherwise from the SRD 5.2. One task per sheet.
+ * The duplicate spells of a sheet (core/diagnostic/spell-duplicates.mjs): a spell preparation module that recognises a spell by the
+ * uuid of its original compendium adds a second copy of a spell that came from another compendium (SRD versus Handbook). The spell
+ * kept: that of the Player's Handbook (the Handbook's class spell lists cite its spells), otherwise of the SRD 5.2. One task per
+ * sheet.
  */
 const PREFERRED_SPELL_PACKS = Object.freeze(["Compendium.dnd-players-handbook.spells.", "Compendium.dnd5e.spells24."]);
 
@@ -1002,12 +1005,12 @@ const spellDuplicatesCheck = {
 /* -------------------------------------------- */
 
 /**
- * §453: dnd5e 6.1's "ModifyItem" progression puts a feature's enchantment on another item of the sheet, only when
- * it applies and only on items already there (dnd5e.mjs `ModifyItemAdvancement#apply`). A spell learned afterwards, or a feature
- * replaced by its Handbook 3.0.0 version (`phb3-items`), stays without enchantment (core/modify-item.mjs). The repair puts it like
- * dnd5e: copy of the feature's effect, `transfer`, `advancementOrigin` / `sourceId` marks, origin = the feature (dnd5e then
- * creates its riders at the effect's creation, `_onCreateOperation` → `collectRiders`),
- * and records it in the progression's `value.modified`, riders included, so that a level drop removes it.
+ * §453: the "ModifyItem" advancement of dnd5e 6.1 places an enchantment of the feature on another item of the sheet, only when
+ * it applies and only on the items already there (dnd5e.mjs `ModifyItemAdvancement#apply`). A spell learned afterwards, or a
+ * feature replaced by its Handbook 3.0.0 version (`phb3-items`), stays without an enchantment (core/diagnostic/modify-item.mjs).
+ * The repair places it as dnd5e does: copy of the feature's effect, `transfer`, marks `advancementOrigin` / `sourceId`, origin =
+ * the feature (dnd5e then creates its riders at the creation of the effect, `_onCreateOperation` → `collectRiders`), and records it
+ * in `value.modified` of the advancement, riders included, so that a level-down removes it.
  */
 async function modifyItemFeatures(actor) {
   const features = [];
@@ -1017,7 +1020,7 @@ async function modifyItemFeatures(actor) {
       if ( adv?.type !== "ModifyItem" ) continue;
       const changes = [];
       for ( const c of adv.configuration?.changes ?? [] ) {
-        const effect = c.uuid ? await fromUuid(c.uuid).catch(() => null) : item.effects.get(c._id);
+        const effect = c.uuid ? await fromUuid(c.uuid).catch(logQuiet) : item.effects.get(c._id);
         changes.push({ _id: c._id, uuid: c.uuid ?? null, identifiers: c.identifiers ?? [], effectName: effect?.name ?? "", exists: !!effect });
       }
       advancements.push({ id: adv._id ?? id, changes, modified: adv.value?.modified ?? [] });
@@ -1098,7 +1101,7 @@ const modifyItemCheck = {
 /* -------------------------------------------- */
 
 /**
- * Read-only: what stops the players from summoning (core/summon-permissions.mjs). Settings and role permissions are not documents:
+ * Read-only: what stops the players from summoning (core/summons/summon-permissions.mjs). Settings and role permissions are not documents:
  * nothing to back up, so the tasks are only reported — the fix is the GM's (load window, ui/summon-permissions.mjs, or Foundry's
  * own configuration).
  */
@@ -1118,7 +1121,7 @@ const summonPermissions = {
 /* -------------------------------------------- */
 
 /**
- * `_stats.compendiumSource` / `duplicateSource` values Foundry refuses (core/source-links.mjs). Read from the SOURCE (`_source`): an
+ * `_stats.compendiumSource` / `duplicateSource` values Foundry refuses (core/diagnostic/source-links.mjs). Read from the SOURCE (`_source`): an
  * item Foundry could not load because of such a value is not in `actor.items` (common/abstract/embedded-collection.mjs:204,
  * `invalidDocumentIds`), yet it is in the database and in every copy. The repair sets the link to null; Foundry accepts the update
  * of an invalid embedded document (client/data/client-backend.mjs:228, `get(id, { invalid: true })`).
@@ -1167,9 +1170,39 @@ const sourceLinks = {
   }
 };
 
+/* -------------------------------------------- */
+/*  Unknown statuses (§625)                     */
+/* -------------------------------------------- */
+
+/**
+ * Effects on creatures that carry a status nobody declares any more (a module switched off, a pack removed, a deleted custom
+ * condition — core/effects/statuses.mjs). Such an effect is an ordinary ActiveEffect: it stays, but the token HUD no longer removes it and
+ * what the status did has stopped. Nothing is preselected: the status may come back with its module. The repair deletes the effect.
+ */
+const unknownStatuses = {
+  id: "unknown-statuses", icon: "fa-solid fa-circle-question",
+  async scan() {
+    const tasks = [];
+    for ( const { actor, token, effects } of actorEffectHolders() ) {
+      const root = rootOf(actor);
+      if ( !root ) continue;
+      for ( const found of unknownStatusEffects(effects, isKnownStatus) ) {
+        const where = token ? `${token.name} (${token.parent?.name ?? ""})` : actor.name;
+        tasks.push({ root, where: `<b>${esc(where)}</b>`, text: esc(`${found.name} — ${found.statuses.join(", ")}`), preselect: false,
+          apply: async () => {
+            const now = fresh(actor);
+            if ( now.effects.has(found.id) ) await now.deleteEmbeddedDocuments("ActiveEffect", [found.id]);
+            return esc(found.name);
+          } });
+      }
+    }
+    return tasks;
+  }
+};
+
 /** The checks, in the order the macros offered them. */
 export const CHECKS = Object.freeze([cleanMidi, phbEffects, lostEffects, scrolls, ddb, pileBasics, creatures,
-  retranslate, dataFixes, magicalEffects, phb3Subclasses, phb3Items, spellDuplicatesCheck, modifyItemCheck, sourceLinks, summonPermissions]);
+  retranslate, dataFixes, magicalEffects, phb3Subclasses, phb3Items, spellDuplicatesCheck, modifyItemCheck, sourceLinks, summonPermissions, unknownStatuses]);
 
 /** The current checks: the engine's, and, after "ddb", that of each importer declared by another module. */
 export function allChecks() {

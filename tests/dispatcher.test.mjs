@@ -4,8 +4,8 @@
  * executing), the queue per bearer, and the whole path of an action.
  */
 import { describe, it, expect } from "vitest";
-import { createDispatcher } from "../module/scripts/runtime/dispatcher.mjs";
-import { STEPS } from "../module/scripts/core/action.mjs";
+import { createDispatcher } from "../module/scripts/runtime/engine/dispatcher.mjs";
+import { STEPS } from "../module/scripts/core/engine/action.mjs";
 
 function world({ reaction=null, coalesce=false, flushMs=250, think=5, writeMs=0 }={}) {
   const flags = new Map();

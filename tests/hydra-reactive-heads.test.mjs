@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { freshBudget, reactionAvailable } from "../module/scripts/core/turn.mjs";
+import { freshBudget, reactionAvailable } from "../module/scripts/core/turn/turn.mjs";
 
 describe("Reactive Heads (Hydra, SRD 5.2): one Reaction per head", () => {
   it("five Reactions per round", () => {

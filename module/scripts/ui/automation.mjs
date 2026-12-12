@@ -1,23 +1,23 @@
 /**
- * Automation badge and flags, on the dnd5e 6 actor sheet (SPEC §9.2). GM only.
+ * Automation badge and reports, on the dnd5e 6 actor sheet (SPEC §9.2). GM only.
  *
  * Each item row (`[data-item-id] > .item-row .item-name`, templates/inventory/inventory.hbs:88-106 of dnd5e 6.0.3,
- * rendering shared by the inventory, spells and features) receives:
- *   - a badge: DAS (pink) / auto / passive / manual (adapter/automation.mjs), the tooltip says why; none
- *     on gear with nothing to play (loot, focus);
- *   - a flag: checked when the item caused a problem in play, with an optional note.
- * The flags are re-read at the end of the game in the "Session Report" panel (module settings, or
- * `api.reports.open()`), which copies them, sends them to the GM's chat or clears them.
+ * a rendering shared by the inventory, the spells and the features) receives:
+ *   - a badge: DAS (pink) / auto / passive / manual (adapter/content/automation.mjs), the tooltip says why; none
+ *     on equipment with nothing to play (loot, focus);
+ *   - a flag: checked when the item caused a problem during the session, with an optional note.
+ * The reports are reread at the end of the session in the "Session report" panel (module settings, or
+ * `api.reports.open()`), which copies them, sends them to the GM's chat or erases them.
  *
  * The hook is `renderBaseActorSheet`: ApplicationV2 calls `render<Classe>` for each class of the chain
- * (client/applications/api/application.mjs:417-442, 591), so PCs and NPCs through dnd5e's common class.
+ * (client/applications/api/application.mjs:417-442, 591), hence PCs and NPCs through dnd5e's common class.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { reportsByActor, reportsText } from "../core/automation.mjs";
-import { automationOfItem, reports, reportOf, setReport, clearReport, REPORTS_SETTING } from "../adapter/automation.mjs";
+import { reportsByActor, reportsText } from "../core/content/automation.mjs";
+import { automationOfItem, reports, reportOf, setReport, clearReport, REPORTS_SETTING } from "../adapter/content/automation.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet, quietOr } from "../runtime/shared.mjs";
 
 const SETTING = "automationBadges";
 const CSS = "dnd5e-combat-auto";
@@ -81,7 +81,7 @@ async function editReport(item) {
       <textarea name="note" rows="3" placeholder="${esc(loc("Signalement.Exemple"))}">${esc(current?.note ?? "")}</textarea>`,
     buttons,
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   if ( !answer ) return;
   if ( answer.remove ) await clearReport(item.uuid);
   else await setReport(item, answer.note);
@@ -153,7 +153,7 @@ return class ReportsPanel extends foundry.applications.api.ApplicationV2 {
 
   static async #clear() {
     const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: loc("Bilan.Titre") },
-      content: `<p>${esc(loc("Bilan.EffacerQuestion"))}</p>`, rejectClose: false }).catch(() => false);
+      content: `<p>${esc(loc("Bilan.EffacerQuestion"))}</p>`, rejectClose: false }).catch(quietOr(false));
     if ( ok ) await clearReport(null);
   }
 

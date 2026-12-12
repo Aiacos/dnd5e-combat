@@ -1,16 +1,16 @@
 /**
- * Weapon masteries (SPEC §21), world `dnd-6`. The Fighter masters the greatsword (Graze), the flail (Sap) and the javelin
- * (Slow); the sword changes mastery for the length of a game (Cleave, Push, Topple, Vex). The Bandit receives
- * 300 HP. Checks:
- *  - Graze: on a miss, the Bandit loses the Fighter's Strength modifier;
- *  - Sap: on a hit, the Bandit bears the mark; his next attack has Disadvantage, and the mark drops;
- *  - Vex: hit and wounded, the Fighter's next attack against him has Advantage, and the mark drops;
- *  - Slow: the Bandit's Speed drops by 10 ft, only once;
- *  - Topple: the Bandit's Constitution saving throw (DC 8 + Str + proficiency), Prone ⇔ failed;
- *  - Push: the question opens; "Push away" moves him 10 ft away;
+ * Weapon mastery properties (SPEC §21), world `dnd-6`. The Guerrier has mastery of the greatsword (Graze), the flail (Sap) and the
+ * javelin (Slow); the sword changes mastery property for the length of a part (Cleave, Push, Topple, Vex). The Bandit gets 300 HP.
+ * Checks:
+ *  - Graze: on a miss, the Bandit loses the Guerrier's Strength modifier;
+ *  - Sap: hit, the Bandit bears the mark; its next attack has Disadvantage, and the mark drops;
+ *  - Vex: hit and hurt, the Guerrier's next attack against it has Advantage, and the mark drops;
+ *  - Slow: the question opens (§655); the Bandit's Speed drops by 10 ft, once only;
+ *  - Topple: the question opens (§655); the Bandit's Constitution saving throw (DC 8 + Str + proficiency), Prone ⇔ failed;
+ *  - Push: the question opens; "Push away" moves it 10 ft away;
  *  - Cleave: the second attack (flag `cleave`, no cost) rolls its damage without the Strength modifier;
- *  - in combat: Sap drops at the start of the Fighter's next turn, Vex at the end of his next turn.
- * Resets the sword, positions, HP, conditions.
+ *  - in combat: Sap drops at the start of the Guerrier's next turn, Vex at the end of his next turn.
+ * Restores the sword, positions, HP, conditions.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -71,6 +71,8 @@ export default {
       await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label }).catch(() => {});
     };
 
+    const masteryDialog = d => /Topple|Renversement|Slow|Ralentissement/i.test(`${d.content ?? d.text ?? ""}`);
+
     /** An attack; returns the resolution, the messages, the mode and the verdict. */
     const attack = async (attacker, itemId, target, usage={}) => {
       const since = await ctx.lastMessageId();
@@ -81,9 +83,16 @@ export default {
         while ( !done ) {
           const w = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 1500, details: true }).catch(() => null);
           for ( const d of (w?.windows ?? []).filter(savageDialog) ) { await confirmSavage(d); known.push(d.id); }
+          // §655 (#358): Topple and Slow ask the attacker; here the answer is always "use it" (bottes-choix plays "no").
+          for ( const d of (w?.windows ?? []).filter(masteryDialog) ) {
+            known.push(d.id);
+            const b = (d.buttons ?? []).find(x => /Force|Forcer|Reduce|Réduire/i.test(x.label ?? ""));
+            await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label }).catch(() => {});
+          }
         }
       })();
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+      await pause(3000);   // the mastery question opens after the resolution
       done = true;
       await watch;
       await pause(1500);

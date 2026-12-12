@@ -33,13 +33,13 @@ export const WARLOCK = Object.freeze({
   // the invocation itself — it applies to whatever cantrip it enchants (Chill Touch, Poison Spray…).
   "repelling-blast": { triggers: [{ on: "hit", if: { "activity.enchantedBy": "repelling-blast", "target.sizeAtMost": "lg" },
     do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] },
-  // Lifedrinker (level 9): at most once per turn, a hit with the pact weapon adds 1d6, necrotic, psychic or radiant at choice
-  // — necrotic by default; healing by a Hit Die is left to the player.
-  "lifedrinker": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.enchantedBy": "pact-of-the-blade" },
-    do: [{ type: "damage", formula: "1d6", damageType: "necrotic" }] }] },
-  // Radiant Soul (Celestial 6): the Charisma modifier is added, once per turn, to the radiant or fire damage of a spell of
-  // the warlock.
-  "radiant-soul": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.isSpell": true, "activity.dealsType": ["radiant", "fire"] },
+  // Lifedrinker (level 9): once per turn (any turn), a pact weapon hit may add 1d6 necrotic, psychic or radiant — offered and typed by
+  // the warlock (Core#358; necrotic first, the type used with no answer). The Hit Point Die healing stays with the player (not automated).
+  "lifedrinker": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, if: { "activity.enchantedBy": "pact-of-the-blade" },
+    do: [{ type: "damage", formula: "1d6", damageType: ["necrotic", "psychic", "radiant"] }] }] },
+  // Radiant Soul (Celestial 6): once per turn, the Charisma modifier is added to a spell's radiant or fire damage against one of its
+  // targets — a choice (Core#358, DAM-11: ticked in advance, it spends no use; the target picked in the window, else the first).
+  "radiant-soul": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true, if: { "activity.isSpell": true, "activity.dealsType": ["radiant", "fire"] },
     do: [{ type: "damage", formula: "@abilities.cha.mod", damageType: "weapon" }] }] },
   // Beguiling Defenses (Archfey 10): hit by a visible attacker, the warlock can, as a Reaction, halve the damage
   // and subject the attacker to a Wisdom save — the activity targets the attacker.
@@ -80,19 +80,11 @@ export const WARLOCK = Object.freeze({
     saveDamage: { PPflqO75qwj2WJP9: "none" },
     breaksOnActivity: { zgz1KLkZUycIeVF9: ["attack", "damage", "spell"] }
   },
-  // §92: Misty Escape — two more options: Vanishing Step (Invisible until the start of your next turn, or
-  // until an attack, damage, a spell: `breaksOn`) and Terrifying Step (Wisdom save or 2d10 psychic, within 5 ft of the cell
-  // left OR arrived at, at choice). Misty Step by a Reaction to damage: the data's "cast" activity.
-  "misty-escape": {
-    // §301: "when you take damage, Misty Step as a Reaction" — the data's "cast" activity.
-    triggers: [{ on: "isDamaged", do: [{ type: "use", activity: "2ceGTpBbBclN3qF9" }] }],
-    afterTeleport: { spells: ["misty-step"], options: [{ activity: "KMyLMOnvFbMuoRYa" }, { activity: "kj8zIhPbjs4UIHtc", around: "left" }, { activity: "kj8zIhPbjs4UIHtc", around: "arrival" }] },
-    breaksOn: ["attack", "damage", "spell"],
-    saveDamage: { kj8zIhPbjs4UIHtc: "none" }
-  },
+  // §601: Misty Escape (Archfey 6) needs no entry since the Player's Handbook 3.0.0: its options are on steps-of-the-fey (above).
+  // The old entry also matched the 2014 SRD Vampire's "Misty Escape" by its identifier.
   // Psychic Spells (Great Old One 3): "when you cast a Warlock spell that deals damage, you can change its damage type
-  // to psychic" — offered with the spell's types before the roll (adapter/messages.mjs). The second half (Enchantment or Illusion
-  // without Verbal or Somatic components) is left to the sheet.
+  // to Psychic" — offered with the spell's types before the roll (adapter/engine/messages.mjs). The second half
+  // (Enchantment or Illusion without Verbal or Somatic components) stays with the sheet.
   "psychic-spells": { spellDamageTypes: { class: "warlock", types: ["psychic"] } },
   // Hurl Through Hell (Fiend 14) — "once per turn, when you hit a creature with an attack roll": the item's Charisma
   // save (8d10 psychic and Incapacitated on a failure) offered on the hit, its use spent.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // §371: `endurance` — true ("Relentless Endurance"), or what follows staying at 1 HP (effect, Temporary Hit Points, uses restored).
 describe("contenu endurance", () => {

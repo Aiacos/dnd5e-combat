@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comesFromChange, missingModifications, modifyOrigin } from "../module/scripts/core/modify-item.mjs";
+import { comesFromChange, missingModifications, modifyOrigin } from "../module/scripts/core/diagnostic/modify-item.mjs";
 
 const feature = (over={}) => ({ id: "feat0000000000aa", name: "Strikes", advancements: [{ id: "adv0000000000aaa",
   changes: [{ _id: "ench000000000aaa", uuid: null, identifiers: ["weapon:unarmed-strike"], effectName: "Strikes" }], modified: [] }], ...over });

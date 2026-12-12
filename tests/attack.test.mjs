@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveAttack, hitsRegardless, attackMark } from "../module/scripts/core/attack.mjs";
+import { resolveAttack, hitsRegardless, attackMark } from "../module/scripts/core/attack/attack.mjs";
 
 const gobelin = { token: "Scene.s.Token.g", name: "Gobelin", ac: 15 };
 const ogre = { token: "Scene.s.Token.o", name: "Ogre", ac: 11 };
@@ -40,7 +40,7 @@ describe("resolveAttack", () => {
   });
 });
 
-import { throwableAttackMode } from "../module/scripts/core/attack.mjs";
+import { throwableAttackMode } from "../module/scripts/core/attack/attack.mjs";
 
 describe("§39.2 mode of a thrown weapon", () => {
   const dagger = { byDefault: "oneHanded", canThrow: true, hasTargets: true };
@@ -65,9 +65,31 @@ describe("§39.2 mode of a thrown weapon", () => {
   });
 });
 
+describe("§604 (issue #317): an off-hand mode is never taken from dnd5e's memory", async () => {
+  const { forgetRememberedOffhand } = await import("../module/scripts/core/attack/attack.mjs");
+  const sword = ["oneHanded", "offhand"];
+  const dagger = ["oneHanded", "offhand", undefined, "thrown", "thrown-offhand"];
+  it("a remembered off-hand mode goes back to the main hand's first mode", () => {
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: "offhand", modes: sword })).toBe("oneHanded");
+    expect(forgetRememberedOffhand({ requested: "thrown-offhand", remembered: "thrown-offhand", modes: dagger })).toBe("oneHanded");
+  });
+  it("an off-hand mode that was asked for (not the memory) is kept", () => {
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: "oneHanded", modes: sword })).toBeNull();
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: null, modes: sword })).toBeNull();
+  });
+  it("other remembered modes are left to dnd5e", () => {
+    expect(forgetRememberedOffhand({ requested: "twoHanded", remembered: "twoHanded", modes: ["oneHanded", "twoHanded"] })).toBeNull();
+    expect(forgetRememberedOffhand({ requested: "thrown", remembered: "thrown", modes: dagger })).toBeNull();
+    expect(forgetRememberedOffhand({ requested: null, remembered: null, modes: sword })).toBeNull();
+  });
+  it("a weapon with only off-hand modes keeps its mode", () => {
+    expect(forgetRememberedOffhand({ requested: "offhand", remembered: "offhand", modes: ["offhand"] })).toBeNull();
+  });
+});
+
 describe("critical by exceeding the AC (§207)", async () => {
-  const { beatsAcBy } = await import("../module/scripts/core/attack.mjs");
-  const { hitChance } = await import("../module/scripts/core/hitchance.mjs");
+  const { beatsAcBy } = await import("../module/scripts/core/attack/attack.mjs");
+  const { hitChance } = await import("../module/scripts/core/attack/hitchance.mjs");
   it("a hit that exceeds the AC by the margin becomes a critical; disabled at 0", () => {
     expect(beatsAcBy({ hit: true, critical: false, ac: 12 }, { total: 22 }, 10)).toBe(true);
     expect(beatsAcBy({ hit: true, critical: false, ac: 12 }, { total: 21 }, 10)).toBe(false);
@@ -85,8 +107,8 @@ describe("critical by exceeding the AC (§207)", async () => {
   });
 });
 
-import { exclusiveWeaponHindrances } from "../module/scripts/core/attack.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { exclusiveWeaponHindrances } from "../module/scripts/core/attack/attack.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("O8e (§348): Disadvantage with other weapons", () => {
   const rules = [{ item: "axe", name: "Hache du berserker", active: true }, { item: "bow", name: "Arc du serment", active: false }];
@@ -110,7 +132,7 @@ describe("hitsRegardless : le jet que l'Inspiration ne peut plus rattraper", () 
   it("a 19 at the lowered threshold does not hit automatically: miss, Inspiration is still offered", () => {
     const champion = roll(24, { isCritical: true, natural: 19 });
     expect(hitsRegardless(champion)).toBe(false);
-    // What `inspiredAttack` (runtime/engine-messages.mjs) then reads: the target missed, so the offer.
+    // What `inspiredAttack` (runtime/engine/engine-messages.mjs) reads next: the target missed, hence the offer.
     expect(resolveAttack(champion, [{ ...gobelin, ac: 25 }]).filter(t => t.reason === "miss")).toHaveLength(1);
     // The Inspiration die added (+2): the same 19 becomes a Critical Hit.
     expect(resolveAttack({ ...champion, total: 26 }, [{ ...gobelin, ac: 25 }])[0]).toMatchObject({ hit: true, critical: true });

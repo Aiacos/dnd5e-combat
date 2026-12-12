@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { grantInMemoryModes, DEVILS_SIGHT_MODE, HEARING_MODE, SENSE_MODE } from "../module/scripts/core/light.mjs";
+import { grantInMemoryModes, DEVILS_SIGHT_MODE, HEARING_MODE, SENSE_MODE } from "../module/scripts/core/vision/light.mjs";
 
 /**
  * Issue #42, continued (Archibald, 0.281.0): from OUTSIDE the Darkness, the warlock with Devil's Sight saw only the
@@ -50,7 +50,7 @@ describe("issue #42: modes given in memory after a token preparation", () => {
 
 describe("issue #42: the targeting line of sight ignores the edges of the Darkness", () => {
   // Seeing the target is `canSee`'s business; these "line of sight" tests must count only walls and floors.
-  const files = ["module/scripts/runtime/actions.mjs", "module/scripts/adapter/movement.mjs"];
+  const files = ["module/scripts/runtime/engine/actions.mjs", "module/scripts/adapter/movement/movement.mjs"];
   for ( const file of files ) {
     it(`${file} : chaque hasLineOfSight passe throughDarkness`, () => {
       const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");

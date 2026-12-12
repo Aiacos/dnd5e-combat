@@ -1,21 +1,22 @@
 /**
- * Issue #32: "Success at a Cost", GM screen side (runtime/success-at-cost.mjs decides).
- *  - **badge**: during the pause of a roll that missed by 1 or 2, a golden badge above the caster's token, on the GM's side only —
- *    "Missed by 1 · Success at a cost?", the pause ring emptying. A click offers it; the cross lets the failure stand right away;
- *    with no gesture, it leaves at the end of the pause. If the token is not on the displayed scene: at the bottom right of the
+ * Issue #32: "Success at a Cost", GM screen side (runtime/rolls/success-at-cost.mjs decides).
+ *  - **badge**: during the pause of a roll failed by 1 or 2, a golden badge above the token of the one who rolled, for the GM alone
+ *    — "Failed by 1 · Success at a Cost?", the ring of the pause emptying. A click offers it; the cross lets the failure stand at
+ *    once; with no action, it leaves at the end of the pause. The token is not on the displayed scene: at the bottom right of the
  *    screen.
- *  - engine **context menu** (GM): "Success at a Cost…" on that token while the pause lasts (ui/pointer-menu.mjs).
- *  - **cards**: on a dnd5e roll carrying a DC and on the row of a GM-requested roll (§242), missed by 1 or 2, a GM button;
- *    an accepted roll carries the "Success (at a cost)" mark, seen by all.
- * Player side: nothing to offer (the GM offers); the question reaches them as a window (adapter/success-at-cost.mjs).
+ *  - **context menu** of the engine (GM): "Success at a Cost…" on this token as long as the pause lasts (ui/pointer-menu.mjs).
+ *  - **cards**: on a dnd5e roll carrying a DC and on the line of a roll requested by the GM (§242), failed by 1 or 2, a GM button;
+ *    an accepted roll carries the mark "Success (at a cost)", seen by all.
+ * Player side: nothing to offer (it is the GM who offers); the question reaches them in a window
+ * (adapter/rolls/success-at-cost.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc } from "../runtime/shared.mjs";
-import { saveInResolution } from "../runtime/engine-messages.mjs";
+import { saveInResolution } from "../runtime/engine/engine-messages.mjs";
 import { AT_COST_CANDIDATE_HOOK, atCostCandidateOn, atCostEnabled, atCostLabel, dismissAtCost, nativeCandidate, offerAtCost, offerOnMessage,
-  offerOnRow, rowCandidate } from "../runtime/success-at-cost.mjs";
+  offerOnRow, rowCandidate } from "../runtime/rolls/success-at-cost.mjs";
 
 /** The badges displayed, by occasion id. */
 const pills = new Map();

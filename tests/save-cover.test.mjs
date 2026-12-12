@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dexSaveTakesCover, coverSaveBonus } from "../module/scripts/core/save-cover.mjs";
+import { dexSaveTakesCover, coverSaveBonus } from "../module/scripts/core/attack/save-cover.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("Cover and Dexterity saving throws (issue #183)", () => {
   it("a Dexterity save that targets its target gets the bonus; another ability, no", () => {

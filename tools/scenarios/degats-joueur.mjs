@@ -1,15 +1,15 @@
 /**
- * Damage from an attack made by a PLAYER (§507). The damage roll starts from the action author's client (runtime/engine.mjs,
- * `onResolutionFlag`: `message.isAuthor`), then the active GM applies it: this is the path of all the tables, which no other
- * scenario plays (they roll everything from the GM). "Refusal Arena" (`node tools/arene-refus.mjs`), real player client
- * ("claude player", owner of the Refusal Mage, opened by the test bench: `players: true`). Checks:
- *  0. control: the Mage's weapon attack made by the GM wounds the Dummy;
- *  1. the same attack made on the player's side (target placed, activity used without a window): the damage card is the player's,
- *     and the GM applies it to the Dummy;
- *  2. True Strike cast on the player's side on their weapon: the weapon is enchanted, the weapon's attack wounds, the
- *     enchantment ends after it (Player's Handbook required, otherwise this part is not applicable).
- * A hit can miss (up to six tries) and a low die can give 0 (Mage's staff: 1d8 − 1): HP are read back from the
- * damage card. Restored: the Dummy's HP, borrowed spell, enchantment.
+ * Damage of an attack made by a PLAYER (§507). The damage roll leaves from the client of the action's author
+ * (runtime/engine/engine.mjs, `onResolutionFlag`: `message.isAuthor`), then the active GM applies it: this is the path of every
+ * table, which no other scenario plays (they roll everything from the GM). "Arène des refus" (`node tools/arene-refus.mjs`), real
+ * player client ("claude player", owner of the Mage des refus, opened by the test bench: `players: true`). Checks:
+ *  0. control: the Mage's weapon attack made by the GM hurts the Mannequin;
+ *  1. the same attack made on the player's client (target set, activity used without a window): the damage card is the player's,
+ *     and the GM applies it to the Mannequin;
+ *  2. True Strike cast on the player's client on his weapon: the weapon is enchanted, the weapon's attack hurts, the enchantment
+ *     drops after it (Player's Handbook required, otherwise this part is not applicable).
+ * A blow can miss (up to six tries) and a low die can give 0 (the Mage's staff: 1d8 − 1): the HP are read again from the
+ * damage card. Restored: the Mannequin's HP, lent spell, enchantment.
  */
 const MODULE_ID = "dnd5e-combat";
 const SPELLS = "dnd-players-handbook.spells";

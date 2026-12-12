@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sourceKeys } from "../module/scripts/core/source-keys.mjs";
+import { sourceKeys } from "../module/scripts/core/content/source-keys.mjs";
 import { SOURCES } from "../module/scripts/content/index.mjs";
 
 const FEATURES = "Compendium.tiers.features.Item.tiersMorsure0001";

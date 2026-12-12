@@ -78,10 +78,16 @@ export const PALADIN = Object.freeze({
   // §262: "if the attack reduces the target to 50 Hit Points or fewer, it must succeed on a Charisma saving throw".
   "banishing-smite": { smite: { damage: "CXmmXBTfen6D6LXY", save: "dnd5eactivity000", saveAtMostHp: 50 } },
 
-  // C12-b: Aura of Warding (Oath of the Ancients 7) — "you and your allies in your Aura of Protection have Resistance to
-  // necrotic, psychic and radiant damage": the data gives it only to the paladin (transferred effect); a copy to the aura's
-  // allies.
-  "aura-of-warding": { aura: { includeSelf: false, affects: "ally", radiusFormula: "@scale.paladin.aura", radius: 10, units: "ft", effect: "eJVeoCZ0lno8xK6O" } },
+  // C12-b: Aura of Warding (Oath of the Ancients 7) — "you and your allies have Resistance to Necrotic, Psychic, and Radiant damage
+  // while in your Aura of Protection". In the Player's Handbook 3.0.0 the effect is named by the "Grant Resistances" activity, so dnd5e
+  // never transfers it, not even to the paladin: the copy goes to the allies in the aura and to the paladin himself (`includeSelf`;
+  // Discord, Ceddy, 2026-12-05).
+  // §653: the resistances are declared as changes, not read from that effect: D&D Beyond Importer (7.6) builds the same identifier with
+  // no effect on the item (its "Place Aura" effect is `standalone`, kept in its own effects compendium), so the copy of the Handbook's
+  // effect found nothing and dnd5e's applyActiveEffect behavior was left to hold an aura it only places when the activity is used
+  // (Discord, Ceddy, 2026-12-08). Declared changes hold on any copy of the item, the Handbook's included, paladin and allies alike.
+  "aura-of-warding": { aura: { includeSelf: true, affects: "ally", radiusFormula: "@scale.paladin.aura", radius: 10, units: "ft",
+    changes: ["necrotic", "psychic", "radiant"].map(type => ({ key: "system.traits.dr.value", value: type, type: "add" })) } },
   // C12-b: Aura of Alacrity (Oath of Glory 7) — "your Speed increases by 3 m; an ally that enters your Aura of Protection or
   // starts its turn there gains 3 m of Speed until the end of its next turn": +3 m while in the aura (simplification),
   // yourself included (the data's key, `movement.speed`, is a derived value that dnd5e rewrites: no effect).

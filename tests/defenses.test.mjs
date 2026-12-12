@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { reduceDamageOfType, hitDiceAllowed, halveUnresisted, attractorOf } from "../module/scripts/core/defenses.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { reduceDamageOfType, hitDiceAllowed, halveUnresisted, attractorOf } from "../module/scripts/core/damage/defenses.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("Resistance: reducing the damage of a type", () => {
   it("removes from the protected type only", () => {
@@ -63,7 +63,7 @@ describe("O8d (§347): defenses against ranged attacks", () => {
   });
 });
 
-import { weaponFeed } from "../module/scripts/core/defenses.mjs";
+import { weaponFeed } from "../module/scripts/core/damage/defenses.mjs";
 
 describe("§355: weapons that feed their bearer", () => {
   const v = (id, o={}) => ({ id, type: "humanoid", hit: true, critical: false, fell: false, maxHp: 30, ...o });
@@ -82,7 +82,7 @@ describe("§355: weapons that feed their bearer", () => {
   });
 });
 
-import { wrathSaveDue, wrathEnds } from "../module/scripts/core/defenses.mjs";
+import { wrathSaveDue, wrathEnds } from "../module/scripts/core/damage/defenses.mjs";
 
 describe("§356: cursed weapons, the bearer's wrath", () => {
   it("the save: hurt by another, not already angry; vengeance only in combat", () => {

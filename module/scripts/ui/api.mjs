@@ -1,31 +1,35 @@
 /**
- * What the engine publishes for an external interface (SPEC §40.1): `game.modules.get("dnd5e-combat").api.ui`. Read-only,
- * on any client; no rule here — the same reads as the tracker (ui/budget.mjs), the legality check (runtime/turn.mjs `useIssues`)
- * and the movement cap (runtime/actions.mjs `movementCap`). The engine knows no interface: an interface that copied these
- * computations (the combatant's `turn` flag, the token's history) reads them here.
+ * What the engine publishes for an external interface (SPEC §40.1): `game.modules.get("dnd5e-combat").api.ui`. Read
+ * only, on any client; no rule here — the same readings as the tracker (ui/budget.mjs), the legality
+ * check (runtime/turn/turn.mjs `useIssues`) and the movement cap (runtime/engine/actions.mjs `movementCap`). The engine
+ * knows no interface: an interface that copied these computations (the combatant's `turn` flag, the token's history) reads
+ * them here.
  */
 
-import { reactionAvailable, movementAllowance } from "../core/turn.mjs";
-import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { multiattackLeft } from "../adapter/multiattack.mjs";
-import { movementCap } from "../runtime/actions.mjs";
-import { useIssues, gripOf } from "../runtime/turn.mjs";
-import { refusal } from "../runtime/forced.mjs";
+import { reactionAvailable, movementAllowance } from "../core/turn/turn.mjs";
+import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn/turn.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { multiattackLeft } from "../adapter/monsters/multiattack.mjs";
+import { movementCap } from "../runtime/engine/actions.mjs";
+import { useIssues, gripOf } from "../runtime/turn/turn.mjs";
+import { refusal } from "../runtime/engine/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
-import { menuEntriesFor, doorMenuFor, groundMenuFor, pendingTargeting } from "./pointer.mjs";
-import { poolsOf } from "../adapter/absorb.mjs";
-import { movableZoneOf } from "../runtime/zones.mjs";
-import { carriedLightsOf, carriedLightState } from "../adapter/lights.mjs";
-import { spellWeapons } from "../adapter/traces.mjs";
-import { toggleCarriedLight } from "../runtime/lights.mjs";
-import { ritualModeOf } from "../adapter/grimoire.mjs";
-import { potionOptions } from "../runtime/potion-choice.mjs";
-import { identifierOf } from "../adapter/content.mjs";
+import { openUsages } from "../runtime/engine/lifecycle.mjs";
+import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
+import { quickConditionsFor } from "./quick-conditions.mjs";
+import { openEffectApplier } from "./effect-applier.mjs";
+import { poolsOf } from "../adapter/damage/absorb.mjs";
+import { movableZoneOf } from "../runtime/areas/zones.mjs";
+import { carriedLightsOf, carriedLightState } from "../adapter/vision/lights.mjs";
+import { spellWeapons } from "../adapter/effects/traces.mjs";
+import { toggleCarriedLight } from "../runtime/vision/lights.mjs";
+import { ritualModeOf } from "../adapter/characters/grimoire.mjs";
+import { potionOptions } from "../runtime/items/potion-choice.mjs";
+import { identifierOf } from "../adapter/content/content.mjs";
 import { startTimer } from "./timers.mjs";
 import { awaitingState } from "./awaiting.mjs";
-import { climbingOf } from "../adapter/climb.mjs";
-import { coverPreviewOf } from "../adapter/cover-preview.mjs";
+import { climbingOf } from "../adapter/movement/climb.mjs";
+import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
 import { currentTheme, currentThemeClasses, applyTheme } from "./theme.mjs";
 
 /**
@@ -64,7 +68,7 @@ function movement(token) {
   if ( !m ) return null;
   const b = readBudget(combatant);
   const allowance = movementAllowance(b, m.speed);
-  // The cap is compared with the core's history, teleports included (runtime/actions.mjs `movementCap`).
+  // The cap is compared with the core's history, teleportations included (runtime/engine/actions.mjs `movementCap`).
   const history = historyCosts(doc);
   const cap = movementCap(doc);
   const left = b.stopped ? 0 : Math.max(0, Number.isFinite(cap) ? cap - history.spent - history.excluded : allowance - m.spent);
@@ -159,8 +163,8 @@ function multiattack(actor) {
 }
 
 /**
- * §108: the pools that absorb this actor's damage, active (Arcane Ward created since the last Long Rest):
- * remaining points and maximum (the item's uses, adapter/absorb.mjs). Empty with no active pool.
+ * §108: the reserves that absorb this actor's damage, active (Arcane Ward created since the last Long Rest):
+ * points left and maximum (the item's uses, adapter/damage/absorb.mjs). Empty without an active reserve.
  * @param {Actor5e} actor
  * @returns {Array<{name: string, img: string, identifier: string, value: number, max: number}>}
  */
@@ -236,6 +240,25 @@ export const uiApi = {
   potion: activity => { try { return potionOptions(activity); } catch { return null; } },
   /** §41.4: `tokenMenu(token)` — the entries of this token's context menu for the token in hand (ui/pointer.mjs). */
   tokenMenu: menuEntriesFor,
+  /**
+   * `showTokenMenu(token, { clientX, clientY }?)` — opens the engine's context menu of this token for the token in hand, as a
+   * right-click on it does (without a point: on the token); returns the menu's element, or null when there is none.
+   */
+  showTokenMenu,
+  /**
+   * `quickConditions(token)` — GM: the quick-conditions drawer of this token's menu, to offer it elsewhere: `{ cover, favourites,
+   * others, toggle(id), favourite(id, on?) }`; each row `{ id, name, img, active, favourite? }`. `cover`: the cover conditions
+   * (exclusive of each other); `favourites`: this GM's favourite conditions; `others`: every other status of
+   * `CONFIG.statusEffects`. `toggle(id)` sets or removes the condition on the token; `favourite(id, on?)` adds a status to this
+   * GM's favourites or removes it. Null for a player or a token without an actor.
+   */
+  quickConditions: quickConditionsFor,
+  /**
+   * `effectApplier(tokens?)` — GM: opens the effect applier (§628) on these tokens (tokens, token documents or uuids; none: the
+   * selected tokens): the window where the GM searches any status or any effect of the world and its compendiums and applies it,
+   * with a chosen duration. Returns the window (its `state` says what it holds), or null for a player.
+   */
+  effectApplier: openEffectApplier,
   /** `doorMenu(wall)`, `groundMenu({ x, y })` — the menu of a door, of a cell, for the token in hand (ui/pointer-menu.mjs). */
   doorMenu: doorMenuFor,
   groundMenu: groundMenuFor,
@@ -248,6 +271,12 @@ export const uiApi = {
   /** #33: `cover(attacker, target, activity, { posA?, attackMode? })` — the Cover preview for this client (see above). */
   cover,
   targeting: pendingTargeting,
+  /**
+   * §636: `usages()` — the uses open on this client, from the first `dnd5e.preUseActivity` of an activity to its card or its giving
+   * up: `[{ id, kind, activity, item, actor, token, since }]` (uuids; `kind` `spell` / `attack` / `other`). Their beginning and end
+   * are published by the hook `dnd5e-combat.usage` (runtime/engine/lifecycle.mjs).
+   */
+  usages: openUsages,
   /**
    * §121: `carriedLights(actor)` — the actor's carried light sources: `{ uuid, name, img, lit, left, full, fuel }` (`left`,
    * `full` in seconds or null; `fuel`: `{ identifier, name, quantity }` or null). `toggleLight(item, on?)` — turn on or off
@@ -276,4 +305,4 @@ export const uiApi = {
    * §121: turns a carried source on or off (item or uuid; `on` absent: the opposite), on the bearer's client →
    * `{ changed, lit?, left?, refilled?, reason? }`.
    */
-  toggleLight: (item, on=null) => toggleCarriedLight(typeof item === "string" ? fromUuidSync(item, { strict: false }) : item, on) };
+  toggleLight: (item, on=null, options={}) => toggleCarriedLight(typeof item === "string" ? fromUuidSync(item, { strict: false }) : item, on, options) };

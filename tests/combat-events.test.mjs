@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eventRounds, eventEnded } from "../module/scripts/core/combat-events.mjs";
+import { eventRounds, eventEnded } from "../module/scripts/core/turn/combat-events.mjs";
 
 describe("§250: events in the Initiative", () => {
   it("from the current round for n rounds; before combat, from round 1", () => {

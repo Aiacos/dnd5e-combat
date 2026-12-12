@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { rewritePactChanges } from "../module/scripts/core/pact.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { rewritePactChanges } from "../module/scripts/core/characters/pact.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const PHB = [
   { key: "name", type: "add", value: ", Pact Weapon" },

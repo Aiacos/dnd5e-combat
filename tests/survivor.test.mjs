@@ -3,9 +3,9 @@
  * at the start of each of its turns, the Bloodied Champion with at least 1 Hit Point regains Hit Points.
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { turnStartHealDue, deathSaveCriticalOf } from "../module/scripts/core/self-care.mjs";
+import { turnStartHealDue, deathSaveCriticalOf } from "../module/scripts/core/effects/self-care.mjs";
 
 describe("Heroic Rally — turnStartHealDue", () => {
   const rule = { activity: "5Fo0QwzexIPyLP3W", bloodied: true };

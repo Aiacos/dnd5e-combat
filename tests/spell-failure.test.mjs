@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { failureFor, spellFailed } from "../module/scripts/core/spell-failure.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { failureFor, spellFailed } from "../module/scripts/core/spells/spell-failure.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("spell failure under Slow", () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { outcomeSourcesOf } from "../module/scripts/adapter/usage.mjs";
+import { outcomeSourcesOf } from "../module/scripts/adapter/engine/usage.mjs";
 
 // §445: the items whose declarations (extra damage, outcome steps) apply to a use, each only once. dnd5e puts an enchantment on
 // the copy of a spell cast by a "cast" activity, whose origin is that activity (`system.origin.activity`): the ability that casts

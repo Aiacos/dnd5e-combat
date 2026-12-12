@@ -1,6 +1,6 @@
 /**
  * §530 (Gabe's request, 2026-11-24) — the world setting `areaVisibility`: who sees an area placed from an activity. Both dnd5e's placement
- * (template-placement, `flags.dnd5e.activity`) and the engine's own areas (adapter/self-area.mjs) carry that flag; the scenario creates
+ * (template-placement, `flags.dnd5e.activity`) and the engine's own areas (adapter/areas/self-area.mjs) carry that flag; the scenario creates
  * regions carrying it, as a placement would, plus one drawn "by hand" (no flag), under each choice of the setting:
  *  1. "all" (default): the area keeps ALWAYS.
  *  2. "gm": an ALWAYS area is created GAMEMASTER; an area asked on the Region layer stays there (never shown more).

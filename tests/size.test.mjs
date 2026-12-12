@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { shiftSize } from "../module/scripts/core/size.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { shiftSize } from "../module/scripts/core/movement/size.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const SIZES = ["tiny", "sm", "med", "lg", "huge", "grg"];
 

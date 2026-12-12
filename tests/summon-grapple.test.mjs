@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry, mergeEntries } from "../module/scripts/core/content.mjs";
-import { actionSound } from "../module/scripts/core/action-feedback.mjs";
+import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
+import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 const pull = extra => ({ triggers: [{ on: "hit", do: [{ type: "move", mode: "pull", distance: 30, units: "ft", ...extra }] }] });
 

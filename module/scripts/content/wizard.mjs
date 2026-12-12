@@ -8,8 +8,12 @@
  */
 
 export const WIZARD = Object.freeze({
-  // §139: Ritual Adept — "any spell in your spellbook that has the Ritual tag, even unprepared, but only as a ritual"
-  // (runtime/grimoire.mjs: out of combat, no slot).
+  // §652 (#346): the Bladesinger's Extra Attack (Heroes of Faerûn, level 6) — two attacks with the Attack action, and one of the
+  // Wizard's cantrips with a casting time of an action may be cast in place of one of them (recognised by its source,
+  // content/sources.mjs; adapter/turn/turn.mjs keeps its two attacks).
+  "bladesinger-extra-attack": { spellsInAttack: { maxLevel: 0, class: "wizard" } },
+  // §139: Ritual Adept — "any spell in your spellbook that has the Ritual tag, even unprepared, but only as a Ritual"
+  // (runtime/characters/grimoire.mjs: out of combat, without a slot).
   "ritual-adept": { ritualAdept: { class: "wizard" } },
   // §139: Arcane Recovery — on a Short Rest, expended slots whose levels add up to no more than half the Wizard level
   // (rounded up), none of level 6 or higher; once per Long Rest (the item's use).
@@ -25,8 +29,10 @@ export const WIZARD = Object.freeze({
   // time), which ignores Resistance and Immunity". Offered after the damage roll; the counter is the item's (its uses,
   // reset to zero on a Long Rest). A spell with no class noted is allowed.
   "overchannel": { overchannel: { class: "wizard", maxLevel: 5, die: 12 } },
-  // Empowered Evocation (Evoker 10): "add your Intelligence modifier to a damage roll" of an Evocation spell.
-  "empowered-evocation": { triggers: [{ on: "preDamageRoll", if: { "activity.isSpell": true, "activity.school": "evo" },
+  // Empowered Evocation (Evoker 10): the Intelligence modifier added to one damage roll of a Wizard spell of the Evocation school —
+  // the first damage roll of the cast (`oncePerCast`, Core#358), without a question (a written exception, prive/AUTOMATISER_UN_ITEM.md).
+  "empowered-evocation": { triggers: [{ on: "preDamageRoll", oncePerCast: true,
+    if: { "activity.isSpell": true, "activity.school": "evo", "activity.classSpell": "wizard" },
     do: [{ type: "damage", formula: "@abilities.int.mod", damageType: "weapon" }] }] },
   // Illusory Self (Illusionist 10): as a Reaction, an attack roll that hit the wizard is turned into a miss —
   // the "Interpose" activity (one use per Short Rest).

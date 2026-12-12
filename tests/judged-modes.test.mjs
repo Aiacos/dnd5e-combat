@@ -4,7 +4,7 @@
  * lost its Disadvantage.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
-import { JUDGED_MODES, judgedModes, CORE_JUDGED, DEVILS_SIGHT, sensesThrough } from "../module/scripts/core/light.mjs";
+import { JUDGED_MODES, judgedModes, CORE_JUDGED, DEVILS_SIGHT, sensesThrough } from "../module/scripts/core/vision/light.mjs";
 
 describe("judgedModes — the modes of a token that the engine judges", () => {
   const own = { basicSight: { range: 60 }, lightPerception: { range: null }, blindsight: { range: 30 }, seeAll: { range: 10 },
@@ -60,7 +60,7 @@ describe("canSee — a detection mode from another module does not grant sight",
       queries: {}, Canvas: { visionSourceClass: class { constructor() { this.blinded = {}; } initialize() {} destroy() {} },
         detectionModes: Object.fromEntries(REGISTERED.map(id => [id, mode(id)])) } };
     globalThis.canvas = { ready: true, scene, level: null, effects: { lightSources: [], darknessSources: [] } };
-    ({ canSee } = await import("../module/scripts/adapter/vision.mjs"));
+    ({ canSee } = await import("../module/scripts/adapter/vision/vision.mjs"));
   }, 60000);
   beforeEach(() => { asked.length = 0; for ( const id of Object.keys(answers) ) delete answers[id]; });
 

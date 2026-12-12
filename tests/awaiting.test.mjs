@@ -1,8 +1,8 @@
 /** §381 (issue #35): who the table is waiting for — what is computed without Foundry. */
 import { describe, it, expect } from "vitest";
-import { gmLabel } from "../module/scripts/core/awaiting.mjs";
-import { AWAITING_STALE_MS, applyAwaiting, awaitingAlive, awaitingEntry, awaitingLeft, awaitingPlacement, pruneAwaiting }
-  from "../module/scripts/core/awaiting.mjs";
+import { gmLabel } from "../module/scripts/core/table/awaiting.mjs";
+import { AWAITING_STALE_MS, applyAwaiting, awaitingAlive, awaitingEntry, awaitingPlacement, pruneAwaiting }
+  from "../module/scripts/core/table/awaiting.mjs";
 
 const base = { id: "a1", userId: "u1", userName: "Alice", token: "Scene.s.Token.t", actor: "Actor.x", kind: "reaction", since: 1000 };
 
@@ -30,11 +30,6 @@ describe("expiration", () => {
     const e = awaitingEntry({ ...base, seconds: 10 });
     expect(awaitingAlive(e, 1000 + 14000)).toBe(true);
     expect(awaitingAlive(e, 1000 + 16000)).toBe(false);
-  });
-  it("the rest of the timeout, for the gauge; nothing without a timeout", () => {
-    expect(awaitingLeft(awaitingEntry({ ...base, seconds: 10 }), 6000)).toBe(0.5);
-    expect(awaitingLeft(awaitingEntry({ ...base, seconds: 10 }), 99000)).toBe(0);
-    expect(awaitingLeft(awaitingEntry(base), 6000)).toBeNull();
   });
   it("pruneAwaiting removes what has expired", () => {
     const list = [awaitingEntry(base), awaitingEntry({ ...base, id: "a2", seconds: 1 })];

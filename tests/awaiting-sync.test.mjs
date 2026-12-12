@@ -1,8 +1,8 @@
-/** §381 (issue #35): who the table is waiting for — broadcast between clients (adapter/awaiting.mjs), on fake clients. */
+/** §381 (issue #35): whom the table is waiting for — broadcast between clients (adapter/table/awaiting.mjs), on fake clients. */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { AWAITING_HOOK, AWAITING_QUERY, awaitingList, changeAwaiting, markAwaiting, receiveAwaiting, syncAwaiting, whileAwaiting }
-  = await import("../module/scripts/adapter/awaiting.mjs");
+  = await import("../module/scripts/adapter/table/awaiting.mjs");
 
 let published = [];
 let sent = [];

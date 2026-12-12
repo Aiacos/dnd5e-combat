@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine, floatLabel, floatFrame, floatDelays, floatEndName } from "../module/scripts/core/float-text.mjs";
+import { FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine, floatLabel, floatFrame, floatDelays, floatEndName } from "../module/scripts/core/table/float-text.mjs";
 
 describe("textes flottants (§228)", () => {
   it("each kind has a category that has a default value", () => {
@@ -45,7 +45,7 @@ describe("textes flottants (§228)", () => {
 });
 
 describe("§292: ability checks and skill checks", async () => {
-  const { checkKind, floatLine, floatLabel } = await import("../module/scripts/core/float-text.mjs");
+  const { checkKind, floatLine, floatLabel } = await import("../module/scripts/core/table/float-text.mjs");
   const modeText = { advantage: "Avantage", disadvantage: "Désavantage" };
 
   it("without a DC, the total alone; with a DC, success or failure", () => {

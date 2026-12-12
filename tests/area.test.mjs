@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   selectAreaTargets, turnKeyOf, openArea, shouldTrigger, markHit, entersArea, firstEntry, burnedOut, eligibleAreaTargets, zoneChoiceNeeded, pickedAtPose, positionBeforeAreaMove, sliceOf
-} from "../module/scripts/core/area.mjs";
+} from "../module/scripts/core/areas/area.mjs";
 
 const c = (name, disposition, extra = {}) => ({ token: `T.${name}`, actor: `A.${name}`, name, disposition, ...extra });
 const mage = c("Magicien", 1);

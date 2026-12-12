@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { isMagicalSource, isMagicalUse, shouldMarkMagical, blockedByAntimagic, ANTIMAGIC_STATUS, ANTIMAGIC_BEHAVIOR } from "../module/scripts/core/antimagic.mjs";
+import { isMagicalSource, isMagicalUse, shouldMarkMagical, blockedByAntimagic, ANTIMAGIC_STATUS, ANTIMAGIC_BEHAVIOR } from "../module/scripts/core/spells/antimagic.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 /** §436: dnd5e 6.1's antimagic — what is magical, what the field forbids, what the engine marks. */
 describe("§436 : antimagie", () => {

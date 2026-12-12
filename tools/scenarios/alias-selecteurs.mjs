@@ -10,7 +10,8 @@
  *  2. Table registered: the copy is read under `fire-bolt` (`from: "alias"`), the rule names ITS attack id; the original Fire Bolt
  *     reads the same rule with its own id. The verdict shows the alias, the layer, and nothing unresolved.
  *  3. In play: the copy hits and deals no damage — and so does the original. Same rule, same result.
- *  4. A second table citing an activity the spell does not have (`@save`): that rule is left out, told in the verdict
+ *  4. A second table citing an activity the spell does not have (`@save`): that rule is left out, told in the verdict (why: none);
+ *     the same table cites the attack by its data (`@attack:ranged:fire`): resolved, and the verdict shows to which id
  *     (`unresolved`), the other rules still stand, and nothing fails.
  *  5. Tables withdrawn: the copy is itself again, and a hit deals damage.
  * Removes the lent item and the tables.
@@ -83,6 +84,8 @@ export default {
     ctx.expect(text(v.entry?.noDamage) === text([COPY_ACTIVITY]), `the rule names the copy's own attack (${text(v.entry)})`);
     ctx.expect(v.verdict.status === "rules" && v.verdict.layers.length === 1 && v.verdict.layers[0].source === A && !v.verdict.unresolved.length,
       `verdict: rules, brought by ${v.verdict.layers[0]?.source}, nothing unresolved`);
+    ctx.expect(text((v.verdict.selectors ?? []).map(s => [s.selector, s.id])) === text([["@attack", COPY_ACTIVITY]]),
+      `the verdict shows what each selector designates (${text(v.verdict.selectors)})`);
     const original = await read(bolt._id);
     ctx.expect(text(original.entry?.noDamage) === text([official._id]) && original.verdict.identifierFrom !== "alias",
       `the original reads the same rule with its own id (${text(original.entry?.noDamage)}, ${original.verdict.identifierFrom})`);
@@ -97,10 +100,13 @@ export default {
     }
 
     // --- 4. A rule for an activity the spell does not have ---------------------------------------------------------------------------
-    await ctx.engine("contentTable", { source: B, table: { [ENGINE]: { curesOn: "@save", usageLimits: { "@attack": { oncePerTurn: true }, "@save": { oncePerTurn: true } } } } });
+    await ctx.engine("contentTable", { source: B, table: { [ENGINE]: { curesOn: "@save", endsOnUse: ["@attack:ranged:fire"],
+      usageLimits: { "@attack": { oncePerTurn: true }, "@save": { oncePerTurn: true } } } } });
     v = await read(copyId);
-    const lost = v.verdict.unresolved.map(u => `${u.source}:${u.key}:${u.selector}`).sort();
-    ctx.expect(text(lost) === text([`${B}:curesOn:@save`, `${B}:usageLimits:@save`]), `unresolved, told in the verdict (${lost.join(", ")})`);
+    const lost = v.verdict.unresolved.map(u => `${u.source}:${u.key}:${u.selector}:${u.reason}`).sort();
+    ctx.expect(text(lost) === text([`${B}:curesOn:@save:none`, `${B}:usageLimits:@save:none`]), `unresolved, told in the verdict with why (${lost.join(", ")})`);
+    ctx.expect(text(v.entry?.endsOnUse) === text([COPY_ACTIVITY]) && (v.verdict.selectors ?? []).some(s => s.selector === "@attack:ranged:fire" && s.id === COPY_ACTIVITY),
+      `by its data: "@attack:ranged:fire" is the copy's attack (${text(v.entry?.endsOnUse)})`);
     ctx.expect(!("curesOn" in (v.entry ?? {})) && text(Object.keys(v.entry?.usageLimits ?? {})) === text([COPY_ACTIVITY])
       && text(v.entry?.noDamage) === text([COPY_ACTIVITY]),
       `the rule without its activity is left out, the others stand (${text(v.entry)})`);

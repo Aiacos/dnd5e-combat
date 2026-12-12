@@ -1,7 +1,7 @@
 /**
  * M7 (SPEC §18.11): monster auras that act, by dnd5e identifier (Monster Manual 2024). The radius is that of the
- * activity's template (or its range); "unless it has the Incapacitated condition", "other than a …" and the Immunity after a
- * successful save are read in the original English text (core/emanation.mjs).
+ * activity's template (or its range), "unless it is Incapacitated", "other than a …" and the Immunity after a
+ * successful save are read in the original English text (core/monsters/emanation.mjs).
  */
 
 export const EMANATIONS = Object.freeze({
@@ -48,13 +48,13 @@ export const MONSTER_BASIC_ACTIONS = Object.freeze({
   "shadow-stealth": { ydslIM9mBqNRGOnq: "hide" }
 });
 
-/** §61: Undead Fortitude — Zombie, Ogre Zombie, Beholder Zombie (core/fortitude.mjs). */
+/** §61: Undead Fortitude — Zombie, Ogre Zombie, Beholder Zombie (core/monsters/fortitude.mjs). */
 export const FORTITUDES = Object.freeze(["undead-fortitude"]);
 
-/** M8 (§18.15): does not provoke an Opportunity Attack (adapter/opportunity.mjs). */
+/** M8 (§18.15): does not provoke an Opportunity Attack (adapter/attack/opportunity.mjs). */
 /**
- * M8 (§18.16): drain of the HP maximum. "bite" and "slam" are shared identifiers: only the item whose English text
- * says the reduction drains (adapter/drain.mjs).
+ * M8 (§18.16): drain of the HP maximum. "bite" and "slam" are shared identifiers: only the item whose English
+ * text says the reduction drains (adapter/monsters/drain.mjs).
  */
 export const DRAINS = Object.freeze(["life-drain", "proboscis", "slam", "bite", "fell-word", "draining-kiss", "sanguine-drain", "energy-drain", "draining-swipe"]);
 
@@ -68,7 +68,7 @@ export const SPACE_SHARERS = Object.freeze({
   "swarm": "mutual", "misty-form": "mutual"
 });
 
-/** M8 (§18.17) : Avaler / Engloutir (adapter/swallow.mjs). */
+/** M8 (§18.17) : Avaler / Engloutir (adapter/monsters/swallow.mjs). */
 export const SWALLOWS = Object.freeze(["swallow", "engulf"]);
 
 export const NO_OPPORTUNITY = Object.freeze({

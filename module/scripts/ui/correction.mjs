@@ -1,16 +1,17 @@
 /**
- * §396: the GM correction window (runtime/correction.mjs) and §395 / §396: the two right-click entries of an item on the
- * dnd5e sheet (`dnd5e.getItemContextOptions`, inventory.mjs:636) — "Use without DAS" (owner) and "GM Correction" (GM).
- * A neighboring interface (action bar) opens the same window through `api.correction.open(itemOuActivité)` and uses
- * without DAS through `api.vanilla.use(itemOuActivité, { event })`.
+ * §396: the window of the GM's correction (runtime/table/correction.mjs) and §395 / §396: the two right-click entries of an item of
+ * the dnd5e sheet (`dnd5e.getItemContextOptions`, inventory.mjs:636) — "Use without DAS" (owner) and "GM correction" (GM).
+ * A neighbouring interface (action bar) opens the same window through `api.correction.open(itemOuActivité)` and uses without DAS
+ * through `api.vanilla.use(itemOuActivité, { event })`.
  */
 
-import { applyCorrection, correctionShape, correctionTargets, undoCorrection, undoOf, DAMAGE_MODES, ATTACK_OUTCOMES, SAVE_OUTCOMES } from "../runtime/correction.mjs";
+import { applyCorrection, correctionShape, correctionTargets, undoCorrection, undoOf, DAMAGE_MODES, ATTACK_OUTCOMES, SAVE_OUTCOMES } from "../runtime/table/correction.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { useWithoutDas } from "../runtime/vanilla.mjs";
+import { useWithoutDas, addWithoutDas, removeWithoutDas, listableWithoutDas } from "../runtime/table/vanilla.mjs";
+import { withoutDasOf } from "../adapter/content/content.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
 
 const windowId = "das-correction";
 let CorrectionClass = null;
@@ -146,22 +147,42 @@ export function openCorrection(subject) {
   return new (CorrectionApp())(subject).render({ force: true });
 }
 
-/** The two menu entries of an item on the sheet. */
+/**
+ * The entries of the menu of a sheet's item: "Use without DAS" (owner, this use only) and "GM correction". The GM's toggle of the
+ * world's "without DAS" list is `onItemContextList`.
+ */
 function onItemContext(item, options) {
-  if ( !Array.isArray(options) || !item?.actor || !usable(item).length ) return;
-  if ( item.isOwner ) {
+  if ( !Array.isArray(options) || !item ) return;
+  const playable = !!item.actor && (usable(item).length > 0);
+  const listed = withoutDasOf(item);
+  // A listed item is always used without DAS: the one-use entry would say nothing.
+  if ( playable && item.isOwner && !listed ) {
     options.push({ label: loc("SansDAS.Menu"), icon: "fa-solid fa-dice-d20", group: "action",
       onClick: event => { useWithoutDas(item, { event }); } });
   }
-  if ( game.user.isGM ) {
+  if ( playable && game.user.isGM ) {
     options.push({ label: loc("Correction.Menu"), icon: "fa-solid fa-screwdriver-wrench", group: "action",
       onClick: () => { openCorrection(item); } });
   }
 }
 
 /**
- * A correction's card (ours, or dnd5e's for a restored area): a "Cancel" button for the GM, or the note
- * "Correction cancelled". `always`: the router skips the hooks of a correction card (adapter/vanilla-state.mjs).
+ * The GM's toggle of the world's "without DAS" list. Its own inscription, `always`: the router skips the hooks of an item used
+ * without DAS in the last two minutes (adapter/table/vanilla-state.mjs) — a listed item just used would have lost the entry that takes
+ * it off the list.
+ */
+function onItemContextList(item, options) {
+  if ( !Array.isArray(options) || !item || !game.user.isGM ) return;
+  const listed = withoutDasOf(item);
+  if ( !listed && !listableWithoutDas(item) ) return;
+  options.push({ label: loc(listed ? "SansDAS.Liste.MenuRetirer" : "SansDAS.Liste.MenuAjouter"),
+    icon: listed ? "fa-solid fa-wand-magic-sparkles" : "fa-solid fa-ban", group: "action",
+    onClick: () => { (listed ? removeWithoutDas(item) : addWithoutDas(item)); } });
+}
+
+/**
+ * The card of a correction (ours, or dnd5e's for an area placed again): a "Cancel" button for the GM, or the mention
+ * "Correction cancelled". `always`: the router skips the hooks of a correction card (adapter/table/vanilla-state.mjs).
  */
 function onRenderCard(message, html) {
   const root = html instanceof HTMLElement ? html : html?.[0];
@@ -193,6 +214,7 @@ function onRenderCard(message, html) {
 
 export function registerCorrectionUi() {
   route("dnd5e.getItemContextOptions", onItemContext, { label: "correction / without DAS: no menu entry" });
+  route("dnd5e.getItemContextOptions", onItemContextList, { always: true, label: "without DAS list: no menu entry" });
   route("dnd5e.renderChatMessage", onRenderCard, { always: true, label: "correction: undo button not shown" });
 }
 

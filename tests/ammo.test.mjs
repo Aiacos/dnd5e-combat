@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ammoChoice } from "../module/scripts/core/ammo.mjs";
+import { ammoChoice } from "../module/scripts/core/attack/ammo.mjs";
 
 const fleches = { id: "fleches0000000001", quantity: 20 };
 const plusUn = { id: "flechesPlus000001", quantity: 5 };

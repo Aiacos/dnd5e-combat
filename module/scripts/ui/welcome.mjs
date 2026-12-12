@@ -1,16 +1,16 @@
 /**
- * The suite's welcome screen (SPEC §177): opened for the active GM on the engine's first launch in a world (setting
+ * The suite's welcome screen (SPEC §177): opened for the active GM at the first launch of the engine in a world (setting
  * `welcomeSeen`), and afterwards by the "Welcome and diagnostic" button of the module settings. This setting keeps the version
- * seen: when it changes, the update message opens instead (§439, ui/release-notes.mjs). Logo, welcome word, the three
+ * seen: when it changes, it is the update message that opens (§439, ui/release-notes.mjs). Logo, word of welcome, the three
  * automation levels (§117) as large cards, the world diagnostic, the links. Look: that of the website (anthracite,
- * fuchsia, logo gradient).
+ * fuchsia, gradient of the logo).
  *
- * Changing level reloads the world (setting `requiresReload`, runtime/levels.mjs): the GM confirms it, all clients
+ * Changing level reloads the world (setting `requiresReload`, runtime/engine/levels.mjs): the GM confirms it, all the clients
  * reload (`game.socket.emit("reload")`, then this client).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { LEVELS } from "../core/levels.mjs";
-import { LEVEL_SETTING } from "../runtime/levels.mjs";
+import { LEVELS } from "../core/engine/levels.mjs";
+import { LEVEL_SETTING } from "../runtime/engine/levels.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { LOGO } from "../runtime/diagnostic/backup.mjs";

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { coverBetween } from "../module/scripts/core/cover.mjs";
-import { coverPreviewText } from "../module/scripts/core/cover-preview.mjs";
+import { coverBetween } from "../module/scripts/core/attack/cover.mjs";
+import { coverPreviewText } from "../module/scripts/core/attack/cover-preview.mjs";
 
 // #33: cover preview — sources of the pure calculation, then text of the badge.
 const cell = (i, j) => ({ x: j * 100, y: i * 100, width: 100, height: 100 });

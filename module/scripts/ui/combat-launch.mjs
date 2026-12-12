@@ -1,13 +1,13 @@
 /**
- * §397: the "Start a combat" window (GM) and its button in the token toolbar (can be hidden: setting `combatLaunchButton`).
+ * §397: the "Start a combat" window (GM) and its button in the token toolbar (can be hidden: `combatLaunchButton` setting).
  * The "Start a combat" macro of the "GM Tools" compendium and `api.combatLaunch.open()` open it too. Opening pauses the game
- * (runtime/combat-launch.mjs `beginLaunch`); closing without starting lifts the pause.
+ * (runtime/turn/combat-launch.mjs `beginLaunch`); closing without starting lifts the pause.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { launchCandidates, beginLaunch, cancelLaunch, launchCombat, LAUNCH_BUTTON, LAUNCH_PLAYLIST } from "../runtime/combat-launch.mjs";
+import { launchCandidates, beginLaunch, cancelLaunch, launchCombat, LAUNCH_BUTTON, LAUNCH_PLAYLIST } from "../runtime/turn/combat-launch.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, esc } from "../runtime/shared.mjs";
+import { loc, esc, logQuiet } from "../runtime/shared.mjs";
 
 const windowId = "das-combat-launch";
 let LaunchClass = null;
@@ -20,7 +20,7 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
     this.chosen = new Map();
     for ( const list of Object.values(this.lists) ) for ( const e of list ) this.chosen.set(e.uuid, { on: e.checked, surprised: false });
     let playlist = "";
-    try { playlist = game.settings.get(MODULE_ID, LAUNCH_PLAYLIST) ?? ""; } catch {}
+    try { playlist = game.settings.get(MODULE_ID, LAUNCH_PLAYLIST) ?? ""; } catch { /* silent: setting not registered yet */ }
     this.values = { npcAuto: true, grouped: false, playlist: game.playlists.has(playlist) ? playlist : "" };
   }
 
@@ -131,7 +131,7 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
     this.#read(this.element.querySelector("form"));
     const participants = [...this.chosen.entries()].filter(([, c]) => c.on).map(([uuid, c]) => ({ uuid, surprised: c.surprised }));
     if ( !participants.length ) return;
-    try { await game.settings.set(MODULE_ID, LAUNCH_PLAYLIST, this.values.playlist ?? ""); } catch {}
+    try { await game.settings.set(MODULE_ID, LAUNCH_PLAYLIST, this.values.playlist ?? ""); } catch(err) { logQuiet(err); }
     this.launched = true;
     await this.close();
     await launchCombat({ participants, ...this.values });
@@ -156,7 +156,7 @@ export function registerCombatLaunchUI() {
   route("getSceneControlButtons", controls => {
     const tokens = controls.tokens;
     let shown = true;
-    try { shown = game.settings.get(MODULE_ID, LAUNCH_BUTTON) !== false; } catch {}
+    try { shown = game.settings.get(MODULE_ID, LAUNCH_BUTTON) !== false; } catch { /* silent: setting not registered yet */ }
     if ( !tokens?.tools || !game.user.isGM || !shown ) return;
     const last = Math.max(0, ...Object.values(tokens.tools).map(t => t.order ?? 0));
     tokens.tools["das-combat-launch"] = {

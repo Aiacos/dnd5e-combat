@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("Mace of Smiting (SRD 5.2): a Construct at 25 HP or less after a 20 is destroyed", () => {
   const [rule] = ITEM_FIXES["mace-of-smiting"].triggers;

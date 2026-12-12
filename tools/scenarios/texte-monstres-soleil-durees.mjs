@@ -1,13 +1,13 @@
 /**
- * The NPC ability text layer (§322, `core/monster-text.mjs`), two readings of 2026-11-23 (§521), on a real NPC of the test Arena
- * (the Bandit) who receives test traits — synthetic texts, reduced to the phrasings read:
+ * The text layer of NPC abilities (§322, `core/monsters/monster-text.mjs`), two readings of 2026-11-23 (§521), on a real NPC of the
+ * Arène de test (the Bandit) that gets test features — synthetic texts, reduced to the phrasings read:
  *  - DF #250, Sunlight Sensitivity: "While in sunlight, … has Disadvantage on ability checks and attack rolls" → in sunlight, its
- *    ability checks have Disadvantage (`rollDisadvantage`), not only its attacks. A sentence that names only attack rolls does not
- *    give it. The arena is in full daylight (`stealth` → light 2).
+ *    ability checks have Disadvantage (`rollDisadvantage`), no longer its attacks only. A sentence that names only attack
+ *    rolls gives none. The arena is in full daylight (`stealth` → light 2).
  *  - DF #251, duration in turns of an effect without a condition: "the target's Speed is halved until the end of its next turn" →
- *    the item's effective entry (`api.content.of`) gives its only effect without a condition the end "bearerTurnEnd";
- *    without that sentence, nothing.
- * Reset: traits removed.
+ *    the item's effective entry (`api.content.of`) gives its only effect without a condition the ending "bearerTurnEnd"; without
+ *    this sentence, nothing.
+ * Restored: features removed.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const EFFECT = "dastestslowfx001";

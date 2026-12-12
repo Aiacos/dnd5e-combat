@@ -1,5 +1,5 @@
 /**
- * §542 (issue #43): at world load, the active GM is told when the players cannot summon (core/summon-permissions.mjs): a small
+ * §542 (issue #43): at world load, the active GM is told when the players cannot summon (core/summons/summon-permissions.mjs): a small
  * window lists what is missing, with a button for each fix — Foundry's permission configuration (`PermissionConfig`, Foundry 14
  * client/applications/apps/permission-config.mjs, exported at apps/_module.mjs:11) and the dnd5e setting "Allow Summoning", turned on
  * only when the GM clicks. "Don't show again" keeps the signature of what was reported (hidden world setting `summonPermissionsSeen`):
@@ -8,8 +8,8 @@
 import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc, log } from "../runtime/shared.mjs";
-import { summonFacts } from "../adapter/summon-permissions.mjs";
-import { gapSignature, hasNewGap, summonGaps } from "../core/summon-permissions.mjs";
+import { summonFacts } from "../adapter/summons/summon-permissions.mjs";
+import { gapSignature, hasNewGap, summonGaps } from "../core/summons/summon-permissions.mjs";
 
 export const SUMMON_SEEN_SETTING = "summonPermissionsSeen";
 export const SUMMON_WINDOW_ID = "das-summon-permissions";

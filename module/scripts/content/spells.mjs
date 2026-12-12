@@ -39,10 +39,10 @@ export const NO_SPELLS = Object.freeze(["befuddlement"]);
 export const KNOWN_TO_ORIGIN = Object.freeze(["mind-spike"]);
 
 /**
- * §285: control spells (runtime/control.mjs). Fear — "drops what it is holding" and, Frightened, "takes the Dash action and
- * moves away from you on each of its turns"; Eyebite, Panicked (Kj1GwWXD5k0Zen75) — likewise, and "if it ends up 18 m or more
- * from you, at a place where it can't see you, this effect ends". Confusion (VxmsgUz9OIUet6WC, empty in the data):
- * no Bonus Action or Reaction, 1d10 at the start of each of its turns. Crown of Madness (0zixJ8ZoYFgSJtMV): the imposed
+ * §285: control spells (runtime/spells/control.mjs). Fear — "drops whatever it is holding" and, Frightened, "takes the Dash action
+ * and moves away from you on each of its turns"; Eyebite, Panicked (Kj1GwWXD5k0Zen75) — likewise, and "if it moves to a space at
+ * least 18 m away from you where it can't see you, this effect ends". Confusion (VxmsgUz9OIUet6WC, empty in the data):
+ * neither Bonus Action nor Reaction, 1d10 at the start of each of its turns. Crown of Madness (0zixJ8ZoYFgSJtMV): the imposed
  * attack before moving, and "on your later turns, you must take the Magic action to maintain control, or the spell ends".
  * Tasha's Hideous Laughter: "it can't end the Prone condition" (`keepsProne`).
  */
@@ -76,8 +76,8 @@ export const CURES = Object.freeze({
   "greater-restoration": ["charmed", "petrified", "exhaustion"],
   // Protection from Poison: "if the target is Poisoned, that condition ends".
   "protection-from-poison": ["poisoned"],
-  // Raise Dead: the Dead condition ends, however it was placed (the engine only removes by itself
-  // the Death that it placed, when HP rise again — adapter/death.mjs).
+  // Raising the dead: the Dead condition ends, however it was applied (the engine by itself only removes
+  // the Dead condition it applied, when HP go back up — adapter/health/death.mjs).
   "revivify": ["dead"],
   "raise-dead": ["dead"],
   "resurrection": ["dead"],
@@ -98,10 +98,10 @@ export const SIZE_CHANGES = Object.freeze({
 });
 
 /**
- * Imposed order (§16.59, `orders`): Command — "Approach, Drop, Flee, Grovel, Halt" (PHB 2024), chosen by the author;
- * on a failed Wisdom save, played on the target's next turn (runtime/orders.mjs).
+ * Imposed order (§16.59, `orders`): Command — "Approach, Drop, Flee, Grovel, Halt" (PHB 2024), at the author's choice;
+ * on a failed Wisdom saving throw, played on the target's next turn (runtime/spells/orders.mjs).
  */
-/** §147: the target that fails its save flees the caster with its Reaction (runtime/flee.mjs). */
+/** §147: the target that fails its save flees the caster with its Reaction (runtime/spells/flee.mjs). */
 export const FLEE_ON_FAILED_SAVE = Object.freeze({ "dissonant-whispers": { fleeOnFailedSave: true } });
 
 export const ORDER_LISTS = Object.freeze({ "command": ["approach", "drop", "flee", "grovel", "halt"] });

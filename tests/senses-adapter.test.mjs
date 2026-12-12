@@ -1,9 +1,9 @@
 /**
- * Declared senses read from actors (adapter/senses.mjs): by owning an item, by an effect it placed, from the content that another
- * module registers; protections carried by the target.
+ * Declared senses read on the actors (adapter/vision/senses.mjs): by the possession of an item, by an effect it applied, from the
+ * content that another module registers; protections carried by the target.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 import { registerTable, unregisterTable } from "../module/scripts/content/index.mjs";
 
 let declaredSensesOf, detectionWardsOf, sensedBy, detectedTypesOf, mutedSensesOf, forgetSenses;
@@ -39,7 +39,7 @@ beforeAll(async () => {
   const movementUnits = { ft: { conversion: 1 }, m: { conversion: 3.28084 } };
   globalThis.CONFIG = { DND5E: { movementUnits }, specialStatusEffects: {}, queries: {} };
   ({ declaredSensesOf, detectionWardsOf, sensedBy, detectedTypesOf, mutedSensesOf, forgetSenses }
-    = await import("../module/scripts/adapter/senses.mjs"));
+    = await import("../module/scripts/adapter/vision/senses.mjs"));
 }, 60000);
 
 const PACK = "test-pack";
@@ -67,7 +67,7 @@ describe("an actor's declared senses", () => {
     registerTable(PACK, TABLE);
     const caster = actorOf("c", ["spell-sense"]);
     expect(declaredSensesOf(caster)).toEqual([]);
-    // As in play: the effect created, then modified, makes what was read from the actor be forgotten (runtime/vision.mjs).
+    // As in play: the effect created, then modified, makes what was read from the actor forgotten (runtime/vision/vision.mjs).
     caster.effects = [effectFrom(caster.items[0], "bbbbbbbbbbbbbbbb")];
     forgetSenses(caster);
     expect(declaredSensesOf(caster)).toEqual([TABLE["spell-sense"].sense]);
@@ -246,9 +246,9 @@ describe("shipped content: Detect Magic", () => {
   beforeAll(async () => {
     ({ CONTENT } = await import("../module/scripts/content/index.mjs"));
     ({ validateEntry } = await import("../module/scripts/core/content/entry.mjs"));
-    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content.mjs"));
-    ({ senseVerdict } = await import("../module/scripts/core/senses.mjs"));
-    ({ carriesMagic } = await import("../module/scripts/adapter/facts.mjs"));
+    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content/content.mjs"));
+    ({ senseVerdict } = await import("../module/scripts/core/vision/senses.mjs"));
+    ({ carriesMagic } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   it("the entry: an aura at 30 ft, by the spell's effect, a divination, on whoever carries magic", () => {
     const entry = CONTENT["detect-magic"];
@@ -286,9 +286,9 @@ describe("shipped content: spells and powers that declare a sense or a protectio
   let CONTENT, factsFor, validateEntry, KNOWN_FACTS;
   beforeAll(async () => {
     ({ CONTENT } = await import("../module/scripts/content/index.mjs"));
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
     ({ validateEntry } = await import("../module/scripts/core/content/entry.mjs"));
-    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content.mjs"));
+    ({ KNOWN_FACTS } = await import("../module/scripts/adapter/content/content.mjs"));
   });
   const SENSES = ["detect-evil-and-good", "detect-poison-and-disease", "detect-thoughts", "channel-divinity-paladin",
     "channel-divinity"];

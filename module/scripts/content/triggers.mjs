@@ -1,25 +1,25 @@
 /**
- * Content shipped with the module (SPEC §13.4): what a dnd5e item's data do not say and
- * what the rule text says — when a Reaction opens, when a zone replays its spell, which
- * bonus damage is added. Indexed by `system.identifier` (the one of the system's compendium, kept
- * by the copies on sheets): nothing is written on the items, updating this file
- * updates everyone. An item can carry its own in `flags["dnd5e-combat"].triggers`, which
- * takes precedence. Form and vocabulary: `core/triggers.mjs`; available facts: `adapter/triggers.mjs`.
+ * Content shipped with the module (SPEC §13.4): what the data of a dnd5e item does not say and
+ * the text of the rule does — when a reaction opens, when an area replays its spell, which
+ * bonus damage is added. Keyed by `system.identifier` (that of the system's compendium, kept
+ * by the copies on the sheets): nothing is written on the items, updating this file updates
+ * everyone. An item can carry its own in `flags["dnd5e-combat"].triggers`, which
+ * wins. Shape and vocabulary: `core/engine/triggers.mjs`; available facts: `adapter/engine/triggers.mjs`.
  *
- * Known steps (the full schema is in core/content.mjs, the building blocks in SPEC §16):
+ * Known steps (the full schema is in core/content/content.mjs, the building blocks in SPEC §16):
  *   { type: "use", target?: "source" }   reaction: offer the item's reaction activity;
- *                                        `target: "source"` = it targets whoever provoked the window
- *   { type: "replay", activity? }        lasting zone: replay the activity (or a sibling) against the creature
+ *                                        `target: "source"` = it targets whoever caused the window
+ *   { type: "replay", activity? }        lasting area: replay the activity (or a sister) against the creature
  *   { type: "damage", formula, damageType }   damage part added to the roll (preDamageRoll); "weapon" = the weapon's type
  *   { type: "move", mode, distance, units }   the target is pushed / pulled (moments hit, failedSave)
- *   { type: "status", status }           a native condition placed on the target (moments hit, failedSave)
- *   { type: "resave" }                   with `via: "effect"`: the effect's bearer replays the save
+ *   { type: "status", status }           a native condition applied to the target (moments hit, failedSave)
+ *   { type: "resave" }                   with `via: "effect"`: the bearer of the effect repeats the save
  *   { type: "remove" }                   with `via: "effect"`: the effect ends (isDamaged: Sleep, Hypnotic Pattern)
  *   { type: "advantage" | "disadvantage" }   a reason for Advantage / Disadvantage on the attack (preAttackRoll)
  *   { type: "ward", activity? }          with `via: "effect"`: the bearer's attacker must succeed on the save (isAttacked)
  *
  * Identifiers checked in packs/_source/spells24 of dnd5e 6.0.3 (`system.identifier`), and for the
- * non-SRD items in the PHB 2.2.0 premium module.
+ * non-SRD items in the premium PHB module 2.2.0.
  */
 
 /**
@@ -215,10 +215,10 @@ export const TRIGGERS = Object.freeze({
   // Weird: "a Frightened target makes a Wisdom save at the end of each of its turns; on a failure, 5d10 psychic
   // damage; on a success, the spell ends on it" — the "End of Turn Save" activity (nuStSySOEkwOUnXf) carries the 5d10.
   "weird": [{ on: "endOfTurn", via: "effect", do: [{ type: "resave" }, { type: "damage", to: "bearer", activity: "nuStSySOEkwOUnXf" }] }],
-  // Fear: "if the creature ends its turn in a space where it has no line of sight to you, it makes a Wisdom
-  // save; on a success, the spell ends on it". (The flight — Dash action, moving away — is left to the player or the GM.)
-  // §147: Dissonant Whispers — "on a failure, it must immediately use its Reaction, if it can, to move away from
-  // you as far as its Speed allows": runtime/flee.mjs (`fleeOnFailedSave`, content/spells.mjs).
+  // Fear: "if the creature ends its turn in a space where it doesn't have line of sight to you, it makes a Wisdom
+  // save; on a success, the spell ends on it". (The flight — Dash action, moving away — stays with the player or the GM.)
+  // §147: Dissonant Whispers — "on a failed save, it must immediately use its Reaction, if available, to move as far
+  // away from you as its Speed allows": runtime/spells/flee.mjs (`fleeOnFailedSave`, content/spells.mjs).
   "fear": [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", unlessSeesOrigin: true }] }],
   // "Searing Smite": the target burns (1d6 fire) at the start of each of its turns, then tries a Constitution save that,
   // on a success, ends the spell — the "Seared" effect (A0tTvLeRetrC708K) is placed by the smite (`smite.effect`); the

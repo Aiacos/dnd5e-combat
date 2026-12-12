@@ -3,7 +3,7 @@
  * replayed (`savableEffectsOf`, fact `self.hasSavableEffect`). Synthetic examples.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const uuids = new Map();
 let savableEffectsOf, factsFor;
@@ -40,8 +40,8 @@ beforeAll(async () => {
   globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
   globalThis.fromUuidSync = uuid => uuids.get(uuid) ?? null;
   globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
-  await import("../module/scripts/adapter/content.mjs");   // l'ordre du module : content charge facts avant KNOWN_FACTS
-  ({ savableEffectsOf, factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+  await import("../module/scripts/adapter/content/content.mjs");   // l'ordre du module : content charge facts avant KNOWN_FACTS
+  ({ savableEffectsOf, factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
 });
 
 describe("§485 : validation de resave.own", () => {

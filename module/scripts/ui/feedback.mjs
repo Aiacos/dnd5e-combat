@@ -1,44 +1,46 @@
 /**
- * Visual feedback above tokens, BG3 style (SPEC §15.3): "Critical!", "Miss", Cover, the
- * Reaction, the saving throw — in the manner of the core's scrolling text (`canvas.interface.createScrollingText`,
+ * Visual feedback above the tokens, BG3 style (SPEC §15.3): "Critical!", "Miss", the cover, the
+ * reaction, the save — in the manner of the core's scrolling text (`canvas.interface.createScrollingText`,
  * client/canvas/groups/interface.mjs:174), the one dnd5e uses for HP
  * (documents/actor/actor.mjs:3557). The HP themselves stay with the system.
  *
- * Passive consumer: the `dnd5e-combat.resolution` hook is published only on the active GM, who
+ * Passive consumer: the hook `dnd5e-combat.resolution` is published only on the active GM, which
  * runs the engine; here each client reads the resolution on the message's flag, which it receives
- * like everyone, and writes only what changed since the previous state (core/feedback.mjs).
+ * like everyone else, and writes only what has changed since the previous state (core/table/feedback.mjs).
  * Nothing is decided, nothing is written to the world.
  *
  * §228: the engine draws its texts itself (a container in `canvas.interface`, animated by the core's `CanvasAnimation`) instead of
- * the core's scrolling text, which erases its text throughout its run and accepts no image: pace, run, size, what
- * is displayed and pictograms (die and roll total) are set by the GM for the table ("Floating texts" tab). The core setting
- * "scrolling text" (`core.scrollingStatusText`) is still respected. HP lost or restored stay dnd5e's
+ * the core's scrolling text, which fades its text during its whole travel and accepts no image: pace, travel, size, what
+ * is displayed and pictograms (die and total of the roll) are set by the GM for the table ("Floating texts" tab). The core setting
+ * "scrolling text" (`core.scrollingStatusText`) is still honoured. The HP lost or restored remain dnd5e's
  * (documents/actor/actor.mjs:3557, `_displayTokenEffect`): their pace cannot be set without patching the system.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { feedbackBetween } from "../core/feedback.mjs";
+import { feedbackBetween } from "../core/table/feedback.mjs";
 import { FLOAT_CATEGORY_DEFAULTS, FLOAT_DEFAULTS, FLOAT_ICONS, floatLine, floatLabel, floatFrame, floatDelays, checkKind, floatStyleOf, floatOffset,
-  floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName } from "../core/float-text.mjs";
+  floatEntrance, hpFloat, floatOutcome, floatRolled, spinPhase, damageParts, damageKind, saveKind, strikeProgress, floatEndName, HP_AUDIENCES,
+  hpFloatShown, hpChangeSilent, isBarEdit } from "../core/table/float-text.mjs";
+import { arcSlot, arcPath } from "../core/table/float-arcs.mjs";
 import { route } from "../runtime/router.mjs";
-import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor } from "../runtime/shared.mjs";
-import { resourceChangesOf } from "../adapter/limits.mjs";
-import { keyLabel } from "../adapter/group-roll.mjs";
-import { d20Mode } from "../adapter/messages.mjs";
+import { loc, NOTICE_QUERY, receiveNotice, waitForDice, isExecutor, logQuiet } from "../runtime/shared.mjs";
+import { resourceChangesOf } from "../adapter/turn/limits.mjs";
+import { keyLabel } from "../adapter/rolls/group-roll.mjs";
+import { d20Mode } from "../adapter/engine/messages.mjs";
 
 /** Last state seen, per message. */
 const seen = new Map();
 /** A message we have never seen go by: its facts are shown only if it is recent (not an old message replayed). */
 const FRESH_MS = 120000;
-/** Per token, the time (ms) when its next text may start (core/float-text.mjs, `floatDelays`). */
+/** Per token, the time (ms) when its next text can leave (core/table/float-text.mjs, `floatDelays`). */
 const busyUntil = new Map();
 /** The texts' container, recreated with the canvas. */
 let layer = null;
 
 /**
- * §400: the look of each kind comes from the world's theme (setting `floatTheme`, imported as JSON from the workshop;
- * core/float-text.mjs, `floatStyleOf`). Without a theme, the previous one: orange prompt (Bounce!), red refusal (Too far), blue
- * effect end, green resource returned, orange spent, red extra damage (§223), golden Heroic Inspiration (§282), amber success
+ * §400: the look of each kind comes from the world's theme (`floatTheme` setting, imported as JSON from the workshop;
+ * core/table/float-text.mjs, `floatStyleOf`). Without a theme, the former one: orange prompt (Bounce!), red refusal (Too far), blue
+ * end of effect, green resource restored, orange spent, red extra damage (§223), golden Heroic Inspiration (§282), amber success
  * at a cost (issue #32), checks (§292).
  */
 const THEME_SETTING = "floatTheme";
@@ -46,8 +48,9 @@ const THEME_SETTING = "floatTheme";
 export const FLOAT_SYSTEM = "floatSystem";
 const CORE_MUTED = "floatCoreMuted";
 let themeCache = null;
-/** Per token, the side of the last arc text: they alternate left / right. */
+/** Per token, the side of the last arcing text, and the slots of the arcs still in the air (core/table/float-arcs.mjs). */
 const lastSide = new Map();
+const arcsInAir = new Map();
 
 function theme() {
   if ( themeCache ) return themeCache;
@@ -69,7 +72,7 @@ function textOf(f) {
   switch ( f.kind ) {
     case "critical": return loc("Retour.Critique");
     case "miss": return loc("Retour.Rate");
-    case "hit": return null;   // §228: "Hit" or the roll alone (core/float-text.mjs, `floatLine`)
+    case "hit": return null;   // §228: "Hit" or the roll alone (core/table/float-text.mjs, `floatLine`)
     case "cover": return (f.degree === "total") ? loc("Retour.AbriTotal") : loc(`Abri.${f.degree}`);
     case "reaction": return f.name;
     case "saveSuccess": return f.text ?? loc("Retour.SauvegardeReussie");   // §400: a sheet save carries its label
@@ -120,7 +123,7 @@ function layerOf() {
 
 /** A core image (white), at the text's height and tinted with its color. */
 async function iconSprite(src, size, tint) {
-  const texture = await foundry.canvas.loadTexture(src).catch(() => null);
+  const texture = await foundry.canvas.loadTexture(src).catch(logQuiet);
   if ( !texture ) return null;
   const sprite = new PIXI.Sprite(texture);
   sprite.width = sprite.height = size;
@@ -185,7 +188,7 @@ function floatSound(name, { loop=false }={}) {
   } catch { return null; }
   if ( volume <= 0 ) return null;
   const played = foundry.audio.AudioHelper.play({ src: `modules/${MODULE_ID}/sounds/float-${name}.ogg`, volume, loop, channel: "interface" }, false);
-  return Promise.resolve(played).catch(() => null);
+  return Promise.resolve(played).catch(logQuiet);
 }
 
 /**
@@ -205,7 +208,7 @@ function rattleOff(id) {
   if ( !spinning.delete(id) || spinning.size || !rattle ) return;
   const sound = rattle;
   rattle = null;
-  sound.then(s => s?.stop?.({ fade: 60 })).catch(() => {});
+  sound.then(s => s?.stop?.({ fade: 60 })).catch(logQuiet);
 }
 function resultSound(name) {
   const now = performance.now();
@@ -215,10 +218,10 @@ function resultSound(name) {
 }
 
 /**
- * §400, batch 2: the roll hexagon (BG3 style) — theme background and border, the die pictogram at the center.
- * `step(phase)` (core/float-text.mjs, `spinPhase`): during the throw, the hexagon and die spin; at the reveal, the die gives
- * way to the total, the border takes the outcome's color (`okColor` / `failColor`, kept for a neutral roll) and thickens,
- * and the whole thing pulses once.
+ * §400, lot 2: the roll hexagon (BG3 style) — background and border of the theme, the die pictogram in the centre. `step(phase)`
+ * (core/table/float-text.mjs, `spinPhase`): during the roll, the hexagon and the die spin; at the reveal, the die gives way to the
+ * total, the border takes the colour of the outcome (`okColor` / `failColor`, kept for a neutral roll) and thickens, and the whole
+ * beats once.
  * @returns {Promise<{box: PIXI.Container, step: Function}>}
  */
 async function spinner(look, fontSize, roll, kind) {
@@ -275,7 +278,7 @@ async function drawLine(token, line, kind, options, { factor=1, roll=null, waitF
   const look = floatStyleOf(theme(), kind);
   // §400: a text that follows a roll waits for the 3D dice to finish (`waitFor`) — except the hexagon, which spins while they roll.
   const spinning = look.spin && floatRolled(kind) && Number.isFinite(roll);
-  if ( waitFor && !spinning ) await waitFor.catch(() => {});
+  if ( waitFor && !spinning ) await waitFor.catch(() => {});   // silent: chaining only, the previous step reports its own failure
   const fontSize = Math.round(look.size * options.scale * factor);
   const fill = hexNumber(look.color);
   const { PreciseText } = foundry.canvas.containers;
@@ -322,24 +325,27 @@ async function drawLine(token, line, kind, options, { factor=1, roll=null, waitF
   // The starting point: scrolls down from the feet (dnd5e wrote HP from the center going up, actor.mjs:3557), up
   // from the head; stays above the head; the arc starts from the top of the token.
   const up = (motion === "anchor") || ((motion === "float") && options.up);
-  const start = (motion === "anchor") ? cy - (token.h / 2) - (grid * 0.05)
+  const start0 = (motion === "anchor") ? cy - (token.h / 2) - (grid * 0.05)
     : (motion === "arc") ? cy - (token.h * 0.25)
     : up ? cy - (token.h / 2) : cy + (token.h / 2);
   box.pivot.set(width / 2, (motion === "arc") ? height / 2 : up ? height : 0);
-  const path = { travel: (up ? -1 : 1) * options.distance * grid };
-  if ( motion === "arc" ) {
-    const id = token.document?.id ?? token.id;
-    const side = -(lastSide.get(id) ?? 1);
-    lastSide.set(id, side);
-    Object.assign(path, { side, spread: look.spread * grid * (0.7 + (Math.random() * 0.6)), rise: grid * (0.5 + (Math.random() * 0.3)), drop: grid * 0.35 });
-  }
+  let path = { travel: (up ? -1 : 1) * options.distance * grid };
   const s = canvas.dimensions.uiScale ?? 1;
-  const x0 = cx + ((motion === "float") ? (Math.random() - 0.5) * 0.1 * width : 0);
+  let x0 = cx + ((motion === "float") ? (Math.random() - 0.5) * 0.1 * width : 0);
+  let start = start0;
+  // §400, lot 3: an arc takes a free side and lane among this token's arcs in the air, so the numbers of one hit never cover each other.
+  const arc = (motion === "arc") ? takeArc(token, { grid, spread: look.spread, width: width * s, height: height * s }) : null;
+  if ( arc ) {
+    path = arc.path;
+    x0 += path.dx0;
+    start += path.dy0;
+  }
   box.position.set(x0, start);
   box.alpha = 0;
   layerOf().addChild(box);
   if ( spin && waitFor ) {
-    await spinWithDice(box, { spin, text, waitFor, look, options, motion, path, x0, start, scale: s, fontSize });
+    try { await spinWithDice(box, { spin, text, waitFor, look, options, motion, path, x0, start, scale: s, fontSize }); }
+    finally { arc?.release(); }
     return;
   }
   // §400: a lost condition, struck through from left to right once the text has appeared — the bar in the text's color,
@@ -380,10 +386,30 @@ async function drawLine(token, line, kind, options, { factor=1, roll=null, waitF
       }
     });
   } finally {
+    arc?.release();
     spin?.dispose?.();
     // Pictogram textures are those of the core's cache: we do not destroy them.
     if ( !box.destroyed ) box.destroy({ children: true, texture: false });
   }
+}
+
+/**
+ * §400, lot 3: take a slot for an arcing text on a token (core/table/float-arcs.mjs) — `height` is the tallest text in the air on that
+ * side, this one included, so lanes clear the bigger numbers. `release()` frees it when the text is gone.
+ */
+function takeArc(token, { grid, spread, width, height }) {
+  const id = token.document?.id ?? token.id;
+  const taken = arcsInAir.get(id) ?? [];
+  const slot = { ...arcSlot(taken, lastSide.get(id) ?? 1), height };
+  lastSide.set(id, slot.side);
+  const tallest = Math.max(height, ...taken.filter(t => t.side === slot.side).map(t => t.height));
+  arcsInAir.set(id, [...taken, slot]);
+  const release = () => {
+    const left = (arcsInAir.get(id) ?? []).filter(t => t !== slot);
+    if ( left.length ) arcsInAir.set(id, left);
+    else arcsInAir.delete(id);
+  };
+  return { path: arcPath(slot, { grid, spread, width, height: tallest }), release };
 }
 
 /**
@@ -397,7 +423,7 @@ function spinWithDice(box, { spin, text, waitFor, look, options, motion, path, x
   const ticker = canvas.app.ticker;
   const t0 = performance.now();
   let revealAt = null;
-  waitFor.catch(() => {}).then(() => { revealAt = Math.max(performance.now(), t0 + look.spinMs); });
+  waitFor.catch(() => {}).then(() => { revealAt = Math.max(performance.now(), t0 + look.spinMs); });   // silent: chaining only, the previous step reports its own failure
   const hold = Math.max((options.duration * 1000) - look.spinMs, 2200);
   if ( text ) text.alpha = 0;
   return new Promise(resolve => {
@@ -457,8 +483,9 @@ function show(feedback, { burst=false }={}) {
   if ( !canvas?.ready || !floatsActive() ) return;
   feedback = feedback.filter(f => !duplicateEnd(f));
   const options = floatOptions();
-  // §400, batch 3: the damage of a single blow goes out almost together (a third of the set gap).
-  if ( burst ) options.spacing *= 0.3;
+  // §400, lot 3: the damage numbers of one hit leave almost together (0.1 s apart at most), each in its own arc lane (takeArc): a longer
+  // stagger let a later number climb its lane while an earlier one crossed it.
+  if ( burst ) options.spacing = Math.min(options.spacing * 0.3, 0.1);
   const lines = [];
   for ( const f of feedback ) {
     const token = fromUuidSync(f.token)?.object;
@@ -474,7 +501,7 @@ function show(feedback, { burst=false }={}) {
     if ( !canvas?.ready || !token.visible ) return;
     // §41.3: if the view changes during the scroll (a staircase: another level, the canvas is redrawn), the text goes with the
     // canvas. Nothing to catch up.
-    drawLine(token, line, f.kind, options, { factor: f.factor ?? 1, roll: Number.isFinite(f.roll) ? f.roll : null, waitFor: f.waitFor ?? null }).catch(() => {});
+    drawLine(token, line, f.kind, options, { factor: f.factor ?? 1, roll: Number.isFinite(f.roll) ? f.roll : null, waitFor: f.waitFor ?? null }).catch(logQuiet);
   }, delays[i]));
 }
 
@@ -491,7 +518,7 @@ export async function heroicBurst(token, { color=0xffd24a, icon="icons/svg/sun.s
   const box = new PIXI.Container();
   box.position.set(placeable.center.x, placeable.center.y);
   const rings = [0, 1].map(() => box.addChild(new PIXI.Graphics()));
-  const texture = await foundry.canvas.loadTexture(icon).catch(() => null);
+  const texture = await foundry.canvas.loadTexture(icon).catch(logQuiet);
   const sun = texture ? box.addChild(new PIXI.Sprite(texture)) : null;
   if ( sun ) { sun.anchor.set(0.5); sun.tint = gold; }
   layerOf().addChild(box);
@@ -534,8 +561,8 @@ function resourceText(c) {
 }
 
 /**
- * On a message's creation, on everyone: §16.40, what a use returned or spent (Wild Resurgence), above the
- * user's token; and an effect that ends on damage (runtime/triggers.mjs, `ended` message), above its bearer.
+ * At the creation of a message, on everyone's client: §16.40, what a use restored or spent (Wild Resurgence), above the
+ * user's token; and an effect that ends on damage (runtime/engine/triggers.mjs, message `ended`), above the one who bore it.
  */
 function onCreateMessage(message) {
   if ( (message.type === "usage") && game.settings.get(MODULE_ID, "feedbackText") && canvas?.ready
@@ -546,8 +573,8 @@ function onCreateMessage(message) {
     if ( token ) show(changes.map(c => ({ token: token.uuid, kind: c.kind, text: resourceText(c) })));
   }
   if ( message.type === "damage" ) showStrikes(message);
-  if ( message.type === "check" ) showCheck(message).catch(() => {});
-  if ( message.type === "save" ) showSave(message).catch(() => {});
+  if ( message.type === "check" ) showCheck(message).catch(logQuiet);
+  if ( message.type === "save" ) showSave(message).catch(logQuiet);
   const ended = message.getFlag?.(MODULE_ID, "ended");
   if ( !ended?.actor || !game.settings.get(MODULE_ID, "feedbackText") || !canvas?.ready ) return;
   if ( (Date.now() - (message.timestamp ?? 0)) > FRESH_MS ) return;
@@ -557,9 +584,9 @@ function onCreateMessage(message) {
 }
 
 /**
- * §223: on everyone, at the damage roll of a blow that carries Sneak Attack (runtime/sneak.mjs, `sneak` flag) or
- * bonus damage chosen by the author (runtime/triggers.mjs, `bonuses` flag, `ask` parts: Dreadful Strike): their name, in red,
- * above the target — like a failed save.
+ * §223: on everyone's client, at the damage roll of a hit that carries Sneak Attack (runtime/characters/sneak.mjs, `sneak` flag) or
+ * bonus damage chosen by the author (runtime/engine/triggers.mjs, `bonuses` flag, `ask` parts: Dreadful Strike): their name, in
+ * red, above the target — like a failed save.
  */
 function showStrikes(message) {
   if ( !game.settings.get(MODULE_ID, "feedbackText") || !canvas?.ready || ((Date.now() - (message.timestamp ?? 0)) > FRESH_MS) ) return;
@@ -575,10 +602,10 @@ function showStrikes(message) {
 }
 
 /**
- * §292: on everyone, an ability, skill or tool check rolled by dnd5e (`check` message, check-message-data.mjs
- * — §400: initiative too, separately): "15 · Athletics", and with a DC known for the roll (`options.target`: a DC hidden
- * from players sets none, adapter/group-roll.mjs) "15 · Athletics · Success". Above the token that rolled, after the 3D
- * dice; a private or blind roll is only shown to whoever can read it (`isContentVisible`).
+ * §292: on everyone's client, an ability, skill or tool check rolled by dnd5e (`check` message, check-message-data.mjs
+ * — §400: Initiative too, separately): "15 · Athletics", and with a DC known to the roll (`options.target`: a DC hidden from the
+ * players sets none, adapter/rolls/group-roll.mjs) "15 · Athletics · Success". Above the token that rolled, after the 3D dice; a
+ * private or blind roll is displayed only for those who can read it (`isContentVisible`).
  */
 async function showCheck(message) {
   if ( !game.settings.get(MODULE_ID, "feedbackText") || !canvas?.ready || ((Date.now() - (message.timestamp ?? 0)) > FRESH_MS) ) return;
@@ -601,11 +628,11 @@ async function showCheck(message) {
 }
 
 /**
- * §400: on everyone, a saving throw rolled by dnd5e outside an engine resolution (`save` message, data/chat-message/
- * save-message-data.mjs) — from the sheet, concentration, a death saving throw: "14 · Dexterity · Save succeeded", success or
- * failure when the roll carries a DC (`options.target`; 10 for a death saving throw). A save attached to an engine card
- * (`system.origin` bearing a resolution, adapter/saves.mjs) is already shown by the resolution: not twice. After the 3D
- * dice; a private or blind roll is only shown to whoever can read it.
+ * §400: on everyone's client, a save rolled by dnd5e outside a resolution of the engine (`save` message, data/chat-message/
+ * save-message-data.mjs) — from the sheet, concentration, a Death Saving Throw: "14 · Dexterity · Save succeeded", succeeded or
+ * failed when the roll carries a DC (`options.target`; 10 for a Death Saving Throw). A save attached to an engine card
+ * (`system.origin` carrying a resolution, adapter/rolls/saves.mjs) is already shown by the resolution: not twice. After the 3D
+ * dice; a private or blind roll is displayed only for those who can read it.
  */
 async function showSave(message) {
   if ( !game.settings.get(MODULE_ID, "feedbackText") || !canvas?.ready || ((Date.now() - (message.timestamp ?? 0)) > FRESH_MS) ) return;
@@ -647,24 +674,53 @@ function onUpdateMessage(message, changes) {
 }
 
 /**
- * §400: HP lost, restored or temporary, in place of dnd5e's text (documents/actor/actor.mjs:3532, `_displayTokenEffect`, turned off
- * with the core setting): same choice of kind and size (`hpFloat`), on each client — the hook is published by the actor update
- * everywhere (data/actor/templates/attributes.mjs:715). dnd5e still makes the token ring glow.
+ * On every client, a short moment after each hit point change (the time to learn how it came): `({ actor, kind, value, source, byGM,
+ * silent })` — `kind` "damage", "healing" or "temp", `value` the signed change, `source` "applied" (dnd5e's `applyDamage` from a card or a
+ * rule), "bar" (the token's HP bar), "engine" (an engine update) or null (an edit by hand), `byGM` whether a GM made it, `silent` whether it
+ * is one of the GM's manual changes the table must not notice (world setting `floatHpGmSilent`). Read only.
  */
-function onHpChange(actor, changes) {
-  if ( !floatsActive() || !canvas?.ready || !game.settings.get(MODULE_ID, "feedbackText") ) return;
+export const HP_CHANGE_HOOK = `${MODULE_ID}.hpChange`;
+
+/**
+ * §400: the HP lost, restored or temporary, in place of dnd5e's text (documents/actor/actor.mjs:3532, `_displayTokenEffect`, cut
+ * with the core setting): same choice of kind and size (`hpFloat`), on each client — the hook is published by the actor's update
+ * everywhere (data/actor/templates/attributes.mjs:715). dnd5e still makes the token's ring glow.
+ *
+ * Who sees the number (2026-12-02, Discord request: a GM who fudges NPC HP): world settings `floatHpPc` / `floatHpNpc` (everyone,
+ * GMs only, nobody), and `floatHpGmSilent`: a change made by a GM by hand (sheet, token HP bar, any update that came neither
+ * through `applyDamage` from a card or a rule nor from an engine update marked `hpByEngine`) shows nothing. dnd5e gives the user as
+ * the hook's 4th argument (dnd5e.mjs, `onUpdateHP`); how the change came is told by the marker of `onPreApplyDamage` (relayed to
+ * every client before the update) or by the update options (`onUpdateActor`) — both read a short moment after the hook, which can
+ * come first.
+ *
+ * Every client then publishes the verdict with `dnd5e-combat.hpChange` (2026-12-06, Discord report: Combat UI's initiative cards
+ * flashed on the GM's silent changes), whether or not floating texts are on, so an interface that animates hit point changes keeps
+ * quiet too.
+ */
+function onHpChange(actor, changes, update, userId) {
   const max = actor?.system?.attributes?.hp?.max;
   const hp = hpFloat(changes, max);
   if ( !hp ) return;
-  const tokens = (actor.isToken ? [actor.token] : actor.getActiveTokens(true, true)).filter(Boolean);
-  const generic = () => show(tokens.map(t => ({ token: t.uuid, kind: hp.kind, text: hp.value.signedString(), factor: hp.factor })));
-  if ( hp.kind !== "damage" ) return generic();
-  // §400, batch 3: damage — the per-type detail, relayed by the client that applied it, arrives before or just after the HP
-  // update; we wait for it a short moment. Without detail (damage entered by hand, detail lost): a single number, like dnd5e.
   setTimeout(() => {
-    const entry = pendingDamage.get(actor.uuid);
-    pendingDamage.delete(actor.uuid);
-    if ( !entry || ((Date.now() - entry.at) > 3000) || !entry.parts.length ) return generic();
+    const entry = freshEntry(pendingDamage, actor.uuid);
+    const engine = freshEntry(engineUpdates, actor.uuid);
+    const source = entry ? (entry.bar ? "bar" : "applied") : (engine ? "engine" : null);
+    const byGM = !!game.users.get(userId)?.isGM;
+    const gmSilent = !!game.settings.get(MODULE_ID, "floatHpGmSilent");
+    const silent = hpChangeSilent({ byGM, source, gmSilent });
+    Hooks.callAll(HP_CHANGE_HOOK, { actor, kind: hp.kind, value: hp.value, source, byGM, silent });
+    if ( !floatsActive() || !canvas?.ready || !game.settings.get(MODULE_ID, "feedbackText") ) return;
+    const pc = !!actor.hasPlayerOwner;
+    const audience = hpAudience(pc ? "floatHpPc" : "floatHpNpc");
+    const shown = hpFloatShown({ audience, viewerIsGM: game.user.isGM, byGM, source, gmSilent });
+    traceHp({ actor: actor.uuid, name: actor.name, kind: hp.kind, value: hp.value, user: userId ?? null, pc, audience, source, shown, silent });
+    if ( !shown ) return;
+    const tokens = (actor.isToken ? [actor.token] : actor.getActiveTokens(true, true)).filter(Boolean);
+    // §400, lot 3: damage — the breakdown by type, relayed by the client that applied it. Without a breakdown (damage entered by
+    // hand, breakdown lost): a single number, like dnd5e.
+    if ( (hp.kind !== "damage") || !entry?.parts?.length ) {
+      return show(tokens.map(t => ({ token: t.uuid, kind: hp.kind, text: hp.value.signedString(), factor: hp.factor })));
+    }
     const facts = [];
     for ( const t of tokens ) for ( const part of entry.parts ) {
       const factor = hpFloat({ hp: -part.value, temp: 0, total: -part.value }, max)?.factor ?? 1;
@@ -674,11 +730,49 @@ function onHpChange(actor, changes) {
   }, DAMAGE_WAIT);
 }
 
+/** The audience setting, read safely (an unknown value counts as « everyone », the behaviour before the setting). */
+function hpAudience(key) {
+  let value = "all";
+  try { value = game.settings.get(MODULE_ID, key); } catch { /* silent: setting not registered yet */ }
+  return HP_AUDIENCES.includes(value) ? value : "all";
+}
+
+/** Take (and forget) an actor's marker if it is recent enough to belong to the change being shown. */
+function freshEntry(map, uuid) {
+  const entry = map.get(uuid);
+  map.delete(uuid);
+  return (entry && ((Date.now() - entry.at) <= MARK_MS)) ? entry : null;
+}
+const MARK_MS = 3000;
+
+/** The last 30 hit point changes this client decided about. */
+const hpTrace = [];
+function traceHp(record) {
+  hpTrace.push({ ...record, at: Date.now() });
+  if ( hpTrace.length > 30 ) hpTrace.shift();
+}
+
 /**
- * §400, batch 3: the damage detail by type, taken from dnd5e's calculation on the client that applies it (`dnd5e.calculateDamage`:
- * each part has its value after Immunities, Resistances and Vulnerabilities, documents/actor/actor.mjs:957) and relayed to the
- * whole table just before the HP update (`dnd5e.preApplyDamage`, actor.mjs:819) — dnd5e's previews (damage card) also
- * calculate, but do not apply, and are not relayed. Nothing is written on the actor.
+ * The last hit point changes this client decided about, oldest first: `{ actor, name, kind, value, user, pc, audience, source, shown, silent, at }`
+ * (`source`: "applied", "bar", "engine" or null for a change by hand). For the bench and the debugger (`api.floats.hpTrace()`).
+ */
+export function hpFloatTrace() {
+  return hpTrace.map(r => ({ ...r }));
+}
+
+/** Hit point updates the engine wrote directly and marked (constants.mjs, `hpByEngine`): their options reach every client. */
+const engineUpdates = new Map();
+function onUpdateActor(actor, changed, options) {
+  if ( options?.[MODULE_ID]?.hpByEngine && actor?.uuid ) engineUpdates.set(actor.uuid, { at: Date.now() });
+}
+
+/**
+ * §400, lot 3: the breakdown of the damage by type, taken from dnd5e's computation on the client that applies it
+ * (`dnd5e.calculateDamage`: each part has its value after immunities, resistances and vulnerabilities,
+ * documents/actor/actor.mjs:957) and relayed to the whole table just before
+ * the HP update (`dnd5e.preApplyDamage`, actor.mjs:819) — dnd5e's previews (damage card) compute too, but
+ * do not apply, and are not relayed. Nothing is written on the actor. Since 2026-12-02 every `applyDamage` is relayed (healing and
+ * HP bar edits too, `bar`), so each client knows how the change came (`onHpChange`).
  */
 const DAMAGE_QUERY = `${MODULE_ID}.damageParts`;
 const DAMAGE_WAIT = 250;
@@ -690,20 +784,22 @@ function onCalculateDamage(actor, damages) {
   if ( actor?.uuid ) lastCalculated.set(actor.uuid, damages);
 }
 
-function onPreApplyDamage(actor) {
-  const parts = damageParts(lastCalculated.get(actor?.uuid));
+function onPreApplyDamage(actor, amount, updates, options) {
+  const parts = damageParts(lastCalculated.get(actor?.uuid)) ?? [];
   lastCalculated.delete(actor?.uuid);
-  if ( !parts?.length || !floatsActive() ) return;
-  pendingDamage.set(actor.uuid, { parts, at: Date.now() });
+  if ( !actor?.uuid || !floatsActive() ) return;
+  const bar = isBarEdit(options);
+  pendingDamage.set(actor.uuid, { parts, bar, at: Date.now() });
   for ( const user of game.users ) {
     if ( !user.active || user.isSelf ) continue;
-    user.query(DAMAGE_QUERY, { actor: actor.uuid, parts }, { timeout: 5000 }).catch(() => {});
+    user.query(DAMAGE_QUERY, { actor: actor.uuid, parts, bar }, { timeout: 5000 }).catch(() => {});   // silent: a display for another client, which may have left
   }
 }
 
-function receiveDamageParts({ actor, parts }={}) {
+function receiveDamageParts({ actor, parts, bar }={}) {
   if ( (typeof actor === "string") && Array.isArray(parts) ) {
-    pendingDamage.set(actor, { parts: parts.filter(p => p && (typeof p.type === "string") && Number.isFinite(p.value)).slice(0, 14), at: Date.now() });
+    pendingDamage.set(actor, { parts: parts.filter(p => p && (typeof p.type === "string") && Number.isFinite(p.value)).slice(0, 14),
+      bar: bar === true, at: Date.now() });
   }
   return true;
 }
@@ -756,7 +852,7 @@ const FONTS = {
 /** This world's font families: the core's and the modules', and those the GM added (Additional Fonts). */
 export function floatFonts() {
   let added = {};
-  try { added = game.settings.get("core", "fonts") ?? {}; } catch {}
+  try { added = game.settings.get("core", "fonts") ?? {}; } catch { /* silent: core setting absent */ }
   return [...new Set([...Object.keys(CONFIG.fontDefinitions ?? {}), ...Object.keys(added)])].sort((a, b) => a.localeCompare(b));
 }
 
@@ -785,7 +881,7 @@ export function registerFeedback() {
   game.settings.register(MODULE_ID, "floatSoundVolume", { scope: "client", config: true, type: Number, default: 40,
     range: { min: 0, max: 100, step: 5 }, name: "DND5ECOMBAT.Reglage.floatSoundVolume.Nom", hint: "DND5ECOMBAT.Reglage.floatSoundVolume.Aide" });
   // The active GM is only known a little after `ready` (`game.users.activeGM`): the core setting is aligned afterwards.
-  route("ready", () => { setTimeout(() => syncCoreText().catch(() => {}), 1500); }, { always: true, label: "floating texts: system texts muted" });
+  route("ready", () => { setTimeout(() => syncCoreText().catch(logQuiet), 1500); }, { always: true, label: "floating texts: system texts muted" });
   route("dnd5e.damageActor", onHpChange, { always: true, label: "floating texts: hit points" });
   route("dnd5e.healActor", onHpChange, { always: true, label: "floating texts: hit points" });
   route("createActiveEffect", (e, o) => { if ( e.modifiesActor ) onEffect(e, o, true); }, { always: true, label: "floating texts: effect" });
@@ -804,13 +900,19 @@ export function registerFeedback() {
   world("floatDice", { type: Boolean, default: true });
   world("floatIcons", { type: Boolean, default: true });
   for ( const [key, value] of Object.entries(FLOAT_CATEGORY_DEFAULTS) ) world(key, { type: Boolean, default: value });
+  // Who sees the hit point numbers, per side, and the GM's manual changes kept silent (onHpChange).
+  const audiences = Object.fromEntries(HP_AUDIENCES.map(a => [a, `DND5ECOMBAT.Reglage.floatHpAudience.${a}`]));
+  world("floatHpPc", { type: String, default: "all", choices: audiences });
+  world("floatHpNpc", { type: String, default: "all", choices: audiences });
+  world("floatHpGmSilent", { type: Boolean, default: true });
+  route("updateActor", onUpdateActor, { always: true, label: "floating texts: hit points changed by the engine" });
   route("updateChatMessage", onUpdateMessage, { label: "visual feedback above tokens" });
   route("deleteChatMessage", message => seen.delete(message.id), { label: "visual feedback: forget" });
   route(`${MODULE_ID}.notice`, n => {
     floatNotice(n.token, n.text, n.kind);
-    if ( n.kind === "heroic" ) heroicBurst(n.token).catch(() => {});
+    if ( n.kind === "heroic" ) heroicBurst(n.token).catch(logQuiet);
     // Issue #32: the accepted success at a cost — the same flash, amber, with the scales.
-    if ( n.kind === "atCost" ) heroicBurst(n.token, { color: 0xe0a050, icon: "icons/svg/aura.svg" }).catch(() => {});
+    if ( n.kind === "atCost" ) heroicBurst(n.token, { color: 0xe0a050, icon: "icons/svg/aura.svg" }).catch(logQuiet);
     // §408: "Forced" no longer has a flash (issue #178, user's request 2026-11-21: too prominent) — the text alone, discreet.
   }, { label: "visual feedback: engine notice" });
   // §252: the notice of an action from another client (runtime/shared.mjs, `notice(…, { all: true })`), drawn here.

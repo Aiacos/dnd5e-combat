@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { askKey } from "../module/scripts/core/forced.mjs";
+import { askKey } from "../module/scripts/core/engine/forced.mjs";
 
 /**
  * §448: a forcing in an antimagic field holds to the end of the use. The engine often suspends the first use
@@ -7,14 +7,14 @@ import { askKey } from "../module/scripts/core/forced.mjs";
  * configuration still lifts the field (`relaunchUse`), a chained projectile spends nothing (`chainedConsumption`), and the same
  * question opened twice on one station (double click) makes only one (`askKey`).
  */
-vi.mock("../module/scripts/runtime/antimagic.mjs", () => ({
+vi.mock("../module/scripts/runtime/spells/antimagic.mjs", () => ({
   withAntimagicLifted: vi.fn(async (actor, item, run) => {
     actor.lifted = true;
     try { return await run(); } finally { actor.lifted = false; }
   })
 }));
-const { relaunchUse } = await import("../module/scripts/runtime/relaunch.mjs");
-const { chainedConsumption } = await import("../module/scripts/runtime/projectiles.mjs");
+const { relaunchUse } = await import("../module/scripts/runtime/engine/relaunch.mjs");
+const { chainedConsumption } = await import("../module/scripts/runtime/spells/projectiles.mjs");
 
 /** An activity that records whether the field was lifted at the time of `use`. */
 function activity() {

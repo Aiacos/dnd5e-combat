@@ -1,13 +1,13 @@
 /**
- * Generic `sense` block (core/senses.mjs): a sense declared by content — it locates a creature without seeing it, or counts as
- * a sight — and `wardsDetection`, what protects against it. Pure rule: range, walls, detected target or not, protection.
+ * Generic `sense` block (core/vision/senses.mjs): a sense declared by content — it locates a creature without seeing it, or counts
+ * as a sight — and `wardsDetection`, what protects from it. Pure rule: range, walls, target detected or not, protection.
  */
 import { describe, it, expect } from "vitest";
 import { senseVerdict, bestVerdict, wardedAgainst, sensesIn, SENSE_VERDICTS, detectsTarget, mutedSenses, hidesIdentity, pinpoints, drawsSensed,
   onlyLocated }
-  from "../module/scripts/core/senses.mjs";
+  from "../module/scripts/core/vision/senses.mjs";
 import { validateEntry } from "../module/scripts/core/content/entry.mjs";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 const near = { distance: 20, walled: false, matches: true, wards: [] };
 

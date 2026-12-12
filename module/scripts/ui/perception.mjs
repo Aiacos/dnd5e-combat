@@ -1,46 +1,48 @@
 /**
- * What each player sees on screen (§62), aligned with the simulated vision of the rules (adapter/vision.mjs):
- *  - an area that blocks sight (Fog Cloud, Darkness: `blockedBetween`) hides, for the sight-based detection modes, what is
- *    inside or behind it — except for the senses that pierce it (`sensesThrough`);
- *  - a creature that is not seen but HEARD (invisible, in fog; not hidden, not dead, not behind a wall that
- *    stops sound, observer not Deafened: adapter/hearing.mjs) is shown with a wavy outline, like the Tremorsense of the
- *    core: its position is known, and it can be targeted (at Disadvantage).
+ * What each player sees on screen (§62), aligned with the simulated vision of the rules (adapter/vision/vision.mjs):
+ *  - an area that blocks sight (Fog Cloud, Darkness: `blockedBetween`) hides, for the detection modes based on
+ *    sight, what is inside or behind it — except for the senses that pierce it (`sensesThrough`);
+ *  - a creature one does not see but HEARS (invisible, in the mist; neither hidden nor dead, not behind a wall that
+ *    stops sound, observer not Deafened: adapter/vision/hearing.mjs) is displayed with a rippling outline, like the core's
+ *    Tremorsense: one knows where it is, one can aim at it (with Disadvantage).
  *
  * Through the core's extension points: each detection mode of `CONFIG.Canvas.detectionModes` is replaced, at `setup`, by
  * a subclass of its own class (same id, same data) — nothing is patched. Basic sight and light perception
  * are tested for each source before the special modes (canvas/groups/visibility.mjs, `testVisibility`): hearing goes through
- * light perception, as a last resort, after letting the observer's special modes answer. The disposable sources
- * of the simulated vision (`dnd5e-combat.…`) do not hear: for the rules, hearing is not seeing.
+ * light perception, as a last resort, after letting the observer's special modes answer. The throwaway
+ * sources of the simulated vision (`dnd5e-combat.…`) do not hear: for the rules, hearing is not seeing.
  *
  * Issue #42:
- *  - the senses that pierce Darkness (Blindsight, Truesight) are judged here by their range and a line of sight WITHOUT the
- *    edges of the Darkness sources: the core's test counted them, and nothing could be seen inside Darkness;
+ *  - the senses that pierce darkness (Blindsight, Truesight) are judged here by their range and a line of sight WITHOUT the
+ *    edges of the darkness sources: the core's test counted them, and nothing was seen in a Darkness;
  *  - a "Devil's Sight" detection mode (`devilsSight`), registered at `setup` and given IN MEMORY (nothing is written) to the
- *    tokens whose actor has the summon (`devils-sight`), at each setup of the vision sources (`initializeVisionSources`): the
- *    target at 120 ft is shown sharp, as if seen normally — the rule is that of `canSee` (adapter/vision.mjs,
+ *    tokens whose actor has the invocation (`devils-sight`), at each setup of the vision sources (`initializeVisionSources`): the
+ *    target at 120 ft is displayed sharp, as if seen normally — the rule is that of `canSee` (adapter/vision/vision.mjs,
  *    `devilsSightSeesToken`);
  *  - the hearing of a Blinded observer goes through a special mode given in memory (`dasHearing`): the core skips the light
  *    perception of a blinded source, and a Blinded character no longer saw what it hears;
  *  - a heard creature (outline) carries a small ear above its token, and, on hover, "Heard, not seen": from afar, the
- *    outline of a ring token passed for a seen creature. (The dynamic ring cannot be removed client-side without patching
+ *    outline of a token with a ring passed for a seen creature. (The dynamic ring cannot be removed client side without patching
  *    the core.)
  */
 
 import { MODULE_ID } from "../constants.mjs";
 import { blockedBetween, isVisionAvailable, devilsSightRange, ownDarknessSight, devilsSightSeesToken, senseReachesToken, asSeenBy,
-  isSenseless, sensedThrough } from "../adapter/vision.mjs";
-import { declaredSensesOf, mutedSensesOf } from "../adapter/senses.mjs";
-import { hiddenFrom } from "../adapter/stealth.mjs";
-import { canHear } from "../adapter/hearing.mjs";
+  isSenseless, sensedThrough } from "../adapter/vision/vision.mjs";
+import { declaredSensesOf, mutedSensesOf } from "../adapter/vision/senses.mjs";
+import { hiddenFrom } from "../adapter/vision/stealth.mjs";
+import { canHear } from "../adapter/vision/hearing.mjs";
 import { sensesThrough, CORE_JUDGED, DEVILS_SIGHT, DEVILS_SIGHT_OUTLINE, HEARING_MODE, SENSE_MODE, SENSE_OUTLINE,
-  grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView } from "../core/light.mjs";
-import { hidesIdentity, onlyLocated, drawsSensed } from "../core/senses.mjs";
+  grantInMemoryModes, tintOutlineShader, FIELD_MODES, fieldOfView, colourCore, COLOUR_CORE_UNIFORM, COLOUR_CORE_SATURATION,
+  modeDrawsHidden
+} from "../core/vision/light.mjs";
+import { hidesIdentity, onlyLocated, drawsSensed } from "../core/vision/senses.mjs";
 import { route } from "../runtime/router.mjs";
-import { theaterActive } from "../runtime/theater-state.mjs";
-import { perceivesPlane } from "../adapter/plane.mjs";
+import { theaterActive } from "../runtime/table/theater-state.mjs";
+import { perceivesPlane } from "../adapter/vision/plane.mjs";
 import { loc } from "../runtime/shared.mjs";
 
-const SIMULATED = `${MODULE_ID}.`;   // prefix of the disposable vision sources (adapter/vision.mjs, SOURCE_PREFIX)
+const SIMULATED = `${MODULE_ID}.`;   // prefix of the throwaway vision sources (adapter/vision/vision.mjs, SOURCE_PREFIX)
 const SIGHT = 0;                      // DetectionMode.DETECTION_TYPES.SIGHT
 const OWN_DARKNESS_RANGE = 9999;      // §447: range of the "Devil's Sight" mode of one who only sees through their own Darkness
 
@@ -109,6 +111,16 @@ function reportOnce(err) {
   console.error(`${MODULE_ID} | perception (mist, hearing, plane): ${key}\n${err?.stack ?? ""}`);
 }
 
+/**
+ * §185: is the target Hidden from the observer behind this vision source? Never for the rules' throwaway sources (they judge
+ * `hiddenFrom` themselves, and `canSee({ ignoreHidden })` must still detect the creature: Search, passive Perception).
+ */
+function hiddenFromSource(visionSource, object) {
+  if ( String(visionSource?.sourceId ?? "").startsWith(SIMULATED) ) return false;
+  const p = pair(visionSource, object);
+  return !!p && hiddenFrom(p.observer, p.target);
+}
+
 /** §225: is the target out of the observer's perception range, from one plane to another (Ethereal)? */
 function offPlane(visionSource, object) {
   const p = pair(visionSource, object);
@@ -134,6 +146,10 @@ function extend(id, mode) {
       catch(err) { reportOnce(err); }
       // `senseNeeds`: this sheet sense depends on the hearing or sight of its bearer, Deafened or Blinded — switched off.
       try { if ( mutedSensesOf(visionSource?.object?.document).includes(id) ) return false; }
+      catch(err) { reportOnce(err); }
+      // §185: Hidden (the engine's Hide effect, without the core's Invisible status) — not drawn for an enemy that has not found it.
+      // The core's sight only knows Invisible; the rules (`canSee`) already refused it, the screen now follows them.
+      try { if ( !modeDrawsHidden(id) && hiddenFromSource(visionSource, config.object) ) return false; }
       catch(err) { reportOnce(err); }
       // What the engine adds must never break the core's display: an error → the core's test alone, and the stack once.
       let block = null;
@@ -242,7 +258,7 @@ function grantOn(doc) {
   blindIfSenseless(doc.object);
   // Before the in-memory modes: it reads those that dnd5e projected from the sheet.
   grantField(doc);
-  // The hearing of a Blinded observer LAST (core/light.mjs `grantInMemoryModes`): the core tries the special modes in order.
+  // The hearing of a Blinded creature LAST (core/vision/light.mjs `grantInMemoryModes`): the core tries the special modes in order.
   return grantInMemoryModes(doc.detectionModes, grantedSenses(doc));
 }
 
@@ -273,10 +289,10 @@ function grantedSenses(doc) {
 }
 
 /**
- * The field of view of a sense (core/light.mjs `fieldOfView`), set in memory on the token's PREPARED sight — range, vision
- * mode, image — as dnd5e projects Darkvision there: the map is seen up to the range of Truesight, Blindsight
+ * The field of view of a sense (core/vision/light.mjs `fieldOfView`), set in memory on the token's PREPARED sight — range, vision
+ * mode, image — as dnd5e projects Darkvision onto it: the map is seen up to the range of Truesight, Blindsight
  * or Devil's Sight. Nothing is written; the preparation of the token's data erases everything, this hook puts it back. When
- * changed, this token's vision source is redone (it alone). What this field does not do, for lack of replacing the core's
+ * changed, the vision source of this token is rebuilt (it alone). What this field does not do, for want of replacing the core's
  * vision source: pierce a darkness source, or serve a Blinded observer — there, only the tokens are shown, as before.
  */
 function grantField(doc) {
@@ -284,8 +300,12 @@ function grantField(doc) {
   // A switched-off sense (`senseNeeds`: a Blindsight through hearing, its bearer Deafened) makes no field of view either.
   const muted = mutedSensesOf(doc);
   const enabled = id => (!muted.includes(id) && (modes[id]?.enabled ?? true) && (modes[id]?.range > 0)) ? modes[id].range : 0;
+  const devilsSight = CONFIG.Canvas.visionModes?.[FIELD_MODES.devilsSight.id] ? grantedSenses(doc).devilsRange : 0;
   const field = fieldOfView({ darkvision: enabled("basicSight"), seeAll: enabled("seeAll"), blindsight: enabled("blindsight"),
-    devilsSight: CONFIG.Canvas.visionModes?.[FIELD_MODES.devilsSight.id] ? grantedSenses(doc).devilsRange : 0 });
+    devilsSight });
+  // Issue #318: a colour sense shorter than the darkvision keeps its inner disc in colour.
+  setColourCore(doc, field ? 0 : colourCore({ sight: (doc.sight.visionMode === "darkvision") ? doc.sight.range : 0,
+    seeAll: enabled("seeAll"), devilsSight, pixels: canvas.dimensions?.distancePixels ?? 0, external: doc.object?.externalRadius ?? 0 }));
   if ( !field || !CONFIG.Canvas.visionModes?.[field.visionMode] ) {
     // The sense is no longer there (the token's preparation put back the sheet's sight): the source that still carries its field
     // is redone.
@@ -302,6 +322,48 @@ function grantField(doc) {
 }
 
 const FIELD_IDS = Object.values(FIELD_MODES).map(mode => mode.id);
+
+/**
+ * Issue #318: the colour core of each token (core/vision/light.mjs `colourCore`), read when its data is prepared (`grantField`) and given to
+ * the background shader of its vision source — at once, and each time the core builds that source's shaders again.
+ */
+const colourCores = new WeakMap();
+
+function setColourCore(doc, ratio) {
+  if ( ratio > 0 ) colourCores.set(doc, ratio);
+  else colourCores.delete(doc);
+  applyColourCore(doc);
+}
+
+function applyColourCore(doc) {
+  const uniforms = doc?.object?.vision?.layers?.background?.shader?.uniforms;
+  if ( !uniforms || !(COLOUR_CORE_UNIFORM in uniforms) ) return;
+  uniforms[COLOUR_CORE_UNIFORM] = colourCores.get(doc) ?? 0;
+}
+
+/**
+ * Issue #318: the core's background shader for vision, whose desaturation spares the colour core. Given to the `darkvision` vision
+ * mode only when it still has the core's shader (another module's own darkvision is left alone); with a core of 0 — every token
+ * without a shorter colour sense — it draws exactly as the core's.
+ */
+function installColourCore(visionModes) {
+  const Base = foundry.canvas.rendering?.shaders?.BackgroundVisionShader;
+  const background = visionModes?.darkvision?.vision?.background;
+  if ( !Base || !background || (background.shader && (background.shader !== Base)) ) return;
+  class ColourCoreBackgroundVisionShader extends Base {
+    static get FRAGMENT_UNIFORMS() {
+      return `${super.FRAGMENT_UNIFORMS}
+  uniform float ${COLOUR_CORE_UNIFORM};`;
+    }
+
+    static SATURATION = COLOUR_CORE_SATURATION;
+
+    static get defaultUniforms() {
+      return { ...super.defaultUniforms, [COLOUR_CORE_UNIFORM]: 0 };
+    }
+  }
+  background.shader = ColourCoreBackgroundVisionShader;
+}
 
 /** The vision modes of the fields of view (`FIELD_MODES`), absent from the token configuration: the engine chooses them. */
 function fieldModes() {
@@ -434,6 +496,7 @@ function installModes() {
   const visionModes = CONFIG.Canvas.visionModes;
   if ( visionModes && foundry.canvas.perception.VisionMode ) {
     for ( const [id, mode] of Object.entries(fieldModes()) ) visionModes[id] ??= mode;
+    installColourCore(visionModes);
   }
   for ( const [id, mode] of Object.entries(modes) ) {
     const extended = mode ? extend(id, mode) : null;
@@ -451,6 +514,8 @@ function refreshVisibility() {
 export function registerPerception() {
   route("setup", installModes, { label: "perception: detection modes not installed" });
   route("initializeVisionSources", grantModes, { label: "perception: Devil's Sight or blind hearing not granted" });
+  route("initializePointVisionSourceShaders", source => applyColourCore(source?.object?.document),
+    { label: "perception: colour core of a shorter Truesight not drawn" });
   // At each vision refresh: `restrictVisibility` asks each token for `refreshVisibility` then calls
   // `sightRefresh` (groups/visibility.mjs:809-828) — the tokens only apply this flag afterwards. The in-memory modes are
   // therefore there at the time of the test, whatever the core redid in the meantime (prepared data redone after a condition,

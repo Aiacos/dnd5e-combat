@@ -1,11 +1,11 @@
 /**
- * The 2024 Player's Handbook Bard (SPEC §33), premium module `dnd-players-handbook` 2.2.0 (pack `classes`, items `phbbrd…`).
- * Bardic Inspiration itself (the die added to a failed roll by the inspired creature) is held by the engine outside the content:
- * adapter/inspiration.mjs, runtime/engine.mjs.
+ * The Bard of the 2024 Player's Handbook (SPEC §33), premium module `dnd-players-handbook` 2.2.0 (pack `classes`, items
+ * `phbbrd…`). Bardic Inspiration itself (the die added to a failed roll by the inspired creature) is handled by the engine
+ * outside the content: adapter/characters/inspiration.mjs, runtime/engine/engine.mjs.
  *
- * What dnd5e already does alone: Bardic Inspiration given (activity, "Inspired" effect, uses), Jack of All Trades, Expertise,
- * Font of Inspiration, Dazzling Footwork (AC, unarmed strike), Mantle of Inspiration (Temporary Hit Points), Extra Attack
- * (budget), the colleges' always-prepared spells.
+ * What dnd5e already does alone: the Bardic Inspiration given (activity, "Inspired" effect, uses), Jack of All Trades,
+ * Expertise, Font of Inspiration, Dazzling Footwork (AC, Unarmed Strike), Mantle of Inspiration (Temporary Hit Points), Extra
+ * Attack (budget), the colleges' always-prepared spells.
  */
 
 export const BARD = Object.freeze({
@@ -29,7 +29,7 @@ export const BARD = Object.freeze({
   // Leading Evasion (Dance 14): the Evasion (§20); sharing it with a creature within 1.50 m stays with the player.
   "leading-evasion": { evasion: true },
   // Combat Inspiration (Valor 3): the creature inspired by this bard adds the die to the damage of a hit, or to its AC with its
-  // Reaction when it is hit (adapter/inspiration.mjs) — instead of adding it to a failed roll, which remains possible.
+  // Reaction when it is hit (adapter/characters/inspiration.mjs) — instead of adding it to a failed roll, which stays possible.
   "combat-inspiration": { combatInspiration: true },
   // Peerless Skill (Lore 14) — "when you fail an ability check or an attack roll, you can expend a Bardic Inspiration use,
   // roll the die and add it to the d20; on a failure, the Inspiration is not expended" (`failRefund`). On a check with no known

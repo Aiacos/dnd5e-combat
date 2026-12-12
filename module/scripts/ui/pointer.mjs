@@ -1,71 +1,72 @@
 /**
  * The mouse, in the spirit of BG3 (SPEC §11, step 6 bis; §13.3: `ui/` reads the state, emits
- * intentions, decides nothing):
+ * intents, decides nothing):
  *
  *  - left click on the ground: move (path preview in combat)
- *  - left click on an enemy, in combat: base attack
+ *  - left click on an enemy, in combat: basic attack
  *  - right click: context menu (on the ground: move, jump; on a token: attacks, observe)
- *  - aim mode: an attack or spell chosen without a target waits for a click on its target
+ *  - aiming mode: an attack or a spell chosen without a target waits for a click on its target
  *
- * Each click becomes a call to `runtime/actions.mjs` (`moveTo`, `jumpTo`, `engage`), which
- * carries the turn's ceiling and the Opportunity Attacks. Nothing is patched: the mouse is
- * listened to on the document (capture phase, so before PIXI), and a click is only "swallowed"
- * when the engine takes it for itself.
+ * Each click becomes a call to `runtime/engine/actions.mjs` (`moveTo`, `jumpTo`, `engage`), which
+ * carries the turn's cap and the Opportunity Attacks. Nothing is patched: the mouse is
+ * listened to on the document (capture phase, hence before PIXI), and a click is "swallowed" only
+ * when the engine takes it on.
  */
 
-import { mergeIssues } from "../core/forced.mjs";
-import { theaterActive } from "../runtime/theater-state.mjs";
+import { mergeIssues } from "../core/engine/forced.mjs";
+import { theaterActive } from "../runtime/table/theater-state.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { stopWalking, forgetAllWalks, stopDeadMovements } from "../adapter/movement.mjs";
-import { stormOf, cloudOf, cloudCircle, boltRadiusPx } from "../adapter/storm.mjs";
-import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivityOf, launchStrike } from "../runtime/storm.mjs";
-import { clampToCircle } from "../core/storm.mjs";
+import { stopWalking, forgetAllWalks, stopDeadMovements } from "../adapter/movement/movement.mjs";
+import { stormOf, cloudOf, cloudCircle, boltRadiusPx } from "../adapter/spells/storm.mjs";
+import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivityOf, launchStrike } from "../runtime/spells/storm.mjs";
+import { clampToCircle } from "../core/spells/storm.mjs";
 import { askStorm } from "./storm.mjs";
-import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content.mjs";
-import { projectilesOf, projectileCount, targetCount } from "../adapter/projectiles.mjs";
-import { concentrationOn, summonChoicesOf } from "../adapter/summons.mjs";
-import { engage, castOnTargets, lineDashOf } from "../runtime/actions.mjs";
-import { movableZoneOf, moveZone, tooFarForZone } from "../runtime/zones.mjs";
-import { askAnyway } from "../runtime/turn.mjs";
-import { castWithPicks } from "../runtime/projectiles.mjs";
-import { pendingMetamagic } from "../adapter/metamagic.mjs";
-import { castLight, putOutLight } from "../runtime/lights.mjs";
-import { lightChoiceOf } from "../adapter/lights.mjs";
+import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content/content.mjs";
+import { turnKeyAt } from "../adapter/turn/turn.mjs";
+import { projectilesOf, projectileCount, targetCount } from "../adapter/spells/projectiles.mjs";
+import { concentrationOn, summonChoicesOf } from "../adapter/summons/summons.mjs";
+import { engage, castOnTargets, lineDashOf } from "../runtime/engine/actions.mjs";
+import { movableZoneOf, moveZone, tooFarForZone } from "../runtime/areas/zones.mjs";
+import { askAnyway } from "../runtime/turn/turn.mjs";
+import { castWithPicks } from "../runtime/spells/projectiles.mjs";
+import { pendingMetamagic } from "../adapter/characters/metamagic.mjs";
+import { castLight, putOutLight } from "../runtime/vision/lights.mjs";
+import { lightChoiceOf } from "../adapter/vision/lights.mjs";
 import { askLightChoice } from "./light.mjs";
-import { pickTargetsOf } from "../adapter/pick-targets.mjs";
-import { castOnPicked } from "../runtime/pick-targets.mjs";
+import { pickTargetsOf } from "../adapter/areas/pick-targets.mjs";
+import { castOnPicked } from "../runtime/areas/pick-targets.mjs";
 import { askPickTargets } from "./pick-targets.mjs";
 import { askWildForm } from "./wildshape.mjs";
-import { isWildShape } from "../adapter/wildshape.mjs";
-import { enchantTargetOf } from "../adapter/enchant.mjs";
-import { tetherOfActivity, tetheredToken } from "../adapter/tether.mjs";
-import { enchantWith, pactWith } from "../runtime/enchant.mjs";
+import { isWildShape } from "../adapter/characters/wildshape.mjs";
+import { enchantTargetOf } from "../adapter/spells/enchant.mjs";
+import { tetherOfActivity, tetheredToken } from "../adapter/spells/tether.mjs";
+import { enchantWith, pactWith } from "../runtime/spells/enchant.mjs";
 import { askPact } from "./pact.mjs";
 import { askEnchantWeapon } from "./enchant.mjs";
-import { takeForm } from "../runtime/wildshape.mjs";
+import { takeForm } from "../runtime/characters/wildshape.mjs";
 import { askSummonForm, askProfile } from "./summon-form.mjs";
-import { castWithForm, castWithProfile } from "../runtime/summon-handover.mjs";
-import { asksSummonForm, asksProfile } from "../core/summon.mjs";
-import { shapeCenter } from "../core/area.mjs";
-import { targetRule, targetRefusal } from "../core/targeting.mjs";
-import { relationForTargeting } from "../adapter/factions.mjs";
+import { castWithForm, castWithProfile } from "../runtime/summons/summon-handover.mjs";
+import { asksSummonForm, asksProfile } from "../core/summons/summon.mjs";
+import { shapeCenter } from "../core/areas/area.mjs";
+import { targetRule, targetRefusal } from "../core/engine/targeting.mjs";
+import { relationForTargeting } from "../adapter/table/factions.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, log } from "../runtime/shared.mjs";
 import { registerHitChance, hideHitChance, placeHitChance } from "./hitchance.mjs";
 import { registerAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
-import { isSpellCast } from "../adapter/scrolls.mjs";
-import { potionCastsOnDrinker } from "../adapter/usage.mjs";
-import { isPotion } from "../adapter/potions.mjs";
-import { chainOf } from "../adapter/chain.mjs";
-import { aimedAreaOf, aimedShapeData, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/self-area.mjs";
-import { castAimed, placeAimed, placeWall } from "../runtime/self-area.mjs";
-import { clampPolyline, polylineLength, orthogonalize } from "../core/wall.mjs";
+import { isSpellCast } from "../adapter/items/scrolls.mjs";
+import { potionCastsOnDrinker } from "../adapter/engine/usage.mjs";
+import { isPotion } from "../adapter/items/potions.mjs";
+import { chainOf } from "../adapter/spells/chain.mjs";
+import { aimedAreaOf, aimedShapeData, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
+import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
+import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
 import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
 import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
 import { applyTheme } from "./theme.mjs";
-export { menuEntriesFor, doorMenuFor, groundMenuFor } from "./pointer-menu.mjs";
+export { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu } from "./pointer-menu.mjs";
 
 export const setting = key => game.settings.get(MODULE_ID, key);
 export const inCombat = () => game.combat?.started === true;
@@ -275,7 +276,7 @@ export function openTargeting(token, activity, usage, { prompt, notice=null, not
 /** The window options of a use, without the dnd5e window (the choice is already made). */
 const noDialog = dialogConfig => ({ ...(dialogConfig ?? {}), configure: false });
 
-/** Whom the activity aims at with a click (core/targeting.mjs), or null if it is not aimed that way. */
+/** Whom the activity targets with a click (core/engine/targeting.mjs), or null if it is not targeted that way. */
 function ruleOf(activity) {
   // §394: a summon is aimed only if the content asks for it (Finger of Death: the corpse). Its data often designate
   // the item itself (Carpet of Flying, Driftglobe) or a free cell (Efreeti Bottle): the engine waited for an impossible click.
@@ -283,7 +284,7 @@ function ruleOf(activity) {
   if ( (activity?.type === "summon") && !contentOf(activity.item).entry?.targetedSummon ) return null;
   // §16.41: the weapon of a creature, oneself included (Elemental Weapon: dnd5e aims at an "object").
   if ( enchantTargetOf(activity) === "weapon" ) return { self: true, side: null };
-  // §53: the spell a potion makes you cast is for the drinker (adapter/usage.mjs) — nothing to aim.
+  // §53: the spell a potion makes one cast is for the drinker (adapter/engine/usage.mjs) — nothing to aim at.
   if ( potionCastsOnDrinker(activity?.item) ) return null;
   // §101: a "touch" potion is drunk without a target (the drinker), or goes to the creature already designated — no aiming.
   if ( isPotion(activity?.item) && (activity.range?.units === "touch") ) return null;
@@ -972,7 +973,7 @@ export function stopTargeting() {
 let offeredTurn = null;
 function offerTurnStart(combat, prior, current) {
   // The core may call `combatTurnChange` twice for the same passage (round change): one offer per turn.
-  const key = `${combat.id}.${current?.round}.${current?.turn}`;
+  const key = turnKeyAt(combat, current);   // a turn in a row (Time Stop) is a new turn at the same position
   if ( key === offeredTurn ) return;
   offeredTurn = key;
   const combatant = combat.combatants.get(current?.combatantId);

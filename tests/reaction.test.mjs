@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { eligibleReactions, areHostile, opportunityAttackers } from "../module/scripts/core/reaction.mjs";
-import { resolveAttack } from "../module/scripts/core/attack.mjs";
+import { eligibleReactions, areHostile, opportunityAttackers, attributeTargetsAffordable } from "../module/scripts/core/engine/reaction.mjs";
+import { resolveAttack } from "../module/scripts/core/attack/attack.mjs";
 
 describe("reaction windows", () => {
   const declared = [{ on: ["isHit"], name: "Bouclier" }, { on: ["isDamaged"], name: "Représailles infernales" }];
@@ -20,6 +20,19 @@ describe("reaction windows", () => {
     expect(resolveAttack(roll, [mage])[0].hit).toBe(true);
     expect(resolveAttack(roll, [{ ...mage, ac: 18 }])[0].hit).toBe(false);
     expect(resolveAttack({ ...roll, isCritical: true }, [{ ...mage, ac: 18 }])[0].hit).toBe(true);
+  });
+});
+
+describe("REA-03 — a « free » reaction (§129)", () => {
+  const declared = [{ on: ["isMissed"], name: "Free", free: true }, { on: ["isMissed"], name: "Paid" }];
+  it("is offered when the Reaction is already taken; a paid one is not", () => {
+    expect(eligibleReactions(declared, "isMissed", { reactionAvailable: false }).map(r => r.name)).toEqual(["Free"]);
+  });
+  it("both are offered while the Reaction is available", () => {
+    expect(eligibleReactions(declared, "isMissed", { reactionAvailable: true }).map(r => r.name)).toEqual(["Free", "Paid"]);
+  });
+  it("is still not offered to an Incapacitated creature", () => {
+    expect(eligibleReactions(declared, "isMissed", { reactionAvailable: false, incapacitated: true })).toEqual([]);
   });
 });
 
@@ -82,5 +95,20 @@ describe("opportunityAttackers — ligne d'effet (P2)", () => {
     expect(opportunityAttackers(pj, [{ ...zombi, hasLineOfEffect: false }])).toEqual([]);
     expect(opportunityAttackers(pj, [{ ...zombi, hasLineOfEffect: true }])).toEqual(["T.z"]);
     expect(opportunityAttackers(pj, [{ ...zombi, hasLineOfEffect: null }])).toEqual(["T.z"]);
+  });
+});
+
+describe("attribute consumption of a reaction (Arcana bench C2, Vestige Recovery)", () => {
+  const pact = [{ type: "attribute", target: "spells.pact.value", value: "1" }, { type: "itemUses", target: "", value: "1" }];
+  it("a Pact Magic slot left: affordable", () => {
+    expect(attributeTargetsAffordable(pact, () => 1)).toBe(true);
+  });
+  it("no Pact Magic slot left: not affordable", () => {
+    expect(attributeTargetsAffordable(pact, () => 0)).toBe(false);
+  });
+  it("a formula, a refund or an unreadable path is not judged", () => {
+    expect(attributeTargetsAffordable([{ type: "attribute", target: "x", value: "@prof" }], () => 0)).toBe(true);
+    expect(attributeTargetsAffordable([{ type: "attribute", target: "x", value: "-1" }], () => 0)).toBe(true);
+    expect(attributeTargetsAffordable([{ type: "attribute", target: "x", value: "1" }], () => undefined)).toBe(true);
   });
 });

@@ -3,7 +3,7 @@
  * control, damage +1d10). Returns true, false, or null if the window is closed (nothing is cast).
  */
 
-import { loc } from "../runtime/shared.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 export async function askStorm(activity, bonus) {
   const answer = await foundry.applications.api.DialogV2.wait({
@@ -15,6 +15,6 @@ export async function askStorm(activity, bonus) {
       { action: "yes", label: loc("Orage.Oui", { bonus }), icon: "fa-solid fa-cloud-bolt", callback: () => "yes" }
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return (answer === "yes") ? true : (answer === "no") ? false : null;
 }

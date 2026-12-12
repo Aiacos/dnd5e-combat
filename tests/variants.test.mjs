@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { variantsOf, chooseVariant, advantageVariant, chargeOnlyEffects, straightChargeFeet } from "../module/scripts/core/variants.mjs";
+import { variantsOf, chooseVariant, advantageVariant, chargeOnlyEffects, straightChargeFeet } from "../module/scripts/core/monsters/variants.mjs";
 
 const atk = (id, name, extra={}) => ({ id, type: "attack", name, ...extra });
 

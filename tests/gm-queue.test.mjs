@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { gmQueue, queueSignature } from "../module/scripts/core/gm-queue.mjs";
+import { gmQueue, queueSignature } from "../module/scripts/core/table/gm-queue.mjs";
 
 // §421: the GM Queue — one line per window that makes the table wait, sorted for the GM.
 describe("gmQueue", () => {

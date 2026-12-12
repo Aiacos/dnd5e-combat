@@ -1,8 +1,8 @@
 /** M8 (SPEC §18.16): HP maximum drain — reading the original English text, drained part. */
 import { describe, it, expect } from "vitest";
-import { readDrain, drainedAmount, drains, drainEffectShape, flooredDrain } from "../module/scripts/core/drain.mjs";
+import { readDrain, drainedAmount, drains, drainEffectShape, flooredDrain } from "../module/scripts/core/monsters/drain.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // Texts in the form of those of the 2024 Monster Manual, enrichers included: SRD 5.2 creatures (Wight, Vampire, Mummy),
 // or synthetic text of the same grammar (invented creature) outside the SRD.

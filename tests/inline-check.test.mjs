@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { INLINE_HOOKS, inlineRequestOf, windowValuesOf } from "../module/scripts/core/inline-check.mjs";
+import { INLINE_HOOKS, inlineRequestOf, windowValuesOf } from "../module/scripts/core/rolls/inline-check.mjs";
 
 const link = type => ({ type });
 

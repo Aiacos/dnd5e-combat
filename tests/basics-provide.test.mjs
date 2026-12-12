@@ -7,14 +7,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  */
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
-vi.mock("../module/scripts/adapter/basics.mjs", () => ({
+vi.mock("../module/scripts/adapter/turn/basics.mjs", () => ({
   basicActionData: kind => ({ name: kind }),
   missingBasicActions: actor => ["dash", "dodge"].filter(kind => !actor.items.includes(kind))
 }));
-vi.mock("../module/scripts/adapter/familiar.mjs", () => ({ isFamiliarActor: () => false, isFamiliarToken: () => false }));
-vi.mock("../module/scripts/adapter/conditions.mjs", () => ({ rangedFeatsOf: () => ({}) }));
+vi.mock("../module/scripts/adapter/summons/familiar.mjs", () => ({ isFamiliarActor: () => false, isFamiliarToken: () => false }));
+vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ rangedFeatsOf: () => ({}) }));
 
-const { registerBasics } = await import("../module/scripts/runtime/basics.mjs");
+const { registerBasics } = await import("../module/scripts/runtime/turn/basics.mjs");
 
 beforeEach(() => {
   routes.clear();

@@ -4,7 +4,7 @@
  * choice of the weapon to enchant (ui/enchant.mjs).
  */
 
-import { esc } from "../runtime/shared.mjs";
+import { esc, logQuiet } from "../runtime/shared.mjs";
 
 /** A weapon card: portrait and name; `refusal` greys it out, with its reason. */
 export function weaponCard({ uuid, img, name, refusal=null }) {
@@ -33,6 +33,6 @@ export async function pickCard({ title, icon, width, content, label, buttonIcon=
       }));
     },
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return ((answer && (typeof answer === "object")) ? answer.pick : null) ?? null;
 }

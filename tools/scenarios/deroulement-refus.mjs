@@ -1,13 +1,13 @@
 /**
- * §417: the "Impossible action" setting (`refusalMode`, "Flow" frame) — what an engine refusal becomes, on the GM's side, in
- * the "Refusal Arena" (`node tools/arene-refus.mjs`), an attack or a spell cast from the sheet on the Distant Target (155 ft):
- *  1. `window`: the "out of range" window with "use anyway"; waived, nothing goes off.
- *  2. `strict`: the GM keeps the full window (the player can only waive: to check with `claude player`).
- *  3. `notice`: no window; the Fighter's javelin goes off, the card is marked, ONE GM alert (§416: the roll does not ask again).
- *  4. `off`: no window; the Cleric's Sacred Flame goes off, with no mark or alert.
- * A different caster per step: forcing a range takes it as acknowledged for 60 s per activity and targets
- * (`acknowledge`, runtime/turn.mjs).
- * The setting is restored to its previous value.
+ * §417: the "Impossible action" setting (`refusalMode`, "Flow" frame) — what becomes of an engine refusal, on the GM side, on
+ * the "Arène des refus" (`node tools/arene-refus.mjs`), an attack or a spell made from the sheet at the Cible lointaine (155 ft):
+ *  1. `window`: the "out of range" window with "use anyway"; given up, nothing goes.
+ *  2. `strict`: the GM keeps the whole window (the player can only give up: to be checked with `claude player`).
+ *  3. `notice`: no window; the Guerrier's javelin goes, the card is marked, ONE GM alert (§416: the roll does not ask again).
+ *  4. `off`: no window; the Clerc's Sacred Flame goes, with no mark and no alert.
+ * A different caster per step: forcing a range holds it as acknowledged for 60 s per activity and targets (`acknowledge`,
+ * runtime/turn/turn.mjs).
+ * The setting is put back to its earlier value.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";

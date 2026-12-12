@@ -46,7 +46,7 @@ export default {
       const id = made?.item?._id ?? made?._id ?? made?.itemId ?? null;
       ctx.restore(() => (id ? ctx.call("remove-embedded-item", { documentType: "Actor", id: fighter.actorId, itemId: id }).catch(() => {}) : null));
     }
-    await ctx.call("update-actor", { actorId: fighter.actorId, data: { [`flags.${MODULE_ID}.-=savageAttacker`]: null } }).catch(() => {});
+    await ctx.call("update-actor", { actorId: fighter.actorId, actorData: { [`flags.${MODULE_ID}.-=savageAttacker`]: null } }).catch(() => {});
     const sword = await ctx.itemId(fighter.id, "greatsword");
     if ( !ctx.expect(!!sword, "le Guerrier a son épée à deux mains") ) return;
 

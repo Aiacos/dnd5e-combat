@@ -1,16 +1,16 @@
 /**
- * The 2024 Player's Handbook cantrips (SPEC §23), by dnd5e identifier (the same in the system's `spells24` and in
- * the premium module). Activity and effect ids taken from the `spells` pack of the premium module 2.2.0.
+ * The cantrips of the 2024 Player's Handbook (SPEC §23), by dnd5e identifier (the same in the system's `spells24` and in
+ * the premium module). Activity and effect ids surveyed in the `spells` pack of the premium module 2.2.0.
  *
  * Already complete elsewhere (§16): Blade Ward, Dancing Lights, Eldritch Blast, Guidance, Light, Produce Flame, Resistance,
  * Shillelagh, Spare the Dying, Starry Wisp, Thorn Whip, Vicious Mockery. Settled by dnd5e's data (the
  * engine only resolves): Acid Splash, Fire Bolt, Poison Spray, Sacred Flame (the engine never adds
- * Cover to saving throws), Sorcerous Burst (d8s that explode, type of choice), Thunderclap and Word of Radiance (Emanations
+ * cover to saves), Sorcerous Burst (exploding d8s, type of choice), Thunderclap and Word of Radiance (Emanations
  * that spare the caster; Word of Radiance, "of your choice": the enemies). No effect in combat: Druidcraft,
  * Elementalism, Mending, Message, Prestidigitation, Thaumaturgy.
  *
- * `effectEnds`: the effect ends at the start or end of a specific turn — dnd5e gives them "1 round" or "1 turn", which it
- * expires at the start of any turn; the engine removes them at their time (runtime/cantrips.mjs).
+ * `effectEnds`: the effect falls at the start or at the end of a specific turn — dnd5e gives them "1 round" or "1 turn", which it
+ * makes expire at the start of any turn; the engine removes them at their time (runtime/spells/cantrips.mjs).
  */
 
 export const CANTRIPS = Object.freeze({

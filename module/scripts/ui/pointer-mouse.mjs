@@ -3,28 +3,27 @@
  * teleportation, keys. Extracted from ui/pointer.mjs.
  */
 
-import { forwardsIssue } from "../core/forced.mjs";
-import { typingIn } from "../core/typing.mjs";
+import { forwardsIssue } from "../core/engine/forced.mjs";
+import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { footprintGap } from "../core/movement.mjs";
-import { positionOf, distanceBetween } from "../adapter/turn.mjs";
-import { planPath, previewPath, cellUnder, footprintOf, stairsEntry, stairsDestinations } from "../adapter/movement.mjs";
-import { strike } from "../runtime/storm.mjs";
-import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/actions.mjs";
-import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/familiar.mjs";
-import { leapProblem } from "../runtime/projectiles.mjs";
-import { chainOf, chainLimit, chainOutliers } from "../adapter/chain.mjs";
-import { tetherOfActivity, tetheredToken } from "../adapter/tether.mjs";
-import { askAnyway, closeLegalityDialogs, openLegalityDialogs } from "../runtime/turn.mjs";
-import { doorState, setDoorOpen } from "../runtime/doors.mjs";
-import { cleaveCandidates } from "../adapter/mastery.mjs";
-import { cancelPendingRoll, pendingRoll } from "../runtime/cancel.mjs";
+import { positionOf, distanceBetween } from "../adapter/turn/turn.mjs";
+import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
+import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
+import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/summons/familiar.mjs";
+import { leapProblem } from "../runtime/spells/projectiles.mjs";
+import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
+import { tetherOfActivity, tetheredToken } from "../adapter/spells/tether.mjs";
+import { askAnyway, closeLegalityDialogs, openLegalityDialogs } from "../runtime/turn/turn.mjs";
+import { doorState, setDoorOpen } from "../runtime/movement/doors.mjs";
+import { cleaveCandidates } from "../adapter/attack/mastery.mjs";
+import { cancelPendingRoll, pendingRoll } from "../runtime/engine/cancel.mjs";
 import { loc } from "../runtime/shared.mjs";
-import { fireTargetAt, igniteWithActivity } from "../runtime/flammable.mjs";
+import { endUsage } from "../runtime/engine/lifecycle.mjs";
+import { fireTargetAt, igniteWithActivity } from "../runtime/areas/flammable.mjs";
 import { showHitChance, showSaveChance, hideHitChance, showBadge, hitChanceShown } from "./hitchance.mjs";
 import { showAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
-import { actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
+import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 
@@ -95,6 +94,9 @@ const aimingByClick = () => !!(targeting || picking || dashing || recalling);
 
 /** Close the current aim; a multiple aim also releases the targets already chosen. */
 function cancelAiming() {
+  // §636: the use this aiming belonged to is given up, at once.
+  const aimed = pendingTargeting()?.activity;
+  if ( aimed ) endUsage(aimed, "cancelled");
   if ( picking ) clearTargets();
   stopTargeting();
 }
@@ -224,7 +226,7 @@ export function onPointerUp(event) {
   }
   if ( hover && (hover === me) && hasSelfMenu(me) ) {
     if ( start.me !== me.id ) return;   // the core took this click: selection and HUD
-    return openMenu(event, selfEntries(me));
+    return openMenu(event, selfEntries(me), null, me);
   }
   if ( hover && (hover !== me) ) return openTokenMenu(event, me, hover);
   const door = hover ? null : hoveredDoor();
@@ -374,7 +376,7 @@ function refusalBeforeRange(me, hover, activity, usageConfig) {
     const bound = tetheredToken(activity.item);
     if ( !bound || (bound !== hover) ) return { text: loc("Retour.PasLiee"), kind: "other" };
   }
-  // §21: Cleave — only a creature within 1,50 m of the first and within reach (adapter/mastery.mjs).
+  // §21: Cleave — only a creature within 1.5 m of the first and within reach (adapter/attack/mastery.mjs).
   const cleave = usageConfig?.[MODULE_ID]?.cleave;
   if ( cleave ) {
     const first = fromUuidSync(cleave, { strict: false });

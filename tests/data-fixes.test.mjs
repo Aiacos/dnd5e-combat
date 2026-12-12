@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dataFixPlan, planIsEmpty, matchesFrom, validateDataFixes } from "../module/scripts/core/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, matchesFrom, validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
@@ -123,5 +123,37 @@ describe("dataFixes: an effect that the module has added since (`unless`)", () =
   it("`unless` est un id d'effet", () => {
     expect(validateDataFixes(fix)).toEqual([]);
     expect(validateDataFixes([{ effect: "dasRobeOfStars00", create: {}, unless: "short" }])).toHaveLength(1);
+  });
+});
+
+describe("dataFixes `effectSource`: an effect copied from a compendium effect (Arcana Unleashed, Undead Thralls)", () => {
+  const SRC = "WyUCK5w0TSWq7i7N";
+  const withCopies = () => ({ system: {}, effects: [
+    { _id: "copy000000000001", _stats: { compendiumSource: `Compendium.dnd-arcana-unleashed.effects.ActiveEffect.${SRC}` },
+      system: { changes: [{ key: "k", value: "broken" }] } },
+    { _id: "copy000000000002", flags: { dnd5e: { sourceId: `Compendium.dnd-arcana-unleashed.effects.ActiveEffect.${SRC}` } },
+      system: { changes: [{ key: "k", value: "broken" }] } },
+    { _id: "other00000000001", _stats: { compendiumSource: "Compendium.x.effects.ActiveEffect.aaaaaaaaaaaaaaaa" },
+      system: { changes: [{ key: "k", value: "broken" }] } }
+  ] });
+  const fix = { effectSource: SRC, path: "system.changes", from: [{ key: "k", value: "broken" }], value: [{ key: "k", value: "fixed" }] };
+
+  it("fixes each copy, by its source or by flags.dnd5e.sourceId, and nothing else", () => {
+    const plan = dataFixPlan(withCopies(), [fix]);
+    expect(plan.effects.map(e => e._id)).toEqual(["copy000000000001", "copy000000000002"]);
+    expect(plan.effects[0]["system.changes"]).toEqual([{ key: "k", value: "fixed" }]);
+  });
+
+  it("leaves a copy modified by hand or already right", () => {
+    const data = withCopies();
+    data.effects[0].system.changes[0].value = "edited";
+    data.effects[1].system.changes[0].value = "fixed";
+    expect(planIsEmpty(dataFixPlan(data, [fix]))).toBe(true);
+  });
+
+  it("validates itself (16-character id, no `create`)", () => {
+    expect(validateDataFixes([fix])).toEqual([]);
+    expect(validateDataFixes([{ ...fix, effectSource: "short" }])).toHaveLength(1);
+    expect(validateDataFixes([{ ...fix, create: {} }])).toHaveLength(1);
   });
 });

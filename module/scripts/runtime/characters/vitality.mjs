@@ -1,0 +1,58 @@
+/**
+ * Potent Spellcasting of Improved Blessed Strikes (key `cantripVitality`): at the end of the resolution of a cleric cantrip
+ * that dealt damage, the caster chooses who receives the Temporary Hit Points — themself, or a creature on their side within
+ * range; "nobody" first. Active GM (the resolution route), the question goes to the caster's player. Once per resolution.
+ */
+
+import { MODULE_ID, hpByEngine } from "../../constants.mjs";
+import { STEPS } from "../../core/engine/action.mjs";
+import { vitalityApplies, vitalityRecipients, vitalityGain } from "../../core/characters/vitality.mjs";
+import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { factsFor } from "../../adapter/engine/facts.mjs";
+import { distanceBetween } from "../../adapter/turn/turn.mjs";
+import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
+import { areEnemies } from "../../adapter/table/factions.mjs";
+import { askChoice } from "../../adapter/engine/choices.mjs";
+import { log, tokenOfActor, logQuiet } from "../shared.mjs";
+
+const seen = new Set();
+
+export async function onVitalityResolution(resolution) {
+  if ( (resolution?.step !== STEPS.DONE) || seen.has(resolution.id) ) return;
+  const from = fromUuidSync(resolution.source ?? "", { strict: false });
+  const source = (from?.documentName === "Actor") ? from : (from?.actor ?? null);
+  const activity = fromUuidSync(resolution.activity ?? "", { strict: false });
+  const item = source?.items?.find(i => contentOf(i).entry?.cantripVitality);
+  if ( !item || !activity ) return;
+  const rule = contentOf(item).entry.cantripVitality;
+  const damaged = (resolution.targets ?? []).filter(t => Number(t.damage?.applied) > 0).length;
+  const cantripOfClass = factsFor({ self: source, activity })["activity.cantripOf"]?.(rule.class) === true;
+  if ( !vitalityApplies(rule, { cantripOfClass, damaged, features: source.items.map(i => identifierOf(i).id) }) ) return;
+  seen.add(resolution.id);
+  const self = tokenOfActor(source);
+  const scene = self?.parent;
+  if ( !self || !scene ) return;
+  const range = lengthIn(rule.range.value, rule.range.units, scene.grid.units, readUnitFactors());
+  const tokens = scene.tokens.filter(t => t.actor && !t.hidden && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0))
+    .map(t => ({ id: t.id, name: t.name, self: t.id === self.id, ally: !areEnemies(self, t),
+      distance: (t.id === self.id) ? 0 : distanceBetween(self, t).value }));   // `{ value, units }`, in the scene's unit
+  const recipients = vitalityRecipients(tokens, range);
+  let amount = 0;
+  try { amount = Number(Roll.safeEval(Roll.replaceFormulaData(rule.tempHp, source.getRollData()))) || 0; }
+  catch(err) { logQuiet(err); /* unreadable formula: nothing to give */ }
+  if ( !recipients.length || !(amount > 0) ) return;
+  const answer = await askChoice(source, { actor: source.uuid, item: item.name,
+    prompt: game.i18n.format("DND5ECOMBAT.Vitalite.Question", { item: item.name, spell: activity.item.name, n: amount }),
+    // "Nobody" first: with no answer within the delay, askChoice takes the first option.
+    options: [{ id: "none", label: game.i18n.localize("DND5ECOMBAT.Vitalite.Personne") },
+      ...recipients.map(t => ({ id: t.id, label: t.self ? game.i18n.localize("DND5ECOMBAT.Vitalite.Soi") : t.name }))] });
+  const chosen = scene.tokens.get(answer?.id ?? "");
+  if ( !chosen?.actor ) return;
+  const gain = vitalityGain(amount, chosen.actor.system?.attributes?.hp?.temp);
+  if ( gain ) await chosen.actor.update({ "system.attributes.hp.temp": gain }, hpByEngine());
+  await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: source }),
+    content: `<p>${foundry.utils.escapeHTML(game.i18n.format("DND5ECOMBAT.Vitalite.Carte",
+      { item: item.name, name: chosen.name, n: amount }))}</p>`,
+    flags: { [MODULE_ID]: { cantripVitality: { item: identifierOf(item).id, to: chosen.uuid, amount, gained: gain } } } });
+  log(`${item.name}: ${chosen.name} gains ${amount} Temporary Hit Points (${source.name}, ${activity.item.name})`);
+}

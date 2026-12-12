@@ -3,8 +3,8 @@
  * charges; on a 6, they are not spent.
  */
 import { describe, it, expect } from "vitest";
-import { spendsCharges, chargesKept } from "../module/scripts/core/charges.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { spendsCharges, chargesKept } from "../module/scripts/core/characters/charges.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("spendsCharges", () => {

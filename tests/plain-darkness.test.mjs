@@ -3,7 +3,7 @@
  * Blindsight and Truesight, judged by the core, stopped at its edges, where Devil's Sight could see.
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { isPlainDarkness, discNearSegment, sensesThrough } from "../module/scripts/core/light.mjs";
+import { isPlainDarkness, discNearSegment, sensesThrough } from "../module/scripts/core/vision/light.mjs";
 
 describe("isPlainDarkness — quelle source compte", () => {
   it("active, not a preview, not the light of an engine area", () => {
@@ -57,7 +57,7 @@ describe("blockedBetween — a scene Darkness source between two tokens", () => 
       settings: { register() {}, get: () => undefined }, i18n: { localize: k => k, format: k => k, lang: "en" } };
     globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG = { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
-    ({ blockedBetween } = await import("../module/scripts/adapter/vision.mjs"));
+    ({ blockedBetween } = await import("../module/scripts/adapter/vision/vision.mjs"));
   }, 60000);
   afterEach(() => { delete globalThis.canvas; });
   const withSources = sources => { globalThis.canvas = { ready: true, scene, effects: { darknessSources: sources } }; };

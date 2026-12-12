@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { localizeEffectNames, retranslateItem, retranslateActor } from "../module/scripts/core/localize.mjs";
+import { localizeEffectNames, retranslateItem, retranslateActor } from "../module/scripts/core/diagnostic/localize.mjs";
 
 describe("effects copied from the compendium by the diagnostic (§202)", () => {
   const effects = [{ _id: "a", name: "Walloping Ammunition" }, { _id: "b", name: "Prone" }];

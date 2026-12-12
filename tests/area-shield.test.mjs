@@ -3,9 +3,9 @@
  * (`ifSourceFails`). Generic example: a creature that, caught in a Cone or a Line, imposes a saving throw on the caster.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { MOMENTS, holds } from "../module/scripts/core/triggers.mjs";
-import { areaShapeOf, sparedFromArea } from "../module/scripts/core/area-shield.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { MOMENTS, holds } from "../module/scripts/core/engine/triggers.mjs";
+import { areaShapeOf, sparedFromArea } from "../module/scripts/core/areas/area-shield.mjs";
 
 const facts = Object.fromEntries(["activity.isSpell", "activity.areaShape"].map(k => [k, true]));
 
@@ -74,8 +74,8 @@ describe("§493: the fact `activity.areaShape` in `factsFor`", () => {
     globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
     globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
     globalThis.canvas = null;
-    await import("../module/scripts/adapter/running-water.mjs");   // same order as self-facts.test.mjs (circular imports)
-    ({ factsFor } = await import("../module/scripts/adapter/facts.mjs"));
+    await import("../module/scripts/adapter/monsters/running-water.mjs");   // same order as self-facts.test.mjs (circular imports)
+    ({ factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
   });
   it("known without an activity (content validation), and read from the activity", () => {
     expect("activity.areaShape" in factsFor()).toBe(true);

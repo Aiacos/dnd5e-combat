@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { searchRollMode, normalTotal, searchVerdicts, passiveNotice, searchBonuses } from "../module/scripts/core/search.mjs";
-import { wornOrNotEquipment } from "../module/scripts/adapter/triggers.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { searchRollMode, normalTotal, searchVerdicts, passiveNotice, searchBonuses } from "../module/scripts/core/vision/search.mjs";
+import { wornOrNotEquipment } from "../module/scripts/adapter/engine/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("mode du test de Chercher", () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { ORDERS, orderPlan, footprintDistance, cellsAtGap, DIRECTIONS, directionTarget } from "../module/scripts/core/orders.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { ORDERS, orderPlan, footprintDistance, cellsAtGap, DIRECTIONS, directionTarget } from "../module/scripts/core/spells/orders.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("imposed order (§16.59)", () => {
   it("each order of the 2024 PHB has its plan", () => {

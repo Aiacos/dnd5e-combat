@@ -1,17 +1,17 @@
 /**
- * The hit chance near the cursor, BG3 style (SPEC §15.3). `ui/pointer.mjs` decides when to
- * display it (hovering a target with the base attack in combat, or in aiming mode); here we only
- * draw it. The calculation is in adapter/hitchance.mjs, the formula in core/hitchance.mjs.
+ * The chance to hit near the cursor, BG3 style (SPEC §15.3). `ui/pointer.mjs` decides when
+ * to display it (hovering a target with the basic attack in combat, or in aiming mode); here we only
+ * draw it. The computation is in adapter/attack/hitchance.mjs, the formula in core/attack/hitchance.mjs.
  *
- * What a player sees is a world setting: percentage and AC (like BG3), percentage only,
+ * What a player sees is a world setting: percentage and AC (like BG3), percentage alone,
  * or nothing. The GM always sees everything.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { asPercent, hitChanceShows } from "../core/hitchance.mjs";
-import { hitChanceOf, saveChanceOf } from "../adapter/hitchance.mjs";
-import { coverPreviewOf } from "../adapter/cover-preview.mjs";
-import { coverPreviewText } from "../core/cover-preview.mjs";
+import { asPercent, hitChanceShows } from "../core/attack/hitchance.mjs";
+import { hitChanceOf, saveChanceOf } from "../adapter/attack/hitchance.mjs";
+import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
+import { coverPreviewText } from "../core/attack/cover-preview.mjs";
 import { hideAttackLine, attackLineShown } from "./attack-line.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { describeReason } from "./chat.mjs";
@@ -72,7 +72,7 @@ export function hitChanceShown() {
 }
 
 function coverText(cover) {
-  if ( !cover ) return null;
+  if ( !cover || (cover.degree === "none") ) return null;
   return (cover.bonus === null) ? loc("AbriTotal") : `${loc(`Abri.${cover.degree}`)} (+${cover.bonus})`;
 }
 

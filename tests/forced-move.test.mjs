@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { braceCut, validateReducesForcedMove } from "../module/scripts/core/forced-move.mjs";
+import { braceCut, validateReducesForcedMove } from "../module/scripts/core/movement/forced-move.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("reducesForcedMove: a Reaction shortens a forced movement (Dwarven Plate)", () => {
   const rule = ITEM_FIXES["dwarven-plate-enchanted"].reducesForcedMove;

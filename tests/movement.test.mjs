@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { findPath, turningPoints, cellDistance } from "../module/scripts/core/pathfind.mjs";
+import { findPath, turningPoints, cellDistance } from "../module/scripts/core/movement/pathfind.mjs";
 import {
-  footprintGap, approach, chooseBasicAttack, spentMovement, actionSpeed, ownsPlannedMovement } from "../module/scripts/core/movement.mjs";
+  footprintGap, approach, chooseBasicAttack, spentMovement, actionSpeed, ownsPlannedMovement } from "../module/scripts/core/movement/movement.mjs";
 
 const key = c => `${c.i},${c.j}`;
 
@@ -294,7 +294,7 @@ describe("speed of the movement action (§229)", () => {
 
 describe("§461: distance of a declared teleportation", () => {
   it("the entry's distance, otherwise the activity's range in length, otherwise nothing", async () => {
-    const { teleportReach } = await import("../module/scripts/core/movement.mjs");
+    const { teleportReach } = await import("../module/scripts/core/movement/movement.mjs");
     expect(teleportReach({ distance: 30, units: "ft" }, { value: 60, units: "ft" })).toEqual({ distance: 30, units: "ft" });
     expect(teleportReach({ activity: "aaaaaaaaaaaaaaaa" }, { value: "40", units: "ft" })).toEqual({ distance: 40, units: "ft" });
     expect(teleportReach({ activity: "aaaaaaaaaaaaaaaa" }, { value: 12, units: "m" })).toEqual({ distance: 12, units: "m" });

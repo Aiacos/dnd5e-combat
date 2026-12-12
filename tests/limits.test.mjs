@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { usageLimitIssues, lowestSlotLevel, effectRefs, secondRageOption } from "../module/scripts/core/limits.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { resourceFeedback } from "../module/scripts/core/feedback.mjs";
+import { usageLimitIssues, lowestSlotLevel, effectRefs, secondRageOption } from "../module/scripts/core/turn/limits.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { resourceFeedback } from "../module/scripts/core/table/feedback.mjs";
 
 const rule = { oncePerTurn: true, whenEmpty: "wild-shape" };
 const base = { inCombat: true, ownTurn: true, usedThisTurn: false, remaining: 0 };

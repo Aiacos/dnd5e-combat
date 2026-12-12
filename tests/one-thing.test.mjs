@@ -3,8 +3,8 @@
  * Bonus Action.
  */
 import { describe, it, expect } from "vitest";
-import { oneThingBudget, oneThingStopsMove } from "../module/scripts/core/one-thing.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { oneThingBudget, oneThingStopsMove } from "../module/scripts/core/turn/one-thing.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const fresh = { action: 1, bonus: 1, reaction: 1, limited: 0 };

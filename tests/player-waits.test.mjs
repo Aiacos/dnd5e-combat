@@ -5,8 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * for the GM's follow-up; "Force" makes their windows resolve on their side as at the end of the timeout; a player who leaves
  * counts as no answer. With a timeout (default setting), nothing changes: the core's request, as is.
  */
-const { expireLater, forceOpenWindows, windowsUnlimited } = await import("../module/scripts/adapter/dialogs.mjs");
-const { queryPlayer, playerWaits, forcePlayerWait, FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK } = await import("../module/scripts/adapter/player-wait.mjs");
+const { expireLater, forceOpenWindows, windowsUnlimited } = await import("../module/scripts/adapter/table/dialogs.mjs");
+const { queryPlayer, playerWaits, forcePlayerWait, FORCE_WINDOWS_QUERY, PLAYER_WAITS_HOOK } = await import("../module/scripts/adapter/table/player-wait.mjs");
 
 let unlimited = true;
 let hookCalls = 0;

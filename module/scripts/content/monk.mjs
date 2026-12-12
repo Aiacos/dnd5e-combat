@@ -1,11 +1,10 @@
 /**
- * The Monk of the Player's Handbook 2024 (SPEC §24), premium module `dnd-players-handbook` 2.2.0
- * (pack `classes`, items `phbmnk…`).
+ * The Monk of the Player's Handbook 2024 (SPEC §24), premium module `dnd-players-handbook` 2.2.0 (`classes` pack, `phbmnk…` items).
  * Vocabulary of the PHB-fr (see `translations/classes` of the PHB-fr).
  *
- * What dnd5e already does by itself: Unarmored Defense, Unarmored Movement, the Martial Arts die and the Dexterity of Unarmed
- * Strikes (the Monk's "Unarmed Strike" item, enchantment activities of Monk weapons), Evasion (§20), Extra Attack
- * (budget). The engine adds what follows (runtime/monk.mjs, runtime/turn.mjs).
+ * What dnd5e already does by itself: Unarmored Defense, Unarmored Movement, the Martial Arts die and Dexterity for Unarmed
+ * Strikes (the monk's "Unarmed Strike" item, enchantment activities of the monk weapons), Evasion (§20), Extra
+ * Attack (budget). The engine adds what follows (runtime/characters/monk.mjs, runtime/turn/turn.mjs).
  */
 
 export const MONK = Object.freeze({
@@ -32,8 +31,8 @@ export const MONK = Object.freeze({
   },
   // C12-g: "it returns to life […] and the Blinded, Deafened, Paralyzed, Poisoned and Stunned conditions end" — Dead included.
   "hand-of-ultimate-mercy": { ranges: { XtgmW9115BzcLiFr: { value: 5, units: "ft" } }, curesAll: ["dead", "blinded", "deafened", "paralyzed", "poisoned", "stunned"] },
-  // C12-g: Perfect Focus (Monk 15) — "when you roll Initiative and have 3 Focus Points or fewer, you regain points up to 4"
-  // ("if you don't use Uncanny Metabolism": that one is offered first, runtime/roll-bonus.mjs).
+  // C12-g: Perfect Focus (Monk 15) — "when you roll Initiative and have 3 Focus Points or fewer, you regain up to 4"
+  // ("if you don't use Uncanny Metabolism": the latter is offered first, runtime/rolls/roll-bonus.mjs).
   "perfect-focus": { regainOnInitiative: { item: "monks-focus", upTo: 4 } },
   // Uncanny Metabolism (Monk 2) — "when you roll Initiative, you can regain all your expended Focus Points;
   // you then roll your Martial Arts die and regain that many Hit Points, plus your Monk level; once per Long Rest".
@@ -97,12 +96,12 @@ export const MONK = Object.freeze({
   // C12-e: Elemental Attunement (Monk of the Elements 3), Elemental Strike — "on a failed Strength saving throw, you can push or
   // pull it 3 m": push of 3 m (pulling it remains with the player).
   "elemental-attunement": { triggers: [{ on: "failedSave", if: { "activity.id": "vUWH2QBMG6gewncl" }, do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] },
-  // Deflect Attacks (level 3): "when an attack roll hits you and its damage includes bludgeoning, piercing or slashing damage,
-  // your Reaction reduces the total damage by 1d10 + Dexterity + Monk level" — the "Reduce" activity
-  // (a heal in the data) gives the amount, which is removed from the attack's damage instead of healing.
-  // §195: Acrobatic Movement (level 9) — "without armor or shield, you can move along vertical surfaces and across
-  // liquids on your turn without falling during this move": "Run on the wall" (runtime/climb.mjs), without a check, without
-  // a climb Speed or ceiling; the Monk who ends the turn on the wall falls. Liquids: not played.
+  // Deflect Attacks (level 3): "when an attack roll hits you and its damage includes Bludgeoning,
+  // Piercing, or Slashing damage, your Reaction reduces the total damage by 1d10 + Dexterity + Monk level" — the "Reduce" activity
+  // (a heal in the data) gives the amount, which is subtracted from the attack's damage instead of healing.
+  // §195: Acrobatic Movement (level 9) — "without armor or a Shield, you can move along vertical surfaces and across
+  // liquids on your turn without falling during the movement": "Run on the wall" (runtime/movement/climb.mjs), without a check,
+  // without climb speed or ceiling; the monk that ends its turn on the wall falls. The liquids: not played.
   "acrobatic-movement": { climbsOnTurn: true },
   // C12-a: Deflect Energy (Monk 13) — "against attacks of any damage type", not only bludgeoning, piercing, slashing.
   "deflect-attacks": { triggers: [{ on: "isHit", if: { any: [{ "activity.dealsType": ["bludgeoning", "piercing", "slashing"] }, { "target.hasFeature": "deflect-energy" }] },

@@ -1,13 +1,13 @@
 /**
- * §400: the "Floating Text Theme" window (GM), a tool of the "Floating texts" tab of the DAS settings. The theme is set in
- * the "Floating Text Workshop" (a page outside Foundry) and imported here as JSON (`das-float-theme`): pasted or chosen as a
- * file, checked field by field (core/float-text.mjs, `floatThemeFrom`), saved for the table (world setting `floatTheme`, and the
- * pace settings it carries). Also there: the export, the return to the original look, and the trial of each kind on the
+ * §400: the "Floating text theme" window (GM), a tool of the "Floating texts" tab of the DAS settings. The theme is set in
+ * the "Floating text workshop" (a page outside Foundry) and is imported here as JSON (`das-float-theme`): pasted or chosen as a
+ * file, checked field by field (core/table/float-text.mjs, `floatThemeFrom`), saved for the table (world setting `floatTheme`, and
+ * the pace settings it carries). Also found there: the export, the return to the original look, and the trial of each kind on the
  * selected token. `api.floats` does the same without a window.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { FLOAT_KINDS, floatThemeFrom, floatThemeExport, floatStyleOf } from "../core/float-text.mjs";
+import { FLOAT_KINDS, floatThemeFrom, floatThemeExport, floatStyleOf } from "../core/table/float-text.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { playFloat, floatFonts, floatsActive, FLOAT_SYSTEM } from "./feedback.mjs";
 
@@ -24,7 +24,7 @@ function currentGlobal() {
 /** The world's theme, as export JSON. */
 export function exportTheme() {
   let theme = {};
-  try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch {}
+  try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch { /* silent: setting not registered yet */ }
   return floatThemeExport(theme, currentGlobal());
 }
 
@@ -104,7 +104,7 @@ const ThemeApp = () => ThemeClass ??= class FloatThemeApp extends foundry.applic
 
   async _renderHTML() {
     let theme = {};
-    try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch {}
+    try { theme = game.settings.get(MODULE_ID, THEME_SETTING) ?? {}; } catch { /* silent: setting not registered yet */ }
     const custom = Object.keys(theme).length;
     const kinds = FLOAT_KINDS.map(kind => {
       const look = floatStyleOf(theme, kind);

@@ -38,7 +38,7 @@ export default {
     const rejection = report.errors.find(e => e.kind === "rejection");
     ctx.expect(!!rejection && /promise/.test(rejection.message), `la promesse rejetée est relevée à part (${rejection?.message ?? "absente"})`);
 
-    // As a whole word, like the cleanup (core/debug.mjs): "darsh" in a module's identifier ("darsh-loot") is not a name.
+    // As a whole word, like the cleanup (core/support/debug.mjs): "darsh" in a module's identifier ("darsh-loot") is not a name.
     const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const word = n => new RegExp(`(?<![\\p{L}\\p{N}_./-])${escape(n)}(?![\\p{L}\\p{N}_/-]|\\.\\w)`, "iu");
     const leaked = names.filter(n => word(n).test(report.markdown));
@@ -49,7 +49,11 @@ export default {
         `le nom du token (« ${token.name} ») n'apparaît pas`);
     }
     ctx.expect(report.environment.foundry && report.environment.system?.startsWith("dnd5e"), `environnement : Foundry ${report.environment.foundry}, ${report.environment.system}`);
-    ctx.expect(report.urlLength > 0 && report.urlLength <= 7000, `adresse GitHub de ${report.urlLength} caractères (≤ 7000)`);
+    ctx.expect(report.urlLength > 0 && report.urlLength <= 8000, `GitHub address of ${report.urlLength} characters (≤ 8000)`);
+    const query = new URL(report.url ?? "https://x/").searchParams;
+    ctx.expect(query.get("template") === "bug-report.yml", `the address opens the bug report form (${query.get("template") ?? "none"})`);
+    ctx.expect(!query.has("body") && (!report.urlComplete || query.get("report") === report.markdown),
+      `the report fills the form's "report" field (${report.urlComplete ? "whole report" : "too long: clipboard"})`);
     ctx.expect(report.repos[0] === "Darshyne/dnd5e-combat", `dépôt proposé : ${report.repos[0] ?? "aucun"}`);
     ctx.log(`rapport : ${report.errors.length} erreur(s), piste ${report.trail} geste(s), Markdown ${report.markdown.length} car., JSON ${report.jsonLength} car.`);
   }

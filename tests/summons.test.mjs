@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { initiativeAfter } from "../module/scripts/core/turn.mjs";
-import { classify } from "../module/scripts/core/combat-launch.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { initiativeAfter } from "../module/scripts/core/turn/turn.mjs";
+import { classify } from "../module/scripts/core/turn/combat-launch.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { summonOwnership, summonChoices, asksSummonForm, profilesAtLevel, countChoices, mmActorId, srdMonsterId, asksProfile, actorIdOf } from "../module/scripts/core/summon.mjs";
+import { summonOwnership, summonChoices, asksSummonForm, profilesAtLevel, countChoices, mmActorId, srdMonsterId, asksProfile, actorIdOf } from "../module/scripts/core/summons/summon.mjs";
 
 describe("Initiative of a summoned creature (§16.13)", () => {
   it("just below the summoner, above the next one", () => {
@@ -15,7 +15,7 @@ describe("Initiative of a summoned creature (§16.13)", () => {
   });
 });
 
-import { planCommand, castCommand, currentCommand, nextPlayableTurn } from "../module/scripts/core/pilot.mjs";
+import { planCommand, castCommand, currentCommand, nextPlayableTurn } from "../module/scripts/core/summons/pilot.mjs";
 
 describe("controlled object (§16.15, B19): commands", () => {
   const T = "c.2.0";
@@ -284,5 +284,18 @@ describe("SRD 5.2 magic item summons: their place in combat", () => {
     for ( const id of ["brass-horn-of-valhalla", "staff-of-the-python", "dancing-sword", "efreeti-bottle"] ) {
       expect(validateEntry({ summon: CONTENT[id].summon }), id).toEqual([]);
     }
+  });
+});
+
+describe("summonCountFormula (§387, Arcana Unleashed Undead Thralls)", async () => {
+  const { summonCountFormula } = await import("../module/scripts/core/summons/summon.mjs");
+  it("the profile's own count first, the content's formula for a profile without one", () => {
+    expect(summonCountFormula("3 + @scaling.increase * 2", "@item.level * 2 - 5", 4, 3).formula).toBe("3 + @scaling.increase * 2");
+    expect(summonCountFormula("", "@item.level * 2 - 5", 4, 3).formula).toBe("@item.level * 2 - 5");
+    expect(summonCountFormula(null, null, 3, 3).formula).toBe("1");
+  });
+  it("@scaling at the cast level: increase = levels above the spell's, value = increase + 1", () => {
+    expect(summonCountFormula("x", null, 5, 3).scaling).toEqual({ increase: 2, value: 3 });
+    expect(summonCountFormula("x", null, 3, 3).scaling).toEqual({ increase: 0, value: 1 });
   });
 });

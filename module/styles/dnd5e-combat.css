@@ -188,6 +188,33 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 .dnd5e-combat-menu button i { width: 16px; text-align: center; color: var(--das-accent, #c8a050); }
 .dnd5e-combat-menu button.refused { opacity: 0.55; }
 .dnd5e-combat-menu button.refused i { color: var(--das-ko, #d0604a); }
+/* The GM's quick-conditions drawer under a token's entries (ui/quick-conditions.mjs): cover conditions, favourite conditions, and
+ * the picker of favourites. `width: 0; min-width: 100%`: its rows wrap inside the menu's width instead of widening it. */
+.dnd5e-combat-menu .quick-conditions { width: 0; min-width: 100%; margin-top: 2px; padding-top: 2px;
+  border-top: 1px solid var(--das-line, rgba(200, 160, 80, 0.3)); }
+.dnd5e-combat-menu .quick-conditions .drawer-toggle { font-size: 12px; color: var(--das-muted, var(--das-ink, #e8e0d0)); }
+.dnd5e-combat-menu .quick-conditions .drawer-toggle i { font-size: 10px; }
+.dnd5e-combat-menu .quick-conditions .drawer-body { display: flex; flex-direction: column; gap: 4px; padding: 2px 6px 4px; }
+.dnd5e-combat-menu .quick-conditions .drawer-body[hidden] { display: none; }
+.dnd5e-combat-menu .quick-conditions .condition-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.dnd5e-combat-menu .quick-conditions .condition-row.favourites { padding-top: 4px;
+  border-top: 1px dashed var(--das-line, rgba(200, 160, 80, 0.3)); }
+.dnd5e-combat-menu .quick-conditions button.condition {
+  position: relative; flex: none; width: 28px; height: 28px; padding: 3px; justify-content: center; gap: 0;
+  border: 1px solid transparent; border-radius: 4px; opacity: 0.7;
+}
+.dnd5e-combat-menu .quick-conditions button.condition img { width: 20px; height: 20px; border: none; object-fit: contain;
+  pointer-events: none; }
+.dnd5e-combat-menu .quick-conditions button.condition:hover,
+.dnd5e-combat-menu .quick-conditions button.condition:focus-visible { opacity: 1; border-color: var(--das-line, #7a6a4f); }
+.dnd5e-combat-menu .quick-conditions button.condition.active { opacity: 1; border-color: var(--das-accent, #c8a050);
+  background: var(--das-hover, rgba(200, 160, 80, 0.25));
+  box-shadow: 0 0 5px color-mix(in srgb, var(--das-accent, #c8a050) 60%, transparent); }
+.dnd5e-combat-menu .quick-conditions button.condition.edit i { width: auto; }
+.dnd5e-combat-menu .quick-conditions.pending button.condition { pointer-events: none; }
+.dnd5e-combat-menu .quick-conditions .picker { padding-top: 4px; border-top: 1px dashed var(--das-line, rgba(200, 160, 80, 0.3)); }
+.dnd5e-combat-menu .quick-conditions .picker-hint { margin: 0 0 4px; font-size: 11px; line-height: 1.3; font-style: italic;
+  color: var(--das-muted, inherit); }
 
 /* ---- chance de toucher près du curseur (§15.3) ---- */
 .dnd5e-combat-hitchance {
@@ -470,7 +497,11 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 #token-hud .das-faction-hud i { color: var(--faction, inherit); }
 
 /* ---------- Fenêtre de réglages DAS · Core (maquette validée le 2026-10-18, prive/maquettes/) ---------- */
-.das-settings:not(.das-themed) { --das-world: var(--das-accent); --das-client: #5fb0e0; }
+/* Scope colours: the DAS pink for « the whole table », the light blue for « this computer », whatever the theme (the user,
+ * 2026-12-05: the theme's maroon and blue-gray left the options without contrast, above all in dark). The theme tokens
+ * (`.das-themed.theme-dark`, BG3) are overridden here only, with a higher specificity; the light theme takes deeper shades. */
+.das-screen.das-settings, .das-screen.das-settings.das-themed { --das-world: #ff4d8d; --das-client: #5fb0e0; }
+.das-screen.das-settings.das-themed.theme-light { --das-world: #d6246a; --das-client: #2a7fb8; }
 .das-settings .window-content { display: flex; flex-direction: column; }
 .das-settings__body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .das-settings__bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--das-line); }
@@ -492,12 +523,16 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-screen .das-settings__section { display: flex; align-items: center; gap: 8px; font-family: inherit; font-size: 0.85em; text-transform: uppercase;
   letter-spacing: 0.08em; color: var(--das-muted); margin: 16px 0 6px; }
 .das-settings__section span { text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 10px; font-size: 0.95em; }
-.das-settings__section.world span { background: var(--das-accent-soft); color: var(--das-world); }
-.das-settings__section.client span { background: color-mix(in srgb, var(--das-client) 15%, transparent); color: var(--das-client); }
+.das-settings__section.world span { background: color-mix(in srgb, var(--das-world) 16%, transparent); color: var(--das-world); }
+.das-settings__section.client span { background: color-mix(in srgb, var(--das-client) 16%, transparent); color: var(--das-client); }
 .das-screen .das-settings__group { font-family: inherit; font-size: 1em; margin: 16px 0 6px; }
 .das-settings__row, .das-settings__tool { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 9px 12px;
   border: 1px solid var(--das-line); border-radius: 6px; background: var(--das-surface); margin-bottom: 7px; }
-.das-settings__row.world { border-left: 3px solid var(--das-world); } .das-settings__row.client { border-left: 3px solid var(--das-client); }
+/* An option wears its scope colour: a 4px edge, a tinted card and a tinted outline. */
+.das-settings__row.world { border-color: color-mix(in srgb, var(--das-world) 35%, var(--das-line)); border-left: 4px solid var(--das-world);
+  background: color-mix(in srgb, var(--das-world) 9%, var(--das-surface)); }
+.das-settings__row.client { border-color: color-mix(in srgb, var(--das-client) 35%, var(--das-line)); border-left: 4px solid var(--das-client);
+  background: color-mix(in srgb, var(--das-client) 9%, var(--das-surface)); }
 .das-settings__tool { border-style: dashed; background: transparent; }
 .das-settings__row .name, .das-settings__tool .name { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .das-settings__row .hint, .das-settings__tool .hint { color: var(--das-muted); font-size: 0.9em; margin: 4px 0 0; }
@@ -515,6 +550,21 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__empty { color: var(--das-muted); text-align: center; padding: 30px 0; }
 .das-settings__footer { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--das-line); background: var(--das-surface); }
 .das-settings__footer .spacer { flex: 1; }
+/* §630: export / import of the DAS settings (GM) — in the footer, then the import confirmation window. */
+.das-settings__transfer { display: flex; align-items: center; gap: 6px; }
+.das-settings__transfer label, .das-settings-import__client { display: flex; align-items: center; gap: 4px; font-size: 0.9em; color: var(--das-muted); white-space: nowrap; }
+.das-settings-import__body { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 0; }
+.das-settings-import__body h3 { margin: 6px 0 0; border-bottom: 1px solid var(--das-line); }
+.das-settings-import__body .das-warning ul { margin: 4px 0 0 1.2em; padding: 0; }
+.das-settings-import__table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.das-settings-import__table th { text-align: left; color: var(--das-muted); font-weight: 600; }
+.das-settings-import__table td, .das-settings-import__table th { padding: 3px 6px; border-bottom: 1px solid var(--das-line); vertical-align: top; }
+.das-settings-import__table td.from { color: var(--das-muted); }
+.das-settings-import__table td.arrow { color: var(--das-accent); text-align: center; }
+.das-settings-import__table td.to { font-weight: 600; }
+.das-settings-import__ignored ul { margin: 4px 0 0 1.2em; padding: 0; font-size: 0.9em; }
+.das-settings-import__ignored summary { cursor: pointer; font-weight: 600; }
+.das-settings-import .das-settings__footer { margin: 4px -14px 0; }
 /* §291 : une seule fenêtre pour la suite — un onglet par module DAS en haut ; un module sans sous-onglets n'a pas de colonne à gauche. */
 .das-settings__modules { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--das-line); background: var(--das-surface); }
 .das-settings__module { display: flex; align-items: center; gap: 6px; width: auto; flex: 0 0 auto; padding: 6px 14px; margin: 0; background: none;
@@ -537,8 +587,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__card strong { font-size: 1.05em; }
 .das-settings__card span { color: var(--das-muted); font-size: 0.9em; font-weight: normal; }
 .das-settings__card em { margin-top: auto; padding-top: 6px; font-style: normal; font-weight: 600; color: var(--das-accent); }
-/* §291 : le bouton « DAS » de l'onglet Réglages de la barre latérale (réglage de poste `sidebarButton`). */
-#sidebar .das-sidebar-settings img { width: 16px; height: 16px; border: none; vertical-align: middle; margin-right: 2px; }
+/* §291: the "DAS" button of the Settings tab (client setting `sidebarButton`). Not scoped to `#sidebar`: the tab can also be popped
+   out (`#settings-popout`), where the logo kept its natural size (Discord, 2026-12-05). */
+.das-sidebar-settings img { width: 16px; height: 16px; flex: 0 0 16px; border: none; vertical-align: middle; margin-right: 2px; }
 /* Champs de la fenêtre de réglages : les couleurs du thème DAS, pas celles des champs du cœur (texte sombre sur fond sombre selon le
    thème de l'interface — vu par l'utilisateur le 2026-10-18). */
 .das-screen:not(.das-themed) .das-settings__row .ctl select, .das-screen:not(.das-themed) .das-settings__row .ctl input[type=text], .das-screen:not(.das-themed) .das-settings__row .ctl input[type=number], .das-screen:not(.das-themed) .das-settings__search input {
@@ -607,6 +658,19 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-mastery-badge.active { border: 1px solid var(--dnd5e-color-gold, #9f9275); color: var(--color-text-primary, #191813); opacity: 1;
   background: color-mix(in srgb, var(--dnd5e-color-gold, #9f9275) 28%, transparent); }
 .das-mastery-badge:hover { filter: brightness(1.05); opacity: 1; }
+/* §633: the mark of an item on the world's "without DAS" list (ui/vanilla-mark.mjs) — the quiet look of the inactive mastery
+   badge, in the sheet's own text colour (light and dark). */
+.das-without-das-mark {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px; border-radius: 8px; flex: none;
+  font-family: var(--dnd5e-font-roboto, var(--font-primary)); font-size: 0.65rem; line-height: 14px; font-weight: 600;
+  white-space: nowrap; cursor: help; text-transform: none; letter-spacing: 0;
+  border: 1px dashed var(--color-text-secondary, #8a8478); color: var(--color-text-secondary, #8a8478); background: transparent; opacity: 0.85;
+}
+.das-without-das-mark i { font-size: 0.6rem; }
+.sheet-header .das-without-das-mark { align-self: center; margin: 2px 0 0; }
+/* §635: on a use card, at the end of the subtitle line — smaller still, it adds no line and moves nothing. */
+.chat-message .card-header .das-without-das-mark { align-self: flex-start; vertical-align: baseline; font-size: 0.6rem; line-height: 12px; padding: 0 5px; opacity: 0.75; }
+.chat-message .card-header .name-stacked > .das-without-das-mark { margin: 1px 0 0; }
 .das-mastery__body { padding: 1em 1.2em; display: flex; flex-direction: column; gap: 0.6em; }
 .das-mastery__head { display: flex; align-items: center; gap: 1em; }
 .das-mastery__count {
@@ -668,6 +732,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-group-roll-card .das-group-roll__label { font-weight: bold; font-size: 1.1em; }
 .das-group-roll-card .das-group-roll__dc { font-weight: bold; }
 .das-group-roll-card .das-group-roll__tags { font-size: 0.85em; opacity: 0.8; }
+.das-group-roll-card .das-group-roll__closed { font-style: italic; opacity: 0.8; }
+/* §638: a request the GM closed — its roll buttons are put out. */
+.das-group-roll--closed .targets button[data-action="handleRequest"] { opacity: 0.4; pointer-events: none; }
 .das-group-roll-card .das-group-roll__verdict { margin: 0.4em 0 0; padding: 0.25em 0.5em; border-radius: 4px; font-weight: bold; text-align: center; }
 .das-group-roll-card .das-group-roll__verdict.success { background: rgba(95, 211, 138, 0.18); color: var(--dnd5e-color-success, #1d7a3f); }
 .das-group-roll-card .das-group-roll__verdict.failure { background: rgba(224, 113, 95, 0.18); color: var(--dnd5e-color-failure, #a3321f); }
@@ -881,7 +948,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-settings__row.off .ctl { pointer-events: none; }
 
 /* §380 : rapport de bug DAS */
-#sidebar .das-sidebar-settings { position: relative; }
+.das-sidebar-settings { position: relative; }
 .das-debug-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
   background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; pointer-events: auto; }
 .das-debug-badge--others { background: #6b6b6b; opacity: 0.75; font-weight: 600; }
@@ -1102,3 +1169,55 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 .das-settings__row .ctl color-picker { width: 160px; flex: 0 0 160px; display: flex; gap: 6px; align-items: center; }
 .das-settings__row .ctl color-picker input[type=text] { flex: 1; min-width: 0; width: auto; }
 .das-settings__row .ctl color-picker input[type=color] { flex: 0 0 28px; width: 28px; height: 26px; }
+
+/* ---------- §628: the GM's effect applier (ui/effect-applier.mjs) ---------- */
+.das-effect-applier .window-content { padding: 0; overflow: hidden; }
+.das-effect-applier__body { display: flex; flex-direction: column; gap: 0.5em; padding: 0.8em 1em; height: 100%; min-height: 0; }
+.das-effect-applier__targets { margin: 0; color: var(--das-muted); font-size: 0.92em; }
+.das-effect-applier__targets.none { color: var(--das-warn, #c9772f); }
+.das-effect-applier__search { display: flex; gap: 0.4em; align-items: center; }
+.das-effect-applier__search input { flex: 1; }
+.das-effect-applier__search .das-button { width: auto; padding: 0.35em 0.6em; }
+.das-effect-applier__filters { display: flex; gap: 0.8em; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.das-effect-applier__filters label.check, .das-effect-applier__detail label.check { display: flex; align-items: center; gap: 0.35em; font-size: 0.9em; }
+.das-effect-applier__chips { display: flex; gap: 0.3em; flex-wrap: wrap; }
+.das-effect-applier__chip { width: auto; border: 1px solid var(--das-line); border-radius: 999px; background: transparent; color: var(--das-ink); padding: 0.15em 0.7em;
+  font-size: 0.88em; line-height: 1.5; cursor: pointer; }
+.das-effect-applier__chip[hidden] { display: none; }
+.das-effect-applier__chip:hover { border-color: var(--das-accent); }
+.das-effect-applier__chip.on { background: var(--das-accent-soft); border-color: var(--das-accent); }
+.das-effect-applier__list { flex: 1; min-height: 6em; overflow-y: auto; border: 1px solid var(--das-line); border-radius: 8px; padding: 0.2em; display: flex;
+  flex-direction: column; gap: 1px; }
+.das-effect-applier__row { display: flex; align-items: center; gap: 0.55em; min-height: 2.5em; flex: none; border-radius: 6px; color: var(--das-ink);
+  padding: 0.2em 0.45em 0.2em 0.2em; cursor: pointer; line-height: 1.2; }
+.das-effect-applier__row:focus-visible { outline: 2px solid var(--das-accent); outline-offset: -2px; }
+.das-effect-applier__row.missing { cursor: default; opacity: 0.6; }
+.das-effect-applier__row .star { flex: none; width: 1.8em; height: 1.8em; min-height: 0; padding: 0; border: none; background: transparent; color: var(--das-muted);
+  cursor: pointer; line-height: 1; }
+.das-effect-applier__row .star:hover, .das-effect-applier__row .star.on { color: var(--das-accent); }
+.das-effect-applier__section { margin: 0.45em 0.4em 0.1em; padding: 0; border: none; font-size: 0.78em; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--das-muted); }
+.das-effect-applier__row:hover { background: var(--das-surface); }
+.das-effect-applier__row.on { background: var(--das-accent-soft); }
+.das-effect-applier__row img, .das-effect-applier__picked img { width: 28px; height: 28px; border: none; border-radius: 4px; object-fit: cover; flex: none; }
+.das-effect-applier__row > i { width: 28px; text-align: center; color: var(--das-muted); flex: none; }
+.das-effect-applier__row .name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.das-effect-applier__row .name small, .das-effect-applier__picked small { color: var(--das-muted); font-size: 0.82em; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.das-effect-applier__row .duration { color: var(--das-muted); font-size: 0.85em; white-space: nowrap; }
+.das-effect-applier__note { margin: 0.6em; text-align: center; }
+.das-effect-applier__detail { flex: none; display: flex; flex-direction: column; gap: 0.4em; border-top: 1px solid var(--das-line); padding-top: 0.5em; }
+.das-effect-applier__detail p { margin: 0; }
+.das-effect-applier__picked { display: flex; align-items: center; gap: 0.5em; margin: 0; border: none; font-size: 1.1em; }
+.das-effect-applier__picked span { display: flex; flex-direction: column; min-width: 0; }
+.das-effect-applier__warning { font-size: 0.88em; color: var(--das-ink); background: var(--das-surface); border-left: 3px solid var(--das-warn, #c9772f);
+  border-radius: 4px; padding: 0.3em 0.5em; }
+.das-effect-applier__warning i { color: var(--das-warn, #c9772f); margin-right: 0.3em; }
+.das-effect-applier__label { color: var(--das-muted); font-size: 0.85em; }
+.das-effect-applier__custom { display: flex; gap: 0.4em; align-items: center; }
+.das-effect-applier__custom input[type=number] { width: 5em; }
+.das-effect-applier__custom select { width: auto; }
+.das-effect-applier__foot { display: flex; align-items: center; gap: 0.8em; justify-content: flex-end; }
+.das-effect-applier__last { flex: 1; font-size: 0.88em; color: var(--das-muted); }
+.das-effect-applier__foot .das-button { width: auto; }
+.das-effect-applier__foot .das-button i { margin-right: 0.4em; }

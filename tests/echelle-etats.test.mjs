@@ -1,8 +1,8 @@
 /** §495 (block B15): condition ladder on repeated saves (`resave.stages`) and ending on magical healing (`endsWhen.healedByMagic`). */
 import { describe, it, expect } from "vitest";
-import { stageAfter } from "../module/scripts/core/tally.mjs";
-import { healsMagically } from "../module/scripts/core/endings.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { stageAfter } from "../module/scripts/core/rolls/tally.mjs";
+import { healsMagically } from "../module/scripts/core/effects/endings.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const RULE = { count: 2 };
 const EFF = "abcdefghij123456";

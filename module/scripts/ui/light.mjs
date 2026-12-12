@@ -1,11 +1,11 @@
 /**
- * §16.35: the choice for a light spell that summons an object (Light, Continual Flame) — "on the ground" (the object is placed)
- * or "on me" (the caster holds it and shines), and the color. The interface asks; runtime/lights.mjs (`castLight`)
+ * §16.35: the choice of a light spell that summons an object (Light, Continual Flame) — "on the ground" (the object is placed)
+ * or "on me" (the caster holds it and shines), and the colour. The interface asks; runtime/vision/lights.mjs (`castLight`)
  * casts.
  */
 
-import { summonedLightOf, lightsOfItem } from "../adapter/lights.mjs";
-import { loc } from "../runtime/shared.mjs";
+import { summonedLightOf, lightsOfItem } from "../adapter/vision/lights.mjs";
+import { loc, logQuiet } from "../runtime/shared.mjs";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -34,6 +34,6 @@ export async function askLightChoice(activity) {
       ...(lightsOfItem(activity.item) ? [{ action: "off", label: loc("Lumiere.Eteindre"), icon: "fa-solid fa-power-off", callback: pick("off") }] : [])
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(logQuiet);
   return (answer && (typeof answer === "object")) ? answer : null;
 }

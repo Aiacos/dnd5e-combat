@@ -1,14 +1,14 @@
 /**
- * Light indicator (SPEC §16.50, §40.2): what light a token stands in, as others see it
- * (core/illumination.mjs, `lightIndicator`), what that changes (seen, Disadvantage to see it, can hide) and how
- * it sees there itself. The engine draws nothing: it publishes the calculation (`api.light`, `api.ui.light`) and the
- * tooltip, which an interface displays where it wants (the indicator of the Darsh UI DnD5 Bar). The client setting
- * "Light indicator" is returned in `enabled`: up to the interface to respect it.
+ * Light indicator (SPEC §16.50, §40.2): in which light a token stands, as the others see it
+ * (core/vision/illumination.mjs, `lightIndicator`), what that changes (seen, Disadvantage to see it, can hide) and how
+ * it sees there itself. The engine draws nothing: it publishes the computation (`api.light`, `api.ui.light`) and the tooltip, which
+ * an interface displays where it wants (the indicator of the Darsh UI DnD5 Bar). The client setting "Light indicator" is
+ * returned in `enabled`: it is up to the interface to honour it.
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { LIGHT, lightIndicator, perceivedLight } from "../core/illumination.mjs";
-import { lightOnToken, sensesToward, tokenPoint, globalLight } from "../adapter/illumination.mjs";
+import { LIGHT, lightIndicator, perceivedLight } from "../core/vision/illumination.mjs";
+import { lightOnToken, sensesToward, tokenPoint, globalLight } from "../adapter/vision/illumination.mjs";
 import { loc } from "../runtime/shared.mjs";
 
 const SETTING = "lightIndicator";

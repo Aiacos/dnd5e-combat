@@ -18,6 +18,10 @@ const OIL = { value: 6, units: "hour" };
 const HOOD = { bright: 0, dim: 5 };
 const BULLSEYE = { bright: 60, dim: 120, units: "ft", angle: 53, burn: OIL, fuel: "oil" };
 
+/** The "bound" effect a Chain or a Rope places: Restrained, until the creature escapes. */
+const BOUND = Object.freeze({ name: "Bound", type: "base", transfer: false, disabled: false, statuses: ["restrained"],
+  system: { changes: [] } });
+
 export const GEAR = Object.freeze({
   // §52: carried light sources (2024 Player's Handbook) — radius of the Bright Light, then OUTER radius of the dim.
   // Candle: "Bright Light in a 1.50 m radius and Dim Light for an additional 1.50 m"; Lamp: "bright in a 4.50 m radius and dim
@@ -39,20 +43,38 @@ export const GEAR = Object.freeze({
   "torch": { carriedLight: { bright: 20, dim: 40, units: "ft", animation: FLAME, burn: HOUR } },
   // Tinderbox: "using it to light a Candle, a Lamp, a Lantern or a Torch […] takes a Bonus Action".
   "tinderbox": { kindles: true },
-  // §187: Caltrops — "cover a 1.50 m by 1.50 m cell within 1.50 m of you; a creature that enters the area for the first time
-  // on a turn makes a DC 15 Dexterity save or takes 1 piercing damage and its Speed drops to 0 until the start of its next turn;
-  // it takes 10 minutes to pick them up". Ball Bearings — "an area 3 m on a side within 3 m of you; […] DC 10 or Prone; 10
-  // minutes to pick them up". The area stays on the ground (runtime/scatter.mjs): whoever enters it stops on its first cell, then
-  // the save.
+  // §187: Caltrops — "cover a 1.50 m cell within 1.50 m of oneself; a creature that enters the area for the first time
+  // on a turn makes a DC 15 Dexterity save or takes 1 Piercing damage and its Speed drops to 0 until the start of its next turn;
+  // it takes 10 minutes to recover them". Ball Bearings — "an area 3 m on a side within 3 m of oneself; […] DC 10 or Prone; 10
+  // minutes to recover them". The area stays on the ground (runtime/items/scatter.mjs): whoever enters it stops on its first
+  // cell, then the save.
+  // Chain (SRD 5.2): "As a Utilize action, you can wrap a Chain around an unwilling creature within 5 feet of yourself that has
+  // the Grappled, Incapacitated, or Restrained condition if you succeed on a DC 13 Strength (Athletics) check. If the creature's
+  // legs are bound, the creature has the Restrained condition until it escapes. Escaping the Chain requires the creature to make
+  // a successful DC 18 Dexterity (Acrobatics) check as an action." The data carries the three checks; nothing placed the
+  // condition, and the escape is written as plain text (no enricher): `escapeCheck` gives it to the engine.
+  "chain": { contest: { activity: "nkqvEiPdXCyiJ9ub", skill: "ath", dc: 13, effect: "dasChainBound000" },
+    escapeCheck: { skill: "acr", dc: 18 },
+    dataFixes: [{ effect: "dasChainBound000", create: BOUND },
+      { path: "system.activities.nkqvEiPdXCyiJ9ub.effects", from: [], value: [{ _id: "dasChainBound000" }] }] },
+  // Rope (SRD 5.2): "As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand)
+  // check. [...] You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or
+  // Restrained condition. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping
+  // the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action." Reading: the knot
+  // tied on a creature binds it.
+  "rope": { contest: { activity: "Y0LvyxjfVHNbp4CG", skill: "slt", dc: 10, effect: "dasRopeBound0000" },
+    escapeCheck: { skill: "acr", dc: 15 },
+    dataFixes: [{ effect: "dasRopeBound0000", create: BOUND },
+      { path: "system.activities.Y0LvyxjfVHNbp4CG.effects", from: [], value: [{ _id: "dasRopeBound0000" }] }] },
   "caltrops": { scatter: true, triggers: [{ on: "enter", do: [{ type: "replay" }] }] },
   "ball-bearings": { scatter: true, triggers: [{ on: "enter", do: [{ type: "replay" }] }] },
-  // §54: Oil — a failed Dexterity save leaves the target oiled for 1 minute; as long as it is, fire damage
-  // deals 5 more to it (runtime/oil.mjs). The "Throw" activity
+  // §54: Oil — a failed Dexterity save leaves the target oiled for 1 minute; as long as it is, fire
+  // damage deals 5 more to it (runtime/items/oil.mjs). The "Throw" activity
   // places no effect: the "oiled" mark carries it.
-  // §188: "when you take the Attack action, you can replace one of your attacks with the throw of a flask" (the throw,
-  // not the spreading); "spreading […] a 1.50 m square area" which, "once lit, burns until the end of the turn 2 rounds after it is
-  // lit (12 seconds) and deals 5 fire damage to any creature that enters the area or ends its turn there, once per
-  // turn" (runtime/flammable.mjs).
+  // §188: "when you take the Attack action, you can replace one of your attacks with throwing a flask" (the throw,
+  // not the spreading); "spread […] an area 1.50 m on a side" which, "once lit, burns until the end of the turn 2 rounds after
+  // it was lit (12 seconds) and deals 5 Fire damage to any creature that enters the area or ends its turn there, once per
+  // turn" (runtime/areas/flammable.mjs).
   "oil": {
     triggers: [{ on: "failedSave", do: [{ type: "mark", mark: "oiled", label: "Marque.Huile", seconds: 60 }] }],
     replacesAttack: ["FoeoumkYcnAsGCRo"],
@@ -60,17 +82,18 @@ export const GEAR = Object.freeze({
     // §195: the puddle is a slippery surface ("covered in ice or oil", Slippers of Spider Climbing).
     slippery: true
   },
-  // §195: Slippers of Spider Climbing (Dungeon Master's Guide) — "climb, descend, cross vertical surfaces and walk on the ceiling,
-  // hands free. You have a climb Speed equal to your Speed. But not on a slippery surface, covered in ice or oil
-  // for example". The ceiling: core/climb.mjs; the speed, absent from the data, kept by the active GM as long as they are worn and
-  // attuned (runtime/speed-grants.mjs). Limit: on a slippery surface, this climb speed remains (only the ceiling is refused).
+  // §195: Slippers of Spider Climbing (Dungeon Master's Guide) — "move up, down, and across vertical surfaces and along ceilings,
+  // while leaving your hands free. You have a Climb Speed equal to your Speed. But not on a slippery surface, such as one covered
+  // by ice or oil". The ceiling: core/movement/climb.mjs; the speed, absent from the data, held by the active GM while they are
+  // worn and attuned (runtime/movement/speed-grants.mjs). Limit: on a slippery surface, this climb speed stays (only the ceiling is
+  // refused).
   "slippers-of-spider-climbing": { notOnSlippery: true, grantsSpeeds: { climb: "walk" } },
   // Cloak of Arachnida: "a climb Speed equal to your Speed" — the data's effect writes 1 (`upgrade`), like Spider
   // Climb; the effect is transferred by the item (not created on the actor): the Speed is granted to it alongside, and the
   // `upgrade` keeps the greater of the two.
   "cloak-of-arachnida": { grantsSpeeds: { climb: "walk" } },
   // Eyes of the Eagle, Robe of Eyes (SRD 5.2): "you have Advantage on Wisdom (Perception) checks that rely on sight" —
-  // the data carries nothing for it. At the Search action, which finds only what the searcher can see (core/search.mjs).
+  // the data carries nothing of it. On the Search action, which only finds what the searcher can see (core/vision/search.mjs).
   "eyes-of-the-eagle": { searchBonus: { advantage: true } },
   "robe-of-eyes": { searchBonus: { advantage: true } },
   // §53: Elixir of Health — "the following conditions end: Blinded, Deafened, Paralyzed and Poisoned"; Potion of Vitality —
@@ -92,16 +115,16 @@ export const GEAR = Object.freeze({
   "potion-of-flying": { effectChanges: { GIybtF2qEmtPCOZj: [{ key: "system.attributes.movement.fly", type: "upgrade", value: "@walk" }] } },
   "potion-of-climbing": { effectChanges: { D6fYii3nkDC4Tsbi: [{ key: "system.attributes.movement.climb", type: "upgrade", value: "@walk" }] } },
   "potion-of-diminution": { potionEffect: "NXdtOxX4HvPeodml" },
-  // Healer's Kit: a Utilize action and a use stabilize an Unconscious creature at 0 HP, without a
-  // Medicine check — dnd5e's utility activity does nothing (runtime/stabilize.mjs).
-  // Its range is "personal" in the Player's Handbook (and a common third-party copy) although it targets a creature: on touch.
+  // Healer's Kit: a Utilize action and one use stabilize an Unconscious creature at 0 HP, without a
+  // Medicine check — dnd5e's utility activity does nothing (runtime/health/stabilize.mjs).
+  // Its range is "self" in the Player's Handbook (and a common third-party copy) although it targets a creature: touch.
   "healers-kit": {
     stabilizes: true,
     ranges: Object.fromEntries(HEALERS_KIT_ACTIVITIES.map(id => [id, { value: 5, units: "ft" }])),
     targets: { unaffectedIf: { any: [{ "target.atZero": false }, { "target.isDead": true }] } }
   },
-  // Alchemist's Fire: "the target […] takes 1d4 fire damage and starts burning" — the applied effect lacks dnd5e's
-  // `burning` condition (a plain name): `burns` declares it "On Fire", the general rule does the rest (§212,
-  // runtime/burning.mjs: 1d4 fire at the start of each of its turns, "Extinguish the flames" with an action, Prone).
+  // Alchemist's Fire: "the target […] takes 1d4 Fire damage and starts burning" — the applied effect lacks dnd5e's `burning`
+  // condition (a mere name): `burns` declares it "Burning", the general rule does the rest (§212, runtime/effects/burning.mjs: 1d4
+  // Fire at the start of each of its turns, "Put out the flames" with an action, Prone).
   "alchemists-fire": { burns: [ALCHEMISTS_FIRE_BURNING] }
 });

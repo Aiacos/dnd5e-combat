@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { ENTRY_KEYS } from "../module/scripts/core/content/enums.mjs";
 
 describe("noTeleport: the bearer of an item effect does not teleport (Dimensional Shackles)", () => {

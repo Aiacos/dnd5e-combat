@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { straightCells } from "../module/scripts/core/dash.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { straightCells } from "../module/scripts/core/movement/dash.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const keys = cells => cells.map(c => `${c.i},${c.j}`);
 

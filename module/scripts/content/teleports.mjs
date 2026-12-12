@@ -1,10 +1,10 @@
 /**
- * Self-teleports on use (SPEC §16.10, key `teleport` of core/content.mjs): the distance that the rule text
- * gives and that the item's data do not carry. The system's SRD spells have a native "teleport" activity
- * (Misty Step, Dimension Door of spells24); those of the PHB premium module, which the table uses,
- * do not (utility, or damage for Dimension Door). The engine takes the native activity when it exists.
+ * Self-teleports on use (SPEC §16.10, `teleport` key of core/content/content.mjs): the distance that the text
+ * of the rule gives and that the item's data does not carry. The system's SRD spells have a native
+ * "teleport" activity (Misty Step, Dimension Door of spells24); those of the premium PHB module, which the table uses,
+ * have none (utility, or damage for Dimension Door). The engine takes the native activity when it exists.
  *
- * Identifiers checked in the PHB 2.2.0 extraction (translation project, work/phb-en).
+ * Identifiers checked in the extraction of the PHB 2.2.0 (translation project, work/phb-en).
  */
 
 export const TELEPORTS = Object.freeze({

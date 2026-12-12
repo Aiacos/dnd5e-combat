@@ -1,7 +1,7 @@
 /**
- * Movable areas (SPEC §16.14, `movable` key of core/content.mjs): recasting the spell while its area is there moves it.
- * The cost is the activation of the spell's activity (Moonbeam: action → the Magic action of the 2024 rules).
- * Text verified in packs/_source/spells24 of dnd5e 6.0.3 and in the extraction of the PHB 2.2.0.
+ * Movable areas (SPEC §16.14, `movable` key of core/content/content.mjs): recasting the spell while its area is there moves it.
+ * The cost is the activation of the spell's activity (Moonbeam: action → the Magic action of the 2024 rule).
+ * Text checked in packs/_source/spells24 of dnd5e 6.0.3 and the extraction of the PHB 2.2.0.
  */
 
 export const MOVABLES = Object.freeze({

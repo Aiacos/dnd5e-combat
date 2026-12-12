@@ -1,18 +1,19 @@
 /**
- * §380 (issue #36): the "DAS Bug Report" window — the errors recorded on this client (and, on the active GM, those the
- * players sent to them), a description, the environment, the trail of the latest actions; a full, editable preview; three
- * outputs, each on one click: copy the Markdown, save a file (.md or .json), open GitHub's "New issue" page
- * pre-filled. Nothing leaves without that click. Opened from the General tab of the DAS window (GM and players) or the context menu
- * of a token (the GM on any creature, a player on their own: that token's context is attached; world setting `debugMenu`
+ * §380 (issue #36): the "DAS bug report" window — the errors recorded on this client (and, on the active GM, those the
+ * players sent to it), a description, the environment, the trail of the last actions; a complete, editable preview; three
+ * outputs, each on a click: copy the Markdown, save a file (.md or .json), open the GitHub form `bug-report.yml`
+ * pre-filled (§646; too long for the address: report to the clipboard). Nothing leaves without this click. Opened from the
+ * General tab of the DAS window (GM and players) or the context menu
+ * of a token (the GM on any creature, a player on its own: the context of this token is attached; world setting `debugMenu`
  * to remove this entry); `api.debug.open()`.
- * Visual feedback: a badge with the error count on the "DAS Settings" button of the sidebar, and a notice at the first
+ * Visual feedback: a badge with the number of errors on the "DAS settings" button of the sidebar, and a notice at the first
  * DAS error of the session (client setting `debugNotify`).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { issueUrl, reportJson } from "../core/debug.mjs";
-import { buildDebugReport, debugApi, reportRepos, roles } from "../runtime/debug.mjs";
-import { reports as itemReports } from "../adapter/automation.mjs";
+import { issueUrl, reportJson } from "../core/support/debug.mjs";
+import { buildDebugReport, debugApi, reportRepos, roles } from "../runtime/support/debug.mjs";
+import { reports as itemReports } from "../adapter/content/automation.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 
@@ -171,15 +172,19 @@ const ReportApp = () => ReportClass ??= class DebugReport extends foundry.applic
     ui.notifications.info(loc("Debogueur.Enregistre"));
   }
 
-  static #github() {
+  static async #github() {
     const repo = this.element?.querySelector('[data-field="repo"]')?.value;
     const first = this.built.report.errors[0];
     const title = this.choices.description.trim().split("\n")[0].slice(0, 80)
       || (first ? `[${first.module ?? "?"}] ${first.message}`.slice(0, 80) : "Bug report");
-    const url = issueUrl({ repo, title, body: this.#text(), note: loc("Debogueur.NoteTronque") });
-    if ( !url ) return;
-    window.open(url, "_blank", "noopener");
-    ui.notifications.info(loc("Debogueur.GitHubOuvert"));
+    const text = this.#text();
+    const issue = issueUrl({ repo, title: `Bug: ${title}`, body: text, fallback: loc("Debogueur.CollerRapport") });
+    if ( !issue ) return;
+    // Too long for the address: the report goes to the clipboard first (this page still has the focus), then the form opens.
+    if ( !issue.complete ) await game.clipboard.copyPlainText(text);
+    window.open(issue.url, "_blank", "noopener");
+    if ( issue.complete ) ui.notifications.info(loc("Debogueur.GitHubOuvert"));
+    else ui.notifications.warn(loc("Debogueur.GitHubTropLong"), { permanent: true });
   }
 
   static #refresh() {
@@ -244,21 +249,24 @@ export function debugMenuEntry(target) {
  * Hidden at zero.
  */
 export function updateBadge() {
-  const button = document.querySelector(".das-sidebar-settings");
-  if ( !button ) return;
+  // Every copy of the button: the sidebar's, and the popped-out Settings window's when there is one.
+  const buttons = document.querySelectorAll(".das-sidebar-settings");
+  if ( !buttons.length ) return;
   const suite = debugApi.total("suite");
   const others = debugApi.total("others");
-  let badge = button.querySelector(".das-debug-badge");
-  if ( !suite && !others ) { badge?.remove(); return; }
-  if ( !badge ) {
-    badge = document.createElement("span");
-    badge.className = "das-debug-badge";
-    button.append(badge);
-  }
   const count = suite || others;
-  badge.classList.toggle("das-debug-badge--others", !suite);
-  badge.textContent = count > 99 ? "99+" : String(count);
-  badge.dataset.tooltip = suite ? loc("Debogueur.Pastille", { count }) : loc("Debogueur.PastilleHorsSuite", { count });
+  for ( const button of buttons ) {
+    let badge = button.querySelector(".das-debug-badge");
+    if ( !count ) { badge?.remove(); continue; }
+    if ( !badge ) {
+      badge = document.createElement("span");
+      badge.className = "das-debug-badge";
+      button.append(badge);
+    }
+    badge.classList.toggle("das-debug-badge--others", !suite);
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.dataset.tooltip = suite ? loc("Debogueur.Pastille", { count }) : loc("Debogueur.PastilleHorsSuite", { count });
+  }
 }
 
 function onError(group, isNew) {
@@ -289,5 +297,7 @@ export function registerDebugReport() {
     updateBadge();
     if ( debugApi.total("suite") ) onError(null, true);
   }, { always: true, label: "debug report: errors raised during loading not shown" });
-  route("renderSettings", () => updateBadge(), { always: true, label: "debug report: sidebar badge not updated" });
+  // Next tick: this hook is registered before the settings window's, which adds the button on the same render (a popped-out Settings
+  // tab got no badge).
+  route("renderSettings", () => setTimeout(updateBadge, 0), { always: true, label: "debug report: sidebar badge not updated" });
 }

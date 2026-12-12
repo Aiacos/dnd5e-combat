@@ -1,9 +1,9 @@
 /**
- * Requests received from another client (§471): what a player can ask for, and what falls out of the rest.
- * Pure rules of core/requests.mjs.
+ * The requests received from another client (§471): what a player may ask, and what is dropped of the rest. Pure rules of
+ * core/engine/requests.mjs.
  */
 import { describe, it, expect } from "vitest";
-import { needsCheck, fromTrusted, actsFor, cureAllowed, healedHp, grantedTempHp, plainReaction } from "../module/scripts/core/requests.mjs";
+import { needsCheck, fromTrusted, actsFor, cureAllowed, healedHp, grantedTempHp, plainReaction } from "../module/scripts/core/engine/requests.mjs";
 
 describe("who must be checked", () => {
   it("a player, yes; a local call, oneself or a GM, no", () => {
@@ -107,7 +107,7 @@ describe("a reaction requested by a player", () => {
     expect(option.usage).toEqual({ scaling: 3, spell: { slot: "spell3" }, consume: { spellSlot: false } });
     expect(option.flags).toEqual({ readiedRelease: true });
     expect(option.consume).toBe(false);
-    expect(option.activity).toBe(forged.options[0].activity);   // rechecked on the receiver (adapter/reactions.mjs)
+    expect(option.activity).toBe(forged.options[0].activity);   // rechecked on the receiver (adapter/engine/reactions.mjs)
   });
   it("an invented slot or level is dropped", () => {
     const [option] = plainReaction({ options: [{ usage: { scaling: 99, spell: { slot: "<img src=x>" } }, flags: { cost: "free" } }] }).options;

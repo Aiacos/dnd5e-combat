@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { autoDispelLevel, dispelPlan, dispelRule } from "../module/scripts/core/dispel.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { autoDispelLevel, dispelPlan, dispelRule } from "../module/scripts/core/spells/dispel.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("§37.2 : Dissipation de la magie", () => {
   it("ends automatically up to level 3, or up to the slot's level", () => {

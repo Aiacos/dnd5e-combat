@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { castTargetRule, typeAllowed } from "../module/scripts/core/eligibility.mjs";
+import { castTargetRule, typeAllowed } from "../module/scripts/core/engine/eligibility.mjs";
 import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { holds } from "../module/scripts/core/triggers.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
 describe("spellTargets: what the item that casts a spell says about its targets (Ring of Animal Influence)", () => {
   const ring = ITEM_FIXES["ring-of-animal-influence"].spellTargets;

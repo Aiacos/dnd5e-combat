@@ -1,7 +1,7 @@
 /** §79: charm endings by damage from the caster's side, and generic "1 turn" durations read from the item's text. */
 import { describe, it, expect } from "vitest";
-import { expiryFromText } from "../module/scripts/core/durations.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { expiryFromText } from "../module/scripts/core/effects/durations.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("charm endings: \"if you or your allies deal damage to it\"", () => {

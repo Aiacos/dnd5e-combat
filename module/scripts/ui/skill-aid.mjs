@@ -1,19 +1,19 @@
 /**
- * §113: the "Aids" section of the roll window of a skill or tool check (dnd5e's SkillToolRollConfigurationDialog) —
- * BG3-style. One button per possible aid (adapter/skill-aid.mjs); a click sends the request to the helper
- * (runtime/skill-aid.mjs). Once granted:
- *  - Guidance: the spell's native effect lands on the tester, then the window rebuilds — dnd5e re-reads the sheet at each
+ * §113: the "Helps" section of the roll window of a skill or tool check (dnd5e's
+ * SkillToolRollConfigurationDialog) — in the manner of BG3. One button per possible help (adapter/rolls/skill-aid.mjs); a click
+ * sends the request to the helper (runtime/rolls/skill-aid.mjs). When granted:
+ *  - Guidance: the spell's native effect arrives on the one who rolls, then the window is rebuilt — dnd5e rereads the sheet at each
  *    rebuild (`_buildSkillToolConfig`, documents/actor/actor.mjs:1466) and the 1d4 enters the formula;
- *  - Bardic Inspiration: we wait for the "Inspired" effect on the tester; the die will be offered after the roll
- *    (runtime/roll-bonus.mjs);
- *  - Support: Advantage is set on the window's configuration (`app.config`, re-read at each rebuild,
+ *  - Bardic Inspiration: we wait for the "Inspired" effect on the one who rolls; the die will be offered after the roll
+ *    (runtime/rolls/roll-bonus.mjs);
+ *  - Help: Advantage is set on the window's configuration (`app.config`, reread at each rebuild,
  *    applications/dice/roll-configuration-dialog.mjs:286-312) — the Advantage button becomes the default one.
  */
 
-import { aidsFor, isGuided } from "../adapter/skill-aid.mjs";
-import { tokenArt } from "../adapter/token-art.mjs";
-import { inspirationOf } from "../adapter/inspiration.mjs";
-import { requestSkillAid } from "../runtime/skill-aid.mjs";
+import { aidsFor, isGuided } from "../adapter/rolls/skill-aid.mjs";
+import { tokenArt } from "../adapter/support/token-art.mjs";
+import { inspirationOf } from "../adapter/characters/inspiration.mjs";
+import { requestSkillAid } from "../runtime/rolls/skill-aid.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, sleep, esc } from "../runtime/shared.mjs";
 

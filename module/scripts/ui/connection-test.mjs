@@ -5,9 +5,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { connectionMarkdown, worstLevel } from "../core/connection.mjs";
-import { CONSENT_MS, connectionTestEnabled, setConsentPrompt, testConnection } from "../runtime/connection.mjs";
-import { roles } from "../runtime/debug.mjs";
+import { connectionMarkdown, worstLevel } from "../core/support/connection.mjs";
+import { CONSENT_MS, connectionTestEnabled, setConsentPrompt, testConnection } from "../runtime/support/connection.mjs";
+import { roles } from "../runtime/support/debug.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { DEBUG_MENU_SETTING } from "./debug-report.mjs";

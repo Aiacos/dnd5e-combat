@@ -14,23 +14,23 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { recordTiming } from "./perf.mjs";
+import { recordTiming } from "./support/perf.mjs";
 import { isExecutor } from "./shared.mjs";
-import { theaterActive } from "./theater-state.mjs";
-import { concernsVanilla } from "../adapter/vanilla-state.mjs";
-import { noteRouterError, noteRefused } from "./debug.mjs";
+import { theaterActive } from "./table/theater-state.mjs";
+import { concernsVanilla } from "../adapter/table/vanilla-state.mjs";
+import { noteRouterError, noteRefused } from "./support/debug.mjs";
 
 /** §220: the startup hooks always pass — their listeners must be installed so that we can switch back on without reloading. */
 export const STARTUP_HOOKS = Object.freeze(["init", "i18nInit", "setup", "ready"]);
 
 /**
  * @param {object} deps
- * @param {(hook: string, fn: Function) => void} deps.subscribe  Wires `fn` to a Foundry hook.
+ * @param {(hook: string, fn: Function) => void} deps.subscribe  Plugs `fn` onto a Foundry hook.
  * @param {() => boolean} deps.isExecutor
  * @param {(entry: {hook: string, label: string, notify?: string, level?: string}, err: Error) => void} deps.report
  * @param {(entry: {hook: string, label: string}) => void} [deps.refused]  A registrant cancelled the operation (trace).
  * @param {{now: () => number, record: (hook: string, label: string, kind: "sync"|"async", ms: number) => void}} [deps.timing]
- *   §98: times each call — the synchronous time, and for a promise, the time until it ends (core/perf.mjs).
+ *   §98: times each call — the synchronous time, and for a promise, the time until its end (core/support/perf.mjs).
  * @param {(hook: string, args: any[]) => boolean} [deps.paused]  §220: Theater of the Mind — nothing passes, except the
  *   startup hooks and the `always` registrations. §395: receives the hook and its arguments (an action launched without DAS
  *   silences only its hooks).
@@ -98,6 +98,18 @@ export function createRouter({ subscribe, isExecutor, report, refused=() => {}, 
       finally { suspended = null; }
     },
 
+    /**
+     * Calls the handlers registered here for a hook, on this client only, without Foundry calling the hook: a turn change of the
+     * engine's own (turns in a row, runtime/turn/extra-turns.mjs) that no other module must see as one. Each client emits it
+     * for itself; the executor rule holds as for a hook.
+     * @param {string} hook
+     * @param {...any} args
+     * @returns {boolean}  false when a cancellable handler refused; true otherwise (also when nobody listens).
+     */
+    emit(hook, ...args) {
+      return routes.has(hook) ? dispatch(hook, args) : true;
+    },
+
     /** The registrations set aside by `withoutRoutes`: `[{ hook, label, feature }]`. */
     skipped() {
       return skipped.slice();
@@ -124,13 +136,14 @@ const router = createRouter({
     noteRefused(entry);   // §380 : un geste de la piste
     console.log(`${MODULE_ID} | ${entry.hook} cancelled by "${entry.label}"`);
   },
-  // §98: timing survey (runtime/perf.mjs).
+  // §98: survey of the times (runtime/support/perf.mjs).
   timing: { now: () => performance.now(), record: recordTiming },
   // §220: Theater of the Mind; §395: an action launched without DAS, and what follows from it.
   paused: (hook, args) => theaterActive() || concernsVanilla(args)
 });
 
 export const route = router.on;
+export const emitRoute = router.emit;
 export const describeRoutes = router.describe;
 export const withoutRoutes = router.withoutRoutes;
 export const skippedRoutes = router.skipped;

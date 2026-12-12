@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { knownFormsMax, formRefusal, formMustEnd, moonLevelsFormula, moonSpellLists } from "../module/scripts/core/wildshape.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { knownFormsMax, formRefusal, formMustEnd, moonLevelsFormula, moonSpellLists, concentrationSync } from "../module/scripts/core/characters/wildshape.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("formes connues", () => {
   it("4 au niveau 2, 6 au niveau 4, 8 au niveau 8", () => {
@@ -79,5 +79,19 @@ describe("forms window: the power factor", () => {
     const texts = ["en", "fr", "it", "pt-BR"].map(lang =>
       JSON.parse(readFileSync(new URL(`../module/lang/${lang}.json`, import.meta.url), "utf8"))["DND5ECOMBAT.Forme.FP"]);
     expect(texts).toEqual(["CR {cr}", "FP {cr}", "GS {cr}", "ND {cr}"]);
+  });
+});
+
+describe("concentration across a Wild Shape (issue #370)", () => {
+  it("held through the form: nothing to add or remove", () => {
+    expect(concentrationSync(["a"], ["a"])).toEqual({ remove: [], add: [], keep: ["a"] });
+  });
+  it("ended in the form, another started in it: the old one goes, the new one comes", () => {
+    expect(concentrationSync(["b"], ["a"])).toEqual({ remove: ["a"], add: ["b"], keep: [] });
+  });
+  it("ended in the form with nothing new; started in the form from nothing", () => {
+    expect(concentrationSync([], ["a"])).toEqual({ remove: ["a"], add: [], keep: [] });
+    expect(concentrationSync(["b"], [])).toEqual({ remove: [], add: ["b"], keep: [] });
+    expect(concentrationSync()).toEqual({ remove: [], add: [], keep: [] });
   });
 });

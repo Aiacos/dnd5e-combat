@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isDefeated, wasPlayed } from "../module/scripts/core/combat-outcome.mjs";
+import { isDefeated, wasPlayed } from "../module/scripts/core/turn/combat-outcome.mjs";
 
 describe("§555: what a combat leaves behind", () => {
   it("dead or marked defeated in the tracker: defeated", () => {

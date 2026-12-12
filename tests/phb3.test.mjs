@@ -3,11 +3,11 @@
  * compendium effects) — the content reads the new shape AND the old one (sheets made with 2.2.0).
  */
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT, SHIPPED, SRD_ALIASES } from "../module/scripts/content/index.mjs";
-import { hiddenAtLevel } from "../module/scripts/core/level-gate.mjs";
+import { hiddenAtLevel } from "../module/scripts/core/engine/level-gate.mjs";
 import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, grantedForwards, withoutGrantedForwards,
-  CAST_ENCHANTMENT_ID, withoutCastEnchantment, keepCastEnchantment } from "../module/scripts/core/phb-update.mjs";
+  CAST_ENCHANTMENT_ID, withoutCastEnchantment, keepCastEnchantment } from "../module/scripts/core/diagnostic/phb-update.mjs";
 
 /** A dice formula evaluated without Foundry: data replaced, `NdF` rendered as "N|F" to read the number and the faces. */
 function dice(formula, levels) {
@@ -47,7 +47,7 @@ describe("§438: scales removed — dice read from the class level", () => {
     expect(dice(f, { ranger: 11 })).toBe("1d6");
   });
   it("Wrath of the Sea: 1.50 m, 3 m at level 6 (2.2.0 and 3.0.0 shapes)", () => {
-    for ( const id of ["wrath-of-the-sea", "stormborn"] ) {
+    for ( const id of ["wrath-of-the-sea"] ) {
       const f = CONTENT[id].pickTargets.radius;
       expect(f).not.toMatch(/@scale/);
       expect(radius(f, 3)).toBe(5);
@@ -102,7 +102,6 @@ describe("§438: activities behind a level gate", () => {
     expect(steps.afterTeleport.options.map(o => o.activity)).toEqual(expect.arrayContaining(["zgz1KLkZUycIeVF9", "PPflqO75qwj2WJP9"]));
     expect(steps.saveDamage).toEqual({ PPflqO75qwj2WJP9: "none" });
     expect(steps.breaksOn).toBeUndefined();   // Taunt (enemies) must not end when they attack
-    expect(CONTENT["misty-escape"].triggers[0].do[0].activity).toBe("2ceGTpBbBclN3qF9");
   });
 });
 
@@ -168,7 +167,7 @@ describe("§438: sheet updates (diagnostic)", () => {
 });
 
 describe("§438: \"Calcination\" of the 3.0.0 Handbook behind its level gate", async () => {
-  const { upgradeOf } = await import("../module/scripts/adapter/pick-targets.mjs");
+  const { upgradeOf } = await import("../module/scripts/adapter/areas/pick-targets.mjs");
   const TURN = "aOptL5pMaj3WtR8S", SEAR_61 = "rprxorXdFoHbRERZ";
   const rule = SHIPPED["channel-divinity-cleric"].pickTargets;
   const cleric = level => {
@@ -186,7 +185,7 @@ describe("§438: \"Calcination\" of the 3.0.0 Handbook behind its level gate", a
 });
 
 describe("§438: the summon rule follows the feature that casts the spell (Wild Companion 3.0.0)", async () => {
-  const { summonRuleOf } = await import("../module/scripts/adapter/content.mjs");
+  const { summonRuleOf } = await import("../module/scripts/adapter/content/content.mjs");
   const companion = { _id: "phbdrdWildCompan", name: "Wild Companion", system: { identifier: "wild-companion" } };
   const actor = { items: new Map([[companion._id, companion]]) };
   companion.actor = actor;
@@ -206,7 +205,7 @@ describe("§438: the summon rule follows the feature that casts the spell (Wild 
 });
 
 describe("§438: Freedom of Movement and the Speed keys of dnd5e 6.1", async () => {
-  const { reducesSpeed, withoutSpeedReductions } = await import("../module/scripts/core/speed-floor.mjs");
+  const { reducesSpeed, withoutSpeedReductions } = await import("../module/scripts/core/movement/speed-floor.mjs");
   it("Slow 3.0.0 (`movement.multiplier` ×0.5) and 2.2.0 (`movement.speed` ×0.5) reduce Speed", () => {
     expect(reducesSpeed({ key: "system.attributes.movement.multiplier", type: "multiply", value: 0.5 })).toBe(true);
     expect(reducesSpeed({ key: "system.attributes.movement.speed", type: "multiply", value: "0.5" })).toBe(true);
@@ -225,7 +224,7 @@ describe("§438: Freedom of Movement and the Speed keys of dnd5e 6.1", async () 
 });
 
 describe("§438: the origin of an effect copied from the 3.0.0 Handbook (system.origin to the compendium)", async () => {
-  const { originItemOf } = await import("../module/scripts/adapter/facts.mjs");
+  const { originItemOf } = await import("../module/scripts/adapter/engine/facts.mjs");
   const own = { documentName: "Item", uuid: "Actor.a.Item.i", pack: null, name: "Clairvoyant Combatant" };
   const packed = { documentName: "Item", uuid: "Compendium.dnd-players-handbook.classes.Item.phbwlkClairvoyan", pack: "dnd-players-handbook.classes" };
   const docs = new Map([[own.uuid, own], [packed.uuid, packed]]);
@@ -241,7 +240,7 @@ describe("§438: the origin of an effect copied from the 3.0.0 Handbook (system.
 });
 
 describe("§438: Dreadful Strike — the uses of the activity or of the item, the activity of the level", async () => {
-  const { usesHolderOf, shownActivityOf } = await import("../module/scripts/adapter/uses.mjs");
+  const { usesHolderOf, shownActivityOf } = await import("../module/scripts/adapter/turn/uses.mjs");
   it("2.2.0: the activity's uses; 3.0.0: the item's (itemUses without target)", () => {
     const old = { uses: { max: "3", value: 2, spent: 1 }, consumption: { targets: [{ type: "activityUses", value: "1" }] } };
     expect(usesHolderOf(old).left).toBe(2);
@@ -264,7 +263,7 @@ describe("§438: Dreadful Strike — the uses of the activity or of the item, th
 });
 
 describe("§438: readable dice formulas (computed number groups)", async () => {
-  const { tidyDice } = await import("../module/scripts/core/formula-tidy.mjs");
+  const { tidyDice } = await import("../module/scripts/core/rolls/formula-tidy.mjs");
   it("level dice, nothing else", () => {
     expect(tidyDice("2d(6 + 2 * min(1, floor(5 / 11)))")).toBe("2d6");
     expect(tidyDice("2d(6 + 2 * min(1, floor(11 / 11)))")).toBe("2d8");
@@ -276,8 +275,8 @@ describe("§438: readable dice formulas (computed number groups)", async () => {
 });
 
 describe("§438: the Brutal Strike formula reads in simple dice (chat card)", async () => {
-  const { tidyDice } = await import("../module/scripts/core/formula-tidy.mjs");
-  /** What `Roll.replaceFormulaData` does for a class level, then the engine's cleanup (runtime/triggers.mjs). */
+  const { tidyDice } = await import("../module/scripts/core/rolls/formula-tidy.mjs");
+  /** What `Roll.replaceFormulaData` does for a class level, then the engine's clean-up (runtime/engine/triggers.mjs). */
   const shown = (formula, levels) => tidyDice(formula.replace(/@classes\.(\w+)\.levels/g, (_, c) => String(levels[c] ?? 0)));
   it("the number of dice is computed before display: level 9 → 1d10, level 17 → 2d10", () => {
     const f = damageOf("brutal-strike");
@@ -299,8 +298,8 @@ describe("§438: the Brutal Strike formula reads in simple dice (chat card)", as
 });
 
 describe("§438: \"Evanescent Stride\" — Invisible ends, \"Taunted\" stays (`breaksOnActivity`)", async () => {
-  const { effectBreakMoments } = await import("../module/scripts/core/conditions.mjs");
-  const { originActivityIdOf } = await import("../module/scripts/adapter/facts.mjs");
+  const { effectBreakMoments } = await import("../module/scripts/core/effects/conditions.mjs");
+  const { originActivityIdOf } = await import("../module/scripts/adapter/engine/facts.mjs");
   const steps = CONTENT["steps-of-the-fey"];
   it("data: only the activity of \"Evanescent Stride\", no `breaksOn` on the item", () => {
     expect(validateEntry({ breaksOnActivity: steps.breaksOnActivity })).toEqual([]);
@@ -315,7 +314,7 @@ describe("§438: \"Evanescent Stride\" — Invisible ends, \"Taunted\" stays (`b
     expect(effectBreakMoments(steps, "48TdRWDqCVcC9mh4")).toEqual([]);
     expect(effectBreakMoments(steps, null)).toEqual([]);
     expect(effectBreakMoments({ breaksOn: ["save"], breaksOnActivity: { zgz1KLkZUycIeVF9: ["save", "attack"] } }, "zgz1KLkZUycIeVF9")).toEqual(["save", "attack"]);
-    expect(effectBreakMoments(CONTENT["misty-escape"], null)).toEqual(["attack", "damage", "spell"]);
+    expect(effectBreakMoments({ breaksOn: ["attack", "damage", "spell"] }, null)).toEqual(["attack", "damage", "spell"]);
   });
   it("the origin activity: by dnd5e (origin.activity, profile) or by the engine's copy (remote effect)", () => {
     const remote = "Compendium.dnd5e.effects.ActiveEffect.QUmDKA6mnK7HoASC";
@@ -334,7 +333,7 @@ describe("§438: \"Evanescent Stride\" — Invisible ends, \"Taunted\" stays (`b
 });
 
 describe("§438: Wrath of the Sea 3.0.0 — the save follows the manifestation, on oneself or on another creature", async () => {
-  const { chainedPickOf, picksFor, withinCenters } = await import("../module/scripts/core/pick-after.mjs");
+  const { chainedPickOf, picksFor, withinCenters } = await import("../module/scripts/core/areas/pick-after.mjs");
   const rule = CONTENT["wrath-of-the-sea"].pickTargets;
   it("valid data; `after` and `bearers` refused when malformed", () => {
     expect(validateEntry({ pickTargets: rule })).toEqual([]);

@@ -1,10 +1,10 @@
 /**
  * DAS test base — LAYERS. File COPIED as is from the engine repository (`tools/contract/das-layers.test.mjs`):
- * do not modify it here. In the engine, `node tools/contract/sync.mjs` copies it again into all modules; the rules
+ * do not modify it here. In the engine, `node tools/contract/sync.mjs` copies it into all modules; the rules
  * specific to a module (they differ: see `prive/ARCHITECTURE.md` §1 of each) go in `tests/das-tests.json`,
  * section `"layers"`. A rule that the setting does not declare is skipped.
  *
- * The layers hold through their imports and through what their code names, not by convention. A "folder" is the first
+ * Layers hold through their imports and through what their code names, not by convention. A "folder" is the first
  * folder under `module/scripts/` (`runtime/diagnostic/x.mjs` is in `runtime`); `"."` designates the files placed at the
  * root of `module/scripts/` (entry point, `shared.mjs`…).
  *
@@ -15,12 +15,12 @@
  *         // pure folders: no Foundry global (game, canvas, Hooks, CONFIG, foundry, ui.) nor those of "globals" in addition
  *         // ("name." = only the access "name.x" / "name[x]"), and no import other than relative; "ignoreTemplates": the text
  *         // between backticks (a generated macro, run in the game) is not read
- *     "router": "runtime/router.mjs",              // only file where `Hooks.on(` is allowed
+ *     "router": "runtime/router.mjs",              // the only file where `Hooks.on(` is allowed
  *     "names": [{ "name": "dnd5e-combat", "only": ["adapter/engine.mjs"], "why": "only the adapter talks to the engine" }],
  *     "forbid": [{ "name": "ecritures", "pattern": "\\bactor\\.update\\(", "in": ["ui/"], "strings": false, "why": "…" }],
  *         // forbidden pattern in the files whose path starts with an entry of "in" (default: all)
- *     "except": { "imports:core/x.mjs → runtime/y.mjs": "raison", "pure:core/x.mjs:game": "raison",
- *                 "router:ui/x.mjs": "raison", "names:dnd5e-combat:ui/x.mjs": "raison", "forbid:ecritures:ui/x.mjs": "raison" }
+ *     "except": { "imports:core/x.mjs → runtime/y.mjs": "reason", "pure:core/x.mjs:game": "reason",
+ *                 "router:ui/x.mjs": "reason", "names:dnd5e-combat:ui/x.mjs": "reason", "forbid:ecritures:ui/x.mjs": "reason" }
  *   }
  */
 import { describe, it, expect, vi } from "vitest";
@@ -48,8 +48,8 @@ const lineOf = (text, index) => text.slice(0, index).split("\n").length;
 
 /**
  * The code without comments (replaced by spaces: positions and lines stay correct). With `strings: false`, the
- * content of strings is blanked too (the quotation marks stay; the text of a `${…}` of a template stays code).
- * Literal regular expressions are recognized (a `"` or a `//` inside one opens nothing).
+ * content of strings is blanked too (quotes stay; the text of a `${…}` in a template stays code).
+ * Literal regular expressions are recognized (a `"` or a `//` inside does not open anything).
  */
 function clean(src, { strings = true } = {}) {
   let out = "";
@@ -64,7 +64,7 @@ function clean(src, { strings = true } = {}) {
     if ( "(,=:[!&|?{};+-*%<>~^".includes(out[k]) ) return true;
     return /\b(return|typeof|case|in|of|new|delete|void|throw|else|yield|await)$/.test(out.slice(Math.max(0, k - 9), k + 1));
   };
-  const stack = [];   // for each `${` opened in a template: the depth of braces inside it
+  const stack = [];   // for each `${` opened in a template: the brace depth inside
   while ( i < src.length ) {
     const c = src[i];
     const next = src[i + 1];
@@ -126,7 +126,7 @@ const FILES = filesUnder(SCRIPTS).map(full => {
 const inFolder = (f, entries) => entries.some(e => (e === ".") ? (f.folder === ".") : ((f.path === e) || f.path.startsWith(e.endsWith("/") ? e : `${e}/`)));
 const rule = (declared, title, fn) => declared ? it(title, fn) : it.skip(`${title} (sauté : non déclaré dans tests/das-tests.json)`, fn);
 
-/** The imports of a file: `{ spec, index }` (static, side-effect, dynamic with a literal path). */
+/** The imports of a file: `{ spec, index }` (static, side effects, dynamic with a written path). */
 const importsOf = f => [
   ...f.code.matchAll(/(?:^|[;}])\s*(?:import|export)\b[^;"'`]*?\bfrom\s*["']([^"']+)["']/gm),
   ...f.code.matchAll(/(?:^|[;}])\s*import\s*["']([^"']+)["']/gm),

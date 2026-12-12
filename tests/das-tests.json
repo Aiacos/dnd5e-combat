@@ -36,17 +36,17 @@
     "pure": { "folders": ["core"] },
     "router": "runtime/router.mjs",
     "forbid": [{ "name": "un-seul-chemin", "pattern": "\\.(?:use|rollAttack|rollDamage|consume)\\(", "in": ["ui/"], "why": "l'interface ne lance jamais une activité elle-même : elle passe par runtime/, qui finit dans activity.use() (SPEC §15.1)" },
-      { "name": "relance-forcee", "pattern": "\\.use\\(\\s*(?:\\{\\s*\\.\\.\\.(?:config|usageConfig|rest|usage|use)\\b|(?:config|use|usage|usageConfig)\\s*,)", "in": ["runtime/", "adapter/"], "why": "une utilisation suspendue se relance par relaunchUse (runtime/relaunch.mjs) : forcée dans un champ antimagie, dnd5e la refuserait sans carte (§448)" },
-      { "name": "texte-inerte", "pattern": "createElement\\(\\s*[\"']div[\"']\\s*\\)", "in": ["runtime/", "adapter/"], "why": "le texte d'un HTML qu'on n'a pas écrit se lit par htmlText (adapter/dialogs.mjs, document inerte, §471), jamais par un div.innerHTML" }],
+      { "name": "relance-forcee", "pattern": "\\.use\\(\\s*(?:\\{\\s*\\.\\.\\.(?:config|usageConfig|rest|usage|use)\\b|(?:config|use|usage|usageConfig)\\s*,)", "in": ["runtime/", "adapter/"], "why": "une utilisation suspendue se relance par relaunchUse (runtime/engine/relaunch.mjs) : forcée dans un champ antimagie, dnd5e la refuserait sans carte (§448)" },
+      { "name": "texte-inerte", "pattern": "createElement\\(\\s*[\"']div[\"']\\s*\\)", "in": ["runtime/", "adapter/"], "why": "le texte d'un HTML qu'on n'a pas écrit se lit par htmlText (adapter/table/dialogs.mjs, document inerte, §471), jamais par un div.innerHTML" }],
     "except": {
-      "forbid:relance-forcee:runtime/relaunch.mjs": "relaunchUse lui-même",
-      "forbid:relance-forcee:runtime/actions.mjs": "relances passées par useDespiteAntimagic (option forced), qui lève le champ",
-      "forbid:relance-forcee:runtime/antimagic.mjs": "useAntimagic : la première utilisation (item.use de dnd5e) et useDespiteAntimagic, pas une relance",
-      "forbid:relance-forcee:runtime/correction.mjs": "correctZone bâtit sa propre configuration (mode « zone » du MJ), jamais une relance d'une utilisation forcée",
-      "router:runtime/testing.mjs": "sonde temporaire d'une fonction de test api.mcp (menu de porte ou de sol), retirée à la fin de l'appel ; pas un écouteur du jeu",
-      "router:runtime/testing-areas.mjs": "sonde temporaire d'une fonction de test api.mcp (invocation observée), retirée à la fin de l'appel ; pas un écouteur du jeu",
-      "router:runtime/testing-moves.mjs": "sondes temporaires d'une fonction de test api.mcp (serrure, bruit), retirées à la fin de l'appel ; pas des écouteurs du jeu",
-      "router:runtime/testing-rules.mjs": "sonde temporaire d'une fonction de test api.mcp (fenêtre d'utilisation de dnd5e validée), retirée à la fin de l'appel"
+      "forbid:relance-forcee:runtime/engine/relaunch.mjs": "relaunchUse lui-même",
+      "forbid:relance-forcee:runtime/engine/actions.mjs": "relances passées par useDespiteAntimagic (option forced), qui lève le champ",
+      "forbid:relance-forcee:runtime/spells/antimagic.mjs": "useAntimagic : la première utilisation (item.use de dnd5e) et useDespiteAntimagic, pas une relance",
+      "forbid:relance-forcee:runtime/table/correction.mjs": "correctZone bâtit sa propre configuration (mode « zone » du MJ), jamais une relance d'une utilisation forcée",
+      "router:runtime/testing/testing.mjs": "sonde temporaire d'une fonction de test api.mcp (menu de porte ou de sol), retirée à la fin de l'appel ; pas un écouteur du jeu",
+      "router:runtime/testing/testing-areas.mjs": "sonde temporaire d'une fonction de test api.mcp (invocation observée), retirée à la fin de l'appel ; pas un écouteur du jeu",
+      "router:runtime/testing/testing-moves.mjs": "sondes temporaires d'une fonction de test api.mcp (serrure, bruit), retirées à la fin de l'appel ; pas des écouteurs du jeu",
+      "router:runtime/testing/testing-rules.mjs": "sonde temporaire d'une fonction de test api.mcp (fenêtre d'utilisation de dnd5e validée), retirée à la fin de l'appel"
     }
   }
 }

@@ -4,7 +4,7 @@
  * strike with a Glaive (reach) made from 3 m triggered nothing, the same strike made in contact did.
  */
 import { describe, it, expect } from "vitest";
-import { normalize, select } from "../module/scripts/core/triggers.mjs";
+import { normalize, select } from "../module/scripts/core/engine/triggers.mjs";
 import { TRIGGERS } from "../module/scripts/content/triggers.mjs";
 
 const declared = TRIGGERS["corrosive-form"].map(d => normalize(d, { name: "Corrosive Form" }));

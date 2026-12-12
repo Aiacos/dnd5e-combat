@@ -3,57 +3,59 @@
  * endings. Extracted from ui/pointer.mjs.
  */
 
-import { isObjectToken } from "../adapter/bodies.mjs";
+import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { canBeThrown } from "../adapter/turn.mjs";
-import { areAdjacent } from "../adapter/conditions.mjs";
-import { readUnitFactors } from "../adapter/units.mjs";
-import { isNonLethal, isKnockedOut, setNonLethal } from "../adapter/knockout.mjs";
-import { firstAid } from "../runtime/knockout.mjs";
-import { administerPotion } from "../runtime/potion-choice.mjs";
-import { healingPotionActivity } from "../adapter/potions.mjs";
-import { stairsDestinations } from "../adapter/movement.mjs";
-import { grappleShoveOf, unarmedAttackOf, helpActivityOf } from "../adapter/basics.mjs";
-import { pilotOf, commandActivities, commandLabel, transposeOf } from "../adapter/pilot.mjs";
-import { grappleEffectsOf, grapplerOf } from "../adapter/grapple.mjs";
-import { weaponAttacks, hostileTo, moveTo, jumpTo, transpose, takeStairs } from "../runtime/actions.mjs";
-import { leaderOf, canFollow, follow, unfollow } from "../runtime/follow.mjs";
-import { canDismiss, dismissPilot, useCommand } from "../runtime/pilot.mjs";
-import { canPocket, canRecall, pocketedFamiliar, dismissFamiliar } from "../runtime/familiar.mjs";
-import { revertActivityOf } from "../adapter/wildshape.mjs";
-import { formRevertOf } from "../adapter/coven.mjs";
-import { revertShape } from "../runtime/coven.mjs";
-import { traceAttacks } from "../adapter/traces.mjs";
-import { tetheredToken, tetherItems, tetherRuleOf } from "../adapter/tether.mjs";
-import { leaveForm } from "../runtime/wildshape.mjs";
-import { canStandUp, standUp } from "../runtime/prone.mjs";
-import { upkeepsOf, canMaintain, maintain } from "../runtime/control.mjs";
-import { escapableRestraintsOf } from "../adapter/escape.mjs";
-import { escapeGrapple, holdsOf, releaseGrapple } from "../runtime/grapple.mjs";
-import { ownEndingsOf, endingsOn, endFor } from "../runtime/action-end.mjs";
-import { doorState, setDoorOpen, setDoorLocked, pickLock, forceDoor, unlockWithKey, lockEntriesFor, hasLockTries, resetLockTries } from "../runtime/doors.mjs";
-import { swallowerOf } from "../adapter/swallow.mjs";
+import { canBeThrown } from "../adapter/turn/turn.mjs";
+import { areAdjacent } from "../adapter/effects/conditions.mjs";
+import { readUnitFactors } from "../adapter/movement/units.mjs";
+import { isNonLethal, isKnockedOut, setNonLethal } from "../adapter/health/knockout.mjs";
+import { firstAid } from "../runtime/health/knockout.mjs";
+import { administerPotion } from "../runtime/items/potion-choice.mjs";
+import { healingPotionActivity } from "../adapter/items/potions.mjs";
+import { stairsDestinations } from "../adapter/movement/movement.mjs";
+import { grappleShoveOf, unarmedAttackOf, helpActivityOf } from "../adapter/turn/basics.mjs";
+import { pilotOf, commandActivities, commandLabel, transposeOf } from "../adapter/summons/pilot.mjs";
+import { grappleEffectsOf, grapplerOf } from "../adapter/attack/grapple.mjs";
+import { weaponAttacks, hostileTo, moveTo, jumpTo, transpose, takeStairs } from "../runtime/engine/actions.mjs";
+import { leaderOf, canFollow, follow, unfollow } from "../runtime/movement/follow.mjs";
+import { canDismiss, dismissPilot, useCommand } from "../runtime/summons/pilot.mjs";
+import { canPocket, canRecall, pocketedFamiliar, dismissFamiliar } from "../runtime/summons/familiar.mjs";
+import { revertActivityOf } from "../adapter/characters/wildshape.mjs";
+import { formRevertOf } from "../adapter/monsters/coven.mjs";
+import { revertShape } from "../runtime/monsters/coven.mjs";
+import { traceAttacks } from "../adapter/effects/traces.mjs";
+import { tetheredToken, tetherItems, tetherRuleOf } from "../adapter/spells/tether.mjs";
+import { leaveForm } from "../runtime/characters/wildshape.mjs";
+import { canStandUp, standUp } from "../runtime/movement/prone.mjs";
+import { upkeepsOf, canMaintain, maintain } from "../runtime/spells/control.mjs";
+import { escapableRestraintsOf } from "../adapter/effects/escape.mjs";
+import { escapeGrapple, holdsOf, releaseGrapple } from "../runtime/attack/grapple.mjs";
+import { ownEndingsOf, endingsOn, endFor } from "../runtime/effects/action-end.mjs";
+import { doorState, setDoorOpen, setDoorLocked, pickLock, forceDoor, unlockWithKey, lockEntriesFor, hasLockTries, resetLockTries } from "../runtime/movement/doors.mjs";
+import { swallowerOf } from "../adapter/monsters/swallow.mjs";
 import { loc, notice } from "../runtime/shared.mjs";
-import { effectOfProfile } from "../adapter/usage.mjs";
-import { wallsOfCaster } from "../adapter/wall-side.mjs";
-import { flipWallSide } from "../runtime/wall-side.mjs";
-import { pickUpEntries } from "../runtime/scatter.mjs";
-import { igniteEntries } from "../runtime/flammable.mjs";
-import { burningEntries } from "../runtime/burning.mjs";
-import { climbEntries } from "../runtime/climb.mjs";
-import { flightEntries } from "../runtime/altitude.mjs";
+import { effectOfProfile } from "../adapter/engine/usage.mjs";
+import { wallsOfCaster } from "../adapter/areas/wall-side.mjs";
+import { flipWallSide } from "../runtime/areas/wall-side.mjs";
+import { pickUpEntries } from "../runtime/items/scatter.mjs";
+import { igniteEntries } from "../runtime/areas/flammable.mjs";
+import { burningEntries } from "../runtime/effects/burning.mjs";
+import { climbEntries } from "../runtime/movement/climb.mjs";
+import { flightEntries } from "../runtime/movement/altitude.mjs";
 import { standingMasteryEntries } from "./standing-mastery.mjs";
 import { actingToken, engageWith, exclusive, inCombat, observe } from "./pointer.mjs";
 import { down, startRecall, clearPreview, previewMenuAttack, refusalFor } from "./pointer-mouse.mjs";
 import { hideHitChance } from "./hitchance.mjs";
 import { groupRollEntry } from "./group-roll.mjs";
 import { debugMenuEntry } from "./debug-report.mjs";
-import { setHeroic } from "../runtime/heroic.mjs";
+import { effectApplierEntry } from "./effect-applier.mjs";
+import { setHeroic } from "../runtime/rolls/heroic.mjs";
 import { atCostMenuEntry } from "./success-at-cost.mjs";
-import { armCatalyst, catalystArmed, catalystOf } from "../runtime/catalyst.mjs";
-import { forceWait, waitsOf } from "../runtime/player-waits.mjs";
-import { commandActivitiesFor, mountEntry } from "../runtime/mount.mjs";
+import { armCatalyst, catalystArmed, catalystOf } from "../runtime/characters/catalyst.mjs";
+import { forceWait, waitsOf } from "../runtime/table/player-waits.mjs";
+import { commandActivitiesFor, mountEntry } from "../runtime/summons/mount.mjs";
 import { applyTheme } from "./theme.mjs";
+import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -67,10 +69,13 @@ export let menu = null;
 let menuSource = null;
 /** #33: a menu attack is hovered — its badge (chance to hit, Cover) and its line are shown. */
 let menuPreview = false;
+/** The token the open menu is about (a token's menu, the GM's own included), or null: the GM's quick-conditions drawer is for it. */
+let menuTarget = null;
 export function closeMenu() {
   menu?.remove();
   menu = null;
   menuSource = null;
+  menuTarget = null;
   endMenuPreview();
 }
 
@@ -83,10 +88,17 @@ function endMenuPreview() {
 /** The help line of a menu whose offensive actions are hidden. */
 const shiftHint = () => ({ hint: true, icon: "fa-solid fa-keyboard", label: loc("Menu.MajOffensives") });
 
-export function openMenu(event, entries, source=null) {
+/**
+ * @param {{ clientX: number, clientY: number }} event
+ * @param {object[]} entries
+ * @param {object|null} [source]         §16.44: how to rebuild the menu when Shift shows the offensive actions
+ * @param {TokenDocument|null} [target]  the token this menu is about: the GM gets the quick-conditions drawer under its entries
+ */
+export function openMenu(event, entries, source=null, target=null) {
   closeMenu();
   if ( !entries.length ) return;
   clearPreview();   // #33: the badge and line of the canvas hover give way to those of the menu
+  menuTarget = target;
   renderMenu({ clientX: event.clientX, clientY: event.clientY }, entries);
   menuSource = source;
 }
@@ -134,10 +146,19 @@ function renderMenu(point, entries) {
     }
     menu.append(button);
   }
+  // Kept inside the window, again each time the drawer changes height.
+  const element = menu;
+  const place = () => {
+    if ( !element.isConnected ) return;
+    const { offsetWidth: w, offsetHeight: h } = element;
+    element.style.left = `${Math.max(4, Math.min(point.clientX, window.innerWidth - w - 4))}px`;
+    element.style.top = `${Math.max(4, Math.min(point.clientY, window.innerHeight - h - 4))}px`;
+  };
+  // GM, on a token: the quick-conditions drawer (cover, favourite conditions) under the entries.
+  const drawer = menuTarget ? buildQuickConditionsDrawer(menuTarget, { onResize: place }) : null;
+  if ( drawer ) menu.append(drawer);
   document.body.append(menu);
-  const { offsetWidth: w, offsetHeight: h } = menu;
-  menu.style.left = `${Math.min(point.clientX, window.innerWidth - w - 4)}px`;
-  menu.style.top = `${Math.min(point.clientY, window.innerHeight - h - 4)}px`;
+  place();
 }
 
 /**
@@ -151,7 +172,29 @@ export function openTokenMenu(event, me, target) {
   const calm = build(false);
   const hidden = !hostile && (build(true).length > calm.length);
   const point = { clientX: event.clientX, clientY: event.clientY };
-  openMenu(event, hidden ? [...calm, shiftHint()] : calm, hidden ? { point, build, hidden, shown: false } : null);
+  openMenu(event, hidden ? [...calm, shiftHint()] : calm, hidden ? { point, build, hidden, shown: false } : null, target);
+}
+
+/**
+ * Opens the engine's context menu of `target` for the token in hand, as a right-click on it does (its own menu on itself), at
+ * `point` (`{ clientX, clientY }`; absent: on the token). Returns the menu's element, or null when there is none (no token in
+ * hand, another scene, nothing to offer). For an interface that opens the menu without the mouse.
+ * @param {Token|TokenDocument} target
+ * @param {{ clientX: number, clientY: number }} [point]
+ * @returns {HTMLElement|null}
+ */
+export function showTokenMenu(target, point=null) {
+  const me = actingToken();
+  const doc = target?.document ?? target;
+  if ( !me || !doc?.parent || (doc.parent !== me.parent) || !doc.object ) return null;
+  let at = point;
+  if ( !Number.isFinite(at?.clientX) || !Number.isFinite(at?.clientY) ) {
+    const { x, y } = canvas.clientCoordinatesFromCanvas(doc.object.center);
+    at = { clientX: x, clientY: y };
+  }
+  if ( doc === me ) openMenu(at, selfEntries(me), null, me);
+  else openTokenMenu(at, me, doc);
+  return menu;
 }
 
 /**
@@ -218,11 +261,13 @@ export function onMenuShift(event) {
   const shown = event.type === "keydown";
   if ( shown === menuSource.shown ) return;
   const source = menuSource;
+  const target = menuTarget;
   menu.remove();
   endMenuPreview();   // the hovered entry disappears with the old menu
   renderMenu(source.point, shown ? source.build(true) : [...source.build(false), shiftHint()]);
   source.shown = shown;
   menuSource = source;
+  menuTarget = target;
 }
 
 /**
@@ -602,6 +647,9 @@ function pushGroupRoll(entries, target) {
   if ( atCost ) entries.unshift(atCost);
   const entry = groupRollEntry(target);
   if ( entry ) entries.push(entry);
+  // §628: GM — « Apply an effect… »: the effect applier on this token and the selection (removed by the setting `effectApplierMenu`).
+  const applier = effectApplierEntry(target);
+  if ( applier ) entries.push(applier);
   // §282: GM, on a player character — give or remove Heroic Inspiration.
   const heroic = heroicEntry(target);
   if ( heroic ) entries.push(heroic);

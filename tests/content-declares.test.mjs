@@ -1,13 +1,13 @@
 /**
- * `declaresKey` (adapter/content.mjs): does one of the item's layers carry a key? — the question asked before composing the
- * whole entry (`contentOf`) when looking only for a rare key across all the objects of a sheet. The view does it at each
- * refresh (ui/perception.mjs, `grantAll` → `ownDarknessSight`, §447) for every token with sight.
- * Nothing is kept in memory: every answer is re-read from the objects, the world overlay and the tables of the moment.
+ * `declaresKey` (adapter/content/content.mjs): does a layer of the item carry a key? — the question asked before composing the
+ * whole entry (`contentOf`) when only a rare key is looked for on all the items of a sheet. The view does it at each
+ * refresh (ui/perception.mjs, `grantAll` → `ownDarknessSight`, §447) for each token that has sight.
+ * Nothing is kept in memory: each answer is reread on the items, the world overlay and the current tables.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
-import { ENTRY_KEYS } from "../module/scripts/core/content.mjs";
+import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 import { CONTENT, registerTable, unregisterTable } from "../module/scripts/content/index.mjs";
-import { CONTENT_VERSION } from "../module/scripts/core/content.mjs";
+import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 let contentOf, declaresKey, ownDarknessSight, forgetWorldOverrides;
@@ -40,8 +40,8 @@ beforeAll(async () => {
   globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
   globalThis.fromUuidSync = () => null;
   globalThis.CONFIG = { DND5E: {}, specialStatusEffects: {}, queries: {} };
-  ({ contentOf, declaresKey, forgetWorldOverrides } = await import("../module/scripts/adapter/content.mjs"));
-  ({ ownDarknessSight } = await import("../module/scripts/adapter/vision.mjs"));
+  ({ contentOf, declaresKey, forgetWorldOverrides } = await import("../module/scripts/adapter/content/content.mjs"));
+  ({ ownDarknessSight } = await import("../module/scripts/adapter/vision/vision.mjs"));
 }, 60000);
 
 beforeEach(() => { writeOverrides({}); settingReads = 0; });
@@ -161,7 +161,7 @@ describe("§447: seeing through one's own Darkness, re-read on every request", (
 
 describe("the entry keys of an item's flags", () => {
   it("the same keys, in the same order, as the walk of the whole schema — randomly drawn flags", async () => {
-    const { entryKeysOf } = await import("../module/scripts/adapter/content.mjs");
+    const { entryKeysOf } = await import("../module/scripts/adapter/content/content.mjs");
     let seed = 7;
     const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
     for ( let n = 0; n < 500; n++ ) {
@@ -179,7 +179,7 @@ describe("the entry keys of an item's flags", () => {
 
 describe("the world overlay is read only once, until the setting changes", () => {
   it("a hundred requests, one read of the setting; the setting changes: one more, and the new value", async () => {
-    const { worldOverrides } = await import("../module/scripts/adapter/content.mjs");
+    const { worldOverrides } = await import("../module/scripts/adapter/content/content.mjs");
     writeOverrides({ "plain-feature": { seesThroughOwnDarkness: true } });
     settingReads = 0;
     for ( let n = 0; n < 100; n++ ) worldOverrides();
@@ -191,7 +191,7 @@ describe("the world overlay is read only once, until the setting changes", () =>
   });
 
   it("another `game.settings` (another world): what had been read no longer holds", async () => {
-    const { worldOverrides } = await import("../module/scripts/adapter/content.mjs");
+    const { worldOverrides } = await import("../module/scripts/adapter/content/content.mjs");
     worldOverrides();
     const before = globalThis.game.settings;
     globalThis.game.settings = { ...before, get: () => ({ v: CONTENT_VERSION, entries: { ailleurs: { seesThroughOwnDarkness: true } } }) };

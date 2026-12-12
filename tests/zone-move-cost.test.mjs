@@ -3,7 +3,7 @@
  * movement (`cost: "none"`). Seen in play: moving the Celestial Summoning cylinder (SRD 5.2) took the caster's action.
  */
 import { describe, it, expect } from "vitest";
-import { zoneMoveCost } from "../module/scripts/core/turn.mjs";
+import { zoneMoveCost } from "../module/scripts/core/turn/turn.mjs";
 import { MOVABLES } from "../module/scripts/content/movables.mjs";
 
 describe("zoneMoveCost", () => {

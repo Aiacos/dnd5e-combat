@@ -1,22 +1,21 @@
 /**
  * §242 (issue #18): the rolls requested by the GM, on screen.
  *
- *  - **Request window** (GM): the label ("Jump the bridge"), the roll type (ability check, saving throw, skill,
+ *  - **Request window** (GM): the label ("Jump the bridge"), the type of roll (ability check, save, skill,
  *    tool) and what is rolled, the characters concerned (dnd5e's group, the players' characters, plus the selected tokens
- *    or the one we come from; a green dot for a connected player), the DC (optional, hidden or not from players), Advantage /
- *    Disadvantage, a fixed modifier and the 2024 group check. "Request" hands over to runtime/group-roll.mjs.
- *  - **Where to open it**: a die in the token toolbar, the "Request a roll" entry of the engine menu on a creature (GM,
+ *    or the one we come from; a green dot for a connected player), the DC (optional, hidden or not from the players), Advantage /
+ *    Disadvantage, a fixed modifier and the 2024 group check. "Request" hands over to runtime/rolls/group-roll.mjs.
+ *  - **Where to open it**: a die in the token toolbar, the "Request a roll" entry of the engine's menu on a creature (GM,
  *    ui/pointer-menu.mjs), and `api.rolls.open({ actors })`.
- *  - **Save as macro**: a script macro that redoes the same request (same characters, same check, same options), in one click
- *    from the macro bar.
- *  - **Card**: dnd5e's request card, completed — the DC ("hidden" for players), the successes that dnd5e does not mark
+ *  - **Save as a macro**: a script macro that makes the same request again (same characters, same check, same options), with one
+ *    click in the macro bar.
+ *  - **Card**: dnd5e's request card, completed — the DC ("hidden" for the players), the successes dnd5e does not mark
  *    (hidden DC: the rolls carry none, only the GM sees them), and the group's verdict.
  */
 
-import { MODULE_ID } from "../constants.mjs";
-import { ROLL_TYPES, normalizeRequest } from "../core/group-roll.mjs";
-import { requestOf, viewOf, toolLabel, testTitle } from "../adapter/group-roll.mjs";
-import { requestGroupRoll } from "../runtime/group-roll.mjs";
+import { ROLL_TYPES, normalizeRequest } from "../core/rolls/group-roll.mjs";
+import { requestOf, viewOf, toolLabel, testTitle } from "../adapter/rolls/group-roll.mjs";
+import { requestGroupRoll } from "../runtime/rolls/group-roll.mjs";
 import { openTracker } from "./group-roll-tracker.mjs";
 import { decorateGroupCard } from "./success-at-cost.mjs";
 import { route } from "../runtime/router.mjs";
@@ -274,6 +273,11 @@ function onRenderCard(message, html) {
   if ( request.bonus ) tags.push(`${request.bonus > 0 ? "+" : ""}${request.bonus}`);
   if ( request.group ) tags.push(loc("JetGroupe.CarteGroupe"));
   if ( tags.length ) lines.push(`<p class="das-group-roll__tags">${tags.map(esc).join(" · ")}</p>`);
+  // §638: closed by the GM — nobody is waited for, the button does nothing any more.
+  if ( view.closed ) {
+    root.classList.add("das-group-roll--closed");
+    lines.push(`<p class="das-group-roll__closed"><i class="fa-solid fa-ban"></i> ${esc(loc("JetGroupe.Clore.Carte"))}</p>`);
+  }
   const content = root.querySelector(".message-content") ?? root;
   content.querySelector(".das-group-roll__head")?.remove();
   const head = document.createElement("div");

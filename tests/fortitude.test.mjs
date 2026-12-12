@@ -1,8 +1,8 @@
 /** §61: Undead Fortitude — Constitution save (DC 5 + damage) when dropping to 0 HP, except radiant or Critical Hit. */
 import { describe, it, expect } from "vitest";
-import { fortitudeSave } from "../module/scripts/core/fortitude.mjs";
+import { fortitudeSave } from "../module/scripts/core/monsters/fortitude.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("fortitudeSave", () => {
   it("dropping to 0 HP: Constitution save, DC 5 + damage taken", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forwardsIssue, mergeIssues } from "../module/scripts/core/forced.mjs";
+import { forwardsIssue, mergeIssues } from "../module/scripts/core/engine/forced.mjs";
 
 describe("§411 forwardsIssue — what a refused click sends along with the use", () => {
   it("leaves to the legality window what it sees itself", () => {
@@ -23,7 +23,7 @@ describe("§411 mergeIssues", () => {
   });
 });
 
-import { forcedKey } from "../module/scripts/core/forced.mjs";
+import { forcedKey } from "../module/scripts/core/engine/forced.mjs";
 
 describe("§412 forcedKey — memory of a forced movement refusal", () => {
   it("ignores order and duplicates", () => {

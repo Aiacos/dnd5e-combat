@@ -124,7 +124,7 @@ export default {
           if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) continue;
           await pause(1000);
           const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-          return (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
+          return (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
         }
         return null;
       };
@@ -143,7 +143,7 @@ export default {
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(1500);
       const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-      const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
+      const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
       // §438: the bonus share is written with the actor's data (1e2c134: "@abilities.wis.mod" → "3") — the expected value is
       // read on the creature, and must also be a roll of the card (the engine adds its share to it).
       const cha = String((await ctx.engine("stats", { tokenId: warlock.id }))?.mods?.cha);

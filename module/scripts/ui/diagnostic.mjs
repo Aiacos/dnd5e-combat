@@ -4,7 +4,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { allChecks, listBackups, repairTasks, restore, scanWorld } from "../runtime/diagnostic/index.mjs";
-import { uniqueRoots } from "../core/backup.mjs";
+import { uniqueRoots } from "../core/diagnostic/backup.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { replaceKeepingScroll } from "./scroll.mjs";
 

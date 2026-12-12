@@ -1,5 +1,5 @@
 /**
- * The suite's interface theme (user's decision, 2026-11-28; rules in core/theme.mjs): the settings, the public reading
+ * The suite's interface theme (user's decision, 2026-11-28; rules in core/support/theme.mjs): the settings, the public reading
  * (`api.ui.theme`, `api.ui.themeClasses`, `api.ui.applyTheme`) and the hook `dnd5e-combat.themeChanged`.
  *
  * A window opts in with the class `das-themed` in its `classes` (an `ApplicationV2` or a `DialogV2`): before its first render the
@@ -11,7 +11,7 @@
  * the server, a user finds their choice on any machine.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { DEFAULT_THEME, THEME_IDS, resolveTheme, retheme, themedClasses } from "../core/theme.mjs";
+import { DEFAULT_THEME, THEME_IDS, resolveTheme, retheme, themedClasses } from "../core/support/theme.mjs";
 import { route } from "../runtime/router.mjs";
 
 export const THEME_SETTING = "uiTheme";

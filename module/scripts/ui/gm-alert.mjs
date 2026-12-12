@@ -1,8 +1,7 @@
 /**
- * §364: GM alert, screen side — each alert card (runtime/gm-alert.mjs) is also displayed on each GM in a banner at the top of
- * the screen, in DAS colors: the item's name and what remains to handle. Several alerts stack; a click closes one;
- * they leave on their own after `gmAlertSeconds` (0: on click only). This workstation's settings: `gmAlertBanner`,
- * `gmAlertSeconds`.
+ * §364: GM alert, screen side — each alert card (runtime/table/gm-alert.mjs) is also displayed for each GM in a banner at the top
+ * of the screen, in DAS colours: the name of the item and what is left to handle. Several alerts stack; a click closes one;
+ * they leave by themselves after `gmAlertSeconds` (0: on click only). Settings of this client: `gmAlertBanner`, `gmAlertSeconds`.
  */
 
 import { MODULE_ID } from "../constants.mjs";

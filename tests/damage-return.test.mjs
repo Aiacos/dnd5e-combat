@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { validateEntry } from "../module/scripts/core/content.mjs";
-import { takenParts, returnedDamage } from "../module/scripts/core/damage-return.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { takenParts, returnedDamage } from "../module/scripts/core/damage/damage-return.mjs";
 
 const riposte = (step, extra={}) => ({ triggers: [{ on: "isDamaged", via: "effect", do: [{ type: "damage", to: "source", ...step }], ...extra }] });
 

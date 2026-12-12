@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { originKey, spellDuplicates } from "../module/scripts/core/spell-duplicates.mjs";
+import { originKey, spellDuplicates } from "../module/scripts/core/diagnostic/spell-duplicates.mjs";
 
 const PREF = ["Compendium.book.spells.", "Compendium.srd.spells."];
 const spell = (id, over={}) => ({ id, name: "Bolt", identifier: "bolt", method: "spell", prepared: 0, sourceItem: "class:cleric",

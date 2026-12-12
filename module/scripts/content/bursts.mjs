@@ -1,11 +1,11 @@
 /**
- * Bursts (SPEC §16.19, `burst` key of core/content.mjs): once the attack is decided — hit **or missed** —, the engine
+ * Bursts (SPEC §16.19, key `burst` of core/content/content.mjs): once the attack is settled — hit **or miss** —, the engine
  * plays a sibling activity of the item on the target and on each creature within `radius` of it. Text verified in dnd5e 6
  * (spells24) and the PHB 2.2.0:
- *  - Ice Knife: whether the attack hits or not, the shard bursts; the target and its neighbors within 1.50 m make a
+ *  - Ice Knife: whether the attack hits or not, the shard explodes; the target and its neighbors within 1.50 m make a
  *    Dexterity save against 2d6 cold damage — "Shard Explosion" activity (`dnd5eactivity100`).
- *  - Heat Metal (§16.21): "if a creature holding or wearing the object takes the damage, it must succeed on a Constitution
- *    saving throw or drop the object" — after "Cast and Heat" or "Reheat", on the target alone
+ *  - Heat Metal (§16.21): "if a creature that holds or wears the object takes the damage from it, it must succeed on a
+ *    Constitution saving throw or drop the object" — after "Cast and Heat" or "Reheat", on the target alone
  *    (`radius: 0`), if it took damage.
  */
 
@@ -42,7 +42,7 @@ export const DUPLICATES = Object.freeze(["mirror-image"]);
  */
 export const SAVE_ADVANTAGES = Object.freeze({ "fey-ancestry": ["charmed"], "magic-resistance": ["magic"],
   // Protection from Poison: "Advantage on saving throws to avoid or end the Poisoned condition" — the bearer
-  // of the spell's effect, not the caster (adapter/saves.mjs, saveAdvantageAgainst).
+  // of the spell's effect, not the caster (adapter/rolls/saves.mjs, saveAdvantageAgainst).
   "protection-from-poison": ["poisoned"],
   // §302: "Beguiling Twist" (Gloom Stalker 11) — "Advantage on saves to avoid or end Charmed or Frightened".
   "beguiling-twist": ["charmed", "frightened"] });
@@ -70,6 +70,31 @@ export const REACTIVE_SPELLS = Object.freeze(["war-caster"]);
  * even with weapons or a shield in one or both hands (PHB 2024).
  */
 export const FREE_SOMATIC = Object.freeze(["war-caster"]);
+
+/**
+ * #320 (`weaponMaterial`): spells whose Material component is a weapon — the hand that holds it performs the Somatic component too
+ * (PHB 2024 p. 237, « Material (M) »). "melee": a Melee weapon (Booming Blade, Tasha's p. 106; Steel Wind Strike); "weapon": any
+ * (Conjure Barrage, Conjure Volley); §663 "proficient": a weapon the caster is proficient with (True Strike). The weapon's worth is
+ * not checked.
+ */
+export const WEAPON_MATERIALS = Object.freeze({ "booming-blade": "melee", "steel-wind-strike": "melee",
+  "true-strike": "proficient", "conjure-barrage": "weapon", "conjure-volley": "weapon" });
+
+/**
+ * #320 (`weaponFocus`): features that make a held weapon a Spellcasting Focus for the spells of a class — the official modules give
+ * these features no data for it (the weapons keep their properties). College of Valor, Martial Training (PHB 2024 p. 67): a Simple or
+ * Martial weapon, Bard spells. Bladesinger, Training in War and Song (Heroes of Faerûn p. 27): a Melee weapon the caster is proficient
+ * with, Wizard spells. Battle Smith, Battle Ready (Eberron: Forge of the Artificer p. 18): a weapon the caster is proficient with,
+ * Artificer spells. (Pact of the Blade needs none: its enchantment gives the weapon the Focus property.) §663: the DMG's monster
+ * trait « Battle Ready » (Advantage on Initiative) has the same identifier; the rule's class keeps it off a creature with no Artificer
+ * class and no spell filed as Artificer.
+ */
+export const WEAPON_FOCI = Object.freeze({
+  // §665: "spells from your Bard spell list" — any spell on that list, whatever class it is cast as (user's decision, 2026-12-09).
+  "martial-training": { weapons: "standard", class: "bard", list: true },
+  "training-in-war-and-song": { weapons: "melee", proficient: true, class: "wizard" },
+  "battle-ready": { weapons: "any", proficient: true, class: "artificer" }
+});
 
 /**
  * Several projectiles per casting (§16.27, `projectiles`); dnd5e 6 makes only one, the number is only in the

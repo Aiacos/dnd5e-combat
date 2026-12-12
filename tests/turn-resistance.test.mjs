@@ -4,8 +4,8 @@
  * Reaction.
  */
 import { describe, it, expect } from "vitest";
-import { turnResistanceChanges } from "../module/scripts/core/turn-resistance.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { turnResistanceChanges } from "../module/scripts/core/damage/turn-resistance.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 describe("turnResistanceChanges", () => {
@@ -36,14 +36,14 @@ describe("the `resist` step and the entry", () => {
 
 describe("placesOwnResistance — the activity's effects are not placed when the step places the Resistance", () => {
   it("the entry's Reaction activity, or the one the `use` step names", async () => {
-    const { placesOwnResistance } = await import("../module/scripts/core/turn-resistance.mjs");
+    const { placesOwnResistance } = await import("../module/scripts/core/damage/turn-resistance.mjs");
     expect(placesOwnResistance(CONTENT["superior-hunters-defense"], "KAgnJeRtqjDeYJ2S")).toBe(true);
     const named = { triggers: [{ on: "isHit", do: [{ type: "use", activity: "aaaaaaaaaaaaaaaa" }, { type: "resist" }] }] };
     expect(placesOwnResistance(named, "aaaaaaaaaaaaaaaa")).toBe(true);
     expect(placesOwnResistance(named, "bbbbbbbbbbbbbbbb")).toBe(false);
   });
   it("a Reaction without `resist` (Uncanny Dodge), or no entry: no", async () => {
-    const { placesOwnResistance } = await import("../module/scripts/core/turn-resistance.mjs");
+    const { placesOwnResistance } = await import("../module/scripts/core/damage/turn-resistance.mjs");
     expect(placesOwnResistance({ triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "halve" }] }] }, "aaaaaaaaaaaaaaaa")).toBe(false);
     expect(placesOwnResistance(null, "aaaaaaaaaaaaaaaa")).toBe(false);
   });

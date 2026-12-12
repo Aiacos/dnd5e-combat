@@ -1,8 +1,8 @@
 /** M8 (SPEC §18.17): Swallow / Engulf — reading the original English text, damage moment, regurgitation. */
 import { describe, it, expect } from "vitest";
-import { readSwallow, swallowDamageNow, mustRegurgitateSave, fitsSize, enteredSpaces, sizeLimit } from "../module/scripts/core/swallow.mjs";
+import { readSwallow, swallowDamageNow, mustRegurgitateSave, fitsSize, enteredSpaces, sizeLimit } from "../module/scripts/core/monsters/swallow.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
-import { validateEntry } from "../module/scripts/core/content.mjs";
+import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // Excerpts in the form of those in the 2024 Monster Manual, enrichers included: SRD 5.2 creatures (Behir, Kraken, Giant
 // Toad, Giant Frog, Tarrasque, Gelatinous Cube); the anonymous engulf text further down is synthetic.
