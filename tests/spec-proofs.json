@@ -72,6 +72,7 @@
       "AOE-179": { "kind": "partial", "reason": "the redraw rate is checked by hand only" },
       "AOE-181": { "kind": "partial", "reason": "a real player client is not played; the refused view switch is simulated" },
       "AOE-184": { "kind": "partial", "reason": "Foundry's highlight during a real mouse placement is not played" },
+      "AOE-187": { "kind": "partial", "reason": "a real player client is not played (the player's filter is applied on the GM's client)" },
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     },
     "EFFECTS.md": {
