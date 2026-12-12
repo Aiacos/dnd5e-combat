@@ -118,3 +118,23 @@ export function labelShown({ fromActivity, drawn, hidden, inSight }, isGM) {
   if ( isGM ) return true;
   return !hidden && inSight;
 }
+
+/**
+ * Step H2: the mark text key for each reason `reachReason` gives (adapter/areas/area-reach.mjs). "reached" speaks of the volume only:
+ * sides, the caster's choices and defeated creatures are judged when the area acts.
+ */
+export const MARK_KEYS = Object.freeze({ reached: "Marque.Atteint", above: "Marque.Dessus", below: "Marque.Dessous",
+  outsideBall: "Marque.HorsBoule", outsideCone: "Marque.HorsCone", floor: "Marque.Surface" });
+
+/**
+ * Step H2: which tokens get a mark on this client. Only in an area whose label this client already gets; a player never gets a
+ * hidden token nor one it does not see, so neither a mark nor its absence, count or place tells of a token the player cannot see.
+ * The GM gets every token. Plain records, testable without Foundry.
+ * @param {{labelShown: boolean, hidden: boolean, visible: boolean}} token
+ * @param {boolean} isGM
+ */
+export function markShown({ labelShown: inLabelledArea, hidden, visible }, isGM) {
+  if ( !inLabelledArea ) return false;
+  if ( isGM ) return true;
+  return !hidden && visible;
+}

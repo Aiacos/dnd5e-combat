@@ -10,6 +10,8 @@
  * The heights are the engine's own (the region's band, the true ball, the true Cone: adapter/movement/space.mjs), read, never recomputed.
  * Step H3: with the key held, the label of the area under the pointer also gives its true ball's or Cone's column at that point; the
  * pointer is followed only while the key is held, and only for an area whose label this client already gets.
+ * Step H2: with the key held, each token this client sees inside a labelled area's drawing is marked with why the area reaches it or
+ * not (adapter/areas/area-reach.mjs, the tests the area makes when it acts); a player never gets a mark on a token it cannot see.
  * `areaHeightLabels()` returns the texts as if the key were held: the drawing uses it, and so does the bench scenario
  * `zone-hauteur-etiquettes` (through a dynamic import of this file).
  */
@@ -18,12 +20,14 @@ import { MODULE_ID } from "../constants.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { sphereOf, coneOf } from "../adapter/movement/space.mjs";
-import { heightLabel, labelShown, sphereColumn, coneColumn, columnLine } from "../core/areas/area-height.mjs";
+import { heightLabel, labelShown, sphereColumn, coneColumn, columnLine, markShown, MARK_KEYS } from "../core/areas/area-height.mjs";
+import { reachReason } from "../adapter/areas/area-reach.mjs";
 
 let held = false;
 let layer = null;
 let pending = false;
 let pointerView = null;
+let marks = null;   // step H2: computed once per change of a token, an area or the vision, not per pointer move
 
 /** A height in the scene's units, signed like the token's elevation ("+20 ft", "−5 ft", "0 ft"). */
 function formatHeight(value, units) {
@@ -62,19 +66,24 @@ function areaOf(doc) {
  * @param {{x: number, y: number}|null} [point]
  * @returns {{id: string, x: number, y: number, lines: string[]}[]}
  */
+/** The areas this client labels: placed from an activity, drawn, and for a player in sight and not hidden. */
+function labelledRegions(isGM) {
+  return (canvas.regions?.placeables ?? []).filter(region => {
+    const doc = region.document;
+    const fromActivity = !!doc.getFlag("dnd5e", "activity");
+    const inSight = isGM || (fromActivity && (canvas.visibility?.testVisibility?.(region.center, { tolerance: 2 }) === true));
+    return labelShown({ fromActivity, drawn: region.isVisible, hidden: doc.hidden, inSight }, isGM);
+  });
+}
+
 export function areaHeightLabels(point=null) {
   if ( !canvas?.ready || !canvas.scene ) return [];
-  const isGM = game.user.isGM;
   const base = canvas.level?.elevation?.base ?? 0;
   const units = canvas.scene.grid.units ?? "";
   const labels = [];
-  for ( const region of canvas.regions?.placeables ?? [] ) {
+  for ( const region of labelledRegions(game.user.isGM) ) {
     const doc = region.document;
-    const fromActivity = !!doc.getFlag("dnd5e", "activity");
-    if ( !fromActivity ) continue;
     const at = region.center;
-    const inSight = isGM || (canvas.visibility?.testVisibility?.(at, { tolerance: 2 }) === true);
-    if ( !labelShown({ fromActivity, drawn: region.isVisible, hidden: doc.hidden, inSight }, isGM) ) continue;
     const area = areaOf(doc);
     const label = heightLabel(area, base);
     const column = (point && doc.polygonTree?.testPoint?.(point)) ? area.columnAt(point) : null;
@@ -84,6 +93,37 @@ export function areaHeightLabels(point=null) {
     labels.push({ id: doc.id, x: at.x, y: at.y, lines: [label.name, ...label.lines.map(text)].filter(Boolean) });
   }
   return labels;
+}
+
+/**
+ * Step H2: the marks this client would draw, `{ tokenId, regionId, area, reason, text, x, y }`, one per token and labelled area whose
+ * drawing holds it. A token the user cannot see, or a hidden one for a player, is skipped before any test is made for it.
+ * `asPlayer` applies the player's filter on a GM's client (the bench scenario: a hidden token must be absent).
+ * @param {{asPlayer?: boolean}} [options]
+ */
+export function areaTokenMarks({ asPlayer=false }={}) {
+  if ( !canvas?.ready || !canvas.scene ) return [];
+  const isGM = game.user.isGM && !asPlayer;
+  const tokens = (canvas.tokens?.placeables ?? []).filter(t => markShown({ labelShown: true, hidden: t.document.hidden,
+    visible: t.isVisible }, isGM));
+  const out = [];
+  for ( const region of labelledRegions(isGM) ) {
+    const name = areaOf(region.document).name;
+    for ( const token of tokens ) {
+      if ( !region.bounds.intersects(token.bounds) ) continue;
+      const reason = reachReason(region.document, token.document);
+      if ( !reason ) continue;
+      out.push({ tokenId: token.document.id, regionId: region.document.id, area: name, reason,
+        text: loc(`HauteurZones.${MARK_KEYS[reason]}`), x: token.center.x, y: token.bounds.bottom });
+    }
+  }
+  return out;
+}
+
+/** The marks under one token: the reason alone, or each area's name and reason when several areas hold it. */
+function markText(list) {
+  if ( list.length === 1 ) return list[0].text;
+  return list.map(m => (m.area ? loc("HauteurZones.MarqueDe", { area: m.area, mark: m.text }) : m.text)).join("\n");
 }
 
 function ensureLayer() {
@@ -103,12 +143,21 @@ function draw() {
   if ( !held ) return;
   const { PreciseText } = foundry.canvas.containers;
   const size = canvas.dimensions.size;
-  const style = PreciseText.getTextStyle({ fill: 0xffffff, fontSize: Math.max(16, size / 4), stroke: 0x000000, strokeThickness: 4,
-    align: "center" });
+  const look = { fill: 0xffffff, stroke: 0x000000, align: "center" };
+  const style = PreciseText.getTextStyle({ ...look, fontSize: Math.max(16, size / 4), strokeThickness: 4 });
   for ( const label of areaHeightLabels(canvas.mousePosition) ) {
     const text = new PreciseText(label.lines.join("\n"), style);
     text.anchor.set(0.5, 0.5);
     text.position.set(label.x, label.y);
+    root.addChild(text);
+  }
+  marks ??= areaTokenMarks();
+  const byToken = Map.groupBy(marks, m => m.tokenId);
+  const small = PreciseText.getTextStyle({ ...look, fontSize: Math.max(12, size / 6), strokeThickness: 3 });
+  for ( const list of byToken.values() ) {
+    const text = new PreciseText(markText(list), small);
+    text.anchor.set(0.5, 0);
+    text.position.set(list[0].x, list[0].y + 2);
     root.addChild(text);
   }
 }
@@ -124,6 +173,7 @@ function schedule() {
 function show(on) {
   if ( held === on ) return;
   held = on;
+  marks = null;
   follow(on);
   schedule();
 }
@@ -153,7 +203,10 @@ export function registerAreaHeights() {
   globalThis.window?.addEventListener?.("blur", () => show(false));
   globalThis.document?.addEventListener?.("visibilitychange", () => { if ( globalThis.document.hidden ) show(false); });
   // While the key is held only: an area or a token that moves, a vision that changes.
-  const redraw = () => { if ( held ) schedule(); };
+  const redraw = () => {
+    marks = null;
+    if ( held ) schedule();
+  };
   const label = { label: "area heights: labels redrawn" };
   for ( const hook of ["createRegion", "updateRegion", "deleteRegion", "updateToken", "sightRefresh", "canvasReady"] ) {
     route(hook, redraw, label);

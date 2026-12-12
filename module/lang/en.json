@@ -3507,7 +3507,7 @@
   "DND5ECOMBAT.Souci.hitInstead.noSingleTarget": "{item}: this needs exactly one target.",
   "DND5ECOMBAT.Souci.hitInstead.notCreature": "{item}: the target is not a creature.",
   "DND5ECOMBAT.HauteurZones.Raccourci": "Show area heights (DAS)",
-  "DND5ECOMBAT.HauteurZones.RaccourciAide": "While held, each area of effect you can see shows how high and how low it reaches, counted from the floor of the level shown.",
+  "DND5ECOMBAT.HauteurZones.RaccourciAide": "While held, each area of effect you can see shows how high and how low it reaches, counted from the floor of the level shown. Each creature you see inside an area is marked: \"in the volume\" speaks of the volume only, not of being affected (sides, the caster's choices and defeated creatures are judged when the area acts).",
   "DND5ECOMBAT.HauteurZones.Band": "{bottom} to {top}",
   "DND5ECOMBAT.HauteurZones.From": "from {bottom} up",
   "DND5ECOMBAT.HauteurZones.UpTo": "up to {top}",
@@ -3515,5 +3515,12 @@
   "DND5ECOMBAT.HauteurZones.Sphere": "{bottom} to {top} at its centre",
   "DND5ECOMBAT.HauteurZones.Cone": "point at {point} · far end {bottom} to {top}",
   "DND5ECOMBAT.HauteurZones.Column": "{bottom} to {top} under the pointer",
-  "DND5ECOMBAT.HauteurZones.Hidden": "(hidden)"
+  "DND5ECOMBAT.HauteurZones.Hidden": "(hidden)",
+  "DND5ECOMBAT.HauteurZones.Marque.Atteint": "in the volume",
+  "DND5ECOMBAT.HauteurZones.Marque.Dessus": "above the area",
+  "DND5ECOMBAT.HauteurZones.Marque.Dessous": "below the area",
+  "DND5ECOMBAT.HauteurZones.Marque.HorsBoule": "outside the ball",
+  "DND5ECOMBAT.HauteurZones.Marque.HorsCone": "outside the cone",
+  "DND5ECOMBAT.HauteurZones.Marque.Surface": "a floor or ceiling in between",
+  "DND5ECOMBAT.HauteurZones.MarqueDe": "{area}: {mark}"
 }
