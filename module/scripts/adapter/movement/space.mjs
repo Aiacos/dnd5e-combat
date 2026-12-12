@@ -20,7 +20,7 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { levelLineTakes, regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, areaTiltOf, lineStartOf } from "../../core/movement/space.mjs";
+import { levelSpans, levelLineTakes, regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, areaTiltOf, lineStartOf } from "../../core/movement/space.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
@@ -456,4 +456,40 @@ export function reachesFromPoint(origin, token, pos=committedPosition(token)) {
   const c = tokenCenter(token, pos);
   const eyes = { x: c.x, y: c.y, elevation: eyeElevation(token, pos) };
   return token.parent.testSurfaceCollision(origin, eyes, { type: "move", mode: "any" }) !== true;
+}
+
+/** Issue #380 step 9: the region flag of an area across levels, `{ from }` — the level it was placed on before it spread. Nothing
+ * writes it yet: `areaWallCut` is only forced on by the bench's agreement proof (`zone-murs-accord`) until the spread lands. */
+export const CROSS_FLAG = "crossLevels";
+
+/**
+ * Issue #380 step 9 (AOE-V21): the walls cut this area away from this creature — the core's own one-level cut, made by the engine for
+ * an area across levels. As the core does (region.mjs:1129-1150, token.mjs:3280): from each shape's origin (its point source) to each
+ * of the creature's containment points inside the area's drawing, a "move" ray through the move backend, with the walls' thresholds;
+ * the creature is reached when one such point is. Walls belong to a level and stand over its band: each ray is tested in each level
+ * the area meets, over the stretch where its height lies in that level's band (`levelSpans`), from the area's origin height to the
+ * creature's mid-height. false for an area on one level (the core cut it already) or without what it needs.
+ * @param {RegionDocument} region
+ * @param {TokenDocument} token
+ * @param {object} [pos]  Its position, committed by default.
+ * @param {{force?: boolean}} [options]  `force`: test an area on one level too (the bench's agreement proof).
+ */
+export function areaWallCut(region, token, pos=committedPosition(token), { force=false }={}) {
+  if ( !available || (!region?.getFlag?.(MODULE_ID, CROSS_FLAG) && !force) ) return false;
+  const scene = region.parent;
+  const backend = CONFIG.Canvas.polygonBackends.move;
+  const levels = [...region.levels].map(id => scene.levels.get(id)).filter(Boolean);
+  if ( !levels.length ) levels.push(...[scene.levels.get(pos.level ?? token._source.level)].filter(Boolean));
+  const bands = levels.map(l => ({ id: l.id, level: l, bottom: l.elevation.bottom ?? -Infinity, top: l.elevation.top ?? Infinity }));
+  // The area's own origin height (its band's middle when finite); no caster is given: the tested creature is not one.
+  const z0 = areaOriginOf(region, null)?.elevation ?? 0;
+  const origins = region.shapes.filter(s => !s.hole).map(s => s.origin).filter(Boolean);
+  const points = token.getContainmentTestPoints(pos);
+  // The core's containment points carry no height: the creature's mid-height (its movement origin, token.mjs:3292).
+  const z1 = token.getMovementOrigin(pos).elevation;
+  if ( !origins.length || !points.length || !bands.length ) return false;
+  const clear = (o, p) => levelSpans(z0, z1, bands).every(({ id, tMin, tMax }) => !backend.testCollision({ x: o.x, y: o.y },
+    { x: p.x, y: p.y }, { type: "move", mode: "any", level: scene.levels.get(id), useThreshold: true, tMin, tMax }));
+  // One point both in the drawing (the region's own polygons, as testInsideRegion reads them) and clear of walls, as for the core.
+  return !points.some(p => region.polygonTree?.testPoint?.(p, 0.75) && origins.some(o => clear(o, p)));
 }

@@ -470,3 +470,41 @@ export function lineStartOf({ x, y, rotation=0, width, tilt=0 }) {
   const back = (width / 2) * Math.abs(Math.sin((tilt * Math.PI) / 180)), r = (rotation * Math.PI) / 180;
   return { x: x + (back * Math.cos(r)), y: y + (back * Math.sin(r)) };
 }
+
+/**
+ * Issue #380 step 9 (model 1): the levels an area's band meets — every level whose own band `[bottom, top]` (±Infinity when open)
+ * overlaps the area's. A touch is not a crossing: a band ending exactly at a level's floor reaches only that floor's plane, where a
+ * creature of the level above stands on it, not in it — so both bounds are strict, as the core counts a region's top (token.mjs:3261).
+ * @param {{bottom: number, top: number}} band  Scene units.
+ * @param {{id: string, bottom: number, top: number}[]} levels
+ * @returns {string[]}  The ids, in the order given.
+ */
+export function levelsCrossed(band, levels) {
+  if ( !band || !Number.isFinite(band.bottom) || !Number.isFinite(band.top) ) return [];
+  return levels.filter(l => (band.bottom < (l.top ?? Infinity)) && (band.top > (l.bottom ?? -Infinity))).map(l => l.id);
+}
+
+/**
+ * Issue #380 step 9a: where a ray from height `z0` to height `z1` runs inside each level's band, as fractions of its length — walls
+ * belong to a level and stand over its whole band, so a ray meets a level's walls only over that stretch. A bound counts for both
+ * levels it separates. A level the ray never enters is left out.
+ * @param {number} z0
+ * @param {number} z1
+ * @param {{id: string, bottom: number, top: number}[]} levels  ±Infinity when open.
+ * @returns {{id: string, tMin: number, tMax: number}[]}
+ */
+export function levelSpans(z0, z1, levels) {
+  const out = [];
+  for ( const { id, bottom, top } of levels ) {
+    let tMin = 0, tMax = 1;
+    if ( z0 === z1 ) {
+      if ( (z0 < bottom) || (z0 > top) ) continue;
+    } else {
+      const a = (bottom - z0) / (z1 - z0), b = (top - z0) / (z1 - z0);
+      tMin = Math.max(0, Math.min(a, b)); tMax = Math.min(1, Math.max(a, b));
+      if ( tMin > tMax ) continue;
+    }
+    out.push({ id, tMin, tMax });
+  }
+  return out;
+}
