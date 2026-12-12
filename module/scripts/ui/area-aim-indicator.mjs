@@ -32,7 +32,7 @@ export function labelStyle(size, { small=false }={}) {
 }
 
 /**
- * What the label says for one reading `{ token, height, level, tilt, held }` (heights in the scene's units; `token` a TokenDocument
+ * What the label says for one reading `{ token, height, level, tilt, held, shape }` (heights in the scene's units; `token` a TokenDocument
  * or null; `tilt` null when the area does not tilt). A player gets a token's name only when it sees it and it is not hidden
  * (`markShown`, the height marks' rule); the aim itself never takes a hidden token for a player (`aimAt`).
  * @returns {string[]}
@@ -48,7 +48,9 @@ export function aimLabelLines(reading, { asPlayer=false }={}) {
     level: levels ? (scene.levels.get(reading.level)?.name ?? null) : null, tilt: reading.tilt, held: reading.held },
   canvas.level?.elevation?.base ?? 0);
   const units = scene.grid.units ?? "";
-  const text = ({ key, data={}, text={} }) => loc(`Visee.${key}`, { ...text,
+  // Step 8b: a Line's tilt reads as a Line's (a Line is never held: `areaTiltOf`).
+  const named = key => (((reading.shape === "line") && key.startsWith("Incline")) ? `Ligne${key}` : key);
+  const text = ({ key, data={}, text={} }) => loc(`Visee.${named(key)}`, { ...text,
     ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, formatHeight(v, units)])) });
   return [label.name, ...label.lines.map(text)].filter(Boolean);
 }

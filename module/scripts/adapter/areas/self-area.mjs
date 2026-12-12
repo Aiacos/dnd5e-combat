@@ -20,9 +20,9 @@ import { clampPolyline, wallLineShapes, orthogonalize, cellWallShapes } from "..
 import { lengthIn } from "../movement/units.mjs";
 import { carriedLightOf } from "../vision/carried-lights.mjs";
 import { clearPathTo } from "../attack/cover.mjs";
-import { contiguousRects, rectOfShape, coneDrawAngle } from "../../core/movement/space.mjs";
+import { contiguousRects, rectOfShape, coneDrawAngle, lineDrawOf } from "../../core/movement/space.mjs";
 import { summonZoneCarrier } from "../summons/summon-source.mjs";
-import { aimedPlacementFor, elevationSliceFor, CONE_FLAG } from "../movement/space.mjs";
+import { aimedPlacementFor, elevationSliceFor, CONE_FLAG, LINE_FLAG } from "../movement/space.mjs";
 
 /**
  * La forme et le token d'une zone à poser d'office, ou null (dnd5e pose comme d'habitude) : portée personnelle, zone
@@ -327,6 +327,7 @@ export function aimedShapeData(activity, { shape, token }, point, fallback=null)
  */
 export function aimedRegionData(activity, { token }, shapeData) {
   const { tilt=0, ...shape } = shapeData ?? {};
+  if ( tilt && (shape.type === "line") ) return tiltedLineData(activity, token, shape, tilt);
   if ( !tilt || (shape.type !== "cone") ) return regionData(activity, token, shape, false);
   // Issue #380 step 5: a tilted Cone — its drawing widened to hold the true cone, its tilt and true opening in a flag, its band set here
   // (dnd5e's hook then leaves a band already set alone, runtime/movement/space.mjs).
@@ -334,6 +335,18 @@ export function aimedRegionData(activity, { token }, shapeData) {
   const data = regionData(activity, token, { ...shape, angle: coneDrawAngle(shape.angle, tilt) }, false);
   data.flags[MODULE_ID][CONE_FLAG] = cone;
   const slice = elevationSliceFor(activity, { scene: token.parent, originToken: token, dimensions: data.flags.dnd5e.dimensions, cone });
+  if ( slice ) data.elevation = slice;
+  return data;
+}
+
+/**
+ * Issue #380 step 8b: a tilted Line — drawn as its shadow on the map (`lineDrawOf`: shorter, starting a little behind its true start),
+ * its tilt and true length in a flag, its band set here as for a tilted Cone.
+ */
+function tiltedLineData(activity, token, shape, tilt) {
+  const data = regionData(activity, token, { ...shape, ...lineDrawOf({ ...shape, tilt }) }, false);
+  data.flags[MODULE_ID][LINE_FLAG] = { tilt, length: shape.length };
+  const slice = elevationSliceFor(activity, { scene: token.parent, originToken: token, dimensions: data.flags.dnd5e.dimensions, cone: { tilt } });
   if ( slice ) data.elevation = slice;
   return data;
 }

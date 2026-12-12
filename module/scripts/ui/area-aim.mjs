@@ -2,15 +2,15 @@
  * Issue #380 step 6 (AOE-V14, AOE-V15, AOE-V11): the engine's aim of a Cone, Line or Cube of range Self follows the mouse alone. What is
  * aimed is read by `aimAt` (adapter/movement/space.mjs), the same as for an area cast at a point: the token under the mouse (the one
  * Foundry highlights, else the one drawn on top), else the ground under it. The area points at that token's centre, else at the mouse;
- * a Cone also tilts toward that token's middle, or toward the ground plus the caster's half-height (bare ground on the caster's floor:
- * level), held at 60° (step 5). A token on another level is aimed flat: the area stays on the caster's level (AOE-V10). The wheel turns
+ * a Cone or a Line also tilts toward that token's middle, or toward the ground plus the caster's half-height (bare ground on the caster's
+ * floor: level), a Cone held at 60° (step 5), a Line not held (step 8b). A token on another level is aimed flat: the area stays on the caster's level (AOE-V10). The wheel turns
  * nothing (the caller's `onRotate`).
  */
 
 import { aimedShapeData } from "../adapter/areas/self-area.mjs";
 import { aimAt, coneTiltToward } from "../adapter/movement/space.mjs";
 import { committedPosition } from "../adapter/turn/turn.mjs";
-import { coneDrawAngle } from "../core/movement/space.mjs";
+import { coneDrawAngle, lineDrawOf, lineStartOf } from "../core/movement/space.mjs";
 import { startAimLabel } from "./area-aim-indicator.mjs";
 
 /**
@@ -22,7 +22,7 @@ import { startAimLabel } from "./area-aim-indicator.mjs";
  */
 export function areaAim(activity, area, { say=null }={}) {
   const token = area.token;
-  let last = null, tilt = 0, held = false, angle = null, reading = null;
+  let last = null, tilt = 0, held = false, angle = null, length = null, reading = null;
   const aimedAt = position => {
     const pos = committedPosition(token);
     const aim = aimAt(token.parent, position, pos.level ?? canvas.level?.id ?? null);
@@ -41,15 +41,25 @@ export function areaAim(activity, area, { say=null }={}) {
       const c = token.object.center;
       if ( Math.hypot(toward.x - c.x, toward.y - c.y) > 1 ) last = { x: toward.x - c.x, y: toward.y - c.y };
       const was = held;
-      const cone = (data.type === "cone") && tilts ? coneTiltToward(token, data, toward) : null;
-      ({ tilt, held } = cone ?? { tilt: 0, held: false });
-      // Step 7: what the label under the mouse says — a Cone's aimed height and tilt; a Line or Cube only what is aimed (flat).
-      reading = { token: other, height: cone?.aimed ?? null, level, tilt: (data.type === "cone") ? tilt : null, held };
+      // Step 8b: a Line tilts as a Cone does, never held (`areaTiltOf`); a Cube stays level.
+      const tilted = ["cone", "line"].includes(data.type);
+      const aimed = tilted && tilts ? coneTiltToward(token, data, toward, null, data.type) : null;
+      ({ tilt, held } = aimed ?? { tilt: 0, held: false });
+      // Step 7: what the label under the mouse says — a Cone's or a Line's aimed height and tilt; a Cube only what is aimed (flat).
+      reading = { token: other, height: aimed?.aimed ?? null, level, tilt: tilted ? tilt : null, held, shape: data.type };
       angle = data.angle ?? null;
-      shape.updateSource({ x: data.x, y: data.y, rotation: data.rotation, ...((data.type === "cone") ? { angle: coneDrawAngle(angle, tilt) } : {}) });
+      length = data.length ?? null;
+      const drawn = (data.type === "cone") ? { angle: coneDrawAngle(angle, tilt) } : ((data.type === "line") ? lineDrawOf({ ...data, tilt }) : {});
+      shape.updateSource({ x: data.x, y: data.y, rotation: data.rotation, ...drawn });
       if ( held !== was ) say?.(held);
       return false;
     },
-    shapeOf: placed => ((placed?.type === "cone") && tilt) ? { ...placed, angle, tilt } : placed
+    shapeOf: placed => {
+      if ( !tilt ) return placed;
+      if ( placed?.type === "cone" ) return { ...placed, angle, tilt };
+      // A Line's start, as drawn, is a little behind its true start: given back with its true length (`aimedRegionData` draws it again).
+      if ( placed?.type === "line" ) return { ...placed, ...lineStartOf({ ...placed, tilt }), length, tilt };
+      return placed;
+    }
   };
 }

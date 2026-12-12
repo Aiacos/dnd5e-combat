@@ -428,3 +428,34 @@ export function withinEmanation({ around, size }, box) {
     gap(around.z0, around.z1, box.z0, box.z1));
   return d <= size + 1e-6;
 }
+
+/**
+ * Issue #380 step 8b: the flat drawing of a tilted Line — the shadow of its true box on the map. Along the aimed direction the box
+ * reaches from half its width times |sin t| behind its start to its length times cos t plus as much ahead; across, its width as drawn.
+ * The drawing starts that far back and is that long: every point of the true Line falls inside it, and no more. Level: unchanged.
+ * @param {{x: number, y: number, rotation: number, length: number, width: number, tilt?: number}} line  The true Line (pixels).
+ * @returns {{x: number, y: number, length: number}}  The drawn line's start and length.
+ */
+export function lineDrawOf({ x, y, rotation=0, length, width, tilt=0 }) {
+  if ( !tilt ) return { x, y, length };
+  const t = (tilt * Math.PI) / 180, r = (rotation * Math.PI) / 180;
+  const back = (width / 2) * Math.abs(Math.sin(t));
+  return { x: x - (back * Math.cos(r)), y: y - (back * Math.sin(r)), length: (length * Math.cos(t)) + (2 * back) };
+}
+
+/**
+ * Issue #380 step 8b: the tilt an aimed area takes by its shape. A Cone is held at 60° (its drawing would pass a full turn, step 5); a
+ * Line is not held — it may point straight up or down, its drawing shrinking to its width; a Cube, a Sphere, anything else stays level.
+ */
+export function areaTiltOf(type, rise, flat) {
+  if ( type === "cone" ) return coneTiltOf(rise, flat);
+  if ( type === "line" ) return coneTiltOf(rise, flat, 90);
+  return { tilt: 0, held: false };
+}
+
+/** Issue #380 step 8b: the true start of a tilted Line from its drawing (`lineDrawOf` undone). */
+export function lineStartOf({ x, y, rotation=0, width, tilt=0 }) {
+  if ( !tilt ) return { x, y };
+  const back = (width / 2) * Math.abs(Math.sin((tilt * Math.PI) / 180)), r = (rotation * Math.PI) / 180;
+  return { x: x + (back * Math.cos(r)), y: y + (back * Math.sin(r)) };
+}

@@ -267,6 +267,8 @@
   "DND5ECOMBAT.Visee.Niveau": "Niveau : {level}",
   "DND5ECOMBAT.Visee.InclineHaut": "Cône incliné de {angle}° vers le haut",
   "DND5ECOMBAT.Visee.InclineBas": "Cône incliné de {angle}° vers le bas",
+  "DND5ECOMBAT.Visee.LigneInclineHaut": "Ligne inclinée de {angle}° vers le haut",
+  "DND5ECOMBAT.Visee.LigneInclineBas": "Ligne inclinée de {angle}° vers le bas",
   "DND5ECOMBAT.Visee.TenuHaut": "Cône tenu à {angle}° vers le haut (au plus)",
   "DND5ECOMBAT.Visee.TenuBas": "Cône tenu à {angle}° vers le bas (au plus)",
   "DND5ECOMBAT.Zone.TropLoin": "{item} : la zone se déplace de {max} {units} au plus.",

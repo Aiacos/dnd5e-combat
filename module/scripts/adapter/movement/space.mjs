@@ -20,7 +20,7 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, coneTiltOf } from "../../core/movement/space.mjs";
+import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, areaTiltOf, lineStartOf } from "../../core/movement/space.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
@@ -79,7 +79,7 @@ export function elevationSliceFor(activity, { scene, originToken=null, dimension
   let area = areaOf(activity, scene, dimensions);
   if ( !area ) return null;
   // Issue #380 step 5: a tilted Cone's band reaches as far as its tilt takes it (`regionElevationFor`).
-  if ( cone?.tilt && (area.type === "cone") ) area = { ...area, tilt: cone.tilt, angle: cone.angle ?? null };
+  if ( cone?.tilt && ["cone", "line"].includes(area.type) ) area = { ...area, tilt: cone.tilt, angle: cone.angle ?? null };
   const origin = originToken ? committedPosition(originToken) : { elevation: 0, depth: 1 };
   const slice = regionElevationFor(area, origin, scene.grid.distance);
   return slice ? { ...slice, topInclusive: false } : null;
@@ -87,6 +87,9 @@ export function elevationSliceFor(activity, { scene, originToken=null, dimension
 
 /** Issue #380 step 5: the region flag of a tilted Cone, `{ tilt, angle }` (degrees: its tilt, its true opening). */
 export const CONE_FLAG = "cone";
+
+/** Issue #380 step 8b: the region flag of a tilted Line, `{ tilt, length }` (its tilt in degrees, its true length in pixels). */
+export const LINE_FLAG = "line";
 
 /** Range units that are lengths: an area cast "at a point within range". */
 const LENGTH_UNITS = new Set(["ft", "m", "km", "mi"]);
@@ -181,7 +184,7 @@ export async function ensureRegionElevation(region) {
   // only for a viewed level and leaves it empty otherwise (client/documents/region.mjs:389-391, 1098-1107). Else it stays as it is.
   const elsewhere = aimed?.level && region.levels.size && !region.levels.has(aimed.level);
   if ( elsewhere && region.restriction?.enabled && !((canvas?.scene === region.parent) && (canvas.level?.id === aimed.level)) ) aimed = null;
-  const cone = region.getFlag(MODULE_ID, CONE_FLAG) ?? null;
+  const cone = region.getFlag(MODULE_ID, CONE_FLAG) ?? region.getFlag(MODULE_ID, LINE_FLAG) ?? null;
   const slice = aimed?.slice ?? elevationSliceFor(activity, { scene: region.parent, originToken, dimensions, cone });
   if ( !slice ) return null;
   // Comme dnd5e à la pose (template-placement.mjs:139) : la zone est limitée au niveau du lanceur. Une
@@ -318,7 +321,7 @@ export function coneOf(region, activity, originToken=null) {
  * @param {number|null} [elevation]
  * @returns {{tilt: number, held: boolean, aimed: number}}  Degrees; the aimed height (scene units).
  */
-export function coneTiltToward(caster, apex, point, elevation=null) {
+export function coneTiltToward(caster, apex, point, elevation=null, type="cone") {
   const scene = caster.parent;
   const pos = committedPosition(caster);
   const point0 = eyeElevation(caster, pos);
@@ -326,7 +329,7 @@ export function coneTiltToward(caster, apex, point, elevation=null) {
   const aim = aimAt(scene, point, pos.level ?? canvas?.level?.id ?? null);
   const aimed = (aim.onToken && (aim.token !== caster)) ? aim.z : ((Number.isFinite(elevation) ? elevation : aim.ground) + half);
   const flat = Math.hypot(point.x - apex.x, point.y - apex.y) / (scene.grid.size / scene.grid.distance);
-  return { ...coneTiltOf(aimed - point0, flat), aimed };
+  return { ...areaTiltOf(type, aimed - point0, flat), aimed };
 }
 
 /**
@@ -346,11 +349,12 @@ export function volumeOf(region, activity) {
     const shape = (shapes.length === 1) && (shapes[0].type === "line") ? shapes[0] : null;
     const { bottom, top } = region.elevation;
     if ( !shape || !Number.isFinite(bottom) || !Number.isFinite(top) ) return null;
-    // A level Line is its drawing over its band, nothing narrower (AOE-46): no test of its own. Only a tilted one is a true box.
-    const tilt = Number(region.getFlag?.(MODULE_ID, "line")?.tilt) || 0;
+    // A level Line is its drawing over its band, nothing narrower (AOE-46): no test of its own. Only a tilted one is a true box:
+    // its drawing is its shadow on the map (`lineDrawOf`, step 8b), its flag gives back its start, length and tilt.
+    const { tilt=0, length=shape.length } = region.getFlag(MODULE_ID, LINE_FLAG) ?? {};
     if ( !tilt ) return null;
-    const line = { x: shape.x, y: shape.y, z: ((bottom + top) / 2) * pxPerUnit, rotation: shape.rotation ?? 0, length: shape.length,
-      width: shape.width };
+    const start = lineStartOf({ ...shape, tilt });
+    const line = { ...start, z: ((bottom + top) / 2) * pxPerUnit, rotation: shape.rotation ?? 0, length, width: shape.width, tilt };
     return { kind: "line", test: box => withinLine(line, box) };
   }
   if ( type === "radius" ) {

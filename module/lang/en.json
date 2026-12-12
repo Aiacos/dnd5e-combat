@@ -267,6 +267,8 @@
   "DND5ECOMBAT.Visee.Niveau": "Level: {level}",
   "DND5ECOMBAT.Visee.InclineHaut": "Cone tilted {angle}° up",
   "DND5ECOMBAT.Visee.InclineBas": "Cone tilted {angle}° down",
+  "DND5ECOMBAT.Visee.LigneInclineHaut": "Line tilted {angle}° up",
+  "DND5ECOMBAT.Visee.LigneInclineBas": "Line tilted {angle}° down",
   "DND5ECOMBAT.Visee.TenuHaut": "Cone held at {angle}° up (steepest)",
   "DND5ECOMBAT.Visee.TenuBas": "Cone held at {angle}° down (steepest)",
   "DND5ECOMBAT.Zone.TropLoin": "{item}: the area moves {max} {units} at most.",
