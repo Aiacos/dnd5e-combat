@@ -127,7 +127,8 @@ function tokenUnder(scene, point, shownLevel) {
     return (point.x >= p.x) && (point.x < p.x + w) && (point.y >= p.y) && (point.y < p.y + h);
   };
   const seen = t => {
-    if ( t.hidden && !game.user.isGM ) return false;
+    // Issue #380 step 7: a player never aims at a token it cannot see (hidden, or out of its sight): bare ground, as its aim label says.
+    if ( !game.user.isGM && (t.hidden || (t.object && !t.object.isVisible)) ) return false;
     const p = committedPosition(t);
     if ( !shown || !p.level || (p.level === shown.id) ) return true;
     return !!shown.visibility?.levels?.has(p.level) && ((p.elevation ?? 0) >= floor - 1e-6);
