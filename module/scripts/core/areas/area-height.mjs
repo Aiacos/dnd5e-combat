@@ -167,3 +167,21 @@ export function markShown({ labelShown: inLabelledArea, hidden, visible }, isGM)
   if ( isGM ) return true;
   return !hidden && visible;
 }
+
+/**
+ * Issue #380 step 7 (AOE-V17): the text of the label under the mouse while an area is aimed. `name`: the token aimed at, already
+ * filtered by the caller (null for bare ground or a token this user may not see named); `height`: the aimed height, in the scene's
+ * units, shown counted from `base` like the height labels; `level`: the level's name, null when the scene has one; `tilt`: a Cone's
+ * tilt in degrees, null for an area that does not tilt; `held`: the Cone is held at its steepest. Lines `{ key, data, text }`: `data`
+ * holds heights to format, `text` plain values.
+ */
+export function aimLabel({ name=null, height=null, level=null, tilt=null, held=false }, base=0) {
+  const lines = [];
+  if ( finite(height) ) lines.push({ key: "Hauteur", data: { height: round(height - base) } });
+  if ( level ) lines.push({ key: "Niveau", text: { level } });
+  if ( finite(tilt) && (Math.round(tilt) !== 0) ) {
+    const angle = Math.round(tilt);
+    lines.push({ key: `${held ? "Tenu" : "Incline"}${angle > 0 ? "Haut" : "Bas"}`, text: { angle: Math.abs(angle) } });
+  }
+  return { name: name ?? "", lines };
+}

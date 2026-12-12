@@ -22,6 +22,7 @@ import { loc } from "../runtime/shared.mjs";
 import { sphereOf, coneOf } from "../adapter/movement/space.mjs";
 import { heightLabel, labelShown, sphereColumn, coneColumn, columnLine, markShown, MARK_KEYS } from "../core/areas/area-height.mjs";
 import { reachReason } from "../adapter/areas/area-reach.mjs";
+import { formatHeight, labelStyle, onPlacementStart, stopAimLabel } from "./area-aim-indicator.mjs";
 
 let held = false;
 let layer = null;
@@ -29,11 +30,6 @@ let pending = false;
 let pointerView = null;
 let marks = null;   // step H2: computed once per change of a token, an area or the vision, not per pointer move
 
-/** A height in the scene's units, signed like the token's elevation ("+20 ft", "−5 ft", "0 ft"). */
-function formatHeight(value, units) {
-  const text = value.toLocaleString(game.i18n.lang, { signDisplay: "exceptZero", maximumFractionDigits: 2 });
-  return units ? `${text} ${units}` : text;
-}
 
 /** The engine's view of one area, in the scene's units: its band, and its true ball or Cone when it has one. */
 function areaOf(doc) {
@@ -143,8 +139,7 @@ function draw() {
   if ( !held ) return;
   const { PreciseText } = foundry.canvas.containers;
   const size = canvas.dimensions.size;
-  const look = { fill: 0xffffff, stroke: 0x000000, align: "center" };
-  const style = PreciseText.getTextStyle({ ...look, fontSize: Math.max(16, size / 4), strokeThickness: 4 });
+  const style = labelStyle(size);
   for ( const label of areaHeightLabels(canvas.mousePosition) ) {
     const text = new PreciseText(label.lines.join("\n"), style);
     text.anchor.set(0.5, 0.5);
@@ -153,7 +148,7 @@ function draw() {
   }
   marks ??= areaTokenMarks();
   const byToken = Map.groupBy(marks, m => m.tokenId);
-  const small = PreciseText.getTextStyle({ ...look, fontSize: Math.max(12, size / 6), strokeThickness: 3 });
+  const small = labelStyle(size, { small: true });
   for ( const list of byToken.values() ) {
     const text = new PreciseText(markText(list), small);
     text.anchor.set(0.5, 0);
@@ -211,7 +206,10 @@ export function registerAreaHeights() {
   for ( const hook of ["createRegion", "updateRegion", "deleteRegion", "updateToken", "sightRefresh", "canvasReady"] ) {
     route(hook, redraw, label);
   }
+  // Issue #380 step 7: the aim label of dnd5e's placement of an area cast at a point (never cancels the placement).
+  route("dnd5e.preCreateMeasuredTemplate", onPlacementStart, { label: "aim label: dnd5e's placement" });
   route("canvasTearDown", () => {
+    stopAimLabel();
     held = false;
     follow(false);
     layer?.destroy?.({ children: true });

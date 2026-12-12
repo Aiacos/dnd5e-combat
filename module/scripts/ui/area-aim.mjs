@@ -11,6 +11,7 @@ import { aimedShapeData } from "../adapter/areas/self-area.mjs";
 import { aimAt, coneTiltToward } from "../adapter/movement/space.mjs";
 import { committedPosition } from "../adapter/turn/turn.mjs";
 import { coneDrawAngle } from "../core/movement/space.mjs";
+import { startAimLabel } from "./area-aim-indicator.mjs";
 
 /**
  * The aim of one placement: `initial()` the first shape, `move` the core's `onMove` handler (regions.mjs:1067), `shapeOf(placed)` the
@@ -21,23 +22,29 @@ import { coneDrawAngle } from "../core/movement/space.mjs";
  */
 export function areaAim(activity, area, { say=null }={}) {
   const token = area.token;
-  let last = null, tilt = 0, held = false, angle = null;
+  let last = null, tilt = 0, held = false, angle = null, reading = null;
   const aimedAt = position => {
     const pos = committedPosition(token);
     const aim = aimAt(token.parent, position, pos.level ?? canvas.level?.id ?? null);
     const other = (aim.onToken && (aim.token !== token)) ? aim.token : null;
     const sameLevel = !other || ((committedPosition(other).level ?? pos.level) === pos.level);
-    return { toward: other?.object?.center ?? position, tilts: sameLevel };
+    return { toward: other?.object?.center ?? position, tilts: sameLevel, other, level: pos.level ?? null };   // lands on the caster's level
   };
   return {
-    initial: () => aimedShapeData(activity, area, { x: token.object.center.x + 1, y: token.object.center.y }),
+    initial: () => {
+      startAimLabel(activity, { read: () => reading });
+      return aimedShapeData(activity, area, { x: token.object.center.x + 1, y: token.object.center.y });
+    },
     move: ({ position, shape }) => {
-      const { toward, tilts } = aimedAt(position);
+      const { toward, tilts, other, level } = aimedAt(position);
       const data = aimedShapeData(activity, area, toward, last);
       const c = token.object.center;
       if ( Math.hypot(toward.x - c.x, toward.y - c.y) > 1 ) last = { x: toward.x - c.x, y: toward.y - c.y };
       const was = held;
-      ({ tilt, held } = ((data.type === "cone") && tilts) ? coneTiltToward(token, data, toward) : { tilt: 0, held: false });
+      const cone = (data.type === "cone") && tilts ? coneTiltToward(token, data, toward) : null;
+      ({ tilt, held } = cone ?? { tilt: 0, held: false });
+      // Step 7: what the label under the mouse says — a Cone's aimed height and tilt; a Line or Cube only what is aimed (flat).
+      reading = { token: other, height: cone?.aimed ?? null, level, tilt: (data.type === "cone") ? tilt : null, held };
       angle = data.angle ?? null;
       shape.updateSource({ x: data.x, y: data.y, rotation: data.rotation, ...((data.type === "cone") ? { angle: coneDrawAngle(angle, tilt) } : {}) });
       if ( held !== was ) say?.(held);
