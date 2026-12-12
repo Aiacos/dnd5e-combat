@@ -20,9 +20,9 @@ import { clampPolyline, wallLineShapes, orthogonalize, cellWallShapes } from "..
 import { lengthIn } from "../movement/units.mjs";
 import { carriedLightOf } from "../vision/carried-lights.mjs";
 import { clearPathTo } from "../attack/cover.mjs";
-import { contiguousRects, rectOfShape } from "../../core/movement/space.mjs";
+import { contiguousRects, rectOfShape, coneDrawAngle } from "../../core/movement/space.mjs";
 import { summonZoneCarrier } from "../summons/summon-source.mjs";
-import { aimedPlacementFor } from "../movement/space.mjs";
+import { aimedPlacementFor, elevationSliceFor, CONE_FLAG } from "../movement/space.mjs";
 
 /**
  * La forme et le token d'une zone à poser d'office, ou null (dnd5e pose comme d'habitude) : portée personnelle, zone
@@ -326,7 +326,16 @@ export function aimedShapeData(activity, { shape, token }, point, fallback=null)
  * @returns {object}
  */
 export function aimedRegionData(activity, { token }, shapeData) {
-  return regionData(activity, token, shapeData, false);
+  const { tilt=0, ...shape } = shapeData ?? {};
+  if ( !tilt || (shape.type !== "cone") ) return regionData(activity, token, shape, false);
+  // Issue #380 step 5: a tilted Cone — its drawing widened to hold the true cone, its tilt and true opening in a flag, its band set here
+  // (dnd5e's hook then leaves a band already set alone, runtime/movement/space.mjs).
+  const cone = { tilt, angle: shape.angle };
+  const data = regionData(activity, token, { ...shape, angle: coneDrawAngle(shape.angle, tilt) }, false);
+  data.flags[MODULE_ID][CONE_FLAG] = cone;
+  const slice = elevationSliceFor(activity, { scene: token.parent, originToken: token, dimensions: data.flags.dnd5e.dimensions, cone });
+  if ( slice ) data.elevation = slice;
+  return data;
 }
 
 /**

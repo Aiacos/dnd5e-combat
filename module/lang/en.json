@@ -262,6 +262,7 @@
   "DND5ECOMBAT.Mur.Continuer": "{item}: another point to bend the wall, or right-click / Enter to place it (Escape to give up).",
   "DND5ECOMBAT.Mur.Reste": "{n} {units} left.",
   "DND5ECOMBAT.Zone.Viser": "{item}: the area turns around {name} following the mouse — left-click to cast (right-click or Esc to cancel).",
+  "DND5ECOMBAT.Zone.ViserTenu": "{item}: aimed too steeply, the Cone stays tilted at 60° — left-click to cast (right-click or Esc to cancel).",
   "DND5ECOMBAT.Zone.TropLoin": "{item}: the area moves {max} {units} at most.",
   "DND5ECOMBAT.Zone.MemeTour": "{item}: the area can only move on your later turns.",
   "DND5ECOMBAT.Zone.SansMJ": "No GM connected: the area can't be moved.",

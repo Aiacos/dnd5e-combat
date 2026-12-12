@@ -13,8 +13,7 @@ import { sleep } from "../shared.mjs";
 import { gmOnly, viewedToken } from "./testing-shared.mjs";
 import { move } from "./testing-moves.mjs";
 import { rangedAreaOf, rangedPlacementProblem, aimedAreaOf, aimedShapeData, aimedRegionData } from "../../adapter/areas/self-area.mjs";
-import { coneTiltToward, CONE_FLAG } from "../../adapter/movement/space.mjs";
-import { coneDrawAngle } from "../../core/movement/space.mjs";
+import { coneTiltToward } from "../../adapter/movement/space.mjs";
 import { chainOutliers } from "../../adapter/spells/chain.mjs";
 import { damageTypeChoices } from "../../adapter/engine/messages.mjs";
 
@@ -173,8 +172,8 @@ const shapeCenterOf = shape => (Array.isArray(shape.points)
 /**
  * Issue #380 step 5 (AOE-V11 to AOE-V13): casts a caster's Cone of range Self toward the point (x, y) — a token there by its middle,
  * else the ground there (or `elevation`, a ground given here: a pit the scene does not model) — as the mouse will in step 6. The Cone
- * tilts toward that height, held at 60°; its drawing is widened (`coneDrawAngle`), its tilt and true opening kept in a region flag.
- * The activity is used with no placement, then its region is created as the engine's aim creates it.
+ * tilts toward that height, held at 60°; its region is the engine's aim's (`aimedRegionData`: drawing widened, tilt and true opening
+ * in a flag, band set). The activity is used with no placement, then that region is created.
  * @returns {Promise<{message: string|null, regionId: string|null, tilt: number, held: boolean, aimed: number, drawAngle: number}>}
  */
 export async function aimCone({ tokenId, itemId, x, y, elevation=null }) {
@@ -185,13 +184,11 @@ export async function aimCone({ tokenId, itemId, x, y, elevation=null }) {
   if ( area?.shape !== "cone" ) throw new Error("no Cone of range Self to aim");
   const shape = aimedShapeData(activity, area, { x, y });
   const { tilt, held, aimed } = coneTiltToward(token, shape, { x, y }, elevation);
-  const drawAngle = coneDrawAngle(shape.angle, tilt);
   const results = await activity.use({ consume: false, create: { measuredTemplate: false }, subsequentActions: false,
     [MODULE_ID]: { confirmed: true, autoReact: "none", areaPlaced: true } }, { configure: false }, {});
-  const data = aimedRegionData(activity, area, { ...shape, angle: drawAngle });
-  if ( tilt ) foundry.utils.setProperty(data, `flags.${MODULE_ID}.${CONE_FLAG}`, { tilt, angle: shape.angle });
+  const data = aimedRegionData(activity, area, { ...shape, tilt });
   const [region] = await canvas.scene.createEmbeddedDocuments("Region", [data]);
-  return { message: results?.message?.id ?? null, regionId: region?.id ?? null, tilt, held, aimed, drawAngle };
+  return { message: results?.message?.id ?? null, regionId: region?.id ?? null, tilt, held, aimed, drawAngle: data.shapes[0].angle };
 }
 
 /** §70 : l'orage d'un item sur la scène (nuage, « déjà là », visée en cours). */

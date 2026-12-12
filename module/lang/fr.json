@@ -262,6 +262,7 @@
   "DND5ECOMBAT.Mur.Continuer": "{item} : un autre point pour couder le mur, ou clic droit / Entrée pour le poser (Échap pour renoncer).",
   "DND5ECOMBAT.Mur.Reste": "Reste {n} {units}.",
   "DND5ECOMBAT.Zone.Viser": "{item} : la zone tourne autour de {name} en suivant la souris — clic gauche pour lancer (clic droit ou Échap pour renoncer).",
+  "DND5ECOMBAT.Zone.ViserTenu": "{item} : visé trop à pic, le cône reste incliné à 60° — clic gauche pour lancer (clic droit ou Échap pour renoncer).",
   "DND5ECOMBAT.Zone.TropLoin": "{item} : la zone se déplace de {max} {units} au plus.",
   "DND5ECOMBAT.Zone.MemeTour": "{item} : la zone ne se déplace qu'à vos tours suivants.",
   "DND5ECOMBAT.Zone.SansMJ": "Aucun MJ connecté : la zone ne peut pas être déplacée.",
