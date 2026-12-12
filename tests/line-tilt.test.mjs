@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { areaTiltOf, lineDrawOf, lineStartOf, withinLine, regionElevationFor } from "../module/scripts/core/movement/space.mjs";
+import { areaTiltOf, lineDrawOf, lineStartOf, withinLine, regionElevationFor, levelLineTakes } from "../module/scripts/core/movement/space.mjs";
 
 // Issue #380 step 8b: the Line tilted by the mouse. Its tilt (`areaTiltOf`), its flat drawing — the shadow of its true box on the map
 // (`lineDrawOf`) — and the way back to its true start (`lineStartOf`). Pixels: a 100-px square = 5 ft.
@@ -89,14 +89,35 @@ describe("a tilted Line takes what its true box holds (issue #380 step 8b)", () 
 describe("a Huge caster's Line on flat ground (issue #380 step 8b, AOE-46)", () => {
   // A Huge caster, 3 × 3 squares, 15 ft tall, at (0, 0) on the ground: its mid-height 7.5 ft (150 px), its Line starting on its right edge.
   const flat = (col, feet=0) => ({ x0: col * 100, y0: 100, x1: (col + 1) * 100, y1: 200, z0: feet * 20, z1: (feet + 5) * 20 });
-  it("aimed at a Medium creature on the ground at its feet: tilted down toward its middle, it takes it", () => {
-    const { tilt } = areaTiltOf("line", 2.5 - 7.5, 2.5);
-    expect(tilt).toBeCloseTo(-63.43, 1);
-    expect(withinLine({ x: 300, y: 150, z: 150, rotation: 0, length: 2000, width: 100, tilt }, flat(3))).toBe(true);
+  it("aimed at a Medium creature on the ground at its feet: its level band already takes it, so the Line stays level", () => {
+    expect(levelLineTakes({ elevation: 0, height: 15, width: 5 }, { bottom: 0, top: 5 })).toBe(true);
+  });
+  it("aimed at a creature in a pit 10 ft down, beyond its band: it tilts down toward its middle and takes it", () => {
+    expect(levelLineTakes({ elevation: 0, height: 15, width: 5 }, { bottom: -10, top: -5 })).toBe(false);
+    const { tilt } = areaTiltOf("line", -7.5 - 7.5, 2.5);
+    expect(withinLine({ x: 300, y: 150, z: 150, rotation: 0, length: 2000, width: 100, tilt }, flat(3, -10))).toBe(true);
   });
   it("aimed at bare ground on its floor: level, with the band of its space, 0 → 15 ft — the ground taken", () => {
     const { tilt } = areaTiltOf("line", 0, 10);
     expect(tilt).toBe(0);
     expect(regionElevationFor({ type: "line", size: 100, width: 5, tilt }, { elevation: 0, depth: 3 }, 5)).toEqual({ bottom: 0, top: 15 });
+  });
+});
+
+describe("a Line aimed at a creature its level band takes stays level: flat tables unchanged (issue #380 step 8b)", () => {
+  it("a Medium caster aiming at a Medium creature on its floor, at the same height: level", () => {
+    expect(levelLineTakes({ elevation: 0, height: 5, width: 5 }, { bottom: 0, top: 5 })).toBe(true);
+    expect(areaTiltOf("line", 2.5 - 2.5, 10).tilt).toBe(0);
+  });
+  it("a Gargantuan caster aiming at a Tiny creature on its floor: level", () => {
+    expect(levelLineTakes({ elevation: 0, height: 20, width: 5 }, { bottom: 0, top: 2.5 })).toBe(true);
+  });
+  it("a creature flying above the band, or a flying caster aiming at the ground: it tilts", () => {
+    expect(levelLineTakes({ elevation: 0, height: 5, width: 5 }, { bottom: 20, top: 25 })).toBe(false);
+    expect(levelLineTakes({ elevation: 30, height: 5, width: 5 }, { bottom: 0, top: 5 })).toBe(false);
+  });
+  it("a creature just touching the band's top or its feet's level from below: not taken, it tilts", () => {
+    expect(levelLineTakes({ elevation: 0, height: 5, width: 5 }, { bottom: 5, top: 10 })).toBe(false);
+    expect(levelLineTakes({ elevation: 0, height: 5, width: 5 }, { bottom: -5, top: 0 })).toBe(false);
   });
 });

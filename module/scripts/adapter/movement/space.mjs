@@ -20,7 +20,7 @@
  * (scene.mjs:793) — un plancher est un plancher, quel que soit le niveau où il est affiché.
  */
 
-import { regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, areaTiltOf, lineStartOf } from "../../core/movement/space.mjs";
+import { levelLineTakes, regionElevationFor, aimedBandFor, originPointOfShapes, withinSphere, withinCone, withinLine, withinEmanation, rectOfShape, pointInRect, anyShapeTakes, areaTiltOf, lineStartOf } from "../../core/movement/space.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { committedPosition, tokenCenter } from "../turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "./units.mjs";
@@ -321,7 +321,7 @@ export function coneOf(region, activity, originToken=null) {
  * @param {number|null} [elevation]
  * @returns {{tilt: number, held: boolean, aimed: number}}  Degrees; the aimed height (scene units).
  */
-export function coneTiltToward(caster, apex, point, elevation=null, type="cone") {
+export function coneTiltToward(caster, apex, point, elevation=null, type="cone", width=null) {
   const scene = caster.parent;
   const pos = committedPosition(caster);
   const point0 = eyeElevation(caster, pos);
@@ -329,6 +329,13 @@ export function coneTiltToward(caster, apex, point, elevation=null, type="cone")
   const aim = aimAt(scene, point, pos.level ?? canvas?.level?.id ?? null);
   const aimed = (aim.onToken && (aim.token !== caster)) ? aim.z : ((Number.isFinite(elevation) ? elevation : aim.ground) + half);
   const flat = Math.hypot(point.x - apex.x, point.y - apex.y) / (scene.grid.size / scene.grid.distance);
+  // Step 8b: a Line aimed at a creature its level band already takes stays level (`levelLineTakes`), whatever the caster's size.
+  if ( (type === "line") && aim.onToken && (aim.token !== caster) ) {
+    const feet = committedPosition(aim.token).elevation ?? 0;
+    const caught = levelLineTakes({ elevation: pos.elevation ?? 0, height: 2 * half, width: width ?? scene.grid.distance },
+      { bottom: feet, top: feet + (2 * (aim.z - feet)) });
+    if ( caught ) return { tilt: 0, held: false, aimed };
+  }
   return { ...areaTiltOf(type, aimed - point0, flat), aimed };
 }
 

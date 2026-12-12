@@ -43,7 +43,8 @@ export function areaAim(activity, area, { say=null }={}) {
       const was = held;
       // Step 8b: a Line tilts as a Cone does, never held (`areaTiltOf`); a Cube stays level.
       const tilted = ["cone", "line"].includes(data.type);
-      const aimed = tilted && tilts ? coneTiltToward(token, data, toward, null, data.type) : null;
+      const aimed = tilted && tilts ? coneTiltToward(token, data, toward, null, data.type,
+        (data.width ?? 0) / (token.parent.grid.size / token.parent.grid.distance) || null) : null;
       ({ tilt, held } = aimed ?? { tilt: 0, held: false });
       // Step 7: what the label under the mouse says — a Cone's or a Line's aimed height and tilt; a Cube only what is aimed (flat).
       reading = { token: other, height: aimed?.aimed ?? null, level, tilt: tilted ? tilt : null, held, shape: data.type };

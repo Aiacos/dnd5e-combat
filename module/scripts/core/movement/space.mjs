@@ -453,6 +453,17 @@ export function areaTiltOf(type, rise, flat) {
   return { tilt: 0, held: false };
 }
 
+/**
+ * Issue #380 step 8b: does a level Line already take this creature? Its band — from its caster's feet to the larger of its width and
+ * the caster's height (AOE-46) — meets the creature's body. A Line aimed at such a creature stays level: on a flat table, a big caster
+ * aiming at a small creature on its floor does not tilt down and pass under the ones behind it. Heights in scene units.
+ * @param {{elevation: number, height: number, width: number}} caster  The caster's feet and height, the Line's width.
+ * @param {{bottom: number, top: number}} body  The aimed creature, feet to head.
+ */
+export function levelLineTakes({ elevation, height, width }, body) {
+  return (body.bottom < elevation + Math.max(width, height)) && (body.top > elevation);
+}
+
 /** Issue #380 step 8b: the true start of a tilted Line from its drawing (`lineDrawOf` undone). */
 export function lineStartOf({ x, y, rotation=0, width, tilt=0 }) {
   if ( !tilt ) return { x, y };
