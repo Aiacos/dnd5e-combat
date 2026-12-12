@@ -344,7 +344,8 @@ export function coneTiltToward(caster, apex, point, elevation=null, type="cone",
  * or without what it needs, and for a level Line (its drawing over its band decides, AOE-46). A tilted Line (step 8b): the region's one
  * line shape, from its start at the middle of the band (the caster's mid-height), as high as it is wide. An Emanation: within its size of the space of its creature, read from the
  * region (`emanationSpace`), which follows the creature, its size and its height.
- * @returns {{kind: "line"|"emanation", test: (box: object) => boolean}|null}
+ * @returns {{kind: "line"|"emanation", test: (box: object) => boolean, line?: object, around?: object, size?: number}|null}  With its
+ *   shape in pixels: a Line's `line` (`withinLine`), an Emanation's `around` box and `size` (`withinEmanation`).
  */
 export function volumeOf(region, activity) {
   if ( !available ) return null;
@@ -362,12 +363,12 @@ export function volumeOf(region, activity) {
     if ( !tilt ) return null;
     const start = lineStartOf({ ...shape, tilt });
     const line = { ...start, z: ((bottom + top) / 2) * pxPerUnit, rotation: shape.rotation ?? 0, length, width: shape.width, tilt };
-    return { kind: "line", test: box => withinLine(line, box) };
+    return { kind: "line", line, test: box => withinLine(line, box) };
   }
   if ( type === "radius" ) {
     const size = areaOf(activity, scene, region.getFlag("dnd5e", "dimensions") ?? null)?.size;
     const around = (size > 0) ? emanationSpace(region, size, pxPerUnit) : null;
-    return around ? { kind: "emanation", test: box => withinEmanation({ around, size: size * pxPerUnit }, box) } : null;
+    return around ? { kind: "emanation", around, size: size * pxPerUnit, test: box => withinEmanation({ around, size: size * pxPerUnit }, box) } : null;
   }
   return null;
 }
