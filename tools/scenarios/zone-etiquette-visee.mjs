@@ -31,7 +31,7 @@ ev.nativeEvent = new PointerEvent(args.type);
 if ( args.type === "pointermove" ) canvas.mousePosition.set(args.x, args.y);
 if ( !canvas.regions._placementContext ) return { open: false, label: mod.aimLabelNow() };
 canvas.stage.emit(args.type, ev);
-await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+// Read at once: the core replays the real pointer's last move a moment later (MouseInteractionManager.emulateMoveEvent).
 return { open: !!canvas.regions._placementContext, label: mod.aimLabelNow(), player: mod.aimLabelNow({ asPlayer: true }) };`;
 
 export default {
