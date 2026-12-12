@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-677 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+678 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -667,6 +667,7 @@ la sélection sans rien jouer.
 | `vision` |  |  | non vu, invisible, aveuglé |
 | `vol-menu` | keep | §238 | s'envoler et atterrir selon la Vitesse de vol |
 | `zero-pv` |  | §17 | dégâts à 0 PV (échec), jet contre la mort au début du tour |
+| `zone-cadres-visee` |  |  | while an area is aimed, the creatures it would take are framed (#380, plan 1) |
 | `zone-duree-volume` |  |  | a lasting area tests the true ball and the floors each time it acts (#380 step 2) |
 | `zone-duree` |  |  | Rayon de lune, fin de tour du Zombi dedans |
 | `zone-etiquette-visee` |  |  | a label under the mouse says what an area aims at (#380 step 7) |
