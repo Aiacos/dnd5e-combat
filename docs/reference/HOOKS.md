@@ -830,6 +830,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. straight-line dash: no area _(stop)_
 2. cone or line: targeting around the caster (map) _(stop)_
 3. self area: automatic placement (canvas) _(stop)_
+4. aim label: dnd5e's placement
 
 ### `dnd5e.preDisplayCardV2`
 
