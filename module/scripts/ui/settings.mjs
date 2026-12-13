@@ -27,7 +27,8 @@ import { replaceKeepingScroll } from "./scroll.mjs";
 import { kindOf, rangeOf } from "../adapter/support/settings-transfer.mjs";
 import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-transfer.mjs";
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
-import { CORE_ADVANCED, CORE_HOUSE_RULES, classOf, shownWith, hiddenChanged } from "../core/support/settings-view.mjs";
+import { CORE_ADVANCED, CORE_HOUSE_RULES, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
+import { isStored, removeStored, onSettingDeleted } from "../adapter/support/settings-store.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine } from "./settings-view.mjs";
 
 const WINDOW_ID = "das-settings";
@@ -98,6 +99,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #query = "";
   #opened = new Set();     // aides dépliées à la main (« module.clé »)
   #pending = new Map();    // « module.clé » → valeur pas encore enregistrée
+  #remove = new Set();     // #424 A1: rows the « defaults » button marked: Save removes their stored value
   #includeClient = false;  // §630: export / import also carry this user's own display settings
 
   /** Ouvre la fenêtre sur l'onglet d'un module (le bouton « Ouvrir les réglages » de ce module). */
@@ -214,6 +216,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     if ( !result ) return;
     // What was imported replaces what was waiting to be saved.
     this.#pending.clear();
+    this.#remove.clear();
     if ( this.rendered ) this.render();
   }
 
@@ -380,27 +383,40 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     if ( (type === "Number") && !Number.isFinite(value) ) value = s.default;
     if ( (type === "Number") && range ) value = Math.min(range.max, Math.max(range.min, value));
     this.#pending.set(id, value);
+    this.#remove.delete(id);
   }
 
   #defaults() {
     const ns = this.#module;
     const tab = this.#tabs(ns).find(t => t.id === this.#tab.get(ns));
-    for ( const key of tab?.keys ?? [] ) this.#pending.set(`${ns}.${key}`, settingOf(ns, key).default);
+    // #424 A1: the visible rows show their default and lose their stored value at Save (nothing written for them).
+    for ( const key of tab?.keys ?? [] ) {
+      this.#pending.set(`${ns}.${key}`, settingOf(ns, key).default);
+      this.#remove.add(`${ns}.${key}`);
+    }
     this.render();
     ui.notifications.info(loc("Reglages.DefautsRemis"));
   }
 
   async #save() {
     let reload = false;
-    for ( const [id, value] of this.#pending ) {
-      const [ns, key] = this.#split(id);
-      const s = settingOf(ns, key);
-      if ( !s || ((s.scope === "world") && !canEditWorld()) ) continue;
-      if ( foundry.utils.equals(value, game.settings.get(ns, key)) ) continue;
-      await game.settings.set(ns, key, value);
-      if ( s.requiresReload ) reload = true;
+    const allowed = [...this.#pending].filter(([id]) => {
+      const s = settingOf(...this.#split(id));
+      return s && ((s.scope !== "world") || canEditWorld());
+    });
+    const steps = saveSteps(allowed, this.#remove, { stored: isStored, read: id => game.settings.get(...this.#split(id)),
+      equals: foundry.utils.equals });
+    for ( const step of steps ) {
+      const [ns, key] = this.#split(step.id);
+      if ( step.action === "remove" ) {
+        if ( (await removeStored(step.id)).reload ) reload = true;
+        continue;
+      }
+      await game.settings.set(ns, key, step.value);
+      if ( settingOf(ns, key).requiresReload ) reload = true;
     }
     this.#pending.clear();
+    this.#remove.clear();
     await this.close();
     ui.notifications.info(loc("Reglages.Enregistre"));
     if ( !reload ) return;
@@ -518,5 +534,6 @@ export function registerSettingsWindow() {
   };
   route("setup", adoptAll, { label: "settings window: settings taken from Foundry's list" });
   route("ready", adoptAll, { label: "settings window: late settings taken from Foundry's list" });
+  route("deleteSetting", onSettingDeleted, { always: true, label: "settings window: onChange of a removed setting value" });
   route("renderSettings", sidebarButton, { always: true, label: "settings window: DAS button not added to the sidebar" });
 }

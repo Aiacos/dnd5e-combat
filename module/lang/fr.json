@@ -2303,6 +2303,7 @@
   "DND5ECOMBAT.Reglages.Annuler": "Annuler",
   "DND5ECOMBAT.Reglages.Enregistrer": "Enregistrer",
   "DND5ECOMBAT.Reglages.DefautsRemis": "Valeurs par défaut remises dans l'onglet : enregistrez pour les appliquer.",
+  "DND5ECOMBAT.Reglages.EffacerRefuse": "« {name} » garde sa valeur enregistrée : vous n'avez pas le droit de l'effacer.",
   "DND5ECOMBAT.Reglages.Enregistre": "Réglages enregistrés.",
   "DND5ECOMBAT.Reglages.RechargerQuestion": "Un réglage enregistré demande de recharger le monde (tous les joueurs). Recharger maintenant ?",
   "DND5ECOMBAT.ReglagesTransfert.Exporter": "Exporter",
