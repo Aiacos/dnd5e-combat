@@ -701,6 +701,8 @@
   "DND5ECOMBAT.Reglage.npcBasicActions.Nom": "Basic actions on NPCs and monsters",
   "DND5ECOMBAT.Reglage.npcBasicActions.Aide": "When NPCs and monsters get the same basic action items as characters (Dash, Disengage, Dodge, Escape, Ready, Improvised Weapon, Hide, Search, Help and the Unarmed Strike with Grapple and Shove). Never: as before, none. On request: the GM gives them to one NPC from its token's right-click menu. In combat: every NPC gets the ones it lacks when a combat starts with it or when it joins a running combat. An unlinked token gets them on its own token only: the actor in the Actors directory and the compendiums are never changed. Nothing is removed. Off when « Basic actions on characters » is off.",
   "DND5ECOMBAT.Reglage.npcBasicActions.never": "Never",
+  "DND5ECOMBAT.Menu.DonnerActionsBase": "Give the basic actions",
+  "DND5ECOMBAT.ActionsBase.MJSeul": "Only the GM can give the basic actions to an NPC.",
   "DND5ECOMBAT.Reglage.npcBasicActions.request": "On request (token menu)",
   "DND5ECOMBAT.Reglage.npcBasicActions.combat": "In combat",
   "DND5ECOMBAT.Action.unarmed.Nom": "Unarmed Strike",

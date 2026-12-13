@@ -4,6 +4,8 @@
  * - A familiar (§107: Find Familiar, Wild Companion, Pact of the Chain): the ones that do not attack, on its token's actor.
  * - Issue #420: an NPC, in the "combat" mode of the world setting `npcBasicActions`, when a combat starts with it and when it
  *   joins a running combat: on its token's actor when unlinked (the directory actor is never changed), on its actor when linked.
+ * - Issue #420 (N2): in the "request" and "combat" modes, the GM's menu of an NPC token that lacks some offers them
+ *   (`giveBasics`, `api.basics.give`).
  * Who gets what: core/turn/npc-basics.mjs. World setting `provideBasicActions` off: nobody.
  *
  * Also the off-hand attack's damage: dnd5e already drops the positive modifier in `offhand` mode
@@ -16,7 +18,7 @@ import { rangedFeatsOf } from "../../adapter/effects/conditions.mjs";
 import { isFamiliarActor, isFamiliarToken } from "../../adapter/summons/familiar.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { log } from "../shared.mjs";
+import { log, loc } from "../shared.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
 import { NPC_BASICS_MODES, basicsGrantFor } from "../../core/turn/npc-basics.mjs";
 
@@ -46,6 +48,38 @@ async function provide(actors, moment) {
       log(`basic actions added to ${actor.name}: ${missing.join(", ")}`);
     });
   }
+}
+
+/** The world settings that rule who gets base actions. */
+const modes = () => ({ enabled: game.settings.get(MODULE_ID, SETTING), npcMode: game.settings.get(MODULE_ID, NPC_SETTING) });
+
+/** #420 (TRN-N05): may the GM give the base actions to this token's actor now (an NPC, not a familiar, something missing)? */
+function canGiveBasics(tokenDoc) {
+  const actor = tokenDoc?.actor;
+  if ( !actor || (actor.type !== "npc") || isFamiliarToken(tokenDoc) ) return false;
+  const onToken = actor.isToken || (actor.prototypeToken?.actorLink === true);
+  if ( basicsGrantFor({ ...modes(), type: actor.type, onToken, moment: "request" }) !== "all" ) return false;
+  return missingBasicActions(actor).length > 0;
+}
+
+/**
+ * #420 (TRN-N05): the GM gives the base actions an NPC token lacks (its token's actor when unlinked). Only a GM: a call from a
+ * player's client (`api.basics.give`) is refused with a warning, nothing is sent. Resolves true when something was given.
+ * @param {TokenDocument|Token} token
+ */
+export async function giveBasics(token) {
+  const doc = token?.document ?? token;
+  if ( !game.user.isGM ) { ui.notifications.warn(loc("ActionsBase.MJSeul")); return false; }
+  if ( !canGiveBasics(doc) ) return false;
+  await provide([doc.actor], "request");
+  return true;
+}
+
+/** `dnd5e-combat.tokenMenu` on the GM's client: the entry on an NPC token that lacks base actions. */
+function onTokenMenu(entries, { target }={}) {
+  const doc = target?.document ?? target;
+  if ( !game.user.isGM || !canGiveBasics(doc) ) return;
+  entries.push({ icon: "fa-solid fa-person-running", label: loc("Menu.DonnerActionsBase"), run: () => giveBasics(doc) });
 }
 
 /** §107 : les acteurs des familiers posés sur les scènes (invoqués avant cette version). */
@@ -107,5 +141,6 @@ export function registerBasics() {
   route("combatStart", combat => provide(combat.combatants.map(c => c.actor), "combat"), placed);
   // Added before the start: a character's moment only, an NPC gets them when the combat starts (#420).
   route("createCombatant", combatant => provide([combatant.actor], combatant.combat?.started ? "combat" : "create"), placed);
+  route(`${MODULE_ID}.tokenMenu`, onTokenMenu, { label: "base actions: token menu entry" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "off hand: Two-Weapon Fighting" });
 }

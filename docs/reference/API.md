@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-398 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+399 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -57,6 +57,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.basics.data` | `(kind)` | `adapter/turn/basics.mjs` | Les données d'item d'une action de base, dans la langue de ce client. |
+| `api.basics.give` | `(token)` | `runtime/turn/basics.mjs` | #420 (TRN-N05): the GM gives the base actions an NPC token lacks (its token's actor when unlinked). Only a GM: a call from a player's client (`api.basics.give`) is refused with a warning, nothing is sent. Resolves true… |
 | `api.basics.take` | `(actor, kind)` | `runtime/turn/neighbours.mjs` | §179 : faire prendre une action de base à une créature en combat (Foncer, Se désengager, Esquiver), comme son item le ferait : l'action dépensée et l'état du tour posé (déplacement doublé, pas d'attaque d'opportunité, E… |
 
 ## `api.budget`

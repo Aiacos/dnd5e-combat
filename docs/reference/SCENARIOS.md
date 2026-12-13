@@ -414,6 +414,7 @@ la sélection sans rien jouer.
 | `plafond` | Escalade | §192 | Pattes d'araignée, marche au plafond, hors d'allonge, retournement, descente, chute, DD 20 maison |
 | `pnj-actions-base-combat` |  | §15.2 | in combat: at the start and when joining; never: none |
 | `pnj-actions-base-jetons` |  | §15.2 | twenty unlinked tokens of one actor: on each token, never on the directory actor |
+| `pnj-actions-base-menu` |  | §15.2 | the GM's token-menu entry; not in mode never, not for a character, not for a player |
 | `pnj-actions-base-usage` |  | §15.2 | an NPC Dodges, Shoves, Readies, Hides, Helps and Escapes |
 | `porte-passager` |  | §264 | le passager suit le lanceur |
 | `porte-portee-joueur` |  |  | a player's core door click has no reach limit, DAS adds none |

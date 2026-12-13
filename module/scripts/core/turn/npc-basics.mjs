@@ -4,8 +4,9 @@
  * - `provideBasicActions` off: nobody.
  * - A character: all of them, at every moment (as before).
  * - A familiar (§107): the ones that do not attack, on its token's actor (as before).
- * - An NPC: all of them, only in the "combat" mode of `npcBasicActions` and only at a combat moment (a combat starts with it,
- *   it joins a running combat). "never" (the default) and "request" give nothing here: "request" is the token-menu entry (N2).
+ * - An NPC: all of them, in the "combat" mode of `npcBasicActions` at a combat moment (a combat starts with it, it joins a
+ *   running combat); in the "request" and "combat" modes when the GM asks from its token's menu (moment "request"). "never" (the
+ *   default): nothing.
  * - A familiar or an NPC only on an actor that belongs to a token: the token actor of an unlinked token, or a linked actor.
  *   The base actor of an unlinked token (Actors directory) is never changed.
  */
@@ -14,7 +15,7 @@
 export const NPC_BASICS_MODES = Object.freeze(["never", "request", "combat"]);
 
 /** The moments at which the engine gives base actions. */
-export const BASICS_MOMENTS = Object.freeze(["load", "create", "token", "combat"]);
+export const BASICS_MOMENTS = Object.freeze(["load", "create", "token", "combat", "request"]);
 
 /**
  * What an actor gets at this moment: "all", "familiar" (no attacks) or null (nothing).
@@ -32,6 +33,8 @@ export function basicsGrantFor({ enabled, npcMode, type, familiar=false, onToken
   if ( type === "character" ) return "all";
   if ( !onToken ) return null;
   if ( familiar ) return "familiar";
-  if ( (type === "npc") && (npcMode === "combat") && (moment === "combat") ) return "all";
+  if ( type !== "npc" ) return null;
+  if ( (npcMode === "combat") && (moment === "combat") ) return "all";
+  if ( ["request", "combat"].includes(npcMode) && (moment === "request") ) return "all";
   return null;
 }

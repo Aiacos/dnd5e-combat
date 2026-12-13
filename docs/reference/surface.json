@@ -14,6 +14,7 @@
     "atCost.offerOnMessage",
     "atCost.offerOnRow",
     "basics.data",
+    "basics.give",
     "basics.take",
     "budget.issues",
     "budget.spend",

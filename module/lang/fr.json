@@ -701,6 +701,8 @@
   "DND5ECOMBAT.Reglage.npcBasicActions.Nom": "Actions de base sur les PNJ et les monstres",
   "DND5ECOMBAT.Reglage.npcBasicActions.Aide": "Quand les PNJ et les monstres reçoivent les mêmes items d'actions de base que les personnages (Pointe, Désengagement, Esquive, S'échapper, Intention, Arme improvisée, Furtivité, Chercher, Soutien et l'Attaque à mains nues avec Lutte et Bousculade). Jamais : comme avant, aucun. À la demande : le MJ les donne à un PNJ depuis le menu contextuel de son token. En combat : chaque PNJ reçoit celles qui lui manquent au début d'un combat où il figure, ou quand il rejoint un combat en cours. Un token non lié les reçoit sur son seul token : l'acteur du répertoire des acteurs et les compendiums restent intacts. Rien n'est retiré. Sans effet quand « Actions de base sur les personnages » est désactivé.",
   "DND5ECOMBAT.Reglage.npcBasicActions.never": "Jamais",
+  "DND5ECOMBAT.Menu.DonnerActionsBase": "Donner les actions de base",
+  "DND5ECOMBAT.ActionsBase.MJSeul": "Seul le MJ peut donner les actions de base à un PNJ.",
   "DND5ECOMBAT.Reglage.npcBasicActions.request": "À la demande (menu du token)",
   "DND5ECOMBAT.Reglage.npcBasicActions.combat": "En combat",
   "DND5ECOMBAT.Action.unarmed.Nom": "Attaque à mains nues",
