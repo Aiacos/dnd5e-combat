@@ -396,7 +396,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cur
 .das-welcome__body { padding: 1.2em 1.6em 1em; }
 .das-hero { display: flex; align-items: center; gap: 1.2em; padding-bottom: 0.6em; border-bottom: 1px solid var(--das-line); }
 .das-hero__logo { width: 120px; height: auto; border: none; filter: drop-shadow(0 4px 14px rgba(238, 3, 136, 0.35)); }
-.das-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9em; margin: 0.6em 0; }
+.das-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9em; margin: 0.6em 0; }
 .das-card {
   display: flex; flex-direction: column; gap: 0.4em; padding: 1em; border-radius: 10px; background: var(--das-surface);
   border: 1px solid var(--das-line);

@@ -260,7 +260,7 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
  *   (chez le MJ actif) — pour une action d'un module (§102). Hors combat : rien ne coûte.
  * `scrolls.spellOf(item)` : le sort d'un parchemin `{ identifier, level, school }` ou null (§48) — pour la macro de reprise des
  *   parchemins du monde (tools/macros/reprendre-parchemins.js).
- * `level()` : le niveau d'automatisation du monde, « essentials » | « assisted » | « full » (§117) ; `levelAtLeast(niveau)` ;
+ * `level()` : le niveau d'automatisation du monde, « essentials » | « assisted » | « full » | « cinematic » (§117, #423) ; `levelAtLeast(niveau)` ;
  *   `skippedRoutes()` : les écoutes non branchées à ce niveau.
  * §179 : `approach(token, { target, reachCells, seeing })` — s'approcher d'une cible jusqu'à une allonge ou une portée (en cases), en
  *   la voyant si demandé ; `path(token, { cells | target, reachCells, seeing }, { maxCost, extra })` → `{ arrives, moves, door }` ou null — un

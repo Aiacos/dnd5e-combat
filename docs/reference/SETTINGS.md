@@ -12,7 +12,7 @@ avec l'interrupteur « Règles maison ».
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
-| `automationLevel` | Niveau d'automatisation | world | String | `"full"` | essentials, assisted, full | simple | `runtime/engine/levels.mjs` |
+| `automationLevel` | Niveau d'automatisation | world | String | `"full"` | essentials, assisted, full, cinematic | simple | `runtime/engine/levels.mjs` |
 | `autoTranslate` | Traduire à la création | world | Boolean | `true` |  | avancé | `runtime/support/auto-translate.mjs` |
 | `autoUsage` | Utiliser sans la fenêtre de dnd5e | world | Boolean | `true` |  | simple | `runtime/engine/usage.mjs` |
 | `combatLaunchButton` | Bouton « Lancer un combat » | world | Boolean | `true` |  | avancé | `runtime/turn/combat-launch.mjs` |
