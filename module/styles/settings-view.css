@@ -6,8 +6,17 @@
 .das-settings__view { display: flex; align-items: center; gap: 12px; font-size: 0.9em; white-space: nowrap; }
 .das-settings__switch { display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--das-ink); }
 .das-settings__switch input { margin: 0; }
-.das-settings__hidden-changed { display: flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 8px;
-  color: var(--das-accent); border: 1px solid var(--das-accent); font-size: 0.9em; }
+.das-settings__hidden-changed { display: flex; align-items: center; gap: 5px; width: auto; height: auto; margin: 0; padding: 1px 8px;
+  border-radius: 8px; background: transparent; color: var(--das-accent); border: 1px solid var(--das-accent); font-size: 0.9em;
+  line-height: 1.5; cursor: pointer; }
+.das-settings__hidden-changed:hover { background: color-mix(in srgb, var(--das-accent) 12%, transparent); }
+/* #386 step 3: the one-time note on the simple view, and the intro of the reminder's list. */
+.das-settings__view-note { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid var(--das-accent); color: var(--das-ink); }
+.das-settings__view-note > i { color: var(--das-accent); }
+.das-settings__view-note > span { flex: 1; }
+.das-settings__view-note .das-button { flex: none; width: auto; }
+.das-settings__group-intro { margin: 0 0 8px; color: var(--das-muted); }
 .das-settings__badge.class-advanced { color: var(--das-muted); border-style: dashed; }
 .das-settings__badge.class-house { color: var(--das-accent); border-color: var(--das-accent); border-style: dashed; }
 .das-settings__all-hidden i { margin-right: 6px; }

@@ -32,7 +32,7 @@ import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-tr
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 import { CORE_ADVANCED, CORE_HOUSE_RULES, CORE_GM_ONLY, visibleTo, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
 import { isStored, removeStored, onSettingDeleted } from "../adapter/support/settings-store.mjs";
-import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine } from "./settings-view.mjs";
+import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
 
 const WINDOW_ID = "das-settings";
 const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
@@ -100,6 +100,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #scroll = {};            // défilement gardé d'un rendu à l'autre (ui/scroll.mjs)
   #tab = new Map();        // module → sous-onglet ouvert
   #query = "";
+  #hiddenList = false;     // #386 step 3: the reminder's list is open
   #opened = new Set();     // aides dépliées à la main (« module.clé »)
   #pending = new Map();    // « module.clé » → valeur pas encore enregistrée
   #remove = new Set();     // #424 A1: rows the « defaults » button marked: Save removes their stored value
@@ -171,22 +172,28 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const tabs = this.#tabs(ns);
     if ( !tabs.some(t => t.id === this.#tab.get(ns)) ) this.#tab.set(ns, tabs[0]?.id ?? null);
     const searching = !!this.#query.trim();
+    const view = readView(MODULE_ID);
+    const changed = new Set(this.#hiddenRows(modules).filter(r => !shownWith(r.cls, view) && !foundry.utils.equals(r.value, r.default)).map(r => r.id));
+    if ( !changed.size ) this.#hiddenList = false;
+    const listing = searching || this.#hiddenList;
     const root = document.createElement("div");
     root.className = "das-settings__body";
     // Un atelier (`kind: "workshop"`) se distingue : à droite, son icône, un contour de la couleur d'accent.
-    const top = modules.map((m, i) => `<button type="button" class="das-settings__module${(m.id === ns) && !searching ? " on" : ""}${m.kind === "workshop" ? " workshop" : ""}${(m.end && !modules[i - 1]?.end) ? " end" : ""}" data-module="${esc(m.id)}">
+    const top = modules.map((m, i) => `<button type="button" class="das-settings__module${(m.id === ns) && !listing ? " on" : ""}${m.kind === "workshop" ? " workshop" : ""}${(m.end && !modules[i - 1]?.end) ? " end" : ""}" data-module="${esc(m.id)}">
       ${(m.id === MODULE_ID) ? `<img src="${LOGO}" alt="">` : m.icon ? `<i class="${esc(m.icon)}"></i>` : ""}<span>${esc(m.title)}</span></button>`).join("");
-    const nav = tabs.map(t => `<button type="button" class="das-settings__tab${(t.id === this.#tab.get(ns)) && !searching ? " on" : ""}" data-tab="${t.id}">
+    const nav = tabs.map(t => `<button type="button" class="das-settings__tab${(t.id === this.#tab.get(ns)) && !listing ? " on" : ""}" data-tab="${t.id}">
       <i class="${t.icon}"></i><span>${esc(tr(t.label))}</span><span class="count">${t.keys.length}</span></button>`).join("");
     let content;
-    if ( searching ) {
-      // La recherche parcourt tous les modules : un groupe par module › sous-onglet.
-      const groups = modules.flatMap(m => this.#tabs(m.id, { all: true }).map(t => ({ m, t, keys: t.keys.filter(k => this.#matches(m.id, k)) })))
+    if ( listing ) {
+      // La recherche parcourt tous les modules : un groupe par module › sous-onglet. #386 step 3: the reminder's list, the same way.
+      const keep = searching ? (m, k) => this.#matches(m.id, k) : (m, k) => changed.has(`${m.id}.${k}`);
+      const groups = modules.flatMap(m => this.#tabs(m.id, { all: true }).map(t => ({ m, t, keys: t.keys.filter(k => keep(m, k)) })))
         .filter(g => g.keys.length);
       content = groups.length
         ? groups.map(g => `<h3 class="das-settings__group"><i class="${g.t.icon}"></i> ${esc(g.m.title)} › ${esc(tr(g.t.label))}</h3>
             ${g.keys.map(k => this.#row(g.m.id, k, true)).join("")}`).join("")
         : `<p class="das-settings__empty">${esc(loc("Reglages.Aucun", { query: this.#query.trim() }))}</p>`;
+      if ( !searching ) content = `<p class="das-settings__group-intro">${esc(loc("Reglages.Vue.ListeMasques"))}</p>${content}`;
     }
     else {
       const tab = tabs.find(t => t.id === this.#tab.get(ns));
@@ -196,7 +203,12 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       // #386: a module whose settings are all hidden keeps its tab, with a line saying how many and which switch shows them.
       if ( !tab ) content = hiddenLine(this.#tabs(ns, { all: true }).flatMap(t => t.keys).map(k => classOf(k, windows.get(ns))));
     }
-    const single = (tabs.length < 2) || searching;
+    const single = (tabs.length < 2) || listing;
+    // #386 step 3: the one-time note, until this user closes it.
+    if ( !noteSeen(MODULE_ID) ) {
+      const rows = this.#hiddenRows(modules).filter(r => r.cls !== "simple");
+      content = viewNote(rows.length, { advanced: rows.some(r => r.cls === "advanced"), house: rows.some(r => r.cls === "house") }) + content;
+    }
     root.innerHTML = `
       <nav class="das-settings__modules">${top}</nav>
       <div class="das-settings__bar">
@@ -221,11 +233,16 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
    * that differ from their default (pending values included).
    */
   #viewBar(modules) {
-    const rows = modules.flatMap(m => this.#tabs(m.id, { all: true }).flatMap(t => t.keys).map(key => ({
-      cls: classOf(key, windows.get(m.id)), value: this.#value(m.id, key), default: settingOf(m.id, key).default })));
+    const rows = this.#hiddenRows(modules);
     const view = readView(MODULE_ID);
     return viewBar({ view, offer: { advanced: rows.some(r => r.cls === "advanced"), house: rows.some(r => r.cls === "house") },
       hidden: hiddenChanged(rows, view, foundry.utils.equals).length });
+  }
+
+  /** #386: every setting this viewer may see, with its class, the value shown and its default. */
+  #hiddenRows(modules) {
+    return modules.flatMap(m => this.#tabs(m.id, { all: true }).flatMap(t => t.keys).map(key => ({ id: `${m.id}.${key}`,
+      cls: classOf(key, windows.get(m.id)), value: this.#value(m.id, key), default: settingOf(m.id, key).default })));
   }
 
   /** §630: Export / Import of the DAS settings as a JSON file (GM), and the box that adds this user's own display settings. */
@@ -351,10 +368,11 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
 
   _onRender() {
     const el = this.element;
-    el.querySelectorAll("[data-module]").forEach(b => b.addEventListener("click", () => { this.#module = b.dataset.module; this.#query = ""; this.render(); }));
+    el.querySelectorAll("[data-module]").forEach(b => b.addEventListener("click", () => { this.#module = b.dataset.module; this.#query = ""; this.#hiddenList = false; this.render(); }));
     el.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
       this.#tab.set(this.#module, b.dataset.tab);
       this.#query = "";
+      this.#hiddenList = false;
       this.render();
     }));
     el.querySelectorAll("[data-help]").forEach(b => b.addEventListener("click", () => {
@@ -391,6 +409,8 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     }
     bindLocks(el, id => this.#toggleLock(id));
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
+    el.querySelector("[data-action=hidden-list]")?.addEventListener("click", () => { this.#hiddenList = !this.#hiddenList; this.#query = ""; this.render(); });
+    el.querySelector("[data-action=view-note-ok]")?.addEventListener("click", async () => { await markNoteSeen(MODULE_ID); this.render(); });
     el.querySelector("[data-action=cancel]")?.addEventListener("click", () => this.close());
     el.querySelector("[data-action=save]")?.addEventListener("click", () => this.#save());
     el.querySelector("[data-action=export]")?.addEventListener("click", () => exportToFile({ includeClient: this.#includeClient, pending: this.#pending.size }));
