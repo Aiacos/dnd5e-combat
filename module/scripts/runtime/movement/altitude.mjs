@@ -357,8 +357,15 @@ function onPreMoveToken(token, movement, operation) {
   if ( !result.kept ) return false;
   const again = waypoints.slice(0, result.kept).map((w, n) => ({ ...copyOf(w), elevation: result.elevations[n], level: levels[n] }));
   const from = token._source.level;
-  token.move(again, { ...walkOptions(movement), [MODULE_ID]: { altitude: true } }).then(() => relevelled && followLevel(token, from))
-    .catch(err => console.error(`${MODULE_ID} | movement aligned to the ground`, err));
+  token.move(again, { ...walkOptions(movement), [MODULE_ID]: { altitude: true } }).then(async () => {
+    if ( relevelled ) await followLevel(token, from);
+    // #421: walked off a ledge — the fall follows at once, as for a step off an edge (§219). dnd5e's Falling status is not put
+    // there: with Surfaces on the scene it only looks for one of the token's own level under it (dnd5e.mjs `_findSupportingSurface`).
+    if ( result.issue === "falls" ) {
+      log(`${token.name}: walked into the void — falls`);
+      await fallNow(token);
+    }
+  }).catch(err => console.error(`${MODULE_ID} | movement aligned to the ground`, err));
   return false;
 }
 
