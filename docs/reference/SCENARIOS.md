@@ -333,7 +333,7 @@ la sélection sans rien jouer.
 | `issue-418-player` |  |  | a player's double click gives one use (the GM writes the spending), its double ignored in silence |
 | `issue-421-gm-void-step-keep` | keep |  | the GM drags a creature off Restored Keep's roof: jump, move down or cancel |
 | `issue-421-gm-void-step` |  |  | the GM drags a creature into the void: jump, move down or cancel |
-| `issue-421-void-fall` |  |  | a creature a player drags off a ledge falls (it no longer hangs in the air) |
+| `issue-421-void-fall` |  |  | a player drags a creature off a ledge: « Jump? » — yes falls, no stops on the edge |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
