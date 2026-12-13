@@ -235,6 +235,22 @@ describe("#420 N3: taken back at the end of the combat", () => {
     expect(goblin.items).toEqual([]);
   });
 
+  it("a token taken out of a running combat loses them, unless it is in another combat; a linked NPC keeps them", async () => {
+    mode = "combat";
+    const goblin = tokenActor("Goblin");
+    const other = tokenActor("Other");
+    const captain = actor("Captain", { linked: true });
+    captain.token = { actor: captain };
+    const combat = combatOf("c1", goblin, other, captain);
+    await routes.get("combatStart")(combat);
+    globalThis.game.combats = [combat, combatOf("c2", other)];
+    for ( const c of combat.combatants ) await routes.get("deleteCombatant")({ ...c, combat });
+    expect(goblin.items).toEqual([]);
+    expect(other.items.length).toBe(3);
+    expect(captain.items.length).toBe(3);
+    await routes.get("deleteCombatant")({ token: null, combat });   // its token deleted from the scene: nothing to do
+  });
+
   it("given on request: marked request and kept; an item the engine did not mark is never removed", async () => {
     mode = "request";
     const goblin = tokenActor("Goblin");

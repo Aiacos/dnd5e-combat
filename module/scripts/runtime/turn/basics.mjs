@@ -7,7 +7,8 @@
  * - Issue #420 (N2): in the "request" and "combat" modes, the GM's menu of an NPC token that lacks some offers them
  *   (`giveBasics`, `api.basics.give`).
  * - Issue #420 (N3): at the end of a combat, an unlinked NPC token loses the ones it got in that combat (flag `basicGiven`:
- *   "combat"), unless it is still in another combat; those given on request ("request") stay.
+ *   "combat"), unless it is still in another combat; so does a token taken out of a running combat; those given on request
+ *   ("request") stay.
  * Who gets what: core/turn/npc-basics.mjs. World setting `provideBasicActions` off: nobody.
  *
  * Also the off-hand attack's damage: dnd5e already drops the positive modifier in `offhand` mode
@@ -67,23 +68,26 @@ async function remark(actor, from, to) {
 }
 
 /**
- * #420 (TRN-N07): a combat ended — each unlinked token of it that is in no other combat loses the base actions a combat gave it.
- * Never an item without the "combat" mark (given on request, by hand, a character's, a familiar's, a linked NPC's).
+ * #420 (TRN-N07): the token of a combatant leaves the combat `combat` (the combat ended, or it was taken out of it) — when unlinked and
+ * in no other combat, it loses the base actions a combat gave it. Never an item without the "combat" mark (given on request, by hand,
+ * a character's, a familiar's, a linked NPC's). A token deleted from the scene has no token here: its items went with it.
  */
+async function takeBackFrom(token, combat) {
+  const actor = token?.actor;
+  if ( !actor?.isToken ) return;
+  const elsewhere = game.combats.some(other => (other.id !== combat?.id) && other.combatants.some(c => c.token === token));
+  if ( elsewhere ) return;
+  await enqueue(`basics:${actor.uuid}`, async () => {
+    const ids = givenWith(actor, "combat").map(i => i.id);
+    if ( !ids.length ) return;
+    await actor.deleteEmbeddedDocuments("Item", ids);
+    log(`basic actions taken back from ${actor.name} out of the combat: ${ids.length}`);
+  });
+}
+
+/** A combat ended: each of its tokens. */
 async function takeBackCombatBasics(combat) {
-  for ( const combatant of combat.combatants ) {
-    const token = combatant.token;
-    const actor = token?.actor;
-    if ( !actor?.isToken ) continue;
-    const elsewhere = game.combats.some(other => (other.id !== combat.id) && other.combatants.some(c => c.token === token));
-    if ( elsewhere ) continue;
-    await enqueue(`basics:${actor.uuid}`, async () => {
-      const ids = givenWith(actor, "combat").map(i => i.id);
-      if ( !ids.length ) return;
-      await actor.deleteEmbeddedDocuments("Item", ids);
-      log(`basic actions taken back from ${actor.name} at the end of the combat: ${ids.length}`);
-    });
-  }
+  for ( const combatant of combat.combatants ) await takeBackFrom(combatant.token, combat);
 }
 
 /** The world settings that rule who gets base actions. */
@@ -178,6 +182,8 @@ export function registerBasics() {
   // Added before the start: a character's moment only, an NPC gets them when the combat starts (#420).
   route("createCombatant", combatant => provide([combatant.actor], combatant.combat?.started ? "combat" : "create"), placed);
   route("deleteCombat", takeBackCombatBasics, { executor: true, label: "base actions: not taken back at the end of the combat" });
+  route("deleteCombatant", combatant => takeBackFrom(combatant.token, combatant.combat),
+    { executor: true, label: "base actions: not taken back from a token taken out of the combat" });
   route(`${MODULE_ID}.tokenMenu`, onTokenMenu, { label: "base actions: token menu entry" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "off hand: Two-Weapon Fighting" });
 }
