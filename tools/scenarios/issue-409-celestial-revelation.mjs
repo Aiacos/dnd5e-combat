@@ -5,10 +5,13 @@
  * advance):
  *  1. Heavenly Wings: the Core's own one-minute « Celestial Revelation » effect on the aasimar; a Fireball on its turn — the part,
  *     radiant.
- *  2. Inner Radiance: the same effect; a Fireball on the Cible's turn — not offered; on the Lanceur's turn — the part, radiant. Where
- *     the book's « Searing Radiance » light lands is logged (the aasimar or the creatures around).
+ *  2. Inner Radiance, used while the Heavenly Wings mark is still there: the new mark replaces it (one « Celestial Revelation »
+ *     effect, Inner Radiance's); a Fireball on the Cible's turn — not offered; on the Lanceur's turn — the part, radiant. Where the
+ *     book's « Searing Radiance » light lands is logged (the aasimar or the creatures around).
  *  3. Necrotic Shroud: the same effect; a Fireball on its turn — the part, necrotic. The token menu ends the transformation (« End:
  *     Celestial Revelation »): the effect is gone, and on the Lanceur's next turn nothing is offered.
+ *  4. Necrotic Shroud again, then one minute and one second of world time: the mark has expired (gone, or suppressed by the
+ *     core once its duration is spent), and on the Lanceur's next turn nothing is offered.
  * Lent items, abilities, positions, HP, effects, combat and settings restored.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -140,13 +143,14 @@ export default {
       await partOfType("Heavenly Wings", "radiant");
     }
 
-    // 2. Inner Radiance — the contrary first: on the Cible's turn, not offered.
-    await dropNew();
+    // 2. Inner Radiance, the Wings mark still there — then the contrary first: on the Cible's turn, not offered.
     await ctx.nextTurn();
     await pause(1500);
     if ( await turnOf(caster) ) {
       const radiance = await transform(RADIANCE);
       ctx.expect(marked(radiance), `Inner Radiance: the « Celestial Revelation » effect on the aasimar (${radiance.join(", ") || "none"})`);
+      const marks = (await fresh(caster)).filter(e => REVEAL.test(e.name ?? "")).map(e => e._id ?? e.id);
+      ctx.expect((marks.length === 1) && (marks[0] === RADIANCE), `Inner Radiance replaced the Wings mark: one mark, Inner Radiance's (${marks.join(", ") || "none"})`);
       const light = { caster: (await fresh(caster)).filter(e => /Searing|Radiance|rayonnement/i.test(e.name ?? "")).length,
         targets: (await fresh(target)).filter(e => /Searing|Radiance|rayonnement/i.test(e.name ?? "")).length
           + (await fresh(second)).filter(e => /Searing|Radiance|rayonnement/i.test(e.name ?? "")).length };
@@ -180,6 +184,29 @@ export default {
           const r = await cast();
           ctx.expect(!r.seen.some(offered) && !r.damages.some(part), "after the end: Celestial Revelation not offered, no part");
         }
+      }
+    }
+    // 4. The mark's end after one minute.
+    await dropNew();
+    await ctx.nextTurn();
+    await pause(1500);
+    if ( await turnOf(caster) ) {
+      const again = await transform(SHROUD);
+      ctx.expect(marked(again), `Necrotic Shroud again: the mark (${again.join(", ") || "none"})`);
+      const script = (code, args={}) => ctx.call("run-script", { code, args, waitMs: 15000 });
+      ctx.restore(() => script("await game.time.advance(-61);").catch(err => ctx.log(`world time not put back: ${err.message}`)));
+      await script("await game.time.advance(61);");
+      await pause(2500);
+      // Read on the GM's client, prepared: the core judges an elapsed duration in `isSuppressed` (documents/active-effect.mjs:192).
+      const after = (await script(`return canvas.tokens.get(args.token).actor.effects.filter(e => e.flags?.["dnd5e-combat"]?.useMark)
+        .map(e => ({ id: e.id, suppressed: e.isSuppressed, disabled: e.disabled, remaining: e.duration?.remaining ?? null }));`, { token: caster.id }))?.result ?? [];
+      ctx.log(`one minute later: ${JSON.stringify(after)}`);
+      ctx.expect(after.every(e => e.suppressed || e.disabled), `one minute later: the mark is gone or suppressed (${after.length} left)`);
+      await ctx.nextTurn();
+      await pause(1500);
+      if ( ctx.expect(await turnOf(caster), "one minute later: the Lanceur's turn") ) {
+        const r = await cast();
+        ctx.expect(!r.seen.some(offered) && !r.damages.some(part), "one minute later: Celestial Revelation not offered, no part");
       }
     }
     const errors = await ctx.clientErrors();
