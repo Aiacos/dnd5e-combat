@@ -1,8 +1,8 @@
 /**
  * Issue #380 (plan 1, AOE frames while aiming): while an area of an activity is aimed — dnd5e's placement of an area cast at a point,
  * or the engine's aim of a Cone, Line or Cube of range Self — each creature the area would take now (`wouldTake`, the area's own tests)
- * gets a frame of the token border's shape and thickness (the core's `drawBorder`, canvas/borders.mjs:32) in the placing user's
- * colour. Recomputed at most once per animation frame, only when the aimed shape changed; all frames go when the placement ends
+ * gets a frame of the token border's shape and thickness (the core's `drawBorder`, canvas/borders.mjs:32), in white.
+ * Recomputed at most once per animation frame, only when the aimed shape changed; all frames go when the placement ends
  * (created, Escape, right-click, a refusal). Drawn on this client only: no target, selection or hover state is touched. A player
  * gets no frame on a token hidden from them or out of their sight (the marks' rule, `markShown`).
  */
@@ -13,8 +13,9 @@ import { markShown } from "../core/areas/area-height.mjs";
 const TIME_LIMIT_MS = 5 * 60 * 1000;
 let current = null;
 
-/** The frames' colour: "user" (the placing user's), "controlled" (the core's border of a controlled token) or any colour. */
-export const FRAME = { color: "user" };
+/** The frames' colour: "user" (the placing user's), "controlled" (the core's border of a controlled token) or any colour. White: the
+ * owner's choice (2026-12-13). */
+export const FRAME = { color: "#ffffff" };
 const frameColor = () => Number(foundry.utils.Color.from((FRAME.color === "user") ? game.user.color
   : (FRAME.color === "controlled") ? CONFIG.Canvas.dispositionColors.CONTROLLED : FRAME.color));
 
@@ -51,7 +52,7 @@ export function aimFramesNow() {
   if ( !current ) return null;
   const taken = refresh(true);
   return { lit: [...current.lit.keys()].map(id => canvas.scene.tokens.get(id)?.name), player: (taken ?? []).filter(t => shown(t, false)).map(t => t.name),
-    ms: current.ms };
+    ms: current.ms, color: frameColor() };
 }
 
 function tick() {

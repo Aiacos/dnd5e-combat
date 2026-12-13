@@ -1,6 +1,6 @@
 /**
  * Aim frames (issue #380, plan 1): while an area of an activity is aimed, each creature it would take now gets a frame of the token
- * border's shape and thickness in the placing user's colour, recomputed as the mouse moves, gone when the placement ends. Played with
+ * border's shape and thickness, in white, recomputed as the mouse moves, gone when the placement ends. Played with
  * synthetic pointer events on the canvas stage, in the "Arène des sorts", out of combat, the climbing system off.
  *  1. Fireball (dnd5e's placement) over the Cible and the Cible voisine: both framed; moved far away: none; placed where both were
  *     framed: the creatures that roll are exactly the framed ones. While aiming, the user's targets, controlled tokens and hovered
@@ -152,6 +152,7 @@ export default {
         const on = await script(POINTER, { ...at(6.5), type: "pointermove" });
         ctx.log(`over both: ${JSON.stringify(on.frames)}`);
         ctx.expect(same(on.frames?.lit ?? [], ["Cible", "Cible voisine"]), "both are framed");
+        ctx.expect(on.frames?.color === 0xffffff, `the frames are white (${on.frames?.color?.toString(16)})`);
         ctx.log(`one computation: ${on.frames?.ms?.toFixed?.(2)} ms, ${await script("return canvas.scene.tokens.size;")} tokens on the scene`);
         await capture("1-boule-de-feu", at(6.5));
         await script(POINTER, { ...at(6.5), type: "pointermove" });
