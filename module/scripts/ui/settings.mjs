@@ -27,6 +27,8 @@ import { replaceKeepingScroll } from "./scroll.mjs";
 import { kindOf, rangeOf } from "../adapter/support/settings-transfer.mjs";
 import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-transfer.mjs";
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
+import { CORE_ADVANCED, CORE_HOUSE_RULES, classOf, shownWith, hiddenChanged } from "../core/support/settings-view.mjs";
+import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine } from "./settings-view.mjs";
 
 const WINDOW_ID = "das-settings";
 const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
@@ -105,11 +107,15 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     return this;
   }
 
-  /** Les sous-onglets d'un module que ce spectateur voit : au moins un réglage pour lui, ou un outil. */
-  #tabs(ns) {
+  /**
+   * Les sous-onglets d'un module que ce spectateur voit : au moins un réglage pour lui, ou un outil. #386: without `all`, only the
+   * settings his two switches show (`all`: every setting he may change, for the search and the hidden counts).
+   */
+  #tabs(ns, { all=false }={}) {
     const win = windows.get(ns);
     if ( !win ) return [];
-    const visible = key => (settingOf(ns, key)?.scope !== "world") || canEditWorld();
+    const view = readView(MODULE_ID);
+    const visible = key => ((settingOf(ns, key)?.scope !== "world") || canEditWorld()) && (all || shownWith(classOf(key, win), view));
     // Un outil est réservé au MJ, sauf s'il se déclare ouvert à tous (`everyone` : l'éditeur de couleurs de Combat UI).
     return placeSettings([...win.shown], win.tabs).map(t => ({ ...t, keys: t.keys.filter(visible),
       tools: t.tools.filter(tool => game.user.isGM || tool.everyone) }))
@@ -120,7 +126,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #modules() {
     return orderModules([...windows.values()].map(w => ({ id: w.namespace, title: moduleTitle(w.namespace), end: !!w.tab?.end,
       kind: w.tab?.kind ?? "settings", icon: w.tab?.icon ?? null })), MODULE_ID)
-      .filter(m => this.#tabs(m.id).length);
+      .filter(m => this.#tabs(m.id, { all: true }).length);
   }
 
   #value(ns, key) {
@@ -145,7 +151,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     let content;
     if ( searching ) {
       // La recherche parcourt tous les modules : un groupe par module › sous-onglet.
-      const groups = modules.flatMap(m => this.#tabs(m.id).map(t => ({ m, t, keys: t.keys.filter(k => this.#matches(m.id, k)) })))
+      const groups = modules.flatMap(m => this.#tabs(m.id, { all: true }).map(t => ({ m, t, keys: t.keys.filter(k => this.#matches(m.id, k)) })))
         .filter(g => g.keys.length);
       content = groups.length
         ? groups.map(g => `<h3 class="das-settings__group"><i class="${g.t.icon}"></i> ${esc(g.m.title)} › ${esc(tr(g.t.label))}</h3>
@@ -157,6 +163,8 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       const workshop = windows.get(ns)?.tab?.kind === "workshop";
       content = tab ? this.#section(ns, tab, "world") + this.#section(ns, tab, "client")
         + (workshop ? this.#workshop(ns, tab.tools) : this.#tools(tab.tools)) : "";
+      // #386: a module whose settings are all hidden keeps its tab, with a line saying how many and which switch shows them.
+      if ( !tab ) content = hiddenLine(this.#tabs(ns, { all: true }).flatMap(t => t.keys).map(k => classOf(k, windows.get(ns))));
     }
     const single = (tabs.length < 2) || searching;
     root.innerHTML = `
@@ -164,6 +172,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       <div class="das-settings__bar">
         <label class="das-settings__search"><i class="fa-solid fa-magnifying-glass"></i>
           <input type="search" name="query" value="${esc(this.#query)}" placeholder="${esc(loc("Reglages.Recherche"))}"></label>
+        ${this.#viewBar(modules)}
         <span class="das-settings__legend"><span class="world">${esc(loc("Reglages.Legende.world"))}</span><span class="client">${esc(loc("Reglages.Legende.client"))}</span></span>
       </div>
       <div class="das-settings__main${single ? " single" : ""}">${single ? "" : `<nav>${nav}</nav>`}<div class="das-settings__content">${content}</div></div>
@@ -175,6 +184,18 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
         <button type="button" class="das-button" data-action="save"><i class="fa-solid fa-floppy-disk"></i> ${esc(loc("Reglages.Enregistrer"))}</button>
       </footer>`;
     return root;
+  }
+
+  /**
+   * #386: the two switches, each offered only when this viewer has a setting of its class, and the reminder of the hidden settings
+   * that differ from their default (pending values included).
+   */
+  #viewBar(modules) {
+    const rows = modules.flatMap(m => this.#tabs(m.id, { all: true }).flatMap(t => t.keys).map(key => ({
+      cls: classOf(key, windows.get(m.id)), value: this.#value(m.id, key), default: settingOf(m.id, key).default })));
+    const view = readView(MODULE_ID);
+    return viewBar({ view, offer: { advanced: rows.some(r => r.cls === "advanced"), house: rows.some(r => r.cls === "house") },
+      hidden: hiddenChanged(rows, view, foundry.utils.equals).length });
   }
 
   /** §630: Export / Import of the DAS settings as a JSON file (GM), and the box that adds this user's own display settings. */
@@ -239,13 +260,15 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const id = `${ns}.${key}`;
     const value = this.#value(ns, key);
     const changed = !foundry.utils.equals(value, s.default);
+    const cls = classOf(key, windows.get(ns));
     const open = searching || this.#opened.has(id);
     const hint = tr(s.hint);
     return `<div class="das-settings__row ${sectionOf(s)}${state.sub ? " sub" : ""}${state.off ? " off" : ""}" data-key="${esc(id)}">
       <div><div class="name">${esc(tr(s.name) || key)}
         ${hint ? `<button type="button" class="das-settings__help${open ? " on" : ""}" data-help="${esc(id)}" aria-label="${esc(loc("Reglages.Aide"))}">?</button>` : ""}
         ${s.requiresReload ? `<span class="das-settings__badge reload">${esc(loc("Reglages.Recharge"))}</span>` : ""}
-        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}</div>
+        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}
+        ${shownWith(cls, readView(MODULE_ID)) ? "" : classTag(cls)}</div>
         ${(open && hint) ? `<p class="hint">${esc(hint)}</p>` : ""}</div>
       <div class="ctl">${this.#control(id, s, value, state.off)}</div></div>`;
   }
@@ -327,6 +350,12 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
         el.querySelector(`input[type=number][data-key="${CSS.escape(input.dataset.key)}"]`).value = input.value;
       });
       input.addEventListener("change", () => { this.#take(input); this.render(); });
+    }
+    for ( const [which, name] of [["advanced", "viewAdvanced"], ["house", "viewHouseRules"]] ) {
+      el.querySelector(`.das-settings__view input[name=${name}]`)?.addEventListener("change", async event => {
+        await setView(MODULE_ID, which, event.target.checked);
+        this.render();
+      });
     }
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
     el.querySelector("[data-action=cancel]")?.addEventListener("click", () => this.close());
@@ -419,7 +448,9 @@ function declare(win, menu={}) {
  * titre du module). `tab?: { end, kind, icon }` : l'onglet du module en haut — `end` le range à droite après les autres, `kind:
  * "workshop"` en fait un atelier (des outils en grandes cartes, contour d'accent), `icon` (Font Awesome) précède son nom. `portable?:
  * string[]` (§630): the module's object settings (not shown in the window, edited in its own windows) that are plain configuration and
- * travel with the settings export / import, beside the shown ones. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
+ * travel with the settings export / import, beside the shown ones. `advanced?: string[]`, `houseRules?: string[]` (#386): the
+ * module's settings shown only with the "Advanced" or the "House rules" switch (any other is simple); each must be one of its
+ * settings. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
  * module « DAS · » qui ne déclare rien a quand même son onglet (§291).
  */
 export function registerWindow(def) {
@@ -428,8 +459,11 @@ export function registerWindow(def) {
   const known = windows.get(def.namespace);
   if ( known && !known.auto ) return { open: () => openSettings(def.namespace) };
   // Découvert d'abord (inscrit après le `setup`) : son plan remplace l'onglet simple, ses réglages déjà adoptés restent.
-  return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set(), portable: def.portable ?? [] },
-    def.menu ?? {});
+  // #386: every key of the two lists is one of the module's settings.
+  const unknown = [...(def.advanced ?? []), ...(def.houseRules ?? [])].filter(k => !settingOf(def.namespace, k));
+  if ( unknown.length ) throw new Error(`${MODULE_ID} | settings window of ${def.namespace}: unknown settings in advanced / houseRules: ${unknown.join(", ")}`);
+  return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set(), portable: def.portable ?? [],
+    advanced: def.advanced ?? [], houseRules: def.houseRules ?? [] }, def.menu ?? {});
 }
 
 /** Le moteur : ses outils. */
@@ -473,7 +507,8 @@ export function registerSettingsWindow() {
   const tabs = SETTINGS_TABS.map(t => ({ ...t, label: `DND5ECOMBAT.Reglages.Onglet.${t.id}`,
     tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Nom`, hint: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Aide`,
       button: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Bouton`, open: ENGINE_TOOLS[tool.id] })) }));
-  declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
+  registerViewSettings(MODULE_ID);
+  declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE, advanced: CORE_ADVANCED, houseRules: CORE_HOUSE_RULES }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
   // §630: the export / import carries the settings of the modules of this window (runtime/support/settings-transfer.mjs names none).
   setTransferSource(() => [...windows.values()].map(w => ({ namespace: w.namespace, shown: [...w.shown], portable: [...(w.portable ?? [])] })));
   const adoptAll = () => {

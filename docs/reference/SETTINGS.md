@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-157 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+159 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -207,5 +207,7 @@ avec l'interrupteur « Règles maison ».
 | `quickConditionFavourites` |  | user | Array | `[]` |  |  | `ui/quick-conditions.mjs` |
 | `quickConditionsOpen` |  | client | Boolean | `false` |  |  | `ui/quick-conditions.mjs` |
 | `summonPermissionsSeen` |  | world | String | `""` |  |  | `ui/summon-permissions.mjs` |
+| `viewAdvanced` |  | user | Boolean | `false` |  |  | `ui/settings-view.mjs` |
+| `viewHouseRules` |  | user | Boolean | `false` |  |  | `ui/settings-view.mjs` |
 | `welcomeSeen` |  | world | String | `""` |  |  | `ui/welcome.mjs` |
 | `withoutDas` |  | world | Array | `[]` |  |  | `runtime/table/vanilla.mjs` |
