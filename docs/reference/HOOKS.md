@@ -498,6 +498,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. turn statuses not synchronized _(MJ)_
 2. turns in a row: note not removed (combatant removed) _(MJ)_
+3. base actions: not taken back from a token taken out of the combat _(MJ)_
 
 ### `deleteDrawing`
 

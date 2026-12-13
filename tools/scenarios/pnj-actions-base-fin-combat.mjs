@@ -5,7 +5,9 @@
  *    (measured); one of them Dodged and another Readied an attack before the end: what is left on them is logged, no error;
  *  - a Goblin given them on request (token menu) before the combat keeps them;
  *  - a linked Goblin keeps them;
- *  - a Goblin in two combats keeps them when the first ends, loses them when the second ends.
+ *  - a Goblin in two combats keeps them when the first ends, loses them when the second ends;
+ *  - taken out of the running combat (remove-combatant): one of the horde loses them at once; Goblin Twice, still in the second
+ *    combat, keeps them; Goblin Linked keeps them.
  * Fixes `provideBasicActions` (on) and `npcBasicActions`; the Goblins are imported for the scenario and removed with their actors.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -67,6 +69,22 @@ export default {
     const all = [...horde, linked, twice];
     ctx.expect(await waitFor(async () => (await counts(all)).every(n => n >= TEN)), "during the combat: the ten items on every NPC");
     const size1 = await size();
+
+    // Taken out of the running combat before its end.
+    const combatantOf = async (token, combatId) => {
+      const r = await ctx.call("get-combat", { combatId });
+      return ((r.combat ?? r.combats?.[0] ?? r).combatants ?? []).find(c => c.tokenId === token.id);
+    };
+    const leaver = horde[3];
+    for ( const t of [leaver, twice, linked] ) {
+      const cb = await combatantOf(t, main);
+      ctx.expect(!!cb, `${t.name ?? t.id} is a combatant of the first combat`);
+      if ( cb ) await ctx.call("remove-combatant", { combatantId: cb.id, combatId: main });
+    }
+    ctx.expect(await waitFor(async () => (await basicsOf(leaver)).length === 0, 8000), "taken out of the running combat: the horde's Goblin loses them at once");
+    await sleep(1000);
+    ctx.expect((await basicsOf(twice)).length >= TEN, "taken out of the first combat, Goblin Twice (still in the second) keeps them");
+    ctx.expect((await basicsOf(linked)).length >= TEN, "taken out of the combat, Goblin Linked keeps them");
 
     // Before the end: one of the horde Dodges, another Readies (window answered on the GM's client).
     const deltaItems = async token => (await ctx.call("get-scene-object", { type: "Token", objectId: token.id })).data.delta?.items ?? [];
