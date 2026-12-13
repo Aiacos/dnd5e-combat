@@ -6,7 +6,7 @@
  *  1. Scorching Ray as a Wizard spell: Empowered Evocation on exactly one ray's damage (first damage roll of the cast, no question);
  *     Power Surge offered on the first ray, accepted, then not offered again on the next rays of the same cast; one use spent.
  *  2. Fireball as a Wizard spell over both targets: ONE window for the cast, with a Power Surge box not ticked (it spends a use) and
- *     no Radiant Soul box (Radiant Soul stays automatic until step 2b/2c, its part still on the roll); ticked → the Proficiency Bonus
+ *     a Radiant Soul box ticked in advance (step 2c: a choice, for one target only); ticked → the Proficiency Bonus
  *     part on the roll, one use spent; Empowered Evocation on the roll.
  *  3. "None" → no Power Surge part, no use spent. 4. No answer (window timer 4 s) → no Power Surge part, no use spent.
  *  5. Fireball with no class recorded (the NPC has no Wizard class, the spell no source class) → no Empowered Evocation.
@@ -143,8 +143,8 @@ export default {
       const damage = r.damages.at(-1);
       if ( ctx.expect(!!damage, "Fireball: a damage roll") ) {
         ctx.expect(has(damage, EMPOWERED), "Fireball (a Wizard spell): Empowered Evocation on its damage roll");
-        ctx.expect(!r.seen.some(d => boxLike(d, SOUL)), "Radiant Soul: no box (stays automatic until step 2b/2c)");
-        ctx.expect(has(damage, SOUL), "Radiant Soul: its part still on the roll, as before");
+        ctx.expect(r.seen.some(d => boxLike(d, SOUL)?.checked === true), "Radiant Soul: its box, ticked in advance (step 2c)");
+        ctx.expect(has(damage, SOUL), "Radiant Soul: left ticked, its part on the roll");
         if ( overload ) {
           const windows = r.seen.filter(d => boxLike(d, SURGE));
           ctx.expect(windows.length === 1, `one window for the cast, not one per target (${windows.length})`);

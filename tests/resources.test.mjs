@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { slotLeft, plainCost, resourceIssues, isShort } from "../module/scripts/core/turn/resources.mjs";
+import { slotLeft, plainCost, resourceIssues, isShort, dnd5eSpent } from "../module/scripts/core/turn/resources.mjs";
 
 // §410 (issue #44, lot 3) : ce qui manque à une utilisation — jugé avant dnd5e, forçable.
 const spells = {
@@ -100,5 +100,18 @@ describe("lackingAfterWaivers", () => {
     expect(lackingAfterWaivers("noSlot", undefined)).toBe("noSlot");
     expect(lackingAfterWaivers("noUses", { spellSlot: false })).toBe("noUses");
     expect(lackingAfterWaivers(null, {})).toBe(null);
+  });
+});
+
+// #406: a legendary action spent once — by dnd5e when its consumption is on, else by the engine.
+describe("dnd5eSpent", () => {
+  it("dnd5e spent the legendary action (flat key of `_prepareUsageUpdates`)", () => {
+    expect(dnd5eSpent({ updates: { actor: { "system.resources.legact.spent": 1 } } })).toBe(true);
+    expect(dnd5eSpent({ updates: { actor: { system: { resources: { legact: { spent: 2 } } } } } })).toBe(true);
+  });
+  it("consumption off, another resource, or no results: not spent by dnd5e", () => {
+    expect(dnd5eSpent({ updates: { actor: {} } })).toBe(false);
+    expect(dnd5eSpent({ updates: { actor: { "system.resources.legres.spent": 1 } } })).toBe(false);
+    expect(dnd5eSpent(null)).toBe(false);
   });
 });

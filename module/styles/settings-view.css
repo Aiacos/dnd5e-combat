@@ -1,0 +1,13 @@
+/*
+ * #386: the "Advanced" and "House rules" switches of the DAS settings window, the reminder of the hidden settings changed, and the
+ * tag of a hidden setting found by the search. Colours through the window's --das-* variables, which the dnd5e themes map to the
+ * system's --dnd5e-* ones (dnd5e-combat.css), so the light, dark and BG3 looks follow.
+ */
+.das-settings__view { display: flex; align-items: center; gap: 12px; font-size: 0.9em; white-space: nowrap; }
+.das-settings__switch { display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--das-ink); }
+.das-settings__switch input { margin: 0; }
+.das-settings__hidden-changed { display: flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 8px;
+  color: var(--das-accent); border: 1px solid var(--das-accent); font-size: 0.9em; }
+.das-settings__badge.class-advanced { color: var(--das-muted); border-style: dashed; }
+.das-settings__badge.class-house { color: var(--das-accent); border-color: var(--das-accent); border-style: dashed; }
+.das-settings__all-hidden i { margin-right: 6px; }

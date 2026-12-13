@@ -97,10 +97,10 @@ async function onPostSummon(activity, profile, tokens) {
     const copies = (actor?.effects ?? []).filter(e => ids.some(id => String(e._stats?.compendiumSource ?? e._stats?.duplicateSource ?? e.origin ?? "").includes(id) || (e.name === item.effects.get(id)?.name)));
     if ( copies.length && actor.isOwner ) await actor.deleteEmbeddedDocuments("ActiveEffect", copies.map(e => e.id));
   }
-  const concentration = concentrationOn(item);
+  // #410: the effect depends on the concentration (dnd5e `dependentOn`), so it ends with it.
+  const dependentOn = concentrationOn(item)?.uuid ?? null;
   for ( const id of ids ) {
-    const placed = await placeItemEffect(item, id, caster);
-    if ( placed && concentration?.addDependent ) await concentration.addDependent(placed);
+    await placeItemEffect(item, id, caster, { dependentOn });
     log(`${item.name}: "${item.effects.get(id)?.name ?? id}" on ${caster.name}, not on the summoned creature`);
   }
 }

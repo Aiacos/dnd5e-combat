@@ -241,14 +241,15 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 .dnd5e-combat-hitchance .cover.ignored { color: var(--das-client, #9fc4e8); }
 .dnd5e-combat-hitchance .cover-source { opacity: 0.75; font-style: italic; padding-left: 20px; }
 
-/* ---- curseur selon la situation (§15.3) : posé par ui/pointer.mjs sur body ---- */
-body[data-dnd5e-combat-cursor="move"] #board { cursor: url("../assets/cursors/move.svg") 2 2, pointer !important; }
-body[data-dnd5e-combat-cursor="stairs"] #board { cursor: url("../assets/cursors/stairs.svg") 2 2, pointer !important; }
-body[data-dnd5e-combat-cursor="melee"] #board { cursor: url("../assets/cursors/melee.svg") 2 2, crosshair !important; }
-body[data-dnd5e-combat-cursor="ranged"] #board { cursor: url("../assets/cursors/ranged.svg") 16 16, crosshair !important; }
-body[data-dnd5e-combat-cursor="spell"] #board { cursor: url("../assets/cursors/spell.svg") 7 7, crosshair !important; }
-body[data-dnd5e-combat-cursor="outOfRange"] #board { cursor: url("../assets/cursors/out-of-range.svg") 16 16, not-allowed !important; }
-body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors/invalid.svg") 16 16, not-allowed !important; }
+/* ---- situational cursor (§15.3): set by ui/pointer.mjs on body. #417: each kind reads its variable (image + hotspot, set on
+   the root by a neighbour), today's file as fallback; the keyword always ends the list. List: ui/cursor-kinds.mjs (tested). ---- */
+body[data-dnd5e-combat-cursor="move"] #board { cursor: var(--dnd5e-combat-cursor-move, url("../assets/cursors/move.svg") 2 2), pointer !important; }
+body[data-dnd5e-combat-cursor="stairs"] #board { cursor: var(--dnd5e-combat-cursor-stairs, url("../assets/cursors/stairs.svg") 2 2), pointer !important; }
+body[data-dnd5e-combat-cursor="melee"] #board { cursor: var(--dnd5e-combat-cursor-melee, url("../assets/cursors/melee.svg") 2 2), crosshair !important; }
+body[data-dnd5e-combat-cursor="ranged"] #board { cursor: var(--dnd5e-combat-cursor-ranged, url("../assets/cursors/ranged.svg") 16 16), crosshair !important; }
+body[data-dnd5e-combat-cursor="spell"] #board { cursor: var(--dnd5e-combat-cursor-spell, url("../assets/cursors/spell.svg") 7 7), crosshair !important; }
+body[data-dnd5e-combat-cursor="outOfRange"] #board { cursor: var(--dnd5e-combat-cursor-out-of-range, url("../assets/cursors/out-of-range.svg") 16 16), not-allowed !important; }
+body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cursor-invalid, url("../assets/cursors/invalid.svg") 16 16), not-allowed !important; }
 
 /* ---- fenêtres du combat : compte à rebours avant résolution automatique ---- */
 .dnd5e-combat-countdown { margin: 8px 0 0; }
@@ -395,7 +396,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: url("../assets/cursors
 .das-welcome__body { padding: 1.2em 1.6em 1em; }
 .das-hero { display: flex; align-items: center; gap: 1.2em; padding-bottom: 0.6em; border-bottom: 1px solid var(--das-line); }
 .das-hero__logo { width: 120px; height: auto; border: none; filter: drop-shadow(0 4px 14px rgba(238, 3, 136, 0.35)); }
-.das-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9em; margin: 0.6em 0; }
+.das-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9em; margin: 0.6em 0; }
 .das-card {
   display: flex; flex-direction: column; gap: 0.4em; padding: 1em; border-radius: 10px; background: var(--das-surface);
   border: 1px solid var(--das-line);

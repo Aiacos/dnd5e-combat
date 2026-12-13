@@ -1,13 +1,16 @@
 /**
  * Turn spec TRN-52 (§416): the range of an attack is checked again after the attack roll window, where the attack mode is known; a range
  * already forced at the use does not ask a second time. "Arène des refus" (`node tools/arene-refus.mjs`), `refusalMode` "window",
- * automatic rolls off (`autoUsage`) so the scenario rolls the attack itself, from the usage card, with the mode it wants.
+ * dnd5e's usage window off (`autoUsage`). dnd5e itself rolls one attack right after each use (`AttackActivity`
+ * `_triggerSubsequentActions`); the scenario then rolls its own attacks from the usage card, with the mode it wants.
+ * Every javelin hit asks the attacker whether to use the Slow mastery (§655), and that question holds the range window behind it
+ * (§422): the scenario answers it "don't slow" whenever it opens, so the range window comes next.
  *  1. The Guerrier des refus's javelin (thrown 30/120 ft, reach 5 ft) at the Mannequin moved 20 ft away: the use passes (thrown is
  *     possible). Melee mode chosen in the roll window (simulated by `modeChosen`: the engine preselects "thrown" before that window
  *     when every target is beyond reach, and keeps a mode already chosen): the window opens after it (out of reach); given up, no attack.
  *  2. Opposite: rolled with dnd5e's default mode, the engine preselects "thrown": no window, the attack goes.
  *  3. At the Cible lointaine (155 ft): the use asks, "Use anyway"; the attack rolled after it does not ask again and its card is marked.
- * Settings (refusals, automatic rolls, and the questions that could open in front of the range window), the Mannequin's place and the
+ * Settings (refusals, dnd5e's usage window, and the questions that could open in front of the range window), the Mannequin's place and the
  * javelin's quantity are put back.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -43,11 +46,17 @@ export default {
     await ctx.call("move-token", { tokenId: dummy.id, x: at.x + 4 * grid, y: at.y, elevation: at.elevation });
     await pause(1500);
 
+    // The Slow mastery question (§655): the fighter's window with exactly two choices, "slow" (pick0) and "don't slow" (pick1).
+    const slowQuestion = w => (w.title ?? "").endsWith(` — ${fighter.name}`) && ((w.buttons ?? []).map(b => b.action).join() === "pick0,pick1");
     const legality = async ms => {
-      for ( const stop = Date.now() + ms; Date.now() < stop; ) {
+      for ( let stop = Date.now() + ms; Date.now() < stop; ) {
         const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1000 }).catch(() => null);
-        const d = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${fighter.name}`) && (w.buttons ?? []).some(b => ["go", "cancel"].includes(b.action)));
+        const windows = r?.windows ?? [];
+        const d = windows.find(w => (w.title ?? "").endsWith(` — ${fighter.name}`) && (w.buttons ?? []).some(b => ["go", "cancel"].includes(b.action)));
         if ( d ) return d;
+        // A hit's Slow question holds the range window behind it: answered, the wait starts again for the window queued after it.
+        const slowed = windows.find(slowQuestion);
+        if ( slowed ) { await ctx.call("answer-dialog", { id: slowed.id, button: "pick1" }); stop = Date.now() + ms; }
       }
       return null;
     };
