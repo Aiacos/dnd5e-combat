@@ -1,9 +1,11 @@
 /**
  * Issue #416 / #380 (plan 2, step A): the numbers of the area heights display, square by square (ui/area-heights.mjs draws the rest).
  * Each grid square whose centre lies in an area's drawing — the squares the core's "coverage" highlight shows — gets the top of the
- * area's true column at that centre on its top edge and the bottom on its bottom edge, counted from the floor of the level shown and
- * rounded (core/areas/area-cells.mjs); a square the drawing covers but the area does not take gets a faint dash. Squares come from the
- * grid's own offsets (`getOffsetRange`, `getCenterPoint`). Several areas on one square share it: left and right halves, then a count.
+ * area's true column at that centre, with the bottom right under it, both stacked on the square's centre so a pair never reads
+ * across two squares; counted from the floor of the level shown and rounded (core/areas/area-cells.mjs). A square the drawing covers
+ * but the area does not take gets a faint dash. White text with a dark outline whatever the area's colour; where several areas share
+ * a square, each takes a half (then a count), and a small bar in the area's colour under its pair says which area it is. Squares come
+ * from the grid's own offsets (`getOffsetRange`, `getCenterPoint`).
  */
 
 import { cellNumbers, cellsOf, cellSlots, heightDecimals } from "../core/areas/area-cells.mjs";
@@ -31,36 +33,39 @@ export function regionCells(region, columnAt, base) {
   });
 }
 
-/** The squares' text style: a fifth of a square high, in the area's colour, dark outline. */
-function cellStyle(size, color) {
-  return foundry.canvas.containers.PreciseText.getTextStyle({ fill: color, stroke: 0x000000, strokeThickness: Math.max(2, size / 40),
-    fontSize: Math.max(10, size * 0.22), align: "center" });
+/** The squares' text style: about a fifth of a square high, white, dark outline. */
+function cellStyle(size) {
+  return foundry.canvas.containers.PreciseText.getTextStyle({ fill: 0xffffff, stroke: 0x000000, strokeThickness: Math.max(3, size / 30),
+    fontSize: Math.max(10, size * 0.22), align: "center", lineHeight: Math.max(10, size * 0.22) });
 }
 
 /** Draws the squares of every labelled area `{ cells, color, hidden }` into `root`. */
 export function drawCells(root, areas) {
   const { PreciseText } = foundry.canvas.containers;
   const size = canvas.dimensions.size;
+  const style = cellStyle(size);
   const bySquare = Map.groupBy(areas.flatMap(area => area.cells.map(cell => ({ area, cell }))), ({ cell }) => `${cell.i},${cell.j}`);
-  const add = (text, style, x, y, anchorY, alpha) => {
-    const t = new PreciseText(text, style);
-    t.anchor.set(0.5, anchorY);
+  const add = (text, x, y, alpha) => {
+    const t = root.addChild(new PreciseText(text, style));
+    t.anchor.set(0.5, 0.5);
     t.position.set(x, y);
     t.alpha = alpha;
-    root.addChild(t);
+    return t;
   };
-  const pad = size * 0.04;
   for ( const list of bySquare.values() ) {
     const { slots, more } = cellSlots(list.length);
     slots.forEach((slot, n) => {
       const { area, cell } = list[n];
-      const style = cellStyle(size, area.color);
       const x = cell.x + (slot.dx * size);
       const alpha = area.hidden ? 0.5 : 1;
-      if ( cell.none ) return add("–", style, x, cell.y, 0.5, alpha * 0.5);
-      if ( cell.top !== null ) add(cell.top, style, x, cell.y - (size / 2) + pad, 0, alpha);
-      if ( cell.bottom !== null ) add(cell.bottom, style, x, cell.y + (size / 2) - pad, 1, alpha);
+      const pair = cell.none ? "–" : [cell.top, cell.bottom].filter(t => t !== null).join("\n");
+      const text = add(pair, x, cell.y, cell.none ? alpha * 0.5 : alpha);
+      if ( list.length < 2 ) return;
+      const bar = root.addChild(new PIXI.Graphics());
+      bar.lineStyle(Math.max(1, size / 70), 0x000000).beginFill(area.color ?? 0xffffff)
+        .drawRect(x - (size * 0.12), cell.y + (text.height / 2) + (size * 0.02), size * 0.24, size * 0.05).endFill();
+      bar.alpha = alpha;
     });
-    if ( more ) add(`+${more}`, cellStyle(size, 0xffffff), list[0].cell.x, list[0].cell.y, 0.5, 1);
+    if ( more ) add(`+${more}`, list[0].cell.x, list[0].cell.y + (size * 0.36), 1);
   }
 }

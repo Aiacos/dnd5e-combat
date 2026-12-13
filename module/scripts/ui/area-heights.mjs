@@ -3,7 +3,7 @@
  * activity that this client already sees shows its name above its drawing and, plan 2 (issue #380), two numbers in each square of its
  * drawing: the top and the bottom of its true column there, counted from the floor of the level shown (as Foundry shows token
  * elevations, client/canvas/placeables/token.mjs:1869-1873; ui/area-cells-draw.mjs). Nothing is read or drawn while the key is up;
- * nothing is written; each client draws for itself, on `canvas.interface`.
+ * nothing is written; each client draws for itself, over every canvas group (tokens, effects, interface) while the key is held.
  *
  * What a player never gets: a hidden area, an area on another level (Foundry draws only the viewed level's regions,
  * client/canvas/layers/base/placeables-layer.mjs:349), an area its own visibility setting keeps from them (`isVisible`), or an area
@@ -127,8 +127,10 @@ function ensureLayer() {
   if ( layer && !layer.destroyed ) return layer;
   layer = new PIXI.Container();
   layer.eventMode = "none";
-  layer.zIndex = 50;
-  canvas.interface?.addChild(layer);
+  // A child of `canvas.root` (the sorted container of the core's groups, moved by pan and zoom) above all of them: animation modules
+  // put effects in `canvas.interface` at huge zIndex values (Sequencer), and `canvas.overlay` is drawn in screen space.
+  layer.zIndex = Math.max(0, ...(canvas.root?.children ?? []).map(c => c.zIndex)) + 1;
+  canvas.root?.addChild(layer);
   return layer;
 }
 
