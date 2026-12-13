@@ -56,6 +56,37 @@ await scene.deleteEmbeddedDocuments("Region", [cut.id, open.id]);
 await scene.deleteEmbeddedDocuments("Wall", walls.map(w => w.id));
 return out;`;
 
+/**
+ * 7. A real cast: Fireball through dnd5e's placement and the engine's hooks, at P with the full wall up. The cases above make their
+ * regions directly; this one says whether play is exposed when the core leaves a restricted area uncut: the region's cut, as
+ * created, is logged, and the Cible behind the wall must not roll.
+ */
+async function castBehindWall(ctx, { caster, target, front, large, p, g, long, script }) {
+  const PHB = "Compendium.dnd-players-handbook.spells.Item.";
+  await ctx.call("move-token", { tokenId: large.id, x: p.x - (8 * g), y: p.y + (3 * g), elevation: 0, action: "displace" });
+  const [wall] = (await script(`return (await canvas.scene.createEmbeddedDocuments("Wall", [{ c: args.c }])).map(w => w.id);`, { c: long })) ?? [];
+  if ( wall ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Wall", objectId: wall }).catch(() => {}));
+  await pause(600);
+  const fireball = await ctx.ensureItem(caster, `${PHB}phbsplFireball00`, { system: { method: "atwill" } });
+  await script(`const log = globalThis._dasAccordCast = [];
+    globalThis._dasAccordHook = Hooks.on("createRegion", r => log.push({ id: r.id, restricted: r.restriction.enabled, levels: [...r.levels],
+      constraints: (r._source._shapeConstraints ?? []).filter(c => c?.length).length, view: canvas.scene.levels.get(r.levels.first())?.isView ?? null }));
+    return true;`);
+  const start = await ctx.call("call-module-api", { moduleId: "dnd5e-combat", fn: "use", args: { tokenId: caster.id, itemId: fireball }, waitMs: 500 });
+  await pause(1200);
+  const placed = await ctx.engine("placeRegionAt", { x: p.x, y: p.y });
+  let r = start;
+  for ( let n = 0; !r.settled && (n < 20); n++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 4000 });
+  const made = await script(`Hooks.off("createRegion", globalThis._dasAccordHook); const log = globalThis._dasAccordCast ?? [];
+    delete globalThis._dasAccordCast; delete globalThis._dasAccordHook; return log;`);
+  for ( const m of made ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: m.id }).catch(() => {}));
+  const resolution = r.result?.messageId ? await ctx.settle(r.result.messageId, { timeoutMs: 60000 }).catch(() => null) : null;
+  const taken = (resolution?.targets ?? []).map(t => t.name);
+  ctx.log(`7. real Fireball at P behind the full wall: placed ${!!placed?.placed}; region as created ${JSON.stringify(made)}; taken ${JSON.stringify(taken)}`);
+  if ( !ctx.expect(!!placed?.placed && !!(made ?? []).length, "7. the real Fireball's area is placed") ) return;
+  ctx.expect(taken.includes(front.name) && !taken.includes(target.name), "7. a real cast: the Cible voisine rolls, the Cible behind the wall does not");
+}
+
 export default {
   name: "zone-murs-accord — the engine's wall cut takes the same creatures as the core's, wall by wall (#380 step 9a)",
   scene: ARENE_SORTS.name,
@@ -106,6 +137,7 @@ export default {
       for ( const [name, r] of Object.entries(tokens) ) ctx.expect(r.core === r.engine, `${label}: ${name}, the engine agrees with the core (core ${r.core}, engine ${r.engine})`);
       for ( const [name, want] of Object.entries(expected) ) ctx.expect(read[name]?.engine === want, `${label}: ${name} ${want ? "taken" : "spared"}`);
     }
+    await castBehindWall(ctx, { caster, target, front, large, p, g, long, script });
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
