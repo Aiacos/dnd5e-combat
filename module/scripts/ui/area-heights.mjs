@@ -11,6 +11,8 @@
  * The heights are the engine's own (the region's band, the true ball, Cone, Line or Emanation: adapter/movement/space.mjs).
  * Step H2: each token this client sees inside a labelled area's drawing and not taken by it is marked with why (above, below, outside
  * the shape, a floor in between: adapter/areas/area-reach.mjs, the tests the area makes when it acts); a taken one gets no mark.
+ * Issue #380: the area being aimed is drawn the same way while the key is held, from the area the aim frames compute (it has no
+ * document yet: only the aiming client draws it), and follows the preview.
  * `areaHeightLabels()` and `areaTokenMarks()` return what would be drawn: the bench scenarios read them (dynamic import of this file).
  */
 
@@ -22,6 +24,7 @@ import { labelShown, sphereColumn, coneColumn, emanationColumn, lineColumn, mark
 import { cellsReadable, noHeightLimit } from "../core/areas/area-cells.mjs";
 import { reachReason } from "../adapter/areas/area-reach.mjs";
 import { labelStyle, onPlacementStart, stopAimLabel } from "./area-aim-indicator.mjs";
+import { aimedArea, onAimedArea } from "./area-aim-frames.mjs";
 import { regionCells, drawCells } from "./area-cells-draw.mjs";
 
 let held = false;
@@ -73,6 +76,16 @@ function labelledRegions(isGM) {
 }
 
 /**
+ * The areas this client draws while the key is held: the labelled ones, then the one this client is aiming (`aimedRegion`, issue
+ * #380): no document exists yet, so only the aiming user sees it, GM or player. Its id is null.
+ */
+function shownAreas(isGM) {
+  const placed = labelledRegions(isGM).map(region => ({ doc: region.document, bounds: region.bounds, aimed: false }));
+  const aimed = aimedArea()?.region;
+  return aimed ? [...placed, { doc: aimed, bounds: aimed.bounds, aimed: true }] : placed;
+}
+
+/**
  * What this client would draw for each area shown: `{ id, x, y, lines, color, hidden, cells }` — the name label's lines (already
  * localized) at the middle of the drawing's top edge, and its squares (`regionCells`).
  * @returns {object[]}
@@ -80,14 +93,12 @@ function labelledRegions(isGM) {
 export function areaHeightLabels() {
   if ( !canvas?.ready || !canvas.scene ) return [];
   const base = canvas.level?.elevation?.base ?? 0;
-  return labelledRegions(game.user.isGM).map(region => {
-    const doc = region.document;
+  return shownAreas(game.user.isGM).map(({ doc, bounds }) => {
     const area = areaOf(doc);
     const lines = [area.name, area.hidden ? loc("HauteurZones.Hidden") : "", noHeightLimit(area.band, area.shaped)
       ? loc("HauteurZones.NoLimit") : ""].filter(Boolean);
-    const b = region.bounds;
-    return { id: doc.id, x: b.x + (b.width / 2), y: b.y, lines, color: area.color, hidden: area.hidden,
-      cells: regionCells(region, area.columnAt, base) };
+    return { id: doc.id, x: bounds.x + (bounds.width / 2), y: bounds.y, lines, color: area.color, hidden: area.hidden,
+      cells: regionCells({ bounds, document: doc }, area.columnAt, base) };
   });
 }
 
@@ -103,18 +114,23 @@ export function areaTokenMarks({ asPlayer=false }={}) {
   const tokens = (canvas.tokens?.placeables ?? []).filter(t => markShown({ labelShown: true, hidden: t.document.hidden,
     visible: t.isVisible }, isGM));
   const out = [];
-  for ( const region of labelledRegions(isGM) ) {
-    const name = areaOf(region.document).name;
+  for ( const { doc, bounds, aimed } of shownAreas(isGM) ) {
+    const name = areaOf(doc).name;
     for ( const token of tokens ) {
-      if ( !region.bounds.intersects(token.bounds) ) continue;
-      const reason = reachReason(region.document, token.document);
+      if ( !bounds.intersects(token.bounds) ) continue;
+      const reason = reachReason(doc, token.document, { aimed });
       // Plan 2: a taken creature gets no mark, only the "why not" ones (its square's numbers show the heights).
       if ( !reason || (reason === "reached") ) continue;
-      out.push({ tokenId: token.document.id, regionId: region.document.id, area: name, reason,
+      out.push({ tokenId: token.document.id, regionId: doc.id, area: name, reason,
         text: loc(`HauteurZones.${MARK_KEYS[reason]}`), x: token.center.x, y: token.bounds.bottom });
     }
   }
   return out;
+}
+
+/** Whether the key is held and how many things are drawn now (the bench reads it). */
+export function areaHeightsDrawn() {
+  return { held, drawn: (layer && !layer.destroyed) ? layer.children.length : 0 };
 }
 
 /** The marks under one token: the reason alone, or each area's name and reason when several areas hold it. */
@@ -202,6 +218,8 @@ export function registerAreaHeights() {
     if ( held ) schedule();
   };
   const label = { label: "area heights: labels redrawn" };
+  // The area being aimed: redrawn as its preview moves, gone when the aim ends.
+  onAimedArea(redraw);
   for ( const hook of ["createRegion", "updateRegion", "deleteRegion", "updateToken", "sightRefresh", "canvasReady"] ) {
     route(hook, redraw, label);
   }
