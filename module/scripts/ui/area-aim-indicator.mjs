@@ -118,7 +118,7 @@ function draw(lines, at) {
     current.text = new PreciseText("", labelStyle(canvas.dimensions.size));
     current.text.anchor.set(0.5, 0);
     current.text.eventMode = "none";
-    current.text.zIndex = 60;
+    current.text.zIndex = canvas.regions.zIndex + 1;   // over the area's own fill, which the region layer draws
     canvas.interface.addChild(current.text);
   }
   current.text.text = lines.join("\n");
