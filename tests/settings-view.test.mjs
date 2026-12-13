@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { SETTINGS_TABS, validateWindow } from "../module/scripts/core/support/settings-layout.mjs";
-import { CORE_ADVANCED, CORE_HOUSE_RULES, classOf, shownWith, classProblems, optionProblems, hiddenChanged }
+import { CORE_ADVANCED, CORE_HOUSE_RULES, classOf, shownWith, classProblems, optionProblems, hiddenChanged, saveSteps }
   from "../module/scripts/core/support/settings-view.mjs";
 import { registeredSettings } from "../tools/lib/reference.mjs";
 
@@ -89,4 +89,26 @@ describe("the Core's classes (#386)", () => {
     });
     expect(wrong).toEqual([]);
   }, 60000);
+});
+
+describe("saveSteps (#424 A1)", () => {
+  const io = (stored, values) => ({ stored: id => stored.includes(id), read: id => values[id], equals: (a, b) => a === b });
+
+  it("removes a marked row's stored value and never writes it", () => {
+    const steps = saveSteps([["m.a", 5], ["m.b", 3]], new Set(["m.a", "m.b"]), io(["m.a"], { "m.a": 9, "m.b": 3 }));
+    expect(steps).toEqual([{ id: "m.a", action: "remove" }]);
+  });
+
+  it("removes even when the stored value equals the default", () => {
+    expect(saveSteps([["m.a", 5]], new Set(["m.a"]), io(["m.a"], { "m.a": 5 }))).toEqual([{ id: "m.a", action: "remove" }]);
+  });
+
+  it("writes an unmarked row only when it differs from the value read", () => {
+    const steps = saveSteps([["m.a", 1], ["m.b", 2]], new Set(), io([], { "m.a": 1, "m.b": 7 }));
+    expect(steps).toEqual([{ id: "m.b", action: "write", value: 2 }]);
+  });
+
+  it("leaves untouched what is not pending (hidden rows)", () => {
+    expect(saveSteps([], new Set(["m.hidden"]), io(["m.hidden"], { "m.hidden": 4 }))).toEqual([]);
+  });
 });

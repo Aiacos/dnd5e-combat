@@ -2303,6 +2303,7 @@
   "DND5ECOMBAT.Reglages.Annuler": "Cancel",
   "DND5ECOMBAT.Reglages.Enregistrer": "Save",
   "DND5ECOMBAT.Reglages.DefautsRemis": "Tab reset to its defaults: save to apply them.",
+  "DND5ECOMBAT.Reglages.EffacerRefuse": "« {name} » keeps its saved value: you are not allowed to remove it.",
   "DND5ECOMBAT.Reglages.Enregistre": "Settings saved.",
   "DND5ECOMBAT.Reglages.RechargerQuestion": "A saved setting needs the world to reload (every player). Reload now?",
   "DND5ECOMBAT.ReglagesTransfert.Exporter": "Export",

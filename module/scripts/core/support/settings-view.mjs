@@ -128,3 +128,22 @@ export function optionProblems(tabs, lists) {
 export function hiddenChanged(rows, view, equals) {
   return rows.filter(r => !shownWith(r.cls, view) && !equals(r.value, r.default));
 }
+
+/**
+ * #424 A1: what « Save » does with each pending row. A row the tab's « defaults » button marked (`remove`) loses its stored value
+ * when it has one, and is never written; any other row is written only when its value differs from the value read.
+ * @param {Array<[string, unknown]>} pending           « module.key » → value waiting for the save
+ * @param {Set<string>} remove                         rows marked « remove the stored value »
+ * @param {{stored: (id: string) => boolean, read: (id: string) => unknown, equals: (a: unknown, b: unknown) => boolean}} io
+ * @returns {Array<{id: string, action: "remove"|"write", value?: unknown}>}
+ */
+export function saveSteps(pending, remove, { stored, read, equals }) {
+  const steps = [];
+  for ( const [id, value] of pending ) {
+    if ( remove.has(id) ) {
+      if ( stored(id) ) steps.push({ id, action: "remove" });
+    }
+    else if ( !equals(value, read(id)) ) steps.push({ id, action: "write", value });
+  }
+  return steps;
+}
