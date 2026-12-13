@@ -23,7 +23,7 @@ import { sphereOf, coneOf, volumeOf } from "../adapter/movement/space.mjs";
 import { labelShown, sphereColumn, coneColumn, emanationColumn, lineColumn, markShown, MARK_KEYS } from "../core/areas/area-height.mjs";
 import { cellsReadable, noHeightLimit } from "../core/areas/area-cells.mjs";
 import { reachReason } from "../adapter/areas/area-reach.mjs";
-import { labelStyle, onPlacementStart, stopAimLabel } from "./area-aim-indicator.mjs";
+import { labelStyle, onPlacementStart, stopAimLabel, hideAimLabel } from "./area-aim-indicator.mjs";
 import { aimedArea, onAimedArea } from "./area-aim-frames.mjs";
 import { regionCells, drawCells } from "./area-cells-draw.mjs";
 
@@ -191,6 +191,7 @@ function schedule() {
 function show(on) {
   if ( held === on ) return;
   held = on;
+  hideAimLabel(on);   // the aim label under the mouse would cover the squares' numbers
   marks = null;
   schedule();
 }
@@ -232,6 +233,7 @@ export function registerAreaHeights() {
   route("canvasTearDown", () => {
     stopAimLabel();
     held = false;
+    hideAimLabel(false);
     layer?.destroy?.({ children: true });
     layer = null;
   }, { label: "area heights: layer removed" });
