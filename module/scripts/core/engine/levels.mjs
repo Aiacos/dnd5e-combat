@@ -5,8 +5,8 @@
  *  - `assisted` (Assisté) : + la résolution (attaque → touché → dégâts appliqués, sauvegardes, effets de l'activité) et les règles
  *    générales du PHB valables pour toute créature (états, abri, concentration, 0 PV, attaques d'opportunité, actions de base) ;
  *  - `full` (Intégral) : + le contenu par objet (sorts, aptitudes, capacités de monstres, créations d'autres modules) ;
- *  - `cinematic` (Cinématique, #423) : runs exactly what Full runs; it will only change default values (fewer windows, left-click
- *    moves) once `level-defaults` exists. No feature has `cinematic` as its minimum.
+ *  - `cinematic` (Cinématique, #423) : runs exactly what Full runs and only changes default values (fewer windows, left-click
+ *    moves: core/engine/level-defaults.mjs). No feature has `cinematic` as its minimum.
  *
  * Chaque fonction du point d'entrée (`register…()` de dnd5e-combat.mjs) a son niveau minimal ; au-dessous, elle s'enregistre
  * quand même (réglages, requêtes) mais n'écoute aucun hook (runtime/router.mjs, `suspended`). Le test vérifie que chaque
