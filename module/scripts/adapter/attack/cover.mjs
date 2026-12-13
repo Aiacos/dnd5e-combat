@@ -372,9 +372,10 @@ export function manualCoverOf(target) {
  * null : impossible à dire (canevas absent ou sur une autre scène).
  * @param {TokenDocument} token
  * @param {{x: number, y: number}} point
+ * @param {number|null} [elevation]  #380 step 4: the point's aimed height; by default the caster's eyes (a level line).
  * @returns {boolean|null}
  */
-export function clearPathTo(token, point) {
+export function clearPathTo(token, point, elevation=null) {
   const scene = token?.parent;
   if ( !point || !canJudgeCover(scene) ) return null;
   const pos = committedPosition(token);
@@ -388,7 +389,7 @@ export function clearPathTo(token, point) {
     { x: rect.x + inset, y: rect.y + inset }, { x: rect.x + rect.width - inset, y: rect.y + inset },
     { x: rect.x + inset, y: rect.y + rect.height - inset }, { x: rect.x + rect.width - inset, y: rect.y + rect.height - inset }
   ];
-  const to = { x: point.x, y: point.y, elevation: eye };
+  const to = { x: point.x, y: point.y, elevation: elevation ?? eye };
   return starts.some(a => {
     const from = { x: a.x, y: a.y, elevation: eye };
     if ( wallKindBetween(from, to, level) === "wall" ) return false;

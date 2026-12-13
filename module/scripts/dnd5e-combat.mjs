@@ -25,6 +25,7 @@ import { registerCombatEvents, combatApi } from "./runtime/turn/combat-events.mj
 import { registerCombatOutcome } from "./runtime/turn/combat-outcome.mjs";
 import { registerSkipDefeated } from "./runtime/turn/skip-defeated.mjs";
 import { registerTurn } from "./runtime/turn/turn.mjs";
+import { registerUseLock } from "./runtime/turn/use-lock.mjs";
 import { registerFormLock } from "./runtime/items/form-lock.mjs";
 import { registerMetamagic } from "./runtime/characters/metamagic.mjs";
 import { registerFreeCast } from "./runtime/characters/free-cast.mjs";
@@ -70,6 +71,7 @@ import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
 import { registerDamageByCount } from "./runtime/damage/damage-by-count.mjs";
+import { registerUseMarks } from "./runtime/effects/use-mark.mjs";
 import { registerDrain } from "./runtime/monsters/drain.mjs";
 import { registerSpaceSharing, registerObjectPassage } from "./runtime/movement/space-sharing.mjs";
 import { registerEmpower } from "./runtime/characters/empower.mjs";
@@ -103,7 +105,7 @@ import { registerOnSummon } from "./runtime/summons/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/attack/ammunition-hit.mjs";
 import { registerHpMoments } from "./runtime/health/hp-moments.mjs";
 import { registerSwallow } from "./runtime/monsters/swallow.mjs";
-import { registerBasics } from "./runtime/turn/basics.mjs";
+import { registerBasics, giveBasics } from "./runtime/turn/basics.mjs";
 import { registerFamiliars } from "./runtime/summons/familiar.mjs";
 import { registerAnimations } from "./runtime/engine/animations.mjs";
 import { basicActionData } from "./adapter/turn/basics.mjs";
@@ -226,6 +228,7 @@ import { coneOf } from "./adapter/vision/cone.mjs";
 import { canHear as hearingCanHear } from "./adapter/vision/hearing.mjs";
 import { registerStealthMode, stealthApi } from "./runtime/vision/stealth.mjs";
 import { registerStealthUI } from "./ui/stealth.mjs";
+import { registerAreaHeights } from "./ui/area-heights.mjs";
 import { registerFactionsUI, openFactions } from "./ui/factions.mjs";
 import { registerSettingsWindow, openSettings, registerWindow } from "./ui/settings.mjs";
 import { openDiagnostic } from "./ui/diagnostic.mjs";
@@ -257,11 +260,11 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
  *   (chez le MJ actif) — pour une action d'un module (§102). Hors combat : rien ne coûte.
  * `scrolls.spellOf(item)` : le sort d'un parchemin `{ identifier, level, school }` ou null (§48) — pour la macro de reprise des
  *   parchemins du monde (tools/macros/reprendre-parchemins.js).
- * `level()` : le niveau d'automatisation du monde, « essentials » | « assisted » | « full » (§117) ; `levelAtLeast(niveau)` ;
+ * `level()` : le niveau d'automatisation du monde, « essentials » | « assisted » | « full » | « cinematic » (§117, #423) ; `levelAtLeast(niveau)` ;
  *   `skippedRoutes()` : les écoutes non branchées à ce niveau.
  * §179 : `approach(token, { target, reachCells, seeing })` — s'approcher d'une cible jusqu'à une allonge ou une portée (en cases), en
  *   la voyant si demandé ; `path(token, { cells | target, reachCells, seeing }, { maxCost, extra })` → `{ arrives, moves, door }` ou null — un
- *   chemin sans le parcourir (`extra` : la Vitesse en plus, pour un Sprint) ; `basics.take(actor, "dash" | "disengage" | "dodge")` — l'action de base sans item (PNJ), par le budget.
+ *   chemin sans le parcourir (`extra` : la Vitesse en plus, pour un Sprint) ; `basics.take(actor, "dash" | "disengage" | "dodge")` — l'action de base sans item (PNJ), par le budget ; `basics.give(token)` — #420 : le MJ donne à un token de PNJ les actions de base qui lui manquent (modes « à la demande » et « en combat »).
  * §180 : `flee(token, from, { extra, dryRun })` → `{ moved, from, to, reason? }` — s'éloigner d'une menace aussi loin que le
  *   déplacement du tour le permet (plus `extra`), ou seulement tester (`dryRun`) ; `save(actor, { ability, dc, advantage,
  *   disadvantage, flavor })` → `{ total, d20, dc, success }` — une sauvegarde hors résolution, sans fenêtre ; `drop(token)` → `{ items,
@@ -296,7 +299,7 @@ const state = {
     timer: ({ tokenId, seconds=5, label="" }={}) => ({ id: startTimer({ token: canvas.tokens.get(tokenId)?.document, seconds, label }).id }),
     /** §542: the load-time summon permissions check, as at `ready` → `{ gaps, opened, windowId }` (the window opened, or not). */
     summonAlert: async () => ({ ...(await checkSummonPermissions()), windowId: SUMMON_WINDOW_ID }) }), perf: perfApi,
-  ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction }, path: pathTo,
+  ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction, give: giveBasics }, path: pathTo,
   flee: fleeFrom, save: requestSave, drop: dropHeldBy,
   stopWalks: stopAllWalks, budget: { issues: budgetIssues, spend: spendBudget },
   level: automationLevel, levelAtLeast, skippedRoutes,
@@ -465,6 +468,7 @@ Hooks.once("init", () => {
   gated(registerPotionChoice);   // issue #31 : potion de soins en action (soin maximal) — le coût, avant la légalité
   gated(registerFormLock);   // B09 (§488) : juste avant la légalité — la tentative de changer de forme punie une fois, puis refusée
   gated(registerHitInstead);   // Energy Bow: damage or Arrow of Restraint, asked before the legality check (its refusals go there)
+  gated(registerUseLock);   // #418: just before the legality — a second use waits until the budget paid for the first
   gated(registerTurn);
   gated(registerAmmo);   // §274 : après la légalité — le mode d'attaque et la confirmation sont posés quand la munition se choisit
   gated(registerGates);   // après la légalité : une porte ne s'ouvre que pour une utilisation confirmée
@@ -513,6 +517,7 @@ Hooks.once("init", () => {
   gated(registerDamageTraits);   // trait qui répond à un type de dégâts subi (Gel, Aversion au feu)
   gated(registerExtraTurns);   // des tours d'affilée (Arrêt du temps)
   gated(registerDamageByCount);   // damage by the number created (Ring of Shooting Stars)
+  gated(registerUseMarks);   // #409: the engine's own mark on the user of an activity (Celestial Revelation)
   gated(registerDrain);
   gated(registerSpaceSharing);
   gated(registerObjectPassage);   // §255
@@ -629,6 +634,7 @@ Hooks.once("init", () => {
   gated(registerMasteryUI);   // §222 : pastille de botte sur la fiche, fenêtre des bottes
   gated(registerFactionsUI);   // §181 : fenêtre, outil de la barre, HUD du token
   gated(registerStealthUI);   // §183 : raccourci du mode furtif, cônes dessinés chez le joueur
+  gated(registerAreaHeights);   // issue #416: area heights shown while a key is held
   gated(registerDebugReport);   // §380 : fenêtre du rapport de bug, pastille, avis, entrée du menu
   gated(registerConnectionTest);   // §388 : « Tester la connexion (DAS) » dans le menu de la liste des joueurs
   gated(registerSettingsWindow);   // la fenêtre de réglages : en dernier, elle range au `setup` ce que les autres ont déclaré

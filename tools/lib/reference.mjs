@@ -336,6 +336,8 @@ async function hooksPage(routes, sources) {
 
 async function settingsPage(settings) {
   const { SETTINGS_TABS } = await import(pathToFileURL(join(SCRIPTS, "core/support/settings-layout.mjs")).href);
+  const { classOf, CORE_ADVANCED, CORE_HOUSE_RULES } = await import(pathToFileURL(join(SCRIPTS, "core/support/settings-view.mjs")).href);
+  const CLASS_LABEL = { simple: "simple", advanced: "avancé", house: "règle maison" };
   const lang = JSON.parse(readFileSync(join(ROOT, "module/lang/fr.json"), "utf8"));
   const tabOf = {};
   for ( const tab of SETTINGS_TABS ) for ( const key of tab.keys ?? [] ) tabOf[key] = tab.id;
@@ -350,6 +352,7 @@ async function settingsPage(settings) {
   const rows = settings.filter(s => s.namespace === MODULE_ID).map(s => ({
     key: s.key, scope: s.data.scope ?? "", type: s.data.type?.name ?? typeof s.data.type, default: show(s.data.default),
     choices: s.data.choices ? Object.keys(s.data.choices).join(", ") : "", tab: tabOf[s.key] ?? "", shown: !!s.data.config,
+    cls: tabOf[s.key] ? CLASS_LABEL[classOf(s.key, { advanced: CORE_ADVANCED, houseRules: CORE_HOUSE_RULES })] : "",
     file: s.file, label: label(s.data)
   }));
   const tabs = [...SETTINGS_TABS.map(t => t.id), ""];
@@ -361,14 +364,16 @@ async function settingsPage(settings) {
     `${rows.length} réglages, relevés sur chaque \`game.settings.register\` du module chargé. **Portée** : \`world\` = la table (MJ),`,
     "`client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,",
     "le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.",
+    "**Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`",
+    "avec l'interrupteur « Règles maison ».",
     ""
   ];
   for ( const tab of tabs ) {
     const list = rows.filter(r => r.tab === tab).sort((a, b) => a.key.localeCompare(b.key));
     if ( !list.length ) continue;
-    out.push(`## ${tab ? `Onglet \`${tab}\`` : "Hors de la fenêtre de réglages"}`, "", "| Clé | Libellé | Portée | Type | Défaut | Choix | Fichier |", "|---|---|---|---|---|---|---|");
+    out.push(`## ${tab ? `Onglet \`${tab}\`` : "Hors de la fenêtre de réglages"}`, "", "| Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |", "|---|---|---|---|---|---|---|---|");
     for ( const row of list )
-      out.push(`| \`${row.key}\` | ${cell(row.label)} | ${row.scope} | ${row.type} | ${cell(row.default)} | ${cell(row.choices)} | \`${row.file}\` |`);
+      out.push(`| \`${row.key}\` | ${cell(row.label)} | ${row.scope} | ${row.type} | ${cell(row.default)} | ${cell(row.choices)} | ${row.cls} | \`${row.file}\` |`);
     out.push("");
   }
   return { text: out.join("\n"), keys: rows.map(r => r.key).sort() };
@@ -624,6 +629,11 @@ export async function undocumented() {
     .filter(([name, entries]) => name.startsWith(`${MODULE_ID}.`) && !name.includes("<") && !hookDoc(entries))
     .map(([name, entries]) => ({ name, files: [...new Set(entries.map(e => e.file))].sort() }));
   return { api: apiGaps, hooks: hookGaps };
+}
+
+/** The module's registered settings, as `build()` reads them: `[{ namespace, key, data, file }]` (#386 tests). */
+export async function registeredSettings() {
+  return (await load()).settings;
 }
 
 export const REFERENCE_DIR = join(ROOT, "docs/reference");

@@ -193,7 +193,8 @@ export async function armSneak(actor, armed=true) {
  * @param {Array<{key: string, name: string, formula: string, damageType: string|null, left: number}>} bonuses   optionalBonusesFor.
  * @param {{savage?: boolean, spell?: string}} [options]   `savage` : demander la Sauvagerie martiale pour ce coup. `spell`: Core#358, the
  *   window of a save or area spell (no `target`): the spell's name in its question.
- * @returns {Promise<{sneak: boolean|null, strikes: string[], bonuses: string[], savage: boolean|null}>}  `sneak` : null sans Attaque
+ * @returns {Promise<{sneak: boolean|null, strikes: string[], bonuses: string[], targets: Object<string, string>, savage: boolean|null}>}
+ *   `targets`: Core#358 (DAM-11), the token uuid picked for each one-target part (none: the first). `sneak` : null sans Attaque
  *   sournoise possible ; `savage` : null sans question de Sauvagerie martiale.
  */
 export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=false, spell="" }={}) {
@@ -202,7 +203,7 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
   const options = eligible ? affordableStrikes(strikeOptionsOf(actor, target), sneak.dice.number) : [];
   // Core#358: an optional bonus that spends no use is ticked in advance, and used when the timer runs out; one that spends a use is not.
   const ticked = bonuses.filter(b => !b.uses).map(b => b.key);
-  const fallback = { sneak: eligible ? true : null, strikes: [], bonuses: ticked, savage: savage ? true : null };
+  const fallback = { sneak: eligible ? true : null, strikes: [], bonuses: ticked, targets: {}, savage: savage ? true : null };
   if ( !ask && !options.length && !bonuses.length && !savage ) return fallback;
   const t = (key, data={}) => game.i18n.format(`DND5ECOMBAT.Sournoise.${key}`, data);
   // Une ligne par case : la case, le libellé, puis les dés à droite (sans `.form-group`, qui empilait le libellé mot à mot).
@@ -223,6 +224,12 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
     parts.push(`<p>${target ? t("QuestionBonus", { name: target.name }) : t("QuestionBonusSort", { spell })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
       [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", "),
       ticked.includes(b.key)))));
+    // Core#358 (DAM-11): a part for one target only, with several targets that justify it — for whom (no answer: the first).
+    const esc = foundry.utils.escapeHTML;
+    for ( const b of bonuses.filter(x => (x.targets?.length ?? 0) > 1) ) {
+      parts.push(`<label class="das-hit-option">${esc(t("PourQui", { name: b.name }))}<select name="target-${b.key}">${b.targets.map(x =>
+        `<option value="${esc(x.uuid)}">${esc(x.name)}</option>`).join("")}</select></label>`);
+    }
   }
   const checked = (dialog, button, name) => !!(dialog.element ?? button.form)?.querySelector(`input[name="${name}"]`)?.checked;
   const picked = await timedWait({
@@ -237,13 +244,15 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
             sneak: eligible ? sneakOn : null,
             strikes: sneakOn ? options.filter(o => checked(dialog, button, o.key)).map(o => o.key) : [],
             bonuses: bonuses.filter(b => checked(dialog, button, `bonus-${b.key}`)).map(b => b.key),
+            targets: Object.fromEntries(bonuses.filter(b => b.targets?.length > 1).map(b => [b.key,
+              (dialog.element ?? button.form)?.querySelector(`select[name="target-${b.key}"]`)?.value ?? null]).filter(([, v]) => v)),
             savage: savage ? checked(dialog, button, "savage") : null
           };
         } },
       // « Rien » : ni Frappe ni dégâts au choix ; l'Attaque sournoise reste si elle est automatique, et se garde si on la demandait.
       // §516 : la Sauvagerie martiale se garde aussi pour un autre coup.
       { action: "none", label: t((ask || bonuses.length || savage) ? "Rien" : "Aucune"),
-        callback: () => ({ sneak: eligible ? !ask : null, strikes: [], bonuses: [], savage: savage ? false : null }) }
+        callback: () => ({ sneak: eligible ? !ask : null, strikes: [], bonuses: [], targets: {}, savage: savage ? false : null }) }
     ]
   }, { fallback, awaiting: { actor, kind: "choice" } });
   return (picked && (typeof picked === "object")) ? picked : fallback;

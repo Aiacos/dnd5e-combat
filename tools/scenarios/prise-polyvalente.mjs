@@ -18,7 +18,7 @@ export default {
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
     if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.equipment") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const level = await ctx.call("get-setting", { namespace: MODULE_ID, key: "automationLevel" }).catch(() => null);
-    if ( (level?.value ?? level) && ((level?.value ?? level) !== "full") ) { ctx.log(`automation level ${level?.value ?? level}: not applicable`); return; }
+    if ( (level?.value ?? level) && !["full", "cinematic"].includes(level?.value ?? level) ) { ctx.log(`automation level ${level?.value ?? level}: not applicable`); return; }
     const mage = await ctx.token("Mage des refus");
     const dummy = await ctx.token("Mannequin des refus");
     const actorId = (await ctx.call("get-scene-object", { type: "Token", objectId: mage.id })).data.actorId;

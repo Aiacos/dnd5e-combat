@@ -180,7 +180,8 @@ export async function onDamageMessage(message) {
   }
   // #269 (§545): the extra critical dice rolled apart, for the Critical Hit targets only.
   const event = { type: "damageRolled", messageId: message.id, damages: serializeDamages(damage.damages),
-    ...(damage.critical ? { critical: serializeDamages(damage.critical) } : {}) };
+    ...(damage.critical ? { critical: serializeDamages(damage.critical) } : {}),
+    ...(damage.oneTarget ? { oneTarget: damage.oneTarget.map(p => ({ token: p.token, damages: serializeDamages(p.damages) })) } : {}) };
   const accepts = resolution => damageFits(resolution, damage) ? event : null;
   if ( damage.origin && await dispatcher.send(damage.origin, accepts) ) return;
   const carrier = findAwaitingDamage(damage);
