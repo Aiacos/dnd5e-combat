@@ -6,6 +6,8 @@
  *   joins a running combat: on its token's actor when unlinked (the directory actor is never changed), on its actor when linked.
  * - Issue #420 (N2): in the "request" and "combat" modes, the GM's menu of an NPC token that lacks some offers them
  *   (`giveBasics`, `api.basics.give`).
+ * - Issue #420 (N3): at the end of a combat, an unlinked NPC token loses the ones it got in that combat (flag `basicGiven`:
+ *   "combat"), unless it is still in another combat; those given on request ("request") stay.
  * Who gets what: core/turn/npc-basics.mjs. World setting `provideBasicActions` off: nobody.
  *
  * Also the off-hand attack's damage: dnd5e already drops the positive modifier in `offhand` mode
@@ -20,7 +22,7 @@ import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
-import { NPC_BASICS_MODES, basicsGrantFor } from "../../core/turn/npc-basics.mjs";
+import { BASIC_GIVEN_FLAG, NPC_BASICS_MODES, basicsGivenMark, basicsGrantFor } from "../../core/turn/npc-basics.mjs";
 
 const SETTING = "provideBasicActions";
 const NPC_SETTING = "npcBasicActions";
@@ -39,13 +41,47 @@ async function provide(actors, moment) {
     const grant = basicsGrantFor({ enabled, npcMode, type: actor.type, familiar, onToken, moment });
     if ( !grant ) continue;
     seen.add(actor.uuid);
+    const mark = basicsGivenMark({ type: actor.type, familiar, isToken: actor.isToken, moment });
     // Read what is missing then create it, one pass at a time per actor: two overlapping passes (two combatants of one actor,
     // the combat start while a combatant is added) both read "missing" and created the items twice.
     await enqueue(`basics:${actor.uuid}`, async () => {
+      // Given on request: those a combat gave stay too (TRN-N07).
+      if ( mark === "request" ) await remark(actor, "combat", "request");
       const missing = missingBasicActions(actor, { familiar: grant === "familiar" });
       if ( !missing.length ) return;
-      await actor.createEmbeddedDocuments("Item", missing.map(basicActionData));
+      const data = missing.map(basicActionData);
+      if ( mark ) for ( const d of data ) d.flags[MODULE_ID][BASIC_GIVEN_FLAG] = mark;
+      await actor.createEmbeddedDocuments("Item", data);
       log(`basic actions added to ${actor.name}: ${missing.join(", ")}`);
+    });
+  }
+}
+
+/** The actor's base action items the engine gave with this mark. */
+const givenWith = (actor, mark) => actor.items.filter(i => i.getFlag(MODULE_ID, BASIC_GIVEN_FLAG) === mark);
+
+/** Turns the mark `from` of an actor's given items into `to`. */
+async function remark(actor, from, to) {
+  const items = givenWith(actor, from);
+  if ( items.length ) await actor.updateEmbeddedDocuments("Item", items.map(i => ({ _id: i.id, [`flags.${MODULE_ID}.${BASIC_GIVEN_FLAG}`]: to })));
+}
+
+/**
+ * #420 (TRN-N07): a combat ended — each unlinked token of it that is in no other combat loses the base actions a combat gave it.
+ * Never an item without the "combat" mark (given on request, by hand, a character's, a familiar's, a linked NPC's).
+ */
+async function takeBackCombatBasics(combat) {
+  for ( const combatant of combat.combatants ) {
+    const token = combatant.token;
+    const actor = token?.actor;
+    if ( !actor?.isToken ) continue;
+    const elsewhere = game.combats.some(other => (other.id !== combat.id) && other.combatants.some(c => c.token === token));
+    if ( elsewhere ) continue;
+    await enqueue(`basics:${actor.uuid}`, async () => {
+      const ids = givenWith(actor, "combat").map(i => i.id);
+      if ( !ids.length ) return;
+      await actor.deleteEmbeddedDocuments("Item", ids);
+      log(`basic actions taken back from ${actor.name} at the end of the combat: ${ids.length}`);
     });
   }
 }
@@ -141,6 +177,7 @@ export function registerBasics() {
   route("combatStart", combat => provide(combat.combatants.map(c => c.actor), "combat"), placed);
   // Added before the start: a character's moment only, an NPC gets them when the combat starts (#420).
   route("createCombatant", combatant => provide([combatant.actor], combatant.combat?.started ? "combat" : "create"), placed);
+  route("deleteCombat", takeBackCombatBasics, { executor: true, label: "base actions: not taken back at the end of the combat" });
   route(`${MODULE_ID}.tokenMenu`, onTokenMenu, { label: "base actions: token menu entry" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "off hand: Two-Weapon Fighting" });
 }

@@ -487,11 +487,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. turns in a row: note not removed (combat ended) _(MJ)_
 9. critical marks not removed _(MJ)_
 10. feat effect not synced _(MJ)_
-11. improvised weapon: not removed with the combat _(MJ)_
-12. flammable: fire not put out with the combat _(MJ)_
-13. help: end of combat _(MJ)_
-14. combat launch: music not restored _(MJ)_
-15. sneak: cones redrawn
+11. base actions: not taken back at the end of the combat _(MJ)_
+12. improvised weapon: not removed with the combat _(MJ)_
+13. flammable: fire not put out with the combat _(MJ)_
+14. help: end of combat _(MJ)_
+15. combat launch: music not restored _(MJ)_
+16. sneak: cones redrawn
 
 ### `deleteCombatant`
 

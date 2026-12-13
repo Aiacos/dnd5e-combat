@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { basicsGrantFor, NPC_BASICS_MODES, BASICS_MOMENTS } from "../module/scripts/core/turn/npc-basics.mjs";
+import { basicsGrantFor, basicsGivenMark, NPC_BASICS_MODES, BASICS_MOMENTS } from "../module/scripts/core/turn/npc-basics.mjs";
 
 /**
  * Issue #420 (draft rows TRN-N01 to TRN-N04): who gets the base action items in each mode of `npcBasicActions`.
@@ -7,8 +7,8 @@ import { basicsGrantFor, NPC_BASICS_MODES, BASICS_MOMENTS } from "../module/scri
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
 vi.mock("../module/scripts/adapter/turn/basics.mjs", () => ({
-  basicActionData: kind => ({ name: kind }),
-  missingBasicActions: (actor, { familiar }={}) => (familiar ? ["dodge"] : ["dash", "dodge", "unarmed"]).filter(k => !actor.items.includes(k))
+  basicActionData: kind => ({ name: kind, flags: { "dnd5e-combat": { basicAction: kind } } }),
+  missingBasicActions: (actor, { familiar }={}) => (familiar ? ["dodge"] : ["dash", "dodge", "unarmed"]).filter(k => !actor.items.some(i => i.name === k))
 }));
 vi.mock("../module/scripts/adapter/summons/familiar.mjs", () => ({ isFamiliarActor: a => !!a.familiar, isFamiliarToken: t => !!t?.actor?.familiar }));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ rangedFeatsOf: () => ({}) }));
@@ -62,6 +62,14 @@ describe("#420: who gets the base actions (pure)", () => {
     expect(basicsGrantFor({ ...base, familiar: true, onToken: false })).toBeNull();
   });
 
+  it("N3: the mark — \"combat\" on an unlinked NPC token at a combat moment, \"request\" on request, else none", () => {
+    expect(basicsGivenMark({ type: "npc", isToken: true, moment: "combat" })).toBe("combat");
+    expect(basicsGivenMark({ type: "npc", isToken: false, moment: "combat" })).toBeNull();   // linked: kept
+    expect(basicsGivenMark({ type: "npc", isToken: true, moment: "request" })).toBe("request");
+    expect(basicsGivenMark({ type: "npc", isToken: true, familiar: true, moment: "combat" })).toBeNull();
+    expect(basicsGivenMark({ type: "character", isToken: true, moment: "combat" })).toBeNull();
+  });
+
   it("other actor types (vehicle, group) get nothing", () => {
     expect(basicsGrantFor({ ...base, type: "vehicle" })).toBeNull();
     expect(basicsGrantFor({ ...base, type: "group" })).toBeNull();
@@ -69,11 +77,18 @@ describe("#420: who gets the base actions (pure)", () => {
 });
 
 /** A fake actor; `isToken` for an unlinked token's actor, `linked` for a linked one. */
+let ids = 0;
 function actor(name, { type="npc", isToken=false, linked=false, familiar=false }={}) {
-  const a = { name, uuid: `Actor.${name}`, type, isToken, familiar, prototypeToken: { actorLink: linked }, items: [], created: [] };
-  a.createEmbeddedDocuments = async (_t, data) => { a.created.push(data.map(d => d.name)); a.items.push(...data.map(d => d.name)); };
+  const a = { name, uuid: `Actor.${name}`, type, isToken, familiar, prototypeToken: { actorLink: linked }, items: [], created: [], deleted: [] };
+  const item = d => ({ id: `i${++ids}`, name: d.name, flags: d.flags ?? {}, getFlag(m, k) { return this.flags[m]?.[k]; } });
+  a.createEmbeddedDocuments = async (_t, data) => { a.created.push(data.map(d => d.name)); a.items.push(...data.map(item)); };
+  a.updateEmbeddedDocuments = async (_t, updates) => {
+    for ( const u of updates ) a.items.find(i => i.id === u._id).flags["dnd5e-combat"].basicGiven = u["flags.dnd5e-combat.basicGiven"];
+  };
+  a.deleteEmbeddedDocuments = async (_t, del) => { a.deleted.push(...del); a.items = a.items.filter(i => !del.includes(i.id)); };
   return a;
 }
+const marks = a => a.items.map(i => i.flags["dnd5e-combat"]?.basicGiven ?? null);
 
 let mode = "never";
 let enabled = true;
@@ -181,5 +196,70 @@ describe("#420 N2: the GM's token-menu entry and api.basics.give", () => {
     expect(await giveBasics(tokenOf(goblin))).toBe(false);
     expect(goblin.created).toEqual([]);
     expect(globalThis.ui.notifications.warn).toHaveBeenCalled();
+  });
+});
+
+describe("#420 N3: taken back at the end of the combat", () => {
+  const combatOf = (id, ...actors) => ({ id, combatants: actors.map(a => ({ actor: a, token: a.token })) });
+  const tokenActor = name => { const a = actor(name, { isToken: true }); a.token = { actor: a }; return a; };
+
+  it("an unlinked token loses what the combat gave; a linked NPC and a character keep theirs", async () => {
+    mode = "combat";
+    const goblin = tokenActor("Goblin");
+    const captain = actor("Captain", { linked: true });
+    captain.token = { actor: captain };
+    const hero = actor("Hero", { type: "character", linked: true });
+    hero.token = { actor: hero };
+    const combat = combatOf("c1", goblin, captain, hero);
+    globalThis.game.combats = [];
+    await routes.get("combatStart")(combat);
+    expect(marks(goblin)).toEqual(["combat", "combat", "combat"]);
+    expect(marks(captain)).toEqual([null, null, null]);
+    await routes.get("deleteCombat")(combat);
+    expect(goblin.items).toEqual([]);
+    expect(captain.items.length).toBe(3);
+    expect(hero.items.length).toBe(3);
+  });
+
+  it("a token still in another combat keeps them until that one ends", async () => {
+    mode = "combat";
+    const goblin = tokenActor("Goblin");
+    const first = combatOf("c1", goblin);
+    const second = combatOf("c2", goblin);
+    await routes.get("combatStart")(first);
+    globalThis.game.combats = [first, second];
+    await routes.get("deleteCombat")(first);
+    expect(goblin.items.length).toBe(3);
+    globalThis.game.combats = [second];
+    await routes.get("deleteCombat")(second);
+    expect(goblin.items).toEqual([]);
+  });
+
+  it("given on request: marked request and kept; an item the engine did not mark is never removed", async () => {
+    mode = "request";
+    const goblin = tokenActor("Goblin");
+    goblin.items.push({ id: "own", name: "Scimitar", flags: {}, getFlag() { return undefined; } });
+    const entries = [];
+    routes.get("dnd5e-combat.tokenMenu")(entries, { target: goblin.token });
+    await entries[0].run();
+    expect(marks(goblin)).toEqual([null, "request", "request", "request"]);
+    globalThis.game.combats = [];
+    await routes.get("deleteCombat")(combatOf("c1", goblin));
+    expect(goblin.items.length).toBe(4);
+  });
+
+  it("given on request after a combat gave some: those turn to request and stay", async () => {
+    mode = "combat";
+    const goblin = tokenActor("Goblin");
+    const combat = combatOf("c1", goblin);
+    await routes.get("combatStart")(combat);
+    goblin.items = goblin.items.filter(i => i.name !== "dodge");   // one removed by hand: something is missing again
+    const entries = [];
+    routes.get("dnd5e-combat.tokenMenu")(entries, { target: goblin.token });
+    await entries[0].run();
+    expect(marks(goblin)).toEqual(["request", "request", "request"]);
+    globalThis.game.combats = [];
+    await routes.get("deleteCombat")(combat);
+    expect(goblin.items.length).toBe(3);
   });
 });

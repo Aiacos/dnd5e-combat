@@ -7,6 +7,8 @@
  * - An NPC: all of them, in the "combat" mode of `npcBasicActions` at a combat moment (a combat starts with it, it joins a
  *   running combat); in the "request" and "combat" modes when the GM asks from its token's menu (moment "request"). "never" (the
  *   default): nothing.
+ * - N3 (TRN-N07): what an unlinked NPC token got at a combat moment is marked `"combat"` and taken back when its last combat ends;
+ *   what the GM gave on request is marked `"request"` and stays. Nothing else is marked (character, familiar, linked NPC).
  * - A familiar or an NPC only on an actor that belongs to a token: the token actor of an unlinked token, or a linked actor.
  *   The base actor of an unlinked token (Actors directory) is never changed.
  */
@@ -16,6 +18,22 @@ export const NPC_BASICS_MODES = Object.freeze(["never", "request", "combat"]);
 
 /** The moments at which the engine gives base actions. */
 export const BASICS_MOMENTS = Object.freeze(["load", "create", "token", "combat", "request"]);
+
+/** The item flag (beside `basicAction`) that says why the engine gave a base action item to an NPC. */
+export const BASIC_GIVEN_FLAG = "basicGiven";
+
+/**
+ * The mark of the items given now (N3): "combat" (taken back at the end of the combat), "request" (kept) or null (no mark).
+ * @param {object} a
+ * @param {string} a.type  @param {boolean} a.familiar  @param {boolean} a.isToken  The actor is an unlinked token's.
+ * @param {string} a.moment
+ * @returns {"combat"|"request"|null}
+ */
+export function basicsGivenMark({ type, familiar=false, isToken=false, moment }) {
+  if ( (type !== "npc") || familiar ) return null;
+  if ( moment === "request" ) return "request";
+  return ((moment === "combat") && isToken) ? "combat" : null;
+}
 
 /**
  * What an actor gets at this moment: "all", "familiar" (no attacks) or null (nothing).
