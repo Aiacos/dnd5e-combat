@@ -63,7 +63,7 @@ export function validFactionId(id) {
  */
 export function normalizeFactions(raw) {
   const seen = new Set([PARTY]);
-  const factions = [{ id: PARTY, name: "", color: "#3a7bd5", rules: {}, ...(raw?.factions ?? []).find(f => f?.id === PARTY), id: PARTY }];
+  const factions = [{ name: "", color: "#3a7bd5", rules: {}, ...(raw?.factions ?? []).find(f => f?.id === PARTY), id: PARTY }];
   for ( const f of raw?.factions ?? [] ) {
     if ( !f || !validFactionId(f.id) || seen.has(f.id) ) continue;
     seen.add(f.id);

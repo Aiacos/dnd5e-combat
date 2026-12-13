@@ -4,7 +4,6 @@ import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { holds } from "../module/scripts/core/engine/triggers.mjs";
 import { creatureAutoSuccess } from "../module/scripts/core/engine/action.mjs";
-import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // §457 : copier-coller du Guide du maître 2.0.0 (ids publics du SRD 5.2), sur des formes synthétiques.
 const book = (activity, wrong) => ({ effects: [{ _id: "ownBookEffect000" }], system: { activities: {
