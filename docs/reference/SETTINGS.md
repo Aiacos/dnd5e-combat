@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-156 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+157 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 
@@ -20,6 +20,7 @@ le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêt
 | `etherealPlane` | Plan Éthéré automatisé | world | Boolean | `true` |  | `runtime/vision/ethereal.mjs` |
 | `groupRollSeconds` | Jets demandés : délai des joueurs (s) | world | Number | `60` |  | `runtime/rolls/group-roll.mjs` |
 | `inlineChecksEngine` | Jets demandés : jets des textes de journal | world | Boolean | `false` |  | `ui/inline-check.mjs` |
+| `npcBasicActions` | Actions de base sur les PNJ et les monstres | world | String | `"never"` | never, request, combat | `runtime/turn/basics.mjs` |
 | `provideBasicActions` | Actions de base sur les personnages | world | Boolean | `true` |  | `runtime/turn/basics.mjs` |
 | `reactionPrompts` | Réactions | world | String | `"level"` | level, ask, players, off | `runtime/engine/flow.mjs` |
 | `realTimeClock` | Horloge en temps réel hors combat | world | Boolean | `false` |  | `runtime/table/clock.mjs` |

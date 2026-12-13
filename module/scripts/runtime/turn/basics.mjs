@@ -1,16 +1,13 @@
 /**
- * Actions de base (SPEC §15.2) : le MJ actif pose sur TOUS les personnages (acteurs « character », qu'ils
- * aient un joueur ou non — un personnage joué par le MJ en a besoin aussi) les items qui leur manquent, en
- * permanence : au chargement du monde, à la création d'un personnage, au début d'un combat et quand un
- * personnage rejoint un combat en cours. Rien n'est retiré, rien n'est posé sur un PNJ — sauf un familier (§107 : Appel de
- * familier, Compagnon sauvage, Pacte de la chaîne), qui reçoit à son invocation celles qui n'attaquent pas (« un familier ne peut
- * pas attaquer, mais il peut entreprendre d'autres actions normalement ») : sur l'acteur de son token (le delta d'un token non
- * lié, comme dnd5e le crée). Réglage de monde.
- * (Première version, 0.23.0 : seulement les personnages des joueurs, seulement au début d'un combat —
- * introuvables hors combat, absents d'un personnage joué par le MJ ; corrigé le 2026-09-23.)
+ * Base actions (SPEC §15.2): the active GM gives the base action items an actor lacks; nothing is ever removed.
+ * - Every character (played by a player or by the GM): at world load, when created, when a combat starts, when it joins one.
+ * - A familiar (§107: Find Familiar, Wild Companion, Pact of the Chain): the ones that do not attack, on its token's actor.
+ * - Issue #420: an NPC, in the "combat" mode of the world setting `npcBasicActions`, when a combat starts with it and when it
+ *   joins a running combat: on its token's actor when unlinked (the directory actor is never changed), on its actor when linked.
+ * Who gets what: core/turn/npc-basics.mjs. World setting `provideBasicActions` off: nobody.
  *
- * Et l'attaque de la main secondaire côté dégâts : dnd5e retire déjà le modificateur positif en mode
- * `offhand` (data/activity/attack-data.mjs:426) ; le style Combat à deux armes le rend.
+ * Also the off-hand attack's damage: dnd5e already drops the positive modifier in `offhand` mode
+ * (data/activity/attack-data.mjs:426); the Two-Weapon Fighting style gives it back.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -21,23 +18,29 @@ import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
+import { NPC_BASICS_MODES, basicsGrantFor } from "../../core/turn/npc-basics.mjs";
 
 const SETTING = "provideBasicActions";
+const NPC_SETTING = "npcBasicActions";
 
-async function provide(actors) {
-  if ( !game.settings.get(MODULE_ID, SETTING) ) return;
+/** @param {Actor[]} actors  @param {string} moment  One of BASICS_MOMENTS (core/turn/npc-basics.mjs). */
+async function provide(actors, moment) {
+  const enabled = game.settings.get(MODULE_ID, SETTING);
+  if ( !enabled ) return;
+  const npcMode = game.settings.get(MODULE_ID, NPC_SETTING);
   const seen = new Set();
   for ( const actor of actors ) {
     if ( !actor || seen.has(actor.uuid) ) continue;
-    // L'acteur de base d'un familier non lié (celui du dossier des acteurs) n'est pas touché : seul celui de son token.
-    const familiar = (actor.type !== "character") && (actor.isToken || actor.prototypeToken?.actorLink === true) && isFamiliarActor(actor);
-    if ( (actor.type !== "character") && !familiar ) continue;
+    // Only a token's own actor (unlinked) or a linked actor: the base actor of an unlinked token is never changed.
+    const onToken = actor.isToken || (actor.prototypeToken?.actorLink === true);
+    const familiar = (actor.type !== "character") && onToken && isFamiliarActor(actor);
+    const grant = basicsGrantFor({ enabled, npcMode, type: actor.type, familiar, onToken, moment });
+    if ( !grant ) continue;
     seen.add(actor.uuid);
-    // Lire ce qui manque puis le créer, en série par acteur : deux passages qui se chevauchent (deux combattants du même
-    // personnage, le début du combat pendant qu'un combattant s'ajoute) lisaient tous deux « manquantes » et créaient les items
-    // en double.
+    // Read what is missing then create it, one pass at a time per actor: two overlapping passes (two combatants of one actor,
+    // the combat start while a combatant is added) both read "missing" and created the items twice.
     await enqueue(`basics:${actor.uuid}`, async () => {
-      const missing = missingBasicActions(actor, { familiar });
+      const missing = missingBasicActions(actor, { familiar: grant === "familiar" });
       if ( !missing.length ) return;
       await actor.createEmbeddedDocuments("Item", missing.map(basicActionData));
       log(`basic actions added to ${actor.name}: ${missing.join(", ")}`);
@@ -90,12 +93,19 @@ export function registerBasics() {
     name: `DND5ECOMBAT.Reglage.${SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
   });
+  // Issue #420: when NPCs and monsters get the base actions — never (as before), on request (token menu), in combat.
+  game.settings.register(MODULE_ID, NPC_SETTING, {
+    name: `DND5ECOMBAT.Reglage.${NPC_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${NPC_SETTING}.Aide`,
+    scope: "world", config: true, type: String, default: NPC_BASICS_MODES[0],
+    choices: Object.fromEntries(NPC_BASICS_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${NPC_SETTING}.${m}`]))
+  });
   const placed = { executor: true, label: "basic actions added" };
-  route("ready", () => provide([...game.actors, ...familiarActorsOnScenes()]).catch(err => console.error(`${MODULE_ID} | basic actions`, err)), placed);
-  route("createActor", actor => provide([actor]), placed);
+  route("ready", () => provide([...game.actors, ...familiarActorsOnScenes()], "load").catch(err => console.error(`${MODULE_ID} | basic actions`, err)), placed);
+  route("createActor", actor => provide([actor], "create"), placed);
   // §107 : un familier invoqué (ou rappelé de sa poche) — l'acteur de son token.
-  route("createToken", tokenDoc => (isFamiliarToken(tokenDoc) ? provide([tokenDoc.actor]) : null), placed);
-  route("combatStart", combat => provide(combat.combatants.map(c => c.actor)), placed);
-  route("createCombatant", combatant => provide([combatant.actor]), placed);
+  route("createToken", tokenDoc => (isFamiliarToken(tokenDoc) ? provide([tokenDoc.actor], "token") : null), placed);
+  route("combatStart", combat => provide(combat.combatants.map(c => c.actor), "combat"), placed);
+  // Added before the start: a character's moment only, an NPC gets them when the combat starts (#420).
+  route("createCombatant", combatant => provide([combatant.actor], combatant.combat?.started ? "combat" : "create"), placed);
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "off hand: Two-Weapon Fighting" });
 }

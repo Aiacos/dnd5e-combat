@@ -631,6 +631,7 @@
     "lockFailure",
     "masteryRules",
     "nonLethalMenu",
+    "npcBasicActions",
     "npcSaveChoice",
     "overrideVisibility",
     "passivePerception",
