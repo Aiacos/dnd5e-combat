@@ -2,16 +2,20 @@
  * Issue #418 — a second click on a weapon while its first use is still resolving must not give a free attack. Test arena, the
  * Wizard in contact with the Zombie, in combat on the Wizard's turn (one attack per action):
  *  1. the Dagger used twice in a row (a double click, the second call fired before the first returns): one usage card; the
- *     second use waits, then meets the legality window (no action left), which is closed;
+ *     second use waits, then is ignored in silence — no action left, no window (owner's answer, 2026-12-13); then a single click
+ *     with no action left still opens the legality window, which is closed;
  *  2. no action left, a double click again: the first use's legality window is closed (Cancel) — the waiting use is given up with
  *     it: within a few seconds another use of the Wizard is judged at once (no « waits »), and nothing starts by itself later;
- *  3. a new round (fresh budget), Ray of Sickness (level 1 slots set) double-clicked with dnd5e's usage window: the window closed — same as 2;
+ *  3. a new round (fresh budget), Ray of Sickness (level 1 slots set) double-clicked (`configure`: the engine's automatic usage
+ *     skips dnd5e's window): one card, one slot spent, the double ignored in silence; then a single cast with no action left: the
+ *     legality window, closed;
  *  4. Fire Bolt double-clicked with no target: the aiming cancelled by Escape — no second aiming comes after it.
  * Put back: the lent spells, the level 1 slots, the Zombie's hit points, the Wizard's place, any window left open, the user's targets, the combat.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const WAITS = /waits until the use in progress/;
+const IGNORED = /ignored — a double click with nothing left to pay with/;
 
 /** `count` uses of the same activity, back to back, without waiting for the first (what a fast double click does). */
 const USE = `
@@ -46,7 +50,7 @@ const AIMING = `return { aiming: !!game.modules.get("${MODULE_ID}").api.ui.targe
 const ESCAPE = `document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true;`;
 
 export default {
-  name: "issue #418 — a double click gives one use; a use given up takes its waiting double with it",
+  name: "issue #418 — a double click gives one use, its refused double ignored in silence; a use given up takes its double with it",
 
   async run(ctx) {
     const mage = await ctx.token("Magicien");
@@ -82,6 +86,7 @@ export default {
     const stab = count => page(USE, { token: mage.id, item: dagger, types: ["attack"], target: zombi.id, attackMode: "oneHanded", count });
 
     // 1. The double click, an action left.
+    const ignored0 = (await ctx.engineLog()).filter(l => IGNORED.test(l)).length;
     await stab(2);
     let r = { cards: [] };
     for ( const until = Date.now() + 6000; Date.now() < until; await pause(400) ) {
@@ -94,6 +99,17 @@ export default {
     ctx.log(`1. Dagger cards: ${r.cards.length}; spending: ${spent.map(s => `action ${s.before?.action}→${s.after?.action}`).join(", ") || "none"}; windows: ${(await fresh()).map(w => w.title).join(", ") || "none"}`);
     ctx.expect(r.cards.length === 1, `one usage card for the double click (${r.cards.length})`);
     ctx.expect(spent.every(s => (s.before?.action ?? 0) >= 1), `no use paid from an action already spent (${spent.map(s => s.before?.action).join(", ")})`);
+    const silent = await fresh();
+    const ignored = (await ctx.engineLog()).filter(l => IGNORED.test(l)).length - ignored0;
+    ctx.expect(silent.length === 0, `the double's second use opens no window (${silent.map(w => w.title).join(", ") || "none"})`);
+    ctx.expect(ignored === 1, `the second use is ignored in silence (${ignored} « ignored » logged)`);
+    await closeFresh();
+    await pause(1500);
+    // 1b. A single click with no action left: the legality window, as always.
+    await stab(1);
+    let refused = [];
+    for ( const until = Date.now() + 5000; Date.now() < until; await pause(300) ) { refused = await fresh(); if ( refused.length ) break; }
+    ctx.expect(refused.length >= 1, `1b. a single click with no action left opens the legality window (${refused.map(w => w.title).join(", ") || "none"})`);
     await closeFresh();
     await pause(2000);
 
@@ -134,7 +150,26 @@ export default {
     for ( let i = 0; i < 4; i++ ) { await ctx.nextTurn(); await pause(900); if ( (await current()) === mage.id ) break; }
     if ( (await current()) === mage.id ) {
       const cast = count => page(USE, { token: mage.id, item: ray, types: ["attack"], target: zombi.id, count, configure: true, consume: true });
-      await givenUp("3. Ray of Sickness, usage window", () => cast(2), () => cast(1));
+      const ignored3 = (await ctx.engineLog()).filter(l => IGNORED.test(l)).length;
+      await cast(2);
+      let c3 = { cards: [] };
+      for ( const until = Date.now() + 6000; Date.now() < until; await pause(400) ) { c3 = await page(CARDS); if ( c3.cards.some(c => c.spent) ) break; }
+      await pause(2500);
+      c3 = await page(CARDS);
+      const left = (await page(SLOTS, { token: mage.id })).now;
+      const quiet = await fresh();
+      const dropped = (await ctx.engineLog()).filter(l => IGNORED.test(l)).length - ignored3;
+      ctx.log(`3. Ray of Sickness cards: ${c3.cards.length}; slots left: ${left}; windows: ${quiet.map(w => w.title).join(", ") || "none"}`);
+      ctx.expect(c3.cards.length === 1, `3. Ray of Sickness double-clicked: one usage card (${c3.cards.length})`);
+      ctx.expect(left === 1, `3. one level 1 slot spent (${left} left of 2)`);
+      ctx.expect(!quiet.length && (dropped === 1), `3. the double ignored in silence (${quiet.length} window(s), ${dropped} « ignored »)`);
+      await closeFresh();
+      await pause(1500);
+      await cast(1);
+      let refused3 = [];
+      for ( const until = Date.now() + 5000; Date.now() < until; await pause(300) ) { refused3 = await fresh(); if ( refused3.length ) break; }
+      ctx.expect(refused3.length >= 1, `3. a single cast with no action left opens the legality window (${refused3.map(w => w.title).join(", ") || "none"})`);
+      await closeFresh();
     }
     else ctx.log("3. not the Wizard's turn: step skipped");
 

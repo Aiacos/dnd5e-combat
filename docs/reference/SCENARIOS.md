@@ -327,9 +327,9 @@ la sélection sans rien jouer.
 | `issue-355-mm-damage-types` |  |  | Monster Manual attacks with no damage type: Grave Strike's 3d8 Necrotic and Ritual Sickle's Slashing meet resistance |
 | `issue-368-dynamite` |  | §363 | Stick of Dynamite: the data fix keeps the damage part's dice and type; one stick 3d6, three sticks 5d6 |
 | `issue-406-legendary-cost` |  |  | a legendary action used with dnd5e's consumption costs its amount once |
-| `issue-418-double-click` |  |  | a double click gives one use; a use given up takes its waiting double with it |
+| `issue-418-double-click` |  |  | a double click gives one use, its refused double ignored in silence; a use given up takes its double with it |
 | `issue-418-extra-attack` |  |  | with Extra Attack, a double click gives both attacks of one action, a third meets the window |
-| `issue-418-player` |  |  | a player's double click gives one use (the GM writes the spending) |
+| `issue-418-player` |  |  | a player's double click gives one use (the GM writes the spending), its double ignored in silence |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |

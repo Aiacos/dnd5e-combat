@@ -364,7 +364,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...incapacitated.map(i => loc(`Souci.${i}`)),
     ...neighbourIssues(activity, { inCombat: !!combatant })   // Core#327: a neighbour module's reasons (dnd5e-combat.useIssues)
   ];
-  return { combatant, budget, own, request, cost, lines, budgetLines, missing };
+  return { combatant, budget, own, request, cost, lines, budgetLines, budgetKeys: issues, missing };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { createUseLock, STALE_USE_LOCK_MS } from "../module/scripts/core/turn/use-lock.mjs";
+import { createUseLock, silentDouble, STALE_USE_LOCK_MS } from "../module/scripts/core/turn/use-lock.mjs";
 
 // #418: one use at a time per creature — a second click waits until the budget paid for the first.
 function make() {
@@ -69,5 +69,22 @@ describe("createUseLock", () => {
     const { id } = lock.enter("wizard", "dagger");
     lock.release("wizard", id);
     expect(lock.enter("wizard", "dagger", id)).toEqual({ wait: false, id });
+  });
+});
+
+// #418, owner's answer: a double click with nothing left to pay with is ignored in silence; anything else keeps its window.
+describe("silentDouble", () => {
+  it("a double of the same activity that lacks the action, the Bonus Action or the attack is ignored", () => {
+    expect(silentDouble({ sameActivity: true, budgetKeys: ["noAction"] })).toBe(true);
+    expect(silentDouble({ sameActivity: true, budgetKeys: ["noBonus"] })).toBe(true);
+    expect(silentDouble({ sameActivity: true, budgetKeys: ["lightExtraUsed", "noBonus"] })).toBe(true);
+  });
+  it("a legal double (Extra Attack's second attack) goes on", () => {
+    expect(silentDouble({ sameActivity: true, budgetKeys: [] })).toBe(false);
+  });
+  it("another activity, or another reason, keeps the legality window", () => {
+    expect(silentDouble({ sameActivity: false, budgetKeys: ["noAction"] })).toBe(false);
+    expect(silentDouble({ sameActivity: true, budgetKeys: ["notYourTurn"] })).toBe(false);
+    expect(silentDouble({ sameActivity: true, budgetKeys: ["slotAlreadyCast"] })).toBe(false);
   });
 });
