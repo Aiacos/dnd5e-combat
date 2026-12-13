@@ -345,7 +345,7 @@ la sélection sans rien jouer.
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
 | `lenteur-lanceur` |  | §616 | Slow does not hinder its own caster (d100, Reactions, action or Bonus Action, one attack); a slowed creature still is |
 | `liane-traction` |  | §502 | Liane avide : la cible touchée est tirée vers la liane invoquée et agrippée par elle ; une seule à la fois, l'ancienne relâchée (§502, brique B22) |
-| `ligne-emanation-marques` |  |  | the H labels, columns and marks of a tilted Line and an Emanation (#380 step 8b-2) |
+| `ligne-emanation-marques` |  |  | the squares' heights and the marks of a tilted Line and an Emanation (#380 step 8b-2, plan 2) |
 | `ligne-emanation-volume` |  |  | the Line and the Emanation as true volumes (#380 step 8a) |
 | `ligne-vise-token` |  |  | the mouse tilts a Line toward the token under it, never held (#380 step 8b-1) |
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |

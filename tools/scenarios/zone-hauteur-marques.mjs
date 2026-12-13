@@ -1,14 +1,17 @@
 /**
- * Issue #416, step H2 (draft rows AOE-H14 to AOE-H16 in prive/specs/AREAS-height-view.draft.md): while the "Show area heights" key
- * is held, each token inside a labelled area's drawing is marked with why the area reaches it or not, from the tests the area makes
- * when it acts. The key is a manual step; this scenario reads the marks the drawing uses (`areaTokenMarks()` of ui/area-heights.mjs,
- * imported in the GM's client). In the "Arène des sorts", Cloudkill (a 20-ft Sphere) at P, square (15, 10), then:
- *  1. the Cible flies 15 ft up in a corner of the drawing (inside the band, outside the true ball): "outside the ball";
+ * Issue #416, step H2, and plan 2 of issue #380: while the "Show area heights" key is held, each token inside a labelled area's
+ * drawing that the area does not take is marked with why, from the tests the area makes when it acts; a taken one gets no mark, and
+ * the square under it shows the column it stands in. The key is a manual step; this scenario reads what the drawing uses
+ * (`areaTokenMarks()` and `areaHeightLabels()` of ui/area-heights.mjs, imported in the GM's client). In the "Arène des sorts",
+ * Cloudkill (a 20-ft Sphere) at P, square (15, 10), then:
+ *  1. the Cible flies 15 ft up in a corner of the drawing (inside the band, outside the true ball): "outside the ball", and its square's
+ *     top is under 15 ft;
  *  2. the Cible voisine stands on a floor 10 ft up, inside the ball, the floor between it and the point of origin: "floor";
- *  3. the Cible lointaine stands on the ground inside the ball: "reached";
- *  4. the Allié, hidden by the GM, on the ground inside the ball: marked for the GM, absent from the player's marks (the GM's client
- *     applying the player's filter: the bench has no player client);
- *  5. the Cible flies 40 ft up over the centre, above the band: "above"; the Lanceur, outside the drawing, never gets a mark.
+ *  3. the Cible lointaine stands on the ground inside the ball: taken, no mark; its square's column holds its feet;
+ *  4. the Allié, hidden by the GM, flies 15 ft up in the opposite corner: "outside the ball" for the GM, absent from the player's marks
+ *     (the GM's client applying the player's filter: the bench has no player client);
+ *  5. the Cible flies 40 ft up over the centre, above the band: "above", and the centre square's top is under 40 ft; the Lanceur,
+ *     outside the drawing, never gets a mark.
  * Reading the marks writes nothing. Positions, elevations, hit points, effects, hidden state, regions and surfaces are put back.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -22,7 +25,8 @@ const mod = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/ui
 const stamp = () => JSON.stringify([...canvas.scene.regions, ...canvas.scene.tokens].map(d => [d.id, d._stats?.modifiedTime ?? null]));
 const before = stamp();
 const pick = list => list.map(m => ({ token: m.tokenId, region: m.regionId, reason: m.reason, text: m.text }));
-return { gm: pick(mod.areaTokenMarks()), player: pick(mod.areaTokenMarks({ asPlayer: true })), unchanged: stamp() === before };
+const cells = mod.areaHeightLabels().find(l => l.id === args.region)?.cells ?? null;
+return { gm: pick(mod.areaTokenMarks()), player: pick(mod.areaTokenMarks({ asPlayer: true })), cells, unchanged: stamp() === before };
 `;
 
 export default {
@@ -94,19 +98,26 @@ export default {
     await put(flyer, P + 3, row + 2, 15);
     await put(floored, P + 1, row, 10);
     await put(control, P - 2, row, 0);
-    await put(ally, P - 1, row + 1, 0);
+    await put(ally, P - 3, row - 2, 15);
     await hide(true);
     await pause(2500);
 
     let read;
-    try { read = await script(READ); }
+    try { read = await script(READ, { region: used.regionId }); }
     catch ( err ) { ctx.expect(false, `the mark hook answers (ui/area-heights.mjs: ${err.message ?? err})`); return; }
     const reasonOf = (t, list=read.gm) => list?.filter(m => (m.token === t.id) && (m.region === used.regionId)).map(m => m.reason) ?? [];
     for ( const t of [caster, ...moved] ) ctx.log(`${t.name}: GM ${JSON.stringify(reasonOf(t))}, player ${JSON.stringify(reasonOf(t, read.player))}`);
     ctx.expect(JSON.stringify(reasonOf(flyer)) === "[\"outsideBall\"]", `1. the flyer in the corner, 15 ft up: outside the ball (${reasonOf(flyer)})`);
     ctx.expect(JSON.stringify(reasonOf(floored)) === "[\"floor\"]", `2. the creature on a floor inside the ball: a floor in between (${reasonOf(floored)})`);
-    ctx.expect(JSON.stringify(reasonOf(control)) === "[\"reached\"]", `3. the creature on the ground inside the ball: reached (${reasonOf(control)})`);
-    ctx.expect(JSON.stringify(reasonOf(ally)) === "[\"reached\"]", `4. the hidden creature, for the GM: marked (${reasonOf(ally)})`);
+    ctx.expect(!reasonOf(control).length, `3. the creature on the ground inside the ball: taken, no mark (${reasonOf(control)})`);
+    // The square under a token, by its centre; its numbers read back as numbers ("+13", "−13", "0").
+    const num = t => ((t === null) || (t === undefined) ? NaN : Number(String(t).replace("−", "-").replace(",", ".")));
+    const square = (cells, col, r) => (cells ?? []).find(c => (Math.abs(c.x - ((col + 0.5) * g)) < 1) && (Math.abs(c.y - ((r + 0.5) * g)) < 1)) ?? null;
+    const under = square(read.cells, P - 2, row);
+    ctx.expect(!!under && (num(under.bottom) <= 0) && (num(under.top) >= 0), `3. its square's column holds its feet (${JSON.stringify(under)})`);
+    const corner = square(read.cells, P + 3, row + 2);
+    ctx.expect(!!corner && (num(corner.top) < 15), `1. the flyer's square tops out under its 15 ft (${JSON.stringify(corner)})`);
+    ctx.expect(JSON.stringify(reasonOf(ally)) === "[\"outsideBall\"]", `4. the hidden creature, for the GM: marked (${reasonOf(ally)})`);
     ctx.expect(!read.player.some(m => m.token === ally.id), "4. the hidden creature, for a player: no mark at all");
     ctx.expect(JSON.stringify(read.player.filter(m => m.token !== ally.id)) === JSON.stringify(read.gm.filter(m => m.token !== ally.id)),
       "4. the player's other marks are the GM's: nothing else changes with the hidden creature");
@@ -116,7 +127,9 @@ export default {
 
     await put(flyer, P, row, 40);
     await pause(2000);
-    const high = await script(READ);
+    const high = await script(READ, { region: used.regionId });
+    const centre = square(high.cells, P, row);
+    ctx.expect(!!centre && (num(centre.top) < 40), `5. the centre square tops out under 40 ft (${JSON.stringify(centre)})`);
     ctx.expect(JSON.stringify(reasonOf(flyer, high.gm)) === "[\"above\"]", `5. the flyer 40 ft up over the centre: above the area (${reasonOf(flyer, high.gm)})`);
 
     const errors = await ctx.clientErrors();
