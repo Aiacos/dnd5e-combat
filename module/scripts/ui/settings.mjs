@@ -15,7 +15,9 @@
 import { MODULE_ID } from "../constants.mjs";
 import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow, isSuiteTitle, shortTitle, orderModules, groupSettings, subState } from "../core/support/settings-layout.mjs";
 import { route } from "../runtime/router.mjs";
-import { addLevelDefaults } from "../runtime/engine/levels.mjs";
+import { addLevelDefaults, levelDependent } from "../runtime/engine/levels.mjs";
+import { lockState } from "../core/support/settings-lock.mjs";
+import { lockButton, bindLocks } from "./settings-lock.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { openWelcome } from "./welcome.mjs";
 import { openReleaseNotes } from "./release-notes.mjs";
@@ -101,6 +103,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #opened = new Set();     // aides dépliées à la main (« module.clé »)
   #pending = new Map();    // « module.clé » → valeur pas encore enregistrée
   #remove = new Set();     // #424 A1: rows the « defaults » button marked: Save removes their stored value
+  #keep = new Set();       // #424 A2: level-dependent rows closed (padlock or a changed value): Save stores them, even at the default
   #includeClient = false;  // §630: export / import also carry this user's own display settings
 
   /** Ouvre la fenêtre sur l'onglet d'un module (le bouton « Ouvrir les réglages » de ce module). */
@@ -130,6 +133,29 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     return orderModules([...windows.values()].map(w => ({ id: w.namespace, title: moduleTitle(w.namespace), end: !!w.tab?.end,
       kind: w.tab?.kind ?? "settings", icon: w.tab?.icon ?? null })), MODULE_ID)
       .filter(m => this.#tabs(m.id, { all: true }).length);
+  }
+
+  /** #424 A2: a row's padlock, "open" | "closed", or null when its default does not depend on the level. */
+  #lock(id) {
+    return lockState({ dependent: levelDependent(id), stored: isStored(id), pending: this.#pending.has(id), marked: this.#remove.has(id),
+      kept: this.#keep.has(id) });
+  }
+
+  /** #424 A2: clicking a padlock. Closed → open: the level's default, its stored value removed at Save (A1's path). Open → closed: the
+   * value shown, stored at Save. */
+  #toggleLock(id) {
+    const [ns, key] = this.#split(id);
+    if ( this.#lock(id) === "closed" ) {
+      this.#pending.set(id, settingOf(ns, key).default);
+      this.#remove.add(id);
+      this.#keep.delete(id);
+    }
+    else {
+      this.#pending.set(id, this.#value(ns, key));
+      this.#remove.delete(id);
+      this.#keep.add(id);
+    }
+    return this.render();
   }
 
   #value(ns, key) {
@@ -218,6 +244,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     // What was imported replaces what was waiting to be saved.
     this.#pending.clear();
     this.#remove.clear();
+    this.#keep.clear();
     if ( this.rendered ) this.render();
   }
 
@@ -274,7 +301,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
         ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}
         ${shownWith(cls, readView(MODULE_ID)) ? "" : classTag(cls)}</div>
         ${(open && hint) ? `<p class="hint">${esc(hint)}</p>` : ""}</div>
-      <div class="ctl">${this.#control(id, s, value, state.off)}</div></div>`;
+      <div class="ctl">${lockButton(id, this.#lock(id))}${this.#control(id, s, value, state.off)}</div></div>`;
   }
 
   #control(id, s, value, off=false) {
@@ -361,6 +388,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
         this.render();
       });
     }
+    bindLocks(el, id => this.#toggleLock(id));
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
     el.querySelector("[data-action=cancel]")?.addEventListener("click", () => this.close());
     el.querySelector("[data-action=save]")?.addEventListener("click", () => this.#save());
@@ -385,6 +413,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     if ( (type === "Number") && range ) value = Math.min(range.max, Math.max(range.min, value));
     this.#pending.set(id, value);
     this.#remove.delete(id);
+    if ( levelDependent(id) ) this.#keep.add(id);   // #424 A2: changing the value closes the padlock
   }
 
   #defaults() {
@@ -394,6 +423,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     for ( const key of tab?.keys ?? [] ) {
       this.#pending.set(`${ns}.${key}`, settingOf(ns, key).default);
       this.#remove.add(`${ns}.${key}`);
+      this.#keep.delete(`${ns}.${key}`);
     }
     this.render();
     ui.notifications.info(loc("Reglages.DefautsRemis"));
@@ -406,7 +436,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       return s && ((s.scope !== "world") || canEditWorld());
     });
     const steps = saveSteps(allowed, this.#remove, { stored: isStored, read: id => game.settings.get(...this.#split(id)),
-      equals: foundry.utils.equals });
+      equals: foundry.utils.equals }, this.#keep);
     for ( const step of steps ) {
       const [ns, key] = this.#split(step.id);
       if ( step.action === "remove" ) {
@@ -418,6 +448,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     }
     this.#pending.clear();
     this.#remove.clear();
+    this.#keep.clear();
     await this.close();
     ui.notifications.info(loc("Reglages.Enregistre"));
     if ( !reload ) return;

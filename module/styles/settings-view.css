@@ -11,3 +11,11 @@
 .das-settings__badge.class-advanced { color: var(--das-muted); border-style: dashed; }
 .das-settings__badge.class-house { color: var(--das-accent); border-color: var(--das-accent); border-style: dashed; }
 .das-settings__all-hidden i { margin-right: 6px; }
+/* #424 A2: the padlock of a row whose default depends on the automation level (open: follows it; closed: kept value). */
+.das-settings__row .ctl:has(.das-settings__lock) { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.das-settings__lock { display: inline-flex; align-items: center; gap: 4px; width: auto; height: auto; margin: 0; padding: 1px 7px;
+  font-size: 0.8em; line-height: 1.5; white-space: nowrap; border-radius: 8px; border: 1px solid var(--das-line);
+  background: transparent; color: var(--das-muted); cursor: pointer; }
+.das-settings__lock.closed { color: var(--das-accent); border-color: var(--das-accent); }
+.das-settings__lock:hover { border-color: var(--das-accent); }
+.das-settings__lock:focus-visible { outline: 2px solid var(--das-accent); outline-offset: 1px; box-shadow: none; }
