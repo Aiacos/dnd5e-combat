@@ -8,6 +8,7 @@
  * Never left on screen: each frame checks the core's placement is still open (`canvas.regions._placementContext`, read only) and
  * stops when it is gone (created, Escape, right-click); the canvas torn down, the window losing focus and a time limit stop it too.
  * No placement in progress: no listener, no frame. While aiming: at most one computation per frame, only when the mouse moved.
+ * While the area heights key is held the label is hidden, so it never covers the squares' numbers; it comes back when the key is up.
  */
 
 import { aimedPlacementFor } from "../adapter/movement/space.mjs";
@@ -17,6 +18,7 @@ import { startAimFrames } from "./area-aim-frames.mjs";
 
 const TIME_LIMIT_MS = 5 * 60 * 1000;
 let current = null;
+let hidden = false;   // the area heights key is held (ui/area-heights.mjs)
 
 /** A height in the scene's units, signed like the token's elevation ("+20 ft", "−5 ft", "0 ft"); the height labels' (issue #416) too. */
 export function formatHeight(value, units) {
@@ -87,6 +89,19 @@ export function stopAimLabel() {
   current = null;
 }
 
+/** Hides the label while the area heights key is held; shows it again, redrawn at the next frame, when the key is up. */
+export function hideAimLabel(on) {
+  hidden = on;
+  if ( !current ) return;
+  if ( current.text && !current.text.destroyed && on ) current.text.visible = false;
+  if ( !on ) current.last = null;
+}
+
+/** Whether the label is on screen now (the bench reads it). */
+export function aimLabelVisible() {
+  return !!(current?.text && !current.text.destroyed && current.text.visible);
+}
+
 /** The label's text now, as drawn (the bench scenario reads it through a dynamic import of this file). */
 export function aimLabelNow({ asPlayer=false }={}) {
   return current ? aimLabelLines(current.read(), { asPlayer }) : null;
@@ -122,7 +137,7 @@ function draw(lines, at) {
     canvas.interface.addChild(current.text);
   }
   current.text.text = lines.join("\n");
-  current.text.visible = true;
+  current.text.visible = !hidden;
   current.text.position.set(at.x, at.y + (canvas.dimensions.size / 2));
 }
 

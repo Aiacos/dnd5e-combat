@@ -7,6 +7,7 @@
  *  1. Fireball (dnd5e's placement, aimed at a point) over the Cible and the Cible voisine, H held: one aimed area drawn, a square by
  *     its centre spans the ball's 40 ft (aimed at a token: centred at its middle); moved far away over bare ground, the drawing
  *     follows and a square by its centre reads +20 / −20; H released, nothing drawn; H held again then Escape: no aimed area.
+ *     The aim label under the mouse is hidden while H is held and back when it is released (it would cover the squares' numbers).
  *  2. Lightning Bolt (the engine's aim, from the caster, by direction) toward the Cible flying 20 ft up, H held: the squares' tops rise
  *     along the Line, and the Cible voisine on the ground under the drawing gets a mark (it is not taken).
  * Reading the heights writes nothing: no region exists while aiming. With the environment variable DAS_CAPTURES (a folder), a PNG of
@@ -28,6 +29,7 @@ const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimati
  */
 const READ = `${HEIGHTS}
 const fr = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/ui/area-aim-frames.mjs"));
+const ai = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/ui/area-aim-indicator.mjs"));
 if ( args?.x !== undefined && canvas.regions._placementContext ) {
   const ev = new PIXI.FederatedPointerEvent(canvas.app.renderer.events);
   const g = canvas.stage.worldTransform.apply(new PIXI.Point(args.x, args.y));
@@ -45,7 +47,7 @@ const aimed = hm.areaHeightLabels().find(l => l.id === null) ?? null;
 const name = id => canvas.scene.tokens.get(id)?.name;
 const marks = hm.areaTokenMarks().filter(m => m.regionId === null).map(m => ({ token: name(m.tokenId), reason: m.reason }));
 await frames();
-return { aimed: aimed && { x: aimed.x, y: aimed.y, cells: aimed.cells }, marks, ...hm.areaHeightsDrawn(), regions: canvas.scene.regions.size };`;
+return { aimed: aimed && { x: aimed.x, y: aimed.y, cells: aimed.cells }, marks, label: ai.aimLabelVisible(), ...hm.areaHeightsDrawn(), regions: canvas.scene.regions.size };`;
 
 /** The real H key, down or up, as Foundry's keyboard manager receives it. */
 const KEY = `window.dispatchEvent(new KeyboardEvent(args.type, { code: "KeyH", key: "h", bubbles: true }));
@@ -66,7 +68,7 @@ for ( let n = 0; n < 6; n++ ) await new Promise(r => requestAnimationFrame(r));
 canvas.app.renderer.render(canvas.app.stage);
 const png = canvas.app.renderer.view.toDataURL("image/png");
 move(was);
-return png;`;
+return { png, view: { x: canvas.stage.pivot.x, y: canvas.stage.pivot.y, scale: canvas.stage.scale.x }, scene: canvas.dimensions.sceneRect };`;
 
 export default {
   name: "zone-hauteurs-visee — H held while aiming shows the aimed area's heights by square (#380)",
@@ -105,9 +107,10 @@ export default {
     const capture = async (name, point) => {
       if ( !captures ) return;
       const data = await script(CAPTURE, point).catch(err => { ctx.log(`capture ${name}: ${err.message}`); return null; });
-      if ( !data ) return ctx.log(`capture ${name}: none`);
+      if ( !data?.png ) return ctx.log(`capture ${name}: none`);
+      ctx.log(`capture ${name}: aimed at ${JSON.stringify(point)}, view centred at ${JSON.stringify(data.view)}, scene ${JSON.stringify(data.scene)}`);
       mkdirSync(captures, { recursive: true });
-      writeFileSync(join(captures, `${name}.png`), Buffer.from(data.split(",")[1], "base64"));
+      writeFileSync(join(captures, `${name}.png`), Buffer.from(data.png.split(",")[1], "base64"));
       ctx.log(`capture ${name}: ${join(captures, `${name}.png`)}`);
     };
     const open = async itemId => {
@@ -139,12 +142,14 @@ export default {
       const { used, ok } = await open(fireball);
       if ( ctx.expect(ok, "dnd5e's placement is open") ) {
         const up = await read(at(6.5));
+        ctx.expect(up.label, "H up: the aim label under the mouse is shown");
         ctx.expect(!up.held && !up.drawn, `H up: nothing drawn (${JSON.stringify({ held: up.held, drawn: up.drawn })})`);
         await key("keydown");
         const on = await read(at(6.5));
         const centre = on.aimed ? nearest(on.aimed.cells, { x: at(6.5).x, y: at(6.5).y }) : null;
         ctx.log(`aimed: ${on.aimed?.cells?.length ?? 0} squares, centre square ${JSON.stringify(centre)}, drawn ${on.drawn}`);
         ctx.expect(on.held && (on.drawn > 0) && (on.aimed?.cells?.length > 0), "H held while aiming: the aimed area's squares are drawn");
+        ctx.expect(!on.label, "H held: the aim label is hidden, it covers no square's numbers");
         // Aimed at a token, the ball is centred at its middle height: a square by the centre spans about the ball's diameter.
         const span = centre ? num(centre.top) - num(centre.bottom) : null;
         ctx.expect((span >= 38) && (span <= 40), `a square by the centre spans about 40 ft (${centre?.top} / ${centre?.bottom})`);
@@ -159,6 +164,7 @@ export default {
         await key("keyup");
         const off = await read();
         ctx.expect(!off.held && (off.drawn === 0), `H released: nothing drawn (${off.drawn})`);
+        ctx.expect(off.label, "H released: the aim label is back");
         await key("keydown");
         await script("canvas.regions._onDismissKey(new KeyboardEvent('keydown', { key: 'Escape' })); return true;");
         await pause(300);
@@ -181,6 +187,7 @@ export default {
       if ( ctx.expect(ok, "the engine's aim of the Line is open") ) {
         await key("keydown");
         const on = await read(at(2));
+        ctx.expect(!on.label, "H held: the Line's aim label is hidden");
         const tops = (on.aimed?.cells ?? []).filter(c => !c.none && (c.top !== null) && (Math.abs(c.y - at(2).y) < g / 2))
           .sort((a, b) => a.x - b.x).map(c => num(c.top));
         ctx.log(`squares on the Line's row, from the caster: ${tops.join(" ")}; marks ${JSON.stringify(on.marks)}`);
