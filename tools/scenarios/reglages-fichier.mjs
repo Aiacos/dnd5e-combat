@@ -51,7 +51,7 @@ export default {
     await ctx.engine("setting", { key: "floatTheme", value: newTheme });
 
     const { file, name } = await ctx.engine("settingsTransfer", { action: "export" });
-    ctx.expect((file?.format === "das-settings") && (file.version === 1) && /^das-settings-.+\.json$/.test(name ?? ""), `a DAS settings file (${file?.format} v${file?.version}, ${name})`);
+    ctx.expect((file?.format === "das-settings") && (file.version === 2) && /^das-settings-.+\.json$/.test(name ?? ""), `a DAS settings file (${file?.format} v${file?.version}, ${name})`);
     const mine = file?.settings?.world?.[MODULE_ID] ?? {};
     ctx.expect(mine.combatWindowSeconds === newSeconds, `the file holds combatWindowSeconds = ${newSeconds} (${mine.combatWindowSeconds})`);
     ctx.expect(JSON.stringify(mine.floatTheme) === JSON.stringify(newTheme), `the file holds the object setting floatTheme (${JSON.stringify(mine.floatTheme)})`);
