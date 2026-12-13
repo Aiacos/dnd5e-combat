@@ -53,6 +53,11 @@ export function registerLevel() {
 const levelDefaults = new Map();   // « module.key » → { level: value }
 const registeredDefaults = new Map();   // « module.key » → the default the module registered (Full's)
 
+/** #424 A2: does this setting's default depend on the automation level (« module.key »)? */
+export function levelDependent(id) {
+  return levelDefaults.has(id);
+}
+
 /** Declares level defaults for a module's own settings (setting key → { level: value }); `api.settings.registerWindow`. */
 export function addLevelDefaults(namespace, table) {
   for ( const [key, byLevel] of Object.entries(table ?? {}) ) levelDefaults.set(`${namespace}.${key}`, byLevel);

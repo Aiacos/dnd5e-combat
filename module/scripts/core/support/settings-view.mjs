@@ -135,15 +135,17 @@ export function hiddenChanged(rows, view, equals) {
  * @param {Array<[string, unknown]>} pending           « module.key » → value waiting for the save
  * @param {Set<string>} remove                         rows marked « remove the stored value »
  * @param {{stored: (id: string) => boolean, read: (id: string) => unknown, equals: (a: unknown, b: unknown) => boolean}} io
+ * @param {Set<string>} [keep]                       #424 A2: rows whose padlock closed (or whose value changed): stored even when
+ *                                                    the value equals the one read, so a row with nothing stored keeps that value
  * @returns {Array<{id: string, action: "remove"|"write", value?: unknown}>}
  */
-export function saveSteps(pending, remove, { stored, read, equals }) {
+export function saveSteps(pending, remove, { stored, read, equals }, keep=new Set()) {
   const steps = [];
   for ( const [id, value] of pending ) {
     if ( remove.has(id) ) {
       if ( stored(id) ) steps.push({ id, action: "remove" });
     }
-    else if ( !equals(value, read(id)) ) steps.push({ id, action: "write", value });
+    else if ( !equals(value, read(id)) || (keep.has(id) && !stored(id)) ) steps.push({ id, action: "write", value });
   }
   return steps;
 }
