@@ -8,6 +8,7 @@ import { isId, isObject } from "./shared.mjs";
 import { validatePlan } from "../monsters/multiattack.mjs";
 import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
+import { useMarkErrors } from "../effects/use-mark.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -15,6 +16,8 @@ import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 export function validateExtras(entry, at, errors) {
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
+  // Issue #409: using a listed activity puts the engine's own timed mark on the user.
+  if ( "useMark" in entry ) errors.push(...useMarkErrors(entry.useMark).map(e => `${at}useMark${e}`));
   // B01 : le plan d'Attaques multiples déclaré, qui remplace la lecture du texte (core/monsters/multiattack.mjs).
   if ( "multiattackPlan" in entry ) errors.push(...validatePlan(entry.multiattackPlan, at));
   // §293 : « chaque créature de votre choix dans un rayon de… » — la liste des créatures à portée, cochées par le joueur, devient les cibles

@@ -781,30 +781,31 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 19. coating: weapon not coated
 20. turns in a row: number not rolled
 21. damage by count: number not noted
-22. Boon of Spell Recall
-23. Use Magic Device: charges
-24. maneuver: promised die or AC not applied
-25. Exhaustion not lowered on use
-26. spell ended by a special function: not ended
-27. escape
-28. jump: Step of the Wind doubling not noted
-29. Ready: readied action not chosen
-30. improvised weapon: not requested
-31. effect ending on spell or damage not removed
-32. potion: conditions not removed
-33. healer's kit: stabilization
-34. hide
-35. search
-36. light object: the caster does not shed light
-37. caster light: not lit
-38. light source: not lit
-39. Wild Shape: transformation not done
-40. enchantment: weapon not enchanted
-41. summon permissions / data: caster not told
-42. ethereal: Ethereal Jaunt / Stride not applied
-43. Arcane Vigor: Hit Point Dice not spent
-44. restoration: condition not removed
-45. tinderbox: nothing lit
+22. use mark: effect not put
+23. Boon of Spell Recall
+24. Use Magic Device: charges
+25. maneuver: promised die or AC not applied
+26. Exhaustion not lowered on use
+27. spell ended by a special function: not ended
+28. escape
+29. jump: Step of the Wind doubling not noted
+30. Ready: readied action not chosen
+31. improvised weapon: not requested
+32. effect ending on spell or damage not removed
+33. potion: conditions not removed
+34. healer's kit: stabilization
+35. hide
+36. search
+37. light object: the caster does not shed light
+38. caster light: not lit
+39. light source: not lit
+40. Wild Shape: transformation not done
+41. enchantment: weapon not enchanted
+42. summon permissions / data: caster not told
+43. ethereal: Ethereal Jaunt / Stride not applied
+44. Arcane Vigor: Hit Point Dice not spent
+45. restoration: condition not removed
+46. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -1357,9 +1358,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. debug: turn
 2. vision: declared senses to read again
 3. turns in a row: turn not started
-4. feat effect not synced _(MJ)_
-5. second turn not removed _(MJ)_
-6. sneak: cones redrawn
+4. use mark: spent mark not removed _(MJ)_
+5. feat effect not synced _(MJ)_
+6. second turn not removed _(MJ)_
+7. sneak: cones redrawn
 
 ### `updateCombatant`
 
@@ -1456,7 +1458,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. shape change: return at end of duration not played _(MJ)_
 2. vision: declared senses to read again
 3. area: duration elapsed, not removed _(MJ)_
-4. Wild Shape: end of duration _(MJ)_
+4. use mark: spent mark not removed _(MJ)_
+5. Wild Shape: end of duration _(MJ)_
 
 ### `userConnected`
 

@@ -54,6 +54,7 @@ import { atCostMenuEntry } from "./success-at-cost.mjs";
 import { armCatalyst, catalystArmed, catalystOf } from "../runtime/characters/catalyst.mjs";
 import { forceWait, waitsOf } from "../runtime/table/player-waits.mjs";
 import { commandActivitiesFor, mountEntry } from "../runtime/summons/mount.mjs";
+import { endMark, marksOf } from "../runtime/effects/use-mark.mjs";
 import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 
@@ -397,6 +398,10 @@ export function selfEntries(token) {
     if ( canMaintain(token, effect) ) entries.push({ icon: "fa-solid fa-crown", label: loc("Controle.Maintenir", { item: item.name }), run: () => maintain(token, effect, item) });
   }
   if ( grappledSelf(token) ) entries.push({ icon: "fa-solid fa-person-running", label: escapeLabel(token), run: event => escapeGrapple(token, { event }) });
+  // #409: end a mark the engine put on use (Celestial Revelation's transformation) — the GM or the token's owner.
+  for ( const mark of token.isOwner ? marksOf(token.actor) : [] ) {
+    entries.push({ icon: "fa-solid fa-circle-stop", label: loc("Menu.MettreFin", { item: mark.name }), run: () => endMark(token.actor, mark) });
+  }
   // §16.39 : quitter la Forme sauvage (action Bonus).
   const revert = revertActivityOf(token.actor);
   if ( revert ) entries.push({ icon: "fa-solid fa-paw", label: loc("Forme.Reprendre"), run: event => leaveForm(revert, event) });

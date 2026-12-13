@@ -71,6 +71,7 @@ import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
 import { registerDamageByCount } from "./runtime/damage/damage-by-count.mjs";
+import { registerUseMarks } from "./runtime/effects/use-mark.mjs";
 import { registerDrain } from "./runtime/monsters/drain.mjs";
 import { registerSpaceSharing, registerObjectPassage } from "./runtime/movement/space-sharing.mjs";
 import { registerEmpower } from "./runtime/characters/empower.mjs";
@@ -516,6 +517,7 @@ Hooks.once("init", () => {
   gated(registerDamageTraits);   // trait qui répond à un type de dégâts subi (Gel, Aversion au feu)
   gated(registerExtraTurns);   // des tours d'affilée (Arrêt du temps)
   gated(registerDamageByCount);   // damage by the number created (Ring of Shooting Stars)
+  gated(registerUseMarks);   // #409: the engine's own mark on the user of an activity (Celestial Revelation)
   gated(registerDrain);
   gated(registerSpaceSharing);
   gated(registerObjectPassage);   // §255
