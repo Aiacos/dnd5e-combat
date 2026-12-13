@@ -12,6 +12,7 @@ import { levelsCrossed } from "../../core/movement/space.mjs";
 import { cellsOf } from "../../core/areas/area-cells.mjs";
 import { isInstantaneous } from "./areas.mjs";
 import { MODULE_ID } from "../../constants.mjs";
+import { contentOf } from "../content/content.mjs";
 import { committedPosition, usageTokenOf } from "../turn/turn.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 
@@ -45,7 +46,7 @@ export function areaBandFor(activity, data, { scene, shown=null, originToken=nul
  * @param {Scene} scene
  */
 export function spreadAcrossLevels(activity, data, scene) {
-  if ( !isSpaceAvailable() || !(scene?.levels?.size > 1) || !isInstantaneous(activity) || data.attachment?.token ) return false;
+  if ( !isSpaceAvailable() || !(scene?.levels?.size > 1) || !isInstantaneous(activity) || data.attachment?.token || stays(activity) ) return false;
   const band = data.elevation;
   const levels = scene.levels.map(l => ({ id: l.id, bottom: l.elevation.bottom ?? -Infinity, top: l.elevation.top ?? Infinity }));
   const from = data.levels?.[0] ?? canvas?.level?.id ?? null;
@@ -71,6 +72,17 @@ export function spreadAcrossLevels(activity, data, scene) {
   data.restriction = { ...(data.restriction ?? {}), enabled: false };
   foundry.utils.setProperty(data, `flags.${MODULE_ID}.${CROSS_FLAG}`, { from });
   return true;
+}
+
+/**
+ * An instantaneous area that still stays on the map, or that dnd5e gives region behaviors: the engine keeps it as a lasting area
+ * (runtime/engine/engine-areas.mjs: `scatter`, oil on the ground, `zoneLasts`), or the core's region events drive it (dnd5e's
+ * `placeTemplateBehaviors` from `activity.applicableBehaviors`). Those read the region's tokens without the engine's wall cut, so
+ * such an area never spreads.
+ */
+function stays(activity) {
+  const entry = contentOf(activity?.item).entry ?? {};
+  return (entry.scatter === true) || (entry.flammable?.ground === true) || !!entry.zoneLasts || !!activity?.applicableBehaviors?.length;
 }
 
 /** The creation data of dnd5e's placement of `activity`, from its preview's source (template-placement.mjs:131-165). */
