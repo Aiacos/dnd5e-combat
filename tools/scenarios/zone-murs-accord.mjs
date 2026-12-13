@@ -32,13 +32,21 @@ const before = { view: lv ? lv.isView : null, edges: walls.filter(inEdges).lengt
 await new Promise(r => setTimeout(r, 200));
 const base = { name: "accord", shapes: [{ type: "circle", x: args.p.x, y: args.p.y, radius: args.radius }],
   ...(level ? { levels: [level] } : {}), elevation: { bottom: -20, top: 20 } };
+// Who touches the restricted region after it is made, and with what: the core cut it at creation or not, someone may undo it.
+const touched = [];
+const watch = [["preCreateRegion", Hooks.on("preCreateRegion", (r, data) => { if ( data?.name === "accord" ) touched.push({ pre: {
+  levels: [...(r._source.levels ?? [])], restricted: r._source.restriction?.enabled, view: scene.levels.get(r._source.levels?.[0])?.isView ?? null } }); })],
+  ["updateRegion", Hooks.on("updateRegion", (r, changes, options, userId) => { if ( r.name === "accord" ) touched.push({ update: Object.keys(changes),
+    by: userId === game.user.id ? "me" : userId, constraints: (r._source._shapeConstraints ?? []).filter(c => c?.length).length }); })]];
 const [cut, open] = await scene.createEmbeddedDocuments("Region", [
   { ...base, restriction: { enabled: true, type: "move" } }, { ...base, name: "accord-open", restriction: { enabled: false } }]);
 // The core cuts the restricted region's polygon a moment after its creation: wait until it is smaller than the open one (up to 3 s;
 // an open door cuts nothing and waits the whole time).
 const area = r => r.polygons.reduce((sum, poly) => sum + Math.abs(poly.signedArea()), 0);
 for ( let n = 0; (n < 15) && (area(cut) >= area(open) - 1); n++ ) await new Promise(r => setTimeout(r, 200));
-const out = { _ready: { ...before, constraints: (cut._source._shapeConstraints ?? []).filter(c => c?.length).length } };
+for ( const [hook, id] of watch ) Hooks.off(hook, id);
+const out = { _ready: { ...before, constraints: (cut._source._shapeConstraints ?? []).filter(c => c?.length).length,
+  levels: [...cut.levels], touched } };
 for ( const id of args.tokens ) {
   const t = scene.tokens.get(id);
   out[t.name] = { core: t.testInsideRegion(cut), engine: t.testInsideRegion(open) && !space.areaWallCut(open, t, undefined, { force: true }),
