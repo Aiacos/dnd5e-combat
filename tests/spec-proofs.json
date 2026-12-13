@@ -75,6 +75,8 @@
       "AOE-193": { "kind": "partial", "reason": "the wheel doing nothing is read in the code, not played; a real mouse is not played" },
       "AOE-195": { "kind": "partial", "reason": "the drawing of the label under a real mouse and a real player client are not played" },
       "AOE-196": { "kind": "partial", "reason": "the drawing of the label under a real mouse and several templates in a row are not played" },
+      "AOE-207": { "kind": "partial", "reason": "instant areas that stay and areas with region behaviors are read in the code, not played" },
+      "AOE-209": { "kind": "partial", "reason": "a real mouse and a real player client are not played" },
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     },
     "EFFECTS.md": {
