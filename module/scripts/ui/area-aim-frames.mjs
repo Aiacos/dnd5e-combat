@@ -13,6 +13,11 @@ import { markShown } from "../core/areas/area-height.mjs";
 const TIME_LIMIT_MS = 5 * 60 * 1000;
 let current = null;
 
+/** The frames' colour: "user" (the placing user's), "controlled" (the core's border of a controlled token) or any colour. */
+export const FRAME = { color: "user" };
+const frameColor = () => Number(foundry.utils.Color.from((FRAME.color === "user") ? game.user.color
+  : (FRAME.color === "controlled") ? CONFIG.Canvas.dispositionColors.CONTROLLED : FRAME.color));
+
 /**
  * Starts the frames of one placement. `dataOf(source)`: the area's creation data from the preview's source (the engine's aim gives its
  * own, tilt and band included); dnd5e's placement by default.
@@ -23,6 +28,7 @@ export function startAimFrames(activity, { dataOf=null }={}) {
   stopAimFrames();
   if ( !canvas?.ready ) return;
   const layer = new PIXI.Container();
+  layer.zIndex = canvas.regions.zIndex + 1; // over the area's own fill, which the region layer draws
   canvas.interface.addChild(layer);
   current = { activity, dataOf, layer, opened: false, started: Date.now(), key: null, lit: new Map(), frame: null, ms: null };
   globalThis.window?.addEventListener?.("blur", stopAimFrames);
@@ -82,10 +88,11 @@ const shown = (token, isGM) => markShown({ labelShown: true, hidden: token.hidde
 /** Redraws the frames when the set of creatures changed (at most a few graphics: all are drawn again). */
 function draw(tokens) {
   const ids = tokens.map(t => t.id).sort();
-  if ( ids.join() === [...current.lit.keys()].join() ) return;
+  const color = frameColor();
+  if ( `${ids.join()}|${color}` === current.drawn ) return;
+  current.drawn = `${ids.join()}|${color}`;
   current.layer.removeChildren().forEach(frame => frame.destroy());
   current.lit.clear();
-  const color = Number(foundry.utils.Color.from(game.user.color));
   for ( const id of ids ) {
     const token = canvas.scene.tokens.get(id)?.object;
     if ( !token?.shape ) continue;
