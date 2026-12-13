@@ -109,7 +109,7 @@ export function labelShown({ fromActivity, drawn, hidden, inSight }, isGM) {
  */
 export const MARK_KEYS = Object.freeze({ above: "Marque.Dessus", below: "Marque.Dessous",
   outsideBall: "Marque.HorsBoule", outsideCone: "Marque.HorsCone", outsideLine: "Marque.HorsLigne",
-  outsideEmanation: "Marque.HorsEmanation", floor: "Marque.Surface" });
+  outsideEmanation: "Marque.HorsEmanation", floor: "Marque.Surface", wall: "Marque.Mur" });
 
 /**
  * Step H2: which tokens get a mark on this client. Only in an area whose label this client already gets; a player never gets a

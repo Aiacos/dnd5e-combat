@@ -12,7 +12,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { checkSpaceApi, setSpaceAvailable, isSpaceAvailable, elevationSliceFor } from "../../adapter/movement/space.mjs";
 import { usageTokenOf, committedPosition } from "../../adapter/turn/turn.mjs";
-import { areaBandFor } from "../../adapter/areas/area-preview.mjs";
+import { areaBandFor, spreadAcrossLevels } from "../../adapter/areas/area-preview.mjs";
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
 
@@ -46,7 +46,7 @@ function onTemplateData(activity, regionData) {
     log(`area of ${activity.item?.name ?? activity.name}: elevation slice ${slice.bottom} -> ${slice.top} ${canvas.scene.grid.units}${aimed ? ` (aimed, level ${aimed.level})` : ""}`);
   }
   if ( activity.range?.units === "self" ) warnOtherLevel(activity, originToken);
-  if ( !elsewhere ) return;
+  if ( !elsewhere ) return void spreadAll(activity, regionData);
   createOnLevel(activity, foundry.utils.deepClone(regionData), elsewhere, originToken).catch(err => log("area on the aimed level not created", err));
   return false;
 }
@@ -67,9 +67,19 @@ async function createOnLevel(activity, data, level, originToken) {
     }
     ui.notifications.warn(loc("Zone.NiveauNonAffiche", { item: activity.item?.name ?? activity.name }));
   }
+  spreadAll(activity, data);
   const created = await canvas.scene.createEmbeddedDocuments("Region", data);
   log(`area of ${activity.item?.name ?? activity.name}: created on level ${created[0]?.levels?.first?.() ?? "?"}`);
   Hooks.callAll("dnd5e.postCreateMeasuredTemplate", activity, created);
+}
+
+/** Issue #380 step 9a, amended: an instantaneous area that reaches another level spreads onto it (`spreadAcrossLevels`). */
+function spreadAll(activity, regionData) {
+  for ( const data of regionData ) {
+    if ( data?.elevation && spreadAcrossLevels(activity, data, canvas.scene) ) {
+      log(`area of ${activity.item?.name ?? activity.name}: across levels ${data.levels.join(", ")}`);
+    }
+  }
 }
 
 /** AOE-V10: an area that starts from its caster stays on the caster's level; aimed at a token of another level, the user is told. */

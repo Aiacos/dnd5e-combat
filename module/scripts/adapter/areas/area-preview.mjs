@@ -7,7 +7,11 @@
  * (`areaWallCut`, which takes the core's one-level cut's creatures: scenario `zone-murs-accord`).
  */
 
-import { aimedPlacementFor, elevationSliceFor, areaReachesAt, areaWallCut } from "../movement/space.mjs";
+import { aimedPlacementFor, elevationSliceFor, areaReachesAt, areaWallCut, areaOriginOf, isSpaceAvailable, CROSS_FLAG } from "../movement/space.mjs";
+import { levelsCrossed } from "../../core/movement/space.mjs";
+import { cellsOf } from "../../core/areas/area-cells.mjs";
+import { isInstantaneous } from "./areas.mjs";
+import { MODULE_ID } from "../../constants.mjs";
 import { committedPosition, usageTokenOf } from "../turn/turn.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 
@@ -25,6 +29,48 @@ export function areaBandFor(activity, data, { scene, shown=null, originToken=nul
   let aimed = aimedPlacementFor(activity, { scene, shapes: data.shapes, dimensions, shownLevel: data.levels?.[0] ?? shown });
   if ( aimed?.level && shown && (aimed.level !== shown) && !elsewhere ) aimed = null;
   return { aimed, slice: aimed?.slice ?? elevationSliceFor(activity, { scene, originToken, dimensions }) };
+}
+
+/**
+ * Issue #380 step 9a, amended: the levels an instantaneous area, not attached to a creature, really reaches. Its band may meet several
+ * levels (`levelsCrossed`); another level than the one it is placed on is reached when, for some grid square whose centre lies in its
+ * drawing, the point just past that level's bound (its floor when above the area's origin, its ceiling when below) is reached from the
+ * area's point of origin with no surface in between (rule (a)): a full floor keeps a Fireball under it, a balcony's edge or a hole lets
+ * it through. Decided once, at creation: a floor changed afterwards is not followed. When it spreads, `data` becomes an unrestricted
+ * region on those levels, flagged with the level it was placed on, and the engine cuts it by walls (`areaWallCut`): the core cuts a
+ * restricted region on one level only (client/documents/region.mjs:1098-1107). A lasting area or one attached to a token never
+ * spreads: the core's region events drive it, on its own level. Writes into `data`; true when it spread.
+ * @param {Activity} activity
+ * @param {object} data  Region creation data, its band already set.
+ * @param {Scene} scene
+ */
+export function spreadAcrossLevels(activity, data, scene) {
+  if ( !isSpaceAvailable() || !(scene?.levels?.size > 1) || !isInstantaneous(activity) || data.attachment?.token ) return false;
+  const band = data.elevation;
+  const levels = scene.levels.map(l => ({ id: l.id, bottom: l.elevation.bottom ?? -Infinity, top: l.elevation.top ?? Infinity }));
+  const from = data.levels?.[0] ?? canvas?.level?.id ?? null;
+  const others = levelsCrossed(band, levels).filter(id => id !== from);
+  if ( !from || !others.length ) return false;
+  const { _id, ...rest } = data;
+  const region = new CONFIG.Region.documentClass({ ...rest, name: rest.name ?? "area", restriction: { enabled: false, type: "move" } },
+    { parent: scene });
+  const origin = areaOriginOf(region, null);
+  if ( !origin ) return false;
+  const grid = scene.grid;
+  const [i0, j0, i1, j1] = grid.getOffsetRange(region.bounds);
+  const squares = cellsOf({ i0, j0, i1: i1 - 1, j1: j1 - 1 }, offset => grid.getCenterPoint(offset), p => !!region.polygonTree?.testPoint?.(p));
+  // Just past the level's bound, a thousandth of a grid unit: a floor exactly there is crossed by the ray.
+  const margin = grid.distance / 1000;
+  const reached = others.filter(id => {
+    const level = levels.find(l => l.id === id);
+    const z = (level.bottom >= origin.elevation) ? Math.max(level.bottom, band.bottom) + margin : Math.min(level.top, band.top) - margin;
+    return squares.some(p => scene.testSurfaceCollision(origin, { x: p.x, y: p.y, elevation: z }, { type: "move", mode: "any" }) !== true);
+  });
+  if ( !reached.length ) return false;
+  data.levels = [from, ...reached];
+  data.restriction = { ...(data.restriction ?? {}), enabled: false };
+  foundry.utils.setProperty(data, `flags.${MODULE_ID}.${CROSS_FLAG}`, { from });
+  return true;
 }
 
 /** The creation data of dnd5e's placement of `activity`, from its preview's source (template-placement.mjs:131-165). */
@@ -47,6 +93,8 @@ export function wouldTake(activity, data, scene) {
   const band = areaBandFor(activity, rest, { scene, shown: canvas?.level?.id ?? null, originToken: usageTokenOf(activity) });
   if ( band?.aimed?.level ) rest.levels = [band.aimed.level];
   if ( band?.slice ) rest.elevation = band.slice;
+  // As at creation: an area that spreads takes the creatures of the levels it reaches (`spreadAcrossLevels`).
+  if ( rest.elevation ) spreadAcrossLevels(activity, rest, scene);
   rest.restriction = { enabled: false, type: "move" };
   rest.name ??= activity.item?.name ?? "area";
   const region = new CONFIG.Region.documentClass(rest, { parent: scene });

@@ -98,8 +98,8 @@ describe("area height marks — who gets one (issue #416, step H2)", () => {
   });
 
   it("each reason the area's tests give for not taking a token has its own text; a taken token gets none (plan 2)", () => {
-    expect(Object.keys(MARK_KEYS).sort()).toEqual(["above", "below", "floor", "outsideBall", "outsideCone", "outsideEmanation", "outsideLine"]);
-    expect(new Set(Object.values(MARK_KEYS)).size).toBe(7);
+    expect(Object.keys(MARK_KEYS).sort()).toEqual(["above", "below", "floor", "outsideBall", "outsideCone", "outsideEmanation", "outsideLine", "wall"]);
+    expect(new Set(Object.values(MARK_KEYS)).size).toBe(8);
     expect(MARK_KEYS.reached).toBeUndefined();
   });
 });
