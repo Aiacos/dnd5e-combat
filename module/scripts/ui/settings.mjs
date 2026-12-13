@@ -15,6 +15,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow, isSuiteTitle, shortTitle, orderModules, groupSettings, subState } from "../core/support/settings-layout.mjs";
 import { route } from "../runtime/router.mjs";
+import { addLevelDefaults } from "../runtime/engine/levels.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { openWelcome } from "./welcome.mjs";
 import { openReleaseNotes } from "./release-notes.mjs";
@@ -466,7 +467,9 @@ function declare(win, menu={}) {
  * string[]` (§630): the module's object settings (not shown in the window, edited in its own windows) that are plain configuration and
  * travel with the settings export / import, beside the shown ones. `advanced?: string[]`, `houseRules?: string[]` (#386): the
  * module's settings shown only with the "Advanced" or the "House rules" switch (any other is simple); each must be one of its
- * settings. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
+ * settings. `levelDefaults?: { [key]: { [level]: value } }` (#423): defaults of the module's own settings that depend on the
+ * automation level (« essentials », « assisted », « full », « cinematic »); a setting nobody has set follows the level, a stored value
+ * is kept. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
  * module « DAS · » qui ne déclare rien a quand même son onglet (§291).
  */
 export function registerWindow(def) {
@@ -476,8 +479,9 @@ export function registerWindow(def) {
   if ( known && !known.auto ) return { open: () => openSettings(def.namespace) };
   // Découvert d'abord (inscrit après le `setup`) : son plan remplace l'onglet simple, ses réglages déjà adoptés restent.
   // #386: every key of the two lists is one of the module's settings.
-  const unknown = [...(def.advanced ?? []), ...(def.houseRules ?? [])].filter(k => !settingOf(def.namespace, k));
-  if ( unknown.length ) throw new Error(`${MODULE_ID} | settings window of ${def.namespace}: unknown settings in advanced / houseRules: ${unknown.join(", ")}`);
+  const unknown = [...(def.advanced ?? []), ...(def.houseRules ?? []), ...Object.keys(def.levelDefaults ?? {})].filter(k => !settingOf(def.namespace, k));
+  if ( unknown.length ) throw new Error(`${MODULE_ID} | settings window of ${def.namespace}: unknown settings in advanced / houseRules / levelDefaults: ${unknown.join(", ")}`);
+  addLevelDefaults(def.namespace, def.levelDefaults);   // #423 step 2: applied at `setup` / `ready` (runtime/engine/levels.mjs)
   return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set(), portable: def.portable ?? [],
     advanced: def.advanced ?? [], houseRules: def.houseRules ?? [] }, def.menu ?? {});
 }

@@ -1180,36 +1180,37 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. welcome screen
 2. debug: relay
 3. interface theme: first paint
-4. theatre of the mind: reminder
-5. content: audit
-6. scroll: spell index
-7. factions: table refreshed
-8. status icons: existing effects _(MJ)_
-9. resuming pending resolutions _(MJ)_
-10. DDB Importer: Arcane Ward automation not turned off _(MJ)_
-11. movement modes: Better Levels setting
-12. mouse: listeners not attached
-13. real-time clock: not started
-14. vision: API check
-15. space: API check
-16. weapon index not read
-17. Elemental Adept: type not asked _(MJ)_
-18. feat effect not synced _(MJ)_
-19. basic actions added _(MJ)_
-20. awaiting: not synchronised
-21. familiar: vision not enabled _(MJ)_
-22. climbing: out-of-combat checks
-23. armor training: shield AC not updated _(MJ)_
-24. granted speed not synced _(MJ)_
-25. combat launch: pause message not shown
-26. combat launch: pending launch not cleared
-27. single card
-28. light chat log
-29. summon permissions: GM alert
-30. chat log purge on load _(MJ)_
-31. floating texts: system texts muted
-32. debug report: errors raised during loading not shown
-33. settings window: late settings taken from Foundry's list
+4. automation level: defaults by level (late settings)
+5. theatre of the mind: reminder
+6. content: audit
+7. scroll: spell index
+8. factions: table refreshed
+9. status icons: existing effects _(MJ)_
+10. resuming pending resolutions _(MJ)_
+11. DDB Importer: Arcane Ward automation not turned off _(MJ)_
+12. movement modes: Better Levels setting
+13. mouse: listeners not attached
+14. real-time clock: not started
+15. vision: API check
+16. space: API check
+17. weapon index not read
+18. Elemental Adept: type not asked _(MJ)_
+19. feat effect not synced _(MJ)_
+20. basic actions added _(MJ)_
+21. awaiting: not synchronised
+22. familiar: vision not enabled _(MJ)_
+23. climbing: out-of-combat checks
+24. armor training: shield AC not updated _(MJ)_
+25. granted speed not synced _(MJ)_
+26. combat launch: pause message not shown
+27. combat launch: pending launch not cleared
+28. single card
+29. light chat log
+30. summon permissions: GM alert
+31. chat log purge on load _(MJ)_
+32. floating texts: system texts muted
+33. debug report: errors raised during loading not shown
+34. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 
@@ -1265,12 +1266,13 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `setup`
 
 1. debug: neighbours
-2. theatre of the mind: state not read
-3. climbing switch: state not read
-4. content: other modules' tables
-5. perception: detection modes not installed
-6. ethereal switch: state not read
-7. settings window: settings taken from Foundry's list
+2. automation level: defaults by level
+3. theatre of the mind: state not read
+4. climbing switch: state not read
+5. content: other modules' tables
+6. perception: detection modes not installed
+7. ethereal switch: state not read
+8. settings window: settings taken from Foundry's list
 
 ### `sightRefresh`
 

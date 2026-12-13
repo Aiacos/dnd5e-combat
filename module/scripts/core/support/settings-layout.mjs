@@ -7,6 +7,7 @@
  */
 
 import { classProblems } from "./settings-view.mjs";
+import { levelDefaultProblems } from "../engine/level-defaults.mjs";
 
 /**
  * Un groupe de réglages d'une même règle (demande de l'utilisateur, 2026-11-06, maquette validée : un cadre par règle, toujours ouvert,
@@ -208,6 +209,7 @@ export function validateWindow(def) {
   }
   // #386: the module's advanced and house-rule settings (core/support/settings-view.mjs); any other setting is simple.
   problems.push(...classProblems(def));
+  problems.push(...levelDefaultProblems(def?.levelDefaults));   // #423 step 2
   const tab = def?.tab;
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");
