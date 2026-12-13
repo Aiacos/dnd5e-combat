@@ -125,7 +125,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-160 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+161 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -487,11 +487,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. turns in a row: note not removed (combat ended) _(MJ)_
 9. critical marks not removed _(MJ)_
 10. feat effect not synced _(MJ)_
-11. improvised weapon: not removed with the combat _(MJ)_
-12. flammable: fire not put out with the combat _(MJ)_
-13. help: end of combat _(MJ)_
-14. combat launch: music not restored _(MJ)_
-15. sneak: cones redrawn
+11. base actions: not taken back at the end of the combat _(MJ)_
+12. improvised weapon: not removed with the combat _(MJ)_
+13. flammable: fire not put out with the combat _(MJ)_
+14. help: end of combat _(MJ)_
+15. combat launch: music not restored _(MJ)_
+16. sneak: cones redrawn
 
 ### `deleteCombatant`
 
@@ -658,6 +659,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e-combat.theater`
 
 1. theatre of the mind: path preview cleared
+
+### `dnd5e-combat.tokenMenu`
+
+1. base actions: token menu entry
 
 ### `dnd5e-combat.usage`
 
