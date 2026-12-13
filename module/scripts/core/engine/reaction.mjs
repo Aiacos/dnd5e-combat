@@ -53,6 +53,19 @@ export function reachStrikers(mover, others) {
     && hostileSides(mover, o)).map(o => o.token);
 }
 
+/** #433: the conditions that set the Speed to 0 and take every action away: whoever has one is moved by others. */
+const CARRIED = Object.freeze(["unconscious", "petrified", "paralyzed"]);
+
+/**
+ * #433: is this creature carried or dragged when its token moves, rather than moving by itself? At 0 Hit Points, dead, or under one of
+ * the `CARRIED` conditions. Grappled, Restrained, Stunned or Incapacitated alone: no.
+ * @param {{key: string, status?: string}|null} blocker   `followBlocker`'s answer (core/movement/follow.mjs; immunities included).
+ * @param {number|null} [hp]   Its Hit Points; null when it has none.
+ */
+export function isCarried(blocker, hp=null) {
+  return ((hp !== null) && (hp <= 0)) || (blocker?.key === "dead") || CARRIED.includes(blocker?.status);
+}
+
 /**
  * Qui peut tenter une attaque d'opportunité contre une créature qui vient de se déplacer.
  * On compare la position de départ et d'arrivée : sortir de l'allonge puis y revenir dans le même
@@ -61,6 +74,7 @@ export function reachStrikers(mover, others) {
  * @param {number} mover.disposition
  * @param {boolean} mover.disengaged   A pris l'action Se désengager ce tour.
  * @param {boolean} mover.teleported   Téléportation ou déplacement forcé : pas d'attaque d'opportunité.
+ * @param {boolean} [mover.carried]    Cannot move by itself (`isCarried`): no Opportunity Attack either.
  * @param {Array<{token: string, disposition: number, before: number, after: number, reach: number,
  *   reactionAvailable: boolean, incapacitated?: boolean, hasMeleeAttack: boolean, seesMover?: boolean|null,
  *   hasLineOfEffect?: boolean|null}>} others
@@ -70,7 +84,7 @@ export function reachStrikers(mover, others) {
  * @returns {string[]}  UUID des tokens qui peuvent réagir.
  */
 export function opportunityAttackers(mover, others) {
-  if ( mover.disengaged || mover.teleported ) return [];
+  if ( mover.disengaged || mover.teleported || mover.carried ) return [];
   return others.filter(o =>
     o.hasMeleeAttack && o.reactionAvailable && !o.incapacitated && (o.seesMover !== false) && (o.hasLineOfEffect !== false)
     && hostileSides(mover, o)
@@ -90,7 +104,7 @@ export function opportunityMisses(mover, others) {
   const out = [];
   for ( const o of others ) {
     if ( !((o.before <= o.reach + 1e-6) && (o.after > o.reach + 1e-6)) ) continue;
-    const reason = mover.teleported ? "teleported" : mover.disengaged ? "disengaged"
+    const reason = mover.teleported ? "teleported" : mover.carried ? "carried" : mover.disengaged ? "disengaged"
       : !hostileSides(mover, o) ? "notHostile" : !o.hasMeleeAttack ? "noMelee"
       : o.incapacitated ? "incapacitated" : !o.reactionAvailable ? "noReaction"
       : (o.seesMover === false) ? "cantSee" : (o.hasLineOfEffect === false) ? "noLineOfEffect" : null;

@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-701 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+702 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -334,6 +334,7 @@ la sélection sans rien jouer.
 | `issue-421-gm-void-step-keep` | keep |  | the GM drags a creature off Restored Keep's roof: jump, move down or cancel |
 | `issue-421-gm-void-step` |  |  | the GM drags a creature into the void: jump, move down or cancel |
 | `issue-421-void-fall` |  |  | a player drags a creature off a ledge: « Jump? » — yes falls, no stops on the edge |
+| `issue-433-carried-no-opportunity` |  |  | a creature that cannot move by itself is dragged without an Opportunity Attack |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
