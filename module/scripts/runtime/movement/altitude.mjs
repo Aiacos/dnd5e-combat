@@ -9,7 +9,8 @@
  *    comme les attaques d'opportunité le font déjà (runtime/engine/actions.mjs). Au sol, une marche de 5 ft au plus : plus haut
  *    il faut grimper (refusé), plus bas c'est une chute — le chemin s'arrête au-dessus du vide et dnd5e met la créature
  *    « En chute » (documents/token.mjs:436), le MJ la fait tomber d'un clic sur l'icône (canvas/token.mjs:168), dégâts
- *    compris. Le MJ n'est pas retenu : pour lui le sol est suivi quoi qu'il arrive.
+ *    compris. The GM follows any rise; dragged into the void, he chooses: jump, move down or cancel (#421/#422,
+ *    runtime/movement/void-step.mjs).
  *  - Changer de mode (HUD du token, barre d'actions : une mise à jour de `movementAction`) déplace le token verticalement dans le
  *    bon mode, au prix du déplacement : décoller de 5 ft, atterrir, s'enfouir, remonter. Ce choix vaut décision : une
  *    créature sans la vitesse de vol (ou de fouissement) la reçoit, égale à sa marche, par un effet que le moteur retire
@@ -31,6 +32,7 @@ import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
+import { gmVoidStep } from "./void-step.mjs";
 
 export const ALTITUDE_SETTING = "altitude";
 
@@ -347,16 +349,26 @@ function onPreMoveToken(token, movement, operation) {
     return false;
   }
   const points = waypoints.map(w => ({ elevation: w.elevation ?? 0, action: w.action, ...boundsUnder(token, w) }));
-  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM });
+  // #421/#422: the GM chooses only when the creature steps off its floor; one already in the air (left there with the switch off,
+  // §224) is put back on the ground as before.
+  const aloft = (origin.elevation ?? 0) > boundsUnder(token, origin).ground + clearance + 1e-6;
+  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM, followDrops: aloft });
   const levels = levelsAlong(token, origin, waypoints.slice(0, result.kept), result.elevations);
   const relevelled = levels.some((level, n) => level !== waypoints[n].level);
   if ( !result.changed && !relevelled ) return true;
   log(`${token.name}: path aligned — ${points.map((p, n) => `${p.action} ${p.elevation}→${result.elevations[n] ?? "×"} (ground ${p.ground}, ceiling ${p.ceiling}, level ${levels[n] ?? "×"})`).join("; ")}${result.issue ? ` [${result.issue}]` : ""}`);
   if ( result.issue === "tooHigh" ) refuse(token, "TropHaut");
-  if ( result.issue === "falls" ) notice(token, loc("Retour.Altitude.Chute"));
   if ( !result.kept ) return false;
   const again = waypoints.slice(0, result.kept).map((w, n) => ({ ...copyOf(w), elevation: result.elevations[n], level: levels[n] }));
   const from = token._source.level;
+  // #421/#422: the GM dragged it into the void — his choice (jump, move down, cancel), the drag's own wall options kept.
+  if ( (result.issue === "falls") && game.user.isGM ) {
+    gmVoidStep(token, again, { moveOptions: { ...walkOptions(movement), constrainOptions: movement.constrainOptions ?? {} }, fall: fallNow,
+      after: () => (relevelled ? followLevel(token, from) : null) })
+      .catch(err => log(`${token.name}: dragged into the void by the GM, move failed — ${err.message}`));
+    return false;
+  }
+  if ( result.issue === "falls" ) notice(token, loc("Retour.Altitude.Chute"));
   token.move(again, { ...walkOptions(movement), [MODULE_ID]: { altitude: true } }).then(async () => {
     if ( relevelled ) await followLevel(token, from);
     // #421: walked off a ledge — the fall follows at once, as for a step off an edge (§219). dnd5e's Falling status is not put
