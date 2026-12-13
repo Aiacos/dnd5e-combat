@@ -10,8 +10,9 @@
  *     book's « Searing Radiance » light lands is logged (the aasimar or the creatures around).
  *  3. Necrotic Shroud: the same effect; a Fireball on its turn — the part, necrotic. The token menu ends the transformation (« End:
  *     Celestial Revelation »): the effect is gone, and on the Lanceur's next turn nothing is offered.
- *  4. Necrotic Shroud again, then one minute and one second of world time: the mark has expired (gone, or suppressed by the
- *     core once its duration is spent), and on the Lanceur's next turn nothing is offered.
+ *  4. Necrotic Shroud again, then one minute and one second of world time: the mark is gone (the engine removes a spent mark; in
+ *     combat the core neither deletes it nor marks it expired), and on the Lanceur's own turn, read from the combat, nothing is
+ *     offered.
  * Lent items, abilities, positions, HP, effects, combat and settings restored.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -195,16 +196,19 @@ export default {
       ctx.expect(marked(again), `Necrotic Shroud again: the mark (${again.join(", ") || "none"})`);
       const script = (code, args={}) => ctx.call("run-script", { code, args, waitMs: 15000 });
       ctx.restore(() => script("await game.time.advance(-61);").catch(err => ctx.log(`world time not put back: ${err.message}`)));
+      const read = async () => (await script(`return canvas.tokens.get(args.token).actor.effects.filter(e => e.flags?.["dnd5e-combat"]?.useMark)
+        .map(e => ({ id: e.id, expired: e.duration?.expired ?? null, remaining: e.duration?.remaining ?? null, units: e.duration?.units ?? null,
+          active: e.active, applied: e.parent.appliedEffects.includes(e), round: game.combat?.round, turn: game.combat?.combatant?.name }));`, { token: caster.id }))?.result ?? [];
+      ctx.log(`before the minute: ${JSON.stringify(await read())}`);
       await script("await game.time.advance(61);");
       await pause(2500);
-      // Read on the GM's client, prepared: the core judges an elapsed duration in `isSuppressed` (documents/active-effect.mjs:192).
-      const after = (await script(`return canvas.tokens.get(args.token).actor.effects.filter(e => e.flags?.["dnd5e-combat"]?.useMark)
-        .map(e => ({ id: e.id, suppressed: e.isSuppressed, disabled: e.disabled, remaining: e.duration?.remaining ?? null }));`, { token: caster.id }))?.result ?? [];
+      const after = await read();
       ctx.log(`one minute later: ${JSON.stringify(after)}`);
-      ctx.expect(after.every(e => e.suppressed || e.disabled), `one minute later: the mark is gone or suppressed (${after.length} left)`);
-      await ctx.nextTurn();
-      await pause(1500);
-      if ( ctx.expect(await turnOf(caster), "one minute later: the Lanceur's turn") ) {
+      ctx.expect(!after.length, `one minute later: the mark is gone (${after.length} left)`);
+      // The Lanceur's turn, read from the combat itself (the time advance may have moved the round).
+      const current = async () => (await script("return game.combat?.combatant?.tokenId ?? null;"))?.result ?? null;
+      for ( let i = 0; (i < 4) && (await current() !== caster.id); i++ ) { await ctx.nextTurn(); await pause(1500); }
+      if ( ctx.expect(await current() === caster.id, "one minute later: the Lanceur's turn") ) {
         const r = await cast();
         ctx.expect(!r.seen.some(offered) && !r.damages.some(part), "one minute later: Celestial Revelation not offered, no part");
       }

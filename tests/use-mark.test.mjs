@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { USE_MARK_FLAG, marksUse, useMarkData, useMarkErrors } from "../module/scripts/core/effects/use-mark.mjs";
+import { USE_MARK_FLAG, marksUse, useMarkData, useMarkErrors, markSpent } from "../module/scripts/core/effects/use-mark.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const RULE = { activities: ["AAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBB"], duration: { value: 1, units: "minutes" } };
@@ -32,5 +32,13 @@ describe("useMark (#409)", () => {
     expect(data._id).toBe("BBBBBBBBBBBBBBBB");
     expect(data).toMatchObject({ name: item.name, img: item.img, origin: item.uuid, duration: { value: 1, units: "minutes" } });
     expect(data.flags["dnd5e-combat"][USE_MARK_FLAG]).toEqual({ item: item.uuid, activity: "BBBBBBBBBBBBBBBB" });
+  });
+
+  it("markSpent: spent at 0 or less, never while time is left or without a duration", () => {
+    expect(markSpent(0)).toBe(true);
+    expect(markSpent(-1)).toBe(true);
+    expect(markSpent(1)).toBe(false);
+    expect(markSpent(Infinity)).toBe(false);
+    expect(markSpent(undefined)).toBe(false);
   });
 });

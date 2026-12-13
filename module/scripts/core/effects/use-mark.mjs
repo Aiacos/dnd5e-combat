@@ -39,3 +39,6 @@ export function useMarkData({ rule, item, activityId, moduleId }) {
     flags: { [moduleId]: { [USE_MARK_FLAG]: { item: item.uuid, activity: activityId } } }
   };
 }
+
+/** A mark whose duration ran out (`duration.secondsRemaining`, else `remaining`, as the core prepares them: 0 or less once spent). */
+export const markSpent = remaining => Number.isFinite(remaining) && (remaining <= 0);

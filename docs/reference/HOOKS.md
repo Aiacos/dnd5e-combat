@@ -1358,9 +1358,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. debug: turn
 2. vision: declared senses to read again
 3. turns in a row: turn not started
-4. feat effect not synced _(MJ)_
-5. second turn not removed _(MJ)_
-6. sneak: cones redrawn
+4. use mark: spent mark not removed _(MJ)_
+5. feat effect not synced _(MJ)_
+6. second turn not removed _(MJ)_
+7. sneak: cones redrawn
 
 ### `updateCombatant`
 
@@ -1457,7 +1458,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. shape change: return at end of duration not played _(MJ)_
 2. vision: declared senses to read again
 3. area: duration elapsed, not removed _(MJ)_
-4. Wild Shape: end of duration _(MJ)_
+4. use mark: spent mark not removed _(MJ)_
+5. Wild Shape: end of duration _(MJ)_
 
 ### `userConnected`
 

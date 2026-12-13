@@ -1,10 +1,12 @@
 /**
  * Issue #409 — `useMark` (core/effects/use-mark.mjs): using a listed activity puts the engine's own timed effect on the user (the
- * previous mark of the item replaced); the token menu ends it (`endMark`), with the other effects that item left on the user.
+ * previous mark of the item replaced); the token menu ends it (`endMark`), with the other effects that item left on the user. Its
+ * time spent, the active GM removes it: in combat the core neither deletes nor marks it expired (seen 2026-12-13, scenario issue-409:
+ * `remaining` -1, `expired` false, still applied after a turn change).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { USE_MARK_FLAG, marksUse, useMarkData } from "../../core/effects/use-mark.mjs";
+import { USE_MARK_FLAG, markSpent, marksUse, useMarkData } from "../../core/effects/use-mark.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { route } from "../router.mjs";
@@ -42,6 +44,21 @@ export async function endMark(actor, mark) {
   log(`${actor.name}: ${mark.name} ended from the token menu (${ids.length} effect(s))`);
 }
 
+/** Removes the spent marks of the given actors (active GM). */
+async function sweep(actors) {
+  for ( const actor of new Set(actors) ) {
+    const spent = marksOf(actor).filter(m => markSpent(m.effect.duration?.secondsRemaining ?? m.effect.duration?.remaining)).map(m => m.effect.id);
+    if ( !spent.length ) continue;
+    await actor.deleteEmbeddedDocuments("ActiveEffect", spent);
+    log(`${actor.name}: ${spent.length} mark(s) ended, their time spent`);
+  }
+}
+const combatActors = () => (game.combat?.combatants ?? []).map(c => c.actor).filter(Boolean);
+
 export function registerUseMarks() {
   route("dnd5e.postUseActivity", activity => onPostUse(activity), { label: "use mark: effect not put" });
+  route("updateCombat", (combat, changes) => ((("turn" in (changes ?? {})) || ("round" in (changes ?? {}))) ? sweep(combat.combatants.map(c => c.actor).filter(Boolean)) : null),
+    { executor: true, label: "use mark: spent mark not removed" });
+  route("updateWorldTime", () => sweep([...combatActors(), ...(canvas?.tokens?.placeables ?? []).map(t => t.actor).filter(Boolean)]),
+    { executor: true, label: "use mark: spent mark not removed" });
 }
