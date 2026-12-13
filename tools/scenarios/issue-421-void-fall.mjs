@@ -5,7 +5,7 @@
  * drag (`TokenDocument#move`, `method: "dragging"`, same elevation and level):
  *  1. one square east, still on the platform: no window, no fall — 20 ft, hit points kept;
  *  2. two squares east, past the edge, out of combat, « Jump »: over the void, then on the ground (0 ft), hurt, Prone;
- *  3. the same in combat: the window, then the fall;
+ *  3. the same in combat: the window, then the fall; the two squares walked are paid (10 ft);
  *  4. « Stay on the edge »: on the edge square (one square east), 20 ft, unhurt;
  *  5. the contrary: the switch off — no window, free elevation, the Wizard stays at 20 ft over the void, unhurt.
  * The window names the distance and the place: « 20 ft down to the ground » (one level).
@@ -92,6 +92,11 @@ export default {
       ctx.expect(!r.error && (r.x === home.x + 2 * size), `${n}. past the edge, ${where}: the drag goes over the void (${r.error ?? r.x})`);
       ctx.expect(r.elevation === 0, `${n}. ${where}: on the ground after the fall (${r.elevation} ft)`);
       ctx.expect((r.hp < r.hpBefore) && r.prone, `${n}. ${where}: hurt by the fall and Prone (${r.hp} HP, prone ${r.prone})`);
+      if ( combat ) {
+        // The walk pays its squares like any move: two squares, the second one over the void.
+        const spent = (await ctx.engine("movement", { tokenId: mage.id })).combat?.spent;
+        ctx.expect(spent === 2 * 5, `3. in combat: the two squares walked are paid, the one over the void included (${spent} ft)`);
+      }
     }
 
     // 4. « Stay on the edge »: the walk stops on the last square before the void.
