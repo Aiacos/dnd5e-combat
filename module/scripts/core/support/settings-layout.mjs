@@ -6,6 +6,8 @@
  * Pur : aucune dépendance à Foundry.
  */
 
+import { classProblems } from "./settings-view.mjs";
+
 /**
  * Un groupe de réglages d'une même règle (demande de l'utilisateur, 2026-11-06, maquette validée : un cadre par règle, toujours ouvert,
  * les options d'une règle décalées sous elle et grisées tant que la règle est éteinte). `tag` : une étiquette discrète à droite du titre
@@ -204,6 +206,8 @@ export function validateWindow(def) {
   if ( (def?.portable !== undefined) && (!Array.isArray(def.portable) || def.portable.some(k => typeof k !== "string")) ) {
     problems.push("portable: array of setting keys expected");
   }
+  // #386: the module's advanced and house-rule settings (core/support/settings-view.mjs); any other setting is simple.
+  problems.push(...classProblems(def));
   const tab = def?.tab;
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");
