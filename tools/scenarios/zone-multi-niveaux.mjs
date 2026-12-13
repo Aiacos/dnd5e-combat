@@ -84,16 +84,23 @@ export default {
     for ( const t of [sorc, mage, cleric, zombi, warlock, wraith] ) {
       const home = { x: t.x, y: t.y, elevation: t.elevation ?? 0, levelId: t.level };
       ctx.restore(() => ctx.call("move-token", { tokenId: t.id, ...home, action: "displace" }).catch(() => {}));
-      const hp = await ctx.hp(t);
-      ctx.restore(() => ctx.setHp(t, hp));
-      await ctx.setHp(t, 300);
+      // dnd5e holds hit points at their maximum: a temporary maximum of +300 keeps every creature up through all the Fireballs.
+      const hp = await run(`const a = canvas.scene.tokens.get(args.id).actor; const h = a.system.attributes.hp;
+        const before = { value: h.value, tempmax: h.tempmax ?? 0 };
+        await a.update({ "system.attributes.hp.tempmax": before.tempmax + 300 });
+        await a.update({ "system.attributes.hp.value": before.value + 300 });
+        const now = a.system.attributes.hp; return { ...before, now: { value: now.value, max: now.max, tempmax: now.tempmax } };`, { id: t.id });
+      ctx.restore(() => run(`const a = canvas.scene.tokens.get(args.id).actor;
+        await a.update({ "system.attributes.hp.tempmax": args.hp.tempmax, "system.attributes.hp.value": args.hp.value }); return true;`, { id: t.id, hp }));
     }
     const fireball = await ctx.ensureItem(sorc, `${PHB}phbsplFireball00`, { system: { method: "atwill" } });
     const place = async (t, at, levelId, elevation) => {
       const moved = await ctx.call("move-token", { tokenId: t.id, x: at.x - (g / 2), y: at.y - (g / 2), levelId, elevation, action: "displace" });
       if ( !moved.moved ) throw new Error(`move-token ${t.name}: ${moved.warning ?? "refused"}`);
     };
-    const away = async t => place(t, { x: open.x - (12 * g), y: open.y }, lower, 0).catch(() => {});
+    // Out of every ball, one square of its own per creature (two creatures may not end on one square): a refused move fails the case.
+    const spare = [sorc, mage, cleric, zombi, warlock, wraith].map(t => t.id);
+    const away = t => place(t, { x: open.x - (12 * g), y: open.y + ((spare.indexOf(t.id) - 2) * g) }, lower, 0);
     const regionIds = () => run(`return canvas.scene.regions.map(r => r.id);`);
 
     /** The Sorcerer casts Fireball at `at`: the frames while aimed there, the area, and who rolled. */
@@ -101,6 +108,13 @@ export default {
       await run(`await canvas.scene.view({ level: args.id }); return true;`, { id: lower });
       await pause(1200);
       const before = new Set(await regionIds());
+      // Every region made or removed while the spell resolves, as created: an instant area may be gone before it can be read.
+      await run(`const log = globalThis._dasAreaLog = [];
+        const snap = r => ({ id: r.id, levels: [...r.levels], bottom: r.elevation.bottom, top: r.elevation.top, restricted: r.restriction.enabled,
+          flag: r.getFlag("dnd5e-combat", "crossLevels") ?? null, polygons: r.polygons.length, at: Date.now() });
+        globalThis._dasAreaHooks = [["createRegion", Hooks.on("createRegion", r => log.push({ made: snap(r) }))],
+          ["deleteRegion", Hooks.on("deleteRegion", r => log.push({ gone: r.id, at: Date.now() }))]];
+        return true;`);
       const start = await ctx.call("call-module-api", { moduleId: "dnd5e-combat", fn: "use", args: { tokenId: sorc.id, itemId: fireball }, waitMs: 500 });
       await pause(1500);
       const framed = await run(`${FRAMES}
@@ -112,11 +126,24 @@ export default {
         return fr.aimFramesNow()?.lit ?? null;`, at);
       const placed = await ctx.engine("placeRegionAt", at);
       if ( !placed?.placed ) throw new Error(`${label}: area not placed`);
+      await pause(800);
+      const dialogs = await ctx.call("list-dialogs").catch(err => ({ error: err.message }));
+      const notes = await run(`return (ui.notifications?.queue ?? []).concat([...(ui.notifications?.active ?? [])]).map(n => n.message ?? n.textContent ?? String(n)).slice(-5);`).catch(() => null);
+      const casterAt = await run(`const t = canvas.scene.tokens.get(args.id); return { x: t.x, y: t.y, elevation: t.elevation, level: t.level,
+        statuses: [...(t.actor?.statuses ?? [])] };`, { id: sorc.id });
+      ctx.log(`${label}: caster ${JSON.stringify(casterAt)}`);
+      ctx.log(`${label}: after placing, dialogs ${JSON.stringify(dialogs).slice(0, 600)}; notifications ${JSON.stringify(notes)}`);
       let r = start;
       for ( let n = 0; !r.settled && (n < 20); n++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 4000 });
       const made = (await regionIds()).filter(id => !before.has(id));
       for ( const id of made ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {}));
-      const area = made.length ? await run(AREA, { id: made[0] }) : null;
+      const log = await run(`for ( const [hook, id] of globalThis._dasAreaHooks ?? [] ) Hooks.off(hook, id);
+        const log = globalThis._dasAreaLog ?? []; delete globalThis._dasAreaLog; delete globalThis._dasAreaHooks; return log;`);
+      const first = (log ?? []).find(e => e.made)?.made ?? null;
+      const live = made.length ? await run(AREA, { id: made[0] }) : null;
+      const area = live ?? first;
+      ctx.log(`${label}: regions while resolving ${JSON.stringify(log)}; use ${JSON.stringify({ settled: r.settled, error: r.error ?? r.result?.error,
+        message: r.result?.messageId ?? null, warning: r.result?.warning ?? null })}`);
       const resolution = r.result?.messageId ? await ctx.settle(r.result.messageId, { timeoutMs: 60000 }).catch(() => null) : null;
       const taken = (resolution?.targets ?? []).map(t => t.name).sort();
       ctx.log(`${label}: area ${JSON.stringify(area)}; framed ${JSON.stringify(framed)}; taken ${JSON.stringify(taken)}`);
@@ -132,7 +159,7 @@ export default {
       await place(mage, east(3), lower, 15);
       if ( balcony.behind ) await place(cleric, balcony.behind, lower, 0); else await away(cleric);
       await away(zombi);
-      await place(warlock, { x: open.x - (12 * g), y: open.y + (2 * g) }, lower, 0).catch(() => {});
+      await away(warlock);
       const { area, taken } = await cast("1. balcony", east(3));
       ctx.expect(!!area && area.levels.includes(upper) && area.levels.includes(lower) && !area.restricted && (area.flag?.from === lower)
         && (area.polygons > 0), "1. one region on both floors, unrestricted, flagged with First Floor, not empty");
@@ -154,7 +181,7 @@ export default {
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: floorId }).catch(() => {}));
     // The caster casts from out of the ball, the bystanders stand away; the Magicien flies 10 ft up under the floor.
     await away(sorc);
-    await place(wraith, { x: open.x - (12 * g), y: open.y - (2 * g) }, lower, 0).catch(() => {});
+    await away(wraith);
     await place(mage, open, lower, 10);
 
     ctx.log("2. Full floor");
