@@ -15,9 +15,10 @@ import { committedPosition } from "../turn/turn.mjs";
  * is not in the area's drawing at all (another place, another level), so it gets no mark.
  * @param {RegionDocument} region  An area placed from an activity.
  * @param {TokenDocument} token
+ * @param {{aimed?: boolean}} [options]  The area being aimed (`aimedRegion`): cut by walls as when it is created.
  * @returns {string|null}
  */
-export function reachReason(region, token) {
+export function reachReason(region, token, { aimed=false }={}) {
   const pos = committedPosition(token);
   if ( !isInside(token, region, pos) ) {
     // The core's membership refused it: in the drawing but out of the band, or out of the drawing. Asked again with the feet
@@ -28,7 +29,7 @@ export function reachReason(region, token) {
     return (Number.isFinite(top) && ((pos.elevation ?? 0) >= top)) ? "above" : "below";
   }
   // Issue #380 step 9a: an area across levels is cut by walls by the engine, as when it acts (false for any other area).
-  if ( areaWallCut(region, token, pos) ) return "wall";
+  if ( areaWallCut(region, token, pos, { force: aimed }) ) return "wall";
   if ( areaReachesAt(region, token) ) return "reached";
   // The true shape or a surface stopped it: which one, from the same exports `areaReachesAt` calls.
   const read = key => { const uuid = region.getFlag("dnd5e", key); return uuid ? fromUuidSync(uuid, { strict: false }) : null; };

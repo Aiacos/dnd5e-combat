@@ -7,11 +7,12 @@
  * gets no frame on a token hidden from them or out of their sight (the marks' rule, `markShown`).
  */
 
-import { wouldTake, placementData } from "../adapter/areas/area-preview.mjs";
+import { wouldTake, placementData, aimedRegion } from "../adapter/areas/area-preview.mjs";
 import { markShown } from "../core/areas/area-height.mjs";
 
 const TIME_LIMIT_MS = 5 * 60 * 1000;
 let current = null;
+let watcher = null;
 
 /** The frames' colour: "user" (the placing user's), "controlled" (the core's border of a controlled token) or any colour. White: the
  * owner's choice (2026-12-13). */
@@ -42,6 +43,17 @@ export function stopAimFrames() {
   globalThis.window?.removeEventListener?.("blur", stopAimFrames);
   if ( !current.layer.destroyed ) current.layer.destroy({ children: true });
   current = null;
+  watcher?.();
+}
+
+/** The area being aimed as it would be created (`aimedRegion`, never saved) and its activity, or null when nothing is aimed. */
+export function aimedArea() {
+  return current?.region ? { region: current.region, activity: current.activity } : null;
+}
+
+/** `fn` is called each time the aimed area changes or the aim ends (the heights display, ui/area-heights.mjs). */
+export function onAimedArea(fn) {
+  watcher = fn;
 }
 
 /**
@@ -77,9 +89,11 @@ function refresh(force) {
   current.key = key;
   const started = performance.now();
   const data = current.dataOf ? current.dataOf(source) : placementData(current.activity, source);
-  const taken = data ? wouldTake(current.activity, data, canvas.scene) : [];
+  current.region = data ? aimedRegion(current.activity, data, canvas.scene) : null;
+  const taken = current.region ? wouldTake(current.activity, data, canvas.scene, { region: current.region }) : [];
   current.ms = performance.now() - started;
   draw(taken.filter(t => shown(t, game.user.isGM)));
+  watcher?.();
   return taken;
 }
 

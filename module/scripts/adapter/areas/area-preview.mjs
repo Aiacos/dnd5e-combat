@@ -98,9 +98,26 @@ export function placementData(activity, source) {
  * @param {Activity} activity
  * @param {object} data  Region creation data, as the area will be created.
  * @param {Scene} scene
+ * @param {{region?: RegionDocument}} [aimed]  Given the area as `aimedRegion` makes it.
  * @returns {TokenDocument[]}
  */
-export function wouldTake(activity, data, scene) {
+export function wouldTake(activity, data, scene, { region=aimedRegion(activity, data, scene) }={}) {
+  return scene.tokens.filter(t => {
+    if ( !t.actor || isObjectToken(t) ) return false;
+    const pos = committedPosition(t);
+    return t.testInsideRegion(region, pos) && !areaWallCut(region, t, pos, { force: true }) && areaReachesAt(region, t);
+  });
+}
+
+/**
+ * The area of `activity` as it would be created from these data, never saved: its band, its levels and its spread decided as at
+ * creation, unrestricted (the engine's wall cut stands in for the core's). The heights display draws it while it is aimed.
+ * @param {Activity} activity
+ * @param {object} data  Region creation data.
+ * @param {Scene} scene
+ * @returns {RegionDocument}
+ */
+export function aimedRegion(activity, data, scene) {
   const { _id, ...rest } = foundry.utils.deepClone(data);
   const band = areaBandFor(activity, rest, { scene, shown: canvas?.level?.id ?? null, originToken: usageTokenOf(activity) });
   if ( band?.aimed?.level ) rest.levels = [band.aimed.level];
@@ -109,10 +126,5 @@ export function wouldTake(activity, data, scene) {
   if ( rest.elevation ) spreadAcrossLevels(activity, rest, scene);
   rest.restriction = { enabled: false, type: "move" };
   rest.name ??= activity.item?.name ?? "area";
-  const region = new CONFIG.Region.documentClass(rest, { parent: scene });
-  return scene.tokens.filter(t => {
-    if ( !t.actor || isObjectToken(t) ) return false;
-    const pos = committedPosition(t);
-    return t.testInsideRegion(region, pos) && !areaWallCut(region, t, pos, { force: true }) && areaReachesAt(region, t);
-  });
+  return new CONFIG.Region.documentClass(rest, { parent: scene });
 }
