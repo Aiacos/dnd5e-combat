@@ -26,7 +26,10 @@ const base = { name: "accord", shapes: [{ type: "circle", x: args.p.x, y: args.p
   ...(level ? { levels: [level] } : {}), elevation: { bottom: -20, top: 20 } };
 const [cut, open] = await scene.createEmbeddedDocuments("Region", [
   { ...base, restriction: { enabled: true, type: "move" } }, { ...base, name: "accord-open", restriction: { enabled: false } }]);
-await new Promise(r => setTimeout(r, 400));
+// The core cuts the restricted region's polygon a moment after its creation: wait until it is smaller than the open one (up to 3 s;
+// an open door cuts nothing and waits the whole time).
+const area = r => r.polygons.reduce((sum, poly) => sum + Math.abs(poly.signedArea()), 0);
+for ( let n = 0; (n < 15) && (area(cut) >= area(open) - 1); n++ ) await new Promise(r => setTimeout(r, 200));
 const out = {};
 for ( const id of args.tokens ) {
   const t = scene.tokens.get(id);
