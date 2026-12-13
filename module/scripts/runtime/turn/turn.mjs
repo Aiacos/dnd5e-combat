@@ -41,7 +41,7 @@ import { otherHandBusy as handsOtherBusy } from "../../core/spells/hands.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
-import { lackingAfterWaivers } from "../../core/turn/resources.mjs";
+import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "../engine/forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
@@ -448,17 +448,17 @@ const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?
 const COUNT_WORDS = { one: 1, an: 1, a: 1, two: 2, three: 3 };
 
 /**
- * Après une action légendaire (MJ) : le coût est dépensé (`resources.legact.spent`, que dnd5e remet à zéro à la fin du tour de la
- * créature — data/actor/npc.mjs, `recoverCombatUses`) sauf si la donnée le dépense déjà ; le tour est noté ; et l'attaque que le texte
- * annonce (« makes one Tail attack », « makes two Claw attacks ») est ouverte : elle passera sans souci « pas son tour », gratuite.
+ * After a legendary action (GM): the cost is spent (`resources.legact.spent`, reset by dnd5e at the creature's turn end) unless the
+ * data or dnd5e already spent it (#406: dnd5e 6.x spends it itself when its consumption is on, `_prepareUsageUpdates`); the turn is
+ * noted; the attack the text announces (« makes one Tail attack », « makes two Claw attacks ») is opened: free, not « not its turn ».
  */
-async function onLegendaryUsed(activity) {
+async function onLegendaryUsed(activity, results=null) {
   if ( !isLegendary(activity) || (activity.actor?.type !== "npc") || !game.combat?.started ) return;
   const actor = activity.actor;
   const legact = actor.system?.resources?.legact;
   if ( !legact?.max ) return;
   const cost = Number(activity.activation?.value) || 1;
-  const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact"));
+  const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact")) || dnd5eSpent(results);
   const owner = legendaryOwnerOf(activity);
   const text = String(owner?.flags?.babele?.originalPayload?.description ?? owner?.system?.description?.value ?? "")
     .replace(/<[^>]+>/g, " ").replace(/\[\[[^\]]*\]\]/g, "…");
@@ -1033,7 +1033,7 @@ export function registerTurn() {
   CONFIG.queries[WASTE_QUERY] = handleWasteUse;
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "use legality" });
   route("dnd5e.postUseActivity", activity => markUsedThisTurn(activity), { label: "\"once per turn\" limit not recorded" });
-  route("dnd5e.postUseActivity", activity => onLegendaryUsed(activity), { label: "legendary action not spent" });
+  route("dnd5e.postUseActivity", (activity, usageConfig, results) => onLegendaryUsed(activity, results), { label: "legendary action not spent" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "attack mode preselected" });
   route("dnd5e.postAttackRollConfiguration", onPostAttackRollConfiguration, { cancellable: true, label: "attack roll range" });
 
