@@ -21,7 +21,15 @@ const CASE = `
 const space = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/adapter/movement/space.mjs"));
 const scene = canvas.scene; const level = canvas.level?.id ?? null;
 const walls = await scene.createEmbeddedDocuments("Wall", args.walls);
-await new Promise(r => setTimeout(r, 400));
+// The core cuts a restricted region once, when it is created (client/documents/region.mjs:1176-1182), by the edges of its level
+// (canvas/geometry/clockwise-sweep.mjs:234) and only for the level being viewed (region.mjs:1103, Level#isView): wait for both.
+const lv = level ? scene.levels.get(level) : null;
+// A wall's edge is keyed "wall.<id>" (client/documents/wall.mjs:165).
+const inEdges = w => (lv ? lv.edges : canvas.edges).has("wall." + w.id);
+let waited = 0;
+for ( ; (waited < 25) && !(((!lv) || lv.isView) && walls.every(inEdges)); waited++ ) await new Promise(r => setTimeout(r, 200));
+const before = { view: lv ? lv.isView : null, edges: walls.filter(inEdges).length, waited };
+await new Promise(r => setTimeout(r, 200));
 const base = { name: "accord", shapes: [{ type: "circle", x: args.p.x, y: args.p.y, radius: args.radius }],
   ...(level ? { levels: [level] } : {}), elevation: { bottom: -20, top: 20 } };
 const [cut, open] = await scene.createEmbeddedDocuments("Region", [
@@ -30,7 +38,7 @@ const [cut, open] = await scene.createEmbeddedDocuments("Region", [
 // an open door cuts nothing and waits the whole time).
 const area = r => r.polygons.reduce((sum, poly) => sum + Math.abs(poly.signedArea()), 0);
 for ( let n = 0; (n < 15) && (area(cut) >= area(open) - 1); n++ ) await new Promise(r => setTimeout(r, 200));
-const out = {};
+const out = { _ready: { ...before, constraints: (cut._source._shapeConstraints ?? []).filter(c => c?.length).length } };
 for ( const id of args.tokens ) {
   const t = scene.tokens.get(id);
   out[t.name] = { core: t.testInsideRegion(cut), engine: t.testInsideRegion(open) && !space.areaWallCut(open, t, undefined, { force: true }),
@@ -85,7 +93,9 @@ export default {
       const read = await script(CASE, { walls, p, radius: 4 * g, tokens: [target.id, front.id, large.id] });
       ctx.log(`${label}: ${JSON.stringify(read)}`);
       if ( !ctx.expect(!!read, `${label}: read`) ) continue;
-      for ( const [name, r] of Object.entries(read) ) ctx.expect(r.core === r.engine, `${label}: ${name}, the engine agrees with the core (core ${r.core}, engine ${r.engine})`);
+      const { _ready: ready, ...tokens } = read;
+      ctx.expect(ready.view !== false, `${label}: the area's level is the one viewed when the areas are made`);
+      for ( const [name, r] of Object.entries(tokens) ) ctx.expect(r.core === r.engine, `${label}: ${name}, the engine agrees with the core (core ${r.core}, engine ${r.engine})`);
       for ( const [name, want] of Object.entries(expected) ) ctx.expect(read[name]?.engine === want, `${label}: ${name} ${want ? "taken" : "spared"}`);
     }
     const errors = await ctx.clientErrors();
