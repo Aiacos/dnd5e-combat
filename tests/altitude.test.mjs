@@ -99,9 +99,10 @@ describe("alignPath", () => {
     expect(r).toMatchObject({ elevations: [20, 20], kept: 2, issue: "falls" });
   });
 
-  it("le MJ suit le sol quoi qu'il arrive", () => {
-    const r = alignPath({ elevation: 0 }, [walk(20), walk(0, 20)], { ...opts, lenient: true });
-    expect(r).toMatchObject({ elevations: [20, 0], issue: null });
+  it("the GM follows any rise, and a drop is still reported to him (#421/#422)", () => {
+    expect(alignPath({ elevation: 0 }, [walk(20)], { ...opts, lenient: true })).toMatchObject({ elevations: [20], issue: null });
+    const r = alignPath({ elevation: 20 }, [walk(20, 20), walk(0, 20), walk(0, 20)], { ...opts, lenient: true });
+    expect(r).toMatchObject({ elevations: [20, 20], kept: 2, issue: "falls" });
   });
 
   it("en vol, remonte au-dessus du sol sans jamais redescendre de lui-même", () => {
