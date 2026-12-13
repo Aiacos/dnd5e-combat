@@ -349,7 +349,10 @@ function onPreMoveToken(token, movement, operation) {
     return false;
   }
   const points = waypoints.map(w => ({ elevation: w.elevation ?? 0, action: w.action, ...boundsUnder(token, w) }));
-  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM });
+  // #421/#422: the GM chooses only when the creature steps off its floor; one already in the air (left there with the switch off,
+  // §224) is put back on the ground as before.
+  const aloft = (origin.elevation ?? 0) > boundsUnder(token, origin).ground + clearance + 1e-6;
+  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM, followDrops: aloft });
   const levels = levelsAlong(token, origin, waypoints.slice(0, result.kept), result.elevations);
   const relevelled = levels.some((level, n) => level !== waypoints[n].level);
   if ( !result.changed && !relevelled ) return true;

@@ -105,6 +105,12 @@ describe("alignPath", () => {
     expect(r).toMatchObject({ elevations: [20, 20], kept: 2, issue: "falls" });
   });
 
+  it("a creature already in the air: the GM's move follows the ground down, no choice (§224)", () => {
+    const r = alignPath({ elevation: 15 }, [walk(0, 15), walk(0, 15)], { ...opts, lenient: true, followDrops: true });
+    expect(r).toMatchObject({ elevations: [0, 0], kept: 2, issue: null });
+    expect(alignPath({ elevation: 15 }, [walk(0, 15)], { ...opts, followDrops: true }).issue).toBe("falls");   // a player: falls
+  });
+
   it("en vol, remonte au-dessus du sol sans jamais redescendre de lui-même", () => {
     const r = alignPath({ elevation: 30 }, [
       { action: "fly", ground: 0, elevation: 30 }, { action: "fly", ground: 30, elevation: 30 }, { action: "fly", ground: 0, elevation: 35 }

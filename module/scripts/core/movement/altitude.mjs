@@ -76,16 +76,17 @@ export function modeShift(from, to, elevation, ground, clearance, ceiling=Infini
  *  - Au sol, le corps suit le sol : une marche de `step` (5 ft) au plus, en montant comme en descendant. Plus haut, il
  *    faut grimper (`tooHigh`, chemin refusé) ; plus bas, c'est une chute : le chemin s'arrête au bord, sur le vide,
  *    et dnd5e met la créature « En chute » (`falls`). `lenient` (the GM): any rise is followed; a drop is still reported
- *    (`falls`), so that he chooses between a jump and a move down (#421/#422, runtime/movement/void-step.mjs).
+ *    (`falls`), so that he chooses between a jump and a move down (#421/#422, runtime/movement/void-step.mjs) — unless
+ *    `followDrops` (a creature already in the air before the move, §224): then the ground is followed down too.
  *  - En vol, jamais sous `sol + clearance` ni au-dessus de `ceiling` ; en fouissement, jamais au-dessus de `sol − clearance`.
  *  - Les autres modes ne sont pas touchés.
  * @param {{elevation: number}} origin                               Point de départ (élévation actuelle).
  * @param {{elevation: number, action: string, ground: number, ceiling?: number}[]} waypoints
- * @param {{clearance: number, step: number, lenient?: boolean}} options
+ * @param {{clearance: number, step: number, lenient?: boolean, followDrops?: boolean}} options
  * @returns {{elevations: number[], kept: number, issue: "tooHigh"|"falls"|null, changed: boolean}}
  *   `elevations` : une par point gardé ; `kept` : nombre de points gardés.
  */
-export function alignPath(origin, waypoints, { clearance, step, lenient=false }) {
+export function alignPath(origin, waypoints, { clearance, step, lenient=false, followDrops=false }) {
   const elevations = [];
   let previous = origin.elevation;
   let changed = false;
@@ -94,7 +95,7 @@ export function alignPath(origin, waypoints, { clearance, step, lenient=false })
     if ( placementOf(w.action) === "ground" ) {
       const rise = elevation - previous;
       if ( !lenient && (rise > step + 1e-6) ) return { elevations, kept: elevations.length, issue: "tooHigh", changed: true };
-      if ( -rise > step + 1e-6 ) {
+      if ( !(lenient && followDrops) && (-rise > step + 1e-6) ) {
         // Le pas au-dessus du vide : on y va, à l'élévation d'où l'on vient, et l'on s'arrête là.
         elevations.push(previous);
         return { elevations, kept: elevations.length, issue: "falls", changed: true };
