@@ -127,10 +127,11 @@ export default {
 
     // 5. A monster feature that "takes the Disengage action" (Nimble Escape, a Bonus Action) beside the engine's Disengage item: the
     //    feature spends its Bonus Action only, the Action stays.
-    const nimble = mine.find(i => i.system?.identifier === "nimble-escape");
+    // The sheet's own items live on the base actor (the token delta holds only what was added): read by identifier.
+    const nimble = await ctx.itemId(goblin.id, "nimble-escape").catch(() => null);
     if ( nimble && await goblinTurn() ) {
       const before = await known();
-      await ctx.use({ tokenId: goblin.id, itemId: nimble._id, activityType: "utility" }).catch(() => null);
+      await ctx.use({ tokenId: goblin.id, itemId: nimble, activityType: "utility" }).catch(() => null);
       let choice = null;
       for ( const stop = Date.now() + 8000; !choice && (Date.now() < stop); ) {
         const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: before, waitMs: 1000 }).catch(() => null);
