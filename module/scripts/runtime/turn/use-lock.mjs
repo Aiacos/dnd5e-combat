@@ -3,7 +3,8 @@
  * (runtime/turn/turn.mjs): a second click on a weapon while its first attack resolves used to pass the legality on a budget the
  * first use had not paid yet — two cards, one action. Now the second use waits until the budget has paid for the first one (the
  * spending noted on its card by the GM, `spent`), then starts again and is judged on that budget: with no action left, the legality
- * window says so, forceable as always.
+ * window says so, forceable as always. A first use given up (its window closed) takes the waiting uses of the same activity with it.
+ * A waiting use does not hold the first one (runtime/engine/lifecycle.mjs): the first one must still be seen given up.
  *
  * Only a use the engine has not confirmed itself: the engine's own uses (reactions, riders, areas, relaunches after a window) carry
  * `confirmed`, and a relaunch of the locked use carries the lock's id (`useLock`).
@@ -12,7 +13,6 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { createUseLock, STALE_USE_LOCK_MS } from "../../core/turn/use-lock.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
-import { holdUsage } from "../engine/lifecycle.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, logQuiet } from "../shared.mjs";
@@ -25,8 +25,9 @@ const lock = createUseLock({ now: () => Date.now(), makeId: () => foundry.utils.
 
 const keyOf = activity => activity?.actor?.uuid ?? null;
 
-function resume(list) {
-  for ( const start of list ) queueMicrotask(start);
+/** Starts the waiting uses again (`go`), or gives them up. */
+function resume(list, go=true) {
+  for ( const w of list ) queueMicrotask(() => w.resume(go));
 }
 
 function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
@@ -42,11 +43,13 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
   log(`${activity.actor.name}: ${activity.item?.name} waits until the use in progress is paid for (#418)`);
   ui.notifications?.info(loc("UseLock.Waiting", { name: activity.actor.name, item: activity.item?.name ?? "" }));
   const waited = new Promise(done => {
-    lock.wait(actor, done);
-    setTimeout(done, STALE_USE_LOCK_MS);
+    lock.wait(actor, activity.uuid, done);
+    setTimeout(() => done(true), STALE_USE_LOCK_MS);
   });
-  holdUsage(activity, waited.then(() => relaunchUse(activity, usageConfig, dialogConfig, messageConfig)))
-    .catch(logQuiet);
+  waited.then(go => {
+    if ( go ) return relaunchUse(activity, usageConfig, dialogConfig, messageConfig);
+    log(`${activity.actor.name}: ${activity.item?.name} given up with the use it waited for (#418)`);
+  }).catch(logQuiet);
   return false;
 }
 
@@ -65,7 +68,9 @@ async function onPostUse(activity, usageConfig, results) {
 /** A use given up (cancelled, wasted, stale — runtime/engine/lifecycle.mjs): its lock is given back at once. */
 function onUsageEnd(event) {
   if ( (event?.phase !== "end") || (event.reason === "used") ) return;
-  resume(lock.releaseActivity(event.activity?.uuid ?? null));
+  const { dropped, resumed } = lock.releaseActivity(event.activity?.uuid ?? null);
+  resume(dropped, false);
+  resume(resumed);
 }
 
 export function registerUseLock() {

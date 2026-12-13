@@ -35,21 +35,25 @@ describe("createUseLock", () => {
     const { id } = lock.enter("wizard", "dagger");
     const a = () => "a";
     const b = () => "b";
-    lock.wait("wizard", a);
-    lock.wait("wizard", b);
+    lock.wait("wizard", "dagger", a);
+    lock.wait("wizard", "fire-bolt", b);
     expect(lock.release("wizard", "other")).toEqual([]);
-    expect(lock.release("wizard", id)).toEqual([a, b]);
+    expect(lock.release("wizard", id).map(w => w.resume)).toEqual([a, b]);
     expect(lock.release("wizard", id)).toEqual([]);
     expect(lock.enter("wizard", "dagger").wait).toBe(false);
   });
 
-  it("a use given up frees its creature by its activity", () => {
+  it("a use given up frees its creature by its activity: its doubles are given up, the other uses resume", () => {
     const { lock } = make();
     lock.enter("wizard", "dagger");
-    const resume = () => {};
-    lock.wait("wizard", resume);
-    expect(lock.releaseActivity("fire-bolt")).toEqual([]);
-    expect(lock.releaseActivity("dagger")).toEqual([resume]);
+    const again = () => {};
+    const other = () => {};
+    lock.wait("wizard", "dagger", again);
+    lock.wait("wizard", "fire-bolt", other);
+    expect(lock.releaseActivity("ray-of-sickness")).toEqual({ dropped: [], resumed: [] });
+    const { dropped, resumed } = lock.releaseActivity("dagger");
+    expect(dropped.map(w => w.resume)).toEqual([again]);
+    expect(resumed.map(w => w.resume)).toEqual([other]);
     expect(lock.holder("wizard")).toBe(null);
   });
 
