@@ -30,7 +30,7 @@ import { replaceKeepingScroll } from "./scroll.mjs";
 import { kindOf, rangeOf } from "../adapter/support/settings-transfer.mjs";
 import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-transfer.mjs";
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
-import { CORE_ADVANCED, CORE_HOUSE_RULES, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
+import { CORE_ADVANCED, CORE_HOUSE_RULES, CORE_GM_ONLY, visibleTo, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
 import { isStored, removeStored, onSettingDeleted } from "../adapter/support/settings-store.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine } from "./settings-view.mjs";
 
@@ -121,7 +121,8 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const win = windows.get(ns);
     if ( !win ) return [];
     const view = readView(MODULE_ID);
-    const visible = key => ((settingOf(ns, key)?.scope !== "world") || canEditWorld()) && (all || shownWith(classOf(key, win), view));
+    const visible = key => visibleTo(key, { scope: settingOf(ns, key)?.scope, gmOnly: win.gmOnly, isGM: game.user.isGM, canEditWorld: canEditWorld() })
+      && (all || shownWith(classOf(key, win), view));
     // Un outil est réservé au MJ, sauf s'il se déclare ouvert à tous (`everyone` : l'éditeur de couleurs de Combat UI).
     return placeSettings([...win.shown], win.tabs).map(t => ({ ...t, keys: t.keys.filter(visible),
       tools: t.tools.filter(tool => game.user.isGM || tool.everyone) }))
@@ -498,7 +499,7 @@ function declare(win, menu={}) {
  * string[]` (§630): the module's object settings (not shown in the window, edited in its own windows) that are plain configuration and
  * travel with the settings export / import, beside the shown ones. `advanced?: string[]`, `houseRules?: string[]` (#386): the
  * module's settings shown only with the "Advanced" or the "House rules" switch (any other is simple); each must be one of its
- * settings. `levelDefaults?: { [key]: { [level]: value } }` (#423): defaults of the module's own settings that depend on the
+ * settings. `gmOnly?: string[]` (#425): the module's client settings that only matter to a GM, never shown to a player. `levelDefaults?: { [key]: { [level]: value } }` (#423): defaults of the module's own settings that depend on the
  * automation level (« essentials », « assisted », « full », « cinematic »); a setting nobody has set follows the level, a stored value
  * is kept. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
  * module « DAS · » qui ne déclare rien a quand même son onglet (§291).
@@ -510,11 +511,11 @@ export function registerWindow(def) {
   if ( known && !known.auto ) return { open: () => openSettings(def.namespace) };
   // Découvert d'abord (inscrit après le `setup`) : son plan remplace l'onglet simple, ses réglages déjà adoptés restent.
   // #386: every key of the two lists is one of the module's settings.
-  const unknown = [...(def.advanced ?? []), ...(def.houseRules ?? []), ...Object.keys(def.levelDefaults ?? {})].filter(k => !settingOf(def.namespace, k));
-  if ( unknown.length ) throw new Error(`${MODULE_ID} | settings window of ${def.namespace}: unknown settings in advanced / houseRules / levelDefaults: ${unknown.join(", ")}`);
+  const unknown = [...(def.advanced ?? []), ...(def.houseRules ?? []), ...(def.gmOnly ?? []), ...Object.keys(def.levelDefaults ?? {})].filter(k => !settingOf(def.namespace, k));
+  if ( unknown.length ) throw new Error(`${MODULE_ID} | settings window of ${def.namespace}: unknown settings in advanced / houseRules / gmOnly / levelDefaults: ${unknown.join(", ")}`);
   addLevelDefaults(def.namespace, def.levelDefaults);   // #423 step 2: applied at `setup` / `ready` (runtime/engine/levels.mjs)
   return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set(), portable: def.portable ?? [],
-    advanced: def.advanced ?? [], houseRules: def.houseRules ?? [] }, def.menu ?? {});
+    advanced: def.advanced ?? [], houseRules: def.houseRules ?? [], gmOnly: def.gmOnly ?? [] }, def.menu ?? {});
 }
 
 /** Le moteur : ses outils. */
@@ -559,7 +560,7 @@ export function registerSettingsWindow() {
     tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Nom`, hint: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Aide`,
       button: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Bouton`, open: ENGINE_TOOLS[tool.id] })) }));
   registerViewSettings(MODULE_ID);
-  declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE, advanced: CORE_ADVANCED, houseRules: CORE_HOUSE_RULES }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
+  declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE, advanced: CORE_ADVANCED, houseRules: CORE_HOUSE_RULES, gmOnly: CORE_GM_ONLY }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
   // §630: the export / import carries the settings of the modules of this window (runtime/support/settings-transfer.mjs names none).
   setTransferSource(() => [...windows.values()].map(w => ({ namespace: w.namespace, shown: [...w.shown], portable: [...(w.portable ?? [])] })));
   const adoptAll = () => {

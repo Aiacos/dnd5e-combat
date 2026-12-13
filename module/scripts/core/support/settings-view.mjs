@@ -55,6 +55,22 @@ export const CORE_HOUSE_RULES = Object.freeze([
 ]);
 
 /**
+ * #425: the Core's client settings that only matter to a GM (GM alerts, automation badges): the settings window never shows them to a
+ * player, in a tab, in the search or in the hidden-changed reminder. A neighbour declares its own through `registerWindow({ gmOnly })`.
+ */
+export const CORE_GM_ONLY = Object.freeze(["gmAlertBanner", "gmAlertSeconds", "automationBadges"]);
+
+/**
+ * #425: may this viewer see a setting's row? A world setting needs the right to change world settings; a module's « GM only » key
+ * needs a GM. Pure.
+ * @param {string} key
+ * @param {{scope: string, gmOnly?: string[], isGM: boolean, canEditWorld: boolean}} viewer
+ */
+export function visibleTo(key, { scope, gmOnly=[], isGM, canEditWorld }) {
+  return ((scope !== "world") || canEditWorld) && (isGM || !gmOnly.includes(key));
+}
+
+/**
  * A setting's class for a module's lists (`{ advanced, houseRules }`): "house", "advanced", else "simple".
  * @param {string} key
  * @param {{advanced?: string[], houseRules?: string[]}} [lists]
@@ -97,6 +113,9 @@ export function classProblems(def) {
       seen.add(key);
     }
   }
+  // #425: `gmOnly` is a separate list (a GM-only key may also be advanced).
+  const gm = def?.gmOnly;
+  if ( (gm !== undefined) && (!Array.isArray(gm) || gm.some(k => (typeof k !== "string") || !k)) ) problems.push("gmOnly: array of setting keys expected");
   return problems;
 }
 
