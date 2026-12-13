@@ -6,7 +6,8 @@
  *     save (8 tries at most), the Wizard is then pushed away;
  *  3. (next round) Ready: the "Ready" window opens on the GM's client; answered, the plan is written in the Goblin's budget;
  *  4. (next rounds) Hide, Help (on the Wizard) and Escape (not grappled): every window that opens is on the GM's client (it is
- *     listed and answered there), nothing is left waiting, no error.
+ *     listed and answered there), nothing is left waiting, no error;
+ *  5. (next round) Nimble Escape, a feature that takes the Disengage action, spends its Bonus Action only (not the Action too).
  * Fixes `provideBasicActions` (on) and `npcBasicActions`; puts the Wizard back, removes the Goblin and its imported actor.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -123,6 +124,24 @@ export default {
       const left = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: before }).catch(() => null))?.windows ?? [];
       ctx.expect(!left.length, `${k}: nothing left waiting${left.length ? ` (${left.map(w => w.title).join(", ")})` : ""}`);
     }
+
+    // 5. A monster feature that "takes the Disengage action" (Nimble Escape, a Bonus Action) beside the engine's Disengage item: the
+    //    feature spends its Bonus Action only, the Action stays.
+    const nimble = mine.find(i => i.system?.identifier === "nimble-escape");
+    if ( nimble && await goblinTurn() ) {
+      const before = await known();
+      await ctx.use({ tokenId: goblin.id, itemId: nimble._id, activityType: "utility" }).catch(() => null);
+      let choice = null;
+      for ( const stop = Date.now() + 8000; !choice && (Date.now() < stop); ) {
+        const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: before, waitMs: 1000 }).catch(() => null);
+        choice = (r?.windows ?? []).find(w => (w.buttons ?? []).some(x => x.action === "disengage")) ?? null;
+      }
+      if ( choice ) await ctx.call("answer-dialog", { id: choice.id, button: "disengage" });
+      await sleep(3000);
+      b = await budget();
+      ctx.expect(b?.disengaged === true && b?.bonus === 0 && b?.action === 1,
+        `Nimble Escape (Disengage) with the Disengage item on the sheet: Bonus Action ${b?.bonus}, Action ${b?.action} (spent once)`);
+    } else ctx.log("no Nimble Escape on this Goblin: step 5 not played");
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.join(" | ").slice(0, 300)}` : ""}`);
