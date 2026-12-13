@@ -32,7 +32,7 @@ import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
-import { gmVoidStep } from "./void-step.mjs";
+import { gmVoidStep, playerVoidStep } from "./void-step.mjs";
 
 export const ALTITUDE_SETTING = "altitude";
 
@@ -362,16 +362,22 @@ function onPreMoveToken(token, movement, operation) {
   const again = waypoints.slice(0, result.kept).map((w, n) => ({ ...copyOf(w), elevation: result.elevations[n], level: levels[n] }));
   const from = token._source.level;
   // #421/#422: the GM dragged it into the void — his choice (jump, move down, cancel), the drag's own wall options kept.
+  const after = () => (relevelled ? followLevel(token, from) : null);
   if ( (result.issue === "falls") && game.user.isGM ) {
-    gmVoidStep(token, again, { moveOptions: { ...walkOptions(movement), constrainOptions: movement.constrainOptions ?? {} }, fall: fallNow,
-      after: () => (relevelled ? followLevel(token, from) : null) })
+    gmVoidStep(token, again, { moveOptions: { ...walkOptions(movement), constrainOptions: movement.constrainOptions ?? {} }, fall: fallNow, after })
       .catch(err => log(`${token.name}: dragged into the void by the GM, move failed — ${err.message}`));
+    return false;
+  }
+  // #422 step 3: a player walking off his floor is asked (jump and fall, or stop on the edge square). Already in the air: falls at once.
+  if ( (result.issue === "falls") && !aloft ) {
+    playerVoidStep(token, again, { moveOptions: walkOptions(movement), fall: fallNow, after, notice: () => notice(token, loc("Retour.Altitude.Chute")) })
+      .catch(err => log(`${token.name}: walked to the void's edge, move failed — ${err.message}`));
     return false;
   }
   if ( result.issue === "falls" ) notice(token, loc("Retour.Altitude.Chute"));
   token.move(again, { ...walkOptions(movement), [MODULE_ID]: { altitude: true } }).then(async () => {
     if ( relevelled ) await followLevel(token, from);
-    // #421: walked off a ledge — the fall follows at once, as for a step off an edge (§219). dnd5e's Falling status is not put
+    // #421: walked off a ledge while already in the air (#422 asks the others first) — the fall follows at once, as for a step off an edge (§219). dnd5e's Falling status is not put
     // there: with Surfaces on the scene it only looks for one of the token's own level under it (dnd5e.mjs `_findSupportingSurface`).
     if ( result.issue === "falls" ) {
       log(`${token.name}: walked into the void — falls`);
