@@ -12,6 +12,17 @@
 /** A lock held longer than this is forgotten: a use that never reported its end must not freeze its creature. */
 export const STALE_USE_LOCK_MS = 120000;
 
+/** The turn's legality keys (core/turn/turn.mjs, `checkUse`) that say the first use spent what the second one needed. */
+const SPENT_BY_THE_FIRST = new Set(["noAction", "noBonus", "lightExtraUsed"]);
+
+/**
+ * #418 (owner's answer, 2026-12-13): a double click whose second use has nothing left to pay with is ignored in silence. True when the
+ * use waited for a use of the SAME activity and the turn's legality now refuses it for lack of the action, the Bonus Action or the
+ * attack. Any other waiting use is judged as usual (its window, if refused).
+ * @param {{sameActivity: boolean, budgetKeys: string[]}} facts
+ */
+export const silentDouble = ({ sameActivity, budgetKeys }) => !!sameActivity && (budgetKeys ?? []).some(k => SPENT_BY_THE_FIRST.has(k));
+
 /**
  * @param {object} deps
  * @param {() => number} deps.now

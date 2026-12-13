@@ -2,8 +2,10 @@
  * #418: one use at a time per creature in combat (core/turn/use-lock.mjs). Registered just before the use legality
  * (runtime/turn/turn.mjs): a second click on a weapon while its first attack resolves used to pass the legality on a budget the
  * first use had not paid yet — two cards, one action. Now the second use waits until the budget has paid for the first one (the
- * spending noted on its card by the GM, `spent`), then starts again and is judged on that budget: with no action left, the legality
- * window says so, forceable as always. A first use given up (its window closed) takes the waiting uses of the same activity with it.
+ * spending noted on its card by the GM, `spent`), then starts again and is judged on that budget. A second use of the SAME activity
+ * with nothing left to pay with (no action, Bonus Action or attack) is ignored in silence — an accidental double click (owner's answer,
+ * 2026-12-13); any other is judged as usual: refused, the legality window says so, forceable as always. A first use given up (its
+ * window closed) takes the waiting uses of the same activity with it.
  * A waiting use does not hold the first one (runtime/engine/lifecycle.mjs): the first one must still be seen given up.
  *
  * Only a use the engine has not confirmed itself: the engine's own uses (reactions, riders, areas, relaunches after a window) carry
@@ -11,8 +13,9 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { createUseLock, STALE_USE_LOCK_MS } from "../../core/turn/use-lock.mjs";
+import { createUseLock, silentDouble, STALE_USE_LOCK_MS } from "../../core/turn/use-lock.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
+import { useIssues } from "./turn.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, logQuiet } from "../shared.mjs";
@@ -40,17 +43,32 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
     usageConfig[MODULE_ID] = { ...mine, useLock: entered.id };
     return true;
   }
+  const sameActivity = lock.holder(actor)?.activity === activity.uuid;
   log(`${activity.actor.name}: ${activity.item?.name} waits until the use in progress is paid for (#418)`);
-  ui.notifications?.info(loc("UseLock.Waiting", { name: activity.actor.name, item: activity.item?.name ?? "" }));
+  // A double of the same activity says nothing yet: most often it is ignored (nothing left to pay with), Extra Attack's second attack
+  // simply follows the first card.
+  if ( !sameActivity ) ui.notifications?.info(loc("UseLock.Waiting", { name: activity.actor.name, item: activity.item?.name ?? "" }));
   const waited = new Promise(done => {
     lock.wait(actor, activity.uuid, done);
     setTimeout(() => done(true), STALE_USE_LOCK_MS);
   });
   waited.then(go => {
+    if ( go && spentByTheFirst(activity, usageConfig, sameActivity) ) {
+      log(`${activity.actor.name}: ${activity.item?.name} ignored — a double click with nothing left to pay with (#418)`);
+      return;
+    }
     if ( go ) return relaunchUse(activity, usageConfig, dialogConfig, messageConfig);
     log(`${activity.actor.name}: ${activity.item?.name} given up with the use it waited for (#418)`);
   }).catch(logQuiet);
   return false;
+}
+
+/** The waiting double of the same activity: does the turn's budget, as the first use left it, lack what it needs? */
+function spentByTheFirst(activity, usageConfig, sameActivity) {
+  if ( !sameActivity ) return false;
+  const mine = usageConfig?.[MODULE_ID] ?? {};
+  const { budgetKeys } = useIssues(activity, { cost: mine.cost ?? null, attackMode: mine.attackMode ?? null, recast: !!mine.recast, usageConfig });
+  return silentDouble({ sameActivity, budgetKeys });
 }
 
 /** The use left (its card exists): the lock is given back once the GM has noted the spending on the card, or after a short wait. */
