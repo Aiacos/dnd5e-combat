@@ -2328,6 +2328,7 @@
   "DND5ECOMBAT.ReglagesTransfert.Titre": "Importer des réglages DAS",
   "DND5ECOMBAT.ReglagesTransfert.Source": "Fichier du monde « {world} », exporté le {date}.",
   "DND5ECOMBAT.ReglagesTransfert.SourceClient": "Il contient aussi les réglages d'affichage de l'utilisateur qui l'a exporté.",
+  "DND5ECOMBAT.ReglagesTransfert.AncienFichier": "Ce fichier vient d'un DAS · Core plus ancien : il ne dit pas quelles valeurs n'étaient que des valeurs par défaut, donc chacune de ses valeurs sera enregistrée et gardée quel que soit le niveau d'automatisation.",
   "DND5ECOMBAT.ReglagesTransfert.Versions": "Certaines versions de modules diffèrent de celles du fichier : un réglage a pu changer de sens entre-temps.",
   "DND5ECOMBAT.ReglagesTransfert.VersionLigne": "{module} : {file} dans le fichier, {here} ici",
   "DND5ECOMBAT.ReglagesTransfert.Changements": "Va changer ({n})",

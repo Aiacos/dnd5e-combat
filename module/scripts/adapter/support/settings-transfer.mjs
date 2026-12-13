@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { portableKeys, sameValue } from "../../core/support/settings-transfer.mjs";
+import { isStored, removeStored } from "./settings-store.mjs";
 
 /**
  * The kind of a setting's value. Its `type` is a class (`Number`, `Boolean`, `String`, `Object`, `Array`…) or, since V12, a DataField
@@ -57,8 +58,9 @@ export function describeSetting(s) {
 
 /**
  * The modules of the settings window as the export and the import see them. `sources`: `[{ namespace, shown, portable }]` (the
- * window's registry). Returns `{ [id]: { title, version, settings: { [key]: descriptor + value } } }` — only the keys that travel,
- * each with its current value for this user (a client or user setting is this user's own).
+ * window's registry). Returns `{ [id]: { title, version, settings: { [key]: descriptor + value + stored } } }` — only the keys that
+ * travel, each with its current value for this user (a client or user setting is this user's own), and whether that value is stored
+ * here or only the default read (#424 A3).
  */
 export function readModules(sources) {
   const out = {};
@@ -71,7 +73,7 @@ export function readModules(sources) {
       const s = settingConfig(namespace, key);
       let value;
       try { value = json(game.settings.get(namespace, key)); } catch { continue; }
-      settings[key] = { ...describeSetting(s), value };
+      settings[key] = { ...describeSetting(s), value, stored: isStored(s.id) };
     }
     out[namespace] = { title: mod.title ?? namespace, version: mod.version ?? null, settings };
   }
@@ -89,20 +91,28 @@ export function exportHeader() {
 }
 
 /**
- * Writes the changes of an import plan, one `game.settings.set` each. A key that is not a registered setting is never written (checked
- * again here: the plan may be old); a world setting needs the GM. Returns `{ applied, failed, reload }`.
- * @param {Array<{ns: string, key: string, to: any}>} changes
+ * Writes the changes of an import plan, one `game.settings.set` each, or (#424 A3, `action: "remove"`) the removal of the stored value.
+ * A key that is not a registered setting is never written (checked again here: the plan may be old); a world setting needs the GM.
+ * A write whose value equals the one read is still done when nothing is stored here (the file stored it). Returns `{ applied, failed, reload }`.
+ * @param {Array<{ns: string, key: string, to: any, action?: "write"|"remove"}>} changes
  */
 export async function writeSettings(changes) {
   let applied = 0;
   let reload = false;
   const failed = [];
-  for ( const { ns, key, to } of changes ) {
+  for ( const { ns, key, to, action } of changes ) {
     const s = settingConfig(ns, key);
     if ( !s ) { failed.push({ ns, key, reason: "unknown" }); continue; }
     if ( (s.scope === "world") && !game.user.isGM ) { failed.push({ ns, key, reason: "gm" }); continue; }
     try {
-      if ( sameValue(json(game.settings.get(ns, key)), to) ) continue;
+      if ( action === "remove" ) {
+        const done = await removeStored(s.id);
+        if ( !done.removed ) continue;
+        applied += 1;
+        if ( done.reload ) reload = true;
+        continue;
+      }
+      if ( sameValue(json(game.settings.get(ns, key)), to) && isStored(s.id) ) continue;
       await game.settings.set(ns, key, to);
       applied += 1;
       if ( s.requiresReload ) reload = true;
