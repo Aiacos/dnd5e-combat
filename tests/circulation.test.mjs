@@ -326,7 +326,8 @@ const DISPOSITION_EXCEPTIONS = {
   "adapter/summons/summons.mjs#makeSummonHostile": "écriture : une invocation qui se retourne contre son lanceur",
   "runtime/table/factions.mjs#syncDispositions": "écriture : le module des factions aligne les dispositions",
   "runtime/table/factions.mjs#onPreCreateToken": "écriture : le module des factions aligne les dispositions",
-  "runtime/table/factions.mjs#onResolution": "écriture : rancune (une créature attaquée devient hostile)"
+  "runtime/table/factions.mjs#onResolution": "écriture : rancune (une créature attaquée devient hostile)",
+  "adapter/areas/zone-effects.mjs#behaviorAccepts": "the conditions of dnd5e's own carried-effect behavior (a disposition it lists), not friend or foe (#380)"
 };
 
 describe("circulation 9 — ami ou ennemi par les factions", () => {

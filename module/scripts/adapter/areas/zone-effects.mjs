@@ -9,6 +9,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../content/content.mjs";
 import { dataBringsDifficultTerrain, fromPulseReached } from "../../core/areas/area.mjs";
+import { areaReachesAt } from "../movement/space.mjs";
 
 /** L'activité qui a posé la région (`flags.dnd5e.activity`), ou null. */
 const activityOf = region => {
@@ -98,6 +99,25 @@ export async function holdZoneEffects(region) {
  * @param {TokenDocument} token
  * @returns {Promise<number>}  Le nombre de zones corrigées.
  */
+/**
+ * Issue #380, step 2: the carried-effect behaviors kept in step with the token — the core's, and dnd5e's (the Player's Handbook 3.0.0
+ * Silence carries its own, dnd5e.mjs:14039; before, the sync skipped it).
+ */
+export const CARRIERS = Object.freeze(["applyActiveEffect", "dnd5e.applyActiveEffect"]);
+
+/** A copy this behavior made: the core and dnd5e note it in `origin`, dnd5e in `system.origin.behavior` when the effect has one. */
+const madeBy = (effect, behavior) => (effect.origin === behavior.uuid) || (effect.system?.origin?.behavior === behavior.uuid);
+
+/** dnd5e's behavior gives its effects only to the dispositions, sizes and creature types it lists (`_evaluateConditions`, dnd5e.mjs:14069). */
+function behaviorAccepts(behavior, token) {
+  if ( behavior.type !== "dnd5e.applyActiveEffect" ) return true;
+  const { dispositions, sizes, types } = behavior.system;
+  if ( token.disposition === CONST.TOKEN_DISPOSITIONS.SECRET ) return false;
+  if ( dispositions?.size && !dispositions.has(token.disposition) ) return false;
+  if ( sizes?.size && !sizes.has(token.actor.system.traits?.size) ) return false;
+  return !(types?.size && !types.has(token.actor.system.details?.type?.value));
+}
+
 export async function syncZoneEffects(token) {
   const actor = token?.actor;
   if ( !actor || !token.parent ) return 0;
@@ -105,10 +125,12 @@ export async function syncZoneEffects(token) {
   for ( const region of token.parent.regions ) {
     if ( contentOf(activityOf(region)?.item).entry?.zoneEffects !== true ) continue;
     for ( const behavior of region.behaviors ) {
-      if ( (behavior.type !== "applyActiveEffect") || behavior.disabled ) continue;
-      const mine = actor.effects.filter(e => e.origin === behavior.uuid);
-      const inside = token.testInsideRegion(region, { x: token._source.x, y: token._source.y, elevation: token._source.elevation,
-        width: token._source.width, height: token._source.height, shape: token._source.shape, level: token._source.level });
+      if ( !CARRIERS.includes(behavior.type) || behavior.disabled ) continue;
+      const mine = actor.effects.filter(e => madeBy(e, behavior));
+      const at = { x: token._source.x, y: token._source.y, elevation: token._source.elevation,
+        width: token._source.width, height: token._source.height, shape: token._source.shape, level: token._source.level };
+      // #380 step 2 (AOE-V04): inside means reached too — no floor or ceiling between the area's origin and it, its true ball.
+      const inside = token.testInsideRegion(region, at) && behaviorAccepts(behavior, token) && areaReachesAt(region, token, at);
       const sources = (await Promise.all(Array.from(behavior.system.effects ?? []).map(uuid => fromUuid(uuid)))).filter(Boolean);
       if ( !inside ) {
         if ( !mine.length ) continue;
@@ -130,7 +152,11 @@ export async function syncZoneEffects(token) {
           delete data._id;
           data._stats = { ...(data._stats ?? {}), duplicateSource: effect.compendium ? null : effect.uuid,
             compendiumSource: effect.compendium ? effect.uuid : null, exportSource: null };
-          data.origin = behavior.uuid;
+          // As dnd5e does (dnd5e.mjs:14176, `_getEffectsToCreate`): an effect with its own `system.origin` points there to the behavior.
+          if ( (behavior.type === "dnd5e.applyActiveEffect") && data.system?.origin ) {
+            delete data.origin;
+            data.system.origin = { activity: region.flags.dnd5e?.activity, behavior: behavior.uuid, item: region.flags.dnd5e?.item };
+          } else data.origin = behavior.uuid;
           return data;
         }));
       }
