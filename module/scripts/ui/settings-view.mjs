@@ -9,9 +9,12 @@ import { loc, esc, log } from "../runtime/shared.mjs";
 /** Setting keys of the two switches. */
 export const VIEW_SETTINGS = Object.freeze({ advanced: "viewAdvanced", house: "viewHouseRules" });
 
+/** #386 step 3: the user's memory of the one-time note on the simple view (same kind as the switches: user, never listed). */
+export const VIEW_NOTE_SETTING = "viewNoteSeen";
+
 /** Registers the two switches (at `init`, with the window). */
 export function registerViewSettings(moduleId) {
-  for ( const key of Object.values(VIEW_SETTINGS) ) {
+  for ( const key of [...Object.values(VIEW_SETTINGS), VIEW_NOTE_SETTING] ) {
     game.settings.register(moduleId, key, { scope: "user", config: false, type: Boolean, default: false });
   }
 }
@@ -38,13 +41,35 @@ export function viewBar({ view, offer, hidden }) {
   const box = (which, name, label, tip) => offer[which]
     ? `<label class="das-settings__switch" data-tooltip="${esc(loc(tip))}"><input type="checkbox" name="${name}" ${view[which] ? "checked" : ""}> ${esc(loc(label))}</label>`
     : "";
+  // #386 step 3: a click lists those settings.
   const reminder = hidden
-    ? `<span class="das-settings__hidden-changed" data-tooltip="${esc(loc("Reglages.Vue.MasquesAide"))}"><i class="fa-solid fa-eye-slash"></i> ${esc(hidden === 1
-      ? loc("Reglages.Vue.MasqueModifie") : loc("Reglages.Vue.MasquesModifies", { n: hidden }))}</span>`
+    ? `<button type="button" class="das-settings__hidden-changed" data-action="hidden-list" data-tooltip="${esc(loc("Reglages.Vue.MasquesAide"))}"><i class="fa-solid fa-eye-slash"></i> ${esc(hidden === 1
+      ? loc("Reglages.Vue.MasqueModifie") : loc("Reglages.Vue.MasquesModifies", { n: hidden }))}</button>`
     : "";
   if ( !offer.advanced && !offer.house && !reminder ) return "";
   return `<span class="das-settings__view">${box("advanced", VIEW_SETTINGS.advanced, "Reglages.Vue.Avance", "Reglages.Vue.AvanceAide")}`
     + `${box("house", VIEW_SETTINGS.house, "Reglages.Vue.Maison", "Reglages.Vue.MaisonAide")}${reminder}</span>`;
+}
+
+/** #386 step 3: has the viewing user already closed the note on the simple view? */
+export function noteSeen(moduleId) {
+  try { return !!game.settings.get(moduleId, VIEW_NOTE_SETTING); }
+  catch(err) { log(`settings view: ${VIEW_NOTE_SETTING} unreadable (${err.message})`); return true; }
+}
+
+/** #386 step 3: the viewing user closed the note: never shown to them again. */
+export function markNoteSeen(moduleId) {
+  return game.settings.set(moduleId, VIEW_NOTE_SETTING, true);
+}
+
+/**
+ * #386 step 3: the one-time note at the top of the window: how many settings the simple view hides, the switches this viewer has
+ * (`offer`, as in the view bar: a player has only « Advanced »), and that the search finds them.
+ */
+export function viewNote(hidden, offer) {
+  const switches = [offer.advanced && loc("Reglages.Vue.Avance"), offer.house && loc("Reglages.Vue.Maison")].filter(Boolean).join(", ");
+  return `<div class="das-settings__view-note"><i class="fa-solid fa-circle-info"></i><span>${esc(loc("Reglages.Vue.Note", { n: hidden, switches }))}</span>`
+    + `<button type="button" class="das-button" data-action="view-note-ok">${esc(loc("Reglages.Vue.Compris"))}</button></div>`;
 }
 
 /** The tag of a row the switches hide (shown where the search finds it): "Advanced" or "House rule". */

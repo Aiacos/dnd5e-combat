@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-700 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+701 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -467,6 +467,7 @@ la sélection sans rien jouer.
 | `reglages-fichier-stocke` |  |  | export then import keeps each setting's value and its stored-or-not state (padlocks) (#424 A3) |
 | `reglages-fichier` |  | §630 | export to a JSON file and import back, with the confirmation window (§630) |
 | `reglages-joueur` |  |  | the GM-only client settings are hidden on a player's client, shown on the GM's (#425) |
+| `reglages-vue-note` |  |  | one-time note on the simple view, clickable hidden-changed reminder, view memory out of file and defaults (#386 step 3) |
 | `reglages-vue-simple` |  |  | Advanced and House rules switches, search finds everything, defaults only what is shown (#386) |
 | `regle-forcee-discrete` | Arène des refus |  | dérogations visibles par toute la table, pas celles du MJ, MJ seulement (issue #178) |
 | `regle-forcee` | Arène des refus | §408 | fenêtre de légalité, alerte au MJ, carte marquée |
