@@ -125,7 +125,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-159 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+160 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -659,6 +659,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. theatre of the mind: path preview cleared
 
+### `dnd5e-combat.usage`
+
+1. use lock: not given back after a use given up (#418)
+
 ### `dnd5e-combat.withoutDasList`
 
 1. without DAS mark: open sheets not refreshed
@@ -761,39 +765,40 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 9. metamagic not held
 10. free cast not held
 11. healing potion: maximum healing not noted
-12. summon command not recorded
-13. "once per turn" limit not recorded
-14. legendary action not spent
-15. summon on targets: neighbour summons
-16. contest not played
-17. self area: automatic placement
-18. coating: weapon not coated
-19. turns in a row: number not rolled
-20. damage by count: number not noted
-21. Boon of Spell Recall
-22. Use Magic Device: charges
-23. maneuver: promised die or AC not applied
-24. Exhaustion not lowered on use
-25. spell ended by a special function: not ended
-26. escape
-27. jump: Step of the Wind doubling not noted
-28. Ready: readied action not chosen
-29. improvised weapon: not requested
-30. effect ending on spell or damage not removed
-31. potion: conditions not removed
-32. healer's kit: stabilization
-33. hide
-34. search
-35. light object: the caster does not shed light
-36. caster light: not lit
-37. light source: not lit
-38. Wild Shape: transformation not done
-39. enchantment: weapon not enchanted
-40. summon permissions / data: caster not told
-41. ethereal: Ethereal Jaunt / Stride not applied
-42. Arcane Vigor: Hit Point Dice not spent
-43. restoration: condition not removed
-44. tinderbox: nothing lit
+12. use lock: not given back after the card (#418)
+13. summon command not recorded
+14. "once per turn" limit not recorded
+15. legendary action not spent
+16. summon on targets: neighbour summons
+17. contest not played
+18. self area: automatic placement
+19. coating: weapon not coated
+20. turns in a row: number not rolled
+21. damage by count: number not noted
+22. Boon of Spell Recall
+23. Use Magic Device: charges
+24. maneuver: promised die or AC not applied
+25. Exhaustion not lowered on use
+26. spell ended by a special function: not ended
+27. escape
+28. jump: Step of the Wind doubling not noted
+29. Ready: readied action not chosen
+30. improvised weapon: not requested
+31. effect ending on spell or damage not removed
+32. potion: conditions not removed
+33. healer's kit: stabilization
+34. hide
+35. search
+36. light object: the caster does not shed light
+37. caster light: not lit
+38. light source: not lit
+39. Wild Shape: transformation not done
+40. enchantment: weapon not enchanted
+41. summon permissions / data: caster not told
+42. ethereal: Ethereal Jaunt / Stride not applied
+43. Arcane Vigor: Hit Point Dice not spent
+44. restoration: condition not removed
+45. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -930,19 +935,20 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. healing potion: Bonus Action or action not chosen _(stop)_
 12. worn form lock: attempt not punished
 13. hitInstead: damage or sibling activity not chosen _(stop)_
-14. use legality _(stop)_
-15. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-16. summon on targets: neighbours asked
-17. Ritual: cast without a spell slot _(stop)_
-18. self area: without the "Place Template" box _(stop)_
-19. Sneak Attack: item activity not redirected _(stop)_
-20. Use Magic Device: charges not noted _(stop)_
-21. Reckless Attack: prompt _(stop)_
-22. swallow: Bite not refused _(stop)_
-23. potion: concentration not removed
-24. ground item: area placed on use, copy kept
-25. light object: placed on cast _(stop)_
-26. light source: dnd5e consumption not skipped
+14. use lock: second use not held (#418) _(stop)_
+15. use legality _(stop)_
+16. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+17. summon on targets: neighbours asked
+18. Ritual: cast without a spell slot _(stop)_
+19. self area: without the "Place Template" box _(stop)_
+20. Sneak Attack: item activity not redirected _(stop)_
+21. Use Magic Device: charges not noted _(stop)_
+22. Reckless Attack: prompt _(stop)_
+23. swallow: Bite not refused _(stop)_
+24. potion: concentration not removed
+25. ground item: area placed on use, copy kept
+26. light object: placed on cast _(stop)_
+27. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 

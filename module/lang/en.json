@@ -3527,5 +3527,6 @@
   "DND5ECOMBAT.HauteurZones.Marque.HorsCone": "outside the cone",
   "DND5ECOMBAT.HauteurZones.Marque.Surface": "a floor or ceiling in between",
   "DND5ECOMBAT.HauteurZones.Marque.Mur": "behind a wall",
-  "DND5ECOMBAT.HauteurZones.MarqueDe": "{area}: {mark}"
+  "DND5ECOMBAT.HauteurZones.MarqueDe": "{area}: {mark}",
+  "DND5ECOMBAT.UseLock.Waiting": "{name}: {item} waits until the action in progress is resolved."
 }
