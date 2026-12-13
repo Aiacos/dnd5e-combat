@@ -13,6 +13,7 @@
 import { aimedPlacementFor } from "../adapter/movement/space.mjs";
 import { aimLabel, markShown } from "../core/areas/area-height.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { startAimFrames } from "./area-aim-frames.mjs";
 
 const TIME_LIMIT_MS = 5 * 60 * 1000;
 let current = null;
@@ -117,7 +118,7 @@ function draw(lines, at) {
     current.text = new PreciseText("", labelStyle(canvas.dimensions.size));
     current.text.anchor.set(0.5, 0);
     current.text.eventMode = "none";
-    current.text.zIndex = 60;
+    current.text.zIndex = canvas.regions.zIndex + 1;   // over the area's own fill, which the region layer draws
     canvas.interface.addChild(current.text);
   }
   current.text.text = lines.join("\n");
@@ -127,5 +128,7 @@ function draw(lines, at) {
 
 /** dnd5e is about to open its placement for an area cast at a point: start the label (returns nothing, never cancels). */
 export function onPlacementStart(activity) {
-  if ( activity ) startAimLabel(activity);
+  if ( !activity ) return;
+  startAimLabel(activity);
+  startAimFrames(activity);   // plan 1: who the area would take, framed while it is aimed
 }

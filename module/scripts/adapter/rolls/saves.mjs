@@ -17,7 +17,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { committedPosition, usageTokenOf, tokenCenter } from "../turn/turn.mjs";
-import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, volumeOf, insideVolume, shapesReach } from "../movement/space.mjs";
+import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, volumeOf, insideVolume, shapesReach, areaWallCut }
+  from "../movement/space.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
 import { timedWait, closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
@@ -104,7 +105,9 @@ export async function readActivityRegion(region) {
     // Appartenance calculée par le cœur (TokenDocument#testInsideRegion, client/documents/token.mjs:3236).
     // §169, §173 : un mur fin, posé entre les cases — « dans sa zone » à l'apparition : l'espace touche le mur.
     candidates: region.parent.tokens.filter(t => t.actor && !isObjectToken(t)
-      && (thinWall ? touchesWallRegion(region, t) : t.testInsideRegion(region, committedPosition(t)))).map(t => ({
+      // Issue #380 step 9a: an area across levels is unrestricted; the engine cuts it by walls (`areaWallCut`, false otherwise).
+      && (thinWall ? touchesWallRegion(region, t) : (t.testInsideRegion(region, committedPosition(t)) && !areaWallCut(region, t))))
+    .map(t => ({
       token: t.uuid,
       actor: t.actor.uuid,
       name: t.name,

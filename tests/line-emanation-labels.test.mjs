@@ -1,27 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { heightLabel, lineLine, lineColumn, emanationColumn, MARK_KEYS } from "../module/scripts/core/areas/area-height.mjs";
+import { lineColumn, emanationColumn, MARK_KEYS } from "../module/scripts/core/areas/area-height.mjs";
 import { withinLine, withinEmanation } from "../module/scripts/core/movement/space.mjs";
 
 // Issue #380 step 8b-2: the H labels, the column under the pointer and the marks of the Line and the Emanation, from the very shapes
 // the area tests (`withinLine`, `withinEmanation`). Pixels: 100 px = 5 ft (20 px a foot).
 const ft = v => v * 20;
-
-describe("a Line's H label (issue #380 step 8b-2)", () => {
-  it("level: its band, as before (AOE-46)", () => {
-    expect(heightLabel({ name: "Lightning Bolt", band: { bottom: 0, top: 5 } }).lines).toEqual([{ key: "Band", data: { bottom: 0, top: 5 } }]);
-  });
-  it("tilted 30° up: its start at the caster's mid-height, its far end 50 ft higher, its width around it", () => {
-    const line = lineLine({ start: 2.5, length: 100, width: 5, tilt: 30 });
-    expect(line.key).toBe("Ligne");
-    expect(line.data.point).toBe(2.5);
-    expect(line.data.bottom).toBeCloseTo(52.5 - 2.17, 1);
-    expect(line.data.top).toBeCloseTo(52.5 + 2.17, 1);
-    expect(heightLabel({ name: "", band: { bottom: -45, top: 50 }, line: { start: 2.5, length: 100, width: 5, tilt: 30 } }).lines[0].key).toBe("Ligne");
-  });
-  it("counted from the floor of the level shown", () => {
-    expect(lineLine({ start: 32.5, length: 10, width: 5, tilt: -90 }, 30).data).toEqual({ point: 2.5, bottom: -7.5, top: -7.5 });
-  });
-});
 
 describe("a tilted Line's column under the pointer is what it takes there (issue #380 step 8b-2)", () => {
   const down = { x: 100, y: 50, z: ft(2.5), rotation: 0, length: ft(100), width: ft(5), tilt: -45 };
@@ -43,14 +26,10 @@ describe("a tilted Line's column under the pointer is what it takes there (issue
   });
 });
 
-describe("an Emanation's H label and column (issue #380 step 8b-2)", () => {
+describe("an Emanation's column (issue #380 step 8b-2)", () => {
   // Spirit Guardians, 15 ft, around a Medium caster on the ground at (0, 0): its space 0..100 px, feet 0 to head 5 ft.
   const around = { x0: 0, y0: 0, x1: 100, y1: 100, z0: 0, z1: ft(5) };
   const size = ft(15);
-  it("its label: its band, said as an Emanation's", () => {
-    expect(heightLabel({ name: "", band: { bottom: -15, top: 20 }, emanation: true }).lines)
-      .toEqual([{ key: "Emanation", data: { bottom: -15, top: 20 } }]);
-  });
   it("at the edge of its creature's space, its column is the full band; two squares off, lower; two squares off on the diagonal, thinner; past its size, none", () => {
     expect(emanationColumn(around, size, { x: 100, y: 50 })).toEqual({ bottom: ft(-15), top: ft(20) });
     const two = emanationColumn(around, size, { x: 100 + ft(10), y: 50 });

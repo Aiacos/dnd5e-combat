@@ -7,11 +7,12 @@
  * nothing (the caller's `onRotate`).
  */
 
-import { aimedShapeData } from "../adapter/areas/self-area.mjs";
+import { aimedShapeData, aimedRegionData } from "../adapter/areas/self-area.mjs";
 import { aimAt, coneTiltToward } from "../adapter/movement/space.mjs";
 import { committedPosition } from "../adapter/turn/turn.mjs";
 import { coneDrawAngle, lineDrawOf, lineStartOf } from "../core/movement/space.mjs";
 import { startAimLabel } from "./area-aim-indicator.mjs";
+import { startAimFrames } from "./area-aim-frames.mjs";
 
 /**
  * The aim of one placement: `initial()` the first shape, `move` the core's `onMove` handler (regions.mjs:1067), `shapeOf(placed)` the
@@ -30,9 +31,18 @@ export function areaAim(activity, area, { say=null }={}) {
     const sameLevel = !other || ((committedPosition(other).level ?? pos.level) === pos.level);
     return { toward: other?.object?.center ?? position, tilts: sameLevel, other, level: pos.level ?? null };   // lands on the caster's level
   };
+  const shapeOf = placed => {
+    if ( !tilt ) return placed;
+    if ( placed?.type === "cone" ) return { ...placed, angle, tilt };
+    // A Line's start, as drawn, is a little behind its true start: given back with its true length (`aimedRegionData` draws it again).
+    if ( placed?.type === "line" ) return { ...placed, ...lineStartOf({ ...placed, tilt }), length, tilt };
+    return placed;
+  };
   return {
     initial: () => {
       startAimLabel(activity, { read: () => reading });
+      // Plan 1: the frames read the area as it will be cast — its true shape, tilt and band (`aimedRegionData`).
+      startAimFrames(activity, { dataOf: source => (source.shapes?.[0] ? aimedRegionData(activity, area, shapeOf(source.shapes[0])) : null) });
       return aimedShapeData(activity, area, { x: token.object.center.x + 1, y: token.object.center.y });
     },
     move: ({ position, shape }) => {
@@ -55,12 +65,6 @@ export function areaAim(activity, area, { say=null }={}) {
       if ( held !== was ) say?.(held);
       return false;
     },
-    shapeOf: placed => {
-      if ( !tilt ) return placed;
-      if ( placed?.type === "cone" ) return { ...placed, angle, tilt };
-      // A Line's start, as drawn, is a little behind its true start: given back with its true length (`aimedRegionData` draws it again).
-      if ( placed?.type === "line" ) return { ...placed, ...lineStartOf({ ...placed, tilt }), length, tilt };
-      return placed;
-    }
+    shapeOf
   };
 }

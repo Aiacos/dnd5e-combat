@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { withinCone, coneGap, coneTiltOf, coneDrawAngle, regionElevationFor } from "../module/scripts/core/movement/space.mjs";
-import { coneLine, coneColumn } from "../module/scripts/core/areas/area-height.mjs";
+import { coneColumn } from "../module/scripts/core/areas/area-height.mjs";
 
 // Issue #380, step 5 (draft rows AOE-V11 to AOE-V13): a Cone tilted toward a higher or lower aimed height, up to 60°, its drawing widened.
 // Units: pixels, a 100-px square = 5 ft. Burning Hands: 15 ft = 300 px, the core's default opening 53.13°.
@@ -64,18 +64,12 @@ describe("coneDrawAngle (AOE-V13)", () => {
   });
 });
 
-describe("the band and the height label of a tilted Cone", () => {
+describe("the band and the column of a tilted Cone", () => {
   it("a level Cone keeps its band; a tilted one reaches as far as its tilt, never past its length", () => {
     expect(regionElevationFor({ type: "cone", size: 15 }, { elevation: 0, depth: 1 }, 5)).toEqual({ bottom: -5, top: 10 });
     expect(regionElevationFor({ type: "cone", size: 15, tilt: 0 }, { elevation: 0, depth: 1 }, 5)).toEqual({ bottom: -5, top: 10 });
     const down = regionElevationFor({ type: "cone", size: 15, tilt: -60, angle: ANGLE }, { elevation: 0, depth: 1 }, 5);
     expect(down).toEqual({ bottom: -12.5, top: 17.5 });
-  });
-  it("the label's far disc follows the tilt", () => {
-    expect(coneLine({ point: 2.5, length: 15, angle: ANGLE }).data).toEqual({ point: 2.5, bottom: -5, top: 10 });
-    const down = coneLine({ point: 2.5, length: 15, angle: ANGLE, tilt: -45 }).data;
-    expect(down.point).toBe(2.5);
-    expect(down.top).toBeLessThan(0);
   });
   it("the column under a point is the true tilted cone's, null where it reaches nothing", () => {
     const c = cone(-45);

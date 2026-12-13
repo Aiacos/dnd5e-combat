@@ -1,54 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { bandLine, sphereLine, coneLine, heightLabel, labelShown, sphereColumn, coneColumn, columnLine, markShown, MARK_KEYS } from "../module/scripts/core/areas/area-height.mjs";
+import { labelShown, sphereColumn, coneColumn, markShown, MARK_KEYS } from "../module/scripts/core/areas/area-height.mjs";
 
-// Issue #416, step H1 (draft rows AOE-H06 to AOE-H10): the text of an area's height label. Heights in the scene's units.
+// Issue #416: who sees an area's numbers and a token's mark, and the true shapes' columns. Heights in the scene's units.
 // The rule's cone is as wide as it is far: full angle 2 × atan(1/2), computed here rather than copied.
 const ANGLE = 2 * Math.atan(0.5) * (180 / Math.PI);
-
-describe("area height labels — the band (issue #416)", () => {
-  it("a Cylinder's band gives its bottom and top (0 to 40 ft)", () => {
-    expect(bandLine({ bottom: 0, top: 40 })).toEqual({ key: "Band", data: { bottom: 0, top: 40 } });
-  });
-  it("heights are counted from the floor of the level shown (a level based at 30 ft)", () => {
-    expect(bandLine({ bottom: 30, top: 45 }, 30)).toEqual({ key: "Band", data: { bottom: 0, top: 15 } });
-  });
-  it("metres are kept as they are, rounded to the hundredth", () => {
-    expect(bandLine({ bottom: 0, top: 4.5 })).toEqual({ key: "Band", data: { bottom: 0, top: 4.5 } });
-    expect(bandLine({ bottom: 1 / 3, top: 2 })).toEqual({ key: "Band", data: { bottom: 0.33, top: 2 } });
-  });
-  it("an area with no height band says it has no height limit", () => {
-    expect(bandLine({ bottom: -Infinity, top: Infinity })).toEqual({ key: "NoLimit", data: {} });
-    expect(bandLine({ bottom: null, top: null })).toEqual({ key: "NoLimit", data: {} });
-    expect(bandLine()).toEqual({ key: "NoLimit", data: {} });
-  });
-  it("a band open on one side gives the other end only", () => {
-    expect(bandLine({ bottom: 10, top: Infinity })).toEqual({ key: "From", data: { bottom: 10 } });
-    expect(bandLine({ bottom: -Infinity, top: 20 })).toEqual({ key: "UpTo", data: { top: 20 } });
-  });
-});
-
-describe("area height labels — the true shapes (issue #416)", () => {
-  it("a Sphere gives its bottom and top at its centre (Fireball centred at 0 ft: -20 to +20 ft)", () => {
-    expect(sphereLine({ centre: 0, radius: 20 })).toEqual({ key: "Sphere", data: { bottom: -20, top: 20 } });
-  });
-  it("a Cone gives its point and the band at its far end (Burning Hands from the ground: 2.5 ft, -5 to +10 ft)", () => {
-    expect(coneLine({ point: 2.5, length: 15, angle: ANGLE })).toEqual({ key: "Cone", data: { point: 2.5, bottom: -5, top: 10 } });
-  });
-  it("the true shape wins over the band; without one, the band is used", () => {
-    const band = { bottom: -20, top: 20 };
-    expect(heightLabel({ name: "Fireball", band, sphere: { centre: 0, radius: 20 } }).lines).toEqual([{ key: "Sphere", data: { bottom: -20, top: 20 } }]);
-    expect(heightLabel({ name: "Moonbeam", band: { bottom: 0, top: 40 } }).lines).toEqual([{ key: "Band", data: { bottom: 0, top: 40 } }]);
-    expect(heightLabel({ name: "Cone", band, cone: { point: 2.5, length: 0, angle: ANGLE } }).lines[0].key).toBe("Band");
-  });
-  it("the level's floor applies to the true shapes too", () => {
-    expect(heightLabel({ name: "Fireball", sphere: { centre: 35, radius: 20 } }, 30).lines[0].data).toEqual({ bottom: -15, top: 25 });
-  });
-  it("a hidden area's label says so; the name is kept as given (empty when the player may not read it)", () => {
-    const label = heightLabel({ name: "", band: { bottom: 0, top: 10 }, hidden: true });
-    expect(label.name).toBe("");
-    expect(label.lines.map(l => l.key)).toEqual(["Band", "Hidden"]);
-  });
-});
 
 describe("area height labels — who sees one (issue #416)", () => {
   const area = { fromActivity: true, drawn: true, hidden: false, inSight: true };
@@ -112,9 +67,6 @@ describe("area height labels — the column under the pointer (issue #416, step 
     expect(coneColumn({ ...CONE, rotation: 90 }, { x: 50, y: 0 })).toBeNull();
   });
 
-  it("the column's line is counted from the floor of the level shown, rounded to the hundredth", () => {
-    expect(columnLine({ bottom: 25, top: 47.123 }, 30)).toEqual({ key: "Column", data: { bottom: -5, top: 17.12 } });
-  });
 });
 
 // Step H2 (draft rows AOE-H14 to AOE-H16): which tokens get a mark, and that nothing about the marks tells of an unseen token.
@@ -145,10 +97,9 @@ describe("area height marks — who gets one (issue #416, step H2)", () => {
     expect(marked([unseen[0], visible[1], unseen[1], visible[0]])).toEqual(["b", "a"]);
   });
 
-  it("each reason the area's tests can give has its own text, and \"reached\" speaks of the volume", () => {
-    expect(Object.keys(MARK_KEYS).sort()).toEqual(["above", "below", "floor", "outsideBall", "outsideCone", "outsideEmanation", "outsideLine",
-      "reached"]);
+  it("each reason the area's tests give for not taking a token has its own text; a taken token gets none (plan 2)", () => {
+    expect(Object.keys(MARK_KEYS).sort()).toEqual(["above", "below", "floor", "outsideBall", "outsideCone", "outsideEmanation", "outsideLine", "wall"]);
     expect(new Set(Object.values(MARK_KEYS)).size).toBe(8);
-    expect(MARK_KEYS.reached).toBe("Marque.Atteint");
+    expect(MARK_KEYS.reached).toBeUndefined();
   });
 });

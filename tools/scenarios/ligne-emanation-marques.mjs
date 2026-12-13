@@ -1,15 +1,14 @@
 /**
- * Areas as volumes, step 8b-2 (issue #380; the H labels and marks of issue #416 for the Line and the Emanation): while the "Show area
- * heights" key is held, a tilted Line's label gives its start and its far end's band, an Emanation's its band said as an Emanation's;
- * under the pointer each gives its column; a token out of either gets its own reason. Read through `areaHeightLabels(point)` and
- * `areaTokenMarks()` of ui/area-heights.mjs (dynamic import in the GM's client), the client in English. In the "Arène des sorts", out of
- * combat, the climbing system off.
+ * Areas as volumes, step 8b-2 and plan 2 (issue #380; the area heights display of issue #416 for the Line and the Emanation): while the
+ * "Show area heights" key is held, each square of a tilted Line's or an Emanation's drawing shows the true shape's column at its
+ * centre; a token out of either gets its own reason, a taken one no mark. Read through `areaHeightLabels()` and `areaTokenMarks()` of
+ * ui/area-heights.mjs (dynamic import in the GM's client), the client in English. In the "Arène des sorts", out of combat, the climbing
+ * system off.
  *  1. The Lanceur casts Lightning Bolt through the engine's aim (synthetic pointer events) at the Cible in a pit 10 ft down two squares
- *     away: tilted down 53°. The Cible is marked "reached"; the Cible voisine on the ground under the drawing, four squares away,
- *     "outside the line"; the label says "start at +2.5 ft · far end …"; under the pointer on the Cible voisine, a column far below.
- *  2. Spirit Guardians around the Lanceur: the Cible 17 ft up two squares away (inside the band, past 15 ft): "outside the emanation";
- *     the Cible voisine on the ground two squares away: "reached"; the label says "-15 ft to +20 ft around its creature"; under the
- *     pointer on the Cible, its column tops out near 13.3 ft.
+ *     away: tilted down 53°. The Cible is taken (no mark) and its square's column holds it; the Cible voisine on the ground under the
+ *     drawing, four squares away, "outside the line", its square's column all below the ground.
+ *  2. Spirit Guardians around the Lanceur: the Cible 17 ft up two squares away (inside the band, past 15 ft): "outside the emanation",
+ *     its square topping out at +13 (13.29 exact); the Cible voisine on the ground two squares away: taken, no mark.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -32,15 +31,15 @@ ev.type = "pointerdown";
 canvas.stage.emit("pointerdown", ev);
 return true;`;
 
-/** The labels and marks the GM's client would draw for one region, the pointer at `args.point`. */
+/** The squares and marks the GM's client would draw for one region. */
 const READ = `
 const mod = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/ui/area-heights.mjs"));
-const label = mod.areaHeightLabels(args.point).find(l => l.id === args.region)?.lines ?? [];
+const cells = mod.areaHeightLabels().find(l => l.id === args.region)?.cells ?? [];
 const marks = mod.areaTokenMarks().filter(m => m.regionId === args.region).map(m => ({ token: m.tokenId, reason: m.reason, text: m.text }));
-return { label, marks };`;
+return { cells, marks };`;
 
 export default {
-  name: "ligne-emanation-marques — the H labels, columns and marks of a tilted Line and an Emanation (#380 step 8b-2)",
+  name: "ligne-emanation-marques — the squares' heights and the marks of a tilted Line and an Emanation (#380 step 8b-2, plan 2)",
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
@@ -68,7 +67,8 @@ export default {
     ctx.restore(() => script("if ( canvas.regions._placementContext ) canvas.regions._cancelPlacement(); return true;"));
     const centre = (col, row=0) => ({ x: c0.x + ((col + 0.5) * g), y: c0.y + ((row + 0.5) * g) });
     const reasonOf = (read, t) => (read?.marks ?? []).filter(m => m.token === t.id).map(m => m.reason);
-    const says = (read, re) => (read?.label ?? []).some(l => re.test(l));
+    const num = t => ((t === null) || (t === undefined) ? NaN : Number(String(t).replace("−", "-").replace(",", ".")));
+    const square = (read, col, row=0) => (read?.cells ?? []).find(c => (Math.abs(c.x - centre(col, row).x) < 1) && (Math.abs(c.y - centre(col, row).y) < 1)) ?? null;
 
     ctx.log("1. A Lightning Bolt tilted down at the Cible in a pit");
     {
@@ -91,11 +91,12 @@ export default {
         for ( const id of made ) ctx.restore(() => drop(id));
         const message = r?.result?.messageId ?? null;
         if ( message ) await ctx.settle(message, { timeoutMs: 60000 }).catch(() => null);
-        const read = made.length ? await script(READ, { region: made[0], point: centre(4) }) : null;
-        ctx.log(`label ${JSON.stringify(read?.label)}, marks ${JSON.stringify(read?.marks)}`);
-        ctx.expect(says(read, /start at \+2\.5 ft · far end/), "the tilted Line's label gives its start and its far end's band");
-        ctx.expect(says(read, /−|-/) && says(read, /under the pointer/), "under the pointer on the Cible voisine, a column below the ground");
-        ctx.expect(JSON.stringify(reasonOf(read, target)) === "[\"reached\"]", `the Cible in the pit: reached (${reasonOf(read, target)})`);
+        const read = made.length ? await script(READ, { region: made[0] }) : null;
+        const pit = square(read, 2), ground = square(read, 4);
+        ctx.log(`squares: the Cible's ${JSON.stringify(pit)}, the Cible voisine's ${JSON.stringify(ground)}; marks ${JSON.stringify(read?.marks)}`);
+        ctx.expect(!!pit && (num(pit.bottom) <= -5) && (num(pit.top) >= -10), "the Cible's square: its column holds it, 10 ft down");
+        ctx.expect(!!ground && (num(ground.top) < 0), "the Cible voisine's square: the whole column below the ground");
+        ctx.expect(!reasonOf(read, target).length, `the Cible in the pit: taken, no mark (${reasonOf(read, target)})`);
         ctx.expect(JSON.stringify(reasonOf(read, other)) === "[\"outsideLine\"]", `the Cible voisine under the drawing: outside the line (${reasonOf(read, other)})`);
         ctx.expect((read?.marks ?? []).some(m => (m.token === other.id) && (m.text === "outside the line")), "its mark reads « outside the line »");
         for ( const id of made ) await drop(id);
@@ -122,13 +123,13 @@ export default {
       await place(target, c0.x + (3 * g), c0.y, 17);
       await place(other, c0.x, c0.y + (3 * g), 0);
       await pause(1500);
-      const read = await script(READ, { region: region.id, point: centre(3) });
-      ctx.log(`label ${JSON.stringify(read?.label)}, marks ${JSON.stringify(read?.marks)}`);
-      ctx.expect(says(read, /-15 ft to \+20 ft around its creature|−15 ft to \+20 ft around its creature/), "the Emanation's label gives its band, said as an Emanation's");
-      ctx.expect(says(read, /\+13\.29 ft under the pointer/), "under the pointer on the Cible, its column tops out at 13.29 ft");
+      const read = await script(READ, { region: region.id });
+      const under = square(read, 3);
+      ctx.log(`the Cible's square ${JSON.stringify(under)}, ${read?.cells?.length ?? 0} squares; marks ${JSON.stringify(read?.marks)}`);
+      ctx.expect(num(under?.top) === 13, `the Cible's square tops out at +13, under its 17 ft (${under?.top})`);
       ctx.expect(JSON.stringify(reasonOf(read, target)) === "[\"outsideEmanation\"]", `the Cible 17 ft up two squares away: outside the emanation (${reasonOf(read, target)})`);
       ctx.expect((read?.marks ?? []).some(m => (m.token === target.id) && (m.text === "outside the emanation")), "its mark reads « outside the emanation »");
-      ctx.expect(JSON.stringify(reasonOf(read, other)) === "[\"reached\"]", `the Cible voisine on the ground two squares away: reached (${reasonOf(read, other)})`);
+      ctx.expect(!reasonOf(read, other).length, `the Cible voisine on the ground two squares away: taken, no mark (${reasonOf(read, other)})`);
     }
 
     const errors = await ctx.clientErrors();

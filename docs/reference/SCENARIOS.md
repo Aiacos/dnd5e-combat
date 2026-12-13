@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-676 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+679 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -345,7 +345,7 @@ la sélection sans rien jouer.
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
 | `lenteur-lanceur` |  | §616 | Slow does not hinder its own caster (d100, Reactions, action or Bonus Action, one attack); a slowed creature still is |
 | `liane-traction` |  | §502 | Liane avide : la cible touchée est tirée vers la liane invoquée et agrippée par elle ; une seule à la fois, l'ancienne relâchée (§502, brique B22) |
-| `ligne-emanation-marques` |  |  | the H labels, columns and marks of a tilted Line and an Emanation (#380 step 8b-2) |
+| `ligne-emanation-marques` |  |  | the squares' heights and the marks of a tilted Line and an Emanation (#380 step 8b-2, plan 2) |
 | `ligne-emanation-volume` |  |  | the Line and the Emanation as true volumes (#380 step 8a) |
 | `ligne-vise-token` |  |  | the mouse tilts a Line toward the token under it, never held (#380 step 8b-1) |
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |
@@ -667,11 +667,14 @@ la sélection sans rien jouer.
 | `vision` |  |  | non vu, invisible, aveuglé |
 | `vol-menu` | keep | §238 | s'envoler et atterrir selon la Vitesse de vol |
 | `zero-pv` |  | §17 | dégâts à 0 PV (échec), jet contre la mort au début du tour |
+| `zone-cadres-visee` |  |  | while an area is aimed, the creatures it would take are framed (#380, plan 1) |
 | `zone-duree-volume` |  |  | a lasting area tests the true ball and the floors each time it acts (#380 step 2) |
 | `zone-duree` |  |  | Rayon de lune, fin de tour du Zombi dedans |
 | `zone-etiquette-visee` |  |  | a label under the mouse says what an area aims at (#380 step 7) |
 | `zone-hauteur-etiquettes` |  |  | while a key is held, each area shows how high and how low it reaches (#416) |
 | `zone-hauteur-marques` |  |  | while a key is held, each token in an area is marked with why it is reached or not (#416 step H2) |
+| `zone-multi-niveaux` | keep |  | an instant area crosses into another level only where it reaches it, cut by walls (#380 step 9a amended) |
+| `zone-murs-accord` |  |  | accord |
 | `zone-niveau-visee` | keep |  | a Fireball from a balcony at the courtyard below lands on the lower level (#380 step 4) |
 | `zone-soeur` |  | §16 §16.8 | Nuage nauséabond, début de tour du Guerrier dedans |
 | `zone-sur-soi` |  | §47 §531 §438 | émanation posée sur le lanceur sans clic (Esprits gardiens) |

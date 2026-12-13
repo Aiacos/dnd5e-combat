@@ -3,13 +3,14 @@
  * balcony case. In Restored Keep, the screen shows Second Floor; the Ensorceleur stands on a Second Floor floor at its edge, the courtyard below past that edge belongs to First Floor. Fireball (Player's Handbook, at will) is cast through dnd5e's own
  * placement (`placeRegionAt`, as a click):
  *  1. aimed at the Magicien, on First Floor three squares past the edge: the area lands on First Floor, centred on the Magicien's
- *     middle, and the Magicien is taken;
+ *     middle, and the Magicien is taken; its ball reaching 22.5 ft, it spreads to Second Floor, cut by the engine (step 9a);
  *  2. aimed at the bare ground there: the area lands on First Floor, centred on that ground;
  *     The screen switches to First Floor first, so that the core cuts the area by First Floor's walls: the Clerc, within 15 ft of the
  *     centre but behind such a wall, is spared;
  *  3. aimed at the Magicien just past the edge, the Ensorceleur two squares back: the Second Floor floor stands between its eyes and
  *     that point — no clear path (`rangedPlacement`, without opening the placement);
- *  4. the view cannot switch (a stub): the area stays on Second Floor at the Ensorceleur's height, never empty, and nobody below is taken;
+ *  4. the view cannot switch (a stub): the area stays at the Ensorceleur's height, placed from Second Floor, never empty; its ball
+ *     reaching the courtyard, it spreads to First Floor (step 9a);
  *  5. Burning Hands (a Cone from the caster) with Foundry highlighting the Magicien below: the user is warned that the area stays on
  *     the caster's level.
  * Before step 4 the area stayed on the level shown (Second Floor), at the Ensorceleur's height, and the clear path was a level line.
@@ -77,6 +78,10 @@ export default {
     }
     const hp0 = await ctx.hp(mage);
     ctx.restore(() => ctx.setHp(mage, hp0));
+    // Step 9a: in case 4 the ball spreads and takes its own caster; it must stay up for case 5.
+    const hpSorc = await ctx.hp(sorc);
+    ctx.restore(() => ctx.setHp(sorc, hpSorc));
+    await ctx.setHp(sorc, 300);
     const fireball = await ctx.ensureItem(sorc, `${PHB}phbsplFireball00`, { system: { method: "atwill" } });
     const place = async (t, at, levelId, elevation) => {
       const moved = await ctx.call("move-token", { tokenId: t.id, x: at.x - (g / 2), y: at.y - (g / 2), levelId, elevation, action: "displace" });
@@ -91,7 +96,8 @@ export default {
 
     const regionsNow = () => run(`return canvas.scene.regions.map(r => r.id);`);
     const regionInfo = id => run(`const r = canvas.scene.regions.get(args.id); return r ? { bottom: r.elevation.bottom, top: r.elevation.top, levels: [...r.levels],
-      cut: !!r._source._shapeConstraints?.length, empty: !r.polygons?.length, shown: canvas.level?.id } : null;`, { id });
+      cut: !!r._source._shapeConstraints?.length, empty: !r.polygons?.length, shown: canvas.level?.id,
+      cross: r.getFlag("dnd5e-combat", "crossLevels") ?? null, restricted: r.restriction.enabled } : null;`, { id });
     const showUpper = () => run(`await canvas.scene.view({ level: args.id }); return canvas.level?.id;`, { id: upper });
     const drop = id => ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {});
     const castAt = async (at, { view=true }={}) => {
@@ -117,9 +123,9 @@ export default {
     ctx.log("1. Fireball at the Magicien, on First Floor past the balcony's edge");
     {
       const { info, taken } = await castAt(east(3));
-      ctx.expect(!!info && (info.levels.length === 1) && (info.levels[0] === lower), `the area lands on First Floor (${JSON.stringify(info)})`);
+      ctx.expect(!!info && (info.cross?.from === lower) && info.levels.includes(upper), `the area is placed on First Floor and, its ball reaching 22.5 ft, spreads to Second Floor (step 9a; ${JSON.stringify(info)})`);
       ctx.expect(!!info && (info.shown === lower), "the screen now shows First Floor, the courtyard's level");
-      ctx.expect(!!info && info.cut && !info.empty, "the core has cut the area by First Floor's walls; it is not empty");
+      ctx.expect(!!info && !info.restricted && !info.empty, "the area is unrestricted, cut by the engine; it is not empty");
       ctx.expect(!!info && Math.abs(((info.bottom + info.top) / 2) - 2.5) < 0.01, "centred on the Magicien's middle, 2.5 ft");
       ctx.expect(taken.includes("Magicien"), `the Magicien is taken (taken: ${taken.join(", ") || "none"})`);
       if ( behind ) ctx.expect(!taken.includes("Clerc"), "the Clerc, within the ball behind a First Floor wall, is spared");
@@ -131,7 +137,8 @@ export default {
     {
       const bare = east(3);
       const { info } = await castAt(bare);
-      ctx.expect(!!info && (info.levels[0] === lower) && Math.abs((info.bottom + info.top) / 2) < 0.01, `the area lands on First Floor, centred on its ground (${JSON.stringify(info)})`);
+      ctx.expect(!!info && info.levels.includes(lower) && !info.levels.includes(upper) && Math.abs((info.bottom + info.top) / 2) < 0.01,
+        `the area lands on First Floor, centred on its ground; it does not reach Second Floor (${JSON.stringify(info)})`);
     }
     ctx.log("3. The Magicien just past the edge, the Ensorceleur two squares back: the floor is in the way");
     await showUpper();
@@ -151,9 +158,11 @@ export default {
     {
       const { info, taken } = await castAt(east(3), { view: false }).catch(err => ({ info: null, taken: [], err }));
       await run(`if ( canvas.scene._dasNoView ) { canvas.scene.view = canvas.scene._dasNoView; delete canvas.scene._dasNoView; } return true;`);
-      ctx.expect(!!info && (info.levels[0] === upper) && !info.empty, `the area stays on Second Floor and is not empty (${JSON.stringify(info)})`);
+      ctx.expect(!!info && info.levels.includes(upper) && !info.empty, `the area stays on Second Floor and is not empty (${JSON.stringify(info)})`);
       ctx.expect(!!info && Math.abs(((info.bottom + info.top) / 2) - 20) < 0.01, "at the Ensorceleur's height (its feet, 20 ft)");
-      ctx.expect(!taken.includes("Magicien"), "the Magicien, on First Floor, is not taken");
+      // Step 9a: centred on the balcony's edge at 20 ft, the ball reaches 0 ft and spreads to First Floor (before: Second Floor only).
+      ctx.expect(!!info && info.levels.includes(lower) && (info.cross?.from === upper), "its ball reaching the courtyard, it spreads to First Floor");
+      ctx.log(`taken: ${taken.join(", ") || "none"}`);
     }
 
     ctx.log("5. Burning Hands aimed while Foundry highlights the Magicien below");

@@ -5,13 +5,13 @@
  */
 
 import { isInside } from "./areas.mjs";
-import { areaReachesAt, areaOriginOf, sphereOf, coneOf, insideSphere, insideCone, volumeOf, insideVolume, shapesReach, reachesFromPoint }
-  from "../movement/space.mjs";
+import { areaReachesAt, areaOriginOf, sphereOf, coneOf, insideSphere, insideCone, volumeOf, insideVolume, shapesReach, reachesFromPoint,
+  areaWallCut } from "../movement/space.mjs";
 import { committedPosition } from "../turn/turn.mjs";
 
 /**
  * The reason for one token and one area: "reached", "above", "below", "outsideBall", "outsideCone", "outsideLine", "outsideEmanation",
- * "floor"; null when the token
+ * "floor", "wall"; null when the token
  * is not in the area's drawing at all (another place, another level), so it gets no mark.
  * @param {RegionDocument} region  An area placed from an activity.
  * @param {TokenDocument} token
@@ -27,6 +27,8 @@ export function reachReason(region, token) {
     if ( (floor === null) || !isInside(token, region, { ...pos, elevation: floor }) ) return null;
     return (Number.isFinite(top) && ((pos.elevation ?? 0) >= top)) ? "above" : "below";
   }
+  // Issue #380 step 9a: an area across levels is cut by walls by the engine, as when it acts (false for any other area).
+  if ( areaWallCut(region, token, pos) ) return "wall";
   if ( areaReachesAt(region, token) ) return "reached";
   // The true shape or a surface stopped it: which one, from the same exports `areaReachesAt` calls.
   const read = key => { const uuid = region.getFlag("dnd5e", key); return uuid ? fromUuidSync(uuid, { strict: false }) : null; };
