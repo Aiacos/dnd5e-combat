@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-707 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+708 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -325,6 +325,7 @@ la sélection sans rien jouer.
 | `issue-347-griffe-pourrissante` |  | §650 | Rotting Claw: Paralyzed only on an already Poisoned target, never Poisoned (Spell Arena) |
 | `issue-348-esprits-invoques` |  | §651 | PHB summon spirits: Multiattack count from "this spell's level" (Aberration, Construct, Dragon, Beast) |
 | `issue-349-souffle-petrifiant` |  | §658 | Gorgon's Petrifying Breath: Restrained first, Petrified only on the second failure (Spell Arena) |
+| `issue-355-faerun-damage-types` |  |  | Adventures in Faerûn attacks with no damage type: the Hill Giant's Tree Club gets Bludgeoning and meets resistance |
 | `issue-355-mm-damage-types` |  |  | Monster Manual attacks with no damage type: Grave Strike's 3d8 Necrotic and Ritual Sickle's Slashing meet resistance |
 | `issue-355-phandelver-damage-types` |  |  | Phandelver and Below attacks with no damage type: each gets its type, Projected Claw and the Troglodyte's Bite meet resistance |
 | `issue-355-toa-damage-types` |  |  | Tomb of Annihilation attacks with no damage type: each gets its type, the Shadow Demon's Claws and the Mace meet resistance |
