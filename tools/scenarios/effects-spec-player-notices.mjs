@@ -63,14 +63,14 @@ export default {
     if ( !ctx.expect(!who.gm && who.scene && who.mage && who.pal, `a player client on this scene that owns and sees the Magicien and the Paladin (${JSON.stringify(who)})`) ) return;
     if ( who.feedback !== true ) {
       await ctx.asPlayer(`await game.settings.set("${MODULE_ID}", "feedbackText", true); return true;`);
-      ctx.restore(() => ctx.asPlayer(`await game.settings.set("${MODULE_ID}", "feedbackText", ${JSON.stringify(who.feedback)}); return true;`).catch(() => {}));
+      ctx.restorePlayer(`await game.settings.set("${MODULE_ID}", "feedbackText", ${JSON.stringify(who.feedback)}); return true;`);
     }
     for ( const [key, value] of [["floatSystem", true], ["feedbackText", true], ["floatTheme", {}]] ) {
       const was = await ctx.engine("setting", { key, value });
       ctx.restore(() => ctx.engine("setting", { key, value: was.before }));
     }
     await ctx.asPlayer(RECORD);
-    ctx.restore(() => ctx.asPlayer(UNRECORD).catch(() => {}));
+    ctx.restorePlayer(UNRECORD);
     const clientNow = () => ctx.asPlayer("return Date.now();");
     const seenSince = async from => { await pause(1500); const r = (await ctx.asPlayer("return window.__dasSpecFloats ?? null;")) ?? {};
       return { floats: (r.list ?? []).filter(f => f.at >= from), notices: (r.notices ?? []).filter(n => n.at >= from) }; };

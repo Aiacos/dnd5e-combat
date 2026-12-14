@@ -39,8 +39,8 @@ export default {
       window.__dasForced = [];
       if ( !window.__dasForcedHook ) window.__dasForcedHook = Hooks.on("${MODULE_ID}.notice", d => { if ( d?.kind === "forced" ) window.__dasForced.push(d.token); });
       return true;`);
-    ctx.restore(() => ctx.asPlayer(`if ( window.__dasForcedHook ) Hooks.off("${MODULE_ID}.notice", window.__dasForcedHook);
-      delete window.__dasForcedHook; delete window.__dasForced; return true;`).catch(() => {}));
+    ctx.restorePlayer(`if ( window.__dasForcedHook ) Hooks.off("${MODULE_ID}.notice", window.__dasForcedHook);
+      delete window.__dasForcedHook; delete window.__dasForced; return true;`);
 
     const banner = `const m = game.messages.get(args.id); if ( !m ) return null;
       const html = await m.renderHTML(); return !!html.querySelector(".das-overridden");`;
