@@ -25,7 +25,9 @@ describe("#355: Phandelver and Below attacks shipped with dice and no damage typ
       // The same item id on another creature, and the shared identifiers themselves, get no fix of the weapon's dice.
       expect(known({ itemId: item, actorId: "someWorldActor00" })).toBeNull();
     }
-    expect(CONTENT.bite?.dataFixes).toBeUndefined();
-    expect(CONTENT.constrict?.dataFixes).toBeUndefined();
+    // (Another book may fix one of their activities by its id, as the Tomb of Annihilation does for `bite`: only the weapon's own dice matter.)
+    for ( const shared of ["bite", "constrict"] ) {
+      expect((CONTENT[shared]?.dataFixes ?? []).filter(f => f.path === "system.damage.base.types"), shared).toEqual([]);
+    }
   });
 });
