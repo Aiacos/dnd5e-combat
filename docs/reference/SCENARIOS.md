@@ -541,7 +541,7 @@ la sélection sans rien jouer.
 | `repasse-k7c` |  | §334 | En feu au toucher, Réactions perdues lues dans le texte (Arène des sorts) |
 | `repasse-k8` |  | §329 | poussées des monstres lues dans le texte (Arène des sorts) |
 | `repasse-k8b` |  | §334 | poussées « pushes the target … away from itself » (Arène des sorts) |
-| `repasse-k8c` |  | §466 §329 | poussées que K8 ne lisait pas : Tentacule, Saut mortel, Implosion (Arène des sorts) |
+| `repasse-k8c` |  | §466 §329 §715 | poussées que K8 ne lisait pas : Tentacule, Saut mortel, Implosion (Arène des sorts) |
 | `repasse-k9` |  | §330 | portes de taille (sauvegarde) et de type lues dans le texte (Arène des sorts) |
 | `repasse-marteau` |  | §352 | Marteau de tonnerre : coup de tonnerre autour de la cible touchée |
 | `repasse-mj` |  | §366 | Amitié rompue par le lanceur, Avantage aux attaques du Bouffon |
