@@ -25,6 +25,8 @@ const pullOfDeath = (formula, atLeast11) => ({
 /** Sentinelle au seuil de la mort : la moitié des dégâts de l'attaque, et plus de coup critique. */
 const sentinel = [{ type: "use" }, { type: "halve" }, { type: "uncrit" }];
 
+import { untypedBase } from "./monsters.mjs";
+
 export const RAVENLOFT = Object.freeze({
   /* Dons ténébreux */
 
@@ -269,5 +271,8 @@ export const RAVENLOFT = Object.freeze({
     grantsConditionImmunities: ["exhaustion"],
     atZero: { activity: "pVReuhjfvDIn7X5B", whileEffect: "wrath-of-the-wild" },
     triggers: [{ on: "preDamageRoll", if: { "activity.isAttack": true, "target.hasStatus": "frightened" }, do: [{ type: "damage", formula: "@abilities.wis.mod", damageType: "weapon" }] }]
-  }
+  },
+  // #355: the Reanimated Companion's Dreadful Swipe, whose die (a formula on the companion's own flag) has no damage type, so
+  // resistances and `activity.dealsType` see none: Necrotic, as the item's own description says. Value only; a typed copy is left alone.
+  "dreadful-swipe": { dataFixes: [untypedBase("necrotic")] }
 });

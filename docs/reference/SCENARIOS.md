@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-708 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+709 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -328,6 +328,7 @@ la sélection sans rien jouer.
 | `issue-355-faerun-damage-types` |  |  | Adventures in Faerûn attacks with no damage type: the Hill Giant's Tree Club gets Bludgeoning and meets resistance |
 | `issue-355-mm-damage-types` |  |  | Monster Manual attacks with no damage type: Grave Strike's 3d8 Necrotic and Ritual Sickle's Slashing meet resistance |
 | `issue-355-phandelver-damage-types` |  |  | Phandelver and Below attacks with no damage type: each gets its type, Projected Claw and the Troglodyte's Bite meet resistance |
+| `issue-355-ravenloft-damage-types` |  |  | Ravenloft attacks with no damage type: Dreadful Swipe gets Necrotic and meets resistance |
 | `issue-355-toa-damage-types` |  |  | Tomb of Annihilation attacks with no damage type: each gets its type, the Shadow Demon's Claws and the Mace meet resistance |
 | `issue-368-dynamite` |  | §363 | Stick of Dynamite: the data fix keeps the damage part's dice and type; one stick 3d6, three sticks 5d6 |
 | `issue-406-legendary-cost` |  |  | a legendary action used with dnd5e's consumption costs its amount once |
