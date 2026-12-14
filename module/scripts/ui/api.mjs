@@ -31,6 +31,7 @@ import { awaitingState } from "./awaiting.mjs";
 import { climbingOf } from "../adapter/movement/climb.mjs";
 import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
 import { currentTheme, currentThemeClasses, applyTheme } from "./theme.mjs";
+import { cursorKinds } from "./cursor-kinds.mjs";
 
 /**
  * The budget of a combatant's turn, as the engine judges it: an action stays available as long as the Attack action has
@@ -216,6 +217,13 @@ export const uiApi = {
   themeClasses: currentThemeClasses,
   /** `applyTheme(element, { onMap? })` — themes an element built by hand (menu, banner); it is repainted when the theme changes. */
   applyTheme,
+  /**
+   * #417: `cursorKinds()` → the board's situational cursors, `[{ kind, variable, image, hotspot: [x, y], fallback }]`. A neighbour
+   * replaces one by setting `variable` on the root (`document.documentElement.style.setProperty(variable, 'url("…") x y')`: an image
+   * and its hotspot, no keyword); without it, `image` at `hotspot` is drawn. `fallback` (the keyword) is shown when the image cannot
+   * be loaded. Not listed: the aiming crosshair and the prompt reticle.
+   */
+  cursorKinds,
   /**
    * §272: `timer({ token, seconds, label?, icon?, id? })` — a timer above the token, on every client that sees it
    * (turning gear, gauge with the DAS gradient); returns `{ id, done, stop() }` (`stop`: gesture interrupted, everywhere).

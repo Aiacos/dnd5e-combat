@@ -326,12 +326,12 @@ export const ITEM_FIXES = Object.freeze({
   // Initiative rolls" — the data carries only the protective aura's effect.
   "rod-of-alertness": { dataFixes: [{ effect: "dasRodAlertness0", create: worn("Alertness", [
     change("system.skills.prc.roll.mode", "add", 1), change("system.attributes.init.roll.mode", "add", 1)]) }] },
-  // "Shield of the Cavalier" (SRD 5.2), Violent Strike: "if the target is a creature, you can push it up to 3 m; if it is your
-  // size or smaller, you can also knock it Prone" — the data puts "Knocked Down" on every target hit and pushes nobody.
-  // The push, optional in the rule, is always applied.
+  // Shield of the Cavalier (SRD 5.2), Forceful Bash: "if the target is a creature, you can push it up to 3 m; if it is your size or
+  // smaller, you can also knock it Prone" — the data sets "Knocked Down" on every target hit and pushes nobody. The push is the
+  // player's choice, up to 3 m (`upTo`, #358 step 3a); Prone stays set automatically (step 7).
   "shield-of-the-cavalier": { effectsIf: { "target.sizeAtMost": "source" },
     triggers: [{ on: "hit", if: { "activity.id": "ABPaLpY5mrKpB4ou" },
-      do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] },
+      do: [{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }] }] },
   // Dimensional Shackles (SRD 5.2): "the shackles prevent the creature they bind from using any extradimensional
   // means of movement, including teleportation" — the data's "Dimensionally Bound" effect is empty.
   "dimensional-shackles": { noTeleport: true },

@@ -65,6 +65,7 @@ export default {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Bandit", "Zombi", "Paladin"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
+    await ctx.closeWindowsAfter();   // « Rolls in progress », the GM's follow-up window
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const zombi = await ctx.token("Zombi");
@@ -85,7 +86,7 @@ export default {
       await ctx.call("update-actor", { actorId: mage.actorId, actorData: { "system.attributes.inspiration": false } });
       ctx.restore(() => ctx.call("update-actor", { actorId: mage.actorId, actorData: { "system.attributes.inspiration": true } }));
     }
-    ctx.restore(() => ctx.asPlayer(`if ( window.__dasRollHooks ) for ( const [h, id] of window.__dasRollHooks ) Hooks.off(h, id); return true;`, {}).catch(() => {}));
+    ctx.restorePlayer(`if ( window.__dasRollHooks ) for ( const [h, id] of window.__dasRollHooks ) Hooks.off(h, id); return true;`);
     const grid = await ctx.gridSize();
     const homes = [];
     for ( const t of [mage, bandit, zombi, paladin] ) homes.push([t, await ctx.position(t)]);
@@ -178,7 +179,7 @@ export default {
     await part("ROL-120", async () => {
       const ui = await ctx.asPlayer(`const key = "darsh-dnd-ui.rollWindow"; if ( !game.settings.settings.has(key) ) return null;
         const before = game.settings.get("darsh-dnd-ui", "rollWindow"); await game.settings.set("darsh-dnd-ui", "rollWindow", false); return before;`, {});
-      if ( ui !== null ) ctx.restore(() => ctx.asPlayer(`await game.settings.set("darsh-dnd-ui", "rollWindow", args.v); return true;`, { v: ui }).catch(() => {}));
+      if ( ui !== null ) ctx.restorePlayer(`await game.settings.set("darsh-dnd-ui", "rollWindow", args.v); return true;`, { v: ui });
       ctx.log(`Combat UI's roll window on the player's client: ${ui === null ? "absent" : `switched off for the scenario (was ${ui})`}`);
       const ask = async action => {
         await ctx.asPlayer(WATCH, { action });

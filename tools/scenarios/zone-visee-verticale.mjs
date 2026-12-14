@@ -1,14 +1,13 @@
 /**
- * Areas spec (prive/specs/AREAS.md), "To check" V4 — a fact for the volumes study (issue #380), not a proof of what is wanted.
- * The Ensorceleur stands 30 ft up and throws a Fireball (20-ft Sphere) at the Zombi's square on the ground below. By the rules the
- * Sphere is centred on the point aimed at, so the Zombi is inside; today the area's height band starts from the caster's elevation
- * (10 to 50 ft) and the Zombi is left out. This scenario expects the Zombi taken: it fails until the study settles vertical aim (Q2).
+ * Areas as volumes, step 4 (issue #380; AOE-41, AOE-V06): the Ensorceleur stands 30 ft up and throws a Fireball (20-ft Sphere) at the
+ * Zombi's square on the ground below. The Sphere is centred on the Zombi's middle, the token aimed at, so the Zombi is inside. Before
+ * step 4 the band was centred on the caster's elevation (10 to 50 ft) and the Zombi was left out (written in to-fix/ then).
  * Elevation, hit points, the region and the lent spell are put back.
  */
 const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
 
 export default {
-  name: "to fix (#380) — a Fireball thrown 30 ft down is centred on the point aimed at",
+  name: "zone-visee-verticale — a Fireball thrown 30 ft down is centred on the token aimed at (#380 step 4)",
 
   async run(ctx) {
     const sorc = await ctx.token("Ensorceleur");

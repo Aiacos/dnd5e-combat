@@ -8,7 +8,7 @@ describe("Bouclier du cavalier (SRD 5.2) : Coup violent", () => {
   it("a hit pushes the target 3 m", () => {
     const [rule] = entry.triggers;
     expect(rule.on).toBe("hit");
-    expect(rule.do).toEqual([{ type: "move", mode: "push", distance: 10, units: "ft" }]);
+    expect(rule.do).toEqual([{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }]);
     expect(holds(rule.if, { "activity.id": "ABPaLpY5mrKpB4ou" })).toBe(true);
     expect(holds(rule.if, { "activity.id": "Zk2NWOrZcSWTaogR" })).toBe(false);
   });

@@ -70,6 +70,18 @@ export function downedStatus({ hp, saves, statuses, failures=0, regenerates=fals
 }
 
 /**
+ * §711: who sets Dead at a death by failures. Writing the third failure reaches every client, and the active GM's sets Dead from it
+ * (`ensureDowned`, which leaves dnd5e its turn in combat): the client that applied the damage or rolled the save must not set it too, or
+ * the server refuses the second one. It stays with that client when nothing else will: instant death (no failure written), a third
+ * failure already there (the write changes nothing), no GM connected, or a creature `ensureDowned` leaves alone.
+ * @param {{reason: "massive"|"failures", written: boolean, gm: boolean, leftAlone: boolean}} death
+ * @returns {boolean}  True: the write sets Dead, this client does not.
+ */
+export function deadFollowsWrite({ reason, written, gm, leftAlone }) {
+  return (reason === "failures") && written && gm && !leftAlone;
+}
+
+/**
  * Is the creature dead? The Dead condition, or 0 HP for a creature that does not make death saves (the condition
  * may be missing for a moment: it is set after the HP write).
  * @param {{hp: number, saves: boolean, statuses: string[]}} state

@@ -54,8 +54,9 @@ const pending = new Map();
 const announced = new Set();
 /**
  * The requests open on this client (`carte|acteur` → `{ rolling, taken }`): if this character's roll arrives from elsewhere (the GM
- * clicked the card, another owner rolled), the window closes without rolling again — seen in play on 2026-10-24: two rolls for
- * one line.
+ * clicked the card, another owner rolled), the window closes without rolling again — seen in play on 2026-10-24: two rolls for the
+ * same line.
+ * `rolling`: the dice are thrown — a window merely open does not count, it must still close.
  */
 const open = new Map();
 const openKey = (messageId, actorUuid) => `${messageId}|${actorUuid}`;
@@ -310,7 +311,7 @@ async function promptGroupRollNow(message, actor, { onRolled=null }={}) {
   const roll = async ({ advantage=false, disadvantage=false, mode=null, configure=false, flags={}, deferBonus=false }={}) => {
     if ( done ) return done;
     if ( resultOf(game.messages.get(message.id), actor) ) return null;   // already rolled elsewhere: no second roll
-    entry.rolling = true;
+    entry.rolling = !configure;   // dnd5e's window: true once it is validated (`onRollConfigured`)
     deferred = deferBonus;
     try { done = await rollFor(message, actor, { configure, advantage, disadvantage, mode, aids: granted, flags, deferBonus }); }
     finally { entry.rolling = !!done; }
@@ -399,6 +400,13 @@ async function promptGroupRollNow(message, actor, { onRolled=null }={}) {
     }
     return done || controller.signal.aborted ? "rolled" : "cancelled";
   }
+}
+
+/** `dnd5e.postRollConfiguration`: dnd5e's window of a requested roll is validated (no roll when it was closed) — its dice are leaving. */
+function onRollConfigured(rolls, config, dialog, message) {
+  const flags = message?.data?.flags?.[MODULE_ID];
+  const entry = rolls?.length ? open.get(openKey(flags?.groupRollResult, flags?.groupRollActor)) : null;
+  if ( entry ) entry.rolling = true;
 }
 
 /** The query, on the player's side. */
@@ -587,6 +595,7 @@ export function registerGroupRoll() {
   // The dnd5e card button calls `CONFIG.DND5E.requests[handler](actor, message, data, { event })` (request-message-data.mjs:136);
   // `CONFIG.DND5E` is set by the system's `init`, which runs before the modules'.
   if ( CONFIG.DND5E?.requests ) CONFIG.DND5E.requests[GROUP_HANDLER] = handleCardButton;
+  route("dnd5e.postRollConfiguration", onRollConfigured, { always: true, label: "group roll: dice leaving not seen" });
   // Outside, Theater of the Mind included: it is a GM tool, not a rule.
   route("createChatMessage", message => {
     if ( message.getFlag(MODULE_ID, "groupRollResult") ) {

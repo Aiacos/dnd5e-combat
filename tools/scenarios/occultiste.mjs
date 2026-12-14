@@ -9,6 +9,8 @@
  *  - Beguiling Defenses: the Bandit hits the Warlock → the Reaction halves the damage and the Bandit makes its saving throw.
  * Restores positions, HP, conditions; removes the lent items and the enchantments.
  */
+import { pushQuestions } from "../lib/push-question.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -98,10 +100,14 @@ export default {
       let checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
         await place(bandit, pos0.x, pos0.y);
-        const u = await ctx.use({ tokenId: warlock.id, itemId: blast, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
-        const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+        // §714: the push is a distance question for the Occultiste's player; answered with the full 10 ft.
+        const { result: r } = await pushQuestions(ctx).watching([/^10 ft/], async () => {
+          const u = await ctx.use({ tokenId: warlock.id, itemId: blast, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
+          const settled = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+          if ( settled?.targets?.find(t => t.name === "Bandit")?.hit === true ) await pause(3500);
+          return settled;
+        });
         if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) continue;
-        await pause(2000);
         const pos = await ctx.position(bandit);
         const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
         ctx.expect(moved === 2, `touché : le Bandit recule de ${moved} case(s) (attendu 2 = 10 ft)`);

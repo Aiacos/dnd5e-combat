@@ -483,11 +483,16 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     const goes = await reactionSpellGate(activity, actor).catch(err => { console.error(`${MODULE_ID} | counter-counterspell`, err); return true; });
     if ( goes === false ) return null;
   }
+  // REA-77 (#443): an area with no template placed (REA-17) acts on the creature the reaction is aimed at — the message carries it as
+  // its only target (`givenTargets`, §104) instead of waiting for a template that never comes. No creature designated: unchanged.
+  const given = (!option.template && activity.target?.template?.type) ? (selfToken ?? (target ? await fromUuid(target) : null)) : null;
+  const givenTargets = targetDescriptors(given);
   const results = await activity.use({ [MODULE_ID]: { confirmed: true }, ...(option.template ? {} : { create: { measuredTemplate: false } }),
     ...(option.consume === false ? { consume: false } : {}), ...(option.usage ?? {}),
     ...(aimed ? { subsequentActions: false } : {}) }, { configure: false }, {
-    data: { flags: { [MODULE_ID]: { cost: option.free ? "free" : (option.cost ?? "reaction"), reaction: !option.cost, ...(option.reduce ? { reduceOnly: true } : {}),
-      ...(payer ? { reactor: actor.uuid } : {}), ...(option.flags ?? {}) } } }
+    data: { ...(givenTargets ? { system: { targets: givenTargets } } : {}),
+      flags: { [MODULE_ID]: { cost: option.free ? "free" : (option.cost ?? "reaction"), reaction: !option.cost, ...(option.reduce ? { reduceOnly: true } : {}),
+      ...(payer ? { reactor: actor.uuid } : {}), ...(givenTargets ? { givenTargets: true } : {}), ...(option.flags ?? {}) } } }
   });
   if ( results && aimed ) activity.rollAttack({}, {}, { data: { system: { origin: results.message?.id, targets: aimed } } });
   // §24: Parry — the activity's roll (a heal in the data, which the engine does not apply: `reduceOnly`) is the amount removed

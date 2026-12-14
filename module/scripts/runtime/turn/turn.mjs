@@ -41,7 +41,7 @@ import { otherHandBusy as handsOtherBusy } from "../../core/spells/hands.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
-import { lackingAfterWaivers } from "../../core/turn/resources.mjs";
+import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "../engine/forced.mjs";
 
 /** §417: the reasons overridden — none when the "Impossible action" setting turns the check off (no alert, no marked card). */
@@ -365,7 +365,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...incapacitated.map(i => loc(`Souci.${i}`)),
     ...neighbourIssues(activity, { inCombat: !!combatant })   // Core#327: a neighbour module's reasons (dnd5e-combat.useIssues)
   ];
-  return { combatant, budget, own, request, cost, lines, budgetLines, missing };
+  return { combatant, budget, own, request, cost, lines, budgetLines, budgetKeys: issues, missing };
 }
 
 /**
@@ -450,18 +450,17 @@ const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?
 const COUNT_WORDS = { one: 1, an: 1, a: 1, two: 2, three: 3 };
 
 /**
- * After a legendary action (GM): the cost is spent (`resources.legact.spent`, which dnd5e resets to zero at the end of the
- * creature's turn — data/actor/npc.mjs, `recoverCombatUses`) unless the data already spends it; the turn is noted; and the
- * attack the text announces ("makes one Tail attack", "makes two Claw attacks") is opened: it will go through without a
- * "not its turn" problem, free.
+ * After a legendary action (GM): the cost is spent (`resources.legact.spent`, reset by dnd5e at the creature's turn end) unless the
+ * data or dnd5e already spent it (#406: dnd5e 6.x spends it itself when its consumption is on, `_prepareUsageUpdates`); the turn is
+ * noted; the attack the text announces (« makes one Tail attack », « makes two Claw attacks ») is opened: free, not « not its turn ».
  */
-async function onLegendaryUsed(activity) {
+async function onLegendaryUsed(activity, results=null) {
   if ( !isLegendary(activity) || (activity.actor?.type !== "npc") || !game.combat?.started ) return;
   const actor = activity.actor;
   const legact = actor.system?.resources?.legact;
   if ( !legact?.max ) return;
   const cost = Number(activity.activation?.value) || 1;
-  const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact"));
+  const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact")) || dnd5eSpent(results);
   const owner = legendaryOwnerOf(activity);
   const text = String(owner?.flags?.babele?.originalPayload?.description ?? owner?.system?.description?.value ?? "")
     .replace(/<[^>]+>/g, " ").replace(/\[\[[^\]]*\]\]/g, "…");
@@ -498,7 +497,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
       buttons: choices.map((kind, i) => ({ action: kind, label: loc(`Action.${kind}.Nom`), default: i === 0 })),
       rejectClose: false
     }).then(kind => {
-      if ( !choices.includes(kind) ) return;
+      if ( !choices.includes(kind) ) return void endUsage(activity);   // #418: given up at once, whatever other window is open
       relaunchUse(activity, { ...usageConfig, [MODULE_ID]: { ...(usageConfig?.[MODULE_ID] ?? {}), basicChoice: kind } }, dialogConfig, messageConfig);
     });
     return false;
@@ -513,7 +512,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     const hand = (!answered || (typeof answered.setAside === "string")) ? spellWeaponHandOf(activity) : null;
     if ( hand && (!answered || !hand.choices.some(c => c.id === answered.setAside)) ) {
       askSpellWeaponHand(activity, hand.choices).then(answer => {
-        if ( !answer ) return;
+        if ( !answer ) return void endUsage(activity);   // #418
         const mine = { ...(usageConfig?.[MODULE_ID] ?? {}), spellHand: { setAside: answer.setAside, ...(answer.forced ? { forced: true } : {}) } };
         if ( answer.forced ) {
           const reasons = [loc("SpellWeaponHand.NoHand", { weapon: activity.item.name })];
@@ -612,7 +611,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   buttons.push({ action: "cancel", label: loc("Renoncer") });
 
   confirmDialog(`${activity.item.name} — ${combatant?.name ?? activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
-    if ( (choice !== "go") && (choice !== "reaction") ) return;
+    if ( (choice !== "go") && (choice !== "reaction") ) return void endUsage(activity);   // #418
     acknowledge(range.key);
     if ( range.blocking.length ) rememberForced(range.key, range.blocking);   // §416: the attack roll does not ask again
     // §408: what is overridden — the GM and the table notified, the card marked ("Use my Reaction" settles the budget).
@@ -1042,7 +1041,7 @@ export function registerTurn() {
   CONFIG.queries[WASTE_QUERY] = handleWasteUse;
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "use legality" });
   route("dnd5e.postUseActivity", activity => markUsedThisTurn(activity), { label: "\"once per turn\" limit not recorded" });
-  route("dnd5e.postUseActivity", activity => onLegendaryUsed(activity), { label: "legendary action not spent" });
+  route("dnd5e.postUseActivity", (activity, usageConfig, results) => onLegendaryUsed(activity, results), { label: "legendary action not spent" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "attack mode preselected" });
   route("dnd5e.postAttackRollConfiguration", onPostAttackRollConfiguration, { cancellable: true, label: "attack roll range" });
 

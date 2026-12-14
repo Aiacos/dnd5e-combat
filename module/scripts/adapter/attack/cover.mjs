@@ -368,17 +368,17 @@ export function manualCoverOf(target) {
 }
 
 /**
- * §200: "A Clear Path to the Target" (Player's Handbook 2024) — a spell's point of origin cannot be behind Total Cover.
- * True if, from the center or a (inset) corner of the caster's space, the line to the point crosses no wall that
- * stops movement (a closed window too: Total Cover) in its level, at eye height, nor floor or ceiling (Surface).
- * §468: a wall ticked "grate" (bars, portcullis) does not stop this path — it is not Total Cover
- * (feedback from Fanarie, 2026-11-17).
- * null: cannot tell (canvas absent or on another scene).
+ * §200: "Clear Path to the Target" (Player's Handbook 2024) — a spell's point of origin cannot be behind Total Cover. True if,
+ * from the center or an (inset) corner of the caster's space, the line to the point crosses no wall that stops movement (a closed
+ * window too: Total Cover) in its level, at its eye height, nor a floor or ceiling (Surface).
+ * §468: a wall ticked "grate" (bars, portcullis) does not stop this path — it is not Total Cover (Fanarie's feedback, 2026-11-17).
+ * null: impossible to tell (no canvas, or on another scene).
  * @param {TokenDocument} token
  * @param {{x: number, y: number}} point
+ * @param {number|null} [elevation]  #380 step 4: the point's aimed height; by default the caster's eyes (a level line).
  * @returns {boolean|null}
  */
-export function clearPathTo(token, point) {
+export function clearPathTo(token, point, elevation=null) {
   const scene = token?.parent;
   if ( !point || !canJudgeCover(scene) ) return null;
   const pos = committedPosition(token);
@@ -392,7 +392,7 @@ export function clearPathTo(token, point) {
     { x: rect.x + inset, y: rect.y + inset }, { x: rect.x + rect.width - inset, y: rect.y + inset },
     { x: rect.x + inset, y: rect.y + rect.height - inset }, { x: rect.x + rect.width - inset, y: rect.y + rect.height - inset }
   ];
-  const to = { x: point.x, y: point.y, elevation: eye };
+  const to = { x: point.x, y: point.y, elevation: elevation ?? eye };
   return starts.some(a => {
     const from = { x: a.x, y: a.y, elevation: eye };
     if ( wallKindBetween(from, to, level) === "wall" ) return false;

@@ -23,7 +23,8 @@ const ROTATION_SETTING = "autoRotateNotice";
 const LINKS = Object.freeze({
   site: "https://darshyne.github.io", discord: "https://discord.gg/PDSq8dYdTP", github: "https://github.com/Darshyne/dnd5e-combat"
 });
-const ICONS = Object.freeze({ essentials: "fa-solid fa-person-walking", assisted: "fa-solid fa-dice-d20", full: "fa-solid fa-wand-sparkles" });
+const ICONS = Object.freeze({ essentials: "fa-solid fa-person-walking", assisted: "fa-solid fa-dice-d20", full: "fa-solid fa-wand-sparkles",
+  cinematic: "fa-solid fa-film" });
 
 /** The window class, created on first use (the module also loads outside Foundry: tests/load.test.mjs). */
 let WelcomeClass = null;

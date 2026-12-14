@@ -78,6 +78,16 @@ describe("use lifecycle", () => {
     expect(events.at(-1).reason).toBe("stale");
   });
 
+  it("a known exit ends it at once, even while some window holds every use open (#418)", () => {
+    const { tracker, events, tick } = setup();
+    tracker.enter("A");
+    tick(5000);
+    expect(tracker.sweep(() => true)).toEqual([]);
+    expect(tracker.end("A")).toBe("u1");
+    expect(events.at(-1)).toMatchObject({ phase: "end", reason: "cancelled", key: "A" });
+    expect(tracker.size).toBe(0);
+  });
+
   it("an unknown reason is read as cancelled; the list gives the open uses", () => {
     const { tracker, events } = setup();
     tracker.enter("A", { kind: "attack" });

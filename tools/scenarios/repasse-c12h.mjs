@@ -4,6 +4,7 @@
  *  - Fleshly Revelation, Sparkling Flight: a flying Speed equal to the Speed (the data doubled it).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
+import { pushQuestions } from "../lib/push-question.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook";
@@ -65,10 +66,14 @@ export default {
         await ctx.call("move-token", { tokenId: caster.id, x: t0.x - grid, y: t0.y, elevation: 0 });
         await ctx.call("move-token", { tokenId: target.id, x: t0.x, y: t0.y, elevation: 0 });
         await pause(800);
-        const u = await ctx.use({ tokenId: caster.id, itemId: chill, activityType: "attack", targetTokenIds: [target.id] });
-        const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+        // §714: the push is a distance question for the caster's player; answered with the full 3 m.
+        const { result: r } = await pushQuestions(ctx).watching([/^10 ft/], async () => {
+          const u = await ctx.use({ tokenId: caster.id, itemId: chill, activityType: "attack", targetTokenIds: [target.id] });
+          const settled = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+          if ( settled?.targets?.find(t => t.name === "Cible")?.hit === true ) await pause(3500);
+          return settled;
+        });
         if ( r?.targets?.find(t => t.name === "Cible")?.hit !== true ) continue;
-        await pause(2000);
         const pos = await ctx.position(target);
         const moved = Math.round(Math.hypot(pos.x - t0.x, pos.y - t0.y) / grid);
         ctx.expect(moved === 2, `touchée : la Cible recule de ${moved} case(s) (attendu 2 = 3 m)`);

@@ -688,20 +688,21 @@ async function forcedMove(source, target, { mode, distance, units, follow=false,
     point = tokenCenter(anchor);
     log(`pull: toward ${anchor.name} (summoned by ${source.name})`);
   }
-  // §401: "up to" — the author chooses, by cells, from 0 to the permitted distance.
-  if ( upTo && Number.isFinite(distance) ) {
-    const chosen = await askDistance(source, target, { mode, distance, units });
-    if ( chosen === null ) return;
-    distance = chosen;
-    if ( !(distance > 0) ) return log(`${mode}: ${target.name} not moved (the author's choice)`);
-  }
   const towards = mode === "pull";
-  // A distance as a formula is read on the source ("Powerful Hand": "5 + 5 * @flags.dnd5e.summon.mod", §16.15).
+  // A distance as a formula is read on the source ("Mighty Hand": "5 + 5 * @flags.dnd5e.summon.mod", §16.15) — before the
+  // "up to" question, so that the longest choice is this value (§714).
   let value = distance;
   if ( typeof distance === "string" ) {
     try { value = new Roll(distance, source.actor?.getRollData() ?? {}).evaluateSync({ strict: false }).total; }
     catch(err) { return log(`push: distance "${distance}" unreadable (${err.message})`); }
     if ( !(value > 0) ) return log(`push: distance "${distance}" = ${value}, nothing`);
+  }
+  // §401: "up to" — the author chooses, by cells, from 0 to the permitted distance.
+  if ( upTo && Number.isFinite(value) ) {
+    const chosen = await askDistance(source, target, { mode, distance: value, units });
+    if ( chosen === null ) return;
+    value = chosen;
+    if ( !(value > 0) ) return log(`${mode}: ${target.name} not moved (the author's choice)`);
   }
   // Dwarven Plate: "if an effect moves you against your will along the ground, you can use your Reaction to reduce the
   // distance by up to 3 m" (`reducesForcedMove`) — asked of the bearer, who keeps their Reaction if they do not answer.
@@ -773,7 +774,7 @@ async function randomMove(source, target, { distance, units, directions, ifBlock
  * §401: the distance of an "up to" forced move — asked of the author (their player, otherwise the GM), by cells of the scene.
  * Returns the distance in `units`, or null if the author has no actor.
  */
-async function askDistance(source, target, { mode, distance, units }) {
+export async function askDistance(source, target, { mode, distance, units }) {
   const actor = source.actor;
   if ( !actor ) return null;
   const scene = source.parent;

@@ -36,7 +36,7 @@ export function exportSettings({ includeClient=false }={}) {
   const header = exportHeader();
   const file = buildSettingsFile({ ...header, includeClient,
     modules: Object.entries(modules).map(([id, m]) => ({ id, title: m.title, version: m.version,
-      settings: Object.entries(m.settings).map(([key, s]) => ({ key, scope: s.scope, value: s.value })) })) });
+      settings: Object.entries(m.settings).map(([key, s]) => ({ key, scope: s.scope, value: s.value, stored: s.stored })) })) });
   return { file, name: settingsFileName(header.world.id, header.now) };
 }
 

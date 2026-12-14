@@ -1,16 +1,15 @@
 /**
  * Weapon mastery properties (SPEC §21), world `dnd-6`. The Guerrier has mastery of the greatsword (Graze), the flail (Sap) and the
- * javelin (Slow); the sword changes mastery property for the length of a part (Cleave, Push, Topple, Vex). The Bandit gets 300 HP.
- * Checks:
+ * javelin (Slow); the sword changes its mastery property for one part (Cleave, Push, Topple, Vex). The Bandit gets 300 HP. Checks:
  *  - Graze: on a miss, the Bandit loses the Guerrier's Strength modifier;
- *  - Sap: hit, the Bandit bears the mark; its next attack has Disadvantage, and the mark drops;
- *  - Vex: hit and hurt, the Guerrier's next attack against it has Advantage, and the mark drops;
+ *  - Sap: hit, the Bandit carries the mark; its next attack has Disadvantage, and the mark drops;
+ *  - Vex: hit and wounded, the Guerrier's next attack against it has Advantage, and the mark drops;
  *  - Slow: the question opens (§655); the Bandit's Speed drops by 10 ft, once only;
- *  - Topple: the question opens (§655); the Bandit's Constitution saving throw (DC 8 + Str + proficiency), Prone ⇔ failed;
- *  - Push: the question opens; "Push away" moves it 10 ft away;
+ *  - Topple: the question opens (§655); the Bandit's Constitution save (DC 8 + Str + proficiency), Prone ⇔ failed;
+ *  - Push: the distance question opens (§714); "10 ft" pushes it 10 ft away;
  *  - Cleave: the second attack (flag `cleave`, no cost) rolls its damage without the Strength modifier;
  *  - in combat: Sap drops at the start of the Guerrier's next turn, Vex at the end of his next turn.
- * Restores the sword, positions, HP, conditions.
+ * Puts back the sword, positions, HP, conditions.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -177,7 +176,7 @@ export default {
           const d = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 2000, details: true }).catch(() => null))?.windows?.[0];
           if ( d && savageDialog(d) ) { await confirmSavage(d); known.push(d.id); continue; }
           if ( d ) {
-            const b = (d.buttons ?? []).find(x => /Repousser|Push 10/i.test(x.label ?? ""));
+            const b = (d.buttons ?? []).find(x => /^10 ft/i.test(x.label ?? ""));
             await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label });
             answered = true;
             break;

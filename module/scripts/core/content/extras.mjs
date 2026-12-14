@@ -8,6 +8,7 @@ import { isId, isObject } from "./shared.mjs";
 import { validatePlan } from "../monsters/multiattack.mjs";
 import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
+import { useMarkErrors } from "../effects/use-mark.mjs";
 /**
  * The keys validated outside `validateEntry`: first those of the Rogue (§20: extra parts of Sneak Attack, Cunning Strike),
  * then all those added since (walls, globes, HP tiers, spell recall…).
@@ -15,6 +16,8 @@ import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 export function validateExtras(entry, at, errors) {
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
+  // Issue #409: using a listed activity puts the engine's own timed mark on the user.
+  if ( "useMark" in entry ) errors.push(...useMarkErrors(entry.useMark).map(e => `${at}useMark${e}`));
   // B01: the declared Multiattack plan, which replaces the reading of the text (core/monsters/multiattack.mjs).
   if ( "multiattackPlan" in entry ) errors.push(...validatePlan(entry.multiattackPlan, at));
   // §293: "each creature of your choice within a radius of…" — the list of creatures in range, ticked by the player, becomes

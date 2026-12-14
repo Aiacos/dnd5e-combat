@@ -1,24 +1,25 @@
 /**
- * Movement modes and elevation (SPEC §17.4, request of the user of 2026-09-26): walk and crawl on the ground,
- * fly at least 5 ft above, burrow at least 5 ft below. The ground: the Surface that stops the movement under the
+ * Movement modes and elevation (SPEC §17.4, user's request of 2026-09-26): walking and crawling on the ground,
+ * flying at least 5 ft above, burrowing at least 5 ft below. The ground: the Surface that stops movement under the
  * token, otherwise the base of its level (adapter/movement/altitude.mjs).
  *
- *  - Each movement (drag, keyboard, click on the ground, elevation field of the HUD) is aligned BEFORE leaving: its points
+ *  - Each movement (drag, keyboard, click on the ground, HUD elevation field) is aligned BEFORE leaving: its points
  *    receive the elevation of their mode (`alignPath`, core/movement/altitude.mjs). `preMoveToken` is synchronous and its
  *    waypoints are frozen (client/documents/token.mjs:1976-1990): a path to correct is refused then relaunched corrected,
- *    as the Opportunity Attacks already do (runtime/engine/actions.mjs). On the ground, a step of 5 ft at most: higher
- *    one must climb (refused), lower it is a fall — the path stops above the void and dnd5e sets the creature
+ *    as Opportunity Attacks already do (runtime/engine/actions.mjs). On the ground, a step of 5 ft at most: higher
+ *    it must climb (refused), lower it is a fall — the path stops above the void and dnd5e marks the creature
  *    "Falling" (documents/token.mjs:436), the GM makes it fall with a click on the icon (canvas/token.mjs:168), damage
- *    included. The GM is not held back: for them the ground is followed whatever happens.
+ *    included. The GM follows any rise; dragged into the void, he chooses: jump, move down or cancel (#421/#422,
+ *    runtime/movement/void-step.mjs).
  *  - Changing mode (token HUD, action bar: an update of `movementAction`) moves the token vertically in the
- *    right mode, at the price of the movement: take off by 5 ft, land, burrow, come back up. This choice counts as a decision: a
- *    creature without the fly (or burrow) speed receives it, equal to its walk, through an effect that the engine removes
- *    when it takes up a mode that does not need it (request of the user, 2026-09-26). Refused only if the
+ *    right mode, at the cost of movement: take off 5 ft, land, burrow, come back up. This choice counts as a decision: a
+ *    creature without a Fly Speed (or Burrow Speed) gets one, equal to its walking Speed, through an effect the engine removes
+ *    when it goes back to a mode that does not need it (user's request, 2026-09-26). Refused only if the
  *    turn no longer allows this movement.
- *  - Going up or down through the elevation field of the HUD, without moving: above the ground, the creature takes off if it
+ *  - Going up or down through the HUD elevation field, without moving: above the ground, the creature flies if it
  *    can; below, it burrows; on the ground, it lands.
  *  - Not touched: the engine's forced movements (`cleared`: push, grapple, swallow), teleportation, the
- *    piloted objects (Bigby's Hand, spheres), what is not a creature, and the undo.
+ *    piloted objects (Bigby's Hand, spheres), what is not a creature, and cancellation.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -31,6 +32,7 @@ import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
+import { gmVoidStep, playerVoidStep } from "./void-step.mjs";
 
 export const ALTITUDE_SETTING = "altitude";
 
@@ -347,18 +349,41 @@ function onPreMoveToken(token, movement, operation) {
     return false;
   }
   const points = waypoints.map(w => ({ elevation: w.elevation ?? 0, action: w.action, ...boundsUnder(token, w) }));
-  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM });
+  // #421/#422: the GM chooses only when the creature steps off its floor; one already in the air (left there with the switch off,
+  // §224) is put back on the ground as before.
+  const aloft = (origin.elevation ?? 0) > boundsUnder(token, origin).ground + clearance + 1e-6;
+  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM, followDrops: aloft });
   const levels = levelsAlong(token, origin, waypoints.slice(0, result.kept), result.elevations);
   const relevelled = levels.some((level, n) => level !== waypoints[n].level);
   if ( !result.changed && !relevelled ) return true;
   log(`${token.name}: path aligned — ${points.map((p, n) => `${p.action} ${p.elevation}→${result.elevations[n] ?? "×"} (ground ${p.ground}, ceiling ${p.ceiling}, level ${levels[n] ?? "×"})`).join("; ")}${result.issue ? ` [${result.issue}]` : ""}`);
   if ( result.issue === "tooHigh" ) refuse(token, "TropHaut");
-  if ( result.issue === "falls" ) notice(token, loc("Retour.Altitude.Chute"));
   if ( !result.kept ) return false;
   const again = waypoints.slice(0, result.kept).map((w, n) => ({ ...copyOf(w), elevation: result.elevations[n], level: levels[n] }));
   const from = token._source.level;
-  token.move(again, { ...walkOptions(movement), [MODULE_ID]: { altitude: true } }).then(() => relevelled && followLevel(token, from))
-    .catch(err => console.error(`${MODULE_ID} | movement aligned to the ground`, err));
+  // #421/#422: the GM dragged it into the void — his choice (jump, move down, cancel), the drag's own wall options kept.
+  const after = () => (relevelled ? followLevel(token, from) : null);
+  if ( (result.issue === "falls") && game.user.isGM ) {
+    gmVoidStep(token, again, { moveOptions: { ...walkOptions(movement), constrainOptions: movement.constrainOptions ?? {} }, fall: fallNow, after })
+      .catch(err => log(`${token.name}: dragged into the void by the GM, move failed — ${err.message}`));
+    return false;
+  }
+  // #422 step 3: a player walking off his floor is asked (jump and fall, or stop on the edge square). Already in the air: falls at once.
+  if ( (result.issue === "falls") && !aloft ) {
+    playerVoidStep(token, again, { moveOptions: walkOptions(movement), fall: fallNow, after, notice: () => notice(token, loc("Retour.Altitude.Chute")) })
+      .catch(err => log(`${token.name}: walked to the void's edge, move failed — ${err.message}`));
+    return false;
+  }
+  if ( result.issue === "falls" ) notice(token, loc("Retour.Altitude.Chute"));
+  token.move(again, { ...walkOptions(movement), [MODULE_ID]: { altitude: true } }).then(async () => {
+    if ( relevelled ) await followLevel(token, from);
+    // #421: walked off a ledge while already in the air (#422 asks the others first) — the fall follows at once, as for a step off an edge (§219). dnd5e's Falling status is not put
+    // there: with Surfaces on the scene it only looks for one of the token's own level under it (dnd5e.mjs `_findSupportingSurface`).
+    if ( result.issue === "falls" ) {
+      log(`${token.name}: walked into the void — falls`);
+      await fallNow(token);
+    }
+  }).catch(err => console.error(`${MODULE_ID} | movement aligned to the ground`, err));
   return false;
 }
 

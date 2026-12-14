@@ -200,7 +200,7 @@ describe("shipped content", () => {
       "banishing-smite", "banishment", "barbed-hide", "bastion-of-law", "battle-familiar", "battle-ready", "beacon-of-hope",
       "bead-of-force", "befuddlement", "beguiling-defenses",
       "beguiling-magic", "beguiling-shot", "beguiling-twist", "bellows-of-strangulation", "belt-of-dwarvenkind", "benign-transposition", "berserker-axe-enchanted", "bestow-curse", "bigbys-hand", "bite",
-      "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "bladesinger-extra-attack", "blazing-movement", "blessed-healer", "blessed-strikes",
+      "bites", "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "bladesinger-extra-attack", "blazing-movement", "blessed-healer", "blessed-strikes",
       "blessed-strikes-potent-spellcasting", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
       "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
@@ -215,7 +215,7 @@ describe("shipped content", () => {
       "chain", "chain-lightning", "channel-divinity", "channel-divinity-cleric", "channel-divinity-paladin", "charger",
       "charging-horn", "charm-monster", "charm-person", "chill-touch", "chromatic-orb", "circle-of-mortality", "circle-of-power",
       "clairvoyance",
-      "clairvoyant-combatant", "cloak-of-arachnida", "cloak-of-displacement", "cloak-of-elvenkind", "cloak-of-the-bat",
+      "clairvoyant-combatant", "claws", "cloak-of-arachnida", "cloak-of-displacement", "cloak-of-elvenkind", "cloak-of-the-bat",
       "clockwork-cavalcade", "cloud-of-daggers", "cloudkill", "clouds-jaunt", "combat-inspiration",
       "comet", "command", "commanders-strike",
       "commanding-presence", "compelled-duel", "compulsion", "confusion", "conjuration-adept", "conjure-animals", "conjure-barrage", "conjure-celestial",
@@ -236,7 +236,7 @@ describe("shipped content", () => {
       "distracting-strike", "divination-adept", "divine-fury", "divine-intervention", "divine-power", "divine-smite", "divine-word", "dominate-beast",
       "dominate-mind", "dominate-monster", "dominate-person", "draconic-flight", "draconic-strike", "dragon-orb",
       "dragon-scale-mail-enchanted", "dragon-slayer-enchanted", "dragons-breath", "draining-kiss",
-      "draining-swipe", "dread-ambusher", "dreadful-strikes", "dream", "dream-of-the-blue-veil", "dueling", "duplicitous-manuscript",
+      "draining-swipe", "dread-ambusher", "dreadful-strikes", "dreadful-swipe", "dream", "dream-of-the-blue-veil", "dueling", "duplicitous-manuscript",
       "durable-summons", "dust-of-disappearance",
       "dust-of-sneezing-and-choking",
       "dwarven-plate-enchanted", "dwarven-resilience", "dwarven-thrower", "dynamite-stick", "earth-element", "earthquake",
@@ -284,7 +284,7 @@ describe("shipped content", () => {
       "leomunds-secret-chest", "lesser-restoration", "levitate", "life-drain", "lifedrinker", "light", "lightbringer", "lightning-arrow",
       "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
       "lunging-attack", "lupin-howl", "luring-song",
-      "mace-of-disruption", "mace-of-smiting", "mace-of-terror", "mage-armor", "mage-breaker", "mage-hand", "mage-slayer", "magic-binding-chains", "magic-circle",
+      "mace", "mace-of-disruption", "mace-of-smiting", "mace-of-terror", "mage-armor", "mage-breaker", "mage-hand", "mage-slayer", "magic-binding-chains", "magic-circle",
       "magic-missile", "magic-resistance", "magic-weapon", "magnificent-mansion", "major-image", "manacles",
       "maneuvering-attack", "mangonel", "mantle-of-spell-resistance",
       "manual-of-bodily-health", "manual-of-gainful-exercise", "manual-of-quickness-of-action", "marble-elephant-rare", "mark-of-sacrifice", "marshal-undead", "martial-arts", "martial-training", "martialists-quarterstaff", "mass-cure-wounds", "mass-heal",
@@ -303,7 +303,7 @@ describe("shipped content", () => {
       "oil-of-sharpness", "oil-of-slipperiness", "oil-of-taggit", "one-with-shadows", "onyx-dog-rare", "open-hand-technique", "orb-of-damara",
       "orb-of-dragonkind", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
       "overwhelming-radiance", "pack-tactics", "pact-of-the-blade", "pact-of-the-chain", "pale-tincture", "parry", "parry-maneuver", "pass-without-trace",
-      "path-to-the-grave", "peerless-skill", "perfect-focus",
+      "path-to-the-grave", "pbso-troglodyte-bite", "pbso-water-weird-constrict", "peerless-skill", "perfect-focus",
       "periapt-of-health", "periapt-of-wound-closure", "persistent-rage", "phantasmal-creatures", "phantasmal-force",
       "phantasmal-killer", "phantom-steed", "philter-of-love", "physicians-touch", "piercer", "piercing-shot", "pipes-of-haunting",
       "pipes-of-the-sewers", "plant-growth", "poison-basic",
@@ -315,7 +315,7 @@ describe("shipped content", () => {
       "power-word-pain", "power-word-stun", "prayer-of-healing", "precise-hunter", "precision-attack", "preserve-life", "priest-spirit",
       "primal-companion", "primal-knowledge", "prismatic-rune", "prismatic-spray", "prismatic-wall", "proboscis", "produce-flame",
       "programmed-illusion", "project-image",
-      "projected-ward", "protection", "protection-from-energy", "protection-from-evil-and-good", "protection-from-poison", "prowl",
+      "projected-claw", "projected-ward", "protection", "protection-from-energy", "protection-from-evil-and-good", "protection-from-poison", "prowl",
       "psionic-power", "psychic-defenses", "psychic-skewer", "psychic-spells", "psychic-veil", "pushing-attack",
       "quarterstaff-of-the-acrobat", "quickened-spell", "quivering-palm", "radiant-soul", "radiant-teleport", "rage",
       "rage-of-the-wilds", "raise-dead", "rally", "ram", "ray-of-enfeeblement", "ray-of-frost", "reactive", "reactive-heads",
@@ -344,7 +344,7 @@ describe("shipped content", () => {
       "sickening-vapors", "silence", "silent-image", "silver-hemmed-cape",
       "silver-horn-of-valhalla", "silver-needle", "silver-raven-uncommon", "skulker", "skull", "slam", "slasher", "sleep",
       "sleet-storm", "slippers-of-spider-climbing", "slow", "slow-fall", "smelting-charge", "smite-of-protection", "sneak-attack",
-      "soldier-feature", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
+      "soldier-feature", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "spear", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
       "spell-resistant", "spell-sniper", "spell-subterfuge", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-lost", "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
@@ -363,7 +363,7 @@ describe("shipped content", () => {
       "thorn-whip", "thrown-weapon-fighting", "thunderous-smite", "thunderwave", "time-stop", "tinderbox", "tiny-hut",
       "toll-the-dead",
       "tome-of-clear-thought", "tome-of-leadership-and-influence", "tome-of-understanding", "torch", "torpor", "touch-of-death",
-      "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tricksters-transposition",
+      "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tree-club", "tricksters-transposition",
       "trident-of-fish-command", "trip-attack", "true-resurrection",
       "true-seeing-crystal-ball-of", "true-strike", "truth-serum", "tsunami",
       "twinned-spell", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
@@ -1397,7 +1397,7 @@ describe("§314: review, batch C12-h (movement)", () => {
   it("the batch's declarations", () => {
     for ( const id of ["repelling-blast", "revelation-in-flesh"] ) expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
     expect(CONTENT["eldritch-blast"]?.triggers ?? []).toEqual([]);
-    expect(CONTENT["repelling-blast"].triggers[0].do).toEqual([{ type: "move", mode: "push", distance: 10, units: "ft" }]);
+    expect(CONTENT["repelling-blast"].triggers[0].do).toEqual([{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }]);
   });
 });
 

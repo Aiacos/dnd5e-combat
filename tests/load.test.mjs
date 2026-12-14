@@ -35,7 +35,7 @@ describe("chargement du module", () => {
   });
 
   it("expose ses fonctions de test au connecteur sous api.mcp (call-module-api), et elles seules", () => {
-    expect(Object.keys(api.api.mcp).sort()).toEqual(["actionEnd", "advanceTime", "animations", "atCost", "attackReasons", "attacksThisTurn", "awaiting", "barrier", "budget", "burning", "castFromBar", "castPicked", "catalyst",
+    expect(Object.keys(api.api.mcp).sort()).toEqual(["actionEnd", "advanceTime", "aimCone", "animations", "atCost", "attackReasons", "attacksThisTurn", "awaiting", "barrier", "budget", "burning", "castFromBar", "castPicked", "catalyst",
       "chainCheck", "chatCards", "clickCard", "climb", "climbCeiling", "climbDown", "climbHolds", "climbState", "climbToward", "clock", "closeWindow", "combatOutcome", "concentrate", "connectionTest", "contentTable", "controlToken", "controls",
       "cover", "coverPreview", "damageTypes", "dash", "debugClear", "debugReport", "debugThrow", "debugVerbose", "diagnosticBackups", "diagnosticForget", "diagnosticRepair", "diagnosticRestore", "diagnosticScan",
       "door", "dropDown", "effectApplier", "effectOrigins", "enchant", "endings", "etherealWalls", "factions", "familiar", "familiarPocket", "familiarRecall",
@@ -105,7 +105,7 @@ describe("chargement du module", () => {
 
   it("the \"without DAS\" marking (§395), the reroll (§16.21), then aiming (ui), use without a window (§68), Metamagic, legality (runtime), the gates, on dnd5e.preUseActivity", () => {
     expect(api.api.routes()["dnd5e.preUseActivity"].map(r => r.label)).toEqual([
-      "without DAS: usage not marked", "correction: quiet zone not marked", "use lifecycle: begin not published", "recast of a lasting spell", "targeting: target expected", "projectiles: one per target, the rest chained", "use without dialog", "metamagic: spell not modified", "at-will spell: slot not lifted", "free cast: spell not modified", "healing potion: Bonus Action or action not chosen", "worn form lock: attempt not punished", "hitInstead: damage or sibling activity not chosen", "use legality", "gates: Sanctuary, Counterspell, pre-attack reactions, Portent", "summon on targets: neighbours asked", "Ritual: cast without a spell slot", "self area: without the \"Place Template\" box", "Sneak Attack: item activity not redirected", "Use Magic Device: charges not noted", "Reckless Attack: prompt",
+      "without DAS: usage not marked", "correction: quiet zone not marked", "use lifecycle: begin not published", "recast of a lasting spell", "targeting: target expected", "projectiles: one per target, the rest chained", "use without dialog", "metamagic: spell not modified", "at-will spell: slot not lifted", "free cast: spell not modified", "healing potion: Bonus Action or action not chosen", "worn form lock: attempt not punished", "hitInstead: damage or sibling activity not chosen", "use lock: second use not held (#418)", "use legality", "gates: Sanctuary, Counterspell, pre-attack reactions, Portent", "summon on targets: neighbours asked", "Ritual: cast without a spell slot", "self area: without the \"Place Template\" box", "Sneak Attack: item activity not redirected", "Use Magic Device: charges not noted", "Reckless Attack: prompt",
       "swallow: Bite not refused", "potion: concentration not removed", "ground item: area placed on use, copy kept", "light object: placed on cast", "light source: dnd5e consumption not skipped"
     ]);
   });

@@ -99,9 +99,16 @@ describe("alignPath", () => {
     expect(r).toMatchObject({ elevations: [20, 20], kept: 2, issue: "falls" });
   });
 
-  it("le MJ suit le sol quoi qu'il arrive", () => {
-    const r = alignPath({ elevation: 0 }, [walk(20), walk(0, 20)], { ...opts, lenient: true });
-    expect(r).toMatchObject({ elevations: [20, 0], issue: null });
+  it("the GM follows any rise, and a drop is still reported to him (#421/#422)", () => {
+    expect(alignPath({ elevation: 0 }, [walk(20)], { ...opts, lenient: true })).toMatchObject({ elevations: [20], issue: null });
+    const r = alignPath({ elevation: 20 }, [walk(20, 20), walk(0, 20), walk(0, 20)], { ...opts, lenient: true });
+    expect(r).toMatchObject({ elevations: [20, 20], kept: 2, issue: "falls" });
+  });
+
+  it("a creature already in the air: the GM's move follows the ground down, no choice (§224)", () => {
+    const r = alignPath({ elevation: 15 }, [walk(0, 15), walk(0, 15)], { ...opts, lenient: true, followDrops: true });
+    expect(r).toMatchObject({ elevations: [0, 0], kept: 2, issue: null });
+    expect(alignPath({ elevation: 15 }, [walk(0, 15)], { ...opts, followDrops: true }).issue).toBe("falls");   // a player: falls
   });
 
   it("in flight, rises above the ground without ever descending on its own", () => {

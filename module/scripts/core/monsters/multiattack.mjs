@@ -260,7 +260,7 @@ function parseEnglish(html) {
  */
 export const ANY_ATTACK = "kind:attack";
 
-const TR_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8,
+const TR_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8,
   um: 1, uma: 1, dois: 2, duas: 2, "três": 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8 };
 const TR_NUM = `(?:${Object.keys(TR_NUMBERS).join("|")}|\\d+)`;
 /** Letters before / after a word (accents included): `\b` does not know "é". */

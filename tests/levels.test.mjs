@@ -7,7 +7,7 @@ const entry = readFileSync(new URL("../module/scripts/dnd5e-combat.mjs", import.
 
 describe("niveaux d'automatisation (§117)", () => {
   it("three ordered levels, Full by default", () => {
-    expect(LEVELS).toEqual(["essentials", "assisted", "full"]);
+    expect(LEVELS.slice(0, 3)).toEqual(["essentials", "assisted", "full"]);
     expect(DEFAULT_LEVEL).toBe("full");
     expect(atLeast("full", "assisted")).toBe(true);
     expect(atLeast("assisted", "full")).toBe(false);
@@ -57,5 +57,26 @@ describe("routeur : withoutRoutes", () => {
     expect(() => router.withoutRoutes("x", () => { throw new Error("boom"); })).toThrow("boom");
     router.on("ready", () => {});
     expect(subscribed).toEqual(["ready"]);
+  });
+
+  it("a fourth level, Cinematic, above Full (#423)", () => {
+    expect(LEVELS).toEqual(["essentials", "assisted", "full", "cinematic"]);
+    expect(atLeast("cinematic", "full")).toBe(true);
+    expect(atLeast("full", "cinematic")).toBe(false);
+  });
+
+  it("Cinematic runs every feature Full runs, and no feature needs Cinematic (#423 step 1)", () => {
+    const names = Object.keys(FEATURE_LEVELS);
+    expect(names.filter(n => atLeast("full", featureLevel(n)) && !atLeast("cinematic", featureLevel(n)))).toEqual([]);
+    expect(Object.values(FEATURE_LEVELS).filter(l => l === "cinematic")).toEqual([]);
+    expect(atLeast("cinematic", featureLevel("registerInconnue"))).toBe(true);
+  });
+
+  it("an unknown stored level still reads as Full, never as Essentials", () => {
+    for ( const v of ["", "bg3", undefined, null, "Cinematic"] ) {
+      expect(levelRank(v)).toBe(levelRank("full"));
+      expect(atLeast(v, "full")).toBe(true);
+      expect(atLeast(v, "cinematic")).toBe(false);
+    }
   });
 });

@@ -48,7 +48,7 @@ export default {
     ctx.log(`client joueur : ${JSON.stringify(who)}`);
     if ( !ctx.expect(!who.gm && who.owner && who.active, "un client joueur propriétaire du Mage, le Core actif") ) return;
     if ( who.before !== true ) {
-      ctx.restore(() => ctx.asPlayer(`await game.settings.set("${MODULE_ID}", "hitChance", ${JSON.stringify(who.before)}); return true;`));
+      ctx.restorePlayer(`await game.settings.set("${MODULE_ID}", "hitChance", ${JSON.stringify(who.before)}); return true;`);
     }
 
     /** The badge of the attack preview, on the player's side: `{ shown, classes, lines: [{ kind, text }] }`. */

@@ -37,6 +37,8 @@ export default {
   name: "roublard — Attaque sournoise, Frappe malicieuse, Ruse, Visée appliquée, Esquive totale, Insaisissable, Assassinat",
 
   async run(ctx) {
+    // #358: Sneak Attack is added by itself in this scenario; the world default is now "ask", so the setting is fixed here.
+    { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier", "Ensorceleur"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
@@ -160,7 +162,8 @@ export default {
       const msgs = await ctx.messagesSince(since);
       const attackMsg = msgs.find(m => m.type === "attack");
       const damage = msgs.find(m => (m.type === "damage") && (m.flags?.[MODULE_ID]?.sneak || (m.rolls ?? []).length));
-      return { res: settled, hit, dialog, msgs, since, mode: attackMsg?.rolls?.[0]?.options?.advantageMode ?? null,
+      const critical = settled?.targets?.find(x => x.name === target.name)?.critical === true;
+      return { res: settled, hit, critical, dialog, msgs, since, mode: attackMsg?.rolls?.[0]?.options?.advantageMode ?? null,
         sneak: damage?.flags?.[MODULE_ID]?.sneak ?? null, damage };
     };
     /** Attacks until it hits (20 tries), `before` before each try. */
@@ -198,7 +201,10 @@ export default {
       if ( !ctx.expect(!!a, "dague : touché (20 essais au plus)") ) return;
       ctx.expect(!!a.dialog, `la question de Frappe malicieuse s'ouvre (${a.dialog?.title ?? "aucune"})`);
       ctx.expect(a.sneak?.dice === 2 && (a.sneak?.strikes ?? []).join() === "trip", `Attaque sournoise : ${a.sneak?.dice}d6 lancés (3d6 moins 1d6), frappes : ${(a.sneak?.strikes ?? []).join(", ")}`);
-      ctx.expect((a.damage?.rolls ?? []).some(x => /^2d6$/.test((x.formula ?? "").replace(/\s/g, ""))), `jet de dégâts « ${(a.damage?.rolls ?? []).map(x => x.formula).join(" | ")} »`);
+      // A critical hit doubles the dice of the Sneak Attack, what the strike left of them included.
+      const sneakDice = a.critical ? "4d6" : "2d6";
+      ctx.expect((a.damage?.rolls ?? []).some(x => (x.formula ?? "").replace(/\s/g, "") === sneakDice),
+        `jet de dégâts « ${(a.damage?.rolls ?? []).map(x => x.formula).join(" | ")} » (${sneakDice} attendu${a.critical ? ", critique" : ""})`);
       // Trip's saving throw, played by the engine after the damage.
       let card = null;
       for ( const until = Date.now() + 15000; !card && (Date.now() < until); await pause(500) ) {

@@ -11,8 +11,8 @@
  *     no part (once per turn).
  *  5. Celestial Revelation (Radiant Soul removed). Heavenly Wings: on the Cible's turn not offered; on the Lanceur's turn a Fireball →
  *     its box ticked in advance, radiant, on one target only; on a later turn of the Lanceur, a Dagger attack on the Cible: the part,
- *     no "for whom" list. Necrotic Shroud (its effect lands on the enemies, not on the aasimar): nothing offered, nothing added —
- *     today's behaviour, until the engine marks that form (Core#409).
+ *     no "for whom" list. Necrotic Shroud (its effect lands on the enemies; the engine's own mark is on the aasimar, #409): the
+ *     box offered, the part necrotic.
  * Lent items, abilities, positions, HP, effects, combat and settings restored.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -166,7 +166,7 @@ export default {
     }
 
     // --- 5. Celestial Revelation ----------------------------------------------------------------------------------------------------------
-    // Only Heavenly Wings puts an effect on the aasimar: Necrotic Shroud and Inner Radiance are not seen (Core#409).
+    // Each form puts the engine's own « Celestial Revelation » mark on the aasimar (#409): Heavenly Wings, then Necrotic Shroud.
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: soul }).catch(() => {});
     const reveal = await ctx.ensureItem(caster, `${PHB}.origins.Item.phbsptCelestialR`);
     const dagger = await ctx.ensureItem(caster, `${SRD}.equipment24.Item.phbwepDagger0000`, { system: { equipped: true, proficient: 1 } });
@@ -228,7 +228,7 @@ export default {
         ctx.expect(hit.damages.some(d => has(d, REVEAL)), "an attack: the part on the hit target's roll");
       }
     }
-    // Necrotic Shroud: today nothing is offered and nothing added (held so the step that marks it sees the change).
+    // Necrotic Shroud: offered, necrotic (#409).
     await dropNew();
     const shroud = await transform(SHROUD);
     ctx.log(`effects on the Lanceur after Necrotic Shroud: ${shroud.join(", ") || "none"}`);
@@ -236,7 +236,9 @@ export default {
     await pause(1500);
     if ( ctx.expect(await turnOf(caster), "combat: a later turn of the Lanceur") ) {
       const n = await cast(fireballUse, () => null);
-      ctx.expect(!n.seen.some(d => boxLike(d, REVEAL)) && !n.damages.some(d => has(d, REVEAL)), "Necrotic Shroud: Celestial Revelation not offered, no part (not seen by the engine yet)");
+      ctx.expect(n.seen.some(d => boxLike(d, REVEAL)), "Necrotic Shroud: Celestial Revelation offered (#409)");
+      const p = n.damages.map(d => part(d, REVEAL)).find(Boolean);
+      ctx.expect((p?.chosenType ?? p?.damageType) === "necrotic", `Necrotic Shroud: the part is necrotic (${p?.chosenType ?? p?.damageType ?? "none"})`);
     }
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

@@ -4,7 +4,6 @@ import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { holds } from "../module/scripts/core/engine/triggers.mjs";
 import { creatureAutoSuccess } from "../module/scripts/core/engine/action.mjs";
-import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 // §457: copy-paste from the Dungeon Master's Guide 2.0.0 (public SRD 5.2 ids), on synthetic shapes.
 const book = (activity, wrong) => ({ effects: [{ _id: "ownBookEffect000" }], system: { activities: {

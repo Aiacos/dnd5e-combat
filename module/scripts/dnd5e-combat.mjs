@@ -25,6 +25,7 @@ import { registerCombatEvents, combatApi } from "./runtime/turn/combat-events.mj
 import { registerCombatOutcome } from "./runtime/turn/combat-outcome.mjs";
 import { registerSkipDefeated } from "./runtime/turn/skip-defeated.mjs";
 import { registerTurn } from "./runtime/turn/turn.mjs";
+import { registerUseLock } from "./runtime/turn/use-lock.mjs";
 import { registerFormLock } from "./runtime/items/form-lock.mjs";
 import { registerMetamagic } from "./runtime/characters/metamagic.mjs";
 import { registerFreeCast } from "./runtime/characters/free-cast.mjs";
@@ -70,6 +71,7 @@ import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
 import { registerDamageByCount } from "./runtime/damage/damage-by-count.mjs";
+import { registerUseMarks } from "./runtime/effects/use-mark.mjs";
 import { registerDrain } from "./runtime/monsters/drain.mjs";
 import { registerSpaceSharing, registerObjectPassage } from "./runtime/movement/space-sharing.mjs";
 import { registerEmpower } from "./runtime/characters/empower.mjs";
@@ -103,7 +105,7 @@ import { registerOnSummon } from "./runtime/summons/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/attack/ammunition-hit.mjs";
 import { registerHpMoments } from "./runtime/health/hp-moments.mjs";
 import { registerSwallow } from "./runtime/monsters/swallow.mjs";
-import { registerBasics } from "./runtime/turn/basics.mjs";
+import { registerBasics, giveBasics } from "./runtime/turn/basics.mjs";
 import { registerFamiliars } from "./runtime/summons/familiar.mjs";
 import { registerAnimations } from "./runtime/engine/animations.mjs";
 import { basicActionData } from "./adapter/turn/basics.mjs";
@@ -226,6 +228,7 @@ import { coneOf } from "./adapter/vision/cone.mjs";
 import { canHear as hearingCanHear } from "./adapter/vision/hearing.mjs";
 import { registerStealthMode, stealthApi } from "./runtime/vision/stealth.mjs";
 import { registerStealthUI } from "./ui/stealth.mjs";
+import { registerAreaHeights } from "./ui/area-heights.mjs";
 import { registerFactionsUI, openFactions } from "./ui/factions.mjs";
 import { registerSettingsWindow, openSettings, registerWindow } from "./ui/settings.mjs";
 import { openDiagnostic } from "./ui/diagnostic.mjs";
@@ -241,60 +244,57 @@ import { registerConnectionTest, openConnectionTest } from "./ui/connection-test
  * `content`: shipped content, world overlay (`set`), what an actor declares (`inspect`).
  * `statuses`: statuses declared by other modules (§625, runtime/effects/statuses.mjs) — `register(source, definitions)`,
  *   `unregister(source)`, `list()`, `validate(definition)`, `effects()`, `isReserved(id)`, `effectId(id)`.
- * `reports`: the items reported during play by the GM, and the summary panel (ui/automation.mjs, SPEC §9.2).
- * `perf`: the survey of the engine's timings on this client (§98, runtime/support/perf.mjs) — `table()`, `report()`,
- *   `longTasks()`, `reset()`.
- * `mcp`: test functions called by the connector (`call-module-api`), arguments and results as JSON
- *   (runtime/testing/testing.mjs).
- * `nonLethal`: `get(actor)`, `set(actor, on)` — the actor's non-lethal blows (§210, the DAS UI switch);
- *   `knockedOut(actor)`.
+ * `reports`: the items the GM flagged as partial, and the review panel (ui/automation.mjs, SPEC §9.2).
+ * `perf`: the survey of the engine's timings on this client (§98, runtime/support/perf.mjs) — `table()`, `report()`, `longTasks()`,
+ *   `reset()`.
+ * `mcp`: test functions called by the connector (`call-module-api`), arguments and results in JSON (runtime/testing/testing.mjs).
+ * `nonLethal`: `get(actor)`, `set(actor, on)` — the actor's non-lethal blows (§210, the DAS UI switch); `knockedOut(actor)`.
  * `ui`: what an external interface reads (§40.1, ui/api.mjs) — `budget(combatant)`, `movement(token)`, `issues(activity)`,
  *   `cost(activity)` (§137), `cell(activity)` (both in one computation, §205),
- *   `ritual(activity)` (§139: "none" / "ritual" / "ask"),
- *   `multiattackLeft(actor)`, `light(token)`, `globalLight()`. The engine knows no interface.
- * `light(token)`: the light in which a token stands (ui/illumination.mjs) — the same as `ui.light`, kept under this name.
- * `approach(token, { cells, level })`: make a token walk along the engine's path to the nearest of the given
- *   cells (§39.1) — for the modules (Darsh Loot's searching); the engine knows none of them.
+ *   `ritual(activity)` (§139: "none" / "ritual" / "ask"), `multiattackLeft(actor)`, `light(token)`, `globalLight()`. The engine
+ *   knows no interface.
+ * `light(token)`: the light a token stands in (ui/illumination.mjs) — the same as `ui.light`, kept under this name.
+ * `approach(token, { cells, level })`: make a token walk along the engine's path to the nearest of the given cells
+ *   (§39.1) — for modules (Darsh Loot's search); the engine knows none of them.
  * `stopWalks()`: stop the engine's walks started by this client (§102) — for a module that stops everything (Darsh Loot: a
  *   discovery); only the client that started a walk can stop it.
- * `budget.issues(actor, cost)` / `budget.spend(actor, cost)`: what prevents a spend from the turn budget, and the spend
- *   (on the active GM) — for an action of a module (§102). Out of combat: nothing costs.
- * `scrolls.spellOf(item)`: the spell of a scroll `{ identifier, level, school }` or null (§48) — for the macro that reworks
- *   the world's scrolls (tools/macros/reprendre-parchemins.js).
- * `level()`: the automation level of the world, "essentials" | "assisted" | "full" (§117); `levelAtLeast(niveau)`;
+ * `budget.issues(actor, cost)` / `budget.spend(actor, cost)`: what prevents spending from the turn's budget, and the spending
+ *   (on the active GM) — for a module's action (§102). Out of combat: nothing costs.
+ * `scrolls.spellOf(item)`: a scroll's spell `{ identifier, level, school }` or null (§48) — for the macro that takes over the
+ *   world's scrolls (tools/macros/reprendre-parchemins.js).
+ * `level()`: the world's automation level, "essentials" | "assisted" | "full" | "cinematic" (§117, #423); `levelAtLeast(niveau)`;
  *   `skippedRoutes()`: the listeners not wired at this level.
- * §179: `approach(token, { target, reachCells, seeing })` — approach a target up to a reach or a range (in cells),
- *   seeing it if asked; `path(token, { cells | target, reachCells, seeing }, { maxCost, extra })` → `{ arrives, moves, door }`
- *   or null — a path without walking it (`extra`: the extra Speed, for a Sprint);
- *   `basics.take(actor, "dash" | "disengage" | "dodge")` — the basic action without an item (NPC), through the budget.
+ * §179: `approach(token, { target, reachCells, seeing })` — approach a target up to a reach or a range (in cells), seeing
+ *   it if asked; `path(token, { cells | target, reachCells, seeing }, { maxCost, extra })` → `{ arrives, moves, door }` or null — a
+ *   path without walking it (`extra`: the extra Speed, for a Dash); `basics.take(actor, "dash" | "disengage" | "dodge")` — the
+ *   basic action without an item (NPC), through the budget; `basics.give(token)` — #420: the GM gives an NPC token the basic
+ *   actions it lacks ("on demand" and "in combat" modes).
  * §180: `flee(token, from, { extra, dryRun })` → `{ moved, from, to, reason? }` — move away from a threat as far as the
- *   turn's movement allows (plus `extra`), or only test (`dryRun`); `save(actor, { ability, dc, advantage,
- *   disadvantage, flavor })` → `{ total, d20, dc, success }` — a save outside a resolution, without a window;
- *   `drop(token)` → `{ items, pile, kept }` — drop what one holds (like the "Drop" order).
- * `vision.canSee(observer, target)` (§178): does the observer see the target, according to the engine's vision rules (light,
- *   walls, Darkvision, fog and darkness, Invisible — hence a successful Stealth —, Blinded)? `true` / `false`, or `null` when
- *   one cannot judge (simulated vision off, canvas absent, token not drawn). Tokens or documents; read-only.
- * §196: `climb` — climbing for the neighbours (runtime/movement/climb.mjs `climbApi`: `state`, `holds`, `entries`, `up`, `run`,
- *   `ceiling`, `down`, `drop`, `toward`; §224: `enabled()`, `setEnabled(on)` — the GM's switch, hook
- *   `dnd5e-combat.climbSystem`);
- *   `gap(a, b)` → `{ cells, vertical }` — the gap between two tokens in cells, in three dimensions (the engine's
- *   distance, from feet to head: 0 overlapping, 1 at touch) and its vertical gap alone (on the ceiling, in flight). Read-only.
- * §242: `rolls` — rolls requested by the GM from several characters: `request({ actors, type, key, dc, hideDc, advantage,
- *   disadvantage, bonus, label, group })` → promise of the final tally; `open({ actors, values })` (the window, GM);
- *   `tracker()` (the tracking, GM); `force(messageId, actorUuid)` (GM: roll for a player who is slow); `view(messageId)`;
- *   `mode(actor, request)` (the Advantage / Disadvantage that the system will give); `breakdown(actor,
- *   request)` (the bonus tiles); `title(request)`. Hooks `dnd5e-combat.groupRoll` (the tally, on each result, on each client)
- *   and `dnd5e-combat.groupRollPrompt` (an interface takes over the player's window: runtime/rolls/group-roll.mjs).
- * `debug`: the debugger (§380, runtime/support/debug.mjs) — `errors()`, `quiet()` (swallowed errors, quiet.mjs),
- *   `trailList()`, `logs()`, `verbose(on)`, `register({ module, repo, collect })`,
- *   `trail(module, kind, text)`, `onError(fn)`, `clear()`, `open({ token })` (the window); §388: `testConnection(user)` (GM:
- *   round trips and probe of a player's client → findings), `openConnectionTest(userId)` (its window); hook
- *   `dnd5e-combat.debug` at `setup`, with this API.
+ *   turn's movement allows (plus `extra`), or only test it (`dryRun`); `save(actor, { ability, dc, advantage,
+ *   disadvantage, flavor })` → `{ total, d20, dc, success }` — a save outside resolution, without a window; `drop(token)` →
+ *   `{ items, pile, kept }` — drop what one holds (like the "Drop" order).
+ * `vision.canSee(observer, target)` (§178): does the observer see the target, by the engine's vision rules (light, walls,
+ *   Darkvision, fog and Darkness, Invisible — so a successful Stealth —, Blinded)? `true` / `false`, or `null` when it
+ *   cannot be judged (simulated vision off, no canvas, token not drawn). Tokens or documents; read-only.
+ * §196: `climb` — climbing for neighbours (runtime/movement/climb.mjs `climbApi`: `state`, `holds`, `entries`, `up`, `run`,
+ *   `ceiling`, `down`, `drop`, `toward`; §224: `enabled()`, `setEnabled(on)` — the GM's switch, hook `dnd5e-combat.climbSystem`);
+ *   `gap(a, b)` → `{ cells, vertical }` — the gap between two tokens in cells, in three dimensions (the engine's distance,
+ *   from feet to head: 0 overlapping, 1 in contact) and its vertical gap alone (to the ceiling, in flight). Read-only.
+ * §242: `rolls` — rolls the GM requests from several characters: `request({ actors, type, key, dc, hideDc, advantage, disadvantage,
+ *   bonus, label, group })` → promise of the final status; `open({ actors, values })` (the window, GM); `tracker()` (the tracking,
+ *   GM); `force(messageId, actorUuid)` (GM: roll for a player who is late); `view(messageId)`; `mode(actor, request)` (the
+ *   Advantage / Disadvantage the system will give); `breakdown(actor,
+ *   request)` (the bonus tiles); `title(request)`. Hooks `dnd5e-combat.groupRoll` (the status, at each result, on each client) and
+ *   `dnd5e-combat.groupRollPrompt` (an interface takes the player's window: runtime/rolls/group-roll.mjs).
+ * `debug`: the debugger (§380, runtime/support/debug.mjs) — `errors()`, `quiet()` (swallowed errors, quiet.mjs), `trailList()`,
+ *   `logs()`, `verbose(on)`, `register({ module, repo, collect })`, `trail(module, kind, text)`, `onError(fn)`, `clear()`,
+ *   `open({ token })` (the window); §388: `testConnection(user)` (GM: round trips and probe of a player's client → findings),
+ *   `openConnectionTest(userId)` (its window); hook `dnd5e-combat.debug` at `setup`, with this API.
  * `welcome.open()`: the welcome screen (§177); `diagnostic.open({ check })`: the world diagnostic (checks, repair after
- *   backup, restore), on a single check if `check` is given ("GM Tools" macros);
- *   `diagnostic.registerImporter({ id, flag, name, hint?, icon? })`: another module declares its item importer, recognized by
- *   the flag that its items carry — the diagnostic gains a check (id returned) that lists those whose rule quotes an id the
- *   item does not have and replaces them with the official item; `diagnostic.unregisterImporter(id)`.
+ *   backup, restore), on a single check if `check` is given ("GM tools" macros);
+ *   `diagnostic.registerImporter({ id, flag, name, hint?, icon? })`: another module declares its item importer, recognised by the
+ *   flag its items carry — the diagnostic gains a check (id returned) that lists those whose rule cites an id the item does not
+ *   have and replaces them with the official item; `diagnostic.unregisterImporter(id)`.
  */
 const state = {
   active: false, reason: null, unitFactors: null, routes: describeRoutes, content: contentApi, statuses: statusesApi, reports: reportsApi, mastery: masteryApi,
@@ -305,7 +305,7 @@ const state = {
     timer: ({ tokenId, seconds=5, label="" }={}) => ({ id: startTimer({ token: canvas.tokens.get(tokenId)?.document, seconds, label }).id }),
     /** §542: the load-time summon permissions check, as at `ready` → `{ gaps, opened, windowId }` (the window opened, or not). */
     summonAlert: async () => ({ ...(await checkSummonPermissions()), windowId: SUMMON_WINDOW_ID }) }), perf: perfApi,
-  ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction }, path: pathTo,
+  ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction, give: giveBasics }, path: pathTo,
   flee: fleeFrom, save: requestSave, drop: dropHeldBy,
   stopWalks: stopAllWalks, budget: { issues: budgetIssues, spend: spendBudget },
   level: automationLevel, levelAtLeast, skippedRoutes,
@@ -477,6 +477,7 @@ Hooks.once("init", () => {
   gated(registerPotionChoice);   // issue #31: healing potion as an action (maximum healing) — the cost, before legality
   gated(registerFormLock);   // B09 (§488): just before legality — the attempt to change form punished once, then refused
   gated(registerHitInstead);   // Energy Bow: damage or Arrow of Restraint, asked before the legality check (its refusals go there)
+  gated(registerUseLock);   // #418: just before the legality — a second use waits until the budget paid for the first
   gated(registerTurn);
   gated(registerAmmo);   // §274: after legality — the attack mode and the confirmation are set when the ammunition is chosen
   gated(registerGates);   // after legality: a door opens only for a confirmed use
@@ -525,6 +526,7 @@ Hooks.once("init", () => {
   gated(registerDamageTraits);   // trait that answers a type of damage taken ("Freeze", "Aversion to Fire")
   gated(registerExtraTurns);   // consecutive turns (Time Stop)
   gated(registerDamageByCount);   // damage by the number created (Ring of Shooting Stars)
+  gated(registerUseMarks);   // #409: the engine's own mark on the user of an activity (Celestial Revelation)
   gated(registerDrain);
   gated(registerSpaceSharing);
   gated(registerObjectPassage);   // §255
@@ -641,6 +643,7 @@ Hooks.once("init", () => {
   gated(registerMasteryUI);   // §222: mastery badge on the sheet, mastery window
   gated(registerFactionsUI);   // §181: window, toolbar tool, token HUD
   gated(registerStealthUI);   // §183: stealth mode shortcut, cones drawn on the player's side
+  gated(registerAreaHeights);   // issue #416: area heights shown while a key is held
   gated(registerDebugReport);   // §380: bug report window, badge, notice, menu entry
   gated(registerConnectionTest);   // §388: "Test the connection (DAS)" in the player list menu
   gated(registerSettingsWindow);   // the settings window: last, it sorts out at `setup` what the others declared

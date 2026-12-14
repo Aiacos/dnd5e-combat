@@ -47,11 +47,11 @@ export default {
     ctx.log(`player client: ${JSON.stringify(who)}`);
     if ( !who?.owner || who.gm ) { ctx.log("the player does not own the Magicien: not applicable"); return; }
     if ( !ctx.expect(who.bar, `${who.user}'s client runs Combat UI's Bar`) ) return;
-    ctx.restore(() => ctx.asPlayer(`
+    ctx.restorePlayer(`
       await game.settings.set("${UI_ID}", "weaponSets", args.sets);
       for ( const t of Array.from(game.user.targets) ) t.setTarget(false, { releaseOthers: false });
       canvas.tokens?.releaseAll();
-      return true;`, { sets: who.sets }).catch(() => {}));
+      return true;`, { sets: who.sets });
     await ctx.asPlayer(`await game.settings.set("${UI_ID}", "weaponSets", 2);
       window.__dasErreurs = []; if ( !window.__dasEcoute ) { window.__dasEcoute = true;
         window.addEventListener("error", e => window.__dasErreurs.push(String(e.message)));

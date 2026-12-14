@@ -1,16 +1,17 @@
 /**
- * Issue #32: "Success at a Cost" (Dungeon Master's Guide 2024, chapter 2), world setting off by default. Played in the
- * "Success at a Cost Arena" (`node tools/arene-prix.mjs` sets it up): the Hero (pre-generated Fighter, a player character) in
- * contact with the Dummy (999 HP, AC 15), the Caster (NPC) 4 cells away. The rolls are random: each run rerolls until it gets
- * a miss by 1 or 2.
- *  - attack missed by 1 or 2, offered and accepted (no player connected: the GM decides): the pause opens, the hit lands
- *    "at a price", no Critical Hit, the damage is applied once, the public card is posted;
- *  - attack missed by 1 or 2, badge dismissed by the GM: the miss stands, no damage roll;
- *  - pause that expires without input: the miss stands;
- *  - saving throw requested by a resolution (the Caster's Sacred Flame) failed by 1 or 2, accepted: succeeds, no damage;
- *  - roll requested by the GM (§242, Athletics DC 15) failed by 1 or 2: the row becomes a success at a price, the verdict follows;
- *  - help off: no pause.
- * Resets settings, HP, positions (the scenario runner puts the arena tokens back beforehand).
+ * Issue #32: "Success at a Cost" (Dungeon Master's Guide 2024, chapter 2), a world setting off by default. Played in the
+ * "Arène du succès à un prix" (`node tools/arene-prix.mjs` sets it up): the Héros (pre-generated Fighter, a player character) in
+ * contact with the Mannequin (999 HP, AC 15), the Lanceur (NPC) 4 squares away. Rigged dice (`rigD20`): the first try of each kind
+ * reads the total, the next one is made to miss by exactly 1.
+ *  - an attack missed by 1 or 2, offered and accepted (no player connected: the GM decides): the pause opens, the blow hits "at a
+ *    cost", without a critical, the damage is applied only once, the public card is posted;
+ *  - an attack missed by 1 or 2, pill closed by the GM: the failure stays, no damage roll;
+ *  - a pause that runs out with no action: the failure stays;
+ *  - a save asked by a resolution (the Lanceur's Sacred Flame) missed by 1 or 2, accepted: succeeded, no damage;
+ *  - a roll requested by the GM (§242, Athletics DC 15) missed by 1 or 2: the line turns into a success at a cost, the verdict
+ *    follows;
+ *  - the aid off: no pause.
+ * Puts back settings, HP, positions (the scenario runner puts the arena's tokens back beforehand).
  */
 const MODULE_ID = "dnd5e-combat";
 const SACRED_FLAME = "Compendium.dnd-players-handbook.spells.Item.phbsplSacredFlam";
@@ -59,12 +60,20 @@ export default {
       return null;
     };
 
+    /** The d20 face that misses by 1, per kind of roll: 2 at first (a sure, wide miss), corrected by what that roll totalled. */
+    const faces = { attack: 2, save: 2, check: 2 };
+    const rig = kind => ctx.engine("rigD20", { face: faces[kind], count: 1 });
+    const correct = (kind, total, needed) => {
+      if ( !Number.isFinite(total) || !Number.isFinite(needed) ) { ctx.log(`${kind}: total not read (${total} against ${needed})`); return; }
+      faces[kind] = Math.min(19, Math.max(2, faces[kind] + needed - 1 - total));
+    };
     /**
-     * Uses an activity until a pause opens on `on` (miss by 1 or 2), then `onPause(candidate)`. Returns
-     * `{ resolution, since, candidate }`, or null after `tries` attempts.
+     * Uses an activity, its d20 rigged to miss by 1, until the pause opens on `on`, then `onPause(candidate)`. `read(resolution, since)`:
+     * `[total, needed]` of a roll without a pause. Returns `{ resolution, since, candidate }`, or null after 3 tries.
      */
-    const nearMiss = async (use, on, onPause, tries=30) => {
-      for ( let n = 0; n < tries; n++ ) {
+    const nearMiss = async (kind, use, on, onPause, read) => {
+      for ( let n = 0; n < 3; n++ ) {
+        await rig(kind);
         const since = await ctx.lastMessageId();
         const used = use();
         const candidate = await pauseOn(on, 6000);
@@ -72,12 +81,15 @@ export default {
         if ( candidate ) await onPause(candidate);
         const resolution = await ctx.settle(u.usageMessageId, { timeoutMs: 60000 }).catch(() => null);
         if ( candidate ) return { resolution, since, candidate };
+        correct(kind, ...await read(resolution, since));
         await pause(400);
       }
       return null;
     };
     const strike = () => ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [dummy.id] });
-    const nearMissAttack = (onPause, tries) => nearMiss(strike, hero, onPause, tries);
+    const AC = 15;   // the Mannequin's (tools/arene-prix.mjs)
+    const nearMissAttack = onPause => nearMiss("attack", strike, hero, onPause,
+      async (r, since) => [(await ctx.messagesSince(since)).find(m => m.type === "attack")?.rolls?.[0]?.total, AC]);
     const targetOf = (r, token) => r?.resolution?.targets?.find(t => t.name === token.name) ?? null;
     const damageMessages = msgs => msgs.filter(m => m.type === "damage");
 
@@ -91,7 +103,7 @@ export default {
         const offered = await ctx.engine("atCost", { action: "offer", id: c.id, cost: "Test : vous tombez à terre." });
         ctx.expect(offered.accepted === true, "sans joueur connecté, le MJ tranche : accepté");
       });
-      if ( !ctx.expect(!!r, "une attaque rate de 1 ou 2 (30 essais au plus)") ) return;
+      if ( !ctx.expect(!!r, "une attaque rate de 1") ) return;
       const t = targetOf(r, dummy);
       ctx.expect(t?.hit === true && t.reason === "atCost" && !t.critical, `touché à un prix, pas critique (${t?.reason}, critique ${t?.critical})`);
       ctx.expect(r.resolution?.atCost?.cost === "Test : vous tombez à terre.", "le prix est noté sur la résolution");
@@ -108,7 +120,7 @@ export default {
     await part("Pastille fermée", async () => {
       await setting("successAtCost", true); await setting("successAtCostHold", 10);
       const r = await nearMissAttack(c => ctx.engine("atCost", { action: "dismiss", id: c.id }));
-      if ( !ctx.expect(!!r, "une attaque rate de 1 ou 2 (30 essais au plus)") ) return;
+      if ( !ctx.expect(!!r, "une attaque rate de 1") ) return;
       ctx.expect(r.resolution?.step === "missed" && targetOf(r, dummy)?.hit === false, `l'échec reste (${r.resolution?.step})`);
       await pause(1500);
       ctx.expect(!damageMessages(await ctx.messagesSince(r.since)).length, "aucun jet de dégâts");
@@ -117,7 +129,7 @@ export default {
     await part("Pause expirée", async () => {
       await setting("successAtCost", true); await setting("successAtCostHold", 2);
       const r = await nearMissAttack(async () => {});
-      if ( !ctx.expect(!!r, "une attaque rate de 1 ou 2 (30 essais au plus)") ) return;
+      if ( !ctx.expect(!!r, "une attaque rate de 1") ) return;
       ctx.expect(r.resolution?.step === "missed", `sans geste du MJ, l'échec reste (${r.resolution?.step})`);
       ctx.expect(!(await candidates()).length, "plus aucune pause ouverte");
     });
@@ -126,12 +138,12 @@ export default {
       await setting("successAtCost", true); await setting("successAtCostHold", 10);
       let hp0 = null;
       const cast = () => ctx.use({ tokenId: caster.id, itemId: flame, targetTokenIds: [hero.id] });
-      const r = await nearMiss(cast, hero, async c => {
+      const r = await nearMiss("save", cast, hero, async c => {
         hp0 = await ctx.hp(hero);   // earlier attempts may have dealt damage
         ctx.expect(c.kind === "save", `pause sur une sauvegarde (${c.kind}, ${c.total} contre DD ${c.needed})`);
         await ctx.engine("atCost", { action: "offer", id: c.id, cost: "Test : votre arme tombe." });
-      }, 40);
-      if ( !ctx.expect(!!r, "une sauvegarde rate de 1 ou 2 (40 essais au plus)") ) return;
+      }, async res => { const save = targetOf({ resolution: res }, hero)?.save; return [save?.total, res?.plan?.save?.dc]; });
+      if ( !ctx.expect(!!r, "une sauvegarde rate de 1") ) return;
       const t = targetOf(r, hero);
       ctx.expect(t?.save?.success === true && !!t.save.atCost, `sauvegarde réussie à un prix (${t?.save?.total})`);
       await pause(1500);
@@ -142,17 +154,18 @@ export default {
     await part("Jet demandé par le MJ", async () => {
       await setting("successAtCost", true);
       let done = null;
-      for ( let n = 0; (n < 40) && !done; n++ ) {
+      for ( let n = 0; (n < 3) && !done; n++ ) {
+        await rig("check");
         const card = await ctx.engine("groupRoll", { tokenIds: [hero.id], type: "skill", key: "ath", dc: 15, wait: true });
         const id = card?.id;
         if ( !id ) continue;
         const r = await ctx.engine("atCost", { action: "row", card: id, tokenId: hero.id, cost: "Test : la corde lâche." });
-        if ( !r.candidate ) continue;
+        if ( !r.candidate ) { correct("check", r.total, r.dc); continue; }
         ctx.expect(r.accepted === true, "accepté (le MJ tranche)");
         await pause(1500);
         done = await ctx.engine("groupRollState", { id });
       }
-      if ( !ctx.expect(!!done, "un test d'Athlétisme rate de 1 ou 2 (40 essais au plus)") ) return;
+      if ( !ctx.expect(!!done, "un test d'Athlétisme rate de 1") ) return;
       const entry = done.entries?.[0];
       ctx.expect(entry?.success === true && !!entry.atCost, `la ligne passe en réussite à un prix (${entry?.total} contre 15)`);
       ctx.expect(done.success === true, "le verdict suit");
@@ -161,7 +174,8 @@ export default {
     await part("Aide éteinte", async () => {
       await setting("successAtCost", false);
       let seen = 0;
-      for ( let n = 0; n < 6; n++ ) {
+      for ( let n = 0; n < 2; n++ ) {
+        await rig("attack");   // misses by 1: the pause would open if the aid were on
         const used = strike();
         if ( await pauseOn(hero, 3000) ) seen++;
         const u = await used;

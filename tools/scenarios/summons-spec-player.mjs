@@ -62,10 +62,11 @@ export default {
     }
     const home = await ctx.position(mage);
     const tokens0 = new Set(tokens.map(t => t.id));
+    await ctx.closeWindowsAfter();   // « Look of the summon » (DAS Animations)
     const owners = [];
+    ctx.restorePlayer(`for ( const app of foundry.applications.instances.values() ) if ( app.element?.classList?.contains("${LEGALITY}") ) await app.close();
+      return true;`);
     ctx.restore(async () => {
-      await ctx.asPlayer(`for ( const app of foundry.applications.instances.values() ) if ( app.element?.classList?.contains("${LEGALITY}") ) await app.close();
-        return true;`).catch(() => null);
       if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
       ctx.ownCombat = null;
       await gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id: mage.id }).catch(() => {});

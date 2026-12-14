@@ -7,7 +7,7 @@ import { payWithoutUse } from "../../adapter/engine/reactions.mjs";
 import { concentrationOn, noteSummonExpiry, expiredSummons, replacedSummons } from "../../adapter/summons/summons.mjs";
 import { placeAreaAt } from "../../adapter/areas/self-area.mjs";
 import { positionOf as position, committedPosition, tokenCenter } from "../../adapter/turn/turn.mjs";
-import { holdZoneEffects, holdDifficultTerrain, syncZoneEffects } from "../../adapter/areas/zone-effects.mjs";
+import { holdZoneEffects, holdDifficultTerrain, syncZoneEffects, CARRIERS } from "../../adapter/areas/zone-effects.mjs";
 import { invalidateVision } from "../../adapter/vision/vision.mjs";
 import { wallSideRuleOf, isThinWall, crossesWallRegion } from "../../adapter/areas/wall-side.mjs";
 import { enqueue } from "../queue.mjs";
@@ -26,7 +26,15 @@ import { samePlane } from "../../adapter/vision/plane.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { tokenArt } from "../../adapter/support/token-art.mjs";
 import { tieHeldRegions, removeHeldRegions, releaseHeldMark } from "../../adapter/areas/held-areas.mjs";
+import { areaReachesAt } from "../../adapter/movement/space.mjs";
 const currentTurnKey = () => turnKeyOf(game.combat?.started ? game.combat.round : null, game.combat?.turn);
+
+/**
+ * Issue #380, step 2: the creature is in the area's region (drawing, height band, level) AND the area reaches it as when it appeared
+ * — true ball or Cone, no floor or ceiling in between (adapter/movement/space.mjs, `areaReachesAt`). The second test is made only
+ * when the first holds.
+ */
+const inArea = (token, region, at) => isInside(token, region, at) && areaReachesAt(region, token, at);
 
 /** Can the token suffer the zone? Not the creature that placed it from itself, not a dead one. */
 function isAffectable(token, state) {
@@ -109,7 +117,7 @@ function tick(region, token, event, turnKey=currentTurnKey(), { times=1 }={}) {
  * burned as soon as the Cylinder appears, not at its first end of turn). Once per turn, like any entry.
  */
 export function enterAllInside(region) {
-  for ( const token of region.parent?.tokens ?? [] ) if ( isInside(token, region) ) tick(region, token, "enter");
+  for ( const token of region.parent?.tokens ?? [] ) if ( inArea(token, region) ) tick(region, token, "enter");
 }
 
 /**
@@ -156,7 +164,7 @@ function casterPulse(region, caster, at) {
       log(`${region.name}: caster's turn ${n}, "${sibling.name}" used`);
       return;
     }
-    const inside = region.parent.tokens.filter(t => isInside(t, region) && isAffectable(t, state) && (!rule.ground || grounded(t)));
+    const inside = region.parent.tokens.filter(t => inArea(t, region) && isAffectable(t, state) && (!rule.ground || grounded(t)));
     let tokens = pulseTargets(inside.map(t => ({ ...sideOf(t), doc: t })), sideOf(caster), entry.max).map(t => t.doc);
     // §403: "six lightning bolts… on six creatures of your choice beneath the cloud" (Storm of Vengeance, turn 3) — more
     // creatures than bolts, or allies beneath: the caster chooses (zone window with choice, checked by default as before).
@@ -235,10 +243,10 @@ function onTurnChange(combat, prior, current) {
   for ( const region of lastingRegions(scene) ) {
     // The end of a turn belongs to the turn that ends: a creature already hit during that
     // turn (at placement, on entering) is not hit again when ending it. Seen in play.
-    if ( ended && (ended.parent === scene) && isInside(ended, region) ) {
+    if ( ended && (ended.parent === scene) && inArea(ended, region) ) {
       tick(region, ended, "turnEnd", turnKeyOf(prior.round, prior.turn));
     }
-    if ( started && (started.parent === scene) && isInside(started, region) ) tick(region, started, "turnStart");
+    if ( started && (started.parent === scene) && inArea(started, region) ) tick(region, started, "turnStart");
     if ( ended && (readAreaState(region)?.source === ended.uuid) ) casterPulse(region, ended, "turnEnd");
     if ( started && (readAreaState(region)?.source === started.uuid) ) casterPulse(region, started, "turnStart");
   }
@@ -275,13 +283,13 @@ function onMoveToken(token, movement) {
         steps ??= passedCells(token, movement);
         if ( steps.length && crossesWallRegion(region, token, [position(movement.origin), ...steps]) ) tick(region, token, "enter");
       }
-      const before = isInside(token, region, position(movement.origin));
-      if ( entersArea(before, waypoints.map(w => isInside(token, region, w))) ) tick(region, token, "enter");
+      const before = inArea(token, region, position(movement.origin));
+      if ( entersArea(before, waypoints.map(w => inArea(token, region, w))) ) tick(region, token, "enter");
       // §16.20: "for each 1.50 m traveled" in the zone — cell by cell along the path actually
       // traveled (teleportation excluded), a single replay with multiplied dice.
       if ( !readAreaState(region)?.on?.includes("moves") ) continue;
       steps ??= passedCells(token, movement);
-      const n = stepsInside(steps.map(p => isInside(token, region, p)));
+      const n = stepsInside(steps.map(p => inArea(token, region, p)));
       if ( !(n > 0) ) continue;
       const entry = crossings.get(token) ?? { chain, counts: new Map() };
       entry.counts.set(region, (entry.counts.get(region) ?? 0) + n);
@@ -343,9 +351,9 @@ function onUpdateRegion(region, changes) {
   const sliceNow = sliceOf(region._source.elevation);
   const move = { at: state.at ?? null, now, sliceBefore: ("slice" in state) ? state.slice : null, sliceNow };
   for ( const token of region.parent.tokens ) {
-    if ( !isInside(token, region) ) continue;
+    if ( !inArea(token, region) ) continue;
     const before = positionBeforeAreaMove(committedPosition(token), move);
-    if ( before && isInside(token, region, before) ) continue;   // already inside before the area moved
+    if ( before && inArea(token, region, before) ) continue;   // already inside before the area moved
     tick(region, token, "enter");
   }
   enqueue(`area:${region.id}`, async () => {
@@ -424,6 +432,16 @@ export function registerAreas() {
     const held = await holdZoneEffects(region);
     if ( held ) log(`area "${region.name}": ${held.effects.join(", ")} carried inside`);
   }, { executor: true, label: "area: carried effects not applied" });
+  // #380 step 2 (AOE-V04): a region behavior gives its effect to a creature it counts inside (at the area's birth, on entering): the
+  // sync takes it back at once when the area does not reach that creature (a floor in between, outside the true ball).
+  route("createActiveEffect", async effect => {
+    const from = String(effect.system?.origin?.behavior ?? effect.origin ?? "");
+    if ( !from.includes(".RegionBehavior.") ) return;
+    for ( const token of effect.parent?.getActiveTokens?.(false, true) ?? [] ) {
+      const n = await syncZoneEffects(token);
+      if ( n ) log(`${token.name}: area effects realigned with the area's reach (${n})`);
+    }
+  }, { executor: true, label: "area: carried effects not realigned with the area's reach" });
   // §69: Difficult Terrain lost by the data (Entangle of the premium Player's Handbook…).
   route("createRegion", async region => {
     const behavior = await holdDifficultTerrain(region);
@@ -465,7 +483,7 @@ export function registerAreas() {
   // §191: the effects carried by a zone (Silence, "Radiant Storm") follow the position, teleportation included — after the
   // core's behavior, which acts on the entry and exit it sees (a second later: its creation or removal is done).
   route("moveToken", token => {
-    if ( !token.parent?.regions.some(r => r.behaviors.some(b => b.type === "applyActiveEffect")) ) return;
+    if ( !token.parent?.regions.some(r => r.behaviors.some(b => CARRIERS.includes(b.type))) ) return;
     setTimeout(() => {
       syncZoneEffects(token).then(n => { if ( n ) log(`${token.name}: area effects realigned with its position (${n})`); })
         .catch(err => console.error(`${MODULE_ID} | area effects`, err));

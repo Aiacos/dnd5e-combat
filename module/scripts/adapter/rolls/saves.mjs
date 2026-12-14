@@ -17,7 +17,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { committedPosition, usageTokenOf, tokenCenter } from "../turn/turn.mjs";
-import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, shapesReach } from "../movement/space.mjs";
+import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, volumeOf, insideVolume, shapesReach, areaWallCut }
+  from "../movement/space.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
 import { timedWait, closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
@@ -82,6 +83,8 @@ export async function readActivityRegion(region) {
   const sphere = sphereOf(region, activity, originToken);
   // Issue #380: a true Cone — its band is a flat slab; above or below the cone near its point, a creature is spared.
   const cone = sphere ? null : coneOf(region, activity, originToken);
+  // Issue #380 step 8: a true Line (as high as it is wide) or Emanation (within its size of its creature's space, in 3D).
+  const volume = (sphere || cone) ? null : volumeOf(region, activity);
   const thinWall = isThinWall(region);
   // §286: the `count` templates that dnd5e places in a single region — not a wall's segments (one shape per segment).
   const several = !thinWall && ((Number(activity?.target?.template?.count) || 1) > 1) && ((region.shapes?.length ?? 0) > 1);
@@ -102,7 +105,9 @@ export async function readActivityRegion(region) {
     // Membership computed by the core (TokenDocument#testInsideRegion, client/documents/token.mjs:3236).
     // §169, §173: a thin wall, placed between cells — "in its area" on appearance: the space touches the wall.
     candidates: region.parent.tokens.filter(t => t.actor && !isObjectToken(t)
-      && (thinWall ? touchesWallRegion(region, t) : t.testInsideRegion(region, committedPosition(t)))).map(t => ({
+      // Issue #380 step 9a: an area across levels is unrestricted; the engine cuts it by walls (`areaWallCut`, false otherwise).
+      && (thinWall ? touchesWallRegion(region, t) : (t.testInsideRegion(region, committedPosition(t)) && !areaWallCut(region, t))))
+    .map(t => ({
       token: t.uuid,
       actor: t.actor.uuid,
       name: t.name,
@@ -110,7 +115,7 @@ export async function readActivityRegion(region) {
       faction: factionOf(t), stance: t.getFlag(MODULE_ID, "stance") ?? null,   // §181
       defeated: t.actor.statuses?.has(CONFIG.specialStatusEffects.DEFEATED) === true,
       // §286: several shapes (Meteor Swarm, Fire Storm) — each its own origin; taken only once.
-      ...(several ? shapesReach(region, activity, originToken, t) : { lineOfEffect: reachesFromPoint(areaOrigin, t), inVolume: insideSphere(sphere, t) ?? insideCone(cone, t) }),
+      ...(several ? shapesReach(region, activity, originToken, t) : { lineOfEffect: reachesFromPoint(areaOrigin, t), inVolume: insideSphere(sphere, t) ?? insideCone(cone, t) ?? insideVolume(volume, t) }),
       offPlane: originToken ? !samePlane(originToken, t) : false,   // §225: the area is on its caster's plane
       distance: areaOrigin ? Math.hypot(tokenCenter(t).x - areaOrigin.x, tokenCenter(t).y - areaOrigin.y) : null
     }))

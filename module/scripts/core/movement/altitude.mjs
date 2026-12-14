@@ -72,28 +72,30 @@ export function modeShift(from, to, elevation, ground, clearance, ceiling=Infini
 }
 
 /**
- * Aligns a path with the ground according to the mode of each step.
- *  - On the ground, the body follows the ground: a step of at most `step` (5 ft), going up as well as down. Higher, it
+ * Aligns a path on the ground according to each step's mode.
+ *  - On the ground, the body follows the ground: a step of `step` (5 ft) at most, going up as well as down. Higher, it
  *    must climb (`tooHigh`, path refused); lower, it is a fall: the path stops at the edge, over the void,
- *    and dnd5e puts the creature "Falling" (`falls`). `lenient` (the GM): the ground is followed whatever happens.
- *  - Flying, never below `sol + clearance` nor above `ceiling`; burrowing, never above `sol − clearance`.
+ *    and dnd5e marks the creature "Falling" (`falls`). `lenient` (the GM): any rise is followed; a drop is still reported
+ *    (`falls`), so that he chooses between a jump and a move down (#421/#422, runtime/movement/void-step.mjs) — unless
+ *    `followDrops` (a creature already in the air before the move, §224): then the ground is followed down too.
+ *  - In flight, never below `sol + clearance` nor above `ceiling`; burrowing, never above `sol − clearance`.
  *  - The other modes are not touched.
  * @param {{elevation: number}} origin                               Starting point (current elevation).
  * @param {{elevation: number, action: string, ground: number, ceiling?: number}[]} waypoints
- * @param {{clearance: number, step: number, lenient?: boolean}} options
+ * @param {{clearance: number, step: number, lenient?: boolean, followDrops?: boolean}} options
  * @returns {{elevations: number[], kept: number, issue: "tooHigh"|"falls"|null, changed: boolean}}
  *   `elevations`: one per point kept; `kept`: number of points kept.
  */
-export function alignPath(origin, waypoints, { clearance, step, lenient=false }) {
+export function alignPath(origin, waypoints, { clearance, step, lenient=false, followDrops=false }) {
   const elevations = [];
   let previous = origin.elevation;
   let changed = false;
   for ( const w of waypoints ) {
     let elevation = coherentElevation(w.action, w.elevation, w.ground, clearance, w.ceiling ?? Infinity);
-    if ( !lenient && (placementOf(w.action) === "ground") ) {
+    if ( placementOf(w.action) === "ground" ) {
       const rise = elevation - previous;
-      if ( rise > step + 1e-6 ) return { elevations, kept: elevations.length, issue: "tooHigh", changed: true };
-      if ( -rise > step + 1e-6 ) {
+      if ( !lenient && (rise > step + 1e-6) ) return { elevations, kept: elevations.length, issue: "tooHigh", changed: true };
+      if ( !(lenient && followDrops) && (-rise > step + 1e-6) ) {
         // The step over the void: one goes there, at the elevation one comes from, and stops there.
         elevations.push(previous);
         return { elevations, kept: elevations.length, issue: "falls", changed: true };

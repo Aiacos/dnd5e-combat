@@ -28,11 +28,11 @@ export const WARLOCK = Object.freeze({
   // offered on the hit's damage roll (§47 bis); the item's "Smite" activity stays for manual use (its trigger applies Prone,
   // content/triggers.mjs).
   "eldritch-smite": { hitRider: { damage: "CXJlzDUkMYU9w9i9", status: "prone", sizeAtMost: "huge", slot: "pact", weapon: "pact-of-the-blade", oncePerTurn: true } },
-  // Repelling Blast: each ray that hits a target of size Large or smaller can push it 10 ft away in a straight line — the
-  // cantrip carries the "Repelling Blast" enchantment; the push, optional in the rules, is always applied. C12-h: declared on
-  // the invocation itself — it applies to whatever cantrip it enchants (Chill Touch, Poison Spray…).
+  // Repelling Blast: each beam that hits a target of size Large at most can push it 3 m away in a straight line — the cantrip
+  // carries the "Répulsive" enchantment; the push is the player's choice, up to 3 m (`upTo`, #358 step 3a: one question per beam
+  // that hits). C12-h: declared on the invocation itself — it holds for whatever cantrip it enchants (Chill Touch, Poison Spray…).
   "repelling-blast": { triggers: [{ on: "hit", if: { "activity.enchantedBy": "repelling-blast", "target.sizeAtMost": "lg" },
-    do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] },
+    do: [{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }] }] },
   // Lifedrinker (level 9): once per turn (any turn), a pact weapon hit may add 1d6 necrotic, psychic or radiant — offered and typed by
   // the warlock (Core#358; necrotic first, the type used with no answer). The Hit Point Die healing stays with the player (not automated).
   "lifedrinker": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, if: { "activity.enchantedBy": "pact-of-the-blade" },

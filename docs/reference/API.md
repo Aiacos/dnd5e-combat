@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-396 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+399 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -57,6 +57,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.basics.data` | `(kind)` | `adapter/turn/basics.mjs` | The item data of a basic action, in this client's language. |
+| `api.basics.give` | `(token)` | `runtime/turn/basics.mjs` | #420 (TRN-N05): the GM gives the base actions an NPC token lacks (its token's actor when unlinked). Only a GM: a call from a player's client (`api.basics.give`) is refused with a warning, nothing is sent. Resolves true… |
 | `api.basics.take` | `(actor, kind)` | `runtime/turn/neighbours.mjs` | §179: have a creature in combat take a base action (Dash, Disengage, Dodge), as its item would do: the action spent and the turn state set (movement doubled, no Opportunity Attack, Dodge); Disengage also opens the react… |
 
 ## `api.budget`
@@ -111,7 +112,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1160 clés)_ |  |  |
+| `api.content.builtin` | _données (1169 clés)_ |  |  |
 | `api.content.facts` | _liste (101)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | The identifier under which an item is recognized, and where it comes from. §19.9: a premium item without an identifier (Ravenloft) gets one when created on a sheet — dnd5e 6 writes it from the name (documents/item.mjs:1… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | For in-play inspection: what each item of an actor declares, and where from. |
@@ -134,7 +135,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Registers another module's content table (see the header). Validated entry by entry like the shipped content. @param {string} source The id of the module that provides it. @param {Record<string, object>} table `{ identi… |
 | `api.content.registered` | `()` | `content/index.mjs` | What is registered: `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Writes (or removes, with `null`) the entry of an identifier in the world overlay. GM only. |
-| `api.content.shipped` | _données (1160 clés)_ |  |  |
+| `api.content.shipped` | _données (1169 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | The registered sources: `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Removes a module's table (and its sources, §277). @returns {boolean} Whether it was registered. |
@@ -259,6 +260,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.mcp.actionEnd` | `({ tokenId, targetId=null })` | `runtime/testing/testing-rules.mjs` | §43.2: without `targetId`, the token `tokenId` escapes its grapple; with it, it ends the target's first effect that its action ends → `{ done }`. |
 | `api.mcp.advanceTime` | `({ seconds })` | `runtime/testing/testing.mjs` | GM: advances world time by `seconds` seconds (`game.time.advance`) → `{ worldTime }`. |
+| `api.mcp.aimCone` | `({ tokenId, itemId, x, y, elevation=null })` | `runtime/testing/testing-areas.mjs` | Issue #380 step 5 (AOE-V11 to AOE-V13): casts a caster's Cone of range Self toward the point (x, y) — a token there by its middle, else the ground there (or `elevation`, a ground given here: a pit the scene does not mod… |
 | `api.mcp.animations` | `()` | `runtime/engine/animations.mjs` | The tracked animations and the recent survey (test). |
 | `api.mcp.atCost` | `({ action="list", id=null, cost, card=null, tokenId=null, message=null }={})` | `runtime/testing/testing.mjs` | Issue #32: successes at a cost, for scenarios — `list` (the pauses open on the active GM), `offer` (a pause taken; `cost` given: without the GM's window), `dismiss`, `row` (a row of a requested roll, `card` + `tokenId`)… |
 | `api.mcp.attackReasons` | `({ attackerId, targetId, itemId, attackMode=null })` | `runtime/testing/testing-rules.mjs` | The Advantage and Disadvantage reasons the engine would give this attack (core/effects/conditions.mjs), and the hostile creatures in contact with the attacker — to understand an unexpected "normal" roll. |
@@ -497,7 +499,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.settings.open` | `(ns=MODULE_ID)` | `ui/settings.mjs` | The window, opened on a module's tab (the engine by default). |
-| `api.settings.registerWindow` | `(def)` | `ui/settings.mjs` | `api.settings.registerWindow(def)`: a neighbouring module arranges its settings in sub-tabs in its tab of the DAS window. To be called at its `init` (or its `setup`), after declaring its settings. `def`: `{ namespace, t… |
+| `api.settings.registerWindow` | `(def)` | `ui/settings.mjs` | `api.settings.registerWindow(def)`: a neighbouring module files its settings as sub-tabs in its tab of the DAS window. To be called at its `init` (or its `setup`), after declaring its settings. `def`: `{ namespace, titl… |
 
 ## `api.sneak`
 
@@ -542,6 +544,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.cell` | `(activity)` | `ui/api.mjs` | §205: the reasons (`issues`) and the cost (`cost`) of an interface cell in a single computation. Both go through `useIssues`: a bar that asked for them separately did it twice per cell (28 cells: ~14 ms each, measured o… |
 | `api.ui.cost` | `(activity)` | `ui/api.mjs` | §137: what this activity would cost the turn's budget, as the engine will judge it — "action", "bonus", "reaction", something else or null. Differs from the data's activation when a rule changes it (Observant: Search as… |
 | `api.ui.cover` | `(attacker, target, activity, options={})` | `ui/api.mjs` | #33: the Cover `target` would have against an attack by `attacker` with `activity`, as THIS client can show it — the computation of the verdict, but a player counts only the creatures they see (the Invisible does not gi… |
+| `api.ui.cursorKinds` | `()` | `ui/cursor-kinds.mjs` | A copy of the list, for `api.ui.cursorKinds()`. |
 | `api.ui.doorMenu` | `(wall)` | `ui/pointer-menu.mjs` | The menu of a door (`wall`: Wall, WallDocument or id) and that of a cell (`point`: `{ x, y }` of the scene) for the token in hand, like `menuEntriesFor`: the same entries as the right click, those of the neighbours incl… |
 | `api.ui.effectApplier` | `(tokens=null)` | `ui/effect-applier.mjs` | Opens the effect applier (GM) on these tokens (tokens, token documents or uuids; none: the selected tokens). Returns the window, or null for a player. |
 | `api.ui.globalLight` | `()` | `ui/illumination.mjs` | What the displayed scene's global light gives, per the engine's rules (§16.52: darkness range, "bright", twilight) — for a display module that wants the same "full daylight" as the rules (`api.ui.globalLight`, §40.2). @… |

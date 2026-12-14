@@ -53,24 +53,38 @@ export function reachStrikers(mover, others) {
     && hostileSides(mover, o)).map(o => o.token);
 }
 
+/** #433: the conditions that set the Speed to 0 and take every action away: whoever has one is moved by others. */
+const CARRIED = Object.freeze(["unconscious", "petrified", "paralyzed"]);
+
+/**
+ * #433: is this creature carried or dragged when its token moves, rather than moving by itself? At 0 Hit Points, dead, or under one of
+ * the `CARRIED` conditions. Grappled, Restrained, Stunned or Incapacitated alone: no.
+ * @param {{key: string, status?: string}|null} blocker   `followBlocker`'s answer (core/movement/follow.mjs; immunities included).
+ * @param {number|null} [hp]   Its Hit Points; null when it has none.
+ */
+export function isCarried(blocker, hp=null) {
+  return ((hp !== null) && (hp <= 0)) || (blocker?.key === "dead") || CARRIED.includes(blocker?.status);
+}
+
 /**
  * Who can attempt an Opportunity Attack against a creature that has just moved.
- * We compare the start and arrival positions: leaving reach then coming back in the same
+ * The start and end positions are compared: leaving the reach then coming back into it in the same
  * movement is not seen (accepted limit).
  * @param {object} mover
  * @param {number} mover.disposition
  * @param {boolean} mover.disengaged   Took the Disengage action this turn.
  * @param {boolean} mover.teleported   Teleportation or forced movement: no Opportunity Attack.
+ * @param {boolean} [mover.carried]    Cannot move by itself (`isCarried`): no Opportunity Attack either.
  * @param {Array<{token: string, disposition: number, before: number, after: number, reach: number,
  *   reactionAvailable: boolean, incapacitated?: boolean, hasMeleeAttack: boolean, seesMover?: boolean|null,
  *   hasLineOfEffect?: boolean|null}>} others
  *   `before`, `after` and `reach` in the same unit; `seesMover`: "a creature that you can
- *   see" (2024 rule) — false excludes it, null (unknown) does not exclude it; `hasLineOfEffect`: can it
- *   strike the one who moves (no floor, ceiling or Total Cover between them — P2, §14.2)? Same rule.
+ *   see" (2024 rule) — false excludes it, null (unknown) does not; `hasLineOfEffect`: can it
+ *   strike the one that moves (no floor, ceiling or Total Cover between them — P2, §14.2)? Same rule.
  * @returns {string[]}  UUIDs of the tokens that can react.
  */
 export function opportunityAttackers(mover, others) {
-  if ( mover.disengaged || mover.teleported ) return [];
+  if ( mover.disengaged || mover.teleported || mover.carried ) return [];
   return others.filter(o =>
     o.hasMeleeAttack && o.reactionAvailable && !o.incapacitated && (o.seesMover !== false) && (o.hasLineOfEffect !== false)
     && hostileSides(mover, o)
@@ -90,7 +104,7 @@ export function opportunityMisses(mover, others) {
   const out = [];
   for ( const o of others ) {
     if ( !((o.before <= o.reach + 1e-6) && (o.after > o.reach + 1e-6)) ) continue;
-    const reason = mover.teleported ? "teleported" : mover.disengaged ? "disengaged"
+    const reason = mover.teleported ? "teleported" : mover.carried ? "carried" : mover.disengaged ? "disengaged"
       : !hostileSides(mover, o) ? "notHostile" : !o.hasMeleeAttack ? "noMelee"
       : o.incapacitated ? "incapacitated" : !o.reactionAvailable ? "noReaction"
       : (o.seesMover === false) ? "cantSee" : (o.hasLineOfEffect === false) ? "noLineOfEffect" : null;

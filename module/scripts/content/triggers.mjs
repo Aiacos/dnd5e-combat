@@ -134,7 +134,7 @@ export const TRIGGERS = Object.freeze({
   // Forced movement (SPEC §16): "the shock pushes it 3 m away from you" on a failure…
   // Bigby's Hand (items of the summoned hand, PHB 2.2.0, §16.15): "a Huge or smaller creature… the hand
   // pushes it 1.50 m plus five times your modifier"; "… or it has the Grappled condition, escape DC = your spell save DC".
-  "forceful-hand": [{ on: "failedSave", if: { "target.sizeAtMost": "huge" }, do: [{ type: "move", mode: "push", distance: "5 + 5 * @flags.dnd5e.summon.mod", units: "ft", follow: true }] }],
+  "forceful-hand": [{ on: "failedSave", if: { "target.sizeAtMost": "huge" }, do: [{ type: "move", mode: "push", distance: "5 + 5 * @flags.dnd5e.summon.mod", units: "ft", follow: true, upTo: true }] }],
   "grasping-hand": [{ on: "failedSave", if: { "target.sizeAtMost": "huge" }, do: [{ type: "status", status: "grappled" }] }],
   // Invoke Duplicity (§16.18): Advantage against a creature that sees the illusion, if the cleric and its double are
   // both within 1.50 m of it.

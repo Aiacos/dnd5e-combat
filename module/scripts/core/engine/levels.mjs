@@ -1,19 +1,21 @@
 /**
- * The three automation levels (SPEC §117), from lightest to most complete:
- *  - `essentials` (Essential): mouse movement, A*, context menus, turn budget, vision and light, interface; rolls
- *    stay those of dnd5e (native cards, nothing resolved by the engine);
- *  - `assisted` (Assisted): + resolution (attack → hit → damage applied, saving throws, the activity's effects) and the general
+ * The three automation levels (SPEC §117), from the lightest to the most complete:
+ *  - `essentials` (Essentials): mouse movement, A*, context menus, turn budget, vision and light, interface; the
+ *    rolls stay dnd5e's (native cards, nothing resolved by the engine);
+ *  - `assisted` (Assisted): + the resolution (attack → hit → damage applied, saves, the activity's effects) and the general
  *    PHB rules valid for any creature (conditions, Cover, Concentration, 0 HP, Opportunity Attacks, basic actions);
- *  - `full` (Full): + per-item content (spells, features, monster abilities, creations from other modules).
+ *  - `full` (Full): + the per-item content (spells, features, monster abilities, other modules' creations);
+ *  - `cinematic` (Cinematic, #423): runs exactly what Full runs and only changes default values (fewer windows, left-click
+ *    moves: core/engine/level-defaults.mjs). No feature has `cinematic` as its minimum.
  *
- * Each function of the entry point (`register…()` of dnd5e-combat.mjs) has its minimum level; below it, it registers
- * anyway (settings, queries) but listens to no hook (runtime/router.mjs, `suspended`). The test checks that every
- * `register…()` of the entry point appears here.
+ * Each function of the entry point (`register…()` of dnd5e-combat.mjs) has its minimum level; below it, it still registers
+ * (settings, requests) but listens to no hook (runtime/router.mjs, `suspended`). The test checks that every
+ * `register…()` of the entry point is listed here.
  *
  * Pure: no dependency on Foundry.
  */
 
-export const LEVELS = Object.freeze(["essentials", "assisted", "full"]);
+export const LEVELS = Object.freeze(["essentials", "assisted", "full", "cinematic"]);
 export const DEFAULT_LEVEL = "full";
 
 /** The rank of a level (unknown: the default level). */
@@ -35,9 +37,9 @@ const F = "full";
 export const FEATURE_LEVELS = Object.freeze({
   // Always: the base, movement, the mouse, the turn budget, vision, the interface.
   registerPerf: E, registerFlow: E, registerGmQueue: E, registerContent: E, registerStatusesApi: E, registerIcons: E, registerAltitude: E, registerClimb: E, registerFalls: E, registerKnockout: E, registerTheater: E, registerVanilla: E, registerCorrection: E, registerCorrectionUi: E, registerVanillaMark: E, registerCombatLaunch: E, registerCombatLaunchUI: E, registerClimbSystem: E, registerActions: E, registerFollow: E, registerDoors: E, registerDoorLockUi: E, registerWallGrateUi: E, registerSceneBrightUi: E, registerCombatEvents: E, registerCombatOutcome: E, registerSkipDefeated: E,
-  registerPointer: E, registerLifecycle: E, registerQuickConditions: E, registerEffectApplier: E, registerEffectApplierUI: E, registerTurn: E, registerFormLock: F, registerAmmo: E, registerVision: E, registerSpace: E, registerBasics: E,
+  registerPointer: E, registerLifecycle: E, registerQuickConditions: E, registerEffectApplier: E, registerEffectApplierUI: E, registerTurn: E, registerUseLock: E, registerFormLock: F, registerAmmo: E, registerVision: E, registerSpace: E, registerBasics: E,
   registerIllumination: E, registerPerception: E, registerEtherealUI: E, registerEtherealMovement: E, registerTracker: E, registerLightIndicator: E, registerFeedback: E, registerTimers: E,
-  registerPurge: E, registerAutomation: E, registerSummonHandover: E, registerAutoTranslate: E, registerDataFixes: E, registerClock: E, registerCriticals: A, registerFlanking: A, registerFactions: E, registerFactionsUI: E, registerSettingsWindow: E, registerStealthMode: E, registerStealthUI: E, registerGroupRoll: E, registerGroupRollUI: E, registerInlineChecks: E, registerGroupRollTracker: E, registerGmAlert: E, registerForced: E, registerGmAlertUi: E, registerSummonPermissions: E, registerSummonPermissionsUi: E, registerPlayerWaits: E, registerPlayerWaitsUI: E, registerDebugReport: E, registerConnectionTest: E, registerAwaiting: E, registerAwaitingUI: E,
+  registerPurge: E, registerAutomation: E, registerSummonHandover: E, registerAutoTranslate: E, registerDataFixes: E, registerClock: E, registerCriticals: A, registerFlanking: A, registerFactions: E, registerFactionsUI: E, registerSettingsWindow: E, registerStealthMode: E, registerStealthUI: E, registerAreaHeights: E, registerGroupRoll: E, registerGroupRollUI: E, registerInlineChecks: E, registerGroupRollTracker: E, registerGmAlert: E, registerForced: E, registerGmAlertUi: E, registerSummonPermissions: E, registerSummonPermissionsUi: E, registerPlayerWaits: E, registerPlayerWaitsUI: E, registerDebugReport: E, registerConnectionTest: E, registerAwaiting: E, registerAwaitingUI: E,
 
   // Assisted: resolution, and the general rules that apply to any creature.
   registerEngine: A, registerHeroic: A, registerSuccessAtCost: A, registerSuccessAtCostUI: A, registerConcentration: A, registerSpellWeapons: A, registerSpellWeaponsUI: A, registerDeath: A, registerUsage: A, registerReactions: A, registerReady: A, registerBurning: A, registerImprovised: A, registerArmorTraining: A, registerMasteryChoices: A, registerMasteryUI: A, registerTriggers: A, registerWillingMove: A, registerOncePerCast: A,
@@ -48,7 +50,7 @@ export const FEATURE_LEVELS = Object.freeze({
   // Full: what the content declares, item by item.
   registerPilot: F, registerReduction: F, registerCoven: F, registerRecast: F, registerProjectiles: F, registerMetamagic: F, registerFreeCast: F, registerAtWillSpells: F,
   registerGates: F, registerPortent: F, registerDispel: F, registerContest: F, registerStorm: F, registerBursts: F, registerCoatings: F, registerGrants: F,
-  registerFelled: F, registerWeaponFeed: F, registerWrath: F, registerBackfire: F, registerSpentEnchantments: F, registerProtection: F, registerAuras: F, registerEmanations: F, registerRegeneration: F, registerFortitude: F, registerDamageTraits: F, registerExtraTurns: F, registerDamageByCount: F, registerDrain: F,
+  registerFelled: F, registerWeaponFeed: F, registerWrath: F, registerBackfire: F, registerSpentEnchantments: F, registerProtection: F, registerAuras: F, registerEmanations: F, registerRegeneration: F, registerFortitude: F, registerDamageTraits: F, registerExtraTurns: F, registerDamageByCount: F, registerUseMarks: F, registerDrain: F,
   registerSpaceSharing: F, registerObjectPassage: E, registerEmpower: F, registerLifesteal: F, registerHpCost: F, registerDischarge: F, registerMastery: F, registerSneak: F, registerFighter: F, registerFeats: F, registerEffectWhile: F, registerSpeedGrants: F, registerPackOrigins: F, registerGrimoire: F, registerLeaves: F, registerUsesSpent: F, registerFlee: F, registerReactionLoss: F,
   registerMonk: F, registerSmite: F, registerFollowUps: F, registerManeuverDice: F, registerRollBonus: F, registerNaturalOne: F, registerRise: F,
   registerAfterSneak: F, registerAfterCast: F, registerOnSummon: F, registerAmmunitionHit: F, registerHpMoments: F, registerCantrips: F, registerEndings: F, registerActionEnd: F, registerBarbarian: F,

@@ -9,6 +9,7 @@ export default {
   name: "sauvegarde répétée — Immobilisation de personne, fin de tour du Guerrier",
 
   async run(ctx) {
+    await ctx.closeWindowsAfter();   // « Concentration with nothing to sustain », once the paralysis is removed
     const mage = await ctx.token("Magicien");
     const guerrier = await ctx.token("Guerrier");   // PC without a player: the engine rolls for him
     ctx.restore(() => ctx.removeStatusEffects(guerrier, "paralyzed"));

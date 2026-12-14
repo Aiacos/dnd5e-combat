@@ -59,7 +59,8 @@ import { isSpellCast } from "../adapter/items/scrolls.mjs";
 import { potionCastsOnDrinker } from "../adapter/engine/usage.mjs";
 import { isPotion } from "../adapter/items/potions.mjs";
 import { chainOf } from "../adapter/spells/chain.mjs";
-import { aimedAreaOf, aimedShapeData, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
+import { aimedAreaOf, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
+import { areaAim } from "./area-aim.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
 import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
@@ -557,10 +558,10 @@ async function placeZone(activity, zone) {
 }
 
 /**
- * §59: the aiming of a Cone, Line or Cube around the caster, via the core's region placement (`RegionLayer#placeRegion`,
- * client/canvas/layers/regions.mjs:688): `onMove` replaces the default movement (regions.mjs:1037-1043) — the apex
- * stays on the caster's edge, only the direction follows the mouse; a Cube stays attached to the caster (`aimedShapeData`);
- * the wheel rotates nothing (`onRotate` returns false, regions.mjs:991). Left click: `then(shape)`; right click or Escape: nothing.
+ * §59: aiming a Cone, a Line or a Cube around the caster, through the core's region placement (`RegionLayer#placeRegion`,
+ * client/canvas/layers/regions.mjs:688): `onMove` replaces the default movement (regions.mjs:1037-1043) — the apex stays on the
+ * caster's edge, the direction (and a Cone's tilt) follows what the mouse aims at (`areaAim`, ui/area-aim.mjs, #380 step 6); the
+ * wheel rotates nothing (`onRotate` returns false, regions.mjs:991). Left click: `then(shape)`; right click or Escape: nothing.
  * @param {Activity} activity
  * @param {{shape: "cone"|"line", token: TokenDocument}} area
  * @param {(shape: object) => any} then  What follows the click, with the aimed shape.
@@ -571,24 +572,11 @@ async function aimArea(activity, area, then) {
   const mine = placing = { activity };
   announceTargeting();
   promptTargeting(loc("Zone.Viser", { item: activity.item.name, name: area.token.name }));
-  let last = null;
-  const center = area.token.object.center;
-  const initial = aimedShapeData(activity, area, { x: center.x + 1, y: center.y });
+  const aim = areaAim(activity, area, { say: held => promptTargeting(loc(held ? "Zone.ViserTenu" : "Zone.Viser", { item: activity.item.name, name: area.token.name })) });
   try {
-    const placed = await canvas.regions.placeRegion({
-      _id: foundry.utils.randomID(), ...aimedRegionData(activity, area, initial), displayMeasurements: true
-    }, {
-      create: false, allowRotation: true,
-      onMove: ({ position, shape }) => {
-        const data = aimedShapeData(activity, area, position, last);
-        const c = area.token.object.center;
-        if ( Math.hypot(position.x - c.x, position.y - c.y) > 1 ) last = { x: position.x - c.x, y: position.y - c.y };
-        shape.updateSource({ x: data.x, y: data.y, rotation: data.rotation });
-        return false;
-      },
-      onRotate: () => false
-    });
-    const shape = placed?.shapes?.length ? placed.shapes[0].toObject() : null;
+    const placed = await canvas.regions.placeRegion({ _id: foundry.utils.randomID(), ...aimedRegionData(activity, area, aim.initial()),
+      displayMeasurements: true }, { create: false, allowRotation: true, onMove: aim.move, onRotate: () => false });
+    const shape = placed?.shapes?.length ? aim.shapeOf(placed.shapes[0].toObject()) : null;
     if ( !shape ) return ui.notifications.info(loc("Visee.Annulee"));
     endPlacing(mine);
     announceTargeting();

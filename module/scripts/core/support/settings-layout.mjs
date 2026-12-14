@@ -6,6 +6,9 @@
  * Pure: no dependency on Foundry.
  */
 
+import { classProblems } from "./settings-view.mjs";
+import { levelDefaultProblems } from "../engine/level-defaults.mjs";
+
 /**
  * A group of settings for one rule (user's request, 2026-11-06, mockup approved: one frame per rule, always open,
  * the options of a rule indented under it and greyed out while the rule is off). `tag`: a discreet label to the right of the title
@@ -17,9 +20,9 @@ const offIf = (parent, ...off) => ({ parent, off });
 
 /** The tabs, in order. `tools`: the windows that a button of the tab opens (GM only); `groups`: the frames. */
 export const SETTINGS_TABS = Object.freeze([
-  { id: "general", icon: "fa-solid fa-dragon", keys: ["automationLevel", "refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
+  { id: "general", icon: "fa-solid fa-dragon", keys: ["automationLevel", "refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
     groups: [
-      g("automation", "fa-solid fa-gauge", ["automationLevel", "theaterOfMind", "autoUsage", "provideBasicActions"]),
+      g("automation", "fa-solid fa-gauge", ["automationLevel", "theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
       g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts", "damageFlow"]),   // §417: how the engine proceeds — refusal (then reactions, damage)
       g("ethereal", "fa-solid fa-ghost", ["etherealPlane"]),
       g("data", "fa-solid fa-language", ["autoTranslate", "dataFixes"]),
@@ -204,6 +207,9 @@ export function validateWindow(def) {
   if ( (def?.portable !== undefined) && (!Array.isArray(def.portable) || def.portable.some(k => typeof k !== "string")) ) {
     problems.push("portable: array of setting keys expected");
   }
+  // #386: the module's advanced and house-rule settings (core/support/settings-view.mjs); any other setting is simple.
+  problems.push(...classProblems(def));
+  problems.push(...levelDefaultProblems(def?.levelDefaults));   // #423 step 2
   const tab = def?.tab;
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");

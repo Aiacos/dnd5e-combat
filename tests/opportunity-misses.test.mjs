@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { opportunityAttackers, opportunityMisses } from "../module/scripts/core/engine/reaction.mjs";
+import { isCarried, opportunityAttackers, opportunityMisses } from "../module/scripts/core/engine/reaction.mjs";
+import { followBlocker } from "../module/scripts/core/movement/follow.mjs";
 
 // §479: why an Opportunity Attack is not offered.
 describe("missed Opportunity Attack: the reason", () => {
@@ -35,5 +36,30 @@ describe("missed Opportunity Attack: the reason", () => {
     expect(why(pj, { ...zombi, reactionAvailable: false }).notice).toBe(false);
     expect(why({ ...pj, disengaged: true }, zombi).notice).toBe(false);
     expect(why(pj, { ...zombi, hasLineOfEffect: false }).notice).toBe(false);
+  });
+});
+
+describe("#433: a creature carried or dragged provokes no Opportunity Attack", () => {
+  const zombi = { token: "T.z", disposition: -1, before: 5, after: 15, reach: 5, reactionAvailable: true, hasMeleeAttack: true };
+  const carried = (statuses, { hp=10, noMovement=true, dead=false }={}) => isCarried(followBlocker({ dead, noMovement, statuses, speed: 0 }), hp);
+
+  it("carried: Unconscious, Petrified, Paralyzed, at 0 Hit Points, dead", () => {
+    for ( const s of ["unconscious", "petrified", "paralyzed"] ) expect(carried([s, "incapacitated"])).toBe(true);
+    expect(carried(["paralyzed", "grappled"])).toBe(true);
+    expect(isCarried(null, 0)).toBe(true);
+    expect(carried([], { dead: true })).toBe(true);
+  });
+  it("not carried: Grappled, Restrained, Stunned, Incapacitated, a Speed of 0, no Hit Points at all, immune", () => {
+    for ( const s of ["grappled", "restrained", "stunned"] ) expect(carried([s])).toBe(false);
+    expect(carried(["stunned", "incapacitated"], { noMovement: false })).toBe(false);
+    expect(isCarried({ key: "noSpeed" }, 10)).toBe(false);
+    expect(isCarried(null, null)).toBe(false);
+    expect(isCarried(followBlocker({ noMovement: false, statuses: ["paralyzed"], speed: 30 }), 10)).toBe(false);   // immune to it
+  });
+  it("no attack, and the reason is told to the debugger only", () => {
+    const mover = { disposition: 1, carried: true };
+    expect(opportunityAttackers(mover, [zombi])).toEqual([]);
+    expect(opportunityMisses(mover, [zombi])).toEqual([{ token: "T.z", reason: "carried", notice: false }]);
+    expect(opportunityAttackers({ ...mover, carried: false }, [zombi])).toEqual(["T.z"]);
   });
 });

@@ -25,6 +25,8 @@ export default {
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
+    // #358: Sneak Attack is added by itself in this scenario; the world default is now "ask", so the setting is fixed here.
+    { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const names = ["Lanceur", "Héros", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
     if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }

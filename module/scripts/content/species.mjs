@@ -39,16 +39,24 @@ export const SPECIES = Object.freeze({
   // thunder damage to that creature".
   "storms-thunder": { triggers: [{ on: "isDamaged", if: { "target.within": { distance: 60, units: "ft" } },
     do: [{ type: "use", activity: "3eWfDnXfYJVJqT1z", target: "source" }] }] },
-  // Celestial Revelation (Aasimar 3): while transformed, once on each of the aasimar's turns, extra damage equal to its Proficiency
-  // Bonus to one target of its attack or spell — a choice (Core#358, DAM-11: ticked in advance; on an attack the hit target). Only
-  // Heavenly Wings puts an effect on the aasimar today: Necrotic Shroud and Inner Radiance are not seen (no extra damage, a step of
-  // its own, Core#409), hence radiant only.
   // §299: Draconic Flight — "the effect ends if you have the Incapacitated condition".
   "draconic-flight": { endsWhen: { incapacitated: "bearer" } },
-  "celestial-revelation": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true,
-    if: { "source.hasEffect": { item: "celestial-revelation", effect: "ImizUNJTv9cWt2bV" }, "source.onOwnTurn": true,
-      any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] },
-    do: [{ type: "damage", formula: "@prof", damageType: "radiant" }] }],
+  // Celestial Revelation (Aasimar 3): while transformed, once on each of the aasimar's turns, extra damage equal to its Proficiency
+  // Bonus to one target of its attack or spell — a choice (Core#358, DAM-11: ticked in advance; on an attack the hit target). The
+  // book's item leaves an effect on the aasimar for Heavenly Wings only: each form puts the engine's own one-minute mark (#409,
+  // `useMark`, its id the form's activity), which tells the damage type — radiant (Heavenly Wings, Inner Radiance), necrotic
+  // (Necrotic Shroud). The token menu ends it.
+  "celestial-revelation": { useMark: { activities: ["LP871kJdn8h4YNYZ", "FRmhsQplIdcq6U0y", "CbkwF9PTlPUvnv7Q"], duration: { value: 1, units: "minutes" } },
+    triggers: [
+      { on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true,
+        if: { all: [{ any: [{ "source.hasEffect": { item: "celestial-revelation", effect: "LP871kJdn8h4YNYZ" } },
+          { "source.hasEffect": { item: "celestial-revelation", effect: "FRmhsQplIdcq6U0y" } }] },
+        { any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] }], "source.onOwnTurn": true },
+        do: [{ type: "damage", formula: "@prof", damageType: "radiant" }] },
+      { on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true,
+        if: { "source.hasEffect": { item: "celestial-revelation", effect: "CbkwF9PTlPUvnv7Q" }, "source.onOwnTurn": true,
+          any: [{ "activity.isAttack": true }, { "activity.isSpell": true }] },
+        do: [{ type: "damage", formula: "@prof", damageType: "necrotic" }] }],
     // §295: Necrotic Shroud — "Frightened until the end of your next turn" (the data: one minute).
     effectEnds: { "33dHubd4zYAkSAbE": "casterTurnEnd" } }
 });

@@ -61,7 +61,7 @@ describe("after a death saving throw", () => {
   });
 });
 
-import { downedStatus, isDead } from "../module/scripts/core/health/death.mjs";
+import { deadFollowsWrite, downedStatus, isDead } from "../module/scripts/core/health/death.mjs";
 
 describe("§17.1: the mandatory condition at 0 HP", () => {
   it("ordinary NPC at 0 HP: Dead; PC: Unconscious; three failures: Dead", () => {
@@ -89,5 +89,22 @@ describe("§50 : stabiliser (trousse de soins)", () => {
     expect(canStabilize({ hp: 3, statuses: [] })).toBe(false);
     expect(canStabilize({ hp: 0, statuses: ["dead"] })).toBe(false);
     expect(canStabilize({ hp: 0, statuses: ["unconscious", "stable"] })).toBe(false);
+  });
+});
+
+describe("§711: Dead has a single writer at a death by failures", () => {
+  const third = { reason: "failures", written: true, gm: true, leftAlone: false };
+  it("the third failure is written and a GM is connected: Dead follows the write, the client that applied it sets nothing", () => {
+    expect(deadFollowsWrite(third)).toBe(true);
+  });
+  it("opposite: nothing else would set it — this client does", () => {
+    expect(deadFollowsWrite({ ...third, reason: "massive" })).toBe(false);
+    expect(deadFollowsWrite({ ...third, written: false })).toBe(false);
+    expect(deadFollowsWrite({ ...third, gm: false })).toBe(false);
+    expect(deadFollowsWrite({ ...third, leftAlone: true })).toBe(false);
+  });
+  it("the write that Dead follows is one `downedStatus` answers Dead to", () => {
+    const { failures } = damageAtZero({ hp: 0, max: 30, through: 5, failures: 2, saves: true });
+    expect(downedStatus({ hp: 0, saves: true, statuses: ["unconscious"], failures })).toBe("dead");
   });
 });

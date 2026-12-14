@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-664 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+713 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -131,7 +131,7 @@ la sélection sans rien jouer.
 | `barre-jeux-armes-partages` |  | §81 §82 §592 | Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped, a stack of two in both hands (Combat UI §81, §82) |
 | `bottes-choix` |  | §655 §21 | Topple and Slow ask the attacker (#358) |
 | `bottes-places` |  | §222 §510 | places selon la classe d'origine de l'aptitude (dnd5e 6.1, PHB 3.0) |
-| `bottes` |  | §21 §655 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
+| `bottes` |  | §21 §655 §714 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
 | `bouclier-de-feu` |  | §266 | l'effet fait briller le lanceur |
 | `bouclier-zone` |  | §493 | (two spaces) as the scenario's title. const ITEM_NAME = |
 | `bourrasque` |  | §37.3 | poussée à la pose, rejeu en fin de tour |
@@ -164,6 +164,8 @@ la sélection sans rien jouer.
 | `concentration-vide` |  | §627 | the caster is asked whether to end it (§627) |
 | `concentration-zero` |  | §303 | 0 PV = fin de la Concentration (Mur de feu, Rayon de lune, mort sur le coup) |
 | `concentrations-multiples` |  | §494 | indented by two spaces as the scenario title. const ITEM_NAME = |
+| `cone-incline` |  |  | a Cone tilts toward a lower or higher aimed point, held at 60°, its drawing widened (#380 step 5) |
+| `cone-vise-token` |  |  | the mouse alone aims a Cone at the token under it, up or down, else at the ground (#380 step 6) |
 | `cone-volume` |  |  | a Cone is a true cone: a flyer near its point is spared, the same flyer at its far end is taken (#380) |
 | `cones` |  | §182 | hors combat, une créature du MJ ne voit que devant elle |
 | `contresort-emplacement` |  | §298 | the Action is lost, no slot used, not the turn's slot spell |
@@ -173,6 +175,7 @@ la sélection sans rien jouer.
 | `crapaud` |  | §45 | Engloutissement posé par le moteur, acide en fin de tour, libéré à la mort |
 | `critique-par-cible` |  | §545 | deux cibles touchées, une seule Paralysée : seule elle prend les dés du critique |
 | `critiques` |  | §207 §603 | écart à la CA, table de critiques, choix de l'attaquant |
+| `curseurs-remplacables` |  |  | the board's situational cursors read a CSS variable per kind (#417) |
 | `dague-des-ombres` |  | §71 | stabilisée, empoisonnée et paralysée seulement à 0 PV |
 | `damage-bonus-all-targets` |  | §16 §19 | a bonus part joins a roll only when every target justifies it, otherwise dropped with a warning |
 | `damage-correction-undo-lethal` |  | §396 | undoing a correction that dropped a creature to 0 gives everything back; one already Dead stays Dead (DAM-55) |
@@ -183,6 +186,7 @@ la sélection sans rien jouer.
 | `damage-zero-states` |  | §17.1 | states at 0 HP whatever dnd5e's setting, healing clears them, death saves on 20 and 1 |
 | `dard-pseudodragon` |  | §526 | plus Inconscient une fois l'effet fini (#255) |
 | `daylight-sunlight` |  |  | Daylight's Bright Light is sunlight for a vampire, its Dim Light is not, walls stop it (Core#289) |
+| `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | Invented Thunder Edge |
@@ -321,12 +325,27 @@ la sélection sans rien jouer.
 | `issue-347-griffe-pourrissante` |  | §650 | Rotting Claw: Paralyzed only on an already Poisoned target, never Poisoned (Spell Arena) |
 | `issue-348-esprits-invoques` |  | §651 | PHB summon spirits: Multiattack count from "this spell's level" (Aberration, Construct, Dragon, Beast) |
 | `issue-349-souffle-petrifiant` |  | §658 | Gorgon's Petrifying Breath: Restrained first, Petrified only on the second failure (Spell Arena) |
+| `issue-355-faerun-damage-types` |  |  | Adventures in Faerûn attacks with no damage type: the Hill Giant's Tree Club gets Bludgeoning and meets resistance |
 | `issue-355-mm-damage-types` |  |  | Monster Manual attacks with no damage type: Grave Strike's 3d8 Necrotic and Ritual Sickle's Slashing meet resistance |
+| `issue-355-phandelver-damage-types` |  |  | Phandelver and Below attacks with no damage type: each gets its type, Projected Claw and the Troglodyte's Bite meet resistance |
+| `issue-355-ravenloft-damage-types` |  |  | Ravenloft attacks with no damage type: Dreadful Swipe gets Necrotic and meets resistance |
+| `issue-355-toa-damage-types` |  |  | Tomb of Annihilation attacks with no damage type: each gets its type, the Shadow Demon's Claws and the Mace meet resistance |
 | `issue-368-dynamite` |  | §363 | Stick of Dynamite: the data fix keeps the damage part's dice and type; one stick 3d6, three sticks 5d6 |
+| `issue-406-legendary-cost` |  |  | a legendary action used with dnd5e's consumption costs its amount once |
+| `issue-409-celestial-revelation` |  |  | Celestial Revelation: the extra damage in each form, its type from the form, ended from the token menu |
+| `issue-418-double-click` |  |  | a double click gives one use, its refused double ignored in silence; a use given up takes its double with it |
+| `issue-418-extra-attack` |  |  | with Extra Attack, a double click gives both attacks of one action, a third meets the window |
+| `issue-418-foreign-window` |  |  | a use given up frees its creature at once, even while an unrelated window stays open |
+| `issue-418-player` |  |  | a player's double click gives one use (the GM writes the spending), its double ignored in silence |
+| `issue-421-gm-void-step-keep` | keep |  | the GM drags a creature off Restored Keep's roof: jump, move down or cancel |
+| `issue-421-gm-void-step` |  |  | the GM drags a creature into the void: jump, move down or cancel |
+| `issue-421-void-fall` |  |  | a player drags a creature off a ledge: « Jump? » — yes falls, no stops on the edge |
+| `issue-433-carried-no-opportunity` |  |  | a creature that cannot move by itself is dragged without an Opportunity Attack |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
+| `jets-demandes-fenetre-joueur` | Arène des refus |  | requested roll: dnd5e's window on the player's screen closes when the GM rolls for them, not once the dice are leaving |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
 | `kyllian-description-tchat` |  |  | the usage card shows the Chat Description when filled, the full one otherwise (dnd5e) |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
@@ -342,6 +361,9 @@ la sélection sans rien jouer.
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
 | `lenteur-lanceur` |  | §616 | Slow does not hinder its own caster (d100, Reactions, action or Bonus Action, one attack); a slowed creature still is |
 | `liane-traction` |  | §502 | indented by two spaces as the scenario title. const ITEM_NAME = |
+| `ligne-emanation-marques` |  |  | the squares' heights and the marks of a tilted Line and an Emanation (#380 step 8b-2, plan 2) |
+| `ligne-emanation-volume` |  |  | the Line and the Emanation as true volumes (#380 step 8a) |
+| `ligne-vise-token` |  |  | the mouse tilts a Line toward the token under it, never held (#380 step 8b-1) |
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |
 | `lot-c12-ravenloft` |  | §447 | Forme ombrale, Toucher de la mort, Courroux sauvage (aura, Représailles, fin), Seconde peau |
 | `lumiere-vive-scene` |  |  | la case de l'illumination globale dans la configuration de scène |
@@ -376,6 +398,8 @@ la sélection sans rien jouer.
 | `murs-fins` |  | §173 | vent, glace, pierre, force, prismatique : sans diagonale, apparition, abri, anneau, couches |
 | `negative-energy-flood-targets` |  |  | as the scenario's title. const ITEM_NAME = |
 | `nick-second-offhand` |  | §532 | the Light extra attack once per turn, a second off-hand attack refused then forced |
+| `niveau-cinematique-defauts` |  |  | unset settings follow the level's defaults, stored ones keep their value (#423 step 2) |
+| `niveau-cinematique` |  |  | runs exactly what Full runs (#423 step 1) |
 | `niveau-sort-reaction` |  | §481 | réaction réservée aux sorts de niveau 1 ou moins (§481) |
 | `niveau-superieur-attaques` |  | §404 | dés en plus (§404) |
 | `niveau-superieur-zones` |  | §406 | Boule de feu à retardement (§406) |
@@ -401,6 +425,11 @@ la sélection sans rien jouer.
 | `phb3` |  | §438 | Manuel des joueurs 3.0.0 : dés du Coup brutal, Affinité élémentaire comptée une fois |
 | `pirate-captain-riposte` |  | §19.6 | +3 AC against the triggering attack only (PR #268) |
 | `plafond` | Escalade | §192 | Pattes d'araignée, marche au plafond, hors d'allonge, retournement, descente, chute, DD 20 maison |
+| `pnj-actions-base-combat` |  | §15.2 | in combat: at the start and when joining; never: none |
+| `pnj-actions-base-fin-combat` |  | §15.2 | taken back from unlinked tokens at the end of the combat; kept on request, linked, in another combat |
+| `pnj-actions-base-jetons` |  | §15.2 | twenty unlinked tokens of one actor: on each token, never on the directory actor |
+| `pnj-actions-base-menu` |  | §15.2 | the GM's token-menu entry; not in mode never, not for a character, not for a player |
+| `pnj-actions-base-usage` |  | §15.2 | an NPC Dodges, Shoves, Readies, Hides, Helps and Escapes |
 | `porte-passager` |  | §264 | le passager suit le lanceur |
 | `porte-portee-joueur` |  |  | a player's core door click has no reach limit, DAS adds none |
 | `porte-serrure` |  | §244 §247 §243 | crocheter, forcer, clé, DD caché |
@@ -412,6 +441,8 @@ la sélection sans rien jouer.
 | `potions` |  | §51 | boire, donner, relever, version du Guide |
 | `poussee-sans-grille` |  |  | Vague tonnante repousse le Zombi de 10 ft sur une scène sans grille, un mur l'arrête |
 | `poussee` |  | §16 | Vague tonnante repousse le Zombi de 10 ft sur un échec |
+| `pousser-jusqu-a-metres` | metres | §714 | the "up to" distance question speaks metres (#358 step 3a) |
+| `pousser-jusqu-a` |  | §714 §401 §655 | Repelling Blast, Shield of the Cavalier, Forceful Hand and Push let the player choose the distance (#358 step 3a) |
 | `power-word-pain-importer` |  |  | as the scenario's title. const ITEM_NAME = |
 | `presage` |  | §36 §38.4 | jets notés, attaque, sauvegarde, une fois par tour |
 | `pret` |  | §211 | arrive à portée, attaque, sort préparé |
@@ -425,6 +456,7 @@ la sélection sans rien jouer.
 | `rampe` |  | §17.2 | À terre : mode ramper posé et retiré |
 | `rangees-sans-details` | Arène des sorts |  | one row per target: dice blocks, no Details button |
 | `ravenloft-options` |  | §19.9 | … (+6) |
+| `reaction-area-target` |  |  | acts on the creature it targets, no template, verdict in seconds (REA-77, #443) |
 | `reaction-at-zero-hp` | Arène des refus |  | no « damaged » or « missed » window at 0 Hit Points |
 | `reaction-condition` | Arène des refus | §19.8 | gaining a condition opens a reaction window |
 | `reaction-disengage` | Arène des refus | §133 §179 | a hostile creature disengaging next to you opens a reaction window (Sentinel's line) |
@@ -440,8 +472,14 @@ la sélection sans rien jouer.
 | `regeneration-declaree` |  | §18.13 | montant, types de dégâts déclarés, arrêtée au soleil |
 | `regeneration` |  | §18.13 | soin au début du tour, coupée par le feu, troll à 0 PV |
 | `reglages-bouton-popout` |  |  | same size in the sidebar and in the popped-out Settings tab (light, dark) |
+| `reglages-cadenas` |  |  | the padlock of level-dependent rows: follows the level when open, keeps its value when closed (#424 A2) |
 | `reglages-champs` |  |  | compact right-aligned fields, colour picker, visible slider track (dnd5e dark, BG3) |
+| `reglages-effacer` |  |  | the tab's defaults button removes the stored values of the visible rows (#424 A1) |
+| `reglages-fichier-stocke` |  |  | export then import keeps each setting's value and its stored-or-not state (padlocks) (#424 A3) |
 | `reglages-fichier` |  | §630 | export to a JSON file and import back, with the confirmation window (§630) |
+| `reglages-joueur` |  |  | the GM-only client settings are hidden on a player's client, shown on the GM's (#425) |
+| `reglages-vue-note` |  |  | one-time note on the simple view, clickable hidden-changed reminder, view memory out of file and defaults (#386 step 3) |
+| `reglages-vue-simple` |  |  | Advanced and House rules switches, search finds everything, defaults only what is shown (#386) |
 | `regle-forcee-discrete` | Arène des refus |  | dérogations visibles par toute la table, pas celles du MJ, MJ seulement (issue #178) |
 | `regle-forcee` | Arène des refus | §408 | fenêtre de légalité, alerte au MJ, carte marquée |
 | `releve-sorts-1` |  | §157 | Flou, Assassin imaginaire, Duel forcé, État cadavérique, châtiments, Repli expéditif |
@@ -577,6 +615,7 @@ la sélection sans rien jouer.
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
+| `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
 | `sorts-alara` |  | §16.47 | Invisibilité, Assistance, Stabilisation, Restauration partielle, Passage sans trace |
 | `sorts-clerc-druide` |  |  | effets au niveau lancé, effets au choix, poison, retour à la vie |
@@ -661,10 +700,21 @@ la sélection sans rien jouer.
 | `vision` |  |  | non vu, invisible, aveuglé |
 | `vol-menu` | keep | §238 | s'envoler et atterrir selon la Vitesse de vol |
 | `zero-pv` |  | §17 | dégâts à 0 PV (échec), jet contre la mort au début du tour |
+| `zone-cadres-visee` |  |  | while an area is aimed, the creatures it would take are framed (#380, plan 1) |
+| `zone-duree-volume` |  |  | a lasting area tests the true ball and the floors each time it acts (#380 step 2) |
 | `zone-duree` |  |  | Rayon de lune, fin de tour du Zombi dedans |
+| `zone-etiquette-visee` |  |  | a label under the mouse says what an area aims at (#380 step 7) |
+| `zone-hauteur-etiquettes` |  |  | while a key is held, each area shows how high and how low it reaches (#416) |
+| `zone-hauteur-marques` |  |  | while a key is held, each token in an area is marked with why it is reached or not (#416 step H2) |
+| `zone-hauteurs-visee` |  |  | H held while aiming shows the aimed area's heights by square (#380) |
+| `zone-multi-niveaux` | keep |  | an instant area crosses into another level only where it reaches it, cut by walls (#380 step 9a amended) |
+| `zone-murs-accord` |  |  | accord |
+| `zone-niveau-visee` | keep |  | a Fireball from a balcony at the courtyard below lands on the lower level (#380 step 4) |
 | `zone-soeur` |  | §16 §16.8 | Nuage nauséabond, début de tour du Guerrier dedans |
 | `zone-sur-soi` |  | §47 §531 §438 | émanation posée sur le lanceur sans clic (Esprits gardiens) |
 | `zone-un-lancement` |  |  | a lasting area's later damage belongs to its cast: no once-per-cast bonus again on a tick (Core#358) |
+| `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the token aimed at (#380 step 4) |
+| `zone-visee-volant` |  |  | an area cast at a point takes its height from the token or ground aimed at (#380 step 4) |
 | `zones-spec-deplacement` |  |  | moving Moonbeam: same turn, cost, too far, who may move it |
 | `zones-spec-pose` |  |  | grid circle, who is inside, targets shown, instant area hidden at resolution |
 | `zones-spec-visee` |  |  | Escape gives up an aimed area; using Moonbeam again moves its area |
@@ -685,4 +735,3 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |
-| `zone-visee-verticale` |  |  | a Fireball thrown 30 ft down is centred on the point aimed at |

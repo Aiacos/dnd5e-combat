@@ -19,7 +19,7 @@ export default {
   async run(ctx) {
     const level = (await ctx.engine("setting", { key: "automationLevel" }))?.now ?? "full";
     const resolves = level !== "essentials";
-    const full = level === "full";
+    const full = ["full", "cinematic"].includes(level);   // #423: Cinematic runs what Full runs
     ctx.log(`niveau du monde : ${level}`);
     const state = (await ctx.call("run-script", { waitMs: 8000, code: `
       const a = game.modules.get("${MODULE_ID}").api; return { level: a.level(), skipped: a.skippedRoutes().length };` })).result;

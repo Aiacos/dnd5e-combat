@@ -42,7 +42,7 @@ import { wasteUse } from "../turn/turn.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { suspendUse } from "./suspended-uses.mjs";
-import { holdUsage } from "./lifecycle.mjs";
+import { endUsage, holdUsage } from "./lifecycle.mjs";
 import { identifierOf, contentOf } from "../../adapter/content/content.mjs";
 import { originActorOf, borneItemOf } from "../../adapter/engine/facts.mjs";
 import { failureFor, savesToCast, spellFailed } from "../../core/spells/spell-failure.mjs";
@@ -375,6 +375,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   if ( reading?.access === "refused" ) {
     log(`${origin.name}: ${scrollActivityOf(activity)?.item?.name ?? activity.item.name} is unintelligible (${reading.identifier} is not on their spell lists)`);
     notice(origin, { key: "Retour.ParcheminIllisible", data: { item: scrollActivityOf(activity)?.item?.name ?? activity.item.name } }, "refused");
+    endUsage(activity);   // #418: the use is over here, its creature is free again
     return false;
   }
   const scrollCheck = (reading?.access === "check") ? reading : null;
@@ -436,7 +437,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     if ( scrollCheck && !(await passScrollCheck(activity, origin, scrollCheck)) ) return;
     // §298: the failed (Slow) or countered spell does not go off, but its action is lost.
     if ( failure && !(await passFailures(activity, origin, failure)) ) return wasteUse(activity);
-    if ( wards.length && !(await passWards(activity, origin, wards)) ) return;
+    if ( wards.length && !(await passWards(activity, origin, wards)) ) return void endUsage(activity);   // #418 (already ended when wasted)
     if ( candidates.length && !(await passCounters(activity, origin, candidates, { auto, castLevel })) ) return wasteUse(activity);
     // §344: the absorbed spell dissipates; the committed resources are lost.
     if ( targeted.length && !(await passTargeted(activity, origin, targeted, { auto })) ) return wasteUse(activity);

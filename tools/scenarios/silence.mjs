@@ -1,12 +1,14 @@
 /**
- * Silence (SPEC §37.4), world `dnd-6`. The Cleric receives Silence (Player's Handbook, at will) and places the Sphere (6 m) on the
- * Zombie, itself outside the area. Checks:
- *  - the Zombie, already inside at placement, carries the effect (Deafened, `silenced`);
- *  - it leaves the area: the effect goes away (the core's `applyActiveEffect` behavior); it comes back: the effect comes back;
- *  - the Cleric's Concentration removed: the area disappears, and so does the effect;
- *  - §226: the Zombie designated as target on use does not receive a second copy (the activity is a utility: before, the engine
+ * Silence (SPEC §37.4), world `dnd-6`. The Clerc gets Silence (Player's Handbook, at will) and places the Sphere (6 m)
+ * on the Zombi, itself outside the area. Checks:
+ *  - the Zombi, already inside when it is placed, bears the effect (Deafened, `silenced`);
+ *  - it leaves the area: the effect goes (the core's `applyActiveEffect` behaviour); it comes back: the effect comes back;
+ *  - the Clerc's concentration removed: the area disappears, and the effect too;
+ *  - §226: the Zombi designated as a target at the use gets no second copy (the activity is a utility one: before, the engine
  *    also placed its effects on each target, a copy that leaving the area did not remove).
- * Puts back positions, effects, area and Concentration.
+ * AOE-V04 (#380 step 2): Silence again, the Zombi on a floor between the Sphere's origin and it: it keeps hearing; back on the
+ * ground, nothing in between: it is silenced.
+ * Puts back positions, effects, area and concentration.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -78,6 +80,34 @@ export default {
     if ( gone ) regionId = null;
     const after = await silenced();
     ctx.expect(gone && !after.length, `concentration retirée : zone disparue (${gone}), effet retiré (${after.length})`);
+
+    // AOE-V04 (#380 step 2): a floor 10 ft up, one square right of the Sphere's centre, between its point of origin and the Zombi
+    // standing on it — the Zombi keeps hearing; back on the ground in the same square, nothing in between — it is silenced.
+    const ground = home.elevation ?? 0;
+    const { sceneId } = await ctx.scene();
+    const floor = await ctx.call("create-surface", { sceneId, name: "DAS test silence floor", elevation: ground + 10,
+      shapes: [{ type: "rectangle", x: home.x + grid, y: home.y, width: grid, height: grid }], blocks: ["move"] }).catch(err => ({ error: err.message }));
+    const floorId = floor?.id ?? floor?.regionId ?? floor?.region?.id ?? floor?.surface?.regionId ?? null;
+    if ( floorId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: floorId }).catch(() => {}));
+    if ( !ctx.expect(!!floorId, `a floor 10 ft up next to the Zombi's square (${JSON.stringify(floor?.error ?? "")})`) ) return;
+    await ctx.call("move-token", { tokenId: zombi.id, x: home.x + grid, y: home.y, elevation: ground + 10, action: "displace" });
+    await pause(800);
+    const again = await ctx.use({ tokenId: cleric.id, itemId: silenceId, activityType: "utility", consume: false,
+      area: { shape: "circle", x: home.x + grid / 2, y: home.y + grid / 2, radius: 4 * grid } });
+    regionId = again.regionId ?? null;
+    if ( !ctx.expect(!!regionId, "the Sphere is placed again, centred on the Zombi's former square") ) return;
+    ctx.restore(async () => {
+      for ( const e of (await added(cleric)).filter(e => (e.statuses ?? []).includes("concentrating")) ) {
+        await ctx.call("remove-embedded-effect", { ...(await targetOf(cleric)), effectId: e._id ?? e.id }).catch(() => {});
+      }
+    });
+    await pause(3000);
+    const onFloor = await silenced();
+    ctx.expect(!onFloor.length, `on the floor, the floor between the Sphere's origin and it: the Zombi keeps hearing (${onFloor.length})`);
+    await ctx.call("move-token", { tokenId: zombi.id, x: home.x + grid, y: home.y, elevation: ground, action: "displace" });
+    await pause(3000);
+    const below = await silenced();
+    ctx.expect(below.length === 1, `back on the ground, nothing in between: the Zombi is silenced, once (${below.length})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
