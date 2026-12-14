@@ -1,7 +1,8 @@
 /**
- * Turn spec (prive/specs/TURN.md): two sentences the engine does not follow today (2026-12-11). Nothing in module/ changes here: each
- * guard marks the target `fails` and lists today's exceptions, so the gap cannot grow unseen. When the user decides and the code
- * changes, the `fails` test passes, fails as a marker, and must become an ordinary test.
+ * Turn spec (prive/specs/TURN.md). TRN-75: one sentence the engine does not follow today (2026-12-11): its guard marks the target `fails`
+ * and lists today's exceptions, so the gap cannot grow unseen; when the code changes, the `fails` test fails as a marker and must
+ * become an ordinary test. TRN-110 (#396) was fixed on 2026-12-14: its guard is now an ordinary test that fails if a start of turn
+ * effect stops checking the direction of the turn change.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -57,15 +58,10 @@ describe("TRN-110 — going back to the previous turn plays no start of turn eff
     for ( const file of TURN_START_EFFECTS ) expect(source.get(file), file).toMatch(/route\("combatTurnChange"/);
   });
 
-  // Engine differs: only the content triggers check the direction (runtime/engine/triggers.mjs `onTurnChange`, `turnWentBack`). Burning
-  // (runtime/effects/burning.mjs `onTurnStart`: 1d4 fire), Regeneration (runtime/monsters/regeneration.mjs `onTurnChange`: Hit Points back)
-  // and the Death Saving Throw (runtime/health/death.mjs `onTurnChange`) run again when the GM goes back to that creature's turn.
-  it.fails("every start of turn effect checks the direction of the turn change", () => {
+  // Fixed for #396 (§716): Burning (runtime/effects/burning.mjs), Regeneration (runtime/monsters/regeneration.mjs) and the Death Saving
+  // Throw (runtime/health/death.mjs) skip a backward turn change like the content triggers do, with the same `turnWentBack`.
+  it("every start of turn effect checks the direction of the turn change", () => {
     expect(TURN_START_EFFECTS.filter(f => !checksDirection(f))).toEqual([]);
   });
 
-  it("today these do not (a new one fails here)", () => {
-    expect(TURN_START_EFFECTS.filter(f => !checksDirection(f)))
-      .toEqual(["runtime/effects/burning.mjs", "runtime/monsters/regeneration.mjs", "runtime/health/death.mjs"]);
-  });
 });
