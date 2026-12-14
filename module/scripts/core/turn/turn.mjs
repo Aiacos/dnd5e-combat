@@ -134,6 +134,8 @@ function coveredByLimitedAction(budget, request) {
 
 /** Cette attaque d'arme est-elle couverte par une action Attaquer déjà payée ? */
 function coveredByAttackAction(budget, request) {
+  // #439 : Attaques multiples ouvertes, le plan décide seul (`granted` y est l'option la plus longue, pas celle qui tient).
+  if ( budget.multi && request.keys ) return false;
   // §298 : `attackCost` — un sort lancé à la place de deux attaques (Magie de guerre améliorée) en demande deux.
   return request.weaponAttack && (request.cost === "action") && (budget.attacks.used + (request.attackCost ?? 1) <= budget.attacks.granted);
 }
