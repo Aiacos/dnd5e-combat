@@ -156,12 +156,30 @@ export function strikeMaxOf(actor) {
 export const SNEAK_MODE_SETTING = "sneakAttackMode";
 export const SNEAK_MODES = Object.freeze(["auto", "ask"]);
 
-/** Le mode du monde (« auto » si le réglage n'est pas lisible). */
+/** Le mode du monde (« ask », le défaut du réglage, si celui-ci n'est pas lisible). */
 export function sneakMode() {
   try {
     const mode = game.settings.get(MODULE_ID, SNEAK_MODE_SETTING);
-    return SNEAK_MODES.includes(mode) ? mode : "auto";
-  } catch { return "auto"; }
+    return SNEAK_MODES.includes(mode) ? mode : "ask";
+  } catch { return "ask"; }
+}
+
+/** §713 (#358): the world setting that records the default's change was dealt with (core/support/world-defaults.mjs). */
+export const SNEAK_SETTLED_SETTING = "sneakDefaultSettled";
+/** The world setting that holds the last Core version the GM saw (registered by ui/welcome.mjs, which runtime/ cannot import). */
+const WELCOME_SEEN_SETTING = "welcomeSeen";
+
+/**
+ * §713 (#358): the facts of this world for the change of the Sneak Attack default. `stored` is the raw value the world keeps for
+ * the setting, null when the GM never chose one (`game.settings.get` would answer the default; the same raw read as ui/welcome.mjs).
+ */
+export function sneakDefaultFacts() {
+  const row = game.settings.storage.get("world")?.getSetting(`${MODULE_ID}.${SNEAK_MODE_SETTING}`);
+  return {
+    settled: game.settings.get(MODULE_ID, SNEAK_SETTLED_SETTING) === true,
+    seen: game.settings.get(MODULE_ID, WELCOME_SEEN_SETTING),
+    stored: row?._source?.value ?? null
+  };
 }
 
 /** La clé qui arme l'Attaque sournoise pour le prochain coup éligible : le tour en cours, ou « free » hors combat. */

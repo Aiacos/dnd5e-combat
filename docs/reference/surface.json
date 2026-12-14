@@ -653,6 +653,7 @@
     "situationalCursor",
     "skipDefeatedNpcs",
     "sneakAttackMode",
+    "sneakDefaultSettled",
     "somaticHands",
     "stealthRules",
     "successAtCost",

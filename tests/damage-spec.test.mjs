@@ -61,8 +61,8 @@ describe("DAM-25 — the house options on Critical Hits are off by default", () 
 });
 
 describe("DAM-03 — how Sneak Attack and Savage Attacker are offered by default", () => {
-  it("sneakAttackMode is automatic, savageAttackerMode asks", () => {
-    expect([DEFAULTS.sneakAttackMode, DEFAULTS.savageAttackerMode]).toEqual(["\"auto\"", "\"ask\""]);
+  it("sneakAttackMode and savageAttackerMode both ask", () => {
+    expect([DEFAULTS.sneakAttackMode, DEFAULTS.savageAttackerMode]).toEqual(["\"ask\"", "\"ask\""]);
   });
 });
 

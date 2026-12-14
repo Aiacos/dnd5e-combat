@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-710 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+711 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -613,6 +613,7 @@ la sélection sans rien jouer.
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
+| `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
 | `sorts-alara` |  | §16.47 | Invisibilité, Assistance, Stabilisation, Restauration partielle, Passage sans trace |
 | `sorts-clerc-druide` |  |  | effets au niveau lancé, effets au choix, poison, retour à la vie |

@@ -20,8 +20,9 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { settleStrikes, affordableStrikes } from "../../core/characters/sneak.mjs";
+import { oldDefaultStep } from "../../core/support/world-defaults.mjs";
 import { sneakAttackFor, attackMessageFor, markSneakSpent, sneakBonusesOf, strikeOptionsOf, strikeMaxOf, sneakItemOf, sneakSpent, sneakMode,
-  armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES } from "../../adapter/characters/sneak.mjs";
+  armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES, SNEAK_SETTLED_SETTING, sneakDefaultFacts } from "../../adapter/characters/sneak.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { strikeAgainst } from "../../adapter/areas/areas.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf } from "../../adapter/turn/turn.mjs";
@@ -155,11 +156,27 @@ function onPreUseActivity(activity) {
   return false;
 }
 
+/**
+ * §713 (#358): the default became « ask » for new worlds. At the first `ready` after that, a world that was already in use and whose GM
+ * never chose a value gets « auto » written (what it did until now); the decision is recorded so it is taken once. Not a repair of
+ * the world's documents, so not a Diagnostic task (§177): a setting the engine writes for the GM, as ui/welcome.mjs does for its notices.
+ */
+export async function settleSneakDefault() {
+  const step = oldDefaultStep(sneakDefaultFacts());
+  if ( step.write ) {
+    await game.settings.set(MODULE_ID, SNEAK_MODE_SETTING, "auto");
+    log("Sneak Attack: world already in use, « auto » kept (new default is « ask »)");
+  }
+  if ( step.settle ) await game.settings.set(MODULE_ID, SNEAK_SETTLED_SETTING, true);
+}
+
 export function registerSneak() {
   game.settings.register(MODULE_ID, SNEAK_MODE_SETTING, {
     name: `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.Aide`, scope: "world", config: true,
-    type: String, choices: Object.fromEntries(SNEAK_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.${m}`])), default: "auto"
+    type: String, choices: Object.fromEntries(SNEAK_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.${m}`])), default: "ask"
   });
+  game.settings.register(MODULE_ID, SNEAK_SETTLED_SETTING, { scope: "world", config: false, type: Boolean, default: false });
+  route("ready", settleSneakDefault, { executor: true, label: "Sneak Attack default for existing worlds" });
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "Sneak Attack: item activity not redirected" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "Sneak Attack" });
   route(`${MODULE_ID}.resolution`, resolution => enqueue(`sneak:${resolution?.id}`, () => onResolution(resolution)),

@@ -37,6 +37,8 @@ export default {
   name: "roublard — Attaque sournoise, Frappe malicieuse, Ruse, Visée appliquée, Esquive totale, Insaisissable, Assassinat",
 
   async run(ctx) {
+    // #358: Sneak Attack is added by itself in this scenario; the world default is now "ask", so the setting is fixed here.
+    { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier", "Ensorceleur"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }

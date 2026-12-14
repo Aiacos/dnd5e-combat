@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-160 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+161 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -62,7 +62,7 @@ avec l'interrupteur « Règles maison ».
 | `potionHealing` | Potions de soins : action Bonus ou action (règle maison) | world | Boolean | `false` |  | règle maison | `runtime/items/potion-choice.mjs` |
 | `savageAttackerMode` | Sauvagerie martiale | world | String | `"ask"` | ask, auto | avancé | `runtime/characters/feats.mjs` |
 | `skipDefeatedNpcs` | Passer le tour des PNJ vaincus | world | Boolean | `true` |  | avancé | `runtime/turn/skip-defeated.mjs` |
-| `sneakAttackMode` | Attaque sournoise | world | String | `"auto"` | auto, ask | avancé | `runtime/characters/sneak.mjs` |
+| `sneakAttackMode` | Attaque sournoise | world | String | `"ask"` | auto, ask | avancé | `runtime/characters/sneak.mjs` |
 | `somaticHands` | Main libre pour les composantes somatiques | world | String | `"pc"` | pc, all, off | avancé | `adapter/spells/hands.mjs` |
 | `successAtCost` | Succès à un prix | world | Boolean | `false` |  | règle maison | `runtime/rolls/success-at-cost.mjs` |
 | `successAtCostHold` | Succès à un prix : pause (secondes) | world | Number | `5` |  | règle maison | `runtime/rolls/success-at-cost.mjs` |
@@ -206,6 +206,7 @@ avec l'interrupteur « Règles maison ».
 | `itemReports` |  | world | Object | `{}` |  |  | `ui/automation.mjs` |
 | `quickConditionFavourites` |  | user | Array | `[]` |  |  | `ui/quick-conditions.mjs` |
 | `quickConditionsOpen` |  | client | Boolean | `false` |  |  | `ui/quick-conditions.mjs` |
+| `sneakDefaultSettled` |  | world | Boolean | `false` |  |  | `runtime/characters/sneak.mjs` |
 | `summonPermissionsSeen` |  | world | String | `""` |  |  | `ui/summon-permissions.mjs` |
 | `viewAdvanced` |  | user | Boolean | `false` |  |  | `ui/settings-view.mjs` |
 | `viewHouseRules` |  | user | Boolean | `false` |  |  | `ui/settings-view.mjs` |

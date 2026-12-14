@@ -1198,23 +1198,24 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 15. vision: API check
 16. space: API check
 17. weapon index not read
-18. Elemental Adept: type not asked _(MJ)_
-19. feat effect not synced _(MJ)_
-20. basic actions added _(MJ)_
-21. awaiting: not synchronised
-22. familiar: vision not enabled _(MJ)_
-23. climbing: out-of-combat checks
-24. armor training: shield AC not updated _(MJ)_
-25. granted speed not synced _(MJ)_
-26. combat launch: pause message not shown
-27. combat launch: pending launch not cleared
-28. single card
-29. light chat log
-30. summon permissions: GM alert
-31. chat log purge on load _(MJ)_
-32. floating texts: system texts muted
-33. debug report: errors raised during loading not shown
-34. settings window: late settings taken from Foundry's list
+18. Sneak Attack default for existing worlds _(MJ)_
+19. Elemental Adept: type not asked _(MJ)_
+20. feat effect not synced _(MJ)_
+21. basic actions added _(MJ)_
+22. awaiting: not synchronised
+23. familiar: vision not enabled _(MJ)_
+24. climbing: out-of-combat checks
+25. armor training: shield AC not updated _(MJ)_
+26. granted speed not synced _(MJ)_
+27. combat launch: pause message not shown
+28. combat launch: pending launch not cleared
+29. single card
+30. light chat log
+31. summon permissions: GM alert
+32. chat log purge on load _(MJ)_
+33. floating texts: system texts muted
+34. debug report: errors raised during loading not shown
+35. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 
