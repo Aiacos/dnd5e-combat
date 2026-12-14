@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-704 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+705 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -186,6 +186,7 @@ la sélection sans rien jouer.
 | `damage-zero-states` |  | §17.1 | states at 0 HP whatever dnd5e's setting, healing clears them, death saves on 20 and 1 |
 | `dard-pseudodragon` |  | §526 | plus Inconscient une fois l'effet fini (#255) |
 | `daylight-sunlight` |  |  | Daylight's Bright Light is sunlight for a vampire, its Dim Light is not, walls stop it (Core#289) |
+| `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | Invented Thunder Edge |

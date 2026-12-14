@@ -18,7 +18,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { contentOf } from "../content/content.mjs";
-import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave, downedStatus, isDead, canStabilize } from "../../core/health/death.mjs";
+import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize } from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
@@ -92,9 +92,9 @@ async function announce(actor, key, data, kind) {
 }
 
 /**
- * Pose un état du système (« dead », « stable ») marqué par le moteur, s'il n'y est pas déjà. Le système peut
- * poser Mort au même moment (`updateDowned`, dès qu'une mise à jour des PV voit trois échecs) : l'identifiant de
- * l'état est fixe (`keepId`), la seconde création échoue, et c'est sans conséquence.
+ * Sets a system status (« dead », « stable ») marked by the engine, unless it is already there. Its id is fixed (`keepId`): the server
+ * refuses a second creation, and Foundry says so in the console even though the error is caught here. Dead must therefore have a single
+ * writer (`deadFollowsWrite`, `ensureDowned`); the catch only covers a status set by someone else at the same instant.
  */
 export async function setDeathStatus(actor, id) {
   if ( actor.statuses.has(id) ) return null;
@@ -125,10 +125,12 @@ async function removeStable(actor) {
   await deleteEffects(actor, ids);
 }
 
-async function markDead(actor, reason, data={}) {
+/** `written`: the third failure is being written by this damage or this roll (§711). */
+async function markDead(actor, reason, data={}, { written=false }={}) {
+  const follows = deadFollowsWrite({ reason, written, gm: !!game.users.activeGM, leftAlone: leftAtZero(actor) });
   await announce(actor, reason === "massive" ? "SurLeCoup" : "TroisEchecs", data, reason);
   await removeStable(actor);
-  await setDeathStatus(actor, "dead");
+  if ( !follows ) await setDeathStatus(actor, "dead");
 }
 
 /**
@@ -144,6 +146,16 @@ export async function dropAutoDead(actor) {
   return true;
 }
 
+/** Another rule decides what 0 HP does to this creature: `ensureDowned` sets nothing on it. */
+function leftAtZero(actor) {
+  // §155 : en Forme sauvage, 0 PV met fin à la forme (runtime/characters/wildshape.mjs), qui supprime l'acteur transformé — y poser Inconscient
+  // croisait cette suppression (« The Actor … does not exist »).
+  if ( isWildShaped(actor) ) return true;
+  // §19.5 : une créature à seconde phase ne tombe pas, elle change de forme (runtime/monsters/coven.mjs).
+  // §22 : Rage implacable — la sauvegarde de Constitution décide d'abord (runtime/characters/barbarian.mjs) ; §61 : Robustesse de la non-vie.
+  return !!(transformsAtZero(actor) || standsAtZero(actor) || relentlessAtZero(actor) || pendingFortitude(actor) || risingAtZero(actor));
+}
+
 /**
  * §17.1 : à 0 PV, Mort ou Inconscient (qui entraîne Neutralisé et À terre, `CONFIG.DND5E.conditionTypes.unconscious`,
  * riders posés par dnd5e à la création, documents/active-effect.mjs `_onCreateOperation`), quel que soit le réglage
@@ -153,12 +165,7 @@ export async function dropAutoDead(actor) {
 export async function ensureDowned(actor, { afterUpdate=false }={}) {
   const hp = actor?.system?.attributes?.hp;
   if ( !hp ) return null;
-  // §19.5 : une créature à seconde phase ne tombe pas, elle change de forme (runtime/monsters/coven.mjs).
-  // §22 : Rage implacable — la sauvegarde de Constitution décide d'abord (runtime/characters/barbarian.mjs) ; §61 : Robustesse de la non-vie.
-  // §155 : en Forme sauvage, 0 PV met fin à la forme (runtime/characters/wildshape.mjs), qui supprime l'acteur transformé — y poser Inconscient
-  // croisait cette suppression (« The Actor … does not exist »).
-  if ( (hp.value <= 0) && isWildShaped(actor) ) return null;
-  if ( (hp.value <= 0) && (transformsAtZero(actor) || standsAtZero(actor) || relentlessAtZero(actor) || pendingFortitude(actor) || risingAtZero(actor)) ) return null;
+  if ( (hp.value <= 0) && leftAtZero(actor) ) return null;
   const regenerates = (hp.value <= 0) && survivesZero(actor);
   if ( regenerates ) await dropAutoDead(actor);
   const status = downedStatus({ hp: hp.value, saves: savesOf(actor), statuses: Array.from(actor.statuses),
@@ -246,7 +253,7 @@ export function planDamageAtZero(actor, amount, updates, options) {
   const outcome = damageAtZero({ hp: hp.value, max: hp.max, through, critical, failures: death.failure ?? 0, saves: savesOf(actor) });
   if ( !outcome.dead && (outcome.failures === null) ) return;
   if ( outcome.failures !== null ) updates["system.attributes.death.failure"] = outcome.failures;
-  options[MODULE_ID] = { ...(options[MODULE_ID] ?? {}), death: { ...outcome, critical, through, max: hp.max, before: hp.value } };
+  options[MODULE_ID] = { ...(options[MODULE_ID] ?? {}), death: { ...outcome, critical, through, max: hp.max, before: hp.value, written: (outcome.failures ?? 0) !== (death.failure ?? 0) } };
 }
 
 /** `dnd5e.applyDamage` : pose Mort, retire Stabilisé, et le dit dans le chat. */
@@ -273,7 +280,7 @@ export async function settleDamageAtZero(actor, amount, options) {
     const data = outcome.reason === "massive"
       ? { remainder: outcome.through - outcome.before, max: outcome.max }
       : { failures: outcome.failures };
-    await markDead(actor, outcome.reason, data);
+    await markDead(actor, outcome.reason, data, { written: outcome.written });
     return outcome;
   }
   if ( outcome.unstable ) await removeStable(actor);
@@ -304,7 +311,7 @@ export async function settleDeathSave(actor, outcome) {
     await setDeathStatus(actor, "stable");
     return announce(actor, "Stabilise", {}, "stable");
   }
-  if ( status === "dead" ) return markDead(actor, "failures", { failures: 3 });
+  if ( status === "dead" ) return markDead(actor, "failures", { failures: 3 }, { written: true });   // dnd5e writes it right after this hook
   return null;
 }
 
