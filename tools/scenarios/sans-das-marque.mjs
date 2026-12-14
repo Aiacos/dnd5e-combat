@@ -123,6 +123,7 @@ export default {
   players: true,
 
   async run(ctx) {
+    await ctx.closeWindowsAfter();   // dnd5e's attack windows
     await ctx.scene();
     const mage = await ctx.token("Mage des refus");
     const { data: mtok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
@@ -140,7 +141,7 @@ export default {
     if ( !ctx.expect(!!start.id, `the weapon has a dnd5e identifier (${start.id})`) ) return;
     ctx.restore(() => ctx.engine("setting", { key: "withoutDas", value: start.list }));
     ctx.restore(() => asGm(CLOSE).catch(() => {}));
-    ctx.restore(() => asPlayer(CLOSE).catch(() => {}));
+    ctx.restorePlayer(CLOSE, args);
     await ctx.engine("setting", { key: "withoutDas", value: start.list.filter(id => id !== start.id) });
     await pause(800);
 

@@ -160,7 +160,8 @@ export default {
       const msgs = await ctx.messagesSince(since);
       const attackMsg = msgs.find(m => m.type === "attack");
       const damage = msgs.find(m => (m.type === "damage") && (m.flags?.[MODULE_ID]?.sneak || (m.rolls ?? []).length));
-      return { res: settled, hit, dialog, msgs, since, mode: attackMsg?.rolls?.[0]?.options?.advantageMode ?? null,
+      const critical = settled?.targets?.find(x => x.name === target.name)?.critical === true;
+      return { res: settled, hit, critical, dialog, msgs, since, mode: attackMsg?.rolls?.[0]?.options?.advantageMode ?? null,
         sneak: damage?.flags?.[MODULE_ID]?.sneak ?? null, damage };
     };
     /** Attaque jusqu'à toucher (20 essais), `before` avant chaque essai. */
@@ -198,7 +199,10 @@ export default {
       if ( !ctx.expect(!!a, "dague : touché (20 essais au plus)") ) return;
       ctx.expect(!!a.dialog, `la question de Frappe malicieuse s'ouvre (${a.dialog?.title ?? "aucune"})`);
       ctx.expect(a.sneak?.dice === 2 && (a.sneak?.strikes ?? []).join() === "trip", `Attaque sournoise : ${a.sneak?.dice}d6 lancés (3d6 moins 1d6), frappes : ${(a.sneak?.strikes ?? []).join(", ")}`);
-      ctx.expect((a.damage?.rolls ?? []).some(x => /^2d6$/.test((x.formula ?? "").replace(/\s/g, ""))), `jet de dégâts « ${(a.damage?.rolls ?? []).map(x => x.formula).join(" | ")} »`);
+      // A critical hit doubles the dice of the Sneak Attack, what the strike left of them included.
+      const sneakDice = a.critical ? "4d6" : "2d6";
+      ctx.expect((a.damage?.rolls ?? []).some(x => (x.formula ?? "").replace(/\s/g, "") === sneakDice),
+        `jet de dégâts « ${(a.damage?.rolls ?? []).map(x => x.formula).join(" | ")} » (${sneakDice} attendu${a.critical ? ", critique" : ""})`);
       // La sauvegarde de Croc-en-jambe, jouée par le moteur après les dégâts.
       let card = null;
       for ( const until = Date.now() + 15000; !card && (Date.now() < until); await pause(500) ) {

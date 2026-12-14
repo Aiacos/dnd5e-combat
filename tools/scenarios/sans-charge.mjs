@@ -19,6 +19,7 @@ export default {
   async run(ctx) {
     // Absent de `dnd-6` : importé sous l'id de sa fiche (Monster Manual 2024, sinon SRD 2024), retiré à la fin.
     await ctx.ensureActor(DRETCH);
+    await ctx.closeWindowsAfter();
     const dretch = await ctx.call("get-actor", { actorId: DRETCH }).catch(() => null);
     if ( !dretch?.items?.some(i => i._id === ITEM) ) { ctx.log("pas de Dretch du Monster Manual dans le monde : non applicable"); return; }
     const { tokens } = await ctx.scene();
@@ -47,9 +48,12 @@ export default {
     // « plus d'utilisation ») — le geste d'un vrai clic, pour les lancers sans charge.
     const cloud = (legal=false) => ctx.call("call-module-api", { moduleId: MODULE_ID, fn: "use", args: { tokenId: placed.id, itemId: ITEM, activityType: "save", consume: true,
       ...(legal ? { extra: { confirmed: false } } : {}) }, waitMs: 1500 }).catch(e => ({ error: e.message }));
+    // A failed save of a character can open the timed « Heroic Inspiration » window: the legality window waits behind it. Declined at once.
+    const HEROIC = /^(Heroic Inspiration|Inspiration héroïque)/i;
     const warning = async known => {
-      for ( let k = 0; k < 12; k++ ) {
+      for ( let k = 0; k < 30; k++ ) {
         await sleep(400);
+        for ( const x of (await ctx.engine("windows")).filter(x => HEROIC.test(x.title ?? "")) ) await ctx.engine("closeWindow", { id: x.id });
         // §410 : la fenêtre de légalité, titrée « … — <token> » (l'ancienne « Plus de charge » parlait de charge).
         const w = (await ctx.call("list-dialogs", {})).windows.find(x => !known.includes(x.id)
           && (String(x.title ?? "").endsWith(` — ${placed.name}`) || /charge/i.test(`${x.title} ${JSON.stringify(x.buttons ?? [])}`)));

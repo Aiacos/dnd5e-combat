@@ -67,7 +67,7 @@ export default {
     const conditions = ["blinded", "deafened"];
     const clearBandit = async () => { for ( const s of conditions ) { await ctx.removeStatusEffects(bandit, s); await ctx.call("set-status", { tokenId: bandit.id, statusId: s, active: false }).catch(() => {}); } };
     ctx.restore(clearBandit);
-    ctx.restore(() => ctx.asPlayer(UNWATCH).catch(() => {}));
+    ctx.restorePlayer(UNWATCH);
     ctx.restore(() => gm(UNSPY).catch(() => {}));
     const statuses = async () => new Set((await ctx.effects(bandit)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []));
     const cast = async () => {

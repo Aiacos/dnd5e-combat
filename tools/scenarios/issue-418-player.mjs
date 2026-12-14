@@ -66,7 +66,7 @@ export default {
       return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId;
     };
     for ( let i = 0; (i < 3) && ((await current()) !== mage.id); i++ ) { await ctx.nextTurn(); await pause(800); }
-    ctx.restore(() => ctx.asPlayer(READ, { close: true }).catch(() => {}));
+    ctx.restorePlayer(READ, { close: true });
 
     const go = await ctx.asPlayer(DOUBLE, { scene: sceneId, token: mage.id, target: zombi.id, cid: ctx.ownCombat });
     ctx.log(`player: ${JSON.stringify(go)}`);

@@ -35,6 +35,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { connect } from "./lib/connector.mjs";
+import { withoutNoise } from "./lib/console-noise.mjs";
 import { matches, scenarioMeta } from "./lib/scenario-meta.mjs";
 import { ARENA, ARENE_ABJURATION, ARENE_FRAPPES, ARENE_INVOCATIONS, ARENE_PRIX, ARENE_REFUS, ARENE_SORTS, ARENE_VISION, RESTORED_KEEP } from "./lib/stages.mjs";
 
@@ -116,6 +117,7 @@ function makeContext(mcp) {
   const failures = [];
   let checks = 0;
   const restorations = [];
+  const playerRestorations = [];
   let scene = null;
   const healed = new Set();   // tokens déjà remis à leurs PV max dans ce scénario (ctx.token)
   /** Heure des bornes rendues par `lastMessageId`, pour le cas où le message borne disparaît. */
@@ -224,6 +226,32 @@ function makeContext(mcp) {
         try { await fn(); }
         catch(err) { console.log(`    ! remise en état : ${err.message}`); }
       }
+    },
+
+    /**
+     * To undo on the player's client (`players: true`): `code` runs there when the scenario ends, last registered first, while that client
+     * is still open — `restore` runs after it is closed, and its Chrome profile keeps a client setting from one pass to the next. A failure
+     * counts as a failed check.
+     */
+    restorePlayer(code, args={}) { playerRestorations.push({ code, args }); },
+    async undoPlayer() {
+      for ( const { code, args } of playerRestorations.splice(0).reverse() ) {
+        try { await ctx.asPlayer(code, args); }
+        catch(err) { ctx.expect(false, `player's client put back: ${err.message}`); }
+      }
+    },
+
+    /** The GM's windows opened from now on are closed when the scenario ends, with those that were waiting behind them. */
+    async closeWindowsAfter() {
+      const known = new Set((await callEngine(mcp, "windows")).map(w => w.id));
+      ctx.restore(async () => {
+        for ( let round = 0, quiet = 0; (round < 20) && (quiet < 3); round++ ) {
+          const left = (await callEngine(mcp, "windows")).filter(w => !known.has(w.id));
+          for ( const w of left ) await callEngine(mcp, "closeWindow", { id: w.id });
+          quiet = left.length ? 0 : quiet + 1;
+          await sleep(400);
+        }
+      });
     },
 
     /* ---- la scène et ses tokens ---- */
@@ -551,68 +579,10 @@ function makeContext(mcp) {
       return last?.id ?? null;
     },
 
-    /** Erreurs de la console du MJ depuis le dernier appel (tampon vidé). Le journal du moteur est suivi (`watch`). */
+    /** Erreurs de la console du MJ depuis le dernier appel (tampon vidé), sans le bruit connu (lib/console-noise.mjs). Le journal du moteur est suivi (`watch`). */
     async clientErrors() {
       const r = await mcp.call("get-client-errors", { levels: ["error", "uncaught", "unhandledrejection"], watch: [MODULE_ID, ...(process.env.SCENARIO_WATCH ?? "").split(",").filter(Boolean)], clear: true, limit: 50 });
-      // « id … does not exist in the EmbeddedCollection » : BLFX écrit sur un effet après son animation (Bouclier de feu :
-      // `effect.setFlag(…, "blfxCustom")`, macros/spell/customSpells4.js:709 → utils/light.js:158), parfois après que le
-      // scénario ou le moteur l'a retiré — la course déjà vue avec ses régions (SPEC §14.2). Pas le moteur (2026-09-25).
-      // « "auraeffects.aura" is not a valid type » : monde `ravenloft`, items de PJ faits pour le module Aura Effects, absent
-      // (Passage sans trace d'Alara, Voile spirituel de Kaalisti) ; relevé à chaque préparation de la fiche. Pas le moteur.
-      // « Cannot set properties of null (setting 'hidden') » à #postNotification : notification de chat du cœur (panneau de chat
-      // replié), dont le message est supprimé pendant son animation d'entrée (foundry.mjs, ChatLog, `#postNotification` relit
-      // l'élément par son id). Vu le 2026-09-26 dans `defenses`, chat replié. Pas le moteur.
-      // BG3 HUD 0.6.0 sans token sélectionné (`this.actor` null) : `getSelectedPassives` (DnD5ePassivesContainer.js:63) et le
-      // bouton « Fin du tour » (DnD5eActionButtonsContainer.js:40) se rafraîchissent à un changement de combat ou de niveau.
-      // Vu le 2026-09-27 dans `escaliers` (le changement de niveau du cœur désélectionne le token). Pas le moteur.
-      // Même cause, confirmée le 2026-09-27 par la pile : « Cannot read properties of null (reading 'system') » à
-      // `DnD5eInfoContainer.renderAbilitiesHeader` (DnD5eInfoContainer.js:100), par `PortraitContainer.swapTokenContext` ←
-      // `BG3Hotbar._softTokenSwapRefresh` ← `UpdateCoordinator._onUpdateToken` (bg3-hud-core 0.6.0), au changement de niveau.
-      // §435 (décision de l'utilisateur, 2026-11-13) : « Invalid Asset blfx02.… » de Sequencer — une image d'un pack BLFX absent
-      // (Contact avec les plans demande le pack 02), comme un son BLFX absent ci-dessous : pas le moteur.
-      // Un son de module tiers qui ne se charge pas (BLFX : « Failed to load audio element "modules/blfx-assets-pack01/…" »), vu le
-      // 2026-09-28 au rejeu de `druide` (téléportation de la Foulée sélène). Pas le moteur. De même les sons du cœur (« sounds/dice.wav »,
-      // par dizaines dans `malediction` à la passe complète du 2026-09-29) : l'audio du client, pas le moteur.
-      // L'animation d'un token du cœur (foundry.mjs, `#animate` ← `#animateFrame`) interrompue par un changement de niveau :
-      // « Cannot read properties of undefined (reading 'chain') », vu le 2026-09-28 dans `escaliers`. Pas le moteur.
-      // Animations de Sequencer et de Boss Loot (BLFX) lancées sur un token ou un effet que le scénario déplace, retire ou dont il
-      // retire l'effet aussitôt : « Cannot read/set properties of null (reading 'position' | 'rotation', setting 'volume') », la
-      // pile DANS sequencer.js (`CanvasEffect._createFile`, `PersistentCanvasEffect._createSprite`) ou boss-loot-assets-premium
-      // (`summonActorAnimation`, customSpells3.js). Vu le 2026-09-29 dans `repliques`, `riposte`, `sorts-clerc-druide`, `sorts-codes`,
-      // leurs vérifications propres passant. Décidé par l'utilisateur : ignorées ici, les modules restent actifs. Seule une erreur
-      // « propriété de null » dont la pile est dans ces modules : toute autre erreur reste comptée.
-      // « Codec reclaimed due to inactivity » : Chromium reprend les décodeurs vidéo (WebCodecs) des animations en .webm quand la
-      // fenêtre de Foundry reste en arrière-plan — par dizaines à la passe complète du 2026-10-01 (`sorts-lot-1`, `sorts-lot-2`,
-      // `tours-de-magie`, `ravenloft-options`), l'utilisateur travaillant dans une autre fenêtre. Le navigateur, pas le moteur.
-      // « Cannot read properties of null (reading 'off') » à PreciseText.destroy (pixi) : un texte du canevas détruit deux fois quand
-      // la vue du MJ change de niveau (le canevas est redessiné) pendant qu'un AUTRE token est en marche — le suiveur, dans
-      // `suivre` (2026-10-01, §41.3) ; jamais avec un seul token (`escaliers`, `escalier-direct`). La pile s'arrête à pixi : origine
-      // non établie (règle ou étiquette d'un token animé), le suiveur arrive quand même. Pas une erreur du moteur.
-      // « triggerItems is not iterable » : `_updateCombat` de boss-loot-assets-premium (hooks.js:779), au changement de tour d'un
-      // combat dont un combattant vient de mourir — vu dans `crapaud` (ravenloft, 2026-10-01). Module tiers.
-      // « Cannot read properties of null (reading 'querySelector') » à ChatLog5e.updateMessage (dnd5e) : le journal de discussion du MJ
-      // jamais affiché depuis le F5 (barre latérale repliée), dnd5e y rafraîchit la carte d'origine d'un jet (`ui.chat.element` nul).
-      // Vu à chaque lancer du balayage des sorts, le 2026-10-22. Le système, pas le moteur.
-      // Même cause chez Dice So Nice (`ThrowPipeline._revealMessage`, « reading 'querySelector' ») : le journal de discussion du MJ
-      // pas affiché, le module y cherche la carte du jet à révéler. Vu dans `audit-pj`, le 2026-10-29. Module tiers.
-      // « setCombatVisibility » au hook `createCombat` (« reading 'querySelector' ») : l'horloge de Simple Timekeeping affichée chez
-      // le MJ cherche un élément de l'interface absent. Environnement, sur décision de l'utilisateur (2026-10-28).
-      // « reading 'position' » à `set y` puis `CanvasAnimation#animateFrame` : un texte flottant du cœur (`createScrollingText`) animé
-      // sur un objet détruit par le redessin du canevas au changement de niveau — `suivre`, 2/2 et déjà sur 0.259.0 (passe de nuit du
-      // 2026-10-28). Le cœur V14, pas le moteur ; ignorée sur décision de l'utilisateur (2026-10-29).
-      // « reading 'position' » à `set position` ← `Token._refreshPosition`, sans module dans la pile : Sequencer 4.3.0, `copySprite`
-      // d'un token à anneau dynamique (`CanvasEffect._createFile`) — il clone le token, le dessine, en tire une texture puis détruit
-      // le clone, dont les drapeaux de rendu en attente rafraîchissent au tick suivant un mesh détruit. Établi par une sonde sur le
-      // banc le 2026-11-15 (Image miroir de BLFX, `repliques`, au premier lancement après un chargement du client seulement ; le
-      // token du canevas n'est pas touché). Module tiers, même famille que ci-dessus. Seule cette pile exacte est ignorée.
-      // §389 : la même erreur de BLFX signalée par le cœur sous la forme « [Detected 1 package: boss-loot-assets-premium(…)] ».
-      const thirdPartyAnimation = /Cannot (read|set) properties of null[\s\S]*(modules\/sequencer\/dist\/sequencer\.js|modules\/boss-loot-assets-premium\/|Detected 1 package: boss-loot-assets-premium)/;
-      // 2026-11-25: two Foundry core canvas races, each seen once in a full pass and gone on the replay (`releve-sorts-3`,
-      // `sorts-clerc-druide`, 2026-11-24): an animated sprite drawn after its texture was destroyed, and a token mesh refreshed while
-      // its texture is not there (token removed by the scenario's clean-up). Only these exact core frames are ignored.
-      const coreCanvasRace = /reading 'uvsFloat32'\)[\s\S]*AnimatedSpriteMesh\.calculateVertices|property 'width' of 'this\._texture' as it is null[\s\S]*Token\w*\._refreshMeshSizeAndScale/;
-      return (r.entries ?? r.errors ?? r ?? []).filter?.(e => !thirdPartyAnimation.test(e.message ?? e.text ?? ""))
-        .filter?.(e => !coreCanvasRace.test(e.message ?? e.text ?? "")).filter?.(e => !/reading 'chain'\)[\s\S]*#animate|Failed to load audio element "(modules\/blfx-|sounds\/)|Codec reclaimed due to inactivity|Invalid Asset blfx\d+\.|triggerItems is not iterable|reading 'off'\)[\s\S]*PreciseText\.destroy|screen resolution|usable window dimensions|ResizeObserver loop|search for 'turn' in undefined|does not exist in the EmbeddedCollection|"auraeffects.aura" is not a valid type|Cannot set properties of null \(setting 'hidden'\)|bg3-hud-dnd5e\/scripts\/components\/containers\/DnD5e(Passives|ActionButtons|Info)Container|ChatLog5e\.updateMessage|reading 'querySelector'\)[\s\S]*ThrowPipeline\._revealMessage|setCombatVisibility[\s\S]*reading 'querySelector'|reading 'position'\)[\s\S]*set y[\s\S]*#animateFrame|reading 'position'\)[\s\S]*at set position[\s\S]*Token\w*\._refreshPosition|DAS debug probe/i.test(e.message ?? e.text ?? "")) ?? [];
+      return withoutNoise(r.entries ?? r.errors ?? r);
     },
 
     /** Le journal du moteur (lignes `dnd5e-combat |`) depuis le dernier vidage : imprimé quand un scénario échoue. */
@@ -1068,6 +1038,8 @@ for ( const file of files ) {
   // Les effets et sons Sequencer d'avant le scénario : ceux qui naissent pendant (animations de BLFX, sons en boucle) sont terminés
   // après la remise en état.
   const seq0 = await ctx.engine("sequencer").catch(() => null);
+  const openWindows = () => callEngine(mcp, "windows").catch(err => { console.log(`    ! windows not read: ${err.message}`); return []; });
+  const windows0 = new Set((await openWindows()).map(w => w.id));
   try {
     await ctx.clientErrors();   // vide le tampon
     if ( scenario.players ) {
@@ -1093,6 +1065,7 @@ for ( const file of files ) {
     ctx.failures.push(err.message);
   } finally {
     if ( scenario.players ) {
+      await ctx.undoPlayer();
       await playerDriver.fermer().catch(err => console.log(`    ! client joueur : ${err.message}`));
       if ( await playerGone() ) console.log("    client joueur fermé");
     }
@@ -1103,6 +1076,8 @@ for ( const file of files ) {
     }
     await sleep(1500);   // les suppressions de la remise en état (auras, états) se propagent
     await restoreScene(mcp, snap).catch(err => console.log(`    ! filet de sécurité : ${err.message}`));
+    const left = (await openWindows()).filter(w => !windows0.has(w.id));
+    if ( left.length ) console.log(`    ⚠ window(s) left open by the scenario: ${left.map(w => w.title ?? w.id).join(", ")}`);
     if ( seq0?.available ) {
       const now = await ctx.engine("sequencer").catch(() => null);
       const effects = (now?.effects ?? []).filter(e => !seq0.effects.some(x => x.id === e.id)).map(e => e.id);

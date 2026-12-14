@@ -77,10 +77,8 @@ export default {
     const player0 = await ctx.asPlayer(READ, { keys });
     const gm0 = await gm(READ, { keys: ["viewAdvanced"] });
     if ( !ctx.expect(player0 && gm0, `both clients read their settings (${JSON.stringify(player0)})`) ) return;
-    ctx.restore(async () => {
-      await ctx.asPlayer(SET, { values: player0 }).catch(() => {});
-      await gm(SET, { values: gm0 }).catch(() => {});
-    });
+    ctx.restorePlayer(SET, { values: player0 });
+    ctx.restore(() => gm(SET, { values: gm0 }));
 
     // 1. Player, « Advanced » on.
     await ctx.asPlayer(SET, { values: { viewAdvanced: true } });
@@ -116,7 +114,8 @@ export default {
     ctx.expect(!again?.note, "the player's window opened again shows no note");
 
     // 5. #386 step 3, player: the reminder's list.
-    await ctx.asPlayer(SET, { values: { floatSoundVolume: (Number(player0.floatSoundVolume) === 40) ? 55 : 40 } });
+    // Never the default (40): a value put back to its default is no longer a changed setting, the list leaves it out.
+    await ctx.asPlayer(SET, { values: { floatSoundVolume: 55 } });
     await ctx.asPlayer(NOTE_PROBE, { fresh: true });
     const list = await ctx.asPlayer(NOTE_PROBE, { act: "hidden-list", close: true });
     ctx.log(`player's list: ${JSON.stringify(list?.rows)}`);
