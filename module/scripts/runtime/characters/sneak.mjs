@@ -30,6 +30,7 @@ import { tokenOf } from "../../adapter/engine/facts.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log, loc, notice, logQuiet } from "../shared.mjs";
+import { endUsage } from "../engine/lifecycle.mjs";
 import { restoreHiding } from "../vision/hide.mjs";
 
 /** Libellés des raisons pour lesquelles l'Attaque sournoise ne s'applique pas (journal seulement). */
@@ -150,6 +151,7 @@ function onPreUseActivity(activity) {
     log(`Sneak Attack: ${armed ? "reserved for the next eligible hit" : "reservation released"} (${actor.name})`);
   }
   ui.notifications.info(text);
+  endUsage(activity);   // #418: this activity is never launched, its creature is free again
   return false;
 }
 

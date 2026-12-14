@@ -495,7 +495,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
       buttons: choices.map((kind, i) => ({ action: kind, label: loc(`Action.${kind}.Nom`), default: i === 0 })),
       rejectClose: false
     }).then(kind => {
-      if ( !choices.includes(kind) ) return;
+      if ( !choices.includes(kind) ) return void endUsage(activity);   // #418: given up at once, whatever other window is open
       relaunchUse(activity, { ...usageConfig, [MODULE_ID]: { ...(usageConfig?.[MODULE_ID] ?? {}), basicChoice: kind } }, dialogConfig, messageConfig);
     });
     return false;
@@ -510,7 +510,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     const hand = (!answered || (typeof answered.setAside === "string")) ? spellWeaponHandOf(activity) : null;
     if ( hand && (!answered || !hand.choices.some(c => c.id === answered.setAside)) ) {
       askSpellWeaponHand(activity, hand.choices).then(answer => {
-        if ( !answer ) return;
+        if ( !answer ) return void endUsage(activity);   // #418
         const mine = { ...(usageConfig?.[MODULE_ID] ?? {}), spellHand: { setAside: answer.setAside, ...(answer.forced ? { forced: true } : {}) } };
         if ( answer.forced ) {
           const reasons = [loc("SpellWeaponHand.NoHand", { weapon: activity.item.name })];
@@ -607,7 +607,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   buttons.push({ action: "cancel", label: loc("Renoncer") });
 
   confirmDialog(`${activity.item.name} — ${combatant?.name ?? activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
-    if ( (choice !== "go") && (choice !== "reaction") ) return;
+    if ( (choice !== "go") && (choice !== "reaction") ) return void endUsage(activity);   // #418
     acknowledge(range.key);
     if ( range.blocking.length ) rememberForced(range.key, range.blocking);   // §416 : le jet d'attaque ne redemande pas
     // §408 : ce qui est passé outre — le MJ et la table prévenus, la carte marquée (« Utiliser ma Réaction » règle le budget).
