@@ -4,7 +4,7 @@
  *  - Révélation charnelle, Envol scintillant : une Vitesse de vol égale à la Vitesse (la donnée la doublait).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
-import { pushQuestions } from "../lib/push-question.mjs";
+import { askTheGm, pushQuestions } from "../lib/push-question.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook";
@@ -22,6 +22,7 @@ export default {
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
     if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }

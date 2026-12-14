@@ -22,7 +22,7 @@ export const CORE_ADVANCED = Object.freeze([
   "etherealPlane", "provideBasicActions", "npcBasicActions", "autoTranslate", "dataFixes", "groupRollSeconds", "inlineChecksEngine",
   "combatLaunchButton", "sidebarButton", "effectApplierMenu",
   // Combat rules
-  "skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "portent",
+  "skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent",
   "combatWindowSeconds", "masteryRules", "sneakAttackMode", "savageAttackerMode", "nonLethalMenu", "endUnaffected", "somaticHands",
   // Movement
   "climbSystemButton", "altitude", "autoFall", "highJumpMenu", "volumes", "pathPreview", "teleportPlanning", "grateWalls",

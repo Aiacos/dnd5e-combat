@@ -149,7 +149,7 @@ la sélection sans rien jouer.
 | `chausse-trapes` |  | §187 | la zone reste, on s'arrête dessus, on la ramasse |
 | `chemins-moteur` |  |  | engine paths: doors opened on the way, no path, regions to avoid, creatures that block |
 | `choix-parts-sorts` |  |  | optional bonus damage on save and area spells: one window per cast, Power Surge asked, Empowered Evocation once per cast (Core#358) |
-| `choix-sorts` |  | §401 | choix laissés au lanceur par le texte des sorts (§401) |
+| `choix-sorts` |  | §401 §715 | choix laissés au lanceur par le texte des sorts (§401) |
 | `choix-type-arme` |  |  | Divine Fury |
 | `chute-niveaux` | keep | §218 | après un saut, ou en bougeant un token en chute |
 | `cible-armure-metal` |  | §491 | fait target.wearsArmor, Avantage déclaré |
@@ -442,6 +442,7 @@ la sélection sans rien jouer.
 | `poussee-sans-grille` |  |  | Vague tonnante repousse le Zombi de 10 ft sur une scène sans grille, un mur l'arrête |
 | `poussee` |  | §16 | Vague tonnante repousse le Zombi de 10 ft sur un échec |
 | `pousser-jusqu-a-metres` | metres | §714 | the "up to" distance question speaks metres (#358 step 3a) |
+| `pousser-jusqu-a-pnj` |  | §715 | a GM creature takes the full "up to" distance by default, asks the GM when set to (#358 step 3b) |
 | `pousser-jusqu-a` |  | §714 §401 §655 | Repelling Blast, Shield of the Cavalier, Forceful Hand and Push let the player choose the distance (#358 step 3a) |
 | `power-word-pain-importer` |  |  | as the scenario's title. const ITEM_NAME = |
 | `presage` |  | §36 §38.4 | jets notés, attaque, sauvegarde, une fois par tour |

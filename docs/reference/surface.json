@@ -633,6 +633,7 @@
     "masteryRules",
     "nonLethalMenu",
     "npcBasicActions",
+    "npcChoices",
     "npcSaveChoice",
     "overrideVisibility",
     "passivePerception",

@@ -12,6 +12,8 @@
  *  - en combat : Sape tombe au début du tour suivant du Guerrier, Ouverture à la fin de son tour suivant.
  * Remet l'épée, positions, PV, états.
  */
+import { askTheGm } from "../lib/push-question.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -19,6 +21,7 @@ export default {
   name: "bottes — Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement",
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715): the Push question goes to the GM
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }

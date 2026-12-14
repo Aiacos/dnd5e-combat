@@ -12,7 +12,7 @@ describe("§460 : monsterTextLayer", () => {
   it("une poussée sur une sauvegarde ratée (K8)", () => {
     const layer = monsterTextLayer({ html: "<p>Strength Saving Throw: DC 15. Failure: 10 damage, and the target is pushed up to 15 feet straight away from the beast.</p>",
       activities: [{ id: "aaaaaaaaaaaaaaaa", type: "save" }] });
-    expect(layer.triggers).toEqual([{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 15, units: "ft" }] }]);
+    expect(layer.triggers).toEqual([{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 15, units: "ft", upTo: true }] }]);
   });
   it("un drain qui rend les PV au drainer", () => {
     const layer = monsterTextLayer({ html: "<p>The target's Hit Point maximum decreases by an amount equal to the Necrotic damage taken, and the beast regains Hit Points equal to that amount.</p>",

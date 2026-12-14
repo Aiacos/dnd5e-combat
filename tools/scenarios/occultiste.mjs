@@ -9,7 +9,7 @@
  *  - Défenses envoûtantes : le Bandit touche l'Occultiste → la réaction divise les dégâts et le Bandit fait sa sauvegarde.
  * Remet positions, PV, états ; retire les items prêtés et les enchantements.
  */
-import { pushQuestions } from "../lib/push-question.mjs";
+import { askTheGm, pushQuestions } from "../lib/push-question.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -26,6 +26,7 @@ export default {
   name: "occultiste — Décharge répulsive, Buveuse de vie, Âme radieuse, Défenses envoûtantes",
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const { tokens } = await ctx.scene();
     const need = ["Occultiste", "Bandit"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }

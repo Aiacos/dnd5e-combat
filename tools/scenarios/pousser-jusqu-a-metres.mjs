@@ -4,7 +4,7 @@
  * the Barde as the target: answered "1.5 m" the Barde moves one square, answered "Don't move it" none, no answer before the timer
  * (4 s) two squares (the full 3 m). Restored: positions, HP, states, the lent shield, the windows' timer.
  */
-import { pause, pushQuestions } from "../lib/push-question.mjs";
+import { askTheGm, pause, pushQuestions } from "../lib/push-question.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const SHIELD = "Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgShieldOfTheCa";
@@ -15,6 +15,7 @@ export default {
   scene: "metres",
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const mage = await ctx.token("Magicien").catch(() => null);
     const bard = await ctx.token("Barde").catch(() => null);
     if ( !mage || !bard ) { ctx.log("Magicien or Barde missing: not applicable"); return; }

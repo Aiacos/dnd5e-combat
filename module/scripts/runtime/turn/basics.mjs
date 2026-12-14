@@ -23,6 +23,7 @@ import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
+import { NPC_CHOICES } from "../../core/engine/npc-choices.mjs";
 import { BASIC_GIVEN_FLAG, NPC_BASICS_MODES, basicsGivenMark, basicsGrantFor } from "../../core/turn/npc-basics.mjs";
 
 const SETTING = "provideBasicActions";
@@ -155,6 +156,13 @@ export function registerBasics() {
     name: "DND5ECOMBAT.Reglage.npcSaveChoice.Nom", hint: "DND5ECOMBAT.Reglage.npcSaveChoice.Aide",
     scope: "world", config: true, type: String, default: "ask",
     choices: { ask: "DND5ECOMBAT.Reglage.npcSaveChoice.ask", best: "DND5ECOMBAT.Reglage.npcSaveChoice.best" }
+  });
+  // #358 step 3b: what a creature played by the GM chooses where the rule says "you can": the strongest option without asking (default), or
+  // ask the GM. Governs the "up to" distances only for now (core/engine/npc-choices.mjs).
+  game.settings.register(MODULE_ID, "npcChoices", {
+    name: "DND5ECOMBAT.Reglage.npcChoices.Nom", hint: "DND5ECOMBAT.Reglage.npcChoices.Aide",
+    scope: "world", config: true, type: String, default: NPC_CHOICES[0],
+    choices: Object.fromEntries(NPC_CHOICES.map(v => [v, `DND5ECOMBAT.Reglage.npcChoices.${v}`]))
   });
   // §18.9 : Résistance légendaire d'un PNJ qui rate une sauvegarde — demander au MJ, toujours la dépenser, ou jamais.
   game.settings.register(MODULE_ID, "legendaryResistance", {

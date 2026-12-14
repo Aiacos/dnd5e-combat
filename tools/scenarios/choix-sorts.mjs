@@ -3,7 +3,8 @@
  * dans l'« Arène des sorts ». `PART=<mot>` ne joue que les parties dont le nom le contient.
  *  - Parole radieuse (« chaque créature de votre choix ») : l'Allié et l'Ennemi au contact dans l'émanation — la question s'ouvre (zone
  *    mêlée) ; cocher l'Allié le fait sauvegarder, la réponse par défaut ne prend que l'Ennemi ; réglage « jamais » : aucune question.
- *  - Fouet épineux (« jusqu'à 3 m ») : la distance demandée ; 1,50 m → une case.
+ *  - Fouet épineux (« jusqu'à 3 m ») : la distance demandée ; 1,50 m → une case. `npcChoices` = ask (§715 : par défaut, un PNJ prend la
+ *    distance entière sans la demander) — la question chez le MJ est celle qu'on vérifie ici.
  *  - Amélioration de caractéristique au niveau 3 (deux cibles, « une caractéristique différente pour chaque cible ») : deux questions.
  *  - Mot de pouvoir fortifiant (« 120 PV temporaires que vous répartissez ») : la répartition demandée, 100 / 20.
  *  - Mot de pouvoir guérisseur sur une cible À terre : « se relever par sa Réaction » demandé, oui → plus À terre.
@@ -65,6 +66,8 @@ export default {
     const centre = async tok => { const p = await ctx.position(tok); return { x: p.x + grid / 2, y: p.y + grid / 2 }; };
     const before = await ctx.engine("setting", { key: "zoneChoice", value: "mixed" });
     ctx.restore(() => ctx.engine("setting", { key: "zoneChoice", value: before?.before ?? "never" }));
+    const npcChoices = await ctx.engine("setting", { key: "npcChoices", value: "ask" });
+    ctx.restore(() => ctx.engine("setting", { key: "npcChoices", value: npcChoices?.before ?? "max" }).catch(() => {}));
 
     // ---- Parole radieuse ----
     if ( wanted("parole") ) {

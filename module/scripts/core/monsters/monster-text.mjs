@@ -270,7 +270,8 @@ export function monsterRecurring(html, effects=[], activities=[]) {
  * §466 : aussi « the target is pushed 5 feet straight away » (sans « up to ») ; après « Success: » → sur une sauvegarde RÉUSSIE (`savedSave` :
  * Saut mortel de la Bulette) ; « the X can pull the target up to 10 feet » → l'auteur choisit la distance (`upTo` : Tentacule du Calmar
  * géant) ; « pulled up to 20 feet straight toward the Sphere's center » sur une zone → vers le centre de la zone (`toward: "area"` :
- * Implosion). Toujours pas : « pushed or pulled » (au choix), « into the X's space ».
+ * Implosion). §715 (MOV-166) : « is pushed up to 30 feet » et « pushes the target up to 15 feet » (sans « can ») sont aussi `upTo`.
+ * Toujours pas : « pushed or pulled » (au choix), « into the X's space ».
  * @param {string} html
  * @param {{save?: boolean, attack?: boolean, area?: boolean}} [kinds]  les activités de l'item (`area` : l'une a un gabarit)
  * @returns {object[]} déclarations `triggers`
@@ -284,9 +285,10 @@ export function monsterPushes(html, { save=false, attack=false, area=false }={})
     // §466 : « the squid can pull the target up to 10 feet straight toward itself » — `can`, « up to » : l'auteur choisit.
     const active = sentence.match(/\b(can )?(pulls?|push(?:es)?|moves?) the target (up to )?(\d+) feet(?: straight)? (toward|away from) (?:itself|it|him|her)\b/i);
     // §620: also "pulled up to 10 feet in a straight line toward you".
-    const passive = sentence.match(/\b(pushed|pulled) (?:up to )?(\d+) feet(?: straight| in a straight line)? (?:away from|toward)\b/i);
-    const m = passive ?? (active ? [active[0], (/^push/i.test(active[2]) || /^away/i.test(active[5])) ? "pushed" : "pulled", active[4]] : null);
-    const upTo = !passive && !!active?.[1] && !!active?.[3];
+    const passive = sentence.match(/\b(pushed|pulled) (up to )?(\d+) feet(?: straight| in a straight line)? (?:away from|toward)\b/i);
+    const m = passive ? [passive[0], passive[1], passive[3]] : (active ? [active[0], (/^push/i.test(active[2]) || /^away/i.test(active[5])) ? "pushed" : "pulled", active[4]] : null);
+    // §715 (#358 step 3b, MOV-166): "up to" is a choice of the creature, with or without "can" and in the passive ("is pushed up to").
+    const upTo = passive ? !!passive[2] : !!active?.[3];
     // Ni « pushed or pulled » / « toward or away » (au choix). §466 : vers le centre d'une zone (Implosion) — seulement une traction, sur une
     // capacité à gabarit.
     if ( !m || /\bor (?:pushed|pulled)\b|\btoward or away\b/i.test(sentence) ) continue;

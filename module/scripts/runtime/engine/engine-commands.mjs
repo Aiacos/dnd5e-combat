@@ -18,6 +18,7 @@ import { creatureTypeOf, factsFor, originItemOf } from "../../adapter/engine/fac
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { removeTransientRegions, zoneCenter } from "../../adapter/areas/areas.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { takesStrongestWithoutAsking } from "../../core/engine/npc-choices.mjs";
 import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
@@ -769,11 +770,16 @@ async function randomMove(source, target, { distance, units, directions, ifBlock
 
 /**
  * §401 : la distance d'un déplacement forcé « jusqu'à » — demandée à l'auteur (son joueur, sinon le MJ), par cases de la scène. Rend la
- * distance en `units`, ou null si l'auteur n'a pas d'acteur.
+ * distance en `units`, ou null si l'auteur n'a pas d'acteur. §715 (#358, étape 3b): a creature no player owns takes the full distance
+ * without a window, unless the world setting `npcChoices` asks the GM.
  */
 export async function askDistance(source, target, { mode, distance, units }) {
   const actor = source.actor;
   if ( !actor ) return null;
+  if ( takesStrongestWithoutAsking({ playerOwned: actor.hasPlayerOwner === true, setting: game.settings.get(MODULE_ID, "npcChoices") }) ) {
+    log(`${mode}: ${source.name} is played by the GM, full distance without asking (npcChoices)`);
+    return distance;
+  }
   const scene = source.parent;
   const sceneUnits = scene?.grid?.units || units;
   const step = Number(scene?.grid?.distance) || 5;
