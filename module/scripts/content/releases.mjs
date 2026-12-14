@@ -25,6 +25,44 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: targeted bench pass of 2026-12-14 on 303658e8 + Combat UI d6bf76f (130 scenarios held; one known intermittent console
+    // error in summons-spec-ends, under investigation). No full pass on this commit: the versions are those of the bench that day.
+    // Neighbour versions: Combat UI 0.45.0 is released with this Core; the others are unchanged since 0.303.0.
+    // #358, #380's follow-ups and the audit stay open: only steps 1 and 2 of #358 are in this version.
+    version: "0.304.0",
+    features: [
+      { id: "zonesVolumes", refs: ["#380", "#416"], image: "docs/releases/0.304.0/areas-volumes.webp" },
+      { id: "reglagesVueSimple", refs: ["#386"], image: "docs/releases/0.304.0/settings-simple-view.webp" },
+      { id: "niveauCinematique", refs: ["#423", "#424"], image: "docs/releases/0.304.0/cinematic-level.webp" },
+      { id: "actionsBasePnj", refs: ["#420"], image: "docs/releases/0.304.0/npc-basic-actions.webp" },
+      { id: "glisserVide", refs: ["#421", "#422"], image: "docs/releases/0.304.0/void-drag.webp" },
+      { id: "degatsBonusChoix", refs: ["#358"], image: "docs/releases/0.304.0/bonus-damage-choice.webp" }
+    ],
+    fixes: [
+      { id: "doubleClic", refs: ["#418"] }, { id: "glisserInconscient", refs: ["#433"] }, { id: "revelationCeleste", refs: ["#409"] },
+      { id: "actionLegendaire", refs: ["#406"] }, { id: "imposture", refs: ["#410"] }, { id: "annulerCorrection", refs: ["#397"] },
+      { id: "zoneDegatsLancement", refs: ["#358"] }, { id: "reglagesMj", refs: ["#425"] }, "jetDemandeFenetre", "mortUneFois"
+    ],
+    changes: [
+      { id: "curseursRemplacables", refs: ["#417"] }, { id: "apiReglages", refs: ["#386", "#420", "#423", "#425"] },
+      { id: "contenuMarques", refs: ["#358", "#409"] }
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "zonesHauteur" }],
+    checks: []
+  },
+  {
     // `tested`: full two-bench pass of 2026-12-10 on 4f424510 + Combat UI e877c65 + Loot & Trade 56cbc68 (575 scenarios, 564 first
     // try, 10 on the second; armes-a-deux-mains-des-de-l-arme failed twice from a scenario defect, fixed in f9c31fad and replayed).
     // Heroes of Faerûn active; Arcana Unleashed not active in the copied world. Neighbour versions are the ones released with this
