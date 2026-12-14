@@ -25,6 +25,7 @@
     },
     "DAMAGE.md": {
       "DAM-03": { "kind": "partial", "reason": "the one On hit window with every addition together is not played" },
+      "DAM-143": { "kind": "partial", "reason": "a brand-new world is not played; the pure decision and the existing-world path are" },
       "DAM-90": { "kind": "partial", "reason": "how the non-lethal switch is set is not played; issue 388 rewrites the sentence" },
       "DAM-94": { "kind": "partial", "reason": "First Aid's check on a player's own screen is player side, not played" },
       "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" },
