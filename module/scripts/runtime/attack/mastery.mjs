@@ -24,6 +24,7 @@ import { currentTurnKey, combatSceneActors, speakerTokenOf, turnKeyAt } from "..
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { askDistance } from "../engine/engine-commands.mjs";
 import { inflict } from "../../adapter/damage/retaliation.mjs";
 import { conditionImmunitiesOf } from "../../adapter/engine/facts.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -83,7 +84,7 @@ async function graze(attackMessage, source, target, weapon) {
  * §655 (#358): Push, Topple and Slow are the attacker's choice ("you can"). The question opens for whoever plays the attacker (its
  * connected player, else the GM), with the combat windows' timer; the GM can answer in their place (askChoice). Without an answer in
  * time, the first option (apply) is taken, as for every timed choice. Returns true when the attacker uses the mastery.
- * @param {"Poussee"|"Renversement"|"Ralentissement"} key  The lang key of the question.
+ * @param {"Renversement"|"Ralentissement"} key  The lang key of the question.
  */
 async function attackerChooses(key, source, target, weapon, data={}) {
   const answer = await askChoice(source.actor, {
@@ -94,9 +95,14 @@ async function attackerChooses(key, source, target, weapon, data={}) {
   return answer?.id === "yes";
 }
 
-async function push(source, target, weapon) {
-  if ( !(await attackerChooses("Poussee", source, target, weapon)) ) return log(`Push: ${source.name} does not push ${target.name}`);
-  const { cells, wanted } = await pushAway(source, target, { distance: 10, units: "ft" }, readUnitFactors());
+/**
+ * Push, "you can push the creature up to 10 feet": ONE question offers 10 feet, each square, then no push (§714, #358 step 3a — the
+ * distance question of the other "up to" pushes). No answer in time: 10 feet.
+ */
+async function push(source, target) {
+  const distance = await askDistance(source, target, { mode: "push", distance: 10, units: "ft" });
+  if ( !(distance > 0) ) return log(`Push: ${source.name} does not push ${target.name}`);
+  const { cells, wanted } = await pushAway(source, target, { distance, units: "ft" }, readUnitFactors());
   log(`Push: ${target.name} pushed ${cells} square(s) out of ${wanted}`);
 }
 
@@ -180,7 +186,7 @@ async function onResolution(resolution) {
     });
     if ( !effect ) continue;
     if ( effect === "graze" ) await graze(attackMessage, source, target, weapon);
-    else if ( effect === "push" ) await push(source, target, weapon);
+    else if ( effect === "push" ) await push(source, target);
     else if ( effect === "topple" ) await topple(attackMessage, source, target, weapon);
     else if ( effect === "slow" ) await slow(source, target, weapon);
     else await mark(effect, source, target, weapon);

@@ -685,20 +685,21 @@ async function forcedMove(source, target, { mode, distance, units, follow=false,
     point = tokenCenter(anchor);
     log(`pull: toward ${anchor.name} (summoned by ${source.name})`);
   }
-  // §401 : « jusqu'à » — l'auteur choisit, par cases, de 0 à la distance permise.
-  if ( upTo && Number.isFinite(distance) ) {
-    const chosen = await askDistance(source, target, { mode, distance, units });
-    if ( chosen === null ) return;
-    distance = chosen;
-    if ( !(distance > 0) ) return log(`${mode}: ${target.name} not moved (the author's choice)`);
-  }
   const towards = mode === "pull";
-  // Une distance en formule se lit sur la source (Main puissante : « 5 + 5 * @flags.dnd5e.summon.mod », §16.15).
+  // Une distance en formule se lit sur la source (Main puissante : « 5 + 5 * @flags.dnd5e.summon.mod », §16.15) — avant la
+  // question « jusqu'à », pour que le choix le plus long soit cette valeur (§714).
   let value = distance;
   if ( typeof distance === "string" ) {
     try { value = new Roll(distance, source.actor?.getRollData() ?? {}).evaluateSync({ strict: false }).total; }
     catch(err) { return log(`push: distance "${distance}" unreadable (${err.message})`); }
     if ( !(value > 0) ) return log(`push: distance "${distance}" = ${value}, nothing`);
+  }
+  // §401 : « jusqu'à » — l'auteur choisit, par cases, de 0 à la distance permise.
+  if ( upTo && Number.isFinite(value) ) {
+    const chosen = await askDistance(source, target, { mode, distance: value, units });
+    if ( chosen === null ) return;
+    value = chosen;
+    if ( !(value > 0) ) return log(`${mode}: ${target.name} not moved (the author's choice)`);
   }
   // Harnois nain : « si un effet vous déplace contre votre gré sur le sol, vous pouvez utiliser votre Réaction pour réduire la
   // distance de 3 m au plus » (`reducesForcedMove`) — demandé au porteur, qui garde sa Réaction s'il ne répond pas.
@@ -770,7 +771,7 @@ async function randomMove(source, target, { distance, units, directions, ifBlock
  * §401 : la distance d'un déplacement forcé « jusqu'à » — demandée à l'auteur (son joueur, sinon le MJ), par cases de la scène. Rend la
  * distance en `units`, ou null si l'auteur n'a pas d'acteur.
  */
-async function askDistance(source, target, { mode, distance, units }) {
+export async function askDistance(source, target, { mode, distance, units }) {
   const actor = source.actor;
   if ( !actor ) return null;
   const scene = source.parent;

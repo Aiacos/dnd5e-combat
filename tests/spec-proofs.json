@@ -38,6 +38,7 @@
       "MOV-129": { "kind": "partial", "reason": "the preview needs a real mouse hover, not played" },
       "MOV-50": { "kind": "partial", "reason": "the game case is not proved: on the bench the friendly, Tiny and Huge creature were not crossed, cause not found" },
       "MOV-96": { "kind": "partial", "reason": "proved by reading the guard source only; not played in game (the climbing creature fell off the wall on the bench)" },
+      "MOV-163": { "kind": "partial", "reason": "the question on a connected player's own screen is player side, not played; a creature the GM plays still asks the GM (#358 step 3b)" },
       "MOV-114": { "kind": "engine differs", "issue": 399, "reason": "the GM is not told when no unoccupied space is in reach" }
     },
     "ATTACK.md": {

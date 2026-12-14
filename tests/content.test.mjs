@@ -1397,7 +1397,7 @@ describe("§314 : repasse, lot C12-h (déplacement)", () => {
   it("les déclarations du lot", () => {
     for ( const id of ["repelling-blast", "revelation-in-flesh"] ) expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
     expect(CONTENT["eldritch-blast"]?.triggers ?? []).toEqual([]);
-    expect(CONTENT["repelling-blast"].triggers[0].do).toEqual([{ type: "move", mode: "push", distance: 10, units: "ft" }]);
+    expect(CONTENT["repelling-blast"].triggers[0].do).toEqual([{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }]);
   });
 });
 

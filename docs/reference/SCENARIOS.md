@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-711 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+713 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -131,7 +131,7 @@ la sélection sans rien jouer.
 | `barre-jeux-armes-partages` |  | §81 §82 §592 | Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped, a stack of two in both hands (Combat UI §81, §82) |
 | `bottes-choix` |  | §655 §21 | Topple and Slow ask the attacker (#358) |
 | `bottes-places` |  | §222 §510 | places selon la classe d'origine de l'aptitude (dnd5e 6.1, PHB 3.0) |
-| `bottes` |  | §21 §655 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
+| `bottes` |  | §21 §655 §714 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
 | `bouclier-de-feu` |  | §266 | l'effet fait briller le lanceur |
 | `bouclier-zone` |  | §493 | réaction contre un cône : la sauvegarde ratée du lanceur épargne la créature seule (§493, brique B13) |
 | `bourrasque` |  | §37.3 | poussée à la pose, rejeu en fin de tour |
@@ -441,6 +441,8 @@ la sélection sans rien jouer.
 | `potions` |  | §51 | boire, donner, relever, version du Guide |
 | `poussee-sans-grille` |  |  | Vague tonnante repousse le Zombi de 10 ft sur une scène sans grille, un mur l'arrête |
 | `poussee` |  | §16 | Vague tonnante repousse le Zombi de 10 ft sur un échec |
+| `pousser-jusqu-a-metres` | metres | §714 | the "up to" distance question speaks metres (#358 step 3a) |
+| `pousser-jusqu-a` |  | §714 §401 §655 | Repelling Blast, Shield of the Cavalier, Forceful Hand and Push let the player choose the distance (#358 step 3a) |
 | `power-word-pain-importer` |  |  | as the scenario's title. const ITEM_NAME = |
 | `presage` |  | §36 §38.4 | jets notés, attaque, sauvegarde, une fois par tour |
 | `pret` |  | §211 | arrive à portée, attaque, sort préparé |

@@ -7,7 +7,7 @@
  *  - Ouverture : touché et blessé, la prochaine attaque du Guerrier contre lui a l'Avantage, et la marque tombe ;
  *  - Ralentissement : la question s'ouvre (§655) ; la Vitesse du Bandit baisse de 10 ft, une seule fois ;
  *  - Renversement : la question s'ouvre (§655) ; la sauvegarde de Constitution du Bandit (DD 8 + For + maîtrise), À terre ⇔ ratée ;
- *  - Poussée : la question s'ouvre ; « Repousser » l'éloigne de 10 ft ;
+ *  - Poussée : la question de distance s'ouvre (§714) ; « 10 ft » l'éloigne de 10 ft ;
  *  - Enchaînement : la seconde attaque (drapeau `cleave`, sans coût) lance ses dégâts sans le modificateur de Force ;
  *  - en combat : Sape tombe au début du tour suivant du Guerrier, Ouverture à la fin de son tour suivant.
  * Remet l'épée, positions, PV, états.
@@ -177,7 +177,7 @@ export default {
           const d = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 2000, details: true }).catch(() => null))?.windows?.[0];
           if ( d && savageDialog(d) ) { await confirmSavage(d); known.push(d.id); continue; }
           if ( d ) {
-            const b = (d.buttons ?? []).find(x => /Repousser|Push 10/i.test(x.label ?? ""));
+            const b = (d.buttons ?? []).find(x => /^10 ft/i.test(x.label ?? ""));
             await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label });
             answered = true;
             break;
