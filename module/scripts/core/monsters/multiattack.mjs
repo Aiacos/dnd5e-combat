@@ -213,8 +213,8 @@ function parseEnglish(html) {
   const extra = [];
   for ( let sentence of sentences ) {
     sentence = sentence.replace(/\.$/, "");
-    // Remplacement. #436 : « one of these attacks » (une quelconque), « one A attack » (désignée), « one attack or one use of B »
-    // (une attaque de l'une ou l'autre option).
+    // Replacement. #436: "one of these attacks" (any one), "one A attack" (a named one), "one attack or one use of B"
+    // (an attack of either option).
     const rep = sentence.match(new RegExp(`can replace (one of (?:these|those)|one|two|any|(?:the|one) (${REF})) attacks?(?: or one use of (${REF}))? with (?:a use of |an? |one use of )?(.*?)(?: attack)?(?: if available)?$`, "i"));
     if ( rep ) {
       const keys = refsOf(rep[4], refs);

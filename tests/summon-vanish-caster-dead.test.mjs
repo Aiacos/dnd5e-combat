@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /**
- * #435 : le lanceur tué crée plusieurs effets d'affilée ; chaque `createActiveEffect` lance `onCasterDead`. Sans mise en série,
- * les deux passages trouvent la même invocation `vanishesWithCaster` et la suppriment deux fois (« Token does not exist »).
+ * #435: a killed caster gets several effects in a row; each `createActiveEffect` runs `onCasterDead`. Without serialisation,
+ * both passes find the same `vanishesWithCaster` summon and delete it twice ("Token does not exist").
  */
 const routes = [];
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.push({ hook, handler }) }));
@@ -21,7 +21,7 @@ beforeEach(() => {
   scene = { id: "scene", tokens: { has: id => tokens.has(id), [Symbol.iterator]: () => tokens.values() } };
   token = { id: "summon", name: "Invocation", parent: scene, delete: vi.fn(async () => { tokens.delete("summon"); }) };
   tokens.set(token.id, token);
-  // Le retrait du combattant tarde : les deux passages sont en vol en même temps.
+  // The combatant removal is slow: both passes are in flight at the same time.
   combat = {
     combatants: [{ id: "c1", sceneId: "scene", tokenId: "summon" }],
     deleteEmbeddedDocuments: vi.fn(() => new Promise(resolve => pending.push(resolve)))
@@ -32,8 +32,8 @@ beforeEach(() => {
 });
 afterEach(() => { delete globalThis.game; delete globalThis.CONFIG; });
 
-describe("#435 : invocation qui disparaît avec son lanceur mort", () => {
-  it("deux effets créés à la mort du lanceur ne retirent l'invocation qu'une fois", async () => {
+describe("#435: summon that vanishes with its dead caster", () => {
+  it("two effects created at the caster's death remove the summon only once", async () => {
     const onCreate = routes.filter(r => r.hook === "createActiveEffect").map(r => r.handler);
     const caster = { id: "caster", uuid: "Actor.caster", statuses: new Set(["dead"]) };
     const runs = [];

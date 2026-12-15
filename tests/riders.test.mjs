@@ -37,7 +37,7 @@ describe("porte de taille (M3)", () => {
     expect(sizeGateOf({ description: "<p>[[/attack extended]]. [[/damage average extended]]. If target is a Large or smaller creature, it has the Prone condition.</p>" })).toBe("lg");
   });
 
-  it("« , and if the target is » au milieu de la phrase (#441)", () => {
+  it("\", and if the target is\" in the middle of the sentence (#441)", () => {
     expect(sizeGateOf({ description: "<p>[[/attack extended]]. [[/damage average extended]], and if the target is a Medium or smaller creature, it has the Grappled condition.</p>" })).toBe("med");
   });
 

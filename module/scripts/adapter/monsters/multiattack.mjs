@@ -33,7 +33,7 @@ export function useKeysOf(activity) {
   const item = activity?.item;
   if ( !item ) return null;
   const name = englishName(item);
-  // #436 : « Swipe (Dire Wolf or Hybrid Form Only) » sur la fiche, « Swipe » dans le texte — le nom sans sa précision vaut aussi.
+  // #436: "Swipe (Dire Wolf or Hybrid Form Only)" on the sheet, "Swipe" in the text — the name without its qualifier counts too.
   const short = name.replace(/\s*\([^()]*\)$/, "");
   const keys = [`id:${item.id}`, `name:${name}`, ...(short && (short !== name) ? [`name:${short}`] : []), ...identifierKey(item), `activity:${activity.id}`];
   const origin = castOrigin(item);
