@@ -63,7 +63,16 @@ export function addLevelDefaults(namespace, table) {
   for ( const [key, byLevel] of Object.entries(table ?? {}) ) levelDefaults.set(`${namespace}.${key}`, byLevel);
 }
 
+/** #455: a setting whose default is computed (`(level, registered) → value`), read again by `refreshLevelDefaults`; shows the padlock. */
+export function addDefaultProvider(id, provider) {
+  levelDefaults.set(id, provider);
+}
+
 /** The default of a listed setting at the current level (its registered default when the table has no value for it). */
+export function refreshLevelDefaults() {
+  applyLevelDefaults();
+}
+
 function applyLevelDefaults() {
   for ( const [id, byLevel] of levelDefaults ) {
     const s = game.settings.settings.get(id);

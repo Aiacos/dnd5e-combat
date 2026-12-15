@@ -15,7 +15,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow, isSuiteTitle, shortTitle, orderModules, groupSettings, subState } from "../core/support/settings-layout.mjs";
 import { route } from "../runtime/router.mjs";
-import { addLevelDefaults, levelDependent } from "../runtime/engine/levels.mjs";
+import { addLevelDefaults, levelDependent, LEVEL_SETTING } from "../runtime/engine/levels.mjs";
 import { lockState } from "../core/support/settings-lock.mjs";
 import { lockButton, bindLocks } from "./settings-lock.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
@@ -32,6 +32,8 @@ import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-tr
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 import { CORE_ADVANCED, CORE_HOUSE_RULES, CORE_GM_ONLY, visibleTo, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
 import { isStored, removeStored, onSettingDeleted } from "../adapter/support/settings-store.mjs";
+import { ATTACK_SWITCHES } from "../core/engine/auto-roll.mjs";
+import { autoRollState, autoRollTable, autoRollEdit, bindAutoRoll, withCustomLevel } from "./settings-autoroll.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
 
 const WINDOW_ID = "das-settings";
@@ -286,7 +288,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     if ( !rows.length ) return "";
     const valueOf = key => (settingOf(ns, key) ? this.#value(ns, key) : undefined);
     const frames = groupSettings(rows, tab.groups).map(group => {
-      const body = group.keys.map(k => this.#row(ns, k, false, subState(k, group, valueOf))).join("");
+      const body = group.keys.map(k => this.#row(ns, k, false, subState(k, group, valueOf)) + this.#autoRoll(ns, k)).join("");
       if ( group.id === null ) return body;
       const tag = group.tag ? `<span class="das-settings__frame-tag">${esc(loc(`Reglages.Etiquette.${group.tag}`))}</span>` : "";
       return `<section class="das-settings__frame"><h4 class="das-settings__frame-head"><i class="${esc(group.icon ?? "fa-solid fa-sliders")}"></i>`
@@ -294,6 +296,25 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     });
     return `<h3 class="das-settings__section ${scope}">${esc(loc(`Reglages.Section.${scope}`))}<span>${esc(loc(`Reglages.Qui.${scope}`))}</span></h3>
       ${frames.join("")}`;
+  }
+
+  /** #455: the table's switches as the window shows them (pending values included). */
+  #autoRollState() {
+    return autoRollState(key => this.#value(MODULE_ID, key));
+  }
+
+  /** #455: the automatic roll table, right under the automation level — "Advanced" on, a viewer who may change world settings. */
+  #autoRoll(ns, key) {
+    if ( (ns !== MODULE_ID) || (key !== LEVEL_SETTING) || !readView(MODULE_ID).advanced || !canEditWorld() ) return "";
+    return autoRollTable(this.#autoRollState());
+  }
+
+  /** #455: a switch of the table clicked: the matching setting gets its pending value (nothing is written before Save). */
+  #editAutoRoll(roll, side, on) {
+    const { key, value } = autoRollEdit(roll, side, on, this.#value(MODULE_ID, "damageFlow"));
+    this.#pending.set(`${MODULE_ID}.${key}`, value);
+    this.#remove.delete(`${MODULE_ID}.${key}`);
+    return this.render();
   }
 
   /** Le titre d'un cadre : celui du moteur (`DND5ECOMBAT.Reglages.Groupe.<id>`), ou pour un voisin `<module>.Reglages.Groupe.<id>`. */
@@ -324,7 +345,9 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
 
   #control(id, s, value, off=false) {
     // Une option d'une règle éteinte : grisée, non modifiable (elle garde sa valeur).
-    const html = this.#field(id, s, value);
+    let html = this.#field(id, s, value);
+    // #455: a switch of the automatic roll table differs from the levels' presets — the level control says so (display only).
+    if ( id === `${MODULE_ID}.${LEVEL_SETTING}` ) html = withCustomLevel(html, value, this.#autoRollState());
     return off ? html.replace(/<(input|select|color-picker)\b/g, "<$1 disabled") : html;
   }
 
@@ -408,6 +431,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       });
     }
     bindLocks(el, id => this.#toggleLock(id));
+    bindAutoRoll(el, (roll, side, on) => this.#editAutoRoll(roll, side, on));
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
     el.querySelector("[data-action=hidden-list]")?.addEventListener("click", () => { this.#hiddenList = !this.#hiddenList; this.#query = ""; this.render(); });
     el.querySelector("[data-action=view-note-ok]")?.addEventListener("click", async () => { await markNoteSeen(MODULE_ID); this.render(); });
@@ -445,6 +469,10 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       this.#pending.set(`${ns}.${key}`, settingOf(ns, key).default);
       this.#remove.add(`${ns}.${key}`);
       this.#keep.delete(`${ns}.${key}`);
+    }
+    // #455: the table's attack switches belong to the General tab's "defaults" when the table shows.
+    if ( (ns === MODULE_ID) && tab?.keys.includes(LEVEL_SETTING) && readView(MODULE_ID).advanced ) {
+      for ( const key of Object.values(ATTACK_SWITCHES) ) { this.#pending.set(`${ns}.${key}`, true); this.#remove.add(`${ns}.${key}`); }
     }
     this.render();
     ui.notifications.info(loc("Reglages.DefautsRemis"));

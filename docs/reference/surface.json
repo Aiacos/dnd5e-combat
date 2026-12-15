@@ -529,6 +529,8 @@
     "attackLinePulse",
     "aurasOnlyInCombat",
     "autoFall",
+    "autoRollAttackNpc",
+    "autoRollAttackPlayers",
     "autoRotateNotice",
     "autoTranslate",
     "autoUsage",

@@ -22,12 +22,15 @@ export const CORE_LEVEL_DEFAULTS = Object.freeze({
 /**
  * The default of a setting at `level`: its value for that level when the table lists one, else the registered default. An
  * unknown level reads as the default level (Full), as `levelRank` does.
- * @param {Record<string, unknown>|undefined} byLevel
+ * #455: `byLevel` may be a function `(level, registered) → value` for a default that also depends on something the world chose (the
+ * automatic roll table's attack switches).
+ * @param {Record<string, unknown>|((level: string, registered: unknown) => unknown)|undefined} byLevel
  * @param {string} level
  * @param {unknown} registered
  */
 export function defaultAt(byLevel, level, registered) {
   const at = LEVELS.includes(level) ? level : DEFAULT_LEVEL;
+  if ( typeof byLevel === "function" ) return byLevel(at, registered);
   return (byLevel && Object.hasOwn(byLevel, at)) ? byLevel[at] : registered;
 }
 

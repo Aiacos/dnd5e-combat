@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-162 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+164 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -16,7 +16,7 @@ avec l'interrupteur « Règles maison ».
 | `autoTranslate` | Traduire à la création | world | Boolean | `true` |  | avancé | `runtime/support/auto-translate.mjs` |
 | `autoUsage` | Utiliser sans la fenêtre de dnd5e | world | Boolean | `true` |  | simple | `runtime/engine/usage.mjs` |
 | `combatLaunchButton` | Bouton « Lancer un combat » | world | Boolean | `true` |  | avancé | `runtime/turn/combat-launch.mjs` |
-| `damageFlow` | Dégâts et soins | world | String | `"level"` | level, auto, click, validate, clickValidate, clickPlayers, clickPlayersValidate | simple | `runtime/engine/flow.mjs` |
+| `damageFlow` | Dégâts et soins | world | String | `"level"` | level, auto, click, validate, clickValidate, clickPlayers, clickPlayersValidate, clickNpc, clickNpcValidate | simple | `runtime/engine/flow.mjs` |
 | `dataFixes` | Corriger la donnée premium à la création | world | Boolean | `true` |  | avancé | `runtime/content/data-fixes.mjs` |
 | `effectApplierMenu` | Appliquer un effet : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/effect-applier.mjs` |
 | `etherealPlane` | Plan Éthéré automatisé | world | Boolean | `true` |  | avancé | `runtime/vision/ethereal.mjs` |
@@ -194,6 +194,8 @@ avec l'interrupteur « Règles maison ».
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
+| `autoRollAttackNpc` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
+| `autoRollAttackPlayers` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRotateNotice` |  | world | Boolean | `false` |  |  | `ui/welcome.mjs` |
 | `combatLaunch` |  | world | Object | `{}` |  |  | `runtime/turn/combat-launch.mjs` |
 | `combatLaunchPlaylist` |  | client | String | `""` |  |  | `runtime/turn/combat-launch.mjs` |
