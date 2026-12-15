@@ -12,6 +12,7 @@ import { monsterChoice, monsterDeaths, monsterEndings, monsterPushes, monsterRea
   monsterBreaksOn, monsterLightChecks, monsterBloodiedSaves, monsterStatusGate, monsterSecondStageDrops,
   monsterTeleportChoice } from "./monster-text.mjs";
 import { readDrain, drains } from "./drain.mjs";
+import { readSwallow } from "./swallow.mjs";
 
 /**
  * La couche texte d'une capacité de PNJ, ou null si le texte n'en dit rien.
@@ -29,7 +30,10 @@ export function monsterTextLayer({ html, identifier=null, activities=[], effects
   if ( !html ) return null;
   const fx = effects.map(e => ({ id: e.id, statuses: [...(e.statuses ?? [])] }));
   const named = activities.map(a => ({ id: a.id, name: a.name ?? "" }));
-  const triggers = monsterEndings(html, fx);
+  // The swallow brick repeats the engulfed creature's save itself at the end of its turns (runtime/monsters/swallow.mjs): the same
+  // sentence read here again asked a second save at the same moment (engloutir scenario, bench pass of 2026-12-15).
+  const ownResave = swallow && readSwallow(html).repeatsSave;
+  const triggers = monsterEndings(html, fx).filter(t => !(ownResave && (t.on === "endOfTurn") && t.do?.some(d => d.type === "resave")));
   // K2 (§323) : la mort à 0 PV et les paliers de PV que le texte promet.
   const deaths = monsterDeaths(html, { activities: named, effects: fx });
   // K3 (§324) : un seul des effets — tiré au dé ou au choix de la créature.

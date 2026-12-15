@@ -39,6 +39,12 @@ describe("§460 : monsterTextLayer", () => {
     expect(monsterTextLayer({ html, activities: acts })?.triggers?.length ?? 0).toBeGreaterThan(0);
     expect(monsterTextLayer({ html, activities: acts, swallow: true })?.triggers).toBeUndefined();
   });
+  it("the swallow brick keeps the engulfed creature's repeated save to itself (no second save at the end of the turn)", () => {
+    const html = "<p>While engulfed, a creature has the &Reference[Restrained apply=long] condition, and repeats the save at the end of each of its turns.</p>";
+    const resaves = layer => (layer?.triggers ?? []).filter(t => (t.on === "endOfTurn") && t.do.some(d => d.type === "resave"));
+    expect(resaves(monsterTextLayer({ html })).length).toBe(1);
+    expect(resaves(monsterTextLayer({ html, swallow: true })).length).toBe(0);
+  });
 });
 
 describe("§484 : sensibilité à la lumière — les tests de caractéristique aussi", () => {
