@@ -36,7 +36,9 @@ export default {
     const hp0 = new Map();
     for ( const t of [zombi, fighter, wraith, mage] ) hp0.set(t, await ctx.hp(t));
     const effects0 = new Set((await ctx.effects(mage)).map(e => e._id ?? e.id));
-    for ( const [key, value] of [["npcSaveChoice", "best"], ["legendaryResistance", "never"], ["automationLevel", "full"]] ) {
+    // `successAtCost` off: with it on, a near-miss save (the Magicien vs his own sphere) holds its result for `successAtCostHold` seconds,
+    // so the damage and the Concentration save land late and can end the next spirit mid-check (SUM-56).
+    for ( const [key, value] of [["npcSaveChoice", "best"], ["legendaryResistance", "never"], ["automationLevel", "full"], ["successAtCost", false]] ) {
       const was = await ctx.engine("setting", { key, value });
       ctx.restore(() => ctx.engine("setting", { key, value: was?.before ?? value }));
     }
@@ -144,7 +146,7 @@ export default {
             last = now;
             await pause(1500);
           }
-          await ctx.removeEffectsNamed(mage, new RegExp(CONC_MARK)).catch(() => {});
+          await ctx.removeEffectsNamed(mage, new RegExp(CONC_MARK));
           await put(mage, m.x, m.y);
         }
       }
