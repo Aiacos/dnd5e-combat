@@ -125,7 +125,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-163 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+164 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -166,6 +166,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `clientSettingChanged`
 
 1. interface theme: follow Foundry's light / dark setting
+2. settings: values kept in memory
 
 ### `combatRound`
 
@@ -390,6 +391,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. animations: start (Sequencer)
 
+### `createSetting`
+
+1. settings: values kept in memory
+
 ### `createTile`
 
 1. perception: Devil's Sight or blind hearing not granted after an update
@@ -540,7 +545,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `deleteSetting`
 
-1. settings window: onChange of a removed setting value
+1. settings: values kept in memory
+2. settings window: onChange of a removed setting value
 
 ### `deleteTile`
 
@@ -1429,7 +1435,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `updateSetting`
 
-1. light chat log: setting changed
+1. settings: values kept in memory
+2. light chat log: setting changed
 
 ### `updateTile`
 

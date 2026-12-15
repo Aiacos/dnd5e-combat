@@ -4,6 +4,7 @@
  * (adapter/vision/search.mjs `passiveObservers`) is mocked: `observers`; the comparison itself (core `passiveNotice`) is real.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { forgetSettings } from "../module/scripts/adapter/settings.mjs";
 
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler]) }));
@@ -25,6 +26,7 @@ let settings, registered;
 beforeEach(() => {
   routes.clear(); notices.length = 0; said.length = 0; observers = []; registered = null;
   settings = { passivePerception: "auto", stealthRules: "2024" };
+  forgetSettings();
   globalThis.Actor = Actor;
   globalThis.game = { users: [{ id: "gm", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }],
     settings: { register: (scope, key, data) => { if ( key === "passivePerception" ) registered = data; }, get: (scope, key) => settings[key] } };
@@ -63,10 +65,10 @@ describe("VIS-100 — passive Perception against Hide is set by `passivePercepti
       globalThis.canvas = { scene };
       const { effect, actor } = hiddenCreature(scene, 12);
       observers = [watcher(15)];
-      Object.assign(settings, change);
+      Object.assign(settings, change); forgetSettings();
       await fire("createActiveEffect", effect);
       expect(said).toEqual([]);
-      Object.assign(settings, { passivePerception: "auto", stealthRules: "2024" });
+      Object.assign(settings, { passivePerception: "auto", stealthRules: "2024" }); forgetSettings();
       await fire("createActiveEffect", effect);
       expect(actor.deleteEmbeddedDocuments).toHaveBeenCalled();
     });

@@ -4,6 +4,7 @@
  * Synthetic actors and tokens; dice, sight and light are mocked (`roll`, `locates`, `light`), the rules and the effect are real.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { forgetSettings } from "../module/scripts/adapter/settings.mjs";
 
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler]) }));
@@ -31,7 +32,7 @@ const { registerStealthUI } = await import("../module/scripts/ui/stealth.mjs");
 
 let rules, now, info, keybinding;
 beforeEach(() => {
-  rules = "2024"; now = 1_000_000; locates = () => true; light = 1;
+  rules = "2024"; forgetSettings(); now = 1_000_000; locates = () => true; light = 1;
   notices.length = 0; said.length = 0; routes.clear(); info = [];
   vi.spyOn(Date, "now").mockImplementation(() => now);
   globalThis.game = {
@@ -134,7 +135,7 @@ describe("VIS-82 — the Hide shortcut (Alt+C): out of combat free and refused w
 
 describe("VIS-83 — \"bg3\" mode: no roll to hide; the DC to find the creature is its passive Stealth", () => {
   it("bg3: hidden without a roll, the DC is the passive Stealth", async () => {
-    rules = "bg3";
+    rules = "bg3"; forgetSettings();
     const me = creature(sceneOf(), { passive: 13 });
     expect(await attemptHide(me.actor, me)).toEqual({ hidden: true, total: 13 });
     expect(me.actor.rollSkill).not.toHaveBeenCalled();
@@ -151,7 +152,7 @@ describe("VIS-83 — \"bg3\" mode: no roll to hide; the DC to find the creature 
 
 describe("VIS-90 — \"off\" mode: no roll and no effect, a notice says the GM decides", () => {
   it("off: no roll, no effect, a notice to all and a message that the GM decides", async () => {
-    rules = "off";
+    rules = "off"; forgetSettings();
     const me = creature(sceneOf());
     expect(await attemptHide(me.actor, me)).toEqual({ hidden: false, reason: "off" });
     expect(me.actor.rollSkill).not.toHaveBeenCalled();
@@ -164,7 +165,7 @@ describe("VIS-90 — \"off\" mode: no roll and no effect, a notice says the GM d
 describe("\"bg3\" detection (runtime/vision/stealth.mjs)", () => {
   /** A hidden creature (owned by p1) and an enemy watching; `roll` its Stealth, the enemy's passive Perception 14. */
   async function watched({ roll=5 }={}) {
-    rules = "bg3";
+    rules = "bg3"; forgetSettings();
     const scene = sceneOf();
     const sneak = creature(scene, { roll, owner: "p1" });
     const enemy = creature(scene, { disposition: -1, passive: 14 });
@@ -210,7 +211,7 @@ describe("\"bg3\" detection (runtime/vision/stealth.mjs)", () => {
 
     it("2024 rules: no such detection, in or out of combat", async () => {
       const { scene, sneak, enemy } = await watched();
-      rules = "2024";
+      rules = "2024"; forgetSettings();
       await enter(scene);
       await enter(scene);
       expect(spotted(sneak, enemy)).toBe(false);
@@ -226,7 +227,7 @@ describe("\"bg3\" detection (runtime/vision/stealth.mjs)", () => {
       const { sneak, enemy } = await watched();
       expect(moveOf(sneak)).toBe(0.5);
       expect(moveOf(enemy)).toBeUndefined();
-      rules = "2024";
+      rules = "2024"; forgetSettings();
       expect(moveOf(sneak)).toBeUndefined();
     });
   });

@@ -4,13 +4,13 @@
  * Surfaces du cœur, niveaux). Positions validées (`_source`). La règle est dans core/vision/hearing.mjs.
  */
 
-import { MODULE_ID } from "../../constants.mjs";
 import { hears, hearingRange, beyondHearing } from "../../core/vision/hearing.mjs";
 import { tokenCenter, distanceBetween } from "../turn/turn.mjs";
 import { hiddenDcOf } from "./search.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 import { trapLike } from "../content/content.mjs";
 import { blockedBetween, isSenseless } from "./vision.mjs";
+import { settingCached } from "../settings.mjs";
 import { lengthIn, readUnitFactors } from "../movement/units.mjs";
 
 /**
@@ -52,8 +52,7 @@ export function clearHearingRanges() {
  * @returns {number|null}
  */
 export function hearingRangeOf(observer) {
-  let formula = "";
-  try { formula = String(game.settings.get(MODULE_ID, "hearingRange") ?? "").trim(); } catch { formula = ""; }
+  const formula = String(settingCached("hearingRange", "") ?? "").trim();
   const actor = observer?.actor;
   if ( !formula || !actor ) return null;
   let known = ranges.get(actor);
@@ -77,18 +76,18 @@ export function hearingRangeOf(observer) {
 export function canHear(observer, target) {
   if ( !observer || !target || (observer === target) || target.hidden || (observer.parent !== target.parent) ) return false;
   const statuses = s => target.actor?.statuses?.has(s) ?? false;
-  return hears({
-    // Réglage `unconsciousSenses` : Inconscient, il n'entend plus rien non plus.
-    deafened: (observer.actor?.statuses?.has("deafened") ?? false) || isSenseless(observer),
-    hidden: hiddenDcOf(target.actor) !== null,
-    // §255 : un objet (piège posé, arme spirituelle) ou un acteur piège ne fait pas de bruit — un piège repéré hors de vue se
-    // montrait « entendu ».
-    silent: statuses("dead") || isObjectToken(target) || trapLike(target.actor),
-    // Issue #42 : Silence — « aucun son ne peut naître dans la Sphère ni la traverser » : la cible dedans, ou le trait qui les relie
-    // la traversant (l'observateur dedans est déjà Assourdi par la zone, §37.4).
-    soundBlocked: soundBlocked(observer, target) || blockedBetween(observer, target).silence,
-    outOfRange: outOfHearing(observer, target)
-  });
+  // The free refusals first, then the range, the walls and Silence (a distance, a collision test, a sight test): `hears` is a plain
+  // AND of its conditions, so the order changes no answer.
+  // Réglage `unconsciousSenses` : Inconscient, il n'entend plus rien non plus.
+  if ( (observer.actor?.statuses?.has("deafened") ?? false) || isSenseless(observer) ) return false;
+  if ( hiddenDcOf(target.actor) !== null ) return false;
+  // §255 : un objet (piège posé, arme spirituelle) ou un acteur piège ne fait pas de bruit — un piège repéré hors de vue se
+  // montrait « entendu ».
+  if ( statuses("dead") || isObjectToken(target) || trapLike(target.actor) ) return false;
+  if ( outOfHearing(observer, target) ) return false;
+  // Issue #42 : Silence — « aucun son ne peut naître dans la Sphère ni la traverser » : la cible dedans, ou le trait qui les relie
+  // la traversant (l'observateur dedans est déjà Assourdi par la zone, §37.4).
+  return hears({ soundBlocked: soundBlocked(observer, target) || blockedBetween(observer, target).silence });
 }
 
 /** La cible est-elle au-delà de la portée d'ouïe de l'observateur ? Sans portée, la distance n'est pas lue. */
