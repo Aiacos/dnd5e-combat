@@ -40,7 +40,7 @@ export function sizeLimitIn(text) {
 }
 
 /** Début d'une phrase qui pose une condition sur la cible. */
-const TARGET_CLAUSE = /(?:^|[.>]\s*)(?:If (?:the )?target is|Si la cible est)\b([^.]*)/gi;
+const TARGET_CLAUSE = /(?:^|[.>]\s*|,\s*and\s+)(?:If (?:the )?target is|Si la cible est)\b([^.]*)/gi;
 
 /**
  * La porte de taille d'une attaque : `target.affects.special` de l'activité d'abord, sinon la première phrase
