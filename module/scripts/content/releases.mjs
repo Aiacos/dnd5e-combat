@@ -36,7 +36,10 @@ export const RELEASES = Object.freeze([
     fixes: [
       { id: "retourTourPrecedent", refs: ["#396"] }, { id: "reactionZoneSansGabarit", refs: ["#443"] },
       { id: "degatsAttaquesAventures", refs: ["#355"] }, { id: "invocationInvisibleConsole", refs: ["#414"] },
-      { id: "visionMoinsCouteuse", refs: ["#454"] }
+      { id: "visionMoinsCouteuse", refs: ["#454"] },
+      { id: "carteDisparueAttaque", refs: ["#453"] }, { id: "tailleMilieuPhrase", refs: ["#441"] },
+      { id: "attaqueHorsOptions", refs: ["#439"] }, { id: "tournuresRemplacement", refs: ["#436"] },
+      { id: "invocationRetireeUneFois", refs: ["#435"] }
     ],
     changes: [{ id: "attaqueSournoiseDemande", refs: ["#358"] }],
     tested: {
