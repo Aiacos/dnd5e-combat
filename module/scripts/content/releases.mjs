@@ -27,7 +27,7 @@ export const RELEASES = Object.freeze([
   {
     // `tested`: full two-bench pass of 2026-12-14 (started 23:11) on ce882be0 + Combat UI 4b0965b, Loot & Trade cc7dbc7 (701 played, 678 first try,
     // 19 on the second; 4 failed twice: ecarts-sorts-2 and reglages-vue-simple, repaired in 6429c75c after #358 step 3b and not replayed in a
-    // full pass; eclat-mental-concentration and summons-spec-ends, still open). Versions are the ones of that pass (its Versions section).
+    // full pass; eclat-mental-concentration repaired in 3c2bfe06 and summons-spec-ends fixed in 6d7e8ead, neither replayed in a full pass). Versions are the ones of that pass (its Versions section).
     // Neighbours: Combat UI 0.45.0 and the others as released with 0.304.0, Loot & Trade 0.27.1. The four adventure modules of the data fix
     // (#355) are not in `books`: the pass did not play them.
     // #358: steps 3a and 3b (the "up to" distance) and the Sneak Attack default (DAM-143); the other steps stay open.
@@ -35,7 +35,7 @@ export const RELEASES = Object.freeze([
     features: [{ id: "jusquaChoixDistance", refs: ["#358"], image: "docs/releases/0.305.0/up-to-distance.webp" }],
     fixes: [
       { id: "retourTourPrecedent", refs: ["#396"] }, { id: "reactionZoneSansGabarit", refs: ["#443"] },
-      { id: "degatsAttaquesAventures", refs: ["#355"] }
+      { id: "degatsAttaquesAventures", refs: ["#355"] }, "invocationInvisibleConsole"
     ],
     changes: [{ id: "attaqueSournoiseDemande", refs: ["#358"] }],
     tested: {

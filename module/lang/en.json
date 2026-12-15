@@ -3368,6 +3368,7 @@
   "DND5ECOMBAT.Nouveautes.Point.retourTourPrecedent": "Going back to the previous turn no longer plays Burning, Regeneration or a Death Saving Throw a second time.",
   "DND5ECOMBAT.Nouveautes.Point.reactionZoneSansGabarit": "A reaction with an area and no template acts on the creature it targets.",
   "DND5ECOMBAT.Nouveautes.Point.degatsAttaquesAventures": "Tomb of Annihilation, Phandelver and Below, Adventures in Faerûn, Ravenloft: thirteen attacks shipped without a damage type now have one.",
+  "DND5ECOMBAT.Nouveautes.Point.invocationInvisibleConsole": "Summoning an invisible creature for a player's character no longer leaves an error in the GM's console.",
   "DND5ECOMBAT.Nouveautes.Point.attaqueSournoiseDemande": "Sneak Attack asks before adding its damage in new worlds. Worlds already in use keep the automatic behavior; the setting can be changed at any time.",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Titre": "GM creatures no longer ask for \"up to\" distances",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Texte": "GM creatures that push or pull \"up to\" a distance (a Giant Squid's tentacle, Thorn Whip cast by an NPC) no longer open a window: they take the full distance. Set \"GM creatures' choices\" to \"Ask the GM\" to keep the window.",
