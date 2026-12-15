@@ -16,6 +16,7 @@
   "DND5ECOMBAT.MidiActif": "Sistema de combate: Midi-QOL está ativo neste mundo. O sistema permanece inativo (somente um módulo pode controlar o fluxo do combate).",
   "DND5ECOMBAT.SystemeTropAncien": "Sistema de combate: dnd5e {version} detectado; versão mínima exigida: 6.0.0. O sistema permanece inativo.",
   "DND5ECOMBAT.ResolutionInterrompue": "Sistema de combate: resolução interrompida (detalhes no console). A bandeja de dano do sistema continua disponível.",
+  "DND5ECOMBAT.CarteDisparue": "Sistema de combate: o cartão do ataque foi apagado durante a resolução (um módulo que limpa o chat?). As reações que aguardavam o seu dano foram ignoradas.",
   "DND5ECOMBAT.Touche": "acerto",
   "DND5ECOMBAT.Rate": "erro",
   "DND5ECOMBAT.Critique": "acerto crítico",

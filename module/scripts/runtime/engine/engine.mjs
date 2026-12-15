@@ -184,10 +184,26 @@ export const deserializeDamages = damages => damages.map(d => ({ ...d, propertie
 /** Le temps qu'une zone instantanée reste visible après sa résolution (animations d'autres modules comprises). */
 export const TRANSIENT_LINGER_MS = 4000;
 
+/**
+ * #453: runs one command on its carrier. A chat-pruning module can delete the card while the resolution is still running; the
+ * commands that only read it for the speaker (verdict echo, "is damaged" / "saves against" windows) then stop cleanly — logged, the
+ * GM told when a window was lost — instead of throwing, and the resolution ends normally. `cleanup` only needs the id.
+ */
+function runCommand(command, id, resolution) {
+  const carrier = game.messages.get(id);
+  if ( !carrier && ["echo", "window"].includes(command.type) ) {
+    const lost = (command.type === "window") ? `window "${command.window}"` : `echo on "${command.on}"`;
+    log(`the card ${id} is gone, ${lost} skipped (the resolution goes on)`);
+    if ( game.user.isGM && ((command.type === "window") || (command.on === "attack")) ) ui.notifications.warn(game.i18n.localize("DND5ECOMBAT.CarteDisparue"));
+    return [];
+  }
+  return COMMANDS[command.type]?.(command, (command.type === "cleanup") ? (carrier ?? { id }) : carrier, resolution);
+}
+
 export const dispatcher = createDispatcher({
   read: id => game.messages.get(id)?.getFlag(MODULE_ID, "resolution") ?? null,
   write: (id, resolution) => game.messages.get(id)?.setFlag(MODULE_ID, "resolution", resolution),
-  execute: (command, id, resolution) => COMMANDS[command.type]?.(command, game.messages.get(id), resolution),
+  execute: (command, id, resolution) => runCommand(command, id, resolution),
   enqueue,
   coalesce: () => game.settings.get(MODULE_ID, CHAT_LIGHT_SETTING),
   publish: (resolution, event) => {

@@ -86,6 +86,7 @@
   "DND5ECOMBAT.MidiActif": "Moteur de combat : Midi-QOL est actif dans ce monde. Le moteur reste en veille (un seul propriétaire de la boucle de combat).",
   "DND5ECOMBAT.SystemeTropAncien": "Moteur de combat : dnd5e {version} détecté, 6.0.0 minimum requis. Le moteur reste en veille.",
   "DND5ECOMBAT.ResolutionInterrompue": "Moteur de combat : résolution interrompue (détail en console). Le plateau de dégâts du système reste utilisable.",
+  "DND5ECOMBAT.CarteDisparue": "Moteur de combat : la carte de l'attaque a été supprimée pendant la résolution (un module qui nettoie le chat ?). Les réactions qui attendaient ses dégâts ont été sautées.",
   "DND5ECOMBAT.Touche": "touché",
   "DND5ECOMBAT.Rate": "raté",
   "DND5ECOMBAT.Critique": "coup critique",
