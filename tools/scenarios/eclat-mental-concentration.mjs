@@ -93,12 +93,20 @@ export default {
         await ctx.removeEffectsNamed(bandit, /Slivered|Éclat/i);
         if ( !(await concentrating()) ) await concentrate();
         if ( !i && !ctx.expect((await concentrating()) > 0, "le Bandit se concentre sur Bénédiction") ) return;
-        const since = Date.now() - 2000;
+        // The Foundry client's clock stamps the chat messages, so `since` comes from it, not from the bench's clock.
+        const since = (await script("return Date.now();")) ?? (Date.now() - 2000);
         const u = await ctx.use({ tokenId: mage.id, itemId: sliver, targetTokenIds: [bandit.id], activityType: "save" });
         const r = u.usageMessageId ? await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
         const t = r?.targets?.find(x => x.name === bandit.name);
         if ( t?.save && !t.save.success ) failed = { since };
-        else await pause(1000);
+        else {
+          // A successful save still takes half damage (Potent Cantrip), which posts its own Concentration save a moment later.
+          // Let it land before the next try, so that it cannot be read as the next try's save.
+          for ( const stop = Date.now() + 8000; Date.now() < stop; await pause(500) ) {
+            if ( ((await concentrationSaves(since)) ?? []).length ) break;
+          }
+          await pause(1000);
+        }
       }
       if ( !ctx.expect(!!failed, "Éclat mental : sauvegarde ratée (20 essais au plus)") ) return;
 
@@ -109,7 +117,7 @@ export default {
         for ( const l of (await ctx.engineLog()).slice(-15) ) ctx.log(l.slice(0, 200));
         return;
       }
-      const conc = saves[0];
+      const conc = saves.at(-1); // nothing follows the failed try, so the last one is its own save
       ctx.expect(/1d4/.test(conc.formula ?? ""), `la sauvegarde de concentration porte le −1d4 : « ${conc.formula} »`);
       await pause(2000);
       const left = await sliverOn();
