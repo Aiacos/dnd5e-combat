@@ -86,7 +86,7 @@
   "DND5ECOMBAT.MidiActif": "Combat engine: Midi-QOL is active in this world. The engine stays idle (a single owner for the combat loop).",
   "DND5ECOMBAT.SystemeTropAncien": "Combat engine: dnd5e {version} detected, 6.0.0 minimum required. The engine stays idle.",
   "DND5ECOMBAT.ResolutionInterrompue": "Combat engine: resolution interrupted (details in console). The system damage tray remains usable.",
-  "DND5ECOMBAT.CarteDisparue": "Combat engine: the attack card was deleted during the resolution (a chat-cleaning module?). The reactions that wait for its damage were skipped.",
+  "DND5ECOMBAT.CarteDisparue": "Combat engine: the attack card was deleted during the resolution, maybe by a chat-cleaning module. The reactions tied to its damage were not offered.",
   "DND5ECOMBAT.Touche": "hit",
   "DND5ECOMBAT.Rate": "miss",
   "DND5ECOMBAT.Critique": "critical hit",
