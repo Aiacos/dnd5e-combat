@@ -245,6 +245,24 @@ describe("budget du tour (M1)", () => {
     expect(closed.attacks).toEqual({ granted: 0, used: 0 });
   });
 
+  it("#439 : deux options de longueurs différentes — une attaque hors des deux n'est plus couverte par l'action", () => {
+    const two = declaredPlan({ options: [[{ n: 4, refs: ["name:blade"] }], [{ n: 2, refs: ["name:blade"] }, { n: 1, refs: ["name:net"] }]] });
+    const blade = { cost: "action", weaponAttack: true, usesSpellSlot: false, multiattack: two, keys: ["name:blade"] };
+    const net = { cost: "action", weaponAttack: true, usesSpellSlot: false, multiattack: two, keys: ["name:net"] };
+    let b = spendUse(freshBudget(), blade, ctx);
+    b = spendUse(b, blade, ctx);
+    expect(checkUse(b, net, ctx)).toEqual([]);
+    b = spendUse(b, net, ctx);
+    expect(b.attacks).toEqual({ granted: 4, used: 3 });
+    expect(checkUse(b, blade, ctx)).toEqual(["noAction"]);   // ni quatre Lames, ni deux Lames et un Filet
+    // « trois A ou deux B » : après deux B, un A ne tient dans aucune option
+    const ab = declaredPlan({ options: [[{ n: 3, refs: ["name:a"] }], [{ n: 2, refs: ["name:b"] }]] });
+    const a = { ...blade, multiattack: ab, keys: ["name:a"] }, bb = { ...blade, multiattack: ab, keys: ["name:b"] };
+    const b2 = spendUse(spendUse(freshBudget(), bb, ctx), bb, ctx);
+    expect(b2.attacks).toEqual({ granted: 3, used: 2 });
+    expect(checkUse(b2, a, ctx)).toEqual(["noAction"]);
+  });
+
   it("sans plan lisible : le comportement d'avant", () => {
     const plain = { ...rend, multiattack: null };
     const b = spendUse(freshBudget(), plain, { isOwnTurn: true, attacksPerAction: 99 });
