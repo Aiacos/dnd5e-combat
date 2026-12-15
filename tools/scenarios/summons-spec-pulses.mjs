@@ -19,6 +19,7 @@
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const STIRGE = "Actor.mmStirge00000000";
+const CONC_MARK = "Spec: sure Concentration";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
@@ -122,12 +123,28 @@ export default {
         // SUM-53, the caster included: on his next turn the Magicien ends it next to his own sphere — hit.
         if ( ctx.expect(await advanceTo(mage), "the Magicien's next turn, next to his sphere") ) {
           await put(mage, Z.x + (2 * grid), Z.y - grid);
+          // The caster is hurt by his own sphere and rolls a Concentration save (DC 10): a failure would end the sphere and empty its
+          // pulse memory. A temporary +20 on that save keeps it (the check below reads the memory, not the save).
+          const mageDoc = (await ctx.call("get-scene-object", { type: "Token", objectId: mage.id })).data;
+          const mageWhere = mageDoc.actorLink ? { documentType: "Actor", id: mageDoc.actorId }
+            : { uuid: `Scene.${(await ctx.scene()).sceneId}.Token.${mage.id}.Actor.${mageDoc.actorId}` };
+          await ctx.call("upsert-embedded-effect", { ...mageWhere, effectData: { name: CONC_MARK, img: "icons/svg/aura.svg", transfer: false,
+            disabled: false, changes: [{ key: "system.attributes.concentration.roll.bonus", mode: 2, value: "20" }] } });
+          await pause(500);
           const before = await memory(sphere.id);
           await ctx.nextTurn();
           await pause(4000);
           const afterCaster = await memory(sphere.id);
           ctx.expect((afterCaster?.turn !== before?.turn) && (afterCaster?.hit ?? []).includes(mage.id),
             `SUM-53: the caster ends his turn next to his own sphere — hit (${JSON.stringify(afterCaster)})`);
+          // Let the caster's damage and Concentration save finish before the next step, then drop the bonus.
+          for ( let i = 0, last = null; i < 6; i++ ) {
+            const now = await ctx.hp(mage);
+            if ( now === last ) break;
+            last = now;
+            await pause(1500);
+          }
+          await ctx.removeEffectsNamed(mage, new RegExp(CONC_MARK)).catch(() => {});
           await put(mage, m.x, m.y);
         }
       }
