@@ -25,6 +25,40 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: full two-bench pass of 2026-12-14 (started 23:11) on ce882be0 + Combat UI 4b0965b, Loot & Trade cc7dbc7 (701 played, 678 first try,
+    // 19 on the second; 4 failed twice: ecarts-sorts-2 and reglages-vue-simple, repaired in 6429c75c after #358 step 3b and not replayed in a
+    // full pass; eclat-mental-concentration and summons-spec-ends, still open). Versions are the ones of that pass (its Versions section).
+    // Neighbours: Combat UI 0.45.0 and the others as released with 0.304.0, Loot & Trade 0.27.1. The four adventure modules of the data fix
+    // (#355) are not in `books`: the pass did not play them.
+    // #358: steps 3a and 3b (the "up to" distance) and the Sneak Attack default (DAM-143); the other steps stay open.
+    version: "0.305.0",
+    features: [{ id: "jusquaChoixDistance", refs: ["#358"], image: "docs/releases/0.305.0/up-to-distance.webp" }],
+    fixes: [
+      { id: "retourTourPrecedent", refs: ["#396"] }, { id: "reactionZoneSansGabarit", refs: ["#443"] },
+      { id: "degatsAttaquesAventures", refs: ["#355"] }
+    ],
+    changes: [{ id: "attaqueSournoiseDemande", refs: ["#358"] }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.1", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "pnjJusquaSansFenetre" }],
+    checks: [
+      { id: "data-fixes", when: { module: "dnd-tomb-annihilation" } },
+      { id: "data-fixes", when: { module: "dnd-phandelver-below" } },
+      { id: "data-fixes", when: { module: "dnd-adventures-faerun" } },
+      { id: "data-fixes", when: { module: "dnd-ravenloft-horrors-within" } }
+    ]
+  },
+  {
     // `tested`: targeted bench pass of 2026-12-14 on 303658e8 + Combat UI d6bf76f (130 scenarios held; one known intermittent console
     // error in summons-spec-ends, under investigation). No full pass on this commit: the versions are those of the bench that day.
     // Neighbour versions: Combat UI 0.45.0 is released with this Core; the others are unchanged since 0.303.0.
