@@ -69,6 +69,16 @@ export default {
       return { hit, step: res?.step ?? null, window: d ? (d.text ?? d.title ?? "").replace(/\s+/g, " ").slice(0, 120) : null };
     };
 
+    // The arena's Mannequin stands next to the Mage: a hostile creature within 5 ft gives the Ray of Frost Disadvantage (closeCombat),
+    // and `rigD20` rigs one die of the two — the « rigged 20 » then hit only when the other die allowed it (2026-12-15: missed twice).
+    // The Mannequin steps away for the scenario (put back by the launcher), so each shot standing is a single d20.
+    const g = await ctx.gridSize();
+    const at = await ctx.position(mage);
+    await ctx.stage({ tokens: { "Mannequin des refus": [at.x + 6 * g, at.y] } });
+    const reasons = await ctx.engine("attackReasons", { attackerId: mage.id, targetId: fighter.id, itemId: ray }).catch(() => null);
+    if ( !ctx.expect(!!reasons && !reasons.advantage.length && !reasons.disadvantage.length,
+      `standing: Ray of Frost at the Guerrier is a single d20 (${JSON.stringify(reasons)})`) ) return;
+
     // 1. Standing: both windows open.
     await ctx.setHp(fighter, hp);
     let r = await shoot(20);
