@@ -20,9 +20,9 @@ const offIf = (parent, ...off) => ({ parent, off });
 
 /** Les onglets, dans l'ordre. `tools` : les fenêtres qu'un bouton de l'onglet ouvre (MJ seulement) ; `groups` : les cadres. */
 export const SETTINGS_TABS = Object.freeze([
-  { id: "general", icon: "fa-solid fa-dragon", keys: ["automationLevel", "refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
+  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
     groups: [
-      g("automation", "fa-solid fa-gauge", ["automationLevel", "theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
+      g("automation", "fa-solid fa-gauge", ["theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
       g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts", "damageFlow"]),   // §417 : comment le moteur s'y prend — refus (puis réactions, dégâts)
       g("ethereal", "fa-solid fa-ghost", ["etherealPlane"]),
       g("data", "fa-solid fa-language", ["autoTranslate", "dataFixes"]),
@@ -32,6 +32,8 @@ export const SETTINGS_TABS = Object.freeze([
     ],
     tools: [{ id: "welcome", icon: "fa-solid fa-dragon" }, { id: "releaseNotes", icon: "fa-solid fa-bullhorn" }, { id: "diagnostic", icon: "fa-solid fa-stethoscope" },
       { id: "reports", icon: "fa-solid fa-flag" }, { id: "debugReport", icon: "fa-solid fa-bug", everyone: true }] },
+  // #455: the automation level and, under it, the automatic roll table (drawn by ui/settings.mjs).
+  { id: "automation", icon: "fa-solid fa-gauge", keys: ["automationLevel"], groups: [g("level", "fa-solid fa-gauge", ["automationLevel"])] },
   { id: "combat", icon: "fa-solid fa-shield-halved",
     keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
       "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "nonLethalMenu", "endUnaffected", "somaticHands"],

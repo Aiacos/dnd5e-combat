@@ -12,7 +12,6 @@ avec l'interrupteur « Règles maison ».
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
-| `automationLevel` | Niveau d'automatisation | world | String | `"full"` | essentials, assisted, full, cinematic | simple | `runtime/engine/levels.mjs` |
 | `autoTranslate` | Traduire à la création | world | Boolean | `true` |  | avancé | `runtime/support/auto-translate.mjs` |
 | `autoUsage` | Utiliser sans la fenêtre de dnd5e | world | Boolean | `true` |  | simple | `runtime/engine/usage.mjs` |
 | `combatLaunchButton` | Bouton « Lancer un combat » | world | Boolean | `true` |  | avancé | `runtime/turn/combat-launch.mjs` |
@@ -31,6 +30,12 @@ avec l'interrupteur « Règles maison ».
 | `theaterOfMind` | Théâtre de l'esprit | world | Boolean | `false` |  | simple | `runtime/table/theater.mjs` |
 | `uiTheme` | Thème de l'interface (table) | world | String | `"dnd5e-auto"` | dnd5e-auto, dnd5e-light, dnd5e-dark, bg3 | simple | `ui/theme.mjs` |
 | `uiThemeUser` | Thème de l'interface (pour moi) | user | String | `""` | , dnd5e-auto, dnd5e-light, dnd5e-dark, bg3 | simple | `ui/theme.mjs` |
+
+## Onglet `automation`
+
+| Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
+|---|---|---|---|---|---|---|---|
+| `automationLevel` | Niveau d'automatisation | world | String | `"full"` | essentials, assisted, full, cinematic | simple | `runtime/engine/levels.mjs` |
 
 ## Onglet `combat`
 

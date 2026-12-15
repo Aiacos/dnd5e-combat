@@ -1,5 +1,5 @@
 /**
- * #455 step 1: the "Automatic roll" table of the settings window (General tab, right under the automation level, "Advanced" on, for a
+ * #455 step 1: the "Automatic roll" table of the settings window (Automation tab, right under the automation level, "Advanced" on, for a
  * viewer who may change world settings) and the « Custom (base: <level>) » display of the level control. The window owns the pending
  * values: this file draws and reports a click (`edit`). Rules and mapping: core/engine/auto-roll.mjs; the spec: SETTINGS.md §3.
  */
@@ -25,14 +25,16 @@ export function autoRollTable(state) {
       const soon = `<td class="soon">${esc(loc("Reglages.JetAuto.ABientot"))}</td>`;
       return `<tr class="das-autoroll__row soon" data-roll="${row.id}" aria-disabled="true"><th scope="row">${name}</th>${soon}${soon}</tr>`;
     }
-    const cells = SIDES.map(side => `<td><input type="checkbox" data-autoroll="${row.id}.${side}" ${state[row.id][side] ? "checked" : ""}
-      aria-label="${esc(loc("Reglages.JetAuto.Case", { roll: loc(`Reglages.JetAuto.Ligne.${row.id}`), side: loc(`Reglages.JetAuto.${side}`) }))}"></td>`).join("");
+    // dnd5e's `<slide-toggle>` (a switch: role, keyboard, `checked`, `change`), used by name, nothing copied.
+    const cells = SIDES.map(side => `<td><slide-toggle data-autoroll="${row.id}.${side}" ${state[row.id][side] ? "checked" : ""}
+      aria-label="${esc(loc("Reglages.JetAuto.Case", { roll: loc(`Reglages.JetAuto.Ligne.${row.id}`), side: loc(`Reglages.JetAuto.${side}`) }))}"></slide-toggle></td>`).join("");
     return `<tr class="das-autoroll__row" data-roll="${row.id}"><th scope="row">${name}</th>${cells}</tr>`;
   }).join("");
-  return `<section class="das-autoroll"><h4 class="das-autoroll__title"><i class="fa-solid fa-dice-d20"></i> ${esc(loc("Reglages.JetAuto.Titre"))}</h4>
+  return `<section class="das-autoroll"><h4 class="das-settings__frame-head"><i class="fa-solid fa-dice-d20"></i><span>${esc(loc("Reglages.JetAuto.Titre"))}</span></h4>
     <p class="das-autoroll__intro">${esc(loc("Reglages.JetAuto.Aide"))}</p>
     <table class="das-autoroll__table"><thead><tr><th scope="col">${esc(loc("Reglages.JetAuto.Type"))}</th>
-      <th scope="col">${esc(loc("Reglages.JetAuto.players"))}</th><th scope="col">${esc(loc("Reglages.JetAuto.npc"))}</th></tr></thead>
+      <th scope="col" data-tooltip="${esc(loc("Reglages.JetAuto.playersAide"))}">${esc(loc("Reglages.JetAuto.players"))}</th>
+      <th scope="col" data-tooltip="${esc(loc("Reglages.JetAuto.npcAide"))}">${esc(loc("Reglages.JetAuto.npc"))}</th></tr></thead>
     <tbody>${rows}</tbody></table></section>`;
 }
 

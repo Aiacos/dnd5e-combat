@@ -1,5 +1,5 @@
 /**
- * #455 step 1: the "Automatic roll" table of the DAS settings window (GM client, General tab). Checks:
+ * #455 step 1: the "Automatic roll" table of the DAS settings window (GM client, Automation tab). Checks:
  *  1. "Advanced" off: no table; on: the table sits right under the automation level, five rows — "Attack roll" and "Damage and
  *     healing" with two switches each, three rows greyed with "coming soon" and no switch;
  *  2. "Damage and healing" at « validated » (both on): Players off then Save reads « clickPlayersValidate » (validation kept); then
@@ -12,13 +12,13 @@ const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const ATTACK = ["autoRollAttackPlayers", "autoRollAttackNpc"];
 
-// Opens the window on the General tab; clicks the switches of `args.click` (« damage.players »…) toggling each; reads the table;
+// Opens the window on the Automation tab; clicks the switches of `args.click` (« damage.players »…) toggling each; reads the table;
 // with `args.save`, presses Save (a reload question is answered « no »), else closes the window.
 const WINDOW = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const find = () => [...foundry.applications.instances.values()].find(a => a.options?.classes?.includes("das-settings"));
   if ( !find() ) { (await import("/modules/${MODULE_ID}/scripts/ui/settings.mjs")).openSettings(); await wait(1200); }
-  find().element.querySelector('.das-settings__tab[data-tab="general"]')?.click();
+  find().element.querySelector('.das-settings__tab[data-tab="automation"]')?.click();
   await wait(400);
   for ( const id of args.click ?? [] ) {
     find().element.querySelector('[data-autoroll="' + id + '"]')?.click();
@@ -28,7 +28,7 @@ const WINDOW = `
   const table = el.querySelector(".das-autoroll");
   const level = el.querySelector('.das-settings__row[data-key="${MODULE_ID}.automationLevel"] select');
   const out = { table: !!table, under: table?.previousElementSibling?.dataset?.key ?? null,
-    rows: [...el.querySelectorAll(".das-autoroll__row")].map(r => ({ id: r.dataset.roll, boxes: r.querySelectorAll("input[type=checkbox]").length,
+    rows: [...el.querySelectorAll(".das-autoroll__row")].map(r => ({ id: r.dataset.roll, boxes: r.querySelectorAll("slide-toggle").length,
       soon: [...r.querySelectorAll("td.soon")].map(c => c.textContent.trim()), name: r.querySelector("th").textContent.trim() })),
     heads: [...el.querySelectorAll(".das-autoroll__table thead th")].map(h => h.textContent.trim()),
     checked: Object.fromEntries([...el.querySelectorAll("[data-autoroll]")].map(b => [b.dataset.autoroll, b.checked])),

@@ -1,7 +1,7 @@
 /**
  * #386: the simple view of the DAS settings window — the "Advanced" and "House rules" switches (each the GM's own), the search that
  * finds everything, the tab's defaults button limited to what it shows, the reminder of the hidden settings changed. On the GM client:
- *  1. both switches off: the two switches are at the top; the Core's tabs show only their simple settings (General 9, Combat rules 3,
+ *  1. both switches off: the two switches are at the top; the Core's tabs show only their simple settings (General 8, Automation 1, Combat rules 3,
  *     Movement 2, Vision and stealth 2, Mouse and targeting 4, Chat and feedback 2, Floating texts 4) and the Advanced tab is gone;
  *  2. "Advanced" ticked in the window: the Advanced tab is back and Combat rules shows 18 (17 + `npcChoices`, #358 step 3b); "House rules" alone: Combat rules shows 17;
  *     both: 32, as before the switches;
@@ -15,7 +15,7 @@
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const SIMPLE = { general: 9, combat: 3, movement: 2, vision: 2, mouse: 4, chat: 2, float: 4 };
+const SIMPLE = { general: 8, automation: 1, combat: 3, movement: 2, vision: 2, mouse: 4, chat: 2, float: 4 };
 
 const SNAPSHOT = `
   const out = {};

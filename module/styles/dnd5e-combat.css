@@ -1225,11 +1225,11 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 
 /* #455: the "Automatic roll" table of the settings window. */
 .das-autoroll { margin: 4px 0 10px 18px; padding: 8px 12px; border: 1px solid var(--das-line); border-radius: 6px; }
-.das-autoroll__title { margin: 0 0 4px; font-size: 1em; display: flex; gap: 8px; align-items: center; }
 .das-autoroll__intro { margin: 0 0 8px; color: var(--das-muted); font-size: 0.9em; }
 .das-autoroll__table { width: 100%; border-collapse: collapse; }
 .das-autoroll__table th, .das-autoroll__table td { padding: 5px 8px; text-align: center; border-top: 1px solid var(--das-line); }
 .das-autoroll__table th:first-child { text-align: left; font-weight: 600; }
 .das-autoroll__table thead th { border-top: 0; color: var(--das-muted); font-weight: 600; }
+.das-autoroll slide-toggle { --slide-toggle-track-color-checked: var(--das-accent); }
 .das-autoroll__row.soon { opacity: 0.5; }
 .das-autoroll__row .soon { font-style: italic; }
