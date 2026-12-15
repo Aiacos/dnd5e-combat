@@ -35,7 +35,8 @@ export const RELEASES = Object.freeze([
     features: [{ id: "jusquaChoixDistance", refs: ["#358"], image: "docs/releases/0.305.0/up-to-distance.webp" }],
     fixes: [
       { id: "retourTourPrecedent", refs: ["#396"] }, { id: "reactionZoneSansGabarit", refs: ["#443"] },
-      { id: "degatsAttaquesAventures", refs: ["#355"] }, "invocationInvisibleConsole"
+      { id: "degatsAttaquesAventures", refs: ["#355"] }, "invocationInvisibleConsole",
+      { id: "visionMoinsCouteuse", refs: ["#454"] }
     ],
     changes: [{ id: "attaqueSournoiseDemande", refs: ["#358"] }],
     tested: {

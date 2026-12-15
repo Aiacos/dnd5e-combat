@@ -3369,6 +3369,7 @@
   "DND5ECOMBAT.Nouveautes.Point.reactionZoneSansGabarit": "Une réaction avec une zone et sans gabarit agit sur la créature qu'elle vise.",
   "DND5ECOMBAT.Nouveautes.Point.degatsAttaquesAventures": "Tomb of Annihilation, Phandelver and Below, Adventures in Faerûn, Ravenloft : treize attaques livrées sans type de dégâts en ont un.",
   "DND5ECOMBAT.Nouveautes.Point.invocationInvisibleConsole": "Invoquer une créature invisible pour le personnage d'un joueur ne laisse plus d'erreur dans la console du MJ.",
+  "DND5ECOMBAT.Nouveautes.Point.visionMoinsCouteuse": "Déplacer des tokens avec la vision coûte deux à trois fois moins sur les scènes chargées.",
   "DND5ECOMBAT.Nouveautes.Point.attaqueSournoiseDemande": "Attaque sournoise : dans un nouveau monde, les dégâts sont proposés avant d'être ajoutés. Les mondes déjà utilisés gardent l'ajout automatique ; le réglage se change à tout moment.",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Titre": "Les créatures du MJ ne demandent plus les distances « jusqu'à »",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Texte": "Les créatures du MJ qui poussent ou tirent « jusqu'à » une distance (tentacule du calmar géant, Fouet épineux lancé par un PNJ) n'ouvrent plus de fenêtre : elles prennent la distance entière. Le réglage « Choix des créatures du MJ » sur « Demander au MJ » garde la fenêtre.",

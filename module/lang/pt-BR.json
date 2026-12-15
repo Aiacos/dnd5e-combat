@@ -3108,6 +3108,7 @@
   "DND5ECOMBAT.Nouveautes.Point.reactionZoneSansGabarit": "Uma reação com uma área e sem gabarito age sobre a criatura que ela mira.",
   "DND5ECOMBAT.Nouveautes.Point.degatsAttaquesAventures": "Tomb of Annihilation, Phandelver and Below, Adventures in Faerûn, Ravenloft: treze ataques entregues sem tipo de dano agora têm um.",
   "DND5ECOMBAT.Nouveautes.Point.invocationInvisibleConsole": "Invocar uma criatura invisível para o personagem de um jogador não deixa mais um erro no console do Mestre.",
+  "DND5ECOMBAT.Nouveautes.Point.visionMoinsCouteuse": "Mover tokens com visão custa de duas a três vezes menos em cenas carregadas.",
   "DND5ECOMBAT.Nouveautes.Point.attaqueSournoiseDemande": "Ataque Furtivo pergunta antes de somar o dano em mundos novos. Mundos já em uso mantêm o comportamento automático; a configuração pode ser mudada a qualquer momento.",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Titre": "As criaturas do Mestre não perguntam mais as distâncias \"até\"",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Texte": "As criaturas do Mestre que empurram ou puxam \"até\" uma distância (o tentáculo da Lula Gigante, Chicote de Espinhos lançado por um PNJ) não abrem mais uma janela: usam a distância total. Defina \"Escolhas das criaturas do mestre\" como \"Perguntar ao mestre\" para manter a janela.",
