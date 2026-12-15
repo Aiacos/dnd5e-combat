@@ -195,9 +195,13 @@ export default {
       ctx.expect((lit?.changed === false) && (lit?.reason === "noHand"), `4. shield + flame: the torch is not lit, no free hand (${JSON.stringify(lit)})`);
       ctx.expect((lit?.held ?? []).some(n => /Produce Flame|Flammes/.test(n)), `4. … the flame is among what is held: ${JSON.stringify(lit?.held)}`);
       // §643: asked like any refusal — given up, then lit anyway.
-      const anywayLine = () => script(`const q = game.modules.get("${MODULE_ID}").api.queue.list();
-        const line = (q.mine ?? []).find(l => l.prompt && (l.prompt.buttons ?? []).some(b => b.action === "go") && (l.prompt.buttons ?? []).some(b => b.action === "cancel"));
-        return line ? { id: line.id, buttons: line.prompt.buttons.map(b => b.action) } : null;`);
+      // The torch's own question (its queue line labelled « <torch> — <bearer> », runtime/vision/lights.mjs), not any « use anyway » open on the GM's
+      // client: a question left open by an earlier scenario (« Lamp — Guerrier », `lumieres`) was answered here instead (2026-12-15).
+      const anywayLine = () => script(`${actorJs} const title = actor.items.get(A.torch)?.name + " — " + actor.name;
+        const q = game.modules.get("${MODULE_ID}").api.queue.list();
+        const line = (q.mine ?? []).find(l => l.prompt && (l.label === title) && (l.prompt.buttons ?? []).some(b => b.action === "go")
+          && (l.prompt.buttons ?? []).some(b => b.action === "cancel"));
+        return line ? { id: line.id, buttons: line.prompt.buttons.map(b => b.action) } : null;`, { torch });
       const waitAnyway = async (ms=8000) => {
         for ( let t = 0; t < ms; t += 400 ) { const l = await anywayLine(); if ( l ) return l; await pause(400); }
         return null;
