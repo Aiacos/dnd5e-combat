@@ -2896,6 +2896,8 @@
   "DND5ECOMBAT.Reglage.damageFlow.clickPlayersValidate": "Rolados ao clicar para os jogadores, automaticamente para as criaturas do Mestre, validados pelo Mestre",
   "DND5ECOMBAT.Reglage.damageFlow.clickNpc": "Rolados ao clicar para as criaturas do Mestre, automaticamente para os jogadores",
   "DND5ECOMBAT.Reglage.damageFlow.clickNpcValidate": "Rolados ao clicar para as criaturas do Mestre, automaticamente para os jogadores, validados pelo Mestre",
+  "DND5ECOMBAT.Reglages.Cadenas.OuvertTable": "Segue a tabela \"Rolagem automática\": nada está salvo, então a tabela dá este padrão (o nível {level} é a base); clique para manter o valor mostrado, seja qual for a tabela.",
+  "DND5ECOMBAT.Reglages.Cadenas.FermeTable": "Valor mantido: está salvo e não segue mais a tabela \"Rolagem automática\"; clique para voltar a seguir a tabela.",
   "DND5ECOMBAT.Reglages.JetAuto.Titre": "Rolagem automática",
   "DND5ECOMBAT.Reglages.JetAuto.Aide": "Marcado: a rolagem sai sem clique nem janela. Desmarcado: a janela de rolagem do dnd5e abre e nada é rolado até ela ser confirmada. Jogadores: as rolagens feitas no computador de um jogador; PNJ: as feitas no computador do Mestre.",
   "DND5ECOMBAT.Reglages.JetAuto.Type": "Tipo de rolagem",

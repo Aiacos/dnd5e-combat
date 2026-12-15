@@ -65,7 +65,7 @@ import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
 import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
-import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
+import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollAttack, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
 import { applyTheme } from "./theme.mjs";
 export { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu } from "./pointer-menu.mjs";
 
@@ -1013,7 +1013,7 @@ export function registerPointer() {
 
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "targeting: target expected" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "damage and healing without dialog" });
-  route("dnd5e.preRollAttackV2", onPreRollDamage, { cancellable: true, label: "attack roll without dialog" });
+  route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "attack roll without dialog" });
   route("dnd5e.postUseActivity", onPostUseActivity, { label: "teleportation: targeting not opened" });
   route("dnd5e.preCreateMeasuredTemplate", onPreTemplate, { cancellable: true, label: "cone or line: targeting around the caster (map)" });
   route("dnd5e.createMeasuredTemplate", onCreateTemplate, { cancellable: true, label: "ranged area: within range, clear path" });

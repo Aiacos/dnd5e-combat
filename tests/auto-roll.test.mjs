@@ -67,3 +67,13 @@ describe("automatic roll table (#455)", () => {
     expect(isCustom("unknown", on)).toBe(false);
   });
 });
+
+describe("the damage dialog and the attack switches (#455)", async () => {
+  const { damageDialogSkipped } = await import("../module/scripts/core/engine/auto-roll.mjs");
+  it("the damage dialog follows the setting's own choice, never the table's default", () => {
+    expect(damageDialogSkipped({ quickRolls: true, stored: false })).toBe(true);
+    expect(damageDialogSkipped({ quickRolls: true, stored: true })).toBe(true);
+    expect(damageDialogSkipped({ quickRolls: false, stored: false })).toBe(true);   // off by the table's default: no damage dialog
+    expect(damageDialogSkipped({ quickRolls: false, stored: true })).toBe(false);   // the person's own « off »: both dialogs, as before
+  });
+});

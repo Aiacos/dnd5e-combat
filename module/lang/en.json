@@ -2264,6 +2264,8 @@
   "DND5ECOMBAT.Reglages.Menu.NomVoisin": "Settings",
   "DND5ECOMBAT.Reglages.Menu.AideVoisin": "Every setting of this module, sorted into tabs: the table's (GM) and your own.",
   "DND5ECOMBAT.Reglages.Recherche": "Search a setting (name or help)…",
+  "DND5ECOMBAT.Reglages.Cadenas.OuvertTable": "Follows the \"Automatic roll\" table: nothing is stored, so the table gives this default (the {level} level is the base); click to keep the value shown whatever the table says.",
+  "DND5ECOMBAT.Reglages.Cadenas.FermeTable": "Kept value: it is stored and no longer follows the \"Automatic roll\" table; click to follow the table again.",
   "DND5ECOMBAT.Reglages.JetAuto.Titre": "Automatic roll",
   "DND5ECOMBAT.Reglages.JetAuto.Aide": "On: the roll goes without a click or a window. Off: dnd5e's roll dialog opens and nothing rolls until it is pressed. Players are the rolls made on a player's computer, NPC the rolls made on the GM's.",
   "DND5ECOMBAT.Reglages.JetAuto.Type": "Roll type",

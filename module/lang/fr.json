@@ -2264,6 +2264,8 @@
   "DND5ECOMBAT.Reglages.Menu.NomVoisin": "Réglages",
   "DND5ECOMBAT.Reglages.Menu.AideVoisin": "Tous les réglages du module, rangés par onglets : ceux de la table (MJ) et ceux de votre poste.",
   "DND5ECOMBAT.Reglages.Recherche": "Rechercher un réglage (nom ou aide)…",
+  "DND5ECOMBAT.Reglages.Cadenas.OuvertTable": "Suit le tableau « Jet automatique » : rien n'est enregistré, c'est le tableau qui donne la valeur par défaut (le niveau {level} sert de base) ; cliquer pour garder la valeur affichée quoi que dise le tableau.",
+  "DND5ECOMBAT.Reglages.Cadenas.FermeTable": "Valeur gardée : elle est enregistrée et ne suit plus le tableau « Jet automatique » ; cliquer pour suivre de nouveau le tableau.",
   "DND5ECOMBAT.Reglages.JetAuto.Titre": "Jet automatique",
   "DND5ECOMBAT.Reglages.JetAuto.Aide": "Coché : le jet part sans clic ni fenêtre. Décoché : la fenêtre de jet de dnd5e s'ouvre et rien n'est lancé tant qu'elle n'est pas validée. Joueurs : les jets faits sur l'ordinateur d'un joueur ; PNJ : ceux faits sur l'ordinateur du MJ.",
   "DND5ECOMBAT.Reglages.JetAuto.Type": "Type de jet",

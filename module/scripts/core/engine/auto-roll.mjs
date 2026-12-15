@@ -67,3 +67,13 @@ export function isCustom(level, state) {
   const preset = PRESET_SWITCHES[LEVELS.includes(level) ? level : DEFAULT_LEVEL];
   return ["attack", "damage"].some(row => ["players", "npc"].some(side => (state?.[row]?.[side] !== false) !== preset[row][side]));
 }
+
+/**
+ * Does the damage / healing roll skip dnd5e's dialog on this client (when the world's « Damage and healing » does not ask for it)?
+ * Yes when the person's « Rolls without dialog » is on, or when it is off only by the table's default (nothing stored): the table's
+ * « Attack roll » switch never opens the damage dialog. A stored « off » is the person's own choice and keeps both dialogs.
+ * @param {{quickRolls: boolean, stored: boolean}} client
+ */
+export function damageDialogSkipped({ quickRolls, stored }) {
+  return (quickRolls === true) || (stored !== true);
+}

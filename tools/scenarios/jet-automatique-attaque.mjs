@@ -78,37 +78,62 @@ export default {
     await ctx.asPlayer(`game.settings.storage.get("client").removeItem("${MODULE_ID}.quickRolls"); return true;`);
     await pause(500);
 
-    // 4. The limit: Attack off for players, Damage automatic — the damage dialog still shows for the player.
-    await setting("damageFlow", "auto");
-    await pause(1000);
-    // The open dnd5e roll dialog on the player's client: "damage", "attack" (« Normal » pressed with `click`), or false.
+    // 4. The dialogs, one per roll: the attack follows the Attack switch of the client's side, the damage only « Damage and healing ».
+    // The open dnd5e roll dialog on a client: "damage", "attack" (« Normal » pressed with `click`), or false.
     const WINDOW = `const app = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector('button[data-action="normal"]'));
       if ( !app ) return false;
       const kind = (/Damage/.test(app.constructor.name) || app.config?.["${MODULE_ID}"]?.dialog) ? "damage" : "attack";
       if ( args.click ) app.element.querySelector('button[data-action="normal"]')?.click();
       return kind;`;
-    const playerWindow = click => ctx.asPlayer(WINDOW, { click }).catch(() => false);
-    ctx.restore(() => playerWindow(true));
-    let seen = null, attackDialog = false;
-    for ( let i = 1; (i <= 12) && (seen === null); i++ ) {
-      await ctx.setHp(dummy, hp0);
-      const since = await ctx.lastMessageId();
-      await ctx.asPlayer(`canvas.tokens.get(args.dummy)?.setTarget(true, { releaseOthers: true });
-        const item = await fromUuid(args.item);
-        item.system.activities.find(a => a.type === "attack").use({ "${MODULE_ID}": { confirmed: true, autoReact: "none", cost: "free" } }, { configure: false }, {});
-        return true;`, { item: weaponUuid, dummy: dummy.id });
-      for ( const stop = Date.now() + 25000; Date.now() < stop; await pause(500) ) {
-        const res = (await ctx.messagesSince(since)).map(m => m.flags?.[MODULE_ID]?.resolution).filter(Boolean).pop() ?? null;
-        if ( res?.step === "missed" ) break;
-        const kind = await playerWindow(false);
-        if ( kind === "attack" ) { attackDialog = true; await playerWindow(true); continue; }   // the attack waits for its dialog
-        if ( kind === "damage" ) { seen = true; break; }
-        if ( res?.step === "done" ) { seen = false; break; }
+    const USE = `canvas.tokens.get(args.dummy)?.setTarget(true, { releaseOthers: true });
+      const item = await fromUuid(args.item);
+      item.system.activities.find(a => a.type === "attack").use({ "${MODULE_ID}": { confirmed: true, autoReact: "none", cost: "free" } }, { configure: false }, {});
+      return true;`;
+    const by = {
+      player: { win: click => ctx.asPlayer(WINDOW, { click }).catch(() => false), use: () => ctx.asPlayer(USE, { item: weaponUuid, dummy: dummy.id }) },
+      gm: { win: click => gmCode(WINDOW, { click }).catch(() => false), use: () => gmCode(USE, { item: weaponUuid, dummy: dummy.id }) }
+    };
+    ctx.restore(async () => { await by.player.win(true); await by.gm.win(true); });
+    /** One attack until it hits: which dnd5e dialogs opened (the attack's, the damage's), each pressed « Normal ». */
+    const probe = async side => {
+      for ( let i = 1; i <= 12; i++ ) {
+        await ctx.setHp(dummy, hp0);
+        const since = await ctx.lastMessageId();
+        await by[side].use();
+        const seen = { attack: false, damage: false, hit: false };
+        for ( const stop = Date.now() + 25000; Date.now() < stop; await pause(500) ) {
+          const res = (await ctx.messagesSince(since)).map(m => m.flags?.[MODULE_ID]?.resolution).filter(Boolean).pop() ?? null;
+          if ( res?.step === "missed" ) break;
+          const kind = await by[side].win(false);
+          if ( kind === "attack" ) { seen.attack = true; await by[side].win(true); continue; }
+          if ( kind === "damage" ) { seen.damage = true; seen.hit = true; await by[side].win(true); break; }
+          if ( res?.step === "done" ) { seen.hit = true; break; }
+        }
+        if ( seen.hit ) return seen;
+        await pause(1000);
       }
-      if ( seen === null ) await pause(1000);
-    }
-    await playerWindow(true);
-    ctx.expect(attackDialog, "4. Attack off for players: the attack roll waits for dnd5e's dialog on the player's client");
-    ctx.expect(seen === true, `4. Attack off for players, Damage automatic: the damage dialog still shows on the player's client (${seen})`);
+      return null;
+    };
+    const check = (label, seen, attack, damage) => ctx.expect(!!seen && (seen.attack === attack) && (seen.damage === damage),
+      `${label}: attack dialog ${attack ? "opens" : "does not open"}, damage dialog ${damage ? "opens" : "does not open"} (${JSON.stringify(seen)})`);
+    const clearStored = () => Promise.all([ctx.asPlayer(`game.settings.storage.get("client").removeItem("${MODULE_ID}.quickRolls"); return true;`),
+      gmCode(`game.settings.storage.get("client").removeItem("${MODULE_ID}.quickRolls"); return true;`)]);
+    await clearStored();
+
+    // (a) Attack off + Damage on, each side.
+    await setting("autoRollAttackPlayers", false); await setting("autoRollAttackNpc", false); await setting("damageFlow", "auto"); await pause(1500);
+    check("4a. Attack off, Damage on — player", await probe("player"), true, false);
+    check("4a. Attack off, Damage on — GM", await probe("gm"), true, false);
+    // (b) Attack on + Damage off (on click for both sides).
+    await setting("autoRollAttackPlayers", true); await setting("autoRollAttackNpc", true); await setting("damageFlow", "click"); await pause(1500);
+    check("4b. Attack on, Damage off — player", await probe("player"), false, true);
+    check("4b. Attack on, Damage off — GM", await probe("gm"), false, true);
+    // (c) A stored « Rolls without dialog » off keeps both dialogs, as before the table.
+    await setting("damageFlow", "auto"); await pause(1000);
+    await ctx.asPlayer(`await game.settings.set("${MODULE_ID}", "quickRolls", false); return true;`);
+    await gmCode(`await game.settings.set("${MODULE_ID}", "quickRolls", false); return true;`);
+    check("4c. stored quickRolls off, table untouched — player", await probe("player"), true, true);
+    check("4c. stored quickRolls off, table untouched — GM", await probe("gm"), true, true);
+    await clearStored();
   }
 };
