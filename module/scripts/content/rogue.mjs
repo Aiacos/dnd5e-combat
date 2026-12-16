@@ -24,6 +24,9 @@ export const ROGUE = Object.freeze({
   // §299 : Voile psychique (Âme acérée 13) — l'invisibilité « prend fin aussitôt après que vous avez infligé des dégâts à une créature ou
   // forcé une créature à faire un jet de sauvegarde » (un jet d'attaque compte : il inflige les dégâts du coup).
   "psychic-veil": { breaksOn: ["attack", "damage", "forcesSave"] },
+  // §727 (#372): Psychic Blade (Soulknife 3) — Vex is the wielder's without Weapon Mastery (the item has no base weapon), and the
+  // blade vanishes after the attack: a throw spends nothing and leaves nothing on the ground or in the target.
+  "psychic-blade": { ownMastery: true, vanishes: true },
   // Attaque sournoise : les dés de l'item (`@scale.rogue.sneak-attack`), une fois par tour (core/characters/sneak.mjs).
   "sneak-attack": { sneakAttack: true },
   // §208 : Monte-en-l'air (Voleur 3), Sauteur — « la distance de saut avec la Dextérité au lieu de la Force ».

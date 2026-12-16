@@ -38,6 +38,7 @@ import { registerLeaves } from "./runtime/effects/leaves.mjs";
 import { registerUsesSpent } from "./runtime/effects/uses-spent.mjs";
 import { registerFlee } from "./runtime/spells/flee.mjs";
 import { registerReactionLoss } from "./runtime/turn/reaction-loss.mjs";
+import { registerDodgeLoss } from "./runtime/effects/dodge-loss.mjs";
 import { registerDispel } from "./runtime/spells/dispel.mjs";
 import { registerTriggers } from "./runtime/engine/triggers.mjs";
 import { registerWillingMove } from "./runtime/movement/willing-move.mjs";
@@ -485,6 +486,7 @@ Hooks.once("init", () => {
   gated(registerUsesSpent);   // §458 : un objet aux utilisations épuisées (livre lu 48 heures) pose ses effets déclarés
   gated(registerFlee);   // §147 : Murmures dissonants, la fuite par la Réaction
   gated(registerReactionLoss);   // §501 (B21) : « elle ne perd qu'une réaction »
+  gated(registerDodgeLoss);   // §728 (#395): Dodge lost while Incapacitated or at Speed 0
   gated(registerDispel);   // §37.2 : Dissipation de la magie
   gated(registerInlineChecks);   // §536: inline journal checks to the requested-roll flow — before every other pre-roll listener
   gated(registerTriggers);
