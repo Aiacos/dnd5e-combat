@@ -86,20 +86,37 @@ const failureOf = (err, backup) => loc("Diagnostic.ReparationEchec", {
  */
 export async function repairGuarded(task, options, backup, active=true) {
   let copy = null, before = null;
-  if ( active && rootDocument(task.root) ) { copy = snapshot(task.root).data; before = summaryOf(task.root); }
+  // A sheet the guard cannot read before is not repaired unguarded: reported, untouched, and the pass goes on.
+  try { if ( active && rootDocument(task.root) ) { copy = snapshot(task.root).data; before = summaryOf(task.root); } }
+  catch(err) { return unreadable(task, err, "Diagnostic.Guard.Unread"); }
   let line = null, error = null;
   try { line = await task.apply(options); } catch(err) { error = err; }
-  // The task's document was removed by an earlier repair of this pass (fresh.mjs): not a failure.
-  if ( error?.vanished ) return { task, ok: true, line: loc("Diagnostic.ReparationDisparu") };
-  if ( error ) console.error(`${MODULE_ID} | repair ${task.id}`, error);
-  const losses = before ? lossesOf(before, summaryOf(task.root), declaredBy(task)) : [];
-  if ( !losses.length ) return error ? { task, ok: false, line: failureOf(error, backup) } : { task, ok: true, line };
+  if ( error && !error.vanished ) console.error(`${MODULE_ID} | repair ${task.id}`, error);
+  let losses = [];
+  try { if ( before ) losses = merged(lossesOf(before, summaryOf(task.root), declaredBy(task))); }
+  catch(err) {
+    // The state after cannot be vouched for: the root goes back to its copy.
+    const restored = await putBack(task.root, copy, before);
+    return unreadable(task, err, restored ? "Diagnostic.Guard.Unchecked" : "Diagnostic.Guard.UncheckedNotPutBack", backup, restored);
+  }
+  if ( !losses.length ) {
+    // The task's document was removed by an earlier repair of this pass (fresh.mjs): not a failure.
+    if ( error?.vanished ) return { task, ok: true, line: loc("Diagnostic.ReparationDisparu") };
+    return error ? { task, ok: false, line: failureOf(error, backup) } : { task, ok: true, line };
+  }
   const restored = await putBack(task.root, copy, before);
-  const words = [...new Set(merged(losses).map(l => describe(l, before)))];
+  const words = [...new Set(losses.map(l => { try { return describe(l, before); } catch { return `${l.kind}: ${l.what}`; } }))];
   console.error(`${MODULE_ID} | diagnostic guard: ${task.id} lost ${words.join("; ")} (put back: ${restored})`);
   const text = esc(restored ? loc("Diagnostic.Guard.PutBack", { losses: words.join(" ; ") })
     : loc("Diagnostic.Guard.NotPutBack", { losses: words.join(" ; "), backup: backup.name }));
   // An item the task could not put back (rebuild.mjs) is back now: its "restore from the backup" would be wrong.
-  const head = (error && !(restored && error.lostItem)) ? `${failureOf(error, backup)} — ` : "";
+  const head = (error && !error.vanished && !(restored && error.lostItem)) ? `${failureOf(error, backup)} — ` : "";
   return { task, ok: false, line: head + text, guard: { losses: words, restored } };
+}
+
+/** A task whose sheet the guard could not read, before or after it. */
+function unreadable(task, err, key, backup=null, restored=null) {
+  console.error(`${MODULE_ID} | diagnostic guard: ${task.id} unreadable`, err);
+  return { task, ok: false, line: esc(loc(key, { error: err?.message ?? String(err), backup: backup?.name ?? "" })),
+    guard: { losses: [], restored, unreadable: true } };
 }
