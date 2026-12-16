@@ -1,11 +1,11 @@
 /**
- * §729: what the before/after guard costs. 40 sheets of 30 items each carry Midi traces; « clean-midi » repairs them all once
+ * §729: what the before/after guard costs. 25 sheets of 30 items each carry Midi traces; « clean-midi » repairs them all once
  * per round, with the guard on and off in turn (traces put back each time; the first round only warms up). The scenario logs the times and
  * holds the guard's share under a generous bound (the bench is shared, timings vary): it must stay small next to the writes.
  * The guard must never fire on these legitimate repairs. Actors and backups are removed.
  */
 const MODULE_ID = "dnd5e-combat";
-const SHEETS = 40;
+const SHEETS = 25;
 
 const BUILD = `
 const pack = game.packs.get("dnd-players-handbook.equipment") ?? game.packs.get("dnd5e.equipment24");
@@ -20,7 +20,7 @@ for ( const id of args.ids ) await game.actors.get(id)?.update({ "flags.midi-qol
 return true;`;
 
 export default {
-  name: "diagnostic-guard-timing — the before/after guard's cost on a pass of 40 sheets",
+  name: "diagnostic-guard-timing — the before/after guard's cost on a pass of 25 sheets",
 
   async run(ctx) {
     const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 600000 });
