@@ -1,7 +1,7 @@
 /**
  * Les vérifications du diagnostic (SPEC §177) : celles des macros « Outils du MJ » (tools/macros/, SPEC §56), dont elles reprennent
  * la logique à l'identique, découpée en tâches. Une vérification ne modifie rien : `scan()` rend des tâches
- *   { check, root, where, text, apply?, preselect }
+ *   { check, root, where, text, apply?, preselect, removes? } — `removes`: ids of the items `apply` deletes (guard.mjs).
  * `root` : le document à sauvegarder avant de réparer (backup.mjs, `rootOf`) ; `apply()` répare et rend la phrase du compte rendu ;
  * une tâche sans `apply` est seulement signalée. Les textes sont ceux des macros (clés DND5ECOMBAT.Macro.*).
  */
@@ -166,11 +166,10 @@ async function deleteInvalidEffects(doc, dry, t) {
 
 /**
  * Cleans one sheet, as the macro does: `dry` writes nothing. Returns the report lines.
- * Issue #112: `onlyInvalid` — a sheet Midi never touched, listed only because one of its effects fails to initialize: nothing
- * but those effects is removed (no item is replaced, no flag stripped).
- * Without loss: replaced by its official version only with `replace` (option, off by default); the preview names both outcomes.
+ * Issue #112: `onlyInvalid` — a sheet listed only for an effect that fails to initialize: only those effects are removed.
+ * Without loss: replaced officially only with `replace` (off by default). `removed` gets the ids it deletes.
  */
-export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false }={}) {
+export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false, removed=[] }={}) {
   const t = tr("CleanMidi");
   const lines = [];
   if ( onlyInvalid ) {
@@ -188,6 +187,7 @@ export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false 
       || (id === "arcane-ward-resource-usage-10010" && ids("arcane-ward").length > 0);
     if ( (id === "generic-actions") || duplicate ) {
       lines.push(`🗑 ${esc(item.name)}`);
+      removed.push(item.id);
       if ( !dry ) await item.delete();
       continue;
     }
@@ -259,10 +259,10 @@ const cleanMidi = {
     // Issue #112: a sheet is also listed when one of its effects fails to initialize, Midi traces or not — the core logs an
     // error for it at every preparation. Without Midi traces the repair is limited to those effects (`onlyInvalid`).
     for ( const actor of game.actors.filter(a => touchedByMidi(a) || hasInvalidEffects(a)) ) {
-      const options = { onlyInvalid: !touchedByMidi(actor) };
-      const lines = await cleanActor(actor, true, options);
+      const options = { onlyInvalid: !touchedByMidi(actor) }, removes = [];
+      const lines = await cleanActor(actor, true, { ...options, removed: removes });
       if ( !lines.length ) continue;
-      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"),
+      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), removes,
         preselect: actor.hasPlayerOwner && lines.some(l => !l.startsWith("➖")),   // "➖" only: nothing to do without the option
         apply: async ({ replace=false }={}) => (await cleanActor(fresh(actor), false, { ...options, replace })).join("<br>") });
     }
@@ -600,7 +600,7 @@ const pileBasics = {
     const add = (actor, basics) => {
       if ( !basics.length ) return;
       const root = rootOf(actor);
-      tasks.push({ root, where: `<b>${esc(root.name)}</b>`, text: esc(basics.map(i => i.name).join(", ")), preselect: true,
+      tasks.push({ root, where: `<b>${esc(root.name)}</b>`, text: esc(basics.map(i => i.name).join(", ")), preselect: true, removes: basics.map(i => i.id),
         apply: async () => {
           await fresh(actor).deleteEmbeddedDocuments("Item", basics.map(i => i.id));
           return esc(basics.map(i => i.name).join(", "));
@@ -643,7 +643,7 @@ const creatures = {
             apply: async () => { await fresh(item).update({ "system.identifier": RENAMED[id] }); return what; } });
         } else if ( (actor.type === "npc") && (item.type === "feat") && BASIC[id] && !item.getFlag(MODULE_ID, "basicAction") ) {
           const what = t("WhatBasic", { to: BASIC[id] });
-          tasks.push({ root: rootOf(item), where, text: what, preselect: true,
+          tasks.push({ root: rootOf(item), where, text: what, preselect: true, removes: [item.id],
             apply: async () => {
               // Une seule action de base du moteur par sorte : une seconde copie CPR de la même action est seulement retirée.
               const owner = fresh(actor);
@@ -952,7 +952,7 @@ const spellDuplicatesCheck = {
       });
       const text = lines.join("<br>");
       tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text, preselect: actor.hasPlayerOwner,
-        apply: async () => {
+        removes: groups.flatMap(g => g.remove.map(r => r.id)), apply: async () => {
           const sheet = fresh(actor);
           for ( const g of groups ) {
             const keep = sheet.items.get(g.keep.id);
