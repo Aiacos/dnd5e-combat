@@ -1,6 +1,7 @@
 /**
- * §728 (#395) — the Dodge action ends early: "you lose this benefit if you have the Incapacitated condition or if your Speed is 0".
- * Pure rules. The benefit is lost for good (the user's reading, 2026-12-16): it does not come back when the condition ends before the
+ * §728 (#395) — the Dodge action ends early: its benefits are lost while the creature has the Incapacitated condition or a Speed of 0
+ * (rule `PHB-dodge`).
+ * Pure rules. The benefits are lost for good (the user's reading, 2026-12-16): they do not come back when the condition ends before the
  * creature's next turn. The runtime (runtime/effects/dodge-loss.mjs) clears the turn budget's `dodging`; the attack rule
  * (core/effects/conditions.mjs) also stops reading the `dodging` status of a target that carries one of these conditions.
  */

@@ -1,5 +1,5 @@
 /**
- * §728 (#395): the Dodge action ends early — "you lose this benefit if you have the Incapacitated condition or if your Speed is 0".
+ * §728 (#395): the Dodge action ends early — its benefits are lost while the creature has the Incapacitated condition or a Speed of 0.
  */
 import { describe, it, expect } from "vitest";
 import { dodgeLost } from "../module/scripts/core/turn/dodge.mjs";

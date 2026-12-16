@@ -1,5 +1,5 @@
 /**
- * §728 (#395) — Dodge: "you lose this benefit if you have the Incapacitated condition or if your Speed is 0" (rule:
+ * §728 (#395) — Dodge: its benefits are lost while the creature has the Incapacitated condition or a Speed of 0 (rule:
  * core/turn/dodge.mjs). On the active GM, when an effect or the actor changes, a dodging creature in combat that has become
  * Incapacitated or has Speed 0 loses the Dodge for good: the budget's `dodging` is cleared (the `dodging` status follows,
  * runtime/effects/conditions.mjs), on its turn or outside it, once, seen and heard by the whole table. Dropping to 0 Hit Points is
