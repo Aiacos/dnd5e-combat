@@ -29,6 +29,7 @@ import { combatantFor, committedPosition, movementOf, readBudget, writeBudget } 
 import { dragDestination } from "../../adapter/movement/movement.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { actorOfEffect } from "../../adapter/attack/grapple.mjs";
+import { AFTER_ZERO_HP_MS } from "../../adapter/health/death.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { route } from "../router.mjs";
 import { isExecutor, loc, log, notice, viaActiveGM } from "../shared.mjs";
@@ -149,7 +150,12 @@ async function unseat(rider, { reason="dismount", status=null }={}) {
     if ( spot ) await rider.move([{ x: spot.x, y: spot.y, elevation: m.elevation ?? 0, snapped: true, action: "displace" }], SYNC);
   }
   const thrown = reason === "thrown";
-  if ( thrown && rider.actor && !rider.actor.statuses.has("prone") ) await rider.actor.toggleStatusEffect("prone", { active: true });
+  if ( thrown && rider.actor ) {
+    // #411: a rider dropped to 0 HP in combat is downed by dnd5e on the same write (Unconscious and its Prone rider, fixed ids): let
+    // it land first, or the second Prone is refused ("already exists") and the fall below is never announced.
+    if ( (rider.actor.system.attributes?.hp?.value ?? 1) <= 0 ) await new Promise(resolve => setTimeout(resolve, AFTER_ZERO_HP_MS));
+    if ( !rider.actor.statuses.has("prone") ) await rider.actor.toggleStatusEffect("prone", { active: true });
+  }
   const key = thrown ? "Monture.Chute" : "Monture.PiedATerre";
   notice(rider, { key, data: { name: mount?.name ?? "", status: status ? loc(`Monture.Etat.${status}`) : "" } }, thrown ? "refused" : "gain",
     { all: true, action: thrown ? "thrown" : "dismount", outcome: thrown ? "failure" : "success" });

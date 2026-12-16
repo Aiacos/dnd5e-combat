@@ -133,9 +133,12 @@ function assessRange(activity, attackMode=null) {
   if ( acknowledged(key) ) return { key, blocking: [] };
   // §416 : la même portée, déjà passée outre à l'utilisation — le mode d'attaque, connu seulement au jet, change la clé, pas le souci.
   if ( attackMode && sameAsForced(key, problems) ) return { key, blocking: [], forced: problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)) };
-  for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+  // #400: the notice is remembered without the attack mode — the use (no mode yet) and its roll (with its mode) are one attack.
+  if ( !acknowledged(withoutMode(key)) ) {
+    for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+  }
   const blocking = problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue));
-  if ( problems.length && !blocking.length ) acknowledge(key);   // rappel donné une fois
+  if ( problems.length && !blocking.length ) { acknowledge(key); acknowledge(withoutMode(key)); }   // rappel donné une fois
   return { key, blocking };
 }
 

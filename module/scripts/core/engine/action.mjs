@@ -577,13 +577,16 @@ function applied(resolution, { entries, extra=[] }) {
 }
 
 /**
- * Ce qu'il faut défaire pour annuler, du plus récent au plus ancien.
- * @returns {{hp: Array<{actor: string, restore: object}>, effects: string[]}}
+ * Ce qu'il faut défaire pour annuler, du plus récent au plus ancien. #389: `failures` — the death saving throw failures the damage
+ * added (read before and after it), to take back with the Hit Points.
+ * @returns {{hp: Array<{actor: string, restore: object, failures?: number}>, effects: string[]}}
  */
 export function undoPlan(resolution) {
   const log = [...resolution.log].reverse();
+  const added = l => (Number.isFinite(l.after?.failures) && Number.isFinite(l.before?.failures)) ? (l.after.failures - l.before.failures) : 0;
   return {
-    hp: log.filter(l => l.at === "applyDamage").map(l => ({ actor: l.actor, restore: l.before })),
+    hp: log.filter(l => l.at === "applyDamage")
+      .map(l => ({ actor: l.actor, restore: l.before, ...((added(l) > 0) ? { failures: added(l) } : {}) })),
     effects: log.filter(l => l.at === "applyEffect").map(l => l.effect)
   };
 }

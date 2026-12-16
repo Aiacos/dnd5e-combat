@@ -465,7 +465,9 @@ async function chosenBonusTypes({ actor, activity, sourceToken, targetTokens, ac
 
 function readHp(actor) {
   const hp = actor.system.attributes.hp;
-  return { value: hp.value, temp: hp.temp ?? 0 };
+  // #389: the death saving throw failures, so that an undo takes back those this damage added (`undoPlan`).
+  const failures = actor.system.attributes.death?.failure;
+  return { value: hp.value, temp: hp.temp ?? 0, ...(Number.isFinite(failures) ? { failures } : {}) };
 }
 
 /**
@@ -527,8 +529,15 @@ export async function maximizedHealing(damageMessage, { critical=false }={}) {
   return (damageMessage?.type === "healing") ? asHealingParts(out, damageMessage) : out;
 }
 
-/** Restaure des PV consignés dans le journal d'une résolution. */
-export async function restoreHp(actorUuid, hp) {
+/**
+ * Restaure des PV consignés dans le journal d'une résolution. #389: `failures` — the death saving throw failures that damage added,
+ * taken back from today's count (those from a roll or other damage since then stay).
+ */
+export async function restoreHp(actorUuid, hp, { failures=0 }={}) {
   const actor = await fromUuid(actorUuid);
-  await actor?.update({ "system.attributes.hp.value": hp.value, "system.attributes.hp.temp": hp.temp }, hpByEngine());
+  if ( !actor ) return;
+  const update = { "system.attributes.hp.value": hp.value, "system.attributes.hp.temp": hp.temp };
+  const now = actor.system.attributes.death?.failure;
+  if ( (failures > 0) && Number.isFinite(now) ) update["system.attributes.death.failure"] = Math.max(0, now - failures);
+  await actor.update(update, hpByEngine());
 }

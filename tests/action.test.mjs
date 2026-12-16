@@ -468,6 +468,21 @@ describe("journal et annulation", () => {
     expect(resolution.log).toEqual([{ at: "applyEffect", token: "T1", actor: "A1", effect: "fx" }]);
   });
 
+  it("issue #389: the undo takes back the death saving throw failures the damage added, and only those", () => {
+    const at0 = (failures, after) => ({ before: { value: 0, temp: 0, failures }, after: { value: 0, temp: 0, failures: after } });
+    const { resolution } = play(open({ ...base, plan: { attack: true, damage: "author" }, targets: [] }),
+      { type: "attackRolled", roll: roll(25), messageId: "a", targets: [T(1), T(2)] },
+      { type: "damageRolled", messageId: "d", damages: FIRE },
+      { type: "applied", entries: [
+        { token: "T1", actor: "A1", ...at0(1, 2), effects: [] },      // one rolled before, one from this damage
+        { token: "T2", actor: "A2", ...hp(20, 12), effects: [] }      // above 0 HP, failures not read
+      ] });
+    expect(undoPlan(resolution).hp).toEqual([
+      { actor: "A2", restore: { value: 20, temp: 0 } },
+      { actor: "A1", restore: { value: 0, temp: 0, failures: 1 }, failures: 1 }
+    ]);
+  });
+
   it("n'accepte plus rien une fois close ; s'annule une fois, et le redit sur le message de dégâts", () => {
     const { resolution } = done();
     expect(advance(resolution, { type: "saveRolled", actor: "A1", total: 1, messageId: "z" }).resolution).toBe(resolution);
