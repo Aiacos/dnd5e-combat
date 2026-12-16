@@ -25,8 +25,9 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
-    // `tested`: targeted bench pass, not a full one (last full pass: 2026-12-15 20:11, on 1acec4c9, before most of this
-    // version) — 2026-12-16 15:08, split over benches 1 and 2, on ca0cfc6b + these notes (uncommitted then) with Loot & Trade 7611e91
+    // `tested`: full bench pass, 2026-12-16 16:36, split over benches 1 and 2, on 44fa614e (this version) with Loot & Trade dff8848:
+    // 723 played, 713 held at first try, 10 at the second, none failed twice (resume-2026-12-16-15-36-deux-bancs.md).
+    // Before it, a targeted pass — 2026-12-16 15:08, split over benches 1 and 2, on ca0cfc6b + these notes (uncommitted then) with Loot & Trade 7611e91
     // (0.27.2) and Combat UI 4b0965b: the smoke list, every scenario of this version's items (#455 tables and padlocks, #400, #411,
     // #398, #389, #372, #395, #413, the diagnostic no-loss and guard scenarios, the diagnostic window) and the release-notes window
     // (theme-theatre): 50 played, 50 held at first try (resume-2026-12-16-14-08-deux-bancs.md). The engine code of every merge was
