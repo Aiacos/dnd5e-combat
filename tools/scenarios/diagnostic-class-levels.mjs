@@ -1,17 +1,18 @@
 /**
- * Discord report of 2026-12-16: after the world diagnostic and its repair, characters went back to level 1 (sheets from ddb-importer
- * and probably Plutonium). Suspect: `clean-midi` replaces any item that `needsWork()` by the official one through `midiReplacement()`,
- * classes, subclasses, backgrounds, species and feats included, and keeps neither `system.levels`, nor the advancement choices
- * (`system.advancement.*.value`), nor the spent hit dice (`system.hd.spent`).
+ * Issue #456 (Discord, 2026-12-16): after the world diagnostic and its repair, characters went back to level 1 (ddb-importer and
+ * Plutonium sheets). `clean-midi` replaced classes, subclasses, origins and feats by their official version, losing `system.levels`,
+ * the advancement choices (`system.advancement.*.value`) and the spent hit dice. Since the fix, such items are only cleaned in place.
  *
  * Synthetic level 5 Fighters, built from the Player's Handbook (class, subclass, background, species, a feat with a choice, one granted
  * feature), advancement values filled (hit points per level, skills, subclass, granted item), 2 hit dice spent, owned by a player:
- *  a. Midi-family flags: `flags.dae` on the class, `flags.itemacro` on the background — `clean-midi` scan, then repair of that actor;
- *  b. no bad flag, every item from `Compendium.world.ddb-…` with `flags.ddbimporter`;
- *  c. Plutonium style: `flags.plutonium`, no compendium source, `flags.autoanimations` on the feat only;
- *  d. restore of case a's backup: does it give the sheet back exactly?
- *  e. `phb3-items` on an outdated Handbook feat carrying a choice: is the choice kept, and does the preview say otherwise?
- * Asserts the CORRECT behaviour (levels and choices kept): it fails where the defect is real. Actors and backups are removed.
+ *  a. `flags.dae` on the class, `flags.itemacro` on the background: flags removed in place, levels, HP, hit dice and choices
+ *     unchanged; opposites: a flagged Longsword and Fire Bolt are still replaced; a second scan has nothing to repair;
+ *  b. no bad flag, every item from `Compendium.world.ddb-…` with `flags.ddbimporter`: nothing to repair, nothing changed;
+ *  c. Plutonium style (no source), `flags.autoanimations` on the feat: flag removed, choices kept;
+ *  d. the restore of case a's backup gives the sheet back exactly;
+ *  e. `phb3-items`: an outdated feat with recorded choices is listed to redo by hand and untouched; an outdated feature without
+ *     choices (Action Surge) is still replaced.
+ * Actors and backups are removed.
  */
 const MODULE_ID = "dnd5e-combat";
 
@@ -73,7 +74,17 @@ if ( grant ) {
   }
 }
 const items = [c, s, b, r, f, ...extra];
-if ( args.variant === "a" ) { c.flags.dae = { test: true }; b.flags.itemacro = { macro: { name: "test" } }; }
+const ids = { classId: c._id, featId: f._id, backgroundId: b._id };
+if ( args.variant === "a" ) {
+  c.flags.dae = { test: true }; b.flags.itemacro = { macro: { name: "test" } };
+  // Opposites: a plain flagged weapon and spell are still replaced by their official version.
+  const weapon = await first([P + ".equipment"], e => (e.type === "weapon") && (e.system?.identifier === "longsword"));
+  const spell = await first([P + ".spells"], e => (e.type === "spell") && (e.system?.identifier === "fire-bolt"));
+  for ( const [doc, flag, key] of [[weapon, "midi-qol", "weaponId"], [spell, "dae", "spellId"]] ) {
+    if ( !doc ) continue;
+    const d = data(doc); d.flags[flag] = { test: true }; ids[key] = d._id; items.push(d);
+  }
+}
 if ( args.variant === "b" ) for ( const i of items ) {
   i._stats = { compendiumSource: "Compendium.world.ddb-import-items.Item." + foundry.utils.randomID() };
   i.flags.ddbimporter = { id: Math.floor(Math.random() * 1e6), dndbeyond: { test: true } };
@@ -83,12 +94,17 @@ if ( args.variant === "c" ) {
   f.flags.autoanimations = { isEnabled: true };
 }
 let list = items;
-if ( args.variant === "e" ) { f.system.identifier = f.system.identifier + "-old"; list = [f]; }
+if ( args.variant === "e" ) {
+  // An outdated feat with recorded choices (by hand), and an outdated feature without any (still replaced).
+  f.system.identifier = f.system.identifier + "-old"; list = [f];
+  const surge = await first([P + ".classes"], e => (e.type === "feat") && (e.system?.identifier === "action-surge"));
+  if ( surge ) { const d = data(surge); d.system.identifier = "action-surge-old"; ids.surgeId = d._id; list.push(d); }
+}
 const player = game.users.find(u => !u.isGM);
 const actor = await Actor.implementation.create({ name: args.name, type: "character", items: list,
   system: { abilities: { con: { value: 14 } } },
   ownership: { default: 0, ...(player ? { [player.id]: 3 } : {}) }, flags: { "${MODULE_ID}": { scenario: args.scenario } } }, { keepEmbeddedIds: true });
-return { actorId: actor.id, featId: f._id, classId: c._id, feat: feat.name };`;
+return { actorId: actor.id, ...ids, feat: feat.name };`;
 
 // What the defect would destroy, read on the sheet.
 const SNAPSHOT = `
@@ -98,12 +114,13 @@ const advOf = i => { const adv = i._source.system?.advancement ?? {};
   return Object.fromEntries((Array.isArray(adv) ? adv : Object.values(adv)).map(x => [x._id, x.value ?? {}]).filter(([, v]) => Object.keys(v).length)); };
 return { level: a.system.details?.level, hpMax: a.system.attributes?.hp?.max, prof: a.system.attributes?.prof,
   items: a.items.contents.map(i => ({ id: i.id, name: i.name, type: i.type, levels: i._source.system?.levels, hdSpent: i._source.system?.hd?.spent,
-    src: i._source._stats?.compendiumSource ?? null, adv: advOf(i) })).sort((x, y) => x.id.localeCompare(y.id)) };`;
+    src: i._source._stats?.compendiumSource ?? null, identifier: i._source.system?.identifier ?? null, adv: advOf(i),
+    bad: Object.keys(i._source.flags ?? {}).filter(k => ["dae", "itemacro", "midi-qol", "autoanimations"].includes(k)) })).sort((x, y) => x.id.localeCompare(y.id)) };`;
 
 const short = s => JSON.stringify(s);
 
 export default {
-  name: "diagnostic-class-levels — the world diagnostic's repairs keep class levels, advancement choices and spent hit dice",
+  name: "diagnostic-class-levels — issue #456: the world diagnostic's repairs keep class levels, advancement choices and spent hit dice",
 
   async run(ctx) {
     const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 240000 });
@@ -158,14 +175,32 @@ export default {
       return { before, after: await snap(actorId), task, repaired };
     };
 
-    // a. Midi-family flags on the class and on the background.
+    const rescanEmpty = async (label, check, actorId) => {
+      const again = await api("diagnosticScan", { checks: [check] });
+      const left = (again[check] ?? []).filter(t => t.root?.uuid === `Actor.${actorId}`);
+      ctx.expect(!left.some(t => t.fixable), `${label}: a second ${check} scan has nothing left to repair (${left.map(t => t.text).join(" | ") || "nothing"})`);
+    };
+    const itemOf = (shot, id) => shot?.items.find(i => i.id === id);
+
+    // a. Midi-family flags on the class and on the background; a flagged weapon and spell as opposites.
     const a = await build("a", "DAS class levels A (test)");
     if ( !ctx.expect(!!a?.actorId, `case a: actor built (${a?.error ?? a?.feat ?? ""})`) ) return;
     const ra = await scanAndRepair("case a (dae on class)", "clean-midi", a.actorId);
-    ctx.log(`case a before: ${short(ra.before.items.map(i => [i.type, i.name, i.levels ?? "", Object.keys(i.adv).length]))}`);
     ctx.expect(ra.before.level === 5, `case a: the test sheet is level 5 before the repair (${ra.before.level})`);
     ctx.expect(!!ra.task && ra.task.preselect, "case a: clean-midi lists the sheet, preselected (player owner)");
+    ctx.expect(!/♻ (Fighter|Acolyte)/.test(ra.task?.text ?? ""), "case a: the preview does not replace the class nor the background");
     compare("case a", ra.before, ra.after);
+    for ( const id of [a.classId, a.backgroundId] ) {
+      const it = itemOf(ra.after, id);
+      ctx.expect(!!it && !it.bad.length, `case a: ${it?.name}: Midi-family flags removed in place (${itemOf(ra.before, id)?.bad} → ${it?.bad})`);
+    }
+    for ( const id of [a.weaponId, a.spellId].filter(Boolean) ) {
+      const it = itemOf(ra.after, id);
+      ctx.expect(new RegExp(`♻ ${itemOf(ra.before, id)?.name} ←`).test(ra.task?.text ?? "") && !!it && !it.bad.length,
+        `case a: the flagged ${it?.type} « ${it?.name} » is still replaced by its official version`);
+    }
+    if ( !a.weaponId || !a.spellId ) ctx.log("case a: Longsword or Fire Bolt not found in the Handbook: opposite partly skipped");
+    await rescanEmpty("case a", "clean-midi", a.actorId);
 
     // d. The repair's backup gives the sheet back.
     if ( ra.repaired?.backup?.uuid ) {
@@ -173,37 +208,39 @@ export default {
       ctx.expect((list ?? []).some(b => b.uuid === ra.repaired.backup.uuid), "case d: the repair's backup is listed");
       const back = await api("diagnosticRestore", { uuid: ra.repaired.backup.uuid });
       if ( back?.before?.uuid ) backups.push(back.before.uuid);
-      ctx.log(`case d: restore — ${(back?.lines ?? []).join(" | ").replace(/<[^>]+>/g, "")}`);
       const restored = await snap(a.actorId);
-      compare("case d (restore)", ra.before, restored);
       ctx.expect(short(restored) === short(ra.before), "case d: the restored sheet is identical to the sheet before the repair");
-    } else ctx.log("case d: no backup to restore (case a repaired nothing)");
+    } else ctx.expect(false, "case d: case a made a backup to restore");
 
-    // b. ddb-importer: no bad flag, unofficial sources.
+    // b. ddb-importer: no bad flag, unofficial sources only: nothing to do, nothing replaced.
     const b = await build("b", "DAS class levels B (test)");
     if ( ctx.expect(!!b?.actorId, "case b: actor built") ) {
       const rb = await scanAndRepair("case b (ddb sources)", "clean-midi", b.actorId);
+      ctx.expect(!rb.task?.fixable, `case b: clean-midi has nothing to repair (${rb.task?.text ?? "no task"})`);
       compare("case b", rb.before, rb.after);
       const ddb = await api("diagnosticScan", { checks: ["ddb"] });
       ctx.log(`case b: ddb check preview — ${(ddb.ddb ?? []).filter(t => t.root?.uuid === `Actor.${b.actorId}`).map(t => t.text).join(" | ") || "nothing"}`);
     }
 
-    // c. Plutonium: the class has no bad flag and no source; only the feat has an `autoanimations` flag.
+    // c. Plutonium: the class has no bad flag and no source; the feat (with advancements) has an `autoanimations` flag.
     const c = await build("c", "DAS class levels C (test)");
     if ( ctx.expect(!!c?.actorId, "case c: actor built") ) {
       const rc = await scanAndRepair("case c (plutonium, autoanimations on the feat)", "clean-midi", c.actorId);
       compare("case c", rc.before, rc.after);
+      ctx.expect(!itemOf(rc.after, c.featId)?.bad.length, "case c: the feat's autoanimations flag removed in place");
+      await rescanEmpty("case c", "clean-midi", c.actorId);
     }
 
-    // e. phb3-items on an outdated Handbook feat that carries a choice.
+    // e. phb3-items: the outdated feat with choices is listed by hand and untouched; the outdated feature without choices is replaced.
     const e = await build("e", "DAS class levels E (test)");
     if ( ctx.expect(!!e?.actorId, `case e: actor built (${e?.feat ?? ""})`) ) {
       const re = await scanAndRepair(`case e (phb3-items, ${e.feat})`, "phb3-items", e.actorId);
-      ctx.expect(!!re.task, "case e: phb3-items lists the outdated feat");
+      ctx.expect(new RegExp(`✋ ${e.feat}`).test(re.task?.text ?? ""), `case e: the feat with choices is listed to redo by hand (${re.task?.text ?? "—"})`);
       compare("case e", re.before, re.after, { only: [e.featId] });
-      const lost = short(re.before.items.find(i => i.id === e.featId)?.adv) !== short(re.after?.items.find(i => i.id === e.featId)?.adv);
-      ctx.expect(!lost || /choi|advancement|avancement/i.test(re.task?.text ?? ""),
-        `case e: if the choice is lost, the preview says so (preview: ${re.task?.text ?? "—"})`);
+      ctx.expect(itemOf(re.after, e.featId)?.identifier === itemOf(re.before, e.featId)?.identifier, "case e: the feat with choices is not replaced");
+      if ( e.surgeId ) ctx.expect(itemOf(re.after, e.surgeId)?.identifier === "action-surge",
+        `case e: the outdated feature without choices is still replaced (${itemOf(re.after, e.surgeId)?.identifier})`);
+      else ctx.log("case e: Action Surge not found: opposite skipped");
     }
   }
 };
