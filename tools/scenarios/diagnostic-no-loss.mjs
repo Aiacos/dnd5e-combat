@@ -124,7 +124,7 @@ return { actorId: actor.id };`;
 
 // What a repair must not lose, read on the sheet (source data; HP max and slots as prepared). The basic actions DAS gives a new
 // actor on its own (runtime/turn/basics.mjs) may arrive during the test: they are not the repair's doing and are left out.
-const SNAPSHOT = `
+export const SNAPSHOT = `
 const a = game.actors.get(args.actorId);
 if ( !a ) return null;
 const advOf = i => Object.fromEntries(Object.values(i._source.system?.advancement ?? {}).map(x => [x._id, x.value ?? {}]).filter(([, v]) => Object.keys(v).length));
@@ -142,9 +142,9 @@ return {
     .sort((x, y) => x.id.localeCompare(y.id))
 };`;
 
-const STATE = ["quantity", "equipped", "attuned", "identified", "spent", "container"];
-const CONTENT = ["name", "magicalBonus", "description", "damage", "price", "dnd5eFlags", "sort"];
-const BUILD_FIELDS = ["type", "identifier", "levels", "hdSpent", "adv"];
+export const STATE = ["quantity", "equipped", "attuned", "identified", "spent", "container"];
+export const CONTENT = ["name", "magicalBonus", "description", "damage", "price", "dnd5eFlags", "sort"];
+export const BUILD_FIELDS = ["type", "identifier", "levels", "hdSpent", "adv"];
 
 export default {
   name: "diagnostic-no-loss — the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace",
