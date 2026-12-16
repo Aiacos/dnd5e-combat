@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-727 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+730 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -333,8 +333,11 @@ la sélection sans rien jouer.
 | `issue-355-ravenloft-damage-types` |  |  | Ravenloft attacks with no damage type: Dreadful Swipe gets Necrotic and meets resistance |
 | `issue-355-toa-damage-types` |  |  | Tomb of Annihilation attacks with no damage type: each gets its type, the Shadow Demon's Claws and the Mace meet resistance |
 | `issue-368-dynamite` |  | §363 | Stick of Dynamite: the data fix keeps the damage part's dice and type; one stick 3d6, three sticks 5d6 |
+| `issue-389-undo-death-failures` | Arène de test |  | undoing damage removes the death saving throw failures it added, and only those |
+| `issue-400-long-range-notice` | Arène des refus |  | the long-range notice is shown once for the first attack (use, then its roll) |
 | `issue-406-legendary-cost` |  |  | a legendary action used with dnd5e's consumption costs its amount once |
 | `issue-409-celestial-revelation` |  |  | Celestial Revelation: the extra damage in each form, its type from the form, ended from the token menu |
+| `issue-411-rider-zero-hp` |  |  | a rider dropped to 0 HP in combat: one Prone, the fall announced (SUM-77) |
 | `issue-418-double-click` |  |  | a double click gives one use, its refused double ignored in silence; a use given up takes its double with it |
 | `issue-418-extra-attack` |  |  | with Extra Attack, a double click gives both attacks of one action, a third meets the window |
 | `issue-418-foreign-window` |  |  | a use given up frees its creature at once, even while an unrelated window stays open |

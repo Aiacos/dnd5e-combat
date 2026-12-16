@@ -2,7 +2,7 @@
  * Damage spec (prive/specs/DAMAGE.md): sentences the engine does not follow today (2026-12-11). Nothing in module/ changes here: the
  * guard marks the target `fails` and holds today's behaviour, so the gap cannot change unseen. When the user decides (the sentence or
  * the code changes), the `fails` test passes, fails as a marker, and must become an ordinary test or be removed.
- * DAM-55 was fixed through the spec on 2026-12-11 (issue #397): its block now holds the target.
+ * DAM-55 was fixed through the spec on 2026-12-11 (issue #397), DAM-54 on 2026-12-16 (issue #398): their blocks now hold the target.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -20,17 +20,16 @@ describe("DAM-54 — the GM's correction plays a Critical Hit with its doubled d
     expect(rollDamage).toMatch(/getDamageConfig\(\{ isCritical: critical \}\)/);
   });
 
-  // Engine differs: runtime/table/correction.mjs `rollDamage` (about lines 72–81) passes `isCritical` to `getDamageConfig` only; dnd5e
-  // reads it from each roll's `options.isCritical`, which its roll window sets (dnd5e.mjs DamageRoll `_finalizeConfig` /
-  // `applyKeybindings`) and which `DamageRoll.fromConfig(r, config)` never receives here. Seen on the bench (scenario
-  // `damage-gm-correction`): Ray of Frost at maximum, 16 as a hit and 16 as a Critical Hit.
-  it.fails("each roll is marked critical before it is evaluated", () => {
+  // Issue #398, fixed 2026-12-16: dnd5e reads a Critical Hit from each roll's `options.isCritical`, which its roll process sets
+  // (DamageRoll `applyKeybindings`) and which `DamageRoll.fromConfig(r, config)` alone never received here: Ray of Frost at maximum
+  // dealt 16 as a hit and 16 as a Critical Hit (scenario `damage-gm-correction` now expects 32).
+  it("each roll is marked critical before it is evaluated", () => {
     expect(rollDamage).toMatch(/options[^;]*isCritical/);
   });
 
-  it("today: the rolls are built from dnd5e's configuration as they are", () => {
-    expect(rollDamage).toMatch(/CONFIG\.Dice\.DamageRoll\.fromConfig\(r, config\)/);
-    expect(rollDamage).not.toMatch(/options[^;]*isCritical/);
+  it("the critical rules are dnd5e's own settings, as its roll process gives them", () => {
+    expect(rollDamage).toMatch(/criticalDamageModifiers/);
+    expect(rollDamage).toMatch(/criticalDamageMaxDice/);
   });
 });
 
