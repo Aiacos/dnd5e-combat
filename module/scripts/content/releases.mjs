@@ -25,9 +25,10 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
-    // `tested`: full two-bench pass of 2026-12-14 (started 23:11) on ce882be0 + Combat UI 4b0965b, Loot & Trade cc7dbc7 (701 played, 678 first try,
-    // 19 on the second; 4 failed twice: ecarts-sorts-2 and reglages-vue-simple, repaired in 6429c75c after #358 step 3b and not replayed in a
-    // full pass; eclat-mental-concentration repaired in 3c2bfe06 and summons-spec-ends fixed in 6d7e8ead, neither replayed in a full pass). Versions are the ones of that pass (its Versions section).
+    // `tested`: last full two-bench pass of 2026-12-15 (started 20:11) on 1acec4c9 + Combat UI 4b0965b, Loot & Trade cc7dbc7 (706 played,
+    // 692 first try, 12 on the second; 2 failed twice: ravenloft-options and reaction-at-zero-hp, both scenario defects). The fixes merged
+    // after it, up to ee839db1, were played on the bench in a targeted pass (21 of 21), not in a full pass. Versions are the ones of the
+    // full pass (its Versions section).
     // Neighbours: Combat UI 0.45.0 and the others as released with 0.304.0, Loot & Trade 0.27.1. The four adventure modules of the data fix
     // (#355) are not in `books`: the pass did not play them.
     // #358: steps 3a and 3b (the "up to" distance) and the Sneak Attack default (DAM-143); the other steps stay open.
@@ -39,7 +40,7 @@ export const RELEASES = Object.freeze([
       { id: "visionMoinsCouteuse", refs: ["#454"] },
       { id: "carteDisparueAttaque", refs: ["#453"] }, { id: "tailleMilieuPhrase", refs: ["#441"] },
       { id: "attaqueHorsOptions", refs: ["#439"] }, { id: "tournuresRemplacement", refs: ["#436"] },
-      { id: "invocationRetireeUneFois", refs: ["#435"] }
+      { id: "invocationRetireeUneFois", refs: ["#435"] }, "engloutiUneSauvegarde"
     ],
     changes: [{ id: "attaqueSournoiseDemande", refs: ["#358"] }],
     tested: {

@@ -3376,6 +3376,7 @@
   "DND5ECOMBAT.Nouveautes.Point.attaqueHorsOptions": "Attaques multiples : une attaque hors des options annoncées n'est plus couverte par l'action.",
   "DND5ECOMBAT.Nouveautes.Point.tournuresRemplacement": "Attaques multiples : trois tournures de remplacement de plus sont lues.",
   "DND5ECOMBAT.Nouveautes.Point.invocationRetireeUneFois": "Une invocation qui disparaît à la mort de son lanceur n'est plus retirée deux fois.",
+  "DND5ECOMBAT.Nouveautes.Point.engloutiUneSauvegarde": "Monstres : une créature engloutie ne fait plus qu'une seule sauvegarde à la fin de son tour.",
   "DND5ECOMBAT.Nouveautes.Point.attaqueSournoiseDemande": "Attaque sournoise : dans un nouveau monde, les dégâts sont proposés avant d'être ajoutés. Les mondes déjà utilisés gardent l'ajout automatique ; le réglage se change à tout moment.",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Titre": "Les créatures du MJ ne demandent plus les distances « jusqu'à »",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Texte": "Les créatures du MJ qui poussent ou tirent « jusqu'à » une distance (tentacule du calmar géant, Fouet épineux lancé par un PNJ) n'ouvrent plus de fenêtre : elles prennent la distance entière. Le réglage « Choix des créatures du MJ » sur « Demander au MJ » garde la fenêtre.",

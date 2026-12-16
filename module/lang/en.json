@@ -3376,6 +3376,7 @@
   "DND5ECOMBAT.Nouveautes.Point.attaqueHorsOptions": "Multiattack: an attack outside the announced options is no longer covered by the action.",
   "DND5ECOMBAT.Nouveautes.Point.tournuresRemplacement": "Multiattack: three more replacement wordings are read.",
   "DND5ECOMBAT.Nouveautes.Point.invocationRetireeUneFois": "A summon that vanishes when its caster dies is no longer removed twice.",
+  "DND5ECOMBAT.Nouveautes.Point.engloutiUneSauvegarde": "Monsters: an engulfed creature makes only one saving throw at the end of its turn.",
   "DND5ECOMBAT.Nouveautes.Point.attaqueSournoiseDemande": "Sneak Attack asks before adding its damage in new worlds. Worlds already in use keep the automatic behavior; the setting can be changed at any time.",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Titre": "GM creatures no longer ask for \"up to\" distances",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Texte": "GM creatures that push or pull \"up to\" a distance (a Giant Squid's tentacle, Thorn Whip cast by an NPC) no longer open a window: they take the full distance. Set \"GM creatures' choices\" to \"Ask the GM\" to keep the window.",

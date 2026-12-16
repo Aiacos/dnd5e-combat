@@ -3115,6 +3115,7 @@
   "DND5ECOMBAT.Nouveautes.Point.attaqueHorsOptions": "Ataques Múltiplos: um ataque fora das opções anunciadas não é mais coberto pela ação.",
   "DND5ECOMBAT.Nouveautes.Point.tournuresRemplacement": "Ataques Múltiplos: mais três formulações de substituição são lidas.",
   "DND5ECOMBAT.Nouveautes.Point.invocationRetireeUneFois": "Uma invocação que desaparece quando o seu conjurador morre não é mais removida duas vezes.",
+  "DND5ECOMBAT.Nouveautes.Point.engloutiUneSauvegarde": "Monstros: uma criatura engolida faz apenas uma salvaguarda no fim do seu turno.",
   "DND5ECOMBAT.Nouveautes.Point.attaqueSournoiseDemande": "Ataque Furtivo pergunta antes de somar o dano em mundos novos. Mundos já em uso mantêm o comportamento automático; a configuração pode ser mudada a qualquer momento.",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Titre": "As criaturas do Mestre não perguntam mais as distâncias \"até\"",
   "DND5ECOMBAT.Nouveautes.Risque.pnjJusquaSansFenetre.Texte": "As criaturas do Mestre que empurram ou puxam \"até\" uma distância (o tentáculo da Lula Gigante, Chicote de Espinhos lançado por um PNJ) não abrem mais uma janela: usam a distância total. Defina \"Escolhas das criaturas do mestre\" como \"Perguntar ao mestre\" para manter a janela.",
