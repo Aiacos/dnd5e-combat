@@ -563,11 +563,11 @@ async function diagnosticScan({ checks=null }={}) {
 
 /**
  * Répare les tâches réparables de ces vérifications dont la racine est l'un de ces uuid (toutes si `roots` est absent), avec ces
- * options de vérification (`{ [checkId]: { [optionId]: valeur } }`).
+ * options de vérification (`{ [checkId]: { [optionId]: valeur } }`). `preselected`: only the tasks the window ticks by default.
  */
-async function diagnosticRepair({ checks=null, roots=null, options={} }={}) {
+async function diagnosticRepair({ checks=null, roots=null, options={}, preselected=false }={}) {
   const scan = await scanWorld(checks);
-  const tasks = Object.values(scan).flat().filter(t => t.apply && (!roots || roots.includes(t.root?.uuid)));
+  const tasks = Object.values(scan).flat().filter(t => t.apply && (!roots || roots.includes(t.root?.uuid)) && (!preselected || t.preselect));
   const { backup, results } = await repairTasks(tasks, options);
   return { backup, results: results.map(r => ({ ...plainTask(r.task), ok: r.ok, line: String(r.line).replace(/<[^>]+>/g, "") })) };
 }
