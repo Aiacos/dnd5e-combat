@@ -95,6 +95,18 @@ export default {
       await script(`game.user.updateTokenTargets([]);`).catch(() => {});
       if ( !env.updates ) await script(`await game.settings.set("${BLFX}", "blfxCustomAutoRecUpdates", false);`).catch(() => {});
     });
+    // The screenshots need the canvas without the pause banner: unpaused for the scenario, put back after.
+    const paused = await script(`const was = game.paused; if ( was ) await game.togglePause(false, { broadcast: true }); return was;`);
+    ctx.restore(async () => { if ( paused ) await script(`await game.togglePause(true, { broadcast: true });`).catch(() => {}); });
+    // Waits until the newest effect playing this file is about half through (its full loop, past the intro), then takes the screenshot.
+    const atMidLoop = async (name, tokenId, file) => {
+      await script(`for ( const stop = Date.now() + 9000; Date.now() < stop; await new Promise(r => setTimeout(r, 100)) ) {
+          const e = Sequencer.EffectManager.getEffects().filter(x => x.data?.file === args.file).pop();
+          const d = Number(e?.mediaDuration), t = Number(e?.mediaCurrentTime);
+          if ( e && Number.isFinite(d) && (d > 0) && Number.isFinite(t) && (t >= d * 0.5) ) return t / d;
+        } return null;`, { file }, 12000);
+      await capture(ctx, name, tokenId);
+    };
     // Sequencer effects already there (conditions, lights): only what appears after this is ours to judge.
     const baseline = await script(`return Sequencer.EffectManager.getEffects().map(e => e.id);`);
     if ( !env.updates ) await script(`await game.settings.set("${BLFX}", "blfxCustomAutoRecUpdates", true);`);
@@ -158,7 +170,7 @@ export default {
           const activity = item.system.activities.find(a => a.type === "summon");
           const doc = canvas.scene.tokens.get(args.placed);
           Hooks.callAll("dnd5e.postSummon", activity, activity.profiles?.[0] ?? null, [doc], {});`, { caster: mage.id, itemId, placed });
-        if ( id === "animate-objects" ) { await pause(2500); await capture(ctx, "animate-objects-blfx", placed); }
+        if ( id === "animate-objects" ) { await pause(3000); await capture(ctx, "animate-objects-blfx", placed); }
       }, id === "animate-objects" ? 3500 : 6000);
       ctx.expect((count(rec, YIELDED[id].blfx) === (YIELDED[id].times ?? 1)) && !count(rec, YIELDED[id].ours),
         `${id}: BLFX's own macro once (${count(rec, YIELDED[id].blfx)}), ours ${count(rec, YIELDED[id].ours)} — ${rec.effects.length} effect(s)`);
@@ -168,17 +180,25 @@ export default {
     }
 
     // 3. Portal spells (on the caster) and transmutation spells (on the target).
-    for ( const [id, uuid] of [["plane-shift", "phbsplPlaneShift"], ["tree-stride", "phbsplTreeStride"]] ) {
-      const rec = await recorded(async () => {
-        await use(uuid);
-        if ( id === "plane-shift" ) { await pause(2500); await capture(ctx, "portal-plane-shift", mage.id); }
-      }, id === "plane-shift" ? 1500 : 4000);
-      ctx.expect(count(rec, PORTAL) === 1, `${id}: the portal once (${count(rec, PORTAL)}) — ${rec.effects.join(", ")}`);
-    }
+    // Plane Shift does not move the token on the scene: the portal at departure only.
+    const planeShift = await recorded(async () => { await use("phbsplPlaneShift"); await atMidLoop("portal-plane-shift", mage.id, PORTAL); }, 1500);
+    ctx.expect(count(planeShift, PORTAL) === 1, `plane-shift: the portal once (${count(planeShift, PORTAL)}) — ${planeShift.effects.join(", ")}`);
+    // Tree Stride, really cast, then the caster moved (dnd5e's placement click is not answered by the bench: a token update, as the
+    // placement makes): the portal once at departure, once at arrival.
+    const from = await ctx.position(mage);
+    ctx.restore(() => script(`await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y });`, { id: mage.id, ...from }).catch(() => {}));
+    const departure = await recorded(() => use("phbsplTreeStride"), 3000);
+    ctx.expect(count(departure, PORTAL) === 1, `tree-stride, departure: the portal once (${count(departure, PORTAL)}) — ${departure.effects.join(", ")}`);
+    const arrival = await recorded(async () => {
+      await script(`await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y });`, { id: mage.id, x: from.x - (3 * grid), y: from.y });
+      await atMidLoop("portal-arrival", mage.id, PORTAL);
+    }, 1500);
+    ctx.expect(count(arrival, PORTAL) === 1, `tree-stride, arrival: the portal once where the caster lands (${count(arrival, PORTAL)}) — ${arrival.effects.join(", ")}`);
+    await script(`await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y });`, { id: mage.id, ...from });
+    await pause(1000);
     const awaken = await recorded(async () => {
       await use("phbsplAwaken0000", { targetTokenIds: [zombi.id] });
-      await pause(2500);
-      await capture(ctx, "transmutation-awaken", zombi.id);
+      await atMidLoop("transmutation-awaken", zombi.id, SIGIL);
     }, 1500);
     ctx.expect((count(awaken, SIGIL) === 1) && (count(awaken, SWIRL) === 1),
       `awaken: the circle on the target once (${count(awaken, SIGIL)}), the cast swirl once (${count(awaken, SWIRL)})`);
