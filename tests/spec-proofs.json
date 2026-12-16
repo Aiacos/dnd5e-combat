@@ -106,7 +106,6 @@
       "SUM-50": { "kind": "partial", "reason": "allies next to a target and hiding are not played (cover and flanking are)" },
       "SUM-62": { "kind": "partial", "reason": "Investment of the Chain Master is not checked" },
       "SUM-69": { "kind": "partial", "reason": "a planned change rewrites it (issue #407); the re-cast with the old familiar on the scene is not played" },
-      "SUM-77": { "kind": "partial", "reason": "the rider at 0 Hit Points is not asserted (he fell, but the GM console showed Prone created twice; follow-up)" },
       "SUM-80": { "kind": "partial", "reason": "\"seen and heard by every client\" is not played (the sound is chosen in a pure test)" },
       "SUM-92": { "kind": "partial", "reason": "the floating text and the sound are visual feedback, not asserted" },
       "SUM-105": { "kind": "partial", "reason": "the known-forms window greying a form with its reason is not played" },
