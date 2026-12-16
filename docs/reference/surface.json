@@ -187,6 +187,7 @@
     "mcp.debugVerbose",
     "mcp.diagnosticBackups",
     "mcp.diagnosticForget",
+    "mcp.diagnosticGuardTrial",
     "mcp.diagnosticRepair",
     "mcp.diagnosticRestore",
     "mcp.diagnosticScan",

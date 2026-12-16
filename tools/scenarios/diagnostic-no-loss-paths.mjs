@@ -7,7 +7,7 @@
  *  - Walloping Ammunition without its enchantment (item-effects) and a Longsword with Midi traces (clean-midi, replace option): the
  *    first creation is refused; the original is put back under its id, every field and the favourite kept, the task reported failed;
  *  - Brutal Strike in its pre-3.0.0 form (phb3-items): every creation refused, so it cannot be put back either: the task is reported
- *    failed and names the backup, which brings it back;
+ *    failed and names the backup, which brings it back; the before/after guard (§729) sees the loss and cannot put it back either;
  *  - Armor of Agathys split by D&D Beyond (ddb), with a concentration tied to it: the preview says the replacement loses it; the
  *    creation is not refused: it is replaced, same id, still a favourite (the other repairs of the pass are kept).
  * Sheet 2, « paths »: favourite items replaced through `ddb`, a declared importer (`registerImporter`) and `phb3-items` stay favourites;
@@ -139,7 +139,7 @@ export default {
     if ( r1.backup?.uuid ) backups.push(r1.backup.uuid);
     // The failed repairs are logged as errors on purpose (runtime/diagnostic/index.mjs): read here, so only those are allowed.
     const logged = (await ctx.clientErrors()) ?? [];
-    const others = (Array.isArray(logged) ? logged : []).filter(e => !/repair (clean-midi|item-effects|phb3-items)/.test(JSON.stringify(e)));
+    const others = (Array.isArray(logged) ? logged : []).filter(e => !/repair (clean-midi|item-effects|phb3-items)|guard: (phb3-items|putting back)/.test(JSON.stringify(e)));
     ctx.expect(!others.length, `no console error but the three failed repairs (${JSON.stringify(others).slice(0, 400)})`);
     ctx.log(`sheet 1: repair — ${(r1.results ?? []).map(r => `${r.ok ? "ok" : "FAILED"} [${r.check}] ${r.line}`).join(" | ")}`);
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -152,6 +152,9 @@ export default {
     kept("refused replacement, Longsword", before1, after1, one.ids.sword);
     const lostLine = resultOf(r1, "phb3-items")?.line ?? "";
     ctx.expect(!!r1.backup?.name && lostLine.includes(r1.backup.name), `phb3-items: an item neither created nor put back names the backup (${lostLine})`);
+    // §729: the before/after guard sees Brutal Strike missing too; its put-back is refused like the rest, and it says so.
+    ctx.expect(resultOf(r1, "phb3-items")?.guard?.restored === false, "phb3-items: the guard fired and says it could not put the sheet back");
+    ctx.expect(r1.results.filter(r => r.guard).length === 1, "the guard fired on that task only");
     ctx.expect(resultOf(r1, "ddb")?.ok === true, "ddb: the other repair of the pass is kept");
     kept("ddb replacement next to the refusals", before1, after1, one.ids.ddb, { replaced: true });
     const ddb1 = await item(one.actorId, one.ids.ddb);

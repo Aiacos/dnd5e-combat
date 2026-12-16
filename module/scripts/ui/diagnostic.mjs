@@ -100,7 +100,7 @@ export const DiagnosticApp = () => DiagnosticClass ??= class DiagnosticApp exten
     const { backup, results } = this.#result;
     const ok = results.filter(r => r.ok).length;
     const rows = results.map(r => `<li class="${r.ok ? "ok" : "ko"}"><i class="fa-solid ${r.ok ? "fa-check" : "fa-xmark"}"></i>
-      <span class="das-task__where">${r.task.where}</span> <span>${r.line}</span></li>`).join("");
+      <span class="das-task__where">${r.task.where}</span><span>${r.line}</span></li>`).join("");
     return `<h2>${esc(loc("Diagnostic.Termine", { ok, total: results.length }))}</h2>
       ${backup ? `<p class="das-saved"><i class="fa-solid fa-box-archive"></i> ${esc(loc("Diagnostic.SauvegardeFaite", { name: backup.name }))}</p>` : ""}
       <ul class="das-results">${rows}</ul>

@@ -21,7 +21,7 @@ const MODULE_ID = "dnd5e-combat";
 const EDITED = "<p>Edited by hand (diagnostic-no-loss).</p>";
 
 // Builds the test sheet in the GM's client. `args`: { name, scenario }. Returns the ids, or { error }.
-const BUILD = `
+export const BUILD = `
 const P = "dnd-players-handbook";
 const first = async (packIds, pred) => {
   for ( const id of packIds ) {
