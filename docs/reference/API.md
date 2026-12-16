@@ -181,7 +181,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.diagnostic.open` | `({ check=null }={})` | `ui/diagnostic.mjs` | Pour l'API et les macros : ouvrir le diagnostic, éventuellement sur une seule vérification. |
-| `api.diagnostic.registerImporter` | `(def)` | `runtime/diagnostic/checks.mjs` | Un autre module déclare son importeur d'objets : le diagnostic liste ceux de ses objets dont la règle cite un id que l'objet n'a pas, et les remplace par l'objet officiel comme pour DDB Importer (même id, état de la fic… |
+| `api.diagnostic.registerImporter` | `(def)` | `runtime/diagnostic/checks.mjs` | Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item lacks, and offers to replace them (never ticked by default) by the official item as for DDB Importer (sa… |
 | `api.diagnostic.unregisterImporter` | `(id)` | `runtime/diagnostic/checks.mjs` | L'importeur n'est plus déclaré. @returns {boolean} s'il l'était |
 
 ## `api.ethereal`
@@ -299,7 +299,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.debugVerbose` | `({ on }={})` | `runtime/testing/testing-debug.mjs` | Le mode détaillé de ce client, et un envoi immédiat vers le MJ actif (sans effet chez lui). |
 | `api.mcp.diagnosticBackups` | `()` | `runtime/testing/testing.mjs` | Les sauvegardes du diagnostic du monde, la plus récente d'abord : `[{ id, uuid, name, date, roots, checks }]`. |
 | `api.mcp.diagnosticForget` | `({ uuids=[], dropPack=false, actors=[] }={})` | `runtime/testing/testing.mjs` | Après un scénario : retire ces entrées de sauvegarde, et le compendium s'il est vide et que le scénario l'a créé (`dropPack`). |
-| `api.mcp.diagnosticRepair` | `({ checks=null, roots=null, options={} }={})` | `runtime/testing/testing.mjs` | Répare les tâches réparables de ces vérifications dont la racine est l'un de ces uuid (toutes si `roots` est absent), avec ces options de vérification (`{ [checkId]: { [optionId]: valeur } }`). |
+| `api.mcp.diagnosticRepair` | `({ checks=null, roots=null, options={}, preselected=false }={})` | `runtime/testing/testing.mjs` | Répare les tâches réparables de ces vérifications dont la racine est l'un de ces uuid (toutes si `roots` est absent), avec ces options de vérification (`{ [checkId]: { [optionId]: valeur } }`). `preselected`: only the t… |
 | `api.mcp.diagnosticRestore` | `({ uuid })` | `runtime/testing/testing.mjs` | MJ : restaure la sauvegarde `uuid` du diagnostic, après avoir sauvegardé l'état actuel des mêmes documents → `{ lines, before }`. |
 | `api.mcp.diagnosticScan` | `({ checks=null }={})` | `runtime/testing/testing.mjs` | Analyse (rien n'est écrit) : les tâches, sans leurs fonctions. |
 | `api.mcp.door` | `({ tokenId, wallId, open=true })` | `runtime/testing/testing-moves.mjs` | §152 : ouvrir ou fermer une porte comme l'entrée « Ouvrir / Fermer » du menu (`setDoorOpen` : s'avancer au contact par `approachDoor`, puis agir). Rend l'état de la porte et la position du token après coup, and (Core#31… |

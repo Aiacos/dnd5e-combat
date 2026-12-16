@@ -410,7 +410,7 @@ export async function undo(message) {
   const resolution = resolutionOn(carrier);
   if ( resolution?.step !== STEPS.DONE ) return;
   const plan = undoPlan(resolution);
-  for ( const { actor, restore } of plan.hp ) await restoreHp(actor, restore);
+  for ( const { actor, restore, failures } of plan.hp ) await restoreHp(actor, restore, { failures });
   await removeEffects(plan.effects);
   await dispatcher.send(carrier.id, { type: "undone" });
   log("resolution cancelled");

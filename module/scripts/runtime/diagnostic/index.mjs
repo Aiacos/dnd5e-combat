@@ -48,7 +48,9 @@ export async function repairTasks(tasks, options={}) {
         // Le document de la tâche a été retiré par une réparation précédente de cette passe (fresh.mjs) : pas un échec.
         if ( err?.vanished ) { results.push({ task, ok: true, line: loc("Diagnostic.ReparationDisparu") }); continue; }
         console.error(`${MODULE_ID} | repair ${task.id}`, err);
-        results.push({ task, ok: false, line: loc("Diagnostic.ReparationEchec", { error: foundry.utils.escapeHTML(err.message) }) });
+        // An item neither recreated nor put back (rebuild.mjs): the message names the backup that holds it.
+        const error = foundry.utils.escapeHTML(err?.lostItem ? `${err.message} ${loc("Diagnostic.RebuildBackup", { backup: backup.name })}` : err.message);
+        results.push({ task, ok: false, line: loc("Diagnostic.ReparationEchec", { error }) });
       }
     }
     log(`diagnostic: ${results.filter(r => r.ok).length}/${results.length} repaired, backup ${backup.name}`);

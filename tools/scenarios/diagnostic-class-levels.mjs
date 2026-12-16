@@ -6,7 +6,8 @@
  * Synthetic level 5 Fighters, built from the Player's Handbook (class, subclass, background, species, a feat with a choice, one granted
  * feature), advancement values filled (hit points per level, skills, subclass, granted item), 2 hit dice spent, owned by a player:
  *  a. `flags.dae` on the class, `flags.itemacro` on the background: flags removed in place, levels, HP, hit dice and choices
- *     unchanged; opposites: a flagged Longsword and Fire Bolt are still replaced; a second scan has nothing to repair;
+ *     unchanged, even with the option « Replace with the official version » ticked; opposites: with that option, a flagged Longsword
+ *     and Fire Bolt are still replaced (by default they are only cleaned in place: diagnostic-no-loss); a second scan has nothing to repair;
  *  b. no bad flag, every item from `Compendium.world.ddb-…` with `flags.ddbimporter`: nothing to repair, nothing changed;
  *  c. Plutonium style (no source), `flags.autoanimations` on the feat: flag removed, choices kept;
  *  d. the restore of case a's backup gives the sheet back exactly;
@@ -162,14 +163,14 @@ export default {
     };
 
     // Scan `check`, check the test actor's task, repair it alone; returns { before, after, task, repaired }.
-    const scanAndRepair = async (label, check, actorId) => {
+    const scanAndRepair = async (label, check, actorId, options={}) => {
       const root = `Actor.${actorId}`;
       const scan = await api("diagnosticScan", { checks: [check] });
       const task = (scan[check] ?? []).find(t => t.root?.uuid === root);
       ctx.log(`${label}: ${check} preview — ${task ? `${task.text} (preselected: ${task.preselect}, repairable: ${task.fixable})` : "no task"}`);
       const before = await snap(actorId);
       if ( !task?.fixable ) return { before, after: before, task, repaired: null };
-      const repaired = await api("diagnosticRepair", { checks: [check], roots: [root] });
+      const repaired = await api("diagnosticRepair", { checks: [check], roots: [root], options });
       if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
       ctx.log(`${label}: repair — ${repaired.results?.map(r => `${r.ok ? "ok" : "FAILED"}: ${r.line}`).join(" | ") || "nothing"}`);
       return { before, after: await snap(actorId), task, repaired };
@@ -182,10 +183,11 @@ export default {
     };
     const itemOf = (shot, id) => shot?.items.find(i => i.id === id);
 
-    // a. Midi-family flags on the class and on the background; a flagged weapon and spell as opposites.
+    // a. Midi-family flags on the class and on the background; a flagged weapon and spell as opposites. The replacement option is
+    // ticked: the class and the background are cleaned in place all the same.
     const a = await build("a", "DAS class levels A (test)");
     if ( !ctx.expect(!!a?.actorId, `case a: actor built (${a?.error ?? a?.feat ?? ""})`) ) return;
-    const ra = await scanAndRepair("case a (dae on class)", "clean-midi", a.actorId);
+    const ra = await scanAndRepair("case a (dae on class, replace option on)", "clean-midi", a.actorId, { "clean-midi": { replace: true } });
     ctx.expect(ra.before.level === 5, `case a: the test sheet is level 5 before the repair (${ra.before.level})`);
     ctx.expect(!!ra.task && ra.task.preselect, "case a: clean-midi lists the sheet, preselected (player owner)");
     ctx.expect(!/♻ (Fighter|Acolyte)/.test(ra.task?.text ?? ""), "case a: the preview does not replace the class nor the background");

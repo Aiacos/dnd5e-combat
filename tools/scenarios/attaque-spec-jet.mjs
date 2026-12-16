@@ -10,8 +10,7 @@
  *  3. ATK-77: the shortbow at the Cible lointaine (155 ft) with the Mannequin next to him: long range and close combat give
  *     Disadvantage; Sharpshooter lent: neither.
  *  4. ATK-17: the shortbow used at the Cible lointaine: no window, a usage card, the long-range notice; used again: no new notice.
- *     Engine differs: the first attack is told twice (at the use, then at its roll: the notice's key holds the attack mode), held by
- *     tests/attack-spec-guards.test.mjs; the count is logged, not held here.
+ *     The use and its roll told once together: scenario issue-400-long-range-notice.
  *  5. ATK-33: his arrows at 0: the use opens the window (given up, no card); arrows back: no window. A shortbow lent to the Mannequin
  *     (played by the GM, no arrows): no window.
  *  6. ATK-124: a rigged d20 of 2 misses the Mannequin: no question, missed; Boon of Combat Prowess lent: the question "hit instead"

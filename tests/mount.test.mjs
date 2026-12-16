@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { bondBreaker, bondBroken, isControlled, mountProblem, needsCommand, riderSeat, MOUNT_FREE_ACTIONS }
   from "../module/scripts/core/summons/mount.mjs";
@@ -127,5 +129,20 @@ describe("mountGroup (#288: a rider and its mount never cover each other)", () =
   });
   it("no token, empty group", () => {
     expect(mountGroup(null, () => null, () => null).size).toBe(0);
+  });
+});
+
+describe("issue #411 — a rider dropped to 0 HP gets one Prone, and the fall is announced", () => {
+  // dnd5e downs a creature written to 0 HP in combat on that same write (Unconscious and its Prone rider, fixed ids); a second Prone
+  // created at the same instant is refused by the server, and `unseat` stopped before its announcement. The rule, as everywhere a status
+  // with a fixed id follows a write of 0 HP (adapter/health/death.mjs `AFTER_ZERO_HP_MS`): wait, then set it only if still missing.
+  const source = readFileSync(join(import.meta.dirname, "..", "module", "scripts", "runtime", "summons", "mount.mjs"), "utf8");
+  const unseat = source.slice(source.indexOf("async function unseat("), source.indexOf("\n}\n", source.indexOf("async function unseat(")));
+  it("unseat waits for the downing of a rider at 0 HP before its own Prone, and only sets a missing one", () => {
+    const wait = unseat.indexOf("AFTER_ZERO_HP_MS");
+    const prone = unseat.indexOf("toggleStatusEffect(\"prone\"");
+    expect(wait).toBeGreaterThan(-1);
+    expect(prone).toBeGreaterThan(wait);
+    expect(unseat.slice(wait, prone)).toContain("!rider.actor.statuses.has(\"prone\")");
   });
 });
