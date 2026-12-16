@@ -1,7 +1,5 @@
 /**
- * Turn spec (prive/specs/TURN.md). TRN-75: one sentence the engine does not follow today (2026-12-11): its guard marks the target `fails`
- * and lists today's exceptions, so the gap cannot grow unseen; when the code changes, the `fails` test fails as a marker and must
- * become an ordinary test. TRN-110 (#396) was fixed on 2026-12-14: its guard is now an ordinary test that fails if a start of turn
+ * Turn spec (prive/specs/TURN.md). TRN-75 (#395) was fixed on 2026-12-16 (§728): its guard is now an ordinary test. TRN-110 (#396) was fixed on 2026-12-14: its guard is now an ordinary test that fails if a start of turn
  * effect stops checking the direction of the turn change.
  */
 import { describe, it, expect } from "vitest";
@@ -16,16 +14,14 @@ describe("TRN-75 — Dodge ends early when Incapacitated or at Speed 0", () => {
     expect(against(["dodging"])).toContain("dodging");
   });
 
-  // Engine differs: the engine keeps `dodging` (budget flag `dodging`, the native status synced from it in runtime/effects/conditions.mjs
-  // `wantedStatuses`) until the creature's next turn, and the attack reads the raw status (core/effects/conditions.mjs TARGET_DISADVANTAGE).
-  // Only dnd5e's own part (Advantage on Dexterity saves) is suppressed, by dnd5e (Actor5e#hasConditionEffect).
-  it.fails("an Incapacitated or Grappled (Speed 0) dodging target gives no Disadvantage", () => {
-    expect(against(["dodging", "incapacitated"])).not.toContain("dodging");
-    expect(against(["dodging", "grappled"])).not.toContain("dodging");
+  // §728 (#395), fixed on 2026-12-16: the attack rule stops reading `dodging` on a target with a condition that ends it, and the
+  // runtime clears the budget's `dodging` for good (runtime/effects/dodge-loss.mjs, a Speed set to 0 by an effect included).
+  it("an Incapacitated or Grappled (Speed 0) dodging target gives no Disadvantage", () => {
+    for ( const status of ["incapacitated", "stunned", "unconscious", "grappled", "restrained"] ) expect(against(["dodging", status]), status).not.toContain("dodging");
   });
 
-  it("today: Dodge's Disadvantage stays while Incapacitated, Grappled or Restrained", () => {
-    for ( const status of ["incapacitated", "grappled", "restrained"] ) expect(against(["dodging", status]), status).toContain("dodging");
+  it("Prone or Poisoned keep the Dodge", () => {
+    for ( const status of ["prone", "poisoned"] ) expect(against(["dodging", status]), status).toContain("dodging");
   });
 });
 

@@ -853,6 +853,10 @@
  *                                               spell slot, paid with a use of `uses`: every die counts 1 and 2 as 3, and each creature
  *                                               the roll damages gains the condition `status` (core/damage/surge.mjs)
  *     thrownDamage?: number                     bonus aux dégâts d'une attaque à distance avec une arme de lancer (§21)
+ *     ownMastery?: true                         §727: the wielder uses this weapon's own mastery property without Weapon Mastery
+ *                                               (Psychic Blade, no base weapon) — runtime/attack/mastery.mjs
+ *     vanishes?: true                           §727: a thrown attack with this weapon spends nothing and leaves nothing behind
+ *                                               (Psychic Blade) — runtime/attack/mastery.mjs; neighbours read it by `api.content.of`
  *     effectEnds?: { <id d'effet> | "status:<état>": "casterTurnStart"|"casterTurnEnd"|"bearerTurnStart"|"bearerTurnEnd"
  *                    |"currentTurnEnd" }
  *                                               (`status:stunned` : l'état posé par une étape `status` de l'item, §157)
