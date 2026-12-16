@@ -19,8 +19,7 @@
     },
     "TURN.md": {
       "TRN-36": { "kind": "partial", "reason": "the Slow failure path is not played on the bench" },
-      "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" },
-      "TRN-75": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early" }
+      "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" }
     },
     "DAMAGE.md": {
       "DAM-03": { "kind": "partial", "reason": "the one On hit window with every addition together is not played" },
@@ -81,7 +80,6 @@
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     },
     "EFFECTS.md": {
-      "EFF-41": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early (as TRN-75)" }
     },
     "ROLLS.md": {
       "ROL-03": { "kind": "partial", "reason": "the GM's 40-second ceiling for the whole query is neither tested nor played" },

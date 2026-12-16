@@ -77,6 +77,8 @@ const DEFAULTS = Object.freeze({
   grappleReleased: { success: CORE_SOUNDS.rattle, failure: null },
   // §501 (B21) : une seule réaction perdue au lieu de toutes (« elle ne perd qu'une réaction »).
   reactionLost: { success: null, failure: CORE_SOUNDS.dull },
+  // §728 (#395): the Dodge lost early (Incapacitated, or Speed 0).
+  dodgeLost: { success: null, failure: CORE_SOUNDS.dull },
   // §500 (B20) : une créature tuée par un drain (maximum de PV ou caractéristique ramené à 0) — le coup sourd.
   drainDeath: { success: CORE_SOUNDS.thud, failure: null },
   // §499 (B19) : des dégâts renvoyés à l'attaquant (le coup sourd).
