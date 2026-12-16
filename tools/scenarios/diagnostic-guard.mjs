@@ -3,10 +3,12 @@
  * ones of the same pass) on a levelled character, an unlinked token and a world item:
  *  - a class emptied like issue #456 (deleted, created again at level 1 without its choices);
  *  - an item deleted; a quantity lost; a repair that deletes an item then throws halfway;
- *  - on the token: one of its own items deleted; on the world item: the item itself deleted, then its quantity lost.
+ *  - on the token: one of its own items deleted; on the world item: the item itself deleted, then its quantity lost;
+ *  - a sheet the guard cannot read before its task (the token: the task must not run), and one it cannot read after (the
+ *    character, Fire Bolt deleted: put back); both come first, and the rest of the pass is still played and reported.
  * Each time: the root comes back as it was just before that task (every field the no-loss snapshot reads), the task is reported failed
  * with the loss in plain words, and the real repairs of the pass (Midi cleaning, the missing enchantment rebuilt) are kept.
- * On a Core without the guard (7d11bef5) every fault stays. Actors, token, scene, world item, folder and backups are removed.
+ * On a Core without the guard (7d11bef5) every fault stays; on bdeb80e7 the unreadable sheet stops the whole pass. Actors, token, scene, world item, folder and backups are removed.
  */
 import { BUILD, SNAPSHOT, STATE, CONTENT, BUILD_FIELDS } from "./diagnostic-no-loss.mjs";
 
@@ -58,7 +60,10 @@ export default {
     const othersBefore = await script(READ_OTHERS, others);
 
     // One pass: the real repairs of the sheet first (Midi traces, the missing enchantment), then the faults.
+    // The two unreadable sheets come first: the faults after them must still be played and reported.
     const faults = [
+      { uuid: others.tokenUuid, fault: "quantity", itemId: others.ownId, unreadable: "before" },
+      { uuid: root, fault: "unreadable-after", itemId: hero.boltId },
       { uuid: root, fault: "empty-class" },
       { uuid: root, fault: "delete-item", itemId: hero.swordId },
       { uuid: root, fault: "quantity", itemId: hero.ammoId },
@@ -77,13 +82,15 @@ export default {
     const real = trial.results.filter(r => r.check !== "guard-trial");
     ctx.expect(real.length === 2 && real.every(r => r.ok && !r.guard), `the real repairs succeed, the guard silent (${real.map(r => r.check)})`);
     const fake = trial.results.filter(r => r.check === "guard-trial");
-    const expected = [/level 5 → 1|niveau .* 5 → 1/, /Longsword|Épée longue/, /quantity .*17 → 1|quantité .*17 → 1/, /Rope|Corde/,
+    ctx.expect(fake.length === faults.length, `the pass went to its end: ${fake.length} of ${faults.length} faulty repairs reported`);
+    const expected = [/read before|lue avant/, /read after.*put back|relue après.*remise/, /level 5 → 1|niveau .* 5 → 1/, /Longsword|Épée longue/, /quantity .*17 → 1|quantité .*17 → 1/, /Rope|Corde/,
       /Guard rations/, /DAS guard world item/, /quantity 9 → 1|quantité .* 9 → 1/];
     fake.forEach((r, i) => {
-      ctx.expect(!r.ok && r.guard?.restored === true, `fault « ${faults[i].fault} » on ${faults[i].uuid.split(".")[0]}: reported failed, put back`);
+      const restored = faults[i].unreadable ? null : true;   // unreadable before: nothing to put back, the task never ran
+      ctx.expect(!r.ok && r.guard?.restored === restored, `fault « ${faults[i].fault} » on ${faults[i].uuid.split(".")[0]}: reported failed, put back`);
       ctx.expect(expected[i].test(r.line), `fault « ${faults[i].fault} »: the report names the loss (${r.line})`);
     });
-    ctx.expect(/halfway/.test(fake[3]?.line ?? ""), "the repair that threw: its error and the guard's put-back are both reported");
+    ctx.expect(/halfway/.test(fake[5]?.line ?? ""), "the repair that threw: its error and the guard's put-back are both reported");
 
     await new Promise(resolve => setTimeout(resolve, 1000));
     const after = await script(SNAPSHOT, { actorId: hero.actorId });

@@ -30,13 +30,27 @@ const FAULTS = {
   "throw-halfway": async (doc, itemId) => {
     await FAULTS["delete-item"](doc, itemId);
     throw new Error("faulty repair stopped halfway (test)");
-  }
+  },
+  // An item deleted, then the sheet cannot be read once by the guard after the task.
+  "unreadable-after": async (doc, itemId) => { await FAULTS["delete-item"](doc, itemId); unreadable(doc); }
 };
+
+/** The guard's next reading of this document (its summary, not the backup copy) throws, once: a damaged sheet. */
+const TRAPPED = new Set();
+function unreadable(doc) {
+  let left = 1;
+  doc.toObject = function(...args) {
+    if ( (left > 0) && /summaryOf/.test(new Error().stack) ) { left--; throw new Error("unreadable sheet (test)"); }
+    return Object.getPrototypeOf(this).toObject.apply(this, args);
+  };
+  TRAPPED.add(doc);
+}
 
 /**
  * Plays the real tasks of `checks` on `roots`, then these faulty repairs, in one pass (the faults come last: the guard must keep
  * the real repairs made before them on the same sheet) → `{ backup, ms, results }`.
- * @param {{ faults?: { uuid: string, fault: string, itemId?: string }[], checks?: string[], roots?: string[], options?: object,
+ * A fault with `unreadable: "before"`: the guard cannot read its sheet before it (the task must not run).
+ * @param {{ faults?: { uuid: string, fault: string, itemId?: string, unreadable?: "before" }[], checks?: string[], roots?: string[], options?: object,
  *   guard?: boolean }} args  `guard: false` runs without the guard (to measure it)
  */
 export async function diagnosticGuardTrial({ faults=[], checks=[], roots=[], options={}, guard=true }={}) {
@@ -47,8 +61,12 @@ export async function diagnosticGuardTrial({ faults=[], checks=[], roots=[], opt
   });
   const scan = checks.length ? await scanWorld(checks) : {};
   const real = Object.values(scan).flat().filter(t => t.apply && roots.includes(t.root?.uuid));
+  for ( const [i, f] of faults.entries() ) if ( f.unreadable === "before" ) unreadable(targetOf(fake[i].root));
   const start = performance.now();
-  const { backup, results } = await repairTasks([...real, ...fake], options, { guard });
+  let pass;
+  try { pass = await repairTasks([...real, ...fake], options, { guard }); }
+  finally { for ( const doc of TRAPPED ) delete doc.toObject; TRAPPED.clear(); }
+  const { backup, results } = pass;
   return { backup, ms: Math.round(performance.now() - start), results: results.map(r => ({ id: r.task.id, check: r.task.check,
     root: r.task.root?.uuid, ok: r.ok, line: String(r.line).replace(/<[^>]+>/g, ""), guard: r.guard ?? null })) };
 }
