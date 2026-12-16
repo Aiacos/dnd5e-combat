@@ -25,6 +25,27 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: targeted bench pass, not a full one — bench 1 on 2026-12-16, the fix (issue #456) on the 0.305.0 tag: every
+    // `diagnostic*` scenario on this commit (see the hotfix report). The fix itself was also played on its own branch with the smoke
+    // pass. Versions are the ones that bench loaded (Foundry 14.371, dnd5e 6.1.2, the same books and neighbours as 0.305.0).
+    // Hotfix cut from v0.305.0 alone: main's unreleased automatic-roll table (#455) is not in it.
+    version: "0.305.1",
+    fixes: [{ id: "diagnosticGardeNiveaux", refs: ["#456"] }, { id: "diagnosticChoixManuel", refs: ["#456"] }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.1", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "retourNiveau1" }]
+  },
+  {
     // `tested`: last full two-bench pass of 2026-12-15 (started 20:11) on 1acec4c9 + Combat UI 4b0965b, Loot & Trade cc7dbc7 (706 played,
     // 692 first try, 12 on the second; 2 failed twice: ravenloft-options and reaction-at-zero-hp, both scenario defects). The fixes merged
     // after it, up to ee839db1, were played on the bench in a targeted pass (21 of 21), not in a full pass. Versions are the ones of the

@@ -17,6 +17,7 @@ import { referenceReader, retranslationOf, applyRetranslation } from "../../adap
 import { contentOf } from "../../adapter/content/content.mjs";
 import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";
 import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
+import { replaceable, recordedChoices } from "../../core/diagnostic/replaceable.mjs";
 import { withDataFixes } from "../../core/content/data-fixes.mjs";
 import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/spells/antimagic.mjs";
 import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment,
@@ -192,7 +193,9 @@ export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
     if ( !needsWork(item) ) continue;
     const doc = MIDI.STRIP_ONLY.has(id) || /^spell-scroll/.test(id) ? null : await officialFor(item);
     const custom = MIDI.PHYSICAL.has(item.type) && !!doc && (doc.name !== item.name) && !MIDI.THIRD_PARTY.test(src) && !(id in MIDI.RENAMED);
-    if ( doc && !custom ) {
+    // Issue #456: a class, subclass, origin or item with advancements is never replaced (levels and choices live there): cleaned in place.
+    const byHand = !!doc && !replaceable(item._source, doc._source);
+    if ( doc && !custom && !byHand ) {
       lines.push(`♻ ${esc(item.name)} ← ${esc(doc.name)} (${esc(doc.uuid.replace("Compendium.", ""))})`);
       if ( !dry ) {
         const data = midiReplacement(item, doc);
@@ -204,7 +207,7 @@ export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
     if ( !hasBad(item.flags) && !item.effects.some(badEffect) && !(item.effects.invalidDocumentIds?.size > 0) ) continue;
     const invalid = [...(item.effects.invalidDocumentIds ?? [])];
     const effects = item.effects.filter(badEffect);
-    lines.push(`🧹 ${t("Cleaned", { name: esc(item.name), campaign: doc ? ` ${t("CampaignItem")}` : "",
+    lines.push(`🧹 ${t("Cleaned", { name: esc(item.name), campaign: byHand ? ` ${t("KeptInPlace")}` : doc ? ` ${t("CampaignItem")}` : "",
       flags: Object.keys(deletion(item.flags)).map(k => k.slice(6)).join(", ") || "—" })}`
       + `${invalid.length ? ` ; ${t("AuraEffectsDeleted", { count: invalid.length })}` : ""}${effects.length ? ` ; ${t("EffectsCleaned", { names: esc(effects.map(e => e.name).join(", ")) })}` : ""}`);
     if ( dry ) continue;
@@ -501,19 +504,12 @@ async function importedItemsAtRisk(importer) {
     const actor = item.parent?.documentName === "Actor" ? item.parent : null;
     // Issue #112: `touchedByMidi` on purpose, not "listed by clean-midi" — a sheet listed only for an invalid effect has
     // nothing replaced by that check, so its items stay with this one.
-    const viaMidi = !!official && !!actor && touchedByMidi(actor) && needsWork(item);
+    const viaMidi = !!official && !!actor && touchedByMidi(actor) && needsWork(item) && replaceable(item._source, official._source);
     out.push({ item, official, viaMidi });
   }
   return out;
 }
 
-/**
- * Les objets que la réparation ne remplace pas : classes, sous-classes et origines, et tout objet officiel à avancements — les choix
- * faits sur la fiche (compétences, dons, valeurs d'échelle…) vivent dans ses avancements et ne passent pas d'une version à l'autre.
- */
-const DDB_BY_HAND = new Set(["class", "subclass", "background", "race"]);
-const ddbRepairable = official => !DDB_BY_HAND.has(official.type)
-  && !Object.keys(official._source?.system?.advancement ?? {}).length;
 
 /**
  * L'objet officiel à la place de l'objet importé, comme la vérification Midi-QOL (`midiReplacement` : même id, état de la fiche
@@ -546,7 +542,7 @@ const ddb = {
       if ( viaMidi ) return { root, where, text: t("LineMidi", { name, official: esc(official.name) }) };
       if ( !official ) return { root, where, text: t("LineNone", { name }) };
       const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
-      if ( !ddbRepairable(official) ) return { root, where, text: t("LineByHand", target) };
+      if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
       const text = t("LineRepair", target);
       return { root, where, text, preselect: true,
         apply: async ({ lock=false }={}) => {
@@ -587,7 +583,7 @@ function importedCheck(def) {
         if ( viaMidi ) return { root, where, text: t("LineMidi", { name, official: esc(official.name) }) };
         if ( !official ) return { root, where, text: t("LineNone", { name }) };
         const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
-        if ( !ddbRepairable(official) ) return { root, where, text: t("LineByHand", target) };
+        if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
         const text = t("LineRepair", target);
         return { root, where, text, preselect: true,
           apply: async () => {
@@ -884,7 +880,8 @@ async function phb3Outdated(actor) {
     if ( isCachedSpell(item) ) own = withoutCastEnchantment(own);
     const reasons = phbDifferences(own, ref);
     if ( lostSpellGrant(item) ) reasons.push("grant");
-    if ( reasons.length ) out.push({ item, reference, reasons });
+    // Issue #456: choices already recorded in its advancements would be lost: to redo by hand, never replaced.
+    if ( reasons.length ) out.push({ item, reference, reasons, byHand: recordedChoices(item._source, refData).length > 0 });
   }
   return out;
 }
@@ -897,15 +894,15 @@ const phb3Items = {
     for ( const actor of game.actors ) {
       const outdated = await phb3Outdated(actor);
       if ( !outdated.length ) continue;
-      const lines = outdated.map(({ item, reference, reasons }) => reference
-        ? `♻ ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}`
+      const lines = outdated.map(({ item, reference, reasons, byHand }) => reference
+        ? `${byHand ? "✋" : "♻"} ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}${byHand ? ` — ${t("ByHand")}` : ""}`
         : `⚠ ${t("Gone", { name: esc(item.name) })}`);
-      const replaceable = outdated.filter(o => o.reference);
+      const toReplace = outdated.filter(o => o.reference && !o.byHand);
       tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), preselect: false,
-        ...(replaceable.length ? { apply: async () => {
+        ...(toReplace.length ? { apply: async () => {
           const sheet = fresh(actor);
           const done = [];
-          for ( const { item, reference } of replaceable ) {
+          for ( const { item, reference } of toReplace ) {
             const current = sheet.items.get(item.id);
             if ( !current ) continue;
             const data = phb3Replacement(current, reference);
