@@ -9,8 +9,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
-import { replacing, rebuildItem } from "./rebuild.mjs";
-import { missingCitedIds, midiItemAction } from "../../core/diagnostic/no-loss.mjs";
+import { replacing, rebuildItem, rebuildBlockersOf } from "./rebuild.mjs";
+import { missingCitedIds, midiItemAction, rebuiltWithEffects } from "../../core/diagnostic/no-loss.mjs";
 import { basicActionData } from "../../adapter/turn/basics.mjs";
 import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
 import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
@@ -337,23 +337,22 @@ const lostEffects = {
         if ( ref.effects.some(e => !item.effects.has(e.id)) ) tasks.push({ root: rootOf(item), where, text: t("LineDifferent", { where, names }) });
         continue;
       }
-      tasks.push({ root: rootOf(item), where, text: t("LineToCopy", { where, names }), preselect: true,
+      // dnd5e silently refuses enchantments added to an existing item (§54.4): rebuilt from its own data plus them, same id
+      // (rebuild.mjs) — never while that would end a concentration or recreate cast spells (the preview says so).
+      const enchantment = ref.effects.some(e => e.type === "enchantment");
+      const blocked = enchantment ? rebuildBlockersOf(item) : [];
+      if ( blocked.length ) {
+        tasks.push({ root: rootOf(item), where, text: t("LineBlocked", { where, names, reasons: blocked.map(b => t(`Blocked.${b}`)).join(", ") }) });
+        continue;
+      }
+      tasks.push({ root: rootOf(item), where, text: `${t("LineToCopy", { where, names })}${enchantment ? ` ${t("RebuildNote")}` : ""}`, preselect: true,
         apply: async () => {
           const item = fresh(scanned);
-          if ( ref.effects.some(e => e.type === "enchantment") ) {
-            // Des effets d'enchantement ne s'ajoutent pas à un objet existant (dnd5e les refuse, data/active-effect/enchantment.mjs,
-            // `_preCreate`) : l'objet est remplacé par une copie neuve du compendium, qui garde nom, quantité, conteneur, prix,
-            // ordre et flags des autres modules.
-            const data = game.items.fromCompendium(ref);
-            data.name = item.name;
-            data.effects = effectsOf(ref, data.effects ?? []);
-            data.sort = item.sort;
-            Object.assign(data.system, { quantity: item.system.quantity, container: item.system.container ?? null, price: item.system.price ?? data.system.price });
-            for ( const [scope, value] of Object.entries(item.flags ?? {}) ) if ( !["dnd5e", "core"].includes(scope) ) data.flags[scope] = foundry.utils.deepClone(value);
-            if ( item.parent ) await item.parent.createEmbeddedDocuments("Item", [data]);
-            else await Item.implementation.create({ ...data, folder: item.folder?.id ?? null });
-            await item.delete();
-            return t("LineReplaced", { where, names });
+          if ( enchantment ) {
+            const now = rebuildBlockersOf(item);
+            if ( now.length ) throw new Error(t("LineBlocked", { where, names, reasons: now.map(b => t(`Blocked.${b}`)).join(", ") }));
+            await rebuildItem(item, rebuiltWithEffects(item.toObject(), copies));
+            return t("LineRebuilt", { where, names });
           }
           await item.createEmbeddedDocuments("ActiveEffect", copies, { keepId: true });
           const refused = ref.effects.filter(e => !item.effects.has(e.id)).map(e => e.name);

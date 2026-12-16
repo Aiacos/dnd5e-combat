@@ -1714,7 +1714,6 @@
   "DND5ECOMBAT.Macro.RepairItems.Repair": "Ripara",
   "DND5ECOMBAT.Macro.RepairItems.LineDifferent": "{where}: effetti diversi dal compendio ({names}) — lasciato com'è",
   "DND5ECOMBAT.Macro.RepairItems.LineToCopy": "{where}: senza effetti — da copiare: {names}",
-  "DND5ECOMBAT.Macro.RepairItems.LineReplaced": "{where}: sostituito con una copia nuova dal compendio (effetti di incantamento: {names})",
   "DND5ECOMBAT.Macro.RepairItems.EffectsRefused": "effetti rifiutati: {names}",
   "DND5ECOMBAT.Macro.RepairItems.LineCopied": "{where}: effetti copiati ({names})",
   "DND5ECOMBAT.Macro.RepairItems.LineFailed": "{where}: <b>non riuscito</b> — {error}",
