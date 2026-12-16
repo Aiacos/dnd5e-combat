@@ -9,7 +9,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
-import { replacing, rebuildItem, rebuildBlockersOf } from "./rebuild.mjs";
+import { rebuildItem, rebuildBlockersOf, replacementCost } from "./rebuild.mjs";
 import { missingCitedIds, midiItemAction, rebuiltWithEffects } from "../../core/diagnostic/no-loss.mjs";
 import { basicActionData } from "../../adapter/turn/basics.mjs";
 import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
@@ -197,7 +197,7 @@ export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false 
     // Issue #456: a class, subclass, origin or item with advancements is never replaced (levels and choices live there): cleaned in place.
     const byHand = !!doc && !replaceable(item._source, doc._source);
     const action = midiItemAction({ official: !!doc, custom, byHand, replace });
-    const replaced = `♻ ${esc(item.name)} ← ${esc(doc?.name)} (${esc(doc?.uuid.replace("Compendium.", ""))})`;
+    const replaced = `♻ ${esc(item.name)} ← ${esc(doc?.name)} (${esc(doc?.uuid.replace("Compendium.", ""))})${doc ? replacementCost(item) : ""}`;
     if ( action === "replace" ) {
       lines.push(replaced);
       if ( !dry ) await rebuildItem(item, midiReplacement(item, doc));
@@ -527,7 +527,6 @@ function ddbReplacement(item, doc, { lock=false }={}) {
     if ( ddbFlags.definitionId === undefined ) data.name = item._source.name;
   }
   data.flags.ddbimporter = ddbFlags;
-  if ( !item.parent ) data.folder = item._source.folder ?? null;
   return data;
 }
 
@@ -544,18 +543,10 @@ const ddb = {
       const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
       if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
       const text = t("LineRepair", target);
-      return { root, where, text, preselect: false,   // without loss: a replacement is ticked by the GM, never by default
+      return { root, where, text: text + replacementCost(item), preselect: false,   // without loss: ticked by the GM, never by default
         apply: async ({ lock=false }={}) => {
           const current = fresh(item);
-          const data = ddbReplacement(current, official, { lock });
-          const parent = current.parent;
-          if ( parent ) {
-            await parent.deleteEmbeddedDocuments("Item", [current.id], replacing());
-            await parent.createEmbeddedDocuments("Item", [data], { keepId: true });
-          } else {
-            await current.delete();
-            await Item.implementation.create(data, { keepId: true });
-          }
+          await rebuildItem(current, ddbReplacement(current, official, { lock }));   // folder, ownership and favourites kept
           return lock ? `${text} ${t("Locked")}` : text;
         } };
     });
@@ -585,19 +576,10 @@ function importedCheck(def) {
         const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
         if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
         const text = t("LineRepair", target);
-        return { root, where, text, preselect: false,   // without loss: as « ddb »
+        return { root, where, text: text + replacementCost(item), preselect: false,   // without loss: as « ddb »
           apply: async () => {
             const current = fresh(item);
-            const data = midiReplacement(current, official);
-            const parent = current.parent;
-            if ( parent ) {
-              await parent.deleteEmbeddedDocuments("Item", [current.id], replacing());
-              await parent.createEmbeddedDocuments("Item", [data], { keepId: true });
-            } else {
-              data.folder = current._source.folder ?? null;
-              await current.delete();
-              await Item.implementation.create(data, { keepId: true });
-            }
+            await rebuildItem(current, midiReplacement(current, official));   // folder, ownership and favourites kept
             return text;
           } };
       });
@@ -895,7 +877,7 @@ const phb3Items = {
       const outdated = await phb3Outdated(actor);
       if ( !outdated.length ) continue;
       const lines = outdated.map(({ item, reference, reasons, byHand }) => reference
-        ? `${byHand ? "✋" : "♻"} ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}${byHand ? ` — ${t("ByHand")}` : ""}`
+        ? `${byHand ? "✋" : "♻"} ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}${byHand ? ` — ${t("ByHand")}` : replacementCost(item)}`
         : `⚠ ${t("Gone", { name: esc(item.name) })}`);
       const toReplace = outdated.filter(o => o.reference && !o.byHand);
       tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), preselect: false,
@@ -905,9 +887,8 @@ const phb3Items = {
           for ( const { item, reference } of toReplace ) {
             const current = sheet.items.get(item.id);
             if ( !current ) continue;
-            const data = phb3Replacement(current, reference);
-            await sheet.deleteEmbeddedDocuments("Item", [current.id], replacing());
-            await sheet.createEmbeddedDocuments("Item", [data], { keepId: true });
+            try { await rebuildItem(current, phb3Replacement(current, reference)); }
+            catch(err) { throw Object.assign(new Error([...done, err.message].join(" ; ")), { lostItem: err.lostItem }); }   // done, then why it stopped
             done.push(`♻ ${esc(current.name)} ← ${esc(reference.name)}`);
           }
           return done.join("<br>");
