@@ -25,6 +25,38 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: targeted bench pass, not a full one (last full pass: 2026-12-15 20:11, on 1acec4c9, before most of this
+    // version) — 2026-12-16 15:08, split over benches 1 and 2, on ca0cfc6b + these notes (uncommitted then) with Loot & Trade 7611e91
+    // (0.27.2) and Combat UI 4b0965b: the smoke list, every scenario of this version's items (#455 tables and padlocks, #400, #411,
+    // #398, #389, #372, #395, #413, the diagnostic no-loss and guard scenarios, the diagnostic window) and the release-notes window
+    // (theme-theatre): 50 played, 50 held at first try (resume-2026-12-16-14-08-deux-bancs.md). The engine code of every merge was
+    // also played on its own branch (journal §722, §725–§729). Versions are the ones that pass loaded.
+    // #455 stays open (step 1 only: two rows of the table built); #456's follow-up (§726, §729) is in `fixes` and `changes`.
+    // Loot & Trade 0.27.2 is released with this Core: an older one duplicates a thrown Psychic Blade (risk below).
+    version: "0.306.0",
+    features: [{ id: "jetAutomatique", refs: ["#455"], image: "docs/releases/0.306.0/automatic-roll.webp" }],
+    fixes: [
+      { id: "diagnosticSansPerte", refs: ["#456"] }, { id: "lamesPsychiques", refs: ["#372"] }, { id: "esquivePerdue", refs: ["#395"] },
+      { id: "annulerEchecsMort", refs: ["#389"] }, { id: "correctionCritique", refs: ["#398"] },
+      { id: "cavalierZeroPv", refs: ["#411"] }, { id: "longuePorteeUneFois", refs: ["#400"] }
+    ],
+    changes: [{ id: "diagnosticRemplacerSurDemande", refs: ["#456"] }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.2", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "butinLamesDoublees", when: { module: "darsh-loot", below: "0.27.2" } }],
+    checks: []
+  },
+  {
     // `tested`: targeted bench pass, not a full one — bench 1 on 2026-12-16, the fix (issue #456) on the 0.305.0 tag: every
     // `diagnostic*` scenario on this commit (see the hotfix report). The fix itself was also played on its own branch with the smoke
     // pass. Versions are the ones that bench loaded (Foundry 14.371, dnd5e 6.1.2, the same books and neighbours as 0.305.0).
