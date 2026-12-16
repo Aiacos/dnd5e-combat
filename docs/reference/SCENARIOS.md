@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-727 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+728 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -138,6 +138,7 @@ la sélection sans rien jouer.
 | `briques-367` |  | §367 | Marche dans l'ombre selon la lumière, Tempête de vengeance sans tir |
 | `briseur-concentration` |  | §133 §521 §523 | Tueur de mages, forme limitée à l'arme (#244, #240) |
 | `buck-critique-des` |  | §207 | a Critical Hit doubles the weapon dice, or adds their maximum under dnd5e's Max Dice setting |
+| `buck-lames-psychiques` |  | §727 | Psychic Blade (Soulknife): Sneak Attack, Vex without Weapon Mastery, the thrown blade vanishes (#372) |
 | `buck-theatre-degats` |  | §220 | Theatre of the Mind: the dnd5e card's Damage button still rolls damage |
 | `burst-heal-sibling` |  |  | as the scenario's title. const ITEM_NAME = |
 | `caresse-survivant` |  | §120 | Alara |
@@ -264,6 +265,7 @@ la sélection sans rien jouer.
 | `especes` |  | §31 §295 | Acharnement, Ascendance gigante, Révélation céleste, Poussée d'adrénaline, Forme de géant |
 | `esprits-gardiens-vol` |  | §551 | l'émanation suit l'élévation du lanceur |
 | `esprits-gardiens` |  | §438 §531 | rien à la pose, puis fin de tour du Zombi dans l'émanation |
+| `esquive-fin-anticipee` |  |  | Dodge: its benefits are lost while Incapacitated or at Speed 0 (issue #395) |
 | `etats-declares` |  | §625 | live on the HUD, counts as Restrained, unregistered, listed by the diagnostic |
 | `ethere-interrupteur` |  | §225 | l'interrupteur du MJ coupe toute la gestion, sans rien déplacer |
 | `ethere-murs` |  | §225 | les murs se traversent, sauf les murs de force ; pas de chute |
@@ -743,9 +745,3 @@ la sélection sans rien jouer.
 | `drain` |  | §18.16 §105 | Absorption de vie, Morsure du Vampire, Drain d'énergie |
 | `fiches-2014` |  |  | Attaques multiples sans identifiant ou traduites, sauvegarde au toucher |
 | `pj-quatre` |  | §65 | Échappée agile au choix, Eau bénite, Suggestion, Anneau de chaleur maudit |
-
-## `to-fix/`
-
-| Scénario | Scène | § | Ce qu'il vérifie |
-|---|---|---|---|
-| `buck-lames-psychiques` |  |  | Psychic Blade (Soulknife): Sneak Attack, Vex, the thrown blade vanishes |

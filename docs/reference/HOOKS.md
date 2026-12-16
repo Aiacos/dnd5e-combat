@@ -1009,8 +1009,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.rollAttackV2`
 
 1. riposte: die not dropped after a miss
-2. effect ending on attack roll not removed
-3. hide: ends on attack roll
+2. vanishing weapon spent by a throw
+3. effect ending on attack roll not removed
+4. hide: ends on attack roll
 
 ### `dnd5e.rollDeathSave`
 
