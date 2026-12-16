@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-724 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+726 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -287,6 +287,7 @@ la sélection sans rien jouer.
 | `fins-de-sorts` |  | §42.2 | Fou rire de Tasha (PHB), Lenteur, Sanctuaire |
 | `fins-et-durees` |  | §79 | Charme-monstre cesse sur les dégâts du lanceur, marque du Rayon traçant jusqu'à la fin de son tour |
 | `fins-generiques` |  | §258 | armure enfilée, personne d'affecté, lien trop loin |
+| `formation-armure-effet` |  | §214 | armor training given by an Active Effect lets the wearer cast |
 | `forme-gazeuse` |  | §269 | ni attaque ni sort |
 | `forme-limitee` |  | §498 | forme prise pour 10 rounds : retour automatique avec PV gardés et emplacements dépensés partagés, ou retour à la main par le menu (§498, brique B18) |
 | `forme-sauvage-concentration` |  |  | ${MARK} |
@@ -459,6 +460,7 @@ la sélection sans rien jouer.
 | `projectile-contresort` |  | §119 | Contresort refusé, une seule fenêtre (§119) |
 | `projectiles` |  | §16.27 | Projectile magique, Rayon ardent, Décharge occulte |
 | `protection-contre-la-mort` |  | §73 | à 1 PV au lieu de 0, puis le sort prend fin |
+| `protection-mal-bien-attaque` |  |  | Protection from Evil and Good: an undead attacks the protected target with Disadvantage |
 | `protection-mal-bien` |  | §268 | ni Charmé ni Effrayé par un fiélon |
 | `pv-flottants-types-separes` |  | §400 | floating damage numbers by type stay apart (§400, three damage types on one hit) |
 | `pv-flottants-visibilite` |  |  | floating hit point numbers: who sees them, GM's manual changes silent (GM and player) |
