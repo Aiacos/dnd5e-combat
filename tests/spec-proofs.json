@@ -27,8 +27,7 @@
       "DAM-143": { "kind": "partial", "reason": "a brand-new world is not played; the pure decision and the existing-world path are" },
       "DAM-90": { "kind": "partial", "reason": "how the non-lethal switch is set is not played; issue 388 rewrites the sentence" },
       "DAM-94": { "kind": "partial", "reason": "First Aid's check on a player's own screen is player side, not played" },
-      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" },
-      "DAM-54": { "kind": "engine differs", "issue": 398, "reason": "the correction's Critical Hit rolls ordinary damage" }
+      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" }
     },
     "MOVEMENT.md": {
       "MOV-30": { "kind": "partial", "reason": "skipped: the planned Underwater region (#377) will rewrite it" },
