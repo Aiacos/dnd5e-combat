@@ -1,7 +1,6 @@
 /**
- * Attack spec (prive/specs/ATTACK.md): a sentence the engine does not follow today (2026-12-11). Nothing in module/ changes here: the
- * guard marks the target `fails` and holds today's behaviour, so the gap cannot grow unseen. When the code changes, the `fails` test
- * passes, fails as a marker, and must become an ordinary test.
+ * Attack spec (prive/specs/ATTACK.md): a sentence the engine did not follow (2026-12-11), held by a guard. ATK-17 was fixed on
+ * 2026-12-16 (issue #400): its block now holds the target.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -20,15 +19,15 @@ describe("ATK-17 — an attack at long range: the player sees the notice once", 
     expect(assess).toMatch(/acknowledge\(key\)/);
   });
 
-  // Engine differs: the key that remembers the notice holds the attack mode (`rangeProblems`, runtime/turn/turn.mjs: `${attackMode ?? ""}`).
-  // The range is assessed at the use with no mode (`assessRange(activity)`) and again after the roll window with the roll's mode
-  // (`onPostAttackRollConfiguration`): two keys, so the first attack at long range shows the notice twice (seen on the bench, scenario
-  // attaque-spec-jet step 4). The next attack within a minute shows none.
-  it.fails("the remembered notice does not depend on the attack mode", () => {
+  // Issue #400, fixed 2026-12-16: the range is assessed at the use with no mode (`assessRange(activity)`) and again after the roll
+  // window with the roll's mode (`onPostAttackRollConfiguration`). The key that skips the whole check keeps the mode (a thrown mode
+  // changes the range), but the notice is remembered without it: the first attack at long range is told once (scenario
+  // issue-400-long-range-notice).
+  it("the remembered notice does not depend on the attack mode", () => {
     expect(body("assessRange")).toMatch(/acknowledged\(withoutMode\(key\)\)/);
   });
 
-  it("today: the key holds the mode, and the range is assessed at the use (no mode) and at the roll (its mode)", () => {
+  it("the range is still assessed at the use (no mode) and at the roll (its mode), with the mode in the full key", () => {
     expect(body("rangeProblems")).toContain("key: `${activity.uuid}|${attackMode ?? \"\"}|");
     expect(turn).toContain("const range = assessRange(activity);");
     expect(body("onPostAttackRollConfiguration")).toContain("assessRange(activity, options.attackMode ?? null)");
