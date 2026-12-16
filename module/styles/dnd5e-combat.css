@@ -1229,7 +1229,8 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 .das-autoroll__table { width: 100%; border-collapse: collapse; }
 .das-autoroll__table th, .das-autoroll__table td { padding: 5px 8px; text-align: center; border-top: 1px solid var(--das-line); }
 .das-autoroll__table th:first-child { text-align: left; font-weight: 600; }
-.das-autoroll__table thead th { border-top: 0; color: var(--das-muted); font-weight: 600; }
+/* The header colour is the system's own (`table thead`: light text on its red gradient), never the muted grey: unreadable on it in the light theme. */
+.das-autoroll__table thead th { border-top: 0; color: inherit; font-weight: 600; }
 .das-autoroll slide-toggle { --slide-toggle-track-color-checked: var(--das-accent); }
 .das-autoroll__row.soon { opacity: 0.5; }
 .das-autoroll__row .soon { font-style: italic; }
