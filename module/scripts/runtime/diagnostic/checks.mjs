@@ -9,6 +9,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
+import { replacing, rebuildItem } from "./rebuild.mjs";
+import { missingCitedIds, midiItemAction } from "../../core/diagnostic/no-loss.mjs";
 import { basicActionData } from "../../adapter/turn/basics.mjs";
 import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
 import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
@@ -39,9 +41,6 @@ const effectsOf = (reference, effects=reference.effects) =>
   localizeEffectNames(effects.map(e => (e.toObject ? e.toObject() : e)), reference.flags?.babele?.originalName ?? null, reference.name);
 
 const tr = prefix => (key, data) => loc(`Macro.${prefix}.${key}`, data);
-
-/** §456 : un objet supprimé pour être recréé aussitôt (remplacement) — `leavesEffects` ne doit pas jouer (runtime/effects/leaves.mjs). */
-const replacing = () => ({ [MODULE_ID]: { replacing: true } });
 
 /**
  * §456 : la référence du compendium telle que le moteur la rend (ses `dataFixes` appliqués). Comparée brute, un objet corrigé sur la fiche
@@ -109,6 +108,7 @@ const needsWork = item => hasBad(item.flags) || item.effects.some(badEffect) || 
   || (sourceKind(item._stats?.compendiumSource) === "other");
 const touchedByMidi = actor => hasBad(actor.flags) || actor.effects.some(e => hasBad(e.flags))
   || actor.items.some(i => hasBad(i.flags) || i.effects.some(e => hasBad(e.flags)) || MIDI.THIRD_PARTY.test(i._stats?.compendiumSource ?? ""));
+const idsOf = doc => new Set([...Object.keys(doc?._source?.system?.activities ?? {}), ...(doc?.effects?.map(e => e.id) ?? [])]);
 
 async function officialFor(item) {
   const src = item._stats?.compendiumSource ?? "";
@@ -168,8 +168,9 @@ async function deleteInvalidEffects(doc, dry, t) {
  * Cleans one sheet, as the macro does: `dry` writes nothing. Returns the report lines.
  * Issue #112: `onlyInvalid` — a sheet Midi never touched, listed only because one of its effects fails to initialize: nothing
  * but those effects is removed (no item is replaced, no flag stripped).
+ * Without loss: replaced by its official version only with `replace` (option, off by default); the preview names both outcomes.
  */
-export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
+export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false }={}) {
   const t = tr("CleanMidi");
   const lines = [];
   if ( onlyInvalid ) {
@@ -195,21 +196,26 @@ export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
     const custom = MIDI.PHYSICAL.has(item.type) && !!doc && (doc.name !== item.name) && !MIDI.THIRD_PARTY.test(src) && !(id in MIDI.RENAMED);
     // Issue #456: a class, subclass, origin or item with advancements is never replaced (levels and choices live there): cleaned in place.
     const byHand = !!doc && !replaceable(item._source, doc._source);
-    if ( doc && !custom && !byHand ) {
-      lines.push(`♻ ${esc(item.name)} ← ${esc(doc.name)} (${esc(doc.uuid.replace("Compendium.", ""))})`);
-      if ( !dry ) {
-        const data = midiReplacement(item, doc);
-        await actor.deleteEmbeddedDocuments("Item", [item.id], replacing());
-        await actor.createEmbeddedDocuments("Item", [data], { keepId: true });
-      }
+    const action = midiItemAction({ official: !!doc, custom, byHand, replace });
+    const replaced = `♻ ${esc(item.name)} ← ${esc(doc?.name)} (${esc(doc?.uuid.replace("Compendium.", ""))})`;
+    if ( action === "replace" ) {
+      lines.push(replaced);
+      if ( !dry ) await rebuildItem(item, midiReplacement(item, doc));
       continue;
     }
-    if ( !hasBad(item.flags) && !item.effects.some(badEffect) && !(item.effects.invalidDocumentIds?.size > 0) ) continue;
+    // Cleaned in place: the preview names what the option would do, and an automation that cannot work on the item as it is.
+    const offer = ((action === "offer") && dry) ? ` — ${t("ReplaceOption", { replaced })}` : "";
+    const unreadable = (action === "offer") && missingCitedIds(contentOf(item).entry, idsOf(item), idsOf(doc)).length ? ` — ⚠ ${t("Unreadable")}` : "";
+    if ( !hasBad(item.flags) && !item.effects.some(badEffect) && !(item.effects.invalidDocumentIds?.size > 0) ) {
+      if ( action === "offer" ) lines.push(`➖ ${t("LeftAsIs", { name: esc(item.name) })}${unreadable}${offer}`);
+      continue;
+    }
     const invalid = [...(item.effects.invalidDocumentIds ?? [])];
     const effects = item.effects.filter(badEffect);
-    lines.push(`🧹 ${t("Cleaned", { name: esc(item.name), campaign: byHand ? ` ${t("KeptInPlace")}` : doc ? ` ${t("CampaignItem")}` : "",
+    lines.push(`🧹 ${t("Cleaned", { name: esc(item.name), campaign: byHand ? ` ${t("KeptInPlace")}` : custom ? ` ${t("CampaignItem")}` : "",
       flags: Object.keys(deletion(item.flags)).map(k => k.slice(6)).join(", ") || "—" })}`
-      + `${invalid.length ? ` ; ${t("AuraEffectsDeleted", { count: invalid.length })}` : ""}${effects.length ? ` ; ${t("EffectsCleaned", { names: esc(effects.map(e => e.name).join(", ")) })}` : ""}`);
+      + `${invalid.length ? ` ; ${t("AuraEffectsDeleted", { count: invalid.length })}` : ""}${effects.length ? ` ; ${t("EffectsCleaned", { names: esc(effects.map(e => e.name).join(", ")) })}` : ""}`
+      + unreadable + offer);
     if ( dry ) continue;
     if ( invalid.length ) await item.deleteEmbeddedDocuments("ActiveEffect", invalid);
     const update = deletion(item.flags);
@@ -247,7 +253,7 @@ export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
 }
 
 const cleanMidi = {
-  id: "clean-midi", icon: "fa-solid fa-flask",
+  id: "clean-midi", icon: "fa-solid fa-flask", options: [{ id: "replace", default: false }],
   async scan() {
     const tasks = [];
     // Issue #112: a sheet is also listed when one of its effects fails to initialize, Midi traces or not — the core logs an
@@ -256,8 +262,9 @@ const cleanMidi = {
       const options = { onlyInvalid: !touchedByMidi(actor) };
       const lines = await cleanActor(actor, true, options);
       if ( !lines.length ) continue;
-      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), preselect: actor.hasPlayerOwner,
-        apply: async () => (await cleanActor(fresh(actor), false, options)).join("<br>") });
+      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"),
+        preselect: actor.hasPlayerOwner && lines.some(l => !l.startsWith("➖")),   // "➖" only: nothing to do without the option
+        apply: async ({ replace=false }={}) => (await cleanActor(fresh(actor), false, { ...options, replace })).join("<br>") });
     }
     return tasks;
   }
@@ -463,11 +470,11 @@ export const ddbItemsAtRisk = () => importedItemsAtRisk(DDB_IMPORTER.id);
 const IMPORTERS = new Map();
 
 /**
- * Un autre module déclare son importeur d'objets : le diagnostic liste ceux de ses objets dont la règle cite un id que l'objet n'a
- * pas, et les remplace par l'objet officiel comme pour DDB Importer (même id, état de la fiche et flags de l'importeur gardés ;
- * pas de verrou). Une seconde déclaration du même `id` par le même appelant remplace la première.
- * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  voir core/diagnostic/importer.mjs, `importerErrors`
- * @returns {string}  l'id de sa vérification
+ * Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item lacks, and
+ * offers to replace them (never ticked by default) by the official item as for DDB Importer (same id, sheet state and the importer's
+ * flags kept; no lock). A second declaration of the same `id` replaces the first.
+ * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  see core/diagnostic/importer.mjs, `importerErrors`
+ * @returns {string}  the id of its check
  */
 export function registerImporter(def) {
   const errors = importerErrors(def, [...IMPORTERS.values()].filter(other => other.id !== def?.id));
@@ -491,16 +498,10 @@ async function importedItemsAtRisk(importer) {
   for ( const item of allItems() ) {
     if ( importerOf(item.flags, declared) !== importer ) continue;
     const { entry } = contentOf(item);
-    if ( !entry ) continue;
-    const cited = new Set(JSON.stringify(entry).match(/[A-Za-z0-9]{16}/g) ?? []);
-    if ( !cited.size ) continue;
+    if ( !entry || !/[A-Za-z0-9]{16}/.test(JSON.stringify(entry)) ) continue;
     const official = await officialFor(item).catch(logQuiet);
-    const idsOf = doc => new Set([...Object.keys(doc?._source?.system?.activities ?? {}), ...(doc?.effects?.map(e => e.id) ?? [])]);
-    const own = idsOf(item);
-    const reference = official ? idsOf(official) : null;
-    const relevant = [...cited].filter(id => reference ? reference.has(id) : /\d/.test(id));
-    if ( !relevant.some(id => !own.has(id)) ) continue;
-    // La vérification « Midi-QOL » remplace déjà cet objet par l'officiel (fiche touchée par Midi, objet à reprendre).
+    if ( !missingCitedIds(entry, idsOf(item), official ? idsOf(official) : null).length ) continue;
+    // The « Midi-QOL » check lists this item too (sheet touched by Midi, item to rework): its option replaces it by the official one.
     const actor = item.parent?.documentName === "Actor" ? item.parent : null;
     // Issue #112: `touchedByMidi` on purpose, not "listed by clean-midi" — a sheet listed only for an invalid effect has
     // nothing replaced by that check, so its items stay with this one.
@@ -544,7 +545,7 @@ const ddb = {
       const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
       if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
       const text = t("LineRepair", target);
-      return { root, where, text, preselect: true,
+      return { root, where, text, preselect: false,   // without loss: a replacement is ticked by the GM, never by default
         apply: async ({ lock=false }={}) => {
           const current = fresh(item);
           const data = ddbReplacement(current, official, { lock });
@@ -585,7 +586,7 @@ function importedCheck(def) {
         const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
         if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
         const text = t("LineRepair", target);
-        return { root, where, text, preselect: true,
+        return { root, where, text, preselect: false,   // without loss: as « ddb »
           apply: async () => {
             const current = fresh(item);
             const data = midiReplacement(current, official);
@@ -781,15 +782,15 @@ const magicalEffects = {
 /* -------------------------------------------- */
 
 /**
- * §438 : les fiches faites avec le Manuel des joueurs 2.2.0 gardent leurs objets tels qu'ils étaient ; dnd5e 6.1.0 ne migre qu'un
- * identifiant de sous-classe (Cercle de la Lune, `SubclassData.#migrateMoonIdentifier`) et le module du Manuel n'a aucun code de
- * migration. Deux vérifications, à la demande de l'utilisateur (2026-11-14) :
- *  - `phb3-subclasses` : l'identifiant d'une sous-classe du Manuel remis à celui de sa référence (`vengeance` → `oath-vengeance`), et
- *    les sorts qu'elle a donnés (`system.sourceItem` « subclass:<id> », dnd5e.mjs:23417) suivis. Cochée d'office. L'aperçu signale les
- *    objets qui citent encore l'ancien identifiant dans une formule (`@scale.fey.…` des anciennes Frappes effroyables) : à remplacer ;
- *  - `phb3-items` : les aptitudes et sorts du Manuel dont la référence a changé (identifiant, activités, effets, contenu, avancement)
- *    remplacés par elle — même id, état de la fiche gardé (utilisations, préparation, origine d'avancement) comme le nettoyage de
- *    Midi-QOL le fait. Une tâche par fiche, l'aperçu liste chaque objet et ce qui change ; rien n'est coché d'office.
+ * §438: sheets made with the Player's Handbook 2.2.0 keep their items as they were; dnd5e 6.1.0 migrates only one subclass identifier
+ * (Circle of the Moon, `SubclassData.#migrateMoonIdentifier`) and the Handbook module has no migration code. Two checks, at the user's
+ * request (2026-11-14):
+ *  - `phb3-subclasses`: a Handbook subclass's identifier set back to its reference's (`vengeance` → `oath-vengeance`), and the spells it
+ *    granted (`system.sourceItem` "subclass:<id>", dnd5e.mjs:23417) follow. Ticked by default, except when the preview warns that
+ *    items still cite the old identifier in a formula (`@scale.fey.…` of the old Dreadful Strikes): those formulas would stop resolving;
+ *  - `phb3-items`: Handbook features and spells whose reference changed (identifier, activities, effects, content, advancement)
+ *    replaced by it — same id, sheet state kept (uses, preparation, advancement origin) as the Midi-QOL cleanup does. One task per
+ *    sheet, the preview lists each item and what changes; nothing is ticked by default.
  */
 const PHB_ITEM = /^Compendium\.dnd-players-handbook\.(classes|feats|origins|spells)\.Item\./;
 const sourceOf = item => item._stats?.compendiumSource ?? item.flags?.dnd5e?.sourceId ?? "";
@@ -811,7 +812,7 @@ const phb3Subclasses = {
       const text = [t("Line", { from: esc(from), to: esc(to) }),
         spells.length ? t("Spells", { count: spells.length }) : null,
         citing.length ? `⚠ ${t("Cites", { from: esc(from), names: esc(citing.map(i => i.name).join(", ")) })}` : null].filter(Boolean).join("<br>");
-      tasks.push({ root: rootOf(item), where: whereOf(item), text, preselect: true,
+      tasks.push({ root: rootOf(item), where: whereOf(item), text, preselect: !citing.length,   // without loss: not ticked when formulas still cite the old identifier
         apply: async () => {
           const own = fresh(item);
           await own.update({ "system.identifier": to });
