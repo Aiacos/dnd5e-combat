@@ -46,3 +46,50 @@ describe("F2: an area that carries effects", () => {
     expect(validateEntry({ zoneCarries: "jbTn1EbfuRxsuR92" }).length).toBeGreaterThan(0);
   });
 });
+
+describe("F2: the eight spell declarations", async () => {
+  const { CONTENT } = await import("../module/scripts/content/index.mjs");
+  const F2 = ["cacophonic-shield", "dirge", "doomtide", "elusion", "spellfire-flare", "spellfire-storm", "sylunes-viper", "wardaway"];
+
+  it("every entry reaches the shipped content", () => {
+    for ( const id of F2 ) expect(CONTENT[id], id).toBeTruthy();
+  });
+  it("the two Emanations: nothing when they appear, a replay on entering and at the end of a turn, allies spared outside the cast window", () => {
+    for ( const id of ["cacophonic-shield", "dirge"] ) {
+      expect(CONTENT[id].quietPose, id).toBe(true);
+      expect(CONTENT[id].zoneAffects, id).toBe("enemy");
+      expect(CONTENT[id].triggers[0]).toMatchObject({ on: ["enter", "turnEnd"] });
+    }
+    expect(CONTENT["cacophonic-shield"].triggers[0].do[0]).toEqual({ type: "replay", activity: "lLOy0jFLtFX4TtFv" });
+    expect(CONTENT["cacophonic-shield"].triggers[1]).toMatchObject({ on: "preAttackRoll", defends: true });
+  });
+  it("Dirge: the healing ban rides on the area, the Speed only on a success", () => {
+    expect(CONTENT["dirge"]).toMatchObject({ zoneCarries: ["jbTn1EbfuRxsuR92"], blocksHealing: ["jbTn1EbfuRxsuR92"],
+      dropsEffects: ["jbTn1EbfuRxsuR92"], savedEffects: ["VS69LzoYn6mQrNVz"] });
+  });
+  it("Doomtide: Darkness on the area and a drift of 10 feet at the caster's turn", () => {
+    expect(CONTENT["doomtide"].light).toEqual({ on: "area", darkness: true });
+    expect(CONTENT["doomtide"].casterPulse.away).toEqual({ distance: 10, units: "ft" });
+  });
+  it("Elusion: Advantage against magic and magic evasion", () => {
+    expect(CONTENT["elusion"]).toEqual({ saveAdvantage: ["magic"], magicEvasion: true });
+  });
+  it("Spellfire Flare: cover ignored, one blast per slot level", () => {
+    expect(CONTENT["spellfire-flare"]).toEqual({ attackIgnoresCover: true, projectiles: { count: "@item.level", attack: true } });
+  });
+  it("Spellfire Storm: the spell loss rides on the area, its effect is created by a data fix", () => {
+    const entry = CONTENT["spellfire-storm"];
+    expect(entry.zoneCarries).toEqual(["sfStormSpellLoss"]);
+    expect(entry.spellFailure).toEqual({ save: "con" });
+    expect(entry.dataFixes[0]).toMatchObject({ effect: "sfStormSpellLoss" });
+    expect(entry.dataFixes[0].effect).toHaveLength(16);
+  });
+  it("Syluné's Viper: the Bite only under the spell, the spell ends with its Temporary Hit Points (its own effect only)", () => {
+    const entry = CONTENT["sylunes-viper"];
+    expect(entry.usageLimits).toEqual({ f1nWOZVSG7Tv13yz: { whileEffect: "06YjZvu9VuRCT46b" } });
+    expect(entry.endsWhen).toEqual({ tempHpGone: ["06YjZvu9VuRCT46b"] });
+  });
+  it("Wardaway: Constructs and Undead succeed, one action or Bonus Action", () => {
+    expect(CONTENT["wardaway"]).toEqual({ saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true });
+  });
+});

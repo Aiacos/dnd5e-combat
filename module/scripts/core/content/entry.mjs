@@ -1285,5 +1285,7 @@ function validateEndsWhen(w, at, errors) {
   // §299 : Neutralisé (ou mort) — le porteur, le lanceur, ou l'un ou l'autre.
   if ( ("incapacitated" in w) && !["bearer", "caster", "either"].includes(w.incapacitated) ) errors.push(`${at}.incapacitated: bearer, caster, either`);
   if ( ("unaffected" in w) && !ENDS_UNAFFECTED.includes(w.unaffected) ) errors.push(`${at}.unaffected: ${ENDS_UNAFFECTED.join(", ")}`);
-  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "tempHpGone", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
+  // F2: `tempHpGone` may name the effects it ends (Syluné's Viper: its own, not the Venom a target bears).
+  if ( ("tempHpGone" in w) && (w.tempHpGone !== true) && !(Array.isArray(w.tempHpGone) && w.tempHpGone.length && w.tempHpGone.every(isId)) ) errors.push(`${at}.tempHpGone: true or a list of effect ids`);
+  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
 }

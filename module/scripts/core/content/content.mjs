@@ -913,7 +913,7 @@
  *                                               libre) quand ils tombent (Bannissement, Châtiment bannissant)
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true, leavesArea?: true }
+ *                  healedByMagic?: true, tempHpGone?: true|[ids d effet], unperceived?: true, reused?: true, leavesArea?: true }
  *                                               §258 : fins génériques (core/effects/endings.mjs, runtime/effects/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
@@ -925,7 +925,7 @@
  *                                               un autre ennemi ; `allyDamages` : un allié du lanceur blesse le porteur (Duel forcé) ;
  *                                               §495 `healedByMagic` : le porteur reçoit un soin magique (sort, objet magique, potion,
  *                                               capacité dite `magical`) ; Arcana lot 4 `tempHpGone`: the bearer's Temporary Hit
- *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons);
+ *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons); F2: a list of effect ids limits it to those effects;
  *                                               `unperceived`: the bearer can neither see nor hear the caster, judged when a token
  *                                               moves and at each turn change (Hypnotic Presence); `reused`: the activity that placed
  *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again"); `leavesArea`: the

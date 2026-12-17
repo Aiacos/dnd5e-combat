@@ -273,9 +273,10 @@ async function onUpdateActor(actor, changes) {
   });
 }
 
-/** Arcana lot 4: the bearer's Temporary Hit Points ran out — its effects whose rule says `tempHpGone` end (Durable Summons). */
+/** Arcana lot 4: the bearer's Temporary Hit Points ran out — its effects whose rule says `tempHpGone` end (Durable Summons; F2: only the listed effects when it names some). */
 async function onTempHpGone(actor) {
-  const entries = endingEffects([actor]).filter(e => e.rule.tempHpGone && (e.actor === actor));
+  const entries = endingEffects([actor]).filter(e => (e.actor === actor) && ((e.rule.tempHpGone === true)
+    || (Array.isArray(e.rule.tempHpGone) && e.rule.tempHpGone.some(id => comesFromItemEffect(e.effect, id)))));
   if ( !entries.length ) return;
   const scene = actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
   return enqueue(`endsWhen:${actor.uuid}`, async () => {

@@ -393,7 +393,7 @@ async function onAttackRolled(message) {
   const removed = new Set();
   for ( const t of message.system?.targets ?? [] ) {
     const targetToken = fromUuidSync(t.token, { strict: false });
-    for ( const mark of consumedMarks(sourceToken, targetToken, activity) ) {
+    for ( const mark of consumedMarks(sourceToken, targetToken, activity, message.rolls?.[0]?.options?.attackMode ?? null) ) {
       if ( removed.has(mark.effect) ) continue;
       removed.add(mark.effect);
       const effect = await fromUuid(mark.effect);

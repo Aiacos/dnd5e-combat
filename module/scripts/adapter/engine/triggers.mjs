@@ -185,7 +185,7 @@ export function declarationsOfEffects(actor) {
  * pour une marque de la cible (Rayon traçant), `source` pour une marque de l'attaquant (Moquerie cruelle).
  * @returns {Array<{effect: string, name: string, side: "target"|"source", bearer: string}>}  Uuids des effets à retirer.
  */
-export function consumedMarks(sourceToken, targetToken, activity) {
+export function consumedMarks(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
