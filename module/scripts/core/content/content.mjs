@@ -407,7 +407,7 @@
  *     leavesEffects?: [ids d'effets]     §456 : quand l'item quitte la fiche, ces effets de l'item sont posés sur l'ancien porteur (Marque
  *                                               du sacrifice retirée : Désavantage aux sauvegardes de Sagesse 24 h) ; pas lors d'un
  *                                               remplacement par le diagnostic (option `replacing`)
- *     magicEvasion?: true                  §402 : l'effet porté du sort annule la moitié des dégâts d'une sauvegarde réussie contre la magie (Cercle de pouvoir)
+ *     magicEvasion?: true                  §402 : l'effet porté du sort annule les dégâts d'une sauvegarde réussie contre la magie, qui en donnerait la moitié (Cercle de pouvoir, Dérobade d'Elminster) ; un échec reste entier (F2)
  *     saveAdvantageFrom?: { types, statuses }  §402 : Avantage aux sauvegardes contre ces états posés par ces types (Protection contre le mal et le bien)
  *     breathAdvantage?: { types }               Avantage aux sauvegardes contre le souffle (capacité « …-breath ») d'une créature
  *                                               de ces types, pour qui porte l'objet (Armure d'écailles de dragon)
