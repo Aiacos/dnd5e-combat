@@ -707,7 +707,7 @@ describe("§19.9 : Dhampir et Domaine de la Tombe", () => {
     const part = [{ type: "damage", formula: "1d4", damageType: "necrotic" }];
     expect(validateEntry({ triggers: [{ on: "preDamageRoll", oncePerTurn: true, do: part }] }, { facts })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "hit", oncePerTurn: true, do: [{ type: "status", status: "prone" }] }] }, { facts }))
-      .toEqual(["triggers[0].oncePerTurn: true, with preDamageRoll as the only moment"]);
+      .toEqual(["triggers[0].oncePerTurn: true or \"target\", with preDamageRoll as the only moment"]);
     expect(validateEntry({ triggers: [{ on: "allyIsHit", if: { "target.bloodied": true }, do: [{ type: "use" }, { type: "halve" }, { type: "uncrit" }] }] }, { facts })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "isDamaged", do: [{ type: "use" }, { type: "uncrit" }] }] }, { facts }))
       .toEqual(["triggers[0].do: \"uncrit\" requires the isHit or allyIsHit moment and a \"use\" reaction"]);

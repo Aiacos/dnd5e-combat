@@ -455,8 +455,9 @@
  *     includesOrigin?: true                     O4 (§338) : la zone « personnelle » de l'item prend aussi son origine (Poudre à éternuer)
  *     absorbsDamage?: string[]                  K7 (§328) : le porteur de l'item change ces types de dégâts en soin, avant résistances et
  *                                               immunités (Absorption de l'acide, du feu, de la foudre des golems)
- *     regainOnShortRest?: string[]              C12-j : au Repos court, les utilisations de ces items (identifiants) reviennent (Source
- *                                               d'inspiration, Éclat protecteur amélioré ; runtime/characters/grimoire.mjs)
+ *     regainOnShortRest?: Array<string | { item, uses }>   C12-j : au Repos court, les utilisations de ces items (identifiants) reviennent
+ *                                               (Source d'inspiration, Éclat protecteur amélioré ; runtime/characters/grimoire.mjs) ;
+ *                                               `{ item, uses }` : seulement ce nombre d'utilisations (core/characters/rest-regain.mjs)
  *     sniper?: true                             C12-i : caché, un jet d'attaque raté ne révèle pas le porteur (Discret, runtime/vision/hide.mjs)
  *     hiddenCasting?: true                      Arcana family 4: hidden, casting a spell with a Verbal component or making a spell
  *                                               attack does not end the Hide condition if the bearer ends its turn behind

@@ -25,6 +25,7 @@ vi.mock("../module/scripts/runtime/rolls/heroic.mjs", () => ({
 }));
 vi.mock("../module/scripts/adapter/characters/inspiration.mjs", () => ({
   keptD20: () => 7,
+  d20Context: () => ({ d20: 7, dice: null }),
   offerRollBonus: async (actor, context) => { calls.push(["own", context.kind]); return state.bonus; },
   othersMayHelp: () => state.others,
   offerOthersRollBonus: async () => { calls.push(["others"]); return 0; },

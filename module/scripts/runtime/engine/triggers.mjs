@@ -6,7 +6,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../../core/engine/triggers.mjs";
-import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../../adapter/engine/triggers.mjs";
+import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, bonusTakenBy, markBonusTaken, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../../adapter/engine/triggers.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
 import { comesFromItemEffect, originItemOf, weaponStepType } from "../../adapter/engine/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
@@ -28,6 +28,7 @@ import { shownActivityOf, usesHolderOf } from "../../adapter/turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { castOfDamageRoll, spendInCast, spentInCast } from "../../adapter/spells/once-per-cast.mjs";
 import { pickedType } from "../../core/damage/damage-type.mjs";
+import { oncePerTurnScope } from "../../core/damage/once-per-target.mjs";
 import { pickOneTarget } from "../../core/engine/action.mjs";
 import { removalWaits } from "../../core/effects/effect-ends.mjs";
 
@@ -114,8 +115,14 @@ function onPreRollDamage(config, dialog, message) {
   const weaponType = weaponStepType(activity, picked);
   const typeOf = s => (s.damageType === "weapon") ? weaponType : s.damageType;
   const perTarget = targets.map(target => fire("preDamageRoll", { actor: source, source, target: target.actor, activity, sourceToken: origin, targetToken: target, pickedType: picked })
+    // `oncePerTurn: "target"`: this target already took the part this turn, it is not rolled for it (core/damage/once-per-target.mjs).
+    .filter(d => {
+      const taken = bonusTakenBy(source, d, target);
+      if ( taken ) log(`bonus damage: ${d.name} already taken by ${target.name} this turn`);
+      return !taken;
+    })
     .flatMap(d => stepsOf(d, "damage").filter(s => typeOf(s)).map(s => ({ name: d.name, formula: s.formula, damageType: typeOf(s),
-      once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
+      once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, onceTarget: (oncePerTurnScope(d.oncePerTurn) === "target") ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
       key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null, oneTarget: d.oneTarget === true }))));
   const candidates = new Map(perTarget.flat().map(s => [partKey(s), s]));
   if ( !candidates.size ) return true;
@@ -143,6 +150,9 @@ function onPreRollDamage(config, dialog, message) {
   const agreed = Array.from(candidates.values()).filter(s => !spent(s) && (s.oneTarget ? !!s.target : perTarget.every(list => list.some(o => partKey(o) === partKey(s)))));
   for ( const s of agreed ) {
     if ( s.once && turn ) source.setFlag(MODULE_ID, `oncePerTurn.${s.once}`, turn).catch(err => console.warn(`${MODULE_ID} | ${s.name}: turn not marked`, err));
+    // Once per turn and per target: every target of the roll took the part now (the one target it went to, for `oneTarget`).
+    if ( s.onceTarget && turn ) markBonusTaken(source, s.onceTarget, s.target ? [s.target] : targets.map(t => t.uuid))
+      .catch(err => console.warn(`${MODULE_ID} | ${s.name}: targets not marked`, err));
   }
   for ( const s of agreed.filter(x => x.perCast) ) spendInCast(cast, s.perCast);
   for ( const s of Array.from(candidates.values()).filter(spent) ) log(`bonus damage: ${s.name} already used this ${s.perCast ? "cast" : "turn"}`);

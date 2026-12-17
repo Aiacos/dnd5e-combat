@@ -1,3 +1,5 @@
+import { rerolledD20 } from "./heroic.mjs";
+
 /**
  * La relance d'un jet raté que paie une activité (`rollBonus.reroll` avec `activity`, §280) : sa formule. Fonction pure.
  * @param {{bonus?: string, advantage?: true, sets?: number}|null} reroll  `advantage` — le nouveau jet a l'Avantage
@@ -9,6 +11,35 @@ export function rerollFormula(reroll) {
   const die = Number.isInteger(reroll?.sets) ? String(reroll.sets) : (reroll?.advantage === true) ? "2d20kh" : "1d20";
   const bonus = String(reroll?.bonus ?? "").trim();
   return (bonus && (bonus !== "0")) ? `${die} + ${bonus}` : die;
+}
+
+/**
+ * With Advantage or Disadvantage a reroll replaces only one of the d20s, the roller's pick (Player's rules, d20 Tests); the roll keeps
+ * the higher (Advantage) or the lower (Disadvantage) of the two afterwards. The best pick is always the lowest die: replacing the
+ * higher one can never help. A single d20: that one. Pure.
+ * @param {number[]} values  The d20s rolled.
+ * @returns {number}  The index of the die to reroll.
+ */
+export function rerollPick(values) {
+  if ( !values?.length ) return 0;
+  return values.indexOf(Math.min(...values));
+}
+
+/**
+ * What a paid reroll (`rollBonus.reroll`, bonus or natural) does to a d20 roll: one d20 is replaced by `die` (`rerollPick`), the kept
+ * die is read again, and the bonus comes on top. `added` is what the roll's total gains; with a single d20 it is `die + bonus - kept`,
+ * as the reroll always was. Pure.
+ * @param {{values?: number[]|null, mode?: "advantage"|"disadvantage"|null, d20: number}} roll  `values`: every d20 rolled
+ *   (absent: the kept die alone); `d20`: the kept die.
+ * @param {number} die    The new d20.
+ * @param {number} [bonus]
+ * @returns {{index: number, replaced: number, kept: number, delta: number, added: number, values: number[]}}
+ */
+export function paidReroll({ values=null, mode=null, d20 }, die, bonus=0) {
+  const dice = (values?.length > 0) ? values : [d20];
+  const index = rerollPick(dice);
+  const after = rerolledD20({ values: dice, mode: (dice.length > 1) ? mode : null, total: 0 }, index, die);
+  return { index, replaced: dice[index], kept: after.kept, delta: after.delta, added: after.delta + (Number(bonus) || 0), values: after.values };
 }
 
 /**

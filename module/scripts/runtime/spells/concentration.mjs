@@ -11,7 +11,7 @@ import { expiresByItself } from "../../adapter/effects/traces.mjs";
 import { route } from "../router.mjs";
 import { log, notice, sleep, tokenOfActor, waitForDice } from "../shared.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
-import { offerRollBonus, keptD20 } from "../../adapter/characters/inspiration.mjs";
+import { offerRollBonus, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 
 /**
@@ -90,7 +90,7 @@ async function onSave(message) {
   // Bangle) — only when one of its items declares `rollBonus.on: ["concentration"]`.
   if ( save.failed && Number.isFinite(save.total) && Number.isFinite(save.dc) && save.actor.items.some(i => contentOf(i).entry?.rollBonus?.on?.includes("concentration")) ) {
     const added = await offerRollBonus(save.actor, { kind: "concentration", what: game.i18n.localize("DND5ECOMBAT.RollBonus.Concentration"),
-      total: save.total, needed: save.dc, d20: keptD20(save.roll) });
+      total: save.total, needed: save.dc, ...d20Context(save.roll) });
     if ( (save.total + added) >= save.dc ) {
       log(`${save.actor.name}: concentration saving throw ${save.total} + ${added} = ${save.total + added}, concentration maintained`);
       if ( save.prompt ) await game.messages.get(save.prompt)?.delete();
