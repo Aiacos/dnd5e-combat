@@ -26,6 +26,7 @@
  * @property {boolean} notCombatant     Marqué « hors combat » (`flags.dnd5e-combat.notCombatant`).
  * @property {"own"|"after"|"none"|null} summon  La règle d'initiative d'une invocation, null sinon.
  * @property {boolean} seen             Un token des joueurs le voit.
+ * @property {boolean} [inCombat]       Already in the combat the launch will use (added through the token HUD or the tracker).
  */
 
 /**
@@ -38,6 +39,14 @@ export function classify(entries) {
   const seen = [];
   const rest = [];
   for ( const e of entries ?? [] ) {
+    // Already in the tracker: always listed, checked and locked — the launch keeps it, whatever the other filters say.
+    if ( e.inCombat ) {
+      const entry = { ...e, checked: true, locked: true };
+      if ( e.player && e.online ) players.push(entry);
+      else if ( e.seen ) seen.push(entry);
+      else rest.push(entry);
+      continue;
+    }
     if ( !e.creature || e.notCombatant || (e.summon === "none") ) continue;
     if ( e.player && e.online ) { players.push({ ...e, checked: e.alive }); continue; }
     if ( !e.alive ) continue;
@@ -64,6 +73,19 @@ export function initiativeGroups(npcs, grouped) {
     else byActor.set(n.actorKey, { roll: n.id, copies: [] });
   }
   return [...byActor.values()];
+}
+
+/**
+ * The combat the launch uses when one already exists (user's rule, 2026-12-18: the launch adds to the existing tracker, it never makes a
+ * second one). The token HUD creates a combat with no scene when none is viewed (client/documents/token.mjs:1557-1566), so a combat with
+ * no scene counts too. In order: the viewed combat, a combat of the scene, an active combat with no scene — never a started one.
+ * @param {Array<{id: string, started: boolean, active: boolean, sceneId: string|null}>} combats
+ * @param {{sceneId: string, viewedId?: string|null}} where
+ * @returns {string|null}  The combat's id, or null: a new one is created.
+ */
+export function reusableCombat(combats, { sceneId, viewedId=null }) {
+  const open = (combats ?? []).filter(c => !c.started && (!c.sceneId || (c.sceneId === sceneId)));
+  return (open.find(c => c.id === viewedId) ?? open.find(c => c.sceneId === sceneId) ?? open.find(c => !c.sceneId && c.active))?.id ?? null;
 }
 
 /** Tous les combattants ont-ils une initiative ? (le premier round peut commencer) */

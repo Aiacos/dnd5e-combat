@@ -16,9 +16,9 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
   constructor(options={}) {
     super({ ...options, id: windowId });
     this.launched = false;
-    this.lists = launchCandidates();
     this.chosen = new Map();
-    for ( const list of Object.values(this.lists) ) for ( const e of list ) this.chosen.set(e.uuid, { on: e.checked, surprised: false });
+    this.locked = new Set();
+    this.refreshLists();
     let playlist = "";
     try { playlist = game.settings.get(MODULE_ID, LAUNCH_PLAYLIST) ?? ""; } catch { /* silent: setting not registered yet */ }
     this.values = { npcAuto: true, grouped: false, playlist: game.playlists.has(playlist) ? playlist : "" };
@@ -40,6 +40,22 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
     return loc("Lancement.Titre");
   }
 
+  /**
+   * Reads the lists again, keeping the GM's choices. A creature already in the tracker (token HUD, tracker) is checked and locked; one the
+   * HUD took out of the tracker is unchecked. A creature new to the lists gets its default.
+   */
+  refreshLists() {
+    this.lists = launchCandidates();
+    const locked = new Set();
+    for ( const list of Object.values(this.lists) ) for ( const e of list ) {
+      const c = this.chosen.get(e.uuid);
+      if ( e.locked ) { locked.add(e.uuid); this.chosen.set(e.uuid, { on: true, surprised: c?.surprised ?? false }); }
+      else if ( !c ) this.chosen.set(e.uuid, { on: e.checked, surprised: false });
+      else if ( this.locked.has(e.uuid) ) this.chosen.set(e.uuid, { on: false, surprised: false });
+    }
+    this.locked = locked;
+  }
+
   /** Une liste : une grille de vignettes — clic sur le portrait = participe ou non, « ! » = surpris (choix de l'utilisateur, 2026-11-07). */
   #section(key, list) {
     const tiles = list.map(e => {
@@ -48,10 +64,11 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
       if ( e.summon === "after" ) notes.push(["fa-link", loc("Lancement.ApresMaitre")]);
       else if ( e.summon === "own" ) notes.push(["fa-paw", loc("Lancement.Invocation")]);
       if ( e.hiddenToken ) notes.push(["fa-eye-slash", loc("Lancement.Cache")]);
+      if ( e.locked ) notes.push(["fa-list-ol", loc("Lancement.DejaDansTracker")]);
       const tip = [e.name, ...notes.map(n => n[1])].join(" — ");
       return `<div class="das-launch__tile${c.on ? " on" : ""}${c.surprised ? " surprised" : ""}">
         <button type="button" class="das-launch__portrait" data-action="toggle" data-uuid="${esc(e.uuid)}" data-tooltip="${esc(tip)}"
-          aria-pressed="${c.on}"><img src="${esc(e.img)}" alt="${esc(e.name)}"></button>
+          aria-pressed="${c.on}" ${e.locked ? `aria-disabled="true"` : ""}><img src="${esc(e.img)}" alt="${esc(e.name)}"></button>
         <button type="button" class="das-launch__surprise" data-action="surprise" data-uuid="${esc(e.uuid)}" ${c.on ? "" : "disabled"}
           data-tooltip="${esc(loc("Lancement.Surpris"))}" aria-pressed="${c.surprised}">!</button>
         ${notes.length ? `<span class="das-launch__badges">${notes.map(n => `<i class="fa-solid ${n[0]}"></i>`).join("")}</span>` : ""}
@@ -105,6 +122,7 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
   static #pick(event, target) {
     const on = target.dataset.pick === "all";
     for ( const e of this.lists[target.dataset.list] ?? [] ) {
+      if ( this.locked.has(e.uuid) ) continue;
       const c = this.chosen.get(e.uuid) ?? { on: false, surprised: false };
       this.chosen.set(e.uuid, { on, surprised: on && c.surprised });
     }
@@ -113,6 +131,7 @@ const LaunchApp = () => LaunchClass ??= class CombatLaunchApp extends foundry.ap
   }
 
   static #toggle(event, target) {
+    if ( this.locked.has(target.dataset.uuid) ) return;
     const c = this.chosen.get(target.dataset.uuid) ?? { on: false, surprised: false };
     this.chosen.set(target.dataset.uuid, { on: !c.on, surprised: !c.on && c.surprised });
     this.#read(this.element.querySelector("form"));
@@ -165,4 +184,13 @@ export function registerCombatLaunchUI() {
       onChange: () => { openCombatLaunch().catch(err => console.error(`${MODULE_ID} | combat launch`, err)); }
     };
   }, { always: true, label: "combat launch: tool" });
+  // The token HUD or the tracker adds or removes a combatant while the window is open: the window follows (user's report, 2026-12-18).
+  for ( const hook of ["createCombat", "deleteCombat", "createCombatant", "deleteCombatant"] ) {
+    route(hook, () => {
+      const open = foundry.applications.instances.get(windowId);
+      if ( !open?.rendered ) return;
+      open.refreshLists();
+      open.render();
+    }, { always: true, label: "combat launch: window not following the tracker" });
+  }
 }

@@ -126,7 +126,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-166 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+167 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -349,11 +349,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 37. visual feedback: effect ending
 38. group roll: tracker not opened
 
+### `createCombat`
+
+1. combat launch: window not following the tracker
+
 ### `createCombatant`
 
 1. menu HUD column: not repainted
 2. feat effect not synced _(MJ)_
 3. basic actions added _(MJ)_
+4. combat launch: window not following the tracker
 
 ### `createDrawing`
 
@@ -511,7 +516,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. flammable: fire not put out with the combat _(MJ)_
 15. help: end of combat _(MJ)_
 16. combat launch: music not restored _(MJ)_
-17. sneak: cones redrawn
+17. combat launch: window not following the tracker
+18. sneak: cones redrawn
 
 ### `deleteCombatant`
 
@@ -519,6 +525,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. turn statuses not synchronized _(MJ)_
 3. turns in a row: note not removed (combatant removed) _(MJ)_
 4. base actions: not taken back from a token taken out of the combat _(MJ)_
+5. combat launch: window not following the tracker
 
 ### `deleteDrawing`
 

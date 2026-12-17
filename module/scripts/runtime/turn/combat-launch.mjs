@@ -17,7 +17,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { classify, initiativeGroups, allRolled } from "../../core/turn/combat-launch.mjs";
+import { classify, initiativeGroups, allRolled, reusableCombat } from "../../core/turn/combat-launch.mjs";
 import { initiativeAfter } from "../../core/turn/turn.mjs";
 import { canLocate } from "../../adapter/vision/vision.mjs";
 import { summonItemOf } from "../../adapter/summons/summons.mjs";
@@ -65,10 +65,24 @@ function playerTokens(scene) {
   return scene.tokens.filter(t => t.actor?.hasPlayerOwner && isCreature(t.actor) && alive(t.actor));
 }
 
+/**
+ * The combat the launch will use: one that already exists for this scene and has not started, the token HUD's combat with no scene
+ * included (core/turn/combat-launch.mjs `reusableCombat`), or null.
+ * @param {Scene} scene
+ * @returns {Combat|null}
+ */
+export function existingCombat(scene=canvas.scene) {
+  if ( !scene ) return null;
+  const id = reusableCombat((game.combats?.contents ?? []).map(c => ({ id: c.id, started: c.started, active: c.active, sceneId: c.scene?.id ?? null })),
+    { sceneId: scene.id, viewedId: game.combats?.viewed?.id ?? null });
+  return id ? (game.combats.get(id) ?? null) : null;
+}
+
 /** Les tokens de la scène, rangés pour la fenêtre (core/turn/combat-launch.mjs `classify`). */
 export function launchCandidates(scene=canvas.scene) {
   if ( !scene ) return { players: [], seen: [], rest: [] };
   const observers = playerTokens(scene);
+  const inCombat = new Set(existingCombat(scene)?.combatants.map(c => c.tokenId) ?? []);
   const entries = scene.tokens.filter(t => t.actor).map(token => {
     const actor = token.actor;
     const player = !!actor.hasPlayerOwner;
@@ -83,7 +97,8 @@ export function launchCandidates(scene=canvas.scene) {
       actorKey: (token.actorLink ? actor.id : token.actorId) ?? actor.id,
       player, online, creature: isCreature(actor), alive: alive(actor), sameLevel: sameLevel(token),
       notCombatant: token.getFlag?.(MODULE_ID, "notCombatant") === true || actor.getFlag?.(MODULE_ID, "notCombatant") === true,
-      summon, master: summon === "after" ? masterToken(token)?.id ?? null : null, seen, hiddenToken: token.hidden
+      summon, master: summon === "after" ? masterToken(token)?.id ?? null : null, seen, hiddenToken: token.hidden,
+      inCombat: inCombat.has(token.id)
     };
   });
   return classify(entries);
@@ -154,9 +169,12 @@ export async function launchCombat({ participants=[], npcAuto=true, grouped=fals
   const observers = playerTokens(scene);
   const unseen = token => !token.actor.hasPlayerOwner && !observers.some(o => canLocate(o, token) === true);
 
-  let combat = game.combats.find(c => !c.started && (c.scene?.id === scene.id)) ?? null;
+  // An existing tracker is used and completed, never doubled (user's rule, 2026-12-18); the HUD's combat gets the scene.
+  let combat = existingCombat(scene);
+  if ( combat && !combat.scene ) await combat.update({ scene: scene.id });
   combat ??= await Combat.implementation.create({ scene: scene.id, active: true });
   if ( !combat.active ) await combat.activate();
+  ui.combat?.render?.({ combat });
   const already = new Set(combat.combatants.map(c => c.tokenId));
   const data = tokens.filter(p => !already.has(p.token.id)).map(({ token }) => {
     const hidden = token.hidden || unseen(token);
@@ -175,8 +193,8 @@ export async function launchCombat({ participants=[], npcAuto=true, grouped=fals
   log(`combat launch: ${tokens.length} participant(s)${music ? ", combat music on" : ""}`);
 
   // L'initiative : les joueurs par la demande de jets, les PNJ par dnd5e, les invocations « après » quand leur maître a la sienne.
-  const ids = new Set(tokens.map(p => p.token.id));
-  const members = combat.combatants.filter(c => ids.has(c.tokenId));
+  // Every combatant still without an initiative rolls, those already in the tracker included: round 1 waits for all of them.
+  const members = combat.combatants.filter(c => !Number.isFinite(c.initiative));
   const rule = c => summonRule(c.token);
   const players = members.filter(c => c.actor?.hasPlayerOwner && ownersOnline(c.actor) && (rule(c) !== "after"));
   const npcs = members.filter(c => !players.includes(c) && (rule(c) !== "after"));
