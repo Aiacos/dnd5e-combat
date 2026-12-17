@@ -256,6 +256,7 @@
   "DND5ECOMBAT.Palier.Reste": "{item} : toujours {stage}",
   "DND5ECOMBAT.Compteur.Etat": "Réussites {successes}/{successesMax} · échecs {failures}/{failuresMax}",
   "DND5ECOMBAT.Compteur.Clos": "{item} : plus de sauvegarde",
+  "DND5ECOMBAT.Compteur.Etape": "{item} : plus de sauvegarde, {next} prend le relais",
   "DND5ECOMBAT.Fin.SansMJ": "Aucun MJ connecté : l'effet ne peut pas être retiré.",
   "DND5ECOMBAT.Fin.TropLoin": "{name} est hors d'atteinte",
   "DND5ECOMBAT.Fin.Etude.Question": "{item} : étudier pour tenter de vous évader ? Action, test de {check} DD {dc}.",

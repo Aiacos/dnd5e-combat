@@ -192,6 +192,50 @@ describe("#349: a second failure's condition is not applied at the first failure
     const layer = monsterTextLayer({ html: breath, effects: [{ id: "iiiiiiiiiiiiiiii", statuses: ["incapacitated"] }, { id: "qqqqqqqqqqqqqqqq", statuses: ["paralyzed"] }],
       activities: [{ id: "aaaaaaaaaaaaaaaa", type: "save", effects: ["iiiiiiiiiiiiiiii", "qqqqqqqqqqqqqqqq"] }] });
     expect(layer.dropsEffects).toEqual(["qqqqqqqqqqqqqqqq"]);
-    expect(layer.triggers.find(t => t.on === "endOfTurn").do[0].tally).toEqual({ successes: 1, failures: 1, status: "paralyzed" });
+    // The second stage is an effect of its own: placed by the counted save, and it repeats the save itself (no tally).
+    expect(layer.triggers).toEqual([
+      { on: "endOfTurn", via: "effect", fromEffect: "iiiiiiiiiiiiiiii", do: [{ type: "resave", tally: { successes: 1, failures: 1, status: "paralyzed", effect: "qqqqqqqqqqqqqqqq" } }] },
+      { on: "endOfTurn", via: "effect", fromEffect: "qqqqqqqqqqqqqqqq", do: [{ type: "resave" }] }
+    ]);
+    // The first stage is not given a length in turns: its counted save ends it.
+    expect(layer.effectEnds).toBeUndefined();
+    expect(layer.actionEnds).toBeUndefined();
+    expect(validateEntry(layer)).toEqual([]);
+  });
+});
+
+// Two stages with an effect each, the second ending on damage or an action from a neighbour (Brass Dragon shape, synthetic wording).
+describe("two-stage breath: the second stage is an effect of its own", () => {
+  const html = "<p>Constitution Saving Throw: DC 14, each creature in a 20-foot Cone. Failure: The target has the &amp;Reference[Incapacitated apply=false] "
+    + "condition until the end of its next turn, at which point it repeats the save. Second Failure: The target has the &amp;Reference[Unconscious apply=false] "
+    + "condition for 5 minutes. This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.</p>";
+  const effects = [{ id: "iiiiiiiiiiiiiiii", statuses: ["incapacitated"] }, { id: "uuuuuuuuuuuuuuuu", statuses: ["unconscious"] }];
+  const activities = [{ id: "aaaaaaaaaaaaaaaa", type: "save", effects: ["iiiiiiiiiiiiiiii"] }, { id: "bbbbbbbbbbbbbbbb", type: "save", effects: ["uuuuuuuuuuuuuuuu"] }];
+  it("tally places the second effect; damage ends the second stage only; a neighbour may wake it", () => {
+    const layer = monsterTextLayer({ html, effects, activities });
+    expect(layer.triggers).toEqual([
+      { on: "endOfTurn", via: "effect", fromEffect: "iiiiiiiiiiiiiiii", do: [{ type: "resave", tally: { successes: 1, failures: 1, status: "unconscious", effect: "uuuuuuuuuuuuuuuu" } }] },
+      { on: "isDamaged", via: "effect", fromEffect: "uuuuuuuuuuuuuuuu", do: [{ type: "remove" }] }
+    ]);
+    expect(layer.actionEnds).toEqual({ uuuuuuuuuuuuuuuu: { by: "other", verb: "wake" } });
+    expect(layer.effectEnds).toBeUndefined();
+    expect(layer.dropsEffects).toBeUndefined();
+    expect(validateEntry(layer)).toEqual([]);
+  });
+  it("without an effect for the second condition in the item: the condition is added to the first effect, as before", () => {
+    const layer = monsterTextLayer({ html, effects: [effects[0]], activities: [activities[0]] });
+    expect(layer.triggers[0].do[0].tally).toEqual({ successes: 1, failures: 1, status: "unconscious" });
+    expect(layer.triggers[0].fromEffect).toBeUndefined();
+    expect(layer.actionEnds).toBeUndefined();
+  });
+  it("\"instead of\" keeps the in-place reading even when the item has an effect for the second condition", () => {
+    const text = html.replace("Unconscious apply=false] condition for 5 minutes", "Unconscious apply=false] condition instead of the Incapacitated condition");
+    const layer = monsterTextLayer({ html: text, effects, activities });
+    expect(layer.triggers[0].do[0].tally).toEqual({ successes: 1, failures: 1, status: "unconscious", replaces: "incapacitated" });
+    expect(layer.actionEnds).toBeUndefined();
+  });
+  it("the tally's effect id is validated", () => {
+    expect(validateEntry({ triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", tally: { successes: 1, failures: 1, status: "unconscious", effect: "short" } }] }] })).not.toEqual([]);
+    expect(validateEntry({ triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", tally: { successes: 1, failures: 1, effect: "uuuuuuuuuuuuuuuu" } }] }] })).not.toEqual([]);
   });
 });

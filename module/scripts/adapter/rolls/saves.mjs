@@ -42,7 +42,7 @@ import { dexSaveTakesCover, coverSaveBonus } from "../../core/attack/save-cover.
 import { isBreathWeapon, breathAdvantageHolds } from "../../core/monsters/breath.mjs";
 import { saveDisadvantageAgainst } from "./save-against.mjs";
 import { quietOr } from "../../quiet.mjs";
-export { applyEffectsToToken, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "../engine/apply-effects.mjs";
+export { applyEffectsToToken, whyNotPlaced, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "../engine/apply-effects.mjs";
 export { TARGETS_QUERY, handleTargetsQuery, showTargetsTo } from "../engine/show-targets.mjs";
 
 /**

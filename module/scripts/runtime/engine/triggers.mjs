@@ -10,7 +10,7 @@ import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, 
 import { identifierOf } from "../../adapter/content/content.mjs";
 import { comesFromItemEffect, originItemOf, weaponStepType } from "../../adapter/engine/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
-import { resaveAgainst } from "../../adapter/areas/areas.mjs";
+import { resaveAgainst, openCountedResave, adoptCountedResave } from "../../adapter/areas/areas.mjs";
 import { seesBetween } from "../../adapter/vision/vision.mjs";
 import { tallySettled } from "../../core/rolls/tally.mjs";
 import { turnWentBack } from "../../core/turn/turn.mjs";
@@ -253,6 +253,13 @@ function turnMoment(moment, combatant, turnKey=null) {
         if ( !effect || ((activity?.type !== "save") && !declared) ) { log(`${d.name}: repeated saving throw impossible (effect or save activity not found)`); continue; }
         // §43.1 : le seuil d'échecs du compteur est atteint — plus de sauvegarde.
         if ( step.tally && tallySettled(effect.getFlag(MODULE_ID, "tally")) ) continue;
+        // A counted first stage (`tally.effect`) asks ONE save per effect: while its own card is open, no other is asked. A card whose effect
+        // is gone (a second breath replaced it) follows the new effect instead of leaving it with none.
+        if ( step.tally?.effect ) {
+          const { own, orphan } = openCountedResave(token.uuid, step.tally.effect, effect.uuid);
+          if ( own ) { log(`${d.name}: a repeated saving throw is still open for ${token.name}, none asked (${moment})`); continue; }
+          if ( orphan ) { await adoptCountedResave(orphan, effect); log(`${d.name}: the open repeated save now answers for the new "${effect.name}"`); continue; }
+        }
         // §403 : Compulsion — la sauvegarde n'est rejouée qu'après la marche imposée par le lanceur (runtime/spells/compulsion.mjs).
         if ( step.ifCompelled ) {
           if ( !effect.getFlag(MODULE_ID, "compelled")?.moved ) { log(`${d.name}: ${token.name} was not directed this turn, no saving throw`); continue; }

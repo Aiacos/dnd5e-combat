@@ -256,6 +256,7 @@
   "DND5ECOMBAT.Palier.Reste": "{item}: still {stage}",
   "DND5ECOMBAT.Compteur.Etat": "Successes {successes}/{successesMax} · failures {failures}/{failuresMax}",
   "DND5ECOMBAT.Compteur.Clos": "{item}: no more saves",
+  "DND5ECOMBAT.Compteur.Etape": "{item}: no more saves, {next} takes over",
   "DND5ECOMBAT.Fin.SansMJ": "No GM connected: the effect cannot be removed.",
   "DND5ECOMBAT.Fin.TropLoin": "{name} is out of reach",
   "DND5ECOMBAT.Fin.Etude.Question": "{item}: study to try to escape? Action, {check} check DC {dc}.",
