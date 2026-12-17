@@ -26,3 +26,13 @@ describe("F2: magic evasion keeps a failed save at the full damage", () => {
     expect(multipliers({ ...save, onSave: "none" }, [T(1, { magicEvasion: true })], [20])).toEqual([0]);
   });
 });
+
+describe("F2: the cast level of a later activity, read on the effect the spell placed", () => {
+  it("no concentration: the effect's scaling gives the level, the concentration's wins when there is one", async () => {
+    const { followUpScaling } = await import("../module/scripts/core/engine/usage.mjs");
+    expect(followUpScaling({ spellLevel: 3, consumesSlot: false, scaling: 0, effectScaling: 2 })).toEqual({ scaling: 2, slot: "spell5" });
+    expect(followUpScaling({ spellLevel: 3, consumesSlot: false, concentrationScaling: 1, effectScaling: 2 })).toEqual({ scaling: 1, slot: "spell4" });
+    expect(followUpScaling({ spellLevel: 3, consumesSlot: false, effectScaling: 0 })).toBeNull();
+    expect(followUpScaling({ spellLevel: 3, consumesSlot: true, effectScaling: 2 })).toBeNull();
+  });
+});
