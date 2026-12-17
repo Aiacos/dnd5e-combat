@@ -57,13 +57,15 @@ export default {
         await ctx.call("remove-embedded-effect", { uuid: `Actor.${caster.actorId}`, effectId: e._id ?? e.id }).catch(() => {});
       }
     });
+    await ctx.settle(cast.messageId).catch(() => null);
+    await pause(1500);
     ctx.expect((cast.regions ?? []).length === 1 && cast.regions[0].shapes.join() === "emanation", `an Emanation is placed (${JSON.stringify(cast.regions)})`);
     const since = await ctx.lastMessageId();
     await pause(3500);
     ctx.expect(!(await ctx.messagesSince(since)).some(m => isTick(m, "enter")), "nothing at the cast: no save for the creature already beside the caster");
     ctx.expect((await ctx.hp(foe)) === homes.get(foe.id).hp, "the creature beside the caster loses nothing at the cast");
     const own = await ctx.effectsFrom(caster, "cacophonic-shield");
-    ctx.expect(own.some(e => !e.disabled), `the Shielded effect is on the caster, active (${JSON.stringify(own.map(e => ({ n: e.effect, d: e.disabled })))})`);
+    ctx.expect(own.some(e => !e.disabled && !/concentr/i.test(e.effect ?? "")), `the Shielded effect is on the caster, active (${JSON.stringify(own.map(e => ({ n: e.effect, d: e.disabled })))})`);
     const dr = (await ctx.call("run-script", { args: { id: caster.id }, code: `return [...canvas.tokens.get(args.id).actor.system.traits.dr.value];` }))?.result ?? [];
     ctx.expect(dr.includes("thunder"), `thunder Resistance on the caster (${dr.join(", ")})`);
 
@@ -82,7 +84,7 @@ export default {
     const beforeStep = await ctx.lastMessageId();
     await ctx.engine("rigD20", { face: 1, count: 20 });
     const hpTarget = await ctx.hp(target);
-    await step(1);
+    await step(2);
     await pause(5000);
     let ticks = (await ctx.messagesSince(beforeStep)).filter(m => isTick(m, "enter"));
     const names = [];
@@ -100,7 +102,7 @@ export default {
     // Once per turn: out and back in, the same turn.
     const beforeAgain = await ctx.lastMessageId();
     await step(0); await pause(1200);
-    await step(1); await pause(4000);
+    await step(2); await pause(4000);
     const again = (await ctx.messagesSince(beforeAgain)).filter(m => isTick(m, "enter"));
     let second = 0;
     for ( const m of again ) { const r = await ctx.settle(m.id).catch(() => null); if ( r?.targets?.some(t => t.name === "Cible") ) second++; }

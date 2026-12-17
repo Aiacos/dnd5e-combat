@@ -34,6 +34,7 @@ export default {
     const viper = (await lend(ctx, caster, HOF("hofSylunesViper0"))).itemId;
     const cast = async slot => {
       const used = await ctx.use({ tokenId: caster.id, itemId: viper, activityId: CAST, consume: false, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
+      await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       ctx.log(`cast at slot ${slot}: ${JSON.stringify(used).slice(0, 400)}`);
       await pause(2500);
     };

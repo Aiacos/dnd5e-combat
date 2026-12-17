@@ -80,6 +80,7 @@ export default {
     await pause(4000);
     ctx.expect((await dirgeEffects(target)).length > 0, "back inside: the ban is back");
 
+    const ticksOf = async since => { const out = []; for ( const m of await ctx.messagesSince(since) ) { const t = m.flags?.["dnd5e-combat"]?.areaTick; if ( (m.type !== "usage") || !t ) continue; const r = await ctx.settle(m.id).catch(() => null); out.push(`${t.event}:${(r?.targets ?? []).map(x => `${x.name}=${x.save?.success}`).join("/")}`); } return out.join(" ; "); };
     // Turn ends: the Cible fails, the Ennemi succeeds.
     await ctx.startCombat([caster, target, foe, ally]);
     await pause(1500);
@@ -95,6 +96,7 @@ export default {
     await ctx.engine("rigD20", { face: 1, count: 20 });
     await ctx.nextTurn(); await pause(2500);      // the Cible's turn
     await ctx.nextTurn(); await pause(5000);      // its end
+    ctx.log(`ticks of the Cible turn end: ${await ticksOf(t0)}`);
     let ends = (await ctx.messagesSince(t0)).filter(m => isTick(m, "turnEnd"));
     let res = null;
     for ( const m of ends ) { const r = await ctx.settle(m.id).catch(() => null); const t = r?.targets?.find(x => x.name === "Cible"); if ( t ) res = t; }
@@ -105,6 +107,7 @@ export default {
     const t1 = await ctx.lastMessageId();
     await ctx.engine("rigD20", { face: 20, count: 20 });
     await ctx.nextTurn(); await pause(5000);
+    ctx.log(`ticks of the Ennemi turn end: ${await ticksOf(t1)}`);
     ends = (await ctx.messagesSince(t1)).filter(m => isTick(m, "turnEnd"));
     res = null;
     for ( const m of ends ) { const r = await ctx.settle(m.id).catch(() => null); const t = r?.targets?.find(x => x.name === "Ennemi au contact"); if ( t ) res = t; }
