@@ -122,7 +122,7 @@ describe("oncePerTurn: \"target\"", () => {
   });
   it("no other item changed to the target scope", () => {
     const scoped = Object.entries(CONTENT).filter(([, e]) => (e.triggers ?? []).some(t => t.oncePerTurn === "target")).map(([id]) => id);
-    expect(scoped).toEqual(["dreadful-strikes"]);
+    expect(scoped).toEqual(["dreadful-strikes", "frigid-explorer"]);
   });
 });
 

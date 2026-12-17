@@ -76,6 +76,53 @@ export const HEROES_OF_FAERUN = Object.freeze({
   "purple-dragon-commandant": {
     dataFixes: [{ path: "system.activities.oyIadFvvvNunWpZg.target.affects.type", from: "creature", value: "ally" }]
   },
+  // Rogue, Soulknife of the Three, Dread Allegiance: the three Resistance effects (Bane psychic, Bhaal poison, Myrkul necrotic) are
+  // riders of the three profiles and are written disabled; the copy made when a profile is chosen keeps that, so the Resistance never
+  // applied (read on the bench, F1). Switched on: the item's own originals stay inert (dnd5e skips a listed rider, `isRider`).
+  "dread-allegiance": {
+    dataFixes: ["9r6LpubOo34JQvlP", "gpJcAeXbV5HwFfzu", "yVT0Gga2LnQAGJLc"].map(effect => ({ effect, path: "disabled", from: true, value: false }))
+  },
+  // Lot F1 (Heroes of Faerun, subclass features): declarations on existing bricks, played on the bench (tools/scenarios/faerun-f1-*.mjs).
+  // Banneret, Team Tactics has no data of its own: the rule lives on Group Recovery's heal activity, which places the common
+  // « Advantage on D20 Tests » effect of dnd5e (level 7 of Fighter) with no duration. It ends at the start of the Fighter's next turn
+  // (`effectEnds`, in combat only; out of combat the GM removes it). Group Recovery is used by hand until it follows Second Wind (lot F4).
+  "group-recovery": { effectEnds: { RiUrP3pEtoMXss7j: "casterTurnStart" } },
+  // Banneret, Shared Resilience: an ally the Fighter sees within 60 feet fails a save: the Fighter's Reaction and a use of Indomitable
+  // (the activity pays both), the ally rerolls with a bonus of the Fighter's level and keeps the new roll. The Fighter is asked; the
+  // ally's own reroll follows his yes (the same single answer, decision of 2026-12-17).
+  "shared-resilience": { rollBonus: { activity: "odvr99wLYvE8pPWI", on: ["save"], reroll: { bonus: "@classes.fighter.levels" },
+    others: { range: 60, units: "ft", allies: true } } },
+  // Oath of the Noble Genies, Elemental Rebuke: hit by an attack roll, the paladin may spend a Reaction: the damage is halved and the
+  // attacker makes a Dexterity save (the same form as the Archfey's Beguiling Defenses).
+  "elemental-rebuke": { triggers: [{ on: "isHit", do: [{ type: "use", activity: "ohQMuz3UieZNqcFZ", target: "source" }, { type: "halve" }] }] },
+  // Scion of the Three, Strike Fear: one more Cunning Strike option (1d6); a creature frightened by it gives the Rogue Advantage, and
+  // repeats the save at the end of each of its turns.
+  "strike-fear": {
+    cunningStrikes: { terrify: { cost: 1, activity: "p0Sf2KiK0hWXSc6x" } },
+    triggers: [
+      { on: "preAttackRoll", via: "effect", if: { "target.hasEffectFrom": "strike-fear" }, do: [{ type: "advantage" }] },
+      { on: "endOfTurn", via: "effect", fromEffect: "QCrtOB3YmjifFdTO", do: [{ type: "resave" }] }
+    ]
+  },
+  // Winter Walker, Frigid Explorer: cold damage of weapon attacks, Ranger spells and Ranger features (Frigid Explorer, Frozen Haunt)
+  // ignores Resistance to cold; a weapon hit adds 1d4 cold (1d6 from Ranger 11), once per turn for each target (Dreadful Strikes' form).
+  "frigid-explorer": {
+    ignoresResistance: { types: ["cold"], if: { any: [{ "activity.isWeapon": true }, { "activity.classSpell": "ranger" },
+      { "activity.identifier": ["frigid-explorer", "frozen-haunt"] }] } },
+    triggers: [{ on: "preDamageRoll", oncePerTurn: "target", if: { "activity.isWeapon": true },
+      do: [{ type: "damage", formula: "1d(4 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "cold" }] }]
+  },
+  // Winter Walker, Fortifying Soul: the module's effect is empty; it now carries the mark the engine reads for Advantage on saves
+  // against the Frightened condition (the Antitoxin's form), for the effect's hour.
+  "fortifying-soul": {
+    dataFixes: [{ effect: "yOsSorHfe1rU5lnT", path: "system.changes", from: [],
+      value: [change("fortSoulFrightd1", "flags.dnd5e-combat.saveAdvantage.frightened", "override", true)] }]
+  },
+  // Winter Walker, Chilling Retribution: hit by an attack roll, the Ranger may spend a Reaction: the attacker makes a Wisdom save.
+  "chilling-retribution": { triggers: [{ on: "isHit", do: [{ type: "use", activity: "Xvc96fzCV7ayzHfE", target: "source" }] }] },
+  // Scion of the Three, Dread Incarnate: Cutthroat gives back one use of Bloodthirst at the end of a Short Rest. Murderous Intent (the
+  // `min3` on the Sneak Attack dice) is the module's effect; the engine keeps the modifier on the Sneak Attack part (F1 part A).
+  "dread-incarnate": { regainOnShortRest: [{ item: "bloodthirst", uses: 1 }] },
   // Genie's Splendor: the item's own Armor Class applies without armor, and a Shield is allowed. The module's effect (a custom Armor
   // Class) is on at all times: it now holds only while no light, medium or heavy armor is worn. Not `unarmored`, which excludes a
   // Shield as well.

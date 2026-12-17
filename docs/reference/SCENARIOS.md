@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-742 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+748 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -280,8 +280,14 @@ la sélection sans rien jouer.
 | `factions-fenetre` |  | §181 §541 | many factions: the window scrolls, Save stays reachable (#275) |
 | `factions` |  | §181 | bandit et zombi ennemis par la matrice, rancune, disposition déduite |
 | `faerun-f0-donnees` |  |  | Heroes of Faerûn lot F0: data fixes read back, hand-set values kept, diagnostic, Genie's Splendor, Mooncloak, Silver Lance |
+| `faerun-f1-allegeance` |  |  | Allégeance terrible (Rejeton des Trois) : le choix du dieu, sa Résistance, son tour de magie, le changement, le Repos long |
+| `faerun-f1-guerrier` |  |  | Banneret : Tactique d'équipe (Récupération de groupe) et Résilience partagée |
+| `faerun-f1-joueur` | Arène des refus |  | the questions of Shared Resilience, Elemental Rebuke and Chilling Retribution open for the owner player |
 | `faerun-f1-once-per-target` |  |  | Frappes effroyables : une fois par tour et par cible (oncePerTurn: "target") |
+| `faerun-f1-paladin` |  |  | Serment des nobles génies : Rebuffade élémentaire (touché, moitié, sauvegarde, type au choix) |
 | `faerun-f1-reroll-advantage` |  |  | relance payée avec l'Avantage ou le Désavantage : un seul d20 est relancé (Inflexible) |
+| `faerun-f1-rodeur` |  |  | Marcheur de l'hiver : Explorateur glacial, Âme fortifiante, Rétribution glaciale |
+| `faerun-f1-roublard` |  |  | Rejeton des Trois : Frapper la peur (Terrifier) et Incarnation de la terreur (min3, Égorgeur) |
 | `faerun-f1-sneak-modifiers` |  |  | Attaque sournoise : les modificateurs de l'échelle (min3) restent sur sa part, après les Frappes rusées |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
