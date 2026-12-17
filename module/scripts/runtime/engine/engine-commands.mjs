@@ -545,6 +545,19 @@ export const COMMANDS = {
             await effect.delete();
             continue;
           }
+          // The second stage is an effect of the item itself (`tally.effect`): placed through the ordinary application path (its own length,
+          // condition immunities, origin), and the counted first-stage effect ends. A target immune to the condition gets nothing placed.
+          if ( (after.outcome === "settled") && resave.tally.effect ) {
+            const owner = activity?.item?.system?.activities?.find?.(a => Array.from(a.effects ?? []).some(e => (e._id ?? e.id) === resave.tally.effect)) ?? activity;
+            const [placed] = owner ? await applyEffectsToToken(carrier, t.token, [{ id: resave.tally.effect, activity: owner.uuid }]) : [];
+            if ( placed ) entries.find(e => e.token === t.token)?.effects?.push(placed);
+            const next = placed ? (await fromUuid(placed))?.name : null;
+            log(`tally: ${t.name} — ${said}; "${effect.name}" ends${next ? `, "${next}" placed` : ` (nothing placed: ${resave.tally.status} not applicable)`}`);
+            notice(t.token, next ? loc("Compteur.Etape", { item: effect.name, next }) : loc("Compteur.Clos", { item: effect.name }), "refused");
+            await effect.delete();
+            await onFailure(t);
+            continue;
+          }
           const update = { [`flags.${MODULE_ID}.tally`]: { successes: after.successes, failures: after.failures, settled: after.settled } };
           // #349 (§658): `replaces` — the settled condition takes the place of the first one ("Petrified instead of Restrained").
           if ( (after.outcome === "settled") && resave.tally.status ) update.statuses = [...new Set([...(effect.statuses ?? []), resave.tally.status])]

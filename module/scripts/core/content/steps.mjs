@@ -142,7 +142,8 @@ function validateStep(step, at, errors) {
     const condition = k => !(k in t) || ((typeof t[k] === "string") && !!t[k]);
     // #349 (§658): `replaces` — the condition the settled `status` takes the place of ("Petrified instead of Restrained").
     if ( !isObject(t) || !count(t.successes) || !count(t.failures) || !condition("status") || !condition("replaces") || (("replaces" in t) && !("status" in t))
-      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces? } (positive integers, conditions; replaces needs status)`);
+      || (("effect" in t) && (!isId(t.effect) || !("status" in t) || ("replaces" in t)))
+      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces", "effect"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces?, effect? } (positive integers, conditions, effect id; replaces and effect need status, not together)`);
     if ( step.keep === true ) errors.push(`${at}.tally: not applicable with keep`);
   }
   // §495 (brique B15) : échelle d'états — `stages: [{ effect?, status? }]`, `onSuccess`, `critEnds`.

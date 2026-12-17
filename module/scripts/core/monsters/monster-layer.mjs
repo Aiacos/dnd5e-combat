@@ -9,7 +9,7 @@
 import { monsterChoice, monsterDeaths, monsterEndings, monsterPushes, monsterReactions, monsterRecurring, monsterTypeGate, monsterAdvantage,
   monsterSaveDamage, monsterMissingStatus, monsterNoOpportunity, monsterBasicActions, monsterSightGate, monsterImmunity, monsterEffectDurations,
   monsterReactionWindow, monsterActivationAdvantage, monsterDefense, monsterChargeGate, monsterLightSensitivity, monsterSelfTeleport,
-  monsterBreaksOn, monsterLightChecks, monsterBloodiedSaves, monsterStatusGate, monsterSecondStageDrops,
+  monsterBreaksOn, monsterLightChecks, monsterBloodiedSaves, monsterStatusGate, monsterSecondStageDrops, monsterStages, monsterStageWake,
   monsterTeleportChoice } from "./monster-text.mjs";
 import { readDrain, drains } from "./drain.mjs";
 import { readSwallow } from "./swallow.mjs";
@@ -84,6 +84,9 @@ export function monsterTextLayer({ html, identifier=null, activities=[], effects
   // #349 (§658): the second failure's effect is not applied with the first failure's.
   const secondStage = monsterSecondStageDrops(html, { activities: acts, effects: fx });
   if ( secondStage ) recurringRest.dropsEffects = secondStage;
+  // Two stages with an effect each: a creature within reach may wake the second stage with an action, when its text says so.
+  const wake = monsterStageWake(monsterStages(html, { effects: fx }));
+  if ( wake ) recurringRest.actionEnds = wake;
   const effectGates = [charge, statusGate].filter(Boolean);
   if ( effectGates.length ) recurringRest.effectsIf = (effectGates.length > 1) ? { all: effectGates } : effectGates[0];
   // K12 (§333) : plus d'attaque d'opportunité, Foncer / Se désengager / Se cacher, drain du maximum de PV dit par le texte.
