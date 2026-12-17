@@ -56,7 +56,7 @@ export default {
     for ( const [tok, name] of [[undead, "Mort-vivant"], [construct, "Créature artificielle"]] ) {
       r = await cast(ward, tok, 1, true);
       const t = named(r, name);
-      ctx.expect(!!t && t.save?.success === true && (t.damage?.applied ?? 0) === 0, `Wardaway: ${name} succeeds without effect (${JSON.stringify(t?.save ?? null)}, ${t?.damage?.applied ?? 0} damage)`);
+      ctx.expect(!!t && t.save?.success === true && !!t.save?.auto, `Wardaway: ${name} succeeds without rolling (${JSON.stringify(t?.save ?? null)})`);
       ctx.expect((await effectsOf(tok, "wardaway")) === 0, `Wardaway: no effect on ${name}`);
     }
 

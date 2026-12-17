@@ -33,7 +33,8 @@ export default {
     ctx.restore(() => clean().catch(() => {}));
     const viper = (await lend(ctx, caster, HOF("hofSylunesViper0"))).itemId;
     const cast = async slot => {
-      await ctx.use({ tokenId: caster.id, itemId: viper, activityId: CAST, consume: false, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
+      const used = await ctx.use({ tokenId: caster.id, itemId: viper, activityId: CAST, consume: false, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
+      ctx.log(`cast at slot ${slot}: ${JSON.stringify(used).slice(0, 400)}`);
       await pause(2500);
     };
     const bite = async () => {
