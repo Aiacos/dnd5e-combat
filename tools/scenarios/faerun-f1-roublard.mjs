@@ -242,8 +242,10 @@ export default {
     // A critical Sneak Attack: the doubled dice keep the minimum (18d6min3: every die shows 3 at least, 54 from dice that all show 1).
     const crit = await hit({ attack: 20, after: ONES(40) });
     if ( ctx.expect(!!crit, "Incarnation de la terreur, coup critique : touché" ) ) {
-      const part = sneakPart(crit.rolls);
-      ctx.expect(part?.formula === "18d6min3" && part?.total === 54, `critical Sneak Attack: the doubled dice keep min3 (${part?.formula} = ${part?.total})`);
+      ctx.log(`critical Sneak Attack rolls: ${JSON.stringify(crit.rolls)}`);
+      // dnd5e doubles the dice as a second term of the same formula: both halves must keep min3.
+      const part = crit.rolls.find(r => /^9d6min3\+9d6min3$/.test(r.formula));
+      ctx.expect(!!part && part.total === 54, `critical Sneak Attack: both sets of 9 dice keep min3 (${crit.rolls.map(r => r.formula).join(" | ")} = ${part?.total})`);
     }
     const paid = await hit({ strikes: ["trip"], after: ONES(30) });
     if ( ctx.expect(!!paid, "Frappe rusée payée (Croc-en-jambe) : touché") ) {

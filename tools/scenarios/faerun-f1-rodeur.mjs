@@ -215,17 +215,19 @@ export default {
     ctx.log(`Hantise gelée : Adopter la forme ${JSON.stringify(adopt)} ; copie de l'activité : ${JSON.stringify(copy)}`);
     ctx.expect(adopt.used && copy.length === 1, `Adopt Form is used and creates one copy of the Frozen Soul activity (${JSON.stringify(copy)})`);
     if ( copy.length === 1 ) {
+      const rpos = await ctx.position(ranger);
       const soul = async () => {
         await tough(bandit);
         const before = await ctx.hp(bandit);
         const since = await ctx.lastMessageId();
         await ctx.engine("rigD20", { sequence: HIGH(6) });
-        const u = await ctx.use({ tokenId: ranger.id, itemId: haunt, activityId: copy[0].id, consume: false, targetTokenIds: [bandit.id] });
-        await pause(1500);
-        await ctx.engine("rollCard", { messageId: u.usageMessageId }).catch(() => {});
+        const u = await ctx.use({ tokenId: ranger.id, itemId: haunt, activityId: copy[0].id, activityType: "damage", consume: false, rollDamage: true,
+          targetTokenIds: [bandit.id], area: { shape: "circle", x: rpos.x + (grid / 2), y: rpos.y + (grid / 2), radius: 3 * grid } });
         await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
         await pause(2500);
-        const dmg = (await ctx.messagesSince(since)).find(m => m.type === "damage");
+        const seen = await ctx.messagesSince(since);
+        ctx.log(`Frozen Soul use: ${JSON.stringify({ messages: seen.map(m => m.type), bandit: await ctx.hp(bandit), before })}`);
+        const dmg = seen.find(m => m.type === "damage");
         const rolls = dmg ? await dmgOf(dmg.id) : [];
         return { rolls, lost: before - (await ctx.hp(bandit)) };
       };
@@ -254,12 +256,16 @@ export default {
     /** The Bolster activity on `targets` (the dice forced high), its card rolled so that the effect is placed. */
     const bolster = async (targets, face=20) => {
       await ctx.engine("rigD20", { sequence: Array(3).fill(face) });
+      const sinceHeal = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: ranger.id, itemId: soul, activityType: "heal", consume: false, targetTokenIds: targets.map(t => t.id) });
       await pause(1500);
       await ctx.engine("rollCard", { messageId: u.usageMessageId }).catch(() => {});
       await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(2500);
+      const heals = (await ctx.messagesSince(sinceHeal)).flatMap(m => m.rolls ?? []).filter(r => /^1d10\+/.test(String(r.formula).replace(/\s+/g, "")));
+      lastHeal = heals[0] ? { formula: String(heals[0].formula).replace(/\s+/g, ""), total: heals[0].total } : null;
     };
+    let lastHeal = null;
     await setHp(cleric, 5);
     await bolster([cleric, ranger]);
     const effectOf = t => page(`return canvas.tokens.get(args.t).actor.effects.filter(e => String(e.origin ?? "").endsWith(".Activity.IcnQnbtJHWyU9O0I")).map(e => ({ name: e.name, change: e.system?.changes?.map(c => c.key) ?? [] }));`, { t: t.id });
@@ -269,8 +275,7 @@ export default {
     ctx.expect((await effectOf(paladin)).length === 0, "le Paladin, non choisi, n'a rien");
     ctx.expect((await ctx.hp(cleric)) > 5, `la Clerc regagne des Points de vie (${await ctx.hp(cleric)})`);
     // The heal is 1d10 + Ranger level (7): the die forced to 10 gives 17, to 1 gives 8 (the Hit Points maximum caps it).
-    const hpMax = await page("return canvas.tokens.get(args.t).actor.system.attributes.hp.max;", { t: cleric.id });
-    ctx.expect((await ctx.hp(cleric)) === Math.min(hpMax, 5 + 10 + 7), `heal formula: die at 10 + Ranger level 7 = 17 (${await ctx.hp(cleric)} of ${hpMax})`);
+    ctx.expect(lastHeal?.formula === "1d10+7" && lastHeal.total === 17, `heal formula: die at 10 + Ranger level 7 = 17 (${JSON.stringify(lastHeal)})`);
 
     /** The Mage's Terrify (or Charm Person) on `target`: the save d20s forced (`dice`); the save message's d20 count and the verdict. */
     const frighten = async (target, { dice=[1, 18], item=terrify }={}) => {
@@ -310,7 +315,7 @@ export default {
     await clean();
     await setHp(cleric, 5);
     await bolster([cleric], 1);
-    ctx.expect((await ctx.hp(cleric)) === Math.min(hpMax, 5 + 1 + 7), `heal formula: die at 1 + Ranger level 7 = 8 (${await ctx.hp(cleric)} of ${hpMax})`);
+    ctx.expect(lastHeal?.formula === "1d10+7" && lastHeal.total === 8, `heal formula: die at 1 + Ranger level 7 = 8 (${JSON.stringify(lastHeal)})`);
     await clean();
 
     // The feature has one use.
