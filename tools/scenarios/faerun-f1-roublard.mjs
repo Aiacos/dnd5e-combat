@@ -13,7 +13,7 @@
  *  - the Sneak Attack part is « 9d6min3 » (every die shows 3 at least, here 27 from dice that all show 1), the weapon die untouched, a
  *    paid Cunning Strike leaves the dice that remain; the item taken away: the plain 9d6 (the contrary);
  *  - Cutthroat: a Short Rest gives back one use of Bloodthirst (no more than one, none when it is full), a Long Rest all of them; what
- *    dnd5e's rest-card button adds on top is read and told.
+ *    data fix removes the activity from the rest card (no second use), and it stays usable by hand.
  * Restores: levels, lent items, the Bandit's immunity, effects, Hit Points, positions, settings, the combat.
  */
 import { lend } from "../lib/arcana.mjs";
@@ -283,7 +283,8 @@ export default {
     await pause(2500);
     ctx.expect((await usesOf()).spent === 0, `Repos long : tout revient, par la donnée (${(await usesOf()).spent})`);
 
-    // dnd5e's own rest-card button on top of that: read and told, not judged.
+    // dnd5e's rest card must not offer the Cutthroat activity too (the engine already gave the use back): the data fix empties its
+    // activation type. The activity stays usable by hand from the sheet.
     await setSpent(max);
     await pause(500);
     const card = await page(`
@@ -296,10 +297,13 @@ export default {
       const msg = game.messages.contents.slice(before).find(m => m.system?.activations?.some?.(x => String(x).includes("K5cIOD8LxWHH97rh")));
       let used = null;
       if ( act ) { await act.use({ "dnd5e-combat": { confirmed: true } }, { configure: false }, {}); await new Promise(r => setTimeout(r, 2000)); used = a.items.get(args.i).system.uses.spent; }
-      return { afterRest: after, afterButton: used, cardHasButton: !!msg };`, { t: rogue.id, i: bloodthirst, d: incarnate2 });
-    ctx.log(`Égorgeur, Repos court avec carte (Soif de sang ${max} dépensées) : ${JSON.stringify(card)}`);
-    ctx.expect(card?.afterRest === max - 1, `Repos court avec carte : une utilisation rendue d'office (${card?.afterRest})`);
-    ctx.log(card?.afterButton === (max - 2) ? "bouton de la carte : une seconde utilisation s'ajoute (à signaler)" : `bouton de la carte : rien de plus (${card?.afterButton})`);
+      return { afterRest: after, afterButton: used, cardHasButton: !!msg, activation: act?.activation?.type ?? null, hasActivity: !!act };`, { t: rogue.id, i: bloodthirst, d: incarnate2 });
+    ctx.log(`Cutthroat, Short Rest with a card (Bloodthirst ${max} spent): ${JSON.stringify(card)}`);
+    ctx.expect(card?.hasActivity && card?.activation === "", `the Cutthroat activity no longer has the Short Rest activation (${JSON.stringify(card?.activation)})`);
+    ctx.expect(card?.afterRest === max - 1, `Short Rest with a card: exactly one use given back (${card?.afterRest} spent of ${max})`);
+    ctx.expect(card?.cardHasButton === false, "the rest card carries no Cutthroat activity");
+    ctx.expect(card?.afterButton === max - 2, `the activity still works by hand from the sheet (${card?.afterButton} spent after using it)`);
+    await setSpent(0);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

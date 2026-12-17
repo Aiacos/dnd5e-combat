@@ -48,6 +48,17 @@ describe("Heroes of Faerun F1: declarations", () => {
 });
 
 describe("Heroes of Faerun F1: data fixes", () => {
+  it("Dread Incarnate: Cutthroat leaves the Short Rest card (the engine gives the use back); a hand-made value stays", () => {
+    const fixes = CONTENT["dread-incarnate"].dataFixes;
+    const source = { system: { activities: { K5cIOD8LxWHH97rh: { activation: { type: "shortRest" } } } } };
+    expect(planIsEmpty(dataFixPlan(source, fixes))).toBe(false);
+    const done = withDataFixes(source, fixes).data;
+    expect(done.system.activities.K5cIOD8LxWHH97rh.activation.type).toBe("");
+    expect(planIsEmpty(dataFixPlan(done, fixes))).toBe(true);
+    const byHand = { system: { activities: { K5cIOD8LxWHH97rh: { activation: { type: "action" } } } } };
+    expect(planIsEmpty(dataFixPlan(byHand, fixes))).toBe(true);
+  });
+
   const RESISTANCES = ["9r6LpubOo34JQvlP", "gpJcAeXbV5HwFfzu", "yVT0Gga2LnQAGJLc"];
   it("Dread Allegiance: the three Resistance effects are enabled; one enabled by hand stays, nothing else is touched", () => {
     const fixes = CONTENT["dread-allegiance"].dataFixes;

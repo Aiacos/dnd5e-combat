@@ -123,7 +123,13 @@ export const HEROES_OF_FAERUN = Object.freeze({
   "chilling-retribution": { triggers: [{ on: "isHit", do: [{ type: "use", activity: "Xvc96fzCV7ayzHfE", target: "source" }] }] },
   // Scion of the Three, Dread Incarnate: Cutthroat gives back one use of Bloodthirst at the end of a Short Rest. Murderous Intent (the
   // `min3` on the Sneak Attack dice) is the module's effect; the engine keeps the modifier on the Sneak Attack part (F1 part A).
-  "dread-incarnate": { regainOnShortRest: [{ item: "bloodthirst", uses: 1 }] },
+  // The module's Cutthroat activity also has the Short Rest activation, which dnd5e offers on the rest card: a player clicking it would
+  // get a second use back. Its activation is emptied (it stays usable by hand from the sheet); where the fix is not applied, nothing is
+  // worse than before.
+  "dread-incarnate": {
+    regainOnShortRest: [{ item: "bloodthirst", uses: 1 }],
+    dataFixes: [{ path: "system.activities.K5cIOD8LxWHH97rh.activation.type", from: "shortRest", value: "" }]
+  },
   // Genie's Splendor: the item's own Armor Class applies without armor, and a Shield is allowed. The module's effect (a custom Armor
   // Class) is on at all times: it now holds only while no light, medium or heavy armor is worn. Not `unarmored`, which excludes a
   // Shield as well.
