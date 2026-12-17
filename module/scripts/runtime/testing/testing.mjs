@@ -457,17 +457,25 @@ function rigD20({ face=1, count=1, ms=20000, sequence=null }={}) {
   const uniform = f => 1 - ((Math.min(faces, Math.max(1, Math.round(Number(f) || 1))) - 0.5) / faces);
   const wanted = Math.min(faces, Math.max(1, Math.round(Number(face) || 1)));
   const u = uniform(wanted);
-  const original = CONFIG.Dice.randomUniform;
+  // A rig that already ended (its dice used up or its timer passed) is never put back by a later rig: it would hand its leftover forced
+  // dice to whoever rolls next. Walk past every spent rig down to the generator underneath.
+  const unspent = fn => { while ( fn?.rigSpent ) fn = fn.rigOriginal; return fn; };
+  const original = unspent(CONFIG.Dice.randomUniform);
   // `sequence` (Heroes of Faerun F1): the faces of the next dice, in the order they are drawn (two d20s with Advantage that must differ,
   // an attack roll then damage dice that must all be low). A die of another size takes the same position on its own faces: 1 is
   // always its lowest face, 20 its highest.
   const queue = Array.isArray(sequence) ? sequence.map(uniform) : null;
   let left = queue ? queue.length : Math.max(1, Math.round(Number(count) || 1));
-  const restore = () => { if ( CONFIG.Dice.randomUniform === rigged ) CONFIG.Dice.randomUniform = original; };
+  const restore = () => {
+    rigged.rigSpent = true;
+    if ( CONFIG.Dice.randomUniform === rigged ) CONFIG.Dice.randomUniform = unspent(original);
+  };
   const rigged = () => {
     if ( --left <= 0 ) restore();
     return queue ? queue.shift() : u;
   };
+  rigged.rigOriginal = original;
+  rigged.rigSpent = false;
   CONFIG.Dice.randomUniform = rigged;
   setTimeout(restore, ms);
   return queue ? { sequence: sequence.length } : { face: wanted, count: left };
