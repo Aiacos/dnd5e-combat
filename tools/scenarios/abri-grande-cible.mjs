@@ -94,6 +94,9 @@ const updates = Object.entries(args.tokens).map(([key, id]) => {
   const p = args.place[key];
   return { _id: id, x: p ? p[0] : parking[key][0], y: p ? p[1] : parking[key][1], elevation: p?.[2] ?? 0 };
 });
+// Park everyone first: a token left by the previous case must not block a move into its old space.
+await scene.updateEmbeddedDocuments("Token", Object.entries(args.tokens).map(([key, id]) => ({ _id: id, x: parking[key][0], y: parking[key][1], elevation: 0 })), { animate: false, teleport: true });
+await new Promise(r => setTimeout(r, 300));
 await scene.updateEmbeddedDocuments("Token", updates, { animate: false, teleport: true });
 await new Promise(r => setTimeout(r, 700));
 const a = scene.tokens.get(args.tokens[args.attacker]);
