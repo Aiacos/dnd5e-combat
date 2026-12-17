@@ -31,7 +31,7 @@ import {
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { closeRollDialogAfter, inLine } from "../../adapter/table/dialogs.mjs";
 import { aidsFor, isGuided } from "../../adapter/rolls/skill-aid.mjs";
-import { inspirationOf, offerInspiration, offerRollBonus, keptD20 } from "../../adapter/characters/inspiration.mjs";
+import { inspirationOf, offerInspiration, offerRollBonus, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { offerHeroicD20 } from "./heroic.mjs";
 import { requestSkillAid } from "./skill-aid.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
@@ -224,7 +224,7 @@ async function decideBonus(message, actor, posted) {
   const seconds = Math.max(20, answerSeconds() || 60);
   if ( request.type !== "save" ) {
     const n = await offerRollBonus(actor, { kind: "check", what, total: roll.total + added, needed: shownDc,
-      skill: request.type === "skill" ? request.key : null, d20: heroic?.kept ?? keptD20(roll), seconds });
+      skill: request.type === "skill" ? request.key : null, ...d20Context(roll, heroic), seconds });
     if ( n ) { added += n; parts.push({ kind: "feature", value: n }); }
   }
   if ( (dc === null) || ((roll.total + added) < dc) ) {

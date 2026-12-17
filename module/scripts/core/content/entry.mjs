@@ -30,6 +30,7 @@ import { validateExhaustionOnUse, validateTemporaryExhaustion } from "../health/
 import { validateHitDiceDamage } from "../damage/hit-dice-damage.mjs";
 import { validateWeaponDamage } from "../damage/weapon-damage.mjs";
 import { validateSculpt } from "../characters/sculpt.mjs";
+import { validateRegainOnShortRest } from "../characters/rest-regain.mjs";
 import { validateWardsAtZero, validateSummonZone } from "../summons/summon-source.mjs";
 import { validateSpellComponents } from "../spells/components.mjs";
 import { validateExtraTurns } from "../turn/extra-turns.mjs";
@@ -562,8 +563,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( ("absorbsDamage" in entry) && !(Array.isArray(entry.absorbsDamage) && entry.absorbsDamage.length
     && entry.absorbsDamage.every(s => (typeof s === "string") && /^[a-z]+$/.test(s))) ) errors.push(`${at}absorbsDamage: list of damage types`);
   // C12-j : `regainOnShortRest` — identifiants d'items dont les utilisations reviennent au Repos court.
-  if ( ("regainOnShortRest" in entry) && !(Array.isArray(entry.regainOnShortRest) && entry.regainOnShortRest.length
-    && entry.regainOnShortRest.every(s => (typeof s === "string") && s)) ) errors.push(`${at}regainOnShortRest: list of item identifiers`);
+  if ( "regainOnShortRest" in entry ) errors.push(...validateRegainOnShortRest(entry.regainOnShortRest, at));
   // C12-d : `grants` — l'activité `activity` de l'item donnée aux cibles de l'activité `from` (Souffle du dragon).
   if ( ("grants" in entry) && !(isObject(entry.grants) && isId(entry.grants.from) && isId(entry.grants.activity)
     && Object.keys(entry.grants).every(k => ["from", "activity"].includes(k))) ) errors.push(`${at}grants: { from, activity } (activity ids)`);

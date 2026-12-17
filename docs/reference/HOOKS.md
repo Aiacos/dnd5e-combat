@@ -1166,6 +1166,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. status icon always visible
 2. worn form lock: form effect not refused _(stop)_
 3. True Strike: enchantment expired too early _(stop)_
+4. item effect template: expired by V14 _(stop)_
 
 ### `preUpdateActor`
 

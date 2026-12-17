@@ -90,6 +90,13 @@ const td = await actor.getTokenDocument({ ...at, name, actorLink: false, ...(nea
 const [tok] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
 return { tokenId: tok.id, actorId: actor.id, createdActor: true, from };
 `;
+/** Puts the core's dice generator back on the GM client (a rigged one, `api.mcp.rigD20`, may still hold forced dice). Returns whether it had to. */
+const RESET_DICE_SCRIPT = `
+const core = foundry.dice.MersenneTwister.random;
+const leftover = CONFIG.Dice.randomUniform !== core;
+if ( leftover ) CONFIG.Dice.randomUniform = core;
+return { leftover };
+`;
 /** Remise en état de `ctx.cast` / `ctx.ensureActor` : le token (ou tous ceux de l'acteur), puis l'acteur importé. */
 const UNCAST_SCRIPT = `
 const { tokenId, actorId, createdActor, allTokens } = args;
@@ -996,6 +1003,8 @@ for ( const file of files ) {
     continue;
   }
   console.log(`\n▶ ${scenario.name ?? basename(file)}`);
+  // Isolation: no forced dice from an earlier scenario reach this one.
+  await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => console.log(`    ! dice reset: ${err.message}`));
   // `scene: "<nom>"` (autre que "keep") : la scène de ce nom, où qu'elle soit (« metres », « Redbrand Hideout [30x20] ») ; absente,
   // le scénario n'est pas applicable.
   const own = (scenario.scene && (scenario.scene !== "keep")) ? namedScene(scenario.scene) : null;
@@ -1076,6 +1085,8 @@ for ( const file of files ) {
     }
     await sleep(1500);   // les suppressions de la remise en état (auras, états) se propagent
     await restoreScene(mcp, snap).catch(err => console.log(`    ! filet de sécurité : ${err.message}`));
+    const dice = await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => ({ error: err.message }));
+    if ( dice?.result?.leftover ) console.log(`    ↺ ${scenario.name ?? basename(file)}: forced dice left over, put back`);
     const left = (await openWindows()).filter(w => !windows0.has(w.id));
     if ( left.length ) console.log(`    ⚠ window(s) left open by the scenario: ${left.map(w => w.title ?? w.id).join(", ")}`);
     if ( seq0?.available ) {

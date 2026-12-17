@@ -102,6 +102,14 @@ export function registerEnchant() {
     // Les « riders » du profil (activité « Use » du parchemin, cachée tant qu'aucun enchantement ne la déclare) : copiés comme dnd5e le fait
     // à la pose d'un enchantement (data/active-effect/enchantment.mjs, `collectRiders`).
     const switching = item.updateEmbeddedDocuments("ActiveEffect", updates).then(async () => {
+      // Faerun F1: what an earlier choice of this activity's profiles made (rider activities and effects, `dependentOn` a profile) goes
+      // before the new riders are made. dnd5e prepares a profile effect selected by an activity as never disabled (`isOnActivity`,
+      // `prepareBaseData`), so the switched-off profiles above do not hide their riders (`dependentOrigin.active`): without this the
+      // old riders stayed (the former god's spell and resistance), and choosing the same profile again made a second copy of each.
+      const staleActivities = item.system.activities.filter(a => profiles.has(a.flags?.dnd5e?.dependentOn)).map(a => a.id);
+      const staleEffects = item.effects.filter(e => profiles.has(e.flags?.dnd5e?.dependentOn)).map(e => e.id);
+      if ( staleEffects.length ) await item.deleteEmbeddedDocuments("ActiveEffect", staleEffects);
+      if ( staleActivities.length ) await item.update(Object.fromEntries(staleActivities.map(id => [`system.activities.-=${id}`, null])));
       // §433 : dnd5e 6.1 ne rend les riders que d'un enchantement APPLIQUÉ (`isApplied` : `transfer` vrai, enchantment.mjs:285), et un effet
       // cité par une activité de son item n'est jamais transféré (`isOnActivity`, active-effect-data-model.mjs:57) : le profil activé sur
       // place ne peut pas répondre. La question est posée à une copie en mémoire, sous un autre identifiant et marquée appliquée ; ce

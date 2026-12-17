@@ -18,6 +18,7 @@ import { isVanilla } from "../table/vanilla-state.mjs";
 import { shownActivityOf, usesHolderOf } from "../turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { spentInCast } from "../spells/once-per-cast.mjs";
+import { oncePerTurnScope, takenThisTurn, markTargets } from "../../core/damage/once-per-target.mjs";
 export { factsFor, originItemOf, tokenOf, comesFromItemEffect } from "./facts.mjs";
 
 /**
@@ -308,6 +309,28 @@ export function bonusSpent(actor, once) {
 /** La clé d'une déclaration de dégâts bonus : ce qui la marque « une fois par tour » et ce que l'auteur accepte (`ask`). */
 export const bonusKeyOf = d => d.identifier ?? d.name;
 
+/** The flag (on the attacker) that holds the turn and the targets of a part limited to once per turn and per target. */
+const targetMarkPath = key => `oncePerTarget.${key}`;
+
+/**
+ * `oncePerTurn: "target"` (core/damage/once-per-target.mjs): has this target already taken the part this turn? Always false for a part
+ * limited another way, and outside a combat. The mark is the attacker's own, so two attackers with the feature count apart.
+ * @param {Actor} actor           The attacker.
+ * @param {{oncePerTurn?: true|"target", identifier?: string, name: string}} d  The declaration.
+ * @param {TokenDocument} targetToken
+ */
+export function bonusTakenBy(actor, d, targetToken) {
+  if ( oncePerTurnScope(d.oncePerTurn) !== "target" ) return false;
+  return takenThisTurn(actor?.getFlag(MODULE_ID, targetMarkPath(bonusKeyOf(d))), bonusTurnKey(), targetToken?.uuid);
+}
+
+/** Marks these targets as having taken the part this turn (on the attacker's client, which owns the actor). */
+export function markBonusTaken(actor, key, targetUuids) {
+  const turn = bonusTurnKey();
+  if ( !turn ) return Promise.resolve();
+  return actor.setFlag(MODULE_ID, targetMarkPath(key), markTargets(actor.getFlag(MODULE_ID, targetMarkPath(key)), turn, targetUuids));
+}
+
 /**
  * Core#321: the `preDamageRoll` bonus damage parts that leave their type to the author (a list of types, Conjure Minor Elementals: acid,
  * cold, fire or lightning) and hold against at least one of these targets — the engine asks which type before the roll
@@ -326,7 +349,7 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
     const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
     for ( const d of select(declarations, "preDamageRoll", facts) ) {
       // Core#358: a once-per-turn part already spent this turn is not rolled again (runtime/engine/triggers.mjs): no type to ask.
-      if ( (d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d)) ) continue;
+      if ( ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) || bonusTakenBy(actor, d, targetToken) ) continue;
       const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
       if ( (types.length > 1) && !out.has(bonusKeyOf(d)) ) out.set(bonusKeyOf(d), { key: bonusKeyOf(d), name: d.name, types, ask: !!d.ask });
     }
@@ -347,7 +370,7 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=n
   const targets = (targetTokens ?? [targetToken]).filter(t => t?.actor);
   if ( !actor || !targets.length ) return [];
   const holding = targets.map(t => select(declarationsOf(actor), "preDamageRoll",
-    factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })));
+    factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })).filter(d => !bonusTakenBy(actor, d, t)));
   const out = [];
   // Core#358 (DAM-11): a part for one target only is offered when one target justifies it, for those targets only.
   const all = [...new Map(holding.flat().map(d => [bonusKeyOf(d), d])).values()];

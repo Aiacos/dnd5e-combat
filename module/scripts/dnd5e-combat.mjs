@@ -86,6 +86,7 @@ import { registerFeats } from "./runtime/characters/feats.mjs";
 import { registerEffectWhile } from "./runtime/characters/effect-while.mjs";
 import { registerBarbarian } from "./runtime/characters/barbarian.mjs";
 import { registerCantrips } from "./runtime/spells/cantrips.mjs";
+import { registerTemplateExpiry } from "./runtime/effects/template-expiry.mjs";
 import { registerEndings } from "./runtime/effects/endings.mjs";
 import { registerActionEnd } from "./runtime/effects/action-end.mjs";
 import { registerActivityChoice } from "./runtime/engine/activity-choice.mjs";
@@ -548,6 +549,7 @@ Hooks.once("init", () => {
   gated(registerAmmunitionHit);  // Arcana F7: the rule of the ammunition an attack fired (Dispelling, Goading Ammunition)
   gated(registerActivityChoice);   // §42.1 : le choix d'activité de dnd5e, répondu quand il n'y a rien à choisir
   gated(registerCantrips);   // §23 : tours de magie (durées, soins bloqués, Glas, Frappe assurée)
+  gated(registerTemplateExpiry);   // Faerun F1: a timed effect template on an item is not expired by V14 (Strike Fear, creature breaths)
   gated(registerEndings);   // §42.2 : ce qui suit la fin d'un effet (léthargie de Hâte)
   gated(registerActionEnd);   // §43.2 : une action met fin à un effet (requête au MJ actif)
   gated(registerBarbarian);   // §22 : Rage entretenue, Rage implacable, Témérité (après la légalité : la question vient une fois l'usage confirmé)

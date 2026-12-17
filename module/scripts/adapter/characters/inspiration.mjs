@@ -14,12 +14,13 @@ import { identifierOf, contentOf } from "../content/content.mjs";
 import { askChoice } from "../engine/choices.mjs";
 import { combatantFor, readBudget, writeBudget } from "../turn/turn.mjs";
 import { inspirationOffer } from "../../core/characters/inspiration.mjs";
-import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, rollBonusFormula, turnedToSuccess } from "../../core/rolls/reroll.mjs";
+import { activityOffered, riderActivity, rerollFormula, rerollOffered, paidReroll, rerollQuestion, rollBonusAnswers, rollBonusFormula, turnedToSuccess } from "../../core/rolls/reroll.mjs";
 import { distanceBetween } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { seesBetween } from "../vision/vision.mjs";
 import { areEnemies } from "../table/factions.mjs";
 import { lowerSaveOffered } from "../../core/rolls/lowers-save.mjs";
+import { d20Facts } from "../rolls/heroic.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
@@ -217,7 +218,40 @@ async function refundFailed(activity, item) {
   console.log(`${MODULE_ID} | ${item.name}: still failed, cost refunded and the feature is spent`);
 }
 
-export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, ability=null,
+/**
+ * What a paid reroll does to the roll. One d20 is rolled again (`1d20`, bonus on top): with Advantage or Disadvantage only the lowest of
+ * the two d20s is replaced and the kept die is read again (core/rolls/reroll.mjs, `paidReroll`) — the kept die used to be replaced
+ * whatever the other one said. `sets` (the d20 becomes a fixed value) and `advantage` (two new d20s) are decided by their own text:
+ * the kept die is replaced, as before.
+ * @param {object} reroll  The rule's `reroll`.
+ * @param {Roll} roll      The new roll, bonus included.
+ * @param {{d20: number, dice: {values: number[], mode: string|null}|null}} old  The kept d20, and every d20 of the roll.
+ * @returns {{added: number, replaced: number, flag: object}}
+ */
+function rerolled(reroll, roll, { d20, dice }) {
+  if ( Number.isInteger(reroll?.sets) || (reroll?.advantage === true) || !(dice?.values?.length > 1) ) {
+    return { added: roll.total - d20, replaced: d20, flag: {} };
+  }
+  const die = roll.dice.find(d => d.faces === 20)?.total ?? roll.total;
+  const out = paidReroll({ ...dice, d20 }, die, roll.total - die);
+  return { added: out.added, replaced: out.replaced, flag: { kept: out.kept } };
+}
+
+/**
+ * The d20 facts `offerRollBonus` reads from a d20 roll: the kept die (`d20`) and every d20 rolled with the roll's mode (`dice`, for a
+ * paid reroll with Advantage or Disadvantage). `heroic`: the result of a Heroic Inspiration reroll of that roll, whose dice are the
+ * ones in play (`values`, `kept`).
+ * @param {Roll} roll
+ * @param {{kept?: number, values?: number[]}|null} [heroic]
+ * @returns {{d20: number|null, dice: {values: number[], mode: string|null}|null}}
+ */
+export function d20Context(roll, heroic=null) {
+  const facts = d20Facts(roll);
+  const values = heroic?.values ?? facts?.values ?? null;
+  return { d20: heroic?.kept ?? keptD20(roll), dice: values ? { values, mode: facts?.mode ?? null } : null };
+}
+
+export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, dice=null, ability=null,
   seconds=null, spell=false, magical=false, weapon=null, helping=null }) {
   // Arcana lot 5 (F3): after the die, a roll that now succeeds plays what follows it (`then`, `afterRollBonus`).
   const done = async (item, rule, added) => {
@@ -289,11 +323,12 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
         await item.update({ "system.uses.spent": (Number(item.system.uses.spent) || 0) + 1 });
       }
       const roll = await new Roll(rerollFormula(rule.reroll), actor.getRollData()).evaluate();
-      const added = roll.total - d20;
+      const outcome = rerolled(rule.reroll, roll, { d20, dice });
+      const added = outcome.added;
       await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         flavor: game.i18n.format(`DND5ECOMBAT.Relance.${fixed ? "CarteFixe" : "Carte"}`,
           { item: item.name, name: actor.name, what, sum: total + added, sets: rule.reroll.sets }),
-        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: d20, new: roll.total } } } } });
+        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: outcome.replaced, new: roll.total, ...outcome.flag } } } } });
       if ( reacting ) { const budget = readBudget(reacting); await writeBudget(reacting, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) }); }
       return done(item, rule, added);
     }
@@ -308,10 +343,11 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
       if ( answer?.id !== "yes" ) continue;
       await during.setFlag(MODULE_ID, "rerolled", true);
       const roll = await new Roll(`1d20 + ${rule.reroll.bonus}`, actor.getRollData()).evaluate();
-      const added = roll.total - d20;
+      const outcome = rerolled(rule.reroll, roll, { d20, dice });
+      const added = outcome.added;
       await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         flavor: game.i18n.format("DND5ECOMBAT.Relance.Carte", { item: item.name, name: actor.name, what, sum: total + added }),
-        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: d20, new: roll.total } } } } });
+        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: outcome.replaced, new: roll.total, ...outcome.flag } } } } });
       return added;
     }
     // §129 : Chanceux — le d20 relancé, le meilleur gardé : il faut connaître le d20 du jet.

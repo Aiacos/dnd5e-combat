@@ -7,6 +7,7 @@ import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE
 import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summons/summon-source.mjs";
 import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
+import { oncePerTurnScope } from "../damage/once-per-target.mjs";
 import { SAME_DAMAGE } from "../damage/damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
 
@@ -213,8 +214,9 @@ export function validateTrigger(declaration, at, facts, errors) {
     if ( (d.via !== "effect") || (d.on.length !== 1) || (d.on[0] !== "isDamaged") ) errors.push(`${at}.by: requires via: "effect" and isDamaged as the only moment`);
   }
   // `oncePerTurn` : une part de dégâts bonus qui ne vaut qu'une fois par tour (Attraction de la mort : « une fois par tour »).
-  if ( ("oncePerTurn" in declaration) && ((declaration.oncePerTurn !== true) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
-    errors.push(`${at}.oncePerTurn: true, with preDamageRoll as the only moment`);
+  // `"target"`: each target takes the part once per turn (Dreadful Strikes), not only once per turn for the attacker (core/damage/once-per-target.mjs).
+  if ( ("oncePerTurn" in declaration) && (!oncePerTurnScope(declaration.oncePerTurn) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
+    errors.push(`${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
   }
   // §223 (#12) : `ask` — une part de dégâts bonus que l'auteur choisit de mettre ou non avant le jet (Frappe effroyable) ; `uses` :
   // l'activité de l'item dont elle dépense une utilisation, et sans laquelle elle n'est pas proposée.

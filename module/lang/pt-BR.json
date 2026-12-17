@@ -2172,6 +2172,7 @@
   "DND5ECOMBAT.Relance.Oui": "Rolar novamente",
   "DND5ECOMBAT.Relance.Carte": "{item}: {name} rola novamente {what} — novo total {sum}",
   "DND5ECOMBAT.Sournoise.Frappe.stealthAttack": "Ataque Escondido",
+  "DND5ECOMBAT.Sournoise.Frappe.terrify": "Aterrorizar",
   "DND5ECOMBAT.Inspiration.VaillanceDegats": "Inspiração de Combate: somar seu dado de Inspiração de Bardo ({formula}) ao dano deste acerto?",
   "DND5ECOMBAT.Inspiration.VaillanceDefense": "Inspiração de Combate: o ataque acertou ({total} contra CA {ac}). Usar sua Reação para somar seu dado de Inspiração de Bardo ({formula}) à sua CA?",
   "DND5ECOMBAT.Inspiration.VaillanceCarteDegats": "Inspiração de Combate ({bard}): {name} soma {total} ao dano",
