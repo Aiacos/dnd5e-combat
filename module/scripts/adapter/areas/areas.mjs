@@ -303,6 +303,28 @@ export async function resaveAgainst(effect, activity, token, moment, { onFail=nu
 }
 
 /**
+ * The repeated-save card of a counted first stage (`tally.effect`) that nobody has answered yet, for this creature: the engine asks
+ * ONE such save, however many turns pass before it is answered. Null when none is open.
+ * @param {string} tokenUuid     The creature's token.
+ * @param {string} tallyEffect   The `tally.effect` id of the declaration.
+ * @returns {ChatMessage|null}
+ */
+export function openCountedResave(tokenUuid, tallyEffect) {
+  const messages = game.messages.contents;
+  for ( let i = messages.length - 1; i >= 0; i-- ) {
+    const resave = messages[i].flags?.[MODULE_ID]?.resave;
+    if ( resave && (resave.token === tokenUuid) && (resave.tally?.effect === tallyEffect) && !resave.answered ) return messages[i];
+  }
+  return null;
+}
+
+/** The open card now answers for this effect (a second breath replaced the first-stage effect the card was asked for). */
+export const adoptCountedResave = (message, effect) => message.update({ [`flags.${MODULE_ID}.resave.effect`]: effect.uuid });
+
+/** The card has been answered: nothing else may come from it, and a new save may be asked. */
+export const closeCountedResave = message => message.update({ [`flags.${MODULE_ID}.resave.answered`]: true });
+
+/**
  * Un objet invoqué qui agit sur une créature proche (§16.15, `summon.pulse` : les flammes de la Sphère de feu sur qui
  * finit son tour à 1,50 m) : un message d'utilisation neuf de l'activité de l'objet, cette seule cible, marqué
  * `areaTick` — rien n'est dépensé, la résolution de sauvegarde habituelle s'applique. Les dégâts sont ceux que dnd5e a

@@ -23,10 +23,12 @@ export const ARENA = ARENE_SORTS.name;
  * @param {string} cfg.secondEffect   id of the second-stage effect
  * @param {number} cfg.seconds        the second-stage effect's own length, in seconds
  * @param {(h: object) => Promise<void>} cfg.stageTwoCases   checks only this breath has, played right after the second failure (helpers `h`)
+ * @param {string} [cfg.targetName]  the target token (default: "Ennemi au contact", an NPC the GM client rolls for)
+ * @param {boolean} [cfg.only]    play only `moreParts`, not the standard cases
  * @param {(h: object) => Promise<void>} [cfg.moreParts]     further cases only this breath has (each through `h.part`)
  */
 export async function playTwoStageBreath(ctx, cfg) {
-  const names = ["Lanceur", "Ennemi au contact"];
+  const names = ["Lanceur", cfg.targetName ?? "Ennemi au contact"];
   const { tokens } = await ctx.scene();
   if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
   if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
@@ -60,7 +62,7 @@ export async function playTwoStageBreath(ctx, cfg) {
   };
   const clear = async () => {
     for ( const e of await breathEffects() ) await ctx.call("remove-embedded-effect", { ...where, effectId: e.id }).catch(() => {});
-    for ( const s of [cfg.first, cfg.second] ) await ctx.removeStatusEffects(target, s).catch(() => {});
+    for ( const s of [cfg.first, cfg.second, "prone"] ) await ctx.removeStatusEffects(target, s).catch(() => {});
     await pause(400);
   };
   const ciBefore = await script(`return [...${actorOf}.system.traits.ci.value];`);
@@ -133,6 +135,7 @@ export async function playTwoStageBreath(ctx, cfg) {
     try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
     await reset();
   };
+  const std = (name, fn) => cfg.only ? null : part(name, fn);
   const startFight = async () => ctx.expect(await fight(), "combat: on the Caster's turn");
   /** Plays to the second stage: the breath, a failed repeated save. Rends the card id of that save, or null. */
   const toSecondStage = async () => {
@@ -143,10 +146,10 @@ export async function playTwoStageBreath(ctx, cfg) {
     ctx.expect(r.save?.success === false && (await statuses()).includes(cfg.second), `the second stage is placed (${(await statuses()).join(", ") || "none"})`);
     return r.id;
   };
-  const h = { ctx, cfg, toSecondStage, caster, target, breath, script, actorOf, statuses, carried, force, breathe, repeat, resavesSince, part, startFight, setImmune, nextTurn: () => ctx.nextTurn(), pause, layer, breathEffects };
+  const h = { ctx, cfg, toSecondStage, identifier: () => identifier, messagesSince: id => ctx.messagesSince(id), caster, target, breath, script, actorOf, statuses, carried, force, breathe, repeat, resavesSince, part, startFight, setImmune, nextTurn: () => ctx.nextTurn(), pause, layer, breathEffects };
 
   // 1. First failure only: first condition alone; the repeated save succeeds: nothing is left.
-  await part("first failure, then a success", async () => {
+  await std("first failure, then a success", async () => {
     if ( !await startFight() ) return;
     const since = await breathe();
     const first = await statuses();
@@ -163,7 +166,7 @@ export async function playTwoStageBreath(ctx, cfg) {
   });
 
   // 2. Two failures: the second stage's effect is placed, the first stage's effect is gone.
-  await part("two failures", async () => {
+  await std("two failures", async () => {
     if ( !await startFight() ) return;
     const since = await breathe();
     const r = await repeat(since, "failure case");
@@ -182,7 +185,7 @@ export async function playTwoStageBreath(ctx, cfg) {
   await cfg.moreParts?.(h);
 
   // 3. A target immune to the second condition: the first stage ends, nothing is placed.
-  await part("immune to the second condition", async () => {
+  await std("immune to the second condition", async () => {
     if ( !await startFight() ) return;
     const since = await breathe();
     await setImmune([...(ciBefore ?? []), cfg.second]);
