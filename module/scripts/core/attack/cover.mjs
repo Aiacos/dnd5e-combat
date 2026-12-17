@@ -119,6 +119,38 @@ export function segmentRectSpan(a, b, rect) {
   return (t1 - t0 > 1e-9) ? { t0, t1 } : null;
 }
 
+/**
+ * Do two spaces overlap (interiors share some area; touching edges do not count)? A creature standing inside the target's (or the
+ * attacker's) space — a swarm over a hero, two swarms overlapping — is not between them: it gives no cover (audit 2026-12-17).
+ * @param {Rect} a
+ * @param {Rect} b
+ */
+export function spacesOverlap(a, b) {
+  const eps = 1;
+  return (a.x < b.x + b.width - eps) && (b.x < a.x + a.width - eps) && (a.y < b.y + b.height - eps) && (b.y < a.y + a.height - eps);
+}
+
+/**
+ * The grid squares of a space on a square grid, each `size` × `size` px (the last row or column cut to the space). DMG 2024, cover on
+ * a grid: the lines go to every corner of ANY ONE square the target occupies — a Large target is judged square by square.
+ * @param {Rect} rect
+ * @param {number} sizeX
+ * @param {number} [sizeY]
+ * @returns {Rect[]}  One rectangle per square; the space itself when it holds one square or less.
+ */
+export function spaceSquares(rect, sizeX, sizeY=sizeX) {
+  const cols = Math.ceil((rect.width / sizeX) - 1e-6);
+  const rows = Math.ceil((rect.height / sizeY) - 1e-6);
+  if ( !(sizeX > 0) || !(sizeY > 0) || ((cols <= 1) && (rows <= 1)) ) return [rect];
+  const squares = [];
+  for ( let j = 0; j < rows; j++ ) for ( let i = 0; i < cols; i++ ) {
+    const x = rect.x + (i * sizeX);
+    const y = rect.y + (j * sizeY);
+    squares.push({ x, y, width: Math.min(sizeX, rect.x + rect.width - x), height: Math.min(sizeY, rect.y + rect.height - y) });
+  }
+  return squares;
+}
+
 /** Le segment [a, b] traverse-t-il l'INTÉRIEUR du rectangle ? (Liang–Barsky ; longer un bord ne compte pas) */
 export function segmentCrossesRect(a, b, rect) {
   return segmentRectSpan(a, b, rect) !== null;
@@ -284,11 +316,22 @@ export function windowOpen({ mode="auto", spellWall=false, seenThrough=false }={
  * @param {(centre: {x,y}, corner: {x,y}) => {x,y}} [context.clipTarget]    §239 : de même pour la cible.
  * @param {{from: number, to: number}} [context.heights]  Elevation of every line at the attacker's end and at the target's end (their
  *                                                    eyes). Without it, bodies are judged in plan only.
+ * @param {Rect[]} [context.targetSquares]            The target's grid squares (`spaceSquares`): the lines go to the corners of each
+ *                                                    square in turn and the attacker keeps the square that leaves the least cover
+ *                                                    (DMG 2024, "any one square the target occupies"). Without it, or with one
+ *                                                    square, the corners of the whole target space.
  * @returns {{degree: "none"|"half"|"threeQuarters"|"total", bonus: number|null, blockedLines: number, byCreature: boolean,
  *            sources: string[]}}  `sources` : tout ce qui coupe les lignes du coin retenu (« wall », « surface », « creature »),
  *            même ce qui ne décide pas du degré.
  */
-export function coverBetween({ attacker, target, bodies=[], blocked=() => false, inset=0, clipAttacker=null, clipTarget=null, heights=null }) {
+export function coverBetween({ attacker, target, bodies=[], blocked=() => false, inset=0, clipAttacker=null, clipTarget=null, heights=null,
+  targetSquares=null }) {
+  if ( Array.isArray(targetSquares) && (targetSquares.length > 1) ) {
+    const rank = c => ["none", "half", "threeQuarters", "total"].indexOf(c.degree);
+    return targetSquares
+      .map(square => coverBetween({ attacker, target: square, bodies, blocked, inset, clipAttacker, clipTarget, heights }))
+      .reduce((best, c) => ((rank(c) < rank(best)) || ((rank(c) === rank(best)) && (c.blockedLines < best.blockedLines)) ? c : best));
+  }
   const from = clipped(attacker, inset, clipAttacker);
   const to = clipped(target, inset, clipTarget);
   // A body keeps its height slice (`bottom`, `top`) once shrunk in plan.

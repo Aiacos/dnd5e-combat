@@ -144,13 +144,15 @@ describe("ATK-51 — for a player, cover counts only the creatures that player s
   beforeAll(async () => {
     ({ coverBodies } = await import("../module/scripts/adapter/attack/cover.mjs"));
   });
-  const creature = (id, visible) => ({ id, hidden: false, flags: {}, _source: { level: null }, getFlag: () => null, object: { isVisible: visible },
+  // Each on its own square of one row (attacker, seen, unseen, target): no two share a space.
+  const creature = (id, visible, column) => ({ id, hidden: false, flags: {}, _source: { level: null, x: column * 100, y: 0, width: 1, height: 1 },
+    getFlag: () => null, object: { isVisible: visible },
     actor: { type: "npc", flags: {}, statuses: new Set(), system: { traits: { size: "med" } } } });
   const scene = () => {
-    const attacker = creature("attacker", true), target = creature("target", true);
-    const seen = creature("seen", true), unseen = creature("unseen", false);
+    const attacker = creature("attacker", true, 0), target = creature("target", true, 3);
+    const seen = creature("seen", true, 1), unseen = creature("unseen", false, 2);
     const tokens = [attacker, target, seen, unseen];
-    const parent = { tokens: Object.assign(tokens, { get: id => tokens.find(t => t.id === id) }) };
+    const parent = { grid: { size: 100, sizeX: 100, sizeY: 100, distance: 5 }, tokens: Object.assign(tokens, { get: id => tokens.find(t => t.id === id) }) };
     for ( const t of tokens ) t.parent = parent;
     return { attacker, target };
   };
@@ -162,6 +164,13 @@ describe("ATK-51 — for a player, cover counts only the creatures that player s
   it("opposite: for the GM (everything), both creatures count", () => {
     const { attacker, target } = scene();
     expect(coverBodies(attacker, target, false).map(t => t.id)).toEqual(["seen", "unseen"]);
+  });
+  it("a creature sharing the target's or the attacker's space is not between them (audit 2026-12-17)", () => {
+    const { attacker, target } = scene();
+    const [, , seen, unseen] = attacker.parent.tokens;
+    seen._source.x = 300;     // on the target's square
+    unseen._source.x = 0;     // on the attacker's square
+    expect(coverBodies(attacker, target, false).map(t => t.id)).toEqual([]);
   });
   it("the chance to hit, the cover preview and the attack line ask for seen only when the user is not the GM", () => {
     for ( const file of ["adapter/attack/hitchance.mjs", "adapter/attack/cover-preview.mjs", "adapter/attack/attack-line.mjs"] ) {
