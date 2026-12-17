@@ -137,7 +137,8 @@ export default {
         const rolls = damage ? ((await ctx.call("run-script", { code: `return game.messages.get(args.id)?.rolls.map(r => ({ formula: r.formula.replace(/\\s+/g, ""), total: r.total })) ?? null;`, args: { id: damage.id } })).result ?? []) : [];
         const attackMsg = msgs.find(m => (m.type !== "save") && (m.type !== "damage") && (m.rolls ?? []).some(r => /^[12]d20/.test(String(r.formula).replace(/\s+/g, ""))));
         const d20 = attackMsg ? (await page("const r = game.messages.get(args.id)?.rolls?.[0]; return r?.dice?.find(d => d.faces === 20)?.number ?? null;", { id: attackMsg.id })) : null;
-        return { flag: damage?.flags?.[MODULE_ID]?.sneak ?? null, rolls, msgs, attackD20s: d20, res };
+        const mode = attackMsg ? (await page("return game.messages.get(args.id)?.rolls?.[0]?.options?.advantageMode ?? null;", { id: attackMsg.id })) : null;
+        return { flag: damage?.flags?.[MODULE_ID]?.sneak ?? null, rolls, msgs, attackD20s: d20, attackMode: mode, res };
       }
       return null;
     };
@@ -166,12 +167,12 @@ export default {
 
     // Advantage on the Roublard's attacks against him, not on the Guerrier's.
     const adv = await hit({ strikes: null, after: [] });
-    ctx.expect(adv?.attackD20s === 2, `Effrayé par le Roublard : Avantage à son attaque, deux d20 (${adv?.attackD20s})`);
+    ctx.expect(adv?.attackD20s === 2 && adv?.attackMode === 1, `Effrayé par le Roublard : Avantage à son attaque, deux d20 et le mode du jet est l'Avantage (${adv?.attackD20s}, mode ${adv?.attackMode})`);
     const swordF = await ctx.itemId(fighter.id, "greatsword").catch(() => null);
     if ( swordF ) {
       await ctx.call("move-token", { tokenId: fighter.id, x: r0.x - 2 * grid, y: r0.y, elevation: 0 });
       const other = await hit({ from: fighter, weapon: swordF, after: [] });
-      ctx.expect(other && other.attackD20s === 1, `pas d'Avantage pour le Guerrier contre la même cible (${other?.attackD20s})`);
+      ctx.expect(other && other.attackD20s === 1 && !other.attackMode, `pas d'Avantage pour le Guerrier contre la même cible (${other?.attackD20s}, mode ${other?.attackMode})`);
     }
     // Frightened by something else (a plain status): no Advantage for the Roublard.
     await clean();
@@ -237,6 +238,12 @@ export default {
       ctx.expect(with17.flag.dice === 9, `Roublard 17 : 9 dés d'Attaque sournoise (${with17.flag.dice})`);
       ctx.expect(part?.formula === "9d6min3" && part?.total === 27, `aucun dé sous 3 : « 9d6min3 », 27 pour des dés tous à 1 (${part?.formula} = ${part?.total})`);
       ctx.expect(with17.rolls.filter(r => r !== part).every(r => !/min/.test(r.formula)), `le dé de l'arme n'a pas de modificateur (${with17.rolls.filter(r => r !== part).map(r => r.formula).join(" | ")})`);
+    }
+    // A critical Sneak Attack: the doubled dice keep the minimum (18d6min3: every die shows 3 at least, 54 from dice that all show 1).
+    const crit = await hit({ attack: 20, after: ONES(40) });
+    if ( ctx.expect(!!crit, "Incarnation de la terreur, coup critique : touché" ) ) {
+      const part = sneakPart(crit.rolls);
+      ctx.expect(part?.formula === "18d6min3" && part?.total === 54, `critical Sneak Attack: the doubled dice keep min3 (${part?.formula} = ${part?.total})`);
     }
     const paid = await hit({ strikes: ["trip"], after: ONES(30) });
     if ( ctx.expect(!!paid, "Frappe rusée payée (Croc-en-jambe) : touché") ) {

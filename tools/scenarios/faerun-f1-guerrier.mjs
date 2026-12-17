@@ -5,13 +5,17 @@
  * Team Tactics (Group Recovery used by hand: the trigger after Second Wind is lot F4):
  *  - Fighter 7, one ally of two chosen: only the chosen one carries the effect; Advantage on an attack, a check and a save (three rolls);
  *  - the contrary: Fighter 6, no effect posed;
- *  - in combat, the effect is still there at the start of the ally's turn (just before the Fighter's), gone at the start of the Fighter's
- *    next turn (`effectEnds: casterTurnStart`).
+ *  - in combat, the effect is still there at the start of the ally's turn, of the Paladin's and of the Bandit's (the last turn before the
+ *    Fighter's), gone at the start of the Fighter's next turn (`effectEnds: casterTurnStart`);
+ *  - out of combat, the effect lasts the 6 seconds the rule gives it (`effectDurations`): there at 3 s, gone once world time is past 6 s.
  * Shared Resilience (Fighter 15, Indomitable lent with one use, the Mage casts Command on the Clerc, her save forced to a natural 1):
  *  - the Guerrier, 15 ft away, is asked; yes: Indomitable spent, Reaction spent, the reroll is a single d20 + 15 (the Fighter's level)
  *    on the card, the new roll stands, the Clerc is no longer under Command;
  *  - the contraries: no (nothing spent), Reaction already spent, no Indomitable use left, ally 70 ft away, Fighter Blinded (does not see
- *    her), an enemy's failed save (the Bandit), the Fighter's own failed save: no question each time.
+ *    her), Fighter Incapacitated, an enemy's failed save (the Bandit), the Fighter's own failed save: no question each time.
+ * Shared Resilience on a Concentration save (Fighter 15, the Clerc concentrating on Bless 15 ft away, 10 damage, her d20 forced to 1): the
+ *  Fighter is asked; yes: the reroll (d20 forced to 12, + 15) keeps her concentration, Indomitable and the Reaction spent; no: the
+ *  concentration ends, nothing spent; the Fighter's own failed Concentration save: Indomitable is offered, Shared Resilience is not.
  * Restores: levels, lent items, effects, positions, Hit Points, the combat.
  */
 import { answerChoice, lend, openDialogs } from "../lib/arcana.mjs";
@@ -57,6 +61,7 @@ export default {
         await ctx.removeEffectsNamed(t, /^(Command|Injonction|Advantage on D20|Avantage)/i).catch(() => {});
       }
       await ctx.call("set-status", { tokenId: fighter.id, statusId: "blinded", active: false }).catch(() => {});
+      await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: false }).catch(() => {});
     };
     ctx.restore(async () => {
       await clean();
@@ -123,6 +128,19 @@ export default {
     const without = await modes();
     ctx.expect(["save", "check", "attack"].every(k => (without[k]?.d20 === 1) && !without[k]?.mode), `sans l'effet : un seul d20, aucun mode (${JSON.stringify(without)})`);
 
+    // Out of combat the rule gives the effect 6 seconds: there at 3 s, gone past 6 s (the effect has no duration of its own).
+    let advanced = 0;
+    const advance = async seconds => { await ctx.engine("advanceTime", { seconds }); advanced += seconds; await pause(3500); };
+    ctx.restore(async () => { if ( advanced ) await ctx.engine("advanceTime", { seconds: -advanced }).catch(() => {}); });
+    await useRecovery([cleric]);
+    const placed = await page(`const e = canvas.tokens.get(args.t).actor.effects.find(e => String(e.origin ?? "").endsWith(".Activity.GKue41K0GkjUEzJk"));
+      return e ? { value: e.duration.value, units: e.duration.units } : null;`, { t: cleric.id });
+    ctx.expect(placed?.value === 6 && placed?.units === "seconds", `out of combat the effect lasts 6 seconds (${JSON.stringify(placed)})`);
+    await advance(3);
+    ctx.expect((await advOf(cleric)) === 1, `out of combat, 3 s later: still there (${await advOf(cleric)})`);
+    await advance(6);
+    ctx.expect((await advOf(cleric)) === 0, `out of combat, past 6 s: gone (${await advOf(cleric)})`);
+
     // Contrary: Fighter 6.
     await setLevel(6);
     await pause(500);
@@ -148,7 +166,9 @@ export default {
     ctx.expect((await current()) === cleric.id, "combat : le tour de la Clerc");
     ctx.expect((await advOf(cleric)) === 1, `combat : au tour de la Clerc, juste avant celui du Guerrier, l'Avantage est toujours là (${await advOf(cleric)})`);
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(2500);
+    ctx.expect((await current()) === paladin.id && (await advOf(cleric)) === 1, `combat: at the Paladin's turn the effect is still there (${await advOf(cleric)})`);
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(2500);
+    ctx.expect((await current()) === bandit.id && (await advOf(cleric)) === 1, `combat: at the last turn before the Fighter's (the Bandit's, initiative 5) the effect is still there (${await advOf(cleric)})`);
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(3500);
     ctx.expect((await current()) === fighter.id, "combat : le tour suivant du Guerrier");
     ctx.expect((await advOf(cleric)) === 0, `combat : au début du tour suivant du Guerrier, l'Avantage a pris fin (${await advOf(cleric)})`);
@@ -183,9 +203,10 @@ export default {
     const SHARED = /Shared Resilience|Résilience partagée/i;
 
     /** The Mage casts Command on `target`, her save forced (`dice`); the Fighter's question answered by `pick` (the reroll die forced to `reroll`). */
-    const commandSave = async (target, { dice=[1], reroll=12, re=SHARED, pick=accept, mode=0, blind=false }={}) => {
+    const commandSave = async (target, { dice=[1], reroll=12, re=SHARED, pick=accept, mode=0, blind=false, incapacitated=false }={}) => {
       await clean();
       if ( blind ) await ctx.call("set-status", { tokenId: fighter.id, statusId: "blinded", active: true });
+      if ( incapacitated ) await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: true });
       await ctx.removeEffectsNamed(target, new RegExp(MODE_EFFECT)).catch(() => {});
       if ( mode ) {
         await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: target.actorId, effectData: { name: MODE_EFFECT, img: "icons/svg/upgrade.svg",
@@ -261,6 +282,12 @@ export default {
     ctx.expect(!blind.asked, `le Guerrier Aveuglé ne la voit pas : pas de question (${blind.asked?.title ?? "aucune"})`);
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "blinded", active: false });
 
+    // The Fighter is Incapacitated: no Reaction, no question.
+    await fresh();
+    const incap = await commandSave(cleric, { dice: [1], pick: () => null, incapacitated: true });
+    ctx.expect(!incap.asked, `Fighter Incapacitated: no question (${incap.asked?.title ?? "none"})`);
+    await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: false });
+
     // An enemy fails his save (the Bandit, 40 ft away): no question.
     await fresh();
     await pause(500);
@@ -272,6 +299,40 @@ export default {
     await fresh();
     const own = await commandSave(fighter, { dice: [1], re: /./, pick: refuse });
     ctx.expect(!SHARED.test(own.asked?.title ?? "") && !SHARED.test(own.asked?.text ?? ""), `sa propre sauvegarde ratée : pas de Résilience partagée (${own.asked?.title ?? "aucune question"})`);
+
+    // ---- Shared Resilience on a Concentration save ------------------------------------------------------------------------------
+    const BLESS = "Compendium.dnd-players-handbook.spells.Item.phbsplBless00000";
+    const blessCleric = (await lend(ctx, cleric, BLESS, { system: { method: "atwill" } })).itemId;
+    const blessFighter = (await lend(ctx, fighter, BLESS, { system: { method: "atwill" } })).itemId;
+    const concentrating = t => page("return canvas.tokens.get(args.t).actor.concentration?.effects?.size ?? 0;", { t: t.id });
+    const endConcentration = t => page("const a = canvas.tokens.get(args.t).actor; for ( const e of [...(a.concentration?.effects ?? [])] ) await a.endConcentration(e); return true;", { t: t.id });
+    ctx.restore(async () => { await endConcentration(cleric).catch(() => {}); await endConcentration(fighter).catch(() => {}); });
+    /** `target` concentrates on Bless, takes 10 damage (DC 10) on a d20 forced to 1; the Fighter's question matching `re` answered by `pick`. */
+    const concentrationSave = async (target, itemId, { re=SHARED, pick=accept }={}) => {
+      await fresh();
+      await endConcentration(target);
+      await ctx.engine("concentrate", { tokenId: target.id, itemId });
+      await pause(1500);
+      await ctx.setHp(target, 200);
+      const known = await openDialogs(ctx);
+      await ctx.engine("rigD20", { face: 1, count: 1 });
+      await ctx.engine("hurt", { tokenId: target.id, amount: 10 });
+      const asked = await answerChoice(ctx, re, pick, { ms: 12000, known, before: () => ctx.engine("rigD20", { face: 12, count: 1 }) });
+      await pause(3000);
+      return asked;
+    };
+    ctx.expect((await (async () => { await ctx.engine("concentrate", { tokenId: cleric.id, itemId: blessCleric }); await pause(1000); return concentrating(cleric); })()) > 0, "the Clerc concentrates on Bless");
+    const cYes = await concentrationSave(cleric, blessCleric);
+    ctx.expect(!!cYes, `concentration save failed 15 ft away: the Fighter is asked (${cYes?.title ?? "none"})`);
+    ctx.expect((await concentrating(cleric)) > 0, "yes: the new roll (12 + 15) holds, the Clerc keeps her concentration");
+    ctx.expect((await spentOf()) === 1 && (await reactionLeft()) === 0, `yes: Indomitable use and Reaction spent (${await spentOf()}, ${await reactionLeft()})`);
+    const cNo = await concentrationSave(cleric, blessCleric, { pick: refuse });
+    ctx.expect(!!cNo && (await concentrating(cleric)) === 0, `no: the concentration ends (${cNo?.title ?? "no question"}, ${await concentrating(cleric)})`);
+    ctx.expect((await spentOf()) === 0 && (await reactionLeft()) === 1, `no: nothing spent (${await spentOf()}, ${await reactionLeft()})`);
+    const cOwn = await concentrationSave(fighter, blessFighter, { re: /./, pick: refuse });
+    ctx.expect(!!cOwn && !SHARED.test(`${cOwn.title ?? ""} ${cOwn.text ?? ""}`) && /Indomitable|Inflexible/i.test(`${cOwn.title ?? ""} ${cOwn.text ?? ""}`),
+      `own failed Concentration save: Indomitable is offered, not Shared Resilience (${cOwn?.title ?? "none"})`);
+    await endConcentration(fighter);
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     await clean();

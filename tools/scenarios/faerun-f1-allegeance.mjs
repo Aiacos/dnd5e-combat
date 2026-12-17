@@ -10,11 +10,13 @@
  *  - Bane again: still ONE copy of each (it used to double);
  *  - Myrkul: the Bane riders are gone (no Minor Illusion, psychic no longer resisted), Chill Touch shown, necrotic resisted;
  *  - Bhaal: Blade Ward shown, poison resisted, necrotic no longer;
+ *  - the choice through the real usage dialog (no profile in the usage config): the window offers the three profiles, Bane picked in it and
+ *    validated, with the same result as above (and the previous god's benefits gone);
  *  - a Long Rest without a click keeps the choice (the profile stays, the cantrip and the Resistance stay);
  *  - the rest card offers the Choose Allegiance button.
  * Restores: the lent item, Hit Points, the dataFixes setting.
  */
-import { lend } from "../lib/arcana.mjs";
+import { lend, openDialogs } from "../lib/arcana.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const HOF = "Compendium.dnd-heroes-faerun.options.Item.hofSotDreadAlleg";
@@ -75,6 +77,26 @@ export default {
       await a.applyDamage([{ value: 10, type: args.type }]);
       const lost = max - a.system.attributes.hp.value;
       await a.update({ "system.attributes.hp.value": max }); return lost;`, { t: rogue.id, type });
+    /** The usage as a player clicks it: dnd5e's own dialog, the profile picked in the window, the window validated. */
+    const chooseInDialog = async god => {
+      const known = await openDialogs(ctx);
+      await run(`const act = canvas.tokens.get(args.t).actor.items.get(args.i).system.activities.get(args.a);
+        window.__dreadUse = act.use({ "${MODULE_ID}": { confirmed: true, autoReact: "none" } }, { configure: true }, {}); return true;`,
+      { t: rogue.id, i: itemId, a: activityId });
+      let field = null;
+      let answered = false;
+      for ( let i = 0; (i < 20) && !answered; i++ ) {
+        const { windows = [] } = await ctx.call("list-dialogs", { details: true, dialogsOnly: false, waitMs: 700 }).catch(() => ({}));
+        for ( const w of windows.filter(x => !known.includes(x.id)) ) {
+          field = (w.fields ?? []).find(f => f.name === "enchantmentProfile");
+          if ( !field ) continue;
+          await ctx.call("answer-dialog", { id: w.id, fields: { enchantmentProfile: PROFILES[god] }, button: "use" });
+          answered = true;
+        }
+      }
+      await pause(3500);
+      return { field, answered, s: await state() };
+    };
     const shownSpells = s => s.spells.filter(x => x.shown).map(x => x.id).sort();
     const lostBy = async god => {
       const out = {};
@@ -120,6 +142,18 @@ export default {
     ctx.expect(JSON.stringify(bhaal.s.dr) === JSON.stringify([RESISTS.bhaal]), `Bhaal : la seule résistance est le poison (${JSON.stringify(bhaal.s.dr)})`);
     const bhaalCost = await lostBy("bhaal");
     ctx.expect(bhaalCost.poison === 5 && bhaalCost.necrotic === 10 && bhaalCost.psychic === 10, "Bhaal : 10 poison coûtent 5 PV ; l'ancien nécrotique, plus rien");
+
+    // --- The choice through the real dialog ----------------------------------------------------------------------------------------
+    const viaDialog = await chooseInDialog("bane");
+    const offered = (viaDialog.field?.options ?? []).map(o => o.value).sort();
+    ctx.expect(viaDialog.answered, "the usage dialog opens and is answered");
+    ctx.expect(JSON.stringify(offered) === JSON.stringify(Object.values(PROFILES).sort()), `the window offers the three profiles (${JSON.stringify(offered)})`);
+    ctx.expect(viaDialog.s.profileFlags.find(p => p.id === PROFILES.bane)?.chosen === true, "dialog: the profile picked in the window is the chosen one");
+    ctx.expect(viaDialog.s.riderActivities.length === 1 && viaDialog.s.riderActivities[0].on === PROFILES.bane && viaDialog.s.riderEffects.length === 1,
+      `dialog: one rider activity and one Resistance effect, tied to Bane (${JSON.stringify(viaDialog.s.riderActivities)})`);
+    ctx.expect(JSON.stringify(shownSpells(viaDialog.s)) === JSON.stringify([SPELLS.bane]) && JSON.stringify(viaDialog.s.dr) === JSON.stringify(["psychic"]),
+      `dialog: Minor Illusion alone, psychic the only Resistance, Bhaal's gone (${JSON.stringify(shownSpells(viaDialog.s))} ${JSON.stringify(viaDialog.s.dr)})`);
+    await choose("bhaal");
 
     // --- Long Rest without a click ------------------------------------------------------------------------------------------------
     const since = await ctx.lastMessageId();

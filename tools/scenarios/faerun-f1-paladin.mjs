@@ -1,6 +1,7 @@
 /**
  * Heroes of Faerun F1, Paladin (Oath of the Noble Genies): Elemental Rebuke (`elemental-rebuke`, premium module `dnd-heroes-faerun`
  * 2.1.1). « Arène de test »: the Paladin (the item lent), the hostile Bandit (300 Hit Points) hits him with the scimitar, the d20 forced.
+ *  - an odd damage (strikes repeated until one) halves rounded down;
  *  - hit, « yes »: the Reaction and a use are spent; the damage of the attack is halved (rounded down; also on a critical hit); the
  *    Bandit makes a Dexterity save against the Paladin's spell save DC (forced to fail: he takes 2d10 + Charisma of the type the
  *    Paladin picks in the damage type window, here cold); forced to succeed: half; resistant to the chosen type (fire): half again;
@@ -133,6 +134,16 @@ export default {
     const res = await strike({ save: 1, type: /Fire|Feu/i });
     ctx.expect(res.rebukeType === "fire" && res.bandit === Math.floor(res.rebukeTotal / 2), `le Bandit résiste au feu : la moitié (${res.bandit} / ${res.rebukeTotal} ${res.rebukeType})`);
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.traits.dr.value': args.dr });", { t: bandit.id, dr: dr0 });
+
+    // An ODD damage: halved and rounded down (the damage dice are not forced: strike again until a hit has an odd total, six tries at most).
+    let odd = null;
+    for ( let n = 0; (n < 6) && !odd; n++ ) {
+      await fresh();
+      const r = await strike({ save: 20 });
+      ctx.expect(!!r.asked && r.lost === Math.floor(r.dealt / 2), `try ${n + 1}: ${r.dealt} halved is ${r.lost} (rounded down)`);
+      if ( r.dealt % 2 === 1 ) odd = r;
+    }
+    ctx.expect(!!odd && odd.lost === (odd.dealt - 1) / 2, `an odd damage (${odd?.dealt}) loses ${odd?.lost}, rounded down`);
 
     // A critical hit: halved too.
     await fresh();
