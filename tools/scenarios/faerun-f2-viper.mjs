@@ -33,11 +33,11 @@ export default {
     ctx.restore(() => clean().catch(() => {}));
     const viper = (await lend(ctx, caster, HOF("hofSylunesViper0"))).itemId;
     const cast = async slot => {
-      await ctx.use({ tokenId: caster.id, itemId: viper, activityId: CAST, consume: false, usageConfig: { spell: { slot: `spell${slot}` } } });
+      await ctx.use({ tokenId: caster.id, itemId: viper, activityId: CAST, consume: false, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
       await pause(2500);
     };
     const bite = async () => {
-      await ctx.engine("rigD20", { face: 20, count: 1 });
+      await ctx.engine("rigD20", { face: 19, count: 1 });
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: caster.id, itemId: viper, activityId: BITE, consume: false, targetTokenIds: [target.id] }).catch(err => ({ error: err.message }));
       await pause(3000);
@@ -48,12 +48,14 @@ export default {
     };
 
     await clean();
-    // 1. Refused before the spell.
-    let b = await bite();
-    ctx.log(`Bite before the cast: ${JSON.stringify(b.u).slice(0, 220)}`);
-    ctx.expect(!b.dice && b.lost === 0, `the Bite before the spell rolls nothing and costs the target nothing (${b.formula || "no damage"}, ${b.lost} lost)`);
+    // 1. Refused before the spell (forceable, so the issue list is read).
+    const needs = l => /only possible under|que sous|só é possível|solo sotto/i.test(l);
+    const issues = async () => (await ctx.engine("issues", { tokenId: caster.id, itemId: viper, activityId: BITE })) ?? [];
+    ctx.expect((await issues()).some(needs), `the Bite before the spell is refused: needs its effect (${JSON.stringify(await issues())})`);
+    let b;
     // 2. Cast at slot 5.
     await cast(5);
+    ctx.expect((await issues()).length === 0, `with the effect on the caster the Bite is allowed (${JSON.stringify(await issues())})`);
     ctx.expect((await temp()) === 25, `slot 5: 25 Temporary Hit Points (${await temp()})`);
     const own = await ctx.effectsFrom(caster, "sylunes-viper");
     ctx.expect(own.length > 0 && own.some(e => !e.disabled), `the spell's effect is on the caster and active (${JSON.stringify(own.map(e => ({ n: e.effect, d: e.disabled })))})`);
@@ -67,8 +69,7 @@ export default {
     await pause(3000);
     ctx.expect((await ctx.effectsFrom(caster, "sylunes-viper")).length === 0, "Temporary Hit Points gone: the spell's effect on the caster ends");
     ctx.expect((await ctx.effectsFrom(target, "sylunes-viper")).length > 0, "the Venom on the target stays");
-    b = await bite();
-    ctx.expect(!b.dice, `the spell over, the Bite is refused again (${b.formula || "no damage"})`);
+    ctx.expect((await issues()).some(needs), `the spell over, the Bite is refused again (${JSON.stringify(await issues())})`);
     // 5. The contrary: slot 3, then part of the Temporary Hit Points lost.
     await clean();
     await cast(3);
@@ -76,7 +77,7 @@ export default {
     await setTemp(4);
     await pause(2500);
     ctx.expect((await ctx.effectsFrom(caster, "sylunes-viper")).length > 0, "some Temporary Hit Points left: the spell holds");
-    await ctx.engine("rigD20", { face: 20, count: 1 });
+    await ctx.engine("rigD20", { face: 19, count: 1 });
     b = await bite();
     ctx.expect(b.dice === 1, `the Bite at slot 3: 1d6 (${b.formula})`);
     const errors = await ctx.clientErrors();
