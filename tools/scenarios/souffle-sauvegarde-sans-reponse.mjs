@@ -30,6 +30,8 @@ export default {
           if ( !globalThis.__hold ) { globalThis.__hold = { orig: A.prototype.rollSavingThrow, held: [], on: false, id: null };
             A.prototype.rollSavingThrow = function(...args) { const h = globalThis.__hold; if ( h.on && (this.id === h.id) ) { h.held.push(args); return Promise.resolve(); } return h.orig.apply(this, args); }; }
           globalThis.__hold.id = ${actorOf}.id; globalThis.__hold.on = ${on}; return true;`);
+        const firstStage = () => script(`return ${actorOf}.effects.filter(e => e.statuses.has("${cfg.first}")).map(e => ({ uuid: e.uuid, from: e.origin }));`);
+        const releaseOne = () => script(`const h = globalThis.__hold; const held = h.held.shift(); if ( !held ) return 0; const on = h.on; h.on = false; await h.orig.apply(${actorOf}, held); h.on = on; return 1;`);
         const release = () => script(`const h = globalThis.__hold; h.on = false; const out = h.held.splice(0);
           for ( const args of out ) await h.orig.apply(${actorOf}, args); return out.length;`);
         const unpatch = () => script(`const h = globalThis.__hold; if ( h ) { CONFIG.Actor.documentClass.prototype.rollSavingThrow = h.orig; delete globalThis.__hold; } return true;`);
@@ -96,16 +98,64 @@ export default {
           c.expect(!now.includes(cfg.second), `nothing is placed once the effect is gone (${now.join(", ") || "none"})`);
         });
 
+        await part("two dragons breathe on the same target", async () => {
+          const allyId = (await c.token("Allié")).actorId;
+          const { data } = await c.call("get-compendium-entry", { uuid: cfg.breath });
+          const { _id, folder, ownership, _stats, ...itemData } = data;
+          ((itemData.flags ??= {}).dnd5e ??= {}).sourceId = cfg.breath;
+          const lent = (await c.call("upsert-actor-item", { actorId: allyId, itemData, match: { path: "flags.dnd5e.sourceId", value: cfg.breath } })).id;
+          c.restore(() => c.call("remove-embedded-item", { documentType: "Actor", id: allyId, itemId: lent }).catch(() => {}));
+          if ( !await startFight() ) return;
+          const ally = await c.token("Allié");
+          const box = await c.box(h.target);
+          const since = await breathe();
+          await hold(false);
+          await force(-40);
+          const used = await c.use({ tokenId: ally.id, itemId: lent, activityType: "save", targetTokenIds: [h.target.id], consume: false, area: { shape: "rectangle", ...box } });
+          await c.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+          await pause(1500);
+          await hold(true);
+          const two = await firstStage();
+          c.expect(two.length === 2, `two first-stage effects, one per dragon (${two.length})`);
+          await turns(2);   // the Enemy's turn ends: each effect asks its own save
+          const open = (await cards(since)).sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+          c.expect(open.length === 2, `two cards are open, one per effect (${open.length})`);
+          const named = open.map(m => m.flags["dnd5e-combat"].resave.effect);
+          c.expect(new Set(named).size === 2 && two.every(e => named.includes(e.uuid)), `each card answers for its own effect (${JSON.stringify(named)})`);
+          // The first card fails, the second succeeds.
+          await force(-40);
+          await releaseOne();
+          await pause(2500);
+          let now = await statuses();
+          c.expect(now.includes(cfg.second), `the failed save gives ${cfg.second} (${now.join(", ") || "none"})`);
+          c.expect((await firstStage()).length === 1, "the other dragon's first stage is still there");
+          await force(40);
+          await releaseOne();
+          await pause(2500);
+          const left = await firstStage();
+          now = await statuses();
+          c.expect(left.length === 0, `the succeeded save ends only its own first stage (${left.length} left)`);
+          c.expect(now.includes(cfg.second), `${cfg.second} stays (${now.join(", ") || "none"})`);
+        });
+
         await part("a second breath refreshes the effect", async () => {
           if ( !await startFight() ) return;
           const since = await breathe();
           await turns(2);   // the Enemy's turn ends: the card is asked; the Caster's turn begins (round 2)
           c.expect((await cards(since)).length === 1, "one card after the first end of turn");
+          const before = await firstStage();
+          const cardBefore = (await cards(since))[0]?.flags?.["dnd5e-combat"]?.resave?.effect;
           await breathe();
+          const after = await firstStage();
+          c.log(`REFRESH first-stage effects: before ${JSON.stringify(before.map(e => e.uuid))} after ${JSON.stringify(after.map(e => e.uuid))}; card before ${cardBefore}`);
+          c.expect(after.length === 1, `a second breath leaves one first-stage effect (${after.length}), ${before[0]?.uuid === after[0]?.uuid ? "the same effect refreshed" : "replaced by a new one"}`);
           await turns(2);   // the Enemy's turn ends again
           const open = await cards(since);
           c.expect(open.length === 1, `still one card after the second breath (${open.length})`);
           const target = open[0]?.flags?.["dnd5e-combat"]?.resave?.effect;
+          const now1 = await firstStage();
+          c.log(`REFRESH card flag after: ${target}; current: ${JSON.stringify(now1.map(e => e.uuid))}`);
+          c.expect(now1.some(e => e.uuid === target), "the card's flag names the first-stage effect now on the Enemy");
           const lives = target ? await script(`return !!fromUuidSync(${JSON.stringify(target)}, { strict: false });`) : false;
           c.expect(lives === true, "the open card answers for an effect the Enemy still carries");
           await answer(since, -40, "failure after the refresh");

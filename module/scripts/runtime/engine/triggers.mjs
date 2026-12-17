@@ -253,15 +253,12 @@ function turnMoment(moment, combatant, turnKey=null) {
         if ( !effect || ((activity?.type !== "save") && !declared) ) { log(`${d.name}: repeated saving throw impossible (effect or save activity not found)`); continue; }
         // §43.1 : le seuil d'échecs du compteur est atteint — plus de sauvegarde.
         if ( step.tally && tallySettled(effect.getFlag(MODULE_ID, "tally")) ) continue;
-        // A counted first stage (`tally.effect`) asks ONE save: while its card is open, no other is asked; if a second breath replaced
-        // the effect, the open card follows the new one.
+        // A counted first stage (`tally.effect`) asks ONE save per effect: while its own card is open, no other is asked. A card whose effect
+        // is gone (a second breath replaced it) follows the new effect instead of leaving it with none.
         if ( step.tally?.effect ) {
-          const open = openCountedResave(token.uuid, step.tally.effect);
-          if ( open ) {
-            if ( open.flags[MODULE_ID].resave.effect !== effect.uuid ) { await adoptCountedResave(open, effect); log(`${d.name}: the open repeated save now answers for the new "${effect.name}"`); }
-            else log(`${d.name}: a repeated saving throw is still open for ${token.name}, none asked (${moment})`);
-            continue;
-          }
+          const { own, orphan } = openCountedResave(token.uuid, step.tally.effect, effect.uuid);
+          if ( own ) { log(`${d.name}: a repeated saving throw is still open for ${token.name}, none asked (${moment})`); continue; }
+          if ( orphan ) { await adoptCountedResave(orphan, effect); log(`${d.name}: the open repeated save now answers for the new "${effect.name}"`); continue; }
         }
         // §403 : Compulsion — la sauvegarde n'est rejouée qu'après la marche imposée par le lanceur (runtime/spells/compulsion.mjs).
         if ( step.ifCompelled ) {
