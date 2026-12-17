@@ -1,0 +1,85 @@
+/**
+ * Forgotten Realms: Heroes of Faerûn, official premium module `dnd-heroes-faerun` 2.1.1: values of its items that differ from its own
+ * text, corrected by identifier (`dataFixes`, core/content/data-fixes.mjs), plus one declaration (`effectWhile`). Lot F0 of the
+ * Heroes of Faerûn effort: no new brick, only values. Every fix names the value it expects to find (`from`), so an item edited by
+ * hand is left as it is; ids are read from the module's packs `options` and `effects`.
+ */
+
+/** A change of an effect, in the dnd5e 6 format (V14: `system.changes`), with the id the module gave it (kept, so the list stays stable). */
+const change = (_id, key, type, value) => ({ _id, key, type, value, priority: null, phase: "initial", conditions: "{}", replacement: "" });
+
+/**
+ * Disadvantage on saving throws: the seven roll modes the module writes (the six saves and the death save) carry a value of 1
+ * (Advantage), turned to -1 (Disadvantage). `ids` are the module's change ids, in order (str, dex, con, int, wis, cha, death).
+ */
+const SAVE_KEYS = Object.freeze([...["str", "dex", "con", "int", "wis", "cha"].map(a => `system.abilities.${a}.save.roll.mode`),
+  "system.attributes.death.roll.mode"]);
+const saveModes = (ids, value) => SAVE_KEYS.map((key, i) => change(ids[i], key, "add", value));
+const savesDisadvantage = (effect, ids) => ({ effect, path: "system.changes", from: saveModes(ids, 1).map(({ key, type, value }) => ({ key, type, value })),
+  value: saveModes(ids, -1) });
+
+/** Armor that ends an unarmored Armor Class. A Shield is not in the list: the item allows one. */
+const WORN_ARMOR = Object.freeze(["light", "medium", "heavy"]);
+
+export const HEROES_OF_FAERUN = Object.freeze({
+  // Alustriel's Mooncloak: the Cast activity points to its effect by an id the item does not hold (`uuid` null), so nothing is placed.
+  // The effect lives in the module's `effects` pack: linked there, as dnd5e links any remote effect (`uuid`).
+  "mooncloak": {
+    dataFixes: [{ path: "system.activities.ZUsvcO7aXBD8Z9xs.effects", from: [{ _id: "hofEffMoonlight0", uuid: null }],
+      value: [{ _id: "hofEffMoonlight0", uuid: "Compendium.dnd-heroes-faerun.effects.ActiveEffect.hofeffMoonlight0", level: {} }] }]
+  },
+  // Moon's Inspiration: Vibrance of the Full Moon links an effect the item does not have.
+  "moons-inspiration": {
+    dataFixes: [{ path: "system.activities.r5uxsrRfriTV142Q.effects", from: [{ _id: "ndVlhZQOg940ezfr" }], value: [] }]
+  },
+  // Elminster's Effulgent Spheres: the Thunder Sphere gives Resistance to Acid (a copy of the Acid Sphere); Energy Blast is a ranged
+  // spell attack, but its attack type is empty, so dnd5e took melee (the spell's own classification is already spell).
+  "effulgent-spheres": {
+    dataFixes: [
+      { effect: "R2rdmvqYSGl1cHhD", path: "system.changes", from: [{ key: "system.traits.dr.value", type: "add", value: "acid" }],
+        value: [change("4R9zf6snDf7uHm67", "system.traits.dr.value", "add", "thunder")] },
+      { path: "system.activities.waTx1EQN0rVbAgQs.attack.type.value", from: "", value: "ranged" }
+    ]
+  },
+  // Holy Star of Mystra: the attack is a ranged spell attack (attack type empty, so dnd5e took melee), and the caster picks Force or
+  // Radiant: two types on the one damage part is that choice (as Energy Blast's five). The whole list is replaced (#368).
+  "holy-star-of-mystra": {
+    dataFixes: [
+      { path: "system.activities.y2TqbGhkeDe8oiei.attack.type.value", from: "", value: "ranged" },
+      { path: "system.activities.y2TqbGhkeDe8oiei.damage.parts",
+        from: [{ number: 4, denomination: 10, bonus: "@mod", types: ["radiant"] }],
+        value: [{ custom: { enabled: false, formula: "" }, number: 4, denomination: 10, bonus: "@mod", types: ["force", "radiant"],
+          scaling: { mode: "", number: 1 }, modifiers: [] }] }
+    ]
+  },
+  // Syluné's Viper: Venomous Bite is a ranged spell attack (attack type empty, so dnd5e took melee).
+  "sylunes-viper": {
+    dataFixes: [{ path: "system.activities.f1nWOZVSG7Tv13yz.attack.type.value", from: "", value: "ranged" }]
+  },
+  // Laeral's Silver Lance: the caster chooses which creatures in the Line are affected, and the data says no. The Cast activity takes
+  // the item's own target (no override).
+  "silver-lance": {
+    dataFixes: [{ path: "system.target.affects.choice", from: false, value: true }]
+  },
+  // Fairy Trickster, Flustering Strike: it imposes Disadvantage on saves. The module's effect gives Advantage, on the six saves and the
+  // death save alike: the death save stays (it is a saving throw), only the sign is wrong.
+  "fairy-trickster": {
+    dataFixes: [savesDisadvantage("qcGxA9i7QOy0g0Ak",
+      ["v4mQpLbRObY9PiL5", "3vRnlq5GQLOaJ1tK", "aJwiUhM5f9pOLopf", "uAbEAkTe880L8H6V", "69gXihKytTxmno9B", "XeDAKpw8zPBT80ac", "BAMZJXZpzrh10ajy"])]
+  },
+  // Harper Teamwork, Withering Wordplay: it also imposes Disadvantage on a save: the same effect, the same sign.
+  "harper-teamwork": {
+    dataFixes: [savesDisadvantage("BaE0kAZ4BsdIqdx6",
+      ["1T3pTwE3qkQolLVM", "5LlwabJs3cmMpQu2", "kW58AwTeuW1o7v7d", "tKqTti5NPioQSvzO", "I7ktLqHYei3n3VaZ", "tQb1ksVBjppTyDSH", "Nai2FlPOOc18r40L"])]
+  },
+  // Purple Dragon Commandant: Encourage Ally (Dexterity) targets any creature where its Strength twin targets an ally.
+  "purple-dragon-commandant": {
+    dataFixes: [{ path: "system.activities.oyIadFvvvNunWpZg.target.affects.type", from: "creature", value: "ally" }]
+  },
+  // Genie's Splendor: the item's own Armor Class applies without armor, and a Shield is allowed. The module's effect (a custom Armor
+  // Class) is on at all times: it now holds only while no light, medium or heavy armor is worn. Not `unarmored`, which excludes a
+  // Shield as well.
+  "genies-splendor": {
+    effectWhile: { AqAGiOdrE34lqRTt: { if: { notArmor: WORN_ARMOR } } }
+  }
+});
