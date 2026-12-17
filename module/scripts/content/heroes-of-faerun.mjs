@@ -105,7 +105,7 @@ export const HEROES_OF_FAERUN = Object.freeze({
       { on: "endOfTurn", via: "effect", fromEffect: "QCrtOB3YmjifFdTO", do: [{ type: "resave" }] }
     ]
   },
-  // Winter Walker, Frigid Explorer: cold damage of weapon attacks, Ranger spells and Ranger features (Frigid Explorer, Frozen Haunt)
+  // Winter Walker, Frigid Explorer: cold damage the Ranger deals with a weapon, a spell of the class or two of its features (Frigid Explorer, Frozen Haunt)
   // ignores Resistance to cold; a weapon hit adds 1d4 cold (1d6 from Ranger 11), once per turn for each target (Dreadful Strikes' form).
   "frigid-explorer": {
     ignoresResistance: { types: ["cold"], if: { any: [{ "activity.isWeapon": true }, { "activity.classSpell": "ranger" },

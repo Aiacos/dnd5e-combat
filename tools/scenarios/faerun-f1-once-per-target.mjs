@@ -1,6 +1,6 @@
 /**
  * Heroes of Faerun F1, part A, piece 3: « once per turn and per target » for a bonus damage part (`oncePerTurn: "target"`), here
- * Dreadful Strikes (Fey Wanderer: « …which can take this extra damage only once per turn »). « Arène de test », in combat; the Rôdeur
+ * Dreadful Strikes (Fey Wanderer: its bonus damage is limited for each target, one time a turn). « Arène de test », in combat; the Rôdeur
  * and the Guerrier carry the feature (lent from the Player's Handbook), the Bandit and the Mage are the targets (300 Hit Points):
  *  - the Rôdeur hits the Bandit on his turn: the extra psychic damage is on the roll;
  *  - he hits the Bandit again the same turn: none;
