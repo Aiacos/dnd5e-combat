@@ -349,8 +349,8 @@ export function validateExtras(entry, at, errors) {
     if ( ("others" in rb) && !(isObject(rb.others) && (Number(rb.others.range) > 0) && (typeof rb.others.units === "string") && rb.others.units
       && Object.keys(rb.others).every(k => ["range", "units", "allies"].includes(k)) && (!("allies" in rb.others) || (rb.others.allies === true))
       && isId(rb.activity)
-      && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack"].includes(k))) ) {
-      errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack only`);
+      && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack", "concentration"].includes(k))) ) {
+      errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack / concentration only`);
     }
     if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
     // Arcana bench C3: `destroys` — the item is removed once the activity has spent its last use (Lucky Foot).

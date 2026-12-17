@@ -90,7 +90,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `durationByLevel` | 1 | `bestow-curse` |
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
 | `effectChanges` | 22 | `brutal-strike`, `caltrops`, `contagion`, `elemental-epitome`, `fool`, `gaseous-form`, … |
-| `effectDurations` | 7 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `dust-of-disappearance`, `heist-planning-chamber`, `intimidating-presence`, `scroll-of-protection`, … |
+| `effectDurations` | 8 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `dust-of-disappearance`, `group-recovery`, `heist-planning-chamber`, `intimidating-presence`, … |
 | `effectEnds` | 57 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `brutal-strike`, `celestial-revelation`, `chill-touch`, … |
 | `effectsExpire` | 2 | `blessing-of-the-trickster`, `prayer-of-healing` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |

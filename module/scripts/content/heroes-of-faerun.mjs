@@ -84,13 +84,14 @@ export const HEROES_OF_FAERUN = Object.freeze({
   },
   // Lot F1 (Heroes of Faerun, subclass features): declarations on existing bricks, played on the bench (tools/scenarios/faerun-f1-*.mjs).
   // Banneret, Team Tactics has no data of its own: the rule lives on Group Recovery's heal activity, which places the common
-  // « Advantage on D20 Tests » effect of dnd5e (level 7 of Fighter) with no duration. It ends at the start of the Fighter's next turn
-  // (`effectEnds`, in combat only; out of combat the GM removes it). Group Recovery is used by hand until it follows Second Wind (lot F4).
-  "group-recovery": { effectEnds: { RiUrP3pEtoMXss7j: "casterTurnStart" } },
+  // « Advantage on D20 Tests » effect of dnd5e (level 7 of Fighter) with no duration. In combat it ends at the start of the Fighter's next
+  // turn (`effectEnds`); out of combat it lasts one round, 6 seconds (`effectDurations`), so it does not stay for ever. Group Recovery is used
+  // by hand until it follows Second Wind (lot F4).
+  "group-recovery": { effectEnds: { RiUrP3pEtoMXss7j: "casterTurnStart" }, effectDurations: { RiUrP3pEtoMXss7j: { seconds: 6 } } },
   // Banneret, Shared Resilience: an ally the Fighter sees within 60 feet fails a save: the Fighter's Reaction and a use of Indomitable
   // (the activity pays both), the ally rerolls with a bonus of the Fighter's level and keeps the new roll. The Fighter is asked; the
   // ally's own reroll follows his yes (the same single answer, decision of 2026-12-17).
-  "shared-resilience": { rollBonus: { activity: "odvr99wLYvE8pPWI", on: ["save"], reroll: { bonus: "@classes.fighter.levels" },
+  "shared-resilience": { rollBonus: { activity: "odvr99wLYvE8pPWI", on: ["save", "concentration"], reroll: { bonus: "@classes.fighter.levels" },
     others: { range: 60, units: "ft", allies: true } } },
   // Oath of the Noble Genies, Elemental Rebuke: hit by an attack roll, the paladin may spend a Reaction: the damage is halved and the
   // attacker makes a Dexterity save (the same form as the Archfey's Beguiling Defenses).
