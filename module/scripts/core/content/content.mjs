@@ -1026,6 +1026,9 @@
  *                                               §91 : hors de portée personnelle, posé à la souris (Interdiction)
  *     zoneAffects?: "enemy"|"ally"              qui la zone de l'item affecte, quand la donnée ne le dit pas (§86 : « une
  *                                               créature que vous voyez… vous pouvez la forcer » — les alliés épargnés)
+ *     zoneCarries?: [ids d'effet]            F2 : la zone de l'item porte ces effets de l'item à toute créature qu'elle affecte (ni les épargnées ni
+ *                                               le lanceur) tant qu'elle s'y tient, et les retire à sa sortie ou quand la zone finit
+ *                                               (Chant funèbre : le blocage des soins ; Tempête de feu-de-sort : la perte des sorts)
  *     dropsEffects?: [ids d'effet]            §334 : ces effets de l'item ne sont jamais posés — la donnée se trompe d'état (Frappe
  *                                               draconique : À terre au lieu d'Effrayé, que le texte fait poser)
  *     noDamage?: [ids d'activité]               le moteur ne lance pas les dégâts de ces activités (§81, Frappe piégeuse : la

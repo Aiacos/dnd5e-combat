@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-755 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+756 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -292,6 +292,7 @@ la sélection sans rien jouer.
 | `faerun-f1-roublard` |  |  | Rejeton des Trois : Frapper la peur (Terrifier) et Incarnation de la terreur (min3, Égorgeur) |
 | `faerun-f1-sneak-modifiers` |  |  | Attaque sournoise : les modificateurs de l'échelle (min3) restent sur sa part, après les Frappes rusées |
 | `faerun-f1-terrify-joueur` |  |  | Strike Fear: Terrify offered, paid and rolled from a player's client (window, dice, save, Frightened) |
+| `faerun-f2-magic-evasion` |  |  | magic evasion: a failed save is not halved (Circle of Power) |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |

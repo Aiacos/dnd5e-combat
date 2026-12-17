@@ -744,6 +744,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
     errors.push(`${at}givesInspiration: { activity, self?: true }`);
   }
+  if ( ("zoneCarries" in entry) && !(Array.isArray(entry.zoneCarries) && entry.zoneCarries.length && entry.zoneCarries.every(isId)) ) {
+    errors.push(`${at}zoneCarries: list of effect ids (16 characters)`);
+  }
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
   }

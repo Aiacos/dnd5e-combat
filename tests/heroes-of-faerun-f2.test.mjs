@@ -36,3 +36,13 @@ describe("F2: the cast level of a later activity, read on the effect the spell p
     expect(followUpScaling({ spellLevel: 3, consumesSlot: true, effectScaling: 2 })).toBeNull();
   });
 });
+
+describe("F2: an area that carries effects", () => {
+  it("`zoneCarries` is a list of effect ids", async () => {
+    const { validateEntry } = await import("../module/scripts/core/content/content.mjs");
+    expect(validateEntry({ zoneCarries: ["jbTn1EbfuRxsuR92"] })).toEqual([]);
+    expect(validateEntry({ zoneCarries: [] }).length).toBeGreaterThan(0);
+    expect(validateEntry({ zoneCarries: ["short"] }).length).toBeGreaterThan(0);
+    expect(validateEntry({ zoneCarries: "jbTn1EbfuRxsuR92" }).length).toBeGreaterThan(0);
+  });
+});

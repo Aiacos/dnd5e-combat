@@ -406,14 +406,15 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. piloted object: command on cast _(MJ)_
 3. summon: duration not recorded _(MJ)_
 4. summon: previous one not replaced _(MJ)_
-5. auras: recalculation requested
-6. feat effect not synced _(MJ)_
-7. basic actions added _(MJ)_
-8. familiar: pocket not emptied _(MJ)_
-9. effect origins not loaded
-10. light object not handled _(MJ)_
-11. perception: Devil's Sight or blind hearing not granted after an update
-12. sneak: cones redrawn
+5. area: carried effects not kept in step _(MJ)_
+6. auras: recalculation requested
+7. feat effect not synced _(MJ)_
+8. basic actions added _(MJ)_
+9. familiar: pocket not emptied _(MJ)_
+10. effect origins not loaded
+11. light object not handled _(MJ)_
+12. perception: Devil's Sight or blind hearing not granted after an update
+13. sneak: cones redrawn
 
 ### `createWall`
 
@@ -534,16 +535,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. area: ended without its activity (zoneEnd) _(MJ)_
 2. area: bound effects not removed _(MJ)_
 3. area: its caster's mark not removed _(MJ)_
-4. area: walls not removed _(MJ)_
-5. wall: burning side not removed _(MJ)_
-6. Reverse Gravity: fall not applied _(MJ)_
-7. ground item: tile not removed _(MJ)_
-8. flammable: light or held creatures left behind _(MJ)_
-9. zone light not extinguished _(MJ)_
-10. vision: sources to rebuild
-11. perception: Devil's Sight or blind hearing not granted after an update
-12. perception: display not refreshed
-13. area heights: labels redrawn
+4. area: carried effects not kept in step _(MJ)_
+5. area: walls not removed _(MJ)_
+6. wall: burning side not removed _(MJ)_
+7. Reverse Gravity: fall not applied _(MJ)_
+8. ground item: tile not removed _(MJ)_
+9. flammable: light or held creatures left behind _(MJ)_
+10. zone light not extinguished _(MJ)_
+11. vision: sources to rebuild
+12. perception: Devil's Sight or blind hearing not granted after an update
+13. perception: display not refreshed
+14. area heights: labels redrawn
 
 ### `deleteSetting`
 
@@ -1106,11 +1108,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. area: bound effects not removed _(MJ)_
 8. area: trigger interrupted _(MJ)_
 9. area: carried effects not realigned _(MJ)_
-10. auras: recalculation requested
-11. effect end by distance: not judged _(MJ)_
-12. swallow: the swallowed creatures don't follow _(MJ)_
-13. grapple: the victim follows the grappler _(MJ)_
-14. tether: break not judged _(MJ)_
+10. area: carried effects not kept in step _(MJ)_
+11. auras: recalculation requested
+12. effect end by distance: not judged _(MJ)_
+13. swallow: the swallowed creatures don't follow _(MJ)_
+14. grapple: the victim follows the grappler _(MJ)_
+15. tether: break not judged _(MJ)_
 
 ### `pauseGame`
 
@@ -1430,13 +1433,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. regions: polygons not prepared
 2. area: trigger interrupted _(MJ)_
-3. area: walls not moved _(MJ)_
-4. wall: burning side not placed _(MJ)_
-5. zone light not moved _(MJ)_
-6. vision: sources to rebuild
-7. perception: Devil's Sight or blind hearing not granted after an update
-8. perception: display not refreshed
-9. area heights: labels redrawn
+3. area: carried effects not kept in step _(MJ)_
+4. area: walls not moved _(MJ)_
+5. wall: burning side not placed _(MJ)_
+6. zone light not moved _(MJ)_
+7. vision: sources to rebuild
+8. perception: Devil's Sight or blind hearing not granted after an update
+9. perception: display not refreshed
+10. area heights: labels redrawn
 
 ### `updateScene`
 

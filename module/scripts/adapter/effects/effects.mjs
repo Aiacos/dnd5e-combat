@@ -90,7 +90,7 @@ export async function placeRemoteEffect(item, uuid, actor) {
   return created ?? null;
 }
 
-export async function placeItemEffect(item, effectId, actor, { scaling=0, dependentOn=null }={}) {
+export async function placeItemEffect(item, effectId, actor, { scaling=0, dependentOn=null, flags=null }={}) {
   const source = item?.effects?.get(effectId);
   if ( !source || !actor ) return null;
   const old = actor.effects.filter(e => (e._stats?.duplicateSource === source.uuid) || (e._stats?.compendiumSource === source.uuid)).map(e => e.id);
@@ -101,7 +101,7 @@ export async function placeItemEffect(item, effectId, actor, { scaling=0, depend
     transfer: false,
     origin: item.uuid,
     // §402 : `dependentOn` — l'effet tombe avec la concentration du lanceur (dnd5e documents/mixins/dependent.mjs).
-    flags: { dnd5e: { scaling, spellLevel: (Number(item.system?.level) || 0) + scaling, ...(dependentOn ? { dependentOn } : {}) } },
+    flags: { ...(flags ?? {}), dnd5e: { scaling, spellLevel: (Number(item.system?.level) || 0) + scaling, ...(dependentOn ? { dependentOn } : {}) } },
     system: { origin: { item: item.uuid } },
     _stats: { [sourceKey]: source.uuid }
   }, { inplace: false });

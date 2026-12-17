@@ -40,7 +40,7 @@ export const MERGE = Object.freeze({
   multiattackPlan: "replace",
   mount: "copy", commands: "copy",
   resize: "shallow", orders: "list", reactions: "copy", lastStand: "copy", counter: "copy", difficultTerrain: "copy",
-  storm: "copy", stableAtZero: "replace", wardsAtZero: "replace", zoneCharges: "replace", noDamage: "list", dropsEffects: "list",
+  storm: "copy", stableAtZero: "replace", wardsAtZero: "replace", zoneCharges: "replace", noDamage: "list", dropsEffects: "list", zoneCarries: "list",
   selfZone: "deep", zoneAffects: "replace", pendingDie: "copy", maxDamage: "copy", maxNextHit: "replace", weaponDamageTypes: "copy", grappleSize: "copy", inescapable: "replace", grappleCover: "replace", rolledAc: "copy", swapPlaces: "copy", sweep: "copy",
   commandStrike: "copy", zoneEnd: "copy", onNatural1: "copy", casterPulse: "deep", searchBonus: "copy", lifesteal: "copy",
   rerollInitiative: "copy", effectStatuses: "deep", atZero: "deep", afterSneak: "copy", afterCast: "deep", onSummon: "deep", afterRollBonus: "replace", ammunitionHit: "replace", zoneGroup: "replace", locksExhaustion: "replace", exhaustionOnUse: "replace", temporaryExhaustion: "replace", hitDiceDamage: "replace", weaponDamage: "replace", givesInspiration: "replace", summonZone: "deep", spellComponents: "replace", saveDamage: "shallow",
