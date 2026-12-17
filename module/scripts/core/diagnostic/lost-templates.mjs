@@ -74,7 +74,7 @@ export function missingEffectIds(item) {
  * expired, one the GM removed on purpose) and is left alone.
  * @param {object} item      Item data (as it is now).
  * @param {object} original  The original item's data.
- * @returns {object[]}  Effect data to put back, copied from the original (same `_id`), `duration.expired` cleared.
+ * @returns {object[]}  Effect data to put back, copied from the original (same `_id`), `duration.expired` cleared and `start` null.
  */
 export function goneTemplates(item, original) {
   const applied = appliedEffectIds(original);
@@ -83,6 +83,7 @@ export function goneTemplates(item, original) {
     .map(e => {
       const copy = cloneData(e);
       if ( copy.duration ) copy.duration.expired = false;
+      copy.start = null;   // never tracked by V14's registry again (`isExpiryTrackable` needs a start); an applied copy gets its own start
       return copy;
     });
 }

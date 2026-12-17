@@ -73,9 +73,11 @@ export async function lostTemplateTasks(items, whereOf) {
           const item = fresh(scanned);
           const ids = expiredTemplates(item.toObject()).map(e => e.id);
           if ( !ids.length ) return t("NothingLeft", { names });
-          await item.updateEmbeddedDocuments("ActiveEffect", ids.map(id => ({ _id: id, "duration.expired": false })));
-          const still = expiredTemplates(fresh(scanned).toObject());
-          if ( still.length ) throw new Error(t("Refused", { names: esc(still.map(e => e.name).join(", ")) }));
+          await item.updateEmbeddedDocuments("ActiveEffect", ids.map(id => ({ _id: id, "duration.expired": false, start: null })));
+          // `start: null` is what keeps V14 from tracking the template again (`isExpiryTrackable`), with or without DAS.
+          const now = fresh(scanned);
+          const still = ids.filter(id => (now.effects.get(id)?._source.duration.expired !== false) || (now.effects.get(id)?._source.start !== null));
+          if ( still.length ) throw new Error(t("Refused", { names: esc(still.map(id => now.effects.get(id)?.name ?? id).join(", ")) }));
           return t("Reset", { names });
         } });
     }

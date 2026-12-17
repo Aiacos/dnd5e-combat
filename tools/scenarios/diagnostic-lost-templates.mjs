@@ -43,7 +43,7 @@ const READ = `${LIB}
   if ( !item ) return null;
   const ids = applied(item);
   return { itemId: item.id, source: item._stats.compendiumSource, effects: item.effects.filter(e => ids.has(e.id)).map(e => ({ id: e.id, name: e.name,
-    expired: e._source.duration.expired, start: e._source.start?.time ?? null, parent: e.parent?.id === item.id, transfer: e.transfer,
+    expired: e._source.duration.expired, start: e._source.start?.time ?? null, startNull: e._source.start === null, trackable: e.isExpiryTrackable, parent: e.parent?.id === item.id, transfer: e.transfer,
     inForce: actor.appliedEffects.some(a => a.id === e.id) || actor.effects.has(e.id) })), applied: [...ids] };`;
 
 /** The parts of a character the repair must never change. */
@@ -252,18 +252,18 @@ export default {
     const back = a1.effects.filter(e => ids.aIds.includes(e.id));
     ctx.expect(back.length === ids.aIds.length, `A: the same effect ids are back (${a1.effects.map(e => e.id)})`);
     ctx.expect(a1.effects.length === ids.original.length, "A: nothing else was added or removed on the item");
-    ctx.expect(back.every(e => e.parent && !e.transfer && !e.inForce && e.expired === false), `A: on the item, not in force on the creature (${JSON.stringify(a1.effects)})`);
+    ctx.expect(back.every(e => e.parent && !e.transfer && !e.inForce && e.expired === false && e.startNull && !e.trackable), `A: on the item, start cleared, not tracked by V14, not in force on the creature (${JSON.stringify(a1.effects)})`);
     ctx.expect(a1.effects.every(e => ids.original.includes(e.id)), "A: ids are the original's");
     const items = await page(`const t = canvas.scene.tokens.get(args.t).actor; return t.items.filter(i => i.name.startsWith("Breath copy")).map(i => i.name);`, { t: tokenB });
     const reads = {};
     for ( const name of ["Breath copy gone", "Breath copy expired"] ) reads[name] = await page(READ, { token: tokenB, name });
-    ctx.expect(reads["Breath copy gone"]?.effects.length >= 1 && reads["Breath copy gone"].effects.every(e => e.expired === false && !e.inForce),
+    ctx.expect(reads["Breath copy gone"]?.effects.length >= 1 && reads["Breath copy gone"].effects.every(e => e.expired === false && !e.inForce && e.startNull && !e.trackable),
       `B token, own copy with no link: effect put back through the base creature (${JSON.stringify(reads["Breath copy gone"]?.effects)})`);
-    ctx.expect(reads["Breath copy expired"]?.effects.length >= 1 && reads["Breath copy expired"].effects.every(e => e.expired === false),
+    ctx.expect(reads["Breath copy expired"]?.effects.length >= 1 && reads["Breath copy expired"].effects.every(e => e.expired === false && e.startNull && !e.trackable),
       `B token, own copy saved as expired: reset (${JSON.stringify(reads["Breath copy expired"]?.effects)}; ${items.join(", ")})`);
     if ( ids.G ) {
       const g = await page(READ, { actor: ids.G, name: "Weakening Breath" });
-      ctx.expect(g?.effects.length === ids.gIds.length && g.effects.every(e => !e.inForce && e.expired === false), `SRD creature: template back (${JSON.stringify(g?.effects)})`);
+      ctx.expect(g?.effects.length === ids.gIds.length && g.effects.every(e => !e.inForce && e.expired === false && e.startNull && !e.trackable), `SRD creature: template back (${JSON.stringify(g?.effects)})`);
     }
     if ( ids.C ) {
       const after = await page(SHEET, { actor: ids.C });
@@ -292,6 +292,7 @@ export default {
       const g3 = await fire(tokenG, gItem);
       ctx.log(`SRD breath, repaired: ${JSON.stringify(g3.detail)}`);
       ctx.expect(g3.effects.includes("Weakened"), `after: the SRD breath applies Weakened again (${g3.effects.join(", ")})`);
+      ctx.expect(g3.detail.length === 1 && g3.detail[0].start !== null, `… and the copy on the target gets its own start (${g3.detail[0]?.start})`);
       await clearCleric();
     }
     // After: the Silver breath, in two stages as the book has it: Incapacitated at the first failure, Paralyzed at the second.
@@ -318,7 +319,8 @@ export default {
       await pause(2500);
       ctx.log(`repeated save: ${JSON.stringify(settled?.targets?.map(t => ({ name: t.name, save: t.save })))}; flags ${JSON.stringify(resave.flags?.[MODULE_ID])}`);
       const stage2 = await clericNow();
-      // Logged only: what the engine applies at the second failure is its own rule (#349), not this check's.
+      // Logged only: a known separate defect, reproduced on main with a healthy dragon (the engine ends Incapacitated at the end of the turn
+      // before the repeated save is settled); not this check's.
       ctx.log(`after the repeated save: ${JSON.stringify({ statuses: stage2.statuses, effects: stage2.detail })}`);
     }
     if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }

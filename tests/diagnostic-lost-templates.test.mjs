@@ -56,13 +56,16 @@ describe("goneTemplates (case 2)", () => {
     const back = goneTemplates(lost, original);
     expect(back.map(e => e._id)).toEqual(["a"]);
     expect(back[0].duration.expired).toBe(false);
-    expect(original.effects[0].duration.expired).toBe(false);
+    expect(back[0].start).toBeNull();
+    expect(original.effects[0].start).not.toBeNull();
   });
   it("clears an expired mark on the copy without touching the original", () => {
     const marked = item([effect("a", { duration: { value: 60, units: "seconds", expiry: "turnStart", expired: true } })], ["a"]);
     const back = goneTemplates(item([], ["a"]), marked);
     expect(back[0].duration.expired).toBe(false);
+    expect(back[0].start).toBeNull();
     expect(marked.effects[0].duration.expired).toBe(true);
+    expect(marked.effects[0].start).not.toBeNull();
   });
   it("leaves a healthy item alone", () => {
     expect(goneTemplates(item([effect("a")], ["a"]), original)).toEqual([]);
