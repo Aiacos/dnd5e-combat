@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-750 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+751 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -213,6 +213,7 @@ la sélection sans rien jouer.
 | `diagnostic-guard` |  | §729 | DAS diagnostic guard (test) |
 | `diagnostic-legerdemain-loop` |  |  | ModifyItem enchantments: modify-item and phb3-items do not undo each other (issue #361) |
 | `diagnostic-liens-origine` |  | §553 | trial |
+| `diagnostic-lost-templates` |  |  | lost effect templates (V14 expiry): reset, put back from the original, nothing lost, applies again |
 | `diagnostic-monde` |  | §177 §203 | whole world in French: analysis, repair, new analysis empty, exact restore |
 | `diagnostic-no-loss-paths` |  | §729 | DAS no-loss test importer |
 | `diagnostic-no-loss` |  |  | Homebrew vengeance strike |

@@ -9,6 +9,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
+import { lostTemplateTasks } from "./lost-templates.mjs";
 import { rebuildItem, rebuildBlockersOf, replacementCost } from "./rebuild.mjs";
 import { missingCitedIds, midiItemAction, rebuiltWithEffects } from "../../core/diagnostic/no-loss.mjs";
 import { basicActionData } from "../../adapter/turn/basics.mjs";
@@ -362,6 +363,20 @@ const lostEffects = {
     }
     return tasks;
   }
+};
+
+/* -------------------------------------------- */
+/*  Lost effect templates                        */
+/* -------------------------------------------- */
+
+/**
+ * Items whose timed effect template was lost to V14's expiry (core/diagnostic/lost-templates.mjs). World actors, the own items of
+ * unlinked tokens (an item a token inherits from its base actor is repaired through the base) and world items; like the other checks,
+ * not the GM's own compendium packs.
+ */
+const lostTemplates = {
+  id: "lost-templates", icon: "fa-solid fa-hourglass-end",
+  scan: () => lostTemplateTasks(allItems(), whereOf)
 };
 
 /* -------------------------------------------- */
@@ -1175,7 +1190,7 @@ const unknownStatuses = {
 };
 
 /** Les vérifications, dans l'ordre où les macros les proposaient. */
-export const CHECKS = Object.freeze([cleanMidi, phbEffects, lostEffects, scrolls, ddb, pileBasics, creatures,
+export const CHECKS = Object.freeze([cleanMidi, phbEffects, lostEffects, lostTemplates, scrolls, ddb, pileBasics, creatures,
   retranslate, dataFixes, magicalEffects, phb3Subclasses, phb3Items, spellDuplicatesCheck, modifyItemCheck, sourceLinks, summonPermissions, unknownStatuses]);
 
 /** Les vérifications du moment : celles du moteur, et, après « ddb », celle de chaque importeur déclaré par un autre module. */
