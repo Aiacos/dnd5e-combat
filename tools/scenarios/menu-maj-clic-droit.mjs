@@ -1,17 +1,18 @@
 /**
- * Issue #460, spec MENU.md MNU-01 and MNU-10 to MNU-13: the user setting "Menu only with Shift + right-click" (`actorMenuShiftOnly`).
+ * Issue #460, spec MENU.md MNU-01 and MNU-10 to MNU-13: the user setting "Opening the DAS menu" (`actorMenuGesture`), its
+ * choices right-click and Shift + right-click (the middle click: `menu-clic-milieu`).
  * Real pointer events are dispatched on the board in the GM page (a pointermove to hover the token, then a right press and
  * release), the GM holding one creature token:
- *  1. setting off (as before): a plain right-click on another creature opens the engine's menu; Shift + right-click does not;
- *  2. setting on: a plain right-click on a creature leaves it to Foundry (its Token HUD opens on that token, no engine menu);
+ *  1. right-click (as before): a plain right-click on another creature opens the engine's menu; Shift + right-click does not;
+ *  2. Shift + right-click: a plain right-click on a creature leaves it to Foundry (its Token HUD opens on that token, no engine menu);
  *     Shift + right-click opens the engine's menu;
- *  3. setting on, a dead creature (a corpse is loot): the plain right-click still opens the engine's menu;
- *  4. setting on, a plain right-click on an empty cell still opens the cell's menu;
- *  5. setting on, Shift + right-click on a creature that is not hostile, with offensive actions hidden: the auto-repeat of the held
+ *  3. Shift + right-click, a dead creature (a corpse is loot): the plain right-click still opens the engine's menu;
+ *  4. Shift + right-click, a plain right-click on an empty cell still opens the cell's menu;
+ *  5. Shift + right-click chosen, Shift + right-click on a creature that is not hostile, with offensive actions hidden: the auto-repeat of the held
  *     Shift does not reveal them; a new press does, and its release hides them again (§16.44 kept).
  * Restored: the setting, the dead status, the menu and the Token HUD closed, the token control.
  */
-const SETTING = "actorMenuShiftOnly";
+const SETTING = "actorMenuGesture";
 
 /** Hovers `targetId` (or the scene point `point`) and right-clicks it, `shift` held, with `meId` in hand. What the board shows after. */
 const CLICK = `
@@ -58,7 +59,7 @@ return canvas.tokens.placeables.filter(t => t.actor && t.visible).map(t => ({ id
 `;
 
 export default {
-  name: "actor menu: « Menu only with Shift + right-click » — plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460)",
+  name: "actor menu: the gesture « Shift + right-click » — plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460)",
 
   async run(ctx) {
     await ctx.scene();
@@ -80,25 +81,25 @@ export default {
     });
     const click = async (args) => { const r = await script(CLICK, { meId: me.id, ...args }); await pause(500); return r; };
 
-    // 1. Setting off: as before.
-    await ctx.engine("setting", { key: SETTING, value: false });
+    // 1. Right-click: as before.
+    await ctx.engine("setting", { key: SETTING, value: "right" });
     let r = await click({ targetId: other.id });
     ctx.log(`off, plain: ${JSON.stringify(r)}`);
     ctx.expect(r.hover === other.id, `the pointer hovers ${other.name}`);
-    ctx.expect(r.menu && (r.entries > 0) && (r.hud !== other.id), "setting off: a plain right-click opens the engine's menu, not the Token HUD");
+    ctx.expect(r.menu && (r.entries > 0) && (r.hud !== other.id), "right-click chosen: a plain right-click opens the engine's menu, not the Token HUD");
     r = await click({ targetId: other.id, shift: true });
     ctx.log(`off, Shift: ${JSON.stringify(r)}`);
-    ctx.expect(!r.menu, "setting off: Shift + right-click opens no engine menu (left to Foundry)");
+    ctx.expect(!r.menu, "right-click chosen: Shift + right-click opens no engine menu (left to Foundry)");
 
-    // 2. Setting on.
-    await ctx.engine("setting", { key: SETTING, value: true });
+    // 2. Shift + right-click.
+    await ctx.engine("setting", { key: SETTING, value: "shift" });
     r = await click({ targetId: other.id });
     ctx.log(`on, plain: ${JSON.stringify(r)}`);
-    ctx.expect(!r.menu, "setting on: a plain right-click on a creature opens no engine menu");
-    ctx.expect(r.hud === other.id, `setting on: Foundry's Token HUD opens on ${other.name} (${r.hud})`);
+    ctx.expect(!r.menu, "Shift + right-click chosen: a plain right-click on a creature opens no engine menu");
+    ctx.expect(r.hud === other.id, `Shift + right-click chosen: Foundry's Token HUD opens on ${other.name} (${r.hud})`);
     r = await click({ targetId: other.id, shift: true });
     ctx.log(`on, Shift: ${JSON.stringify(r)}`);
-    ctx.expect(r.menu && (r.entries > 0) && (r.hud !== other.id), "setting on: Shift + right-click opens the engine's menu");
+    ctx.expect(r.menu && (r.entries > 0) && (r.hud !== other.id), "Shift + right-click chosen: Shift + right-click opens the engine's menu");
     ctx.expect((r.controlled.length === 1) && (r.controlled[0] === me.id), "the token in hand stays the only one controlled");
 
     // 3. A corpse keeps its menu.
@@ -108,7 +109,7 @@ export default {
     await pause(300);
     r = await click({ targetId: corpse.id });
     ctx.log(`on, plain, dead: ${JSON.stringify(r)}`);
-    ctx.expect(r.menu && (r.hud !== corpse.id), `setting on: a plain right-click on a dead creature (${corpse.name}) still opens the engine's menu`);
+    ctx.expect(r.menu && (r.hud !== corpse.id), `Shift + right-click chosen: a plain right-click on a dead creature (${corpse.name}) still opens the engine's menu`);
     await script(`await canvas.tokens.get(A.id).actor.toggleStatusEffect("dead", { active: false }); return true;`, { id: corpse.id });
 
     // 4. An empty cell keeps its menu: a point three grid squares from the token in hand, away from every token.
@@ -119,7 +120,7 @@ export default {
     if ( free ) {
       r = await click({ point: free });
       ctx.log(`on, plain, cell: ${JSON.stringify(r)}`);
-      ctx.expect(!r.hover && r.menu, "setting on: a plain right-click on an empty cell still opens the cell's menu");
+      ctx.expect(!r.hover && r.menu, "Shift + right-click chosen: a plain right-click on an empty cell still opens the cell's menu");
     }
     else ctx.log("no free cell found near the token in hand: cell case not played");
 

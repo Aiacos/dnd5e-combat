@@ -70,9 +70,13 @@ export default {
     await ctx.scene();
     const script = async (code, args={}) => (await ctx.call("run-script", { code: `const A = ${JSON.stringify(args)};\n${READ}\n${code}` }))?.result;
     const all = await script(`return canvas.tokens.placeables.filter(t => t.actor && t.visible && ["character", "npc"].includes(t.actor.type)
-      && !t.actor.statuses.size && !t.document.hidden).map(t => ({ id: t.id, name: t.name, type: t.actor.type, linked: t.document.actorLink }));`);
+      && !t.actor.statuses.size && !t.document.hidden).map(t => ({ id: t.id, name: t.name, type: t.actor.type, linked: t.document.actorLink,
+      immune: [...(t.actor.system.traits?.ci?.value ?? [])] }));`);
     const me = all.find(t => t.type === "character") ?? all[0];
-    const other = all.find(t => (t !== me) && (t.type === "npc")) ?? all.find(t => t !== me);
+    // The menu's creature takes every status the steps set: none of them in its condition immunities (a zombie's Poisoned is
+    // suppressed by dnd5e, 2026-12-18).
+    const takes = t => !["prone", "exhaustion", "poisoned"].some(status => t.immune.includes(status));
+    const other = all.find(t => (t !== me) && (t.type === "npc") && takes(t)) ?? all.find(t => (t !== me) && takes(t));
     if ( !me || !other ) { ctx.log("fewer than two creatures without a status: not applicable"); return; }
     ctx.log(`in hand: ${me.name}; menu of: ${other.name}`);
     const args = { meId: me.id, targetId: other.id };

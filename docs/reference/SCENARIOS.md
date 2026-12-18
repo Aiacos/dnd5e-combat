@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-782 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+783 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -435,6 +435,7 @@ la sélection sans rien jouer.
 | `marche-interrompue` |  | §99 §166 | clic ailleurs, pause |
 | `marque-du-sacrifice` |  | §456 | retirée, elle laisse son Désavantage de Sagesse (leavesEffects) |
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
+| `menu-clic-milieu` |  |  | the middle click opens the menu, every right-click on an actor is Foundry's (issue #460) |
 | `menu-hud-colonne` |  |  | combat, target, visibility, lock, front or back, configure on the menu's token only (issue #460) |
 | `menu-hud-etats` |  |  | prone, overlay, exhaustion, concentration, two sources (issue #460) |
 | `menu-hud-joueur` |  | §102 | own token only, their HUD's controls, Shift on their own token (issue #460) |

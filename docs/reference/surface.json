@@ -519,6 +519,7 @@
     "turnStart"
   ],
   "settings": [
+    "actorMenuGesture",
     "actorMenuHud",
     "actorMenuHudBars",
     "actorMenuHudCombat",
