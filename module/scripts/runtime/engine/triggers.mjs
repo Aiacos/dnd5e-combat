@@ -31,6 +31,9 @@ import { pickedType } from "../../core/damage/damage-type.mjs";
 import { oncePerTurnScope } from "../../core/damage/once-per-target.mjs";
 import { pickOneTarget } from "../../core/engine/action.mjs";
 import { removalWaits } from "../../core/effects/effect-ends.mjs";
+import { attackModeOf } from "../../adapter/turn/usage-cost.mjs";
+
+export { playSilentReactions } from "./silent-reactions.mjs";
 
 /**
  * L'activité de sauvegarde à rejouer : celle d'où vient l'effet, ou, pour un effet posé par une attaque dont la sauvegarde est
@@ -72,7 +75,9 @@ export function matching(moment, context) {
     : declarationsOf(context.actor);
   // Arcana lot 9 (6b): a summon reacts with its summoner's declarations that name it (`reactor`: Warlike Familiar, Intercept Attack).
   const declarations = [...own, ...summonerDeclarations(context.actor)];
-  return select(declarations, moment, factsFor(context));
+  // F3: a window that holds the resolution knows the roll's mode (a thrown dagger is no melee attack), unless the caller states it.
+  const facts = (context.resolution && (context.attackMode == null)) ? { ...context, attackMode: attackModeOf(context.resolution) } : context;
+  return select(declarations, moment, factsFor(facts));
 }
 
 /** Publie le moment, et rend ce qui s'y accroche. */

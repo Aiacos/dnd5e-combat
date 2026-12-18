@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-783 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+791 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -307,6 +307,14 @@ la sélection sans rien jouer.
 | `faerun-f2-storm` |  |  | Spellfire Storm: saves on appearing, a failed Constitution save loses the spell, spared and outside creatures cast freely |
 | `faerun-f2-viper` |  |  | Syluné's Viper: the Bite only under the spell, at the cast level, the spell ends with its Temporary Hit Points |
 | `faerun-f2-wardaway` |  |  | Wardaway: halved Speed to the caster's next turn, an action or a Bonus Action, nothing on a success, more dice at a higher slot |
+| `faerun-f3-boons` |  |  | Boon of the Soul Drinker (Reaction heal), Boon of Fortune's Favor (reroll a failed save), Boon of Fluid Forms (data) |
+| `faerun-f3-cold-caster` |  |  | Cold Caster: the offer after Cold damage from an attack roll, the -1d4 on the next save, once per turn |
+| `faerun-f3-creatures` |  |  | Domestic Wonder (awake, after its owner, destroyed at 0) and Sled Dog (Prone by size, Pack Tactics) |
+| `faerun-f3-dragonscarred` |  |  | Dragonscarred: the mark after damage on one's own turn (no window), Terror as a Bonus Action only with it |
+| `faerun-f3-feats-combat` |  |  | Purple Dragon Commandant, Zhentarim Tactics, Boon of Bloodshed: Advantage while Bloodied, the Reaction attack, the mark of a drop, Power from Pain |
+| `faerun-f3-joueur` |  |  | player's client: the Soul Drinker offer opens for the owner and heals; the Shapechanger's permission read |
+| `faerun-f3-lordly-resolve` |  |  | Lordly Resolve: no Charmed or Frightened for three creatures, the save Advantage, standing up with the Reaction, the end at Incapacitated |
+| `faerun-f3-lumieres` |  |  | Adventurer's Ring and Bright Fungal Cloak: light with full hands; the Cloak only while worn |
 | `faerun-f5-free-cast` |  |  | free cast from a closed list: Mind Magic (Divination of the table), Genie Magic (Sorcerer list, action, level 2 at 11) |
 | `faerun-f5-mooncloak` |  |  | Moon Test |
 | `faerun-f5-noble-scion` |  |  | Aura of Protection (test) |

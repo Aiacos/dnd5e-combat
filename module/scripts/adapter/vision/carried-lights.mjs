@@ -68,7 +68,7 @@ export function heldItems(actor, except=null) {
       held.push({ name: item.name, hands: item.system.properties?.has?.("two") ? 2 : 1 });
     }
     else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ name: item.name, hands: 1 });
-    else if ( carriedLightOf(item) && carriedLightEffect(item) ) held.push({ name: item.name, hands: 1 });
+    else if ( carriedLightOf(item) && (carriedLightOf(item).hands !== false) && carriedLightEffect(item) ) held.push({ name: item.name, hands: 1 });
   }
   return held;
 }
@@ -122,7 +122,9 @@ export async function setCarriedLight(item, on, { held: heldOf=null, force=false
   if ( lit ) return { changed: false, reason: "alreadyLit" };
   // §121 : une source allumée se tient en main — il en faut une de libre, sauf si elle est déjà équipée (torche d'un jeu d'armes).
   const wasEquipped = !!item.system.equipped;
-  if ( !wasEquipped && !force ) {
+  // Heroes of Faerun F3: a source that shines only while worn (`worn`) is not lit from the bag.
+  if ( rule.worn && !wasEquipped && !force ) return { changed: false, reason: "notWorn" };
+  if ( !wasEquipped && !force && (rule.hands !== false) ) {
     const held = heldOf ? heldOf(actor, item) : heldItems(actor, item);
     if ( handsOf(held).free < 1 ) return { changed: false, reason: "noHand", held: held.map(h => h.name) };
   }
@@ -142,8 +144,8 @@ export async function setCarriedLight(item, on, { held: heldOf=null, force=false
     flags: { [MODULE_ID]: { [CARRIED_FLAG]: item.uuid } }
   }]);
   if ( item.getFlag(MODULE_ID, BURN_FLAG) !== undefined ) await item.unsetFlag(MODULE_ID, BURN_FLAG);
-  if ( !wasEquipped ) await item.update({ "system.equipped": true, [`flags.${MODULE_ID}.${EQUIPPED_FLAG}`]: true });
-  return { changed: true, lit: true, left: plan.left, refilled, equipped: !wasEquipped };
+  if ( !wasEquipped && (rule.hands !== false) ) await item.update({ "system.equipped": true, [`flags.${MODULE_ID}.${EQUIPPED_FLAG}`]: true });
+  return { changed: true, lit: true, left: plan.left, refilled, equipped: !wasEquipped && (rule.hands !== false) };
 }
 
 /** §346 : le capuchon de la source allumée est-il baissé ? */

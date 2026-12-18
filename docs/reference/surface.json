@@ -486,6 +486,7 @@
     "becomesBloodied",
     "castsSpell",
     "dealsDamage",
+    "dropsNear",
     "endOfTurn",
     "enemyAttacked",
     "enemyAttacks",

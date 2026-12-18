@@ -87,7 +87,7 @@ export function castingHands(actor) {
         proficient: (Number(item.system.prof?.multiplier ?? item.system.proficiencyMultiplier) || 0) > 0 });
     }
     else if ( (item.type === "equipment") && (item.system.type?.value === "shield") ) held.push({ id: item.id, name: item.name, hands: 1, armament: true, ...((emblem ??= bearsEmblem(actor)) ? { focus: true } : {}) });
-    else if ( carriedLightOf(item) && carriedLightEffect(item) ) held.push({ id: item.id, name: item.name, hands: 1 });
+    else if ( carriedLightOf(item) && (carriedLightOf(item).hands !== false) && carriedLightEffect(item) ) held.push({ id: item.id, name: item.name, hands: 1 });
     else if ( foci.has(sourceId(item)) ) held.push({ id: item.id, name: item.name, hands: 1, focus: true });
   }
   return held;
