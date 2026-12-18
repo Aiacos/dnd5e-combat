@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-779 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+781 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -315,6 +315,8 @@ la sélection sans rien jouer.
 | `faerun-f3-joueur` |  |  | player's client: the Soul Drinker offer opens for the owner and heals; the Shapechanger's permission read |
 | `faerun-f3-lordly-resolve` |  |  | Lordly Resolve: no Charmed or Frightened for three creatures, the save Advantage, standing up with the Reaction, the end at Incapacitated |
 | `faerun-f3-lumieres` |  |  | Adventurer's Ring and Bright Fungal Cloak: light with full hands; the Cloak only while worn |
+| `faerun-f5-slot-reduction` |  |  | Slot Test Blast |
+| `faerun-f5-spellfire-spark` |  |  | Spellfire Spark: 1d4 off magical damage, once per turn, not while Incapacitated, no Reaction |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |

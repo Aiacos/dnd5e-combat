@@ -35,6 +35,7 @@ import { victimsOf } from "../attack/grapple.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { needsCheck, plainReaction } from "../../core/engine/requests.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { slotReactionOptions, slotFollowUp, spendReactionSlot } from "./slot-reactions.mjs";
 
 export const REACTION_QUERY = `${MODULE_ID}.reaction`;
 
@@ -89,15 +90,17 @@ export function reactionOptions(actor, window, declarations) {
   const eligible = eligibleReactions(declarations, window, reactionState(actor));
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity, paid with the Reaction alone (Heat Tolerant, carried by an
   // effect: the effect's item has no activity of its own for it).
-  const rolled = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula)).map(d => ({
-    activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula).formula,
+  // Heroes of Faerun F5: a `passive` reduction is no reaction: runtime/damage/passive-reductions.mjs takes it off before the window.
+  const rolled = eligible.filter(d => !d.passive && !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula && !s.slot)).map(d => ({
+    activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula && !s.slot).formula,
     damageTypes: d.damageTypes ?? null, free: d.free === true, consume: false, payer: null
   }));
   // Arcana lot 9 (6c): an explosion without a paying activity (Death's Master on an Undead the reactor controls: free).
   const exploding = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "explode").length).map(d => ({
     activity: null, name: d.name, img: d.img, explode: explodeOf(d), free: d.free === true, consume: false, payer: null
   })).filter(o => o.explode);
-  return [...rolled, ...exploding, ...reactionOptionsOf(actor, eligible)];
+  // Heroes of Faerun F5 brick 1: a reduction paid with a spell slot, one option per slot level (adapter/engine/slot-reactions.mjs).
+  return [...rolled, ...slotReactionOptions(actor, eligible), ...exploding, ...reactionOptionsOf(actor, eligible)];
 }
 
 /** Arcana lot 9 (6c): the activity (uuid) the declaration's `explode` step plays around the source, or null. */
@@ -401,7 +404,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     console.warn(`${MODULE_ID} | reaction query from ${user.name} refused: ${actor?.name ?? actorUuid} is not answered here`);
     return null;
   }
-  const buttons = options.map((o, i) => ({ action: `use${i}`, label: o.name, icon: "fa-solid fa-bolt", default: i === 0 }));
+  const buttons = options.map((o, i) => ({ action: `use${i}`, label: o.label ?? o.name, icon: "fa-solid fa-bolt", default: i === 0 }));
   buttons.push({ action: "none", label: game.i18n.localize("DND5ECOMBAT.NePasReagir") });
   // Sans réponse dans le délai : pas de réaction (elle n'est pas dépensée sans consentement).
   // `auto` (outil de scénario, `usageConfig["dnd5e-combat"].autoReact`) : la première option, sans fenêtre.
@@ -425,6 +428,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity (Heat Tolerant) — the die in clear, nothing used; the asking
   // side spends the Reaction (runtime/engine/reactions.mjs, `askOwnDamageReactions`).
   if ( !option.activity && option.reduceFormula ) {
+    if ( option.slot && !(await spendReactionSlot(actor, option.slot)) ) return null;
     const reduce = Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name));
     return { reduce, reduceTypes: option.damageTypes ?? null, formulaOnly: true, free: option.free === true, name: option.name, used: null, message: null };
   }
@@ -501,8 +505,10 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   if ( results && aimed ) activity.rollAttack({}, {}, { data: { system: { origin: results.message?.id, targets: aimed } } });
   // §24 : Parade — le jet de l'activité (un soin dans les données, que le moteur n'applique pas : `reduceOnly`) est le montant retiré
   // aux dégâts de l'attaque. dnd5e lance ce jet de lui-même à l'utilisation (heal.mjs:60) ; on l'attend un peu.
-  let reduce = 0;
-  if ( results && option.reduce ) {
+  // Heroes of Faerun F5 brick 1: a spell cast with a slot whose reduction the Core rolls (Backlash), then its follow-up question.
+  let reduce = (results && option.reduceFormula) ? Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name)) : 0;
+  if ( results && option.then ) await slotFollowUp(actor, option, target);
+  if ( results && option.reduce && !option.reduceFormula ) {
     const usage = results.message?.id;
     for ( let waited = 0; usage && !reduce && (waited < 8000); waited += 200 ) {
       const roll = game.messages.contents.findLast(m => ["healing", "damage"].includes(m.type) && (m._source.system?.origin === usage));
@@ -563,7 +569,7 @@ function riderFormula(activity) {
 }
 
 /** Un dé de réaction lancé en clair (sa carte dans le chat) ; son total, 0 si la formule est illisible. */
-async function rollInClear(actor, formula, flavorKey, item) {
+export async function rollInClear(actor, formula, flavorKey, item) {
   try {
     const roll = await new Roll(formula, actor.getRollData()).evaluate();
     await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: game.i18n.format(flavorKey, { item }) });

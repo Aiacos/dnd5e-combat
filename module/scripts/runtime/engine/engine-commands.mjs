@@ -96,6 +96,7 @@ import { isRangedWeaponAttack } from "../../adapter/attack/cover.mjs";
 import { TRANSIENT_LINGER_MS, deserializeDamages, dispatcher, healsDownedToMax, healsMax, hpTierFor, prismaticFor, slotHealBonus, speakerTokenUuid } from "./engine.mjs";
 import { healingTotal, withMaxRaise } from "../../core/health/heal-raises-max.mjs";
 import { braceCut } from "../../core/movement/forced-move.mjs";
+import { applyPassiveReductions } from "../damage/passive-reductions.mjs";
 
 /* -------------------------------------------- */
 /*  Commandes de la machine d'action            */
@@ -277,6 +278,9 @@ export const COMMANDS = {
       // §493 (B13) : prise dans une zone, la créature peut réagir (Bouclier d'insectes) — épargnée, elle seule ne subit pas les dégâts.
       const shielded = hurting ? await askAreaReactions(entry.token, source?.uuid ?? null, activity, { auto: autoReactOf(carrier, resolution) }) : null;
       if ( shielded?.spared ) rolled = [];
+      // Heroes of Faerun F5: reductions that need no window come off first (Spellfire Spark).
+      const softened = (hurting && !shielded?.spared) ? await applyPassiveReductions(entry.token, source?.uuid ?? null, activity, rolled) : null;
+      if ( softened ) rolled = softened;
       // Arcana lot 9 (6b): the creature itself may reduce damage of some types with a reaction, before it lands (Heat Tolerant).
       const lessened = (hurting && !shielded?.spared) ? await askOwnDamageReactions(entry.token, source?.uuid ?? null, activity, rolled, { auto: autoReactOf(carrier, resolution) }) : null;
       if ( lessened ) rolled = lessened.rolled;

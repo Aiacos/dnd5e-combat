@@ -195,6 +195,30 @@ export const HEROES_OF_FAERUN = Object.freeze({
     usageLimits: { f1nWOZVSG7Tv13yz: { whileEffect: "06YjZvu9VuRCT46b" } },
     endsWhen: { tempHpGone: ["06YjZvu9VuRCT46b"] }
   },
+  // Lot F5, brick 2. Spellfire Spark (origin feat), Magic Absorption: once per turn, damage from a spell or a magical effect is reduced
+  // by 1d4, with no window and no Reaction (`passive`), not while Incapacitated (or a condition that includes it). "Magical effect" is
+  // read as an activity of an item with the Magical property; any other magical source stays with the GM. The data's healing activity
+  // (a 1d4 to apply by hand) is left as it is: the engine does not use it. The Sacred Flame part is the data's.
+  "spellfire-spark": {
+    triggers: [{ on: "takesDamage", passive: true, oncePerTurn: true,
+      if: { any: [{ "activity.isSpell": true }, { "activity.hasProperty": "mgc" }],
+        not: { "self.hasStatus": ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"] } },
+      do: [{ type: "reduce", formula: "1d4" }] }]
+  },
+  // Lot F5, brick 1. Song of Defense (Bladesinger): while the Bladesong is on, taking damage offers the Reaction with a spell slot, one
+  // button per level the wizard still has; the damage goes down by five times that level. The data's utility activity (a formula
+  // dnd5e does not roll) is not used: the Core spends the slot and rolls the formula itself.
+  "song-of-defense": {
+    triggers: [{ on: "takesDamage", if: { "self.hasEffect": "bladesong" }, do: [{ type: "reduce", formula: "5 * @level", slot: { min: 1 } }] }]
+  },
+  // Lot F5, brick 1. Backlash (level 4, Reaction to taking damage): cast with a slot of level 4 or higher (its Cast activity, so the card
+  // shows the spell and a Counterspell may answer it); the damage goes down by one d6 per slot level plus the spellcasting modifier. If a
+  // creature within the spell's range (60 feet) dealt it, a second question offers the save activity against it, at the same level.
+  "backlash": {
+    triggers: [{ on: "takesDamage", do: [{ type: "reduce", formula: "(@level)d6 + @attributes.spell.mod",
+      slot: { min: 4, cast: "7dmLi7akIZRfjKF6" },
+      then: { activity: "esGwhPeVIw3C3DbG", target: "source", ask: true, if: { "source.nearSelf": { distance: 60, units: "ft" } } } }] }]
+  },
   // Wardaway: `saveAutoSuccess` by creature type; `actionOrBonus` limits the failed-save effect to one kind of action per turn.
   "wardaway": { saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true }
 });
