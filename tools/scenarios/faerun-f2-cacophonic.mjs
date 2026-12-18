@@ -5,6 +5,8 @@
  *    the spared Allié (zone choice off: the allies are spared), reached by the same step, makes no save;
  *  - once per turn: the caster steps out and back in the same turn, no second save;
  *  - end of the Cible's turn inside: a save again; Deafened is gone when the caster's next turn starts;
+ *  - a successful save (the Ennemi walks in): half the damage and no Deafened; a creature walking in is reached too;
+ *  - cast again at a higher slot: the replayed damage has more dice (5d6 at slot 5, forced to its top);
  *  - Disadvantage on a ranged attack against the caster (a longbow, a thrown dagger), none in melee (a quarterstaff), and none once the
  *    caster has lost the spell's effect.
  * Puts back: positions, Hit Points, effects, lent items, settings, combat.
@@ -143,6 +145,47 @@ export default {
     await pause(1000);
     const gone = await reasons(bow);
     ctx.expect(!gone.disadvantage.some(r => /Cacophonic/.test(r)), `the spell's effect gone: no Disadvantage (${gone.disadvantage.join(", ") || "none"})`);
+    // Recast: the Ennemi walks in (a successful save, then a failed one at a higher slot). The old spell is over: its area and its effects go.
+    for ( const r of cast.regions ?? [] ) await ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {});
+    await ctx.removeEffectsFrom(target, "cacophonic-shield");
+    const newRound = async () => { for ( let i = 0; i < 6; i++ ) { await ctx.nextTurn(); await pause(2000); if ( (await current()) === caster.id ) break; } return (await current()) === caster.id; };
+    const recast = async slot => {
+      await ctx.engine("rigD20", { face: 20, count: 40, ms: 5000 });
+      const used = await ctx.engine("use", { tokenId: caster.id, itemId: shield, activityId: CAST, ...(slot ? { slot } : {}) });
+      for ( const r of used.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
+      await ctx.settle(used.messageId).catch(() => null);
+      await pause(1500);
+      return used;
+    };
+    const walkIn = async sequence => {
+      const cp = await ctx.position(caster);
+      await ctx.call("move-token", { tokenId: foe.id, x: cp.x + 8 * grid, y: cp.y, elevation: cp.elevation });
+      await pause(2500);
+      const hp0 = await ctx.hp(foe);
+      const sinceWalk = await ctx.lastMessageId();
+      await ctx.engine("rigD20", { sequence, ms: 60000 });
+      await ctx.call("move-token", { tokenId: foe.id, x: cp.x + grid, y: cp.y, elevation: cp.elevation });
+      await pause(5000);
+      let t = null;
+      for ( const m of (await ctx.messagesSince(sinceWalk)).filter(m => isTick(m, "enter")) ) {
+        const r = await ctx.settle(m.id).catch(() => null);
+        const found = r?.targets?.find(x => x.name === "Ennemi au contact");
+        if ( found ) t = found;
+      }
+      const deafened = (await ctx.effects(foe)).some(e => (e.statuses ?? []).includes("deafened"));
+      return { t, lost: hp0 - (await ctx.hp(foe)), deafened };
+    };
+    ctx.expect(await newRound(), "combat: a new round, the Lanceur's turn");
+    await recast(null);
+    let w = await walkIn([20, 20, 20, 20]);
+    ctx.expect(w.t?.save?.success === true && w.lost === 9 && !w.deafened, `a creature walking in saves and succeeds: half the damage (9 of 18), not Deafened (${JSON.stringify({ lost: w.lost, deafened: w.deafened })})`);
+    await ctx.removeEffectsFrom(caster, "cacophonic-shield");
+    await pause(1500);
+    ctx.expect(await newRound(), "combat: another round, the Lanceur's turn");
+    await recast("spell5");
+    w = await walkIn([1, 20, 20, 20, 20, 20]);
+    ctx.expect(w.t?.save?.success === false && w.lost === 30, `cast at slot 5, a creature walking in fails: 5d6 (${w.lost} of 30)`);
+    ctx.expect(w.deafened, "and is Deafened");
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

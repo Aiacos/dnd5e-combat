@@ -44,6 +44,8 @@ export default {
     const hurt = (t, amount) => ctx.engine("hurt", { tokenId: t.id, amount });
     const heal = (t, amount) => ctx.engine("heal", { tokenId: t.id, amount });
 
+    const beforeCast = await ctx.lastMessageId();
+    const hpAtCast = [await ctx.hp(foe), await ctx.hp(target)];
     const cast = await ctx.engine("use", { tokenId: caster.id, itemId: dirge, activityId: CAST });
     for ( const r of cast.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
     ctx.restore(async () => {
@@ -54,8 +56,14 @@ export default {
     });
     ctx.expect((cast.regions ?? []).length === 1, `an Emanation is placed (${JSON.stringify(cast.regions)})`);
     const since = await ctx.lastMessageId();
+    const castCard = await ctx.settle(cast.messageId, { timeoutMs: 20000 }).catch(() => null);
     await pause(4000);
-    ctx.expect(!(await ctx.messagesSince(since)).some(m => isTick(m, "enter")), "nothing at the cast: no save");
+    ctx.expect(!(await ctx.messagesSince(since)).some(m => isTick(m, "enter")), "nothing at the cast: no replay of the save");
+    // The cast activity is itself the save: without `quietPose` it would roll for the creatures already inside.
+    const castMessages = await ctx.messagesSince(beforeCast);
+    ctx.expect(!(castCard?.targets ?? []).some(t => t.save), `nothing at the cast: the cast card carries no save (${JSON.stringify((castCard?.targets ?? []).map(t => [t.name, !!t.save]))})`);
+    ctx.expect(!castMessages.some(m => m.type === "damage") && (await ctx.hp(foe)) === hpAtCast[0] && (await ctx.hp(target)) === hpAtCast[1],
+      "nothing at the cast: no damage reaches the creatures already inside");
     const foeFx = await dirgeEffects(foe), cibleFx = await dirgeEffects(target), allyFx = await dirgeEffects(ally);
     ctx.expect(foeFx.length > 0 && cibleFx.length > 0, `the creatures it affects carry the healing ban (${foeFx.join("|")} ; ${cibleFx.join("|")})`);
     ctx.expect(allyFx.length === 0, `the spared Allié carries nothing (${allyFx.join("|")})`);
@@ -107,6 +115,7 @@ export default {
     await pause(1500);
     ctx.expect(!(await prone(target)) && !(await prone(foe)) && !(await dirgeEffects(foe)).some(isSpeed), "the unrigged replays left nothing: clean start");
     const t0 = await ctx.lastMessageId();
+    const hpT0 = await ctx.hp(target);
     await ctx.engine("rigD20", { face: 1, count: 20 });
     await ctx.nextTurn(); await pause(2500);      // the Cible's turn
     await ctx.nextTurn(); await pause(5000);      // its end
@@ -116,9 +125,11 @@ export default {
     for ( const m of ends ) { const r = await ctx.settle(m.id).catch(() => null); const t = r?.targets?.find(x => x.name === "Cible"); if ( t ) res = t; }
     ctx.expect(res?.save?.success === false, `the Cible's turn ends inside: it fails its save (${res?.save?.total ?? "no save"})`);
     ctx.expect(await prone(target), "failure: the Cible is Prone");
+    ctx.expect(hpT0 - (await ctx.hp(target)) === 3, `failure: the whole damage (3d10 forced to 1 each: ${hpT0 - (await ctx.hp(target))})`);
     ctx.expect(!(await dirgeEffects(target)).some(isSpeed), "failure: no halved Speed");
     // The Ennemi succeeds at the end of its turn.
     const t1 = await ctx.lastMessageId();
+    const hpF0 = await ctx.hp(foe);
     await ctx.engine("rigD20", { face: 20, count: 20 });
     await ctx.nextTurn(); await pause(5000);
     ctx.log(`ticks of the Ennemi turn end: ${await ticksOf(t1)}`);
@@ -127,11 +138,19 @@ export default {
     for ( const m of ends ) { const r = await ctx.settle(m.id).catch(() => null); const t = r?.targets?.find(x => x.name === "Ennemi au contact"); if ( t ) res = t; }
     ctx.expect(res?.save?.success === true, `the Ennemi's turn ends inside: it succeeds (${res?.save?.total ?? "no save"})`);
     ctx.expect(!(await prone(foe)), "success: the Ennemi is not Prone");
+    ctx.expect(hpF0 - (await ctx.hp(foe)) === 15, `success: half the damage (3d10 forced to 10 each: ${hpF0 - (await ctx.hp(foe))} of 30)`);
     ctx.expect((await dirgeEffects(foe)).some(isSpeed), `success: its Speed is halved (${(await dirgeEffects(foe)).join("|")})`);
     // The halved Speed lasts while the spell lasts: round to the caster's turn and one more.
     for ( let i = 0; (i < 6) && ((await current()) !== caster.id); i++ ) { await ctx.nextTurn(); await pause(2500); }
     await ctx.nextTurn(); await pause(2500);
     ctx.expect((await dirgeEffects(foe)).some(isSpeed), "the halved Speed is still there next round (the spell goes on)");
+    // Out of the Emanation: the ban goes, the halved Speed and the Prone stay (they last as long as the spell, not as long as the creature is inside).
+    const foeAt = homes.get(foe.id).pos; const targetAt = homes.get(target.id).pos;
+    await ctx.call("move-token", { tokenId: foe.id, x: foeAt.x + 14 * grid, y: foeAt.y, elevation: foeAt.elevation });
+    await ctx.call("move-token", { tokenId: target.id, x: targetAt.x + 14 * grid, y: targetAt.y + 2 * grid, elevation: targetAt.elevation });
+    await pause(4000);
+    ctx.expect((await dirgeEffects(foe)).some(isSpeed) && !(await dirgeEffects(foe)).some(n => !isSpeed(n)), `the Ennemi out of the Emanation: the ban is gone, the halved Speed stays (${(await dirgeEffects(foe)).join("|")})`);
+    ctx.expect(await prone(target), "the Cible out of the Emanation: still Prone");
     // End of the Concentration: everything goes.
     await ctx.endCombat();
     const actor = await ctx.call("get-actor", { actorId: caster.actorId });
