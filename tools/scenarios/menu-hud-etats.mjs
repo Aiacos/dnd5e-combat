@@ -9,7 +9,9 @@
  *  3. Exhaustion: left, left, right, right — levels 1, 2, 1, 0, the image of the current level shown;
  *  4. Concentration: a left click while not concentrating sets it; a left click while concentrating ends it;
  *  5. Poisoned from two effects: a click opens dnd5e's « which source » window and removes nothing by itself;
- *  6. the creature in hand never changes and stays the only one controlled (MNU-33).
+ *  6. the creature in hand never changes and stays the only one controlled (MNU-33);
+ *  7. on an UNLINKED creature (its effects live in the token's ActorDelta), the open palette follows a status set and removed from
+ *     outside the column, without reopening.
  * Restored: the settings, every effect the scenario created, the window closed, the menu closed.
  */
 const BOXES = ["actorMenuHudElevation", "actorMenuHudLevels", "actorMenuHudSort", "actorMenuHudLock", "actorMenuHudConfig",
@@ -68,7 +70,7 @@ export default {
     await ctx.scene();
     const script = async (code, args={}) => (await ctx.call("run-script", { code: `const A = ${JSON.stringify(args)};\n${READ}\n${code}` }))?.result;
     const all = await script(`return canvas.tokens.placeables.filter(t => t.actor && t.visible && ["character", "npc"].includes(t.actor.type)
-      && !t.actor.statuses.size && !t.document.hidden).map(t => ({ id: t.id, name: t.name, type: t.actor.type }));`);
+      && !t.actor.statuses.size && !t.document.hidden).map(t => ({ id: t.id, name: t.name, type: t.actor.type, linked: t.document.actorLink }));`);
     const me = all.find(t => t.type === "character") ?? all[0];
     const other = all.find(t => (t !== me) && (t.type === "npc")) ?? all.find(t => t !== me);
     if ( !me || !other ) { ctx.log("fewer than two creatures without a status: not applicable"); return; }
@@ -154,5 +156,25 @@ export default {
     r = await pick("poisoned");
     const d1 = await dialogs();
     ctx.expect((d1 === d0 + 1) && r.statuses.includes("poisoned"), `two sources: dnd5e's « which source » window opens, nothing removed yet (${d0} → ${d1})`);
+    await script(`for ( const app of [...foundry.applications.instances.values()] ) if ( app instanceof foundry.applications.api.DialogV2 ) await app.close();
+      return true;`);
+
+    // 7. An unlinked creature: its effects live in the token's ActorDelta. The palette stays open while a status is set and removed
+    // from outside the column (here a script; in play a shove, a spell, another user): it shows the change without reopening.
+    const loose = all.find(t => (t.id !== me.id) && (t.type === "npc") && !t.linked);
+    if ( !loose ) { ctx.log("no unlinked creature without a status: step 7 not played"); return; }
+    const looseArgs = { meId: me.id, targetId: loose.id };
+    ctx.restore(() => script(`await canvas.scene.tokens.get(A.targetId)?.actor?.toggleStatusEffect("prone", { active: false }); return true;`, looseArgs));
+    r = await script(OPEN, looseArgs);
+    ctx.expect((r.palette?.id === "statuses") && !r.palette.choices.find(c => c.id === "prone")?.active, `${loose.name} (unlinked): its palette open, Prone off`);
+    const outside = active => script(`await canvas.scene.tokens.get(A.targetId).actor.toggleStatusEffect("prone", { active: ${active} });
+      await new Promise(res => setTimeout(res, 400));
+      return READ();`, looseArgs);
+    r = await outside(true);
+    ctx.expect(r.statuses.includes("prone") && (r.palette?.id === "statuses") && r.palette.choices.find(c => c.id === "prone")?.active,
+      `Prone set from outside: the open palette shows it (${JSON.stringify({ statuses: r.statuses, shown: r.palette?.choices.find(c => c.id === "prone")?.active })})`);
+    r = await outside(false);
+    ctx.expect(!r.statuses.includes("prone") && (r.palette?.id === "statuses") && !r.palette.choices.find(c => c.id === "prone")?.active,
+      `Prone removed from outside: the palette shows it off (${JSON.stringify({ statuses: r.statuses, shown: r.palette?.choices.find(c => c.id === "prone")?.active })})`);
   }
 };

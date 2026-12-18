@@ -286,13 +286,30 @@ function refreshLive() {
 /** Is this actor the one of the column's token (a linked actor, or an unlinked token's own)? */
 const ofLive = actor => !!actor && !!live && ((actor === live.doc.actor) || (actor.uuid === live.doc.actor?.uuid));
 
+/**
+ * Does this effect belong to the column's token? Its parents are walked up: the actor (linked), the item, and for an unlinked token
+ * the token itself — its effects may come with the token's ActorDelta as parent (core client-backend.mjs, `#adjustActorDeltaRequest`;
+ * adapter/attack/grapple.mjs `actorOfEffect`). On 14.371 the hook was seen with the synthetic actor as parent: both are matched.
+ */
+function effectOfLive(effect) {
+  for ( let parent = effect?.parent, depth = 0; parent && (depth < 4); parent = parent.parent, depth++ ) {
+    if ( (parent === live?.doc) || ofLive(parent) ) return true;
+  }
+  return false;
+}
+
+/** The menu closed: the column is let go (its controls are no longer repainted). */
+export function forgetHudColumn() {
+  live = null;
+}
+
 /** MNU-34 to MNU-38: the open column follows its token — moves, statuses, bars, target, combat, lock, pause. */
 export function registerHudColumn() {
   const label = "menu HUD column: not repainted";
   route("updateToken", doc => { if ( doc === live?.doc ) refreshLive(); }, { always: true, label });
   route("updateActor", actor => { if ( ofLive(actor) ) refreshLive(); }, { always: true, label });
   for ( const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"] ) {
-    route(hook, effect => { if ( ofLive(effect.parent) || ofLive(effect.parent?.parent) ) refreshLive(); }, { always: true, label });
+    route(hook, effect => { if ( effectOfLive(effect) ) refreshLive(); }, { always: true, label });
   }
   route("targetToken", (user, token) => { if ( (user === game.user) && (token.document === live?.doc) ) refreshLive(); }, { always: true, label });
   for ( const hook of ["createCombatant", "deleteCombatant", "deleteCombat"] ) route(hook, () => refreshLive(), { always: true, label });
