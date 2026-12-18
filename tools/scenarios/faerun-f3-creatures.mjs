@@ -42,7 +42,6 @@ export default {
     const wonder = (await lend(ctx, lead, HOF_ITEM("hofDomesticWonde"))).itemId;
     const fight = await combatWith(ctx, [[lead, 20], [foe, 10]]);
     ctx.expect(await fight.turnOf(lead), "the Lanceur's turn");
-    const before = new Set(await tokensNow());
     const home = await ctx.position(lead);
     const summoned = await ctx.engine("summonAt", { tokenId: lead.id, itemId: wonder, x: home.x + 2 * grid, y: home.y }).catch(err => ({ error: err.message }));
     await pause(3500);

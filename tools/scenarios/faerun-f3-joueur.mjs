@@ -31,7 +31,7 @@ export default {
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("reactionPrompts", "ask");
 
-    const drinker = (await lend(ctx, lead, HOF("hofBoonoftheSoul"))).itemId;
+    await lend(ctx, lead, HOF("hofBoonoftheSoul"));
     const fluid = (await lend(ctx, lead, HOF("hofBoonofFluidFo"))).itemId;
     const own = await script(`const a = game.actors.get(args.id); const u = game.users.getName(args.user);
       if ( !u ) return { error: "no user" };

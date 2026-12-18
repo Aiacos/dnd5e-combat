@@ -13,7 +13,6 @@ import { HOF, PHB, pause, hasHeroes, watchWindows, yes, unrig, combatWith } from
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
 const CHARM = "phbsplCharmPerso";
-const FORTUNE_ACTIVITY = "cxUusaGrqSj5pmFo";
 
 export default {
   name: "faerun F3 — Boon of the Soul Drinker (Reaction heal), Boon of Fortune's Favor (reroll a failed save), Boon of Fluid Forms (data)",

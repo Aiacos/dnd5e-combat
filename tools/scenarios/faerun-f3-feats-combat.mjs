@@ -48,12 +48,12 @@ export default {
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("reactionPrompts", "ask");
 
-    const pdc = (await lend(ctx, lead, HOF("hofPurpleDragonC"))).itemId;
-    const tactics = (await lend(ctx, lead, HOF("hofZhentarimTact"))).itemId;
-    const bloodshed = (await lend(ctx, lead, HOF("hofBoonofBloodsh"))).itemId;
+    await lend(ctx, lead, HOF("hofPurpleDragonC"));
+    await lend(ctx, lead, HOF("hofZhentarimTact"));
+    await lend(ctx, lead, HOF("hofBoonofBloodsh"));
     const bolt = (await lend(ctx, lead, await phbSpell(ctx, "fire-bolt"))).itemId;
-    const dagger = (await lend(ctx, lead, `${EQ24}phbwepDagger0000`, { ready: true })).itemId;
-    const sword = (await lend(ctx, lead, `${EQ24}phbwepLongsword0`, { ready: true })).itemId;
+    await lend(ctx, lead, `${EQ24}phbwepDagger0000`, { ready: true });
+    await lend(ctx, lead, `${EQ24}phbwepLongsword0`, { ready: true });
     const aimFoe = await aimFor(ctx, lead, foe);
     const face = hitFace(aimFoe.ac, aimFoe.spell);
     const setHp = (t, v) => script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.value": args.v }); return true;`, { t: t.id, v });
