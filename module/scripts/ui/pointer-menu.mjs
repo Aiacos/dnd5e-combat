@@ -59,7 +59,7 @@ import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 import { menuShiftEvent, offensiveFlags } from "../core/table/actor-menu.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
-import { buildHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
+import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -80,6 +80,7 @@ export function closeMenu() {
   menu = null;
   menuSource = null;
   menuTarget = null;
+  forgetHudColumn();
   endMenuPreview();
 }
 
