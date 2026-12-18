@@ -18,7 +18,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { planCommand, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
-import { combatantFor, isOwnTurn, turnKeyOf } from "../turn/turn.mjs";
+import { combatantFor, historyCosts, isOwnTurn, turnKeyOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 
@@ -93,9 +93,18 @@ export function commandPlan(pilot, gesture) {
   const combatant = summonerCombatant(pilot);
   if ( !combatant ) return { combatant: null, ownTurn: true, pay: null, next: null };
   const key = turnKey(combatant.combat);
-  const { pay, next } = planCommand(readCommand(combatant, pilot), gesture, pilot.rule.cost, key);
+  const { pay, next } = planCommand(readCommand(combatant, pilot), gesture, pilot.rule.cost, key,
+    { uses: pilot.rule.uses ?? 1, moveCost: pilot.rule.moveCost ?? null });
   // `free` (Invocation d'animaux : « quand vous vous déplacez à votre tour, vous pouvez aussi déplacer la meute ») : rien à payer.
   return { combatant, ownTurn: isOwnTurn(combatant), pay: (pay === "free") ? null : pay, next };
+}
+
+/** F5 brick 7, `moveWith: "caster"` (Conjure Constructs: « when you move on your turn »): has the caster moved this turn? */
+export function casterMoved(pilot) {
+  const caster = summonerToken(pilot);
+  if ( !caster ) return true;
+  const { spent, excluded } = historyCosts(caster);
+  return (spent + excluded) > 0;
 }
 
 /** Distance d'une commande, dans l'unité de la grille. */

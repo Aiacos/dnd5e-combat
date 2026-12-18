@@ -7,7 +7,8 @@ import { rollBonusAnswers } from "../module/scripts/core/rolls/reroll.mjs";
 import { helpReach } from "../module/scripts/core/rolls/roll-bonus-help.mjs";
 import { freeCastApplies, freeCastErrors, freeCastLevel } from "../module/scripts/core/characters/free-cast.mjs";
 import { emanationTargets } from "../module/scripts/core/monsters/emanation.mjs";
-import { validateEmanation } from "../module/scripts/core/content/annex.mjs";
+import { validateEmanation, validateSummon } from "../module/scripts/core/content/annex.mjs";
+import { castCommand, planCommand } from "../module/scripts/core/summons/pilot.mjs";
 import { casterEffectPlan, casterEffectsErrors } from "../module/scripts/core/spells/caster-effects.mjs";
 import { HEROES_OF_FAERUN } from "../module/scripts/content/heroes-of-faerun.mjs";
 
@@ -254,5 +255,47 @@ describe("F5 brick 3b: one caster effect chosen, the end on Incapacitated", () =
     expect(HEROES_OF_FAERUN["boon-of-the-bright-sun"].endsWhen).toEqual({ incapacitated: "bearer" });
     expect(validateEntry(e, { facts: FACTS })).toEqual([]);
     expect(validateEntry(HEROES_OF_FAERUN["boon-of-the-bright-sun"], { facts: FACTS })).toEqual([]);
+  });
+});
+
+describe("F5 brick 7: richer piloted commands (uses, moveCost, moveWith)", () => {
+  const T = "c1:r2:t0";
+  it("two uses per command: the second is free, the third pays a new command", () => {
+    const blade = { uses: 2 };
+    const cast = castCommand("use", T);
+    const first = planCommand(cast, "use", "bonus", T, blade);
+    expect(first).toEqual({ pay: null, next: { ...cast, used: 1 } });
+    const second = planCommand(first.next, "use", "bonus", T, blade);
+    expect(second.pay).toBeNull();
+    expect(second.next.used).toBe(2);
+    expect(planCommand(second.next, "use", "bonus", T, blade).pay).toBe("bonus");
+    // the default stays one use (Spiritual Weapon)
+    expect(planCommand(first.next, "use", "bonus", T).pay).toBe("bonus");
+  });
+  it("a move paid apart neither opens nor closes the command", () => {
+    const spirits = { moveCost: "free" };
+    const moved = planCommand(null, "move", "action", T, spirits);
+    expect(moved).toEqual({ pay: "free", next: { turn: T, paid: false, move: false, used: 0 } });
+    expect(planCommand(moved.next, "use", "action", T, spirits).pay).toBe("action");
+    const cast = castCommand("use", T);
+    expect(planCommand(cast, "move", "action", T, spirits)).toEqual({ pay: "free", next: cast });
+    const used = planCommand(cast, "use", "action", T, spirits).next;
+    expect(planCommand(used, "move", "action", T, spirits).pay).toBe("free");
+  });
+  it("validates uses, moveCost and moveWith", () => {
+    const base = { cost: "bonus", distance: 60, units: "ft" };
+    const errs = pilot => { const e = []; validateSummon({ initiative: "after", pilot }, "s", e); return e; };
+    expect(errs({ ...base, uses: 2, moveCost: "free", moveWith: "caster" })).toEqual([]);
+    expect(errs({ ...base, uses: 0 }).length).toBe(1);
+    expect(errs({ ...base, uses: 1.5 }).length).toBe(1);
+    expect(errs({ ...base, moveCost: "never" }).length).toBe(1);
+    expect(errs({ ...base, moveWith: "ally" }).length).toBe(1);
+  });
+  it("Blade of Disaster and Conjure Constructs declare it; the rift's attack range is fixed to 5 feet", () => {
+    expect(HEROES_OF_FAERUN["blade-of-disaster"].summon.pilot).toMatchObject({ cost: "bonus", distance: 60, onCast: "use", uses: 2 });
+    expect(HEROES_OF_FAERUN["conjure-constructs"].summon.pilot).toMatchObject({ cost: "action", distance: 30, onCast: "use",
+      moveCost: "free", moveWith: "caster" });
+    expect(HEROES_OF_FAERUN["move-and-attack"].dataFixes).toEqual([{ path: "system.activities.QfW5WJg9cSudB0s3.range.value", from: "60", value: "5" }]);
+    for ( const key of ["blade-of-disaster", "conjure-constructs", "move-and-attack"] ) expect(validateEntry(HEROES_OF_FAERUN[key], { facts: FACTS })).toEqual([]);
   });
 });

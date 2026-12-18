@@ -15,7 +15,7 @@
  * @property {string} turn     Clé du tour du lanceur où la commande a été payée.
  * @property {boolean} paid    Une commande est ouverte ce tour-ci (payée, ou offerte au lancement).
  * @property {boolean} move    Elle permet de déplacer l'objet.
- * @property {number} used     Utilisations d'activité faites dans cette commande (une au plus).
+ * @property {number} used     Utilisations d'activité faites dans cette commande (`uses` au plus, une par défaut).
  */
 
 /** L'état valable pour ce tour, ou null. */
@@ -31,14 +31,18 @@ export function currentCommand(state, turnKey) {
  * @param {"move"|"use"} gesture
  * @param {string} cost              Activation d'une commande (« bonus »).
  * @param {string} turnKey
+ * @param {{uses?: number, moveCost?: string|null}} [rule]  F5 brick 7: `uses` activity uses per command (Blade of Disaster: two
+ *   attacks); `moveCost` the move is paid apart (Conjure Constructs: `free`, as the caster moves) and never opens nor closes a command.
  * @returns {{pay: string|null, next: CommandState}}
  */
-export function planCommand(state, gesture, cost, turnKey) {
+export function planCommand(state, gesture, cost, turnKey, { uses=1, moveCost=null }={}) {
   const open = currentCommand(state, turnKey);
   if ( gesture === "use" ) {
-    if ( open?.paid && ((open.used ?? 0) < 1) ) return { pay: null, next: { ...open, move: false, used: 1 } };
+    const used = open?.used ?? 0;
+    if ( open?.paid && (used < uses) ) return { pay: null, next: { ...open, move: false, used: used + 1 } };
     return { pay: cost, next: { turn: turnKey, paid: true, move: false, used: 1 } };
   }
+  if ( moveCost ) return { pay: moveCost, next: open ?? { turn: turnKey, paid: false, move: false, used: 0 } };
   if ( open?.paid && open.move ) return { pay: null, next: open };
   return { pay: cost, next: { turn: turnKey, paid: true, move: true, used: 0 } };
 }

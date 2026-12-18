@@ -54,12 +54,15 @@ export function validateSummon(summon, at, errors) {
       if ( ("onCast" in p) && !PILOT_ON_CAST.includes(p.onCast) ) errors.push(`${at}.pilot.onCast: ${PILOT_ON_CAST.join(", ")}`);
       if ( ("occupies" in p) && (p.occupies !== false) ) errors.push(`${at}.pilot.occupies: false or absent`);
       for ( const flag of ["shared", "leash"] ) if ( (flag in p) && (p[flag] !== true) ) errors.push(`${at}.pilot.${flag}: true or absent`);
+      if ( ("uses" in p) && !(Number.isInteger(p.uses) && (p.uses >= 1)) ) errors.push(`${at}.pilot.uses: a whole number, 1 or more`);
+      if ( ("moveCost" in p) && !PILOT_COSTS.includes(p.moveCost) ) errors.push(`${at}.pilot.moveCost: ${PILOT_COSTS.join(", ")}`);
+      if ( ("moveWith" in p) && (p.moveWith !== "caster") ) errors.push(`${at}.pilot.moveWith: caster`);
       for ( const key of ["cluster", "tether"] ) {
         if ( !(key in p) ) continue;
         const c = p[key];
         if ( !isObject(c) || !(Number.isFinite(c.distance) && (c.distance > 0)) || (typeof c.units !== "string") || !c.units ) errors.push(`${at}.pilot.${key}: { distance, units }`);
       }
-      for ( const key of Object.keys(p) ) if ( !["cost", "distance", "units", "onCast", "occupies", "shared", "cluster", "leash", "tether"].includes(key) ) errors.push(`${at}.pilot.${key}: unknown key`);
+      for ( const key of Object.keys(p) ) if ( !["cost", "distance", "units", "onCast", "occupies", "shared", "cluster", "leash", "tether", "uses", "moveCost", "moveWith"].includes(key) ) errors.push(`${at}.pilot.${key}: unknown key`);
     }
   }
   if ( "minLevels" in summon ) {

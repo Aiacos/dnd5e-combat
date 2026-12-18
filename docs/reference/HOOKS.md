@@ -410,17 +410,18 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. summon: creature not attached _(MJ)_
 2. piloted object: command on cast _(MJ)_
-3. summon: duration not recorded _(MJ)_
-4. summon: previous one not replaced _(MJ)_
-5. area: carried effects not kept in step _(MJ)_
-6. auras: recalculation requested
-7. feat effect not synced _(MJ)_
-8. basic actions added _(MJ)_
-9. familiar: pocket not emptied _(MJ)_
-10. effect origins not loaded
-11. light object not handled _(MJ)_
-12. perception: Devil's Sight or blind hearing not granted after an update
-13. sneak: cones redrawn
+3. premium data: token items not fixed on creation _(MJ)_
+4. summon: duration not recorded _(MJ)_
+5. summon: previous one not replaced _(MJ)_
+6. area: carried effects not kept in step _(MJ)_
+7. auras: recalculation requested
+8. feat effect not synced _(MJ)_
+9. basic actions added _(MJ)_
+10. familiar: pocket not emptied _(MJ)_
+11. effect origins not loaded
+12. light object not handled _(MJ)_
+13. perception: Devil's Sight or blind hearing not granted after an update
+14. sneak: cones redrawn
 
 ### `createWall`
 
