@@ -20,7 +20,7 @@ const offIf = (parent, ...off) => ({ parent, off });
 
 /** Les onglets, dans l'ordre. `tools` : les fenêtres qu'un bouton de l'onglet ouvre (MJ seulement) ; `groups` : les cadres. */
 export const SETTINGS_TABS = Object.freeze([
-  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
+  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton"],
     groups: [
       g("automation", "fa-solid fa-gauge", ["theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
       g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts", "damageFlow"]),   // §417 : comment le moteur s'y prend — refus (puis réactions, dégâts)
@@ -28,7 +28,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("data", "fa-solid fa-language", ["autoTranslate", "dataFixes"]),
       g("time", "fa-solid fa-clock", ["realTimeClock"]),
       g("groupRoll", "fa-solid fa-dice-d20", ["groupRollSeconds", "inlineChecksEngine", "combatLaunchButton"]),
-      g("interface", "fa-solid fa-window-maximize", ["uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"])
+      g("interface", "fa-solid fa-window-maximize", ["uiTheme", "uiThemeUser", "sidebarButton"])
     ],
     tools: [{ id: "welcome", icon: "fa-solid fa-dragon" }, { id: "releaseNotes", icon: "fa-solid fa-bullhorn" }, { id: "diagnostic", icon: "fa-solid fa-stethoscope" },
       { id: "reports", icon: "fa-solid fa-flag" }, { id: "debugReport", icon: "fa-solid fa-bug", everyone: true }] },
@@ -36,7 +36,7 @@ export const SETTINGS_TABS = Object.freeze([
   { id: "automation", icon: "fa-solid fa-gauge", keys: ["automationLevel"], groups: [g("level", "fa-solid fa-gauge", ["automationLevel"])] },
   { id: "combat", icon: "fa-solid fa-shield-halved",
     keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
-      "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "nonLethalMenu", "endUnaffected", "somaticHands"],
+      "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "endUnaffected", "somaticHands"],
     groups: [
       g("combatGeneral", "fa-solid fa-shield-halved", ["skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "endUnaffected", "combatWindowUnlimited", "combatWindowSeconds"],
         { sub: { combatWindowSeconds: offIf("combatWindowUnlimited", true) } }),
@@ -49,7 +49,7 @@ export const SETTINGS_TABS = Object.freeze([
           fumbleTable: offIf("fumbleMode", "off"), fumbleNpc: offIf("fumbleMode", "off") } }),   // Core#26
       g("successAtCost", "fa-solid fa-scale-balanced", ["successAtCost", "successAtCostHold"],
         { tag: "dmg", sub: { successAtCostHold: offIf("successAtCost", false) } }),
-      g("weapons", "fa-solid fa-khanda", ["masteryRules", "sneakAttackMode", "savageAttackerMode", "nonLethalMenu"]),
+      g("weapons", "fa-solid fa-khanda", ["masteryRules", "sneakAttackMode", "savageAttackerMode"]),
       g("spellcasting", "fa-solid fa-hand-sparkles", ["somaticHands"]),   // §409
       g("potions", "fa-solid fa-flask", ["potionHealing"], { tag: "house" }),   // issue #31
       g("rollAids", "fa-solid fa-star", ["portent", "heroicInspiration"])
@@ -85,6 +85,13 @@ export const SETTINGS_TABS = Object.freeze([
         { sub: { attackLineMelee: offIf("attackLine", false), attackLineCurve: offIf("attackLine", false), attackLinePulse: offIf("attackLine", false) } }),   // §634
       g("sheet", "fa-solid fa-id-card", ["closeSheetOnUse"])
     ] },
+  // Issue #460: the context menu of actors — how it opens, then the settings of the entries it offers (moved here: same keys, same values).
+  { id: "menu", icon: "fa-solid fa-bars",
+    keys: ["actorMenuShiftOnly", "nonLethalMenu", "effectApplierMenu", "debugMenu"],
+    groups: [
+      g("menuOpen", "fa-solid fa-computer-mouse", ["actorMenuShiftOnly"]),
+      g("menuEntries", "fa-solid fa-list", ["nonLethalMenu", "effectApplierMenu", "debugMenu"])
+    ] },
   { id: "chat", icon: "fa-solid fa-comments",
     keys: ["chatLight", "chatCompact", "chatRows", "chatPurgeMax", "chatPurgeKeep", "syncAnimations", "animationWait", "gmAlerts", "gmAlertBanner", "gmAlertSeconds", "forcedAlerts", "overrideVisibility"],
     groups: [
@@ -114,7 +121,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("awaiting", "fa-solid fa-hourglass-half", ["awaitingShow", "awaitingGm", "awaitingHide"],
         { sub: { awaitingGm: offIf("awaitingShow", false) } })
     ] },
-  { id: "advanced", icon: "fa-solid fa-gears", keys: ["perfWarnMs", "automationBadges", "debugCapture", "debugAllModules", "debugNotify", "debugMenu", "connectionTest"] }
+  { id: "advanced", icon: "fa-solid fa-gears", keys: ["perfWarnMs", "automationBadges", "debugCapture", "debugAllModules", "debugNotify", "connectionTest"] }
 ]);
 
 /**

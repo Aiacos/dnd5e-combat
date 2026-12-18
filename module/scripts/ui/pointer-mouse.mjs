@@ -26,6 +26,7 @@ import { floatNotice } from "./feedback.mjs";
 import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
+import { rightClickOpensMenu } from "./actor-menu.mjs";
 
 /* -------------------------------------------- */
 /*  Souris                                      */
@@ -133,7 +134,9 @@ export function onPointerDown(event) {
   if ( !onBoard(event) || ![0, 2].includes(event.button) ) return;
   // `me` : le token en main à l'appui. Sans token en main, le cœur prend le clic droit sur un token (il le sélectionne et ouvre son
   // HUD) ; au relâchement, ce token est en main, mais le moteur n'ouvre pas son menu par-dessus (retour du 2026-10-18).
-  down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null };
+  // `keys`: the modifier keys at the press — the token menu opens on them, even if Shift is released before the button (#460).
+  down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null,
+    keys: { shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey } };
   if ( aimingByClick() || ((event.button === 2) && cancellable()) ) return swallow(event);
   // §39.3 : sur ce client, à l'appui d'un clic gauche sur le plateau, avant que le moteur ne le traite : `(event)`. Annulable : un module
   // voisin qui réclame le clic (fouiller un coffre, un cadavre, un tas au sol — Darsh Loot) rend `false`, et le moteur l'ignore
@@ -142,14 +145,14 @@ export function onPointerDown(event) {
   const me = actingToken();
   const hover = hoveredToken();
   // Clic droit sur son propre token agrippé ou objet piloté : le menu (S'échapper, Renvoyer) au lieu du HUD du cœur.
-  if ( me && (hover === me) && (event.button === 2) && plain(event) && selecting() && hasSelfMenu(me) ) return swallow(event);
+  if ( me && (hover === me) && (event.button === 2) && rightClickOpensMenu(event, me) && selecting() && hasSelfMenu(me) ) return swallow(event);
   // §18.24 : clic droit sur une porte, un token en main — le menu de porte au lieu du verrou du cœur (MJ).
   if ( me && !hover && (event.button === 2) && plain(event) && selecting() && hoveredDoor() ) return swallow(event);
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
   if ( !me || !hover || (hover === me) || !selecting() ) return;
   // Le moteur prend ce clic : ni sélection du token visé (MJ), ni HUD de token.
-  if ( ((event.button === 2) && plain(event)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
+  if ( ((event.button === 2) && rightClickOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
 }
 
 export function onPointerUp(event) {
@@ -218,7 +221,9 @@ export function onPointerUp(event) {
     if ( !hover && plain(event) && clickMoveAllowed() ) { lastHoverKey = null; return exclusive(() => moveTo(me, scenePoint(event))); }
     return;
   }
-  if ( !plain(event) ) return;
+  // Issue #460: on a token, its menu opens on the right-click its setting asks for (Shift + right-click on an actor with
+  // "Menu only with Shift"); a cell or a door keeps the plain right-click.
+  if ( hover ? !rightClickOpensMenu(start.keys, hover) : !plain(event) ) return;
   if ( doubleRightOnToken(hover, me) ) {
     closeMenu();
     return hover.sheet?.render(true);

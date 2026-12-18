@@ -57,6 +57,7 @@ import { commandActivitiesFor, mountEntry } from "../runtime/summons/mount.mjs";
 import { endMark, marksOf } from "../runtime/effects/use-mark.mjs";
 import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
+import { menuShiftEvent } from "../core/table/actor-menu.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -256,9 +257,12 @@ function withNeighbourEntries(entries, token, target, aggressive) {
   return entries.filter(e => e && (typeof e.run === "function") && e.label);
 }
 
-/** Maj enfoncée ou relâchée, menu ouvert : les actions offensives paraissent ou se cachent. */
+/**
+ * Shift pressed or released, menu open: the offensive actions show or hide (§16.44). MNU-13 (#460): the auto-repeat of a Shift held
+ * since the right-click that opened the menu changes nothing — a new press does.
+ */
 export function onMenuShift(event) {
-  if ( (event.key !== "Shift") || !menu || !menuSource?.hidden ) return;
+  if ( !menuShiftEvent(event) || !menu || !menuSource?.hidden ) return;
   const shown = event.type === "keydown";
   if ( shown === menuSource.shown ) return;
   const source = menuSource;

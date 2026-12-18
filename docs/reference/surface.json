@@ -519,6 +519,7 @@
     "turnStart"
   ],
   "settings": [
+    "actorMenuShiftOnly",
     "altitude",
     "ammoPrompt",
     "animationWait",
