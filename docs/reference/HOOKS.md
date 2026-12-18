@@ -329,23 +329,24 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 17. Heroic Inspiration not offered on Initiative _(MJ)_
 18. Initiative d20 not rerolled _(MJ)_
 19. after casting one's own spell: nothing offered _(MJ)_
-20. effect end when the caster targets another creature: not judged _(MJ)_
-21. Rage: upkeep not recorded _(MJ)_
-22. swallow / engulf: action not tracked _(MJ)_
-23. GM queue: not refreshed (new message)
-24. fall damage not applied _(MJ)_
-25. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
-26. effect ending on the caster's action not removed _(MJ)_
-27. help _(MJ)_
-28. group roll: result not processed
-29. tether: not recorded _(MJ)_
-30. single card: roll not folded
-31. GM alert: not posted _(MJ)_
-32. HP cost: not paid _(MJ)_
-33. GM alert: banner not shown
-34. chat log purge _(MJ)_
-35. visual feedback: effect ending
-36. group roll: tracker not opened
+20. cast option: uses, effects or mark not applied _(MJ)_
+21. effect end when the caster targets another creature: not judged _(MJ)_
+22. Rage: upkeep not recorded _(MJ)_
+23. swallow / engulf: action not tracked _(MJ)_
+24. GM queue: not refreshed (new message)
+25. fall damage not applied _(MJ)_
+26. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
+27. effect ending on the caster's action not removed _(MJ)_
+28. help _(MJ)_
+29. group roll: result not processed
+30. tether: not recorded _(MJ)_
+31. single card: roll not folded
+32. GM alert: not posted _(MJ)_
+33. HP cost: not paid _(MJ)_
+34. GM alert: banner not shown
+35. chat log purge _(MJ)_
+36. visual feedback: effect ending
+37. group roll: tracker not opened
 
 ### `createCombatant`
 
@@ -664,14 +665,15 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 22. hit follow-up not offered _(MJ)_
 23. maneuver: promised die not cleared _(MJ)_
 24. Wails from the Grave not offered _(MJ)_
-25. ammunition rule not played _(MJ)_
-26. attack enchantment not removed _(MJ)_
-27. concentration end when nobody is affected: not played _(MJ)_
-28. Brutal Strike: effects not applied _(MJ)_
-29. swallow: the frog doesn't spit out _(MJ)_
-30. Skulker: hiding not kept _(MJ)_
-31. imposed command: effect not placed _(MJ)_
-32. control spells: dropped items not handled _(MJ)_
+25. failed save against my spell: feature not used _(MJ)_
+26. ammunition rule not played _(MJ)_
+27. attack enchantment not removed _(MJ)_
+28. concentration end when nobody is affected: not played _(MJ)_
+29. Brutal Strike: effects not applied _(MJ)_
+30. swallow: the frog doesn't spit out _(MJ)_
+31. Skulker: hiding not kept _(MJ)_
+32. imposed command: effect not placed _(MJ)_
+33. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 
@@ -972,23 +974,24 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. metamagic: spell not modified _(stop)_
 9. at-will spell: slot not lifted _(stop)_
 10. free cast: spell not modified _(stop)_
-11. healing potion: Bonus Action or action not chosen _(stop)_
-12. worn form lock: attempt not punished
-13. hitInstead: damage or sibling activity not chosen _(stop)_
-14. use lock: second use not held (#418) _(stop)_
-15. use legality _(stop)_
-16. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-17. summon on targets: neighbours asked
-18. Ritual: cast without a spell slot _(stop)_
-19. self area: without the "Place Template" box _(stop)_
-20. Sneak Attack: item activity not redirected _(stop)_
-21. Use Magic Device: charges not noted _(stop)_
-22. Reckless Attack: prompt _(stop)_
-23. swallow: Bite not refused _(stop)_
-24. potion: concentration not removed
-25. ground item: area placed on use, copy kept
-26. light object: placed on cast _(stop)_
-27. light source: dnd5e consumption not skipped
+11. cast option: spell not modified _(stop)_
+12. healing potion: Bonus Action or action not chosen _(stop)_
+13. worn form lock: attempt not punished
+14. hitInstead: damage or sibling activity not chosen _(stop)_
+15. use lock: second use not held (#418) _(stop)_
+16. use legality _(stop)_
+17. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+18. summon on targets: neighbours asked
+19. Ritual: cast without a spell slot _(stop)_
+20. self area: without the "Place Template" box _(stop)_
+21. Sneak Attack: item activity not redirected _(stop)_
+22. Use Magic Device: charges not noted _(stop)_
+23. Reckless Attack: prompt _(stop)_
+24. swallow: Bite not refused _(stop)_
+25. potion: concentration not removed
+26. ground item: area placed on use, copy kept
+27. light object: placed on cast _(stop)_
+28. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 

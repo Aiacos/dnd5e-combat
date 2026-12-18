@@ -274,6 +274,23 @@ export const HEROES_OF_FAERUN = Object.freeze({
       slot: { min: 4, cast: "7dmLi7akIZRfjKF6" },
       then: { activity: "esGwhPeVIw3C3DbG", target: "source", ask: true, if: { "source.nearSelf": { distance: 60, units: "ft" } } } }] }]
   },
+  // Lot F5, brick 5. Absorb Spells (Sorcerer): each target that fails its save against the sorcerer's Counterspell has the data's
+  // activity used on the sorcerer — dnd5e gives back 1d4 Sorcery Points (its target "feat:font-of-magic" is linked by dnd5e itself).
+  "absorb-spells": { onSpellSave: { spells: ["counterspell"], on: "failedSave", use: "qxmeyDYKiZV69VCK", target: "self" } },
+  // Lot F5, brick 5. Blessing of Moonlight: casting Moonbeam with a use left asks « modify it? » (« No » first). « Yes » spends the use
+  // and puts the glow (dim light 5 ft) on the caster, ended with Moonbeam. Each creature failing its save against that Moonbeam lets the
+  // caster choose another creature it sees within 60 ft (the caster included) for the 2d4 healing. The data's enchantment is hidden
+  // (the question replaces it), its healing is no longer one of its riders (dnd5e refuses to use a rider; dnd5e rebuilds the item's rider flag from
+  // this list), the copied save stays unused.
+  "blessing-of-moonlight": {
+    castOption: { spells: ["moonbeam"], uses: 1, casterEffects: ["RhRODxlxbQEzToM4"] },
+    onSpellSave: { spells: ["moonbeam"], on: "failedSave", use: "FnYEKLJErvGjffxh", target: "creature", needsOption: true },
+    dataFixes: [
+      { path: "system.activities.iQQJrCOfCTK75irU.visibility.level.max", from: null, value: 0 },
+      { path: "system.activities.iQQJrCOfCTK75irU.effects", from: [{ _id: "o6CwVis7z1Mh7ul4", riders: { activity: ["TxIz1K69kM8dUXjh", "FnYEKLJErvGjffxh"] } }],
+        value: [{ _id: "o6CwVis7z1Mh7ul4", level: { min: null, max: null }, riders: { activity: ["TxIz1K69kM8dUXjh"], effect: [], item: [] } }] }
+    ]
+  },
   // Wardaway: `saveAutoSuccess` by creature type; `actionOrBonus` limits the failed-save effect to one kind of action per turn.
   "wardaway": { saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true }
 });
