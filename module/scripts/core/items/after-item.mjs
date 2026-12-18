@@ -113,6 +113,18 @@ export function acceptedAnswer(rule, answer, allowed) {
 }
 
 /**
+ * Was the activity of an answer really used? The answer of a client says it was; the GM believes it only when a usage card for that very
+ * activity of that item appeared since the question (a card it did not know before).
+ * @param {Array<{id: string, item: string|null, activity: string|null}>} cards  The usage cards of the actor now.
+ * @param {Set<string>} known  The ids of the cards the actor had when the question was asked.
+ * @param {{item: string, activity: string}} wanted  The item (uuid) and the activity (id) the answer names.
+ * @returns {boolean}
+ */
+export function usedSince(cards, known, wanted) {
+  return (cards ?? []).some(c => !known.has(c.id) && (c.item === wanted.item) && (c.activity === wanted.activity));
+}
+
+/**
  * Who answers an offer: the owner's player when another client than this one is connected for that actor, else this client; after a player was
  * asked and the question failed (timeout, disconnection, an error once the activity may have run there), nobody — asking this GM too could spend
  * the use twice.

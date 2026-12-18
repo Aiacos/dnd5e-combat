@@ -6,10 +6,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { afterItemRules, afterItemMatches, offeredActivities, acceptedAnswer, costPaid, whoAnswers } from "../../core/items/after-item.mjs";
+import { afterItemRules, afterItemMatches, offeredActivities, acceptedAnswer, costPaid, whoAnswers, usedSince } from "../../core/items/after-item.mjs";
 import { startsCast } from "../../core/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
-import { useOfMessage, allowedFor } from "../../adapter/items/after-item.mjs";
+import { useOfMessage, allowedFor, usageCardsOf } from "../../adapter/items/after-item.mjs";
 import { placeItemEffect, placeRemoteEffect } from "../../adapter/effects/effects.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
@@ -64,11 +64,24 @@ async function placeEffectsOf(item, accepted) {
   }
 }
 
+/** How long the GM waits for the usage card of an answered activity to reach it. */
+const CARD_WAIT_MS = 3000;
+
+/** Did the activity the answer names really get used (a usage card of it appeared since the question)? */
+async function wasUsed(item, answer, use, known) {
+  for ( let waited = 0; ; waited += 100 ) {
+    if ( usedSince(usageCardsOf(use.actor), known, { item: item.uuid, activity: answer.activity }) ) return true;
+    if ( waited >= CARD_WAIT_MS ) return false;
+    await sleep(100);
+  }
+}
+
 /** What the GM places of the player's answer: only what it finds legitimate itself, never what the client names (core/items/after-item.mjs, `acceptedAnswer`). */
-async function placeAnswered(item, rule, use, answer) {
+async function placeAnswered(item, rule, use, answer, known) {
   const activity = item.system.activities?.get(answer?.activity);
   const accepted = activity ? acceptedAnswer(rule, answer, allowedFor(activity, rule.offers[answer.activity], use)) : null;
   if ( !accepted ) return;
+  if ( !await wasUsed(item, answer, use, known) ) { log(`${item.name}: ${answer.activity} answered as used, but no usage card of it appeared — nothing placed`); return; }
   if ( accepted.tokens.length < (answer.tokens?.length ?? 0) ) log(`${item.name}: ${(answer.tokens.length - accepted.tokens.length)} creature(s) named by the answer refused (not legitimate for this offer)`);
   await placeEffectsOf(item, accepted).catch(err => log(`${item.name}: effects not placed (${err.message})`));
 }
@@ -86,9 +99,10 @@ export async function afterItemFor(use) {
       if ( rule.castTime && (use.paid === undefined) ) use.paid = await paidOf(use);
       if ( !afterItemMatches(rule, use) ) { log(`${item.name}: not offered after ${use.item.name} (paid: ${use.paid ?? use.castTime})`); continue; }
       asked++;
+      const known = new Set(usageCardsOf(use.actor).map(c => c.id));
       const answer = await askOwner(use.actor, { actor: use.actor.uuid, item: item.uuid, name: item.name, token: use.token?.uuid ?? null,
         targets: use.targets.map(t => t.uuid), used: use.item.name, offers: offeredActivities(rule) });
-      if ( answer?.done ) await placeAnswered(item, rule, use, answer);
+      if ( answer?.done ) await placeAnswered(item, rule, use, answer, known);
     }
   }
   log(`after ${use.item.name}: ${asked} offer(s) asked`);

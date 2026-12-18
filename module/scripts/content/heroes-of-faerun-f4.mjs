@@ -22,7 +22,7 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
 
   // Moon's Inspiration, Inspired Eclipse (levels 3 to 13): right after the bard's use of Bardic Inspiration paid by a Bonus Action, he may become
   // Invisible and teleport up to 30 feet (the Core's aim and checks). In a combat the cost really paid is read from the spending recorded on the
-  // usage card (`castTime`: a die paid by an Action, or by no budget at all, is not offered); out of a combat the declared activation counts. The die
+  // usage card (`castTime`: a die paid by an Action or a Reaction is not offered); out of a combat the declared activation counts. NOT covered: a die that costs no budget at all (the engine writes no spending on the card for a free use, so the reading waits 3 s, finds none and falls back to the declared Bonus Action: it is offered). The die
   // the Core lets a creature be given through the test-aid window is charged a Bonus Action by the Core itself, so it is offered (played).
   // The Invisibility ends at the start of his next turn, or when he makes an attack roll, deals damage or casts a spell (only for the effects of this activity: the Speed effect of Lunar Vitality is not touched).
   // Not ported: Lunar Vitality (the heal after a healing spell, needs `afterCast` on the spell's target), Shadow of the New Moon and the

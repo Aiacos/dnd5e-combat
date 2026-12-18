@@ -86,13 +86,14 @@ export function upgradeOf(activity, rule=pickTargetsOf(activity)) {
  * @param {Activity} activity
  * @param {object} [options]
  * @param {(token: TokenDocument) => boolean} [options.seen]  Ce que l'utilisateur voit (l'interface le passe) ; par défaut, tout.
+ * @param {TokenDocument|null} [options.origin]  The token that uses the activity when it is not the viewed one (the GM's reading of another's use).
  * @param {TokenDocument[]|null} [options.centers]  §438 : les créatures autour desquelles l'émanation est manifestée (enchaînement
  *   `after`) ; par défaut le lanceur, et (`bearers`) toute créature qui porte un effet de l'item.
  * @returns {{caster: TokenDocument|null, radius: number, units: string, creatures: Array<{token: TokenDocument, distance: number, enemy: boolean}>}}
  */
-export function pickCandidates(activity, { seen=() => true, centers=null, rule: given=null }={}) {
+export function pickCandidates(activity, { seen=() => true, centers=null, rule: given=null, origin=null }={}) {
   const rule = given ?? pickTargetsOf(activity);
-  const caster = usageTokenOf(activity);
+  const caster = origin ?? usageTokenOf(activity);
   if ( !rule || !caster?.parent ) return { caster: caster ?? null, radius: 0, units: "", creatures: [] };
   const units = caster.parent.grid.units;
   // §300 : un rayon en formule (échelle de classe) se lit dans les données de jet de l'activité.

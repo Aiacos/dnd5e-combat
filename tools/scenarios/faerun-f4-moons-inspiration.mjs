@@ -88,9 +88,10 @@ export default {
         const asked = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, null, { ms: 1500 });
         ctx.expect(settled === 0 && !asked, `Regain Inspiration (another activity of the item): no Eclipse question (${settled} offer asked)`);
       }
-      else ctx.log("Regain Inspiration cannot be used here: the `used` filter is played by the pure tests only");
+      else ctx.log("NOT PLAYED: Regain Inspiration cannot be used here (its level); the `used` filter is covered by the pure tests only");
       await page(`await canvas.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": 0 }); return true;`, { t: bard.id, i: inspiration });
     }
+    else ctx.log("NOT PLAYED: Regain Inspiration is not among the activities of Bardic Inspiration here (the `used` filter is covered by the pure tests only)");
 
     // The 30-foot teleport the Core validates.
     const near = { x: origin.x + (4 * grid), y: origin.y + (2 * grid) };

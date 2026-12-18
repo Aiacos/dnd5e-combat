@@ -4,8 +4,18 @@
  */
 import { pause } from "./faerun-f3.mjs";
 
-/** Empties the GM console's log buffer: what `offersSettled` reads afterwards belongs to the use about to be made. */
-export const flushLog = ctx => ctx.call("get-client-errors", { levels: ["log", "warn"], clear: true, limit: 200 }).catch(() => null);
+/** The engine lines the offers write: what a flush must have removed, so that no earlier use is read as the next one. */
+const OFFER_LINES = /offer\(s\) asked|not offered after|nothing offered/;
+
+/**
+ * Empties the GM console's log buffer: what `offersSettled` reads afterwards belongs to the use about to be made. A flush that fails, or that
+ * leaves an offer line of an earlier use, fails the step (an absence check would pass on the previous use's line).
+ */
+export async function flushLog(ctx) {
+  await ctx.call("get-client-errors", { levels: ["log", "warn"], clear: true, limit: 200 });
+  const left = (await ctx.engineLog()).filter(l => OFFER_LINES.test(l));
+  ctx.expect(left.length === 0, `log flushed before the use (${left.length} offer line(s) of an earlier use left: ${left.slice(0, 2).join(" | ").slice(0, 200)})`);
+}
 
 /**
  * Waits for the engine's line `after <item>: N offer(s) asked` (runtime/items/after-item.mjs: written once every offer of that use is settled,

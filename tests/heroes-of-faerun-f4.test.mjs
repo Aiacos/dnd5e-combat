@@ -63,7 +63,7 @@ describe("F4: Death Armor", () => {
 });
 
 // Lot F4, step 2: the brick `afterItem` (core/items/after-item.mjs) and `pickTargets.max` as a formula.
-import { validateAfterItem, afterItemMatches, afterItemRules, offeredActivities, needsUsedTarget, asksList, asksCreature, costPaid, acceptedAnswer, whoAnswers } from "../module/scripts/core/items/after-item.mjs";
+import { validateAfterItem, afterItemMatches, afterItemRules, offeredActivities, needsUsedTarget, asksList, asksCreature, costPaid, acceptedAnswer, whoAnswers, usedSince } from "../module/scripts/core/items/after-item.mjs";
 
 describe("F4: afterItem validation", () => {
   const rule = (extra = {}) => ({ items: ["second-wind"], offers: { [ID]: "picked" }, ...extra });
@@ -161,13 +161,31 @@ describe("F4: the cost really paid decides a rule that names an activation", () 
     expect(costPaid(null)).toBeNull();
     expect(costPaid({ before: {} })).toBeNull();
   });
-  it("a die paid by another cost (or none) is not offered; out of a combat the declared activation counts", () => {
+  // The engine writes no spending on the card for a free use (runtime/turn/turn.mjs), so "free" only comes from a recorded spending that took
+  // nothing; a free use is NOT covered: it reads as no spending (null) and falls back to the declared activation.
+  it("a die paid by another cost is not offered; out of a combat (or with no spending recorded) the declared activation counts", () => {
     const use = paid => ({ id: "bardic-inspiration", activity: ID, castTime: "bonus", paid });
     expect(afterItemMatches(rule, use("bonus"))).toBe(true);
     expect(afterItemMatches(rule, use("free"))).toBe(false);
     expect(afterItemMatches(rule, use("action"))).toBe(false);
     expect(afterItemMatches(rule, use(null))).toBe(true);
     expect(afterItemMatches(rule, use(undefined))).toBe(true);
+  });
+});
+
+describe("F4: the GM believes an answer only when the activity was really used", () => {
+  const WANTED = { item: "Actor.a.Item.i", activity: ID };
+  const card = (id, activity = ID, item = WANTED.item) => ({ id, item, activity });
+  it("needs a usage card of that activity of that item that the GM did not know before the question", () => {
+    expect(usedSince([card("m1")], new Set(), WANTED)).toBe(true);
+    expect(usedSince([card("m1")], new Set(["m1"]), WANTED)).toBe(false);
+    expect(usedSince([], new Set(), WANTED)).toBe(false);
+    expect(usedSince(null, new Set(), WANTED)).toBe(false);
+  });
+  it("a card of another activity (answering DAO after really using DJINN) or of another item does not count", () => {
+    expect(usedSince([card("m1", "otherActivity00000")], new Set(), WANTED)).toBe(false);
+    expect(usedSince([card("m1", ID, "Actor.a.Item.other")], new Set(), WANTED)).toBe(false);
+    expect(usedSince([card("m1", "otherActivity00000"), card("m2")], new Set(["m2"]), WANTED)).toBe(false);
   });
 });
 

@@ -32,6 +32,12 @@ export function useOfMessage(message) {
     token: speakerTokenOf(message), targets: targetTokens(message), message };
 }
 
+/** The usage cards an actor has now, as `{ id, item (uuid), activity (id) }`: what the GM checks a player's answer against. */
+export function usageCardsOf(actor) {
+  return game.messages.filter(m => (m.type === "usage") && (m.getAssociatedActor?.() === actor))
+    .map(m => ({ id: m.id, item: (m.getAssociatedItem?.() ?? m.getAssociatedActivity?.()?.item)?.uuid ?? null, activity: m.getAssociatedActivity?.()?.id ?? null }));
+}
+
 /**
  * The Core's own Divine Smite (no usage message: the slot is spent apart): the same description, a Bonus Action, the creature hit as the target.
  * @param {Item} item        The smite spell used.
@@ -58,7 +64,8 @@ export function creaturesNear(activity, use) {
  * @returns {{creatures: TokenDocument[], max: number|null, distances: Map<string, number>, units: string}}
  */
 export function pickableFor(activity, use, { withoutTarget=false }={}) {
-  const { creatures, max, units } = pickCandidates(activity, {});
+  // Centred on the token of the use (the GM's viewed canvas must not decide), as the player's own list is.
+  const { creatures, max, units } = pickCandidates(activity, { origin: use.token ?? null });
   const taken = new Set(withoutTarget ? use.targets.map(t => t.uuid) : []);
   // A rule that says "allies" offers no enemy in the list (the list holds every creature of the emanation).
   const alliesOnly = pickTargetsOf(activity)?.check === "allies";
