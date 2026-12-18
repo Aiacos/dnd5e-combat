@@ -50,7 +50,7 @@ export default {
     const base = await light();
 
     // 1. The Ring: lit with no free hand.
-    const ring = (await lend(ctx, g, HOF("hofAdventurersRi"), { ready: true })).itemId;
+    const ring = (await lend(ctx, g, HOF("hofAdventurersRi"))).itemId;   // in the bag, not equipped: lighting it must not need a free hand
     await use(ring);
     let l = await light();
     ctx.expect(l.bright === 20 && l.dim === 40, `Ring: lit with the hands taken, bright 20 / dim 40 ft (${l.bright}/${l.dim})`);
