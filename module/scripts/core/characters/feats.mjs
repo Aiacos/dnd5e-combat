@@ -96,6 +96,8 @@ export function effectHolds(rule, facts) {
     if ( (w.length !== 1) || !w[0].melee || w[0].twoHanded ) return false;
   }
   if ( rule.inCombat && !facts.inCombat ) return false;
+  // Heroes of Faerun F7: `bloodied` — half the Hit Points or fewer, 0 included (`isBloodiedHp`).
+  if ( rule.bloodied && !facts.bloodied ) return false;
   // O7 (§343) : `unarmored` — ni armure ni bouclier (Bracelets de défense).
   if ( rule.unarmored && (facts.armor || facts.shield) ) return false;
   // §135 : `light` — la lumière là où se tient le porteur (Faveur de l'esprit nocturne : « dans une lumière faible ou les ténèbres »).
@@ -112,6 +114,18 @@ export function effectHolds(rule, facts) {
   if ( rule.concentratingOn && !rule.concentratingOn.some(s => facts.concentrationSchools?.includes?.(s)) ) return false;
   if ( rule.boosted && (facts.boosted !== rule.boosted) ) return false;
   return true;
+}
+
+/**
+ * Heroes of Faerun F7: is a creature Bloodied, in the rules' sense (« half its Hit Points or fewer »)? 0 Hit Points counts (the glossary
+ * and dnd5e's own status do; the `source.bloodied` fact of the Core does not, a different question). Integer arithmetic: no rounding
+ * at exactly half. The threshold is dnd5e's (`system.attributes.hp.bloodied`, a percentage, 50 by default).
+ * @param {{value: number, effectiveMax: number, threshold?: number}} hp
+ * @returns {boolean}
+ */
+export function isBloodiedHp({ value, effectiveMax, threshold=50 }) {
+  if ( !(effectiveMax > 0) || !Number.isFinite(value) ) return false;
+  return (Math.max(value, 0) * 100) <= (threshold * effectiveMax);
 }
 
 /** Les changements d'un effet sont-ils déjà ceux que la règle demande (clé, type, valeur — dans l'ordre) ? */

@@ -64,7 +64,12 @@ export function registerEffectWhile() {
   }, opts);
   route("createItem", item => (item.parent?.documentName === "Actor" ? later(item.parent) : null), opts);
   route("deleteItem", item => (item.parent?.documentName === "Actor" ? later(item.parent) : null), opts);
-  route("updateActor", (actor, changes) => (foundry.utils.hasProperty(changes, "system.abilities") ? later(actor) : null), opts);
+  // Heroes of Faerun F7: a Hit Point change re-syncs only an actor that carries a `bloodied` rule (the other actors cost nothing).
+  route("updateActor", (actor, changes) => {
+    if ( foundry.utils.hasProperty(changes, "system.abilities") ) return later(actor);
+    if ( foundry.utils.hasProperty(changes, "system.attributes.hp") && watched(actor).some(w => w.rule.if?.bloodied) ) return later(actor);
+    return null;
+  }, opts);
   // Le combat commence quand son round passe à 1 : `combatStart` part AVANT cette écriture (le combat n'est pas encore `started`).
   route("updateCombat", (combat, changes) => (("round" in (changes ?? {})) ? Promise.all(combat.combatants.map(c => later(c.actor))) : null), opts);
   route("deleteCombat", combat => Promise.all(combat.combatants.map(c => later(c.actor))), opts);
