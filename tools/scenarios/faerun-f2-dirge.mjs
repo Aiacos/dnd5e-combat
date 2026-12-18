@@ -40,6 +40,7 @@ export default {
     const dirge = (await lend(ctx, caster, HOF("hofDirge00000000"))).itemId;
     const dirgeEffects = async t => (await ctx.effectsFrom(t, "dirge")).map(e => e.effect);
     const isSpeed = n => /speed|vitesse/i.test(n ?? "");
+    const dirgeSpeedNames = ["Dirge of Speed"];
     const hurt = (t, amount) => ctx.engine("hurt", { tokenId: t.id, amount });
     const heal = (t, amount) => ctx.engine("heal", { tokenId: t.id, amount });
 
@@ -92,8 +93,19 @@ export default {
     const current = async () => { const s = await ctx.combat(); const c = s.combat ?? s.combats?.[0] ?? s; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 5) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     if ( !ctx.expect((await current()) === caster.id, "combat: the Lanceur's turn") ) return;
-    ctx.log(`ticks since the combat started: ${await ticksOf(tCombat)}`);
     const prone = async t => (await ctx.effects(t)).some(e => (e.statuses ?? []).includes("prone"));
+    // Stepping the turn order back to the Lanceur may have run unrigged replays: play one full round, then clear what they left
+    // (Prone, halved Speed) so the rigged round below starts clean, with a new round for the once-per-turn rule.
+    ctx.log(`ticks while setting the turn order up: ${await ticksOf(tCombat)}`);
+    for ( let i = 0; i < 4; i++ ) { await ctx.nextTurn(); await pause(2000); }
+    ctx.expect((await current()) === caster.id, "a full round later: the Lanceur's turn again");
+    for ( const t of [target, foe] ) {
+      for ( const e of await ctx.effects(t) ) {
+        if ( (e.statuses ?? []).includes("prone") || (dirgeSpeedNames.includes(e.name)) ) await ctx.call("remove-embedded-effect", { uuid: `Actor.${t.actorId}`, effectId: e._id ?? e.id }).catch(() => {});
+      }
+    }
+    await pause(1500);
+    ctx.expect(!(await prone(target)) && !(await prone(foe)) && !(await dirgeEffects(foe)).some(isSpeed), "the unrigged replays left nothing: clean start");
     const t0 = await ctx.lastMessageId();
     await ctx.engine("rigD20", { face: 1, count: 20 });
     await ctx.nextTurn(); await pause(2500);      // the Cible's turn
