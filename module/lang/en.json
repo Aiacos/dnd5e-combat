@@ -1600,6 +1600,8 @@
   "DND5ECOMBAT.Echange.size": "{name} is larger than {size}.",
   "DND5ECOMBAT.ChasseCroise.Qui": "{item}: +{n} to whose AC, until the start of your next turn?",
   "DND5ECOMBAT.FrappeCommandee.Carte": "{item}: {name} can immediately use their Reaction to attack with a weapon or an Unarmed Strike; {formula} to the damage on a hit.",
+  "DND5ECOMBAT.Rally.Ordre": "{item}: you may attack with your Reaction this turn",
+  "DND5ECOMBAT.Rally.Carte": "{item}: {names} may attack with a weapon or an Unarmed Strike by their Reaction before the end of this turn. The move the feature also allows (half the Speed, no Opportunity Attacks) is the GM's.",
   "DND5ECOMBAT.FrappeCommandee.Ordre": "{item}: attack with your Reaction",
   "DND5ECOMBAT.Menu.Echanger": "Swap places with {name}",
   "DND5ECOMBAT.Troc.Fait": "Trickster's Transposition",

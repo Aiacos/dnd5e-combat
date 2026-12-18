@@ -61,6 +61,18 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
     ]
   },
 
+  // Rallying Surge (Purple Dragon Knight, level 10): right after the fighter's Action Surge, a list of the allies in the emanation is offered
+  // (the Group Recovery list: none preticked, as many as the Charisma modifier and at least one, allies only, the fighter himself left out).
+  // PARTIEL, two terms. (1) The text lets each ally attack once "immediately" with its Reaction: not held. The Commander's Strike way is used
+  // (`strikes`): each ally chosen that still has a Reaction gets an order noted in its turn budget, and its next weapon or Unarmed Strike this
+  // turn is paid by its Reaction; the player decides when to attack, until the end of the fighter's turn, no later. An ally with no Reaction left is
+  // not ordered. (2) The other option of the text, a move of half the Speed without Opportunity Attacks, is NOT ported (it is the GM's); no
+  // choice between the two is asked.
+  "rallying-surge": {
+    afterItem: { items: ["action-surge"], used: ["jtpVG47zPBUI0CZ5"], offers: { f2S9cHcG1bVxZVeE: "picked" }, strikes: ["f2S9cHcG1bVxZVeE"] },
+    pickTargets: { activities: ["f2S9cHcG1bVxZVeE"], radius: "@scale.group-recovery.range", units: "ft", check: "allies", max: "max(1, @abilities.cha.mod)" }
+  },
+
   // Death Armor: a creature that hits the bearer with a melee attack roll from within 5 feet takes 2d4 necrotic damage, once per turn
   // (any creature's turn; the mark sits on the effect, `oncePerTurn` of a retaliation). The limit is read for the armor, not for each
   // attacker: two attackers in one turn, only the first takes the damage (reading chosen in the term sheet, no question needed).

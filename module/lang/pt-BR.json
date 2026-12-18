@@ -1195,6 +1195,8 @@
   "DND5ECOMBAT.Echange.size": "{name} é maior que {size}.",
   "DND5ECOMBAT.ChasseCroise.Qui": "{item}: +{n} na CA de quem, até o início do seu próximo turno?",
   "DND5ECOMBAT.FrappeCommandee.Carte": "{item}: {name} pode imediatamente usar sua Reação para atacar com uma arma ou Ataque Desarmado; {formula} no dano se acertar.",
+  "DND5ECOMBAT.Rally.Ordre": "{item}: você pode atacar com sua Reação neste turno",
+  "DND5ECOMBAT.Rally.Carte": "{item}: {names} podem atacar com uma arma ou Ataque Desarmado por sua Reação antes do fim deste turno. O movimento que a característica também permite (metade do Deslocamento, sem Ataques de Oportunidade) fica a cargo do Mestre.",
   "DND5ECOMBAT.FrappeCommandee.Ordre": "{item}: ataque usando sua Reação",
   "DND5ECOMBAT.Menu.Echanger": "Trocar de lugar com {name}",
   "DND5ECOMBAT.Troc.Fait": "Transposição do Trapaceiro",

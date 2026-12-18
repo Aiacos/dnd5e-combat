@@ -1600,6 +1600,8 @@
   "DND5ECOMBAT.Echange.size": "{name} est plus grand que {size}.",
   "DND5ECOMBAT.ChasseCroise.Qui": "{item} : +{n} à la CA de qui, jusqu'au début de votre prochain tour ?",
   "DND5ECOMBAT.FrappeCommandee.Carte": "{item} : {name} peut aussitôt attaquer avec une arme ou à mains nues par sa Réaction ; {formula} aux dégâts s'il touche.",
+  "DND5ECOMBAT.Rally.Ordre": "{item} : vous pouvez attaquer par votre Réaction durant ce tour",
+  "DND5ECOMBAT.Rally.Carte": "{item} : {names} peuvent attaquer avec une arme ou à mains nues par leur Réaction avant la fin de ce tour. Le déplacement que l'aptitude permet aussi (la moitié de la Vitesse, sans attaque d'opportunité) est laissé au MJ.",
   "DND5ECOMBAT.FrappeCommandee.Ordre": "{item} : attaquez par votre Réaction",
   "DND5ECOMBAT.Menu.Echanger": "Échanger de place avec {name}",
   "DND5ECOMBAT.Troc.Fait": "Troc du filou",

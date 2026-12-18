@@ -16,6 +16,7 @@ import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { logQuiet } from "../../quiet.mjs";
 import { AFTER_ITEM_QUERY, handleAfterItem } from "./after-item-offer.mjs";
+import { orderStrikes } from "./after-item-orders.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, sleep } from "../shared.mjs";
@@ -83,7 +84,8 @@ async function placeAnswered(item, rule, use, answer, known) {
   if ( !accepted ) return;
   if ( !await wasUsed(item, answer, use, known) ) { log(`${item.name}: ${answer.activity} answered as used, but no usage card of it appeared — nothing placed`); return; }
   if ( accepted.tokens.length < (answer.tokens?.length ?? 0) ) log(`${item.name}: ${(answer.tokens.length - accepted.tokens.length)} creature(s) named by the answer refused (not legitimate for this offer)`);
-  await placeEffectsOf(item, accepted).catch(err => log(`${item.name}: effects not placed (${err.message})`));
+  if ( rule.strikes?.includes(answer.activity) ) await orderStrikes(item, use.actor, accepted.tokens).catch(err => log(`${item.name}: no order given (${err.message})`));
+  if ( rule.places?.includes(answer.activity) ) await placeEffectsOf(item, accepted).catch(err => log(`${item.name}: effects not placed (${err.message})`));
 }
 
 /**
