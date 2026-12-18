@@ -278,7 +278,9 @@
  *                                               ask?, target? (self | spellTarget | creature), creatureTypes?, scaling? ("slot": at
  *                                               the slot's level), healBonus? ("slot": the slot's level added to the activity's
  *                                               healing), school?, slot? (cast with a spell slot), minLevel?, castTime?
- *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`
+ *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`;
+ *                                               or `{ strike: "bonus", filters… }`: no offer, the next weapon attack of the turn is paid
+ *                                               by the Bonus Action once the Action is spent (Song of Victory)
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/spells/after-cast.mjs)
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered

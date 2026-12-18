@@ -1581,6 +1581,7 @@
   "DND5ECOMBAT.AfterCast.Question": "{item} : {activity}, juste après {spell} ?",
   "DND5ECOMBAT.AfterCast.Yes": "Oui",
   "DND5ECOMBAT.AfterCast.No": "Non",
+  "DND5ECOMBAT.AfterCast.StrikeAllowed": "{item} : une attaque avec une arme ce tour, payée par l'action Bonus",
   "DND5ECOMBAT.AfterItem.Question": "{item} : {activity}, juste après {used} ?",
   "DND5ECOMBAT.AfterItem.Creature": "{item} : {activity} — une créature de plus ?",
   "DND5ECOMBAT.AfterItem.PickHelp": "{activity} : cochez les créatures qu’elle touche.",

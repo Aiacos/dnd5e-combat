@@ -1,0 +1,17 @@
+/**
+ * Forgotten Realms: Heroes of Faerûn (`dnd-heroes-faerun` 2.1.1), lot F6 ("Help, initiative, a weapon attack allowed"). Identifiers and
+ * ids are read from the module's packs; played on the bench (tools/scenarios/faerun-f6-*.mjs). What waits for the window an ally's player
+ * answers (brick B2: the Duo of `emerald-enclave-fledgling`) is not declared.
+ */
+
+export const HEROES_OF_FAERUN_F6 = Object.freeze({
+  // Song of Victory (Bladesinger 14): after casting a spell whose casting time is one action, on his own turn, the bearer may make ONE weapon
+  // attack with a Bonus Action. Reading Q1 = A of the term sheet: not an offer right after the cast, a permission for the rest of the turn:
+  // a mark in the turn budget, and the next weapon attack, once the Action (and the attacks it gave) is spent, is paid by the Bonus Action
+  // instead of being refused. A cantrip cast in place of an attack counts (its data says "action"); a Quickened spell does not (its casting
+  // time becomes a Bonus Action). Weapon attacks only: an unarmed strike and a spell attack are refused as before. The Bladesinger's Blade
+  // Song is not required (the text does not ask for it).
+  "song-of-victory": {
+    afterCast: { castTime: "action", ownTurn: true, strike: "bonus" }
+  }
+});

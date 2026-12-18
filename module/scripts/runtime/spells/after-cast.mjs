@@ -6,17 +6,21 @@
  * `healBonus: "slot"` adds that level to its healing.
  * The activity's use is dnd5e's: its consumption (uses, Channel Divinity, Hit Dice) is paid there, its card and animation shown to
  * everyone.
+ * `strike: "bonus"` (Song of Victory) offers nothing: it leaves a mark in the caster's turn budget that lets the next weapon attack of
+ * the turn be paid by the Bonus Action (core/turn/granted-strike.mjs, read by runtime/turn/strike-cost.mjs).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../../core/spells/after-cast.mjs";
+import { grantedStrikeMark } from "../../core/turn/granted-strike.mjs";
+import { combatantFor, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import { castOf, afterCastCandidates } from "../../adapter/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { log, loc } from "../shared.mjs";
+import { log, loc, notice } from "../shared.mjs";
 
 /** One expended use of the item back (Instinctive Charm, Divination Adept: "you regain your expended use of it"). */
 async function regainUse(item, cast) {
@@ -78,14 +82,39 @@ async function offer(item, rule, cast, message, action) {
   await useOn(activity, chosen, rule, cast).catch(err => console.error(`${MODULE_ID} | ${item.name}`, err));
 }
 
+/**
+ * `strike`: the weapon attack the cast allows for the Bonus Action. The mark is written alone (its own key of the turn budget): the
+ * spending of the cast itself is written at the same time and carries the rest of the budget.
+ */
+async function allowStrike(item, cast) {
+  const combatant = combatantFor(cast.actor);
+  if ( !combatant ) { log(`${item.name}: no strike allowed after ${cast.spell.name} (not in a combat)`); return; }
+  await combatant.update({ [`flags.${MODULE_ID}.turn.grantedStrike`]: grantedStrikeMark(currentTurnKey(), item.system.identifier) });
+  log(`${item.name}: a weapon attack allowed for the Bonus Action after ${cast.spell.name}`);
+  const token = cast.token ?? combatant.token;
+  if ( token ) notice(token, { key: "AfterCast.StrikeAllowed", data: { item: item.name } }, "gain", { all: true, action: "stage", outcome: "success" });
+}
+
+/** A use that is not a spell cast: nothing is allowed; said once for each feature of the user that carries a `strike` rule. */
+function noStrikeFor(message) {
+  const actor = message.getAssociatedActor?.();
+  for ( const item of Array.from(actor?.items ?? []) ) {
+    if ( afterCastRules(contentOf(item).entry?.afterCast).some(rule => rule.strike) ) log(`${item.name}: no strike allowed (the use is not a spell cast)`);
+  }
+}
+
 async function onUsage(message) {
   if ( !startsCast(message.flags?.[MODULE_ID]) ) return;
   const cast = castOf(message);
-  if ( !cast ) return;
+  if ( !cast ) return noStrikeFor(message);
   for ( const item of Array.from(cast.actor.items) ) {
     for ( const rule of afterCastRules(contentOf(item).entry?.afterCast) ) {
       const action = afterCastAction(rule, cast);
-      if ( !action ) continue;
+      if ( !action ) {
+        if ( rule.strike ) log(`${item.name}: no strike allowed after ${cast.spell.name} (casting time ${cast.castTime}, ${cast.ownTurn ? "own turn" : "not its turn"})`);
+        continue;
+      }
+      if ( action === "strike" ) { await allowStrike(item, cast); continue; }
       if ( action === "regain" ) {
         if ( await regainUse(item, cast) ) log(`${item.name}: a use regained (${cast.spell.name})`);
         continue;

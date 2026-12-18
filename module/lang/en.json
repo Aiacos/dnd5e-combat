@@ -1581,6 +1581,7 @@
   "DND5ECOMBAT.AfterCast.Question": "{item}: {activity}, right after {spell}?",
   "DND5ECOMBAT.AfterCast.Yes": "Yes",
   "DND5ECOMBAT.AfterCast.No": "No",
+  "DND5ECOMBAT.AfterCast.StrikeAllowed": "{item}: one weapon attack this turn, paid by the Bonus Action",
   "DND5ECOMBAT.AfterItem.Question": "{item}: {activity}, right after {used}?",
   "DND5ECOMBAT.AfterItem.Creature": "{item}: {activity} — one more creature?",
   "DND5ECOMBAT.AfterItem.PickHelp": "{activity}: tick the creatures it reaches.",

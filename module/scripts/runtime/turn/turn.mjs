@@ -56,6 +56,7 @@ import { windowDisengaged } from "../engine/reactions.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../../adapter/spells/chain.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { monkRequest, servedMarks } from "./strike-cost.mjs";
 import { commandOutOfRange, controlledMountUncommanded } from "../../adapter/summons/mount.mjs";
 
 /* -------------------------------------------- */
@@ -381,29 +382,6 @@ function outOfAmmunition(activity, attackMode) {
   if ( !item.system.properties?.has?.("amm") ) return false;
   if ( attackMode && !attackMode.startsWith("ranged") ) return false;
   return !(item.system.ammunitionOptions ?? []).some(o => !o.disabled);
-}
-
-/** Une frappe à mains nues (l'item de l'Attaque à mains nues, ou une attaque classée « unarmed »). */
-const isUnarmedStrike = activity => (activity?.type === "attack")
-  && ((identifierOf(activity.item).id === "unarmed-strike") || (activity.attack?.type?.classification === "unarmed"));
-
-/**
- * §24 : ce que le Moine change au coût d'une frappe à mains nues. Déluge de coups ouvert : gratuite (`flurry`). Arts martiaux :
- * payée de l'action Bonus quand l'action (et les attaques qu'elle couvre) est épuisée.
- */
-export function monkRequest(activity, request, budget) {
-  if ( !request || !budget ) return request;
-  // §90 : Frappe commandée — l'attaque d'arme (ou à mains nues) ordonnée ce tour se paie par la Réaction, hors de l'action Attaquer.
-  const strike = (activity?.type === "attack") && ["weapon", "unarmed"].includes(activity.attack?.type?.classification);
-  if ( strike && budget.commanded && (budget.commanded.turn === currentTurnKey()) ) return { ...request, cost: "reaction", weaponAttack: false, commanded: true };
-  // §27 : Prêtre de guerre — l'attaque ouverte vaut aussi pour une arme.
-  const weapon = (activity?.type === "attack") && (activity.item?.type === "weapon");
-  if ( ((budget.flurry ?? 0) > 0) && (isUnarmedStrike(activity) || (budget.flurryAny && weapon)) ) return { ...request, cost: "free", flurry: true };
-  if ( !isUnarmedStrike(activity) ) return request;
-  const martial = activity.actor?.items.some(i => contentOf(i).entry?.martialArts === true);
-  const actionLeft = (budget.action >= 1) || (budget.attacks.used < budget.attacks.granted);
-  if ( martial && (request.cost === "action") && !actionLeft && (budget.bonus >= 1) ) return { ...request, cost: "bonus", weaponAttack: false };
-  return request;
 }
 
 /* -------------------------------------------- */
@@ -913,7 +891,7 @@ async function onUsageMessage(message) {
   let after = kind ? basicAction(before, kind)
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
-  if ( request?.commanded ) after = { ...after, commanded: null };   // §90 : l'ordre est servi
+  after = servedMarks(after, request);   // §90 : l'ordre est servi ; Song of Victory: so is the permission
   // §211 : l'action préparée est libérée — le plan est servi avec la Réaction (écrit ici, d'une seule écriture, pour ne pas croiser).
   if ( message.getFlag(MODULE_ID, "readiedRelease") ) after = { ...after, readied: false };
   // §24 : Déluge de coups — les frappes à mains nues qu'il ouvre.

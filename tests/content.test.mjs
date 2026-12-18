@@ -344,7 +344,7 @@ describe("contenu livré", () => {
       "sickening-vapors", "silence", "silent-image", "silver-hemmed-cape",
       "silver-horn-of-valhalla", "silver-lance", "silver-needle", "silver-raven-uncommon", "skulker", "skull", "slam", "slasher", "sleep",
       "sleet-storm", "slippers-of-spider-climbing", "slow", "slow-fall", "smelting-charge", "smite-of-protection", "sneak-attack",
-      "soldier-feature", "song-of-defense", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "spear", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
+      "soldier-feature", "song-of-defense", "song-of-victory", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "spear", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
       "spell-resistant", "spell-sniper", "spell-subterfuge", "spellfire-flare", "spellfire-spark", "spellfire-storm", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-lost", "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
