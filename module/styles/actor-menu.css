@@ -52,3 +52,7 @@
 /* MNU-32: the column alone (a token with no entry): the menu is the column, without an empty box beside it. */
 .dnd5e-combat-menu.hud-only { min-width: 0; padding: 0; background: none; border: none; box-shadow: none; }
 .dnd5e-combat-menu.hud-only .hud-column { position: static; }
+
+/* #460, MNU-16: the settings window warns against Shift + right-click for the menu. */
+.das-settings__badge.dnd5e-combat-not-recommended { color: var(--das-ko); border-color: var(--das-ko); }
+.das-warning.dnd5e-combat-gesture-warning { margin-top: 4px; font-size: 0.9em; border-color: var(--das-ko); }

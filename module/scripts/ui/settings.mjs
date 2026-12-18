@@ -35,6 +35,7 @@ import { isStored, removeStored, onSettingDeleted } from "../adapter/support/set
 import { ATTACK_SWITCHES } from "../core/engine/auto-roll.mjs";
 import { autoRollState, autoRollTable, autoRollEdit, bindAutoRoll, withCustomLevel } from "./settings-autoroll.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
+import { gestureRowWarning } from "./actor-menu.mjs";
 
 const WINDOW_ID = "das-settings";
 const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
@@ -333,13 +334,14 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const cls = classOf(key, windows.get(ns));
     const open = searching || this.#opened.has(id);
     const hint = tr(s.hint);
+    const warned = gestureRowWarning(id, value);   // #460, MNU-16
     return `<div class="das-settings__row ${sectionOf(s)}${state.sub ? " sub" : ""}${state.off ? " off" : ""}" data-key="${esc(id)}">
       <div><div class="name">${esc(tr(s.name) || key)}
         ${hint ? `<button type="button" class="das-settings__help${open ? " on" : ""}" data-help="${esc(id)}" aria-label="${esc(loc("Reglages.Aide"))}">?</button>` : ""}
         ${s.requiresReload ? `<span class="das-settings__badge reload">${esc(loc("Reglages.Recharge"))}</span>` : ""}
-        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}
+        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}${warned.badge}
         ${shownWith(cls, readView(MODULE_ID)) ? "" : classTag(cls)}</div>
-        ${(open && hint) ? `<p class="hint">${esc(hint)}</p>` : ""}</div>
+        ${(open && hint) ? `<p class="hint">${esc(hint)}</p>` : ""}${warned.warning}</div>
       <div class="ctl">${lockButton(id, this.#lock(id))}${this.#control(id, s, value, state.off)}</div></div>`;
   }
 

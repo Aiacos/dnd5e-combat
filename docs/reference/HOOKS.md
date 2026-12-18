@@ -1222,28 +1222,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. DDB Importer: Arcane Ward automation not turned off _(MJ)_
 12. movement modes: Better Levels setting
 13. mouse: listeners not attached
-14. real-time clock: not started
-15. vision: API check
-16. space: API check
-17. weapon index not read
-18. Sneak Attack default for existing worlds _(MJ)_
-19. Elemental Adept: type not asked _(MJ)_
-20. feat effect not synced _(MJ)_
-21. basic actions added _(MJ)_
-22. awaiting: not synchronised
-23. familiar: vision not enabled _(MJ)_
-24. climbing: out-of-combat checks
-25. armor training: shield AC not updated _(MJ)_
-26. granted speed not synced _(MJ)_
-27. combat launch: pause message not shown
-28. combat launch: pending launch not cleared
-29. single card
-30. light chat log
-31. summon permissions: GM alert
-32. chat log purge on load _(MJ)_
-33. floating texts: system texts muted
-34. debug report: errors raised during loading not shown
-35. settings window: late settings taken from Foundry's list
+14. actor menu: former Shift box not carried over
+15. real-time clock: not started
+16. vision: API check
+17. space: API check
+18. weapon index not read
+19. Sneak Attack default for existing worlds _(MJ)_
+20. Elemental Adept: type not asked _(MJ)_
+21. feat effect not synced _(MJ)_
+22. basic actions added _(MJ)_
+23. awaiting: not synchronised
+24. familiar: vision not enabled _(MJ)_
+25. climbing: out-of-combat checks
+26. armor training: shield AC not updated _(MJ)_
+27. granted speed not synced _(MJ)_
+28. combat launch: pause message not shown
+29. combat launch: pending launch not cleared
+30. single card
+31. light chat log
+32. summon permissions: GM alert
+33. chat log purge on load _(MJ)_
+34. floating texts: system texts muted
+35. debug report: errors raised during loading not shown
+36. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 
