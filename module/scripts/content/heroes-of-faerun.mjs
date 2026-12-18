@@ -222,6 +222,18 @@ export const HEROES_OF_FAERUN = Object.freeze({
   "genie-magic": {
     freeCast: { activity: "ZR8HE1j8bA1IO8JV", maxLevel: 1, list: "sorcerer", castTime: "action", level: { 11: 2, 17: 3 } }
   },
+  // Lot F5, brick 3a. Songal's Elemental Suffusion, Elemental Pulse: at the start of each of the caster's turns while the spell lasts, the
+  // Per Turn Save activity on each creature of the caster's choice within 15 feet (§401's list, enemies checked in advance). The pulse
+  // as the spell is cast is the Cast and Save activity's area. The damage type stays the data's window, at each pulse.
+  "elemental-suffusion": {
+    emanation: { on: "ownTurnStart", activity: "rdmRNL63QtA7zh1S", radius: 15, units: "ft", affects: "choice", whileActive: true }
+  },
+  // Lot F5, brick 3a. Boon of the Bright Sun, Fortifying Light: while Daylight Presence is active, at the start of each of the bearer's
+  // turns, the bearer and the allies it sees within 30 feet gain 10 Temporary Hit Points (the data's healing activity).
+  "boon-of-the-bright-sun": {
+    emanation: { on: "ownTurnStart", activity: "BxKLbnrPdoCrndPB", radius: 30, units: "ft", affects: "ally", self: true, seen: "bearer",
+      whileActive: true }
+  },
   // Lot F5, brick 4. Noble Scion (Oath of the Noble Genies), Minor Wish: while the transformation's effect is on the paladin, when they or
   // an ally within their Aura of Protection fails an attack roll, an ability check or a saving throw (Concentration included), the
   // paladin may take a Reaction to make it a success (« No » first). Initiative is left out: it has no DC to reach. A group save is not

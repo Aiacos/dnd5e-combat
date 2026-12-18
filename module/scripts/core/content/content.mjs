@@ -667,12 +667,12 @@
  *                                               lanceur sur l'item tombe (Renvoi, Rupture d'enchantement de Dissipation du mal et du bien)
  *     advantageIfFighting?: true                avantage à la sauvegarde de la cible si elle est en combat contre le lanceur
  *                                               ou ses alliés (Charme-personne, §16.47)
- *     emanation?: { on, affects?, sees?, radius?, radiusFormula?, units?, activity?, whileActive?, atStart? }
+ *     emanation?: { on, affects?, sees?, self?, seen?, radius?, radiusFormula?, units?, activity?, whileActive?, atStart? }
  *                                               aura de monstre qui agit (§18.11, M7) : à la fin du tour du porteur
  *                                               (`on: "ownTurnEnd"`, Aura de feu) ou au début du tour d'une créature qui s'y
  *                                               trouve (`"turnStart"`, Puanteur), l'activité de l'item (défaut : la première
  *                                               sauvegarde, dégâts ou attaque) joue sur elle. Rayon : le gabarit ou la portée
- *                                               de l'activité ; `affects: "enemy"` : « de son choix » ; `sees` : la créature
+ *                                               de l'activité ; `affects` : "enemy" (« de son choix »), "ally", "choice" (§401, F5) ; `self` : le porteur aussi ; `seen: "bearer"` : qu'il voit ; `sees` : la créature
  *                                               doit voir le porteur. Le texte anglais dit le reste (core/monsters/emanation.mjs) ;
  *                                               §92 : `radiusFormula` (lue sur le porteur, avec `units` : l'Aura de protection
  *                                               du Paladin) ; `whileActive` : seulement tant qu'un effet de l'item est sur le

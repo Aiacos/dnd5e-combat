@@ -9,6 +9,9 @@ import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { emanationTargets } from "../../core/monsters/emanation.mjs";
+import { zoneChoiceNeeded } from "../../core/areas/area.mjs";
+import { askZoneChoice, zoneChoiceMode } from "../../adapter/areas/zone-choice.mjs";
+import { tokenArt } from "../../adapter/support/token-art.mjs";
 import { emanationAgainst } from "../../adapter/areas/areas.mjs";
 import { hasLineOfEffect } from "../../adapter/attack/cover.mjs";
 import { emanationsOf, carriesEmanation, isImmuneTo, grantImmunity } from "../../adapter/monsters/emanations.mjs";
@@ -20,7 +23,7 @@ import { canSee } from "../../adapter/vision/vision.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
-import { sideOf } from "../../adapter/table/factions.mjs";
+import { areEnemies, sideOf } from "../../adapter/table/factions.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 
@@ -29,13 +32,38 @@ const defeated = actor => actor.statuses.has("dead") || actor.statuses.has(CONFI
 /** Hors jeu pour une émanation : sans acteur, caché, mort, ou objet piloté (Arme spirituelle). */
 const outOfPlay = token => !token.actor || token.hidden || defeated(token.actor) || isObjectToken(token);
 
-/** Qui l'émanation `emanation` de `source` atteint parmi `tokens`. `dying` : le porteur vient de mourir (`death`). */
-function reached(source, emanation, tokens, { dying=false }={}) {
+/**
+ * Qui l'émanation `emanation` de `source` atteint parmi `tokens`. `dying` : le porteur vient de mourir (`death`). Brick 3 (F5):
+ * `self` counts the bearer, `seen: "bearer"` keeps those the bearer sees, `affects: "choice"` asks the bearer (§401's list).
+ */
+async function reached(source, emanation, tokens, { dying=false }={}) {
+  const found = inReach(source, emanation, tokens, { dying });
+  return (emanation.affects === "choice") ? chosenAmong(source, emanation, found) : found;
+}
+
+/**
+ * « Each creature of your choice »: the bearer's player (else the active GM) ticks the creatures reached, his enemies checked in advance;
+ * no answer: the enemies. The zone choice setting (§401) decides whether the question is asked.
+ */
+async function chosenAmong(source, emanation, found) {
+  const enemies = found.filter(t => (t !== source) && areEnemies(source, t));
+  const eligible = found.map(t => ({ token: t.uuid }));
+  if ( !zoneChoiceNeeded(zoneChoiceMode(), eligible, enemies.map(t => ({ token: t.uuid }))) ) return enemies;
+  const candidates = found.map(t => ({ token: t.uuid, name: t.name, img: tokenArt(t), checked: enemies.includes(t), enemy: areEnemies(source, t) }));
+  const answer = await askZoneChoice(source.actor, { item: emanation.item.name, max: null, candidates });
+  if ( !answer ) return enemies;
+  const keep = new Set(answer.tokens);
+  log(`emanation ${emanation.item.name} (${source.name}): the bearer chose ${keep.size} of ${found.length} creature(s)`);
+  return found.filter(t => keep.has(t.uuid));
+}
+
+function inReach(source, emanation, tokens, { dying=false }={}) {
   let radius = lengthIn(emanation.radius, emanation.units, source.parent.grid.units);
   const statuses = source.actor.statuses;
   const inactive = !dying && (outOfPlay(source) || (emanation.active && INCAPACITATING.some(s => statuses.has(s))));
   const candidates = tokens.filter(t => t.parent === source.parent).map(t => {
-    const out = (t === source) || outOfPlay(t) || !samePlane(source, t);   // §225 : ni d'un plan à l'autre
+    if ( t === source ) return { ...sideOf(t), token: t.uuid, distance: 0, out: !emanation.self };
+    const out = outOfPlay(t) || !samePlane(source, t);   // §225 : ni d'un plan à l'autre
     const distance = out ? Infinity : distanceBetween(source, t).value;
     const near = distance <= radius + 1e-6;
     return {
@@ -43,10 +71,11 @@ function reached(source, emanation, tokens, { dying=false }={}) {
       kin: near && emanation.kin && carriesEmanation(t.actor, emanation.key),
       immune: near && isImmuneTo(t.actor, emanation.key, source.uuid),
       lineOfEffect: near ? hasLineOfEffect(source, t) : null,
-      sees: (near && emanation.sees) ? canSee(t, source) : null
+      sees: (near && emanation.sees) ? canSee(t, source) : null,
+      seen: (near && (emanation.seen === "bearer")) ? canSee(source, t) : null
     };
   });
-  const wanted = new Set(emanationTargets({ ...sideOf(source), token: source.uuid, radius, affects: emanation.affects, inactive },
+  const wanted = new Set(emanationTargets({ ...sideOf(source), token: source.uuid, radius, affects: emanation.affects, inactive, self: emanation.self },
     candidates));
   return tokens.filter(t => wanted.has(t.uuid));
 }
@@ -66,7 +95,8 @@ async function onTurnChange(combat, prior, current) {
   if ( ended?.actor ) {
     const turn = turnKeyAt(combat, prior);
     for ( const emanation of emanationsOf(ended.actor).filter(e => e.on === "ownTurnEnd") ) {
-      const targets = reached(ended, emanation, ended.parent.tokens.contents);
+      if ( done.has(`${turn}|${ended.uuid}|${emanation.key}|end`) ) continue;   // a replayed turn: no question asked again
+      const targets = await reached(ended, emanation, ended.parent.tokens.contents);
       if ( !targets.length || !once(`${turn}|${ended.uuid}|${emanation.key}|end`) ) continue;
       log(`emanation ${emanation.item.name} (${ended.name}), end of its turn: ${targets.map(t => t.name).join(", ")}`);
       await emanationAgainst(emanation.activity, ended, targets, "ownTurnEnd");
@@ -76,7 +106,8 @@ async function onTurnChange(combat, prior, current) {
     const turn = turnKeyAt(combat, current);
     // §95 : au début du tour du porteur (Aura troublante du Gardien creux) — toutes les créatures atteintes, une carte.
     for ( const emanation of emanationsOf(started.actor).filter(e => e.on === "ownTurnStart") ) {
-      const targets = reached(started, emanation, started.parent.tokens.contents);
+      if ( done.has(`${turn}|${started.uuid}|${emanation.key}|ownStart`) ) continue;
+      const targets = await reached(started, emanation, started.parent.tokens.contents);
       if ( !targets.length || !once(`${turn}|${started.uuid}|${emanation.key}|ownStart`) ) continue;
       log(`emanation ${emanation.item.name} (${started.name}), start of its turn: ${targets.map(t => t.name).join(", ")}`);
       await emanationAgainst(emanation.activity, started, targets, "ownTurnStart");
@@ -84,7 +115,8 @@ async function onTurnChange(combat, prior, current) {
     for ( const source of started.parent.tokens ) {
       if ( (source === started) || !source.actor ) continue;
       for ( const emanation of emanationsOf(source.actor).filter(e => e.on === "turnStart") ) {
-        if ( !reached(source, emanation, [started]).length || !once(`${turn}|${source.uuid}|${emanation.key}|start`) ) continue;
+        if ( done.has(`${turn}|${source.uuid}|${emanation.key}|start`) ) continue;
+        if ( !(await reached(source, emanation, [started])).length || !once(`${turn}|${source.uuid}|${emanation.key}|start`) ) continue;
         log(`emanation ${emanation.item.name} (${source.name}): ${started.name} starts its turn inside`);
         await emanationAgainst(emanation.activity, source, [started], "turnStart");
       }
@@ -108,7 +140,7 @@ async function onCreateEffect(effect) {
     const key = `${source.uuid}|${emanation.key}|${effect.id}`;
     if ( exploded.has(key) ) continue;
     exploded.add(key);
-    const targets = reached(source, emanation, source.parent.tokens.contents, { dying: true });
+    const targets = await reached(source, emanation, source.parent.tokens.contents, { dying: true });
     log(`emanation ${emanation.item.name} (${source.name}), on its death: ${targets.map(t => t.name).join(", ") || "nobody"}`);
     if ( targets.length ) await emanationAgainst(emanation.activity, source, targets, "death");
   }
@@ -132,7 +164,7 @@ async function startedEmanation(effect) {
     const key = `${source.uuid}|${emanation.key}`;
     if ( (Date.now() - (started.get(key) ?? 0)) < 5000 ) continue;
     started.set(key, Date.now());
-    const targets = reached(source, emanation, source.parent.tokens.contents);
+    const targets = await reached(source, emanation, source.parent.tokens.contents);
     log(`emanation ${emanation.item.name} (${source.name}), as it starts: ${targets.map(t => t.name).join(", ") || "nobody"}`);
     if ( targets.length ) await emanationAgainst(emanation.activity, source, targets, "atStart");
   }
@@ -147,7 +179,7 @@ export async function burstAtZero(actor) {
   if ( !source?.parent ) return;
   // Une fois par chute : l'appelant (runtime/monsters/coven.mjs, `onZero`) ne passe qu'une fois par créature et par chute.
   for ( const emanation of emanationsOf(actor).filter(e => e.on === "death") ) {
-    const targets = reached(source, emanation, source.parent.tokens.contents, { dying: true });
+    const targets = await reached(source, emanation, source.parent.tokens.contents, { dying: true });
     log(`emanation ${emanation.item.name} (${source.name}), at 0 HP: ${targets.map(t => t.name).join(", ") || "nobody"}`);
     if ( targets.length ) await emanationAgainst(emanation.activity, source, targets, "death");
   }

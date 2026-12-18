@@ -6,6 +6,8 @@ import { slotChoices, atSlotLevel } from "../module/scripts/core/spells/slot-cho
 import { rollBonusAnswers } from "../module/scripts/core/rolls/reroll.mjs";
 import { helpReach } from "../module/scripts/core/rolls/roll-bonus-help.mjs";
 import { freeCastApplies, freeCastErrors, freeCastLevel } from "../module/scripts/core/characters/free-cast.mjs";
+import { emanationTargets } from "../module/scripts/core/monsters/emanation.mjs";
+import { validateEmanation } from "../module/scripts/core/content/annex.mjs";
 import { HEROES_OF_FAERUN } from "../module/scripts/content/heroes-of-faerun.mjs";
 
 // Lot F5 (Heroes of Faerun), bricks 2, 1, 4 and 6, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
@@ -199,5 +201,34 @@ describe("F5 brick 6: free cast filters", () => {
     expect(freeCastLevel(genie, 16, 1)).toBe(2);
     expect(freeCastLevel(genie, 20, 1)).toBe(3);
     expect(freeCastLevel(mind, 20, 1)).toBe(null);
+  });
+});
+
+describe("F5 brick 3a: emanation for allies, self, seen, or by choice", () => {
+  const bearer = { token: "B", disposition: 1, radius: 30 };
+  const c = (token, extra={}) => ({ token, disposition: 1, distance: 10, ...extra });
+  const crowd = [c("B", { distance: 0 }), c("ally"), c("foe", { disposition: -1 }), c("neutral", { disposition: 0 }),
+    c("unseen", { seen: false }), c("far", { distance: 40 })];
+  it("allies, the bearer counted, only those the bearer sees", () => {
+    expect(emanationTargets({ ...bearer, affects: "ally", self: true }, crowd)).toEqual(["B", "ally"]);
+    expect(emanationTargets({ ...bearer, affects: "ally" }, crowd)).toEqual(["ally"]);
+  });
+  it("by choice: everyone reached, the bearer left out unless self", () => {
+    expect(emanationTargets({ ...bearer, affects: "choice" }, crowd)).toEqual(["ally", "foe", "neutral"]);
+  });
+  it("the bearer out of play or the emanation inactive: nobody", () => {
+    expect(emanationTargets({ ...bearer, affects: "ally", self: true }, [c("B", { distance: 0, out: true })])).toEqual([]);
+    expect(emanationTargets({ ...bearer, affects: "ally", self: true, inactive: true }, crowd)).toEqual([]);
+  });
+  it("validates the new keys", () => {
+    const errors = e => { const out = []; validateEmanation(e, "e", out); return out; };
+    expect(errors({ on: "ownTurnStart", affects: "choice", self: true, seen: "bearer" })).toEqual([]);
+    expect(errors({ on: "ownTurnStart", affects: "friends" }).join()).toMatch(/affects/);
+    expect(errors({ on: "ownTurnStart", self: false }).join()).toMatch(/self/);
+    expect(errors({ on: "ownTurnStart", seen: true }).join()).toMatch(/seen/);
+  });
+  it("Songal's Elemental Suffusion and Boon of the Bright Sun declare it", () => {
+    expect(HEROES_OF_FAERUN["elemental-suffusion"].emanation).toMatchObject({ on: "ownTurnStart", affects: "choice" });
+    expect(HEROES_OF_FAERUN["boon-of-the-bright-sun"].emanation).toMatchObject({ affects: "ally", self: true, seen: "bearer" });
   });
 });

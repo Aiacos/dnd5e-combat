@@ -42,7 +42,7 @@ function radiusOf(activity, rule) {
 
 /**
  * Les émanations d'un acteur.
- * @returns {Array<{item: Item5e, activity: Activity, key: string, on: string, affects: string, sees: boolean,
+ * @returns {Array<{item: Item5e, activity: Activity, key: string, on: string, affects: string, sees: boolean, self: boolean, seen: string|null,
  *   radius: number, units: string, active: boolean, kin: boolean, immunity: {hours: number, all: boolean}|null}>}
  */
 export function emanationsOf(actor) {
@@ -60,7 +60,7 @@ export function emanationsOf(actor) {
       continue;
     }
     out.push({ item, activity, key: item.system.identifier || item.id, on: rule.on, affects: rule.affects ?? "any", atStart: rule.atStart === true,
-      sees: rule.sees === true, ...reach, ...readEmanationText(englishDescription(item)) });
+      sees: rule.sees === true, self: rule.self === true, seen: rule.seen ?? null, ...reach, ...readEmanationText(englishDescription(item)) });
   }
   return out;
 }
