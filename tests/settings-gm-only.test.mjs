@@ -6,10 +6,12 @@ import { CORE_GM_ONLY, visibleTo, classProblems } from "../module/scripts/core/s
 import { registeredSettings } from "../tools/lib/reference.mjs";
 
 describe("GM-only settings (#425)", () => {
-  it("the three GM-only keys are registered client settings of the Core", async () => {
+  it("the GM-only keys are registered client or user settings of the Core", async () => {
     const settings = new Map((await registeredSettings()).filter(s => s.namespace === "dnd5e-combat").map(s => [s.key, s.data]));
-    expect(CORE_GM_ONLY).toEqual(["gmAlertBanner", "gmAlertSeconds", "automationBadges"]);
-    for ( const key of CORE_GM_ONLY ) expect(settings.get(key)?.scope, key).toBe("client");
+    expect(CORE_GM_ONLY.slice(0, 3)).toEqual(["gmAlertBanner", "gmAlertSeconds", "automationBadges"]);
+    // #460, MNU-51: the Token HUD column's GM-only controls (scene level, lock, visibility); the rest is each person's own choice.
+    expect(CORE_GM_ONLY.slice(3).every(key => key.startsWith("actorMenuHud"))).toBe(true);
+    for ( const key of CORE_GM_ONLY ) expect(["client", "user"], key).toContain(settings.get(key)?.scope);
   }, 60000);
 
   it("a player never sees a GM-only key; a GM does; other client keys stay visible to everyone", () => {

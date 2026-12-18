@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-783 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+790 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -315,6 +315,7 @@ la sélection sans rien jouer.
 | `faerun-f3-joueur` |  |  | player's client: the Soul Drinker offer opens for the owner and heals; the Shapechanger's permission read |
 | `faerun-f3-lordly-resolve` |  |  | Lordly Resolve: no Charmed or Frightened for three creatures, the save Advantage, standing up with the Reaction, the end at Incapacitated |
 | `faerun-f3-lumieres` |  |  | Adventurer's Ring and Bright Fungal Cloak: light with full hands; the Cloak only while worn |
+| `faerun-f5-free-cast` |  |  | free cast from a closed list: Mind Magic (Divination of the table), Genie Magic (Sorcerer list, action, level 2 at 11) |
 | `faerun-f5-mooncloak` |  |  | Moon Test |
 | `faerun-f5-noble-scion` |  |  | Aura of Protection (test) |
 | `faerun-f5-slot-reduction` |  |  | Slot Test Blast |
@@ -442,6 +443,12 @@ la sélection sans rien jouer.
 | `marche-interrompue` |  | §99 §166 | clic ailleurs, pause |
 | `marque-du-sacrifice` |  | §456 | retirée, elle laisse son Désavantage de Sagesse (leavesEffects) |
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
+| `menu-hud-colonne` |  |  | combat, target, visibility, lock, front or back, configure on the menu's token only (issue #460) |
+| `menu-hud-etats` |  |  | prone, overlay, exhaustion, concentration, two sources (issue #460) |
+| `menu-hud-joueur` |  | §102 | own token only, their HUD's controls, Shift on their own token (issue #460) |
+| `menu-hud-niveaux` | keep |  | actor menu: Token HUD column, elevation and bar fields, level and movement palettes on the menu's token only (issue #460) |
+| `menu-maj-clic-droit` |  | §16.44 | plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460) |
+| `menu-rouge` |  |  | attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
 | `metres` | metres | §5.7 | une scène à 1,5 m par case : Vitesse, portée, allonge |
 | `meute-invisible` |  | §368 | la meute épargne une créature que le lanceur ne voit pas |
 | `mislead-concentration` |  |  | Mislead: the caster's Invisible ends with his concentration (SUM-19) |

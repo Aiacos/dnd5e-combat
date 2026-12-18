@@ -10,6 +10,8 @@
  * Pure: no dependency on Foundry.
  */
 
+import { offeredControls } from "../table/hud-controls.mjs";
+
 /** The three classes, from the most shown to the most hidden. */
 export const CLASSES = Object.freeze(["simple", "advanced", "house"]);
 
@@ -32,6 +34,8 @@ export const CORE_ADVANCED = Object.freeze([
   // Mouse and targeting
   "targetingMode", "fastAttack", "ammoPrompt", "releaseTargets", "situationalCursor", "targetingBanner", "closeSheetOnUse",
   "coverPreview", "attackLine", "attackLineMelee", "attackLineCurve", "attackLinePulse",
+  // Context menu (#460): the switch of the Token HUD column stays simple, the choice of its controls is advanced (defaults chosen)
+  ...offeredControls().map(c => c.setting),
   // Chat and feedback
   "chatLight", "chatRows", "chatPurgeMax", "chatPurgeKeep", "syncAnimations", "animationWait", "gmAlertBanner", "gmAlertSeconds",
   "forcedAlerts", "overrideVisibility",
@@ -58,7 +62,9 @@ export const CORE_HOUSE_RULES = Object.freeze([
  * #425: the Core's client settings that only matter to a GM (GM alerts, automation badges): the settings window never shows them to a
  * player, in a tab, in the search or in the hidden-changed reminder. A neighbour declares its own through `registerWindow({ gmOnly })`.
  */
-export const CORE_GM_ONLY = Object.freeze(["gmAlertBanner", "gmAlertSeconds", "automationBadges"]);
+export const CORE_GM_ONLY = Object.freeze(["gmAlertBanner", "gmAlertSeconds", "automationBadges",
+  // #460, MNU-51: the Token HUD column's boxes for a GM's controls (scene level, lock, visibility), as in the Token HUD.
+  ...offeredControls().filter(c => c.gm).map(c => c.setting)]);
 
 /**
  * #425: may this viewer see a setting's row? A world setting needs the right to change world settings; a module's « GM only » key
