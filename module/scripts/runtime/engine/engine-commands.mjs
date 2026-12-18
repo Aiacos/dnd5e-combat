@@ -9,7 +9,7 @@ import { banishToken } from "../spells/banish.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { STEPS, damageFor } from "../../core/engine/action.mjs";
-import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../../adapter/damage/retaliation.mjs";
+import { retaliationsFor, retaliate, inflict, saveRetaliation, markRetaliation } from "../../adapter/damage/retaliation.mjs";
 import { applyDamageToToken, maximizedHealing } from "../../adapter/engine/messages.mjs";
 import { requestSaves, applyEffectsToToken, whyNotPlaced, applyStatusToToken, applyMarkToToken, splitPushes } from "../../adapter/rolls/saves.mjs";
 import { holds } from "../../core/engine/triggers.mjs";
@@ -470,6 +470,7 @@ export const COMMANDS = {
       }
       entries.push({ token: entry.token, actor: entry.actor, before: hp?.before ?? null, after: hp?.after ?? null, effects });
       for ( const r of retaliations ) {
+        await markRetaliation(r, struck);
         // §86 : une riposte par une sauvegarde de l'attaquant (Aura sacrée) — sa propre résolution, à part.
         if ( r.step.type === "save" ) {
           const asked = await saveRetaliation(r, { bearerToken: struck, attackerToken: source });

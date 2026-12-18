@@ -106,6 +106,7 @@ import { registerRise } from "./runtime/health/rise.mjs";
 import { registerAfterSneak } from "./runtime/characters/after-sneak.mjs";
 import { registerAfterCast } from "./runtime/spells/after-cast.mjs";
 import { registerCastOption, registerSpellSaveRules } from "./runtime/spells/spell-save-rules.mjs";
+import { registerAfterItem } from "./runtime/items/after-item.mjs";
 import { registerOnSummon } from "./runtime/summons/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/attack/ammunition-hit.mjs";
 import { registerHpMoments } from "./runtime/health/hp-moments.mjs";
@@ -555,6 +556,7 @@ Hooks.once("init", () => {
   gated(registerAfterSneak);     // §95 : après une Attaque sournoise (Lamentations d'outre-tombe)
   gated(registerAfterCast);      // Arcana F1: right after casting one's own spell (Abjuration Adept, Undead Vitality…)
   gated(registerSpellSaveRules); // Faerun F5: an option as a spell is cast; a modified casting noted; a failed save against my spell (Absorb Spells, Blessing of Moonlight)
+  gated(registerAfterItem);      // Heroes of Faerun F4: right after the use of an item (Second Wind, Bardic Inspiration, Divine Smite…)
   gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
   gated(registerHpMoments);  // Arcana F8/F12/F13: Bloodied / drop windows, Exhaustion lock and lowering, weapon damage in a shot
   gated(registerAmmunitionHit);  // Arcana F7: the rule of the ammunition an attack fired (Dispelling, Goading Ammunition)
