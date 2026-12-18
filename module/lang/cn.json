@@ -350,6 +350,8 @@
   "DND5ECOMBAT.Menu.Lancer": "投掷：{name}",
   "DND5ECOMBAT.Menu.Observer": "查看",
   "DND5ECOMBAT.Menu.Hud": "指示物抬头界面",
+  "DND5ECOMBAT.Menu.HudRefuse": "你无法修改 {name}。",
+  "DND5ECOMBAT.Menu.HudEchec": "指示物抬头界面的控件失败：{error}",
   "DND5ECOMBAT.Tiroir.Titre": "快捷状态",
   "DND5ECOMBAT.Tiroir.Abri": "掩护",
   "DND5ECOMBAT.Tiroir.Favoris": "常用状态",

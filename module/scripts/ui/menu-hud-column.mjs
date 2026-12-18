@@ -12,12 +12,15 @@
  *  - a palette (scene level, statuses, movement action): its button opens a list on the right of the column, which stays open between
  *    clicks (MNU-35, MNU-37, MNU-38, MNU-40); one palette open at a time. The statuses are a grid of images, as in the Token HUD: a left
  *    and a right click, by dnd5e's rule (runtime/table/hud-actions.mjs `toggleStatus`).
+ * While the menu is open, the column follows the token's changes (its own or someone else's): buttons, fields and an open palette
+ * are repainted (`registerHudColumn`), a field the user is typing in is kept.
  */
 
 import { hudControlsFor } from "../core/table/hud-controls.mjs";
 import { barOf, levelChoices, movementChoices, openTokenConfig, setBar, setElevation, setLevel, setMovementAction, shownElevation,
   sortFrontOrBack, statusChoices, toggleCombat, toggleLocked, toggleStatus, toggleTarget, toggleVisibility } from "../runtime/table/hud-actions.mjs";
-import { log } from "../runtime/shared.mjs";
+import { route } from "../runtime/router.mjs";
+import { loc, log } from "../runtime/shared.mjs";
 import { chosenHudControls, hasActorMenu, hudColumnOn } from "./actor-menu.mjs";
 
 /**
@@ -47,11 +50,17 @@ const PALETTES = {
     label: "HUD.SelectMovementAction", choices: movementChoices, pick: setMovementAction }
 };
 
-/** Runs a control's action; logs a failure (the core's own refusals are shown by the action itself). */
+/** Runs a control's action; a failure is logged and shown to the user (the core's own refusals are shown by the action itself). */
 async function act(id, fn) {
   try { await fn(); }
-  catch(err) { log(`menu HUD ${id}`, err); }
+  catch(err) {
+    log(`menu HUD ${id}`, err);
+    ui.notifications.warn(loc("Menu.HudEchec", { error: err.message }));
+  }
 }
+
+/** The column on screen: its token and how each control repaints from the token's current state. */
+let live = null;
 
 /** Paints one button from the token's current state. */
 function paint(button, control, doc) {
@@ -65,7 +74,7 @@ function paint(button, control, doc) {
   button.classList.toggle("active", state === true);
 }
 
-function makeButton(id, doc, close) {
+function makeButton(id, doc, close, track) {
   const control = BUTTONS[id];
   const button = document.createElement("button");
   button.type = "button";
@@ -80,33 +89,42 @@ function makeButton(id, doc, close) {
     button.disabled = false;
     if ( button.isConnected ) paint(button, control, doc);
   });
+  track(() => { if ( !button.disabled ) paint(button, control, doc); });
   return button;
 }
 
 /**
  * A field: `read()` the value shown, `write(text)` what Enter or leaving the field does. The value shown again after the write.
- * `disabled`: as the Token HUD (elevation: a locked token; a bar that cannot be edited).
+ * `disabled()`: as the Token HUD (elevation: a locked token, a player while paused; a bar that cannot be edited).
  */
-function makeField(id, { label, className, read, write, disabled=false }) {
+function makeField(id, { label, className, read, write, disabled=() => false }, track) {
   const input = document.createElement("input");
   input.type = "text";
   input.dataset.control = id;
   input.classList.add(...className.split(" "));
   input.setAttribute("aria-label", label);
   input.dataset.tooltip = label;
-  input.value = read();
-  input.disabled = disabled;
-  // Compared with the live value, not the last one sent: a move DAS asks about (its refusal window) lands after `write` returns.
+  let shown = input.value = read();
+  input.disabled = disabled();
+  // Applied only when the user changed the text shown: never a value the field showed before someone else's change (an attack, a
+  // move DAS's refusal window let through later).
   let busy = false;
   const apply = async () => {
-    if ( busy || (input.value === read()) ) return;
+    if ( busy || (input.value === shown) ) return;
     busy = true;
     input.disabled = true;
     await act(id, () => write(input.value));
-    input.disabled = disabled;
     busy = false;
-    if ( input.isConnected ) input.value = read();
+    if ( input.isConnected ) { input.disabled = disabled(); input.value = shown = read(); }
   };
+  // The token changed: the field shows its new value, unless the user is typing.
+  track(() => {
+    if ( busy ) return;
+    input.disabled = disabled();
+    const edited = input.value !== shown;
+    shown = read();
+    if ( !edited ) input.value = shown;
+  });
   input.addEventListener("keydown", event => {
     if ( event.key === "Enter" ) { event.preventDefault(); apply(); }
     event.stopPropagation();   // the menu's keys (Escape, Shift) and the core's keybindings stay out of the field
@@ -116,19 +134,19 @@ function makeField(id, { label, className, read, write, disabled=false }) {
 }
 
 /** The elevation field, as the Token HUD's (from the viewed level's base; disabled on a locked token, and for a player while paused). */
-function makeElevation(doc) {
+function makeElevation(doc, track) {
   return makeField("elevation", { label: game.i18n.localize("HUD.Elevation"), className: "elevation",
-    disabled: !!doc.locked || (game.paused && !game.user.isGM),
-    read: () => String(Math.round(shownElevation(doc) * 100) / 100), write: text => setElevation(doc, text) });
+    disabled: () => !!doc.locked || (game.paused && !game.user.isGM),
+    read: () => String(Math.round(shownElevation(doc) * 100) / 100), write: text => setElevation(doc, text) }, track);
 }
 
 /** The bar fields, bar 2 above bar 1 as in the Token HUD; none when the token shows no bar. */
-function makeBars(doc) {
+function makeBars(doc, track) {
   return ["bar2", "bar1"].map(bar => {
     const data = barOf(doc, bar);
     if ( !data ) return null;
-    return makeField(bar, { label: data.attribute, className: `bar ${bar}`, disabled: !data.editable,
-      read: () => String(barOf(doc, bar)?.value ?? ""), write: text => setBar(doc, bar, text) });
+    return makeField(bar, { label: data.attribute, className: `bar ${bar}`, disabled: () => !barOf(doc, bar)?.editable,
+      read: () => String(barOf(doc, bar)?.value ?? ""), write: text => setBar(doc, bar, text) }, track);
   }).filter(Boolean);
 }
 
@@ -140,7 +158,7 @@ function keepInside(list) {
 }
 
 /** A palette's button; its list opens on the right of the column (one at a time) and stays open between clicks. */
-function makePalette(id, doc, column) {
+function makePalette(id, doc, column, track) {
   const palette = PALETTES[id];
   const button = document.createElement("button");
   button.type = "button";
@@ -200,6 +218,11 @@ function makePalette(id, doc, column) {
     keepInside(list);
     button.setAttribute("aria-expanded", "true");
   });
+  track(() => {
+    paintButton();
+    const list = column.querySelector(`:scope > .hud-palette[data-palette="${id}"]`);
+    if ( list ) fill(list);
+  });
   return button;
 }
 
@@ -235,11 +258,43 @@ export function buildHudColumn(target, { close }) {
   column.classList.add("hud-column");
   column.setAttribute("role", "toolbar");
   column.setAttribute("aria-orientation", "vertical");
+  const refresh = [];
+  const track = fn => refresh.push(fn);
   for ( const id of ids ) {
-    if ( id in BUTTONS ) column.append(makeButton(id, doc, close));
-    else if ( id === "elevation" ) column.append(makeElevation(doc));
-    else if ( id === "bars" ) column.append(...makeBars(doc));
-    else column.append(makePalette(id, doc, column));   // levels, statuses, movement
+    if ( id in BUTTONS ) column.append(makeButton(id, doc, close, track));
+    else if ( id === "elevation" ) column.append(makeElevation(doc, track));
+    else if ( id === "bars" ) column.append(...makeBars(doc, track));
+    else column.append(makePalette(id, doc, column, track));   // levels, statuses, movement
   }
-  return column.children.length ? column : null;
+  if ( !column.children.length ) return null;
+  live = { column, doc, refresh };
+  return column;
+}
+
+/** Repaints the column on screen, once per frame however many changes arrive. */
+let queued = false;
+function refreshLive() {
+  if ( !live || queued ) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    if ( !live?.column.isConnected ) { live = null; return; }
+    for ( const fn of live.refresh ) fn();
+  });
+}
+
+/** Is this actor the one of the column's token (a linked actor, or an unlinked token's own)? */
+const ofLive = actor => !!actor && !!live && ((actor === live.doc.actor) || (actor.uuid === live.doc.actor?.uuid));
+
+/** MNU-34 to MNU-38: the open column follows its token — moves, statuses, bars, target, combat, lock, pause. */
+export function registerHudColumn() {
+  const label = "menu HUD column: not repainted";
+  route("updateToken", doc => { if ( doc === live?.doc ) refreshLive(); }, { always: true, label });
+  route("updateActor", actor => { if ( ofLive(actor) ) refreshLive(); }, { always: true, label });
+  for ( const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"] ) {
+    route(hook, effect => { if ( ofLive(effect.parent) || ofLive(effect.parent?.parent) ) refreshLive(); }, { always: true, label });
+  }
+  route("targetToken", (user, token) => { if ( (user === game.user) && (token.document === live?.doc) ) refreshLive(); }, { always: true, label });
+  for ( const hook of ["createCombatant", "deleteCombatant", "deleteCombat"] ) route(hook, () => refreshLive(), { always: true, label });
+  route("pauseGame", () => refreshLive(), { always: true, label });
 }

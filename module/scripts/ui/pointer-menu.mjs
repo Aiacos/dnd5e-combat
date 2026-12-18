@@ -59,7 +59,7 @@ import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 import { menuShiftEvent, offensiveFlags } from "../core/table/actor-menu.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
-import { buildHudColumn } from "./menu-hud-column.mjs";
+import { buildHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -100,7 +100,8 @@ const shiftHint = () => ({ hint: true, icon: "fa-solid fa-keyboard", label: loc(
  */
 export function openMenu(event, entries, source=null, target=null) {
   closeMenu();
-  if ( !entries.length ) return;
+  // MNU-32: a token with no entry still opens its menu for its Token HUD column (Shift + right-click on one's own token).
+  if ( !entries.length && !(target && hasHudColumn(target)) ) return;
   clearPreview();   // #33 : la pastille et la ligne du survol du canevas laissent place à celles du menu
   menuTarget = target;
   renderMenu({ clientX: event.clientX, clientY: event.clientY }, entries);
@@ -159,7 +160,8 @@ function renderMenu(point, entries) {
     if ( !element.isConnected ) return;
     // MNU-40 (#460): the Token HUD column sits on the right of the entries; the whole stays inside the window.
     const column = element.querySelector(":scope > .hud-column");
-    const w = element.offsetWidth + (column ? column.offsetWidth + 4 : 0);
+    const outside = column && !element.classList.contains("hud-only");
+    const w = element.offsetWidth + (outside ? column.offsetWidth + 4 : 0);
     const h = Math.max(element.offsetHeight, column?.offsetHeight ?? 0);
     element.style.left = `${Math.max(4, Math.min(point.clientX, window.innerWidth - w - 4))}px`;
     element.style.top = `${Math.max(4, Math.min(point.clientY, window.innerHeight - h - 4))}px`;
@@ -170,6 +172,8 @@ function renderMenu(point, entries) {
   // MNU-31 (#460): the Token HUD controls the user chose, on the right (first child: the entries and the drawer keep their place).
   const column = menuTarget ? buildHudColumn(menuTarget, { close: closeMenu }) : null;
   if ( column ) menu.prepend(column);
+  // The column alone (no entry, no drawer): the menu is just the column, without an empty box beside it.
+  if ( column && !entries.length && !drawer ) menu.classList.add("hud-only");
   document.body.append(menu);
   place();
 }

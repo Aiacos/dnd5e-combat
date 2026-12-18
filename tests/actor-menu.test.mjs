@@ -81,7 +81,7 @@ describe("issue #460: the red of offensive entries stays readable (MNU-22)", () 
   const channel = c => { c /= 255; return (c <= 0.03928) ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   const luminance = ([r, g, b]) => (0.2126 * channel(r)) + (0.7152 * channel(g)) + (0.0722 * channel(b));
   const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-  const css = readFileSync(new URL("../module/styles/dnd5e-combat.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../module/styles/actor-menu.css", import.meta.url), "utf8");
   const red = css.match(/\.dnd5e-combat-menu \{ --das-offensive: (#[0-9a-f]{6}); \}/)?.[1];
   it("is declared on the menu", () => expect(red).toMatch(/^#[0-9a-f]{6}$/));
   // The menu on the map is always dark: dnd5e dark (its blue-gray card, 80 % with black), the BG3 leather, the fallback.

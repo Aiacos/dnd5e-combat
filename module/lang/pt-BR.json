@@ -247,6 +247,8 @@
   "DND5ECOMBAT.Menu.Lancer": "Arremessar: {name}",
   "DND5ECOMBAT.Menu.Observer": "Examinar",
   "DND5ECOMBAT.Menu.Hud": "HUD do token",
+  "DND5ECOMBAT.Menu.HudRefuse": "Você não pode alterar {name}.",
+  "DND5ECOMBAT.Menu.HudEchec": "O controle do HUD do token falhou: {error}",
   "DND5ECOMBAT.Tiroir.Titre": "Condições rápidas",
   "DND5ECOMBAT.Tiroir.Abri": "Cobertura",
   "DND5ECOMBAT.Tiroir.Favoris": "Condições favoritas",

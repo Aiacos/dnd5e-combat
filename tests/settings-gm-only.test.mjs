@@ -9,7 +9,7 @@ describe("GM-only settings (#425)", () => {
   it("the GM-only keys are registered client or user settings of the Core", async () => {
     const settings = new Map((await registeredSettings()).filter(s => s.namespace === "dnd5e-combat").map(s => [s.key, s.data]));
     expect(CORE_GM_ONLY.slice(0, 3)).toEqual(["gmAlertBanner", "gmAlertSeconds", "automationBadges"]);
-    // #460, MNU-32: the Token HUD column of the context menu (each person's own choice, a GM's only until its player step).
+    // #460, MNU-51: the Token HUD column's GM-only controls (scene level, lock, visibility); the rest is each person's own choice.
     expect(CORE_GM_ONLY.slice(3).every(key => key.startsWith("actorMenuHud"))).toBe(true);
     for ( const key of CORE_GM_ONLY ) expect(["client", "user"], key).toContain(settings.get(key)?.scope);
   }, 60000);

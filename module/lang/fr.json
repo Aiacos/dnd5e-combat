@@ -372,6 +372,8 @@
   "DND5ECOMBAT.Menu.Lancer": "Lancer : {name}",
   "DND5ECOMBAT.Menu.Observer": "Observer",
   "DND5ECOMBAT.Menu.Hud": "HUD du token",
+  "DND5ECOMBAT.Menu.HudRefuse": "Vous ne pouvez pas modifier {name}.",
+  "DND5ECOMBAT.Menu.HudEchec": "Le bouton du HUD de token a échoué : {error}",
   "DND5ECOMBAT.Tiroir.Titre": "États rapides",
   "DND5ECOMBAT.Tiroir.Abri": "Abri",
   "DND5ECOMBAT.Tiroir.Favoris": "États favoris",

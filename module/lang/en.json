@@ -372,6 +372,8 @@
   "DND5ECOMBAT.Menu.Lancer": "Throw: {name}",
   "DND5ECOMBAT.Menu.Observer": "Examine",
   "DND5ECOMBAT.Menu.Hud": "Token HUD",
+  "DND5ECOMBAT.Menu.HudRefuse": "You may not change {name}.",
+  "DND5ECOMBAT.Menu.HudEchec": "The Token HUD control failed: {error}",
   "DND5ECOMBAT.Tiroir.Titre": "Quick conditions",
   "DND5ECOMBAT.Tiroir.Abri": "Cover",
   "DND5ECOMBAT.Tiroir.Favoris": "Favorite conditions",
