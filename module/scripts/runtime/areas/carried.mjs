@@ -66,15 +66,50 @@ function syncScene(scene, tokens=null) {
   });
 }
 
+/** What decides who is inside an area: its shapes and its elevation. The area's own state flag changes without moving it (hit marks). */
+const shapeKey = region => JSON.stringify([region.shapes?.map(shape => (shape.toObject ? shape.toObject() : shape)) ?? [], region.elevation ?? null]);
+const seenShapes = new Map();
+
+/** A defeated creature is no longer affected by the area (and is again once raised): its carried copies follow. */
+function onStatusChange(effect) {
+  if ( !effect.statuses?.has?.(CONFIG.specialStatusEffects.DEFEATED) ) return null;
+  const actor = effect.parent;
+  const tokens = actor?.getActiveTokens?.(false, true) ?? [];
+  const scene = tokens[0]?.parent;
+  return scene ? syncScene(scene, tokens) : null;
+}
+
+/** A deleted token no longer stands anywhere: a linked actor would keep the copies the token earned (other tokens of it stay in step). */
+async function onDeleteToken(token) {
+  const actor = token.actor;
+  if ( actor && token.actorLink ) {
+    const others = actor.getActiveTokens?.(false, true)?.filter(t => t.id !== token.id) ?? [];
+    if ( !others.length ) {
+      const ids = actor.effects.filter(e => e.getFlag(MODULE_ID, FLAG)).map(e => e.id);
+      for ( const id of ids ) if ( actor.effects.has(id) ) await actor.deleteEmbeddedDocuments("ActiveEffect", [id]).catch(() => null);   // silent: may already be deleted
+      if ( ids.length ) log(`${token.name}: ${ids.length} carried effect(s) removed with the token`);
+    }
+  }
+}
+
 export function registerCarried() {
   const label = "area: carried effects not kept in step";
-  // The area appears (its state is written on it), moves or changes: everyone is looked at again.
-  route("updateRegion", region => { if ( readAreaState(region)?.usage ) return syncScene(region.parent); }, { executor: true, label });
-  route("deleteRegion", region => syncScene(region.parent), { executor: true, label });
-  // A token moves (a second later the move is settled, as for the other area rules), appears, or falls.
+  // The area appears (its state is written on it), moves or changes shape: everyone is looked at again. A write that moves nothing is skipped.
+  route("updateRegion", region => {
+    if ( !readAreaState(region)?.usage ) return null;
+    const key = shapeKey(region);
+    if ( seenShapes.get(region.id) === key ) return null;
+    seenShapes.set(region.id, key);
+    return syncScene(region.parent);
+  }, { executor: true, label });
+  route("deleteRegion", region => { seenShapes.delete(region.id); return syncScene(region.parent); }, { executor: true, label });
+  // A token moves (a second later the move is settled, as for the other area rules), appears, falls, is removed.
   route("moveToken", token => {
     if ( token.movement?.state === "pending" ) return;
     setTimeout(() => syncScene(token.parent, [token])?.catch(err => console.error(`${MODULE_ID} | carried effects`, err)), 1000);
   }, { executor: true, label });
   route("createToken", token => syncScene(token.parent, [token]), { executor: true, label });
+  route("deleteToken", onDeleteToken, { executor: true, label });
+  route("createActiveEffect", onStatusChange, { executor: true, label });
+  route("deleteActiveEffect", onStatusChange, { executor: true, label });
 }

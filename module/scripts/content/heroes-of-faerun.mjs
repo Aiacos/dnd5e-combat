@@ -184,7 +184,7 @@ export const HEROES_OF_FAERUN = Object.freeze({
     triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }],
     zoneCarries: ["sfStormSpellLoss"],
     spellFailure: { save: "con" },
-    dataFixes: [{ effect: "sfStormSpellLoss", create: { name: "Inside the Spellfire Storm", type: "base", transfer: false, disabled: false,
+    dataFixes: [{ effect: "sfStormSpellLoss", create: { name: "DND5ECOMBAT.EffetDansTempeteSort", type: "base", transfer: false, disabled: false,
       statuses: [], system: { changes: [] } } }]
   },
   // Syluné's Viper: the Bite is fixed to a ranged attack and allowed only while the cast effect is on the caster (`usageLimits`), at the

@@ -16,7 +16,7 @@ export function heldEffectScaling(item) {
   for ( const effect of item?.actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed || (effect.statuses?.has?.("concentrating")) ) continue;
     const scaling = Number(effect.getFlag?.("dnd5e", "scaling"));
-    if ( !(scaling > 0) || (originItemOf(effect)?.id !== item.id) ) continue;
+    if ( !(scaling > 0) || (originItemOf(effect)?.uuid !== item.uuid) ) continue;
     if ( (best === undefined) || (scaling > best) ) best = scaling;
   }
   return best;

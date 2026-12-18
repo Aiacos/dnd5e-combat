@@ -56,13 +56,14 @@ async function writeDataFixes(item, plan) {
   const options = { [MODULE_ID]: { dataFix: true } };
   if ( Object.keys(plan.item).length ) await item.update(plan.item, options);
   if ( plan.effects.length ) await item.updateEmbeddedDocuments("ActiveEffect", plan.effects, options);
-  const create = missingEffects(item, plan.create);
+  // A name that is a translation key (DND5ECOMBAT.…) is written in the language of the client that creates the effect.
+  const create = missingEffects(item, plan.create).map(e => (/^DND5ECOMBAT\./.test(e.name ?? "") ? { ...e, name: game.i18n.localize(e.name) } : e));
   if ( !create.length ) return;
   try {
     await item.createEmbeddedDocuments("ActiveEffect", create, { ...options, keepId: true });
   } catch(err) {
     // Another client (a second GM) created the same effect in the meantime: what we meant to create is there, nothing failed.
-    if ( isDuplicateId(err) && !missingEffects(item, create).length ) return;
+    if ( isDuplicateId(err) && !missingEffects(item, plan.create).length ) return;
     throw err;
   }
 }
