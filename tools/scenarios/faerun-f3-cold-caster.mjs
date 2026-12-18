@@ -44,10 +44,10 @@ export default {
     const cone = coneUuid ? (await lend(ctx, caster, coneUuid)).itemId : null;
     const dagger = (await lend(ctx, caster, "Compendium.dnd5e.equipment24.Item.phbwepDagger0000", { ready: true })).itemId;
     // The Cold comes from elsewhere than the Dagger's attack: a melee damage bonus of the creature (1d6 Cold), put back at the end.
-    const bonus0 = await script(`return canvas.tokens.get(args.t).actor.system.bonuses.mwak.damage ?? "";`, { t: caster.id });
-    ctx.restore(() => script(`await canvas.tokens.get(args.t).actor.update({ "system.bonuses.mwak.damage": args.v }); return true;`, { t: caster.id, v: bonus0 }));
+    const bonus0 = await script(`return canvas.tokens.get(args.t).actor.system.rolls?.damage?.mwak?.bonus ?? "";`, { t: caster.id });
+    ctx.restore(() => script(`await canvas.tokens.get(args.t).actor.update({ "system.rolls.damage.mwak.bonus": args.v }); return true;`, { t: caster.id, v: bonus0 }));
     const daggerTypes = await script(`const a = canvas.tokens.get(args.t).actor;
-      await a.update({ "system.bonuses.mwak.damage": "1d6[cold]" });
+      await a.update({ "system.rolls.damage.mwak.bonus": "1d6[cold]" });
       return a.items.get(args.i).system.activities.getByType("attack")[0].damage.parts.flatMap(p => [...p.types]).concat([...(a.items.get(args.i).system.damage.base.types ?? [])]);`, { t: caster.id, i: dagger });
     ctx.expect(!(daggerTypes ?? []).includes("cold"), `the Dagger's own damage has no Cold (${JSON.stringify(daggerTypes)}): the Cold is the creature's bonus`);
     ctx.restore(() => ctx.removeEffectsFrom(foe, "cold-caster"));
