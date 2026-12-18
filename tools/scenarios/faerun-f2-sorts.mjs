@@ -1,7 +1,7 @@
 /**
  * Heroes of Faerun F2: save-and-effect terms of three of the eight spells, with their opposites, in the « Arène des sorts ».
  *  - Wardaway: a failed save places the movement effect and damages; a successful save places nothing; an Undead and a Construct
- *    succeed without a roll (no effect, no damage).
+ *    succeed without a roll (no effect; they still take half the damage by the rule).
  *  - Doomtide: a failed save places the save-penalty effect; a successful save takes half and places none.
  *  - Syluné's Viper: the Bite is refused before the spell has been cast.
  * The save die is forced (`rigD20`). Lent items are removed at the end.
