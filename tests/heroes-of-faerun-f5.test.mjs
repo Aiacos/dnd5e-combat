@@ -8,6 +8,7 @@ import { helpReach } from "../module/scripts/core/rolls/roll-bonus-help.mjs";
 import { freeCastApplies, freeCastErrors, freeCastLevel } from "../module/scripts/core/characters/free-cast.mjs";
 import { emanationTargets } from "../module/scripts/core/monsters/emanation.mjs";
 import { validateEmanation } from "../module/scripts/core/content/annex.mjs";
+import { casterEffectPlan, casterEffectsErrors } from "../module/scripts/core/spells/caster-effects.mjs";
 import { HEROES_OF_FAERUN } from "../module/scripts/content/heroes-of-faerun.mjs";
 
 // Lot F5 (Heroes of Faerun), bricks 2, 1, 4 and 6, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
@@ -230,5 +231,28 @@ describe("F5 brick 3a: emanation for allies, self, seen, or by choice", () => {
   it("Songal's Elemental Suffusion and Boon of the Bright Sun declare it", () => {
     expect(HEROES_OF_FAERUN["elemental-suffusion"].emanation).toMatchObject({ on: "ownTurnStart", affects: "choice" });
     expect(HEROES_OF_FAERUN["boon-of-the-bright-sun"].emanation).toMatchObject({ affects: "ally", self: true, seen: "bearer" });
+  });
+});
+
+describe("F5 brick 3b: one caster effect chosen, the end on Incapacitated", () => {
+  const A = "aaaaaaaaaaaaaaaa", B = "bbbbbbbbbbbbbbbb", X = "xxxxxxxxxxxxxxxx";
+  it("reads a list (all) or a choice (one)", () => {
+    expect(casterEffectPlan([A, B])).toEqual({ ids: [A, B], choose: false });
+    expect(casterEffectPlan({ choose: [A, B] })).toEqual({ ids: [A, B], choose: true });
+  });
+  it("validates both forms, refuses a choice of one or an unknown key", () => {
+    expect(casterEffectsErrors({ [X]: [A] }, "c")).toEqual([]);
+    expect(casterEffectsErrors({ [X]: { choose: [A, B] } }, "c")).toEqual([]);
+    expect(casterEffectsErrors({ [X]: { choose: [A] } }, "c").length).toBe(1);
+    expect(casterEffectsErrors({ [X]: { choose: [A, B], all: true } }, "c").length).toBe(1);
+    expect(casterEffectsErrors({ [X]: [] }, "c").length).toBe(1);
+  });
+  it("Elemental Suffusion chooses among the five effects it keeps from the targets; Bright Sun ends on Incapacitated", () => {
+    const e = HEROES_OF_FAERUN["elemental-suffusion"];
+    expect(e.casterEffects.GbTUQsgsSpSvAz4F.choose).toEqual(e.dropsEffects);
+    expect(e.dropsEffects).toHaveLength(5);
+    expect(HEROES_OF_FAERUN["boon-of-the-bright-sun"].endsWhen).toEqual({ incapacitated: "bearer" });
+    expect(validateEntry(e, { facts: FACTS })).toEqual([]);
+    expect(validateEntry(HEROES_OF_FAERUN["boon-of-the-bright-sun"], { facts: FACTS })).toEqual([]);
   });
 });
