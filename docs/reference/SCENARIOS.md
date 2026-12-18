@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-772 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+773 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -307,6 +307,7 @@ la sélection sans rien jouer.
 | `faerun-f2-storm` |  |  | Spellfire Storm: saves on appearing, a failed Constitution save loses the spell, spared and outside creatures cast freely |
 | `faerun-f2-viper` |  |  | Syluné's Viper: the Bite only under the spell, at the cast level, the spell ends with its Temporary Hit Points |
 | `faerun-f2-wardaway` |  |  | Wardaway: halved Speed to the caster's next turn, an action or a Bonus Action, nothing on a success, more dice at a higher slot |
+| `faerun-f5-slot-reduction` |  |  | Slot Test Blast |
 | `faerun-f5-spellfire-spark` |  |  | Spellfire Spark: 1d4 off magical damage, once per turn, not while Incapacitated, no Reaction |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |

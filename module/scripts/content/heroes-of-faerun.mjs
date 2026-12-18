@@ -205,6 +205,20 @@ export const HEROES_OF_FAERUN = Object.freeze({
         not: { "self.hasStatus": ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"] } },
       do: [{ type: "reduce", formula: "1d4" }] }]
   },
+  // Lot F5, brick 1. Song of Defense (Bladesinger): while the Bladesong is on, taking damage offers the Reaction with a spell slot, one
+  // button per level the wizard still has; the damage goes down by five times that level. The data's utility activity (a formula
+  // dnd5e does not roll) is not used: the Core spends the slot and rolls the formula itself.
+  "song-of-defense": {
+    triggers: [{ on: "takesDamage", if: { "self.hasEffect": "bladesong" }, do: [{ type: "reduce", formula: "5 * @level", slot: { min: 1 } }] }]
+  },
+  // Lot F5, brick 1. Backlash (level 4, Reaction to taking damage): cast with a slot of level 4 or higher (its Cast activity, so the card
+  // shows the spell and a Counterspell may answer it); the damage goes down by one d6 per slot level plus the spellcasting modifier. If a
+  // creature within the spell's range (60 feet) dealt it, a second question offers the save activity against it, at the same level.
+  "backlash": {
+    triggers: [{ on: "takesDamage", do: [{ type: "reduce", formula: "(@level)d6 + @attributes.spell.mod",
+      slot: { min: 4, cast: "7dmLi7akIZRfjKF6" },
+      then: { activity: "esGwhPeVIw3C3DbG", target: "source", ask: true, if: { "source.nearSelf": { distance: 60, units: "ft" } } } }] }]
+  },
   // Wardaway: `saveAutoSuccess` by creature type; `actionOrBonus` limits the failed-save effect to one kind of action per turn.
   "wardaway": { saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true }
 });
