@@ -2230,7 +2230,7 @@
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Azioni offensive in rosso",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Attivo: nel menu contestuale di una creatura, gli attacchi e le altre azioni offensive (colpo senz'armi, Lotta, Spinta, Aiuto, attacco di un oggetto pilotato) appaiono in rosso, con una barra alla loro sinistra. Una scelta personale, su ogni computer.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Pulsanti dell'HUD del token a destra del menu",
-  "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "Attivo: il menu contestuale di un personaggio o di un PNG mostra, alla sua destra, i pulsanti dell'HUD del token spuntati qui sotto. Agiscono solo su quel token, mai sugli altri token selezionati. I pulsanti si scelgono nella vista avanzata. Per ora, solo per il GM.",
+  "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "Attivo: il menu contestuale di un personaggio o di un PNG mostra, alla sua destra, i pulsanti dell'HUD del token spuntati qui sotto. Agiscono solo su quel token, mai sugli altri token selezionati. I pulsanti si scelgono nella vista avanzata. Un giocatore lo ha solo sui propri token, con i pulsanti del suo HUD del token.",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Nom": "Elevazione",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Aide": "Il campo che mostra e cambia l'elevazione del token (« 30 », « +5 », « -5 »), come uno spostamento.",
   "DND5ECOMBAT.Reglage.actorMenuHudLevels.Nom": "Livello della scena",

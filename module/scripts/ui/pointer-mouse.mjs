@@ -26,7 +26,11 @@ import { floatNotice } from "./feedback.mjs";
 import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
-import { rightClickOpensMenu } from "./actor-menu.mjs";
+import { rightClickOpensMenu, shiftOnly } from "./actor-menu.mjs";
+import { hasHudColumn } from "./menu-hud-column.mjs";
+
+/** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
+const ownMenu = token => hasSelfMenu(token) || (shiftOnly() && hasHudColumn(token));
 
 /* -------------------------------------------- */
 /*  Souris                                      */
@@ -145,7 +149,7 @@ export function onPointerDown(event) {
   const me = actingToken();
   const hover = hoveredToken();
   // Clic droit sur son propre token agrippé ou objet piloté : le menu (S'échapper, Renvoyer) au lieu du HUD du cœur.
-  if ( me && (hover === me) && (event.button === 2) && rightClickOpensMenu(event, me) && selecting() && hasSelfMenu(me) ) return swallow(event);
+  if ( me && (hover === me) && (event.button === 2) && rightClickOpensMenu(event, me) && selecting() && ownMenu(me) ) return swallow(event);
   // §18.24 : clic droit sur une porte, un token en main — le menu de porte au lieu du verrou du cœur (MJ).
   if ( me && !hover && (event.button === 2) && plain(event) && selecting() && hoveredDoor() ) return swallow(event);
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
@@ -228,7 +232,7 @@ export function onPointerUp(event) {
     closeMenu();
     return hover.sheet?.render(true);
   }
-  if ( hover && (hover === me) && hasSelfMenu(me) ) {
+  if ( hover && (hover === me) && ownMenu(me) ) {
     if ( start.me !== me.id ) return;   // le cœur a pris ce clic : sélection et HUD
     return openMenu(event, selfEntries(me), null, me);
   }

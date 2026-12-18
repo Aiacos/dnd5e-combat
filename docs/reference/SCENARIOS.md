@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-776 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+777 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -432,6 +432,7 @@ la sélection sans rien jouer.
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
 | `menu-hud-colonne` |  |  | combat, target, visibility, lock, front or back, configure on the menu's token only (issue #460) |
 | `menu-hud-etats` |  |  | prone, overlay, exhaustion, concentration, two sources (issue #460) |
+| `menu-hud-joueur` |  |  | own token only, their HUD's controls, Shift on their own token (issue #460) |
 | `menu-hud-niveaux` | keep |  | actor menu: Token HUD column, elevation and bar fields, level and movement palettes on the menu's token only (issue #460) |
 | `menu-maj-clic-droit` |  | §16.44 | plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460) |
 | `menu-rouge` |  |  | attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |

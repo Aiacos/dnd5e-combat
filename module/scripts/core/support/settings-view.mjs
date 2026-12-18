@@ -63,8 +63,8 @@ export const CORE_HOUSE_RULES = Object.freeze([
  * player, in a tab, in the search or in the hidden-changed reminder. A neighbour declares its own through `registerWindow({ gmOnly })`.
  */
 export const CORE_GM_ONLY = Object.freeze(["gmAlertBanner", "gmAlertSeconds", "automationBadges",
-  // #460, MNU-32: the Token HUD column of the context menu shows to a GM only until its player step.
-  "actorMenuHud", ...offeredControls().map(c => c.setting)]);
+  // #460, MNU-51: the Token HUD column's boxes for a GM's controls (scene level, lock, visibility), as in the Token HUD.
+  ...offeredControls().filter(c => c.gm).map(c => c.setting)]);
 
 /**
  * #425: may this viewer see a setting's row? A world setting needs the right to change world settings; a module's « GM only » key

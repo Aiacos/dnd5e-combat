@@ -47,8 +47,9 @@ describe("issue #460: the Token HUD settings (MNU-30, MNU-32, MNU-50)", () => {
     expect(group.keys).toEqual(["actorMenuHud", ...offeredControls().map(c => c.setting)]);
     for ( const key of group.keys.slice(1) ) expect(group.sub[key]).toEqual({ parent: "actorMenuHud", off: [false] });
   });
-  it("a GM's only until the player step", () => {
-    for ( const key of group.keys ) expect(CORE_GM_ONLY).toContain(key);
+  it("a player sees the switch and the boxes of their own Token HUD; scene level, lock and visibility stay a GM's (MNU-32, MNU-51)", () => {
+    const gmOnly = group.keys.filter(key => CORE_GM_ONLY.includes(key));
+    expect(gmOnly.sort()).toEqual(["actorMenuHudLevels", "actorMenuHudLock", "actorMenuHudVisibility"]);
   });
 });
 

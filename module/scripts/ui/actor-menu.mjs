@@ -19,7 +19,8 @@ export const HUD_SETTING = "actorMenuHud";
 
 let registered = false;
 const userFlag = key => registered && (game.settings.get(MODULE_ID, key) === true);
-const shiftOnly = () => userFlag(SHIFT_ONLY_SETTING);
+/** MNU-10: does this user open an actor's menu with Shift + right-click only? */
+export const shiftOnly = () => userFlag(SHIFT_ONLY_SETTING);
 
 /** MNU-21: does this user want the offensive entries of a token's menu in red? */
 export const offensiveInRed = () => userFlag(OFFENSIVE_RED_SETTING);

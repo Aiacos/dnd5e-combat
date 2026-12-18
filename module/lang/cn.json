@@ -2429,7 +2429,7 @@
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "攻击性动作显示为红色",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "开启后：在生物的右键菜单中，攻击及其他攻击性动作（徒手攻击、擒抱、推撞、协助、操控物件的攻击）显示为红色，左侧带有竖条。个人设置，在所有电脑上生效。",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "在菜单右侧显示指示物 HUD 按钮",
-  "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "开启后：玩家角色或 NPC 的右键菜单右侧显示下方勾选的指示物 HUD 按钮。它们只作用于该指示物，不影响其他已选中的指示物。可在高级视图中选择按钮。目前仅限 GM。",
+  "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "开启后：玩家角色或 NPC 的右键菜单右侧显示下方勾选的指示物 HUD 按钮。它们只作用于该指示物，不影响其他已选中的指示物。可在高级视图中选择按钮。玩家仅在自己的指示物上看到，且只有其指示物 HUD 提供的按钮。",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Nom": "高度",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Aide": "显示并修改指示物高度的输入框（« 30 »、« +5 »、« -5 »），按移动处理。",
   "DND5ECOMBAT.Reglage.actorMenuHudLevels.Nom": "场景层级",

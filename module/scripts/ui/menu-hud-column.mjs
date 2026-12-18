@@ -2,7 +2,8 @@
  * The column of Token HUD controls on the right of an actor's context menu (issue #460, spec MNU-30 to MNU-41).
  *
  * Shown when the user ticked « Token HUD controls on the right of the menu », on the menu of a player character's or an NPC's token
- * (MNU-01: not a corpse, an object, a group), the GM's own token included (MNU-31); to a GM only until the player step (MNU-32).
+ * (MNU-01: not a corpse, an object, a group), the GM's own token included (MNU-31); to a player on the tokens whose Token HUD they may
+ * open — their own —, with the controls their Token HUD shows them (MNU-32).
  * Each control does what the Token HUD's control does, on the menu's token only (runtime/table/hud-actions.mjs, MNU-33). Labels are
  * the core's own (`HUD.*`), so they read as in the Token HUD in every language. Kinds of control:
  *  - a button (combat, target, visibility, lock, front or back, configure): stays in the menu and shows the new state; « Configure »
@@ -112,9 +113,10 @@ function makeField(id, { label, className, read, write, disabled=false }) {
   return input;
 }
 
-/** The elevation field, as the Token HUD's (from the viewed level's base; locked token: disabled). */
+/** The elevation field, as the Token HUD's (from the viewed level's base; disabled on a locked token, and for a player while paused). */
 function makeElevation(doc) {
-  return makeField("elevation", { label: game.i18n.localize("HUD.Elevation"), className: "elevation", disabled: !!doc.locked,
+  return makeField("elevation", { label: game.i18n.localize("HUD.Elevation"), className: "elevation",
+    disabled: !!doc.locked || (game.paused && !game.user.isGM),
     read: () => String(Math.round(shownElevation(doc) * 100) / 100), write: text => setElevation(doc, text) });
 }
 
@@ -200,6 +202,24 @@ function makePalette(id, doc, column) {
 }
 
 /**
+ * MNU-32: may this user open this token's Token HUD? As the core (`Token#_canHUD`, client/canvas/placeables/token.mjs:4780): a GM, or
+ * an owner of its actor.
+ */
+const mayUseHud = doc => game.user.isGM || (doc.actor?.testUserPermission(game.user, "OWNER") ?? false);
+
+/** The controls this user has on this token's column, in order (empty when it has none). */
+function controlsOn(doc) {
+  if ( !hudColumnOn() || !doc?.object || !mayUseHud(doc) || !hasActorMenu(doc) ) return [];
+  return hudControlsFor({ chosen: chosenHudControls(), isGM: game.user.isGM, canConfigure: game.user.can("TOKEN_CONFIGURE"),
+    canCombat: ui.combat !== null })
+    // As the Token HUD: the level palette only on a scene with two levels or more; the bars only when the token shows one.
+    .filter(id => ((id !== "levels") || (levelChoices(doc).length > 1)) && ((id !== "bars") || !!barOf(doc, "bar1") || !!barOf(doc, "bar2")));
+}
+
+/** Would this token's menu show a column to this user? (A player's own token opens its menu for the column alone, MNU-32.) */
+export const hasHudColumn = target => controlsOn(target?.document ?? target).length > 0;
+
+/**
  * The column for the menu of `target`, or null when it has none (setting off, a player, not an actor's menu, nothing to show).
  * @param {TokenDocument} target
  * @param {{ close: () => void }} options  `close`: closes the menu (a control that opens a window)
@@ -207,9 +227,8 @@ function makePalette(id, doc, column) {
  */
 export function buildHudColumn(target, { close }) {
   const doc = target?.document ?? target;
-  if ( !game.user.isGM || !hudColumnOn() || !doc?.object || !hasActorMenu(doc) ) return null;
-  const ids = hudControlsFor({ chosen: chosenHudControls(), isGM: game.user.isGM, canConfigure: game.user.can("TOKEN_CONFIGURE"),
-    canCombat: ui.combat !== null });
+  const ids = controlsOn(doc);
+  if ( !ids.length ) return null;
   const column = document.createElement("div");
   column.classList.add("hud-column");
   column.setAttribute("role", "toolbar");
@@ -218,9 +237,7 @@ export function buildHudColumn(target, { close }) {
     if ( id in BUTTONS ) column.append(makeButton(id, doc, close));
     else if ( id === "elevation" ) column.append(makeElevation(doc));
     else if ( id === "bars" ) column.append(...makeBars(doc));
-    // As the Token HUD: the level palette only on a scene with two levels or more.
-    else if ( (id === "levels") && (levelChoices(doc).length > 1) ) column.append(makePalette(id, doc, column));
-    else if ( (id === "movement") || (id === "statuses") ) column.append(makePalette(id, doc, column));
+    else column.append(makePalette(id, doc, column));   // levels, statuses, movement
   }
   return column.children.length ? column : null;
 }
