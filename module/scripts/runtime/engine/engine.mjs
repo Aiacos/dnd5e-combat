@@ -286,7 +286,9 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
       canReact: plan.attack ? await canReactToHit(target.token, { activity, source: origin?.actor ?? null }) : false,
       duplicates: plan.attack ? duplicatesAgainst(token?.actor, origin?.actor) : 0,
       // §20 : Esquive totale (Roublard, Moine, monstres) — jugée à l'application (core/engine/action.mjs, `applicationPlan`).
-      evasion: !!plan.save && (evades(token?.actor) || ((avoids(token?.actor) || magicEvasionAgainst(token?.actor, activity)) ? "any" : false)),
+      evasion: !!plan.save && (evades(token?.actor) || (avoids(token?.actor) ? "any" : false)),
+      // F2: a success against the magic takes no damage; a failure keeps the ordinary damage (this rule never halves it).
+      magicEvasion: !!plan.save && magicEvasionAgainst(token?.actor, activity),
       sculpted: (!!plan.sculptSelf && !!token && !!caster && (token.actor === caster))
         || bondedSpared(plan.sculptBonds, caster, token, bonds)
         || ((sculpts > 0) && !!token && !!casterToken && (token.actor !== caster) && areAllies(token, casterToken)

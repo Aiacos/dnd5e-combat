@@ -112,7 +112,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1189 clés)_ |  |  |
+| `api.content.builtin` | _données (1196 clés)_ |  |  |
 | `api.content.facts` | _liste (101)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
@@ -135,7 +135,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
-| `api.content.shipped` | _données (1189 clés)_ |  |  |
+| `api.content.shipped` | _données (1196 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
@@ -422,7 +422,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.transpose` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | §38.2 : l'échange de place du Troc du filou, comme l'entrée du menu (depuis l'illusion ou son lanceur) ; positions avant / après. |
 | `api.mcp.unfollow` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | Le token `tokenId` (scène affichée) cesse de suivre son meneur (§41.3) → `{ stopped }`. |
 | `api.mcp.upkeep` | `({ tokenId, maintain=false })` | `runtime/testing/testing-rules.mjs` | §285 : l'entretien d'un sort (Couronne du dément) — l'état, l'entrée du menu offerte, et `maintain` : l'action Magie prise. |
-| `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false })` | `runtime/testing/testing-rules.mjs` | Une activité utilisée comme au clic (§47) : pose de zone de dnd5e comprise — à la différence de `use-activity` du connecteur, qui la coupe (`create.measuredTemplate: false`). Sans emplacement ; la fenêtre de dnd5e, si e… |
+| `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false, slot=null })` | `runtime/testing/testing-rules.mjs` | Une activité utilisée comme au clic (§47) : pose de zone de dnd5e comprise — à la différence de `use-activity` du connecteur, qui la coupe (`create.measuredTemplate: false`). Sans emplacement ; la fenêtre de dnd5e, si e… |
 | `api.mcp.verdict` | `({ tokenId, itemId=null })` | `runtime/testing/testing-rules.mjs` | The verdict on each item of a token (`api.content.verdict`), or on the item `itemId` alone — beside the keys `contentOf` merges for it (`read`), so that a scenario can hold the two readings equal — and the merged entry… |
 | `api.mcp.view` | `({ levelId })` | `runtime/testing/testing-moves.mjs` | Affiche un niveau de la scène chez le MJ (un déplacement du moteur fait suivre la vue : le scénario la rend). |
 | `api.mcp.viewScene` | `({ sceneId })` | `runtime/testing/testing.mjs` | Affiche une scène chez le MJ (`Scene#view`) : activer une scène déjà active ne change pas ce que le MJ regarde (vu le 2026-10-22 : un balayage joué contre l'Arène de test, affichée, l'Arène des sorts étant active). Rend… |

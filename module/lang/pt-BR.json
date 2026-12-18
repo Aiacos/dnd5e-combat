@@ -3302,6 +3302,7 @@
   "DND5ECOMBAT.Retour.EpuisementGagne": "Exaustão {level}",
   "DND5ECOMBAT.PorteSauvegardeLancer": "{item}: salvaguarda para conjurar {spell}",
   "DND5ECOMBAT.PorteSortPerduSauvegarde": "{spell} de {name} é perdida: {item} (salvaguarda {total} contra CD {dc}). O espaço de magia não é gasto.",
+  "DND5ECOMBAT.EffetDansTempeteSort": "Dentro da Tempestade de Spellfire",
   "DND5ECOMBAT.PorteSortTenuSauvegarde": "{name} conjura {spell} apesar de {item} (salvaguarda {total} contra CD {dc}).",
   "DND5ECOMBAT.Souci.noDash": "{item}: você não pode realizar a ação Disparada.",
   "DND5ECOMBAT.AbaisserSauvegarde.Question": "{name} passa na salvaguarda contra {spell} ({total} contra CD {needed}). Usar {activity} ({left} restantes) para subtrair {formula}?",

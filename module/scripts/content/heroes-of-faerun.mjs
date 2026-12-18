@@ -52,10 +52,7 @@ export const HEROES_OF_FAERUN = Object.freeze({
           scaling: { mode: "", number: 1 }, modifiers: [] }] }
     ]
   },
-  // Syluné's Viper: Venomous Bite is a ranged spell attack (attack type empty, so dnd5e took melee).
-  "sylunes-viper": {
-    dataFixes: [{ path: "system.activities.f1nWOZVSG7Tv13yz.attack.type.value", from: "", value: "ranged" }]
-  },
+  // Syluné's Viper (lot F2 below): the Bite's ranged attack type is fixed there.
   // Laeral's Silver Lance: the caster chooses which creatures in the Line are affected, and the data says no. The Cast activity takes
   // the item's own target (no override).
   "silver-lance": {
@@ -135,5 +132,69 @@ export const HEROES_OF_FAERUN = Object.freeze({
   // Shield as well.
   "genies-splendor": {
     effectWhile: { AqAGiOdrE34lqRTt: { if: { notArmor: WORN_ARMOR } } }
-  }
+  },
+  // Lot F2 (eight spells of the module): declarations on existing keys, plus `zoneCarries`, `casterEffects` and the magic evasion
+  // fix. Played on the bench (tools/scenarios/faerun-f2-*.mjs). What stays with the GM: secondary casters, special components, areas
+  // larger than the grid, and a wind that disperses a sphere.
+  // Cacophonic Shield: a personal Emanation. The Save activity is replayed on enter and at turn end (once per turn per creature, built
+  // into areas); `quietPose` keeps the cast itself from rolling anything. Creatures to spare are chosen at the cast for those already
+  // inside; later arrivals follow the allies-spared rule (an approximation). The attack trigger uses `defends`: it reads the effect on
+  // the target only, so the caster's own ranged attacks are untouched.
+  "cacophonic-shield": {
+    // The thunder Resistance (the module's Shielded effect) is the caster's own: not given to the creatures the Emanation covers.
+    dropsEffects: ["mFaLCt7nvzFRKyJG"],
+    casterEffects: { Kp4FocISru3OyCeK: ["mFaLCt7nvzFRKyJG"] },
+    quietPose: true,
+    zoneAffects: "enemy",
+    triggers: [
+      { on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "lLOy0jFLtFX4TtFv" }] },
+      { on: "preAttackRoll", defends: true, if: { "target.hasEffect": { item: "cacophonic-shield", effect: "mFaLCt7nvzFRKyJG" },
+        "activity.isAttack": true, "activity.isMelee": false }, do: [{ type: "disadvantage" }] }
+    ]
+  },
+  // Dirge: the same replay rhythm in a large Emanation. `zoneCarries` puts the module's empty effect on each affected creature while it
+  // stands in the area, and `blocksHealing` reads it. `savedEffects` keeps the Speed effect after a successful save for as long as the
+  // concentration lasts (the data gives no shorter duration).
+  "dirge": {
+    quietPose: true,
+    zoneAffects: "enemy",
+    triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }],
+    zoneCarries: ["jbTn1EbfuRxsuR92"],
+    blocksHealing: ["jbTn1EbfuRxsuR92"],
+    dropsEffects: ["jbTn1EbfuRxsuR92"],
+    savedEffects: ["VS69LzoYn6mQrNVz"]
+  },
+  // Doomtide: `light` makes the sphere a Darkness, `triggers` replays the save on enter and at turn end, and `casterPulse` pushes the
+  // sphere 10 feet away from its caster at the start of each of the caster's turns (the Cloudkill drift).
+  "doomtide": {
+    light: { on: "area", darkness: true },
+    triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }],
+    casterPulse: { at: "turnStart", by: [], away: { distance: 10, units: "ft" } }
+  },
+  // Elusion: Advantage on saves against magic, and `magicEvasion` (nothing on a success, the whole damage on a failure).
+  "elusion": { saveAdvantage: ["magic"], magicEvasion: true },
+  // Spellfire Flare: spell attacks ignore the lesser covers (`attackIgnoresCover`); the number of attacks follows the cast level (`projectiles`).
+  "spellfire-flare": { attackIgnoresCover: true, projectiles: { count: "@item.level", attack: true } },
+  // Spellfire Storm: replay on enter and at turn end; light on the area; `spellFailure` asks a Constitution save of an affected
+  // creature that casts a spell. `zoneCarries` puts an effect created by `dataFixes` on each affected creature inside, which is what
+  // the gate looks for.
+  "spellfire-storm": {
+    zoneAffects: "enemy",
+    light: { on: "area", bright: 20, dim: 20, units: "ft" },
+    triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }],
+    zoneCarries: ["sfStormSpellLoss"],
+    spellFailure: { save: "con" },
+    dataFixes: [{ effect: "sfStormSpellLoss", create: { name: "DND5ECOMBAT.EffetDansTempeteSort", type: "base", transfer: false, disabled: false,
+      statuses: [], system: { changes: [] } } }]
+  },
+  // Syluné's Viper: the Bite is fixed to a ranged attack and allowed only while the cast effect is on the caster (`usageLimits`), at the
+  // level read from that effect. `endsWhen.tempHpGone` ends the spell when the caster's temporary hit points that effect depends on
+  // are gone.
+  "sylunes-viper": {
+    dataFixes: [{ path: "system.activities.f1nWOZVSG7Tv13yz.attack.type.value", from: "", value: "ranged" }],
+    usageLimits: { f1nWOZVSG7Tv13yz: { whileEffect: "06YjZvu9VuRCT46b" } },
+    endsWhen: { tempHpGone: ["06YjZvu9VuRCT46b"] }
+  },
+  // Wardaway: `saveAutoSuccess` by creature type; `actionOrBonus` limits the failed-save effect to one kind of action per turn.
+  "wardaway": { saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true }
 });

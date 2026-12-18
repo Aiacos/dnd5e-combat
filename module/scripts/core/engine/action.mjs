@@ -188,6 +188,11 @@ const evasionApplies = (plan, kind) => !!plan.damage && !!plan.save && !plan.sav
   && ((kind === "any") || ((plan.save.ability === "dex") && ((plan.save.abilities ?? ["dex"]).every(a => a === "dex"))))
   && ((plan.save.onSave ?? "half") === "half");
 
+// F2: magic evasion (Circle of Power, Elusion): on a success against a magical effect that deals half on a success, the creature takes
+// none. The success only: a failed save is the ordinary full damage (true Evasion, above, also halves a failure).
+const magicEvasionApplies = (plan, target) => !!target.magicEvasion && (target.save?.success === true) && !!plan.damage && !!plan.save
+  && !plan.save.chained && ((plan.save.onSave ?? "half") === "half");
+
 const passes = (when, saved) => (when === "always") || ((when === "saved") ? saved : !saved);
 
 /** De combien la cible a raté la sauvegarde (DD − total), ou null si elle l'a réussie ou n'en a pas fait. */
@@ -225,6 +230,7 @@ export function applicationPlan(resolution) {
     // §20 : Esquive totale — une sauvegarde de Dextérité « pour ne subir que la moitié des dégâts » : rien sur une réussite, la
     // moitié sur un échec.
     if ( t.evasion && evasionApplies(plan, t.evasion) ) multiplier = saved ? 0 : 0.5;
+    else if ( magicEvasionApplies(plan, t) ) multiplier = 0;
     if ( saved && (t.save?.interposed === true) && plan.damage ) multiplier = 0;   // §133 : Interposer le bouclier
     if ( t.halved ) multiplier *= 0.5;   // Esquive instinctive (§16.11) : la moitié des dégâts de l'attaque, arrondie par dnd5e
     multiplier *= (t.times ?? 1);         // Projectile magique (§16.27) : autant de fois les dégâts que de projectiles reçus
@@ -267,8 +273,8 @@ export function applicationPlan(resolution) {
  *           elle reste dans la résolution pour qu'on le lise, mais ni sauvegarde, ni dégâts, ni effet.
  */
 
-function blankTarget({ token, actor, name, ac=null, defenceless=false, canReact=false, autoFail=null, autoSucceed=null, cover=null, unaffected=null, duplicates=0, times=1, evasion=false, sculpted=false, noCrit=false }) {
-  return { token, actor, name, ac, defenceless, canReact, autoFail, autoSucceed, cover, unaffected, duplicates, times, evasion, sculpted, noCrit, halved: false,
+function blankTarget({ token, actor, name, ac=null, defenceless=false, canReact=false, autoFail=null, autoSucceed=null, cover=null, unaffected=null, duplicates=0, times=1, evasion=false, magicEvasion=false, sculpted=false, noCrit=false }) {
+  return { token, actor, name, ac, defenceless, canReact, autoFail, autoSucceed, cover, unaffected, duplicates, times, evasion, magicEvasion, sculpted, noCrit, halved: false,
     hit: null, critical: false, reason: null, reaction: null, duplicate: null, save: null, damage: null, effects: [] };
 }
 

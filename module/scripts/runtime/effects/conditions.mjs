@@ -90,7 +90,7 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
     foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.modifiers`, reasons);
   }
   // §16.46 : ce que les déclarations ajoutent au jet (Voile défensif : « -1d4 »), pour la première cible.
-  const bonuses = declaredAttackBonuses(origin, targets[0], activity);
+  const bonuses = declaredAttackBonuses(origin, targets[0], activity, attackMode);
   if ( bonuses.length ) {
     roll.parts ??= [];
     for ( const b of bonuses ) roll.parts.push(b.formula);

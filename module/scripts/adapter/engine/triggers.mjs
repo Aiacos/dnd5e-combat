@@ -185,11 +185,11 @@ export function declarationsOfEffects(actor) {
  * pour une marque de la cible (Rayon traçant), `source` pour une marque de l'attaquant (Moquerie cruelle).
  * @returns {Array<{effect: string, name: string, side: "target"|"source", bearer: string}>}  Uuids des effets à retirer.
  */
-export function consumedMarks(sourceToken, targetToken, activity) {
+export function consumedMarks(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   const out = [];
   for ( const [side, bearer] of [["target", target], ["source", source]] ) {
     for ( const d of select(declarationsOfEffects(bearer), "preAttackRoll", facts) ) {
@@ -216,12 +216,12 @@ export function consumedMarks(sourceToken, targetToken, activity) {
  * de ce qui les donne.
  * @returns {Array<{name: string, formula: string}>}
  */
-export function declaredAttackBonuses(sourceToken, targetToken, activity) {
+export function declaredAttackBonuses(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
   const declarations = [...declarationsOf(source), ...declarationsOfEffects(source), ...declarationsOfEffects(target)];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   const out = [];
   for ( const d of select(declarations, "preAttackRoll", facts) ) {
     for ( const step of stepsOf(d, "attackBonus") ) out.push({ name: d.name, formula: step.formula });
@@ -229,7 +229,8 @@ export function declaredAttackBonuses(sourceToken, targetToken, activity) {
   return out;
 }
 
-export function declaredAttackModifiers(sourceToken, targetToken, activity) {
+/** `attackMode`: the mode of the roll ("thrown"…): a thrown dagger is no melee attack for the declarations that ask (F2, a defence against ranged attacks). */
+export function declaredAttackModifiers(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   const out = { advantage: [], disadvantage: [] };
@@ -237,7 +238,7 @@ export function declaredAttackModifiers(sourceToken, targetToken, activity) {
   // §334 : et les déclarations `defends` des items de la cible (Déplacement de la Bête éclipsante : Désavantage contre elle).
   const declarations = [...declarationsOf(source).filter(d => d.defends !== true), ...declarationsOfEffects(source), ...declarationsOfEffects(target),
     ...declarationsOf(target).filter(d => d.defends === true)];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   for ( const d of select(declarations, "preAttackRoll", facts) ) {
     for ( const type of ["advantage", "disadvantage"] ) {
       if ( stepsOf(d, type).length && !out[type].includes(d.name) ) out[type].push(d.name);

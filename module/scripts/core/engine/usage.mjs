@@ -90,12 +90,13 @@ export function atCastLevel(activity, scaling) {
  * recalcule d'après l'emplacement proposé, celui du niveau du sort (`_prepareUsageConfig` puis `_prepareUsageScaling`) : la montée
  * retombe à 0. Rend `{ scaling, slot }` à mettre dans la configuration d'utilisation, ou null (sort de niveau 0, activité qui dépense
  * un emplacement, montée déjà fixée par l'appelant, pas de concentration montée).
- * @param {{spellLevel: number, consumesSlot: boolean, scaling?: number|boolean, concentrationScaling?: number}} data
+ * @param {{spellLevel: number, consumesSlot: boolean, scaling?: number|boolean, concentrationScaling?: number, effectScaling?: number}} data
  * @returns {{scaling: number, slot: string}|null}
  */
-export function followUpScaling({ spellLevel, consumesSlot, scaling, concentrationScaling }) {
+export function followUpScaling({ spellLevel, consumesSlot, scaling, concentrationScaling, effectScaling }) {
   const level = Math.trunc(Number(spellLevel) || 0);
-  const increase = Math.trunc(Number(concentrationScaling) || 0);
+  // F2: a spell with no concentration (Syluné's Viper) leaves the level on the effect it placed; the concentration is read first.
+  const increase = Math.trunc(Number(concentrationScaling ?? effectScaling) || 0);
   if ( (level <= 0) || consumesSlot || (Number(scaling) > 0) || (increase <= 0) ) return null;
   return { scaling: increase, slot: `spell${level + increase}` };
 }

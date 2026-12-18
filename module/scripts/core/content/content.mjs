@@ -407,7 +407,7 @@
  *     leavesEffects?: [ids d'effets]     §456 : quand l'item quitte la fiche, ces effets de l'item sont posés sur l'ancien porteur (Marque
  *                                               du sacrifice retirée : Désavantage aux sauvegardes de Sagesse 24 h) ; pas lors d'un
  *                                               remplacement par le diagnostic (option `replacing`)
- *     magicEvasion?: true                  §402 : l'effet porté du sort annule la moitié des dégâts d'une sauvegarde réussie contre la magie (Cercle de pouvoir)
+ *     magicEvasion?: true                  §402 : l'effet porté du sort annule les dégâts d'une sauvegarde réussie contre la magie, qui en donnerait la moitié (Cercle de pouvoir, Dérobade d'Elminster) ; un échec reste entier (F2)
  *     saveAdvantageFrom?: { types, statuses }  §402 : Avantage aux sauvegardes contre ces états posés par ces types (Protection contre le mal et le bien)
  *     breathAdvantage?: { types }               Avantage aux sauvegardes contre le souffle (capacité « …-breath ») d'une créature
  *                                               de ces types, pour qui porte l'objet (Armure d'écailles de dragon)
@@ -913,7 +913,7 @@
  *                                               libre) quand ils tombent (Bannissement, Châtiment bannissant)
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true, leavesArea?: true }
+ *                  healedByMagic?: true, tempHpGone?: true|[ids d effet], unperceived?: true, reused?: true, leavesArea?: true }
  *                                               §258 : fins génériques (core/effects/endings.mjs, runtime/effects/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
@@ -925,7 +925,7 @@
  *                                               un autre ennemi ; `allyDamages` : un allié du lanceur blesse le porteur (Duel forcé) ;
  *                                               §495 `healedByMagic` : le porteur reçoit un soin magique (sort, objet magique, potion,
  *                                               capacité dite `magical`) ; Arcana lot 4 `tempHpGone`: the bearer's Temporary Hit
- *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons);
+ *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons); F2: a list of effect ids limits it to those effects;
  *                                               `unperceived`: the bearer can neither see nor hear the caster, judged when a token
  *                                               moves and at each turn change (Hypnotic Presence); `reused`: the activity that placed
  *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again"); `leavesArea`: the
@@ -1026,6 +1026,12 @@
  *                                               §91 : hors de portée personnelle, posé à la souris (Interdiction)
  *     zoneAffects?: "enemy"|"ally"              qui la zone de l'item affecte, quand la donnée ne le dit pas (§86 : « une
  *                                               créature que vous voyez… vous pouvez la forcer » — les alliés épargnés)
+ *     casterEffects?: { <id d'activité>: [ids d'effet] }   F2 : à l'utilisation de l'activité, ces effets de l'item sont posés sur le lanceur
+ *                                               (liés à sa concentration) ; à lister aussi dans `dropsEffects` pour que la zone ne les donne pas
+ *                                               aux créatures qu'elle recouvre (Bouclier cacophonique : la Résistance est celle du lanceur)
+ *     zoneCarries?: [ids d'effet]            F2 : la zone de l'item porte ces effets de l'item à toute créature qu'elle affecte (ni les épargnées ni
+ *                                               le lanceur) tant qu'elle s'y tient, et les retire à sa sortie ou quand la zone finit
+ *                                               (Chant funèbre : le blocage des soins ; Tempête de feu-de-sort : la perte des sorts)
  *     dropsEffects?: [ids d'effet]            §334 : ces effets de l'item ne sont jamais posés — la donnée se trompe d'état (Frappe
  *                                               draconique : À terre au lieu d'Effrayé, que le texte fait poser)
  *     noDamage?: [ids d'activité]               le moteur ne lance pas les dégâts de ces activités (§81, Frappe piégeuse : la

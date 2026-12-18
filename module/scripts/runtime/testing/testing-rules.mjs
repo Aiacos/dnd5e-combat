@@ -441,8 +441,9 @@ export function sheetUse({ tokenId, itemId, targetIds=null }) {
  * Une activité utilisée comme au clic (§47) : pose de zone de dnd5e comprise — à la différence de `use-activity` du connecteur,
  * qui la coupe (`create.measuredTemplate: false`). Sans emplacement ; la fenêtre de dnd5e, si elle s'ouvre, est relevée puis validée ; réactions du MJ refusées. Rend la carte
  * d'utilisation et les régions nées de cette activité dans les 3 s (une pose interactive, elle, attendrait un clic : rien).
+ * `slot` : l'emplacement choisi (`"spell5"`), pour un sort lancé à un niveau plus haut.
  */
-export async function use({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false }) {
+export async function use({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false, slot=null }) {
   gmOnly();
   const token = canvas.scene?.tokens.get(tokenId);
   const item = token?.actor?.items.get(itemId);
@@ -461,7 +462,7 @@ export async function use({ tokenId, itemId, activityType=null, activityId=null,
   let used;
   // `consume` : comme un vrai clic, ressources dépensées (§77 : sans charge, la fenêtre « Plus de charge » du MJ).
   // §436 : comme un clic du moteur — sous le statut `antimagic`, sa fenêtre forçable avant le refus sec de dnd5e.
-  try { used = await useDespiteAntimagic(activity, more => activity.use({ ...(consume ? {} : { consume: false }),
+  try { used = await useDespiteAntimagic(activity, more => activity.use({ ...(consume ? {} : { consume: false }), ...(slot ? { spell: { slot } } : {}),
     [MODULE_ID]: { confirmed: true, autoReact: "none", ...(extra ?? {}), ...more } }, { configure: true })); }
   finally { Hooks.off("renderActivityUsageDialog", hook); }
   for ( let i = 0; (i < 30) && !mine().length; i++ ) await sleep(100);

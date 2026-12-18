@@ -744,6 +744,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
     errors.push(`${at}givesInspiration: { activity, self?: true }`);
   }
+  if ( ("casterEffects" in entry) && !(isObject(entry.casterEffects) && Object.keys(entry.casterEffects).length
+    && Object.entries(entry.casterEffects).every(([id, list]) => isId(id) && Array.isArray(list) && list.length && list.every(isId))) ) {
+    errors.push(`${at}casterEffects: { <activity id>: [effect ids] }`);
+  }
+  if ( ("zoneCarries" in entry) && !(Array.isArray(entry.zoneCarries) && entry.zoneCarries.length && entry.zoneCarries.every(isId)) ) {
+    errors.push(`${at}zoneCarries: list of effect ids (16 characters)`);
+  }
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
   }
@@ -1282,5 +1289,7 @@ function validateEndsWhen(w, at, errors) {
   // §299 : Neutralisé (ou mort) — le porteur, le lanceur, ou l'un ou l'autre.
   if ( ("incapacitated" in w) && !["bearer", "caster", "either"].includes(w.incapacitated) ) errors.push(`${at}.incapacitated: bearer, caster, either`);
   if ( ("unaffected" in w) && !ENDS_UNAFFECTED.includes(w.unaffected) ) errors.push(`${at}.unaffected: ${ENDS_UNAFFECTED.join(", ")}`);
-  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "tempHpGone", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
+  // F2: `tempHpGone` may name the effects it ends (Syluné's Viper: its own, not the Venom a target bears).
+  if ( ("tempHpGone" in w) && (w.tempHpGone !== true) && !(Array.isArray(w.tempHpGone) && w.tempHpGone.length && w.tempHpGone.every(isId)) ) errors.push(`${at}.tempHpGone: true or a list of effect ids`);
+  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
 }
