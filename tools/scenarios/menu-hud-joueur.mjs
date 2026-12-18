@@ -8,13 +8,15 @@
  *     as in Foundry's Token HUD (locked while paused; for a Wizard, DAS's forceable refusal — no flying speed — in both, then
  *     forced from the column); entering a combat the GM started and leaving it;
  *     The GM's change while the menu is open (hit points, elevation) shows in its fields; Enter on an untouched field writes nothing;
- *  4. real pointer events on the board, on their own token: setting « Menu only with Shift » off, a plain right-click opens DAS's
- *     menu (one's own token always has entries, §102); on, a plain right-click opens Foundry's Token HUD and Shift + right-click
- *     the menu with the column; with no entry at all (neighbours' entries emptied), Shift + right-click opens the column alone.
+ *  4. real pointer events on the board, on their own token: gesture « right-click », a plain right-click opens DAS's menu (one's
+ *     own token always has entries, §102); « Shift + right-click », a plain right-click opens Foundry's Token HUD and Shift +
+ *     right-click the menu with the column; with no entry at all (neighbours' entries emptied), Shift + right-click opens the column
+ *     alone; « middle click » (MNU-14), the middle click opens the menu with the column (the token taken in hand if it was not), and
+ *     neither right-click opens DAS's menu.
  * Restored: the player's settings, the Wizard's target, Prone, elevation, movement action and combat, the menu and the HUD closed.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const KEYS = ["actorMenuHud", "actorMenuShiftOnly", "actorMenuHudElevation", "actorMenuHudLevels", "actorMenuHudSort", "actorMenuHudLock",
+const KEYS = ["actorMenuHud", "actorMenuGesture", "actorMenuHudElevation", "actorMenuHudLevels", "actorMenuHudSort", "actorMenuHudLock",
   "actorMenuHudConfig", "actorMenuHudBars", "actorMenuHudVisibility", "actorMenuHudStatuses", "actorMenuHudMovement", "actorMenuHudTarget",
   "actorMenuHudCombat"];
 
@@ -119,7 +121,10 @@ canvas.hud.token?.close?.();
 await pause(150);
 canvas.tokens.releaseAll();
 const me = canvas.tokens.get(args.token);
-me.control({ releaseOthers: true });
+// args.free: the token is not taken in hand first (the middle click takes it in hand itself, MNU-14).
+if ( !args.free ) me.control({ releaseOthers: true });
+// args.button: 2 (right, the default) or 1 (middle).
+const button = args.button ?? 2;
 const view = canvas.app.view;
 const at = canvas.clientCoordinatesFromCanvas(me.center);
 const base = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, pointerId: 1, pointerType: "mouse", isPrimary: true, shiftKey: !!args.shift };
@@ -130,12 +135,12 @@ await pause(150);
 const hover = canvas.tokens.hover?.id ?? null;
 // args.quiet: no entry on their own token (as with the Core alone and a calm character) — the hook runs last and empties the list.
 const quiet = args.quiet ? Hooks.on("dnd5e-combat.tokenMenu", entries => { entries.length = 0; }) : null;
-view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 2, buttons: 2 }));
+view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button, buttons: button === 1 ? 4 : 2 }));
 await pause(60);
-view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 2, buttons: 0 }));
+view.dispatchEvent(new PointerEvent("pointerup", { ...base, button, buttons: 0 }));
 await pause(400);
 if ( quiet ) Hooks.off("dnd5e-combat.tokenMenu", quiet);
-return { hover, ...READ() };`;
+return { hover, controlled: canvas.tokens.controlled.map(t => t.id), ...READ() };`;
 
 export default {
   name: "actor menu: the Token HUD column for a player — own token only, their HUD's controls, Shift on their own token (issue #460)",
@@ -149,7 +154,7 @@ export default {
     if ( !mage || !foe ) { ctx.log("no Wizard or no other token: not applicable"); return; }
     const base = { scene: sceneId, token: mage.id };
     const player = (code, args={}) => ctx.asPlayer(code, { ...base, ...args });
-    const all = Object.fromEntries(KEYS.map(key => [key, key !== "actorMenuShiftOnly"]));
+    const all = Object.fromEntries(KEYS.map(key => [key, (key === "actorMenuGesture") ? "right" : true]));
     const setup = await player(SETUP, { settings: all });
     ctx.log(`player: ${setup?.user}; owns the Wizard: ${setup?.own}`);
     if ( !ctx.expect(setup?.own === true, "the player owns the Wizard") ) return;
@@ -269,10 +274,10 @@ export default {
     // 4. Real pointer events on their own token. Setting off, as before this page: a plain right-click opens DAS's menu, since one's own
     // token always has entries (bug report, search, Token HUD) — §102.
     r = await player(RIGHT, { shift: false });
-    ctx.expect((r.hover === mage.id) && r.menu && r.column && !r.hud, `« Menu only with Shift » off, plain right-click on their own token: DAS's menu, with the column (${JSON.stringify({ hover: r.hover, menu: r.menu, column: r.column, hud: r.hud })})`);
-    await player(SETUP, { settings: { actorMenuShiftOnly: true } });
+    ctx.expect((r.hover === mage.id) && r.menu && r.column && !r.hud, `right-click chosen, plain right-click on their own token: DAS's menu, with the column (${JSON.stringify({ hover: r.hover, menu: r.menu, column: r.column, hud: r.hud })})`);
+    await player(SETUP, { settings: { actorMenuGesture: "shift" } });
     r = await player(RIGHT, { shift: false });
-    ctx.expect((r.hover === mage.id) && !r.menu && (r.hud === mage.id), `setting on, plain right-click on their own token: Foundry's Token HUD (${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud })})`);
+    ctx.expect((r.hover === mage.id) && !r.menu && (r.hud === mage.id), `Shift + right-click chosen, plain right-click on their own token: Foundry's Token HUD (${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud })})`);
     r = await player(RIGHT, { shift: true });
     ctx.expect(r.menu && r.column, `Shift + right-click on their own token: the menu with the column (${JSON.stringify({ hover: r.hover, menu: r.menu, column: r.column })})`);
     // MNU-32: no entry at all on their own token (the Core alone, a calm character): Shift + right-click opens the column alone.
@@ -280,10 +285,21 @@ export default {
     ctx.expect(r.menu && r.column && r.hudOnly && !r.hud, `no entry: Shift + right-click opens the column alone (${JSON.stringify({ menu: r.menu, column: r.column, hudOnly: r.hudOnly, hud: r.hud })})`);
     r = await player(RIGHT, { shift: false, quiet: true });
     ctx.expect(!r.menu && (r.hud === mage.id), `no entry, plain right-click: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
-    // Setting off, no entry: the old rule (§102) — Foundry's Token HUD, the column needs Shift-only.
-    await player(SETUP, { settings: { actorMenuShiftOnly: false } });
+    // Right-click, no entry: the old rule (§102) — Foundry's Token HUD, the column needs another gesture.
+    await player(SETUP, { settings: { actorMenuGesture: "right" } });
     r = await player(RIGHT, { shift: false, quiet: true });
-    ctx.expect(!r.menu && (r.hud === mage.id), `setting off, no entry, plain right-click: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
+    ctx.expect(!r.menu && (r.hud === mage.id), `right-click chosen, no entry, plain right-click: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
+    // MNU-14: middle click chosen — the middle click on their own token opens the menu with the column, even with no entry and with
+    // the token not in hand yet (taken in hand first); every right-click on it is Foundry's.
+    await player(SETUP, { settings: { actorMenuGesture: "middle" } });
+    r = await player(RIGHT, { button: 1 });
+    ctx.expect(r.menu && r.column && !r.hud, `middle click chosen, middle click on their own token: the menu with the column (${JSON.stringify({ menu: r.menu, column: r.column, hud: r.hud })})`);
+    r = await player(RIGHT, { button: 1, free: true, quiet: true });
+    ctx.expect(r.menu && r.column && r.hudOnly && (r.controlled.join() === mage.id), `not in hand, no entry: the middle click takes the token in hand and opens the column alone (${JSON.stringify({ menu: r.menu, hudOnly: r.hudOnly, controlled: r.controlled })})`);
+    r = await player(RIGHT, { shift: false });
+    ctx.expect(!r.menu && (r.hud === mage.id), `middle click chosen, plain right-click on their own token: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
+    r = await player(RIGHT, { shift: true });
+    ctx.expect(!r.menu, `middle click chosen, Shift + right-click on their own token: no DAS menu (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
     }
   }
 };

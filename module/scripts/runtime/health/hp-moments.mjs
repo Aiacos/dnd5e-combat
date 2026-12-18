@@ -3,7 +3,7 @@
  * core/health/hp-moments.mjs and core/damage/weapon-damage.mjs.
  *
  *  - On the active GM, any HP change (dnd5e keeps the HP before the update in `options.dnd5e.hp`): the creature that becomes Bloodied
- *    gets its `becomesBloodied` window; one that drops to 0 opens `seesDrop` for the creatures that see it (runtime/engine/reactions.mjs).
+ *    gets its `becomesBloodied` window; one that drops to 0 opens `seesDrop` for the creatures that see it (runtime/engine/reactions.mjs) and `dropsNear` for every other creature (drop-windows.mjs).
  *  - `locksExhaustion` (Iron Body): on the client that updates the actor, a raise of `system.attributes.exhaustion` is brought back to the
  *    current level while the actor carries an effect of such an item; everyone is told.
  *  - `exhaustionOnUse` (Grave Power): the Exhaustion the data makes the activity consume is left out of the consumption (dnd5e refuses the
@@ -18,6 +18,7 @@ import { shotWeapon } from "../../core/damage/weapon-damage.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { windowBecomesBloodied, windowSeesDrop } from "../engine/reactions.mjs";
+import { windowDropsNear } from "../engine/drop-windows.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice } from "../shared.mjs";
 
@@ -38,7 +39,7 @@ function onUpdateActor(actor, changed, options) {
   if ( !token?.parent ) return;
   const max = Number(hp.effectiveMax ?? hp.max);
   if ( becameBloodied(before, hp, max) ) windowBecomesBloodied(token.uuid);
-  if ( droppedToZero(before, hp) ) windowSeesDrop(token);
+  if ( droppedToZero(before, hp) ) { windowSeesDrop(token); windowDropsNear(token); }
 }
 
 /* -------------------------------------------- */

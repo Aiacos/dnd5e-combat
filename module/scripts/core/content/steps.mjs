@@ -3,7 +3,7 @@
  */
 
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
-import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../engine/triggers.mjs";
+import { MOMENTS, SILENT_MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../engine/triggers.mjs";
 import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summons/summon-source.mjs";
 import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
@@ -82,6 +82,8 @@ function validateStep(step, at, errors) {
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
   // §88 : attaque avec une arme de corps à corps de l'acteur (Riposte).
   if ( (step.type === "use") && ("weapon" in step) && ((step.weapon !== true) || (step.target !== "source")) ) errors.push(`${at}.weapon: true, with target: "source"`);
+  // Heroes of Faerun F3: `choose` — the player picks the weapon among the melee attacks at hand (an Opportunity Attack, Zhentarim Tactics).
+  if ( (step.type === "use") && ("choose" in step) && ((step.choose !== true) || (step.weapon !== true)) ) errors.push(`${at}.choose: true, with weapon: true`);
   if ( "margin" in step ) {
     const mg = step.margin;
     const ok = (typeof mg === "object") && mg && Object.keys(mg).length && Object.entries(mg).every(([k, v]) => ["min", "max"].includes(k) && Number.isFinite(v) && (v >= 0));
@@ -246,6 +248,14 @@ export function validateTrigger(declaration, at, facts, errors) {
   }
   // §129 : `free` — une fenêtre de réaction qui ne coûte pas la Réaction (Chanceux : un point de chance), proposée même si elle est prise.
   if ( ("free" in declaration) && (declaration.free !== true) ) errors.push(`${at}.free: true or absent`);
+  // Heroes of Faerun F3: `silent` — the declaration plays without a window: a free use on the creature itself, at a moment where nothing
+  // is a choice (core/engine/triggers.mjs, SILENT_MOMENTS).
+  if ( "silent" in declaration ) {
+    const uses = Array.isArray(d.do) && d.do.every(s => isObject(s) && (s.type === "use") && (s.target === "self") && (s.free === true));
+    if ( (declaration.silent !== true) || !d.on.length || !d.on.every(m => SILENT_MOMENTS.includes(m)) || (declaration.free !== true) || !uses ) {
+      errors.push(`${at}.silent: true, with only ${SILENT_MOMENTS.join(" / ")} moments, free: true and only free "use" steps on target "self"`);
+    }
+  }
   // §334 : `defends` — une déclaration `preAttackRoll` de l'item de la cible (Déplacement).
   if ( ("defends" in declaration) && ((declaration.defends !== true) || !(declaration.on ?? []).includes?.("preAttackRoll") && (declaration.on !== "preAttackRoll")) ) errors.push(`${at}.defends: true, with preAttackRoll`);
   if ( !Array.isArray(d.do) || !d.do.length ) errors.push(`${at}.do: at least one step`);

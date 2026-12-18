@@ -7,8 +7,8 @@ import { formExpired, revertSeconds, sharedSlotUpdates } from "../module/scripts
 const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.weaponKind", "activity.baseItem", "activity.identifier", "activity.id",
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
   "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
-  "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "activity.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "self.hasStatus", "source.hasEffectFromTarget", "source.hasEffectFromTargetOrSummon", "source.summonedByTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater", "self.familiarNear"].map(k => [k, true]));
-const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, helpsCheck, takesDamage";
+  "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "source.bloodied", "self.onOwnTurn", "usage.cost", "activity.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "self.hasStatus", "source.hasEffectFromTarget", "source.hasEffectFromTargetOrSummon", "source.summonedByTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater", "self.familiarNear"].map(k => [k, true]));
+const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, dropsNear, helpsCheck, takesDamage";
 
 describe("validation d'une entrée", () => {
   it("accepte une entrée complète et bien formée", () => {
@@ -187,7 +187,7 @@ describe("contenu livré", () => {
     expect(Object.keys(CONTENT).sort()).toEqual([
       "1-wand-of-the-war-mage-enchanted",
       "aberrant-anatomy", "abjuration-adept", "abjure-foes", "absorb-elements", "absorption-ioun-stone", "acid", "acid-arrow", "acrobatic-movement",
-      "action-surge", "adrenaline-rush", "agile", "aid", "air-element", "air-form", "alchemists-fire", "alert", "alter-self", "ambush",
+      "action-surge", "adrenaline-rush", "adventurers-ring", "agile", "aid", "air-element", "air-form", "alchemists-fire", "alert", "alter-self", "ambush",
       "ancient-might", "animal-friendship", "animate-dead", "animate-objects", "animate-trees", "animated-shield",
       "antilife-shell", "antimagic-cone", "antimagic-field", "antimatter-rifle", "antipathy-sympathy", "antitoxin",
       "arcane-apotheosis", "arcane-artist", "arcane-eye", "arcane-gate", "arcane-hand", "arcane-omens", "arcane-overload", "arcane-recovery",
@@ -203,11 +203,11 @@ describe("contenu livré", () => {
       "bites", "black-tentacles", "blackrazor", "blade-barrier", "blade-ward", "bladesinger-extra-attack", "blazing-movement", "blessed-healer", "blessed-strikes",
       "blessed-strikes-potent-spellcasting", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
-      "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
-      "boon-of-fate", "boon-of-fortitude", "boon-of-irresistible-offense", "boon-of-recovery", "boon-of-speed", "boon-of-spell-recall",
-      "boon-of-the-bright-sun", "boon-of-the-iron-mind", "boon-of-the-night-spirit", "boots-of-elvenkind", "boots-of-speed", "boots-of-striding-and-springing",
+      "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-bloodshed", "boon-of-combat-prowess", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
+      "boon-of-fate", "boon-of-fluid-forms", "boon-of-fortitude", "boon-of-fortunes-favor", "boon-of-irresistible-offense", "boon-of-recovery", "boon-of-speed", "boon-of-spell-recall",
+      "boon-of-the-bright-sun", "boon-of-the-iron-mind", "boon-of-the-night-spirit", "boon-of-the-soul-drinker", "boots-of-elvenkind", "boots-of-speed", "boots-of-striding-and-springing",
       "bowl-of-commanding-water-elementals", "bracers-of-archery", "bracers-of-defense", "brain-drain", "brass-horn-of-valhalla", "brave",
-      "brazier-of-commanding-fire-elementals", "breath-weapon", "bronze-griffon-rare", "bronze-horn-of-valhalla",
+      "brazier-of-commanding-fire-elementals", "breath-weapon", "bright-fungal-cloak", "bronze-griffon-rare", "bronze-horn-of-valhalla",
       "broom-of-flying", "brutal-strike",
       "brute-spirit", "bubble-dash", "bullseye-lantern", "burnt-othur-fumes", "bursting-shot", "cacophonic-shield", "call-lightning", "calm-emotions", "caltrops", "candle",
       "candle-of-invocation", "cape-of-the-mountebank", "captains-charm", "careful-spell", "carpet-of-flying",
@@ -216,7 +216,7 @@ describe("contenu livré", () => {
       "charging-horn", "charm-monster", "charm-person", "chill-touch", "chilling-retribution", "chromatic-orb", "circle-of-mortality", "circle-of-power",
       "clairvoyance",
       "clairvoyant-combatant", "claws", "cloak-of-arachnida", "cloak-of-displacement", "cloak-of-elvenkind", "cloak-of-the-bat",
-      "clockwork-cavalcade", "cloud-of-daggers", "cloudkill", "clouds-jaunt", "combat-inspiration",
+      "clockwork-cavalcade", "cloud-of-daggers", "cloudkill", "clouds-jaunt", "cold-caster", "combat-inspiration",
       "comet", "command", "commanders-strike",
       "commanding-presence", "compelled-duel", "compulsion", "confusion", "conjuration-adept", "conjure-animals", "conjure-barrage", "conjure-celestial",
       "conjure-elemental", "conjure-fey", "conjure-minor-elementals", "conjure-volley", "conjure-woodland-beings", "consume-energy", "consume-life",
@@ -233,9 +233,9 @@ describe("contenu livré", () => {
       "devour-intellect", "diamond-staff", "dimension-door", "dimensional-shackles", "dirge", "disarming-attack",
       "disciple-of-life",
       "disciplined-survivor", "disintegrate", "dispel-evil-and-good", "dispel-magic", "dispelling-ammunition-arrow", "dispelling-ammunition-bolt", "dispelling-ammunition-bullet-firearm", "dispelling-ammunition-bullet-sling", "dispelling-ammunition-needle", "dispelling-recovery", "disruptive-tune", "dissonant-whispers", "dissuader", "distant-spell",
-      "distracting-strike", "divination-adept", "divine-fury", "divine-intervention", "divine-power", "divine-smite", "divine-word", "dominate-beast",
+      "distracting-strike", "divination-adept", "divine-fury", "divine-intervention", "divine-power", "divine-smite", "divine-word", "domestic-wonder", "dominate-beast",
       "dominate-mind", "dominate-monster", "dominate-person", "doomtide", "draconic-flight", "draconic-strike", "dragon-orb",
-      "dragon-scale-mail-enchanted", "dragon-slayer-enchanted", "dragons-breath", "draining-kiss",
+      "dragon-scale-mail-enchanted", "dragon-slayer-enchanted", "dragons-breath", "dragonscarred", "draining-kiss",
       "draining-swipe", "dread-allegiance", "dread-ambusher", "dread-incarnate", "dreadful-strikes", "dreadful-swipe", "dream", "dream-of-the-blue-veil", "dueling", "duplicitous-manuscript",
       "durable-summons", "dust-of-disappearance",
       "dust-of-sneezing-and-choking",
@@ -282,7 +282,7 @@ describe("contenu livré", () => {
       "jester", "jolt-to-life", "jump", "keoghtoms-ointment", "keyholes-dagger", "knowledge-from-a-past-life", "lamp", "lantern-bullseye",
       "lantern-hooded", "lantern-of-revealing", "large-form", "laser-pistol", "laser-rifle", "lay-on-hands", "leading-evasion",
       "leomunds-secret-chest", "lesser-restoration", "levitate", "life-drain", "lifedrinker", "light", "lightbringer", "lightning-arrow",
-      "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
+      "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "lordly-resolve", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
       "lunging-attack", "lupin-howl", "luring-song",
       "mace", "mace-of-disruption", "mace-of-smiting", "mace-of-terror", "mage-armor", "mage-breaker", "mage-hand", "mage-slayer", "magic-binding-chains", "magic-circle",
       "magic-missile", "magic-resistance", "magic-weapon", "magnificent-mansion", "major-image", "manacles",
@@ -377,7 +377,7 @@ describe("contenu livré", () => {
       "watchers", "water-element", "water-form", "watery-rush", "waves-of-exhaustion", "weakening-breath", "weapon-of-warning-enchanted", "web", "weird",
       "weird-insight", "whelm", "whip-feather-token", "whirling-form", "wild-companion", "wild-resurgence", "wind-walk",
       "wind-wall", "witch-bolt", "word-of-radiance", "wrath-of-the-sea", "wrath-of-the-wild", "wrathful-smite",
-      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zone-of-amicability", "zone-of-truth",
+      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
     ]);
     expect(CONTENT["aura-of-protection"].aura.radius).toBe(10);
     expect(CONTENT.hex.triggers).toHaveLength(1);

@@ -26,11 +26,11 @@ import { floatNotice } from "./feedback.mjs";
 import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
-import { rightClickOpensMenu, shiftOnly } from "./actor-menu.mjs";
+import { menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
-const ownMenu = token => hasSelfMenu(token) || (shiftOnly() && hasHudColumn(token));
+const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
 
 /* -------------------------------------------- */
 /*  Souris                                      */
@@ -135,12 +135,14 @@ export function onPointerDown(event) {
   hideHitChance();
   lastHoverKey = null;
   down = null;
-  if ( !onBoard(event) || ![0, 2].includes(event.button) ) return;
+  if ( !onBoard(event) ) return;
+  if ( event.button === 1 ) return middleDown(event);
+  if ( ![0, 2].includes(event.button) ) return;
   // `me` : le token en main à l'appui. Sans token en main, le cœur prend le clic droit sur un token (il le sélectionne et ouvre son
   // HUD) ; au relâchement, ce token est en main, mais le moteur n'ouvre pas son menu par-dessus (retour du 2026-10-18).
   // `keys`: the modifier keys at the press — the token menu opens on them, even if Shift is released before the button (#460).
   down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null,
-    keys: { shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey } };
+    keys: pressKeys(event) };
   if ( aimingByClick() || ((event.button === 2) && cancellable()) ) return swallow(event);
   // §39.3 : sur ce client, à l'appui d'un clic gauche sur le plateau, avant que le moteur ne le traite : `(event)`. Annulable : un module
   // voisin qui réclame le clic (fouiller un coffre, un cadavre, un tas au sol — Darsh Loot) rend `false`, et le moteur l'ignore
@@ -149,14 +151,14 @@ export function onPointerDown(event) {
   const me = actingToken();
   const hover = hoveredToken();
   // Clic droit sur son propre token agrippé ou objet piloté : le menu (S'échapper, Renvoyer) au lieu du HUD du cœur.
-  if ( me && (hover === me) && (event.button === 2) && rightClickOpensMenu(event, me) && selecting() && ownMenu(me) ) return swallow(event);
+  if ( me && (hover === me) && (event.button === 2) && pressOpensMenu(event, me) && selecting() && ownMenu(me) ) return swallow(event);
   // §18.24 : clic droit sur une porte, un token en main — le menu de porte au lieu du verrou du cœur (MJ).
   if ( me && !hover && (event.button === 2) && plain(event) && selecting() && hoveredDoor() ) return swallow(event);
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
   if ( !me || !hover || (hover === me) || !selecting() ) return;
   // Le moteur prend ce clic : ni sélection du token visé (MJ), ni HUD de token.
-  if ( ((event.button === 2) && rightClickOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
+  if ( ((event.button === 2) && pressOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
 }
 
 export function onPointerUp(event) {
@@ -167,6 +169,7 @@ export function onPointerUp(event) {
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 ) return;   // c'était un glisser
   // Un appui long est le ping du cœur (500 ms) : ce n'est pas un ordre de déplacement.
   if ( !aimingByClick() && ((Date.now() - start.at) > LONG_PRESS_MS) ) return;
+  if ( start.button === 1 ) return middleUp(event, start);
   if ( !targeting && !picking && (event.button === 2) && cancellable() ) return exclusive(cancelInProgress);
   const hover = hoveredToken();
   const left = event.button === 0;
@@ -225,9 +228,9 @@ export function onPointerUp(event) {
     if ( !hover && plain(event) && clickMoveAllowed() ) { lastHoverKey = null; return exclusive(() => moveTo(me, scenePoint(event))); }
     return;
   }
-  // Issue #460: on a token, its menu opens on the right-click its setting asks for (Shift + right-click on an actor with
-  // "Menu only with Shift"); a cell or a door keeps the plain right-click.
-  if ( hover ? !rightClickOpensMenu(start.keys, hover) : !plain(event) ) return;
+  // Issue #460: on a token, its menu opens on the right-click its setting asks for (Shift + right-click on an actor with that
+  // gesture, no right-click at all with the middle click); a cell or a door keeps the plain right-click.
+  if ( hover ? !pressOpensMenu(start.keys, hover) : !plain(event) ) return;
   if ( doubleRightOnToken(hover, me) ) {
     closeMenu();
     return hover.sheet?.render(true);
@@ -240,6 +243,35 @@ export function onPointerUp(event) {
   const door = hover ? null : hoveredDoor();
   if ( door ) return openMenu(event, doorEntries(me, door));
   if ( !hover ) openMenu(event, groundEntries(me, scenePoint(event)));
+}
+
+/** The button and modifier keys of a press, kept until its release (#460: the menu opens on the keys held at the press). */
+const pressKeys = event => ({ button: event.button, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
+  metaKey: event.metaKey });
+
+/**
+ * MNU-14: a middle press on the board. With the middle click chosen, on an actor's token, the engine takes it (nothing else for
+ * Foundry, no browser auto-scroll) and opens the menu at the release; one's own token not in hand is taken in hand first.
+ * Anything else (another gesture, no token under the pointer, an aiming in progress) is left alone.
+ */
+function middleDown(event) {
+  if ( (menuGesture() !== "middle") || aimingByClick() || targeting || picking || !selecting() ) return;
+  const hover = hoveredToken();
+  if ( !hover || !pressOpensMenu(event, hover) ) return;
+  if ( !actingToken() && hover.isOwner ) hover.object?.control({ releaseOthers: true });
+  const me = actingToken();
+  if ( !me || ((hover === me) && !ownMenu(me)) ) return;
+  down = { x: event.clientX, y: event.clientY, button: 1, at: Date.now(), me: me.id, keys: pressKeys(event) };
+  swallow(event);
+}
+
+/** MNU-14: the release of a middle press the engine took — the token's menu, or one's own token's. */
+function middleUp(event, start) {
+  const me = actingToken();
+  const hover = hoveredToken();
+  if ( !me || (me.id !== start.me) || !hover || !selecting() || !pressOpensMenu(start.keys, hover) ) return;
+  if ( hover !== me ) return openTokenMenu(event, me, hover);
+  if ( ownMenu(me) ) openMenu(event, selfEntries(me), null, me);
 }
 
 /* ---- aperçu du chemin, en combat ---- */

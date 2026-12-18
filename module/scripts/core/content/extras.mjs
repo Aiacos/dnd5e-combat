@@ -183,7 +183,7 @@ export function validateExtras(entry, at, errors) {
   if ( ("endsCurses" in entry) && !(Array.isArray(entry.endsCurses) && entry.endsCurses.length && entry.endsCurses.every(s => typeof s === "string" && s)) ) errors.push(`${at}endsCurses: item identifiers`);
   if ( ("tempHpPool" in entry) && !(Number.isFinite(entry.tempHpPool) && (entry.tempHpPool > 0)) ) errors.push(`${at}tempHpPool: positive number`);
   if ( ("revivesFull" in entry) && (entry.revivesFull !== true) ) errors.push(`${at}revivesFull: true or absent`);
-  if ( ("standsWithReaction" in entry) && (entry.standsWithReaction !== true) ) errors.push(`${at}standsWithReaction: true or absent`);
+  if ( ("standsWithReaction" in entry) && ![true, "moving"].includes(entry.standsWithReaction) ) errors.push(`${at}standsWithReaction: true, "moving" (only a creature with a Speed) or absent`);
   if ( ("pointWall" in entry) && (entry.pointWall !== false) ) errors.push(`${at}pointWall: false or absent`);
   if ( ("cellWall" in entry) && (entry.cellWall !== true) ) errors.push(`${at}cellWall: true or absent`);
   if ( "coverThrough" in entry ) {

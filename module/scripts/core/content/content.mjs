@@ -73,10 +73,10 @@
  *                                               l'activation de l'activité, sans emplacement ; `cost: "none"` — sans rien
  *                                               coûter, à son tour, dès le tour de la pose (la zone suit le déplacement du
  *                                               lanceur : Invocation de céleste)
- *     summon?: { initiative: "after"|"own"|"none", pilot?, endsSpell?, untargeted?, chooseCount? }
+ *     summon?: { initiative: "after"|"own"|"none", pilot?, endsSpell?, untargeted?, chooseCount?, wakes? }
  *                                               §385 : `untargeted` — accepté, sans effet : depuis §394 une invocation ne se vise
  *                                               que sur demande (`targetedSummon`) ; `chooseCount` — « jusqu'à N » créatures :
- *                                               le lanceur choisit combien
+ *                                               le lanceur choisit combien ; `wakes: true` (Heroes of Faerun F3) — la créature arrive réveillée
  *                                               dans la fenêtre « Choisir la forme » (avec le niveau), N selon le niveau du sort :
  *                                               true = le `count` du profil, ou une formule (§387, Animation des morts).
  *                                               les créatures invoquées entrent au combat (§16.13, B12) : `after` =
@@ -878,8 +878,8 @@
  *                                               proposée au porteur au début de son tour (Dédale : banni, son token est caché)
  *     afterSmite?: { effect, smites? }           §273 : quand l'un des châtiments nommés (identifiants ; tous sans `smites`) de son porteur
  *                                               touche, cet effet de l'item est posé sur lui (Châtiment de protection)
- *     wardsConditions?: { types, statuses }      §268 : le porteur d'un effet de l'item est immunisé contre ces états quand ils viennent
- *                                               d'une créature de ces types (Protection contre le Mal et le Bien : Charmé, Effrayé)
+ *     wardsConditions?: { types?, statuses }     §268 : le porteur d'un effet de l'item est immunisé contre ces états quand ils viennent
+ *                                               d'une créature de ces types, de toute source sans `types` (Protection contre le Mal et le Bien)
  *     noAttacksOrSpells?: true                  §269 : le porteur d'un effet de l'item ne peut ni attaquer ni lancer de sorts (Forme
  *                                               gazeuse) — un souci de légalité, l'item lui-même excepté
  *     noTeleport?: true                         le porteur d'un effet de l'item ne peut pas se téléporter (Entraves
@@ -1227,8 +1227,8 @@
  *                                               identifiants (Délivrance des malédictions : Malédiction, Maléfice)
  *     tempHpPool?: number                       §160 : autant de PV temporaires partagés à parts égales entre les cibles (Mot de pouvoir
  *                                               fortifiant : 120)
- *     standsWithReaction?: true                 §401 : une cible À terre peut se relever par sa Réaction (Mot de pouvoir guérisseur) ; la
- *                                               question va à son joueur, sinon au MJ
+ *     standsWithReaction?: true | "moving"      §401 : une cible À terre peut se relever par sa Réaction (Mot de pouvoir guérisseur) ; la
+ *                                               question va à son joueur, sinon au MJ ; "moving" : seulement si sa Vitesse n'est pas 0
  *     revivesFull?: true                        §160 : la cible revient à son maximum de PV (Résurrection, Résurrection suprême)
  *     noActions?: <id d'effet>                    §158 : le porteur de cet effet de l'item n'a ni action ni action Bonus (Nuage nauséabond)
  *     oneThingPerTurn?: <id d'effet>              Hébétement : le porteur de cet effet de l'item ne fait à son tour qu'une chose —
@@ -1258,7 +1258,7 @@
  *                                               to the user, the targets ignored)
  *     supremeHealing?: true                     le porteur soigne au maximum des dés avec un sort ou une Conduit divin (§27)
  *     stabilizes?: true                         utiliser l'item stabilise la cible à 0 PV, sans test (trousse de soins, §50)
- *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel?, sunlight? }
+ *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel?, sunlight?, hands?: false, worn?: true }
  *                                               une source de lumière que l'on porte (§52 : lampe, lanternes, torche, bougie) —
  *                                               son activité utilitaire l'allume ou l'éteint ; `angle` : un cône (lanterne sourde) ;
  *                                               `sunlight` (Core#289): its light is sunlight, as `light.sunlight` (Sun Blade)

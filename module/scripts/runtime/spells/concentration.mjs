@@ -5,6 +5,7 @@ import {
   askEmptyConcentration, handleEmptyConcentrationQuery, EMPTY_CONCENTRATION_QUERY, EMPTY_CONCENTRATION_TIMEOUT
 } from "../../adapter/spells/concentration.mjs";
 import { tieSummonToConcentration, removeSummonsOf, joinSummonerCombat, summonItemOf, makeSummonHostile } from "../../adapter/summons/summons.mjs";
+import { wakeSummon } from "../../adapter/summons/wake.mjs";
 
 import { MODULE_ID } from "../../constants.mjs";
 import { expiresByItself } from "../../adapter/effects/traces.mjs";
@@ -197,6 +198,9 @@ export function registerConcentration() {
     if ( !item ) return;
     // O8f (§349) : une invocation hostile (Le Crâne, Parchemin d'invocation de titan).
     if ( await makeSummonHostile(tokenDoc) ) log(`${tokenDoc.name}: summoned by ${item.name}, hostile to everyone`);
+    // Heroes of Faerun F3: a creature that arrives Unconscious until wound up is awake once summoned (`summon.wakes`).
+    const woken = await wakeSummon(tokenDoc);
+    if ( woken.length ) log(`${tokenDoc.name}: summoned awake (${woken.join(", ")} switched off)`);
     const effect = await tieSummonToConcentration(tokenDoc);
     if ( effect ) log(`${tokenDoc.name}: sustained by ${item.actor?.name}'s concentration (${item.name})`);
     const combatant = await joinSummonerCombat(tokenDoc);

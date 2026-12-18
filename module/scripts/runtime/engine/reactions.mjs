@@ -18,7 +18,7 @@ import { current } from "../../core/engine/action.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { originItemOf, tokenOf, comesFromItemEffect } from "../../adapter/engine/facts.mjs";
 import { duplicatesAgainst } from "../../adapter/spells/duplicates.mjs";
-import { announce, matching } from "./triggers.mjs";
+import { announce, matching, playSilentReactions } from "./triggers.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, notice, say } from "../shared.mjs";
 import { setSaveReactions } from "../../adapter/rolls/saves.mjs";
@@ -66,12 +66,12 @@ function reactionsOf(actor, window, context={}, { publish=false }={}) {
 }
 
 /** Cette créature a-t-elle de quoi réagir si elle est touchée ? Consulté avant d'ouvrir une fenêtre : sans candidat, aucune attente. */
-export async function canReactToHit(tokenUuid, { activity=null, source=null }={}) {
+export async function canReactToHit(tokenUuid, { activity=null, source=null, attackMode=null }={}) {
   const token = await fromUuid(tokenUuid);
   const actor = token?.actor;
   // §74 : avec l'attaque quand on la connaît — sans elle, une condition sur l'attaque (« au corps à corps ») ne tenait jamais, et la
   // fenêtre ne s'ouvrait pas (Parade du Monster Manual, vu le 2026-10-04).
-  const context = activity ? { activity, source, target: actor, targetToken: token } : {};
+  const context = activity ? { activity, source, target: actor, targetToken: token, attackMode } : {};
   // §133 : les gardiens avec l'attaquant — sans lui, une condition sur sa position (Sentinelle : « une créature à 1,50 m de vous ») ne
   // tenait jamais, et la fenêtre ne s'ouvrait pas quand la cible n'avait elle-même aucune réaction.
   // Relevé des trous : l'Inspiration de combat d'un barde de la vaillance (adapter/characters/inspiration.mjs) ouvre aussi la fenêtre.
@@ -402,7 +402,7 @@ export function windowIsDamaged(tokenUuids, sourceToken, sourceName, { activity=
  * Une fenêtre ouverte à chaque cible d'un coup (« blessé », « raté ») : sans attente, chacune de son côté ; une créature à 0 PV ne
  * réagit pas. `extra` : ce que la fenêtre ajoute aux faits (les types de dégâts) ; `what` : le mot du journal.
  */
-function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activity=null, auto=null, extra={}, promptKey, what, hostile=false }) {
+export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activity=null, auto=null, extra={}, promptKey, what, hostile=false }) {
   if ( auto === "none" ) return;
   for ( const uuid of tokenUuids ) (async () => {
     const tokenDocument = await fromUuid(uuid);
@@ -412,8 +412,8 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     // §487 : `hostile` — seulement contre une autre créature qui lui est hostile (la sauvegarde imposée par un allié n'ouvre rien).
     if ( hostile && (!attackerToken || (attackerToken === tokenDocument) || !areEnemies(tokenDocument, attackerToken)) ) return;
     const used = activity ? await fromUuid(activity) : null;
-    const options = reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
-      sourceToken: attackerToken, activity: used, extra }), { publish: true });
+    const options = await playSilentReactions(actor, reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
+      sourceToken: attackerToken, activity: used, extra }), { publish: true }), { promptKey, sourceName, what });
     if ( !options.length ) return;
     log(`${actor.name} is ${what}: reaction window (${options.map(o => o.name).join(", ")})`);
     const answer = await askReaction(actor, {
@@ -578,11 +578,11 @@ export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { a
 }
 
 /** Arcana lot 8 (F12): `dealsDamage` — a window for the author of damage the engine applied; the creature damaged is the source. */
-export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null }={}) {
+export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null, damageTypes=[], usageCost=null }={}) {
   const victim = (hurt ?? []).find(u => u && (u !== authorUuid));
   if ( !authorUuid || !victim ) return;
   fireTargetWindow("dealsDamage", [authorUuid], victim, fromUuidSync(victim, { strict: false })?.name ?? "",
-    { activity, auto, promptKey: "ReactionInflige", what: "dealing damage" });
+    { activity, auto, extra: { damageTypes, usageCost }, promptKey: "ReactionInflige", what: "dealing damage" });
 }
 
 /** Arcana lot 9 (F15): `helpsCheck` — a window for the creature that just helped an ally's check; the ally is the source. */

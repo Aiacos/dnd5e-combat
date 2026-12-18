@@ -486,6 +486,7 @@
     "becomesBloodied",
     "castsSpell",
     "dealsDamage",
+    "dropsNear",
     "endOfTurn",
     "enemyAttacked",
     "enemyAttacks",
@@ -519,6 +520,7 @@
     "turnStart"
   ],
   "settings": [
+    "actorMenuGesture",
     "actorMenuHud",
     "actorMenuHudBars",
     "actorMenuHudCombat",

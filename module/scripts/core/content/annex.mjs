@@ -13,7 +13,7 @@ export function validateSummon(summon, at, errors) {
   if ( !isObject(summon) || !["after", "own", "none"].includes(summon.initiative) ) return errors.push(`${at}.initiative: "after", "own" or "none"`);
   if ( ("endsSpell" in summon) && (summon.endsSpell !== true) ) errors.push(`${at}.endsSpell: true or absent`);
   // `untargeted` : accepté pour les tables déjà écrites, lu nulle part (§394 : une invocation ne se vise que sur `targetedSummon`).
-  for ( const flag of ["endsAtZero", "vanishesAtZero", "mimic", "endsIfIncapacitated", "castFrom", "familiar", "replaces", "vanishesWithCaster", "endsOnLongRest", "hostile", "untargeted"] ) {
+  for ( const flag of ["endsAtZero", "vanishesAtZero", "mimic", "endsIfIncapacitated", "castFrom", "familiar", "replaces", "vanishesWithCaster", "endsOnLongRest", "hostile", "untargeted", "wakes"] ) {
     if ( (flag in summon) && (summon[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
   }
   // §385 / §387 : `chooseCount` — true (le `count` du profil) ou une formule (« @item.level * 2 - 5 » : Animation des morts).
@@ -72,7 +72,7 @@ export function validateSummon(summon, at, errors) {
   if ( ("commanded" in summon) && !(isObject(summon.commanded) && isId(summon.commanded.activity) && (Object.keys(summon.commanded).length === 1)) ) {
     errors.push(`${at}.commanded: { activity }`);
   }
-  for ( const key of Object.keys(summon) ) if ( !["initiative", "pilot", "endsSpell", "endsAtZero", "vanishesAtZero", "vanishesWhenHurt", "vanishesAfterDamage", "pulse", "mimic", "endsIfIncapacitated", "castFrom", "lasts", "familiar", "replaces", "minLevels", "vanishesWithCaster", "endsOnLongRest", "commanded", "hostile", "untargeted", "chooseCount"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(summon) ) if ( !["initiative", "pilot", "endsSpell", "endsAtZero", "vanishesAtZero", "vanishesWhenHurt", "vanishesAfterDamage", "pulse", "mimic", "endsIfIncapacitated", "castFrom", "lasts", "familiar", "replaces", "minLevels", "vanishesWithCaster", "endsOnLongRest", "commanded", "hostile", "untargeted", "chooseCount", "wakes"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateAbsorb(absorb, at, errors) {
@@ -213,7 +213,10 @@ export function validateCarriedLight(l, at, errors) {
   if ( ("whileEnchanted" in l) && !isId(l.whileEnchanted) ) errors.push(`${at}.whileEnchanted: effect id (16 characters)`);
   // Core#289: its light is sunlight (Sun Blade).
   if ( ("sunlight" in l) && (l.sunlight !== true) ) errors.push(`${at}.sunlight: true or absent`);
-  for ( const key of Object.keys(l) ) if ( !["bright", "dim", "units", "angle", "animation", "burn", "fuel", "hooded", "whileEnchanted", "sunlight"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  // Heroes of Faerun F3: `hands: false` — the source takes no hand (a ring's flame, a cloak's fungi); `worn: true` — it shines only while equipped.
+  if ( ("hands" in l) && (l.hands !== false) ) errors.push(`${at}.hands: false or absent`);
+  if ( ("worn" in l) && (l.worn !== true) ) errors.push(`${at}.worn: true or absent`);
+  for ( const key of Object.keys(l) ) if ( !["bright", "dim", "units", "angle", "animation", "burn", "fuel", "hooded", "whileEnchanted", "sunlight", "hands", "worn"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateEmanation(e, at, errors) {
