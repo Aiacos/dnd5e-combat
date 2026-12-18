@@ -299,7 +299,7 @@ describe("contenu livré", () => {
       "naturally-stealthy",
       "natures-sanctuary", "natures-veil", "natures-ward", "natures-wrath",
       "necklace-of-adaptation", "necklace-of-prayer-beads", "necromancy-adept", "necromancy-spellbook", "necrotic-husk", "negative-energy-cone", "negative-energy-flood", "net", "nimble-escape",
-      "nine-lives-stealer-enchanted", "nondetection", "noxious-miasma", "oathbow-enchanted", "observant", "obsidian-steed-very-rare", "oil",
+      "nine-lives-stealer-enchanted", "noble-scion", "nondetection", "noxious-miasma", "oathbow-enchanted", "observant", "obsidian-steed-very-rare", "oil",
       "oil-of-sharpness", "oil-of-slipperiness", "oil-of-taggit", "one-with-shadows", "onyx-dog-rare", "open-hand-technique", "orb-of-damara",
       "orb-of-dragonkind", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
       "overwhelming-radiance", "pack-tactics", "pact-of-the-blade", "pact-of-the-chain", "pale-tincture", "parry", "parry-maneuver", "pass-without-trace",

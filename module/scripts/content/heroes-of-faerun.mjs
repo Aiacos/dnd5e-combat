@@ -26,7 +26,11 @@ export const HEROES_OF_FAERUN = Object.freeze({
   // The effect lives in the module's `effects` pack: linked there, as dnd5e links any remote effect (`uuid`).
   "mooncloak": {
     dataFixes: [{ path: "system.activities.ZUsvcO7aXBD8Z9xs.effects", from: [{ _id: "hofEffMoonlight0", uuid: null }],
-      value: [{ _id: "hofEffMoonlight0", uuid: "Compendium.dnd-heroes-faerun.effects.ActiveEffect.hofeffMoonlight0", level: {} }] }]
+      value: [{ _id: "hofEffMoonlight0", uuid: "Compendium.dnd-heroes-faerun.effects.ActiveEffect.hofeffMoonlight0", level: {} }] }],
+    // Lot F5, brick 4. Liberation: a failed save to avoid or end Frightened, Grappled or Restrained may become a success with the
+    // caster's Reaction; Liberation or Respite used, the spell ends (§288).
+    rollBonus: { activity: "u7YrWJiA4zbcZxIl", on: ["save"], statuses: ["frightened", "grappled", "restrained"], succeed: true, reaction: true },
+    endsOnUse: ["u7YrWJiA4zbcZxIl", "95HbnfbFvxge1NHP"]
   },
   // Moon's Inspiration: Vibrance of the Full Moon links an effect the item does not have.
   "moons-inspiration": {
@@ -204,6 +208,14 @@ export const HEROES_OF_FAERUN = Object.freeze({
       if: { any: [{ "activity.isSpell": true }, { "activity.hasProperty": "mgc" }],
         not: { "self.hasStatus": ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"] } },
       do: [{ type: "reduce", formula: "1d4" }] }]
+  },
+  // Lot F5, brick 4. Noble Scion (Oath of the Noble Genies), Minor Wish: while the transformation's effect is on the paladin, when they or
+  // an ally within their Aura of Protection fails an attack roll, an ability check or a saving throw (Concentration included), the
+  // paladin may take a Reaction to make it a success (« No » first). Initiative is left out: it has no DC to reach. A group save is not
+  // offered (as in F1). The Restore Use activity is the data's, not played here.
+  "noble-scion": {
+    rollBonus: { activity: "KSFultiLXZv4LCeF", on: ["attack", "check", "save", "concentration"], succeed: true, reaction: true,
+      others: { aura: "aura-of-protection", allies: true }, includeSelf: true, whileEffect: ["GtCwjbnlX5O3gQxW"] }
   },
   // Lot F5, brick 1. Song of Defense (Bladesinger): while the Bladesong is on, taking damage offers the Reaction with a spell slot, one
   // button per level the wizard still has; the damage goes down by five times that level. The data's utility activity (a formula

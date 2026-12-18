@@ -81,7 +81,8 @@ export function rollBonusAnswers(rule, { magical=false, withItem=false, helping=
   if ( (rule.withItem === true) && !withItem ) return false;
   if ( helping && !rule.others ) return false;
   // Arcana lot 9: `others.allies` — an ally's roll only, never the bearer's own (Defensive Divination).
-  if ( !helping && (rule.others?.allies === true) ) return false;
+  // Heroes of Faerun F5 brick 4: unless `includeSelf` (Noble Scion: "you or an ally").
+  if ( !helping && (rule.others?.allies === true) && (rule.includeSelf !== true) ) return false;
   return true;
 }
 
