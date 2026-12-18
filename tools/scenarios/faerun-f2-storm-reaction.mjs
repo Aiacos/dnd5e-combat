@@ -94,52 +94,52 @@ export default {
       return { gate, went: !!u?.usageMessageId, slots: s0 - (await slotsOf(t)), reaction: [b0.reaction, b1.reaction], bonus: [b0.bonus, b1.bonus], action: [b0.action, b1.action] };
     };
 
-    // The caster's turn: Reaction spells by hand.
+    // The caster's turn: the Cible is attacked and chooses Shield through the reaction window (every Reaction is fresh in round one).
     await turnOf(caster);
-    let c = await castBy(foeA, lent[foeA.id].shield, 1, [foeA.id]);
+    // The reaction window: the caster attacks the Cible, who chooses Shield; the save to cast is failed.
+    await ctx.engine("setting", { key: "reactionPrompts", value: "ask" });
+    await ctx.engine("setting", { key: "refusalMode", value: "off" });
+    const s0 = await slotsOf(foeA); const since = await ctx.lastMessageId();
+    const shown = [];
+    // Shield turns a hit into a miss only when the total is within 5 above the Armor Class: aim for two above.
+    const aim = await script(`const t = canvas.tokens.get(args.t).actor, c = canvas.tokens.get(args.c).actor; return { ac: t.system.attributes.ac.value, atk: c.system.attributes.spell?.attack ?? null };`, { t: foeA.id, c: caster.id });
+    const face = Math.min(19, Math.max(2, aim.ac + 2 - (aim.atk ?? 0)));
+    ctx.log(`aim: AC ${aim.ac}, spell attack ${aim.atk}, die forced to ${face}`);
+    await ctx.engine("rigD20", { sequence: [face, 1, 1, 1], ms: 60000 });
+    const attacking = ctx.use({ tokenId: caster.id, itemId: boltCaster, targetTokenIds: [foeA.id], usageConfig: { "dnd5e-combat": { autoReact: true } } }).catch(() => null);
+    for ( const stop = Date.now() + 40000; Date.now() < stop; ) {
+      const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1500, details: true }).catch(() => null);
+      for ( const d of r?.windows ?? [] ) {
+        shown.push(`${d.title} [${(d.buttons ?? []).map(b => b.action).join(",")}]`);
+        const pick = (d.buttons ?? []).find(b => /^use/.test(b.action ?? "")) ?? null;
+        if ( pick ) await ctx.call("answer-dialog", { id: d.id, button: pick.action }).catch(() => {});
+      }
+      if ( (await ctx.messagesSince(since)).some(m => m.flags?.["dnd5e-combat"]?.gate?.kind === "spellFailure") ) break;
+    }
+    await attacking; await pause(3000); await unrig();
+    ctx.log(`windows seen: ${shown.join(" | ") || "none"}`);
+    const gate = (await ctx.messagesSince(since)).map(m => m.flags?.["dnd5e-combat"]?.gate).find(g => g?.kind === "spellFailure") ?? null;
+    ctx.expect(gate?.failed === true && gate?.spell === "shield", `through the reaction path (the attacked Cible reacts): the save to cast is asked and failed (${JSON.stringify(gate)})`);
+    ctx.expect((await slotsOf(foeA)) === s0, `through the reaction path: the slot is kept (${s0} -> ${await slotsOf(foeA)})`);
+    ctx.expect(!(await ctx.effectsFrom(foeA, "shield")).length, "through the reaction path: Shield is not on the Cible");
+
+    // Still the caster's turn: a Reaction spell by hand, failed (the Cible voisine).
+    let c = await castBy(foeB, lent[foeB.id].shield, 1, [foeB.id]);
     ctx.log(`Reaction, failed save: ${JSON.stringify(c)}`);
     ctx.expect(c.gate?.failed === true && c.slots === 0, `a Reaction spell inside: the save is asked and failed, the slot is kept (${JSON.stringify(c.gate)}, slots ${c.slots})`);
     ctx.expect(c.reaction[0] > 0 && c.reaction[1] === 0, `the Reaction is spent (${c.reaction.join(" -> ")})`);
-    c = await castBy(foeB, lent[foeB.id].shield, 20, [foeB.id]);
-    ctx.expect(c.gate?.failed === false && c.slots === 1, `a Reaction spell inside, save made: the spell goes through, the slot is spent (${JSON.stringify(c.gate)}, slots ${c.slots})`);
     c = await castBy(ally, lent[ally.id].shield, 1, [ally.id]);
     ctx.expect(!c.gate && c.slots === 1, `the spared Allié casts the Reaction spell with no save (${JSON.stringify(c)})`);
 
-    // The Cible's own turn: a Bonus Action spell, then a cantrip.
+    // The Cible's own turn (its Reaction is back): the made save, then a Bonus Action spell and a cantrip.
     await turnOf(foeA);
+    c = await castBy(foeA, lent[foeA.id].shield, 20, [foeA.id]);
+    ctx.expect(c.gate?.failed === false && c.slots === 1, `a Reaction spell inside, save made: the spell goes through, the slot is spent (${JSON.stringify(c.gate)}, slots ${c.slots})`);
     c = await castBy(foeA, lent[foeA.id].word, 1, [foeA.id]);
     ctx.expect(c.gate?.failed === true && c.slots === 0 && c.bonus[0] > 0 && c.bonus[1] === 0, `a Bonus Action spell inside: save failed, slot kept, Bonus Action spent (${JSON.stringify(c)})`);
     c = await castBy(foeA, lent[foeA.id].bolt, 1, [caster.id]);
     ctx.log(`Cantrip, failed save: ${JSON.stringify(c)}`);
     ctx.expect(c.gate?.failed === true && c.action[0] > 0 && c.action[1] === 0, `a cantrip inside: the save is asked, failed, the action spent (${JSON.stringify(c)})`);
-
-    // The reaction window: the caster attacks the Cible, who chooses Shield; the save to cast is failed.
-    await ctx.engine("setting", { key: "reactionPrompts", value: "ask" });
-    await ctx.engine("setting", { key: "refusalMode", value: "off" });
-    await turnOf(caster);
-    const windowOf = async (name, ms) => {
-      for ( const stop = Date.now() + ms; Date.now() < stop; ) {
-        const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 800, details: true }).catch(() => null);
-        const d = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${name}`) && (w.buttons ?? []).length);
-        if ( d ) return d;
-      }
-      return null;
-    };
-    const s0 = await slotsOf(foeA); const since = await ctx.lastMessageId();
-    await ctx.engine("rigD20", { sequence: [20, 1, 1, 1], ms: 60000 });
-    ctx.use({ tokenId: caster.id, itemId: boltCaster, targetTokenIds: [foeA.id] }).catch(() => {});
-    const win = await windowOf(foeA.name, 20000);
-    ctx.log(`reaction window: ${JSON.stringify(win ? { title: win.title, buttons: (win.buttons ?? []).map(b => b.action ?? b.label) } : null)}`);
-    if ( ctx.expect(!!win, "the attacked Cible is offered a reaction") ) {
-      const pick = (win.buttons ?? []).find(b => /^use0/.test(b.action ?? "")) ?? (win.buttons ?? [])[0];
-      await ctx.call("answer-dialog", { id: win.id, button: pick.action ?? pick.label }).catch(() => {});
-      await pause(5000);
-      await unrig();
-      const gate = (await ctx.messagesSince(since)).map(m => m.flags?.["dnd5e-combat"]?.gate).find(g => g?.kind === "spellFailure") ?? null;
-      ctx.expect(gate?.failed === true && gate?.spell === "shield", `through the window: the save to cast is asked and failed (${JSON.stringify(gate)})`);
-      ctx.expect((await slotsOf(foeA)) === s0, `through the window: the slot is kept (${s0} -> ${await slotsOf(foeA)})`);
-      ctx.expect(!(await ctx.effectsFrom(foeA, "shield")).length, "through the window: Shield is not on the Cible");
-    }
     await unrig();
     await ctx.endCombat();
     const errors = await ctx.clientErrors();

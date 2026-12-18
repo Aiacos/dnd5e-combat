@@ -175,6 +175,7 @@ export default {
       const deafened = (await ctx.effects(foe)).some(e => (e.statuses ?? []).includes("deafened"));
       return { t, lost: hp0 - (await ctx.hp(foe)), deafened };
     };
+    await ctx.startCombat([caster, target, foe, ally]);
     ctx.expect(await newRound(), "combat: a new round, the Lanceur's turn");
     await recast(null);
     let w = await walkIn([20, 20, 20, 20]);
@@ -186,6 +187,7 @@ export default {
     w = await walkIn([1, 20, 20, 20, 20, 20]);
     ctx.expect(w.t?.save?.success === false && w.lost === 30, `cast at slot 5, a creature walking in fails: 5d6 (${w.lost} of 30)`);
     ctx.expect(w.deafened, "and is Deafened");
+    await ctx.endCombat();
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
