@@ -61,3 +61,71 @@ describe("F4: Death Armor", () => {
     expect(select([d], "isHit", { "activity.isMelee": true, "target.within": () => false })).toHaveLength(0);
   });
 });
+
+// Lot F4, step 2: the brick `afterItem` (core/items/after-item.mjs) and `pickTargets.max` as a formula.
+import { validateAfterItem, afterItemMatches, afterItemRules, offeredActivities, needsUsedTarget, asksList, asksCreature } from "../module/scripts/core/items/after-item.mjs";
+
+describe("F4: afterItem validation", () => {
+  const rule = (extra = {}) => ({ items: ["second-wind"], offers: { [ID]: "picked" }, ...extra });
+  it("accepts a rule and a list of rules", () => {
+    expect(problems({ afterItem: rule() })).toEqual([]);
+    expect(problems({ afterItem: [rule(), rule({ items: ["divine-smite"], offers: { [ID]: "usedTarget+creature" } })] })).toEqual([]);
+    expect(problems({ afterItem: rule({ used: [ID], castTime: ["bonus", "action"], oncePerTurn: true }) })).toEqual([]);
+  });
+  it("refuses what is not a rule", () => {
+    for ( const bad of [null, "x", [], {}, rule({ items: [] }), rule({ items: "second-wind" }), rule({ offers: {} }), rule({ offers: { [ID]: "everyone" } }),
+      rule({ offers: { short: "self" } }), rule({ used: [] }), rule({ used: ["short"] }), rule({ castTime: "free" }), rule({ oncePerTurn: false }), rule({ extra: 1 }) ] ) {
+      expect(validateAfterItem(bad).length, JSON.stringify(bad)).toBeGreaterThan(0);
+    }
+  });
+  it("is a key of the content schema, replaced by a later table", () => {
+    expect(problems({ afterItem: rule() })).toEqual([]);
+    expect(problems({ afterItem: 5 }).join()).toMatch(/afterItem/);
+  });
+});
+
+describe("F4: afterItem matching", () => {
+  const rule = { items: ["second-wind"], used: [ID], castTime: "bonus", offers: { [ID]: "picked", abcdefghijklmnoq: "self" } };
+  it("matches the item, the activity and the activation used", () => {
+    expect(afterItemMatches(rule, { id: "second-wind", activity: ID, castTime: "bonus" })).toBe(true);
+  });
+  it("does not match another item, another activity of it, or another activation", () => {
+    expect(afterItemMatches(rule, { id: "tactical-mind", activity: ID, castTime: "bonus" })).toBe(false);
+    expect(afterItemMatches(rule, { id: "second-wind", activity: "abcdefghijklmnoq", castTime: "bonus" })).toBe(false);
+    expect(afterItemMatches(rule, { id: "second-wind", activity: ID, castTime: "action" })).toBe(false);
+    expect(afterItemMatches(rule, null)).toBe(false);
+  });
+  it("without `used` or `castTime`, any activity and activation of the item match", () => {
+    expect(afterItemMatches({ items: ["divine-smite"], offers: { [ID]: "self" } }, { id: "divine-smite", activity: null, castTime: null })).toBe(true);
+  });
+  it("lists the offers in order, and reads the target modes", () => {
+    expect(offeredActivities(rule).map(([id]) => id)).toEqual([ID, "abcdefghijklmnoq"]);
+    expect(afterItemRules(undefined)).toEqual([]);
+    expect(afterItemRules(rule)).toHaveLength(1);
+    expect(needsUsedTarget("usedTarget+picked")).toBe(true);
+    expect(needsUsedTarget("self")).toBe(false);
+    expect(asksList("picked")).toBe(true);
+    expect(asksCreature("usedTarget+creature")).toBe(true);
+    expect(asksCreature("picked")).toBe(false);
+  });
+});
+
+describe("F4: pickTargets.max as a formula, and Group Recovery", () => {
+  const pick = max => ({ pickTargets: { activities: [ID], radius: 30, units: "ft", max } });
+  it("takes a whole number or a formula, refuses the rest", () => {
+    expect(problems(pick(3))).toEqual([]);
+    expect(problems(pick("max(1, @abilities.cha.mod)"))).toEqual([]);
+    expect(problems(pick(0)).join()).toMatch(/max/);
+    expect(problems(pick("  ")).join()).toMatch(/max/);
+    expect(problems(pick(2.5)).join()).toMatch(/max/);
+  });
+  it("Group Recovery: valid, after Second Wind's healing only, keeps its F1 rule", () => {
+    const entry = CONTENT["group-recovery"];
+    expect(problems(HEROES_OF_FAERUN_F4["group-recovery"])).toEqual([]);
+    expect(afterItemMatches(entry.afterItem, { id: "second-wind", activity: "zumaUC11cpntqme1", castTime: "bonus" })).toBe(true);
+    expect(afterItemMatches(entry.afterItem, { id: "tactical-mind", activity: "zumaUC11cpntqme1", castTime: "bonus" })).toBe(false);
+    expect(afterItemMatches(entry.afterItem, { id: "second-wind", activity: "otherActivity001", castTime: "bonus" })).toBe(false);
+    expect(entry.effectEnds).toBeTruthy();
+    expect(entry.pickTargets.self).toBeUndefined();
+  });
+});

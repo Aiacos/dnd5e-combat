@@ -27,6 +27,8 @@ import { log, loc, locEsc, notice, say, waitForDice, logQuiet } from "../shared.
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { rangedWeaponHit, smiteOptions, spendSmite } from "../../adapter/characters/smite.mjs";
 import { requestSave } from "../turn/neighbours.mjs";
+import { afterItemFor } from "../items/after-item.mjs";
+import { useOfSmite } from "../../adapter/items/after-item.mjs";
 
 /**
  * §402 : la concentration d'un châtiment qui en demande une (Frappe piégeuse, Châtiment courroucé…) — celles qui dépassent la limite
@@ -171,7 +173,14 @@ async function onResolution(resolution) {
   const combatant = combatantFor(actor);
   const budget = combatant ? readBudget(combatant) : null;
   if ( budget ) await writeBudget(combatant, { ...budget, bonus: Math.max(0, (budget.bonus ?? 1) - 1) });
-  if ( (resolution.targets ?? []).some(t => (t.token === smite.target) && (t.hit === true)) ) await afterSmite(actor, item);
+  if ( (resolution.targets ?? []).some(t => (t.token === smite.target) && (t.hit === true)) ) {
+    await afterSmite(actor, item);
+    // Heroes of Faerun F4 (`afterItem`): what the feature offers right after the smite (Elemental Smite). The Core's smite makes no usage card,
+    // so the use is described here; the offer waits for a player's answer, so it does not hold the resolution back.
+    const struck = fromUuidSync(smite.target, { strict: false });
+    const token = combatantFor(actor)?.token ?? actor.getActiveTokens()[0]?.document ?? null;
+    enqueue(`after-item:smite:${resolution.id}`, () => afterItemFor(useOfSmite(item, token, struck))).catch(err => log(`after the smite: ${err.message}`));
+  }
   // §288 : l'éclat de Flèche de foudre, la cible touchée (même tombée).
   if ( smite.blast ) {
     const struck = fromUuidSync(smite.target, { strict: false });

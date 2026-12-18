@@ -44,10 +44,10 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 /**
  * Côté du lanceur : une case par créature, les cochées d'avance comme le moteur. Rend les UUID cochés ; au bout du délai, le choix
  * d'office ; fermée sans valider, null (le MJ n'est pas consulté : le choix d'office tient).
- * @param {{actor: string, item: string, max: number|null, candidates: Array<{token: string, name: string, img: string, checked: boolean, enemy: boolean}>}} payload
+ * @param {{actor: string, item: string, max: number|null, help?: string|null (a sentence of the asker's own instead of the spell zone's), candidates: Array<{token: string, name: string, img: string, checked: boolean, enemy: boolean}>}} payload
  * @returns {Promise<{tokens: string[]}|null>}
  */
-export async function handleZoneChoiceQuery({ actor: actorUuid, item, max=null, candidates=[] }) {
+export async function handleZoneChoiceQuery({ actor: actorUuid, item, max=null, candidates=[], help=null }) {
   const actor = actorUuid ? await fromUuid(actorUuid) : null;
   const t = (key, data) => game.i18n.format(`DND5ECOMBAT.ZoneChoix.${key}`, data ?? {});
   const rows = candidates.map((c, i) => `
@@ -63,7 +63,7 @@ export async function handleZoneChoiceQuery({ actor: actorUuid, item, max=null, 
     window: { title: t("Titre", { item, name: actor?.name ?? "" }), icon: "fa-solid fa-bullseye" },
     classes: ["dnd5e-combat-pick"],
     position: { width: 380 },
-    content: `<p class="hint">${esc(t("Aide"))}</p>${limit}<div class="dnd5e-combat-pick-list">${rows}</div>`,
+    content: `<p class="hint">${esc(help ?? t("Aide"))}</p>${limit}<div class="dnd5e-combat-pick-list">${rows}</div>`,
     buttons: [{ action: "ok", label: t("Valider"), icon: "fa-solid fa-check", default: true,
       callback: (event, button) => {
         const picked = Array.from(button.form.querySelectorAll('input[data-pick]:checked'))

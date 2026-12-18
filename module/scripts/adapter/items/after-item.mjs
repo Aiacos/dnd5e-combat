@@ -1,0 +1,65 @@
+/**
+ * After the use of an item (content key `afterItem`, core/items/after-item.mjs), read in Foundry: what was used (from a usage message, or
+ * from the Core's own Divine Smite, which makes no usage message), and who an activity can be used on.
+ *
+ * Checked in dnd5e 6.1: a usage message (`type: "usage"`) names its activity (`getAssociatedActivity`) and item; `system.targets` holds
+ * the targets the user had (data/chat-message/usage-message-data.mjs).
+ */
+
+import { identifierOf } from "../content/content.mjs";
+import { speakerTokenOf } from "../turn/turn.mjs";
+import { pickCandidates } from "../areas/pick-targets.mjs";
+import { afterCastCandidates } from "../spells/after-cast.mjs";
+
+/** The tokens of a usage message's targets. */
+function targetTokens(message) {
+  return (message?.system?.targets ?? []).map(t => fromUuidSync(t.token ?? "", { strict: false })).filter(t => t?.actor);
+}
+
+/**
+ * What a usage message used, for `afterItemMatches`; null when it is not the use of an item with an actor.
+ * @returns {{id: string, activity: string|null, castTime: string|null, item: Item, actor: Actor, token: TokenDocument|null, targets: TokenDocument[]}|null}
+ */
+export function useOfMessage(message) {
+  if ( message?.type !== "usage" ) return null;
+  const activity = message.getAssociatedActivity?.() ?? null;
+  const item = activity?.item ?? message.getAssociatedItem?.() ?? null;
+  const actor = message.getAssociatedActor?.() ?? activity?.actor ?? null;
+  const id = item ? identifierOf(item).id : null;
+  if ( !item || !actor || !id ) return null;
+  return { id, activity: activity?.id ?? null, castTime: activity?.activation?.type ?? null, item, actor,
+    token: speakerTokenOf(message), targets: targetTokens(message) };
+}
+
+/**
+ * The Core's own Divine Smite (no usage message: the slot is spent apart): the same description, a Bonus Action, the creature hit as the target.
+ * @param {Item} item        The smite spell used.
+ * @param {TokenDocument} source  The one who struck.
+ * @param {TokenDocument} target  The creature hit.
+ */
+export function useOfSmite(item, source, target) {
+  return { id: identifierOf(item).id, activity: null, castTime: "bonus", item, actor: item.actor, token: source, targets: target ? [target] : [] };
+}
+
+/**
+ * Another creature the user sees within the activity's range (the activity's own reach, the user's line of sight), the first target excluded.
+ * @returns {TokenDocument[]}
+ */
+export function creaturesNear(activity, use) {
+  const taken = new Set(use.targets.map(t => t.uuid));
+  return afterCastCandidates({ target: "creature" }, { token: use.token, actor: use.actor }, activity, null)
+    .filter(t => (t !== use.token) && !taken.has(t.uuid));
+}
+
+/**
+ * The creatures a list offers for a "picked" target: those within the rule of the activity's `pickTargets`, none preticked, the first
+ * target of the use left out (it takes part anyway).
+ * @returns {{creatures: TokenDocument[], max: number|null, distances: Map<string, number>, units: string}}
+ */
+export function pickableFor(activity, use, { withoutTarget=false }={}) {
+  const { creatures, max, units } = pickCandidates(activity, {});
+  const taken = new Set(withoutTarget ? use.targets.map(t => t.uuid) : []);
+  const kept = creatures.filter(c => !taken.has(c.token.uuid));
+  return { creatures: kept.map(c => c.token), max, units, distances: new Map(kept.map(c => [c.token.uuid, c.distance])),
+    enemy: new Map(kept.map(c => [c.token.uuid, c.enemy])) };
+}

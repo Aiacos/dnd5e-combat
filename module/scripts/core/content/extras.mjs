@@ -11,6 +11,7 @@ import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 import { useMarkErrors } from "../effects/use-mark.mjs";
 import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
 import { freeCastErrors } from "../characters/free-cast.mjs";
+import { validateAfterItem } from "../items/after-item.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -72,6 +73,8 @@ export function validateExtras(entry, at, errors) {
       errors.push(`${at}healPool: { activities, cap?: "halfMax", temp?: true, formula?, choose?: true }`);
     }
   }
+  // Heroes of Faerun F4: after the use of an item, the feature's activities offered (core/items/after-item.mjs).
+  if ( "afterItem" in entry ) errors.push(...validateAfterItem(entry.afterItem, at));
   if ( "pickTargets" in entry ) {
     const p = entry.pickTargets;
     if ( !isObject(p) ) errors.push(`${at}pickTargets: { activities, radius, units, upgrade? }`);
@@ -87,7 +90,7 @@ export function validateExtras(entry, at, errors) {
         errors.push(`${at}pickTargets.upgrade: { item: identifier, activity: activity id, requires?: identifier } or a list of them`);
       }
       // §296 : `max` (nombre de créatures), `self` (le lanceur aussi), `check` (qui est coché d'avance), `filter` (« bloodied »).
-      if ( ("max" in p) && !(Number.isInteger(p.max) && (p.max > 0)) ) errors.push(`${at}pickTargets.max: positive integer`);
+      if ( ("max" in p) && !((Number.isInteger(p.max) && (p.max > 0)) || ((typeof p.max === "string") && p.max.trim())) ) errors.push(`${at}pickTargets.max: positive integer or formula`);
       if ( ("self" in p) && (p.self !== true) ) errors.push(`${at}pickTargets.self: true or absent`);
       if ( ("check" in p) && !["enemies", "allies"].includes(p.check) ) errors.push(`${at}pickTargets.check: enemies, allies`);
       if ( ("filter" in p) && (p.filter !== "bloodied") ) errors.push(`${at}pickTargets.filter: bloodied`);

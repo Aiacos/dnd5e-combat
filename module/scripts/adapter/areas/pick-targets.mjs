@@ -39,6 +39,14 @@ function carriesFrom(effect, item) {
   return [o.activity, o.item, effect.origin, effect._source?.origin].some(u => (typeof u === "string") && ((u === item.uuid) || u.startsWith(`${item.uuid}.`)));
 }
 
+/** Heroes of Faerun F4: `pickTargets.max` is a whole number, or a formula of the activity's roll data; null when there is no limit (or none readable). */
+export function maxOf(value, activity) {
+  if ( Number.isInteger(value) ) return value;
+  if ( (typeof value !== "string") || !value.trim() ) return null;
+  const total = Math.floor(Roll.create(value, activity?.getRollData?.() ?? {}).evaluateSync({ strict: false }).total);
+  return Number.isFinite(total) ? Math.max(1, total) : null;
+}
+
 /** La règle de l'activité, ou null. */
 export function pickTargetsOf(activity) {
   const rule = activity?.item ? contentOf(activity.item).entry?.pickTargets : null;
@@ -106,8 +114,10 @@ export function pickCandidates(activity, { seen=() => true, centers=null, rule: 
     creatures.push({ token, distance, enemy, checked: (rule.check === "allies") ? !enemy : enemy });
   }
   creatures.sort((a, b) => (a.distance - b.distance) || a.token.name.localeCompare(b.token.name));
-  // §296 : `max` — « une créature de votre choix », « jusqu'à six » : pas plus de cochées d'avance que permis.
-  let left = Number.isInteger(rule.max) ? rule.max : Infinity;
+  // §296 : `max` — « une créature de votre choix », « jusqu'à six » : pas plus de cochées d'avance que permis. F4: a formula of the roll data
+  // (« max(1, @abilities.cha.mod) »: the Charisma modifier, at least one) reads as a number here.
+  const max = maxOf(rule.max, activity);
+  let left = Number.isInteger(max) ? max : Infinity;
   for ( const c of creatures ) if ( c.checked ) { if ( left > 0 ) left--; else c.checked = false; }
-  return { caster, radius, units, creatures, max: Number.isInteger(rule.max) ? rule.max : null, centers: around.map(c => c.token) };
+  return { caster, radius, units, creatures, max: Number.isInteger(max) ? max : null, centers: around.map(c => c.token) };
 }

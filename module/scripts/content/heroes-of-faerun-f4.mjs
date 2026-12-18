@@ -9,6 +9,14 @@ const DEATH_ARMOR_EFFECT = "7SHyUO2S0yxtrn92";
 const DEATH_ARMOR_RETALIATE = "XLHZl29jf5VvPgsb";
 
 export const HEROES_OF_FAERUN_F4 = Object.freeze({
+  // Group Recovery: right after the fighter's own Second Wind heal (not Tactical Mind's use of it), a list of the allies in the emanation is
+  // offered, none preticked, as many as the Charisma modifier (at least one). One roll, the same total for every ally (reading A of the sheet).
+  // The offer is not made once the feature is spent. The level 7 advantage effect and its end are the F1 entry (heroes-of-faerun.mjs).
+  "group-recovery": {
+    afterItem: { items: ["second-wind"], used: ["zumaUC11cpntqme1"], offers: { GKue41K0GkjUEzJk: "picked" } },
+    pickTargets: { activities: ["GKue41K0GkjUEzJk"], radius: "@scale.group-recovery.range", units: "ft", check: "allies", max: "max(1, @abilities.cha.mod)" }
+  },
+
   // Death Armor: a creature that hits the bearer with a melee attack roll from within 5 feet takes 2d4 necrotic damage, once per turn
   // (any creature's turn; the mark sits on the effect, `oncePerTurn` of a retaliation). The limit is read for the armor, not for each
   // attacker: two attackers in one turn, only the first takes the damage (reading chosen in the term sheet, no question needed).
