@@ -5,9 +5,10 @@ import { passiveReductions } from "../module/scripts/core/damage/passive-reducti
 import { slotChoices, atSlotLevel } from "../module/scripts/core/spells/slot-choice.mjs";
 import { rollBonusAnswers } from "../module/scripts/core/rolls/reroll.mjs";
 import { helpReach } from "../module/scripts/core/rolls/roll-bonus-help.mjs";
+import { freeCastApplies, freeCastErrors, freeCastLevel } from "../module/scripts/core/characters/free-cast.mjs";
 import { HEROES_OF_FAERUN } from "../module/scripts/content/heroes-of-faerun.mjs";
 
-// Lot F5 (Heroes of Faerun), bricks 2, 1 and 4, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
+// Lot F5 (Heroes of Faerun), bricks 2, 1, 4 and 6, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
 
 const passive = (extra={}) => ({ on: "takesDamage", passive: true, oncePerTurn: true, do: [{ type: "reduce", formula: "1d4" }], ...extra });
 // The facts the declarations below read (the adapter provides them, adapter/engine/facts.mjs).
@@ -165,5 +166,38 @@ describe("F5 brick 4: Alustriel's Mooncloak, Liberation", () => {
     expect(validateEntry(entry, { facts: FACTS })).toEqual([]);
     expect(entry.rollBonus).toMatchObject({ on: ["save"], statuses: ["frightened", "grappled", "restrained"], succeed: true, reaction: true });
     expect(entry.endsOnUse).toEqual(["u7YrWJiA4zbcZxIl", "95HbnfbFvxge1NHP"]);
+  });
+});
+
+// Lot F5, brick 6: a free cast restricted to a closed list, a school, a class spell list, a casting time, at a level set by the
+// character's level.
+describe("F5 brick 6: free cast filters", () => {
+  const mind = HEROES_OF_FAERUN["mind-magic"].freeCast;
+  const genie = HEROES_OF_FAERUN["genie-magic"].freeCast;
+  const spell = (over={}) => ({ isSpell: true, level: 1, activation: "action", identifier: "detect-magic", school: "div", ...over });
+  it("both entries are valid as shipped; a bad key or level table is refused", () => {
+    for ( const key of ["mind-magic", "genie-magic"] ) expect(validateEntry(HEROES_OF_FAERUN[key], { facts: FACTS })).toEqual([]);
+    expect(freeCastErrors({ activity: mind.activity, maxLevel: 1, noMaterial: true }, "").length).toBe(1);
+    expect(freeCastErrors({ activity: mind.activity, maxLevel: 1, level: { 11: 10 } }, "").length).toBe(1);
+    expect(freeCastErrors({ activity: mind.activity, maxLevel: 1, spells: [] }, "").length).toBe(1);
+  });
+  it("Mind Magic: a Divination spell of the table only", () => {
+    expect(freeCastApplies(mind, spell())).toBe(true);
+    expect(freeCastApplies(mind, spell({ identifier: "command", school: "enc" }))).toBe(false);
+    expect(freeCastApplies(mind, spell({ identifier: "augury", level: 2 }))).toBe(false);
+  });
+  it("Genie Magic: a level 1 spell of the Sorcerer list with a casting time of an action", () => {
+    expect(freeCastApplies(genie, spell({ identifier: "magic-missile", school: "evo", onList: true }))).toBe(true);
+    expect(freeCastApplies(genie, spell({ identifier: "cure-wounds", school: "abj", onList: false }))).toBe(false);
+    expect(freeCastApplies(genie, spell({ identifier: "expeditious-retreat", activation: "bonus", onList: true }))).toBe(false);
+    expect(freeCastApplies(genie, spell({ identifier: "shield", activation: "reaction", onList: true }))).toBe(false);
+    expect(freeCastApplies(genie, spell({ identifier: "scorching-ray", level: 2, onList: true }))).toBe(false);
+  });
+  it("Genie Magic: cast at level 2 from character level 11, 3 from 17", () => {
+    expect(freeCastLevel(genie, 10, 1)).toBe(null);
+    expect(freeCastLevel(genie, 11, 1)).toBe(2);
+    expect(freeCastLevel(genie, 16, 1)).toBe(2);
+    expect(freeCastLevel(genie, 20, 1)).toBe(3);
+    expect(freeCastLevel(mind, 20, 1)).toBe(null);
   });
 });

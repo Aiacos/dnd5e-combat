@@ -10,6 +10,7 @@ import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 import { useMarkErrors } from "../effects/use-mark.mjs";
 import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
+import { freeCastErrors } from "../characters/free-cast.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -313,12 +314,7 @@ export function validateExtras(entry, at, errors) {
   }
   // Intervention divine : l'activité retient un lancement sans emplacement, « dans la même action », pour le sort suivant de
   // niveau `maxLevel` au plus (`class` : seulement un sort de cette classe) — core/characters/free-cast.mjs.
-  if ( ("freeCast" in entry) && !(isObject(entry.freeCast) && isId(entry.freeCast.activity)
-    && Number.isInteger(entry.freeCast.maxLevel) && (entry.freeCast.maxLevel >= 1)
-    && (!("class" in entry.freeCast) || ((typeof entry.freeCast.class === "string") && !!entry.freeCast.class))
-    && Object.keys(entry.freeCast).every(k => ["activity", "maxLevel", "class"].includes(k))) ) {
-    errors.push(`${at}freeCast: { activity, maxLevel: integer ≥ 1, class?: identifier }`);
-  }
+  if ( "freeCast" in entry ) errors.push(...freeCastErrors(entry.freeCast, at));
   if ( ("metamagic" in entry) && !(isObject(entry.metamagic) && isId(entry.metamagic.activity) && METAMAGIC_KINDS.includes(entry.metamagic.kind)
     && Object.keys(entry.metamagic).every(k => ["activity", "kind"].includes(k))) ) errors.push(`${at}metamagic: { activity, kind: ${METAMAGIC_KINDS.join(" | ")} }`);
   // Relevé des trous : `reroll` — sans activité, le d20 relancé avec ce bonus, le nouveau jet imposé, une fois par effet de `during`.

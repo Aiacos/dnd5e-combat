@@ -209,6 +209,19 @@ export const HEROES_OF_FAERUN = Object.freeze({
         not: { "self.hasStatus": ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"] } },
       do: [{ type: "reduce", formula: "1d4" }] }]
   },
+  // Lot F5, brick 6. Mind Magic (Knowledge Domain): the activity spends a Channel Divinity; the next spell of the Divination school from
+  // the domain's table (the nine identifiers below) is cast in the same action without a slot. Material components are checked neither
+  // by dnd5e nor by the Core: nothing to waive (as Divine Intervention). The spell keeps its own level.
+  "mind-magic": {
+    freeCast: { activity: "Ts5TP2YdViveWsE5", maxLevel: 5, school: "div", spells: ["comprehend-languages", "detect-magic", "detect-thoughts",
+      "identify", "mind-spike", "tongues", "arcane-eye", "legend-lore", "scrying"] }
+  },
+  // Lot F5, brick 6. Genie Magic, Wish Magic: once per Long Rest, the next level 1 spell of the Sorcerer spell list (whatever class it is
+  // prepared as) with a casting time of an action is cast without a slot, as a level 2 spell from character level 11, level 3 from 17.
+  // Only spells already on the sheet (decision Q4 = B); the spellcasting ability stays the spell's own (not the feat's).
+  "genie-magic": {
+    freeCast: { activity: "ZR8HE1j8bA1IO8JV", maxLevel: 1, list: "sorcerer", castTime: "action", level: { 11: 2, 17: 3 } }
+  },
   // Lot F5, brick 4. Noble Scion (Oath of the Noble Genies), Minor Wish: while the transformation's effect is on the paladin, when they or
   // an ally within their Aura of Protection fails an attack roll, an ability check or a saving throw (Concentration included), the
   // paladin may take a Reaction to make it a success (« No » first). Initiative is left out: it has no DC to reach. A group save is not

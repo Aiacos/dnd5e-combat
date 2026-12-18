@@ -36,7 +36,9 @@ function asRitual(activity, usageConfig) {
 
 function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
   const ours = usageConfig?.[MODULE_ID] ?? {};
-  if ( ours.ritual === "slot" ) return true;
+  // Heroes of Faerun F5, brick 6: a free cast (`freeCast`, registered before: Divine Intervention, Mind Magic) already costs no slot —
+  // no Ritual question (it would cancel the cast and ask "Ritual or slot?").
+  if ( (ours.ritual === "slot") || ours.freeCast ) return true;
   const mode = (ours.ritual === "ritual") ? "ritual" : ritualModeOf(activity);
   if ( mode === "none" ) return true;
   if ( mode === "ritual" ) {
