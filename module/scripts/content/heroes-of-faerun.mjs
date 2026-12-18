@@ -164,8 +164,8 @@ export const HEROES_OF_FAERUN = Object.freeze({
     dropsEffects: ["jbTn1EbfuRxsuR92"],
     savedEffects: ["VS69LzoYn6mQrNVz"]
   },
-  // Doomtide: a Darkness sphere. The save is replayed on enter and at turn end; `casterPulse` moves the area 10 feet away from the
-  // caster at the start of each of the caster's turns (same shape as Cloudkill).
+  // Doomtide: `light` makes the sphere a Darkness, `triggers` replays the save on enter and at turn end, and `casterPulse` pushes the
+  // sphere 10 feet away from its caster at the start of each of the caster's turns (the Cloudkill drift).
   "doomtide": {
     light: { on: "area", darkness: true },
     triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }],

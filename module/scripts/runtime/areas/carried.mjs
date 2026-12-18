@@ -66,8 +66,8 @@ function syncScene(scene, tokens=null) {
   });
 }
 
-/** What decides who is inside an area: its shapes and its elevation. The area's own state flag changes without moving it (hit marks). */
-const shapeKey = region => JSON.stringify([region.shapes?.map(shape => (shape.toObject ? shape.toObject() : shape)) ?? [], region.elevation ?? null]);
+/** What decides who is inside an area: its shapes, its elevation and its levels (a Set of ids, listed in a stable order). The area's own state flag changes without moving it (hit marks). */
+const shapeKey = region => JSON.stringify([region.shapes?.map(shape => (shape.toObject ? shape.toObject() : shape)) ?? [], region.elevation ?? null, [...(region.levels ?? [])].sort()]);
 const seenShapes = new Map();
 
 /** A defeated creature is no longer affected by the area (and is again once raised): its carried copies follow. */
