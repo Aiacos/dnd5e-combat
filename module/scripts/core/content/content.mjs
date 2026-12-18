@@ -1026,6 +1026,9 @@
  *                                               §91 : hors de portée personnelle, posé à la souris (Interdiction)
  *     zoneAffects?: "enemy"|"ally"              qui la zone de l'item affecte, quand la donnée ne le dit pas (§86 : « une
  *                                               créature que vous voyez… vous pouvez la forcer » — les alliés épargnés)
+ *     casterEffects?: { <id d'activité>: [ids d'effet] }   F2 : à l'utilisation de l'activité, ces effets de l'item sont posés sur le lanceur
+ *                                               (liés à sa concentration) ; à lister aussi dans `dropsEffects` pour que la zone ne les donne pas
+ *                                               aux créatures qu'elle recouvre (Bouclier cacophonique : la Résistance est celle du lanceur)
  *     zoneCarries?: [ids d'effet]            F2 : la zone de l'item porte ces effets de l'item à toute créature qu'elle affecte (ni les épargnées ni
  *                                               le lanceur) tant qu'elle s'y tient, et les retire à sa sortie ou quand la zone finit
  *                                               (Chant funèbre : le blocage des soins ; Tempête de feu-de-sort : la perte des sorts)

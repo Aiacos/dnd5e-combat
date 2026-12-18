@@ -316,32 +316,33 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. Dispel Magic: nothing dispelled _(MJ)_
 8. trace or mark not handled _(MJ)_
 9. manual roll mode: GM not told _(MJ)_
-10. granted activity not given _(MJ)_
-11. backfire: explosion chance not rolled _(MJ)_
-12. spent enchantment not removed _(MJ)_
-13. weapon mastery: mark not used up _(MJ)_
-14. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
-15. Heroic Inspiration not given by the activity _(MJ)_
-16. Heroic Inspiration not offered on Initiative _(MJ)_
-17. Initiative d20 not rerolled _(MJ)_
-18. after casting one's own spell: nothing offered _(MJ)_
-19. effect end when the caster targets another creature: not judged _(MJ)_
-20. Rage: upkeep not recorded _(MJ)_
-21. swallow / engulf: action not tracked _(MJ)_
-22. GM queue: not refreshed (new message)
-23. fall damage not applied _(MJ)_
-24. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
-25. effect ending on the caster's action not removed _(MJ)_
-26. help _(MJ)_
-27. group roll: result not processed
-28. tether: not recorded _(MJ)_
-29. single card: roll not folded
-30. GM alert: not posted _(MJ)_
-31. HP cost: not paid _(MJ)_
-32. GM alert: banner not shown
-33. chat log purge _(MJ)_
-34. visual feedback: effect ending
-35. group roll: tracker not opened
+10. caster effects not placed _(MJ)_
+11. granted activity not given _(MJ)_
+12. backfire: explosion chance not rolled _(MJ)_
+13. spent enchantment not removed _(MJ)_
+14. weapon mastery: mark not used up _(MJ)_
+15. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
+16. Heroic Inspiration not given by the activity _(MJ)_
+17. Heroic Inspiration not offered on Initiative _(MJ)_
+18. Initiative d20 not rerolled _(MJ)_
+19. after casting one's own spell: nothing offered _(MJ)_
+20. effect end when the caster targets another creature: not judged _(MJ)_
+21. Rage: upkeep not recorded _(MJ)_
+22. swallow / engulf: action not tracked _(MJ)_
+23. GM queue: not refreshed (new message)
+24. fall damage not applied _(MJ)_
+25. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
+26. effect ending on the caster's action not removed _(MJ)_
+27. help _(MJ)_
+28. group roll: result not processed
+29. tether: not recorded _(MJ)_
+30. single card: roll not folded
+31. GM alert: not posted _(MJ)_
+32. HP cost: not paid _(MJ)_
+33. GM alert: banner not shown
+34. chat log purge _(MJ)_
+35. visual feedback: effect ending
+36. group roll: tracker not opened
 
 ### `createCombatant`
 

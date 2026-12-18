@@ -97,6 +97,7 @@ export default {
     ctx.expect((await ctx.hp(target)) < hpTarget, `thunder damage taken (${hpTarget} -> ${await ctx.hp(target)})`);
     const deaf = async () => (await ctx.effects(target)).filter(e => (e.statuses ?? []).includes("deafened") || /deaf|assourdi/i.test(e.name ?? ""));
     ctx.expect((await deaf()).length > 0, "the Cible is Deafened");
+    ctx.log(`Deafened effect: ${JSON.stringify((await deaf())[0] ?? null).slice(0, 1200)}`);
     ctx.expect(!names.includes("Allié") && !names.includes("Lanceur"), `the spared Allié and the caster make no save (${names.join(", ")})`);
 
     // Once per turn: out and back in, the same turn.

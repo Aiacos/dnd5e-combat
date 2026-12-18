@@ -143,6 +143,9 @@ export const HEROES_OF_FAERUN = Object.freeze({
   // spare any creature). Ranged attack rolls against the caster have Disadvantage while the spell holds (the caster's own effect; `defends`
   // so the caster's own ranged attacks are not hindered); the Thunder Resistance is the module's effect.
   "cacophonic-shield": {
+    // The thunder Resistance (the module's Shielded effect) is the caster's own: not given to the creatures the Emanation covers.
+    dropsEffects: ["mFaLCt7nvzFRKyJG"],
+    casterEffects: { Kp4FocISru3OyCeK: ["mFaLCt7nvzFRKyJG"] },
     quietPose: true,
     zoneAffects: "enemy",
     triggers: [

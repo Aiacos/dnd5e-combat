@@ -47,6 +47,17 @@ describe("F2: an area that carries effects", () => {
   });
 });
 
+describe("F2: effects that belong to the caster", () => {
+  it("`casterEffects` maps an activity id to a list of effect ids", async () => {
+    const { validateEntry } = await import("../module/scripts/core/content/content.mjs");
+    expect(validateEntry({ casterEffects: { Kp4FocISru3OyCeK: ["mFaLCt7nvzFRKyJG"] } })).toEqual([]);
+    expect(validateEntry({ casterEffects: {} }).length).toBeGreaterThan(0);
+    expect(validateEntry({ casterEffects: { Kp4FocISru3OyCeK: [] } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ casterEffects: { short: ["mFaLCt7nvzFRKyJG"] } }).length).toBeGreaterThan(0);
+    expect(validateEntry({ casterEffects: ["mFaLCt7nvzFRKyJG"] }).length).toBeGreaterThan(0);
+  });
+});
+
 describe("F2: the eight spell declarations", async () => {
   const { CONTENT } = await import("../module/scripts/content/index.mjs");
   const F2 = ["cacophonic-shield", "dirge", "doomtide", "elusion", "spellfire-flare", "spellfire-storm", "sylunes-viper", "wardaway"];
@@ -61,6 +72,7 @@ describe("F2: the eight spell declarations", async () => {
       expect(CONTENT[id].triggers[0]).toMatchObject({ on: ["enter", "turnEnd"] });
     }
     expect(CONTENT["cacophonic-shield"].triggers[0].do[0]).toEqual({ type: "replay", activity: "lLOy0jFLtFX4TtFv" });
+    expect(CONTENT["cacophonic-shield"]).toMatchObject({ dropsEffects: ["mFaLCt7nvzFRKyJG"], casterEffects: { Kp4FocISru3OyCeK: ["mFaLCt7nvzFRKyJG"] } });
     expect(CONTENT["cacophonic-shield"].triggers[1]).toMatchObject({ on: "preAttackRoll", defends: true });
   });
   it("Dirge: the healing ban rides on the area, the Speed only on a success", () => {

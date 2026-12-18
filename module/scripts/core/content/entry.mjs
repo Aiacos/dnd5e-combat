@@ -744,6 +744,10 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
     errors.push(`${at}givesInspiration: { activity, self?: true }`);
   }
+  if ( ("casterEffects" in entry) && !(isObject(entry.casterEffects) && Object.keys(entry.casterEffects).length
+    && Object.entries(entry.casterEffects).every(([id, list]) => isId(id) && Array.isArray(list) && list.length && list.every(isId))) ) {
+    errors.push(`${at}casterEffects: { <activity id>: [effect ids] }`);
+  }
   if ( ("zoneCarries" in entry) && !(Array.isArray(entry.zoneCarries) && entry.zoneCarries.length && entry.zoneCarries.every(isId)) ) {
     errors.push(`${at}zoneCarries: list of effect ids (16 characters)`);
   }
