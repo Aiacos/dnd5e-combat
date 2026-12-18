@@ -478,7 +478,7 @@ function movementSpeedsOf(actor) {
 }
 
 /** Est-ce le tour de cet acteur dans le combat en cours ? Hors combat : non. */
-export function ownTurn(actor) {
+function ownTurn(actor) {
   const current = game.combat?.started ? game.combat.combatant?.actor : null;
   return !!current && !!actor && (current.uuid === actor.uuid);
 }
@@ -490,7 +490,7 @@ function hpOf(actor) {
   return { value: hp.value ?? 0, max: hp.effectiveMax ?? ((hp.max ?? 0) + (hp.tempmax ?? 0)) };
 }
 export const isWounded = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value < hp.max); };
-export const isBloodied = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value > 0) && (hp.value <= hp.max / 2); };
+const isBloodied = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value > 0) && (hp.value <= hp.max / 2); };
 
 /** Le type de créature d'un acteur (« undead », « fiend »…), tel que dnd5e le range dans `details.type.value`. */
 export const creatureTypeOf = actor => actor?.system?.details?.type?.value ?? null;
@@ -600,7 +600,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
   const ranged = !!attackMode && (attackMode.includes("thrown") || (attackMode === "ranged"));
   const isMelee = (activity?.type === "attack") && (activity.attack?.type?.value === "melee") && !ranged;
   return {
-    ...stateFacts({ source, self, usageCost }),
+    ...stateFacts({ source, self, usageCost }, { isBloodied, ownTurn }),
     "activity.type": activity?.type ?? null,
     "activity.isAttack": activity?.type === "attack",
     "activity.isSpell": isSpellCast(activity?.item),   // §48 : un parchemin aussi

@@ -3,7 +3,6 @@
  * Heroes of Faerun F3 (Bloodied read on the Hit Points, whose turn it is, what the use cost).
  */
 
-import { isBloodied, ownTurn } from "./facts.mjs";
 import { speedIsZero } from "../../core/movement/movement.mjs";
 
 /** No movement mode left at all (Grappled, Restrained, Paralyzed…: dnd5e sets every speed to 0). */
@@ -14,8 +13,10 @@ export function hasNoSpeed(actor) {
 
 /**
  * @param {{source?: Actor5e|null, self?: Actor5e|null, usageCost?: string|null}} context
+ * @param {{isBloodied: (actor: Actor5e|null) => boolean, ownTurn: (actor: Actor5e|null) => boolean}} readers  What facts.mjs reads on the
+ *   actors (passed in, so this file does not import it back).
  */
-export function stateFacts({ source=null, self=null, usageCost=null }={}) {
+export function stateFacts({ source=null, self=null, usageCost=null }={}, { isBloodied, ownTurn }) {
   return {
     // The attacker is at half its Hit Points or fewer, read on the Hit Points: the dnd5e « Bloodied » status exists only when the world
     // setting asks for it (`source.hasStatus: "bloodied"` would then never hold).
