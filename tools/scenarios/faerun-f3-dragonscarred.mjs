@@ -72,12 +72,14 @@ export default {
     const fireBolt = async () => {
       await ctx.engine("rigD20", { face, count: 4 });
       const watch = watchWindows(ctx, () => null);
+      const hp0 = await ctx.hp(foe);
       const used = await ctx.use({ tokenId: caster.id, itemId: bolt, activityType: "attack", consume: false, targetTokenIds: [foe.id], usageConfig: { "dnd5e-combat": { autoReact: true } } }).catch(err => ({ error: err.message }));
-      if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
+      const settled = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null) : null;
       await pause(2500);
       const windows = await watch.stop();
       await unrig(ctx);
-      return { used, windows };
+      // The bolt must have resolved and hurt the Cible: a refused use would leave « no mark » true for the wrong reason.
+      return { used, windows, hit: settled?.targets?.find(t => t.name === foe.name)?.hit === true, hurt: hp0 - (await ctx.hp(foe)) };
     };
 
     // Without the mark: the engine refuses (a reason that names the mark, forceable like any refusal).
@@ -89,6 +91,7 @@ export default {
     ctx.expect((await marks()) === 0, "before any damage: no mark");
     const f = await fireBolt();
     ctx.log(`Fire Bolt windows: ${JSON.stringify(f.windows)}`);
+    ctx.expect(f.hit && f.hurt > 0, `the Fire Bolt hit and dealt damage (hit ${f.hit}, ${f.hurt} Hit Points)`);
     ctx.expect((await marks()) === 1, `damage with the Magic action on its own turn: the mark is placed (${await marks()})`);
     ctx.expect(!f.windows.length, `... with no window (${JSON.stringify(f.windows.map(w => w.title))})`);
     lines = await terrorIssues();
@@ -102,7 +105,8 @@ export default {
     ctx.expect(await turnOf(foe), "the Cible's turn");
     ctx.expect((await marks()) === 0, "the mark ended with the Lanceur's turn");
     // Damage on someone else's turn: no mark.
-    await fireBolt();
+    const other = await fireBolt();
+    ctx.expect(other.hit && other.hurt > 0, `the Fire Bolt on the Cible's turn resolved and dealt damage (hit ${other.hit}, ${other.hurt} Hit Points, ${other.used?.error ?? "ok"})`);
     ctx.expect((await marks()) === 0, "damage dealt on another creature's turn: no mark");
     ctx.expect(await turnOf(caster), "the Lanceur's turn again");
     ctx.expect((await marks()) === 0, "a new turn: no mark carried over");

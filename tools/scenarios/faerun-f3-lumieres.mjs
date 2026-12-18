@@ -4,10 +4,14 @@
  *  - the Ring is lit by its Bonus Action activity although both hands are taken: bright 20 ft, dim 20 more, no refusal; used again it goes out;
  *  - the opposite: a lamp (PHB) still wants a hand and is refused with the same hands, nothing lit;
  *  - the Cloak, still in the bag (not equipped): refused with the reason « not worn » (a window with « use anyway »), nothing lit;
- *  - worn (equipped): lit, bright 5 ft, dim 5 more, again with both hands full; taken off, its light goes out by itself.
+ *  - worn (equipped): lit, bright 5 ft, dim 5 more, again with both hands full; taken off, its light goes out by itself;
+ *  - a Somatic spell (Fire Bolt) with the weapons and the shield in hand: refused for lack of a free hand (the control); with only ONE weapon
+ *    in hand and the Ring lit, it is not refused (the Ring takes no hand: a lit lamp, which does, would leave none);
+ *  - in a combat: lighting the Ring, then the Cloak (a Bonus Action each), spends the Bonus Action of the turn budget.
  * Puts back: the lights, the equipment, the lent items.
  */
 import { lend } from "../lib/arcana.mjs";
+import { phbSpell, combatWith } from "../lib/faerun-f3.mjs";
 
 const HOF = id => `Compendium.dnd-heroes-faerun.items.Item.${id}`;
 const LAMP = "Compendium.dnd-players-handbook.equipment.Item.Ekz3r0UKJ261oBJj";
@@ -49,12 +53,38 @@ export default {
     ctx.log(`in hand: ${held.join(", ")}`);
     const base = await light();
 
+    // 0. The control: a spell with a Somatic component is refused for lack of a free hand while the hands are full.
+    const freeHand = lines => (lines ?? []).some(l => /free hand|Somatic/i.test(l));
+    const issuesOf = itemId => ctx.engine("issues", { tokenId: g.id, itemId, activityType: "attack" });
+    const sm = await ctx.engine("setting", { key: "somaticHands", value: "all" });
+    ctx.restore(() => ctx.engine("setting", { key: "somaticHands", value: sm.before }));
+    const boltUuid = await phbSpell(ctx, "fire-bolt");
+    const bolt = boltUuid ? (await lend(ctx, g, boltUuid)).itemId : null;
+    if ( bolt ) {
+      const before = await issuesOf(bolt);
+      ctx.expect(freeHand(before), `hands full (${held.join(", ")}), no light: a Somatic spell is refused for lack of a free hand (${JSON.stringify(before)})`);
+    }
+
     // 1. The Ring: lit with no free hand.
     const ring = (await lend(ctx, g, HOF("hofAdventurersRi"))).itemId;   // in the bag, not equipped: lighting it must not need a free hand
     await use(ring);
     let l = await light();
     ctx.expect(l.bright === 20 && l.dim === 40, `Ring: lit with the hands taken, bright 20 / dim 40 ft (${l.bright}/${l.dim})`);
     ctx.expect((await lit()).length === 1, "Ring: one light effect on the bearer");
+    if ( bolt ) {
+      // One weapon in hand, the rest put away: the Ring lit takes no hand, so a hand is free for the Somatic component. The hands are put back.
+      const stowed = await script(`const a = canvas.tokens.get(args.t).actor;
+        const held = a.items.filter(i => i.system.equipped && ((i.type === "weapon" && i.system.type?.value !== "natural") || (i.type === "equipment" && i.system.type?.value === "shield")));
+        const out = held.slice(1).map(i => i.id);
+        for ( const id of out ) await a.items.get(id).update({ "system.equipped": false });
+        return out;`, { t: g.id });
+      ctx.restore(() => script(`for ( const id of args.ids ) await canvas.tokens.get(args.t).actor.items.get(id)?.update({ "system.equipped": true }); return true;`, { t: g.id, ids: stowed }));
+      await pause(1000);
+      const free = await issuesOf(bolt);
+      ctx.expect(!freeHand(free), `one weapon in hand and the Ring lit: the Somatic spell is not refused (${JSON.stringify(free)})`);
+      await script(`for ( const id of args.ids ) await canvas.tokens.get(args.t).actor.items.get(id)?.update({ "system.equipped": true }); return true;`, { t: g.id, ids: stowed });
+      await pause(800);
+    }
     await use(ring);
     l = await light();
     ctx.expect(l.bright === base.bright && l.dim === base.dim && !(await lit()).length, `Ring: used again, it goes out (${l.bright}/${l.dim})`);
@@ -86,6 +116,31 @@ export default {
     await pause(2500);
     l = await light();
     ctx.expect(!(await lit()).length && l.bright === base.bright && l.dim === base.dim, `Cloak taken off: its light goes out by itself (${l.bright}/${l.dim})`);
+
+    // 5. In a combat: each light costs a Bonus Action (the activities' own activation), spent in the turn budget.
+    const other = tokens.find(t => t.name !== "Guerrier" && t.name !== g.name);
+    if ( other ) {
+      const foe = await ctx.token(other.name);
+      const fight = await combatWith(ctx, [[g, 20], [foe, 10]]);
+      ctx.restore(async () => { if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; } });
+      ctx.expect(await fight.turnOf(g), "the Guerrier's turn");
+      let b = await fight.budgetOf(g);
+      ctx.expect(b.bonus === 1, `the Bonus Action is there (${b.bonus})`);
+      await use(ring);
+      b = await fight.budgetOf(g);
+      l = await light();
+      ctx.expect(l.bright === 20 && b.bonus === 0, `the Ring lit in combat: the Bonus Action is spent (bonus ${b.bonus}, bright ${l.bright})`);
+      ctx.expect(await fight.turnOf(foe) && await fight.turnOf(g), "the Guerrier's next turn");
+      b = await fight.budgetOf(g);
+      ctx.expect(b.bonus === 1, `a new turn: the Bonus Action is back (${b.bonus})`);
+      await equip(cloak, true);
+      await pause(800);
+      await use(cloak);
+      b = await fight.budgetOf(g);
+      l = await light();
+      ctx.expect((await lit()).length === 2 && b.bonus === 0, `the Cloak lit in combat, after the Ring: two lights, the Bonus Action is spent (lights ${(await lit()).length}, bonus ${b.bonus})`);
+      await ctx.endCombat();
+    }
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

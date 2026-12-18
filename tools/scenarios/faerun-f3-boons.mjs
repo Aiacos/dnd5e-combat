@@ -2,6 +2,8 @@
  * Heroes of Faerun F3, two epic boons and the shapechanger (premium module `dnd-heroes-faerun` 2.1.1), « Arène des sorts ». The Lanceur carries them.
  *  - Boon of the Soul Drinker: an enemy within 120 feet drops to 0: the Reaction offer to regain 50 Hit Points; accepted, the Hit Points come
  *    back (the maximum caps them); declined: nothing; an ALLY dropping and an enemy beyond 120 feet (150 ft): no offer (the opposites);
+ *    the offer needs no sight: with the Lanceur Blinded it opens all the same, while the mark of Boon of Bloodshed (which asks to see the drop)
+ *    is not placed; the use spent (a second drop after an accept) and the Reaction spent (turn budget): no offer;
  *  - Boon of Fortune's Favor: a failed saving throw (a Charm Person, the die forced to 1) offers a reroll; accepted, the new roll is kept
  *    (forced to 20: the Lanceur is not Charmed); the use spent, a second failed save offers nothing;
  *  - Boon of Fluid Forms: the proficiencies with gear are in the transformation's retained list (data fix), the other entries are kept.
@@ -31,8 +33,8 @@ export default {
     for ( const t of [lead, ally, near, far, enemy] ) {
       hp0[t.id] = await script(`const h = canvas.tokens.get(args.t).actor.system.attributes.hp; return { value: h.value, max: h.max };`, { t: t.id });
       ctx.restore(() => script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.max": args.max, "system.attributes.hp.value": args.value }); return true;`, { t: t.id, ...hp0[t.id] }));
-      for ( const s of ["dead", "unconscious", "charmed"] ) ctx.restore(() => ctx.removeStatusEffects(t, s));
-      ctx.restore(() => ctx.removeEffectsFrom(t, "boon-of-the-soul-drinker", "boon-of-fortunes-favor", "charm-person"));
+      for ( const s of ["dead", "unconscious", "charmed", "blinded"] ) ctx.restore(() => ctx.removeStatusEffects(t, s));
+      ctx.restore(() => ctx.removeEffectsFrom(t, "boon-of-the-soul-drinker", "boon-of-fortunes-favor", "charm-person", "boon-of-bloodshed"));
     }
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("reactionPrompts", "ask");
@@ -47,6 +49,9 @@ export default {
     const kill = t => script(`const a = canvas.tokens.get(args.t).actor; await a.update({ "system.attributes.hp.value": 1 }); await a.applyDamage([{ value: 99999, type: "bludgeoning" }]); return true;`, { t: t.id });
     const revive = async t => { for ( const s of ["dead", "unconscious"] ) await ctx.removeStatusEffects(t, s); await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.value": 50 }); return true;`, { t: t.id }); };
     const soulDrinker = /Soul Drinker|Drinker/i;
+    const marks = () => script(`return canvas.tokens.get(args.t).actor.effects.filter(e => !e.disabled && /Killer/i.test(e.name)).length;`, { t: lead.id });
+    const offered = d => d.windows.some(w => soulDrinker.test(`${w.title} ${w.text}`));
+    const resetUse = () => script(`await canvas.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": 0 }); return true;`, { t: lead.id, i: drinker });
 
     // ---- Soul Drinker --------------------------------------------------------------------------------------------------------------
     /** One drop: the creature falls to 0; `accept` answers the offer. Gives the windows seen and the Hit Points after. */
@@ -68,10 +73,28 @@ export default {
     ctx.log(`Soul Drinker windows (declined): ${JSON.stringify(d.windows)}`);
     ctx.expect(d.windows.some(w => soulDrinker.test(`${w.title} ${w.text}`)) && d.hp === 10, `an enemy within 120 feet drops, offer declined: no heal (${d.hp})`);
     await revive(near);
-    await script(`await canvas.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": 0 }); return true;`, { t: lead.id, i: drinker });
+    // The offer asks for no sight (`dropsNear`): the Lanceur Blinded does not see the drop, the offer opens, the mark (`seesDrop`) is not placed.
+    await lend(ctx, lead, HOF("hofBoonofBloodsh"));   // lent only here, for its mark, which asks to see the drop
+    ctx.expect((await marks()) === 0, "Boon of Bloodshed lent: no mark yet");
+    await ctx.call("set-status", { tokenId: lead.id, statusId: "blinded", active: true });
+    await pause(1000);
+    d = await drop(near, false);
+    ctx.expect(offered(d) && d.hp === 10, `the Lanceur is Blinded (he does not see the drop): the offer opens all the same (${JSON.stringify(d.windows.map(w => w.title))})`);
+    ctx.expect((await marks()) === 0, `... and the mark of Boon of Bloodshed, which asks for sight, is not placed (${await marks()})`);
+    await revive(near);
+    await ctx.call("set-status", { tokenId: lead.id, statusId: "blinded", active: false });
+    await pause(1000);
+    d = await drop(near, false);
+    ctx.expect(offered(d) && (await marks()) === 1, `the Lanceur sees the drop: the offer opens and the mark is placed (${await marks()})`);
+    await ctx.removeEffectsFrom(lead, "boon-of-bloodshed");
+    await revive(near);
+    await resetUse();
     d = await drop(near, true);
     ctx.expect(d.windows.some(w => soulDrinker.test(`${w.title} ${w.text}`)), "an enemy within 120 feet drops: the offer opens");
     ctx.expect(d.hp === 60, `accepted: 50 Hit Points regained (10 -> ${d.hp})`);
+    await revive(near);
+    d = await drop(near, true);
+    ctx.expect(!offered(d) && d.hp === 60, `the use is spent: a second drop offers nothing, no heal (${d.hp})`);
     await revive(near);
 
     // ---- Fortune's Favor (in a combat: its use recovers at the start of the character's turn, a combat period) -----------------------------------------------------------------------------------------------------------
@@ -120,6 +143,19 @@ export default {
     await ctx.removeStatusEffects(lead, "charmed"); await ctx.removeEffectsFrom(lead, "charm-person");
     ctx.expect(await fight.turnOf(enemy) && await fight.turnOf(lead), "round done: the Lanceur's turn again");
     ctx.expect((await script(`return canvas.tokens.get(args.t).actor.items.get(args.i).system.uses.spent;`, { t: lead.id, i: fortune })) === 0, "a new turn: the use of Fortune's Favor is back");
+    // The Reaction: offered while the Lanceur has it, nothing once it is spent (turn budget).
+    await resetUse();
+    await setLead(10);
+    const reactionOf = async () => (await fight.budgetOf(lead)).reaction;
+    ctx.expect((await reactionOf()) === 1, `Soul Drinker: the Lanceur has his Reaction (${await reactionOf()})`);
+    d = await drop(near, false);
+    ctx.expect(offered(d), "an enemy drops, the Reaction available: the offer opens");
+    await revive(near);
+    await script(`return game.modules.get("dnd5e-combat").api.budget.spend(canvas.tokens.get(args.t).actor, "reaction");`, { t: lead.id });
+    ctx.expect((await reactionOf()) === 0, `the Reaction is spent (${await reactionOf()})`);
+    d = await drop(near, true);
+    ctx.expect(!offered(d) && d.hp === 10, `the Reaction spent: an enemy drops, no offer, no heal (${d.hp})`);
+    await revive(near);
     await ctx.endCombat();
 
     // ---- Fluid Forms: the data -----------------------------------------------------------------------------------------------------
