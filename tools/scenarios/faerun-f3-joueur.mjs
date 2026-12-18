@@ -45,11 +45,14 @@ export default {
     await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.max": 100, "system.attributes.hp.value": 10 }); return true;`, { t: lead.id });
     await pause(1000);
 
-    const who = await ctx.asPlayer(`
+    // The ownership reaches the player's client a little after the GM's update: read it again until it shows (10 tries at most).
+    const readWho = () => ctx.asPlayer(`
       const scene = game.scenes.get(args.scene);
       if ( canvas.scene?.id !== scene.id ) { await scene.view(); await new Promise(r => setTimeout(r, 4000)); }
       const actor = canvas.tokens.get(args.lead)?.actor;
       return { gm: game.user.isGM, activeGM: game.users.activeGM?.name ?? null, owner: !!actor?.isOwner, active: !!game.modules.get("dnd5e-combat")?.api?.active };`, { scene: sceneId, lead: lead.id });
+    let who = await readWho();
+    for ( let i = 0; (i < 10) && !who?.owner; i++ ) { await pause(1500); who = await readWho(); }
     if ( !ctx.expect(!who.gm && who.owner && who.activeGM && who.active, `a player client owning the Lanceur, an active GM, the Core active (${JSON.stringify(who)})`) ) return;
 
     // 1. The enemy drops: the offer at the player's client.
