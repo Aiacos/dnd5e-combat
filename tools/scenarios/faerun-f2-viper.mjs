@@ -51,13 +51,18 @@ export default {
       await pause(2500);
     };
     const bite = async () => {
-      await ctx.engine("rigD20", { face: 19, count: 1 });
+      // The Bite is rolled with Disadvantage (2d20): rigD20 forces one die per draw, so BOTH dice are forced. Forcing one left the other to
+      // chance, and the Bite missed whenever it came up low (no Bite, no Venom). The rigs that used to precede each bite() only worked
+      // for the later bites by stacking on this one.
+      await ctx.engine("rigD20", { face: 19, count: 2 });
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: caster.id, itemId: viper, activityId: BITE, consume: false, targetTokenIds: [target.id] }).catch(err => ({ error: err.message }));
       if ( u?.usageMessageId ) { await ctx.engine("rollCard", { messageId: u.usageMessageId }).catch(() => null); await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(err => ctx.log(`bite settle: ${err.message}`)); }
       await pause(2000);
       const msgs = await ctx.messagesSince(since);
       ctx.log(`bite messages: ${msgs.map(m => m.type).join(",")}`);
+      const hit = msgs.find(m => m.type === "attack");
+      ctx.log(`bite attack: ${hit?.rolls?.[0]?.formula} = ${hit?.rolls?.[0]?.total}`);
       const dmg = msgs.find(m => m.type === "damage");
       const formula = dmg?.rolls?.[0]?.formula ?? dmg?.rolls?.[0]?.options?.formula ?? "";
       return { u, formula, dice: Number(/(\d+)d6/.exec(formula)?.[1] ?? 0), used: !!(u?.used ?? u?.usageMessageId), lost: hp0 - (await ctx.hp(target)) };
@@ -102,13 +107,11 @@ export default {
     await setTemp(4);
     await pause(2500);
     ctx.expect((await ctx.effectsFrom(caster, "sylunes-viper")).length > 0, "some Temporary Hit Points left: the spell holds");
-    await ctx.engine("rigD20", { face: 19, count: 1 });
     b = await bite();
     ctx.expect(b.dice === 1, `the Bite at slot 3: 1d6 (${b.formula})`);
     // 8. A target immune to Poisoned: no Venom at all, so not Incapacitated by it.
     await ctx.removeEffectsFrom(target, "sylunes-viper");
     await immune(target, true);
-    await ctx.engine("rigD20", { face: 19, count: 1 });
     await bite();
     const ims = await statusesOf(target);
     ctx.expect(!ims.includes("poisoned") && !ims.includes("incapacitated"), `immune to Poisoned: no Venom, no Incapacitated (${ims.join(",") || "none"})`);
@@ -124,7 +127,6 @@ export default {
     const current = async () => { const st = await ctx.combat(); const c = st.combat ?? st.combats?.[0] ?? st; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     ctx.expect((await current()) === caster.id, "combat: the caster's turn");
-    await ctx.engine("rigD20", { face: 19, count: 1 });
     await bite();
     ctx.expect((await statusesOf(target)).includes("poisoned"), "in combat: the Bite poisons the target");
     await ctx.nextTurn(); await pause(2000);
