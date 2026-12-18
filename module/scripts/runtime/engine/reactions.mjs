@@ -18,7 +18,7 @@ import { current } from "../../core/engine/action.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { originItemOf, tokenOf, comesFromItemEffect } from "../../adapter/engine/facts.mjs";
 import { duplicatesAgainst } from "../../adapter/spells/duplicates.mjs";
-import { announce, matching } from "./triggers.mjs";
+import { announce, matching, playSilentReactions } from "./triggers.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, notice, say } from "../shared.mjs";
 import { setSaveReactions } from "../../adapter/rolls/saves.mjs";
@@ -47,8 +47,6 @@ import { spendReactionOf } from "../turn/turn.mjs";
 import { caughtAround } from "../areas/bursts.mjs";
 import { burstCaught, explosionRadius, explosionScaling } from "../../core/areas/burst.mjs";
 import { explodeAround } from "../../adapter/areas/areas.mjs";
-import { attackModeOf } from "../../adapter/turn/usage-cost.mjs";
-import { playSilentReactions } from "./silent-reactions.mjs";
 
 /** §134 : Rapide — le nom de l'item qui donne le Désavantage aux attaques d'opportunité contre cet acteur, ou null. */
 export function hamperedBy(actor) {
@@ -68,12 +66,12 @@ function reactionsOf(actor, window, context={}, { publish=false }={}) {
 }
 
 /** Cette créature a-t-elle de quoi réagir si elle est touchée ? Consulté avant d'ouvrir une fenêtre : sans candidat, aucune attente. */
-export async function canReactToHit(tokenUuid, { activity=null, source=null }={}) {
+export async function canReactToHit(tokenUuid, { activity=null, source=null, attackMode=null }={}) {
   const token = await fromUuid(tokenUuid);
   const actor = token?.actor;
   // §74 : avec l'attaque quand on la connaît — sans elle, une condition sur l'attaque (« au corps à corps ») ne tenait jamais, et la
   // fenêtre ne s'ouvrait pas (Parade du Monster Manual, vu le 2026-10-04).
-  const context = activity ? { activity, source, target: actor, targetToken: token } : {};
+  const context = activity ? { activity, source, target: actor, targetToken: token, attackMode } : {};
   // §133 : les gardiens avec l'attaquant — sans lui, une condition sur sa position (Sentinelle : « une créature à 1,50 m de vous ») ne
   // tenait jamais, et la fenêtre ne s'ouvrait pas quand la cible n'avait elle-même aucune réaction.
   // Relevé des trous : l'Inspiration de combat d'un barde de la vaillance (adapter/characters/inspiration.mjs) ouvre aussi la fenêtre.
@@ -154,7 +152,7 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     const target = resolution.targets.find(t => t.token === tokenUuid);
     const actor = (await fromUuid(tokenUuid))?.actor;
     // `auto` (scénarios : `autoReact` de l'attaque) : "none" = personne ne réagit ; "first" = la première réaction, sans fenêtre.
-    const options = (actor && (auto !== "none")) ? reactionsOf(actor, "isHit", { source, target: actor, activity, resolution, attackMode: attackModeOf(resolution) }, { publish: true }) : [];
+    const options = (actor && (auto !== "none")) ? reactionsOf(actor, "isHit", { source, target: actor, activity, resolution }, { publish: true }) : [];
     let answer = null;
     let reactor = actor;   // §489 : celui qui a réagi (la cible, ou l'allié qui l'a fait pour elle)
     if ( options.length ) {
@@ -414,16 +412,15 @@ export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { 
     // §487 : `hostile` — seulement contre une autre créature qui lui est hostile (la sauvegarde imposée par un allié n'ouvre rien).
     if ( hostile && (!attackerToken || (attackerToken === tokenDocument) || !areEnemies(tokenDocument, attackerToken)) ) return;
     const used = activity ? await fromUuid(activity) : null;
-    const options = reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
-      sourceToken: attackerToken, activity: used, extra }), { publish: true });
-    const asked = await playSilentReactions(actor, options, { promptKey, sourceName, what });
-    if ( !asked.length ) return;
-    log(`${actor.name} is ${what}: reaction window (${asked.map(o => o.name).join(", ")})`);
+    const options = await playSilentReactions(actor, reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
+      sourceToken: attackerToken, activity: used, extra }), { publish: true }), { promptKey, sourceName, what });
+    if ( !options.length ) return;
+    log(`${actor.name} is ${what}: reaction window (${options.map(o => o.name).join(", ")})`);
     const answer = await askReaction(actor, {
       actor: actor.uuid,
       prompt: { key: promptKey, data: { attacker: sourceName } },
-      options: asked,
-      target: asked.some(o => o.targetSource) ? sourceToken : null,
+      options,
+      target: options.some(o => o.targetSource) ? sourceToken : null,
       auto: auto === "first"
     });
     if ( answer?.redirect ) await redirectAttack(used, attackerToken, tokenDocument);

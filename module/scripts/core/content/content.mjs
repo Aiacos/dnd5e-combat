@@ -74,10 +74,9 @@
  *                                               coûter, à son tour, dès le tour de la pose (la zone suit le déplacement du
  *                                               lanceur : Invocation de céleste)
  *     summon?: { initiative: "after"|"own"|"none", pilot?, endsSpell?, untargeted?, chooseCount?, wakes? }
- *                                               `wakes: true` (Heroes of Faerun F3): a creature that arrives Unconscious until wound up is awake once summoned
  *                                               §385 : `untargeted` — accepté, sans effet : depuis §394 une invocation ne se vise
  *                                               que sur demande (`targetedSummon`) ; `chooseCount` — « jusqu'à N » créatures :
- *                                               le lanceur choisit combien
+ *                                               le lanceur choisit combien ; `wakes: true` (Heroes of Faerun F3) — la créature arrive réveillée
  *                                               dans la fenêtre « Choisir la forme » (avec le niveau), N selon le niveau du sort :
  *                                               true = le `count` du profil, ou une formule (§387, Animation des morts).
  *                                               les créatures invoquées entrent au combat (§16.13, B12) : `after` =
