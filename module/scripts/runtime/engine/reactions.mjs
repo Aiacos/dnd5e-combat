@@ -47,6 +47,8 @@ import { spendReactionOf } from "../turn/turn.mjs";
 import { caughtAround } from "../areas/bursts.mjs";
 import { burstCaught, explosionRadius, explosionScaling } from "../../core/areas/burst.mjs";
 import { explodeAround } from "../../adapter/areas/areas.mjs";
+import { attackModeOf } from "../../adapter/turn/usage-cost.mjs";
+import { playSilentReactions } from "./silent-reactions.mjs";
 
 /** §134 : Rapide — le nom de l'item qui donne le Désavantage aux attaques d'opportunité contre cet acteur, ou null. */
 export function hamperedBy(actor) {
@@ -132,12 +134,6 @@ async function grantTurnResistance(actor, activity, answer) {
   log(`${actor.name}: ${answer.name}, Resistance to ${changes.map(c => c.value).join(", ")} until the end of this turn`);
 }
 
-/** Heroes of Faerun F3: the mode the attack roll of a resolution was made in ("oneHanded", "thrown"…), or null. */
-const attackModeOf = resolution => {
-  const message = game.messages.get(resolution?.attack?.messageId ?? "");
-  return message?.system?.mode ?? message?.rolls?.[0]?.options?.attackMode ?? null;
-};
-
 /**
  * Commande `askReactions` de la machine d'action, fenêtre « touché » : chaque cible touchée qui a
  * de quoi réagir (Bouclier) est consultée, l'une après l'autre. La résolution est déjà écrite
@@ -158,7 +154,6 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     const target = resolution.targets.find(t => t.token === tokenUuid);
     const actor = (await fromUuid(tokenUuid))?.actor;
     // `auto` (scénarios : `autoReact` de l'attaque) : "none" = personne ne réagit ; "first" = la première réaction, sans fenêtre.
-    // Heroes of Faerun F3: the mode of the roll goes with the moment, so a thrown weapon is not « a melee attack » (Zhentarim Tactics).
     const options = (actor && (auto !== "none")) ? reactionsOf(actor, "isHit", { source, target: actor, activity, resolution, attackMode: attackModeOf(resolution) }, { publish: true }) : [];
     let answer = null;
     let reactor = actor;   // §489 : celui qui a réagi (la cible, ou l'allié qui l'a fait pour elle)
@@ -421,13 +416,14 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     const used = activity ? await fromUuid(activity) : null;
     const options = reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
       sourceToken: attackerToken, activity: used, extra }), { publish: true });
-    if ( !options.length ) return;
-    log(`${actor.name} is ${what}: reaction window (${options.map(o => o.name).join(", ")})`);
+    const asked = await playSilentReactions(actor, options, { promptKey, sourceName, what });
+    if ( !asked.length ) return;
+    log(`${actor.name} is ${what}: reaction window (${asked.map(o => o.name).join(", ")})`);
     const answer = await askReaction(actor, {
       actor: actor.uuid,
       prompt: { key: promptKey, data: { attacker: sourceName } },
-      options,
-      target: options.some(o => o.targetSource) ? sourceToken : null,
+      options: asked,
+      target: asked.some(o => o.targetSource) ? sourceToken : null,
       auto: auto === "first"
     });
     if ( answer?.redirect ) await redirectAttack(used, attackerToken, tokenDocument);
@@ -588,7 +584,6 @@ export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { a
 export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null, damageTypes=[], usageCost=null }={}) {
   const victim = (hurt ?? []).find(u => u && (u !== authorUuid));
   if ( !authorUuid || !victim ) return;
-  // Heroes of Faerun F3: what the damage was (its types: Frostbite wants Cold) and what the use cost (Fearsome Power: the Attack or Magic action).
   fireTargetWindow("dealsDamage", [authorUuid], victim, fromUuidSync(victim, { strict: false })?.name ?? "",
     { activity, auto, extra: { damageTypes, usageCost }, promptKey: "ReactionInflige", what: "dealing damage" });
 }

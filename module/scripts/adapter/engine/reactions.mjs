@@ -129,6 +129,8 @@ function reactionOptionsOf(actor, eligible) {
     withdraw: stepsOf(d, "withdraw")[0]?.fraction ?? null,
     strike: stepsOf(d, "strike")[0]?.attack ?? null,
     reroll: stepsOf(d, "reroll").length > 0,   // §489 : Parade d'un monstre — l'attaquant relance son jet
+    // Heroes of Faerun F3: a silent declaration plays without a window (core/engine/triggers.mjs, SILENT_MOMENTS).
+    silent: d.silent === true,
     free: step.free === true,   // §489 : la riposte d'une Parade ne coûte rien au budget
     penalty: stepsOf(d, "penalty")[0]?.formula ?? null,
     bonus: stepsOf(d, "bonus")[0]?.formula ?? null,

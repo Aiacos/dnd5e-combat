@@ -17,3 +17,9 @@ export function usageCostOfResolution(resolution) {
   const request = requestFor(activity, card?.getFlag(MODULE_ID, "cost") ?? null, { attackMode: card?.getFlag(MODULE_ID, "attackMode") ?? rolled?.system?.mode ?? null });
   return usageCost({ cost: request.cost, offhand: request.offhand, nick: request.nick });
 }
+
+/** The mode the attack roll of a resolution was made in (`oneHanded`, `thrown`…), or null: a thrown weapon is not a melee attack. */
+export function attackModeOf(resolution) {
+  const message = game.messages.get(resolution?.attack?.messageId ?? "");
+  return message?.system?.mode ?? message?.rolls?.[0]?.options?.attackMode ?? null;
+}
