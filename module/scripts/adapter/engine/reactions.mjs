@@ -23,6 +23,7 @@ import { rollerFor } from "../spells/concentration.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
+import { chosenMeleeAttack } from "./weapon-choice.mjs";
 import { markReactionAdvantage, markReactionDamage, markReactionDisadvantage } from "./marks.mjs";
 import { combatantFor, readBudget, currentTurnKey, losesOnlyOneReaction } from "../turn/turn.mjs";
 import { cannotReact } from "../../core/turn/reaction-loss.mjs";
@@ -155,6 +156,7 @@ function reactionOptionsOf(actor, eligible) {
     advantage: step.advantage === true,
     // §88 : l'attaque se fait avec une arme de corps à corps de l'acteur ; l'activité de l'item paie et donne le dé (Riposte).
     weapon: step.weapon === true,
+    chooseWeapon: step.choose === true,
     // Arcana lot 9 (6c): after the use, the declaration's explosion around the source (Death's Master, paid with a Reaction and a slot).
     explode: explodeOf(d)
   // §133 : une attaque d'arme en réaction n'a pas besoin d'une activité de l'item qui paie (Sentinelle n'en a aucune).
@@ -442,7 +444,9 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // de corps à corps de l'acteur (la première équipée, `meleeAttacksOf`), contre la source, et le dé s'ajoute à ses dégâts si elle touche.
   // §133 : sans activité de l'item (Sentinelle), l'attaque d'arme seule, payée par la Réaction.
   if ( option.weapon ) {
-    const weapon = await fromUuid(meleeAttacksOf(actor).options[0]?.activity ?? "");
+    // Heroes of Faerun F3: `choose` — the player picks the weapon when several melee attacks are at hand (adapter/engine/weapon-choice.mjs).
+    const attacks = meleeAttacksOf(actor).options;
+    const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name) : attacks[0]?.activity) ?? "");
     if ( !weapon ) return null;
     if ( activity ) {
       await payWithoutUse(activity);

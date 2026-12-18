@@ -81,6 +81,8 @@ function validateStep(step, at, errors) {
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
   // §88 : attaque avec une arme de corps à corps de l'acteur (Riposte).
   if ( (step.type === "use") && ("weapon" in step) && ((step.weapon !== true) || (step.target !== "source")) ) errors.push(`${at}.weapon: true, with target: "source"`);
+  // Heroes of Faerun F3: `choose` — the player picks the weapon among the melee attacks at hand (an Opportunity Attack, Zhentarim Tactics).
+  if ( (step.type === "use") && ("choose" in step) && ((step.choose !== true) || (step.weapon !== true)) ) errors.push(`${at}.choose: true, with weapon: true`);
   if ( "margin" in step ) {
     const mg = step.margin;
     const ok = (typeof mg === "object") && mg && Object.keys(mg).length && Object.entries(mg).every(([k, v]) => ["min", "max"].includes(k) && Number.isFinite(v) && (v >= 0));

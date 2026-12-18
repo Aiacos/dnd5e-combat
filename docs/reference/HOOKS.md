@@ -110,6 +110,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `dealsDamage` | the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source) |
 | `becomesBloodied` | the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window) |
 | `seesDrop` | another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source) |
+| `dropsNear` | another creature just dropped to 0 Hit Points, any cause, seen or not (Boon of the Soul Drinker: reaction window; it is the source) |
 | `helpsCheck` | the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source) |
 | `takesDamage` | the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too) |
 
@@ -1426,8 +1427,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. armor training: shield AC not updated _(MJ)_
 8. granted speed not synced _(MJ)_
 9. hearing: ranges to read again
-10. perception: Devil's Sight or blind hearing not granted after an update
-11. perception: hearing mark not drawn
+10. light source: worn light not put out _(MJ)_
+11. perception: Devil's Sight or blind hearing not granted after an update
+12. perception: hearing mark not drawn
 
 ### `updateNote`
 
