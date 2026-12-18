@@ -300,3 +300,23 @@ describe("F3: the data fixes find what they expect, change it, and leave a hand-
     expect(planIsEmpty(dataFixPlan(done(source, "boon-of-fluid-forms"), fixesOf("boon-of-fluid-forms")))).toBe(true);
   });
 });
+
+describe("F3: every id the declarations create is a valid 16-character Foundry id", () => {
+  const ID = /^[A-Za-z0-9]{16}$/;
+  const walk = (value, out=[]) => {
+    if ( Array.isArray(value) ) value.forEach(v => walk(v, out));
+    else if ( value && (typeof value === "object") ) for ( const [k, v] of Object.entries(value) ) { if ( (k === "_id") && (typeof v === "string") ) out.push(v); walk(v, out); }
+    return out;
+  };
+  it("created effects, their changes and created activities", () => {
+    for ( const [identifier, entry] of Object.entries(HEROES_OF_FAERUN_F3) ) {
+      for ( const fix of entry.dataFixes ?? [] ) {
+        if ( fix.effect && !ID.test(fix.effect) ) throw new Error(`${identifier}: effect id « ${fix.effect} » is not 16 characters`);
+        for ( const id of walk(fix.create ?? fix.value) ) if ( !ID.test(id) ) throw new Error(`${identifier}: id « ${id} » is not 16 characters`);
+        const activity = String(fix.path ?? "").match(/^system\.activities\.([^.]+)$/)?.[1];
+        if ( activity && !ID.test(activity) ) throw new Error(`${identifier}: activity id « ${activity} » is not 16 characters`);
+      }
+      for ( const id of Object.keys(entry.effectEnds ?? {}) ) expect(id, `${identifier} effectEnds`).toMatch(ID);
+    }
+  });
+});

@@ -34,7 +34,7 @@ export const HEROES_OF_FAERUN_F3 = Object.freeze({
   "cold-caster": {
     dataFixes: [
       { effect: COLD_EFFECT, create: { name: "Negate Creature’s Defense", type: "base", transfer: false, disabled: false, statuses: [],
-        system: { changes: [change("ccNegateChange001", "system.bonuses.abilities.save", "add", "-1d4")] } } },
+        system: { changes: [change("ccNegateChg00001", "system.bonuses.abilities.save", "add", "-1d4")] } } },
       { path: `system.activities.${COLD_ACTIVITY}.effects`, from: [], value: [{ _id: COLD_EFFECT }] },
       { path: `system.activities.${COLD_ACTIVITY}.target.affects`, from: { choice: false, type: "" }, value: { choice: false, type: "creature", count: "1", special: "" } }
     ],
@@ -80,8 +80,8 @@ export const HEROES_OF_FAERUN_F3 = Object.freeze({
     endsWhen: { incapacitated: "caster" },
     dataFixes: [{ effect: BOLSTERED, path: "system.changes",
       from: [{ key: "system.traits.ci.value", type: "add", value: "charmed" }, { key: "system.traits.ci.value", type: "add", value: "frightened" }],
-      value: [change("lrSaveCharmed0001", "flags.dnd5e-combat.saveAdvantage.charmed", "override", true),
-        change("lrSaveFrighten001", "flags.dnd5e-combat.saveAdvantage.frightened", "override", true)] }]
+      value: [change("lrSaveCharmed001", "flags.dnd5e-combat.saveAdvantage.charmed", "override", true),
+        change("lrSaveFrighten01", "flags.dnd5e-combat.saveAdvantage.frightened", "override", true)] }]
   },
 
   // Purple Dragon Commandant, Inspiring Presence: Advantage on attack rolls while Bloodied (read on the Hit Points, so the dnd5e
