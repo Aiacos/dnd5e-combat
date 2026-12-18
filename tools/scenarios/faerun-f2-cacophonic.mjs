@@ -122,9 +122,10 @@ export default {
     // Round to the caster's turn: Deafened ends when it starts.
     for ( let i = 0; (i < 6) && ((await current()) !== caster.id); i++ ) { await ctx.nextTurn(); await pause(2500); }
     await pause(2000);
-    ctx.log(`Deafened diagnostics: ${JSON.stringify((await ctx.call("run-script", { waitMs: 15000, args: { id: target.id }, code: `const a = canvas.tokens.get(args.id).actor; const e = a.effects.find(x => x.statuses.has("deafened")); if ( !e ) return null; const src = e.getSourceActor(); const c = game.combat; return { start: e.start, startCombat: e.start?.combat?.id ?? null, gameCombat: c?.id ?? null, source: src?.name ?? null, combatant: src ? (c?.getCombatantsByActor(src)[0]?.name ?? null) : null, current: c?.combatant?.name ?? null, round: c?.round, turn: c?.turn, expiry: e.duration?.expiry, expired: e.duration?.expired };` }))?.result ?? null)}`);
+    // dnd5e marks the effect expired at that edge (it may stay listed); what counts is that the creature no longer has the condition.
+    const deafNow = async () => (await ctx.call("run-script", { waitMs: 15000, args: { id: target.id }, code: `const a = canvas.tokens.get(args.id).actor; return { has: a.statuses.has("deafened"), expired: a.effects.filter(x => x.statuses.has("deafened")).map(x => !!x.duration?.expired) };` }))?.result;
     ctx.log(`current turn: ${await current()} (caster ${caster.id}); Deafened: ${JSON.stringify((await deaf()).map(e => ({ s: e.statuses, d: e.duration?.expiry })))}`);
-    ctx.expect((await current()) === caster.id && (await deaf()).length === 0, "the caster's next turn starts: Deafened is gone");
+    ctx.expect((await current()) === caster.id && (await deafNow()).has === false, `the caster's next turn starts: Deafened is gone (${JSON.stringify(await deafNow())})`);
 
     // Disadvantage against ranged attacks on the caster.
     await ctx.endCombat();
