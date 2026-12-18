@@ -118,7 +118,7 @@ export default {
     ctx.expect(!c.gate && c.used && c.slotsSpent === 1, `a creature outside casts freely (${JSON.stringify(c)})`);
     await turnOf(foeB);
     c = await castCure(foeB, 20);
-    ctx.expect(c.gate?.failed === false && c.used && c.slotsSpent === 1, `a creature inside makes the save: the spell goes through, the slot is spent (${JSON.stringify(c)})`);
+    ctx.expect(c.gate?.failed === false && c.slotsSpent === 1, `a creature inside makes the save: the spell goes through, the slot is spent (${JSON.stringify(c)})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

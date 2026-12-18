@@ -34,8 +34,10 @@ export default {
     const viper = (await lend(ctx, caster, HOF("hofSylunesViper0"))).itemId;
     const cast = async slot => {
       const used = await ctx.use({ tokenId: caster.id, itemId: viper, activityId: CAST, consume: false, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
-      await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
-      ctx.log(`cast at slot ${slot}: ${JSON.stringify(used).slice(0, 400)}`);
+      await ctx.engine("rollCard", { messageId: used.usageMessageId }).catch(() => null);
+      const done = await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(err => ({ error: err.message }));
+      ctx.log(`cast at slot ${slot}: plan ${JSON.stringify(done?.plan ?? done).slice(0, 700)} ; targets ${JSON.stringify(done?.targets ?? null).slice(0, 500)}`);
+      ctx.log(`caster effects: ${(await ctx.effects(caster)).map(e => e.name).join(" | ")}`);
       await pause(2500);
     };
     const bite = async () => {

@@ -82,6 +82,7 @@ export default {
 
     const ticksOf = async since => { const out = []; for ( const m of await ctx.messagesSince(since) ) { const t = m.flags?.["dnd5e-combat"]?.areaTick; if ( (m.type !== "usage") || !t ) continue; const r = await ctx.settle(m.id).catch(() => null); out.push(`${t.event}:${(r?.targets ?? []).map(x => `${x.name}=${x.save?.success}`).join("/")}`); } return out.join(" ; "); };
     // Turn ends: the Cible fails, the Ennemi succeeds.
+    const tCombat = await ctx.lastMessageId();
     await ctx.startCombat([caster, target, foe, ally]);
     await pause(1500);
     const live = await ctx.combat(); const cb = live.combat ?? live.combats?.[0] ?? live;
@@ -91,6 +92,7 @@ export default {
     const current = async () => { const s = await ctx.combat(); const c = s.combat ?? s.combats?.[0] ?? s; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 5) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     if ( !ctx.expect((await current()) === caster.id, "combat: the Lanceur's turn") ) return;
+    ctx.log(`ticks since the combat started: ${await ticksOf(tCombat)}`);
     const prone = async t => (await ctx.effects(t)).some(e => (e.statuses ?? []).includes("prone"));
     const t0 = await ctx.lastMessageId();
     await ctx.engine("rigD20", { face: 1, count: 20 });
