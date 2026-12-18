@@ -17,7 +17,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { strikeAgainst } from "../../adapter/areas/areas.mjs";
 import { placeItemEffect } from "../../adapter/effects/effects.mjs";
-import { combatantFor, readBudget, writeBudget, distanceBetween } from "../../adapter/turn/turn.mjs";
+import { combatantFor, readBudget, writeBudget, distanceBetween, speakerTokenOf } from "../../adapter/turn/turn.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
@@ -178,7 +178,8 @@ async function onResolution(resolution) {
     // Heroes of Faerun F4 (`afterItem`): what the feature offers right after the smite (Elemental Smite). The Core's smite makes no usage card,
     // so the use is described here; the offer waits for a player's answer, so it does not hold the resolution back.
     const struck = fromUuidSync(smite.target, { strict: false });
-    const token = combatantFor(actor)?.token ?? actor.getActiveTokens()[0]?.document ?? null;
+    // The token that struck: the speaker of the weapon's usage card (the resolution's origin); only without one, the combatant's or the first token of the actor.
+    const token = speakerTokenOf(game.messages.get(resolution.origin ?? "")) ?? combatantFor(actor)?.token ?? actor.getActiveTokens()[0]?.document ?? null;
     enqueue(`after-item:smite:${resolution.id}`, () => afterItemFor(useOfSmite(item, token, struck))).catch(err => log(`after the smite: ${err.message}`));
   }
   // §288 : l'éclat de Flèche de foudre, la cible touchée (même tombée).

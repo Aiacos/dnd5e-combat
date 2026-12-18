@@ -11,8 +11,7 @@
  *     castTime?     "action", "bonus" or "reaction", or a list: the activation of the activity used
  *     offers        { <activity id>: target }: the feature's activities offered, one question for the list
  *     places?       activities (among the offers) whose own effects are placed on the creatures they are used on, once used: for the kinds
- *                   dnd5e does not apply by itself (a check: Dao's Crush places Grappled and Restrained on the smite's target)
- *     oncePerTurn?  true: the rule offers at most once per turn (any creature's turn; no limit outside a combat)
+ *                   dnd5e does not apply by itself (a check or a teleport: Dao's Crush places Grappled and Restrained on the smite's target)
  *   }
  *   target = "self" | "usedTarget" (the target of the item used) | "creature" (another creature seen within the activity's range, chosen)
  *          | "usedTarget+creature" (the target, and one more creature chosen) | "picked" (the creatures ticked in a list, none preticked)
@@ -25,7 +24,7 @@ import { isId, isObject } from "../content/shared.mjs";
 
 export const AFTER_ITEM_TARGETS = Object.freeze(["self", "usedTarget", "creature", "usedTarget+creature", "picked", "usedTarget+picked"]);
 export const AFTER_ITEM_TIMES = Object.freeze(["action", "bonus", "reaction"]);
-const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "places", "oncePerTurn"]);
+const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "places"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 
 /** The rules of an `afterItem` value, always a list. */
@@ -50,7 +49,6 @@ export function validateAfterItem(value, at="") {
       errors.push(`${p}.offers: { <activity id>: ${AFTER_ITEM_TARGETS.join(" | ")} }`);
     }
     if ( ("places" in r) && !(Array.isArray(r.places) && r.places.length && r.places.every(id => isId(id) && isObject(r.offers) && (id in r.offers))) ) errors.push(`${p}.places: a list of activity ids among the offers`);
-    if ( ("oncePerTurn" in r) && (r.oncePerTurn !== true) ) errors.push(`${p}.oncePerTurn: true or absent`);
   });
   return errors;
 }
@@ -58,13 +56,14 @@ export function validateAfterItem(value, at="") {
 /**
  * Does this use answer the rule?
  * @param {object} rule
- * @param {{id: string, activity: string|null, castTime: string|null}} use  The item used (identifier), the activity, its activation.
+ * @param {{id: string, activity: string|null, castTime: string|null, paid?: string|null}} use  The item used (identifier), the activity, its
+ *   activation, and the cost really paid when known (`costPaid`: in a combat, the Bonus Action an Inspiration given through a test aid does not take).
  */
 export function afterItemMatches(rule, use) {
   if ( !rule || !use?.id || !listOf(rule.items).includes(use.id) ) return false;
   if ( rule.used && !rule.used.includes(use.activity) ) return false;
   const times = listOf(rule.castTime);
-  if ( times.length && !times.includes(use.castTime) ) return false;
+  if ( times.length && !times.includes(use.paid ?? use.castTime) ) return false;
   return true;
 }
 
@@ -79,3 +78,50 @@ export const needsUsedTarget = target => ["usedTarget", "usedTarget+creature", "
 export const asksList = target => ["picked", "usedTarget+picked"].includes(target);
 /** Does this target ask for one more creature? */
 export const asksCreature = target => ["creature", "usedTarget+creature"].includes(target);
+
+/**
+ * The cost a usage card really took, read from the spending the engine wrote on it (`flags.dnd5e-combat.spent`: the turn budget before and
+ * after). "free" when nothing was spent; null when no spending is recorded (outside a combat, or not written yet).
+ * @param {{before?: object, after?: object}|null|undefined} spent
+ * @returns {"action"|"bonus"|"reaction"|"free"|null}
+ */
+export function costPaid(spent) {
+  if ( !spent?.before || !spent?.after ) return null;
+  for ( const cost of AFTER_ITEM_TIMES ) if ( (Number(spent.after[cost]) || 0) < (Number(spent.before[cost]) || 0) ) return cost;
+  return "free";
+}
+
+/**
+ * What the GM accepts of the answer of the one who decides (a client's reply is never applied as given): the activity must be one the rule
+ * places, and each creature must be one the GM itself finds legitimate for the target mode.
+ * @param {object} rule
+ * @param {{done?: boolean, activity?: string, tokens?: string[]}|null} answer
+ * @param {{self?: string|null, used?: string|null, others?: Set<string>, limit?: number}} allowed  The legitimate creatures (uuids), read by the GM.
+ * @returns {{activity: string, tokens: string[]}|null}  Null when nothing is to be placed.
+ */
+export function acceptedAnswer(rule, answer, allowed) {
+  if ( !answer?.done || !rule?.places?.includes(answer.activity) || !Object.hasOwn(rule.offers ?? {}, answer.activity) ) return null;
+  const { self=null, used=null, others=new Set(), limit=0 } = allowed ?? {};
+  const tokens = [];
+  let more = 0;
+  for ( const uuid of new Set(Array.isArray(answer.tokens) ? answer.tokens : []) ) {
+    if ( (typeof uuid !== "string") || !uuid ) continue;
+    if ( (uuid === self) || (uuid === used) ) tokens.push(uuid);
+    else if ( others.has(uuid) && (more < limit) ) { tokens.push(uuid); more++; }
+  }
+  return { activity: answer.activity, tokens };
+}
+
+/**
+ * Who answers an offer: the owner's player when another client than this one is connected for that actor, else this client; after a player was
+ * asked and the question failed (timeout, disconnection, an error once the activity may have run there), nobody — asking this GM too could spend
+ * the use twice.
+ * @param {string|null} ownerId  The connected player who decides for the actor (null: the engine's own client).
+ * @param {string} selfId        This client's user.
+ * @param {boolean} [failed]     The player was asked and the question failed.
+ * @returns {"player"|"here"|"stop"}
+ */
+export function whoAnswers(ownerId, selfId, failed=false) {
+  if ( !ownerId || (ownerId === selfId) ) return "here";
+  return failed ? "stop" : "player";
+}

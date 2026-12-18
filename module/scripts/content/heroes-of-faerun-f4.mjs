@@ -12,16 +12,19 @@ const [DAO, DJINN, EFREET, MARID] = ["csOPXyBgbuK3D3wh", "DmXwETSKLiE7cMwb", "6W
 
 export const HEROES_OF_FAERUN_F4 = Object.freeze({
   // Group Recovery: right after the fighter's own Second Wind heal (not Tactical Mind's use of it), a list of the allies in the emanation is
-  // offered, none preticked, as many as the Charisma modifier (at least one). One roll, the same total for every ally (reading A of the sheet).
-  // The offer is not made once the feature is spent. The level 7 advantage effect and its end are the F1 entry (heroes-of-faerun.mjs).
+  // offered, none preticked, as many as the Charisma modifier (at least one), allies only (an enemy of the emanation is not in the list). PARTIEL on one term: the
+  // Core rolls the heal for each ally (1d4 + level, one roll each: reading B of the sheet), not one total shared by all (reading A) — the
+  // shared heal engine is not changed here. The offer is not made once the feature is spent. The level 7 advantage effect and its end are the F1 entry (heroes-of-faerun.mjs).
   "group-recovery": {
     afterItem: { items: ["second-wind"], used: ["zumaUC11cpntqme1"], offers: { GKue41K0GkjUEzJk: "picked" } },
     pickTargets: { activities: ["GKue41K0GkjUEzJk"], radius: "@scale.group-recovery.range", units: "ft", check: "allies", max: "max(1, @abilities.cha.mod)" }
   },
 
-  // Moon's Inspiration, Inspired Eclipse (levels 3 to 13): right after the bard's Bonus Action that gives a Bardic Inspiration die, he may become
-  // Invisible and teleport up to 30 feet (the Core's aim and checks). The Invisibility ends at the start of his next turn, or when he makes an
-  // attack roll, deals damage or casts a spell (only for the effects of this activity: the Speed effect of Lunar Vitality is not touched).
+  // Moon's Inspiration, Inspired Eclipse (levels 3 to 13): right after the bard's use of Bardic Inspiration paid by a Bonus Action, he may become
+  // Invisible and teleport up to 30 feet (the Core's aim and checks). In a combat the cost really paid is read from the spending recorded on the
+  // usage card (`castTime`: a die paid by an Action, or by no budget at all, is not offered); out of a combat the declared activation counts. The die
+  // the Core lets a creature be given through the test-aid window is charged a Bonus Action by the Core itself, so it is offered (played).
+  // The Invisibility ends at the start of his next turn, or when he makes an attack roll, deals damage or casts a spell (only for the effects of this activity: the Speed effect of Lunar Vitality is not touched).
   // Not ported: Lunar Vitality (the heal after a healing spell, needs `afterCast` on the spell's target), Shadow of the New Moon and the
   // Reaction of the creature given the die (levels 14+, the ally Reaction window of step 3), Vibrance of the Full Moon.
   // Data fixes: the Eclipse names two targets (the bard and the creature inspired) where this reading keeps the bard alone; the dead effect link
@@ -42,10 +45,12 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
   // Divinity use on one of four effects, each a question to the player: Dao's Crush (the target is Grappled and Restrained), Djinni's Escape (a
   // teleport up to 30 feet, then the semi-incorporeal form until the end of his next turn), Efreeti's Fury (2d4 fire on the target and one more
   // creature seen within 30 feet, a roll for each) and Marid's Surge (a Strength save for the target and the creatures ticked within 10 feet, a
-  // failure pushes 15 feet away and knocks Prone). Not played: the Dao's escape check (two skills to choose from) and the Grappled state
-  // without a grappler, listed in the sheet; the Djinn's effect is written carried and off in the data, fixed here.
+  // failure pushes 15 feet away and knocks Prone). The effects of Dao's Crush and Djinni's Escape are placed by the GM (`places`: dnd5e leaves
+  // a check and a teleport to their card). Efreeti's Fury rolls the 2d4 for each creature (the Core's way), where the settled reading was one roll for
+  // both: PARTIEL on that term. Not done: the Dao's escape check (two skills to choose from) and the Grappled state without a grappler, listed in the
+  // sheet; the Djinn's effect is written carried and off in the data, fixed here.
   "elemental-smite": {
-    afterItem: { items: ["divine-smite"], offers: { [DAO]: "usedTarget", [DJINN]: "self", [EFREET]: "usedTarget+creature", [MARID]: "usedTarget+picked" }, places: [DAO] },
+    afterItem: { items: ["divine-smite"], offers: { [DAO]: "usedTarget", [DJINN]: "self", [EFREET]: "usedTarget+creature", [MARID]: "usedTarget+picked" }, places: [DAO, DJINN] },
     pickTargets: { activities: [MARID], radius: 10, units: "ft", check: "enemies" },
     teleport: { activity: DJINN, distance: 30, units: "ft" },
     effectEnds: { NrCdUkcfS1EuXE7v: "casterTurnEnd" },

@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-795 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+796 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -318,7 +318,8 @@ la sélection sans rien jouer.
 | `faerun-f4-death-armor` |  |  | Death Armor: 2d4 necrotic to a melee attacker within 5 feet, once per turn, only while the effect is there |
 | `faerun-f4-elemental-smite` |  |  | Elemental Smite: four Channel Divinity options right after Divine Smite (afterItem) |
 | `faerun-f4-group-recovery` |  |  | Group Recovery: the list of allies after Second Wind (afterItem), Charisma limit, range, once per rest |
-| `faerun-f4-moons-inspiration` |  |  | Moon's Inspiration: Inspired Eclipse after a Bardic Inspiration die (afterItem) |
+| `faerun-f4-joueur` |  |  | player's client: the Eclipse question after a Bardic Inspiration die opens for the owner, who answers |
+| `faerun-f4-moons-inspiration` |  | §113 | Moon's Inspiration: Inspired Eclipse after a Bardic Inspiration die (afterItem) |
 | `faerun-f5-free-cast` |  |  | free cast from a closed list: Mind Magic (Divination of the table), Genie Magic (Sorcerer list, action, level 2 at 11) |
 | `faerun-f5-mooncloak` |  |  | Moon Test |
 | `faerun-f5-noble-scion` |  |  | Aura of Protection (test) |

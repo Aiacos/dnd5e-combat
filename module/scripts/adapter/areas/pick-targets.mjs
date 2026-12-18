@@ -6,6 +6,7 @@
  */
 
 import { contentOf, identifierOf } from "../content/content.mjs";
+import { logQuiet } from "../../quiet.mjs";
 import { distanceBetween, usageTokenOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
@@ -43,8 +44,15 @@ function carriesFrom(effect, item) {
 export function maxOf(value, activity) {
   if ( Number.isInteger(value) ) return value;
   if ( (typeof value !== "string") || !value.trim() ) return null;
-  const total = Math.floor(Roll.create(value, activity?.getRollData?.() ?? {}).evaluateSync({ strict: false }).total);
-  return Number.isFinite(total) ? Math.max(1, total) : null;
+  // A malformed formula is one list without a limit, not an error for every list: it is recorded (logQuiet), never swallowed.
+  try {
+    const total = Math.floor(Roll.create(value, activity?.getRollData?.() ?? {}).evaluateSync({ strict: false }).total);
+    return Number.isFinite(total) ? Math.max(1, total) : null;
+  } catch(err) {
+    err.message = `pickTargets.max "${value}" is not a readable formula (no limit for ${activity?.item?.name ?? "this item"}): ${err.message}`;
+    logQuiet(err);
+    return null;
+  }
 }
 
 /** La règle de l'activité, ou null. */

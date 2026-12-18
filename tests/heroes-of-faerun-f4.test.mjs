@@ -63,18 +63,18 @@ describe("F4: Death Armor", () => {
 });
 
 // Lot F4, step 2: the brick `afterItem` (core/items/after-item.mjs) and `pickTargets.max` as a formula.
-import { validateAfterItem, afterItemMatches, afterItemRules, offeredActivities, needsUsedTarget, asksList, asksCreature } from "../module/scripts/core/items/after-item.mjs";
+import { validateAfterItem, afterItemMatches, afterItemRules, offeredActivities, needsUsedTarget, asksList, asksCreature, costPaid, acceptedAnswer, whoAnswers } from "../module/scripts/core/items/after-item.mjs";
 
 describe("F4: afterItem validation", () => {
   const rule = (extra = {}) => ({ items: ["second-wind"], offers: { [ID]: "picked" }, ...extra });
   it("accepts a rule and a list of rules", () => {
     expect(problems({ afterItem: rule() })).toEqual([]);
     expect(problems({ afterItem: [rule(), rule({ items: ["divine-smite"], offers: { [ID]: "usedTarget+creature" } })] })).toEqual([]);
-    expect(problems({ afterItem: rule({ used: [ID], castTime: ["bonus", "action"], oncePerTurn: true }) })).toEqual([]);
+    expect(problems({ afterItem: rule({ used: [ID], castTime: ["bonus", "action"], places: [ID] }) })).toEqual([]);
   });
   it("refuses what is not a rule", () => {
     for ( const bad of [null, "x", [], {}, rule({ items: [] }), rule({ items: "second-wind" }), rule({ offers: {} }), rule({ offers: { [ID]: "everyone" } }),
-      rule({ offers: { short: "self" } }), rule({ used: [] }), rule({ used: ["short"] }), rule({ castTime: "free" }), rule({ oncePerTurn: false }), rule({ extra: 1 }) ] ) {
+      rule({ offers: { short: "self" } }), rule({ used: [] }), rule({ used: ["short"] }), rule({ castTime: "free" }), rule({ oncePerTurn: true }), rule({ places: ["abcdefghijklmnoq"] }), rule({ extra: 1 }) ] ) {
       expect(validateAfterItem(bad).length, JSON.stringify(bad)).toBeGreaterThan(0);
     }
   });
@@ -147,5 +147,66 @@ describe("F4: Moon's Inspiration (Eclipse) and Elemental Smite", () => {
     expect(afterItemMatches(rule, { id: "divine-smite", activity: null, castTime: "bonus" })).toBe(true);
     expect(afterItemMatches(rule, { id: "searing-smite", activity: null, castTime: "bonus" })).toBe(false);
     expect(Object.keys(rule.offers)).toHaveLength(4);
+  });
+});
+
+describe("F4: the cost really paid decides a rule that names an activation", () => {
+  const rule = { items: ["bardic-inspiration"], used: [ID], castTime: "bonus", offers: { [ID]: "self" } };
+  const spent = (before, after) => ({ before: { action: 1, bonus: 1, reaction: 1, ...before }, after: { action: 1, bonus: 1, reaction: 1, ...after } });
+  it("reads the cost from the recorded spending", () => {
+    expect(costPaid(spent({}, { bonus: 0 }))).toBe("bonus");
+    expect(costPaid(spent({}, { action: 0 }))).toBe("action");
+    expect(costPaid(spent({}, { reaction: 0 }))).toBe("reaction");
+    expect(costPaid(spent({}, {}))).toBe("free");
+    expect(costPaid(null)).toBeNull();
+    expect(costPaid({ before: {} })).toBeNull();
+  });
+  it("a die paid by another cost (or none) is not offered; out of a combat the declared activation counts", () => {
+    const use = paid => ({ id: "bardic-inspiration", activity: ID, castTime: "bonus", paid });
+    expect(afterItemMatches(rule, use("bonus"))).toBe(true);
+    expect(afterItemMatches(rule, use("free"))).toBe(false);
+    expect(afterItemMatches(rule, use("action"))).toBe(false);
+    expect(afterItemMatches(rule, use(null))).toBe(true);
+    expect(afterItemMatches(rule, use(undefined))).toBe(true);
+  });
+});
+
+describe("F4: the GM accepts only what it finds legitimate in a player's answer", () => {
+  const OTHER = "abcdefghijklmnoq";
+  const rule = { items: ["divine-smite"], offers: { [ID]: "usedTarget", [OTHER]: "usedTarget+picked" }, places: [ID] };
+  const answer = (tokens, activity = ID) => ({ done: true, activity, tokens });
+  const allowed = { self: null, used: "Scene.s.Token.target", others: new Set(["Scene.s.Token.a", "Scene.s.Token.b"]), limit: 1 };
+  it("keeps the target of the item used, whatever else the answer names", () => {
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.target"]), allowed)).toEqual({ activity: ID, tokens: ["Scene.s.Token.target"] });
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.target", "Scene.s.Token.gm"]), allowed).tokens).toEqual(["Scene.s.Token.target"]);
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.elsewhere"]), allowed).tokens).toEqual([]);
+  });
+  it("keeps only the legitimate creatures of a list, no more than the limit, each once", () => {
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.a", "Scene.s.Token.b"]), allowed).tokens).toEqual(["Scene.s.Token.a"]);
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.a", "Scene.s.Token.a"]), { ...allowed, limit: 5 }).tokens).toEqual(["Scene.s.Token.a"]);
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.a", "Scene.s.Token.b"]), { ...allowed, limit: Infinity }).tokens).toHaveLength(2);
+  });
+  it("keeps the bearer for a self offer and nobody else", () => {
+    expect(acceptedAnswer(rule, answer(["Scene.s.Token.me", "Scene.s.Token.target"]), { self: "Scene.s.Token.me" }).tokens).toEqual(["Scene.s.Token.me"]);
+  });
+  it("refuses an activity the rule does not place or does not offer, and an answer that did nothing", () => {
+    expect(acceptedAnswer(rule, answer([], OTHER), allowed)).toBeNull();
+    expect(acceptedAnswer(rule, answer([], "zzzzzzzzzzzzzzzz"), allowed)).toBeNull();
+    expect(acceptedAnswer(rule, { done: false, activity: ID, tokens: [] }, allowed)).toBeNull();
+    expect(acceptedAnswer(rule, null, allowed)).toBeNull();
+    expect(acceptedAnswer(rule, { done: true, activity: ID, tokens: "x" }, allowed).tokens).toEqual([]);
+    expect(acceptedAnswer({ ...rule, places: undefined }, answer([]), allowed)).toBeNull();
+  });
+});
+
+describe("F4: who answers an offer", () => {
+  it("the owner's player when another client is connected for the actor, else this client", () => {
+    expect(whoAnswers("player", "gm")).toBe("player");
+    expect(whoAnswers(null, "gm")).toBe("here");
+    expect(whoAnswers("gm", "gm")).toBe("here");
+  });
+  it("after a player was asked and failed, nobody: the GM does not ask the question again (the use could be spent twice)", () => {
+    expect(whoAnswers("player", "gm", true)).toBe("stop");
+    expect(whoAnswers(null, "gm", true)).toBe("here");
   });
 });

@@ -8,7 +8,8 @@
 
 import { identifierOf } from "../content/content.mjs";
 import { speakerTokenOf } from "../turn/turn.mjs";
-import { pickCandidates } from "../areas/pick-targets.mjs";
+import { pickCandidates, pickTargetsOf } from "../areas/pick-targets.mjs";
+import { asksList, asksCreature, needsUsedTarget } from "../../core/items/after-item.mjs";
 import { afterCastCandidates } from "../spells/after-cast.mjs";
 
 /** The tokens of a usage message's targets. */
@@ -18,7 +19,7 @@ function targetTokens(message) {
 
 /**
  * What a usage message used, for `afterItemMatches`; null when it is not the use of an item with an actor.
- * @returns {{id: string, activity: string|null, castTime: string|null, item: Item, actor: Actor, token: TokenDocument|null, targets: TokenDocument[]}|null}
+ * @returns {{id: string, activity: string|null, castTime: string|null, item: Item, actor: Actor, token: TokenDocument|null, targets: TokenDocument[], message?: ChatMessage}|null}
  */
 export function useOfMessage(message) {
   if ( message?.type !== "usage" ) return null;
@@ -28,7 +29,7 @@ export function useOfMessage(message) {
   const id = item ? identifierOf(item).id : null;
   if ( !item || !actor || !id ) return null;
   return { id, activity: activity?.id ?? null, castTime: activity?.activation?.type ?? null, item, actor,
-    token: speakerTokenOf(message), targets: targetTokens(message) };
+    token: speakerTokenOf(message), targets: targetTokens(message), message };
 }
 
 /**
@@ -59,7 +60,26 @@ export function creaturesNear(activity, use) {
 export function pickableFor(activity, use, { withoutTarget=false }={}) {
   const { creatures, max, units } = pickCandidates(activity, {});
   const taken = new Set(withoutTarget ? use.targets.map(t => t.uuid) : []);
-  const kept = creatures.filter(c => !taken.has(c.token.uuid));
+  // A rule that says "allies" offers no enemy in the list (the list holds every creature of the emanation).
+  const alliesOnly = pickTargetsOf(activity)?.check === "allies";
+  const kept = creatures.filter(c => !taken.has(c.token.uuid) && !(alliesOnly && c.enemy));
   return { creatures: kept.map(c => c.token), max, units, distances: new Map(kept.map(c => [c.token.uuid, c.distance])),
     enemy: new Map(kept.map(c => [c.token.uuid, c.enemy])) };
+}
+
+/**
+ * The creatures the GM itself finds legitimate for an offer of this target mode (what the one who decides may name in his answer): the bearer
+ * for "self", the target of the item used, and — for a chosen creature or a ticked list — those the same reading of the scene gives.
+ * @returns {{self: string|null, used: string|null, others: Set<string>, limit: number}}
+ */
+export function allowedFor(activity, mode, use) {
+  const others = new Set();
+  let limit = 0;
+  if ( asksCreature(mode) ) { creaturesNear(activity, use).forEach(t => others.add(t.uuid)); limit = 1; }
+  if ( asksList(mode) ) {
+    const list = pickableFor(activity, use, { withoutTarget: mode === "usedTarget+picked" });
+    list.creatures.forEach(t => others.add(t.uuid));
+    limit = list.max ?? Infinity;
+  }
+  return { self: (mode === "self") ? (use.token?.uuid ?? null) : null, used: needsUsedTarget(mode) ? (use.targets[0]?.uuid ?? null) : null, others, limit };
 }

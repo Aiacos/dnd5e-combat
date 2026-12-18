@@ -56,7 +56,7 @@ export async function handleAfterItem(payload, { user=null }={}) {
   if ( !actor || !item ) return { done: false };
   const use = { actor, item, token: payload.token ? await fromUuid(payload.token) : null, targets: await resolve(payload.targets ?? []) };
   const offers = affordable(payload.offers.map(([id, mode]) => ({ activity: item.system.activities?.get(id), mode })), use);
-  if ( !offers.length ) return { done: false };
+  if ( !offers.length ) { log(`${item.name}: nothing offered after ${payload.used} (spent, hidden at this level, or no target)`); return { done: false }; }
   let chosen = offers[0];
   // A list of creatures is its own question: closing it, or ticking nobody, is "no".
   if ( !((offers.length === 1) && asksList(chosen.mode)) ) {
