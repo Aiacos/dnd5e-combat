@@ -216,8 +216,18 @@ export function validateTrigger(declaration, at, facts, errors) {
   }
   // `oncePerTurn` : une part de dégâts bonus qui ne vaut qu'une fois par tour (Attraction de la mort : « une fois par tour »).
   // `"target"`: each target takes the part once per turn (Dreadful Strikes), not only once per turn for the attacker (core/damage/once-per-target.mjs).
-  if ( ("oncePerTurn" in declaration) && (!oncePerTurnScope(declaration.oncePerTurn) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
-    errors.push(`${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
+  // Heroes of Faerun F5: `passive` — a reduction of one's own damage that needs no window and no Reaction (Spellfire Spark), applied
+  // before the reaction window, at most once per turn with `oncePerTurn: true`.
+  const passive = declaration.passive === true;
+  const onlyTakesDamage = (d.on.length === 1) && (d.on[0] === "takesDamage");
+  if ( "passive" in declaration ) {
+    const reduces = Array.isArray(d.do) && d.do.length && d.do.every(s => isObject(s) && (s.type === "reduce") && (typeof s.formula === "string"));
+    if ( !passive || !onlyTakesDamage || !reduces ) errors.push(`${at}.passive: true, with takesDamage as the only moment and "reduce" steps with a formula only`);
+  }
+  const oncePerTurnOk = passive ? (declaration.oncePerTurn === true) && onlyTakesDamage
+    : (!!oncePerTurnScope(declaration.oncePerTurn) && (d.on.length === 1) && (d.on[0] === "preDamageRoll"));
+  if ( ("oncePerTurn" in declaration) && !oncePerTurnOk ) {
+    errors.push(passive ? `${at}.oncePerTurn: true, with passive on takesDamage` : `${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
   }
   // §223 (#12) : `ask` — une part de dégâts bonus que l'auteur choisit de mettre ou non avant le jet (Frappe effroyable) ; `uses` :
   // l'activité de l'item dont elle dépense une utilisation, et sans laquelle elle n'est pas proposée.

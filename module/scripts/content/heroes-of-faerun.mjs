@@ -195,6 +195,16 @@ export const HEROES_OF_FAERUN = Object.freeze({
     usageLimits: { f1nWOZVSG7Tv13yz: { whileEffect: "06YjZvu9VuRCT46b" } },
     endsWhen: { tempHpGone: ["06YjZvu9VuRCT46b"] }
   },
+  // Lot F5, brick 2. Spellfire Spark (origin feat), Magic Absorption: once per turn, damage from a spell or a magical effect is reduced
+  // by 1d4, with no window and no Reaction (`passive`), not while Incapacitated (or a condition that includes it). "Magical effect" is
+  // read as an activity of an item with the Magical property; any other magical source stays with the GM. The data's healing activity
+  // (a 1d4 to apply by hand) is left as it is: the engine does not use it. The Sacred Flame part is the data's.
+  "spellfire-spark": {
+    triggers: [{ on: "takesDamage", passive: true, oncePerTurn: true,
+      if: { any: [{ "activity.isSpell": true }, { "activity.hasProperty": "mgc" }],
+        not: { "self.hasStatus": ["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"] } },
+      do: [{ type: "reduce", formula: "1d4" }] }]
+  },
   // Wardaway: `saveAutoSuccess` by creature type; `actionOrBonus` limits the failed-save effect to one kind of action per turn.
   "wardaway": { saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true }
 });

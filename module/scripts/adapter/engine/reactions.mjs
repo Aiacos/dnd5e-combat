@@ -88,7 +88,8 @@ export function reactionOptions(actor, window, declarations) {
   const eligible = eligibleReactions(declarations, window, reactionState(actor));
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity, paid with the Reaction alone (Heat Tolerant, carried by an
   // effect: the effect's item has no activity of its own for it).
-  const rolled = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula)).map(d => ({
+  // Heroes of Faerun F5: a `passive` reduction is no reaction: runtime/damage/passive-reductions.mjs takes it off before the window.
+  const rolled = eligible.filter(d => !d.passive && !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula)).map(d => ({
     activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula).formula,
     damageTypes: d.damageTypes ?? null, free: d.free === true, consume: false, payer: null
   }));
@@ -557,7 +558,7 @@ function riderFormula(activity) {
 }
 
 /** Un dé de réaction lancé en clair (sa carte dans le chat) ; son total, 0 si la formule est illisible. */
-async function rollInClear(actor, formula, flavorKey, item) {
+export async function rollInClear(actor, formula, flavorKey, item) {
   try {
     const roll = await new Roll(formula, actor.getRollData()).evaluate();
     await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: game.i18n.format(flavorKey, { item }) });

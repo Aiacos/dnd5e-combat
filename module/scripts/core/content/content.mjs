@@ -16,7 +16,9 @@
  *                                               reacts with the item's "use" activity (its Reaction spent, the item's actor
  *                                               pays; Warlike Familiar); moment `takesDamage` + `damageTypes?: [types]` — the
  *                                               creature itself before damage it takes, `reduce` by a "use" or a `formula`
- *                                               rolled from its own data (Heat Tolerant)
+ *                                               rolled from its own data (Heat Tolerant) ; Heroes of Faerun F5: `passive: true`
+ *                                               (+ `oncePerTurn: true`) on takesDamage — the `reduce` formula is taken off with
+ *                                               no window and no Reaction, before the window (Spellfire Spark, runtime/damage/passive-reductions.mjs)
  *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive? }
  *                                               `includeSelf`: does the bearer get a copy too? Written, it decides (#352,
  *                                               §659: `false` = allies only, never the bearer); left out, no — except for an
