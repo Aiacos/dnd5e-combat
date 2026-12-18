@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-164 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+178 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -17,7 +17,6 @@ avec l'interrupteur « Règles maison ».
 | `combatLaunchButton` | Bouton « Lancer un combat » | world | Boolean | `true` |  | avancé | `runtime/turn/combat-launch.mjs` |
 | `damageFlow` | Dégâts et soins | world | String | `"level"` | level, auto, click, validate, clickValidate, clickPlayers, clickPlayersValidate, clickNpc, clickNpcValidate | simple | `runtime/engine/flow.mjs` |
 | `dataFixes` | Corriger la donnée premium à la création | world | Boolean | `true` |  | avancé | `runtime/content/data-fixes.mjs` |
-| `effectApplierMenu` | Appliquer un effet : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/effect-applier.mjs` |
 | `etherealPlane` | Plan Éthéré automatisé | world | Boolean | `true` |  | avancé | `runtime/vision/ethereal.mjs` |
 | `groupRollSeconds` | Jets demandés : délai des joueurs (s) | world | Number | `60` |  | avancé | `runtime/rolls/group-roll.mjs` |
 | `inlineChecksEngine` | Jets demandés : jets des textes de journal | world | Boolean | `false` |  | avancé | `ui/inline-check.mjs` |
@@ -61,7 +60,6 @@ avec l'interrupteur « Règles maison ».
 | `heroicInspiration` | Inspiration héroïque (ce poste) | client | String | `"on"` | on, failure, off | simple | `runtime/rolls/heroic.mjs` |
 | `legendaryResistance` | Résistance légendaire (PNJ) | world | String | `"ask"` | ask, always, never | avancé | `runtime/turn/basics.mjs` |
 | `masteryRules` | Bottes d'arme : nombre et changements | world | Boolean | `true` |  | avancé | `runtime/attack/mastery-choices.mjs` |
-| `nonLethalMenu` | Coups non létaux dans le menu contextuel | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |
 | `npcChoices` | Choix des créatures du MJ | world | String | `"max"` | max, ask | avancé | `runtime/turn/basics.mjs` |
 | `npcSaveChoice` | Sauvegarde au choix de la cible (PNJ) | world | String | `"ask"` | ask, best | avancé | `runtime/turn/basics.mjs` |
 | `portent` | Présage du Devin | world | Boolean | `true` |  | avancé | `runtime/characters/portent.mjs` |
@@ -131,6 +129,28 @@ avec l'interrupteur « Règles maison ».
 | `targetingBanner` | Visée : bandeau de consigne | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 | `targetingMode` | Mode visée | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 
+## Onglet `menu`
+
+| Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
+|---|---|---|---|---|---|---|---|
+| `actorMenuHud` | Boutons du HUD de token à droite du menu | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |
+| `actorMenuHudBars` | Barres d'attributs | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudCombat` | Combat | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudConfig` | Configuration | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudElevation` | Élévation | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudLevels` | Niveau de la scène | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudLock` | Verrou | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudMovement` | Mode de déplacement | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudSort` | Devant ou derrière | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudStatuses` | États | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudTarget` | Cible | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudVisibility` | Cacher ou montrer | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuOffensiveRed` | Actions offensives en rouge | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |
+| `actorMenuShiftOnly` | Menu seulement avec Maj + clic droit | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |
+| `debugMenu` | Rapport de bug : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/debug-report.mjs` |
+| `effectApplierMenu` | Appliquer un effet : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/effect-applier.mjs` |
+| `nonLethalMenu` | Coups non létaux dans le menu contextuel | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |
+
 ## Onglet `chat`
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
@@ -191,7 +211,6 @@ avec l'interrupteur « Règles maison ».
 | `connectionTest` | Test de connexion des joueurs | world | Boolean | `false` |  | avancé | `runtime/support/connection.mjs` |
 | `debugAllModules` | Rapport de bug : tous les modules | client | Boolean | `false` |  | avancé | `runtime/support/debug.mjs` |
 | `debugCapture` | Rapport de bug : relever les erreurs | client | Boolean | `true` |  | avancé | `runtime/support/debug.mjs` |
-| `debugMenu` | Rapport de bug : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/debug-report.mjs` |
 | `debugNotify` | Rapport de bug : prévenir à la première erreur | client | Boolean | `true` |  | avancé | `ui/debug-report.mjs` |
 | `perfWarnMs` | Relevé des temps : seuil (ms) | client | Number | `50` |  | avancé | `runtime/support/perf.mjs` |
 
