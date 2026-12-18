@@ -3,9 +3,11 @@ import { validateEntry } from "../module/scripts/core/content/entry.mjs";
 import { normalize, holds } from "../module/scripts/core/engine/triggers.mjs";
 import { passiveReductions } from "../module/scripts/core/damage/passive-reduction.mjs";
 import { slotChoices, atSlotLevel } from "../module/scripts/core/spells/slot-choice.mjs";
+import { rollBonusAnswers } from "../module/scripts/core/rolls/reroll.mjs";
+import { helpReach } from "../module/scripts/core/rolls/roll-bonus-help.mjs";
 import { HEROES_OF_FAERUN } from "../module/scripts/content/heroes-of-faerun.mjs";
 
-// Lot F5 (Heroes of Faerun), bricks 2 and 1, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
+// Lot F5 (Heroes of Faerun), bricks 2, 1 and 4, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
 
 const passive = (extra={}) => ({ on: "takesDamage", passive: true, oncePerTurn: true, do: [{ type: "reduce", formula: "1d4" }], ...extra });
 // The facts the declarations below read (the adapter provides them, adapter/engine/facts.mjs).
@@ -119,5 +121,49 @@ describe("F5 brick 1: the declaration", () => {
     const rule = HEROES_OF_FAERUN["song-of-defense"].triggers[0];
     expect(holds(rule.if, { "self.hasEffect": id => id === "bladesong" })).toBe(true);
     expect(holds(rule.if, { "self.hasEffect": () => false })).toBe(false);
+  });
+});
+
+// Lot F5, brick 4: a failed d20 test made a success with the bearer's Reaction, for the bearer or an ally in one of its auras, while
+// one of the item's effects is on it.
+describe("F5 brick 4: the rule", () => {
+  const rule = HEROES_OF_FAERUN["noble-scion"].rollBonus;
+  const base = { activity: "KSFultiLXZv4LCeF", on: ["save"], succeed: true };
+  const check = rb => validateEntry({ rollBonus: rb }, { facts: FACTS });
+  it("Noble Scion is valid as shipped", () => {
+    expect(validateEntry(HEROES_OF_FAERUN["noble-scion"], { facts: FACTS })).toEqual([]);
+  });
+  it("others: a range or an aura, never both", () => {
+    expect(check({ ...base, others: { aura: "aura-of-protection", allies: true } })).toEqual([]);
+    expect(check({ ...base, others: { range: 30, units: "ft" } })).toEqual([]);
+    expect(check({ ...base, others: { aura: "aura-of-protection", range: 30, units: "ft" } }).join()).toMatch(/others/);
+    expect(check({ ...base, others: { aura: "" } }).join()).toMatch(/others/);
+  });
+  it("reaction only with succeed; includeSelf only with others.allies; whileEffect a list of ids", () => {
+    expect(check({ ...base, reaction: true })).toEqual([]);
+    expect(check({ activity: base.activity, on: ["save"], reaction: true }).join()).toMatch(/reaction/);
+    expect(check({ ...base, includeSelf: true }).join()).toMatch(/includeSelf/);
+    expect(check({ ...base, whileEffect: ["short"] }).join()).toMatch(/whileEffect/);
+    expect(check({ ...base, whileEffect: [] }).join()).toMatch(/whileEffect/);
+  });
+  it("answers the bearer's own roll with includeSelf, and an ally's roll", () => {
+    expect(rollBonusAnswers(rule, { helping: false })).toBe(true);
+    expect(rollBonusAnswers(rule, { helping: true })).toBe(true);
+    expect(rollBonusAnswers({ ...rule, includeSelf: undefined }, { helping: false })).toBe(false);
+  });
+  it("reaches as far as the aura, and not at all without it", () => {
+    expect(helpReach(rule.others, { radius: 10, units: "ft" })).toEqual({ range: 10, units: "ft" });
+    expect(helpReach(rule.others, { radius: 30, units: "ft" })).toEqual({ range: 30, units: "ft" });
+    expect(helpReach(rule.others, null)).toBe(null);
+    expect(helpReach({ range: 60, units: "ft" })).toEqual({ range: 60, units: "ft" });
+  });
+});
+
+describe("F5 brick 4: Alustriel's Mooncloak, Liberation", () => {
+  it("is valid as shipped, a save against three conditions, paid with the Reaction, ending the spell", () => {
+    const entry = HEROES_OF_FAERUN.mooncloak;
+    expect(validateEntry(entry, { facts: FACTS })).toEqual([]);
+    expect(entry.rollBonus).toMatchObject({ on: ["save"], statuses: ["frightened", "grappled", "restrained"], succeed: true, reaction: true });
+    expect(entry.endsOnUse).toEqual(["u7YrWJiA4zbcZxIl", "95HbnfbFvxge1NHP"]);
   });
 });

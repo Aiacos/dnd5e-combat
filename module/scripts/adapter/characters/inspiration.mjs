@@ -9,7 +9,9 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { formulaShown } from "../../core/rolls/formula-text.mjs";
-import { originItemOf } from "../engine/facts.mjs";
+import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
+import { aurasOf } from "../areas/auras.mjs";
+import { helpReach } from "../../core/rolls/roll-bonus-help.mjs";
 import { identifierOf, contentOf } from "../content/content.mjs";
 import { askChoice } from "../engine/choices.mjs";
 import { combatantFor, readBudget, writeBudget } from "../turn/turn.mjs";
@@ -264,6 +266,10 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     // Arcana lot 5 (F3): `magic`, `withItem`, `others` (core/rolls/reroll.mjs) — opt-in filters, a rule without them answers as before.
     if ( !rollBonusAnswers(rule, { magical, withItem: !!weapon && (weapon === item), helping: !!helping }) ) continue;
     if ( helping && !helpReaches(actor, helping, rule.others) ) continue;
+    // Heroes of Faerun F5 brick 4: only while one of the item's effects is on the bearer (Noble Scion's transformation); a help paid
+    // with the Reaction needs a bearer able to react.
+    if ( rule.whileEffect && !wearsEffect(actor, rule.whileEffect) ) continue;
+    if ( rule.reaction && (cannotHelp(actor) || !reactionLeft(actor)) ) continue;
     // O6 (§342) : un anneau ou un objet merveilleux ne joue que porté, et harmonisé s'il l'exige.
     if ( (item.type === "equipment") && ((item.system?.equipped === false) || ((item.system?.attunement === "required") && !item.system?.attuned)) ) continue;
     // Sort chercheur : « si vous faites un jet d'attaque pour un sort et ratez » — pas une attaque d'arme.
@@ -288,6 +294,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
       if ( answer?.id !== "yes" ) continue;
       const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(logQuiet);
       if ( !used ) return 0;
+      if ( rule.reaction ) await spendReaction(actor);
       await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         content: `<p>${game.i18n.format("DND5ECOMBAT.EspritGarde.Carte", { item: item.name, name: actor.name, what })}</p>`,
         flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added: needed - total, succeed: true } } } });
@@ -427,9 +434,26 @@ function helpReaches(helper, helped, others) {
   if ( !from || !to || (from.parent !== to.parent) || !others ) return false;
   // Arcana lot 9: `allies` — only a creature that is not hostile to the helper (Defensive Divination: "an ally").
   if ( (others.allies === true) && ((from === to) || areEnemies(from, to)) ) return false;
+  // Heroes of Faerun F5 brick 4: `others.aura` — as far as that aura of the helper reaches, sight not required ("in your aura").
+  const reach = helpReach(others, others.aura ? (aurasOf(helper).find(a => a.key === others.aura) ?? null) : null);
+  if ( !reach ) return false;
   const units = from.parent.grid?.units;
-  const reach = lengthIn(Number(others.range) || 0, others.units ?? units, units);
-  return (distanceBetween(from, to).value <= reach + 1e-6) && ((seesBetween(helper, helped) ?? true) === true);
+  const within = distanceBetween(from, to).value <= lengthIn(reach.range, reach.units ?? units, units) + 1e-6;
+  return within && (!!others.aura || ((seesBetween(helper, helped) ?? true) === true));
+}
+
+/** Heroes of Faerun F5 brick 4: is one of these effects of an item (by id, or a copy of it) active on the actor? */
+const wearsEffect = (actor, ids) => (actor?.appliedEffects ?? actor?.effects ?? [])
+  .some(e => !e.disabled && !e.isSuppressed && ids.some(id => comesFromItemEffect(e, id)));
+
+/** Heroes of Faerun F5 brick 4: out of combat the Reaction is always there; in combat, the budget says. */
+const reactionLeft = actor => { const combatant = combatantFor(actor); return !combatant || ((readBudget(combatant).reaction ?? 1) >= 1); };
+
+async function spendReaction(actor) {
+  const combatant = combatantFor(actor);
+  if ( !combatant ) return;
+  const budget = readBudget(combatant);
+  await writeBudget(combatant, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) });
 }
 
 /** Incapacitated, or out of Hit Points: cannot help (a Reaction). */

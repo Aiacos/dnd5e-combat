@@ -9,6 +9,7 @@ import { validatePlan } from "../monsters/multiattack.mjs";
 import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 import { useMarkErrors } from "../effects/use-mark.mjs";
+import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -346,12 +347,12 @@ export function validateExtras(entry, at, errors) {
     const rb = entry.rollBonus;
     if ( ("magic" in rb) && !((rb.magic === true) && Array.isArray(rb.on) && rb.on.includes("save")) ) errors.push(`${at}rollBonus.magic: true, with on: ["save"]`);
     if ( ("withItem" in rb) && !((rb.withItem === true) && Array.isArray(rb.on) && rb.on.includes("attack")) ) errors.push(`${at}rollBonus.withItem: true, with on: ["attack"]`);
-    if ( ("others" in rb) && !(isObject(rb.others) && (Number(rb.others.range) > 0) && (typeof rb.others.units === "string") && rb.others.units
-      && Object.keys(rb.others).every(k => ["range", "units", "allies"].includes(k)) && (!("allies" in rb.others) || (rb.others.allies === true))
-      && isId(rb.activity)
+    // Heroes of Faerun F5 brick 4: `others.aura` — the reach of one of the bearer's auras instead of a range (core/rolls/roll-bonus-help.mjs).
+    if ( ("others" in rb) && !(othersShapeOk(rb.others) && isId(rb.activity)
       && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack", "concentration"].includes(k))) ) {
-      errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack / concentration only`);
+      errors.push(`${at}rollBonus.others: { range, units, allies?: true } or { aura, allies?: true }, with an activity, on save / check / attack / concentration only`);
     }
+    errors.push(...helpRuleErrors(rb, at));
     if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
     // Arcana bench C3: `destroys` — the item is removed once the activity has spent its last use (Lucky Foot).
     if ( ("destroys" in rb) && !((rb.destroys === true) && isId(rb.activity)) ) errors.push(`${at}rollBonus.destroys: true, with an activity`);
@@ -368,7 +369,7 @@ export function validateExtras(entry, at, errors) {
     && (!("luck" in entry.rollBonus) || (entry.rollBonus.luck === true))
     && (!("succeed" in entry.rollBonus) || (entry.rollBonus.succeed === true))
     && (!("abilities" in entry.rollBonus) || (Array.isArray(entry.rollBonus.abilities) && entry.rollBonus.abilities.length && entry.rollBonus.abilities.every(a => (typeof a === "string") && a)))
-    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys", "formula"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
+    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys", "formula", "reaction", "includeSelf", "whileEffect"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
   // Utilisation d'objets magiques : un d`die` à chaque propriété d'objet magique qui dépense des charges ; à `on` ou plus, elles
   // ne sont pas dépensées (core/characters/charges.mjs).
   if ( ("savesCharges" in entry) && !(isObject(entry.savesCharges) && Number.isInteger(entry.savesCharges.die)
