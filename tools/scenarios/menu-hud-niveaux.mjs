@@ -13,7 +13,8 @@
  * Restored: the settings, the Zombie's elevation, level, movement action and hit points, the menu closed.
  */
 const BOXES = ["actorMenuHudElevation", "actorMenuHudLevels", "actorMenuHudBars", "actorMenuHudMovement"];
-const OTHERS = ["actorMenuHudSort", "actorMenuHudLock", "actorMenuHudConfig", "actorMenuHudVisibility", "actorMenuHudTarget", "actorMenuHudCombat"];
+const OTHERS = ["actorMenuHudSort", "actorMenuHudLock", "actorMenuHudConfig", "actorMenuHudVisibility", "actorMenuHudTarget", "actorMenuHudCombat",
+  "actorMenuHudStatuses"];
 const SETTINGS = ["actorMenuHud", ...BOXES, ...OTHERS];
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 

@@ -230,6 +230,13 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 .dnd5e-combat-menu .hud-column .hud-palette button { width: auto; height: auto; min-height: 26px; padding: 2px 8px; border-radius: 4px;
   justify-content: flex-start; gap: 6px; border: 1px solid transparent; white-space: nowrap; }
 .dnd5e-combat-menu .hud-column .hud-palette button.active { border-color: var(--das-accent, #c8a050); }
+/* Step 3c: the statuses palette, a grid of images as the Token HUD's (faded, full when active, framed when shown as overlay). */
+.dnd5e-combat-menu .hud-palette.grid { display: grid; grid-template-columns: repeat(5, 28px); gap: 3px; min-width: 0; }
+.dnd5e-combat-menu .hud-column .hud-palette.grid button { width: 28px; height: 28px; min-height: 0; padding: 2px; justify-content: center;
+  gap: 0; opacity: 0.5; }
+.dnd5e-combat-menu .hud-column .hud-palette.grid button img { width: 22px; height: 22px; }
+.dnd5e-combat-menu .hud-column .hud-palette.grid button.active { opacity: 1; background: transparent; border-color: transparent; }
+.dnd5e-combat-menu .hud-column .hud-palette.grid button.overlay { border-color: var(--das-accent, #c8a050); }
 /* The GM's quick-conditions drawer under a token's entries (ui/quick-conditions.mjs): cover conditions, favourite conditions, and
  * the picker of favourites. `width: 0; min-width: 100%`: its rows wrap inside the menu's width instead of widening it. */
 .dnd5e-combat-menu .quick-conditions { width: 0; min-width: 100%; margin-top: 2px; padding-top: 2px;

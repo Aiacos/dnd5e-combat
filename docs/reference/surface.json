@@ -528,6 +528,7 @@
     "actorMenuHudLock",
     "actorMenuHudMovement",
     "actorMenuHudSort",
+    "actorMenuHudStatuses",
     "actorMenuHudTarget",
     "actorMenuHudVisibility",
     "actorMenuOffensiveRed",

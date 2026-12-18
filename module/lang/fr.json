@@ -2594,6 +2594,8 @@
   "DND5ECOMBAT.Reglage.actorMenuHudBars.Aide": "Les champs des deux barres du token (points de vie…) : « -7 » retire 7, « +7 » ajoute 7, « 20 » met 20. Un simple changement, sans les règles de dégâts.",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Nom": "Mode de déplacement",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Aide": "Le bouton qui choisit comment le token se déplace (marche, vol, nage…).",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Nom": "États",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Aide": "La palette des états et conditions, comme dans le HUD de token : un clic gauche les met ou les retire, un clic droit les affiche en grand sur le token ; l'Épuisement monte d'un clic gauche et descend d'un clic droit ; la Concentration met fin au sort.",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Nom": "Devant ou derrière",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Aide": "Le bouton qui place le token au-dessus des autres, ou en dessous.",
   "DND5ECOMBAT.Reglage.actorMenuHudLock.Nom": "Verrou",

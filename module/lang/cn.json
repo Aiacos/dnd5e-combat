@@ -2438,6 +2438,8 @@
   "DND5ECOMBAT.Reglage.actorMenuHudBars.Aide": "指示物两条属性条（生命值等）的输入框：« -7 » 减 7，« +7 » 加 7，« 20 » 设为 20。仅修改数值，不套用伤害规则。",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Nom": "移动方式",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Aide": "选择指示物移动方式（步行、飞行、游泳等）的按钮。",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Nom": "状态",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Aide": "状态与状况面板，与指示物 HUD 相同：左键添加或移除，右键在指示物上大图显示；力竭左键升一级、右键降一级；专注则结束法术。",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Nom": "置前或置后",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Aide": "将指示物放到其他指示物之上或之下的按钮。",
   "DND5ECOMBAT.Reglage.actorMenuHudLock.Nom": "锁定",

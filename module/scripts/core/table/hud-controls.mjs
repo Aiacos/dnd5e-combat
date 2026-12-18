@@ -20,7 +20,7 @@ export const HUD_CONTROLS = Object.freeze([
 ].map(Object.freeze));
 
 /** The steps already coded: their controls are offered. */
-export const HUD_STEPS_DONE = Object.freeze(["3a", "3b"]);
+export const HUD_STEPS_DONE = Object.freeze(["3a", "3b", "3c"]);
 
 /** The controls offered today, in the Token HUD's order. */
 export const offeredControls = () => HUD_CONTROLS.filter(c => HUD_STEPS_DONE.includes(c.step));
@@ -74,4 +74,22 @@ export function parseHudInput(input, current, max=null) {
   const v = text.endsWith("%") ? (Number(text.slice(0, -1)) / 100) * (isBar ? max : Math.abs(current)) : Number(text);
   if ( !Number.isFinite(v) ) return null;
   return isDelta ? { value: current + v, delta: v, isDelta, isBar } : { value: v, isDelta, isBar };
+}
+
+/**
+ * MNU-37: what a click on a status of the palette does, by dnd5e's rule for its Token HUD (dnd5e 6.1.2 `TokenHUD5e#onToggleEffect`,
+ * `ActiveEffect5e._manageConcentration` / `_manageCondition`):
+ *  - Concentration while concentrating: ends it (`endConcentration`), or asks which spell when there are several (`concentrationDialog`);
+ *  - a condition without levels the creature has: removes it (`deleteCondition`), or asks which source when several effects give it
+ *    (`conditionDialog`) — whichever button;
+ *  - otherwise `toggle`: Foundry's toggle, a right click as overlay; a condition with levels (Exhaustion) goes up one level on a left
+ *    click and down one on a right click.
+ * @param {{ id: string, button: number, hasLevels?: boolean, sources?: number, concentrations?: number }} click
+ *   `sources`: the creature's effects that give this status; `concentrations`: its concentration effects
+ * @returns {{ kind: "endConcentration"|"concentrationDialog"|"deleteCondition"|"conditionDialog"|"toggle", overlay?: boolean, levels?: number }}
+ */
+export function statusGesture({ id, button, hasLevels=false, sources=0, concentrations=0 }) {
+  if ( (id === "concentrating") && (concentrations > 0) ) return { kind: (concentrations === 1) ? "endConcentration" : "concentrationDialog" };
+  if ( (id !== "concentrating") && !hasLevels && (sources > 0) ) return { kind: (sources === 1) ? "deleteCondition" : "conditionDialog" };
+  return { kind: "toggle", overlay: button === 2, levels: (button === 0) ? 1 : -1 };
 }

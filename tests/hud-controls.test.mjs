@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { HUD_CONTROLS, frontOrBack, hudControlsFor, offeredControls, parseHudInput } from "../module/scripts/core/table/hud-controls.mjs";
+import { HUD_CONTROLS, frontOrBack, hudControlsFor, offeredControls, parseHudInput, statusGesture } from "../module/scripts/core/table/hud-controls.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 import { CORE_GM_ONLY } from "../module/scripts/core/support/settings-view.mjs";
 
@@ -14,16 +14,15 @@ describe("issue #460: the Token HUD controls of the menu (MNU-30, MNU-31)", () =
   it("levels, lock and visibility are a GM's only, as in the Token HUD (MNU-51)", () => {
     expect(HUD_CONTROLS.filter(c => c.gm).map(c => c.id).sort()).toEqual(["levels", "lock", "visibility"]);
   });
-  it("steps 3a and 3b offer every control but the statuses palette (3c)", () => {
-    expect(offeredControls().map(c => c.id)).toEqual(["elevation", "levels", "sort", "lock", "config", "bars", "visibility", "movement",
-      "target", "combat"]);
+  it("steps 3a, 3b and 3c offer every control of the Token HUD", () => {
+    expect(offeredControls().map(c => c.id)).toEqual(HUD_CONTROLS.map(c => c.id));
   });
   const all = Object.fromEntries(HUD_CONTROLS.map(c => [c.id, true]));
   it("shows the ticked controls, in order, that the Token HUD would show this user", () => {
     expect(hudControlsFor({ chosen: all, isGM: true, canConfigure: true })).toEqual(["elevation", "levels", "sort", "lock", "config",
-      "bars", "visibility", "movement", "target", "combat"]);
-    expect(hudControlsFor({ chosen: all, isGM: false, canConfigure: false })).toEqual(["elevation", "sort", "bars", "movement", "target",
-      "combat"]);
+      "bars", "visibility", "statuses", "movement", "target", "combat"]);
+    expect(hudControlsFor({ chosen: all, isGM: false, canConfigure: false })).toEqual(["elevation", "sort", "bars", "statuses", "movement",
+      "target", "combat"]);
     expect(hudControlsFor({ chosen: all, isGM: true, canConfigure: true, canCombat: false })).not.toContain("combat");
     expect(hudControlsFor({ chosen: { combat: true, target: false }, isGM: true })).toEqual(["combat"]);
     expect(hudControlsFor({ chosen: {}, isGM: true })).toEqual([]);
@@ -68,5 +67,26 @@ describe("what a value typed in the elevation or a bar field means, as in the To
   });
   it("an empty field or a text that is not a number changes nothing", () => {
     for ( const text of ["", "  ", "abc", "+", "5x", null] ) expect(parseHudInput(text, 10), String(text)).toBeNull();
+  });
+});
+
+describe("a click on a status follows dnd5e's rule for its Token HUD (MNU-37)", () => {
+  it("Concentration while concentrating ends it, or asks which spell; not concentrating, it is toggled", () => {
+    expect(statusGesture({ id: "concentrating", button: 0, concentrations: 1 })).toEqual({ kind: "endConcentration" });
+    expect(statusGesture({ id: "concentrating", button: 2, concentrations: 2 })).toEqual({ kind: "concentrationDialog" });
+    expect(statusGesture({ id: "concentrating", button: 0, sources: 1 })).toEqual({ kind: "toggle", overlay: false, levels: 1 });
+  });
+  it("a condition the creature has is removed, whichever button, or dnd5e asks which source", () => {
+    expect(statusGesture({ id: "prone", button: 0, sources: 1 })).toEqual({ kind: "deleteCondition" });
+    expect(statusGesture({ id: "prone", button: 2, sources: 1 })).toEqual({ kind: "deleteCondition" });
+    expect(statusGesture({ id: "poisoned", button: 0, sources: 2 })).toEqual({ kind: "conditionDialog" });
+  });
+  it("a status the creature lacks is set, as overlay on a right click", () => {
+    expect(statusGesture({ id: "prone", button: 0 })).toEqual({ kind: "toggle", overlay: false, levels: 1 });
+    expect(statusGesture({ id: "prone", button: 2 })).toEqual({ kind: "toggle", overlay: true, levels: -1 });
+  });
+  it("Exhaustion goes up one level on a left click and down one on a right click, even when the creature has it", () => {
+    expect(statusGesture({ id: "exhaustion", button: 0, hasLevels: true, sources: 1 })).toEqual({ kind: "toggle", overlay: false, levels: 1 });
+    expect(statusGesture({ id: "exhaustion", button: 2, hasLevels: true, sources: 1 })).toEqual({ kind: "toggle", overlay: true, levels: -1 });
   });
 });

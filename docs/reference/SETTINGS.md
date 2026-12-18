@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-177 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+178 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -142,6 +142,7 @@ avec l'interrupteur « Règles maison ».
 | `actorMenuHudLock` | Verrou | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudMovement` | Mode de déplacement | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudSort` | Devant ou derrière | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
+| `actorMenuHudStatuses` | États | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudTarget` | Cible | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudVisibility` | Cacher ou montrer | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuOffensiveRed` | Actions offensives en rouge | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |

@@ -8,13 +8,14 @@
  *  - a button (combat, target, visibility, lock, front or back, configure): stays in the menu and shows the new state; « Configure »
  *    closes the menu, as its window opens;
  *  - a field (elevation, the two attribute bars): the value typed is applied on Enter or when the field is left (MNU-34, MNU-38);
- *  - a palette (scene level, movement action): its button opens a list on the right of the column, which stays open between clicks
- *    (MNU-35, MNU-38, MNU-40); one palette open at a time.
+ *  - a palette (scene level, statuses, movement action): its button opens a list on the right of the column, which stays open between
+ *    clicks (MNU-35, MNU-37, MNU-38, MNU-40); one palette open at a time. The statuses are a grid of images, as in the Token HUD: a left
+ *    and a right click, by dnd5e's rule (runtime/table/hud-actions.mjs `toggleStatus`).
  */
 
 import { hudControlsFor } from "../core/table/hud-controls.mjs";
 import { barOf, levelChoices, movementChoices, openTokenConfig, setBar, setElevation, setLevel, setMovementAction, shownElevation,
-  sortFrontOrBack, toggleCombat, toggleLocked, toggleTarget, toggleVisibility } from "../runtime/table/hud-actions.mjs";
+  sortFrontOrBack, statusChoices, toggleCombat, toggleLocked, toggleStatus, toggleTarget, toggleVisibility } from "../runtime/table/hud-actions.mjs";
 import { log } from "../runtime/shared.mjs";
 import { chosenHudControls, hasActorMenu, hudColumnOn } from "./actor-menu.mjs";
 
@@ -35,9 +36,11 @@ const BUTTONS = {
     state: doc => !!doc.inCombat, run: toggleCombat }
 };
 
-/** The palettes: the button's icon and label, the choices, what a choice does. */
+/** The palettes: the button's look and label, the choices, what a choice does (`button`: 0 left, 2 right; `grid`: images only). */
 const PALETTES = {
   levels: { look: () => ({ icon: "fa-solid fa-layer-group" }), label: "HUD.ChangeLevel", choices: levelChoices, pick: setLevel },
+  statuses: { look: () => ({ img: CONFIG.controlIcons.effects }), label: "HUD.AssignStatusEffects", choices: statusChoices,
+    pick: (doc, id, button) => toggleStatus(doc, id, button), grid: true, rightClick: true },
   // As the Token HUD: the current action's image, or its icon.
   movement: { look: doc => CONFIG.Token.movement.actions[doc.movementAction] ?? { icon: "fa-solid fa-person-walking" },
     label: "HUD.SelectMovementAction", choices: movementChoices, pick: setMovementAction }
@@ -155,14 +158,23 @@ function makePalette(id, doc, column) {
       entry.dataset.choice = choice.id;
       entry.setAttribute("aria-pressed", String(!!choice.active));
       entry.classList.toggle("active", !!choice.active);
-      entry.innerHTML = choice.img ? `<img src="${choice.img}" alt=""> <span></span>` : `<i class="${choice.icon ?? "fa-solid fa-circle-dot"} fa-fw" inert></i> <span></span>`;
-      entry.querySelector("span").textContent = choice.label;
-      entry.addEventListener("click", async event => {
+      entry.classList.toggle("overlay", !!choice.overlay);
+      if ( palette.grid ) {
+        entry.innerHTML = `<img src="${choice.img}" alt="">`;
+        entry.setAttribute("aria-label", choice.label);
+        entry.dataset.tooltipText = choice.label;
+      } else {
+        entry.innerHTML = choice.img ? `<img src="${choice.img}" alt=""> <span></span>` : `<i class="${choice.icon ?? "fa-solid fa-circle-dot"} fa-fw" inert></i> <span></span>`;
+        entry.querySelector("span").textContent = choice.label;
+      }
+      const pick = async (event, button) => {
         event.preventDefault();
         event.stopPropagation();
-        await act(id, () => palette.pick(doc, choice.id));
+        await act(id, () => palette.pick(doc, choice.id, button));
         if ( list.isConnected ) { fill(list); paintButton(); }
-      });
+      };
+      entry.addEventListener("click", event => pick(event, 0));
+      if ( palette.rightClick ) entry.addEventListener("contextmenu", event => pick(event, 2));
       return entry;
     }));
   };
@@ -175,7 +187,7 @@ function makePalette(id, doc, column) {
     for ( const b of column.querySelectorAll("button[aria-expanded]") ) b.setAttribute("aria-expanded", "false");
     if ( same ) return;
     const list = document.createElement("div");
-    list.classList.add("hud-palette");
+    list.classList.add("hud-palette", ...(palette.grid ? ["grid"] : []));
     list.dataset.palette = id;
     list.setAttribute("role", "menu");
     fill(list);
@@ -208,7 +220,7 @@ export function buildHudColumn(target, { close }) {
     else if ( id === "bars" ) column.append(...makeBars(doc));
     // As the Token HUD: the level palette only on a scene with two levels or more.
     else if ( (id === "levels") && (levelChoices(doc).length > 1) ) column.append(makePalette(id, doc, column));
-    else if ( id === "movement" ) column.append(makePalette(id, doc, column));
+    else if ( (id === "movement") || (id === "statuses") ) column.append(makePalette(id, doc, column));
   }
   return column.children.length ? column : null;
 }

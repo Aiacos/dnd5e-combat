@@ -2094,6 +2094,8 @@
   "DND5ECOMBAT.Reglage.actorMenuHudBars.Aide": "Os campos das duas barras do token (pontos de vida…): « -7 » tira 7, « +7 » soma 7, « 20 » define 20. Uma mudança simples, sem as regras de dano.",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Nom": "Modo de movimento",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Aide": "O botão que escolhe como o token se move (andar, voar, nadar…).",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Nom": "Condições",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Aide": "A paleta de estados e condições, como no HUD do token: um clique esquerdo aplica ou remove, um clique direito mostra em destaque no token; a Exaustão sobe com um clique esquerdo e desce com um clique direito; a Concentração encerra a magia.",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Nom": "Frente ou trás",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Aide": "O botão que coloca o token acima dos outros, ou abaixo.",
   "DND5ECOMBAT.Reglage.actorMenuHudLock.Nom": "Trava",

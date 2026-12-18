@@ -2239,6 +2239,8 @@
   "DND5ECOMBAT.Reglage.actorMenuHudBars.Aide": "I campi delle due barre del token (punti ferita…): « -7 » toglie 7, « +7 » aggiunge 7, « 20 » imposta 20. Una semplice modifica, senza le regole dei danni.",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Nom": "Modalità di movimento",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Aide": "Il pulsante che sceglie come si muove il token (cammino, volo, nuoto…).",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Nom": "Condizioni",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Aide": "La tavolozza degli stati e delle condizioni, come nell'HUD del token: un clic sinistro li mette o li toglie, un clic destro li mostra in grande sul token; lo Sfinimento sale con un clic sinistro e scende con un clic destro; la Concentrazione termina l'incantesimo.",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Nom": "Davanti o dietro",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Aide": "Il pulsante che porta il token sopra gli altri, o sotto.",
   "DND5ECOMBAT.Reglage.actorMenuHudLock.Nom": "Blocco",

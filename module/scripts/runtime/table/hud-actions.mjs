@@ -5,7 +5,7 @@
  */
 
 import { log } from "../shared.mjs";
-import { frontOrBack, parseHudInput } from "../../core/table/hud-controls.mjs";
+import { frontOrBack, parseHudInput, statusGesture } from "../../core/table/hud-controls.mjs";
 
 /** Combat: adds the token to the current combat (one is created if there is none) or removes it — token-hud.mjs `#onToggleCombat`. */
 export async function toggleCombat(doc) {
@@ -144,4 +144,57 @@ export function setBar(doc, bar, input) {
   const parsed = parseHudInput(input, Number(data.value) || 0, (data.type === "bar") ? data.max : null);
   if ( !parsed ) return null;
   return doc.actor.modifyTokenAttribute(data.attribute, parsed.isDelta ? parsed.delta : parsed.value, parsed.isDelta, parsed.isBar);
+}
+
+/** A condition of dnd5e with levels (Exhaustion): `CONFIG.DND5E.conditionTypes[id].levels` (dnd5e `ConditionData.hasLevels`). */
+const hasLevels = id => Number.isFinite(CONFIG.DND5E?.conditionTypes?.[id]?.levels);
+
+/**
+ * MNU-37, the statuses for the status palette, as dnd5e's Token HUD lists them (core `TokenHUD#_getStatusEffectChoices`, dnd5e
+ * `TokenHUD5e`): the HUD-enabled statuses for this actor type, by order then name; active when the creature has the status, overlay
+ * when its effect is shown big on the token; a condition with levels shows the image of its current level.
+ * @returns {{ id: string, label: string, img: string, active: boolean, overlay: boolean }[]}
+ */
+export function statusChoices(doc) {
+  const actor = doc.actor;
+  const list = [];
+  for ( const status of foundry.utils.iterateValues(CONFIG.statusEffects) ) {
+    if ( (status.hud === false) || (status.hud?.actorTypes?.includes(actor?.type) === false) ) continue;
+    list.push({ id: status.id, label: game.i18n.localize(status.name ?? ""), img: status.img, order: status.order ?? 0 });
+  }
+  list.sort((a, b) => (a.order - b.order) || a.label.localeCompare(b.label, game.i18n.lang));
+  return list.map(({ id, label, img }) => {
+    const effects = actor?.effects.filter(e => e.statuses.has(id)) ?? [];
+    const levelled = hasLevels(id) && actor?.effects.find(e => (e.type === "condition") && (e.system?.type === id) && e.system?.level);
+    if ( levelled ) {
+      const parts = (CONFIG.DND5E.conditionTypes[id].img ?? img).split(".");
+      const ext = parts.pop();
+      img = `${parts.join(".")}-${levelled.system.level}.${ext}`;
+    }
+    return { id, label, img, active: !!actor?.statuses.has(id), overlay: effects.some(e => e.getFlag("core", "overlay")) };
+  });
+}
+
+/**
+ * MNU-37, a click on a status (`button` 0: left, 2: right), by dnd5e's rule (`statusGesture`): ends Concentration, removes a
+ * condition or asks which source (dnd5e's own windows, `ActiveEffect5e.endConcentrationDialog` / `deleteConditionDialog`), else
+ * Foundry's `toggleStatusEffect` with dnd5e's `levels` option.
+ */
+export async function toggleStatus(doc, id, button) {
+  const actor = doc.actor;
+  if ( !actor ) {
+    ui.notifications.warn("HUD.WarningEffectNoActor", { localize: true });
+    return null;
+  }
+  const concentrations = actor.concentration?.effects;
+  const sources = actor.effects.filter(e => e.statuses.has(id));
+  const gesture = statusGesture({ id, button, hasLevels: hasLevels(id), sources: sources.length, concentrations: concentrations?.size ?? 0 });
+  const effectClass = CONFIG.ActiveEffect.documentClass;
+  switch ( gesture.kind ) {
+    case "endConcentration": return actor.endConcentration(concentrations.first());
+    case "concentrationDialog": return effectClass.endConcentrationDialog(actor, concentrations);
+    case "deleteCondition": return sources[0].delete();
+    case "conditionDialog": return effectClass.deleteConditionDialog(actor, new Set(sources));
+    default: return actor.toggleStatusEffect(id, { overlay: gesture.overlay, levels: gesture.levels });
+  }
 }

@@ -2,7 +2,7 @@
  * Issue #460, spec MENU.md MNU-30 to MNU-33, MNU-38, MNU-40 (step 3a): the Token HUD controls on the right of an actor's context
  * menu. The GM holds one creature token; the menu of another creature is opened through the public `api.ui.showTokenMenu`, and the
  * column's buttons are clicked as the GM does:
- *  1. setting off: no column; on, by default: the combat control only (MNU-30);
+ *  1. setting off: no column; on, with the six buttons at their default: the combat control only (MNU-30);
  *  2. every box ticked: front or back, lock, configure, visibility, target, combat, in the Token HUD's order, with the core's labels;
  *  3. each control acts on the menu's token only — the token in hand never changes, stays the only one controlled (MNU-33):
  *     combat (in, then out), target (on, then off), visibility, lock, front or back (above every token, then below);
@@ -14,7 +14,9 @@
  */
 const MODULE_ID = "dnd5e-combat";
 const BOXES = ["actorMenuHudSort", "actorMenuHudLock", "actorMenuHudConfig", "actorMenuHudVisibility", "actorMenuHudTarget", "actorMenuHudCombat"];
-const SETTINGS = ["actorMenuHud", ...BOXES];
+// The fields and palettes (steps 3b, 3c) are played by menu-hud-niveaux and menu-hud-etats: unticked here.
+const LATER = ["actorMenuHudElevation", "actorMenuHudLevels", "actorMenuHudBars", "actorMenuHudStatuses", "actorMenuHudMovement"];
+const SETTINGS = ["actorMenuHud", ...BOXES, ...LATER];
 
 /** Opens the menu of `targetId` for `meId` and reads its column. */
 const OPEN = `
@@ -98,14 +100,15 @@ export default {
     const click = control => script(CLICK, { ...args, control });
     const unchanged = (r, before) => (JSON.stringify(r.me) === JSON.stringify(before.me)) && (r.controlled.length === 1) && (r.controlled[0] === me.id);
 
-    // 1. Off, then on by default.
+    // 1. Off, then on with the six buttons at their default.
+    for ( const key of LATER ) await ctx.engine("setting", { key, value: false });
     await ctx.engine("setting", { key: "actorMenuHud", value: false });
     let r = await open();
     ctx.expect(r.menu && !r.column, "setting off: no column");
     await ctx.engine("setting", { key: "actorMenuHud", value: true });
     for ( const key of BOXES ) await ctx.engine("setting", { key, value: key === "actorMenuHudCombat" });
     r = await open();
-    ctx.expect(r.column && (r.controls.map(c => c.id).join() === "combat"), `on, by default: the combat control only (${r.controls.map(c => c.id).join(", ")})`);
+    ctx.expect(r.column && (r.controls.map(c => c.id).join() === "combat"), `on, the six buttons at their default: the combat control only (${r.controls.map(c => c.id).join(", ")})`);
 
     // 2. Every box ticked.
     for ( const key of BOXES ) await ctx.engine("setting", { key, value: true });

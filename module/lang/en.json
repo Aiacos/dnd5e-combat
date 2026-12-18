@@ -2594,6 +2594,8 @@
   "DND5ECOMBAT.Reglage.actorMenuHudBars.Aide": "The fields of the token's two bars (hit points…): « -7 » takes 7, « +7 » adds 7, « 20 » sets 20. A plain change, without damage rules.",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Nom": "Movement action",
   "DND5ECOMBAT.Reglage.actorMenuHudMovement.Aide": "The button that chooses how the token moves (walk, fly, swim…).",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Nom": "Statuses",
+  "DND5ECOMBAT.Reglage.actorMenuHudStatuses.Aide": "The palette of statuses and conditions, as in the Token HUD: a left click sets or removes, a right click shows it big on the token; Exhaustion goes up on a left click and down on a right click; Concentration ends the spell.",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Nom": "To front or back",
   "DND5ECOMBAT.Reglage.actorMenuHudSort.Aide": "The button that brings the token above the others, or sends it below them.",
   "DND5ECOMBAT.Reglage.actorMenuHudLock.Nom": "Lock",
