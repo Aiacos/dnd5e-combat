@@ -122,6 +122,7 @@ export default {
     // Round to the caster's turn: Deafened ends when it starts.
     for ( let i = 0; (i < 6) && ((await current()) !== caster.id); i++ ) { await ctx.nextTurn(); await pause(2500); }
     await pause(2000);
+    ctx.log(`current turn: ${await current()} (caster ${caster.id}); Deafened: ${JSON.stringify((await deaf()).map(e => ({ s: e.statuses, d: e.duration?.expiry })))}`);
     ctx.expect((await current()) === caster.id && (await deaf()).length === 0, "the caster's next turn starts: Deafened is gone");
 
     // Disadvantage against ranged attacks on the caster.
@@ -131,15 +132,15 @@ export default {
     const dagger = await ctx.ensureItem(target, PHB("phbwepDagger0000"), { ready: true });
     const reasons = (itemId, attackMode=null) => ctx.engine("attackReasons", { attackerId: target.id, targetId: caster.id, itemId, attackMode });
     const ranged = await reasons(bow);
-    ctx.expect(ranged.disadvantage.length > 0, `a ranged attack against the caster has Disadvantage (${ranged.disadvantage.join(", ")})`);
+    ctx.expect(ranged.disadvantage.some(r => /Cacophonic/.test(r)), `a ranged attack against the caster has Disadvantage (${ranged.disadvantage.join(", ")})`);
     const thrown = await reasons(dagger, "thrown");
-    ctx.expect(thrown.disadvantage.length > 0, `a thrown weapon too (${thrown.disadvantage.join(", ")})`);
+    ctx.expect(thrown.disadvantage.some(r => /Cacophonic/.test(r)), `a thrown weapon too (${thrown.disadvantage.join(", ")})`);
     const melee = await reasons(staff);
-    ctx.expect(melee.disadvantage.length === 0, `a melee attack: not hindered by the spell (${melee.disadvantage.join(", ") || "none"})`);
+    ctx.expect(!melee.disadvantage.some(r => /Cacophonic/.test(r)), `a melee attack: not hindered by the spell (${melee.disadvantage.join(", ") || "none"})`);
     await ctx.removeEffectsFrom(caster, "cacophonic-shield");
     await pause(1000);
     const gone = await reasons(bow);
-    ctx.expect(gone.disadvantage.length === 0, `the spell's effect gone: no Disadvantage (${gone.disadvantage.join(", ") || "none"})`);
+    ctx.expect(!gone.disadvantage.some(r => /Cacophonic/.test(r)), `the spell's effect gone: no Disadvantage (${gone.disadvantage.join(", ") || "none"})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

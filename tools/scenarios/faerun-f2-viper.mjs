@@ -44,8 +44,10 @@ export default {
       await ctx.engine("rigD20", { face: 19, count: 1 });
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: caster.id, itemId: viper, activityId: BITE, consume: false, targetTokenIds: [target.id] }).catch(err => ({ error: err.message }));
-      await pause(3000);
+      if ( u?.usageMessageId ) { await ctx.engine("rollCard", { messageId: u.usageMessageId }).catch(() => null); await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(err => ctx.log(`bite settle: ${err.message}`)); }
+      await pause(2000);
       const msgs = await ctx.messagesSince(since);
+      ctx.log(`bite messages: ${msgs.map(m => m.type).join(",")}`);
       const dmg = msgs.find(m => m.type === "damage");
       const formula = dmg?.rolls?.[0]?.formula ?? dmg?.rolls?.[0]?.options?.formula ?? "";
       return { u, formula, dice: Number(/(\d+)d6/.exec(formula)?.[1] ?? 0), used: !!(u?.used ?? u?.usageMessageId), lost: hp0 - (await ctx.hp(target)) };
