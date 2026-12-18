@@ -132,12 +132,14 @@ export default {
       `a third attack needs a new command: ${afterCast === 0 ? "refused, no Bonus Action left" : "it pays the Bonus Action"} (${third.join(" | ") || "no issue"})`);
 
     // ---- round 2: a move pays the Bonus Action and opens two attacks, at two targets ----
-    if ( !ctx.expect(await advanceTo(zombi), "the Zombi's turn") ) return;
+    // The Guerrier's turn, not the Zombi's: two 10d6 attacks may have killed the Zombi, and a defeated combatant does not play.
+    if ( !ctx.expect(await advanceTo(fighter), "the Guerrier's turn") ) return;
     if ( !ctx.expect(await advanceTo(wizard), "round 2: the Magicien's turn") ) return;
     const fresh = (await budget()).bonus;
     const r1 = await moveTo(rift, at(3, 1));
     ctx.expect((r1.y === at(3, 1).y) && (fresh === 1) && ((await budget()).bonus === 0),
       `round 2: the rift moves, the command pays the Bonus Action (${fresh} → ${(await budget()).bonus}; refusal: ${refused ?? "none"})`);
+    for ( const t of [zombi, mage] ) await ctx.setHp(t, 300);
     await use(rift, strike, zombi);
     await use(rift, strike, mage);
     const two = await command(rift.id);
