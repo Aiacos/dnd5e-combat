@@ -10,13 +10,15 @@ import { afterItemRules, afterItemMatches, offeredActivities, acceptedAnswer, co
 import { startsCast } from "../../core/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { useOfMessage, allowedFor, usageCardsOf } from "../../adapter/items/after-item.mjs";
-import { placeItemEffect, placeRemoteEffect } from "../../adapter/effects/effects.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { logQuiet } from "../../quiet.mjs";
 import { AFTER_ITEM_QUERY, handleAfterItem } from "./after-item-offer.mjs";
 import { orderStrikes } from "./after-item-orders.mjs";
+import { placeEffectsOf } from "./after-item-effects.mjs";
+import { ALLY_REACTION_QUERY, offerToAlly } from "./ally-reaction.mjs";
+import { handleAllyReaction } from "./ally-reaction-window.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, sleep } from "../shared.mjs";
@@ -51,20 +53,6 @@ async function paidOf(use) {
   return costPaid(spent);
 }
 
-/** The effects of the activity used, placed (by the GM) on the creatures it was used on: what dnd5e leaves to the card for a check, a teleport or a utility. */
-async function placeEffectsOf(item, accepted) {
-  const activity = item.system.activities?.get(accepted.activity);
-  for ( const uuid of accepted.tokens ) {
-    const target = fromUuidSync(uuid, { strict: false })?.actor;
-    for ( const ref of Array.from(activity?.effects ?? []) ) {
-      const id = ref._id ?? ref.id;
-      // An effect of the item, or a compendium effect the activity points to (dnd5e 6.1 « remote » effect: the common Invisible).
-      const placed = !target ? null : (ref.uuid ? await placeRemoteEffect(item, ref.uuid, target) : (id ? await placeItemEffect(item, id, target) : null));
-      if ( placed ) log(`${item.name}: "${placed.name}" placed on ${target.name}`);
-    }
-  }
-}
-
 /** How long the GM waits for the usage card of an answered activity to reach it. */
 const CARD_WAIT_MS = 3000;
 
@@ -86,6 +74,8 @@ async function placeAnswered(item, rule, use, answer, known) {
   if ( accepted.tokens.length < (answer.tokens?.length ?? 0) ) log(`${item.name}: ${(answer.tokens.length - accepted.tokens.length)} creature(s) named by the answer refused (not legitimate for this offer)`);
   if ( rule.strikes?.includes(answer.activity) ) await orderStrikes(item, use.actor, accepted.tokens).catch(err => log(`${item.name}: no order given (${err.message})`));
   if ( rule.places?.includes(answer.activity) ) await placeEffectsOf(item, accepted).catch(err => log(`${item.name}: effects not placed (${err.message})`));
+  // The creature that received the die may use its own Reaction (the GM asks it, about a creature the GM read itself).
+  if ( rule.ally && (rule.ally.activity === answer.activity) ) await offerToAlly(item, rule, use).catch(err => { logQuiet(err); log(`${item.name}: the ally window failed (${err.message})`); });
 }
 
 /**
@@ -111,7 +101,8 @@ export async function afterItemFor(use) {
 }
 
 export function registerAfterItem() {
-  CONFIG.queries[AFTER_ITEM_QUERY] = handleAfterItem;   // on every client: the owner's player answers
+  CONFIG.queries[AFTER_ITEM_QUERY] = handleAfterItem;
+  CONFIG.queries[ALLY_REACTION_QUERY] = handleAllyReaction;   // on every client: the owner's player answers
   route("createChatMessage", message => {
     if ( (message.type !== "usage") || !startsCast(message.flags?.[MODULE_ID]) ) return;
     const use = useOfMessage(message);

@@ -47,7 +47,7 @@ export default {
     await pause(1000);
     // The emanation's radius is read from Group Recovery's scale (`@scale.group-recovery.range`): a Banneret has both features.
     await lend(ctx, fighter, HOF("hofPdkGroupRecov"));
-    const rally = (await lend(ctx, fighter, HOF("hofPdkRallyingSu"))).itemId;
+    await lend(ctx, fighter, HOF("hofPdkRallyingSu"));
     const surgeUuid = await page(`const pack = game.packs.get("dnd-players-handbook.classes"); const index = await pack.getIndex({ fields: ["system.identifier"] }); return index.find(e => e.system?.identifier === "action-surge")?.uuid ?? null;`);
     const windUuid = await page(`const pack = game.packs.get("dnd-players-handbook.classes"); const index = await pack.getIndex({ fields: ["system.identifier"] }); return index.find(e => e.system?.identifier === "second-wind")?.uuid ?? null;`);
     if ( !ctx.expect(!!surgeUuid && !!windUuid, "Action Surge and Second Wind found in the Player's Handbook") ) return;
@@ -64,7 +64,7 @@ export default {
       && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")));
     if ( !ctx.expect(!!paladinWeapon, `the Paladin has an equipped melee weapon (${paladinWeapon?.name})`) ) return;
 
-    const { turnOf, budgetOf } = await combatWith(ctx, [[fighter, 20], [cleric, 15], [paladin, 10], [bandit, 5], [mage, 3]]);
+    const { turnOf } = await combatWith(ctx, [[fighter, 20], [cleric, 15], [paladin, 10], [bandit, 5], [mage, 3]]);
     ctx.expect(await turnOf(fighter), "the Guerrier's turn");
     const spendReaction = async t => {
       const { combatantId, cap, ...turn } = await ctx.engine("budget", { tokenId: t.id });
@@ -95,7 +95,7 @@ export default {
       return { asked, names, settled };
     };
     const reactionLines = async name => (await ctx.engineLog()).filter(l => new RegExp(`${name}: reaction \\(`).test(l)).length;
-    const strike = async (t, w, name) => {
+    const strike = async (t, w) => {
       const b0 = await ctx.engine("budget", { tokenId: t.id });
       const a = await ctx.use({ tokenId: t.id, itemId: w._id, activityType: "attack", targetTokenIds: [bandit.id] });
       await ctx.settle(a.usageMessageId, { timeoutMs: 45000 }).catch(() => null);

@@ -222,6 +222,7 @@ export function teleportClick(point) {
   const at = tp.token.parent.grid.getTopLeftPoint(cellUnder(tp.token, point));
   tp.chosen = { x: at.x, y: at.y };
   canvas.tokens._cancelMovementPlanning();
+  tp.wake?.();
   return true;
 }
 
@@ -304,7 +305,7 @@ const NEAR_SPACE_MS = 30000;
  * case choisie `{ x, y }` (le token y est), ou null (il reste où il est).
  * @param {{token: string, distance: number, units: string, mustMove?: boolean, item?: string}} payload
  */
-export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null }) {
+export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false }) {
   const doc = await fromUuid(uuid);
   const object = doc?.object;
   if ( !object ) return null;
@@ -332,8 +333,17 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, NEAR_SPACE_MS); });
         const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true }), timeout]);
         clearTimeout(timer);
-        const chosen = own.chosen;
+        let chosen = own.chosen;
         own.chosen = null;
+        // `dry` only (the ally Reaction window): the core's planning of a player's token can end at once when it is not that token's turn; the click of
+        // the engine still chooses the space, waited for here until the same delay.
+        if ( dry && !plan && !chosen ) {
+          let waitTimer = null;
+          await Promise.race([new Promise(resolve => { own.wake = resolve; }), new Promise(resolve => { waitTimer = setTimeout(resolve, NEAR_SPACE_MS); })]);
+          clearTimeout(waitTimer);
+          chosen = own.chosen;
+          own.chosen = null;
+        }
         const to = plan?.destination ?? (chosen ? { ...chosen, elevation: doc._source.elevation ?? 0 } : null);
         if ( !to ) return null;
         // Un clic n'est pas borné par la planification du cœur : la portée se relit ici.
@@ -347,6 +357,8 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         }
         lines.push(...teleportIssues(null, doc, to).map(i => i.line));
         if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc })) ) continue;
+        // `dry` (the ally Reaction window, runtime/items/ally-reaction.mjs): the space is chosen and checked here, the one who asked moves the token.
+        if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
         await doc.move([{ x: to.x, y: to.y, elevation: doc._source.elevation ?? 0, action: "blink", snapped: true }],
           { ...(lines.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
         log(`${doc.name}: comes back in the chosen space (${Math.round(travelled * 10) / 10} ${doc.parent.grid.units})`);

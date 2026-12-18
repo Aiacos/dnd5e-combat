@@ -137,7 +137,7 @@ describe("F4: Moon's Inspiration (Eclipse) and Elemental Smite", () => {
     expect(CONTENT["moons-inspiration"].dataFixes).toHaveLength(3);
   });
   it("the Eclipse follows a Bonus Action Bardic Inspiration die only", () => {
-    const rule = CONTENT["moons-inspiration"].afterItem;
+    const rule = CONTENT["moons-inspiration"].afterItem[0];
     expect(afterItemMatches(rule, { id: "bardic-inspiration", activity: "dnd5eactivity000", castTime: "bonus" })).toBe(true);
     expect(afterItemMatches(rule, { id: "bardic-inspiration", activity: "ZVcQ7fRwFSESRA2N", castTime: "bonus" })).toBe(false);
     expect(afterItemMatches(rule, { id: "bardic-inspiration", activity: "dnd5eactivity000", castTime: "action" })).toBe(false);

@@ -41,6 +41,9 @@ import { switchOffProfile } from "../effects/endings.mjs";
 /** La règle `effectEnds` qui vaut pour cet effet (posé par un item), ou null. */
 function endRuleOf(effect) {
   const item = originItemOf(effect);
+  // An effect the engine placed with its own end (the Invisible of the ally Reaction window: the bearer's own next turn, not the caster's).
+  const own = effect.getFlag?.(MODULE_ID, "allyEffect")?.ends;
+  if ( own ) return { when: own, caster: item?.actor ?? null };
   const rules = item ? contentOf(item).entry?.effectEnds : null;
   if ( !rules ) return null;
   // §157 : `status:<id>` — un état posé par l'item sans effet à lui (étape `status` : Étourdi du Châtiment de stupeur).
