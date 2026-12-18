@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1215 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
+1217 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -49,7 +49,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `cantripVitality` | 1 | `improved-blessed-strikes` |
 | `carriedLight` | 15 | `adventurers-ring`, `bright-fungal-cloak`, `bullseye-lantern`, `candle`, `flame-tongue-enchanted`, `helm-of-brilliance-enchanted`, … |
 | `castDuration` | 1 | `oil-of-slipperiness` |
-| `casterEffects` | 1 | `cacophonic-shield` |
+| `casterEffects` | 2 | `cacophonic-shield`, `elemental-suffusion` |
 | `casterPulse` | 7 | `cloudkill`, `delayed-blast-fireball`, `doomtide`, `earthquake`, `incendiary-cloud`, `storm-of-vengeance`, … |
 | `castFromBearer` | 1 | `gaze-of-two-minds` |
 | `castTargets` | 1 | `potion-of-animal-friendship` |
@@ -88,7 +88,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `dispel` | 6 | `dispel-magic`, `dispelling-ammunition-arrow`, `dispelling-ammunition-bolt`, `dispelling-ammunition-bullet-firearm`, `dispelling-ammunition-bullet-sling`, `dispelling-ammunition-needle` |
 | `drain` | 9 | `bite`, `draining-kiss`, `draining-swipe`, `energy-drain`, `fell-word`, `life-drain`, … |
 | `drawsOnEnd` | 1 | `living-shadow` |
-| `dropsEffects` | 5 | `cacophonic-shield`, `dirge`, `draconic-strike`, `mage-breaker`, `mm-beholder-eye-rays` |
+| `dropsEffects` | 6 | `cacophonic-shield`, `dirge`, `draconic-strike`, `elemental-suffusion`, `mage-breaker`, `mm-beholder-eye-rays` |
 | `duplicates` | 1 | `mirror-image` |
 | `durationByLevel` | 1 | `bestow-curse` |
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
@@ -103,7 +103,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `effectWhile` | 14 | `aspect-of-the-wilds`, `boon-of-the-night-spirit`, `bracers-of-defense`, `conjuration-adept`, `defense`, `dueling`, … |
 | `elementalAdept` | 1 | `elemental-adept` |
 | `elusive` | 1 | `elusive` |
-| `emanation` | 18 | `avenging-angel`, `death-burst`, `death-throes`, `deathly-stench`, `fear-aura`, `fetid-aura`, … |
+| `emanation` | 20 | `avenging-angel`, `boon-of-the-bright-sun`, `death-burst`, `death-throes`, `deathly-stench`, `elemental-suffusion`, … |
 | `empower` | 1 | `vampiric-bite` |
 | `enchantmentSpent` | 1 | `prismatic-rune` |
 | `enchantTarget` | 5 | `booming-blade`, `elemental-weapon`, `magic-weapon`, `pact-of-the-blade`, `true-strike` |
@@ -112,7 +112,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `endsCurses` | 2 | `greater-restoration`, `remove-curse` |
 | `endsOnUse` | 2 | `dispel-evil-and-good`, `mooncloak` |
 | `endsOwnConditions` | 1 | `self-restoration` |
-| `endsWhen` | 40 | `animated-shield`, `banishment`, `bestow-curse`, `channel-divinity`, `channel-divinity-cleric`, `compelled-duel`, … |
+| `endsWhen` | 41 | `animated-shield`, `banishment`, `bestow-curse`, `boon-of-the-bright-sun`, `channel-divinity`, `channel-divinity-cleric`, … |
 | `endurance` | 1 | `relentless-endurance` |
 | `enterOnPose` | 1 | `conjure-celestial` |
 | `escapeCheck` | 2 | `chain`, `rope` |

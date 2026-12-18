@@ -23,6 +23,7 @@ import { validateSaveResist } from "../rolls/save-resist.mjs";
 import { validateLowersSave } from "../rolls/lowers-save.mjs";
 import { validateCastFromBearer } from "../spells/cast-from-bearer.mjs";
 import { validateAfterCast } from "../spells/after-cast.mjs";
+import { casterEffectsErrors } from "../spells/caster-effects.mjs";
 import { validateOnSummon } from "../summons/on-summon.mjs";
 import { validateAmmunitionHit } from "../attack/ammunition-hit.mjs";
 import { validateSwapPlaces } from "../movement/swap.mjs";
@@ -744,10 +745,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
     errors.push(`${at}givesInspiration: { activity, self?: true }`);
   }
-  if ( ("casterEffects" in entry) && !(isObject(entry.casterEffects) && Object.keys(entry.casterEffects).length
-    && Object.entries(entry.casterEffects).every(([id, list]) => isId(id) && Array.isArray(list) && list.length && list.every(isId))) ) {
-    errors.push(`${at}casterEffects: { <activity id>: [effect ids] }`);
-  }
+  if ( "casterEffects" in entry ) errors.push(...casterEffectsErrors(entry.casterEffects, `${at}casterEffects`));
   if ( ("zoneCarries" in entry) && !(Array.isArray(entry.zoneCarries) && entry.zoneCarries.length && entry.zoneCarries.every(isId)) ) {
     errors.push(`${at}zoneCarries: list of effect ids (16 characters)`);
   }

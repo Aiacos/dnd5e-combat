@@ -220,6 +220,25 @@ export const HEROES_OF_FAERUN = Object.freeze({
   "genie-magic": {
     freeCast: { activity: "ZR8HE1j8bA1IO8JV", maxLevel: 1, list: "sorcerer", castTime: "action", level: { 11: 2, 17: 3 } }
   },
+  // Lot F5, brick 3a. Songal's Elemental Suffusion, Elemental Pulse: at the start of each of the caster's turns while the spell lasts, the
+  // Per Turn Save activity on each creature of the caster's choice within 15 feet (§401's list, enemies checked in advance). The pulse
+  // as the spell is cast is the Cast and Save activity's area. The damage type stays the data's window, at each pulse.
+  // Brick 3b, Elemental Immunity and Flight: as the spell is cast, the caster chooses one of the five effects (Resistance to that type,
+  // Fly Speed 30 feet, hover), put on the caster and ended with the concentration; the data gave all five to the failed targets.
+  "elemental-suffusion": {
+    emanation: { on: "ownTurnStart", activity: "rdmRNL63QtA7zh1S", radius: 15, units: "ft", affects: "choice", whileActive: true },
+    casterEffects: { GbTUQsgsSpSvAz4F: { choose: ["WqGPTExWNSoxmgcp", "6PhpgMCmTMBCScGO", "MaFuonX583cOZJPO", "AfoOMoWj136uteFI", "P8iuSmy8wVMa9H2T"] } },
+    dropsEffects: ["WqGPTExWNSoxmgcp", "6PhpgMCmTMBCScGO", "MaFuonX583cOZJPO", "AfoOMoWj136uteFI", "P8iuSmy8wVMa9H2T"]
+  },
+  // Lot F5, brick 3a. Boon of the Bright Sun, Fortifying Light: while Daylight Presence is active, at the start of each of the bearer's
+  // turns, the bearer and the allies it sees within 30 feet gain 10 Temporary Hit Points (the data's healing activity).
+  // Brick 3b: Daylight Presence ends when the bearer has the Incapacitated condition or dies (§299; the self enchantment is switched off,
+  // its companions with it). Its sunlight and the dispelling of magical Darkness are not played (a light carried by an item effect).
+  "boon-of-the-bright-sun": {
+    emanation: { on: "ownTurnStart", activity: "BxKLbnrPdoCrndPB", radius: 30, units: "ft", affects: "ally", self: true, seen: "bearer",
+      whileActive: true },
+    endsWhen: { incapacitated: "bearer" }
+  },
   // Lot F5, brick 4. Noble Scion (Oath of the Noble Genies), Minor Wish: while the transformation's effect is on the paladin, when they or
   // an ally within their Aura of Protection fails an attack roll, an ability check or a saving throw (Concentration included), the
   // paladin may take a Reaction to make it a success (« No » first). Initiative is left out: it has no DC to reach. A group save is not

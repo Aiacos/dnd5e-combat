@@ -4,7 +4,7 @@
  */
 
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
-import { EMANATION_MOMENTS } from "../monsters/emanation.mjs";
+import { EMANATION_AFFECTS, EMANATION_MOMENTS } from "../monsters/emanation.mjs";
 import { LIGHT_ON } from "../vision/light.mjs";
 import { unknownFacts } from "../engine/triggers.mjs";
 import { CHOICE_EFFECTS, PILOT_COSTS, PILOT_ON_CAST, PULSE_MOMENTS } from "./enums.mjs";
@@ -222,8 +222,11 @@ export function validateCarriedLight(l, at, errors) {
 export function validateEmanation(e, at, errors) {
   if ( !isObject(e) ) return errors.push(`${at}: an object`);
   if ( !EMANATION_MOMENTS.includes(e.on) ) errors.push(`${at}.on: ${EMANATION_MOMENTS.join(", ")}`);
-  if ( ("affects" in e) && !["any", "enemy"].includes(e.affects) ) errors.push(`${at}.affects: any, enemy`);
+  if ( ("affects" in e) && !EMANATION_AFFECTS.includes(e.affects) ) errors.push(`${at}.affects: ${EMANATION_AFFECTS.join(", ")}`);
   if ( ("sees" in e) && (e.sees !== true) ) errors.push(`${at}.sees: true or absent`);
+  // Heroes of Faerun F5, brick 3: the bearer is affected too; only the creatures the bearer sees.
+  if ( ("self" in e) && (e.self !== true) ) errors.push(`${at}.self: true or absent`);
+  if ( ("seen" in e) && (e.seen !== "bearer") ) errors.push(`${at}.seen: "bearer" or absent`);
   if ( ("radius" in e) && !(Number.isFinite(e.radius) && (e.radius > 0)) ) errors.push(`${at}.radius: positive number`);
   if ( (("radius" in e) || ("radiusFormula" in e)) && ((typeof e.units !== "string") || !e.units) ) errors.push(`${at}.units: unit required with a radius`);
   if ( ("radiusFormula" in e) && ((typeof e.radiusFormula !== "string") || !e.radiusFormula) ) errors.push(`${at}.radiusFormula: a formula`);
@@ -231,5 +234,5 @@ export function validateEmanation(e, at, errors) {
   if ( ("activity" in e) && !isId(e.activity) ) errors.push(`${at}.activity: activity id (16 characters)`);
   // §447 : `atStart` — aussi au moment où l'effet de l'item arrive sur le porteur (avec `whileActive`).
   if ( ("atStart" in e) && ((e.atStart !== true) || (e.whileActive !== true)) ) errors.push(`${at}.atStart: true, with whileActive`);
-  for ( const key of Object.keys(e) ) if ( !["on", "affects", "sees", "radius", "radiusFormula", "units", "activity", "whileActive", "atStart"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(e) ) if ( !["on", "affects", "sees", "self", "seen", "radius", "radiusFormula", "units", "activity", "whileActive", "atStart"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }

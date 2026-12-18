@@ -667,12 +667,12 @@
  *                                               lanceur sur l'item tombe (Renvoi, Rupture d'enchantement de Dissipation du mal et du bien)
  *     advantageIfFighting?: true                avantage à la sauvegarde de la cible si elle est en combat contre le lanceur
  *                                               ou ses alliés (Charme-personne, §16.47)
- *     emanation?: { on, affects?, sees?, radius?, radiusFormula?, units?, activity?, whileActive?, atStart? }
+ *     emanation?: { on, affects?, sees?, self?, seen?, radius?, radiusFormula?, units?, activity?, whileActive?, atStart? }
  *                                               aura de monstre qui agit (§18.11, M7) : à la fin du tour du porteur
  *                                               (`on: "ownTurnEnd"`, Aura de feu) ou au début du tour d'une créature qui s'y
  *                                               trouve (`"turnStart"`, Puanteur), l'activité de l'item (défaut : la première
  *                                               sauvegarde, dégâts ou attaque) joue sur elle. Rayon : le gabarit ou la portée
- *                                               de l'activité ; `affects: "enemy"` : « de son choix » ; `sees` : la créature
+ *                                               de l'activité ; `affects` : "enemy" (« de son choix »), "ally", "choice" (§401, F5) ; `self` : le porteur aussi ; `seen: "bearer"` : qu'il voit ; `sees` : la créature
  *                                               doit voir le porteur. Le texte anglais dit le reste (core/monsters/emanation.mjs) ;
  *                                               §92 : `radiusFormula` (lue sur le porteur, avec `units` : l'Aura de protection
  *                                               du Paladin) ; `whileActive` : seulement tant qu'un effet de l'item est sur le
@@ -1028,7 +1028,7 @@
  *                                               §91 : hors de portée personnelle, posé à la souris (Interdiction)
  *     zoneAffects?: "enemy"|"ally"              qui la zone de l'item affecte, quand la donnée ne le dit pas (§86 : « une
  *                                               créature que vous voyez… vous pouvez la forcer » — les alliés épargnés)
- *     casterEffects?: { <id d'activité>: [ids d'effet] }   F2 : à l'utilisation de l'activité, ces effets de l'item sont posés sur le lanceur
+ *     casterEffects?: { <id d'activité>: [ids d'effet] | { choose: [ids] } }   F2 : à l'utilisation, ces effets (F5 : l'un d'eux, au choix) sur le lanceur
  *                                               (liés à sa concentration) ; à lister aussi dans `dropsEffects` pour que la zone ne les donne pas
  *                                               aux créatures qu'elle recouvre (Bouclier cacophonique : la Résistance est celle du lanceur)
  *     zoneCarries?: [ids d'effet]            F2 : la zone de l'item porte ces effets de l'item à toute créature qu'elle affecte (ni les épargnées ni
