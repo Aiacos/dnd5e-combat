@@ -225,7 +225,7 @@ describe("contenu livré", () => {
       "counterspell", "coward-spirit", "crawler-mucus", "create-undead", "crossbow-expert", "crown-of-madness", "crusher",
       "cunning-action", "cunning-strike", "curving-shot", "cutting-words", "dagger-of-venom", "dancing-lights",
       "dancing-sword", "dark-ones-blessing",
-      "dark-ones-own-luck", "darkness", "darkness-aura", "daylight", "death-burst", "death-curse", "death-throes", "death-ward",
+      "dark-ones-own-luck", "darkness", "darkness-aura", "daylight", "death-armor", "death-burst", "death-curse", "death-throes", "death-ward",
       "deathless-agility", "deathly-stench", "deathly-teleport", "deaths-friend", "deaths-master", "decanter-of-endless-water",
       "deck-of-illusions", "defense", "defensive-divination", "defensive-duelist", "defensive-tactics", "deflect-attacks", "deflect-blow",
       "delayed-blast-fireball", "demiplane", "demon-armor-enchanted", "demonomicon-of-iggwilv", "destructive-wave",
