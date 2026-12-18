@@ -404,7 +404,7 @@ export function windowIsDamaged(tokenUuids, sourceToken, sourceName, { activity=
  * Une fenêtre ouverte à chaque cible d'un coup (« blessé », « raté ») : sans attente, chacune de son côté ; une créature à 0 PV ne
  * réagit pas. `extra` : ce que la fenêtre ajoute aux faits (les types de dégâts) ; `what` : le mot du journal.
  */
-function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activity=null, auto=null, extra={}, promptKey, what, hostile=false }) {
+export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activity=null, auto=null, extra={}, promptKey, what, hostile=false }) {
   if ( auto === "none" ) return;
   for ( const uuid of tokenUuids ) (async () => {
     const tokenDocument = await fromUuid(uuid);
