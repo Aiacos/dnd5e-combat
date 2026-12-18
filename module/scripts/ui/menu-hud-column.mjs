@@ -96,14 +96,16 @@ function makeField(id, { label, className, read, write, disabled=false }) {
   input.dataset.tooltip = label;
   input.value = read();
   input.disabled = disabled;
-  let sent = input.value;
+  // Compared with the live value, not the last one sent: a move DAS asks about (its refusal window) lands after `write` returns.
+  let busy = false;
   const apply = async () => {
-    if ( input.value === sent ) return;
-    sent = input.value;
+    if ( busy || (input.value === read()) ) return;
+    busy = true;
     input.disabled = true;
     await act(id, () => write(input.value));
     input.disabled = disabled;
-    if ( input.isConnected ) input.value = sent = read();
+    busy = false;
+    if ( input.isConnected ) input.value = read();
   };
   input.addEventListener("keydown", event => {
     if ( event.key === "Enter" ) { event.preventDefault(); apply(); }

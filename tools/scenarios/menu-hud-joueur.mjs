@@ -4,11 +4,13 @@
  *  1. on their own token, the column shows the controls of their own Token HUD — never scene level, lock or visibility, configure
  *     only with the right to configure a token — even with every box ticked;
  *  2. on a token they do not own (whose Token HUD they may not open): no column;
- *  3. from the column, on their own token: target on and off, Prone set and removed through the statuses palette, elevation +5 and
- *     back, entering a combat the GM started and leaving it;
- *  4. « Menu only with Shift » on, real pointer events on the board: a plain right-click on their own token opens Foundry's Token
- *     HUD, Shift + right-click opens the menu with the column (their token has no other entry).
- * Restored: the player's settings, the Wizard's target, Prone, elevation and combat, the menu and the HUD closed.
+ *  3. from the column, on their own token: target on and off, Prone set and removed through the statuses palette; elevation « +5 »
+ *     as in Foundry's Token HUD (locked while paused; for a Wizard, DAS's forceable refusal — no flying speed — in both, then
+ *     forced from the column); entering a combat the GM started and leaving it;
+ *  4. real pointer events on the board, on their own token: setting « Menu only with Shift » off, a plain right-click opens DAS's
+ *     menu (one's own token always has entries, §102); on, a plain right-click opens Foundry's Token HUD and Shift + right-click
+ *     the menu with the column.
+ * Restored: the player's settings, the Wizard's target, Prone, elevation, movement action and combat, the menu and the HUD closed.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const KEYS = ["actorMenuHud", "actorMenuShiftOnly", "actorMenuHudElevation", "actorMenuHudLevels", "actorMenuHudSort", "actorMenuHudLock",
@@ -28,6 +30,8 @@ const READ = () => {
     token: doc && { targeted: !!doc.object?.isTargeted, prone: doc.actor.statuses.has("prone"), elevation: doc._source.elevation,
       combat: !!doc.inCombat }, canConfigure: game.user.can("TOKEN_CONFIGURE"),
     hud: (canvas.hud.token?.rendered && canvas.hud.token.object) ? canvas.hud.token.object.id : null, paused: game.paused,
+    refusals: [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.classes?.includes("dnd5e-combat-legality"))
+      .map(a => (a.element.querySelector(".window-content li")?.textContent ?? "").trim()),
     elevationField: column?.querySelector("input.elevation") ? { disabled: column.querySelector("input.elevation").disabled } : null };
 };
 const open = async id => {
@@ -89,6 +93,13 @@ const out = { coreDisabled: disabled, ...READ() };
 canvas.hud.token.close();
 return out;`;
 
+/** Player page: answers DAS's refusal window (« Use anyway » = `go`, « Cancel » = `cancel`), then reads. */
+const ANSWER = `${LIB}
+const app = [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.classes?.includes("dnd5e-combat-legality"));
+app?.element.querySelector(\`button[data-action="\${args.action}"]\`)?.click();
+await pause(args.wait ?? 1200);
+return { answered: !!app, ...READ() };`;
+
 /** Player page: real pointer events — hover its own token, right press and release, `args.shift` held. */
 const RIGHT = `${LIB}
 document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -128,6 +139,7 @@ export default {
     ctx.log(`player: ${setup?.user}; owns the Wizard: ${setup?.own}`);
     if ( !ctx.expect(setup?.own === true, "the player owns the Wizard") ) return;
     const elevation0 = mage.elevation ?? 0;
+    const action0 = (await ctx.call("run-script", { code: `return canvas.tokens.get("${mage.id}")?.document._source.movementAction ?? null;` }))?.result;
     // The player's settings are put back at the end of run, while the player's client is still open (it closes before ctx.restore).
     const restorePlayer = () => player(`${LIB}
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -139,7 +151,7 @@ export default {
         return true;`, { before: setup.before });
     ctx.restore(async () => {
       await ctx.call("set-status", { tokenId: mage.id, statusId: "prone", active: false }).catch(() => {});
-      await ctx.call("update-scene-object", { type: "Token", objectId: mage.id, data: { elevation: elevation0 } }).catch(() => {});
+      await ctx.call("update-scene-object", { type: "Token", objectId: mage.id, data: { elevation: elevation0, movementAction: action0 } }).catch(() => {});
       if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     });
 
@@ -184,15 +196,28 @@ export default {
       ctx.restore(() => ctx.call("run-script", { code: "game.togglePause(true, { broadcast: true }); return true;" }));
       await pause(800);
     }
+    // A Wizard has no flying speed: DAS's forceable refusal (« Use anyway » / « Cancel ») stops a lift, for Foundry's Token HUD and for
+    // the column alike — both move the token the same way. The HUD's one is cancelled, the column's one forced.
     const core = await player(CORE_HUD, { text: "+5" });
-    ctx.log(`Foundry's Token HUD, « +5 »: ${JSON.stringify({ disabled: core.coreDisabled, paused: core.paused, elevation: core.token?.elevation })}`);
-    if ( core.token?.elevation !== elevation0 ) await player(CORE_HUD, { text: String(elevation0) });
+    const refusal = core.refusals?.[0] ?? null;
+    ctx.log(`Foundry's Token HUD, « +5 »: ${JSON.stringify({ elevation: core.token?.elevation, refusal })}`);
+    if ( refusal ) {
+      r = await player(ANSWER, { action: "cancel" });
+      ctx.expect((r.token?.elevation === elevation0) && !r.refusals.length, "Foundry's Token HUD: the refusal cancelled, the token stays put");
+    }
     r = await player(OPEN, { target: mage.id });
     r = await player(CLICK, { control: "elevation", text: "+5", wait: 1500 });
-    ctx.log(`the column, « +5 »: ${JSON.stringify({ field: r.elevationField, paused: r.paused, elevation: r.token?.elevation })}`);
-    // The result itself is the engine's height rules (§238) for this creature: the same for both, whatever it is.
-    ctx.expect(r.token?.elevation === core.token?.elevation, `elevation « +5 »: as Foundry's Token HUD (${elevation0} → ${r.token?.elevation}, HUD: ${core.token?.elevation})`);
-    if ( r.token?.elevation !== elevation0 ) await player(CLICK, { control: "elevation", text: String(elevation0), wait: 1500 });
+    ctx.expect(((r.refusals?.[0] ?? null) === refusal) && (r.token?.elevation === core.token?.elevation),
+      `elevation « +5 » in the column: as Foundry's Token HUD (${elevation0} → ${r.token?.elevation}; refusal: ${r.refusals?.[0] ?? "none"})`);
+    if ( r.refusals?.length ) {
+      r = await player(ANSWER, { action: "go", wait: 2000 });
+      ctx.expect(r.token?.elevation === elevation0 + 5, `« Use anyway »: the column's lift goes through (${r.token?.elevation})`);
+    }
+    if ( r.token?.elevation !== elevation0 ) {
+      r = await player(CLICK, { control: "elevation", text: String(elevation0), wait: 1500 });
+      if ( r.refusals?.length ) r = await player(ANSWER, { action: "go", wait: 2000 });
+    }
+    ctx.expect((r.token?.elevation === elevation0) && !r.refusals?.length, `back to ${elevation0}, no refusal window left open (${r.token?.elevation}; ${JSON.stringify(r.refusals)}; ${r.missing ?? ""})`);
     await ctx.startCombat([foe]);
     await pause(1500);
     r = await player(OPEN, { target: mage.id });
@@ -202,10 +227,10 @@ export default {
     r = await player(CLICK, { control: "combat", wait: 1500 });
     ctx.expect(!r.token?.combat, "combat again: it leaves");
 
-    // 4. « Menu only with Shift », real pointer events on their own token. First with the setting off, as before this page: the
-    // plain right-click on one's own token with no menu entry goes to Foundry too.
+    // 4. Real pointer events on their own token. Setting off, as before this page: a plain right-click opens DAS's menu, since one's own
+    // token always has entries (bug report, search, Token HUD) — §102.
     r = await player(RIGHT, { shift: false });
-    ctx.log(`setting off, plain right-click on their own token: ${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud })}`);
+    ctx.expect((r.hover === mage.id) && r.menu && r.column && !r.hud, `« Menu only with Shift » off, plain right-click on their own token: DAS's menu, with the column (${JSON.stringify({ hover: r.hover, menu: r.menu, column: r.column, hud: r.hud })})`);
     await player(SETUP, { settings: { actorMenuShiftOnly: true } });
     r = await player(RIGHT, { shift: false });
     ctx.expect((r.hover === mage.id) && !r.menu && (r.hud === mage.id), `setting on, plain right-click on their own token: Foundry's Token HUD (${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud })})`);
