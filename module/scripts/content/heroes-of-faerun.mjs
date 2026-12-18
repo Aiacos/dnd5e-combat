@@ -133,15 +133,13 @@ export const HEROES_OF_FAERUN = Object.freeze({
   "genies-splendor": {
     effectWhile: { AqAGiOdrE34lqRTt: { if: { notArmor: WORN_ARMOR } } }
   },
-  // Lot F2 (Heroes of Faerun, eight spells): declarations on existing bricks and the three new ones (magic evasion that spares a failure,
-  // `zoneCarries`, the cast level read on a held effect). Played on the bench (tools/scenarios/faerun-f2-*.mjs). Spells of the Circle
-  // (secondary casters, special components, larger areas, Exhaustion, the Long Rest rule) are the GM's; so is a strong wind dispersing
-  // Doomtide.
-  // Cacophonic Shield: an Emanation on the caster; a creature it does not spare saves when the Emanation reaches it, when it enters and when
-  // it ends its turn there (once per turn, built in). Nothing when it appears (as Spirit Guardians). The creatures the caster designates are
-  // asked at the cast for those inside; for the others the rule is the allies spared (an approximation of the text, which lets the caster
-  // spare any creature). Ranged attack rolls against the caster have Disadvantage while the spell holds (the caster's own effect; `defends`
-  // so the caster's own ranged attacks are not hindered); the Thunder Resistance is the module's effect.
+  // Lot F2 (eight spells of the module): declarations on existing keys, plus `zoneCarries`, `casterEffects` and the magic evasion
+  // fix. Played on the bench (tools/scenarios/faerun-f2-*.mjs). What stays with the GM: secondary casters, special components, areas
+  // larger than the grid, and a wind that disperses a sphere.
+  // Cacophonic Shield: a personal Emanation. The Save activity is replayed on enter and at turn end (once per turn per creature, built
+  // into areas); `quietPose` keeps the cast itself from rolling anything. Creatures to spare are chosen at the cast for those already
+  // inside; later arrivals follow the allies-spared rule (an approximation). The attack trigger uses `defends`: it reads the effect on
+  // the target only, so the caster's own ranged attacks are untouched.
   "cacophonic-shield": {
     // The thunder Resistance (the module's Shielded effect) is the caster's own: not given to the creatures the Emanation covers.
     dropsEffects: ["mFaLCt7nvzFRKyJG"],
@@ -154,9 +152,9 @@ export const HEROES_OF_FAERUN = Object.freeze({
         "activity.isAttack": true, "activity.isMelee": false }, do: [{ type: "disadvantage" }] }
     ]
   },
-  // Dirge: the same rhythm of saves in an Emanation of 60 feet. A creature the area affects cannot regain Hit Points while it stands in it
-  // (`zoneCarries` puts the module's empty effect on it, `blocksHealing` reads it; the save no longer places it). Failure: Prone;
-  // success: Speed halved (`savedEffects`), for as long as the spell lasts (decision of 2026-12-18: the text gives no duration).
+  // Dirge: the same replay rhythm in a large Emanation. `zoneCarries` puts the module's empty effect on each affected creature while it
+  // stands in the area, and `blocksHealing` reads it. `savedEffects` keeps the Speed effect after a successful save for as long as the
+  // concentration lasts (the data gives no shorter duration).
   "dirge": {
     quietPose: true,
     zoneAffects: "enemy",
@@ -166,23 +164,20 @@ export const HEROES_OF_FAERUN = Object.freeze({
     dropsEffects: ["jbTn1EbfuRxsuR92"],
     savedEffects: ["VS69LzoYn6mQrNVz"]
   },
-  // Doomtide: a Sphere of magical Darkness that saves on appearing, when it moves into a space, on entering and at the end of the turn
-  // (once per turn), and moves 10 feet away from the caster at the start of each of his turns (the form of Cloudkill).
+  // Doomtide: a Darkness sphere. The save is replayed on enter and at turn end; `casterPulse` moves the area 10 feet away from the
+  // caster at the start of each of the caster's turns (same shape as Cloudkill).
   "doomtide": {
     light: { on: "area", darkness: true },
     triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }],
     casterPulse: { at: "turnStart", by: [], away: { distance: 10, units: "ft" } }
   },
-  // Elminster's Elusion: Advantage on saves against spells and magical effects; a success against one that would take half takes none
-  // (a failure keeps the whole damage).
+  // Elusion: Advantage on saves against magic, and `magicEvasion` (nothing on a success, the whole damage on a failure).
   "elusion": { saveAdvantage: ["magic"], magicEvasion: true },
-  // Spellfire Flare: the ranged spell attack ignores Half and Three-Quarters Cover; one blast more for each slot level above 1, one attack
-  // roll each, at the same target or others.
+  // Spellfire Flare: spell attacks ignore the lesser covers (`attackIgnoresCover`); the number of attacks follows the cast level (`projectiles`).
   "spellfire-flare": { attackIgnoresCover: true, projectiles: { count: "@item.level", attack: true } },
-  // Spellfire Storm: Bright Light in the Cylinder, saves on appearing, on the first entry of a turn and at the end of the turn (once per
-  // turn). A creature the area affects that casts a spell makes a Constitution save (the DC of the caster of the Storm): failed, the spell
-  // is lost, the action is spent and the slot is kept (`spellFailure.save`). The effect that carries it is created here and put on each
-  // creature the area affects while it stands inside (`zoneCarries`).
+  // Spellfire Storm: replay on enter and at turn end; light on the area; `spellFailure` asks a Constitution save of an affected
+  // creature that casts a spell. `zoneCarries` puts an effect created by `dataFixes` on each affected creature inside, which is what
+  // the gate looks for.
   "spellfire-storm": {
     zoneAffects: "enemy",
     light: { on: "area", bright: 20, dim: 20, units: "ft" },
@@ -192,15 +187,14 @@ export const HEROES_OF_FAERUN = Object.freeze({
     dataFixes: [{ effect: "sfStormSpellLoss", create: { name: "Inside the Spellfire Storm", type: "base", transfer: false, disabled: false,
       statuses: [], system: { changes: [] } } }]
   },
-  // Syluné's Viper: the Bite is a ranged spell attack (attack type empty, so dnd5e took melee), usable only while the spell holds, and at the
-  // spell's cast level (read on the effect it placed: the spell has no concentration). The spell ends when its Temporary Hit Points are gone
-  // (only its own effect: the Venom a target bears is left alone). The Climb Speed is the module's effect.
+  // Syluné's Viper: the Bite is fixed to a ranged attack and allowed only while the cast effect is on the caster (`usageLimits`), at the
+  // level read from that effect. `endsWhen.tempHpGone` ends the spell when the caster's temporary hit points that effect depends on
+  // are gone.
   "sylunes-viper": {
     dataFixes: [{ path: "system.activities.f1nWOZVSG7Tv13yz.attack.type.value", from: "", value: "ranged" }],
     usageLimits: { f1nWOZVSG7Tv13yz: { whileEffect: "06YjZvu9VuRCT46b" } },
     endsWhen: { tempHpGone: ["06YjZvu9VuRCT46b"] }
   },
-  // Wardaway: Constructs and Undead succeed on the save without rolling; a creature that fails takes an action or a Bonus Action on its
-  // next turn, not both.
+  // Wardaway: `saveAutoSuccess` by creature type; `actionOrBonus` limits the failed-save effect to one kind of action per turn.
   "wardaway": { saveAutoSuccess: { types: ["construct", "undead"] }, actionOrBonus: true }
 });
