@@ -6,6 +6,7 @@
  */
 
 import { contentOf, identifierOf } from "../content/content.mjs";
+import { logQuiet } from "../../quiet.mjs";
 import { distanceBetween, usageTokenOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
@@ -39,6 +40,21 @@ function carriesFrom(effect, item) {
   return [o.activity, o.item, effect.origin, effect._source?.origin].some(u => (typeof u === "string") && ((u === item.uuid) || u.startsWith(`${item.uuid}.`)));
 }
 
+/** Heroes of Faerun F4: `pickTargets.max` is a whole number, or a formula of the activity's roll data; null when there is no limit (or none readable). */
+export function maxOf(value, activity) {
+  if ( Number.isInteger(value) ) return value;
+  if ( (typeof value !== "string") || !value.trim() ) return null;
+  // A malformed formula is one list without a limit, not an error for every list: it is recorded (logQuiet), never swallowed.
+  try {
+    const total = Math.floor(Roll.create(value, activity?.getRollData?.() ?? {}).evaluateSync({ strict: false }).total);
+    return Number.isFinite(total) ? Math.max(1, total) : null;
+  } catch(err) {
+    err.message = `pickTargets.max "${value}" is not a readable formula (no limit for ${activity?.item?.name ?? "this item"}): ${err.message}`;
+    logQuiet(err);
+    return null;
+  }
+}
+
 /** La règle de l'activité, ou null. */
 export function pickTargetsOf(activity) {
   const rule = activity?.item ? contentOf(activity.item).entry?.pickTargets : null;
@@ -70,13 +86,14 @@ export function upgradeOf(activity, rule=pickTargetsOf(activity)) {
  * @param {Activity} activity
  * @param {object} [options]
  * @param {(token: TokenDocument) => boolean} [options.seen]  Ce que l'utilisateur voit (l'interface le passe) ; par défaut, tout.
+ * @param {TokenDocument|null} [options.origin]  The token that uses the activity when it is not the viewed one (the GM's reading of another's use).
  * @param {TokenDocument[]|null} [options.centers]  §438 : les créatures autour desquelles l'émanation est manifestée (enchaînement
  *   `after`) ; par défaut le lanceur, et (`bearers`) toute créature qui porte un effet de l'item.
  * @returns {{caster: TokenDocument|null, radius: number, units: string, creatures: Array<{token: TokenDocument, distance: number, enemy: boolean}>}}
  */
-export function pickCandidates(activity, { seen=() => true, centers=null, rule: given=null }={}) {
+export function pickCandidates(activity, { seen=() => true, centers=null, rule: given=null, origin=null }={}) {
   const rule = given ?? pickTargetsOf(activity);
-  const caster = usageTokenOf(activity);
+  const caster = origin ?? usageTokenOf(activity);
   if ( !rule || !caster?.parent ) return { caster: caster ?? null, radius: 0, units: "", creatures: [] };
   const units = caster.parent.grid.units;
   // §300 : un rayon en formule (échelle de classe) se lit dans les données de jet de l'activité.
@@ -106,8 +123,10 @@ export function pickCandidates(activity, { seen=() => true, centers=null, rule: 
     creatures.push({ token, distance, enemy, checked: (rule.check === "allies") ? !enemy : enemy });
   }
   creatures.sort((a, b) => (a.distance - b.distance) || a.token.name.localeCompare(b.token.name));
-  // §296 : `max` — « une créature de votre choix », « jusqu'à six » : pas plus de cochées d'avance que permis.
-  let left = Number.isInteger(rule.max) ? rule.max : Infinity;
+  // §296 : `max` — « une créature de votre choix », « jusqu'à six » : pas plus de cochées d'avance que permis. F4: a formula of the roll data
+  // (« max(1, @abilities.cha.mod) »: the Charisma modifier, at least one) reads as a number here.
+  const max = maxOf(rule.max, activity);
+  let left = Number.isInteger(max) ? max : Infinity;
   for ( const c of creatures ) if ( c.checked ) { if ( left > 0 ) left--; else c.checked = false; }
-  return { caster, radius, units, creatures, max: Number.isInteger(rule.max) ? rule.max : null, centers: around.map(c => c.token) };
+  return { caster, radius, units, creatures, max: Number.isInteger(max) ? max : null, centers: around.map(c => c.token) };
 }

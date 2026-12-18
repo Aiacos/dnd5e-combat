@@ -1,0 +1,73 @@
+/**
+ * Forgotten Realms: Heroes of Faerûn (`dnd-heroes-faerun` 2.1.1), lot F4 (steps 1 and 2): once-per-turn on a retaliation (Death Armor) and
+ * "after the use of an item" (`afterItem`, core/items/after-item.mjs). Ids are read from the module's packs; played on the bench
+ * (tools/scenarios/faerun-f4-*.mjs). What waits for the ally Reaction window (step 3) is named in each entry and is not declared.
+ */
+
+// Death Armor: its effect (Advantage on death saves) carries the retaliation, its « Retaliate » activity rolls the damage.
+const DEATH_ARMOR_EFFECT = "7SHyUO2S0yxtrn92";
+const DEATH_ARMOR_RETALIATE = "XLHZl29jf5VvPgsb";
+const ECLIPSE = "BDvndpGS01CsGOUP";
+const [DAO, DJINN, EFREET, MARID] = ["csOPXyBgbuK3D3wh", "DmXwETSKLiE7cMwb", "6WxqQ31Gb4q53zhZ", "fxMpNYe6o3Uro14z"];
+
+export const HEROES_OF_FAERUN_F4 = Object.freeze({
+  // Group Recovery: right after the fighter's own Second Wind heal (not Tactical Mind's use of it), a list of the allies in the emanation is
+  // offered, none preticked, as many as the Charisma modifier (at least one), allies only (an enemy of the emanation is not in the list). PARTIEL on one term: the
+  // Core rolls the heal for each ally (1d4 + level, one roll each: reading B of the sheet), not one total shared by all (reading A) — the
+  // shared heal engine is not changed here. The offer is not made once the feature is spent. The level 7 advantage effect and its end are the F1 entry (heroes-of-faerun.mjs).
+  "group-recovery": {
+    afterItem: { items: ["second-wind"], used: ["zumaUC11cpntqme1"], offers: { GKue41K0GkjUEzJk: "picked" } },
+    pickTargets: { activities: ["GKue41K0GkjUEzJk"], radius: "@scale.group-recovery.range", units: "ft", check: "allies", max: "max(1, @abilities.cha.mod)" }
+  },
+
+  // Moon's Inspiration, Inspired Eclipse (levels 3 to 13): right after the bard's use of Bardic Inspiration paid by a Bonus Action, he may become
+  // Invisible and teleport up to 30 feet (the Core's aim and checks). In a combat the cost really paid is read from the spending recorded on the
+  // usage card (`castTime`: a die paid by an Action or a Reaction is not offered); out of a combat the declared activation counts. NOT covered: a die that costs no budget at all (the engine writes no spending on the card for a free use, so the reading waits 3 s, finds none and falls back to the declared Bonus Action: it is offered). The die
+  // the Core lets a creature be given through the test-aid window is charged a Bonus Action by the Core itself, so it is offered (played).
+  // The Invisibility ends at the start of his next turn, or when he makes an attack roll, deals damage or casts a spell (only for the effects of this activity: the Speed effect of Lunar Vitality is not touched).
+  // Not ported: Lunar Vitality (the heal after a healing spell, needs `afterCast` on the spell's target), Shadow of the New Moon and the
+  // Reaction of the creature given the die (levels 14+, the ally Reaction window of step 3), Vibrance of the Full Moon.
+  // Data fixes: the Eclipse names two targets (the bard and the creature inspired) where this reading keeps the bard alone; the dead effect link
+  // of Vibrance of the Full Moon is kept removed (lot F0) and the Speed effect of Lunar Vitality ends at the end of the creature's next turn.
+  "moons-inspiration": {
+    afterItem: { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [ECLIPSE]: "self" }, places: [ECLIPSE] },
+    teleport: { activity: ECLIPSE, distance: 30, units: "ft" },
+    effectEnds: { QUmDKA6mnK7HoASC: "casterTurnStart", h2fM3EvwoZhWsulF: "bearerTurnEnd" },
+    breaksOnActivity: { [ECLIPSE]: ["attack", "damage", "spell"] },
+    dataFixes: [
+      { path: "system.activities.r5uxsrRfriTV142Q.effects", from: [{ _id: "ndVlhZQOg940ezfr" }], value: [] },
+      { path: "system.activities.BDvndpGS01CsGOUP.target.affects.count", from: "2", value: "1" },
+      { path: "system.activities.BDvndpGS01CsGOUP.target.affects.special", from: "self and Bardic Inspiration target", value: "" }
+    ]
+  },
+
+  // Elemental Smite (Oath of the Noble Genies): right after the Core's Divine Smite (or one cast from the sheet), the paladin may spend a Channel
+  // Divinity use on one of four effects, each a question to the player: Dao's Crush (the target is Grappled and Restrained), Djinni's Escape (a
+  // teleport up to 30 feet, then the semi-incorporeal form until the end of his next turn), Efreeti's Fury (2d4 fire on the target and one more
+  // creature seen within 30 feet, a roll for each) and Marid's Surge (a Strength save for the target and the creatures ticked within 10 feet, a
+  // failure pushes 15 feet away and knocks Prone). The effects of Dao's Crush and Djinni's Escape are placed by the GM (`places`: dnd5e leaves
+  // a check and a teleport to their card). Efreeti's Fury rolls the 2d4 for each creature (the Core's way), where the settled reading was one roll for
+  // both: PARTIEL on that term. Not done: the Dao's escape check (two skills to choose from) and the Grappled state without a grappler, listed in the
+  // sheet; the Djinn's effect is written carried and off in the data, fixed here.
+  "elemental-smite": {
+    afterItem: { items: ["divine-smite"], offers: { [DAO]: "usedTarget", [DJINN]: "self", [EFREET]: "usedTarget+creature", [MARID]: "usedTarget+picked" }, places: [DAO, DJINN] },
+    pickTargets: { activities: [MARID], radius: 10, units: "ft", check: "enemies" },
+    teleport: { activity: DJINN, distance: 30, units: "ft" },
+    effectEnds: { NrCdUkcfS1EuXE7v: "casterTurnEnd" },
+    triggers: [{ on: "failedSave", if: { "activity.id": MARID }, do: [{ type: "move", mode: "push", distance: 15, units: "ft" }] }],
+    dataFixes: [
+      { effect: "NrCdUkcfS1EuXE7v", path: "transfer", from: true, value: false },
+      { effect: "NrCdUkcfS1EuXE7v", path: "disabled", from: true, value: false }
+    ]
+  },
+
+  // Death Armor: a creature that hits the bearer with a melee attack roll from within 5 feet takes 2d4 necrotic damage, once per turn
+  // (any creature's turn; the mark sits on the effect, `oncePerTurn` of a retaliation). The limit is read for the armor, not for each
+  // attacker: two attackers in one turn, only the first takes the damage (reading chosen in the term sheet, no question needed).
+  // A thrown weapon is not a melee attack; a reach weapon from 10 feet is out of range. The material component follows dnd5e's setting.
+  "death-armor": {
+    triggers: [{ on: "isHit", via: "effect", fromEffect: DEATH_ARMOR_EFFECT, oncePerTurn: true,
+      if: { "activity.isMelee": true, "target.within": { distance: 5, units: "ft" } },
+      do: [{ type: "damage", to: "source", activity: DEATH_ARMOR_RETALIATE }] }]
+  }
+});

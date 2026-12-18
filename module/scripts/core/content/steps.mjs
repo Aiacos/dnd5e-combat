@@ -8,6 +8,7 @@ import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA
 import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
 import { oncePerTurnScope } from "../damage/once-per-target.mjs";
+import { isRetaliation } from "../turn/once-per-turn.mjs";
 import { SAME_DAMAGE } from "../damage/damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
 import { slotStepErrors } from "../spells/slot-choice.mjs";
@@ -227,10 +228,14 @@ export function validateTrigger(declaration, at, facts, errors) {
     const reduces = Array.isArray(d.do) && d.do.length && d.do.every(s => isObject(s) && (s.type === "reduce") && (typeof s.formula === "string") && !("slot" in s));
     if ( !passive || !onlyTakesDamage || !reduces ) errors.push(`${at}.passive: true, with takesDamage as the only moment and "reduce" steps with a formula only`);
   }
+  // Heroes of Faerun F4: a retaliation (`isHit` with a `damage` or `save` step aimed `to: "source"`) may also be limited to once per turn
+  // (Death Armor); the mark lives on the effect that carries it (core/turn/once-per-turn.mjs).
   const oncePerTurnOk = passive ? (declaration.oncePerTurn === true) && onlyTakesDamage
-    : (!!oncePerTurnScope(declaration.oncePerTurn) && (d.on.length === 1) && (d.on[0] === "preDamageRoll"));
+    : isRetaliation(d) ? (declaration.oncePerTurn === true)
+      : (!!oncePerTurnScope(declaration.oncePerTurn) && (d.on.length === 1) && (d.on[0] === "preDamageRoll"));
   if ( ("oncePerTurn" in declaration) && !oncePerTurnOk ) {
-    errors.push(passive ? `${at}.oncePerTurn: true, with passive on takesDamage` : `${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
+    errors.push(passive ? `${at}.oncePerTurn: true, with passive on takesDamage` : isRetaliation(d) ? `${at}.oncePerTurn: true on a retaliation`
+      : `${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
   }
   // §223 (#12) : `ask` — une part de dégâts bonus que l'auteur choisit de mettre ou non avant le jet (Frappe effroyable) ; `uses` :
   // l'activité de l'item dont elle dépense une utilisation, et sans laquelle elle n'est pas proposée.

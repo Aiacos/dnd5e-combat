@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-794 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+799 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -315,6 +315,11 @@ la sélection sans rien jouer.
 | `faerun-f3-joueur` |  |  | player's client: the Soul Drinker offer opens for the owner and heals; the Shapechanger's permission read |
 | `faerun-f3-lordly-resolve` |  |  | Lordly Resolve: no Charmed or Frightened for three creatures, the save Advantage, standing up with the Reaction, the end at Incapacitated |
 | `faerun-f3-lumieres` |  |  | Adventurer's Ring and Bright Fungal Cloak: light with full hands; the Cloak only while worn |
+| `faerun-f4-death-armor` |  |  | Death Armor: 2d4 necrotic to a melee attacker within 5 feet, once per turn, only while the effect is there |
+| `faerun-f4-elemental-smite` |  |  | Elemental Smite: four Channel Divinity options right after Divine Smite (afterItem) |
+| `faerun-f4-group-recovery` |  |  | Group Recovery: the list of allies after Second Wind (afterItem), Charisma limit, range, once per rest |
+| `faerun-f4-joueur` |  |  | player's client: the Eclipse question after a Bardic Inspiration die opens for the owner, who answers |
+| `faerun-f4-moons-inspiration` |  | §113 | Moon's Inspiration: Inspired Eclipse after a Bardic Inspiration die (afterItem) |
 | `faerun-f5-caster-choice` |  | §299 | Elemental Suffusion: the resisted type chosen as it is cast, for the caster only; Bright Sun ends on Incapacitated |
 | `faerun-f5-emanations` |  |  | emanations: Bright Sun (you and the allies you see), Elemental Suffusion (creatures of your choice) |
 | `faerun-f5-free-cast` |  |  | free cast from a closed list: Mind Magic (Divination of the table), Genie Magic (Sorcerer list, action, level 2 at 11) |
