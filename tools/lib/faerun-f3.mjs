@@ -32,17 +32,21 @@ export function watchWindows(ctx, answer) {
   const seen = [];
   const known = new Set();
   let running = true;
+  let first = true;
   const loop = (async () => {
     while ( running ) {
-      const r = await ctx.call("list-dialogs", { dialogsOnly: true, details: true, waitMs: 600, excludeIds: [...known] }).catch(() => null);
+      const r = await ctx.call("list-dialogs", { dialogsOnly: true, details: true, waitMs: first ? 0 : 600, excludeIds: [...known] }).catch(() => null);
       for ( const d of r?.windows ?? [] ) {
         known.add(d.id);
+        // The windows already open when the watch starts belong to something else (a leftover of an earlier scenario): not ours to record.
+        if ( first ) continue;
         const buttons = (d.buttons ?? []).map(b => ({ action: b.action, label: b.label }));
         const record = { title: d.title ?? "", text: String(d.content ?? d.text ?? "").replace(/\s+/g, " ").trim(), buttons: buttons.map(b => b.label), answered: null };
         const action = answer(record, buttons, d);
         if ( action ) { record.answered = action; await ctx.call("answer-dialog", { id: d.id, button: action }).catch(() => {}); }
         seen.push(record);
       }
+      first = false;
       await pause(300);
     }
   })();
