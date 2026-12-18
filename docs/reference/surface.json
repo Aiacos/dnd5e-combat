@@ -519,6 +519,13 @@
     "turnStart"
   ],
   "settings": [
+    "actorMenuHud",
+    "actorMenuHudCombat",
+    "actorMenuHudConfig",
+    "actorMenuHudLock",
+    "actorMenuHudSort",
+    "actorMenuHudTarget",
+    "actorMenuHudVisibility",
     "actorMenuOffensiveRed",
     "actorMenuShiftOnly",
     "altitude",

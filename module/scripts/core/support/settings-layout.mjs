@@ -8,6 +8,10 @@
 
 import { classProblems } from "./settings-view.mjs";
 import { levelDefaultProblems } from "../engine/level-defaults.mjs";
+import { offeredControls } from "../table/hud-controls.mjs";
+
+/** #460, MNU-30: the Token HUD column — its switch, then one box per offered control, in the Token HUD's order, greyed while it is off. */
+const HUD_KEYS = ["actorMenuHud", ...offeredControls().map(c => c.setting)];
 
 /**
  * Un groupe de réglages d'une même règle (demande de l'utilisateur, 2026-11-06, maquette validée : un cadre par règle, toujours ouvert,
@@ -87,10 +91,12 @@ export const SETTINGS_TABS = Object.freeze([
     ] },
   // Issue #460: the context menu of actors — how it opens, then the settings of the entries it offers (moved here: same keys, same values).
   { id: "menu", icon: "fa-solid fa-bars",
-    keys: ["actorMenuShiftOnly", "actorMenuOffensiveRed", "nonLethalMenu", "effectApplierMenu", "debugMenu"],
+    keys: ["actorMenuShiftOnly", "actorMenuOffensiveRed", ...HUD_KEYS, "nonLethalMenu", "effectApplierMenu", "debugMenu"],
     groups: [
       g("menuOpen", "fa-solid fa-computer-mouse", ["actorMenuShiftOnly"]),
          g("menuLook", "fa-solid fa-palette", ["actorMenuOffensiveRed"]),
+         g("menuHud", "fa-solid fa-table-cells", HUD_KEYS,
+           { sub: Object.fromEntries(HUD_KEYS.slice(1).map(key => [key, offIf("actorMenuHud", false)])) }),
       g("menuEntries", "fa-solid fa-list", ["nonLethalMenu", "effectApplierMenu", "debugMenu"])
     ] },
   { id: "chat", icon: "fa-solid fa-comments",

@@ -59,6 +59,7 @@ import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 import { menuShiftEvent, offensiveFlags } from "../core/table/actor-menu.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
+import { buildHudColumn } from "./menu-hud-column.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -156,13 +157,19 @@ function renderMenu(point, entries) {
   const element = menu;
   const place = () => {
     if ( !element.isConnected ) return;
-    const { offsetWidth: w, offsetHeight: h } = element;
+    // MNU-40 (#460): the Token HUD column sits on the right of the entries; the whole stays inside the window.
+    const column = element.querySelector(":scope > .hud-column");
+    const w = element.offsetWidth + (column ? column.offsetWidth + 4 : 0);
+    const h = Math.max(element.offsetHeight, column?.offsetHeight ?? 0);
     element.style.left = `${Math.max(4, Math.min(point.clientX, window.innerWidth - w - 4))}px`;
     element.style.top = `${Math.max(4, Math.min(point.clientY, window.innerHeight - h - 4))}px`;
   };
   // GM, on a token: the quick-conditions drawer (cover, favourite conditions) under the entries.
   const drawer = menuTarget ? buildQuickConditionsDrawer(menuTarget, { onResize: place }) : null;
   if ( drawer ) menu.append(drawer);
+  // MNU-31 (#460): the Token HUD controls the user chose, on the right (first child: the entries and the drawer keep their place).
+  const column = menuTarget ? buildHudColumn(menuTarget, { close: closeMenu }) : null;
+  if ( column ) menu.prepend(column);
   document.body.append(menu);
   place();
 }

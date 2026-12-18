@@ -196,6 +196,22 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 .dnd5e-combat-menu button.offensive i { color: var(--das-offensive); }
 .dnd5e-combat-menu button.offensive:hover, .dnd5e-combat-menu button.offensive:focus-visible { color: var(--das-ink, #e8e0d0);
   box-shadow: inset 3px 0 0 var(--das-offensive); }
+/* MNU-31, MNU-40 (#460): the Token HUD controls on the right of an actor's menu (ui/menu-hud-column.mjs) — round buttons in a column
+ * laid against the menu's right edge, on the same dark surface; an active toggle (in combat, targeted, hidden, locked) wears the accent. */
+.dnd5e-combat-menu .hud-column {
+  position: absolute; top: -1px; left: calc(100% + 4px); display: flex; flex-direction: column; gap: 4px; padding: 4px;
+  background: color-mix(in srgb, var(--das-surface-2, #141210) 96%, transparent);
+  border: 1px solid var(--das-line, #7a6a4f); border-radius: 6px; box-shadow: 0 4px 14px var(--das-shadow, rgba(0, 0, 0, 0.6));
+}
+.dnd5e-combat-menu .hud-column button {
+  width: 32px; height: 32px; min-height: 0; padding: 0; justify-content: center; gap: 0; border-radius: 50%;
+  border: 1px solid var(--das-line, #7a6a4f);
+}
+.dnd5e-combat-menu .hud-column button i { width: auto; color: var(--das-ink, #e8e0d0); }
+.dnd5e-combat-menu .hud-column button.active { border-color: var(--das-accent, #c8a050);
+  background: color-mix(in srgb, var(--das-accent, #c8a050) 30%, transparent); }
+.dnd5e-combat-menu .hud-column button.active i { color: var(--das-accent, #c8a050); }
+.dnd5e-combat-menu .hud-column button:disabled { opacity: 0.6; cursor: progress; }
 /* The GM's quick-conditions drawer under a token's entries (ui/quick-conditions.mjs): cover conditions, favourite conditions, and
  * the picker of favourites. `width: 0; min-width: 100%`: its rows wrap inside the menu's width instead of widening it. */
 .dnd5e-combat-menu .quick-conditions { width: 0; min-width: 100%; margin-top: 2px; padding-top: 2px;
