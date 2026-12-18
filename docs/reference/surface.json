@@ -520,9 +520,13 @@
   ],
   "settings": [
     "actorMenuHud",
+    "actorMenuHudBars",
     "actorMenuHudCombat",
     "actorMenuHudConfig",
+    "actorMenuHudElevation",
+    "actorMenuHudLevels",
     "actorMenuHudLock",
+    "actorMenuHudMovement",
     "actorMenuHudSort",
     "actorMenuHudTarget",
     "actorMenuHudVisibility",

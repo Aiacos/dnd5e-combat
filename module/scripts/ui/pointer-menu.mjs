@@ -280,6 +280,7 @@ function withNeighbourEntries(entries, token, target, aggressive) {
  */
 export function onMenuShift(event) {
   if ( !menuShiftEvent(event) || !menu || !menuSource?.hidden ) return;
+  if ( event.target?.closest?.(".dnd5e-combat-menu input") ) return;   // #460: Shift typed in a field of the HUD column (« +5 »)
   const shown = event.type === "keydown";
   if ( shown === menuSource.shown ) return;
   const source = menuSource;

@@ -3,21 +3,26 @@
  *
  * Shown when the user ticked « Token HUD controls on the right of the menu », on the menu of a player character's or an NPC's token
  * (MNU-01: not a corpse, an object, a group), the GM's own token included (MNU-31); to a GM only until the player step (MNU-32).
- * Each button calls what the Token HUD's button calls, on the menu's token only (runtime/table/hud-actions.mjs, MNU-33). Its labels
- * are the core's own (`HUD.*`), so they read as in the Token HUD in every language. A button stays in the menu after its click and
- * shows the new state (MNU-40); « Configure » closes the menu, as its window opens.
+ * Each control does what the Token HUD's control does, on the menu's token only (runtime/table/hud-actions.mjs, MNU-33). Labels are
+ * the core's own (`HUD.*`), so they read as in the Token HUD in every language. Kinds of control:
+ *  - a button (combat, target, visibility, lock, front or back, configure): stays in the menu and shows the new state; « Configure »
+ *    closes the menu, as its window opens;
+ *  - a field (elevation, the two attribute bars): the value typed is applied on Enter or when the field is left (MNU-34, MNU-38);
+ *  - a palette (scene level, movement action): its button opens a list on the right of the column, which stays open between clicks
+ *    (MNU-35, MNU-38, MNU-40); one palette open at a time.
  */
 
 import { hudControlsFor } from "../core/table/hud-controls.mjs";
-import { openTokenConfig, sortFrontOrBack, toggleCombat, toggleLocked, toggleTarget, toggleVisibility } from "../runtime/table/hud-actions.mjs";
+import { barOf, levelChoices, movementChoices, openTokenConfig, setBar, setElevation, setLevel, setMovementAction, shownElevation,
+  sortFrontOrBack, toggleCombat, toggleLocked, toggleTarget, toggleVisibility } from "../runtime/table/hud-actions.mjs";
 import { log } from "../runtime/shared.mjs";
 import { chosenHudControls, hasActorMenu, hudColumnOn } from "./actor-menu.mjs";
 
 /**
- * Per control: its icon, its label (a core `HUD.*` key, `on` when the state is active), its state, what it does, whether it closes
- * the menu. `state`: true / false for a toggle, null for a plain button.
+ * The buttons: icon, label (a core `HUD.*` key, the other one when the state is active), state (true / false for a toggle, null for a
+ * plain button), what it does, whether it closes the menu.
  */
-const CONTROLS = {
+const BUTTONS = {
   sort: { icon: () => "fa-solid fa-bring-forward", label: () => "HUD.ToFrontOrBack", state: () => null, run: sortFrontOrBack },
   lock: { icon: doc => (doc.locked ? "fa-solid fa-lock" : "fa-solid fa-lock-open"), label: doc => (doc.locked ? "HUD.Unlock" : "HUD.Lock"),
     state: doc => !!doc.locked, run: toggleLocked },
@@ -29,6 +34,20 @@ const CONTROLS = {
   combat: { icon: () => "fa-solid fa-swords", label: doc => (doc.inCombat ? "HUD.ExitCombat" : "HUD.EnterCombat"),
     state: doc => !!doc.inCombat, run: toggleCombat }
 };
+
+/** The palettes: the button's icon and label, the choices, what a choice does. */
+const PALETTES = {
+  levels: { look: () => ({ icon: "fa-solid fa-layer-group" }), label: "HUD.ChangeLevel", choices: levelChoices, pick: setLevel },
+  // As the Token HUD: the current action's image, or its icon.
+  movement: { look: doc => CONFIG.Token.movement.actions[doc.movementAction] ?? { icon: "fa-solid fa-person-walking" },
+    label: "HUD.SelectMovementAction", choices: movementChoices, pick: setMovementAction }
+};
+
+/** Runs a control's action; logs a failure (the core's own refusals are shown by the action itself). */
+async function act(id, fn) {
+  try { await fn(); }
+  catch(err) { log(`menu HUD ${id}`, err); }
+}
 
 /** Paints one button from the token's current state. */
 function paint(button, control, doc) {
@@ -42,8 +61,134 @@ function paint(button, control, doc) {
   button.classList.toggle("active", state === true);
 }
 
+function makeButton(id, doc, close) {
+  const control = BUTTONS[id];
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.control = id;
+  paint(button, control, doc);
+  button.addEventListener("click", async event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if ( control.closes ) close();
+    button.disabled = true;
+    await act(id, () => control.run(doc));
+    button.disabled = false;
+    if ( button.isConnected ) paint(button, control, doc);
+  });
+  return button;
+}
+
 /**
- * The column for the menu of `target`, or null when it has none (setting off, a player, not an actor's menu, nothing ticked).
+ * A field: `read()` the value shown, `write(text)` what Enter or leaving the field does. The value shown again after the write.
+ * `disabled`: as the Token HUD (elevation: a locked token; a bar that cannot be edited).
+ */
+function makeField(id, { label, className, read, write, disabled=false }) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.dataset.control = id;
+  input.classList.add(...className.split(" "));
+  input.setAttribute("aria-label", label);
+  input.dataset.tooltip = label;
+  input.value = read();
+  input.disabled = disabled;
+  let sent = input.value;
+  const apply = async () => {
+    if ( input.value === sent ) return;
+    sent = input.value;
+    input.disabled = true;
+    await act(id, () => write(input.value));
+    input.disabled = disabled;
+    if ( input.isConnected ) input.value = sent = read();
+  };
+  input.addEventListener("keydown", event => {
+    if ( event.key === "Enter" ) { event.preventDefault(); apply(); }
+    event.stopPropagation();   // the menu's keys (Escape, Shift) and the core's keybindings stay out of the field
+  });
+  input.addEventListener("change", apply);
+  return input;
+}
+
+/** The elevation field, as the Token HUD's (from the viewed level's base; locked token: disabled). */
+function makeElevation(doc) {
+  return makeField("elevation", { label: game.i18n.localize("HUD.Elevation"), className: "elevation", disabled: !!doc.locked,
+    read: () => String(Math.round(shownElevation(doc) * 100) / 100), write: text => setElevation(doc, text) });
+}
+
+/** The bar fields, bar 2 above bar 1 as in the Token HUD; none when the token shows no bar. */
+function makeBars(doc) {
+  return ["bar2", "bar1"].map(bar => {
+    const data = barOf(doc, bar);
+    if ( !data ) return null;
+    return makeField(bar, { label: data.attribute, className: `bar ${bar}`, disabled: !data.editable,
+      read: () => String(barOf(doc, bar)?.value ?? ""), write: text => setBar(doc, bar, text) });
+  }).filter(Boolean);
+}
+
+/** MNU-40: an open palette stays inside the window — moved up when it would pass the bottom, to the left when it would pass the right. */
+function keepInside(list) {
+  const r = list.getBoundingClientRect();
+  if ( r.bottom > window.innerHeight ) list.style.top = `${Math.max(0, list.offsetTop - (r.bottom - window.innerHeight) - 4)}px`;
+  if ( r.right > window.innerWidth ) list.classList.add("left");
+}
+
+/** A palette's button; its list opens on the right of the column (one at a time) and stays open between clicks. */
+function makePalette(id, doc, column) {
+  const palette = PALETTES[id];
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.control = id;
+  button.setAttribute("aria-haspopup", "true");
+  button.setAttribute("aria-expanded", "false");
+  const label = game.i18n.localize(palette.label);
+  button.setAttribute("aria-label", label);
+  button.dataset.tooltip = label;
+  const paintButton = () => {
+    const { icon, img } = palette.look(doc);
+    button.innerHTML = img ? `<img src="${img}" alt="">` : `<i class="${icon}" inert></i>`;
+  };
+  paintButton();
+  const fill = list => {
+    list.replaceChildren(...palette.choices(doc).map(choice => {
+      const entry = document.createElement("button");
+      entry.type = "button";
+      entry.dataset.choice = choice.id;
+      entry.setAttribute("aria-pressed", String(!!choice.active));
+      entry.classList.toggle("active", !!choice.active);
+      entry.innerHTML = choice.img ? `<img src="${choice.img}" alt=""> <span></span>` : `<i class="${choice.icon ?? "fa-solid fa-circle-dot"} fa-fw" inert></i> <span></span>`;
+      entry.querySelector("span").textContent = choice.label;
+      entry.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        await act(id, () => palette.pick(doc, choice.id));
+        if ( list.isConnected ) { fill(list); paintButton(); }
+      });
+      return entry;
+    }));
+  };
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const open = column.querySelector(":scope > .hud-palette");
+    const same = open?.dataset.palette === id;
+    open?.remove();
+    for ( const b of column.querySelectorAll("button[aria-expanded]") ) b.setAttribute("aria-expanded", "false");
+    if ( same ) return;
+    const list = document.createElement("div");
+    list.classList.add("hud-palette");
+    list.dataset.palette = id;
+    list.setAttribute("role", "menu");
+    fill(list);
+    list.style.top = `${button.offsetTop}px`;
+    column.append(list);
+    keepInside(list);
+    button.setAttribute("aria-expanded", "true");
+  });
+  return button;
+}
+
+/**
+ * The column for the menu of `target`, or null when it has none (setting off, a player, not an actor's menu, nothing to show).
  * @param {TokenDocument} target
  * @param {{ close: () => void }} options  `close`: closes the menu (a control that opens a window)
  * @returns {HTMLElement|null}
@@ -52,31 +197,18 @@ export function buildHudColumn(target, { close }) {
   const doc = target?.document ?? target;
   if ( !game.user.isGM || !hudColumnOn() || !doc?.object || !hasActorMenu(doc) ) return null;
   const ids = hudControlsFor({ chosen: chosenHudControls(), isGM: game.user.isGM, canConfigure: game.user.can("TOKEN_CONFIGURE"),
-    canCombat: ui.combat !== null }).filter(id => id in CONTROLS);
-  if ( !ids.length ) return null;
+    canCombat: ui.combat !== null });
   const column = document.createElement("div");
   column.classList.add("hud-column");
   column.setAttribute("role", "toolbar");
   column.setAttribute("aria-orientation", "vertical");
   for ( const id of ids ) {
-    const control = CONTROLS[id];
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.control = id;
-    paint(button, control, doc);
-    button.addEventListener("click", async event => {
-      event.preventDefault();
-      event.stopPropagation();
-      if ( control.closes ) close();
-      button.disabled = true;
-      try { await control.run(doc); }
-      catch(err) { log(`menu HUD ${id}`, err); }
-      finally {
-        button.disabled = false;
-        if ( button.isConnected ) paint(button, control, doc);
-      }
-    });
-    column.append(button);
+    if ( id in BUTTONS ) column.append(makeButton(id, doc, close));
+    else if ( id === "elevation" ) column.append(makeElevation(doc));
+    else if ( id === "bars" ) column.append(...makeBars(doc));
+    // As the Token HUD: the level palette only on a scene with two levels or more.
+    else if ( (id === "levels") && (levelChoices(doc).length > 1) ) column.append(makePalette(id, doc, column));
+    else if ( id === "movement" ) column.append(makePalette(id, doc, column));
   }
-  return column;
+  return column.children.length ? column : null;
 }

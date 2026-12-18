@@ -5,7 +5,7 @@
  */
 
 import { log } from "../shared.mjs";
-import { frontOrBack } from "../../core/table/hud-controls.mjs";
+import { frontOrBack, parseHudInput } from "../../core/table/hud-controls.mjs";
 
 /** Combat: adds the token to the current combat (one is created if there is none) or removes it — token-hud.mjs `#onToggleCombat`. */
 export async function toggleCombat(doc) {
@@ -48,4 +48,100 @@ export function sortFrontOrBack(doc) {
 export function openTokenConfig(doc) {
   if ( !game.user.can("TOKEN_CONFIGURE") ) return null;
   return doc.sheet?.render(true);
+}
+
+/** The base elevation of the level the GM views: the Token HUD shows and reads elevation from it (placeable-hud.mjs:106). */
+const viewedBase = () => canvas.level?.elevation?.base ?? 0;
+
+/** MNU-34: the elevation the field shows (as the Token HUD: from the viewed level's base). */
+export const shownElevation = doc => doc._source.elevation - viewedBase();
+
+/**
+ * MNU-34, elevation: the typed value (`30`, `+5`, `-5`, `=10`, `50%`) moves the token as the Token HUD does
+ * (token-hud.mjs:270 `_onSubmitElevation`): a HUD move, not animated, snapped when the HUD would snap it, so the engine's height rules
+ * see it as a move. A text that is not a number changes nothing.
+ */
+export async function setElevation(doc, input) {
+  const token = doc.object;
+  const origin = doc._source;
+  const parsed = parseHudInput(input, shownElevation(doc));
+  if ( !token || !parsed ) return null;
+  const destination = token._getHUDMovementPosition(parsed.value + viewedBase());
+  destination.x = Math.round(destination.x ?? origin.x);
+  destination.y = Math.round(destination.y ?? origin.y);
+  destination.elevation ??= origin.elevation;
+  destination.width ??= origin.width;
+  destination.height ??= origin.height;
+  destination.shape ??= origin.shape;
+  destination.action = token._getHUDMovementAction();
+  if ( canvas.grid.isGridless ) destination.snapped = false;
+  else {
+    const from = doc.getSnappedPosition(origin);
+    const to = doc.getSnappedPosition(destination);
+    destination.snapped = (origin.x === Math.round(from.x)) && (origin.y === Math.round(from.y)) && origin.elevation.almostEqual(from.elevation)
+      && (destination.x === Math.round(to.x)) && (destination.y === Math.round(to.y)) && destination.elevation.almostEqual(to.elevation);
+  }
+  destination.explicit = false;
+  destination.checkpoint = true;
+  const free = game.user.isGM && game.settings.get("core", "unconstrainedMovement");
+  return doc.move(destination, { method: "hud", constrainOptions: { ignoreWalls: free, ignoreCost: free }, animate: false });
+}
+
+/** MNU-35, the levels of the scene for the level palette (GM, as the Token HUD: top level first, token-hud.mjs `_getLevelChoices`). */
+export function levelChoices(doc) {
+  if ( !game.user.isGM ) return [];
+  return doc.parent.levels.reverseSorted.map(level => ({ id: level.id, label: level.name, active: level.id === doc._source.level }));
+}
+
+/** MNU-35, level (GM): moves this token to that level, as the Token HUD does (token-hud.mjs:380 `#onChangeLevel`). */
+export function setLevel(doc, levelId) {
+  if ( !game.user.isGM || (doc._source.level === levelId) ) return null;
+  return doc.parent.moveTokens({ [doc.id]: { destination: { level: levelId } } }, { method: "hud", pan: { duration: 0 }, animate: false });
+}
+
+/**
+ * MNU-38, the movement actions for the movement palette, as the Token HUD lists them (token-hud.mjs `_getMovementActionChoices`):
+ * « Default (…) », then every action the token may select, the current one included.
+ */
+export function movementChoices(doc) {
+  const current = doc._source.movementAction;
+  const actions = CONFIG.Token.movement.actions;
+  const fallback = !current ? doc.movementAction : doc._inferMovementAction();
+  const choices = [{ id: "", label: `${game.i18n.localize("COMMON.Default")} (${game.i18n.localize(actions[fallback]?.label ?? "")})`,
+    active: current === null }];
+  for ( const [id, config] of Object.entries(actions) ) {
+    if ( !config.canSelect(doc) && (id !== current) ) continue;
+    choices.push({ id, label: game.i18n.localize(config.label), icon: config.icon, img: config.img, active: id === current });
+  }
+  return choices;
+}
+
+/**
+ * MNU-38, movement action: this token's action (`""`: the default), as the Token HUD does (token-hud.mjs:352). The engine may take
+ * the change over (§238, runtime/movement/altitude.mjs: flying lifts the token 5 ft first, landing brings it down, then the mode):
+ * the change ends later than the update, so this waits — up to two seconds — for the token's mode, for the palette to show it.
+ */
+export async function setMovementAction(doc, action) {
+  const wanted = action || null;
+  await doc.update({ movementAction: wanted });
+  for ( let i = 0; (i < 20) && (doc._source.movementAction !== wanted); i++ ) await new Promise(r => setTimeout(r, 100));
+  return doc._source.movementAction === wanted;
+}
+
+/** MNU-38, an attribute bar (`bar1`, `bar2`): what it shows, or null when the token has none (token-hud.mjs `_prepareContext`). */
+export function barOf(doc, bar) {
+  const data = doc.getBarAttribute(bar);
+  return (data && (data.type !== "none")) ? data : null;
+}
+
+/**
+ * MNU-38, a bar's field: the typed value changes the attribute as the Token HUD does (token-hud.mjs:260 `#onSubmitBar`,
+ * `actor.modifyTokenAttribute`) — a plain write, without the engine's damage rules, as in the HUD.
+ */
+export function setBar(doc, bar, input) {
+  const data = barOf(doc, bar);
+  if ( !data?.editable || !doc.actor ) return null;
+  const parsed = parseHudInput(input, Number(data.value) || 0, (data.type === "bar") ? data.max : null);
+  if ( !parsed ) return null;
+  return doc.actor.modifyTokenAttribute(data.attribute, parsed.isDelta ? parsed.delta : parsed.value, parsed.isDelta, parsed.isBar);
 }

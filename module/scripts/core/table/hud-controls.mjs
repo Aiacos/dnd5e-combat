@@ -20,7 +20,7 @@ export const HUD_CONTROLS = Object.freeze([
 ].map(Object.freeze));
 
 /** The steps already coded: their controls are offered. */
-export const HUD_STEPS_DONE = Object.freeze(["3a"]);
+export const HUD_STEPS_DONE = Object.freeze(["3a", "3b"]);
 
 /** The controls offered today, in the Token HUD's order. */
 export const offeredControls = () => HUD_CONTROLS.filter(c => HUD_STEPS_DONE.includes(c.step));
@@ -54,4 +54,24 @@ export function frontOrBack(tokens, id) {
   if ( me.sort <= top ) return top + 1;
   const bottom = Math.min(...others);
   return (me.sort >= bottom) ? bottom - 1 : null;
+}
+
+/**
+ * MNU-34, MNU-38: what a value typed in the elevation or a bar field means, as the Token HUD reads it (`_parseAttributeInput`,
+ * client/applications/hud/placeable-hud.mjs:400): `=n` or `n` sets n, `+n` / `-n` adds, `n%` is a share of the bar's maximum (of the
+ * current value's size for elevation). Returns null for a text that is not a number (the HUD would write NaN).
+ * @param {string} input
+ * @param {number} current  the current value
+ * @param {number|null} [max]  a bar's maximum; null for elevation
+ * @returns {{ value: number, delta?: number, isDelta: boolean, isBar: boolean }|null}
+ */
+export function parseHudInput(input, current, max=null) {
+  let text = String(input ?? "").trim();
+  if ( !text ) return null;
+  const isBar = Number.isFinite(max);
+  const isDelta = text.startsWith("+") || text.startsWith("-");
+  if ( text.startsWith("=") ) text = text.slice(1);
+  const v = text.endsWith("%") ? (Number(text.slice(0, -1)) / 100) * (isBar ? max : Math.abs(current)) : Number(text);
+  if ( !Number.isFinite(v) ) return null;
+  return isDelta ? { value: current + v, delta: v, isDelta, isBar } : { value: v, isDelta, isBar };
 }
