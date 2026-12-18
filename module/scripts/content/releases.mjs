@@ -25,6 +25,137 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: full bench pass, 2026-12-16 16:36, split over benches 1 and 2, on 44fa614e (this version) with Loot & Trade dff8848:
+    // 723 played, 713 held at first try, 10 at the second, none failed twice (resume-2026-12-16-15-36-deux-bancs.md).
+    // Before it, a targeted pass — 2026-12-16 15:08, split over benches 1 and 2, on ca0cfc6b + these notes (uncommitted then) with Loot & Trade 7611e91
+    // (0.27.2) and Combat UI 4b0965b: the smoke list, every scenario of this version's items (#455 tables and padlocks, #400, #411,
+    // #398, #389, #372, #395, #413, the diagnostic no-loss and guard scenarios, the diagnostic window) and the release-notes window
+    // (theme-theatre): 50 played, 50 held at first try (resume-2026-12-16-14-08-deux-bancs.md). The engine code of every merge was
+    // also played on its own branch (journal §722, §725–§729). Versions are the ones that pass loaded.
+    // #455 stays open (step 1 only: two rows of the table built); #456's follow-up (§726, §729) is in `fixes` and `changes`.
+    // Loot & Trade 0.27.2 is released with this Core: an older one duplicates a thrown Psychic Blade (risk below).
+    version: "0.306.0",
+    features: [{ id: "jetAutomatique", refs: ["#455"], image: "docs/releases/0.306.0/automatic-roll.webp" }],
+    fixes: [
+      { id: "diagnosticSansPerte", refs: ["#456"] }, { id: "lamesPsychiques", refs: ["#372"] }, { id: "esquivePerdue", refs: ["#395"] },
+      { id: "annulerEchecsMort", refs: ["#389"] }, { id: "correctionCritique", refs: ["#398"] },
+      { id: "cavalierZeroPv", refs: ["#411"] }, { id: "longuePorteeUneFois", refs: ["#400"] }
+    ],
+    changes: [{ id: "diagnosticRemplacerSurDemande", refs: ["#456"] }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.2", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "butinLamesDoublees", when: { module: "darsh-loot", below: "0.27.2" } }],
+    checks: []
+  },
+  {
+    // `tested`: targeted bench pass, not a full one — bench 1 on 2026-12-16, the fix (issue #456) on the 0.305.0 tag: every
+    // `diagnostic*` scenario on this commit (see the hotfix report). The fix itself was also played on its own branch with the smoke
+    // pass. Versions are the ones that bench loaded (Foundry 14.371, dnd5e 6.1.2, the same books and neighbours as 0.305.0).
+    // Hotfix cut from v0.305.0 alone: main's unreleased automatic-roll table (#455) is not in it.
+    version: "0.305.1",
+    fixes: [{ id: "diagnosticGardeNiveaux", refs: ["#456"] }, { id: "diagnosticChoixManuel", refs: ["#456"] }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.1", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "retourNiveau1" }]
+  },
+  {
+    // `tested`: last full two-bench pass of 2026-12-15 (started 20:11) on 1acec4c9 + Combat UI 4b0965b, Loot & Trade cc7dbc7 (706 played,
+    // 692 first try, 12 on the second; 2 failed twice: ravenloft-options and reaction-at-zero-hp, both scenario defects). The fixes merged
+    // after it, up to ee839db1, were played on the bench in a targeted pass (21 of 21), not in a full pass. Versions are the ones of the
+    // full pass (its Versions section).
+    // Neighbours: Combat UI 0.45.0 and the others as released with 0.304.0, Loot & Trade 0.27.1. The four adventure modules of the data fix
+    // (#355) are not in `books`: the pass did not play them.
+    // #358: steps 3a and 3b (the "up to" distance) and the Sneak Attack default (DAM-143); the other steps stay open.
+    version: "0.305.0",
+    features: [{ id: "jusquaChoixDistance", refs: ["#358"], image: "docs/releases/0.305.0/up-to-distance.webp" }],
+    fixes: [
+      { id: "retourTourPrecedent", refs: ["#396"] }, { id: "reactionZoneSansGabarit", refs: ["#443"] },
+      { id: "degatsAttaquesAventures", refs: ["#355"] }, { id: "invocationInvisibleConsole", refs: ["#414"] },
+      { id: "visionMoinsCouteuse", refs: ["#454"] },
+      { id: "carteDisparueAttaque", refs: ["#453"] }, { id: "tailleMilieuPhrase", refs: ["#441"] },
+      { id: "attaqueHorsOptions", refs: ["#439"] }, { id: "tournuresRemplacement", refs: ["#436"] },
+      { id: "invocationRetireeUneFois", refs: ["#435"] }, "engloutiUneSauvegarde"
+    ],
+    changes: [{ id: "attaqueSournoiseDemande", refs: ["#358"] }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.1", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "pnjJusquaSansFenetre" }],
+    checks: [
+      { id: "data-fixes", when: { module: "dnd-tomb-annihilation" } },
+      { id: "data-fixes", when: { module: "dnd-phandelver-below" } },
+      { id: "data-fixes", when: { module: "dnd-adventures-faerun" } },
+      { id: "data-fixes", when: { module: "dnd-ravenloft-horrors-within" } }
+    ]
+  },
+  {
+    // `tested`: targeted bench pass of 2026-12-14 on 303658e8 + Combat UI d6bf76f (130 scenarios held; one known intermittent console
+    // error in summons-spec-ends, under investigation). No full pass on this commit: the versions are those of the bench that day.
+    // Neighbour versions: Combat UI 0.45.0 is released with this Core; the others are unchanged since 0.303.0.
+    // #358, #380's follow-ups and the audit stay open: only steps 1 and 2 of #358 are in this version.
+    version: "0.304.0",
+    features: [
+      { id: "zonesVolumes", refs: ["#380", "#416"], image: "docs/releases/0.304.0/areas-volumes.webp" },
+      { id: "reglagesVueSimple", refs: ["#386"], image: "docs/releases/0.304.0/settings-simple-view.webp" },
+      { id: "niveauCinematique", refs: ["#423", "#424"], image: "docs/releases/0.304.0/cinematic-level.webp" },
+      { id: "actionsBasePnj", refs: ["#420"], image: "docs/releases/0.304.0/npc-basic-actions.webp" },
+      { id: "glisserVide", refs: ["#421", "#422"], image: "docs/releases/0.304.0/void-drag.webp" },
+      { id: "degatsBonusChoix", refs: ["#358"], image: "docs/releases/0.304.0/bonus-damage-choice.webp" }
+    ],
+    fixes: [
+      { id: "doubleClic", refs: ["#418"] }, { id: "glisserInconscient", refs: ["#433"] }, { id: "revelationCeleste", refs: ["#409"] },
+      { id: "actionLegendaire", refs: ["#406"] }, { id: "imposture", refs: ["#410"] }, { id: "annulerCorrection", refs: ["#397"] },
+      { id: "zoneDegatsLancement", refs: ["#358"] }, { id: "reglagesMj", refs: ["#425"] }, "jetDemandeFenetre", "mortUneFois"
+    ],
+    changes: [
+      { id: "curseursRemplacables", refs: ["#417"] }, { id: "apiReglages", refs: ["#386", "#420", "#423", "#425"] },
+      { id: "contenuMarques", refs: ["#358", "#409"] }
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.19.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "zonesHauteur" }],
+    checks: []
+  },
+  {
     // `tested`: full two-bench pass of 2026-12-10 on 4f424510 + Combat UI e877c65 + Loot & Trade 56cbc68 (575 scenarios, 564 first
     // try, 10 on the second; armes-a-deux-mains-des-de-l-arme failed twice from a scenario defect, fixed in f9c31fad and replayed).
     // Heroes of Faerûn active; Arcana Unleashed not active in the copied world. Neighbour versions are the ones released with this

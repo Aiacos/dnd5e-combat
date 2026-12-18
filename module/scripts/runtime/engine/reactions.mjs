@@ -1,12 +1,13 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
-import { opportunityAttackers, opportunityMisses, entersAt, reachStrikers } from "../../core/engine/reaction.mjs";
+import { opportunityAttackers, opportunityMisses, entersAt, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
 import { alertGM } from "../table/gm-alert.mjs";
 import {
   REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../../adapter/engine/reactions.mjs";
 import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
+import { followBlockerOf } from "../../adapter/movement/follow.mjs";
 import { hasLineOfEffect } from "../../adapter/attack/cover.mjs";
 import { coverAcBonus } from "../../core/attack/cover.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
@@ -959,7 +960,7 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
   }
   const moverSide = {
     // §18.15 : Agile, Vol rasant — comme un Désengagement, pour ce déplacement.
-    ...sideOf(token), teleported,
+    ...sideOf(token), teleported, carried: isCarried(followBlockerOf(token), hpOf(token)),
     disengaged: (readBudget(mover).disengaged === true) || avoidsOpportunity(token.actor, token, waypoints)
   };
   const attacks = opportunityAttackers(moverSide, others).map(uuid => ({ uuid, at: others.find(o => o.token === uuid)?.leaves ?? 0 }));
@@ -1128,12 +1129,11 @@ export async function releaseReady(readier, trigger, kind) {
   return answer;
 }
 
-/**
- * Règle les attaques d'opportunité AVANT le déplacement. Rend false si celui qui bouge n'est
- * plus en état de le faire (tombé à 0 PV).
- */
+const hpOf = token => token.actor?.system.attributes?.hp?.value ?? null;
+/** Settles the Opportunity Attacks BEFORE the move. False if the mover dropped to 0 Hit Points meanwhile (#433: not if already there). */
 export async function resolveOpportunity(token, attackers) {
   if ( !attackers.length ) return true;
+  const before = hpOf(token) ?? 1;
   const gm = game.users.activeGM;
   try {
     if ( gm?.isSelf ) await handleOpportunityQuery({ token: token.uuid, attackers });
@@ -1141,7 +1141,7 @@ export async function resolveOpportunity(token, attackers) {
   } catch(err) {
     console.warn(`${MODULE_ID} | Opportunity Attacks: no answer from the GM`, err);
   }
-  return (token.actor?.system.attributes?.hp?.value ?? 1) > 0;
+  return (before <= 0) || ((hpOf(token) ?? 1) > 0);
 }
 
 /* -------------------------------------------- */

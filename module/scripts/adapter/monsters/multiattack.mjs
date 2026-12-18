@@ -32,7 +32,10 @@ function castOrigin(item) {
 export function useKeysOf(activity) {
   const item = activity?.item;
   if ( !item ) return null;
-  const keys = [`id:${item.id}`, `name:${englishName(item)}`, ...identifierKey(item), `activity:${activity.id}`];
+  const name = englishName(item);
+  // #436: "Swipe (Dire Wolf or Hybrid Form Only)" on the sheet, "Swipe" in the text — the name without its qualifier counts too.
+  const short = name.replace(/\s*\([^()]*\)$/, "");
+  const keys = [`id:${item.id}`, `name:${name}`, ...(short && (short !== name) ? [`name:${short}`] : []), ...identifierKey(item), `activity:${activity.id}`];
   const origin = castOrigin(item);
   if ( origin ) keys.push(`id:${origin.item}`, `activity:${origin.activity}`);
   const source = item._stats?.compendiumSource;

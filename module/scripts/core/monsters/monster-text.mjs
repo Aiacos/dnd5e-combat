@@ -270,7 +270,8 @@ export function monsterRecurring(html, effects=[], activities=[]) {
  * §466 : aussi « the target is pushed 5 feet straight away » (sans « up to ») ; après « Success: » → sur une sauvegarde RÉUSSIE (`savedSave` :
  * Saut mortel de la Bulette) ; « the X can pull the target up to 10 feet » → l'auteur choisit la distance (`upTo` : Tentacule du Calmar
  * géant) ; « pulled up to 20 feet straight toward the Sphere's center » sur une zone → vers le centre de la zone (`toward: "area"` :
- * Implosion). Toujours pas : « pushed or pulled » (au choix), « into the X's space ».
+ * Implosion). §715 (MOV-166) : « is pushed up to 30 feet » et « pushes the target up to 15 feet » (sans « can ») sont aussi `upTo`.
+ * Toujours pas : « pushed or pulled » (au choix), « into the X's space ».
  * @param {string} html
  * @param {{save?: boolean, attack?: boolean, area?: boolean}} [kinds]  les activités de l'item (`area` : l'une a un gabarit)
  * @returns {object[]} déclarations `triggers`
@@ -284,9 +285,10 @@ export function monsterPushes(html, { save=false, attack=false, area=false }={})
     // §466 : « the squid can pull the target up to 10 feet straight toward itself » — `can`, « up to » : l'auteur choisit.
     const active = sentence.match(/\b(can )?(pulls?|push(?:es)?|moves?) the target (up to )?(\d+) feet(?: straight)? (toward|away from) (?:itself|it|him|her)\b/i);
     // §620: also "pulled up to 10 feet in a straight line toward you".
-    const passive = sentence.match(/\b(pushed|pulled) (?:up to )?(\d+) feet(?: straight| in a straight line)? (?:away from|toward)\b/i);
-    const m = passive ?? (active ? [active[0], (/^push/i.test(active[2]) || /^away/i.test(active[5])) ? "pushed" : "pulled", active[4]] : null);
-    const upTo = !passive && !!active?.[1] && !!active?.[3];
+    const passive = sentence.match(/\b(pushed|pulled) (up to )?(\d+) feet(?: straight| in a straight line)? (?:away from|toward)\b/i);
+    const m = passive ? [passive[0], passive[1], passive[3]] : (active ? [active[0], (/^push/i.test(active[2]) || /^away/i.test(active[5])) ? "pushed" : "pulled", active[4]] : null);
+    // §715 (#358 step 3b, MOV-166): "up to" is a choice of the creature, with or without "can" and in the passive ("is pushed up to").
+    const upTo = passive ? !!passive[2] : !!active?.[3];
     // Ni « pushed or pulled » / « toward or away » (au choix). §466 : vers le centre d'une zone (Implosion) — seulement une traction, sur une
     // capacité à gabarit.
     if ( !m || /\bor (?:pushed|pulled)\b|\btoward or away\b/i.test(sentence) ) continue;
@@ -391,6 +393,67 @@ export function monsterSaveDamage(html, activities=[]) {
 }
 
 /**
+ * Two stages with an effect each: "First Failure: the target has the X condition until the end of its next turn, when it repeats the
+ * save. Second Failure: the target has the Y condition, …" where the second failure does NOT say "instead of" another condition, and
+ * the item itself carries an effect whose condition is Y (the Silver and Brass Dragon breaths). The second stage is then a new effect
+ * with its own length, its own repeated save and its own early ends, and the first stage ends when it is placed. Without "instead of"
+ * the text does not say Y takes X's place inside one effect (Gorgon, Basilisk: that reading stays the `replaces` tally), and without a
+ * Y effect in the item there is nothing to place (the condition is then added to the first effect, as before).
+ * @param {string} html
+ * @param {{effects?: Array<{id: string, statuses?: string[]}>}} [data]
+ * @returns {{first: string[], second: string, status: string, before: string, after: string}|null}
+ *   `first`: ids of the first stage's effects (those whose condition the first failure's sentence names); `second`: the id of the
+ *   second stage's effect; `before` / `after`: the text of each stage (`after` starts at "Second Failure:").
+ */
+export function monsterStages(html, { effects=[] }={}) {
+  const text = plainText(html);
+  if ( !text || (segments(text).length > 1) ) return null;
+  const tally = readEndings(text).resave?.tally;
+  if ( !tally?.status || tally.replaces ) return null;
+  const at = text.search(/\bSecond Failure\s*:/i);
+  const seconds = effects.filter(e => (e.statuses ?? []).includes(tally.status));
+  if ( (at < 0) || (seconds.length !== 1) ) return null;
+  const before = text.slice(0, at);
+  const named = conditionsIn(before);
+  const first = effects.filter(e => (e !== seconds[0]) && (e.statuses ?? []).some(s => named.includes(s))).map(e => e.id);
+  return first.length ? { first, second: seconds[0].id, status: tally.status, before, after: text.slice(at) } : null;
+}
+
+/**
+ * The end rules of a two-stage text read apart (`monsterStages`): the counted save on each first-stage effect, which places the second
+ * stage's effect at the second failure (`tally.effect`); what ends the first stage early; and the second stage's own repeated save and
+ * early ends, on its own effect.
+ * @param {{first: string[], second: string, status: string, before: string, after: string}} stages
+ * @returns {object[]} `triggers` declarations
+ */
+function stagedEndings({ first, second, status, before, after }) {
+  const out = [];
+  const early = readEndings(before);
+  for ( const id of first ) {
+    out.push({ on: "endOfTurn", via: "effect", fromEffect: id, do: [{ type: "resave", tally: { successes: 1, failures: 1, status, effect: second } }] });
+    if ( early.resaveOnDamage ) out.push({ on: "isDamaged", via: "effect", fromEffect: id, do: [{ type: "resave" }] });
+    else if ( early.endsOnDamage ) out.push({ on: "isDamaged", via: "effect", fromEffect: id, do: [{ type: "remove" }] });
+  }
+  const late = readEndings(after);
+  if ( late.resave ) out.push({ on: late.resave.on, via: "effect", fromEffect: second, do: [{ type: "resave" }] });
+  if ( late.resaveOnDamage ) out.push({ on: "isDamaged", via: "effect", fromEffect: second, do: [{ type: "resave" }] });
+  else if ( late.endsOnDamage ) out.push({ on: "isDamaged", via: "effect", fromEffect: second, do: [{ type: "remove" }] });
+  return out;
+}
+
+/**
+ * "… or a creature within 5 feet of it takes an action to wake it", said of the second stage of a two-stage text: that creature may end
+ * the effect with an action (`actionEnds`, the key the Sleep spell uses).
+ * @param {{second: string, after: string}|null} stages   `monsterStages`
+ * @returns {object|null} `{ <effect id>: { by: "other", verb: "wake" } }`
+ */
+export function monsterStageWake(stages) {
+  if ( !stages ) return null;
+  return /\b(?:someone|another creature|a creature)(?: else)?(?: within \d+ feet of it)? (?:takes|uses) an action to wake\b/i.test(stages.after)
+    ? { [stages.second]: { by: "other", verb: "wake" } } : null;
+}
+
+/**
  * Les déclarations de fin d'une capacité de monstre, d'après son texte anglais.
  * @param {string} html                                         description anglaise d'origine
  * @param {Array<{id: string, statuses: string[]}>} effects     effets de l'item (pour rattacher une règle à son issue)
@@ -399,6 +462,8 @@ export function monsterSaveDamage(html, activities=[]) {
 export function monsterEndings(html, effects=[]) {
   const text = plainText(html);
   if ( !text ) return [];
+  const stages = monsterStages(html, { effects });
+  if ( stages ) return stagedEndings(stages);
   const parts = segments(text);
   const out = [];
   for ( const part of parts ) {
@@ -616,7 +681,10 @@ export function monsterEffectDurations(html, { activities=[], effects=[] }={}) {
   const out = {};
   if ( !text || (segments(text).length > 1) ) return out;
   const cited = new Set(activities.flatMap(a => a.effects ?? []));
-  const own = effects.filter(e => cited.has(e.id));
+  // "until the end of its next turn, when it repeats the save" (two stages, `monsterStages`): the counted save ends the first stage
+  // (a success ends it, a failure replaces it), not a length counted in turns — the turn's end would delete it before the save settles.
+  const ownedBySave = new Set(monsterStages(html, { effects })?.first ?? []);
+  const own = effects.filter(e => cited.has(e.id) && !ownedBySave.has(e.id));
   const bare = own.filter(e => !(e.statuses ?? []).length);
   // « its next turn » et « the target's next turn » : le tour du porteur ; « the kuo-toa's next turn » : celui de la créature.
   const whose = m => (/^(?:its|the target['’]s)$/i.test(m[2]) ? "bearer" : "caster");

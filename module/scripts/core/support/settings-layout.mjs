@@ -6,6 +6,9 @@
  * Pur : aucune dépendance à Foundry.
  */
 
+import { classProblems } from "./settings-view.mjs";
+import { levelDefaultProblems } from "../engine/level-defaults.mjs";
+
 /**
  * Un groupe de réglages d'une même règle (demande de l'utilisateur, 2026-11-06, maquette validée : un cadre par règle, toujours ouvert,
  * les options d'une règle décalées sous elle et grisées tant que la règle est éteinte). `tag` : une étiquette discrète à droite du titre
@@ -17,9 +20,9 @@ const offIf = (parent, ...off) => ({ parent, off });
 
 /** Les onglets, dans l'ordre. `tools` : les fenêtres qu'un bouton de l'onglet ouvre (MJ seulement) ; `groups` : les cadres. */
 export const SETTINGS_TABS = Object.freeze([
-  { id: "general", icon: "fa-solid fa-dragon", keys: ["automationLevel", "refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
+  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
     groups: [
-      g("automation", "fa-solid fa-gauge", ["automationLevel", "theaterOfMind", "autoUsage", "provideBasicActions"]),
+      g("automation", "fa-solid fa-gauge", ["theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
       g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts", "damageFlow"]),   // §417 : comment le moteur s'y prend — refus (puis réactions, dégâts)
       g("ethereal", "fa-solid fa-ghost", ["etherealPlane"]),
       g("data", "fa-solid fa-language", ["autoTranslate", "dataFixes"]),
@@ -29,8 +32,10 @@ export const SETTINGS_TABS = Object.freeze([
     ],
     tools: [{ id: "welcome", icon: "fa-solid fa-dragon" }, { id: "releaseNotes", icon: "fa-solid fa-bullhorn" }, { id: "diagnostic", icon: "fa-solid fa-stethoscope" },
       { id: "reports", icon: "fa-solid fa-flag" }, { id: "debugReport", icon: "fa-solid fa-bug", everyone: true }] },
+  // #455: the automation level and, under it, the automatic roll table (drawn by ui/settings.mjs).
+  { id: "automation", icon: "fa-solid fa-gauge", keys: ["automationLevel"], groups: [g("level", "fa-solid fa-gauge", ["automationLevel"])] },
   { id: "combat", icon: "fa-solid fa-shield-halved",
-    keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "portent", "combatWindowUnlimited", "combatWindowSeconds",
+    keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
       "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "nonLethalMenu", "endUnaffected", "somaticHands"],
     groups: [
       g("combatGeneral", "fa-solid fa-shield-halved", ["skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "endUnaffected", "combatWindowUnlimited", "combatWindowSeconds"],
@@ -38,7 +43,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("cover", "fa-solid fa-block-brick", ["cover", "coverProne"], { sub: { coverProne: offIf("cover", false) } }),   // §626
       g("flanking", "fa-solid fa-people-arrows", ["flanking", "flankingSide", "flankingConga"],
         { tag: "house", sub: { flankingSide: offIf("flanking", "off"), flankingConga: offIf("flanking", "off") } }),
-      g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance"]),
+      g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance", "npcChoices"]),
       g("criticals", "fa-solid fa-burst", ["critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc"],
         { tag: "house", sub: { criticalTable: offIf("criticalMode", "standard"), criticalNpc: offIf("criticalMode", "standard"),
           fumbleTable: offIf("fumbleMode", "off"), fumbleNpc: offIf("fumbleMode", "off") } }),   // Core#26
@@ -204,6 +209,9 @@ export function validateWindow(def) {
   if ( (def?.portable !== undefined) && (!Array.isArray(def.portable) || def.portable.some(k => typeof k !== "string")) ) {
     problems.push("portable: array of setting keys expected");
   }
+  // #386: the module's advanced and house-rule settings (core/support/settings-view.mjs); any other setting is simple.
+  problems.push(...classProblems(def));
+  problems.push(...levelDefaultProblems(def?.levelDefaults));   // #423 step 2
   const tab = def?.tab;
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");

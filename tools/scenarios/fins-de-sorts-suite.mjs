@@ -52,7 +52,7 @@ export default {
     };
     const endConcentration = () => ctx.removeStatusEffects(mage, "concentrating");
     const reset = async () => {
-      if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
+      await ctx.endCombat();   // waits for the effects V14 expired: the cleanup that follows must not delete them a second time
       await endConcentration();
       await pause(800);
       for ( const t of [zombi, clerc] ) await clear(t);

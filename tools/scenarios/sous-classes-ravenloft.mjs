@@ -17,6 +17,8 @@ export default {
   name: "Sous-classes de Ravenloft — Patron Mort-vivant, Sorcellerie de l'ombre, Fantôme, Gardien creux",
 
   async run(ctx) {
+    // #358: Sneak Attack is added by itself in this scenario; the world default is now "ask", so the setting is fixed here.
+    { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const { tokens } = await ctx.scene();
     const need = ["Occultiste", "Ensorceleur", "Roublard", "Rôdeur", "Bandit", "Zombi", "Guerrier"];
     if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }

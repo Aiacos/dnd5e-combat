@@ -11,9 +11,14 @@ import { contentOf } from "../content/content.mjs";
 /** cast id → keys already used, on this client. */
 const used = new Map();
 
-/** The cast a usage message belongs to (its first usage message's id), or null. */
+/**
+ * The cast a usage message belongs to (its first usage message's id), or null. The later damage of an area (a tick, a burst, a pulse:
+ * `areaTick.origin`, the usage that made it) belongs to the cast that made the area (Core#358, DAMAGE.md DAM-05).
+ */
 export function castOfUsage(usage) {
   if ( !usage?.id ) return null;
+  const origin = usage.getFlag?.(MODULE_ID, "areaTick")?.origin;
+  if ( origin && (origin !== usage.id) ) return castOfUsage(game.messages.get(origin)) ?? origin;
   return castIdOf({ id: usage.id, projectileOf: usage.getFlag?.(MODULE_ID, "projectileOf") ?? null,
     leapOf: usage.getFlag?.(MODULE_ID, "leap")?.of ?? null });
 }

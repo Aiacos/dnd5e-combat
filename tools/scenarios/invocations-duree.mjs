@@ -13,6 +13,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     if ( !["Magicien", "Paladin"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien et Paladin requis : non applicable"); return; }
+    await ctx.closeWindowsAfter();   // « Look of the summon » (DAS Animations) opens for the hand and the steed
     const [mage, paladin] = await Promise.all(["Magicien", "Paladin"].map(n => ctx.token(n)));
     const hand = await ctx.ensureItem(mage, SPELLS + "phbsplMageHand00");
     const steed = await ctx.itemId(paladin.id, "find-steed").catch(() => null);

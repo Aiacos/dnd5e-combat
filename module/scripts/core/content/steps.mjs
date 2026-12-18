@@ -7,8 +7,10 @@ import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE
 import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summons/summon-source.mjs";
 import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
+import { oncePerTurnScope } from "../damage/once-per-target.mjs";
 import { SAME_DAMAGE } from "../damage/damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
+import { slotStepErrors } from "../spells/slot-choice.mjs";
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -141,7 +143,8 @@ function validateStep(step, at, errors) {
     const condition = k => !(k in t) || ((typeof t[k] === "string") && !!t[k]);
     // #349 (§658): `replaces` — the condition the settled `status` takes the place of ("Petrified instead of Restrained").
     if ( !isObject(t) || !count(t.successes) || !count(t.failures) || !condition("status") || !condition("replaces") || (("replaces" in t) && !("status" in t))
-      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces? } (positive integers, conditions; replaces needs status)`);
+      || (("effect" in t) && (!isId(t.effect) || !("status" in t) || ("replaces" in t)))
+      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces", "effect"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces?, effect? } (positive integers, conditions, effect id; replaces and effect need status, not together)`);
     if ( step.keep === true ) errors.push(`${at}.tally: not applicable with keep`);
   }
   // §495 (brique B15) : échelle d'états — `stages: [{ effect?, status? }]`, `onSuccess`, `critEnds`.
@@ -213,8 +216,19 @@ export function validateTrigger(declaration, at, facts, errors) {
     if ( (d.via !== "effect") || (d.on.length !== 1) || (d.on[0] !== "isDamaged") ) errors.push(`${at}.by: requires via: "effect" and isDamaged as the only moment`);
   }
   // `oncePerTurn` : une part de dégâts bonus qui ne vaut qu'une fois par tour (Attraction de la mort : « une fois par tour »).
-  if ( ("oncePerTurn" in declaration) && ((declaration.oncePerTurn !== true) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
-    errors.push(`${at}.oncePerTurn: true, with preDamageRoll as the only moment`);
+  // `"target"`: each target takes the part once per turn (Dreadful Strikes), not only once per turn for the attacker (core/damage/once-per-target.mjs).
+  // Heroes of Faerun F5: `passive` — a reduction of one's own damage that needs no window and no Reaction (Spellfire Spark), applied
+  // before the reaction window, at most once per turn with `oncePerTurn: true`.
+  const passive = declaration.passive === true;
+  const onlyTakesDamage = (d.on.length === 1) && (d.on[0] === "takesDamage");
+  if ( "passive" in declaration ) {
+    const reduces = Array.isArray(d.do) && d.do.length && d.do.every(s => isObject(s) && (s.type === "reduce") && (typeof s.formula === "string") && !("slot" in s));
+    if ( !passive || !onlyTakesDamage || !reduces ) errors.push(`${at}.passive: true, with takesDamage as the only moment and "reduce" steps with a formula only`);
+  }
+  const oncePerTurnOk = passive ? (declaration.oncePerTurn === true) && onlyTakesDamage
+    : (!!oncePerTurnScope(declaration.oncePerTurn) && (d.on.length === 1) && (d.on[0] === "preDamageRoll"));
+  if ( ("oncePerTurn" in declaration) && !oncePerTurnOk ) {
+    errors.push(passive ? `${at}.oncePerTurn: true, with passive on takesDamage` : `${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
   }
   // §223 (#12) : `ask` — une part de dégâts bonus que l'auteur choisit de mettre ou non avant le jet (Frappe effroyable) ; `uses` :
   // l'activité de l'item dont elle dépense une utilisation, et sans laquelle elle n'est pas proposée.
@@ -225,6 +239,10 @@ export function validateTrigger(declaration, at, facts, errors) {
     const ok = (a === true) || (isObject(a) && Object.keys(a).every(k => k === "uses") && (!("uses" in a) || (ids.length > 0 && ids.every(isId))));
     if ( !ok ) errors.push(`${at}.ask: true or { uses?: activity id (16 characters) or a list of them }`);
     if ( (d.on.length !== 1) || (d.on[0] !== "preDamageRoll") ) errors.push(`${at}.ask: preDamageRoll as the only moment`);
+  }
+  // Core#358 (DAM-11): `oneTarget` — a bonus part for one target only of the roll.
+  if ( ("oneTarget" in declaration) && ((declaration.oneTarget !== true) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
+    errors.push(`${at}.oneTarget: true, with preDamageRoll as the only moment`);
   }
   // §129 : `free` — une fenêtre de réaction qui ne coûte pas la Réaction (Chanceux : un point de chance), proposée même si elle est prise.
   if ( ("free" in declaration) && (declaration.free !== true) ) errors.push(`${at}.free: true or absent`);
@@ -276,6 +294,8 @@ export function validateTrigger(declaration, at, facts, errors) {
       const selfDamage = (d.on.length === 1) && (d.on[0] === "takesDamage") && (d.do.some(x => isObject(x) && (x.type === "use")) || (isObject(s) && !!s.formula));
       if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "reduce") && ("formula" in s) && !selfDamage ) errors.push(`${at}.do: "reduce" with a formula requires takesDamage as the only moment`);
+      // Heroes of Faerun F5 brick 1: `slot` — the reduction paid with a spell slot, and its `then` (core/spells/slot-choice.mjs).
+      if ( isObject(s) && (s.type === "reduce") ) errors.push(...slotStepErrors(s, `${at}.do`, facts));
       // §344 : `cancel` aussi à la fenêtre `isTargeted` (Sceptre d'absorption : le sort qui vise le porteur est annulé).
       const targetedReaction = d.on.includes("isTargeted") && d.do.some(x => isObject(x) && (x.type === "use"));
       if ( isObject(s) && (s.type === "cancel") && !fallReaction && !targetedReaction ) errors.push(`${at}.do: "cancel" requires the falls, allyFalls or isTargeted moment and a "use" reaction`);

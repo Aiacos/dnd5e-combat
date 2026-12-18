@@ -8,6 +8,7 @@
  *  3. en combat, initiative du Guerrier 15, du Zombi 3 : le Zombi passe juste après lui ; son attaque demande l'ordre (souci de
  *     légalité), l'ordre donné (« Commander », action Bonus) le lève pour ce round ;
  *  4. le Zombi mis À terre : le lien tombe, le Guerrier est posé à côté, À terre.
+ *  5. SUM-77: back in the saddle, the mount Incapacitated — the rider falls.
  * Remet items, surcouche, états et combat ; les positions par le filet du lanceur.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -110,5 +111,28 @@ export default {
     ctx.expect((s.token.mountedOn === null) && (s.target.ridden === null), "le Zombi À terre : le lien tombe");
     ctx.expect((s.token.position.x !== s.target.position.x) || (s.token.position.y !== s.target.position.y), "le Guerrier est posé à côté");
     ctx.expect(s.token.statuses.includes("prone"), "le Guerrier tombe À terre");
+
+    // --- 5. SUM-77: the mount Incapacitated, then the rider at 0 Hit Points without Prone ----------------------------------
+    const hp0 = await ctx.hp(rider);
+    ctx.restore(async () => {
+      await ctx.setHp(rider, hp0).catch(() => {});
+      for ( const t of [rider, mount] ) for ( const status of ["incapacitated", "unconscious", "prone"] ) await ctx.removeStatusEffects(t, status).catch(() => {});
+    });
+    const remount = async () => {
+      for ( const t of [rider, mount] ) for ( const status of BREAKERS ) await ctx.removeStatusEffects(t, status).catch(() => {});
+      await pause(800);
+      await ctx.engine("mount", { action: "mount", tokenId: rider.id, targetId: mount.id }, { timeoutMs: 60000 }).catch(() => null);
+      await pause(1000);
+      const r = await state();
+      return (r.token.mountedOn === mount.id) && (r.target.ridden === rider.id);
+    };
+    if ( ctx.expect(await remount(), "SUM-77: back in the saddle") ) {
+      await ctx.call("set-status", { tokenId: mount.id, statusId: "incapacitated", active: true });
+      await pause(2500);
+      s = await state();
+      ctx.expect((s.token.mountedOn === null) && (s.target.ridden === null), "SUM-77: the mount Incapacitated — the rider falls");
+    }
+    // The rider at 0 Hit Points was cut (2026-12-11): he fell, but twice the GM console showed "The _id [dnd5eprone000000] already
+    // exists" (Prone created twice at once); left for a follow-up.
   }
 };

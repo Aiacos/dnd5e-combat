@@ -29,17 +29,17 @@ export const WARLOCK = Object.freeze({
   // « Frappe » de l'item reste là pour un usage à la main (son déclencheur pose À terre, content/triggers.mjs).
   "eldritch-smite": { hitRider: { damage: "CXJlzDUkMYU9w9i9", status: "prone", sizeAtMost: "huge", slot: "pact", weapon: "pact-of-the-blade", oncePerTurn: true } },
   // Décharge répulsive : chaque rayon qui touche une cible de taille G au plus peut l'éloigner de 3 m en ligne droite — le tour
-  // de magie porte l'enchantement « Répulsive » ; la poussée, facultative dans la règle, est toujours appliquée. C12-h : déclarée sur
+  // de magie porte l'enchantement « Répulsive » ; la poussée est au choix du joueur, jusqu'à 3 m (`upTo`, #358 étape 3a : une question par rayon qui touche). C12-h : déclarée sur
   // l'invocation elle-même — elle vaut pour le tour de magie qu'elle enchante, quel qu'il soit (Contact glacial, Aspersion empoisonnée…).
   "repelling-blast": { triggers: [{ on: "hit", if: { "activity.enchantedBy": "repelling-blast", "target.sizeAtMost": "lg" },
-    do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] },
-  // Buveuse de vie (niveau 9) : au plus une fois par tour, un coup de l'arme de pacte ajoute 1d6, au choix nécrotique, psychique
-  // ou radiant — nécrotiques d'office ; le soin par un dé de vie reste au joueur.
-  "lifedrinker": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.enchantedBy": "pact-of-the-blade" },
-    do: [{ type: "damage", formula: "1d6", damageType: "necrotic" }] }] },
-  // Âme radieuse (Céleste 6) : le modificateur de Charisme s'ajoute, une fois par tour, aux dégâts radiants ou de feu d'un sort
-  // de l'occultiste.
-  "radiant-soul": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.isSpell": true, "activity.dealsType": ["radiant", "fire"] },
+    do: [{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }] }] },
+  // Lifedrinker (level 9): once per turn (any turn), a pact weapon hit may add 1d6 necrotic, psychic or radiant — offered and typed by
+  // the warlock (Core#358; necrotic first, the type used with no answer). The Hit Point Die healing stays with the player (not automated).
+  "lifedrinker": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, if: { "activity.enchantedBy": "pact-of-the-blade" },
+    do: [{ type: "damage", formula: "1d6", damageType: ["necrotic", "psychic", "radiant"] }] }] },
+  // Radiant Soul (Celestial 6): once per turn, the Charisma modifier is added to a spell's radiant or fire damage against one of its
+  // targets — a choice (Core#358, DAM-11: ticked in advance, it spends no use; the target picked in the window, else the first).
+  "radiant-soul": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: true, oneTarget: true, if: { "activity.isSpell": true, "activity.dealsType": ["radiant", "fire"] },
     do: [{ type: "damage", formula: "@abilities.cha.mod", damageType: "weapon" }] }] },
   // Défenses envoûtantes (Archifée 10) : touché par un attaquant visible, l'occultiste peut, en Réaction, diviser les dégâts par
   // deux et soumettre l'attaquant à une sauvegarde de Sagesse — l'activité vise l'attaquant.

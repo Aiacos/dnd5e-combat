@@ -10,6 +10,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { recoveryBudget, recoverableLevels } from "../../core/characters/grimoire.mjs";
+import { shortRestRegains, spentAfterShortRest } from "../../core/characters/rest-regain.mjs";
 import { ritualModeOf, slotRecoveryOf } from "../../adapter/characters/grimoire.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { route } from "../router.mjs";
@@ -57,17 +58,19 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
 }
 
 /**
- * C12-j : `regainOnShortRest` — les utilisations de ces items (identifiants) reviennent toutes au Repos court (Source d'inspiration :
+ * C12-j : `regainOnShortRest` — les utilisations de ces items (identifiants) reviennent toutes au Repos court, ou le nombre que dit `{ item, uses }` (Source d'inspiration :
  * Inspiration bardique ; Éclat protecteur amélioré : Éclat protecteur), là où la donnée ne les rend qu'au Repos long.
  */
 async function shortRestRegain(actor, result, config) {
   if ( (config?.type !== "short") || !actor?.isOwner ) return;
-  const ids = new Set(Array.from(actor.items).flatMap(i => contentOf(i).entry?.regainOnShortRest ?? []));
-  if ( !ids.size ) return;
+  const regains = shortRestRegains(Array.from(actor.items).map(i => contentOf(i).entry?.regainOnShortRest ?? []));
+  if ( !regains.size ) return;
   for ( const item of actor.items ) {
-    if ( !ids.has(identifierOf(item).id) || !(Number(item.system?.uses?.spent) > 0) ) continue;
-    await item.update({ "system.uses.spent": 0 });
-    log(`${actor.name}: ${item.name} regained on a Short Rest`);
+    const regain = regains.get(identifierOf(item).id);
+    if ( (regain === undefined) || !(Number(item.system?.uses?.spent) > 0) ) continue;
+    const spent = spentAfterShortRest(item.system.uses.spent, regain);
+    await item.update({ "system.uses.spent": spent });
+    log(`${actor.name}: ${item.name} regained ${Number.isFinite(regain) ? regain : "all"} use(s) on a Short Rest (${spent} spent)`);
   }
 }
 

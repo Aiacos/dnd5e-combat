@@ -17,6 +17,8 @@ import { exclusiveWeaponHindrances } from "../../core/attack/attack.mjs";
 import { isVanilla } from "../table/vanilla-state.mjs";
 import { shownActivityOf, usesHolderOf } from "../turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
+import { spentInCast } from "../spells/once-per-cast.mjs";
+import { oncePerTurnScope, takenThisTurn, markTargets } from "../../core/damage/once-per-target.mjs";
 export { factsFor, originItemOf, tokenOf, comesFromItemEffect } from "./facts.mjs";
 
 /**
@@ -183,11 +185,11 @@ export function declarationsOfEffects(actor) {
  * pour une marque de la cible (Rayon traçant), `source` pour une marque de l'attaquant (Moquerie cruelle).
  * @returns {Array<{effect: string, name: string, side: "target"|"source", bearer: string}>}  Uuids des effets à retirer.
  */
-export function consumedMarks(sourceToken, targetToken, activity) {
+export function consumedMarks(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   const out = [];
   for ( const [side, bearer] of [["target", target], ["source", source]] ) {
     for ( const d of select(declarationsOfEffects(bearer), "preAttackRoll", facts) ) {
@@ -214,12 +216,12 @@ export function consumedMarks(sourceToken, targetToken, activity) {
  * de ce qui les donne.
  * @returns {Array<{name: string, formula: string}>}
  */
-export function declaredAttackBonuses(sourceToken, targetToken, activity) {
+export function declaredAttackBonuses(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
   const declarations = [...declarationsOf(source), ...declarationsOfEffects(source), ...declarationsOfEffects(target)];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   const out = [];
   for ( const d of select(declarations, "preAttackRoll", facts) ) {
     for ( const step of stepsOf(d, "attackBonus") ) out.push({ name: d.name, formula: step.formula });
@@ -227,7 +229,8 @@ export function declaredAttackBonuses(sourceToken, targetToken, activity) {
   return out;
 }
 
-export function declaredAttackModifiers(sourceToken, targetToken, activity) {
+/** `attackMode`: the mode of the roll ("thrown"…): a thrown dagger is no melee attack for the declarations that ask (F2, a defence against ranged attacks). */
+export function declaredAttackModifiers(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   const out = { advantage: [], disadvantage: [] };
@@ -235,7 +238,7 @@ export function declaredAttackModifiers(sourceToken, targetToken, activity) {
   // §334 : et les déclarations `defends` des items de la cible (Déplacement de la Bête éclipsante : Désavantage contre elle).
   const declarations = [...declarationsOf(source).filter(d => d.defends !== true), ...declarationsOfEffects(source), ...declarationsOfEffects(target),
     ...declarationsOf(target).filter(d => d.defends === true)];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   for ( const d of select(declarations, "preAttackRoll", facts) ) {
     for ( const type of ["advantage", "disadvantage"] ) {
       if ( stepsOf(d, type).length && !out[type].includes(d.name) ) out[type].push(d.name);
@@ -307,6 +310,28 @@ export function bonusSpent(actor, once) {
 /** La clé d'une déclaration de dégâts bonus : ce qui la marque « une fois par tour » et ce que l'auteur accepte (`ask`). */
 export const bonusKeyOf = d => d.identifier ?? d.name;
 
+/** The flag (on the attacker) that holds the turn and the targets of a part limited to once per turn and per target. */
+const targetMarkPath = key => `oncePerTarget.${key}`;
+
+/**
+ * `oncePerTurn: "target"` (core/damage/once-per-target.mjs): has this target already taken the part this turn? Always false for a part
+ * limited another way, and outside a combat. The mark is the attacker's own, so two attackers with the feature count apart.
+ * @param {Actor} actor           The attacker.
+ * @param {{oncePerTurn?: true|"target", identifier?: string, name: string}} d  The declaration.
+ * @param {TokenDocument} targetToken
+ */
+export function bonusTakenBy(actor, d, targetToken) {
+  if ( oncePerTurnScope(d.oncePerTurn) !== "target" ) return false;
+  return takenThisTurn(actor?.getFlag(MODULE_ID, targetMarkPath(bonusKeyOf(d))), bonusTurnKey(), targetToken?.uuid);
+}
+
+/** Marks these targets as having taken the part this turn (on the attacker's client, which owns the actor). */
+export function markBonusTaken(actor, key, targetUuids) {
+  const turn = bonusTurnKey();
+  if ( !turn ) return Promise.resolve();
+  return actor.setFlag(MODULE_ID, targetMarkPath(key), markTargets(actor.getFlag(MODULE_ID, targetMarkPath(key)), turn, targetUuids));
+}
+
 /**
  * Core#321: the `preDamageRoll` bonus damage parts that leave their type to the author (a list of types, Conjure Minor Elementals: acid,
  * cold, fire or lightning) and hold against at least one of these targets — the engine asks which type before the roll
@@ -324,6 +349,8 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
     if ( !targetToken?.actor ) continue;
     const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
     for ( const d of select(declarations, "preDamageRoll", facts) ) {
+      // Core#358: a once-per-turn part already spent this turn is not rolled again (runtime/engine/triggers.mjs): no type to ask.
+      if ( ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) || bonusTakenBy(actor, d, targetToken) ) continue;
       const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
       if ( (types.length > 1) && !out.has(bonusKeyOf(d)) ) out.set(bonusKeyOf(d), { key: bonusKeyOf(d), name: d.name, types, ask: !!d.ask });
     }
@@ -338,12 +365,25 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
  * @returns {Array<{key: string, name: string, formula: string, damageType: string|null, uses: Activity|null, left: number,
  *   crit?: true}>}  `crit`: the choice makes the hit a Critical Hit (step `crit`), no damage part.
  */
-export function optionalBonusesFor({ actor, activity, sourceToken, targetToken, pickedType=null }) {
-  if ( !actor || !targetToken?.actor ) return [];
-  const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
+export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=null, targetTokens=null, pickedType=null, cast=null }) {
+  // Core#358: a save or area spell asks once for all its targets (`targetTokens`); like the roll (DAMAGE.md DAM-04), a part is offered
+  // only when every target justifies it — one for one target only (DAM-11), when one does.
+  const targets = (targetTokens ?? [targetToken]).filter(t => t?.actor);
+  if ( !actor || !targets.length ) return [];
+  const holding = targets.map(t => select(declarationsOf(actor), "preDamageRoll",
+    factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })).filter(d => !bonusTakenBy(actor, d, t)));
   const out = [];
-  for ( const d of select(declarationsOf(actor), "preDamageRoll", facts) ) {
+  // Core#358 (DAM-11): a part for one target only is offered when one target justifies it, for those targets only.
+  const all = [...new Map(holding.flat().map(d => [bonusKeyOf(d), d])).values()];
+  for ( const d of all ) {
+    // The caster in its own area is never the one target: the roll leaves the origin out (runtime/engine/triggers.mjs).
+    const self = sourceToken?.document ?? sourceToken;
+    const holders = targets.filter((t, i) => holding[i].some(o => bonusKeyOf(o) === bonusKeyOf(d))
+      && ((d.oneTarget !== true) || !self || (t.uuid !== self.uuid)));
+    if ( (d.oneTarget === true) ? !holders.length : (holders.length < targets.length) ) continue;
     if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
+    // Core#358 (DAM-05): a once-per-cast part the cast already used (`cast`: its first usage message) is not offered again.
+    if ( (d.oncePerCast === true) && spentInCast(cast, bonusKeyOf(d)) ) continue;
     const item = fromUuidSync(d.item ?? "", { strict: false });
     // §438 : l'activité visible à ce niveau, et ce qui tient son compte (ses utilisations, ou celles de l'item : Manuel 3.0.0).
     const uses = (d.ask.uses && item) ? shownActivityOf(item, d.ask.uses) : null;
@@ -355,7 +395,8 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken, 
     const damageType = [stepsOf(d, "damage")[0]?.damageType].flat()[0] ?? null;
     // Arcana family 5: `crit` — the choice turns the hit into a Critical Hit instead of adding damage (adapter/engine/messages.mjs).
     const crit = stepsOf(d, "crit").length > 0;
-    out.push({ key: bonusKeyOf(d), name: d.name, formula, damageType, uses, left, ...(crit ? { crit: true } : {}) });
+    const one = (d.oneTarget === true) ? { targets: holders.map(t => ({ uuid: t.uuid, name: t.name })) } : {};
+    out.push({ key: bonusKeyOf(d), name: d.name, formula, damageType, uses, left, ...(crit ? { crit: true } : {}), ...one });
   }
   return out;
 }

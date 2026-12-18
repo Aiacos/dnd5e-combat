@@ -5,7 +5,7 @@
  */
 
 import { contentOf } from "../content/content.mjs";
-import { originItemOf } from "../engine/facts.mjs";
+import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
 import { englishDescription } from "../monsters/multiattack.mjs";
 import { expiryFromText, namesStatus } from "../../core/effects/durations.mjs";
 
@@ -36,6 +36,18 @@ export function setTextExpiry(effect) {
   if ( !generic && (d.expiry || (Number.isFinite(d.value) && (d.value > 0))) ) return null;
   const item = originItemOf(effect);
   if ( !item || effect.transfer ) return null;   // un effet passif d'un item de l'acteur n'est pas « posé »
+  // A first stage whose counted repeated save places the second stage (`tally.effect`, "until the end of its next turn, when it repeats
+  // the save"): the save ends it or replaces it, so no length of its own at that turn's end — it would be gone before the save settles.
+  // A save nobody answers is bounded by 3 combat rounds: then it lapses by itself. A turn-edge expiry would race with the target's own
+  // end-of-turn trigger (both fire on the same turn change), and the effect would be gone before its save is even asked.
+  const staged = (contentOf(item).entry?.triggers ?? []).some(t => t.fromEffect && comesFromItemEffect(effect, t.fromEffect)
+    && (t.do ?? []).some(step => step.type === "resave" && step.tally?.effect));
+  if ( staged ) {
+    // The start is set too: an effect copied from a compendium keeps its stale start (time 0, no combat), and a length counted from there is spent.
+    const start = CONFIG.ActiveEffect.documentClass.getEffectStart?.() ?? { time: game.time.worldTime };
+    effect.updateSource({ "duration.value": 3, "duration.units": "rounds", "duration.expiry": null, start });
+    return "rounds";
+  }
   const statuses = Array.from(effect.statuses ?? []);
   // La description de l'effet qui nomme son état fait foi, même sans durée ; sinon l'item.
   let expiry = namesStatus(effect.description, statuses)
@@ -78,7 +90,7 @@ export async function placeRemoteEffect(item, uuid, actor) {
   return created ?? null;
 }
 
-export async function placeItemEffect(item, effectId, actor, { scaling=0, dependentOn=null }={}) {
+export async function placeItemEffect(item, effectId, actor, { scaling=0, dependentOn=null, flags=null }={}) {
   const source = item?.effects?.get(effectId);
   if ( !source || !actor ) return null;
   const old = actor.effects.filter(e => (e._stats?.duplicateSource === source.uuid) || (e._stats?.compendiumSource === source.uuid)).map(e => e.id);
@@ -89,7 +101,7 @@ export async function placeItemEffect(item, effectId, actor, { scaling=0, depend
     transfer: false,
     origin: item.uuid,
     // §402 : `dependentOn` — l'effet tombe avec la concentration du lanceur (dnd5e documents/mixins/dependent.mjs).
-    flags: { dnd5e: { scaling, spellLevel: (Number(item.system?.level) || 0) + scaling, ...(dependentOn ? { dependentOn } : {}) } },
+    flags: { ...(flags ?? {}), dnd5e: { scaling, spellLevel: (Number(item.system?.level) || 0) + scaling, ...(dependentOn ? { dependentOn } : {}) } },
     system: { origin: { item: item.uuid } },
     _stats: { [sourceKey]: source.uuid }
   }, { inplace: false });

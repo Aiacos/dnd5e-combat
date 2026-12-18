@@ -9,6 +9,8 @@
  *  - Défenses envoûtantes : le Bandit touche l'Occultiste → la réaction divise les dégâts et le Bandit fait sa sauvegarde.
  * Remet positions, PV, états ; retire les items prêtés et les enchantements.
  */
+import { askTheGm, pushQuestions } from "../lib/push-question.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -24,6 +26,7 @@ export default {
   name: "occultiste — Décharge répulsive, Buveuse de vie, Âme radieuse, Défenses envoûtantes",
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const { tokens } = await ctx.scene();
     const need = ["Occultiste", "Bandit"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
@@ -98,10 +101,14 @@ export default {
       let checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
         await place(bandit, pos0.x, pos0.y);
-        const u = await ctx.use({ tokenId: warlock.id, itemId: blast, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
-        const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+        // §714: the push is a distance question for the Occultiste's player; answered with the full 10 ft.
+        const { result: r } = await pushQuestions(ctx).watching([/^10 ft/], async () => {
+          const u = await ctx.use({ tokenId: warlock.id, itemId: blast, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
+          const settled = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+          if ( settled?.targets?.find(t => t.name === "Bandit")?.hit === true ) await pause(3500);
+          return settled;
+        });
         if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) continue;
-        await pause(2000);
         const pos = await ctx.position(bandit);
         const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
         ctx.expect(moved === 2, `touché : le Bandit recule de ${moved} case(s) (attendu 2 = 10 ft)`);
@@ -124,7 +131,7 @@ export default {
           if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) continue;
           await pause(1000);
           const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-          return (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
+          return (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
         }
         return null;
       };
@@ -143,7 +150,7 @@ export default {
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(1500);
       const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-      const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
+      const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
       // §438 : la part bonus est écrite avec les données de l'acteur (1e2c134 : « @abilities.wis.mod » → « 3 ») — la valeur attendue est
       // lue sur la créature, et doit aussi être un jet de la carte (le moteur y ajoute sa part).
       const cha = String((await ctx.engine("stats", { tokenId: warlock.id }))?.mods?.cha);

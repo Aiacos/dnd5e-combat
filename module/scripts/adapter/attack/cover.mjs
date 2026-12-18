@@ -24,7 +24,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen,
-  statusCoverOf, conditionCover } from "../../core/attack/cover.mjs";
+  statusCoverOf, conditionCover, spaceSquares, spacesOverlap } from "../../core/attack/cover.mjs";
 import { crossesWall } from "../../core/areas/wall.mjs";
 import { verticalExtent } from "../../core/movement/space.mjs";
 import { contentOf } from "../content/content.mjs";
@@ -70,6 +70,18 @@ export function canJudgeCover(scene) {
 export function rectOf(doc, pos=committedPosition(doc)) {
   const grid = doc.parent.grid;
   return { x: pos.x, y: pos.y, width: Math.max(pos.width ?? 1, 0.5) * grid.sizeX, height: Math.max(pos.height ?? 1, 0.5) * grid.sizeY };
+}
+
+/**
+ * The squares the lines may aim at in a target's space: on a square grid each grid square it covers (DMG 2024, "any one square
+ * the target occupies"); on a gridless or hex scene, the whole space (null).
+ * @param {Scene} scene
+ * @param {Rect} rect  The target's space (`rectOf`).
+ */
+export function targetSquaresOf(scene, rect) {
+  const grid = scene?.grid;
+  if ( !grid?.isSquare ) return null;
+  return spaceSquares(rect, grid.sizeX, grid.sizeY);
 }
 
 /**
@@ -244,10 +256,13 @@ export function coverBodies(attacker, target, seenOnly=false, { posA }={}) {
   const own = new Set([...mountGroup(attacker, mountOf, riderOf), ...mountGroup(target, mountOf, riderOf)]);
   const attackerLevel = posA?.level ?? attacker._source?.level ?? null;
   const targetLevel = target._source?.level ?? null;
+  // A creature sharing the target's or the attacker's space (a swarm over a hero) stands with it, not between them.
+  const spaces = [rectOf(attacker, posA ? { ...committedPosition(attacker), ...posA } : undefined), rectOf(target)];
   const between = { proneRule, attackerSize: attacker.actor?.system?.traits?.size, targetSize: target.actor?.system?.traits?.size };
   return attacker.parent.tokens
     .filter(t => !own.has(t) && (t !== attacker) && (t !== target) && t.actor && !t.hidden && !isObjectToken(t)
       && bodyLevelCounts(t._source?.level ?? null, attackerLevel, targetLevel)
+      && !spaces.some(space => spacesOverlap(rectOf(t), space))
       && (!seenOnly || (t.object?.isVisible === true))
       && bodyGivesCover({ dead: isDeadActor(t.actor), size: t.actor.system?.traits?.size, prone: t.actor.statuses?.has("prone") === true }, between));
 }
@@ -331,8 +346,10 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   const grid = attacker.parent.grid;
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(attacker), ...posA } : undefined;
+  const targetRect = rectOf(target);
   const cover = coverBetween({
-    attacker: rectOf(attacker, pa), target: rectOf(target), bodies: bodiesAround(attacker, target, seenOnly, posA),
+    attacker: rectOf(attacker, pa), target: targetRect, targetSquares: targetSquaresOf(attacker.parent, targetRect),
+    bodies: bodiesAround(attacker, target, seenOnly, posA),
     blocked: rayBlocker(attacker, target, { posA, windows: true }), inset,
     clipAttacker: spaceClipper(attacker, pa, inset), clipTarget: spaceClipper(target, undefined, inset),
     // A body only blocks a line that passes through its height: a creature flying above the line, or below it, gives no cover.
@@ -372,9 +389,10 @@ export function manualCoverOf(target) {
  * null : impossible à dire (canevas absent ou sur une autre scène).
  * @param {TokenDocument} token
  * @param {{x: number, y: number}} point
+ * @param {number|null} [elevation]  #380 step 4: the point's aimed height; by default the caster's eyes (a level line).
  * @returns {boolean|null}
  */
-export function clearPathTo(token, point) {
+export function clearPathTo(token, point, elevation=null) {
   const scene = token?.parent;
   if ( !point || !canJudgeCover(scene) ) return null;
   const pos = committedPosition(token);
@@ -388,7 +406,7 @@ export function clearPathTo(token, point) {
     { x: rect.x + inset, y: rect.y + inset }, { x: rect.x + rect.width - inset, y: rect.y + inset },
     { x: rect.x + inset, y: rect.y + rect.height - inset }, { x: rect.x + rect.width - inset, y: rect.y + rect.height - inset }
   ];
-  const to = { x: point.x, y: point.y, elevation: eye };
+  const to = { x: point.x, y: point.y, elevation: elevation ?? eye };
   return starts.some(a => {
     const from = { x: a.x, y: a.y, elevation: eye };
     if ( wallKindBetween(from, to, level) === "wall" ) return false;
@@ -415,8 +433,9 @@ export function hasLineOfEffect(from, to, positions={}) {
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(from), ...posA } : undefined;
   const pb = posB ? { ...committedPosition(to), ...posB } : undefined;
+  const targetRect = rectOf(to, pb);
   const cover = coverBetween({
-    attacker: rectOf(from, pa), target: rectOf(to, pb),
+    attacker: rectOf(from, pa), target: targetRect, targetSquares: targetSquaresOf(from.parent, targetRect),
     bodies: [], blocked: rayBlocker(from, to, positions), inset,
     clipAttacker: spaceClipper(from, pa, inset), clipTarget: spaceClipper(to, pb, inset)
   });

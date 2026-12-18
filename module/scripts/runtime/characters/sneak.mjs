@@ -19,9 +19,10 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
-import { settleStrikes, affordableStrikes } from "../../core/characters/sneak.mjs";
+import { settleStrikes, affordableStrikes, diceFormula } from "../../core/characters/sneak.mjs";
+import { oldDefaultStep } from "../../core/support/world-defaults.mjs";
 import { sneakAttackFor, attackMessageFor, markSneakSpent, sneakBonusesOf, strikeOptionsOf, strikeMaxOf, sneakItemOf, sneakSpent, sneakMode,
-  armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES } from "../../adapter/characters/sneak.mjs";
+  armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES, SNEAK_SETTLED_SETTING, sneakDefaultFacts } from "../../adapter/characters/sneak.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { strikeAgainst } from "../../adapter/areas/areas.mjs";
 import { combatantFor, readBudget, writeBudget, movementOf } from "../../adapter/turn/turn.mjs";
@@ -30,6 +31,7 @@ import { tokenOf } from "../../adapter/engine/facts.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log, loc, notice, logQuiet } from "../shared.mjs";
+import { endUsage } from "../engine/lifecycle.mjs";
 import { restoreHiding } from "../vision/hide.mjs";
 
 /** Libellés des raisons pour lesquelles l'Attaque sournoise ne s'applique pas (journal seulement). */
@@ -58,13 +60,14 @@ function onPreRollDamage(config, dialog, message) {
   const type = config.rolls[0]?.options?.type ?? Array.from(attack.item?.system?.damage?.base?.types ?? [])[0] ?? null;
   const data = activity.getRollData();
   const push = (formula, rollData=data) => config.rolls.push({ data: rollData, parts: [formula], options: { type, types: type ? [type] : [], properties: [] } });
-  if ( dice > 0 ) push(`${dice}d${sneak.dice.faces}`);
+  // The scale value's modifiers (Murderous Intent: "min3") stay on this part only, for the dice left after Cunning Strikes.
+  if ( dice > 0 ) push(diceFormula(sneak.dice, dice));
   const bonuses = sneakBonusesOf(actor);
   for ( const b of bonuses ) push(b.formula, b.data);
   markSneakSpent(actor).catch(err => console.warn(`${MODULE_ID} | Sneak Attack: turn not marked`, err));
   if ( sneakArmed(actor) ) armSneak(actor, false).catch(logQuiet);
   foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.sneak`, {
-    item: sneak.item.uuid, dice, faces: sneak.dice.faces, strikes, target: sneak.target.uuid, source: sneak.source.uuid,
+    item: sneak.item.uuid, dice, faces: sneak.dice.faces, ...(sneak.dice.modifiers ? { modifiers: sneak.dice.modifiers } : {}), strikes, target: sneak.target.uuid, source: sneak.source.uuid,
     bonuses: bonuses.map(b => b.name)
   });
   log(`Sneak Attack: +${dice}d${sneak.dice.faces} ${type ?? ""}${strikes.length ? ` (Cunning Strikes: ${strikes.join(", ")})` : ""}${bonuses.length ? `; ${bonuses.map(b => `${b.name} +${b.formula}`).join(", ")}` : ""}`);
@@ -150,14 +153,31 @@ function onPreUseActivity(activity) {
     log(`Sneak Attack: ${armed ? "reserved for the next eligible hit" : "reservation released"} (${actor.name})`);
   }
   ui.notifications.info(text);
+  endUsage(activity);   // #418: this activity is never launched, its creature is free again
   return false;
+}
+
+/**
+ * §713 (#358): the default became « ask » for new worlds. At the first `ready` after that, a world that was already in use and whose GM
+ * never chose a value gets « auto » written (what it did until now); the decision is recorded so it is taken once. Not a repair of
+ * the world's documents, so not a Diagnostic task (§177): a setting the engine writes for the GM, as ui/welcome.mjs does for its notices.
+ */
+export async function settleSneakDefault() {
+  const step = oldDefaultStep(sneakDefaultFacts());
+  if ( step.write ) {
+    await game.settings.set(MODULE_ID, SNEAK_MODE_SETTING, "auto");
+    log("Sneak Attack: world already in use, « auto » kept (new default is « ask »)");
+  }
+  if ( step.settle ) await game.settings.set(MODULE_ID, SNEAK_SETTLED_SETTING, true);
 }
 
 export function registerSneak() {
   game.settings.register(MODULE_ID, SNEAK_MODE_SETTING, {
     name: `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.Aide`, scope: "world", config: true,
-    type: String, choices: Object.fromEntries(SNEAK_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.${m}`])), default: "auto"
+    type: String, choices: Object.fromEntries(SNEAK_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${SNEAK_MODE_SETTING}.${m}`])), default: "ask"
   });
+  game.settings.register(MODULE_ID, SNEAK_SETTLED_SETTING, { scope: "world", config: false, type: Boolean, default: false });
+  route("ready", settleSneakDefault, { executor: true, label: "Sneak Attack default for existing worlds" });
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "Sneak Attack: item activity not redirected" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "Sneak Attack" });
   route(`${MODULE_ID}.resolution`, resolution => enqueue(`sneak:${resolution?.id}`, () => onResolution(resolution)),

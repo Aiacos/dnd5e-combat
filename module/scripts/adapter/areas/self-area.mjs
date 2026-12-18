@@ -20,8 +20,9 @@ import { clampPolyline, wallLineShapes, orthogonalize, cellWallShapes } from "..
 import { lengthIn } from "../movement/units.mjs";
 import { carriedLightOf } from "../vision/carried-lights.mjs";
 import { clearPathTo } from "../attack/cover.mjs";
-import { contiguousRects, rectOfShape } from "../../core/movement/space.mjs";
+import { contiguousRects, rectOfShape, coneDrawAngle, lineDrawOf } from "../../core/movement/space.mjs";
 import { summonZoneCarrier } from "../summons/summon-source.mjs";
+import { aimedPlacementFor, elevationSliceFor, CONE_FLAG, LINE_FLAG } from "../movement/space.mjs";
 
 /**
  * La forme et le token d'une zone à poser d'office, ou null (dnd5e pose comme d'habitude) : portée personnelle, zone
@@ -218,7 +219,7 @@ export function rangedAreaOf(activity) {
   const scene = token.parent;
   const { size } = dimensionsOf(activity, scene);
   if ( !(size > 0) ) return null;
-  return { token, shape: (kind === "circle") ? "circle" : "rectangle", side: size * (scene.grid.size / scene.grid.distance),
+  return { activity, token, shape: (kind === "circle") ? "circle" : "rectangle", side: size * (scene.grid.size / scene.grid.distance),
     range: lengthIn(value, activity.range.units, scene.grid.units), max: value, units: activity.range.units,
     count, contiguous: (count > 1) && (template.contiguous === true) };
 }
@@ -233,13 +234,18 @@ export function rangedCenter(shapeData) {
 /**
  * §190 : la forme est-elle hors de portée ? Distance du bord de l'espace du lanceur (son centre, moins sa demi-largeur) au point
  * d'origine — le centre d'une sphère, d'un cylindre ; pour un cube, une face (le centre, moins la moitié du côté).
+ * #380 step 4 (AOE-30): `height`, the origin's aimed height (a Cylinder's base), counts too, from the caster's feet or head.
  */
-export function rangedTooFar(area, shapeData) {
+export function rangedTooFar(area, shapeData, height=null) {
   const grid = area.token.parent.grid;
   const from = tokenCenter(area.token);
-  const distance = grid.measurePath([{ x: from.x, y: from.y }, rangedCenter(shapeData)]).distance;
-  const body = ((committedPosition(area.token).width || 1) * grid.distance) / 2;
+  const pos = committedPosition(area.token);
   const slack = (shapeData.type === "rectangle") ? (area.side / 2) * (grid.distance / grid.size) : 0;
+  const feet = pos.elevation ?? 0;
+  const head = feet + ((pos.depth ?? 1) * grid.distance);
+  const rise = (height === null) ? 0 : Math.max(0, Math.max(feet - height, height - head) - slack);
+  const distance = grid.measurePath([{ x: from.x, y: from.y, elevation: 0 }, { ...rangedCenter(shapeData), elevation: rise }]).distance;
+  const body = ((pos.width || 1) * grid.distance) / 2;
   return (distance - body) > (area.range + slack + 1e-6);
 }
 
@@ -250,8 +256,12 @@ export function rangedTooFar(area, shapeData) {
  * @param {object[]} shapes  Les formes des régions à créer.
  */
 export function rangedPlacementProblem(area, shapes) {
-  if ( shapes.some(shape => rangedTooFar(area, shape)) ) return "far";
-  if ( shapes.some(shape => clearPathTo(area.token, rangedCenter(shape)) === false) ) return "hidden";
+  // #380 step 4 (AOE-30, AOE-31): each origin at its aimed height; the clear path ends just above an aimed ground.
+  const scene = area.token.parent;
+  const aims = shapes.map(shape => aimedPlacementFor(area.activity, { scene, shapes: [shape], shownLevel: canvas?.level?.id ?? null }));
+  if ( shapes.some((shape, i) => rangedTooFar(area, shape, aims[i]?.height ?? null)) ) return "far";
+  const endOf = a => (a ? Math.max(a.height, a.aim.ground + (scene.grid.distance / 100)) : null);
+  if ( shapes.some((shape, i) => clearPathTo(area.token, rangedCenter(shape), endOf(aims[i])) === false) ) return "hidden";
   if ( area.contiguous && !contiguousRects(shapes.map(rectOfShape).filter(r => r)) ) return "apart";
   return null;
 }
@@ -316,7 +326,29 @@ export function aimedShapeData(activity, { shape, token }, point, fallback=null)
  * @returns {object}
  */
 export function aimedRegionData(activity, { token }, shapeData) {
-  return regionData(activity, token, shapeData, false);
+  const { tilt=0, ...shape } = shapeData ?? {};
+  if ( tilt && (shape.type === "line") ) return tiltedLineData(activity, token, shape, tilt);
+  if ( !tilt || (shape.type !== "cone") ) return regionData(activity, token, shape, false);
+  // Issue #380 step 5: a tilted Cone — its drawing widened to hold the true cone, its tilt and true opening in a flag, its band set here
+  // (dnd5e's hook then leaves a band already set alone, runtime/movement/space.mjs).
+  const cone = { tilt, angle: shape.angle };
+  const data = regionData(activity, token, { ...shape, angle: coneDrawAngle(shape.angle, tilt) }, false);
+  data.flags[MODULE_ID][CONE_FLAG] = cone;
+  const slice = elevationSliceFor(activity, { scene: token.parent, originToken: token, dimensions: data.flags.dnd5e.dimensions, cone });
+  if ( slice ) data.elevation = slice;
+  return data;
+}
+
+/**
+ * Issue #380 step 8b: a tilted Line — drawn as its shadow on the map (`lineDrawOf`: shorter, starting a little behind its true start),
+ * its tilt and true length in a flag, its band set here as for a tilted Cone.
+ */
+function tiltedLineData(activity, token, shape, tilt) {
+  const data = regionData(activity, token, { ...shape, ...lineDrawOf({ ...shape, tilt }) }, false);
+  data.flags[MODULE_ID][LINE_FLAG] = { tilt, length: shape.length };
+  const slice = elevationSliceFor(activity, { scene: token.parent, originToken: token, dimensions: data.flags.dnd5e.dimensions, cone: { tilt } });
+  if ( slice ) data.elevation = slice;
+  return data;
 }
 
 /**

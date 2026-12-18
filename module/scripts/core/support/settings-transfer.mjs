@@ -10,10 +10,15 @@
  * and whose key does not look like a secret (`SECRET`). Everything else stays: internal state and « already seen » markers, per-world
  * records keyed by actor, item or scene, client memories. Scope « world » is the table's; « client » and « user » are « my own
  * display settings », exported and imported only when asked.
+ *
+ * STORED OR NOT (#424 A3, version 2): `settings` still holds every value, readable by eye; `unset` lists, per group and module, the keys
+ * whose value was only the default read (nothing stored: the row followed the automation level). An import stores what was stored and
+ * removes the stored value of an unset key, so export then import changes nothing, padlocks included. A key absent from the file is
+ * left alone. A version 1 file has no `unset`: every value is written, as before.
  */
 
 export const SETTINGS_FILE_FORMAT = "das-settings";
-export const SETTINGS_FILE_VERSION = 1;
+export const SETTINGS_FILE_VERSION = 2;
 
 /** A key that looks like a credential never travels, even when shown or declared. */
 const SECRET = /(secret|password|passwd|api[-_]?key|credential|auth[-_]?token|access[-_]?token)/i;
@@ -77,7 +82,7 @@ export function checkValue(descriptor, value) {
 }
 
 /**
- * The file. `modules`: `[{ id, title, version, settings: [{ key, scope, value }] }]` — only the portable keys, already read;
+ * The file. `modules`: `[{ id, title, version, settings: [{ key, scope, value, stored }] }]` (`stored: false`: only the default read) — only the portable keys, already read;
  * `includeClient`: the « my own display settings » box. A module keeps its header line even when none of its settings travel.
  * @param {object} input
  * @param {string} input.now            ISO date.
@@ -90,11 +95,13 @@ export function checkValue(descriptor, value) {
  */
 export function buildSettingsFile({ now, world, coreVersion, system, modules, includeClient=false }) {
   const settings = { world: {}, client: {} };
+  const unset = { world: {}, client: {} };
   for ( const mod of modules ) {
-    for ( const { key, scope, value } of mod.settings ?? [] ) {
+    for ( const { key, scope, value, stored=true } of mod.settings ?? [] ) {
       const group = scopeGroup(scope);
       if ( (group === "client") && !includeClient ) continue;
       (settings[group][mod.id] ??= {})[key] = value;
+      if ( !stored ) (unset[group][mod.id] ??= []).push(key);
     }
   }
   return {
@@ -106,7 +113,8 @@ export function buildSettingsFile({ now, world, coreVersion, system, modules, in
     system: { id: system?.id ?? null, version: system?.version ?? null },
     modules: modules.map(m => ({ id: m.id, title: m.title ?? m.id, version: m.version ?? null })),
     includesClient: !!includeClient,
-    settings
+    settings,
+    unset
   };
 }
 
@@ -134,6 +142,8 @@ export function readSettingsFile(input) {
   for ( const group of ["world", "client"] ) {
     if ( s[group] === undefined ) continue;
     if ( !plainObject(s[group]) || !Object.values(s[group]).every(plainObject) ) return { error: "shape" };
+    const u = data.unset?.[group];
+    if ( (u !== undefined) && (!plainObject(u) || !Object.values(u).every(Array.isArray)) ) return { error: "shape" };
   }
   return { file: data };
 }
@@ -144,8 +154,10 @@ export function readSettingsFile(input) {
  * `includeClient`: the « my own display settings » box.
  *
  * Returns `{ changes, same, ignored, versions }`:
- *  - `changes`: `[{ ns, key, scope, from, to, requiresReload }]`, the settings whose value would change;
- *  - `same`: how many file values already equal the current one;
+ *  - `changes`: `[{ ns, key, scope, from, to, requiresReload, action }]`, the settings the import would change — `action`
+ *    "write" (a value, stored even when equal to the one read here but not stored), or "remove" (#424 A3: unset in a version 2 file,
+ *    stored here: its stored value removed, `to` the default read here);
+ *  - `same`: how many file values already equal the current one (and its stored-or-not state, for a version 2 file);
  *  - `ignored`: `[{ ns, key, reason, value }]` — `module` (not installed or not in the window here; `key` null), `unknown` (not a
  *    setting that travels here), `client` (one of « my own » settings, box not ticked), `type`, `choice`, `range` (`checkValue`);
  *  - `versions`: `[{ ns, file, here }]`, the modules whose version differs from the file's.
@@ -156,6 +168,8 @@ export function planImport(file, here, { includeClient=false }={}) {
   const ignored = [];
   let same = 0;
   const seenModules = new Set();
+  const marks = (file?.version ?? 1) >= 2;   // #424 A3: a version 1 file has no stored-or-not marks
+  const unsetIn = (group, ns, key) => marks && (Array.isArray(file?.unset?.[group]?.[ns]) && file.unset[group][ns].includes(key));
   for ( const group of ["world", "client"] ) {
     for ( const [ns, values] of Object.entries(file?.settings?.[group] ?? {}) ) {
       // Own keys only: a file naming `constructor` or `__proto__` reaches nothing inherited.
@@ -171,8 +185,14 @@ export function planImport(file, here, { includeClient=false }={}) {
         if ( (scopeGroup(s.scope) === "client") && !includeClient ) { ignored.push({ ns, key, reason: "client", value }); continue; }
         const bad = checkValue(s, value);
         if ( bad ) { ignored.push({ ns, key, reason: bad, value }); continue; }
-        if ( sameValue(value, s.value) ) { same += 1; continue; }
-        changes.push({ ns, key, scope: s.scope, from: s.value, to: value, requiresReload: !!s.requiresReload });
+        const base = { ns, key, scope: s.scope, from: s.value, requiresReload: !!s.requiresReload };
+        if ( unsetIn(group, ns, key) ) {
+          if ( s.stored ) changes.push({ ...base, to: s.default, action: "remove" });
+          else same += 1;
+          continue;
+        }
+        if ( sameValue(value, s.value) && (!marks || (s.stored !== false)) ) { same += 1; continue; }
+        changes.push({ ...base, to: value, action: "write" });
       }
     }
   }

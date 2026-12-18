@@ -50,5 +50,11 @@ export default {
     await new Promise(res => setTimeout(res, 800));
     const poisoned = (await ctx.effects(guerrier)).some(e => (e.statuses ?? []).includes("poisoned"));
     ctx.expect(poisoned === !t?.save?.success, `Empoisonné ${poisoned ? "posé" : "absent"}, cohérent avec la sauvegarde`);
+    // Turn spec TRN-30 (§158): a failed save leaves no Action and no Bonus Action for the turn; a success leaves both.
+    const b = await ctx.engine("budget", { tokenId: guerrier.id });
+    const none = (b?.action === 0) && (b?.bonus === 0);
+    const whole = (b?.action === 1) && (b?.bonus === 1);
+    ctx.expect(t?.save?.success ? whole : none,
+      `save ${t?.save?.success ? "made: Action and Bonus Action kept" : "failed: no Action, no Bonus Action"} (action ${b?.action}, bonus ${b?.bonus})`);
   }
 };

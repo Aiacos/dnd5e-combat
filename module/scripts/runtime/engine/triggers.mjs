@@ -6,11 +6,11 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { select, stepsOf, BEARER_MOMENTS, SELF_DAMAGE_WINDOWS, damagedByOriginSide, sameActivity, spareBearer } from "../../core/engine/triggers.mjs";
-import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../../adapter/engine/triggers.mjs";
+import { declarationsOf, declarationsOfEffects, summonerDeclarations, factsFor, tokenOf, consumedMarks, bonusTurnKey, bonusSpent, bonusKeyOf, bonusTakenBy, markBonusTaken, declaredRollDisadvantage, declaredRollAdvantage, paidRollAdvantage } from "../../adapter/engine/triggers.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
 import { comesFromItemEffect, originItemOf, weaponStepType } from "../../adapter/engine/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
-import { resaveAgainst } from "../../adapter/areas/areas.mjs";
+import { resaveAgainst, openCountedResave, adoptCountedResave } from "../../adapter/areas/areas.mjs";
 import { seesBetween } from "../../adapter/vision/vision.mjs";
 import { tallySettled } from "../../core/rolls/tally.mjs";
 import { turnWentBack } from "../../core/turn/turn.mjs";
@@ -28,6 +28,8 @@ import { shownActivityOf, usesHolderOf } from "../../adapter/turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { castOfDamageRoll, spendInCast, spentInCast } from "../../adapter/spells/once-per-cast.mjs";
 import { pickedType } from "../../core/damage/damage-type.mjs";
+import { oncePerTurnScope } from "../../core/damage/once-per-target.mjs";
+import { pickOneTarget } from "../../core/engine/action.mjs";
 import { removalWaits } from "../../core/effects/effect-ends.mjs";
 
 /**
@@ -113,9 +115,15 @@ function onPreRollDamage(config, dialog, message) {
   const weaponType = weaponStepType(activity, picked);
   const typeOf = s => (s.damageType === "weapon") ? weaponType : s.damageType;
   const perTarget = targets.map(target => fire("preDamageRoll", { actor: source, source, target: target.actor, activity, sourceToken: origin, targetToken: target, pickedType: picked })
+    // `oncePerTurn: "target"`: this target already took the part this turn, it is not rolled for it (core/damage/once-per-target.mjs).
+    .filter(d => {
+      const taken = bonusTakenBy(source, d, target);
+      if ( taken ) log(`bonus damage: ${d.name} already taken by ${target.name} this turn`);
+      return !taken;
+    })
     .flatMap(d => stepsOf(d, "damage").filter(s => typeOf(s)).map(s => ({ name: d.name, formula: s.formula, damageType: typeOf(s),
-      once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
-      key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null }))));
+      once: (d.oncePerTurn === true) ? bonusKeyOf(d) : null, onceTarget: (oncePerTurnScope(d.oncePerTurn) === "target") ? bonusKeyOf(d) : null, perCast: (d.oncePerCast === true) ? bonusKeyOf(d) : null, spends: s.spends ?? null, identifier: d.identifier ?? null,
+      key: bonusKeyOf(d), ask: d.ask ?? null, item: d.item ?? null, oneTarget: d.oneTarget === true }))));
   const candidates = new Map(perTarget.flat().map(s => [partKey(s), s]));
   if ( !candidates.size ) return true;
   // §223 (#12) : une part au choix (`ask`, Frappe effroyable) n'est mise que si l'auteur l'a acceptée avant le jet
@@ -131,9 +139,20 @@ function onPreRollDamage(config, dialog, message) {
   // #291 (§569): « once per cast » (Elemental Affinity: « one damage roll of that spell ») — every ray, dart or leap of one cast shares it.
   const cast = castOfDamageRoll(message);
   const spent = s => bonusSpent(source, s.once) || spentInCast(cast, s.perCast);
-  const agreed = Array.from(candidates.values()).filter(s => !spent(s) && perTarget.every(list => list.some(o => partKey(o) === partKey(s))));
+  // Core#358 (DAMAGE.md DAM-04, DAM-11): a part for one target only needs only the target it goes to — the author's choice
+  // (`bonusTargets`, adapter/engine/messages.mjs) among the targets that justify it, else the first of them.
+  const holders = s => targets.filter((t, i) => perTarget[i].some(o => partKey(o) === partKey(s))).map(t => t.uuid);
+  for ( const s of Array.from(candidates.values()).filter(x => x.oneTarget) ) {
+    const token = pickOneTarget(config[MODULE_ID]?.bonusTargets?.[s.key] ?? null, holders(s));
+    const target = targets.find(t => t.uuid === token);
+    if ( target ) Object.assign(s, { target: token, targetName: target.name });
+  }
+  const agreed = Array.from(candidates.values()).filter(s => !spent(s) && (s.oneTarget ? !!s.target : perTarget.every(list => list.some(o => partKey(o) === partKey(s)))));
   for ( const s of agreed ) {
     if ( s.once && turn ) source.setFlag(MODULE_ID, `oncePerTurn.${s.once}`, turn).catch(err => console.warn(`${MODULE_ID} | ${s.name}: turn not marked`, err));
+    // Once per turn and per target: every target of the roll took the part now (the one target it went to, for `oneTarget`).
+    if ( s.onceTarget && turn ) markBonusTaken(source, s.onceTarget, s.target ? [s.target] : targets.map(t => t.uuid))
+      .catch(err => console.warn(`${MODULE_ID} | ${s.name}: targets not marked`, err));
   }
   for ( const s of agreed.filter(x => x.perCast) ) spendInCast(cast, s.perCast);
   for ( const s of Array.from(candidates.values()).filter(spent) ) log(`bonus damage: ${s.name} already used this ${s.perCast ? "cast" : "turn"}`);
@@ -174,8 +193,10 @@ function onPreRollDamage(config, dialog, message) {
     const type = pickedType(types, config[MODULE_ID]?.bonusTypes?.[s.key]);
     if ( types.length > 1 ) s.chosenType = type;
     // `bonusPart`: the type of the spell's own parts (runtime/areas/areas.mjs, §16.27) does not overwrite it.
-    config.rolls.push({ data, parts: [s.formula], options: { type, types, properties: [], [MODULE_ID]: { bonusPart: s.key } } });
-    log(`bonus damage: ${s.name} +${s.formula} ${type}${types.length > 1 ? ` (of ${types.join("/")})` : ""}`);
+    const one = s.target ? { oneTarget: s.target } : {};
+    config.rolls.push({ data, parts: [s.formula], options: { type, types, properties: [], [MODULE_ID]: { bonusPart: s.key, ...one },
+      ...(s.target ? { flavor: loc("DegatsBonusUneCible", { name: s.name, target: s.targetName }) } : {}) } });
+    log(`bonus damage: ${s.name} +${s.formula} ${type}${types.length > 1 ? ` (of ${types.join("/")})` : ""}${s.target ? ` for ${s.targetName} only` : ""}`);
   }
   if ( agreed.length ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.bonuses`, agreed);
   return true;
@@ -232,6 +253,13 @@ function turnMoment(moment, combatant, turnKey=null) {
         if ( !effect || ((activity?.type !== "save") && !declared) ) { log(`${d.name}: repeated saving throw impossible (effect or save activity not found)`); continue; }
         // §43.1 : le seuil d'échecs du compteur est atteint — plus de sauvegarde.
         if ( step.tally && tallySettled(effect.getFlag(MODULE_ID, "tally")) ) continue;
+        // A counted first stage (`tally.effect`) asks ONE save per effect: while its own card is open, no other is asked. A card whose effect
+        // is gone (a second breath replaced it) follows the new effect instead of leaving it with none.
+        if ( step.tally?.effect ) {
+          const { own, orphan } = openCountedResave(token.uuid, step.tally.effect, effect.uuid);
+          if ( own ) { log(`${d.name}: a repeated saving throw is still open for ${token.name}, none asked (${moment})`); continue; }
+          if ( orphan ) { await adoptCountedResave(orphan, effect); log(`${d.name}: the open repeated save now answers for the new "${effect.name}"`); continue; }
+        }
         // §403 : Compulsion — la sauvegarde n'est rejouée qu'après la marche imposée par le lanceur (runtime/spells/compulsion.mjs).
         if ( step.ifCompelled ) {
           if ( !effect.getFlag(MODULE_ID, "compelled")?.moved ) { log(`${d.name}: ${token.name} was not directed this turn, no saving throw`); continue; }
@@ -365,7 +393,7 @@ async function onAttackRolled(message) {
   const removed = new Set();
   for ( const t of message.system?.targets ?? [] ) {
     const targetToken = fromUuidSync(t.token, { strict: false });
-    for ( const mark of consumedMarks(sourceToken, targetToken, activity) ) {
+    for ( const mark of consumedMarks(sourceToken, targetToken, activity, message.rolls?.[0]?.options?.attackMode ?? null) ) {
       if ( removed.has(mark.effect) ) continue;
       removed.add(mark.effect);
       const effect = await fromUuid(mark.effect);

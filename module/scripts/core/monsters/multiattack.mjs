@@ -213,11 +213,13 @@ function parseEnglish(html) {
   const extra = [];
   for ( let sentence of sentences ) {
     sentence = sentence.replace(/\.$/, "");
-    // Remplacement.
-    const rep = sentence.match(new RegExp(`can replace (one|two|any|the (${REF})) attacks? with (?:a use of |an? |one use of )?(.*?)(?: attack)?(?: if available)?$`, "i"));
+    // Replacement. #436: "one of these attacks" (any one), "one A attack" (a named one), "one attack or one use of B"
+    // (an attack of either option).
+    const rep = sentence.match(new RegExp(`can replace (one of (?:these|those)|one|two|any|(?:the|one) (${REF})) attacks?(?: or one use of (${REF}))? with (?:a use of |an? |one use of )?(.*?)(?: attack)?(?: if available)?$`, "i"));
     if ( rep ) {
-      const keys = refsOf(rep[3], refs);
-      if ( keys.length ) replace.push({ n: rep[2] ? 1 : (rep[1].toLowerCase() === "any" ? ANY : count(rep[1])), refs: keys, of: rep[2] ? refsOf(rep[2], refs) : null });
+      const keys = refsOf(rep[4], refs);
+      const of = rep[2] ? [...refsOf(rep[2], refs), ...(rep[3] ? refsOf(rep[3], refs) : [])] : null;
+      if ( keys.length ) replace.push({ n: (rep[2] || /^one\b/i.test(rep[1])) ? 1 : (rep[1].toLowerCase() === "any" ? ANY : count(rep[1])), refs: keys, of });
       continue;
     }
     if ( options ) continue;
@@ -260,7 +262,7 @@ function parseEnglish(html) {
  */
 export const ANY_ATTACK = "kind:attack";
 
-const TR_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8,
+const TR_NUMBERS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8,
   um: 1, uma: 1, dois: 2, duas: 2, "três": 3, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8 };
 const TR_NUM = `(?:${Object.keys(TR_NUMBERS).join("|")}|\\d+)`;
 /** Lettres avant / après un mot (accents compris) : `\b` ne connaît pas « é ». */

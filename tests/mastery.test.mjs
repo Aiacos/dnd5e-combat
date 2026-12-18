@@ -100,7 +100,7 @@ describe("§22 Barbare : schéma, contenu, Témérité", () => {
     expect(CONTENT.rage.rage.effect).toBe("G5XZTi4zYTFiHVll");
     expect(CONTENT["instinctive-pounce"].movesAfter).toEqual({ item: "rage", disengage: false });
     expect(CONTENT.frenzy.triggers[0].oncePerTurn).toBe(true);
-    expect(CONTENT["divine-fury"].triggers[0].do[0]).toEqual({ type: "damage", formula: "1d6 + floor(@classes.barbarian.levels / 2)", damageType: "radiant" });
+    expect(CONTENT["divine-fury"].triggers[0].do[0]).toEqual({ type: "damage", formula: "1d6 + floor(@classes.barbarian.levels / 2)", damageType: ["radiant", "necrotic"] });
   });
   it("la Témérité tombe au début de son prochain tour", () => {
     expect(markExpires("reckless", { moment: "turnStart", sourceTurn: true, turnKey: null, placedOn: "c.1.0" })).toBe(true);

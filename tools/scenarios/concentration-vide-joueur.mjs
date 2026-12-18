@@ -40,10 +40,8 @@ export default {
       await pause(1200);
       for ( const e of (await ctx.effects(mage)).filter(e => !before.has(e._id ?? e.id)) ) await ctx.call("remove-embedded-effect", { ...target, effectId: e._id ?? e.id }).catch(() => {});
     };
-    ctx.restore(async () => {
-      await ctx.asPlayer(`if ( window.__dasEmptyHook ) Hooks.off("renderDialogV2", window.__dasEmptyHook); return true;`, {}).catch(() => {});
-      await clean();
-    });
+    ctx.restore(clean);
+    ctx.restorePlayer(`if ( window.__dasEmptyHook ) Hooks.off("renderDialogV2", window.__dasEmptyHook); return true;`);
     const blurId = await ctx.ensureItem(mage, BLUR, { system: { method: "atwill" } });
 
     for ( const [n, button, held] of [[1, "keep", true], [2, "end", false]] ) {

@@ -31,7 +31,7 @@ import {
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { closeRollDialogAfter, inLine } from "../../adapter/table/dialogs.mjs";
 import { aidsFor, isGuided } from "../../adapter/rolls/skill-aid.mjs";
-import { inspirationOf, offerInspiration, offerRollBonus, keptD20 } from "../../adapter/characters/inspiration.mjs";
+import { inspirationOf, offerInspiration, offerRollBonus, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { offerHeroicD20 } from "./heroic.mjs";
 import { requestSkillAid } from "./skill-aid.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
@@ -53,6 +53,7 @@ const announced = new Set();
 /**
  * Les demandes ouvertes sur ce client (`carte|acteur` → `{ rolling, taken }`) : si le jet de ce personnage arrive d'ailleurs (le MJ a cliqué
  * la carte, un autre propriétaire a lancé), la fenêtre se ferme sans relancer — vu en jeu le 2026-10-24 : deux jets pour une même ligne.
+ * `rolling`: the dice are thrown — a window merely open does not count, it must still close.
  */
 const open = new Map();
 const openKey = (messageId, actorUuid) => `${messageId}|${actorUuid}`;
@@ -223,7 +224,7 @@ async function decideBonus(message, actor, posted) {
   const seconds = Math.max(20, answerSeconds() || 60);
   if ( request.type !== "save" ) {
     const n = await offerRollBonus(actor, { kind: "check", what, total: roll.total + added, needed: shownDc,
-      skill: request.type === "skill" ? request.key : null, d20: heroic?.kept ?? keptD20(roll), seconds });
+      skill: request.type === "skill" ? request.key : null, ...d20Context(roll, heroic), seconds });
     if ( n ) { added += n; parts.push({ kind: "feature", value: n }); }
   }
   if ( (dc === null) || ((roll.total + added) < dc) ) {
@@ -306,7 +307,7 @@ async function promptGroupRollNow(message, actor, { onRolled=null }={}) {
   const roll = async ({ advantage=false, disadvantage=false, mode=null, configure=false, flags={}, deferBonus=false }={}) => {
     if ( done ) return done;
     if ( resultOf(game.messages.get(message.id), actor) ) return null;   // déjà lancé ailleurs : pas de second jet
-    entry.rolling = true;
+    entry.rolling = !configure;   // dnd5e's window: true once it is validated (`onRollConfigured`)
     deferred = deferBonus;
     try { done = await rollFor(message, actor, { configure, advantage, disadvantage, mode, aids: granted, flags, deferBonus }); }
     finally { entry.rolling = !!done; }
@@ -392,6 +393,13 @@ async function promptGroupRollNow(message, actor, { onRolled=null }={}) {
     }
     return done || controller.signal.aborted ? "rolled" : "cancelled";
   }
+}
+
+/** `dnd5e.postRollConfiguration`: dnd5e's window of a requested roll is validated (no roll when it was closed) — its dice are leaving. */
+function onRollConfigured(rolls, config, dialog, message) {
+  const flags = message?.data?.flags?.[MODULE_ID];
+  const entry = rolls?.length ? open.get(openKey(flags?.groupRollResult, flags?.groupRollActor)) : null;
+  if ( entry ) entry.rolling = true;
 }
 
 /** La requête, chez le joueur. */
@@ -578,6 +586,7 @@ export function registerGroupRoll() {
   // Le bouton de la carte de dnd5e appelle `CONFIG.DND5E.requests[handler](actor, message, data, { event })` (request-message-data.mjs:136) ;
   // `CONFIG.DND5E` est posé par le `init` du système, qui passe avant celui des modules.
   if ( CONFIG.DND5E?.requests ) CONFIG.DND5E.requests[GROUP_HANDLER] = handleCardButton;
+  route("dnd5e.postRollConfiguration", onRollConfigured, { always: true, label: "group roll: dice leaving not seen" });
   // Hors Théâtre de l'esprit compris : c'est un outil du MJ, pas une règle.
   route("createChatMessage", message => {
     if ( message.getFlag(MODULE_ID, "groupRollResult") ) {

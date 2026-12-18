@@ -22,9 +22,9 @@ const lycanthropeCurse = kind => ({
  * expects (`from`), so a copy that already has a type, or one edited by hand, is left alone; a fix on an activity is read only by
  * the item that has that activity (many creatures share the identifier `ram`).
  */
-const untypedBase = type => ({ path: "system.damage.base.types", from: [], value: [type] });
+export const untypedBase = type => ({ path: "system.damage.base.types", from: [], value: [type] });
 /** The one extra part of an activity. The list is replaced whole (a path into it would drop the part's dice), dice and bonus kept. */
-const untypedPart = (activity, number, denomination, type, bonus="") => ({ path: `system.activities.${activity}.damage.parts`,
+export const untypedPart = (activity, number, denomination, type, bonus="") => ({ path: `system.activities.${activity}.damage.parts`,
   from: [{ number, denomination, bonus, types: [] }],
   value: [{ custom: { enabled: false, formula: "" }, number, denomination, bonus, types: [type], scaling: { number: 1 } }] });
 

@@ -125,8 +125,8 @@ describe("§630 settings transfer — import plan", () => {
   test("changes, same, ignored with their reasons, version warnings", () => {
     const plan = planImport(file, here);
     expect(plan.changes).toEqual([
-      { ns: "core", key: "level", scope: "world", from: "full", to: "assisted", requiresReload: true },
-      { ns: "core", key: "theme", scope: "world", from: {}, to: { hit: { color: "#ff0000" } }, requiresReload: false }
+      { ns: "core", key: "level", scope: "world", from: "full", to: "assisted", requiresReload: true, action: "write" },
+      { ns: "core", key: "theme", scope: "world", from: {}, to: { hit: { color: "#ff0000" } }, requiresReload: false, action: "write" }
     ]);
     expect(plan.same).toBe(1);
     expect(plan.ignored.map(i => [i.ns, i.key, i.reason])).toEqual([
@@ -154,5 +154,64 @@ describe("§630 settings transfer — import plan", () => {
 
   test("an empty file plans nothing", () => {
     expect(planImport({ settings: {} }, here)).toEqual({ changes: [], same: 0, ignored: [], versions: [] });
+  });
+});
+
+describe("#424 A3 settings transfer — stored or not", () => {
+  const mod = (settings) => ({ core: { version: "1", settings } });
+  const string = (value, stored, def="ask") => ({ scope: "world", kind: "String", choices: ["ask", "best"], default: def, value, stored });
+  const v2 = (values, unset=[]) => ({ format: SETTINGS_FILE_FORMAT, version: SETTINGS_FILE_VERSION, settings: { world: { core: values } },
+    unset: { world: unset.length ? { core: unset } : {} } });
+
+  test("the file lists the keys whose value was only the default read; every value stays in settings", () => {
+    const file = buildSettingsFile({ now: "2026-12-13", world: {}, modules: [{ id: "core", settings: [
+      { key: "a", scope: "world", value: "ask", stored: false }, { key: "b", scope: "world", value: "best", stored: true },
+      { key: "c", scope: "world", value: "ask" }] }] });
+    expect(file.version).toBe(2);
+    expect(file.settings.world.core).toEqual({ a: "ask", b: "best", c: "ask" });
+    expect(file.unset).toEqual({ world: { core: ["a"] }, client: {} });
+  });
+
+  test("round trip on the same world: nothing to change, padlocks included", () => {
+    const here = mod({ a: string("ask", false), b: string("best", true), c: string("ask", true) });
+    const plan = planImport(v2({ a: "ask", b: "best", c: "ask" }, ["a"]), here);
+    expect(plan.changes).toEqual([]);
+    expect(plan.same).toBe(3);
+  });
+
+  test("stored in the file: written here even when equal to the value read but not stored (closed on the default)", () => {
+    const plan = planImport(v2({ c: "ask" }), mod({ c: string("ask", false) }));
+    expect(plan.changes).toEqual([{ ns: "core", key: "c", scope: "world", from: "ask", to: "ask", requiresReload: false, action: "write" }]);
+  });
+
+  test("unset in the file, stored here: the stored value is removed (the row follows the level again)", () => {
+    const plan = planImport(v2({ a: "ask" }, ["a"]), mod({ a: string("best", true, "ask") }));
+    expect(plan.changes).toEqual([{ ns: "core", key: "a", scope: "world", from: "best", to: "ask", requiresReload: false, action: "remove" }]);
+  });
+
+  test("unset in the file, unset here: nothing, even when the two defaults differ (each world follows its own level)", () => {
+    const plan = planImport(v2({ a: "best" }, ["a"]), mod({ a: string("ask", false) }));
+    expect(plan.changes).toEqual([]);
+    expect(plan.same).toBe(1);
+  });
+
+  test("a version 1 file has no marks: every differing value is written, an equal one is left as today", () => {
+    const old = { format: SETTINGS_FILE_FORMAT, version: 1, settings: { world: { core: { a: "best", c: "ask" } } } };
+    const plan = planImport(old, mod({ a: string("ask", false), c: string("ask", false) }));
+    expect(plan.changes.map(c => [c.key, c.action])).toEqual([["a", "write"]]);
+    expect(readSettingsFile(old).file).toBeTruthy();
+  });
+
+  test("a setting absent from the file is left alone", () => {
+    const plan = planImport(v2({}), mod({ a: string("best", true) }));
+    expect(plan).toEqual({ changes: [], same: 0, ignored: [], versions: [] });
+  });
+
+  test("an unset list that is not a list of keys is a damaged file; client keys without the box are ignored, never removed", () => {
+    expect(readSettingsFile({ ...v2({}), unset: { world: { core: "a" } } }).error).toBe("shape");
+    const file = { format: SETTINGS_FILE_FORMAT, version: 2, settings: { client: { core: { m: "ask" } } }, unset: { client: { core: ["m"] } } };
+    const plan = planImport(file, mod({ m: { ...string("best", true), scope: "client" } }));
+    expect(plan.changes).toEqual([]);
+    expect(plan.ignored.map(i => i.reason)).toEqual(["client"]);
   });
 });

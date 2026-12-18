@@ -17,10 +17,11 @@ import { potentSpellcasting } from "./druid.mjs";
  */
 const potentOption = { any: [{ "source.hasFeature": "blessed-strikes-potent-spellcasting" },
   { "source.hasClassFeature": { id: "potent-spellcasting", class: "cleric" } }] };
-const divineStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true,
-  if: { all: [{ "activity.isWeapon": true }, { not: potentOption },
+// Core#358: "you can" — an optional part (ask), on the cleric's own turn, its type chosen (radiant first, the type used with no answer).
+const divineStrike = (formula, improved) => ({ on: "preDamageRoll", oncePerTurn: true, ask: true,
+  if: { all: [{ "activity.isWeapon": true }, { "source.onOwnTurn": true }, { not: potentOption },
     improved ? { "source.hasFeature": "improved-blessed-strikes" } : { not: { "source.hasFeature": "improved-blessed-strikes" } }] },
-  do: [{ type: "damage", formula, damageType: "radiant" }] });
+  do: [{ type: "damage", formula, damageType: ["radiant", "necrotic"] }] });
 
 /**
  * Incantation puissante, l'autre option d'Impacts bénis : « ajoutez votre modificateur de Sagesse aux dégâts de tout sort mineur de
@@ -62,8 +63,8 @@ export const CLERIC = Object.freeze({
     // plus) et `dnd5eactivity000` est cachée : seule l'activité visible à ce niveau est proposée (adapter/engine/level-gate.mjs, `levelHidden`).
     { on: "enemyAttacks", if: { "source.nearSelf": { distance: 30, units: "ft" }, "self.seesSource": true },
       do: [{ type: "use", activity: "6V4FAVqgjzctbpoC" }, { type: "disadvantage" }] }] },
-  // Impacts bénis (niveau 7), option Impact divin : 1d8 radiants (au choix nécrotiques ou radiants : radiants d'office) ;
-  // 2d8 avec Impacts bénis améliorés (niveau 14).
+  // Blessed Strikes (level 7), Divine Strike option: 1d8 necrotic or radiant, offered and typed by the cleric (Core#358); 2d8 with
+  // Improved Blessed Strikes (level 14).
   // Frappes bénies améliorées (niveau 14), Incantation puissante — « quand vous lancez un sort mineur de clerc et infligez des
   // dégâts à une créature avec lui, vous pouvez donner à vous-même ou à une autre créature à 18 m ou moins des points de vie
   // temporaires égaux à deux fois votre modificateur de Sagesse ». Seulement si l'Incantation puissante est l'option choisie

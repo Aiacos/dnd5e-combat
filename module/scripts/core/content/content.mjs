@@ -9,12 +9,16 @@
  *     triggers?: [{ on, if?, do, via? }]        déclarations du registre (core/engine/triggers.mjs) ; `via: "effect"` :
  *                                               portée par les effets que l'item pose (sauvegarde répétée) ; #291 (§569):
  *                                               `oncePerCast: true` on a `preDamageRoll` bonus — one damage roll per cast ;
+ *                                               Core#358 (DAM-11): `oneTarget: true` on a `preDamageRoll` bonus (with `ask`) — the part
+ *                                               goes to one target only, picked in the window, else the first that justifies it ;
  *                                               Arcana lot 9 (6b, core/summons/summon-source.mjs): `reactor: "familiar" | "summon"`
  *                                               (+ `summonedBy?: <item identifier(s)>`) — a creature the item's actor summoned
  *                                               reacts with the item's "use" activity (its Reaction spent, the item's actor
  *                                               pays; Warlike Familiar); moment `takesDamage` + `damageTypes?: [types]` — the
  *                                               creature itself before damage it takes, `reduce` by a "use" or a `formula`
- *                                               rolled from its own data (Heat Tolerant)
+ *                                               rolled from its own data (Heat Tolerant) ; Heroes of Faerun F5: `passive: true`
+ *                                               (+ `oncePerTurn: true`) on takesDamage — the `reduce` formula is taken off with
+ *                                               no window and no Reaction, before the window (Spellfire Spark, runtime/damage/passive-reductions.mjs)
  *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive? }
  *                                               `includeSelf`: does the bearer get a copy too? Written, it decides (#352,
  *                                               §659: `false` = allies only, never the bearer); left out, no — except for an
@@ -405,7 +409,7 @@
  *     leavesEffects?: [ids d'effets]     §456 : quand l'item quitte la fiche, ces effets de l'item sont posés sur l'ancien porteur (Marque
  *                                               du sacrifice retirée : Désavantage aux sauvegardes de Sagesse 24 h) ; pas lors d'un
  *                                               remplacement par le diagnostic (option `replacing`)
- *     magicEvasion?: true                  §402 : l'effet porté du sort annule la moitié des dégâts d'une sauvegarde réussie contre la magie (Cercle de pouvoir)
+ *     magicEvasion?: true                  §402 : l'effet porté du sort annule les dégâts d'une sauvegarde réussie contre la magie, qui en donnerait la moitié (Cercle de pouvoir, Dérobade d'Elminster) ; un échec reste entier (F2)
  *     saveAdvantageFrom?: { types, statuses }  §402 : Avantage aux sauvegardes contre ces états posés par ces types (Protection contre le mal et le bien)
  *     breathAdvantage?: { types }               Avantage aux sauvegardes contre le souffle (capacité « …-breath ») d'une créature
  *                                               de ces types, pour qui porte l'objet (Armure d'écailles de dragon)
@@ -453,8 +457,9 @@
  *     includesOrigin?: true                     O4 (§338) : la zone « personnelle » de l'item prend aussi son origine (Poudre à éternuer)
  *     absorbsDamage?: string[]                  K7 (§328) : le porteur de l'item change ces types de dégâts en soin, avant résistances et
  *                                               immunités (Absorption de l'acide, du feu, de la foudre des golems)
- *     regainOnShortRest?: string[]              C12-j : au Repos court, les utilisations de ces items (identifiants) reviennent (Source
- *                                               d'inspiration, Éclat protecteur amélioré ; runtime/characters/grimoire.mjs)
+ *     regainOnShortRest?: Array<string | { item, uses }>   C12-j : au Repos court, les utilisations de ces items (identifiants) reviennent
+ *                                               (Source d'inspiration, Éclat protecteur amélioré ; runtime/characters/grimoire.mjs) ;
+ *                                               `{ item, uses }` : seulement ce nombre d'utilisations (core/characters/rest-regain.mjs)
  *     sniper?: true                             C12-i : caché, un jet d'attaque raté ne révèle pas le porteur (Discret, runtime/vision/hide.mjs)
  *     hiddenCasting?: true                      Arcana family 4: hidden, casting a spell with a Verbal component or making a spell
  *                                               attack does not end the Hide condition if the bearer ends its turn behind
@@ -851,6 +856,10 @@
  *                                               spell slot, paid with a use of `uses`: every die counts 1 and 2 as 3, and each creature
  *                                               the roll damages gains the condition `status` (core/damage/surge.mjs)
  *     thrownDamage?: number                     bonus aux dégâts d'une attaque à distance avec une arme de lancer (§21)
+ *     ownMastery?: true                         §727: the wielder uses this weapon's own mastery property without Weapon Mastery
+ *                                               (Psychic Blade, no base weapon) — runtime/attack/mastery.mjs
+ *     vanishes?: true                           §727: a thrown attack with this weapon spends nothing and leaves nothing behind
+ *                                               (Psychic Blade) — runtime/attack/mastery.mjs; neighbours read it by `api.content.of`
  *     effectEnds?: { <id d'effet> | "status:<état>": "casterTurnStart"|"casterTurnEnd"|"bearerTurnStart"|"bearerTurnEnd"
  *                    |"currentTurnEnd" }
  *                                               (`status:stunned` : l'état posé par une étape `status` de l'item, §157)
@@ -906,7 +915,7 @@
  *                                               libre) quand ils tombent (Bannissement, Châtiment bannissant)
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?: true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true, leavesArea?: true }
+ *                  healedByMagic?: true, tempHpGone?: true|[ids d effet], unperceived?: true, reused?: true, leavesArea?: true }
  *                                               §258 : fins génériques (core/effects/endings.mjs, runtime/effects/endings.mjs) — l'effet de l'item
  *                                               cesse quand son porteur enfile une armure (`heavy` : lourde ; Armure du mage, Rage),
  *                                               quand porteur et lanceur sont séparés de plus de `apart` (à chaque déplacement, ou
@@ -918,7 +927,7 @@
  *                                               un autre ennemi ; `allyDamages` : un allié du lanceur blesse le porteur (Duel forcé) ;
  *                                               §495 `healedByMagic` : le porteur reçoit un soin magique (sort, objet magique, potion,
  *                                               capacité dite `magical`) ; Arcana lot 4 `tempHpGone`: the bearer's Temporary Hit
- *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons);
+ *                                               Points run out ("as long as it has Temporary Hit Points": Durable Summons); F2: a list of effect ids limits it to those effects;
  *                                               `unperceived`: the bearer can neither see nor hear the caster, judged when a token
  *                                               moves and at each turn change (Hypnotic Presence); `reused`: the activity that placed
  *                                               the effect is used again by its owner (Grasping Shot: "until you use this option again"); `leavesArea`: the
@@ -1019,6 +1028,12 @@
  *                                               §91 : hors de portée personnelle, posé à la souris (Interdiction)
  *     zoneAffects?: "enemy"|"ally"              qui la zone de l'item affecte, quand la donnée ne le dit pas (§86 : « une
  *                                               créature que vous voyez… vous pouvez la forcer » — les alliés épargnés)
+ *     casterEffects?: { <id d'activité>: [ids d'effet] }   F2 : à l'utilisation de l'activité, ces effets de l'item sont posés sur le lanceur
+ *                                               (liés à sa concentration) ; à lister aussi dans `dropsEffects` pour que la zone ne les donne pas
+ *                                               aux créatures qu'elle recouvre (Bouclier cacophonique : la Résistance est celle du lanceur)
+ *     zoneCarries?: [ids d'effet]            F2 : la zone de l'item porte ces effets de l'item à toute créature qu'elle affecte (ni les épargnées ni
+ *                                               le lanceur) tant qu'elle s'y tient, et les retire à sa sortie ou quand la zone finit
+ *                                               (Chant funèbre : le blocage des soins ; Tempête de feu-de-sort : la perte des sorts)
  *     dropsEffects?: [ids d'effet]            §334 : ces effets de l'item ne sont jamais posés — la donnée se trompe d'état (Frappe
  *                                               draconique : À terre au lieu d'Effrayé, que le texte fait poser)
  *     noDamage?: [ids d'activité]               le moteur ne lance pas les dégâts de ces activités (§81, Frappe piégeuse : la
@@ -1311,12 +1326,16 @@
  *   { type: "mark", mark, label, seconds? }              §54 : une marque posée sur la cible (moments hit, failedSave) — un
  *                                                        effet nommé (`label` : clé de traduction), rattaché à l'item, de
  *                                                        `seconds` secondes (Huile : « couverte d'huile », 1 minute)
- *   { type: "resave", …, tally: { successes, failures, status?, replaces? } }
+ *   { type: "resave", …, tally: { successes, failures, status?, replaces?, effect? } }
  *                                                        §43.1 : compteur — l'effet ne tombe qu'à `successes` réussites ; à
  *                                                        `failures` échecs plus aucune sauvegarde n'est rejouée, l'effet reste
  *                                                        et reçoit l'état `status` (Pétrification : « petrified »)
  *                                                        ; `replaces` : l'état que `status` remplace (#349, « Petrified instead
  *                                                        of the Restrained condition »)
+ *                                                        ; `effect` : an item effect (needs `status`, not with `replaces`) placed on the
+ *                                                        bearer at the failure threshold through the ordinary application path (its own
+ *                                                        duration, immunities, origin) while the counted effect ends; a bearer immune to
+ *                                                        `status` gets nothing placed and the counted effect still ends (two-stage breaths)
  *   { type: "resave", …, stages: [{ effect?, status? }, …], onSuccess?: "down"|"end", critEnds?: true }
  *                                                        §495 : échelle d'états — chaque échec monte d'un palier (un effet de
  *                                                        l'item `effect`, posé à part et retiré avec l'effet, et/ou un état

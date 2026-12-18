@@ -38,13 +38,23 @@ export function sneakAttackIssue({ weapon, finesse, rangedWeapon, advantageMode,
 }
 
 /**
- * Le nombre de dés et leur taille d'une formule d'Attaque sournoise (« 3d6 »), ou null si elle ne se lit pas ainsi.
+ * The number of dice and their size in a Sneak Attack formula ("3d6"), or null when it does not read that way. The modifiers a scale
+ * value can carry ("9d6min3": a die below 3 counts as 3) are kept as `modifiers`, present only when there are some, so that the dice
+ * rolled after Cunning Strikes keep them.
  * @param {string} formula
- * @returns {{number: number, faces: number}|null}
+ * @returns {{number: number, faces: number, modifiers?: string}|null}
  */
 export function parseDice(formula) {
-  const m = String(formula ?? "").replace(/\s+/g, "").match(/^(\d+)d(\d+)$/i);
-  return m ? { number: Number(m[1]), faces: Number(m[2]) } : null;
+  const m = String(formula ?? "").replace(/\s+/g, "").match(/^(\d+)d(\d+)((?:[a-z]+(?:[<>=]{0,2}\d+)?)*)$/i);
+  if ( !m ) return null;
+  const dice = { number: Number(m[1]), faces: Number(m[2]) };
+  if ( m[3] ) dice.modifiers = m[3];
+  return dice;
+}
+
+/** The formula of `number` dice of a Sneak Attack dice record, with its modifiers ("6d6min3"). */
+export function diceFormula(dice, number=dice.number) {
+  return `${number}d${dice.faces}${dice.modifiers ?? ""}`;
 }
 
 /** Les dés d'Attaque sournoise d'un roublard de ce niveau (table du Roublard : 1d6 au niveau 1, +1d6 tous les deux niveaux). */

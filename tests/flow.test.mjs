@@ -46,8 +46,14 @@ describe("damageSteps", async () => {
   it("« au clic » pour tous ne dépend pas de l'auteur", () => {
     expect(damageSteps("click", { playerAuthor: false })).toEqual({ click: true, validate: false });
   });
-  it("sept modes, « level » en tête (le défaut)", () => {
-    expect(DAMAGE_MODES).toEqual(["level", "auto", "click", "validate", "clickValidate", "clickPlayers", "clickPlayersValidate"]);
+  it("#455: on click for the GM's creatures only — a player's roll stays automatic, validation kept apart", () => {
+    expect(damageSteps("clickNpc", { playerAuthor: true })).toEqual({ click: false, validate: false });
+    expect(damageSteps("clickNpc", { playerAuthor: false })).toEqual({ click: true, validate: false });
+    expect(damageSteps("clickNpcValidate", { playerAuthor: true })).toEqual({ click: false, validate: true });
+    expect(damageSteps("clickNpcValidate", { playerAuthor: false })).toEqual({ click: true, validate: true });
+  });
+  it("nine modes, « level » first (the default)", () => {
+    expect(DAMAGE_MODES).toEqual(["level", "auto", "click", "validate", "clickValidate", "clickPlayers", "clickPlayersValidate", "clickNpc", "clickNpcValidate"]);
   });
 });
 

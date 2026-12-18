@@ -10,7 +10,8 @@
  *     « Renoncer » : pas de carte d'utilisation.
  *  3. Effet de la forme allumé à la main sur l'acteur du token (celui que la fiche du token montre) : refusé (l'effet reste éteint),
  *     1 PV de moins, fenêtre ; « Utiliser quand même » : l'effet s'allume, alerte au MJ.
- *  4. Le collier retiré : au début de son tour, l'Ours se régénère de nouveau.
+ *  4. Le collier retiré : au début de son tour, l'Ours se régénère de nouveau ; the form's activity is then used without a window.
+ * SUM-124: the collar's sound on an attempt is played for the whole table (`AudioHelper.play` with push, recorded on the GM client).
  * Initiative imposée : Kaalisti, puis l'Ours. Items, PV et effets remis comme avant.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -99,7 +100,11 @@ export default {
     await ctx.nextTurn(); await sleep(2500);
     ctx.expect((await ctx.hp(bear)) === 10, `collier porté : pas de régénération au début du tour (10 → ${await ctx.hp(bear)} PV)`);
 
-    // 2. L'activité de la forme : punie, refusée.
+    // 2. L'activité de la forme : punie, refusée. SUM-124: the sound played for the table is recorded on the GM client.
+    await ctx.call("run-script", { code: `globalThis.__sumSounds = []; const AH = foundry.audio.AudioHelper;
+      if ( !globalThis.__sumPlay ) { globalThis.__sumPlay = AH.play; AH.play = function(data, push) { globalThis.__sumSounds.push({ src: data?.src, push: !!push }); return globalThis.__sumPlay.call(this, data, push); }; }
+      return true;` });
+    ctx.restore(() => ctx.call("run-script", { code: `if ( globalThis.__sumPlay ) { foundry.audio.AudioHelper.play = globalThis.__sumPlay; delete globalThis.__sumPlay; } return true;` }).catch(() => {}));
     await ctx.setHp(bear, 15);
     const since = await ctx.lastMessageId();
     await ctx.use({ tokenId: bear.id, itemId: shapeId, activityType: "utility", usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(() => null);
@@ -111,6 +116,8 @@ export default {
     const after = await ctx.messagesSince(since);
     ctx.expect(!after.some(m => m.type === "usage"), "activité, « Renoncer » : aucune carte d'utilisation");
     ctx.expect(after.some(m => m.flags?.[MODULE_ID]?.formLock), "activité : la carte de dégâts du collier est dans le chat");
+    const sounds = (await ctx.call("run-script", { code: "return globalThis.__sumSounds ?? [];" }))?.result ?? [];
+    ctx.expect(sounds.some(x => /doors\/jail/.test(x.src ?? "") && x.push), `SUM-124: the collar's sound is played for the whole table (${JSON.stringify(sounds)})`);
 
     // 3. L'effet de la forme allumé à la main.
     // L'effet s'allume sur l'acteur du token, comme depuis la fiche du token : pour un token non lié, l'acteur synthétique (l'item
@@ -145,6 +152,14 @@ export default {
     await ctx.setHp(bear, 10);
     await ctx.nextTurn(); await sleep(2500);
     ctx.expect((await ctx.hp(bear)) > 10, `collier retiré : la régénération revient (10 → ${await ctx.hp(bear)} PV)`);
+    // SUM-124: no longer worn — the form's activity is allowed: no window, a usage card.
+    const free = await ctx.lastMessageId();
+    await ctx.use({ tokenId: bear.id, itemId: shapeId, activityType: "utility", usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(() => null);
+    const stillAsked = await legality();
+    if ( stillAsked ) await ctx.call("answer-dialog", { id: stillAsked.id, button: "cancel" });
+    await sleep(1500);
+    ctx.expect(!stillAsked && (await ctx.messagesSince(free)).some(m => m.type === "usage"),
+      `SUM-124: the collar removed, the form's activity is used without a window (${stillAsked ? "window" : "no window"})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

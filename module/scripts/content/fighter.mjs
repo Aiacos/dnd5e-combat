@@ -35,7 +35,7 @@ export const FIGHTER = Object.freeze({
   "tactical-shift": { movesAfter: "second-wind" },
   // §298 (repasse C3) — Inflexible (Guerrier 9) : « relancer une sauvegarde ratée, avec un bonus égal à votre niveau de Guerrier, et
   // utiliser le nouveau jet » ; proposé après la sauvegarde ratée, sans coût d'action (la donnée dit « action », sans consommation).
-  "indomitable": { rollBonus: { activity: "84EBzlT1nDmNqhqM", on: ["save"], reroll: { bonus: "@classes.fighter.levels" } },
+  "indomitable": { rollBonus: { activity: "84EBzlT1nDmNqhqM", on: ["save", "concentration"], reroll: { bonus: "@classes.fighter.levels" } },
     usageLimits: { "84EBzlT1nDmNqhqM": { cost: "free" } } },
   // Magie de guerre (Chevalier occulte 7) : « remplacer une des attaques de l'action Attaquer par un tour de magie de Magicien » ;
   // Magie de guerre améliorée (18) : « deux des attaques par un sort de Magicien de niveau 1 ou 2 ».

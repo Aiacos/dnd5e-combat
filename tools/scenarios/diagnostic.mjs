@@ -4,7 +4,7 @@
  *    marqué DAE) ;
  *  - l'analyse le trouve sans rien écrire ;
  *  - la réparation le sauvegarde d'abord (entrée du compendium « DAS · Sauvegardes », relue et vérifiée), puis nettoie : flags
- *    retirés, Trait de feu remplacé par l'officiel avec le même id ;
+ *    retirés, Trait de feu nettoyé sur place (same id; without the « replace » option nothing is replaced, diagnostic-no-loss) ;
  *  - la restauration le remet exactement comme avant (flags revenus, mêmes objets, mêmes ids), après une sauvegarde « avant
  *    restauration ».
  * Remet tout : acteur, entrées de sauvegarde, et le compendium s'il n'existait pas avant.
@@ -62,7 +62,7 @@ export default {
     ctx.expect(!after.flags?.["midi-qol"], `réparation : flag Midi-QOL retiré de la fiche (${flagsOf(after)})`);
     const boltAfter = (after.items ?? []).find(i => i.name === bolt.name || i.system?.identifier === "fire-bolt");
     ctx.expect(!!boltAfter && !boltAfter.flags?.["midi-qol"], "réparation : Trait de feu sans flag Midi");
-    ctx.expect(itemIds(after) === itemIds(before), "réparation : mêmes ids d'objets (remplacement sur place)");
+    ctx.expect(itemIds(after) === itemIds(before), "réparation : mêmes ids d'objets (nettoyage sur place)");
 
     // 3. La sauvegarde est là, et contient la fiche.
     const list = await api("diagnosticBackups");

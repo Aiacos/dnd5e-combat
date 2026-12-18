@@ -23,7 +23,7 @@ export function offersReaction(mode, { playerOwned=false }={}) {
  * Réglage « Dégâts » (§419). `level` : selon le niveau d'automatisation — aujourd'hui lancés et appliqués d'office, dès que le niveau
  * résout les actions.
  */
-export const DAMAGE_MODES = Object.freeze(["level", "auto", "click", "validate", "clickValidate", "clickPlayers", "clickPlayersValidate"]);
+export const DAMAGE_MODES = Object.freeze(["level", "auto", "click", "validate", "clickValidate", "clickPlayers", "clickPlayersValidate", "clickNpc", "clickNpcValidate"]);
 
 /**
  * Les deux gestes que le réglage peut demander autour d'un jet de dégâts ou de soins : `click` — l'auteur lance lui-même ses dés (une
@@ -37,9 +37,10 @@ export const DAMAGE_MODES = Object.freeze(["level", "auto", "click", "validate",
 export function damageSteps(mode, { playerAuthor=false }={}) {
   const m = (!DAMAGE_MODES.includes(mode) || (mode === "level")) ? "auto" : mode;
   const players = (m === "clickPlayers") || (m === "clickPlayersValidate");
+  const npc = (m === "clickNpc") || (m === "clickNpcValidate");   // #455: on click for the GM's creatures only
   return {
-    click: (m === "click") || (m === "clickValidate") || (players && (playerAuthor === true)),
-    validate: (m === "validate") || (m === "clickValidate") || (m === "clickPlayersValidate")
+    click: (m === "click") || (m === "clickValidate") || (players && (playerAuthor === true)) || (npc && (playerAuthor !== true)),
+    validate: (m === "validate") || (m === "clickValidate") || (m === "clickPlayersValidate") || (m === "clickNpcValidate")
   };
 }
 

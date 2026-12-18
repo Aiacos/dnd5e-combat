@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { parseMultiattack, fitMultiattack, attackCount, expandPlan, multiattackStatus, ANY, ANY_ATTACK, MELEE_ATTACK, isMultiattackId, validatePlan, declaredPlan } from "../module/scripts/core/monsters/multiattack.mjs";
 import { freshBudget, checkUse, spendUse, refundUse } from "../module/scripts/core/turn/turn.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
+import { useKeysOf } from "../module/scripts/adapter/monsters/multiattack.mjs";
 
 // Textes anglais de la forme de ceux du Monster Manual 2024 : créatures du SRD 5.2, ou textes synthétiques de même
 // grammaire (noms de créatures et d'attaques inventés) pour les créatures hors SRD.
@@ -245,6 +246,24 @@ describe("budget du tour (M1)", () => {
     expect(closed.attacks).toEqual({ granted: 0, used: 0 });
   });
 
+  it("#439: two options of different lengths — an attack outside both is no longer covered by the action", () => {
+    const two = declaredPlan({ options: [[{ n: 4, refs: ["name:blade"] }], [{ n: 2, refs: ["name:blade"] }, { n: 1, refs: ["name:net"] }]] });
+    const blade = { cost: "action", weaponAttack: true, usesSpellSlot: false, multiattack: two, keys: ["name:blade"] };
+    const net = { cost: "action", weaponAttack: true, usesSpellSlot: false, multiattack: two, keys: ["name:net"] };
+    let b = spendUse(freshBudget(), blade, ctx);
+    b = spendUse(b, blade, ctx);
+    expect(checkUse(b, net, ctx)).toEqual([]);
+    b = spendUse(b, net, ctx);
+    expect(b.attacks).toEqual({ granted: 4, used: 3 });
+    expect(checkUse(b, blade, ctx)).toEqual(["noAction"]);   // neither four Blades nor two Blades and a Net
+    // "three A or two B": after two B, an A fits in no option
+    const ab = declaredPlan({ options: [[{ n: 3, refs: ["name:a"] }], [{ n: 2, refs: ["name:b"] }]] });
+    const a = { ...blade, multiattack: ab, keys: ["name:a"] }, bb = { ...blade, multiattack: ab, keys: ["name:b"] };
+    const b2 = spendUse(spendUse(freshBudget(), bb, ctx), bb, ctx);
+    expect(b2.attacks).toEqual({ granted: 3, used: 2 });
+    expect(checkUse(b2, a, ctx)).toEqual(["noAction"]);
+  });
+
   it("sans plan lisible : le comportement d'avant", () => {
     const plain = { ...rend, multiattack: null };
     const b = spendUse(freshBudget(), plain, { isOwnTurn: true, attacksPerAction: 99 });
@@ -329,6 +348,41 @@ describe("B01 : formes en noms clairs, « or uses X twice », « only one of whi
     const plan = expandPlan(read("makes two attacks, only one of which can be a Bite attack."), [["id:bbbbbbbbbbbbbbbb", "name:bite"]]);
     expect(plan.options[0][1].except).toEqual(["name:bite", "id:bbbbbbbbbbbbbbbb"]);
     expect(fitMultiattack(plan, [["id:bbbbbbbbbbbbbbbb", ANY_ATTACK], ["id:bbbbbbbbbbbbbbbb", ANY_ATTACK]])).toBeNull();
+  });
+});
+
+// #436: replacement forms and qualified names that the reader missed (invented sentences and names).
+describe("#436: \"one of these attacks\", \"one A attack\", \"one attack or one use of B\", qualified name", () => {
+  const read = html => parseMultiattack(`<p>The [[lookup @name lowercase]] ${html}</p>`);
+
+  it("\"replace one of these attacks\": any one attack", () => {
+    expect(read("makes three [[/item Gloom Slash]] attacks. It can replace one of these attacks with a use of [[/item Grave Call]] if available.").replace)
+      .toEqual([{ n: 1, refs: ["name:grave call"], of: null }]);
+  });
+
+  it("\"replace one A attack\": a named attack", () => {
+    expect(read("makes three [[/item Murk Claw]] attacks. It can replace one [[/item Murk Claw]] attack with a use of [[/item Feeler]].").replace)
+      .toEqual([{ n: 1, refs: ["name:feeler"], of: ["name:murk claw"] }]);
+  });
+
+  it("\"replace one attack or one use of B\": either option", () => {
+    const plan = read("makes three [[/item Pale Sword]] attacks or uses [[/item Ember Mind]] three times. It can replace one attack or one use of [[/item Ember Mind]] with a use of [[/item Spellcasting]] to cast <em>[[/item .hhhhhhhhhhhhhhhh]]{Hold}</em> if available.");
+    expect(plan.options).toEqual([[{ n: 3, refs: ["name:pale sword"] }], [{ n: 3, refs: ["name:ember mind"] }]]);
+    expect(plan.replace).toEqual([{ n: 1, refs: ["id:hhhhhhhhhhhhhhhh"], of: null }]);
+    const sword = ["name:pale sword"], mind = ["name:ember mind"], hold = ["id:hhhhhhhhhhhhhhhh"];
+    expect(fitMultiattack(plan, [mind, hold, mind])).toEqual({ attacks: 3 });
+    expect(fitMultiattack(plan, [sword, sword, hold])).toEqual({ attacks: 3 });
+    expect(fitMultiattack(plan, [hold, hold])).toBeNull();
+  });
+
+  it("the sheet name carries a qualifier in parentheses: the text uses the short name", () => {
+    const plan = read("makes two [[/item Swat]] attacks. It can replace one attack with [[/item Nip]].");
+    const item = (id, name, identifier) => ({ id, name, type: "weapon", flags: {}, system: { identifier, activities: new Map() } });
+    const swat = item("swat000000000000", "Swat (Wolf Form Only)", "swat-wolf-form-only"), nip = item("nip0000000000000", "Nip (Wolf Form Only)", "nip-wolf-form-only");
+    const use = it => useKeysOf({ id: "act0000000000000", type: "attack", item: it });
+    expect(use(swat)).toContain("name:swat");
+    expect(fitMultiattack(plan, [use(swat), use(nip)])).toEqual({ attacks: 2 });
+    expect(fitMultiattack(plan, [use(swat), use(swat), use(nip)])).toBeNull();
   });
 });
 

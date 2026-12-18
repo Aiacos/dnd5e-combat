@@ -77,6 +77,19 @@ export default {
     };
 
     // 1. Égide arcanique.
+    // The Magicien of `dnd-6` has the ward on his sheet, so `ensureItem` keeps it as it is: a ward created earlier in the pass (its
+    // « Create Ward » used, once per Long Rest; §607 creates it with any Abjuration spell cast with a slot) cannot be created again,
+    // and stays empty (2026-12-15: « égide créée : spent 13 », nothing absorbed). As after a Long Rest: its activities' uses are given
+    // back here, and the ward's uses and activities put back as they were at the end.
+    const wardBefore = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i._id === wardId);
+    const usesBefore = { "system.uses.spent": wardBefore?.system?.uses?.spent ?? 0 };
+    const rested = {};
+    for ( const [id, a] of Object.entries(wardBefore?.system?.activities ?? {}) ) {
+      usesBefore[`system.activities.${id}.uses.spent`] = a.uses?.spent ?? 0;
+      rested[`system.activities.${id}.uses.spent`] = 0;
+    }
+    ctx.restore(() => ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: usesBefore, match: { path: "_id", value: wardId } }).catch(() => {}));
+    await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: rested, match: { path: "_id", value: wardId } });
     await ctx.use({ tokenId: mage.id, itemId: wardId, activityId: "Hha69hPMTYWhDE4A", consume: true });
     await pause(1200);
     const w0 = await wardUses();

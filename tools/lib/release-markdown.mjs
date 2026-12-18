@@ -12,6 +12,9 @@ export const DISPLAY_NAMES = Object.freeze({
   "dnd-monster-manual": "Monster Manual (2024)",
   "dnd-dungeon-masters-guide": "Dungeon Master's Guide (2024)",
   "dnd-ravenloft-horrors-within": "Ravenloft: The Horrors Within",
+  "dnd-tomb-annihilation": "Tomb of Annihilation",
+  "dnd-phandelver-below": "Phandelver and Below: The Shattered Obelisk",
+  "dnd-adventures-faerun": "Forgotten Realms: Adventures in Faerûn",
   "dnd-heroes-borderlands": "Heroes of the Borderlands",
   "dnd-heroes-faerun": "Heroes of Faerûn",
   "dnd-arcana-unleashed": "Arcana Unleashed",
@@ -79,7 +82,7 @@ function compatibility(out, note, names) {
   out.push("## Compatibility", "");
   out.push(`- Tested with Foundry VTT ${tested.foundry} and dnd5e ${tested.system}`);
   const books = Object.entries(tested.books ?? {});
-  if ( books.length ) out.push(`- Books: ${books.map(([id, v]) => `${name(id)} ${v}`).join(", ")}`);
+  if ( books.length ) out.push(`- Premium content: ${books.map(([id, v]) => `${name(id)} ${v}`).join(", ")}`);
   const modules = Object.entries(tested.modules ?? {});
   if ( modules.length ) out.push(`- Other DAS modules, this version or later: ${modules.map(([id, v]) => `${name(id)} ${v}`).join(", ")}`);
   out.push("");

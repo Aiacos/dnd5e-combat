@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-396 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+400 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -57,6 +57,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.basics.data` | `(kind)` | `adapter/turn/basics.mjs` | Les données d'item d'une action de base, dans la langue de ce client. |
+| `api.basics.give` | `(token)` | `runtime/turn/basics.mjs` | #420 (TRN-N05): the GM gives the base actions an NPC token lacks (its token's actor when unlinked). Only a GM: a call from a player's client (`api.basics.give`) is refused with a warning, nothing is sent. Resolves true… |
 | `api.basics.take` | `(actor, kind)` | `runtime/turn/neighbours.mjs` | §179 : faire prendre une action de base à une créature en combat (Foncer, Se désengager, Esquiver), comme son item le ferait : l'action dépensée et l'état du tour posé (déplacement doublé, pas d'attaque d'opportunité, E… |
 
 ## `api.budget`
@@ -111,7 +112,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1160 clés)_ |  |  |
+| `api.content.builtin` | _données (1199 clés)_ |  |  |
 | `api.content.facts` | _liste (101)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
@@ -134,7 +135,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
-| `api.content.shipped` | _données (1160 clés)_ |  |  |
+| `api.content.shipped` | _données (1199 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
@@ -152,7 +153,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.correction.apply` | `(input)` | `runtime/table/correction.mjs` | Applique une correction (MJ). Rend `{ ok, message, lines }` ou `{ ok: false, reason }`. @param {object} input @param {string} input.activity uuid de l'activité (sur la fiche du personnage). @param {number\|null} [input.l… |
 | `api.correction.open` | `(subject)` | `ui/correction.mjs` | Ouvre la fenêtre de correction (MJ) sur un objet ou une activité. |
 | `api.correction.shape` | `(activity)` | `runtime/table/correction.mjs` | L'activité fait-elle un jet d'attaque, impose-t-elle une sauvegarde, a-t-elle des dégâts, des effets ? |
-| `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris), Inconscient / Mort retirés s'ils sont venus avec ces dégâts et que la créature a de nouveau des PV, les effets posés retir… |
+| `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris ; Inconscient / Mort partent alors avec leurs propriétaires, voir plus bas), les effets posés retirés, la concentration repr… |
 
 ## `api.debug`
 
@@ -180,7 +181,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.diagnostic.open` | `({ check=null }={})` | `ui/diagnostic.mjs` | Pour l'API et les macros : ouvrir le diagnostic, éventuellement sur une seule vérification. |
-| `api.diagnostic.registerImporter` | `(def)` | `runtime/diagnostic/checks.mjs` | Un autre module déclare son importeur d'objets : le diagnostic liste ceux de ses objets dont la règle cite un id que l'objet n'a pas, et les remplace par l'objet officiel comme pour DDB Importer (même id, état de la fic… |
+| `api.diagnostic.registerImporter` | `(def)` | `runtime/diagnostic/checks.mjs` | Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item lacks, and offers to replace them (never ticked by default) by the official item as for DDB Importer (sa… |
 | `api.diagnostic.unregisterImporter` | `(id)` | `runtime/diagnostic/checks.mjs` | L'importeur n'est plus déclaré. @returns {boolean} s'il l'était |
 
 ## `api.ethereal`
@@ -259,6 +260,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.mcp.actionEnd` | `({ tokenId, targetId=null })` | `runtime/testing/testing-rules.mjs` | §43.2 : sans `targetId`, le token `tokenId` s'échappe de son agrippement ; avec, il met fin au premier effet de la cible que son action termine → `{ done }`. |
 | `api.mcp.advanceTime` | `({ seconds })` | `runtime/testing/testing.mjs` | MJ : avance le temps du monde de `seconds` secondes (`game.time.advance`) → `{ worldTime }`. |
+| `api.mcp.aimCone` | `({ tokenId, itemId, x, y, elevation=null })` | `runtime/testing/testing-areas.mjs` | Issue #380 step 5 (AOE-V11 to AOE-V13): casts a caster's Cone of range Self toward the point (x, y) — a token there by its middle, else the ground there (or `elevation`, a ground given here: a pit the scene does not mod… |
 | `api.mcp.animations` | `()` | `runtime/engine/animations.mjs` | Les animations suivies et le relevé récent (test). |
 | `api.mcp.atCost` | `({ action="list", id=null, cost, card=null, tokenId=null, message=null }={})` | `runtime/testing/testing.mjs` | Issue #32 : succès à un prix, pour les scénarios — `list` (les pauses ouvertes chez le MJ actif), `offer` (une pause prise ; `cost` donné : sans la fenêtre du MJ), `dismiss`, `row` (une ligne d'un jet demandé, `card` +… |
 | `api.mcp.attackReasons` | `({ attackerId, targetId, itemId, attackMode=null })` | `runtime/testing/testing-rules.mjs` | Les raisons d'Avantage et de Désavantage que le moteur donnerait à cette attaque (core/effects/conditions.mjs), et les créatures hostiles au contact de l'attaquant — pour comprendre un jet « normal » inattendu. |
@@ -297,7 +299,8 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.debugVerbose` | `({ on }={})` | `runtime/testing/testing-debug.mjs` | Le mode détaillé de ce client, et un envoi immédiat vers le MJ actif (sans effet chez lui). |
 | `api.mcp.diagnosticBackups` | `()` | `runtime/testing/testing.mjs` | Les sauvegardes du diagnostic du monde, la plus récente d'abord : `[{ id, uuid, name, date, roots, checks }]`. |
 | `api.mcp.diagnosticForget` | `({ uuids=[], dropPack=false, actors=[] }={})` | `runtime/testing/testing.mjs` | Après un scénario : retire ces entrées de sauvegarde, et le compendium s'il est vide et que le scénario l'a créé (`dropPack`). |
-| `api.mcp.diagnosticRepair` | `({ checks=null, roots=null, options={} }={})` | `runtime/testing/testing.mjs` | Répare les tâches réparables de ces vérifications dont la racine est l'un de ces uuid (toutes si `roots` est absent), avec ces options de vérification (`{ [checkId]: { [optionId]: valeur } }`). |
+| `api.mcp.diagnosticGuardTrial` | `({ faults=[], checks=[], roots=[], options={}, guard=true }={})` | `runtime/testing/testing-diagnostic.mjs` | Plays the real tasks of `checks` on `roots`, then these faulty repairs, in one pass (the faults come last: the guard must keep the real repairs made before them on the same sheet) → `{ backup, ms, results }`. A fault wi… |
+| `api.mcp.diagnosticRepair` | `({ checks=null, roots=null, options={}, preselected=false, guard=true }={})` | `runtime/testing/testing.mjs` | Répare les tâches réparables de ces vérifications dont la racine est l'un de ces uuid (toutes si `roots` est absent), avec ces options de vérification (`{ [checkId]: { [optionId]: valeur } }`). `preselected`: only the t… |
 | `api.mcp.diagnosticRestore` | `({ uuid })` | `runtime/testing/testing.mjs` | MJ : restaure la sauvegarde `uuid` du diagnostic, après avoir sauvegardé l'état actuel des mêmes documents → `{ lines, before }`. |
 | `api.mcp.diagnosticScan` | `({ checks=null }={})` | `runtime/testing/testing.mjs` | Analyse (rien n'est écrit) : les tâches, sans leurs fonctions. |
 | `api.mcp.door` | `({ tokenId, wallId, open=true })` | `runtime/testing/testing-moves.mjs` | §152 : ouvrir ou fermer une porte comme l'entrée « Ouvrir / Fermer » du menu (`setDoorOpen` : s'avancer au contact par `approachDoor`, puis agir). Rend l'état de la porte et la position du token après coup, and (Core#31… |
@@ -375,7 +378,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.removeItemEffect` | `({ actorId, itemId, effectId })` | `runtime/testing/testing.mjs` | §346 : retire un effet d'un item de l'acteur (un enchantement appliqué). |
 | `api.mcp.reports` | `()` | `runtime/testing/testing.mjs` | Les items signalés en partie par le MJ (SPEC §9.2), pour le bilan relu par Claude. |
 | `api.mcp.restoreItem` | `({ actorId, itemData })` | `runtime/testing/testing.mjs` | Rend un item à un acteur sous son identifiant d'origine (`keepId`), pour un scénario qui le lui a fait perdre (Lâche d'Injonction posée en tas par un module voisin) : le connecteur crée toujours un nouvel identifiant, e… |
-| `api.mcp.rigD20` | `({ face=1, count=1, ms=20000 }={})` | `runtime/testing/testing.mjs` | Core#26 (test only): the next `count` dice rolled on the GM client show `face` — a d20 attack roll that must be a natural 1 (or a 20), instead of trying until chance gives it. Through the core's own PRNG hook (`CONFIG.D… |
+| `api.mcp.rigD20` | `({ face=1, count=1, ms=20000, sequence=null }={})` | `runtime/testing/testing.mjs` | Core#26 (test only): the next `count` dice rolled on the GM client show `face` — a d20 attack roll that must be a natural 1 (or a 20), instead of trying until chance gives it. Through the core's own PRNG hook (`CONFIG.D… |
 | `api.mcp.rollCard` | `({ messageId })` | `runtime/testing/testing.mjs` | Le clic sur « Dégâts » ou « Soins » d'une carte d'utilisation dont le moteur attend le jet de l'auteur (soins, dégâts laissés au système) : ce que le connecteur ne fait pas seul (il ne lance que les attaques). Même chem… |
 | `api.mcp.rollCheck` | `({ tokenId, skill=null, ability=null })` | `runtime/testing/testing-rules.mjs` | §90 : un test de compétence (`skill`) ou de caractéristique (`ability`), sans fenêtre ; ce qui suit le jet (dé ajouté) n'est pas attendu. |
 | `api.mcp.rollSave` | `({ tokenId, ability })` | `runtime/testing/testing-rules.mjs` | §23 : un jet de sauvegarde du token, sans fenêtre ; rend sa formule et son total. |
@@ -419,7 +422,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.transpose` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | §38.2 : l'échange de place du Troc du filou, comme l'entrée du menu (depuis l'illusion ou son lanceur) ; positions avant / après. |
 | `api.mcp.unfollow` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | Le token `tokenId` (scène affichée) cesse de suivre son meneur (§41.3) → `{ stopped }`. |
 | `api.mcp.upkeep` | `({ tokenId, maintain=false })` | `runtime/testing/testing-rules.mjs` | §285 : l'entretien d'un sort (Couronne du dément) — l'état, l'entrée du menu offerte, et `maintain` : l'action Magie prise. |
-| `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false })` | `runtime/testing/testing-rules.mjs` | Une activité utilisée comme au clic (§47) : pose de zone de dnd5e comprise — à la différence de `use-activity` du connecteur, qui la coupe (`create.measuredTemplate: false`). Sans emplacement ; la fenêtre de dnd5e, si e… |
+| `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false, slot=null })` | `runtime/testing/testing-rules.mjs` | Une activité utilisée comme au clic (§47) : pose de zone de dnd5e comprise — à la différence de `use-activity` du connecteur, qui la coupe (`create.measuredTemplate: false`). Sans emplacement ; la fenêtre de dnd5e, si e… |
 | `api.mcp.verdict` | `({ tokenId, itemId=null })` | `runtime/testing/testing-rules.mjs` | The verdict on each item of a token (`api.content.verdict`), or on the item `itemId` alone — beside the keys `contentOf` merges for it (`read`), so that a scenario can hold the two readings equal — and the merged entry… |
 | `api.mcp.view` | `({ levelId })` | `runtime/testing/testing-moves.mjs` | Affiche un niveau de la scène chez le MJ (un déplacement du moteur fait suivre la vue : le scénario la rend). |
 | `api.mcp.viewScene` | `({ sceneId })` | `runtime/testing/testing.mjs` | Affiche une scène chez le MJ (`Scene#view`) : activer une scène déjà active ne change pas ce que le MJ regarde (vu le 2026-10-22 : un balayage joué contre l'Arène de test, affichée, l'Arène des sorts étant active). Rend… |
@@ -542,6 +545,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.cell` | `(activity)` | `ui/api.mjs` | §205 : les raisons (`issues`) et le coût (`cost`) d'une case d'interface en un seul calcul. Les deux passent par `useIssues` : une barre qui les demandait séparément le faisait deux fois par case (28 cases : ~14 ms chac… |
 | `api.ui.cost` | `(activity)` | `ui/api.mjs` | §137 : ce que coûterait cette activité au budget du tour, tel que le moteur le jugera — « action », « bonus », « reaction », autre chose ou null. Diffère de l'activation de la donnée quand une règle la change (Observate… |
 | `api.ui.cover` | `(attacker, target, activity, options={})` | `ui/api.mjs` | #33 : l'abri qu'aurait `target` contre une attaque de `attacker` avec `activity`, tel que CE client peut le montrer — le calcul du verdict, mais un joueur ne compte que les créatures qu'il voit (l'invisible ne se trahit… |
+| `api.ui.cursorKinds` | `()` | `ui/cursor-kinds.mjs` | A copy of the list, for `api.ui.cursorKinds()`. |
 | `api.ui.doorMenu` | `(wall)` | `ui/pointer-menu.mjs` | Le menu d'une porte (`wall` : Wall, WallDocument ou id) et celui d'une case (`point` : `{ x, y }` de la scène) pour le token en main, comme `menuEntriesFor` : les mêmes entrées que le clic droit, celles des voisins comp… |
 | `api.ui.effectApplier` | `(tokens=null)` | `ui/effect-applier.mjs` | Opens the effect applier (GM) on these tokens (tokens, token documents or uuids; none: the selected tokens). Returns the window, or null for a player. |
 | `api.ui.globalLight` | `()` | `ui/illumination.mjs` | Ce que donne la lumière globale de la scène affichée, selon les règles du moteur (§16.52 : plage d'obscurité, « vive », crépuscule) — pour un module d'affichage qui veut le même « plein jour » que les règles (`api.ui.gl… |

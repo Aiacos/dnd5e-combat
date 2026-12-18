@@ -17,7 +17,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { committedPosition, usageTokenOf, tokenCenter } from "../turn/turn.mjs";
-import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, shapesReach } from "../movement/space.mjs";
+import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, volumeOf, insideVolume, shapesReach, areaWallCut }
+  from "../movement/space.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
 import { timedWait, closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
@@ -41,7 +42,7 @@ import { dexSaveTakesCover, coverSaveBonus } from "../../core/attack/save-cover.
 import { isBreathWeapon, breathAdvantageHolds } from "../../core/monsters/breath.mjs";
 import { saveDisadvantageAgainst } from "./save-against.mjs";
 import { quietOr } from "../../quiet.mjs";
-export { applyEffectsToToken, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "../engine/apply-effects.mjs";
+export { applyEffectsToToken, whyNotPlaced, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "../engine/apply-effects.mjs";
 export { TARGETS_QUERY, handleTargetsQuery, showTargetsTo } from "../engine/show-targets.mjs";
 
 /**
@@ -80,6 +81,10 @@ export async function readActivityRegion(region) {
   const areaOrigin = areaOriginOf(region, originToken);
   // P2 : une vraie sphère — la tranche de la région en fait un cylindre, ses coins sont hors de la sphère.
   const sphere = sphereOf(region, activity, originToken);
+  // Issue #380: a true Cone — its band is a flat slab; above or below the cone near its point, a creature is spared.
+  const cone = sphere ? null : coneOf(region, activity, originToken);
+  // Issue #380 step 8: a true Line (as high as it is wide) or Emanation (within its size of its creature's space, in 3D).
+  const volume = (sphere || cone) ? null : volumeOf(region, activity);
   const thinWall = isThinWall(region);
   // §286 : les `count` gabarits que dnd5e pose dans une seule région — pas les segments d'un mur (une forme par segment).
   const several = !thinWall && ((Number(activity?.target?.template?.count) || 1) > 1) && ((region.shapes?.length ?? 0) > 1);
@@ -100,7 +105,9 @@ export async function readActivityRegion(region) {
     // Appartenance calculée par le cœur (TokenDocument#testInsideRegion, client/documents/token.mjs:3236).
     // §169, §173 : un mur fin, posé entre les cases — « dans sa zone » à l'apparition : l'espace touche le mur.
     candidates: region.parent.tokens.filter(t => t.actor && !isObjectToken(t)
-      && (thinWall ? touchesWallRegion(region, t) : t.testInsideRegion(region, committedPosition(t)))).map(t => ({
+      // Issue #380 step 9a: an area across levels is unrestricted; the engine cuts it by walls (`areaWallCut`, false otherwise).
+      && (thinWall ? touchesWallRegion(region, t) : (t.testInsideRegion(region, committedPosition(t)) && !areaWallCut(region, t))))
+    .map(t => ({
       token: t.uuid,
       actor: t.actor.uuid,
       name: t.name,
@@ -108,7 +115,7 @@ export async function readActivityRegion(region) {
       faction: factionOf(t), stance: t.getFlag(MODULE_ID, "stance") ?? null,   // §181
       defeated: t.actor.statuses?.has(CONFIG.specialStatusEffects.DEFEATED) === true,
       // §286 : plusieurs formes (Nuée de météores, Tempête de feu) — chacune son origine ; prise une seule fois.
-      ...(several ? shapesReach(region, activity, originToken, t) : { lineOfEffect: reachesFromPoint(areaOrigin, t), inVolume: insideSphere(sphere, t) }),
+      ...(several ? shapesReach(region, activity, originToken, t) : { lineOfEffect: reachesFromPoint(areaOrigin, t), inVolume: insideSphere(sphere, t) ?? insideCone(cone, t) ?? insideVolume(volume, t) }),
       offPlane: originToken ? !samePlane(originToken, t) : false,   // §225 : la zone est sur le plan de son lanceur
       distance: areaOrigin ? Math.hypot(tokenCenter(t).x - areaOrigin.x, tokenCenter(t).y - areaOrigin.y) : null
     }))

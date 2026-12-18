@@ -9,7 +9,9 @@
  *     tombe à 15 PV et dépense un emplacement (1 sur 4). 30 s plus tard : toujours tertre. 30 s de plus (10 rounds) : le token redevient
  *     le druide — nom d'origine, 15 PV gardés, 0 emplacement (3 dépensés), drapeau retiré, carte `formReverted`.
  *  2. Retour à la main (`revertAfter: { seconds: 12, auto: false }`) : après 12 s, le token reste tertre, le MJ reçoit le rappel
- *     (`formRevertDue`) ; l'entrée « Reprendre sa forme » du menu de son propre token le rend au druide.
+ *     (`formRevertDue`) ; l'entrée « Reprendre sa forme » du menu de son propre token le rend au druide. This rule declares neither
+ *     `keepHp` nor `shareSpellSlots` (SUM-120, the opposite cases): the druid at 20 HP and 1 slot of 3, the mound does not get 20 HP or
+ *     2 slots of 4.
  * L'activité garde le mode `cr` de dnd5e : le moteur doit empêcher la fenêtre du compendium qu'il ouvrirait (sinon l'utilisation ne
  * rend jamais la main — échec au banc du 2026-11-20).
  * Le temps du monde avancé par le scénario est rendu ; token, acteurs, surcouche retirés. Aucune fenêtre n'est attendue : toute fenêtre
@@ -71,7 +73,8 @@ const ITEM = { name: ITEM_NAME, type: "feat", img: "icons/magic/nature/root-vine
       // Mode `cr` (défaut de dnd5e, celui des fiches de campagne) : sans le moteur, la fin de l'utilisation ouvrirait le compendium.
       transform: { mode: "cr", customize: true } } } } };
 const RULE_AUTO = { changesForm: { activity: ACTIVITY, keepHp: true, revertAfter: { rounds: 10 }, shareSpellSlots: true } };
-const RULE_MANUAL = { changesForm: { activity: ACTIVITY, keepHp: true, revertAfter: { seconds: 12, auto: false }, shareSpellSlots: true } };
+// SUM-120, the opposite cases: neither `keepHp` nor `shareSpellSlots` declared.
+const RULE_MANUAL = { changesForm: { activity: ACTIVITY, revertAfter: { seconds: 12, auto: false } } };
 
 export default {
   name: "forme-limitee — forme prise pour 10 rounds : retour automatique avec PV gardés et emplacements dépensés partagés, ou retour à la main par le menu (§498, brique B18)",
@@ -173,9 +176,11 @@ export default {
     await part("retour à la main", async () => {
       await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE_MANUAL });
       await pause(500);
-      await write(30, 3);
+      await write(20, 1);
       const { state } = await transform();
       if ( !ctx.expect(state?.actorId === setup.moundId && state.revert?.auto === false, `le token devient le tertre, retour non automatique (${JSON.stringify(state)})`) ) return;
+      ctx.expect(state.hp !== 20, `SUM-120 contrary: keepHp not declared — the druid's 20 HP are not kept (${state.hp})`);
+      ctx.expect(!((state.slot === 2) && (state.slotMax === 4)), `SUM-120 contrary: shareSpellSlots not declared — the druid's spent slots are not carried over (${state.slot} of ${state.slotMax})`);
       const since = await ctx.lastMessageId();
       await advance(12);
       await pause(1500);

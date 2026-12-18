@@ -8,7 +8,7 @@ import { STEPS } from "../../core/engine/action.mjs";
 import { readAttackMessage, readDamageMessage, isCriticalExtra } from "../../adapter/engine/messages.mjs";
 import { readSaveMessage, repairSaveAbility } from "../../adapter/rolls/saves.mjs";
 import { resolveAttack, hitsRegardless } from "../../core/attack/attack.mjs";
-import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20, offerSaveLowering } from "../../adapter/characters/inspiration.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, offerSaveLowering, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { itemFacts } from "../../adapter/spells/antimagic.mjs";
 import { isMagicalUse } from "../../core/spells/antimagic.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
@@ -79,7 +79,7 @@ async function inspiredAttack(message, roll, targets) {
   const rules = actor.items.some(i => contentOf(i).entry?.rollBonus?.on?.includes("attack"));
   const attackItem = message.getAssociatedActivity?.()?.item ?? null;
   const attackContext = { kind: "attack", what: loc("Inspiration.Attaque"), total, needed,
-    d20: roll.heroic?.kept ?? keptD20(message.rolls?.[0]), spell: attackItem?.type === "spell", weapon: attackItem };
+    ...d20Context(message.rolls?.[0], roll.heroic), spell: attackItem?.type === "spell", weapon: attackItem };
   let precise = (rules && (total < needed)) ? await offerRollBonus(actor, attackContext) : 0;
   // Arcana lot 5 (F3): still missed — a creature nearby may help (`rollBonus.others`: Reweave Fate).
   if ( !precise && (total < needed) && othersMayHelp(actor, "attack") ) precise = await offerOthersRollBonus(actor, attackContext);
@@ -106,7 +106,7 @@ async function heroicAttack(message, roll, targets, actor) {
   // Le d20 gardé a changé : sans lui (`natural` retiré), un critique vaut un 20 naturel, comme avant.
   const { natural: _old, ...rest } = roll;
   return { ...rest, total: after.total, isCritical: after.critical, isFumble: after.fumble,
-    ...(Number.isFinite(after.kept) ? { natural: after.kept } : {}), heroic: { old: after.old, kept: after.kept } };
+    ...(Number.isFinite(after.kept) ? { natural: after.kept } : {}), heroic: { old: after.old, kept: after.kept, values: after.values } };
 }
 
 export async function onAttackMessage(message) {
@@ -180,7 +180,8 @@ export async function onDamageMessage(message) {
   }
   // #269 (§545): the extra critical dice rolled apart, for the Critical Hit targets only.
   const event = { type: "damageRolled", messageId: message.id, damages: serializeDamages(damage.damages),
-    ...(damage.critical ? { critical: serializeDamages(damage.critical) } : {}) };
+    ...(damage.critical ? { critical: serializeDamages(damage.critical) } : {}),
+    ...(damage.oneTarget ? { oneTarget: damage.oneTarget.map(p => ({ token: p.token, damages: serializeDamages(p.damages) })) } : {}) };
   const accepts = resolution => damageFits(resolution, damage) ? event : null;
   if ( damage.origin && await dispatcher.send(damage.origin, accepts) ) return;
   const carrier = findAwaitingDamage(damage);
@@ -245,7 +246,7 @@ export async function onSaveMessage(message) {
     // §38 : Chance du ténébreux — encore ratée, la créature peut ajouter son propre dé (`rollBonus`).
     // Arcana lot 5 (F3): `magical` — the save is against a spell or a magical effect (Spell Resistant's `rollBonus.magic`).
     const saveContext = { kind: "save", what: loc("Inspiration.Sauvegarde"), total, needed: dc, statuses: saveStatuses(carrier, resolution),
-      d20: heroic?.kept ?? keptD20(message.rolls?.[0]), ability: resolution.plan?.save?.ability ?? null, magical: magicalSave(carrier) };
+      ...d20Context(message.rolls?.[0], heroic), ability: resolution.plan?.save?.ability ?? null, magical: magicalSave(carrier) };
     const luck = (actor && (total < dc)) ? await offerRollBonus(actor, saveContext) : 0;
     if ( luck ) { log(`${actor.name}: die added to their saving throw, ${total} + ${luck} = ${total + luck}`); total += luck; }
     // Arcana lot 5 (F3): still failed — a creature nearby may help (`rollBonus.others`: Arcane Omens, Reweave Fate).

@@ -20,6 +20,7 @@
  *  - tempete : Tempête vengeresse au-dessus de la Cible et de l'Allié — au tour 3, les éclairs : la question « créatures de votre choix ».
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
+import { askTheGm } from "../lib/push-question.mjs";
 
 const PHB = id => `Compendium.dnd-players-handbook.spells.Item.${id}`;
 const RAVENLOFT = id => `Compendium.dnd-ravenloft-horrors-within.options.Item.${id}`;
@@ -362,6 +363,7 @@ export default {
 
     // ---- Liane avide : attaque, traction, Agrippé ----
     if ( wanted("liane") ) {
+      await askTheGm(ctx);   // the vine is a GM creature: with npcChoices at its default it pulls the full distance, no window (#358 step 3b)
       const spell = await ctx.ensureItem(caster, PHB("phbsplGraspingVi"));
       const home = await ctx.position(target);
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: spell, x: home.x + 4 * grid, y: home.y });

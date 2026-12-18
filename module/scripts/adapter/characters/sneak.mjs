@@ -156,12 +156,30 @@ export function strikeMaxOf(actor) {
 export const SNEAK_MODE_SETTING = "sneakAttackMode";
 export const SNEAK_MODES = Object.freeze(["auto", "ask"]);
 
-/** Le mode du monde (« auto » si le réglage n'est pas lisible). */
+/** Le mode du monde (« ask », le défaut du réglage, si celui-ci n'est pas lisible). */
 export function sneakMode() {
   try {
     const mode = game.settings.get(MODULE_ID, SNEAK_MODE_SETTING);
-    return SNEAK_MODES.includes(mode) ? mode : "auto";
-  } catch { return "auto"; }
+    return SNEAK_MODES.includes(mode) ? mode : "ask";
+  } catch { return "ask"; }
+}
+
+/** §713 (#358): the world setting that records the default's change was dealt with (core/support/world-defaults.mjs). */
+export const SNEAK_SETTLED_SETTING = "sneakDefaultSettled";
+/** The world setting that holds the last Core version the GM saw (registered by ui/welcome.mjs, which runtime/ cannot import). */
+const WELCOME_SEEN_SETTING = "welcomeSeen";
+
+/**
+ * §713 (#358): the facts of this world for the change of the Sneak Attack default. `stored` is the raw value the world keeps for
+ * the setting, null when the GM never chose one (`game.settings.get` would answer the default; the same raw read as ui/welcome.mjs).
+ */
+export function sneakDefaultFacts() {
+  const row = game.settings.storage.get("world")?.getSetting(`${MODULE_ID}.${SNEAK_MODE_SETTING}`);
+  return {
+    settled: game.settings.get(MODULE_ID, SNEAK_SETTLED_SETTING) === true,
+    seen: game.settings.get(MODULE_ID, WELCOME_SEEN_SETTING),
+    stored: row?._source?.value ?? null
+  };
 }
 
 /** La clé qui arme l'Attaque sournoise pour le prochain coup éligible : le tour en cours, ou « free » hors combat. */
@@ -183,23 +201,27 @@ export async function armSneak(actor, armed=true) {
  * §223 : sur le client de l'auteur, avant ses dégâts, une seule fenêtre pour ce qui se décide « au toucher » :
  *  - l'Attaque sournoise elle-même, en mode « ask » (case cochée d'avance), sauf si l'auteur l'a réservée par l'activité de l'item ;
  *  - les Frappes rusées qu'il peut payer (elles retirent des dés à l'Attaque sournoise ; sans elle, ignorées) ;
- *  - les dégâts bonus au choix (`ask` : Frappe effroyable), décochés d'avance ;
+ *  - the optional bonus damage (`ask`): ticked in advance when it spends no use (Divine Strike), unticked when it does (Dread Ambusher);
  *  - §516 : la Sauvagerie martiale (`savage`, adapter/characters/savage.mjs), cochée d'avance.
- * Sans réponse dans le délai : ce que la fenêtre propose par défaut (l'Attaque sournoise et la Sauvagerie martiale, rien d'autre). Sans
+ * Without an answer in time: what the window ticks in advance (Sneak Attack, Savage Attacker, the bonuses that spend no use). Sans
  * rien à demander, pas de fenêtre.
  * @param {Actor} actor
  * @param {TokenDocument} target
  * @param {{dice: {number: number, faces: number}, issue: string|null}|null} sneak   sneakAttackFor (null : pas d'Attaque sournoise).
  * @param {Array<{key: string, name: string, formula: string, damageType: string|null, left: number}>} bonuses   optionalBonusesFor.
- * @param {{savage?: boolean}} [options]   `savage` : demander la Sauvagerie martiale pour ce coup.
- * @returns {Promise<{sneak: boolean|null, strikes: string[], bonuses: string[], savage: boolean|null}>}  `sneak` : null sans Attaque
+ * @param {{savage?: boolean, spell?: string}} [options]   `savage` : demander la Sauvagerie martiale pour ce coup. `spell`: Core#358, the
+ *   window of a save or area spell (no `target`): the spell's name in its question.
+ * @returns {Promise<{sneak: boolean|null, strikes: string[], bonuses: string[], targets: Object<string, string>, savage: boolean|null}>}
+ *   `targets`: Core#358 (DAM-11), the token uuid picked for each one-target part (none: the first). `sneak` : null sans Attaque
  *   sournoise possible ; `savage` : null sans question de Sauvagerie martiale.
  */
-export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=false }={}) {
+export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=false, spell="" }={}) {
   const eligible = !!sneak && !sneak.issue;
   const ask = eligible && (sneakMode() === "ask") && !sneakArmed(actor);
   const options = eligible ? affordableStrikes(strikeOptionsOf(actor, target), sneak.dice.number) : [];
-  const fallback = { sneak: eligible ? true : null, strikes: [], bonuses: [], savage: savage ? true : null };
+  // Core#358: an optional bonus that spends no use is ticked in advance, and used when the timer runs out; one that spends a use is not.
+  const ticked = bonuses.filter(b => !b.uses).map(b => b.key);
+  const fallback = { sneak: eligible ? true : null, strikes: [], bonuses: ticked, targets: {}, savage: savage ? true : null };
   if ( !ask && !options.length && !bonuses.length && !savage ) return fallback;
   const t = (key, data={}) => game.i18n.format(`DND5ECOMBAT.Sournoise.${key}`, data);
   // Une ligne par case : la case, le libellé, puis les dés à droite (sans `.form-group`, qui empilait le libellé mot à mot).
@@ -217,8 +239,15 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
   }
   if ( bonuses.length ) {
     const type = d => (d ? game.i18n.localize(CONFIG.DND5E.damageTypes[d]?.label ?? d) : "");
-    parts.push(`<p>${t("QuestionBonus", { name: target.name })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
-      [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", ")))));
+    parts.push(`<p>${target ? t("QuestionBonus", { name: target.name }) : t("QuestionBonusSort", { spell })}</p>`, list(bonuses.map(b => box(`bonus-${b.key}`, b.name,
+      [b.crit ? t("Critique") : `+${b.formula} ${type(b.damageType)}`.trim(), Number.isFinite(b.left) ? t("Restantes", { n: b.left }) : ""].filter(Boolean).join(", "),
+      ticked.includes(b.key)))));
+    // Core#358 (DAM-11): a part for one target only, with several targets that justify it — for whom (no answer: the first).
+    const esc = foundry.utils.escapeHTML;
+    for ( const b of bonuses.filter(x => (x.targets?.length ?? 0) > 1) ) {
+      parts.push(`<label class="das-hit-option">${esc(t("PourQui", { name: b.name }))}<select name="target-${b.key}">${b.targets.map(x =>
+        `<option value="${esc(x.uuid)}">${esc(x.name)}</option>`).join("")}</select></label>`);
+    }
   }
   const checked = (dialog, button, name) => !!(dialog.element ?? button.form)?.querySelector(`input[name="${name}"]`)?.checked;
   const picked = await timedWait({
@@ -233,13 +262,15 @@ export async function askHitOptions(actor, target, sneak, bonuses=[], { savage=f
             sneak: eligible ? sneakOn : null,
             strikes: sneakOn ? options.filter(o => checked(dialog, button, o.key)).map(o => o.key) : [],
             bonuses: bonuses.filter(b => checked(dialog, button, `bonus-${b.key}`)).map(b => b.key),
+            targets: Object.fromEntries(bonuses.filter(b => b.targets?.length > 1).map(b => [b.key,
+              (dialog.element ?? button.form)?.querySelector(`select[name="target-${b.key}"]`)?.value ?? null]).filter(([, v]) => v)),
             savage: savage ? checked(dialog, button, "savage") : null
           };
         } },
       // « Rien » : ni Frappe ni dégâts au choix ; l'Attaque sournoise reste si elle est automatique, et se garde si on la demandait.
       // §516 : la Sauvagerie martiale se garde aussi pour un autre coup.
       { action: "none", label: t((ask || bonuses.length || savage) ? "Rien" : "Aucune"),
-        callback: () => ({ sneak: eligible ? !ask : null, strikes: [], bonuses: [], savage: savage ? false : null }) }
+        callback: () => ({ sneak: eligible ? !ask : null, strikes: [], bonuses: [], targets: {}, savage: savage ? false : null }) }
     ]
   }, { fallback, awaiting: { actor, kind: "choice" } });
   return (picked && (typeof picked === "object")) ? picked : fallback;

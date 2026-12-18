@@ -79,10 +79,11 @@ export default {
       const hp = await hpOf(tok);
       const known = await openDialogs(ctx);
       const hurt = ctx.engine("hurt", { tokenId: tok.id, amount: hp.value + 5, type: "force" }).catch(err => ({ error: err.message }));
-      const asked = await answerChoice(ctx, /Vestige Recovery/, pick, { ms, known });
+      let held = null;
+      const asked = await answerChoice(ctx, /Vestige Recovery/, pick, { ms, known, before: async () => { held = (await hpOf(tok))?.value ?? null; } });
       await hurt;
       await pause(3000);
-      return { asked, hp: await hpOf(tok), alive: (await ctx.liveTokens()).some(t => t.id === tok.id) };
+      return { asked, held, hp: await hpOf(tok), alive: (await ctx.liveTokens()).some(t => t.id === tok.id) };
     };
     await setSlots(ctx, warlock, { pact: 0 });
     let v = await summon();
@@ -97,6 +98,7 @@ export default {
       const no = await knock(v, () => null);
       ctx.log(`non : ${JSON.stringify({ asked: no.asked && { title: no.asked.title, buttons: no.asked.buttons }, hp: no.hp, alive: no.alive })}`);
       ctx.expect(!!no.asked, "Vestige Recovery : à 0 PV, la question vient à l'occultiste");
+      ctx.expect(no.held === 1, `Vestige Recovery: while the question is open, the vestige is held at 1 Hit Point (${no.held})`);
       ctx.expect(!no.alive || (no.hp?.value === 0), `Vestige Recovery : « non », le vestige tombe (${no.alive ? `${no.hp?.value} PV` : "disparu"})`);
       ctx.expect((await pact()) === 2, `Vestige Recovery : « non », aucun emplacement dépensé (${await pact()})`);
     }

@@ -10,6 +10,8 @@
  * système ne traite pas.
  */
 
+import { dodgeLost } from "../turn/dodge.mjs";
+
 /** États de l'attaquant qui lui donnent un désavantage à l'attaque. */
 const ATTACKER_DISADVANTAGE = ["blinded", "frightened", "prone", "restrained"];
 /** États de l'attaquant qui lui donnent un avantage à l'attaque. */
@@ -78,6 +80,8 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
     if ( !target.includes(key) || !kept(key) ) continue;
     // Esquive (2024) : désavantage seulement si la cible voit l'attaquant.
     if ( (key === "dodging") && vision && !vision.targetSees ) continue;
+    // §728 (#395): lost while Incapacitated or at Speed 0 (the conditions only; a Speed set to 0 otherwise: the budget, runtime).
+    if ( (key === "dodging") && dodgeLost({ statuses: target }) ) continue;
     disadvantage.push({ who: "target", key });
   }
   if ( vision ) {

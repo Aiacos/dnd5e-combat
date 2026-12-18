@@ -155,11 +155,36 @@ describe("K8 : poussées et tractions lues dans le texte", () => {
   it("échec de sauvegarde ou toucher, porte de taille", async () => {
     const { monsterPushes } = await import("../module/scripts/core/monsters/monster-text.mjs");
     expect(monsterPushes("Failure: 9 damage, and the target is pushed up to 30 feet straight away from the dragon.", { save: true }))
-      .toEqual([{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 30, units: "ft" }] }]);
+      .toEqual([{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 30, units: "ft", upTo: true }] }]);
     expect(monsterPushes("Hit: 9 damage. If the target is a Huge or smaller creature, it is pushed up to 20 feet straight away from the demon.", { attack: true }))
-      .toEqual([{ on: "hit", if: { "target.sizeAtMost": "huge" }, do: [{ type: "move", mode: "push", distance: 20, units: "ft" }] }]);
+      .toEqual([{ on: "hit", if: { "target.sizeAtMost": "huge" }, do: [{ type: "move", mode: "push", distance: 20, units: "ft", upTo: true }] }]);
     expect(monsterPushes("Failure: the target is pulled up to 10 feet straight toward the knight.", { save: true })[0].do[0].mode).toBe("pull");
     expect(monsterPushes("Failure: the target is pushed or pulled up to 10 feet.", { save: true })).toEqual([]);
+  });
+});
+
+describe("#358 step 3b : « jusqu'à » est un choix de la créature (MOV-166)", () => {
+  it("passive and active texts: up to is a choice, with or without can (MOV-166)", async () => {
+    const { monsterPushes } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const move = (text, kinds) => monsterPushes(text, kinds)[0]?.do[0];
+    // The target "is pushed up to": up to.
+    expect(move("Failure: 9 damage, and the target is pushed up to 20 feet straight away from the elemental.", { save: true }))
+      .toEqual({ type: "move", mode: "push", distance: 20, units: "ft", upTo: true });
+    // The creature "pushes the target up to", with no "can": up to.
+    expect(move("Hit: 12 damage. The brute pushes the target up to 10 feet straight away from itself.", { attack: true }))
+      .toEqual({ type: "move", mode: "push", distance: 10, units: "ft", upTo: true });
+    expect(move("Hit: 12 damage. The brute can push the target up to 10 feet straight away from itself.", { attack: true })?.upTo).toBe(true);
+    expect(move("Hit: 12 damage, and the squid pulls the target up to 10 feet straight toward itself.", { attack: true })?.upTo).toBe(true);
+  });
+
+  it("a text with no up to stays a fixed distance", async () => {
+    const { monsterPushes } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const move = (text, kinds) => monsterPushes(text, kinds)[0]?.do[0];
+    expect(move("Failure: 9 damage, and the target is pushed 10 feet straight away from the elemental.", { save: true }))
+      .toEqual({ type: "move", mode: "push", distance: 10, units: "ft" });
+    expect(move("Hit: 12 damage. The brute pushes the target 10 feet straight away from itself.", { attack: true }))
+      .toEqual({ type: "move", mode: "push", distance: 10, units: "ft" });
+    expect(move("Hit: 12 damage. The brute can push the target 10 feet straight away from itself.", { attack: true })?.upTo).toBeUndefined();
   });
 });
 
@@ -434,7 +459,7 @@ describe("§466 : poussées et tractions que K8 ne lisait pas", () => {
     const html = "<p>Dexterity Saving Throw: DC 15, each creature in a 20-foot-radius Sphere. Failure: 10 damage, and the target has the Prone "
       + "condition and is pulled up to 20 feet straight toward the Sphere's center. Success: Half damage only.</p>";
     const out = monsterPushes(html, { save: true, area: true });
-    expect(out).toEqual([{ on: "failedSave", do: [{ type: "move", mode: "pull", distance: 20, units: "ft", toward: "area" }] }]);
+    expect(out).toEqual([{ on: "failedSave", do: [{ type: "move", mode: "pull", distance: 20, units: "ft", toward: "area", upTo: true }] }]);
     expect(validateEntry({ triggers: out })).toEqual([]);
     expect(monsterPushes(html, { save: true })).toEqual([]);
   });

@@ -1,7 +1,7 @@
 /**
  * §202 : le diagnostic du monde rétablit l'enchantement perdu d'un objet du Guide du maître (Projectile percutant), sur un acteur
- * créé pour le test : l'objet, sans effet, est trouvé par « Objets aux effets perdus » ; réparé (sauvegarde d'abord), il est remplacé
- * par une copie neuve du compendium qui garde son nom et porte l'enchantement — au nom de l'objet traduit, jamais au nom anglais
+ * créé pour le test : l'objet, sans effet, est trouvé par « Objets aux effets perdus » ; réparé (sauvegarde d'abord), it is rebuilt
+ * from its own data under the same id (diagnostic without loss; diagnostic-no-loss checks the rest of its state), garde son nom et porte l'enchantement — au nom de l'objet traduit, jamais au nom anglais
  * quand l'objet est traduit (core/diagnostic/localize.mjs).
  * Remet tout : acteur, entrées de sauvegarde, et le compendium s'il n'existait pas avant.
  */
@@ -32,6 +32,7 @@ export default {
     if ( actorId ) actors.push(actorId);
     if ( !ctx.expect(!!actorId, "acteur de test créé, avec le Projectile percutant sans enchantement") ) return;
     const root = `Actor.${actorId}`;
+    const idBefore = ((await ctx.call("get-actor", { actorId })).items ?? [])[0]?._id;
 
     const scan = await api("diagnosticScan", { checks: ["item-effects"] });
     const task = (scan["item-effects"] ?? []).find(t => t.root?.uuid === root);
@@ -44,6 +45,7 @@ export default {
     const item = (after.items ?? []).find(i => i.system?.identifier === itemData.system?.identifier);
     const names = (item?.effects ?? []).map(e => e.name);
     ctx.expect(!!item && (item.name === itemData.name), `l'objet garde son nom (${item?.name ?? "absent"})`);
+    ctx.expect(!!idBefore && (item?._id === idBefore), `the item keeps its id (${idBefore} → ${item?._id})`);
     ctx.expect(names.length === ref.data.effects.length, `l'enchantement est rétabli (${names.join(", ") || "aucun"})`);
     const original = ref.data.flags?.babele?.originalName ?? null;
     if ( original && (original !== itemData.name) ) {

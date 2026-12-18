@@ -134,7 +134,7 @@ export const TRIGGERS = Object.freeze({
   // Déplacement forcé (SPEC §16) : « le choc l'éloigne de 3 m de vous » sur un échec…
   // Main de Bigby (items de la main invoquée, PHB 2.2.0, §16.15) : « une créature de taille TG ou inférieure… la main la
   // pousse de 1,50 m plus cinq fois votre modificateur » ; « … ou elle a l'état Agrippé, DD d'évasion = votre DD de sort ».
-  "forceful-hand": [{ on: "failedSave", if: { "target.sizeAtMost": "huge" }, do: [{ type: "move", mode: "push", distance: "5 + 5 * @flags.dnd5e.summon.mod", units: "ft", follow: true }] }],
+  "forceful-hand": [{ on: "failedSave", if: { "target.sizeAtMost": "huge" }, do: [{ type: "move", mode: "push", distance: "5 + 5 * @flags.dnd5e.summon.mod", units: "ft", follow: true, upTo: true }] }],
   "grasping-hand": [{ on: "failedSave", if: { "target.sizeAtMost": "huge" }, do: [{ type: "status", status: "grappled" }] }],
   // Invoquer la duplicité (§16.18) : Avantage contre une créature qui voit l'illusion, si le clerc et son double sont
   // tous deux à 1,50 m d'elle.

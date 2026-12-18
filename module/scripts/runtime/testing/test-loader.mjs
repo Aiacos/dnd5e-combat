@@ -26,10 +26,10 @@ export const TEST_NAMES = Object.freeze(["effectApplier", "combatOutcome", "rigD
   "takeStairs", "follow", "unfollow", "followState", "mount", "endings", "actionEnd", "use", "sheetUse", "familiar", "familiarPocket",
   "familiarRecall", "skillAids", "skillAid", "animations", "toggleLight", "hood", "removeItemEffect", "lightState", "advanceTime",
   "longRest", "shortRest", "clock", "door", "lock", "diagnosticScan", "diagnosticRepair", "diagnosticBackups", "diagnosticRestore",
-  "diagnosticForget", "factions", "sees", "stealth", "scatter", "flammable", "climb", "climbState", "climbHolds", "climbToward",
+  "diagnosticForget", "diagnosticGuardTrial", "factions", "sees", "stealth", "scatter", "flammable", "climb", "climbState", "climbHolds", "climbToward",
   "climbCeiling", "climbDown", "reachCheck", "dropDown", "rawMove", "jump", "hoist", "grab", "ready", "burning", "masteries",
   "masteryWindow", "etherealWalls", "flight", "groupRoll", "groupRollState", "groupRollBreakdown", "groupRollForce", "groupRollMode",
-  "placeMenu", "settingsChanged", "placeItemEffect", "concentrate", "upkeep", "stand", "rangedPlacement", "chainCheck", "tokenLight",
+  "placeMenu", "settingsChanged", "placeItemEffect", "concentrate", "upkeep", "stand", "rangedPlacement", "aimCone", "chainCheck", "tokenLight",
   "damageTypes", "fortified", "catalyst", "grappleState", "attacksThisTurn", "waits", "awaiting", "forcePlayerWait", "pickTargets",
   "castPicked", "debugThrow", "debugReport", "debugClear", "debugVerbose", "connectionTest", "visionMatrix", "screenHere", "setOwners",
   "sightIssues", "screenAfterUpdate", "controlToken", "sceneBright", "settingsTransfer"]);

@@ -88,7 +88,7 @@ export default {
       await game.scenes.get(args.scene)?.delete();
       await game.actors.get(args.npc)?.delete();
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
-    ctx.restore(() => ctx.asPlayer(STOP, {}).catch(() => null));
+    ctx.restorePlayer(STOP);
     ctx.restore(() => gm(STOP).catch(() => null));
 
     const gmWatch = await gm(WATCH, setup);

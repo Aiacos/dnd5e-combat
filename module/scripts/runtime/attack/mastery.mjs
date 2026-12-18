@@ -12,18 +12,21 @@
  *  - Coup double : budget du tour (core/turn/turn.mjs).
  *  - Renversement : la sauvegarde d'un PJ s'ouvre chez son joueur s'il est connecté (requête `toppleSave`), sinon le MJ la lance.
  * Limite : l'annulation d'une attaque ne défait pas ce que la botte a fait.
+ * §727 (#372): a weapon's own mastery granted by its content (`ownMastery`), and a thrown weapon that vanishes (`vanishes`).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { masteryEffect, grazeDamage, toppleDC, cleaveModifier, markExpires } from "../../core/attack/mastery.mjs";
-import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel } from "../../adapter/attack/mastery.mjs";
+import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel, ownMasteryOf,
+  vanishesAfterAttack } from "../../adapter/attack/mastery.mjs";
 import { tokenOf } from "../../adapter/engine/facts.mjs";
 import { currentTurnKey, combatSceneActors, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { askDistance } from "../engine/engine-commands.mjs";
 import { inflict } from "../../adapter/damage/retaliation.mjs";
 import { conditionImmunitiesOf } from "../../adapter/engine/facts.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -83,7 +86,7 @@ async function graze(attackMessage, source, target, weapon) {
  * §655 (#358): Push, Topple and Slow are the attacker's choice ("you can"). The question opens for whoever plays the attacker (its
  * connected player, else the GM), with the combat windows' timer; the GM can answer in their place (askChoice). Without an answer in
  * time, the first option (apply) is taken, as for every timed choice. Returns true when the attacker uses the mastery.
- * @param {"Poussee"|"Renversement"|"Ralentissement"} key  The lang key of the question.
+ * @param {"Renversement"|"Ralentissement"} key  The lang key of the question.
  */
 async function attackerChooses(key, source, target, weapon, data={}) {
   const answer = await askChoice(source.actor, {
@@ -94,9 +97,14 @@ async function attackerChooses(key, source, target, weapon, data={}) {
   return answer?.id === "yes";
 }
 
-async function push(source, target, weapon) {
-  if ( !(await attackerChooses("Poussee", source, target, weapon)) ) return log(`Push: ${source.name} does not push ${target.name}`);
-  const { cells, wanted } = await pushAway(source, target, { distance: 10, units: "ft" }, readUnitFactors());
+/**
+ * Push, "you can push the creature up to 10 feet": ONE question offers 10 feet, each square, then no push (§714, #358 step 3a — the
+ * distance question of the other "up to" pushes). No answer in time: 10 feet.
+ */
+async function push(source, target) {
+  const distance = await askDistance(source, target, { mode: "push", distance: 10, units: "ft" });
+  if ( !(distance > 0) ) return log(`Push: ${source.name} does not push ${target.name}`);
+  const { cells, wanted } = await pushAway(source, target, { distance, units: "ft" }, readUnitFactors());
   log(`Push: ${target.name} pushed ${cells} square(s) out of ${wanted}`);
 }
 
@@ -180,7 +188,7 @@ async function onResolution(resolution) {
     });
     if ( !effect ) continue;
     if ( effect === "graze" ) await graze(attackMessage, source, target, weapon);
-    else if ( effect === "push" ) await push(source, target, weapon);
+    else if ( effect === "push" ) await push(source, target);
     else if ( effect === "topple" ) await topple(attackMessage, source, target, weapon);
     else if ( effect === "slow" ) await slow(source, target, weapon);
     else await mark(effect, source, target, weapon);
@@ -268,10 +276,37 @@ async function onCleaveUsed(message) {
 function onPreRollAttack(config) {
   const item = config?.subject?.item;
   const mastery = standingMasteryOf(item);
-  if ( !mastery ) return true;
+  if ( !mastery ) return ownMastery(config, item);
   config.mastery = mastery;
   log(`standing mastery: ${item.name} attacks with ${mastery}`);
   return true;
+}
+
+/**
+ * §727 (#372): a weapon whose own mastery its content grants (Psychic Blade: "you can use this property", Vex, without Weapon
+ * Mastery) attacks with it. Set before the roll, as the standing mastery: dnd5e writes it on the attack message (`system.mastery`),
+ * its card shows it, and `onResolution` plays it. The user's decision (2026-12-16): applied without a question.
+ */
+function ownMastery(config, item) {
+  const own = ownMasteryOf(item);
+  if ( !own || config.mastery ) return true;
+  config.mastery = own;
+  log(`own mastery: ${item.name} attacks with ${own}`);
+  return true;
+}
+
+/**
+ * §727 (#372): a thrown weapon that vanishes after the attack (Psychic Blade) is not spent. dnd5e takes one unit of a thrown weapon
+ * without the Returning property: it builds `ammoUpdate` and passes it to `dnd5e.rollAttackV2` before writing it
+ * (documents/activity/attack.mjs, `rollAttack`); setting the quantity back to the current one leaves nothing to spend. Runs on the
+ * client that rolls, the one that writes the quantity. Nothing lands either: neighbours read the same key (`api.content.of`).
+ */
+function onAttackRolledLocally(rolls, { subject, ammoUpdate }={}) {
+  const item = subject?.item;
+  if ( !ammoUpdate || !item || (ammoUpdate.id !== item.id) || !vanishesAfterAttack(item) ) return;
+  ammoUpdate.quantity = item.system.quantity;
+  ammoUpdate.destroy = false;
+  log(`${item.name} vanishes after the attack: nothing spent`);
 }
 
 /**
@@ -306,4 +341,5 @@ export function registerMastery() {
   route("combatTurnChange", onTurnChange, { executor: true, label: "weapon mastery: mark not removed" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "Cleave: modifier" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "standing mastery not applied" });
+  route("dnd5e.rollAttackV2", onAttackRolledLocally, { label: "vanishing weapon spent by a throw" });
 }

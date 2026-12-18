@@ -73,8 +73,9 @@ export const RANGER = Object.freeze({
   // (et non plus les leurs) : la visible à ce niveau compte (adapter/turn/uses.mjs).
   "dread-ambusher": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: { uses: ["DMVf7FTyTC2HCAf9", "NGiX54LWGJGvMMwL"] }, if: { "activity.isWeapon": true },
     do: [{ type: "damage", formula: "2d(6 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "psychic" }] }] },
-  // Frappes effroyables (Vagabond féerique 3) : un coup d'arme ajoute 1d4 psychiques, limité à une fois par tour et par cible,
-  // 1d6 au niveau 11 — le moteur les limite à une fois par tour.
-  "dreadful-strikes": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.isWeapon": true },
+  // Dreadful Strikes (Fey Wanderer 3): a weapon hit adds 1d4 psychic, 1d6 at level 11; the target takes it only once per turn
+  // (`oncePerTurn: "target"`, core/damage/once-per-target.mjs): a second hit on it in the same turn adds none, another target or another
+  // creature's turn does.
+  "dreadful-strikes": { triggers: [{ on: "preDamageRoll", oncePerTurn: "target", if: { "activity.isWeapon": true },
     do: [{ type: "damage", formula: "1d(4 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "psychic" }] }] }
 });

@@ -26,7 +26,7 @@ import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { speedIsZero } from "../../core/movement/movement.mjs";
 import { subtypeMatches } from "../../core/engine/eligibility.mjs";
 import { isDeadActor } from "../health/death.mjs";
-import { spellClassOf } from "../spells/spell-class.mjs";
+import { isSpellOfClass, spellClassOf } from "../spells/spell-class.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 import { hasNotActedYet } from "../../core/characters/sneak.mjs";
 import { isSpellCast, spellSchoolOf, scrollSpellOf } from "../items/scrolls.mjs";
@@ -614,8 +614,8 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §493 (B13) : la forme de la zone de l'activité (« cone », « line », « sphere »…), null sans zone — { "activity.areaShape": ["cone", "line"] }.
     "activity.areaShape": areaShapeOf(activity),
     // §32 : un sort de cette classe (Sorcellerie innée : « sorts d'Ensorceleur ») — la classe du sort (`spellClassOf`), ou celle de l'acteur.
-    "activity.classSpell": cls => (activity?.item?.type === "spell")
-      && ((spellClassOf(activity.item) || (activity.item.actor?.classes?.[cls] ? cls : null)) === cls),
+    // Not a spell whose source is a feat, species or background (Magic Initiate's cantrip is no Ranger spell): `isSpellOfClass`.
+    "activity.classSpell": cls => (activity?.item?.type === "spell") && isSpellOfClass(activity.item, cls),
     // §32 : l'acteur résiste à ce type de dégâts (Affinité élémentaire : le type choisi est celui de la résistance donnée).
     "source.resists": type => (source?.system?.traits?.dr?.value?.has?.(type) ?? source?.system?.traits?.dr?.value?.includes?.(type)) === true,
     // §29 : l'item porte un enchantement venu d'un item de cet identifiant (arme de pacte : « pact-of-the-blade » ; Décharge
@@ -631,8 +631,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "spell.castLevelAtLeast": n => castLevelAtLeast(spellLevel, n),
     // §27 : « tout sort mineur de Clerc » (Incantation puissante) — un tour de magie rangé sous cette classe (`spellClassOf`) ;
     // un sort ajouté à la main n'en a pas : il compte si l'acteur a cette classe.
-    "activity.cantripOf": cls => (activity?.item?.type === "spell") && (Number(activity.item.system.level) === 0)
-      && ((spellClassOf(activity.item) || (activity.item.actor?.classes?.[cls] ? cls : null)) === cls),
+    "activity.cantripOf": cls => (activity?.item?.type === "spell") && (Number(activity.item.system.level) === 0) && isSpellOfClass(activity.item, cls),
     // §24 : « ses dégâts comptent des dégâts contondants, perforants ou tranchants » (Parade) — les types des parts de l'activité,
     // et ceux de l'arme si elle les reprend. Sans activité connue (pré-contrôle « peut-il réagir ? », runtime/engine/reactions.mjs,
     // `canReactToHit`), on tient pour oui : la vraie fenêtre, elle, connaît l'attaque.

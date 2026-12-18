@@ -42,15 +42,16 @@ import { wasteUse } from "../turn/turn.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { suspendUse } from "./suspended-uses.mjs";
-import { holdUsage } from "./lifecycle.mjs";
-import { identifierOf, contentOf } from "../../adapter/content/content.mjs";
-import { originActorOf, borneItemOf } from "../../adapter/engine/facts.mjs";
-import { failureFor, savesToCast, spellFailed } from "../../core/spells/spell-failure.mjs";
+import { endUsage, holdUsage } from "./lifecycle.mjs";
+import { identifierOf } from "../../adapter/content/content.mjs";
 import { attractorOf } from "../../core/damage/defenses.mjs";
 import { rangedDefensesOf } from "../../adapter/damage/defenses.mjs";
 import { isRangedWeaponAttack } from "../../adapter/attack/cover.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { relaunchUse } from "./relaunch.mjs";
+import { failureAgainst, passFailures } from "./spell-failure-gate.mjs";
+
+export { failureAgainst };
 
 
 /** Une carte de chat qui dit ce que la porte a décidé (lue par les scénarios : flag `gate`) ; `details` : lignes de plus. */
@@ -174,72 +175,6 @@ async function passTargeted(activity, origin, candidates, { auto }) {
     }
   }
   return true;
-}
-
-/* -------------------------------------------- */
-/*  §283 : échec d'un sort (Lenteur)             */
-/* -------------------------------------------- */
-
-/**
- * Ce que les effets du lanceur opposent à ce sort, ou null : `{ chance, saves }` — la règle d'échec au d100 (Lenteur) et, Arcana
- * family 3, the saving throws to cast (`spellFailure.save`, Power Word Pain: DC of the effect's origin).
- */
-export function failureAgainst(activity, actor) {
-  const rules = [];
-  for ( const effect of actor?.effects ?? [] ) {
-    if ( effect.disabled || effect.isSuppressed ) continue;
-    // Not the caster's concentration on Slow: only the creatures it slows (`borneItemOf`).
-    const item = borneItemOf(effect);
-    const rule = item ? contentOf(item).entry?.spellFailure : null;
-    if ( !rule ) continue;
-    const dc = rule.save ? Number(originActorOf(effect)?.system?.attributes?.spell?.dc) : null;
-    rules.push({ ...rule, name: item.name, ...(rule.save ? { dc } : {}) });
-  }
-  if ( !rules.length ) return null;
-  const properties = activity.item.system?.properties;
-  const chance = failureFor(rules, properties);
-  const saves = savesToCast(rules, properties);
-  return (chance || saves.length) ? { chance, saves } : null;
-}
-
-/**
- * Arcana family 3 (`spellFailure.save`, Power Word Pain): the caster's saving throw to cast, shown and awaited; true if the spell goes
- * through. Failed: the spell is lost before anything is spent (the slot is kept).
- */
-async function passSaveToCast(activity, origin, rule) {
-  const rolls = await origin.actor.rollSavingThrow({ ability: rule.save, target: rule.dc }, { configure: false },
-    { data: { flavor: loc("PorteSauvegardeLancer", { item: rule.name, spell: activity.item.name }) } });
-  const roll = rolls?.[0] ?? null;
-  const total = roll?.total ?? null;
-  const failed = !Number.isFinite(total) || (total < rule.dc);
-  log(`${origin.name} casts ${activity.item.name} under ${rule.name}: ${rule.save} saving throw ${total ?? "?"} vs DC ${rule.dc} -> ${failed ? "the spell is lost" : "the spell goes through"}`);
-  await tell(origin.actor, failed ? "PorteSortPerduSauvegarde" : "PorteSortTenuSauvegarde", { name: origin.name, spell: activity.item.name, item: rule.name, total: total ?? "—", dc: rule.dc },
-    { kind: "spellFailure", spell: identifierOf(activity.item).id, caster: origin.uuid, save: rule.save, total, dc: rule.dc, failed });
-  if ( failed ) notice(origin, { key: "Retour.SortRate", data: { spell: activity.item.name } }, "refused", { all: true, action: "spellFails", outcome: "failure" });
-  return !failed;
-}
-
-/** The d100 (Slow) then each saving throw to cast (Power Word Pain); true if the spell goes through. */
-async function passFailures(activity, origin, failure) {
-  if ( failure.chance && !(await passFailure(activity, origin, failure.chance)) ) return false;
-  for ( const rule of failure.saves ) if ( !(await passSaveToCast(activity, origin, rule)) ) return false;
-  return true;
-}
-
-/** Le d100 de l'échec, montré et attendu ; true si le sort passe. */
-async function passFailure(activity, origin, rule) {
-  const roll = await new Roll("1d100").evaluate();
-  const message = await roll.toMessage({
-    speaker: ChatMessage.getSpeaker({ token: origin }),
-    flavor: loc("PorteEchecJet", { item: rule.name, chance: rule.chance, spell: activity.item.name })
-  });
-  await waitForDice(message);
-  const failed = spellFailed(rule.chance, roll.total);
-  log(`${origin.name} casts ${activity.item.name} under ${rule.name}: d100 ${roll.total} vs ${rule.chance}% -> ${failed ? "the spell fails" : "the spell goes through"}`);
-  await tell(origin.actor, failed ? "PorteSortRate" : "PorteSortPasse", { name: origin.name, spell: activity.item.name, item: rule.name, roll: roll.total, chance: rule.chance },
-    { kind: "spellFailure", spell: identifierOf(activity.item).id, caster: origin.uuid, roll: roll.total, chance: rule.chance, failed });
-  if ( failed ) notice(origin, { key: "Retour.SortRate", data: { spell: activity.item.name } }, "refused", { all: true, action: "spellFails", outcome: "failure" });
-  return !failed;
 }
 
 /** Qui peut réagir au lancement de ce sort, avec quoi. `castLevel` : son niveau de lancement (faits `spell.castLevel…`, §481). */
@@ -374,6 +309,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   if ( reading?.access === "refused" ) {
     log(`${origin.name}: ${scrollActivityOf(activity)?.item?.name ?? activity.item.name} is unintelligible (${reading.identifier} is not on their spell lists)`);
     notice(origin, { key: "Retour.ParcheminIllisible", data: { item: scrollActivityOf(activity)?.item?.name ?? activity.item.name } }, "refused");
+    endUsage(activity);   // #418: the use is over here, its creature is free again
     return false;
   }
   const scrollCheck = (reading?.access === "check") ? reading : null;
@@ -407,7 +343,11 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   // §481 : le niveau de lancement, d'après la configuration d'utilisation — connu des conditions des réactions (`spell.castLevelAtMost`).
   const castLevel = isSpell ? castLevelFor(activity, usageConfig) : null;
   let candidates = (isSpell && !subtle) ? counterCandidates(activity, origin, castLevel) : [];
-  const failure = isSpell ? failureAgainst(activity, origin.actor) : null;
+  // A spell cast as a Reaction by hand (not through a reaction window, whose own gate asks it: `passReactionSpell`) meets what the
+  // caster's effects set against casting as well.
+  const reactionByHand = isSpellCast(activity.item) && (activity.activation?.type === "reaction") && !spellCommandOf(activity)
+    && !ours.projectileOf && !ours.leap && (messageConfig?.data?.flags?.[MODULE_ID]?.cost === undefined);
+  const failure = (isSpell || reactionByHand) ? failureAgainst(activity, origin.actor) : null;
   // `autoReact: "none"` (scénarios) : personne ne réagit — et l'utilisation n'est pas suspendue du tout, sinon
   // l'appelant (connecteur) perd la main avant la relance (zone jamais posée, message jamais suivi).
   if ( (auto === "none") && candidates.length ) {
@@ -435,7 +375,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     if ( scrollCheck && !(await passScrollCheck(activity, origin, scrollCheck)) ) return;
     // §298 : le sort raté (Lenteur) ou contré ne part pas, mais son action est perdue.
     if ( failure && !(await passFailures(activity, origin, failure)) ) return wasteUse(activity);
-    if ( wards.length && !(await passWards(activity, origin, wards)) ) return;
+    if ( wards.length && !(await passWards(activity, origin, wards)) ) return void endUsage(activity);   // #418 (already ended when wasted)
     if ( candidates.length && !(await passCounters(activity, origin, candidates, { auto, castLevel })) ) return wasteUse(activity);
     // §344 : le sort absorbé se dissipe ; les ressources engagées sont perdues.
     if ( targeted.length && !(await passTargeted(activity, origin, targeted, { auto })) ) return wasteUse(activity);
@@ -486,6 +426,13 @@ async function passReactionSpell(activity, actor) {
   if ( !origin?.parent || !canvas?.ready ) return true;
   // §481 : le niveau du sort de réaction (celui de l'item, ou de la capacité qui le lance), connu des conditions `spell.castLevel…`.
   const castLevel = castLevelFor(activity);
+  // What the caster's own effects set against casting (a saving throw to cast, a failure chance): a spell cast as a Reaction is no
+  // exception. Lost, it does not go off and its Reaction is spent, like any spell that fails at the gate above.
+  const failure = failureAgainst(activity, origin.actor);
+  if ( failure && !(await passFailures(activity, origin, failure)) ) {
+    await wasteUse(activity);
+    return false;
+  }
   const candidates = counterCandidates(activity, origin, castLevel);
   if ( !candidates.length ) return true;
   const passed = await passCounters(activity, origin, candidates, { auto: false, castLevel });

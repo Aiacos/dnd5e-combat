@@ -2,7 +2,8 @@
  * §466 : les poussées et tractions que K8 (§329) ne lisait pas, lues dans le texte des monstres. Arène des sorts : le Lanceur (PNJ) et la
  * Cible, capacités prêtées depuis les compendiums.
  *  - Tentacule du Calmar géant (MM) : au toucher, « peut tirer la cible jusqu'à 3 m vers lui » — l'auteur choisit la distance ; on répond
- *    1,50 m : la Cible avance d'une case ;
+ *    1,50 m : la Cible avance d'une case (§715 : le Lanceur est un PNJ, donc `npcChoices` = ask le temps de cette partie ; par défaut il
+ *    prendrait les 3 m sans demander) ;
  *  - Saut mortel de la Bulette (MM) : sur une sauvegarde RÉUSSIE, « repoussée de 1,50 m » : la Cible recule d'une case ;
  *  - Implosion de l'Inquisiteur du Tome (Ravenloft) : sur un échec, « tirée jusqu'à 6 m vers le centre de la Sphère » : la Cible, à 3 cases
  *    du centre, finit sur la case du centre.
@@ -76,6 +77,8 @@ export default {
     };
 
     // Tentacule : au toucher, tirée « jusqu'à » 10 ft — on choisit 5 ft.
+    const npc = await ctx.engine("setting", { key: "npcChoices", value: "ask" });
+    ctx.restore(() => ctx.engine("setting", { key: "npcChoices", value: npc.before }).catch(() => {}));
     const tentacle = await lend(TENTACLE);
     let checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -90,6 +93,7 @@ export default {
       checked = true;
     }
     ctx.expect(checked, "le Tentacule touche (20 essais au plus)");
+    await ctx.engine("setting", { key: "npcChoices", value: npc.before });   // l'Implosion, plus bas, joue le réglage par défaut : aucune fenêtre
 
     // Saut mortel : la poussée de la réussite.
     const leap = await lend(LEAP);

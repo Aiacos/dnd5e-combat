@@ -1,0 +1,46 @@
+/**
+ * F2: effects of an item that belong to the caster (item key `casterEffects`: Cacophonic Shield's thunder Resistance). When the activity
+ * uses an area, dnd5e and the engine give the activity's effects to the creatures the area covers; an effect that is the caster's own is
+ * kept away from them (`dropsEffects`) and put on the caster here, when the activity is used, dependent on the spell's concentration (so it
+ * ends with it). Active GM only.
+ */
+
+import { contentOf } from "../../adapter/content/content.mjs";
+import { placeItemEffect } from "../../adapter/effects/effects.mjs";
+import { concentrationOn } from "../../adapter/summons/summons.mjs";
+import { enqueue } from "../queue.mjs";
+import { route } from "../router.mjs";
+import { log } from "../shared.mjs";
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** The concentration the use opens, which may appear a moment after the usage card (null: the item has none). */
+async function concentrationOf(item) {
+  if ( !item.system?.properties?.has?.("concentration") ) return null;
+  for ( let i = 0; i < 15; i++ ) {
+    const effect = concentrationOn(item);
+    if ( effect ) return effect;
+    await pause(200);
+  }
+  return null;
+}
+
+async function onUsage(message) {
+  if ( message.type !== "usage" ) return;
+  const activity = message.getAssociatedActivity?.();
+  const item = activity?.item;
+  const ids = item ? contentOf(item).entry?.casterEffects?.[activity.id] : null;
+  const caster = item?.actor;
+  if ( !ids?.length || !caster ) return;
+  const dependentOn = (await concentrationOf(item))?.uuid ?? null;
+  const scaling = Math.max(0, Number(message.system?.scaling) || 0);
+  for ( const id of ids ) {
+    const placed = await placeItemEffect(item, id, caster, { scaling, dependentOn });
+    if ( placed ) log(`${item.name}: "${placed.name}" on ${caster.name}`);
+  }
+}
+
+export function registerCasterEffects() {
+  route("createChatMessage", message => enqueue(`caster-effects:${message.id}`, () => onUsage(message)),
+    { executor: true, label: "caster effects not placed" });
+}

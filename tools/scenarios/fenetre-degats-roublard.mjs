@@ -5,6 +5,7 @@
  *     → the card holds the weapon and Sneak Attack dice, all critical (doubled), and the Sneak Attack is noted on the card.
  *  2. Sneak Attack "ask": DAS's "On hit" question first (Sneak Attack ticked, "Strike"), then dnd5e's dialog with the Sneak Attack row;
  *     "Normal" → one normal card with the Sneak Attack.
+ * The attack d20 is rigged to 15 (`rigD20`): a hit that is never a natural 20, so the dialog's dice are not doubled on their own.
  * Restored: settings, positions, HP, statuses.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -78,6 +79,8 @@ export default {
       for ( let n = 1; n <= 20; n++ ) {
         await place();
         const since = await ctx.lastMessageId();
+        // The attack d20 shows 15: a hit on the Bandit, never a natural 20 (dnd5e's dialog would then open with doubled dice).
+        await ctx.engine("rigD20", { sequence: [15] });
         const u = await ctx.use({ tokenId: rogue.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { cost: "free" } } });
         let res = null, seen = null, question = null;
         for ( const until = Date.now() + 40000; Date.now() < until; await pause(400) ) {

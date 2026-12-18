@@ -41,7 +41,7 @@ import { otherHandBusy as handsOtherBusy } from "../../core/spells/hands.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
-import { lackingAfterWaivers } from "../../core/turn/resources.mjs";
+import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
 import { reportForced, overriddenFlag, refusal } from "../engine/forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
@@ -133,9 +133,12 @@ function assessRange(activity, attackMode=null) {
   if ( acknowledged(key) ) return { key, blocking: [] };
   // §416 : la même portée, déjà passée outre à l'utilisation — le mode d'attaque, connu seulement au jet, change la clé, pas le souci.
   if ( attackMode && sameAsForced(key, problems) ) return { key, blocking: [], forced: problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)) };
-  for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+  // #400: the notice is remembered without the attack mode — the use (no mode yet) and its roll (with its mode) are one attack.
+  if ( !acknowledged(withoutMode(key)) ) {
+    for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+  }
   const blocking = problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue));
-  if ( problems.length && !blocking.length ) acknowledge(key);   // rappel donné une fois
+  if ( problems.length && !blocking.length ) { acknowledge(key); acknowledge(withoutMode(key)); }   // rappel donné une fois
   return { key, blocking };
 }
 
@@ -364,7 +367,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...incapacitated.map(i => loc(`Souci.${i}`)),
     ...neighbourIssues(activity, { inCombat: !!combatant })   // Core#327: a neighbour module's reasons (dnd5e-combat.useIssues)
   ];
-  return { combatant, budget, own, request, cost, lines, budgetLines, missing };
+  return { combatant, budget, own, request, cost, lines, budgetLines, budgetKeys: issues, missing };
 }
 
 /**
@@ -448,17 +451,17 @@ const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?
 const COUNT_WORDS = { one: 1, an: 1, a: 1, two: 2, three: 3 };
 
 /**
- * Après une action légendaire (MJ) : le coût est dépensé (`resources.legact.spent`, que dnd5e remet à zéro à la fin du tour de la
- * créature — data/actor/npc.mjs, `recoverCombatUses`) sauf si la donnée le dépense déjà ; le tour est noté ; et l'attaque que le texte
- * annonce (« makes one Tail attack », « makes two Claw attacks ») est ouverte : elle passera sans souci « pas son tour », gratuite.
+ * After a legendary action (GM): the cost is spent (`resources.legact.spent`, reset by dnd5e at the creature's turn end) unless the
+ * data or dnd5e already spent it (#406: dnd5e 6.x spends it itself when its consumption is on, `_prepareUsageUpdates`); the turn is
+ * noted; the attack the text announces (« makes one Tail attack », « makes two Claw attacks ») is opened: free, not « not its turn ».
  */
-async function onLegendaryUsed(activity) {
+async function onLegendaryUsed(activity, results=null) {
   if ( !isLegendary(activity) || (activity.actor?.type !== "npc") || !game.combat?.started ) return;
   const actor = activity.actor;
   const legact = actor.system?.resources?.legact;
   if ( !legact?.max ) return;
   const cost = Number(activity.activation?.value) || 1;
-  const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact"));
+  const consumes = (activity.consumption?.targets ?? []).some(t => String(t.target ?? "").includes("legact")) || dnd5eSpent(results);
   const owner = legendaryOwnerOf(activity);
   const text = String(owner?.flags?.babele?.originalPayload?.description ?? owner?.system?.description?.value ?? "")
     .replace(/<[^>]+>/g, " ").replace(/\[\[[^\]]*\]\]/g, "…");
@@ -495,7 +498,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
       buttons: choices.map((kind, i) => ({ action: kind, label: loc(`Action.${kind}.Nom`), default: i === 0 })),
       rejectClose: false
     }).then(kind => {
-      if ( !choices.includes(kind) ) return;
+      if ( !choices.includes(kind) ) return void endUsage(activity);   // #418: given up at once, whatever other window is open
       relaunchUse(activity, { ...usageConfig, [MODULE_ID]: { ...(usageConfig?.[MODULE_ID] ?? {}), basicChoice: kind } }, dialogConfig, messageConfig);
     });
     return false;
@@ -510,7 +513,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     const hand = (!answered || (typeof answered.setAside === "string")) ? spellWeaponHandOf(activity) : null;
     if ( hand && (!answered || !hand.choices.some(c => c.id === answered.setAside)) ) {
       askSpellWeaponHand(activity, hand.choices).then(answer => {
-        if ( !answer ) return;
+        if ( !answer ) return void endUsage(activity);   // #418
         const mine = { ...(usageConfig?.[MODULE_ID] ?? {}), spellHand: { setAside: answer.setAside, ...(answer.forced ? { forced: true } : {}) } };
         if ( answer.forced ) {
           const reasons = [loc("SpellWeaponHand.NoHand", { weapon: activity.item.name })];
@@ -607,7 +610,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   buttons.push({ action: "cancel", label: loc("Renoncer") });
 
   confirmDialog(`${activity.item.name} — ${combatant?.name ?? activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
-    if ( (choice !== "go") && (choice !== "reaction") ) return;
+    if ( (choice !== "go") && (choice !== "reaction") ) return void endUsage(activity);   // #418
     acknowledge(range.key);
     if ( range.blocking.length ) rememberForced(range.key, range.blocking);   // §416 : le jet d'attaque ne redemande pas
     // §408 : ce qui est passé outre — le MJ et la table prévenus, la carte marquée (« Utiliser ma Réaction » règle le budget).
@@ -1033,7 +1036,7 @@ export function registerTurn() {
   CONFIG.queries[WASTE_QUERY] = handleWasteUse;
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "use legality" });
   route("dnd5e.postUseActivity", activity => markUsedThisTurn(activity), { label: "\"once per turn\" limit not recorded" });
-  route("dnd5e.postUseActivity", activity => onLegendaryUsed(activity), { label: "legendary action not spent" });
+  route("dnd5e.postUseActivity", (activity, usageConfig, results) => onLegendaryUsed(activity, results), { label: "legendary action not spent" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "attack mode preselected" });
   route("dnd5e.postAttackRollConfiguration", onPostAttackRollConfiguration, { cancellable: true, label: "attack roll range" });
 

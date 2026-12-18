@@ -3,6 +3,7 @@
  * en pieds, avec les données de jet de l'acteur, convertie à l'unité de la scène et relue quand la fiche change.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { forgetSettings } from "../module/scripts/adapter/settings.mjs";
 
 let hearingRangeOf, clearHearingRanges;
 let formula = "";
@@ -34,7 +35,7 @@ beforeAll(async () => {
   ({ hearingRangeOf, clearHearingRanges } = await import("../module/scripts/adapter/vision/hearing.mjs"));
 }, 60000);
 
-beforeEach(() => { formula = ""; evaluated = 0; clearHearingRanges(); });
+beforeEach(() => { formula = ""; evaluated = 0; clearHearingRanges(); forgetSettings(); });
 
 describe("portée d'ouïe d'un observateur", () => {
   it("réglage vide : pas de portée, et rien n'est évalué", () => {
@@ -42,28 +43,28 @@ describe("portée d'ouïe d'un observateur", () => {
     expect(evaluated).toBe(0);
   });
   it("la formule, avec la Perception passive de l'acteur, en pieds", () => {
-    formula = "15 + 2.5 * (@skills.prc.passive - 10)";
+    formula = "15 + 2.5 * (@skills.prc.passive - 10)"; forgetSettings();
     expect(hearingRangeOf(tokenOf(actorOf(10)))).toBe(15);
     expect(hearingRangeOf(tokenOf(actorOf(14)))).toBe(25);
   });
   it("convertie à l'unité de la scène", () => {
-    formula = "30";
+    formula = "30"; forgetSettings();
     expect(hearingRangeOf(tokenOf(actorOf(10), "m"))).toBeCloseTo(30 / 3.28084, 3);
   });
   it("une formule fausse, ou négative : pas de portée plutôt qu'une ouïe éteinte", () => {
-    formula = "15 + oops";
+    formula = "15 + oops"; forgetSettings();
     expect(hearingRangeOf(tokenOf(actorOf(10)))).toBe(null);
-    formula = "-20";
+    formula = "-20"; forgetSettings();
     expect(hearingRangeOf(tokenOf(actorOf(10)))).toBe(null);
   });
   it("lue une fois par acteur, relue quand la formule change ou après `clearHearingRanges`", () => {
-    formula = "@skills.prc.passive * 2";
+    formula = "@skills.prc.passive * 2"; forgetSettings();
     const actor = actorOf(12);
     const token = tokenOf(actor);
     expect(hearingRangeOf(token)).toBe(24);
     expect(hearingRangeOf(token)).toBe(24);
     expect(evaluated).toBe(1);
-    formula = "@skills.prc.passive * 3";
+    formula = "@skills.prc.passive * 3"; forgetSettings();
     expect(hearingRangeOf(token)).toBe(36);
     expect(evaluated).toBe(2);
     actor.getRollData = () => ({ skills: { prc: { passive: 20 } } });

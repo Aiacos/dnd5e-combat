@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { shortTitle } from "../core/support/settings-layout.mjs";
+import { sameValue } from "../core/support/settings-transfer.mjs";
 import { exportSettings, previewImport, applyImport } from "../runtime/support/settings-transfer.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 
@@ -30,6 +31,12 @@ function shown(ns, key, value) {
   if ( (value === "") || (value === null) || (value === undefined) ) return loc("ReglagesTransfert.Vide");
   const text = String(value);
   return (text.length > 60) ? `${text.slice(0, 59)}…` : text;
+}
+
+/** #424 A3: the row's stored-or-not after the import — « follows the level » for a removed value, « kept value » for a value stored as is. */
+function stateTag(c) {
+  const tag = (c.action === "remove") ? "Reglages.Cadenas.Suit" : sameValue(c.from, c.to) ? "Reglages.Cadenas.Garde" : null;
+  return tag ? ` <span class="das-settings__badge">${esc(loc(tag))}</span>` : "";
 }
 
 /** Export: the file is saved by the browser. `pending`: unsaved changes in the settings window, which an export does not carry. */
@@ -86,7 +93,7 @@ const ImportApp = () => ImportClass ??= class SettingsImportApp extends foundry.
     const rows = plan.changes.map(c => `<tr data-key="${esc(`${c.ns}.${c.key}`)}"><td>${esc(moduleTitle(c.ns))}</td>
       <td>${esc(settingName(c.ns, c.key))}${c.requiresReload ? ` <span class="das-settings__badge reload">${esc(loc("Reglages.Recharge"))}</span>` : ""}
         ${(c.scope !== "world") ? ` <span class="das-settings__badge client">${esc(loc("ReglagesTransfert.Perso"))}</span>` : ""}</td>
-      <td class="from">${esc(shown(c.ns, c.key, c.from))}</td><td class="arrow">→</td><td class="to">${esc(shown(c.ns, c.key, c.to))}</td></tr>`).join("");
+      <td class="from">${esc(shown(c.ns, c.key, c.from))}</td><td class="arrow">→</td><td class="to">${esc(shown(c.ns, c.key, c.to))}${stateTag(c)}</td></tr>`).join("");
     const changes = plan.changes.length
       ? `<table class="das-settings-import__table"><thead><tr><th>${esc(loc("ReglagesTransfert.Colonne.Module"))}</th><th>${esc(loc("ReglagesTransfert.Colonne.Reglage"))}</th>
           <th>${esc(loc("ReglagesTransfert.Colonne.Actuel"))}</th><th></th><th>${esc(loc("ReglagesTransfert.Colonne.Nouveau"))}</th></tr></thead><tbody>${rows}</tbody></table>`
@@ -99,6 +106,7 @@ const ImportApp = () => ImportClass ??= class SettingsImportApp extends foundry.
     root.innerHTML = `
       <p class="das-muted">${esc(loc("ReglagesTransfert.Source", { world: file.world?.title ?? file.world?.id ?? "?", date }))}
         ${file.includesClient ? esc(loc("ReglagesTransfert.SourceClient")) : ""}</p>
+      ${(file.version < 2) ? `<p class="das-muted old-file">${esc(loc("ReglagesTransfert.AncienFichier"))}</p>` : ""}
       ${versions}
       <h3>${esc(loc("ReglagesTransfert.Changements", { n: plan.changes.length }))}</h3>
       ${changes}

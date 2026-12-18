@@ -93,7 +93,7 @@ export default {
         if ( r?.targets?.find(t => t.name === bandit.name)?.hit !== true ) continue;
         await pause(1000);
         const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-        return (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
+        return (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
       }
       return null;
     };
@@ -126,7 +126,7 @@ export default {
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(1500);
       const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
-      const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
+      const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
       const rolls = (damage?.rolls ?? []).map(r => r.formula);
       // §438 : la part bonus est écrite avec les données de l'acteur (1e2c134 : « @abilities.wis.mod » → « 3 ») — la valeur attendue est
       // lue sur la créature, et doit aussi être un jet de la carte (le moteur y ajoute sa part).

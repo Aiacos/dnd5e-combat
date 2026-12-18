@@ -30,6 +30,7 @@ import { validateExhaustionOnUse, validateTemporaryExhaustion } from "../health/
 import { validateHitDiceDamage } from "../damage/hit-dice-damage.mjs";
 import { validateWeaponDamage } from "../damage/weapon-damage.mjs";
 import { validateSculpt } from "../characters/sculpt.mjs";
+import { validateRegainOnShortRest } from "../characters/rest-regain.mjs";
 import { validateWardsAtZero, validateSummonZone } from "../summons/summon-source.mjs";
 import { validateSpellComponents } from "../spells/components.mjs";
 import { validateExtraTurns } from "../turn/extra-turns.mjs";
@@ -422,7 +423,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   // Arcana lot 9: `greatWeaponFighting` — true (the fighting style), or the spell form (Erupting Spellpower, core/damage/surge.mjs).
   if ( "greatWeaponFighting" in entry ) errors.push(...validateGreatWeaponFighting(entry.greatWeaponFighting).map(e => `${at}${e}`));
-  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules", "enchantmentSpent"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
+  for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "stableAtZero", "zoneEffects", "advantageIfFighting", "fortitude", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules", "enchantmentSpent", "ownMastery", "vanishes"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
   // Comme `saveIgnoresCover` pour une sauvegarde : les attaques de l'item ignorent l'abri partiel et aux trois quarts (`"half"` : le
   // partiel seul).
   if ( ("attackIgnoresCover" in entry) && ![true, "half"].includes(entry.attackIgnoresCover) ) {
@@ -562,8 +563,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( ("absorbsDamage" in entry) && !(Array.isArray(entry.absorbsDamage) && entry.absorbsDamage.length
     && entry.absorbsDamage.every(s => (typeof s === "string") && /^[a-z]+$/.test(s))) ) errors.push(`${at}absorbsDamage: list of damage types`);
   // C12-j : `regainOnShortRest` — identifiants d'items dont les utilisations reviennent au Repos court.
-  if ( ("regainOnShortRest" in entry) && !(Array.isArray(entry.regainOnShortRest) && entry.regainOnShortRest.length
-    && entry.regainOnShortRest.every(s => (typeof s === "string") && s)) ) errors.push(`${at}regainOnShortRest: list of item identifiers`);
+  if ( "regainOnShortRest" in entry ) errors.push(...validateRegainOnShortRest(entry.regainOnShortRest, at));
   // C12-d : `grants` — l'activité `activity` de l'item donnée aux cibles de l'activité `from` (Souffle du dragon).
   if ( ("grants" in entry) && !(isObject(entry.grants) && isId(entry.grants.from) && isId(entry.grants.activity)
     && Object.keys(entry.grants).every(k => ["from", "activity"].includes(k))) ) errors.push(`${at}grants: { from, activity } (activity ids)`);
@@ -743,6 +743,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && Object.keys(entry.givesInspiration).every(k => ["activity", "self"].includes(k))
     && (!("self" in entry.givesInspiration) || (entry.givesInspiration.self === true))) ) {
     errors.push(`${at}givesInspiration: { activity, self?: true }`);
+  }
+  if ( ("casterEffects" in entry) && !(isObject(entry.casterEffects) && Object.keys(entry.casterEffects).length
+    && Object.entries(entry.casterEffects).every(([id, list]) => isId(id) && Array.isArray(list) && list.length && list.every(isId))) ) {
+    errors.push(`${at}casterEffects: { <activity id>: [effect ids] }`);
+  }
+  if ( ("zoneCarries" in entry) && !(Array.isArray(entry.zoneCarries) && entry.zoneCarries.length && entry.zoneCarries.every(isId)) ) {
+    errors.push(`${at}zoneCarries: list of effect ids (16 characters)`);
   }
   if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
     errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
@@ -1282,5 +1289,7 @@ function validateEndsWhen(w, at, errors) {
   // §299 : Neutralisé (ou mort) — le porteur, le lanceur, ou l'un ou l'autre.
   if ( ("incapacitated" in w) && !["bearer", "caster", "either"].includes(w.incapacitated) ) errors.push(`${at}.incapacitated: bearer, caster, either`);
   if ( ("unaffected" in w) && !ENDS_UNAFFECTED.includes(w.unaffected) ) errors.push(`${at}.unaffected: ${ENDS_UNAFFECTED.join(", ")}`);
-  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "tempHpGone", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
+  // F2: `tempHpGone` may name the effects it ends (Syluné's Viper: its own, not the Venom a target bears).
+  if ( ("tempHpGone" in w) && (w.tempHpGone !== true) && !(Array.isArray(w.tempHpGone) && w.tempHpGone.length && w.tempHpGone.every(isId)) ) errors.push(`${at}.tempHpGone: true or a list of effect ids`);
+  for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
 }

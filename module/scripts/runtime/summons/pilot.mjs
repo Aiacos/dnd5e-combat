@@ -476,7 +476,9 @@ export function registerPilot() {
   route("updateActiveEffect", effect => onIncapacitated(effect.parent), { executor: true, label: "summon: ends on Incapacitated" });
   CONFIG.queries[DISMISS_QUERY] = handleDismiss;
   // §305 : invocations qui suivent leur lanceur dans la mort, ou partent au Repos long.
-  route("createActiveEffect", effect => onCasterDead(effect.parent), { executor: true, label: "summon: not removed with its dead caster" });
+  // #435: one death creates several effects; one pass at a time per caster, otherwise the same summon is removed twice.
+  route("createActiveEffect", effect => enqueue(`casterDead:${effect.parent?.uuid}`, () => onCasterDead(effect.parent)),
+    { executor: true, label: "summon: not removed with its dead caster" });
   CONFIG.queries[REST_QUERY] = handleRestSummons;
   route("dnd5e.restCompleted", onRestCompleted, { label: "summon: not dismissed at a Long Rest" });
 }
