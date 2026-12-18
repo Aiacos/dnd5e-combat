@@ -11,7 +11,6 @@
  *     Shift does not reveal them; a new press does, and its release hides them again (§16.44 kept).
  * Restored: the setting, the dead status, the menu and the Token HUD closed, the token control.
  */
-const MODULE_ID = "dnd5e-combat";
 const SETTING = "actorMenuShiftOnly";
 
 /** Hovers `targetId` (or the scene point `point`) and right-clicks it, `shift` held, with `meId` in hand. What the board shows after. */
