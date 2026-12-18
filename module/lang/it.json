@@ -288,6 +288,8 @@
   "DND5ECOMBAT.Menu.Lancer": "Lancia: {name}",
   "DND5ECOMBAT.Menu.Observer": "Esamina",
   "DND5ECOMBAT.Menu.Hud": "HUD del token",
+  "DND5ECOMBAT.Menu.HudRefuse": "Non puoi modificare {name}.",
+  "DND5ECOMBAT.Menu.HudEchec": "Il comando dell'HUD del token non è riuscito: {error}",
   "DND5ECOMBAT.Tiroir.Titre": "Condizioni rapide",
   "DND5ECOMBAT.Tiroir.Abri": "Copertura",
   "DND5ECOMBAT.Tiroir.Favoris": "Condizioni preferite",

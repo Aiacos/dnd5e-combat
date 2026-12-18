@@ -4,11 +4,22 @@
  * token only, never on the other controlled tokens (the token in hand stays as it is, MNU-33). No private handler of the HUD is called.
  */
 
-import { log } from "../shared.mjs";
+import { loc, log } from "../shared.mjs";
 import { frontOrBack, parseHudInput, statusGesture } from "../../core/table/hud-controls.mjs";
+
+/**
+ * A write needs its right, as every write of the suite: the GM, or a user who may update this document (the token, or its actor for
+ * statuses and bars). Otherwise the user is told — the server would refuse it anyway.
+ */
+function mayWrite(target, name) {
+  if ( game.user.isGM || target?.canUserModify(game.user, "update") ) return true;
+  ui.notifications.warn(loc("Menu.HudRefuse", { name }));
+  return false;
+}
 
 /** Combat: adds the token to the current combat (one is created if there is none) or removes it — token-hud.mjs `#onToggleCombat`. */
 export async function toggleCombat(doc) {
+  if ( !mayWrite(doc, doc.name) ) return;
   const cls = TokenDocument.implementation;
   try {
     if ( doc.inCombat ) await cls.deleteCombatants([doc]);
@@ -40,6 +51,7 @@ export function toggleLocked(doc) {
 
 /** Front or back: above every other token, or below them all when it is already on top — placeable-hud.mjs `#onSort`. */
 export function sortFrontOrBack(doc) {
+  if ( !mayWrite(doc, doc.name) ) return null;
   const sort = frontOrBack(doc.parent.tokens.map(t => ({ id: t.id, sort: t.sort, locked: t.locked })), doc.id);
   return (sort === null) ? null : doc.update({ sort });
 }
@@ -65,7 +77,7 @@ export async function setElevation(doc, input) {
   const token = doc.object;
   const origin = doc._source;
   const parsed = parseHudInput(input, shownElevation(doc));
-  if ( !token || !parsed ) return null;
+  if ( !token || !parsed || !mayWrite(doc, doc.name) ) return null;
   const destination = token._getHUDMovementPosition(parsed.value + viewedBase());
   destination.x = Math.round(destination.x ?? origin.x);
   destination.y = Math.round(destination.y ?? origin.y);
@@ -123,6 +135,7 @@ export function movementChoices(doc) {
  */
 export async function setMovementAction(doc, action) {
   const wanted = action || null;
+  if ( !mayWrite(doc, doc.name) ) return false;
   await doc.update({ movementAction: wanted });
   for ( let i = 0; (i < 20) && (doc._source.movementAction !== wanted); i++ ) await new Promise(r => setTimeout(r, 100));
   return doc._source.movementAction === wanted;
@@ -140,7 +153,7 @@ export function barOf(doc, bar) {
  */
 export function setBar(doc, bar, input) {
   const data = barOf(doc, bar);
-  if ( !data?.editable || !doc.actor ) return null;
+  if ( !data?.editable || !doc.actor || !mayWrite(doc.actor, doc.name) ) return null;
   const parsed = parseHudInput(input, Number(data.value) || 0, (data.type === "bar") ? data.max : null);
   if ( !parsed ) return null;
   return doc.actor.modifyTokenAttribute(data.attribute, parsed.isDelta ? parsed.delta : parsed.value, parsed.isDelta, parsed.isBar);
@@ -186,6 +199,7 @@ export async function toggleStatus(doc, id, button) {
     ui.notifications.warn("HUD.WarningEffectNoActor", { localize: true });
     return null;
   }
+  if ( !mayWrite(actor, doc.name) ) return null;
   const concentrations = actor.concentration?.effects;
   const sources = actor.effects.filter(e => e.statuses.has(id));
   const gesture = statusGesture({ id, button, hasLevels: hasLevels(id), sources: sources.length, concentrations: concentrations?.size ?? 0 });

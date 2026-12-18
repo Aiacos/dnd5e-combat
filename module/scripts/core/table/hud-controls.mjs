@@ -3,27 +3,23 @@
  *
  * The order is the Token HUD's (core templates/hud/token-hud.hbs): its left column, its bars, then its right column. Each control has
  * the user setting that chooses it, whether it is ticked by default (MNU-30) and whether only a GM sees it (as in the Token HUD).
- * `step`: the step of the effort that brings it; a control of a later step is not offered yet.
  */
 export const HUD_CONTROLS = Object.freeze([
-  { id: "elevation", setting: "actorMenuHudElevation", byDefault: true, gm: false, step: "3b" },
-  { id: "levels", setting: "actorMenuHudLevels", byDefault: true, gm: true, step: "3b" },
-  { id: "sort", setting: "actorMenuHudSort", byDefault: false, gm: false, step: "3a" },
-  { id: "lock", setting: "actorMenuHudLock", byDefault: false, gm: true, step: "3a" },
-  { id: "config", setting: "actorMenuHudConfig", byDefault: false, gm: false, step: "3a" },
-  { id: "bars", setting: "actorMenuHudBars", byDefault: false, gm: false, step: "3b" },
-  { id: "visibility", setting: "actorMenuHudVisibility", byDefault: false, gm: true, step: "3a" },
-  { id: "statuses", setting: "actorMenuHudStatuses", byDefault: true, gm: false, step: "3c" },
-  { id: "movement", setting: "actorMenuHudMovement", byDefault: false, gm: false, step: "3b" },
-  { id: "target", setting: "actorMenuHudTarget", byDefault: false, gm: false, step: "3a" },
-  { id: "combat", setting: "actorMenuHudCombat", byDefault: true, gm: false, step: "3a" }
+  { id: "elevation", setting: "actorMenuHudElevation", byDefault: true, gm: false },
+  { id: "levels", setting: "actorMenuHudLevels", byDefault: true, gm: true },
+  { id: "sort", setting: "actorMenuHudSort", byDefault: false, gm: false },
+  { id: "lock", setting: "actorMenuHudLock", byDefault: false, gm: true },
+  { id: "config", setting: "actorMenuHudConfig", byDefault: false, gm: false },
+  { id: "bars", setting: "actorMenuHudBars", byDefault: false, gm: false },
+  { id: "visibility", setting: "actorMenuHudVisibility", byDefault: false, gm: true },
+  { id: "statuses", setting: "actorMenuHudStatuses", byDefault: true, gm: false },
+  { id: "movement", setting: "actorMenuHudMovement", byDefault: false, gm: false },
+  { id: "target", setting: "actorMenuHudTarget", byDefault: false, gm: false },
+  { id: "combat", setting: "actorMenuHudCombat", byDefault: true, gm: false }
 ].map(Object.freeze));
 
-/** The steps already coded: their controls are offered. */
-export const HUD_STEPS_DONE = Object.freeze(["3a", "3b", "3c"]);
-
-/** The controls offered today, in the Token HUD's order. */
-export const offeredControls = () => HUD_CONTROLS.filter(c => HUD_STEPS_DONE.includes(c.step));
+/** The controls offered (every one since step 3c), in the Token HUD's order. */
+export const offeredControls = () => HUD_CONTROLS;
 
 /**
  * MNU-31: the controls the column shows, in the Token HUD's order — those ticked, offered, and that the Token HUD would show this

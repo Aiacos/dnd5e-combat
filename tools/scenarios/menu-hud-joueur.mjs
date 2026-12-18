@@ -7,9 +7,10 @@
  *  3. from the column, on their own token: target on and off, Prone set and removed through the statuses palette; elevation « +5 »
  *     as in Foundry's Token HUD (locked while paused; for a Wizard, DAS's forceable refusal — no flying speed — in both, then
  *     forced from the column); entering a combat the GM started and leaving it;
+ *     The GM's change while the menu is open (hit points, elevation) shows in its fields; Enter on an untouched field writes nothing;
  *  4. real pointer events on the board, on their own token: setting « Menu only with Shift » off, a plain right-click opens DAS's
  *     menu (one's own token always has entries, §102); on, a plain right-click opens Foundry's Token HUD and Shift + right-click
- *     the menu with the column.
+ *     the menu with the column; with no entry at all (neighbours' entries emptied), Shift + right-click opens the column alone.
  * Restored: the player's settings, the Wizard's target, Prone, elevation, movement action and combat, the menu and the HUD closed.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -26,9 +27,10 @@ const READ = () => {
   const doc = canvas.tokens.get(args.token)?.document;
   return { user: game.user.name, menu: !!menu, column: !!column,
     controls: column ? [...column.querySelectorAll(":scope > button, :scope > input")].map(e => e.dataset.control) : [],
-    palette: column?.querySelector(":scope > .hud-palette")?.dataset.palette ?? null,
+    palette: column?.querySelector(":scope > .hud-palette")?.dataset.palette ?? null, hudOnly: !!menu?.classList.contains("hud-only"),
+    values: column ? Object.fromEntries([...column.querySelectorAll(":scope > input")].map(i => [i.dataset.control, i.value])) : {},
     token: doc && { targeted: !!doc.object?.isTargeted, prone: doc.actor.statuses.has("prone"), elevation: doc._source.elevation,
-      combat: !!doc.inCombat }, canConfigure: game.user.can("TOKEN_CONFIGURE"),
+      combat: !!doc.inCombat, hp: doc.actor.system.attributes?.hp?.value ?? null }, canConfigure: game.user.can("TOKEN_CONFIGURE"),
     hud: (canvas.hud.token?.rendered && canvas.hud.token.object) ? canvas.hud.token.object.id : null, paused: game.paused,
     refusals: [...foundry.applications.instances.values()].filter(a => a.rendered && a.options?.classes?.includes("dnd5e-combat-legality"))
       .map(a => (a.element.querySelector(".window-content li")?.textContent ?? "").trim()),
@@ -93,6 +95,16 @@ const out = { coreDisabled: disabled, ...READ() };
 canvas.hud.token.close();
 return out;`;
 
+/** Player page: Enter, then leaving the field, in the open column's field `args.control` — its text untouched. */
+const ENTER = `${LIB}
+const input = document.querySelector(\`.dnd5e-combat-menu .hud-column input[data-control="\${args.control}"]\`);
+if ( !input ) return { missing: args.control, ...READ() };
+const before = input.value;
+input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+input.dispatchEvent(new Event("change", { bubbles: true }));
+await pause(1200);
+return { before, ...READ() };`;
+
 /** Player page: answers DAS's refusal window (« Use anyway » = `go`, « Cancel » = `cancel`), then reads. */
 const ANSWER = `${LIB}
 const app = [...foundry.applications.instances.values()].find(a => a.rendered && a.options?.classes?.includes("dnd5e-combat-legality"));
@@ -116,10 +128,13 @@ await pause(80);
 view.dispatchEvent(new PointerEvent("pointermove", { ...base, button: -1, buttons: 0 }));
 await pause(150);
 const hover = canvas.tokens.hover?.id ?? null;
+// args.quiet: no entry on their own token (as with the Core alone and a calm character) — the hook runs last and empties the list.
+const quiet = args.quiet ? Hooks.on("dnd5e-combat.tokenMenu", entries => { entries.length = 0; }) : null;
 view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 2, buttons: 2 }));
 await pause(60);
 view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 2, buttons: 0 }));
 await pause(400);
+if ( quiet ) Hooks.off("dnd5e-combat.tokenMenu", quiet);
 return { hover, ...READ() };`;
 
 export default {
@@ -139,6 +154,8 @@ export default {
     ctx.log(`player: ${setup?.user}; owns the Wizard: ${setup?.own}`);
     if ( !ctx.expect(setup?.own === true, "the player owns the Wizard") ) return;
     const elevation0 = mage.elevation ?? 0;
+    const gm = code => ctx.call("run-script", { code });
+    const hp0 = (await gm(`return canvas.tokens.get("${mage.id}")?.actor.system.attributes?.hp?.value ?? null;`))?.result ?? null;
     const action0 = (await ctx.call("run-script", { code: `return canvas.tokens.get("${mage.id}")?.document._source.movementAction ?? null;` }))?.result;
     // The player's settings are put back at the end of run, while the player's client is still open (it closes before ctx.restore).
     const restorePlayer = () => player(`${LIB}
@@ -150,9 +167,13 @@ export default {
         canvas.tokens.releaseAll();
         return true;`, { before: setup.before });
     ctx.restore(async () => {
-      await ctx.call("set-status", { tokenId: mage.id, statusId: "prone", active: false }).catch(() => {});
-      await ctx.call("update-scene-object", { type: "Token", objectId: mage.id, data: { elevation: elevation0, movementAction: action0 } }).catch(() => {});
-      if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
+      const fail = what => err => ctx.log(`not restored (${what}): ${err.message}`);
+      await ctx.call("set-status", { tokenId: mage.id, statusId: "prone", active: false }).catch(fail("prone"));
+      await ctx.call("update-scene-object", { type: "Token", objectId: mage.id, data: { elevation: elevation0, movementAction: action0 } })
+        .catch(fail("elevation"));
+      if ( hp0 !== null ) await gm(`await canvas.tokens.get("${mage.id}").actor.update({ "system.attributes.hp.value": ${hp0} }); return true;`)
+        .catch(fail("hit points"));
+      if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(fail("combat"));
     });
 
     try { await play(); }
@@ -186,6 +207,24 @@ export default {
     ctx.expect(r.token?.prone, "statuses palette: Prone set by the player");
     r = await player(CLICK, { choice: "prone" });
     ctx.expect(!r.token?.prone, "Prone removed");
+    // The column follows someone else's change: the GM changes the Wizard's hit points and elevation while the player's menu is open;
+    // the fields show the new values, and Enter in an untouched field writes nothing back.
+    if ( hp0 !== null ) {
+      const hpOther = Math.max(1, hp0 - 3);
+      r = await player(OPEN, { target: mage.id });
+      await gm(`await canvas.tokens.get("${mage.id}").actor.update({ "system.attributes.hp.value": ${hpOther} }); return true;`);
+      await gm(`await canvas.tokens.get("${mage.id}").document.update({ elevation: ${elevation0 + 10} }); return true;`);
+      await pause(800);
+      r = await player(ENTER, { control: "bar1" });
+      ctx.expect((r.before === String(hpOther)) && (r.token?.hp === hpOther),
+        `changed by the GM, menu open: the hit points field shows ${r.before}, Enter writes nothing (${r.token?.hp}, expected ${hpOther})`);
+      r = await player(ENTER, { control: "elevation" });
+      ctx.expect((r.before === String(elevation0 + 10)) && (r.token?.elevation === elevation0 + 10),
+        `... the elevation field shows ${r.before}, Enter does not move the token back (${r.token?.elevation})`);
+      await gm(`await canvas.tokens.get("${mage.id}").document.update({ elevation: ${elevation0} }); return true;`);
+      await gm(`await canvas.tokens.get("${mage.id}").actor.update({ "system.attributes.hp.value": ${hp0} }); return true;`);
+      await pause(500);
+    }
     // Elevation: the column does what the player's own Token HUD does with the same text. Paused, both lock a player's field: checked,
     // then the game is unpaused for the move itself.
     const paused0 = (await ctx.call("run-script", { code: "return game.paused;" }))?.result;
@@ -236,6 +275,15 @@ export default {
     ctx.expect((r.hover === mage.id) && !r.menu && (r.hud === mage.id), `setting on, plain right-click on their own token: Foundry's Token HUD (${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud })})`);
     r = await player(RIGHT, { shift: true });
     ctx.expect(r.menu && r.column, `Shift + right-click on their own token: the menu with the column (${JSON.stringify({ hover: r.hover, menu: r.menu, column: r.column })})`);
+    // MNU-32: no entry at all on their own token (the Core alone, a calm character): Shift + right-click opens the column alone.
+    r = await player(RIGHT, { shift: true, quiet: true });
+    ctx.expect(r.menu && r.column && r.hudOnly && !r.hud, `no entry: Shift + right-click opens the column alone (${JSON.stringify({ menu: r.menu, column: r.column, hudOnly: r.hudOnly, hud: r.hud })})`);
+    r = await player(RIGHT, { shift: false, quiet: true });
+    ctx.expect(!r.menu && (r.hud === mage.id), `no entry, plain right-click: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
+    // Setting off, no entry: the old rule (§102) — Foundry's Token HUD, the column needs Shift-only.
+    await player(SETUP, { settings: { actorMenuShiftOnly: false } });
+    r = await player(RIGHT, { shift: false, quiet: true });
+    ctx.expect(!r.menu && (r.hud === mage.id), `setting off, no entry, plain right-click: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
     }
   }
 };
