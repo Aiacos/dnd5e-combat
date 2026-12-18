@@ -39,12 +39,6 @@ async function chooseList(activity, item, actor, pickable) {
   return resolve(answer?.tokens ?? []);
 }
 
-/** The activity on the creature itself, by dnd5e, without its window; its own follow-ups (a teleport aim, a heal roll) go on as when it is used by hand. */
-function useOnSelf(activity, actor, token) {
-  return activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false },
-    { data: { speaker: ChatMessage.implementation.getSpeaker({ actor, token: token ?? undefined }) } });
-}
-
 /** The offers the actor can really take: shown at its level, paid for, with what they need (a target, a token). */
 function affordable(offers, use) {
   return offers.filter(o => o.activity && !levelHidden(o.activity) && (usesLeftFor(o.activity) > 0)
@@ -52,7 +46,7 @@ function affordable(offers, use) {
 }
 
 /**
- * The query handler: what the owner answers to an offer. Rends `{ done }`, true when an activity was used.
+ * The query handler: what the owner answers to an offer. Rends `{ done, activity, tokens }`: `done` true when an activity was used, on those creatures.
  * @param {{actor: string, item: string, token: string|null, targets: string[], used: string, offers: Array<[string, string]>}} payload
  */
 export async function handleAfterItem(payload, { user=null }={}) {
@@ -85,10 +79,10 @@ export async function handleAfterItem(payload, { user=null }={}) {
     others.push(...await chooseList(activity, item, actor, pickableFor(activity, use, { withoutTarget: mode === "usedTarget+picked" })));
     if ( (mode === "picked") && !others.length ) return { done: false };
   }
-  const tokens = [...(needsUsedTarget(mode) ? use.targets.slice(0, 1) : []), ...others];
+  const tokens = [...((mode === "self") && use.token ? [use.token] : []), ...(needsUsedTarget(mode) ? use.targets.slice(0, 1) : []), ...others];
   log(`${item.name}: ${activity.name || activity.id} after ${payload.used}${tokens.length ? `, on ${tokens.map(t => t.name).join(", ")}` : ""}`);
-  const used = (mode === "self") ? await useOnSelf(activity, actor, use.token)
-    : await castOnPicked(activity, [{ [MODULE_ID]: { confirmed: true } }, { configure: false },
+  // dnd5e's own use, on this client, with the creatures as its targets (the effects, the roll, the aim of a teleport follow as for a use by hand).
+  const used = await castOnPicked(activity, [{ [MODULE_ID]: { confirmed: true } }, { configure: false },
       { data: { speaker: ChatMessage.implementation.getSpeaker({ actor, token: use.token ?? undefined }) } }], { tokens });
-  return { done: !!used };
+  return { done: !!used, activity: activity.id, tokens: tokens.map(t => t.uuid) };
 }

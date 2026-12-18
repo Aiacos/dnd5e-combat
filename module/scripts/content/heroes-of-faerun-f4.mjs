@@ -7,6 +7,8 @@
 // Death Armor: its effect (Advantage on death saves) carries the retaliation, its « Retaliate » activity rolls the damage.
 const DEATH_ARMOR_EFFECT = "7SHyUO2S0yxtrn92";
 const DEATH_ARMOR_RETALIATE = "XLHZl29jf5VvPgsb";
+const ECLIPSE = "BDvndpGS01CsGOUP";
+const [DAO, DJINN, EFREET, MARID] = ["csOPXyBgbuK3D3wh", "DmXwETSKLiE7cMwb", "6WxqQ31Gb4q53zhZ", "fxMpNYe6o3Uro14z"];
 
 export const HEROES_OF_FAERUN_F4 = Object.freeze({
   // Group Recovery: right after the fighter's own Second Wind heal (not Tactical Mind's use of it), a list of the allies in the emanation is
@@ -15,6 +17,43 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
   "group-recovery": {
     afterItem: { items: ["second-wind"], used: ["zumaUC11cpntqme1"], offers: { GKue41K0GkjUEzJk: "picked" } },
     pickTargets: { activities: ["GKue41K0GkjUEzJk"], radius: "@scale.group-recovery.range", units: "ft", check: "allies", max: "max(1, @abilities.cha.mod)" }
+  },
+
+  // Moon's Inspiration, Inspired Eclipse (levels 3 to 13): right after the bard's Bonus Action that gives a Bardic Inspiration die, he may become
+  // Invisible and teleport up to 30 feet (the Core's aim and checks). The Invisibility ends at the start of his next turn, or when he makes an
+  // attack roll, deals damage or casts a spell (only for the effects of this activity: the Speed effect of Lunar Vitality is not touched).
+  // Not ported: Lunar Vitality (the heal after a healing spell, needs `afterCast` on the spell's target), Shadow of the New Moon and the
+  // Reaction of the creature given the die (levels 14+, the ally Reaction window of step 3), Vibrance of the Full Moon.
+  // Data fixes: the Eclipse names two targets (the bard and the creature inspired) where this reading keeps the bard alone; the dead effect link
+  // of Vibrance of the Full Moon is kept removed (lot F0) and the Speed effect of Lunar Vitality ends at the end of the creature's next turn.
+  "moons-inspiration": {
+    afterItem: { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [ECLIPSE]: "self" }, places: [ECLIPSE] },
+    teleport: { activity: ECLIPSE, distance: 30, units: "ft" },
+    effectEnds: { QUmDKA6mnK7HoASC: "casterTurnStart", h2fM3EvwoZhWsulF: "bearerTurnEnd" },
+    breaksOnActivity: { [ECLIPSE]: ["attack", "damage", "spell"] },
+    dataFixes: [
+      { path: "system.activities.r5uxsrRfriTV142Q.effects", from: [{ _id: "ndVlhZQOg940ezfr" }], value: [] },
+      { path: "system.activities.BDvndpGS01CsGOUP.target.affects.count", from: "2", value: "1" },
+      { path: "system.activities.BDvndpGS01CsGOUP.target.affects.special", from: "self and Bardic Inspiration target", value: "" }
+    ]
+  },
+
+  // Elemental Smite (Oath of the Noble Genies): right after the Core's Divine Smite (or one cast from the sheet), the paladin may spend a Channel
+  // Divinity use on one of four effects, each a question to the player: Dao's Crush (the target is Grappled and Restrained), Djinni's Escape (a
+  // teleport up to 30 feet, then the semi-incorporeal form until the end of his next turn), Efreeti's Fury (2d4 fire on the target and one more
+  // creature seen within 30 feet, a roll for each) and Marid's Surge (a Strength save for the target and the creatures ticked within 10 feet, a
+  // failure pushes 15 feet away and knocks Prone). Not played: the Dao's escape check (two skills to choose from) and the Grappled state
+  // without a grappler, listed in the sheet; the Djinn's effect is written carried and off in the data, fixed here.
+  "elemental-smite": {
+    afterItem: { items: ["divine-smite"], offers: { [DAO]: "usedTarget", [DJINN]: "self", [EFREET]: "usedTarget+creature", [MARID]: "usedTarget+picked" }, places: [DAO] },
+    pickTargets: { activities: [MARID], radius: 10, units: "ft", check: "enemies" },
+    teleport: { activity: DJINN, distance: 30, units: "ft" },
+    effectEnds: { NrCdUkcfS1EuXE7v: "casterTurnEnd" },
+    triggers: [{ on: "failedSave", if: { "activity.id": MARID }, do: [{ type: "move", mode: "push", distance: 15, units: "ft" }] }],
+    dataFixes: [
+      { effect: "NrCdUkcfS1EuXE7v", path: "transfer", from: true, value: false },
+      { effect: "NrCdUkcfS1EuXE7v", path: "disabled", from: true, value: false }
+    ]
   },
 
   // Death Armor: a creature that hits the bearer with a melee attack roll from within 5 feet takes 2d4 necrotic damage, once per turn

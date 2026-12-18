@@ -11,6 +11,7 @@ import { startsCast } from "../../core/spells/after-cast.mjs";
 import { spentThisTurn } from "../../core/turn/once-per-turn.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { useOfMessage } from "../../adapter/items/after-item.mjs";
+import { placeItemEffect, placeRemoteEffect } from "../../adapter/effects/effects.mjs";
 import { currentTurnKey } from "../../adapter/turn/turn.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
@@ -34,6 +35,20 @@ async function askOwner(actor, payload) {
   return handleAfterItem(payload);
 }
 
+/** The effects of the activity used, placed (by the GM) on the creatures it was used on: what dnd5e leaves to the card for a check or a utility. */
+async function placeEffectsOf(item, answer) {
+  const activity = item.system.activities?.get(answer.activity);
+  for ( const uuid of answer.tokens ) {
+    const target = fromUuidSync(uuid, { strict: false })?.actor;
+    for ( const ref of Array.from(activity?.effects ?? []) ) {
+      const id = ref._id ?? ref.id;
+      // An effect of the item, or a compendium effect the activity points to (dnd5e 6.1 « remote » effect: the common Invisible).
+      const placed = !target ? null : (ref.uuid ? await placeRemoteEffect(item, ref.uuid, target) : (id ? await placeItemEffect(item, id, target) : null));
+      if ( placed ) log(`${item.name}: "${placed.name}" placed on ${target.name}`);
+    }
+  }
+}
+
 /**
  * The offers a use triggers.
  * @param {{id: string, activity: string|null, castTime: string|null, item: Item, actor: Actor, token: TokenDocument|null, targets: TokenDocument[]}} use
@@ -46,6 +61,7 @@ export async function afterItemFor(use) {
       if ( rule.oncePerTurn && spentThisTurn(use.actor.getFlag(MODULE_ID, mark), currentTurnKey()) ) { log(`${item.name}: already offered this turn`); continue; }
       const answer = await askOwner(use.actor, { actor: use.actor.uuid, item: item.uuid, name: item.name, token: use.token?.uuid ?? null,
         targets: use.targets.map(t => t.uuid), used: use.item.name, offers: offeredActivities(rule) });
+      if ( answer?.done && rule.places?.includes(answer.activity) ) await placeEffectsOf(item, answer).catch(err => log(`${item.name}: effects not placed (${err.message})`));
       const key = currentTurnKey();
       if ( answer?.done && rule.oncePerTurn && key ) await use.actor.setFlag(MODULE_ID, mark, key).catch(logQuiet);
     }

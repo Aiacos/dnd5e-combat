@@ -10,6 +10,8 @@
  *     used?         only these activities of the item used (Second Wind's healing, not Tactical Mind's use of it)
  *     castTime?     "action", "bonus" or "reaction", or a list: the activation of the activity used
  *     offers        { <activity id>: target }: the feature's activities offered, one question for the list
+ *     places?       activities (among the offers) whose own effects are placed on the creatures they are used on, once used: for the kinds
+ *                   dnd5e does not apply by itself (a check: Dao's Crush places Grappled and Restrained on the smite's target)
  *     oncePerTurn?  true: the rule offers at most once per turn (any creature's turn; no limit outside a combat)
  *   }
  *   target = "self" | "usedTarget" (the target of the item used) | "creature" (another creature seen within the activity's range, chosen)
@@ -23,7 +25,7 @@ import { isId, isObject } from "../content/shared.mjs";
 
 export const AFTER_ITEM_TARGETS = Object.freeze(["self", "usedTarget", "creature", "usedTarget+creature", "picked", "usedTarget+picked"]);
 export const AFTER_ITEM_TIMES = Object.freeze(["action", "bonus", "reaction"]);
-const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "oncePerTurn"]);
+const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "places", "oncePerTurn"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 
 /** The rules of an `afterItem` value, always a list. */
@@ -47,6 +49,7 @@ export function validateAfterItem(value, at="") {
     if ( !isObject(r.offers) || !Object.keys(r.offers).length || !Object.entries(r.offers).every(([id, t]) => isId(id) && AFTER_ITEM_TARGETS.includes(t)) ) {
       errors.push(`${p}.offers: { <activity id>: ${AFTER_ITEM_TARGETS.join(" | ")} }`);
     }
+    if ( ("places" in r) && !(Array.isArray(r.places) && r.places.length && r.places.every(id => isId(id) && isObject(r.offers) && (id in r.offers))) ) errors.push(`${p}.places: a list of activity ids among the offers`);
     if ( ("oncePerTurn" in r) && (r.oncePerTurn !== true) ) errors.push(`${p}.oncePerTurn: true or absent`);
   });
   return errors;

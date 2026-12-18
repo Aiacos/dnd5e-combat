@@ -243,7 +243,7 @@ describe("contenu livré", () => {
       "ebonbane", "ebony-fly-rare", "echoing-soul", "effulgent-spheres", "efreeti-bottle",
       "elder-champion", "eldritch-blast", "eldritch-smite", "elemental-adept", "elemental-affinity", "elemental-affinity-acid",
       "elemental-affinity-cold", "elemental-affinity-fire", "elemental-affinity-lightning", "elemental-affinity-poison", "elemental-attunement",
-      "elemental-epitome", "elemental-familiar", "elemental-fury", "elemental-fury-potent-spellcasting", "elemental-gem", "elemental-rebuke", "elemental-weapon",
+      "elemental-epitome", "elemental-familiar", "elemental-fury", "elemental-fury-potent-spellcasting", "elemental-gem", "elemental-rebuke", "elemental-smite", "elemental-weapon",
       "elixir-of-health", "elusion", "elusive", "emerald-elemental-gem", "empowered-channeling", "empowered-evocation", "empowered-spell", "enchantment-adept",
       "energy-bow-enchanted", "energy-drain", "enervation", "enfeebling-shot", "engulf", "enhance-ability", "enlarge-reduce", "ensnaring-strike",
       "entangle", "entangling-trail", "enthrall", "entrancing-mirrors", "esoteric-ward",

@@ -32,10 +32,8 @@ export const HEROES_OF_FAERUN = Object.freeze({
     rollBonus: { activity: "u7YrWJiA4zbcZxIl", on: ["save"], statuses: ["frightened", "grappled", "restrained"], succeed: true, reaction: true },
     endsOnUse: ["u7YrWJiA4zbcZxIl", "95HbnfbFvxge1NHP"]
   },
-  // Moon's Inspiration: Vibrance of the Full Moon links an effect the item does not have.
-  "moons-inspiration": {
-    dataFixes: [{ path: "system.activities.r5uxsrRfriTV142Q.effects", from: [{ _id: "ndVlhZQOg940ezfr" }], value: [] }]
-  },
+  // Moon's Inspiration: its data fixes (the dead effect link of Vibrance of the Full Moon among them) moved to heroes-of-faerun-f4.mjs, which
+  // owns the whole entry since lot F4 (a table's `dataFixes` replaces the earlier one).
   // Elminster's Effulgent Spheres: the Thunder Sphere gives Resistance to Acid (a copy of the Acid Sphere); Energy Blast is a ranged
   // spell attack, but its attack type is empty, so dnd5e took melee (the spell's own classification is already spell).
   "effulgent-spheres": {

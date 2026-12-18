@@ -5,7 +5,7 @@ import { select, normalize } from "../module/scripts/core/engine/triggers.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { HEROES_OF_FAERUN_F4 } from "../module/scripts/content/heroes-of-faerun-f4.mjs";
 
-const FACTS = { "activity.isMelee": true, "target.within": () => true };
+const FACTS = { "activity.isMelee": true, "activity.id": true, "target.within": () => true };
 const ID = "abcdefghijklmnop";
 const problems = entry => validateEntry(entry, { facts: FACTS });
 
@@ -127,5 +127,25 @@ describe("F4: pickTargets.max as a formula, and Group Recovery", () => {
     expect(afterItemMatches(entry.afterItem, { id: "second-wind", activity: "otherActivity001", castTime: "bonus" })).toBe(false);
     expect(entry.effectEnds).toBeTruthy();
     expect(entry.pickTargets.self).toBeUndefined();
+  });
+});
+
+describe("F4: Moon's Inspiration (Eclipse) and Elemental Smite", () => {
+  it("are valid and reach the content", () => {
+    expect(problems(HEROES_OF_FAERUN_F4["moons-inspiration"])).toEqual([]);
+    expect(problems(HEROES_OF_FAERUN_F4["elemental-smite"])).toEqual([]);
+    expect(CONTENT["moons-inspiration"].dataFixes).toHaveLength(3);
+  });
+  it("the Eclipse follows a Bonus Action Bardic Inspiration die only", () => {
+    const rule = CONTENT["moons-inspiration"].afterItem;
+    expect(afterItemMatches(rule, { id: "bardic-inspiration", activity: "dnd5eactivity000", castTime: "bonus" })).toBe(true);
+    expect(afterItemMatches(rule, { id: "bardic-inspiration", activity: "ZVcQ7fRwFSESRA2N", castTime: "bonus" })).toBe(false);
+    expect(afterItemMatches(rule, { id: "bardic-inspiration", activity: "dnd5eactivity000", castTime: "action" })).toBe(false);
+  });
+  it("Elemental Smite follows Divine Smite and offers its four activities", () => {
+    const rule = CONTENT["elemental-smite"].afterItem;
+    expect(afterItemMatches(rule, { id: "divine-smite", activity: null, castTime: "bonus" })).toBe(true);
+    expect(afterItemMatches(rule, { id: "searing-smite", activity: null, castTime: "bonus" })).toBe(false);
+    expect(Object.keys(rule.offers)).toHaveLength(4);
   });
 });
