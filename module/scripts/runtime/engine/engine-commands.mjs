@@ -23,6 +23,7 @@ import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { combatantFor, readBudget, writeBudget, distanceBetween, speedOf, tokenCenter } from "../../adapter/turn/turn.mjs";
+import { usageCostOfResolution } from "../../adapter/turn/usage-cost.mjs";
 import { summonTokenFor } from "../../adapter/summons/pilot.mjs";
 import { randomDirection, randomDie } from "../../core/spells/control.mjs";
 import { MOVE_DIRECTIONS } from "../../core/content/content.mjs";
@@ -675,7 +676,7 @@ export const COMMANDS = {
       { activity: resolution?.activity ?? null, damageTypes, auto: autoReactOf(carrier, resolution) });
     // Arcana lot 8 (F12): the author dealt that damage (Blood Amulet).
     if ( command.window === "isDamaged" ) windowDealsDamage(speakerTokenUuid(carrier), command.tokens,
-      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });
+      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution), damageTypes, usageCost: usageCostOfResolution(resolution) });
     // Arcana lot 9 (Erupting Spellpower): each creature damaged by a surging spell roll gains the rule's condition (Prone).
     if ( command.window === "isDamaged" ) surgeStatus(command.tokens, carrier, resolution)
       .catch(err => console.warn(`${MODULE_ID} | surge: condition not given`, err));

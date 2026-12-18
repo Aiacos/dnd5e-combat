@@ -113,7 +113,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
 | `api.content.builtin` | _données (1196 clés)_ |  |  |
-| `api.content.facts` | _liste (101)_ |  |  |
+| `api.content.facts` | _liste (104)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
 | `api.content.of` | `(item)` | `adapter/content/content.mjs` | L'entrée effective d'un item, couches combinées. `null` si rien n'est déclaré nulle part. `withoutDas`: the item is on the world's "without DAS" list — THE point where its passive rules are cut: no layer is read (NPC te… |

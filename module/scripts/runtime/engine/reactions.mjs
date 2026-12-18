@@ -132,6 +132,12 @@ async function grantTurnResistance(actor, activity, answer) {
   log(`${actor.name}: ${answer.name}, Resistance to ${changes.map(c => c.value).join(", ")} until the end of this turn`);
 }
 
+/** Heroes of Faerun F3: the mode the attack roll of a resolution was made in ("oneHanded", "thrown"…), or null. */
+const attackModeOf = resolution => {
+  const message = game.messages.get(resolution?.attack?.messageId ?? "");
+  return message?.system?.mode ?? message?.rolls?.[0]?.options?.attackMode ?? null;
+};
+
 /**
  * Commande `askReactions` de la machine d'action, fenêtre « touché » : chaque cible touchée qui a
  * de quoi réagir (Bouclier) est consultée, l'une après l'autre. La résolution est déjà écrite
@@ -152,7 +158,8 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
     const target = resolution.targets.find(t => t.token === tokenUuid);
     const actor = (await fromUuid(tokenUuid))?.actor;
     // `auto` (scénarios : `autoReact` de l'attaque) : "none" = personne ne réagit ; "first" = la première réaction, sans fenêtre.
-    const options = (actor && (auto !== "none")) ? reactionsOf(actor, "isHit", { source, target: actor, activity, resolution }, { publish: true }) : [];
+    // Heroes of Faerun F3: the mode of the roll goes with the moment, so a thrown weapon is not « a melee attack » (Zhentarim Tactics).
+    const options = (actor && (auto !== "none")) ? reactionsOf(actor, "isHit", { source, target: actor, activity, resolution, attackMode: attackModeOf(resolution) }, { publish: true }) : [];
     let answer = null;
     let reactor = actor;   // §489 : celui qui a réagi (la cible, ou l'allié qui l'a fait pour elle)
     if ( options.length ) {
@@ -578,11 +585,12 @@ export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { a
 }
 
 /** Arcana lot 8 (F12): `dealsDamage` — a window for the author of damage the engine applied; the creature damaged is the source. */
-export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null }={}) {
+export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null, damageTypes=[], usageCost=null }={}) {
   const victim = (hurt ?? []).find(u => u && (u !== authorUuid));
   if ( !authorUuid || !victim ) return;
+  // Heroes of Faerun F3: what the damage was (its types: Frostbite wants Cold) and what the use cost (Fearsome Power: the Attack or Magic action).
   fireTargetWindow("dealsDamage", [authorUuid], victim, fromUuidSync(victim, { strict: false })?.name ?? "",
-    { activity, auto, promptKey: "ReactionInflige", what: "dealing damage" });
+    { activity, auto, extra: { damageTypes, usageCost }, promptKey: "ReactionInflige", what: "dealing damage" });
 }
 
 /** Arcana lot 9 (F15): `helpsCheck` — a window for the creature that just helped an ally's check; the ally is the source. */

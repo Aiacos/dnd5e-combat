@@ -39,6 +39,7 @@ import { attackedMatches } from "../../core/attack/attacked-this-turn.mjs";
 import { attackedDuring } from "../attack/attacked-this-turn.mjs";
 import { dealtTypes, dealtTypeLists } from "../../core/damage/damage-type.mjs";
 import { isFamiliarToken, masterOf } from "../summons/familiar.mjs";
+import { stateFacts } from "./facts-turn.mjs";
 
 /** §484 : ce token se tient-il en lumière vive (torche, sort, jour) ? Sans token : non. */
 const isBright = doc => !!doc && (lightOnToken(doc)?.level === LIGHT.BRIGHT);
@@ -477,7 +478,7 @@ function movementSpeedsOf(actor) {
 }
 
 /** Est-ce le tour de cet acteur dans le combat en cours ? Hors combat : non. */
-function ownTurn(actor) {
+export function ownTurn(actor) {
   const current = game.combat?.started ? game.combat.combatant?.actor : null;
   return !!current && !!actor && (current.uuid === actor.uuid);
 }
@@ -489,7 +490,7 @@ function hpOf(actor) {
   return { value: hp.value ?? 0, max: hp.effectiveMax ?? ((hp.max ?? 0) + (hp.tempmax ?? 0)) };
 }
 export const isWounded = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value < hp.max); };
-const isBloodied = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value > 0) && (hp.value <= hp.max / 2); };
+export const isBloodied = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value > 0) && (hp.value <= hp.max / 2); };
 
 /** Le type de créature d'un acteur (« undead », « fiend »…), tel que dnd5e le range dans `details.type.value`. */
 export const creatureTypeOf = actor => actor?.system?.details?.type?.value ?? null;
@@ -591,7 +592,7 @@ export function sharesSpace(a, b) {
   return (p.x < q.x + q.w - eps) && (q.x < p.x + p.w - eps) && (p.y < q.y + q.h - eps) && (q.y < p.y + p.h - eps);
 }
 
-export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null }={}) {
+export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null, usageCost=null }={}) {
   const properties = activity?.item?.system?.properties;
   const spellLevel = castLevelKnown(activity, castLevel);
   // « Une attaque au corps à corps » : activité d'attaque de type mêlée, sauf un jet en mode lancé ou à distance
@@ -599,6 +600,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
   const ranged = !!attackMode && (attackMode.includes("thrown") || (attackMode === "ranged"));
   const isMelee = (activity?.type === "attack") && (activity.attack?.type?.value === "melee") && !ranged;
   return {
+    ...stateFacts({ source, self, usageCost }),
     "activity.type": activity?.type ?? null,
     "activity.isAttack": activity?.type === "attack",
     "activity.isSpell": isSpellCast(activity?.item),   // §48 : un parchemin aussi
