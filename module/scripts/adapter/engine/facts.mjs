@@ -534,15 +534,15 @@ export const conditionImmunitiesOf = actor => Array.from(actor?.system?.traits?.
 /**
  * §268 : les états contre lesquels un acteur est immunisé face à cette source — les siens, plus ceux qu'un effet qu'il porte écarte quand la
  * source est d'un type donné (`wardsConditions` : Protection contre le Mal et le Bien, « la cible ne peut être Charmée ni Effrayée par
- * elles »). Sans source connue : les siens.
+ * elles »). Sans source connue : les siens. Heroes of Faerun F3: a rule without `types` wards against any source, even an unknown one
+ * (Lordly Resolve: « can't be Charmed or Frightened »).
  */
 export function conditionImmunitiesAgainst(actor, source) {
   const own = conditionImmunitiesOf(actor);
   const type = source ? creatureTypeOf(source) : null;
-  if ( !type ) return own;
   const warded = (actor?.effects ?? []).filter(e => !e.disabled && !e.isSuppressed).flatMap(e => {
     const rule = contentOf(originItemOf(e)).entry?.wardsConditions;
-    return (rule && rule.types.includes(type)) ? rule.statuses : [];
+    return (rule && (!rule.types || (type && rule.types.includes(type)))) ? rule.statuses : [];
   });
   return [...new Set([...own, ...warded])];
 }

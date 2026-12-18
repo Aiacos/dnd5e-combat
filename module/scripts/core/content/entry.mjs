@@ -231,9 +231,9 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( "wardsConditions" in entry ) {
     const w = entry.wardsConditions;
-    if ( !isObject(w) || !Array.isArray(w.types) || !w.types.length || !w.types.every(t => CREATURE_TYPES.includes(t))
+    if ( !isObject(w) || (("types" in w) && (!Array.isArray(w.types) || !w.types.length || !w.types.every(t => CREATURE_TYPES.includes(t))))
       || !Array.isArray(w.statuses) || !w.statuses.length || !w.statuses.every(s => (typeof s === "string") && s)
-      || Object.keys(w).some(k => !["types", "statuses"].includes(k)) ) errors.push(`${at}wardsConditions: { types: creature types, statuses: [ids] }`);
+      || Object.keys(w).some(k => !["types", "statuses"].includes(k)) ) errors.push(`${at}wardsConditions: { types?: creature types (any source without), statuses: [ids] }`);
   }
   if ( "saveAutoSuccess" in entry ) {
     const a = entry.saveAutoSuccess;
