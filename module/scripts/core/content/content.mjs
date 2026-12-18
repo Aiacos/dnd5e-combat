@@ -95,9 +95,9 @@
  *                                               `familiar: true` (§107) : un familier — actions de base sauf l'attaque, vision
  *                                               activée, son maître peut le congédier dans sa poche dimensionnelle et l'en rappeler.
  *                                               `pilot: { cost, distance, units, onCast? }` (§16.15, B19) : un objet que
- *                                               le lanceur commande pendant son tour (Arme spirituelle) — son tour est
- *                                               sauté, une commande coûte `cost` au lanceur et ouvre un déplacement de
- *                                               `distance` et une utilisation ; `onCast` : « use » | « command », la
+ *                                               le lanceur commande à son tour (Arme spirituelle) — une commande coûte `cost`,
+ *                                               ouvre un déplacement de `distance` et `uses` utilisations (1) ; F5 : `moveCost` paie le
+ *                                               déplacement à part, `moveWith: "caster"` s'il a bougé ; `onCast` : « use » | « command », la
  *                                               commande offerte au tour du lancement ; `occupies: false` : l'objet
  *                                               n'occupe pas son espace (Main de Bigby) ; `shared: true` : une commande
  *                                               vaut pour tous les objets du sort (« déplacer les lumières ») ;

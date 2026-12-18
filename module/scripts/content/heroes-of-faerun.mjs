@@ -241,6 +241,17 @@ export const HEROES_OF_FAERUN = Object.freeze({
       whileActive: true },
     endsWhen: { incapacitated: "bearer" }
   },
+  // Lot F5, brick 7. Blade of Disaster: the rift attacks up to twice as it appears (the cast's free command), then a Bonus Action on later
+  // turns moves it up to 60 feet and opens two more attacks; a third one needs another Bonus Action (the refusal can be forced). Its
+  // passing through barriers stays with the GM.
+  "blade-of-disaster": { summon: { initiative: "after", endsSpell: true, pilot: { cost: "bonus", distance: 60, units: "ft", onCast: "use", uses: 2 } } },
+  // The rift's attack: « within 5 feet of the rift », the data says 60 feet (the summoned creature's item).
+  "move-and-attack": { dataFixes: [{ path: "system.activities.QfW5WJg9cSudB0s3.range.value", from: "60", value: "5" }] },
+  // Conjure Constructs: one command as the spell is cast, then the Magic action on later turns (Clockwork Force or Orderly Ward, one
+  // creature within 5 feet of the spirits). The spirits move up to 30 feet, without an action, only once the caster has moved on their
+  // turn. « Intangible »: they do not occupy their space (as Conjure Animals).
+  "conjure-constructs": { summon: { initiative: "after", endsSpell: true,
+    pilot: { cost: "action", distance: 30, units: "ft", onCast: "use", occupies: false, moveCost: "free", moveWith: "caster" } } },
   // Lot F5, brick 4. Noble Scion (Oath of the Noble Genies), Minor Wish: while the transformation's effect is on the paladin, when they or
   // an ally within their Aura of Protection fails an attack roll, an ability check or a saving throw (Concentration included), the
   // paladin may take a Reaction to make it a success (« No » first). Initiative is left out: it has no DC to reach. A group save is not

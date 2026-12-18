@@ -18,7 +18,7 @@ import { jumpOptionsOf, landsOnDifficult } from "../../adapter/movement/jump.mjs
 import { groundUnder, boundsUnder } from "../../adapter/movement/altitude.mjs";
 import { fallNow, fallingAloft } from "../movement/altitude.mjs";
 import { overlapsVertically, verticalExtent, verticalGap } from "../../core/movement/space.mjs";
-import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible } from "../../adapter/summons/pilot.mjs";
+import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible, casterMoved } from "../../adapter/summons/pilot.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
@@ -88,6 +88,7 @@ export function pilotMove(token, pilot) {
   const { spent, excluded } = historyCosts(token);
   const stuck = issue => ({ cap: spent + excluded, issue });
   if ( !plan.ownTurn ) return stuck("PasSonTour");
+  if ( (pilot.rule.moveWith === "caster") && !casterMoved(pilot) ) return stuck("LanceurImmobile");
   // §403 : Sphère de feu — « si vous la faites rouler sur une créature… la sphère s'arrête de bouger ce tour-ci » (runtime/summons/pilot.mjs).
   if ( token.getFlag?.(MODULE_ID, "stoppedOn") === currentTurnKey() ) return stuck("Arretee");
   if ( plan.pay && !((readBudget(plan.combatant)[plan.pay] ?? 0) > 0) ) return stuck("PasDeCommande");
