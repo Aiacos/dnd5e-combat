@@ -2583,7 +2583,7 @@
   "DND5ECOMBAT.Reglage.nonLethalMenu.Nom": "Nonlethal attacks in the context menu",
   "DND5ECOMBAT.Reglage.nonLethalMenu.Aide": "Adds to your token's context menu the entry that turns nonlethal attacks on or off. Off by default: the toggle stays on the fist button of the action bar (DAS · Combat UI).",
   "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Nom": "Menu only with Shift + right-click",
-  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "On: a right-click on a player character or an NPC opens Foundry's Token HUD, and Shift + right-click opens the DAS menu. Containers, traps and corpses keep their menu. Your own choice, on every computer.",
+  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "On: a right-click on a player character or an NPC opens Foundry's Token HUD, and Shift + right-click opens the DAS menu. On these tokens, this setting replaces two Foundry gestures: Shift + right-click (add the token to the selection and open its HUD) and Shift + double right-click (add a target, keeping the others). Containers, traps and corpses keep their menu. Your own choice, on every computer.",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Offensive actions in red",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "On: in the context menu of a creature, attacks and the other offensive actions (unarmed strike, Grapple, Shove, Help, a piloted object's attack) show in red, with a bar on their left. Your own choice, on every computer.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Token HUD controls on the right of the menu",

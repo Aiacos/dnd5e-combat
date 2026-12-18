@@ -2228,7 +2228,7 @@
   "DND5ECOMBAT.Reglage.nonLethalMenu.Nom": "Colpi non letali nel menu contestuale",
   "DND5ECOMBAT.Reglage.nonLethalMenu.Aide": "Aggiunge al menu contestuale del tuo token la voce che attiva o disattiva i colpi non letali. Disattivata per impostazione predefinita: l'interruttore resta sul pulsante con il pugno della barra delle azioni (DAS · Combat UI).",
   "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Nom": "Menu solo con Maiusc + clic destro",
-  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "Attivo: un clic destro su un personaggio o un PNG apre l'HUD del token di Foundry, e Maiusc + clic destro apre il menu DAS. Forzieri, trappole e cadaveri mantengono il loro menu. Una scelta personale, su ogni computer.",
+  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "Attivo: un clic destro su un personaggio o un PNG apre l'HUD del token di Foundry, e Maiusc + clic destro apre il menu DAS. Su questi token, questa impostazione sostituisce due gesti di Foundry: Maiusc + clic destro (aggiungere il token alla selezione e aprirne l'HUD) e Maiusc + doppio clic destro (aggiungere un bersaglio mantenendo gli altri). Forzieri, trappole e cadaveri mantengono il loro menu. Una scelta personale, su ogni computer.",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Azioni offensive in rosso",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Attivo: nel menu contestuale di una creatura, gli attacchi e le altre azioni offensive (colpo senz'armi, Lotta, Spinta, Aiuto, attacco di un oggetto pilotato) appaiono in rosso, con una barra alla loro sinistra. Una scelta personale, su ogni computer.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Pulsanti dell'HUD del token a destra del menu",

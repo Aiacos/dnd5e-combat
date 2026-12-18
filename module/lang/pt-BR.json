@@ -2083,7 +2083,7 @@
   "DND5ECOMBAT.Reglage.nonLethalMenu.Nom": "Ataques não letais no menu contextual",
   "DND5ECOMBAT.Reglage.nonLethalMenu.Aide": "Adiciona ao menu contextual do token a opção para ativar ou desativar ataques não letais. Desativada por padrão: o botão para alternar continua no ícone de punho da barra de ações (DAS · Combat UI).",
   "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Nom": "Menu só com Shift + clique direito",
-  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "Ativado: um clique direito em um personagem ou PdM abre o HUD do token do Foundry, e Shift + clique direito abre o menu do DAS. Baús, armadilhas e cadáveres mantêm seu menu. Uma escolha pessoal, em todos os computadores.",
+  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "Ativado: um clique direito em um personagem ou PdM abre o HUD do token do Foundry, e Shift + clique direito abre o menu do DAS. Nesses tokens, esta configuração substitui dois gestos do Foundry: Shift + clique direito (adicionar o token à seleção e abrir seu HUD) e Shift + duplo clique direito (adicionar um alvo mantendo os outros). Baús, armadilhas e cadáveres mantêm seu menu. Uma escolha pessoal, em todos os computadores.",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Ações ofensivas em vermelho",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Ativado: no menu de contexto de uma criatura, os ataques e as outras ações ofensivas (ataque desarmado, Agarrar, Empurrar, Ajudar, ataque de um objeto pilotado) aparecem em vermelho, com uma barra à esquerda. Uma escolha pessoal, em todos os computadores.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Botões do HUD do token à direita do menu",

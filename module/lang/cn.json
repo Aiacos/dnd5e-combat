@@ -2427,7 +2427,7 @@
   "DND5ECOMBAT.Reglage.nonLethalMenu.Nom": "在右键菜单加入非致命攻击选项",
   "DND5ECOMBAT.Reglage.nonLethalMenu.Aide": "在你的指示物右键菜单加入开关，用于开启或关闭非致命攻击。默认关闭此菜单项，行动栏的拳头按钮中仍可切换（DAS · 战斗界面）。",
   "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Nom": "仅按住 Shift + 右键时显示菜单",
-  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "开启后：右键点击玩家角色或 NPC 会打开 Foundry 的指示物 HUD，Shift + 右键打开 DAS 菜单。箱子、陷阱和尸体保留原菜单。个人设置，在所有电脑上生效。",
+  "DND5ECOMBAT.Reglage.actorMenuShiftOnly.Aide": "开启后：右键点击玩家角色或 NPC 会打开 Foundry 的指示物 HUD，Shift + 右键打开 DAS 菜单。在这些指示物上，此设置会取代 Foundry 的两个操作：Shift + 右键（将指示物加入选择并打开其 HUD）和 Shift + 双击右键（添加目标并保留其他目标）。箱子、陷阱和尸体保留原菜单。个人设置，在所有电脑上生效。",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "攻击性动作显示为红色",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "开启后：在生物的右键菜单中，攻击及其他攻击性动作（徒手攻击、擒抱、推撞、协助、操控物件的攻击）显示为红色，左侧带有竖条。个人设置，在所有电脑上生效。",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "在菜单右侧显示指示物 HUD 按钮",
