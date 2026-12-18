@@ -6,7 +6,7 @@
  *  - the Cloak, still in the bag (not equipped): refused with the reason « not worn » (a window with « use anyway »), nothing lit;
  *  - worn (equipped): lit, bright 5 ft, dim 5 more, again with both hands full; taken off, its light goes out by itself;
  *  - a Somatic spell (Fire Bolt) with the weapons and the shield in hand: refused for lack of a free hand (the control); with only ONE weapon
- *    in hand and the Ring lit, it is not refused (the Ring takes no hand: a lit lamp, which does, would leave none);
+ *    in hand and the Ring lit AND worn (equipped), it is not refused (the Ring takes no hand: a lit lamp, which does, would leave none);
  *  - in a combat: lighting the Ring, then the Cloak (a Bonus Action each), spends the Bonus Action of the turn budget.
  * Puts back: the lights, the equipment, the lent items.
  */
@@ -82,6 +82,13 @@ export default {
       await pause(1000);
       const free = await issuesOf(bolt);
       ctx.expect(!freeHand(free), `one weapon in hand and the Ring lit: the Somatic spell is not refused (${JSON.stringify(free)})`);
+      // The Ring worn too (equipped, as a player would have it): the hands check still counts it for nothing.
+      await equip(ring, true);
+      await pause(800);
+      const worn = await issuesOf(bolt);
+      ctx.expect(!freeHand(worn) && (await lit()).length === 1, `the Ring lit and worn (equipped): the Somatic spell is still not refused (${JSON.stringify(worn)})`);
+      await equip(ring, false);
+      await pause(800);
       await script(`for ( const id of args.ids ) await canvas.tokens.get(args.t).actor.items.get(id)?.update({ "system.equipped": true }); return true;`, { t: g.id, ids: stowed });
       await pause(800);
     }
