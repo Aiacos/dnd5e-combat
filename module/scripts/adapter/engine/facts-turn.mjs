@@ -4,6 +4,13 @@
  */
 
 import { isBloodied, ownTurn } from "./facts.mjs";
+import { speedIsZero } from "../../core/movement/movement.mjs";
+
+/** No movement mode left at all (Grappled, Restrained, Paralyzed…: dnd5e sets every speed to 0). */
+export function hasNoSpeed(actor) {
+  const movement = actor?.system?.attributes?.movement;
+  return speedIsZero(movement ? (movement.speeds ?? movement) : null);
+}
 
 /**
  * @param {{source?: Actor5e|null, self?: Actor5e|null, usageCost?: string|null}} context

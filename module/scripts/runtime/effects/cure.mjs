@@ -8,6 +8,7 @@ import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { route } from "../router.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
+import { hasNoSpeed } from "../../adapter/engine/facts-turn.mjs";
 import { usageTokenOf } from "../../adapter/turn/turn.mjs";
 import { splitPool } from "../../core/health/pools.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
@@ -219,7 +220,9 @@ async function onPostUseAll(activity, usageConfig, results) {
     log(`${activity.item.name}: temporary HP — ${targets.map((t, i) => `${t.name} ${shares[i]}`).join(", ")}`);
   }
   // §401 : se relever par sa Réaction (Mot de pouvoir guérisseur) — toujours par le MJ actif (le budget est un drapeau du combattant).
+  // `"moving"` (Lordly Resolve: « if its Speed isn't 0 »): a creature with no Speed is not asked.
   if ( entry.standsWithReaction ) for ( const target of targets ) {
+    if ( (entry.standsWithReaction === "moving") && hasNoSpeed(target.actor) ) continue;
     if ( target.actor.statuses?.has("prone") ) await viaOwnerOrGM(game.users.activeGM?.isSelf === true, CURE_QUERY, handleCure,
       { target: target.uuid, status: "standReaction", value: activity.item.name, usage }, { fallback: 0, timeout: 45000 });
   }
