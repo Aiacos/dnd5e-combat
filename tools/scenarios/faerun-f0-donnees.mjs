@@ -90,9 +90,20 @@ export default {
       return id;
     };
     const read = id => script(READ, { a: id });
+    /**
+     * The fixes of a sheet are written one item after the other (the creation hook is not awaited by whoever creates the actor), the
+     * last ones about 100 ms after the first: a value that is already right in the premium data (Purple Dragon Commandant's Strength
+     * twin targets an ally from the start) cannot tell that they are over. The signal is the Core's own plan: the sheet is settled when
+     * the world diagnostic has nothing left to fix on it (what the fixes leave on purpose, a hand-set value, is not in the plan).
+     */
+    const pending = async id => ((await api("diagnosticScan", { checks: ["data-fixes"] }))["data-fixes"] ?? []).filter(t => t.root?.uuid === `Actor.${id}`).length;
     const settled = async (id, test) => {
       let r = null;
-      for ( let i = 0; i < 40; i++ ) { r = await read(id); if ( r && test(r) ) break; await pause(500); }
+      for ( let i = 0; i < 40; i++ ) {
+        r = await read(id);
+        if ( r && test(r) && ((await pending(id)) === 0) ) { r = await read(id); break; }
+        await pause(500);
+      }
       return r;
     };
     const fixedNow = r => r["silver-lance"]?.choice === true && r["purple-dragon-commandant"] && Object.values(r["purple-dragon-commandant"].acts).some(a => a.target === "ally") ;
