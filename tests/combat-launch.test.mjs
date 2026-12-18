@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classify, initiativeGroups, allRolled, reusableCombat } from "../module/scripts/core/turn/combat-launch.mjs";
+import { classify, initiativeGroups, allRolled, reusableCombat, defaultMasked, combatantVisibility } from "../module/scripts/core/turn/combat-launch.mjs";
 import { normalizeRequest } from "../module/scripts/core/rolls/group-roll.mjs";
 
 const base = { creature: true, alive: true, sameLevel: true, notCombatant: false, summon: null, seen: false, player: false, online: false };
@@ -73,5 +73,26 @@ describe("§397 : lancer un combat", () => {
     expect(reusableCombat([c("other", { sceneId: "t", active: true })], { sceneId: "s", viewedId: "other" })).toBeNull();
     expect(reusableCombat([c("idle")], { sceneId: "s" })).toBeNull();
     expect(reusableCombat([], { sceneId: "s" })).toBeNull();
+  });
+
+  it("masked by default: a hidden token, a GM-side creature Hidden by Stealth, or what the tracker already says", () => {
+    expect(defaultMasked({ hiddenToken: true })).toBe(true);
+    expect(defaultMasked({ stealthHidden: true })).toBe(true);
+    expect(defaultMasked({ inCombat: true, combatantHidden: true, hiddenToken: false })).toBe(true);
+    expect(classify([e("ombre", { seen: true, stealthHidden: true })]).seen[0].masked).toBe(true);
+  });
+
+  it("opposite: a player's Hidden creature stays shown to its party; the tracker's « shown » wins over a hidden token", () => {
+    expect(defaultMasked({ player: true, stealthHidden: true })).toBe(false);
+    expect(defaultMasked({ inCombat: true, combatantHidden: false, hiddenToken: true })).toBe(false);
+    expect(defaultMasked({})).toBe(false);
+  });
+
+  it("entering the tracker: masked or unseen = hidden; shown again by itself unless the GM masked it or its token is hidden", () => {
+    expect(combatantVisibility({ masked: false, byDefault: true, unseen: true, tokenHidden: false })).toEqual({ hidden: true, reveal: true });
+    expect(combatantVisibility({ masked: true, byDefault: true, unseen: true, tokenHidden: false })).toEqual({ hidden: true, reveal: true });
+    expect(combatantVisibility({ masked: true, byDefault: false, unseen: false, tokenHidden: false })).toEqual({ hidden: true, reveal: false });
+    expect(combatantVisibility({ masked: true, byDefault: true, unseen: true, tokenHidden: true })).toEqual({ hidden: true, reveal: false });
+    expect(combatantVisibility({ masked: false, byDefault: false, unseen: false, tokenHidden: false })).toEqual({ hidden: false, reveal: false });
   });
 });

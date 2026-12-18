@@ -126,7 +126,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-167 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+168 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -161,8 +161,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. perception: hearing mark not drawn
 8. perception: hearing mark not drawn
 9. ethereal: gray filter removed
-10. sneak: layer removed
-11. area heights: layer removed
+10. combat launch: frames kept across scenes
+11. sneak: layer removed
+12. area heights: layer removed
 
 ### `clientSettingChanged`
 
@@ -1158,6 +1159,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 10. antimagic: applied effect not marked magical
 11. size: change not added
 
+### `preCreateCombatant`
+
+1. combat launch: Hidden creature not masked in the tracker
+
 ### `preCreateItem`
 
 1. content: flags on creation _(stop)_
@@ -1263,7 +1268,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. perception: hearing mark not drawn
 2. ethereal: ghost not drawn
-3. sneak: cones redrawn
+3. combat launch: frame not following its token
+4. sneak: cones redrawn
 
 ### `renderActivityChoiceDialog`
 
@@ -1433,6 +1439,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. surprise: Surprised not removed _(MJ)_
 6. combat launch: initiative not followed _(MJ)_
 7. tracker: budget
+8. combat launch: window not following the tracker
 
 ### `updateCompendium`
 
