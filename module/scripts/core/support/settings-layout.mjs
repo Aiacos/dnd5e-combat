@@ -87,9 +87,10 @@ export const SETTINGS_TABS = Object.freeze([
     ] },
   // Issue #460: the context menu of actors — how it opens, then the settings of the entries it offers (moved here: same keys, same values).
   { id: "menu", icon: "fa-solid fa-bars",
-    keys: ["actorMenuShiftOnly", "nonLethalMenu", "effectApplierMenu", "debugMenu"],
+    keys: ["actorMenuShiftOnly", "actorMenuOffensiveRed", "nonLethalMenu", "effectApplierMenu", "debugMenu"],
     groups: [
       g("menuOpen", "fa-solid fa-computer-mouse", ["actorMenuShiftOnly"]),
+         g("menuLook", "fa-solid fa-palette", ["actorMenuOffensiveRed"]),
       g("menuEntries", "fa-solid fa-list", ["nonLethalMenu", "effectApplierMenu", "debugMenu"])
     ] },
   { id: "chat", icon: "fa-solid fa-comments",

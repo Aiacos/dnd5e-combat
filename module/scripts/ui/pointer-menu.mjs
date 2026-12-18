@@ -57,7 +57,8 @@ import { commandActivitiesFor, mountEntry } from "../runtime/summons/mount.mjs";
 import { endMark, marksOf } from "../runtime/effects/use-mark.mjs";
 import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
-import { menuShiftEvent } from "../core/table/actor-menu.mjs";
+import { menuShiftEvent, offensiveFlags } from "../core/table/actor-menu.mjs";
+import { offensiveInRed } from "./actor-menu.mjs";
 
 /* -------------------------------------------- */
 /*  Menu contextuel                             */
@@ -117,6 +118,7 @@ function renderMenu(point, entries) {
   menu = document.createElement("nav");
   menu.classList.add("dnd5e-combat-menu");
   applyTheme(menu, { onMap: true });   // the suite's theme; a menu on the map stays dark in the light theme
+  const red = offensiveInRed();
   for ( const entry of entries ) {
     if ( entry.hint ) {
       const hint = document.createElement("div");
@@ -134,6 +136,8 @@ function renderMenu(point, entries) {
     // infobulle — le clic ouvre la fenêtre de légalité, d'où l'on peut forcer.
     const refused = entryRefusal(entry);
     if ( refused ) { button.classList.add("refused"); button.title = refused; }
+    // MNU-21 (#460): the user's choice, offensive entries in red (a refused one stays greyed, MNU-22).
+    if ( entry.offensive && red ) button.classList.add("offensive");
     button.addEventListener("click", event => { closeMenu(); exclusive(() => entry.run(event)); });
     // #33 : survoler une attaque montre, sous le menu, la même pastille que le survol de la cible (et la ligne de visée).
     if ( entry.preview ) {
@@ -169,8 +173,13 @@ function renderMenu(point, entries) {
  */
 export function openTokenMenu(event, me, target) {
   const hostile = hostileTo(me, target);
-  const build = aggressive => withNeighbourEntries(tokenEntries(me, target, { aggressive: hostile || aggressive }), me, target,
-    hostile || aggressive);
+  const build = aggressive => {
+    const fight = hostile || aggressive;
+    const own = tokenEntries(me, target, { aggressive: fight });
+    // MNU-20 (#460): the engine's offensive entries are those the calm menu hides; a neighbour's entry is offensive only if it says so.
+    if ( fight ) offensiveFlags(own, tokenEntries(me, target, { aggressive: false })).forEach((flag, i) => { own[i].offensive = flag; });
+    return withNeighbourEntries(own, me, target, fight);
+  };
   const calm = build(false);
   const hidden = !hostile && (build(true).length > calm.length);
   const point = { clientX: event.clientX, clientY: event.clientY };
@@ -245,6 +254,7 @@ export function groundMenuFor(point) {
 /**
  * §39.4 : les modules voisins ajoutent leurs entrées au menu d'un token (Darsh Loot : « Échanger » sur un autre PJ) par le
  * hook `dnd5e-combat.tokenMenu` — `(entries, { token, target, aggressive })`, chaque entrée `{ icon, label, run(event) }`
+ * (`offensive: true` : an attack or other offensive action, shown in red for a user who chose it — MNU-20, #460)
  * poussée dans `entries`. Le moteur n'en connaît aucun ; sans inscrit, le menu est le sien. Le hook peut partir plusieurs fois
  * pour un même clic droit (le menu se construit, puis se reconstruit avec Maj, et `api.ui` lit ses entrées) : un écouteur ne fait
  * qu'ajouter des entrées, sans autre effet — l'action va dans `run`.
@@ -615,8 +625,9 @@ function tokenEntries(token, target, { aggressive=true }={}) {
   const unarmed = unarmedAttackOf(token.actor);
   const grapple = grappleShoveOf(token.actor);
   const bare = [];
+  // MNU-20 (#460): the choice opens its own menu, so its offensive entries say so themselves (« Release » is not one).
   if ( unarmed ) bare.push({ icon: "fa-solid fa-hand-fist", label: loc("Menu.MainsNues"), run: event => engageWith(token, target, unarmed, { event }),
-    preview: { token, target, activity: unarmed } });
+    preview: { token, target, activity: unarmed }, offensive: true });
   // §18.23 : une créature qu'on agrippe déjà ne se ré-agrippe pas — la Lutte laisse place à « Relâcher ».
   const holding = holdsOf(token, target).length > 0;
   if ( holding ) bare.push({ icon: "fa-solid fa-hand-holding", label: loc("Menu.Relacher"), run: () => releaseGrapple(token, target) });
@@ -625,7 +636,7 @@ function tokenEntries(token, target, { aggressive=true }={}) {
     const name = effect?.name;
     if ( !name ) continue;
     if ( holding && effect.statuses?.has("grappled") ) continue;
-    bare.push({ icon: "fa-solid fa-hands", label: name, run: event => engageWith(token, target, grapple, { event, choice: profile._id }) });
+    bare.push({ icon: "fa-solid fa-hands", label: name, run: event => engageWith(token, target, grapple, { event, choice: profile._id }), offensive: true });
   }
   if ( bare.length === 1 ) entries.push(bare[0]);
   else if ( bare.length ) entries.push({ icon: "fa-solid fa-hand-fist", label: loc("Menu.MainsNuesChoix"), run: event => openMenu(event, bare) });

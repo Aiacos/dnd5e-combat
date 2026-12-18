@@ -4,6 +4,7 @@
  *
  * Setting: `actorMenuShiftOnly` (user: each person's own, found on any machine; off by default). On, a plain right-click on a
  * player character's or an NPC's token is left to Foundry (its Token HUD), and Shift + right-click opens the engine's menu.
+ * Setting: `actorMenuOffensiveRed` (user, off by default). On, the offensive entries of a token's menu show in red (MNU-21).
  */
 
 import { MODULE_ID } from "../constants.mjs";
@@ -11,9 +12,14 @@ import { isObjectToken } from "../adapter/movement/bodies.mjs";
 import { isActorMenuToken, opensMenu } from "../core/table/actor-menu.mjs";
 
 export const SHIFT_ONLY_SETTING = "actorMenuShiftOnly";
+export const OFFENSIVE_RED_SETTING = "actorMenuOffensiveRed";
 
-let shiftOnlyRegistered = false;
-const shiftOnly = () => shiftOnlyRegistered && (game.settings.get(MODULE_ID, SHIFT_ONLY_SETTING) === true);
+let registered = false;
+const userFlag = key => registered && (game.settings.get(MODULE_ID, key) === true);
+const shiftOnly = () => userFlag(SHIFT_ONLY_SETTING);
+
+/** MNU-21: does this user want the offensive entries of a token's menu in red? */
+export const offensiveInRed = () => userFlag(OFFENSIVE_RED_SETTING);
 
 /** The token's document (a Token, a TokenDocument). */
 const documentOf = token => token?.document ?? token;
@@ -32,9 +38,11 @@ export function rightClickOpensMenu(event, token) {
 }
 
 export function registerActorMenu() {
-  game.settings.register(MODULE_ID, SHIFT_ONLY_SETTING, {
-    name: `DND5ECOMBAT.Reglage.${SHIFT_ONLY_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SHIFT_ONLY_SETTING}.Aide`,
-    scope: "user", config: true, type: Boolean, default: false
-  });
-  shiftOnlyRegistered = true;
+  for ( const key of [SHIFT_ONLY_SETTING, OFFENSIVE_RED_SETTING] ) {
+    game.settings.register(MODULE_ID, key, {
+      name: `DND5ECOMBAT.Reglage.${key}.Nom`, hint: `DND5ECOMBAT.Reglage.${key}.Aide`,
+      scope: "user", config: true, type: Boolean, default: false
+    });
+  }
+  registered = true;
 }

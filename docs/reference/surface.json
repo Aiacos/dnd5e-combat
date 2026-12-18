@@ -519,6 +519,7 @@
     "turnStart"
   ],
   "settings": [
+    "actorMenuOffensiveRed",
     "actorMenuShiftOnly",
     "altitude",
     "ammoPrompt",

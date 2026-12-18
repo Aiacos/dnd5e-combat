@@ -32,3 +32,19 @@ export function opensMenu({ shiftKey=false, ctrlKey=false, altKey=false, metaKey
  * @param {{ key?: string, repeat?: boolean }} event
  */
 export const menuShiftEvent = ({ key, repeat=false }={}) => (key === "Shift") && !repeat;
+
+/** What makes two menu entries the same entry: their icon and their text. */
+const entryKey = ({ icon, label }) => `${icon}|${label}`;
+
+/**
+ * MNU-20: which entries of a token's menu are offensive — exactly those the menu hides on a creature that is not hostile (§16.44),
+ * found by comparing the full list with the calm one. An entry that says it (`offensive: true` or `false`) is taken at its word;
+ * the hint line never is.
+ * @param {{ icon: string, label: string, hint?: boolean, offensive?: boolean }[]} entries  the menu's entries, offensive ones included
+ * @param {{ icon: string, label: string }[]} calm  the entries of the same menu with the offensive ones hidden
+ * @returns {boolean[]} one flag per entry
+ */
+export function offensiveFlags(entries, calm) {
+  const quiet = new Set(calm.map(entryKey));
+  return entries.map(e => (e.hint ? false : (typeof e.offensive === "boolean") ? e.offensive : !quiet.has(entryKey(e))));
+}

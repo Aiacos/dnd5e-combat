@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { isActorMenuToken, opensMenu, menuShiftEvent } from "../module/scripts/core/table/actor-menu.mjs";
+import { readFileSync } from "node:fs";
+import { isActorMenuToken, opensMenu, menuShiftEvent, offensiveFlags } from "../module/scripts/core/table/actor-menu.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #460: which tokens have an actor's menu (MNU-01)", () => {
@@ -50,9 +51,43 @@ describe("issue #460: the Context menu tab (MNU-50)", () => {
     const ids = SETTINGS_TABS.map(t => t.id);
     expect(ids.indexOf("menu")).toBe(ids.indexOf("mouse") + 1);
     const tab = SETTINGS_TABS.find(t => t.id === "menu");
-    expect(tab.keys).toEqual(["actorMenuShiftOnly", "nonLethalMenu", "effectApplierMenu", "debugMenu"]);
+    expect(tab.keys).toEqual(["actorMenuShiftOnly", "actorMenuOffensiveRed", "nonLethalMenu", "effectApplierMenu", "debugMenu"]);
     const elsewhere = SETTINGS_TABS.filter(t => t.id !== "menu").flatMap(t => t.keys);
     for ( const key of tab.keys ) expect(elsewhere).not.toContain(key);
     expect(SETTINGS_TABS.find(t => t.id === "movement").keys).toContain("highJumpMenu");
   });
+});
+
+describe("issue #460: which entries are offensive (MNU-20)", () => {
+  const observe = { icon: "fa-eye", label: "Observe" };
+  const sword = { icon: "fa-sword", label: "Attack with Longsword" };
+  const help = { icon: "fa-handshake", label: "Help" };
+  it("those the calm menu hides, and only those", () => {
+    expect(offensiveFlags([sword, help, observe], [observe])).toEqual([true, true, false]);
+  });
+  it("an entry that says it is taken at its word; the hint line never is offensive", () => {
+    const shove = { icon: "fa-hands", label: "Shove", offensive: true };
+    const trade = { icon: "fa-scale", label: "Trade", offensive: false };
+    expect(offensiveFlags([shove, trade, { hint: true, icon: "fa-keyboard", label: "Shift" }], [shove])).toEqual([true, false, false]);
+  });
+  it("the same icon with another text is another entry", () => {
+    expect(offensiveFlags([{ icon: "fa-sword", label: "Attack with Dagger" }], [sword])).toEqual([true]);
+  });
+});
+
+describe("issue #460: the red of offensive entries stays readable (MNU-22)", () => {
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const channel = c => { c /= 255; return (c <= 0.03928) ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const luminance = ([r, g, b]) => (0.2126 * channel(r)) + (0.7152 * channel(g)) + (0.0722 * channel(b));
+  const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const css = readFileSync(new URL("../module/styles/dnd5e-combat.css", import.meta.url), "utf8");
+  const red = css.match(/\.dnd5e-combat-menu \{ --das-offensive: (#[0-9a-f]{6}); \}/)?.[1];
+  it("is declared on the menu", () => expect(red).toMatch(/^#[0-9a-f]{6}$/));
+  // The menu on the map is always dark: dnd5e dark (its blue-gray card, 80 % with black), the BG3 leather, the fallback.
+  const backgrounds = { dnd5eDark: [30, 32, 38], bg3: [28, 18, 11], fallback: [20, 18, 16] };
+  for ( const [name, background] of Object.entries(backgrounds) ) {
+    it(`keeps a contrast of 4.5:1 or more on the ${name} background`, () => {
+      expect(contrast(hex(red), background)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });

@@ -188,6 +188,14 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 .dnd5e-combat-menu button i { width: 16px; text-align: center; color: var(--das-accent, #c8a050); }
 .dnd5e-combat-menu button.refused { opacity: 0.55; }
 .dnd5e-combat-menu button.refused i { color: var(--das-ko, #d0604a); }
+/* MNU-21, MNU-22 (#460): offensive entries in red, for a user who chose it. The menu on the map is always dark: this red keeps a
+ * contrast above 4.5:1 on its three backgrounds (tests/actor-menu.test.mjs); the left bar marks the entry for someone who does not see
+ * red. Hovered, the text takes the menu's ink again (the bar stays). A refused entry stays greyed. */
+.dnd5e-combat-menu { --das-offensive: #f08878; }
+.dnd5e-combat-menu button.offensive { color: var(--das-offensive); box-shadow: inset 3px 0 0 var(--das-offensive); }
+.dnd5e-combat-menu button.offensive i { color: var(--das-offensive); }
+.dnd5e-combat-menu button.offensive:hover, .dnd5e-combat-menu button.offensive:focus-visible { color: var(--das-ink, #e8e0d0);
+  box-shadow: inset 3px 0 0 var(--das-offensive); }
 /* The GM's quick-conditions drawer under a token's entries (ui/quick-conditions.mjs): cover conditions, favourite conditions, and
  * the picker of favourites. `width: 0; min-width: 100%`: its rows wrap inside the menu's width instead of widening it. */
 .dnd5e-combat-menu .quick-conditions { width: 0; min-width: 100%; margin-top: 2px; padding-top: 2px;
