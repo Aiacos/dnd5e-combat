@@ -5,14 +5,19 @@
  * Invisibility ends at the start of his next turn, or when he makes an attack roll, deals damage or casts a spell.
  *  - the die given (Bonus Action): the Eclipse question opens, "No" first; "No": nothing; yes: the bard alone is Invisible (not the Paladin);
  *  - the Eclipse names a 30-foot teleport the Core validates: a spot 20 feet away accepted, 60 feet refused;
- *  - opposite: another item used (Second Wind) opens nothing; the Bonus Action is read from the activity (out of combat too);
+ *  - opposites: another item used (Second Wind) opens nothing; another activity of Bardic Inspiration (Regain Inspiration) opens nothing; in a
+ *    combat the cost really paid is read from the spending recorded on the card: a die paid by an Action opens nothing; the die given through the
+ *    test-aid window (the Core's §113) is charged a Bonus Action by the Core and so IS offered; out of combat the declared Bonus Action counts;
+ *  - each « nothing » is read on the engine's own line « after <item>: N offer(s) asked », not on a delay;
  *  - the Invisibility ends at the start of the bard's next turn; a spell cast ends it at once; a move does not.
  * Not played: the aim of the teleport itself (a click on the canvas), Lunar Vitality, Shadow of the New Moon.
  * Restores: lent items, effects, positions, Hit Points, combat.
  */
 import { answerChoice, buttonLike, lend } from "../lib/arcana.mjs";
 import { HOF, pause, hasHeroes, combatWith, phbSpell } from "../lib/faerun-f3.mjs";
+import { flushLog, offersSettled, whyNot } from "../lib/faerun-f4.mjs";
 
+const MODULE_ID = "dnd5e-combat";
 const CLASSES = "Compendium.dnd-players-handbook.classes.Item.";
 
 export default {
@@ -39,8 +44,8 @@ export default {
     const moons = (await lend(ctx, bard, HOF("hofComMoonsInspi"))).itemId;
     await pause(1500);
     const invisible = t => page(`return canvas.tokens.get(args.t).actor.statuses.has("invisible");`, { t: t.id });
-    const say = async (activityId, pick, { ms=12000 }={}) => {
-      const used = await ctx.use({ tokenId: bard.id, itemId: inspiration, activityId, targetTokenIds: [pal.id], consume: false }).catch(err => ({ error: err.message }));
+    const say = async (activityId, pick, { ms=12000, usageConfig=undefined }={}) => {
+      const used = await ctx.use({ tokenId: bard.id, itemId: inspiration, activityId, targetTokenIds: [pal.id], consume: false, ...(usageConfig ? { usageConfig } : {}) }).catch(err => ({ error: err.message }));
       const asked = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, pick, { ms });
       await pause(2500);
       return { used, asked };
@@ -62,9 +67,30 @@ export default {
     // Opposite: another item used (Second Wind, a Bonus Action too) opens nothing. (The other activity of Bardic Inspiration is a pure-test case.)
     await clean();
     await lend(ctx, bard, `${CLASSES}phbftrSecondWind`);
+    await flushLog(ctx);
     await ctx.use({ tokenId: bard.id, identifier: "second-wind", consume: false }).catch(err => ctx.log(`second wind: ${err.message}`));
-    const other = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, null, { ms: 7000 });
-    ctx.expect(!other && !(await invisible(bard)), "another item (Second Wind): no Eclipse question");
+    let settled = await offersSettled(ctx, /Second Wind|Second souffle/i);
+    const other = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, null, { ms: 1500 });
+    ctx.expect(settled === 0 && !other && !(await invisible(bard)), `another item (Second Wind): no Eclipse question (${settled} offer asked)`);
+
+    // Another activity of Bardic Inspiration (Regain Inspiration, usable once some uses are spent): the rule names the « Inspire » activity only.
+    // It may not be usable in this setup (its level): then the `used` filter is covered by the pure tests only, and the log says why.
+    const activities = await page(`const i = canvas.tokens.get(args.t).actor.items.get(args.i); return i.system.activities.contents.map(a => ({ id: a.id, name: a.name, type: a.type, level: a.visibility?.level ?? null, can: a.canUse ?? null }));`, { t: bard.id, i: inspiration });
+    ctx.log(`activities of Bardic Inspiration: ${JSON.stringify(activities)}`);
+    const regain = (activities ?? []).find(x => /Regain|Récupérer/i.test(x.name ?? ""))?.id ?? null;
+    if ( regain ) {
+      await page(`await canvas.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": 2 }); return true;`, { t: bard.id, i: inspiration });
+      await flushLog(ctx);
+      const used = await ctx.use({ tokenId: bard.id, itemId: inspiration, activityId: regain, consume: false }).catch(err => ({ error: err.message }));
+      ctx.log(`regain: ${JSON.stringify(used)}`);
+      if ( used?.usageMessageId ) {
+        settled = await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 15000 });
+        const asked = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, null, { ms: 1500 });
+        ctx.expect(settled === 0 && !asked, `Regain Inspiration (another activity of the item): no Eclipse question (${settled} offer asked)`);
+      }
+      else ctx.log("Regain Inspiration cannot be used here: the `used` filter is played by the pure tests only");
+      await page(`await canvas.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": 0 }); return true;`, { t: bard.id, i: inspiration });
+    }
 
     // The 30-foot teleport the Core validates.
     const near = { x: origin.x + (4 * grid), y: origin.y + (2 * grid) };
@@ -80,26 +106,47 @@ export default {
     await clean();
     const fight = await combatWith(ctx, [[bard, 20], [pal, 10]]);
     ctx.expect(await fight.turnOf(bard), "combat: the bard's turn");
+    // The cost really paid, read on the card: the die paid by an Action (the cost forced at the use) is not « given by a Bonus Action ».
+    await flushLog(ctx);
+    const paidByAction = await ctx.use({ tokenId: bard.id, itemId: inspiration, activityId: "dnd5eactivity000", targetTokenIds: [pal.id], consume: false,
+      usageConfig: { [MODULE_ID]: { cost: "action" } } }).catch(err => ({ error: err.message }));
+    settled = await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 20000 });
+    const askedAction = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, null, { ms: 1500 });
+    ctx.log(`paid by an Action: ${JSON.stringify({ used: paidByAction?.usageMessageId ?? paidByAction?.error, settled, why: await whyNot(ctx) })}`);
+    ctx.expect(!!paidByAction?.usageMessageId && settled === 0 && !askedAction && !(await invisible(bard)), `a die paid by an Action: no Eclipse question (${settled} offer asked)`);
     r = await say("dnd5eactivity000", buttonLike(/Yes|Oui/i));
     ctx.expect(await invisible(bard), "in combat: Invisible after the Eclipse");
     await ctx.call("move-token", { tokenId: bard.id, x: origin.x + grid, y: origin.y, elevation: origin.elevation });
     await pause(1500);
     ctx.expect(await invisible(bard), "a move does not end the Invisibility");
-    const guidance = await phbSpell(ctx, "guidance");
-    if ( ctx.expect(!!guidance, "Guidance found in the Player's Handbook") ) {
-      const spell = (await lend(ctx, bard, guidance)).itemId;
-      await ctx.use({ tokenId: bard.id, itemId: spell, targetTokenIds: [pal.id], consume: false }).catch(err => ctx.log(`guidance: ${err.message}`));
-      await pause(3000);
-      ctx.expect(!(await invisible(bard)), "casting a spell ends the Invisibility at once");
-      await clean();
-      r = await say("dnd5eactivity000", buttonLike(/Yes|Oui/i));
-      ctx.expect(await invisible(bard), "Invisible once more, for the turn test");
-    }
     ctx.expect(await fight.turnOf(pal), "the Paladin's turn");
     await pause(1500);
     ctx.expect(await invisible(bard), "still Invisible on the Paladin's turn");
     ctx.expect(await fight.turnOf(bard), "the bard's next turn");
     await pause(2000);
     ctx.expect(!(await invisible(bard)), "at the start of the bard's next turn the Invisibility is gone");
+
+    // The bard's second turn, a fresh Bonus Action: Invisible again, then a spell ends it at once.
+    r = await say("dnd5eactivity000", buttonLike(/Yes|Oui/i));
+    ctx.expect(await invisible(bard), "second turn: Invisible once more, for the spell test");
+    const guidance = await phbSpell(ctx, "guidance");
+    if ( ctx.expect(!!guidance, "Guidance found in the Player's Handbook") ) {
+      const spell = (await lend(ctx, bard, guidance)).itemId;
+      await ctx.use({ tokenId: bard.id, itemId: spell, targetTokenIds: [pal.id], consume: false }).catch(err => ctx.log(`guidance: ${err.message}`));
+      await pause(3000);
+      ctx.expect(!(await invisible(bard)), "casting a spell ends the Invisibility at once");
+    }
+
+    // The die given through the test-aid window (the Core's §113: the bard uses his Bardic Inspiration on another creature's check): the Core charges
+    // it a Bonus Action too, so by the sheet's reading (the use paid by a Bonus Action) the Eclipse is offered. Played on the bard's third turn.
+    await clean();
+    ctx.expect(await fight.turnOf(pal), "the Paladin's turn (before the test aid)");
+    ctx.expect(await fight.turnOf(bard), "the bard's third turn");
+    await flushLog(ctx);
+    const aid = ctx.engine("skillAid", { tokenId: pal.id, helperTokenId: bard.id, kind: "inspiration", skill: "ath" }).catch(err => ({ error: err.message }));
+    const askedAid = await answerChoice(ctx, /Moon's Inspiration|Inspiration lunaire/i, buttonLike(/^(No|Non)$/i), { ms: 14000 });
+    ctx.log(`test aid: ${JSON.stringify({ aid: await aid, asked: !!askedAid })}`);
+    settled = await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 25000 });
+    ctx.expect(settled === 1 && !!askedAid, `a die given through the test-aid window is paid by a Bonus Action by the Core: the Eclipse is offered (${settled} offer asked)`);
   }
 };

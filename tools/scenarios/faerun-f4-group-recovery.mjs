@@ -1,17 +1,19 @@
 /**
  * Heroes of Faerun F4, step 2: Group Recovery (`group-recovery`, premium module `dnd-heroes-faerun` 2.1.1), brick `afterItem`.
  * « Arène de test »: the Guerrier (raised to Fighter 7), allies Clerc and Paladin, hostile Mage and Bandit.
- * Terms: right after the Fighter's own Second Wind, a list of the allies in the emanation is offered (none preticked), as many as the
+ * Terms: right after the Fighter's own Second Wind, a list of the ALLIES in the emanation is offered (none preticked), as many as the
  * Charisma modifier (at least one); each one chosen regains 1d4 + Fighter levels (a roll for each ally: the Core rolls a heal per target; the sheet's reading A, one shared roll, is not made); once per rest.
- *  - Second Wind: the list opens with the Clerc and the Paladin only (the hostile Mage and Bandit are 40 feet away);
+ *  - Second Wind: the list opens with the Clerc and the Paladin only (the hostile Mage is 40 feet away, the hostile Bandit 15 feet away: an enemy within range is not in the list either);
  *  - Charisma 10 (modifier 0): two ticked, one healed; Charisma 14 (modifier +2): two ticked, two healed, one 1d4 + 7 roll each;
- *  - the use is spent: a second Second Wind opens nothing; Tactical Mind (a Second Wind use spent on a check) opens nothing either;
+ *  - the use is spent: a second Second Wind opens nothing; Tactical Mind (a Second Wind use spent on a check) opens nothing either (each « nothing » is
+ *    read on the engine's own line « after <item>: N offer(s) asked », not on a delay);
  *  - the list closed with nobody ticked: nobody healed, the use is not spent;
  *  - the Clerc at 40 feet: absent from the list; Fighter 18 (60 feet): present.
  * Restores: levels, Charisma, lent items, positions, Hit Points.
  */
 import { answerChoice, lend } from "../lib/arcana.mjs";
 import { HOF, pause, hasHeroes } from "../lib/faerun-f3.mjs";
+import { flushLog, offersSettled, whyNot } from "../lib/faerun-f4.mjs";
 
 export default {
   name: "faerun F4 — Group Recovery: the list of allies after Second Wind (afterItem), Charisma limit, range, once per rest",
@@ -39,7 +41,7 @@ export default {
     const setCha = v => page(`await canvas.tokens.get(args.t).actor.update({ "system.abilities.cha.value": args.v }); return true;`, { t: fighter.id, v });
     ctx.restore(() => setCha(chaBefore));
 
-    await place(fighter, 0, 0); await place(cleric, 3, 0); await place(paladin, 3, 2); await place(mage, 8, 0); await place(bandit, 8, 2);
+    await place(fighter, 0, 0); await place(cleric, 3, 0); await place(paladin, 3, 2); await place(mage, 8, 0); await place(bandit, 3, -2);
     await setLevel(7);
     await pause(1000);
     const recovery = (await lend(ctx, fighter, HOF("hofPdkGroupRecov"))).itemId;
@@ -85,7 +87,8 @@ export default {
     ctx.expect(!!r.asked, "Second Wind: the list of allies opens");
     ctx.log(`rows: ${JSON.stringify(r.names)}`);
     ctx.expect(r.names?.includes("Clerc") && r.names.includes("Paladin"), "the Clerc and the Paladin (within 30 feet) are in the list");
-    ctx.expect(!r.names?.includes("Mage") && !r.names?.includes("Bandit"), "the Mage and the Bandit (40 feet away) are not in the list");
+    ctx.expect(!r.names?.includes("Mage"), "the Mage (40 feet away) is not in the list");
+    ctx.expect(!r.names?.includes("Bandit"), "the Bandit (an enemy 15 feet away, inside the emanation) is not in the list: allies only");
     ctx.expect(/At most 1 creature|Au plus 1/.test(r.asked?.text ?? ""), `Charisma 10: the list says at most 1 (${(r.asked?.text ?? "").match(/At most \d+[^.]*/)?.[0] ?? "?"})`);
     const card = await rollRecoveryCard();
     ctx.expect(!!card, "Group Recovery's card is there");
@@ -95,7 +98,10 @@ export default {
     ctx.expect((await usesSpent()) === 1, "Group Recovery is spent (1 of 1)");
 
     // 2. Spent: a second Second Wind opens nothing.
-    r = await secondWind(() => null, { ms: 6000 });
+    await flushLog(ctx);
+    r = await secondWind(() => null, { ms: 2500 });
+    let settled = await offersSettled(ctx, /Second Wind|Second souffle/i);
+    ctx.expect(settled !== null, `the engine settled the second Second Wind (${settled} offer asked; ${JSON.stringify(await whyNot(ctx))})`);
     ctx.expect(!r.asked, "Group Recovery spent: a second Second Wind opens no list");
 
     // 3. Charisma 14 (modifier +2): two ticked, two healed, the same total (one roll).
@@ -123,9 +129,13 @@ export default {
     const tacticalUuid = await page(`const pack = game.packs.get("dnd-players-handbook.classes"); const index = await pack.getIndex({ fields: ["system.identifier"] }); return index.find(e => e.system?.identifier === "tactical-mind")?.uuid ?? null;`);
     if ( ctx.expect(!!tacticalUuid, "Tactical Mind found in the Player's Handbook") ) {
       await lend(ctx, fighter, tacticalUuid);
+      await setSpent(0);
+      await flushLog(ctx);
       const used = await ctx.use({ tokenId: fighter.id, identifier: "tactical-mind", consume: false }).catch(err => ({ error: err.message }));
       ctx.expect(!!used?.usageMessageId, `Tactical Mind is used (${used?.error ?? "card made"})`);
-      const asked = await answerChoice(ctx, /Group Recovery|Récupération de groupe/i, () => null, { ms: 6000 });
+      settled = await offersSettled(ctx, /Tactical Mind|Esprit tactique/i);
+      ctx.expect(settled === 0, `Tactical Mind (another item than Second Wind): no offer asked (${settled})`);
+      const asked = await answerChoice(ctx, /Group Recovery|Récupération de groupe/i, () => null, { ms: 1500 });
       ctx.expect(!asked, "Tactical Mind (another use of Second Wind): no list");
     }
 

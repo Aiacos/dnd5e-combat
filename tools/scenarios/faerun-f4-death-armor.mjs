@@ -6,7 +6,10 @@
  *  - opposites with the effect on: a MISS, a THROWN dagger from 5 feet (not a melee attack), a Glaive hit from 10 feet (not within 5 feet):
  *    no answer, no damage, and the once-per-turn mark stays unspent (the next real hit still answers);
  *  - a melee hit from 5 feet: a retaliation card, 2d4 damage of the necrotic type, taken by the attacker only;
- *  - a second melee hit in the same turn: no card, no damage (once per turn, for the armor);
+ *  - a second melee hit in the same turn: no card, no damage (once per turn, for the armor); a hit by ANOTHER attacker in the same turn: no card
+ *    either (the limit is the armor's, not each attacker's);
+ *  - the effect placed by the cast lasts one hour; with it, a death saving throw has Advantage, and without it a normal one (the material component
+ *    follows dnd5e's setting, not played);
  *  - the next creature's turn, another melee hit: it answers again (the mark is the turn's);
  *  - the effect removed: a melee hit has no answer again.
  * Restores: lent items, effects, Hit Points, positions, dice, combat.
@@ -47,13 +50,13 @@ export default {
     ctx.expect(await fight.turnOf(enemy), "the Ennemi's turn");
 
     /** `attacker` hits (or misses) the bearer with `item`; the bearer's and the attacker's Hit Points around it, and the retaliation cards. */
-    const strike = async (attacker, item, { face=20, mode=null }={}) => {
+    const strike = async (attacker, item, { face=20, mode=null, anyTurn=false }={}) => {
       await ctx.setHp(bearer, 60);
       const before = await ctx.hp(attacker);
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { sequence: [face, face, face, face] });
       const used = await ctx.use({ tokenId: attacker.id, itemId: item, activityType: "attack", consume: false, targetTokenIds: [bearer.id],
-        usageConfig: { ...(mode ? { attackMode: mode } : {}), "dnd5e-combat": { autoReact: true } } }).catch(err => ({ error: err.message }));
+        usageConfig: { ...(mode ? { attackMode: mode } : {}), "dnd5e-combat": { autoReact: true, ...(anyTurn ? { confirmed: true } : {}) } } }).catch(err => ({ error: err.message }));
       const settled = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null) : null;
       await pause(3000);
       await unrig(ctx);
@@ -72,6 +75,20 @@ export default {
     await ctx.settle(cast.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     for ( let i = 0; (i < 12) && !(await carried()); i++ ) await pause(700);
     ctx.expect((await carried()) === 1, "the bearer carries the Death Armor effect");
+    const lasting = await script(`const a = canvas.tokens.get(args.t).actor; const e = a.effects.find(e => String(e.origin ?? "").includes(args.item) || (e._stats?.compendiumSource ?? "").includes("7SHyUO2S0yxtrn92")); const d = e?.toObject().duration ?? null; return { duration: d, seconds: e?.duration?.seconds ?? null, rounds: e?.duration?.rounds ?? null, units: e?.duration?.units ?? null, value: e?.duration?.value ?? null };`, { t: bearer.id, item: armorId });
+    ctx.log(`the placed effect's duration: ${JSON.stringify(lasting)}`);
+    const lastsAnHour = ((lasting?.units === "hour") && (Number(lasting.value) === 1)) || (Number(lasting?.seconds) === 3600) || (Number(lasting?.rounds) === 600);
+    ctx.expect(lastsAnHour, `the placed effect lasts one hour (${JSON.stringify({ units: lasting?.units, value: lasting?.value, seconds: lasting?.seconds, rounds: lasting?.rounds })})`);
+    const deathSave = async () => {
+      await ctx.setHp(bearer, 0);
+      await pause(800);
+      return script(`const a = canvas.tokens.get(args.t).actor; const rolls = await a.rollDeathSave({ configure: false, fastForward: true }, { configure: false }, { create: true }); const r = rolls?.[0] ?? null; return r ? { mode: r.options?.advantageMode ?? null, hasAdvantage: r.hasAdvantage ?? null, dice: r.dice?.[0]?.number ?? null, formula: r.formula } : null;`, { t: bearer.id });
+    };
+    ctx.restore(() => ctx.removeStatusEffects(bearer, "unconscious").catch(() => {}));
+    let save = await deathSave();
+    ctx.log(`death save with the effect: ${JSON.stringify(save)}`);
+    ctx.expect(!!save && ((save.mode === 1) || (save.hasAdvantage === true) || (save.dice === 2)), `with the effect: the death saving throw has Advantage (${JSON.stringify(save)})`);
+    await ctx.setHp(bearer, 60);
 
     // The opposites: nothing answers and the once-per-turn mark stays free.
     s = await strike(enemy, daggerE, { face: 1 });
@@ -93,6 +110,9 @@ export default {
     ctx.expect(s.lost >= 2 && s.lost <= 8, `the attacker takes the damage (${s.lost})`);
     s = await strike(enemy, daggerE);
     ctx.expect(s.hit && (s.cards === 0) && (s.lost === 0), `a second melee hit in the same turn: no answer, no damage (${JSON.stringify({ cards: s.cards, lost: s.lost })})`);
+    // Another attacker, still the Ennemi's turn: the armor has answered once this turn, whoever strikes (the Allié is forced to attack out of its turn).
+    s = await strike(pal, daggerP, { anyTurn: true });
+    ctx.expect(s.hit && (s.cards === 0) && (s.lost === 0), `another attacker's melee hit in the same turn: no answer either, once per turn for the armor (${JSON.stringify({ hit: s.hit, cards: s.cards, lost: s.lost })})`);
 
     // The next creature's turn: it answers again.
     ctx.expect(await fight.turnOf(pal), "the Allié's turn");
@@ -103,6 +123,10 @@ export default {
     await ctx.removeEffectsFrom(bearer, "death-armor");
     for ( let i = 0; (i < 8) && (await carried()); i++ ) { await script(`const a = canvas.tokens.get(args.t).actor; for ( const e of a.effects.filter(e => String(e.origin ?? "").includes(args.item)) ) await e.delete(); return true;`, { t: bearer.id, item: armorId }); await pause(500); }
     ctx.expect((await carried()) === 0, "the effect is removed");
+    save = await deathSave();
+    ctx.log(`death save without the effect: ${JSON.stringify(save)}`);
+    ctx.expect(!!save && (save.mode !== 1) && (save.hasAdvantage !== true) && (save.dice !== 2), `without the effect: a normal death saving throw (${JSON.stringify(save)})`);
+    await ctx.setHp(bearer, 60);
     ctx.expect(await fight.turnOf(enemy), "the Ennemi's next turn");
     s = await strike(enemy, daggerE);
     silent(s, "without the effect, a melee hit", true);
