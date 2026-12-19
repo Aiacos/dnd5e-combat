@@ -8,6 +8,7 @@
 const DEATH_ARMOR_EFFECT = "7SHyUO2S0yxtrn92";
 const DEATH_ARMOR_RETALIATE = "XLHZl29jf5VvPgsb";
 const ECLIPSE = "BDvndpGS01CsGOUP";
+const NEW_MOON = "nS98WvyYTL92hQqQ";
 const [DAO, DJINN, EFREET, MARID] = ["csOPXyBgbuK3D3wh", "DmXwETSKLiE7cMwb", "6WxqQ31Gb4q53zhZ", "fxMpNYe6o3Uro14z"];
 
 export const HEROES_OF_FAERUN_F4 = Object.freeze({
@@ -30,16 +31,30 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
   // Data fixes: the Eclipse names two targets (the bard and the creature inspired) where this reading keeps the bard alone; the dead effect link
   // of Vibrance of the Full Moon is kept removed (lot F0) and the Speed effect of Lunar Vitality ends at the end of the creature's next turn.
   "moons-inspiration": {
-    afterItem: { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [ECLIPSE]: "self" }, places: [ECLIPSE] },
-    teleport: { activity: ECLIPSE, distance: 30, units: "ft" },
+    // One rule, two offers: each activity is shown at its level only (levelHidden: Eclipse up to 13, Shadow of the New Moon from 14), so the bard
+    // is asked about one. At level 14 (Eventide's Splendor), once he used Shadow of the New Moon the creature that received the die may use its own
+    // Reaction (`ally`, see below).
+    afterItem: { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [ECLIPSE]: "self", [NEW_MOON]: "self" },
+      places: [ECLIPSE, NEW_MOON], ally: { activity: NEW_MOON, teleport: { distance: 30, units: "ft" }, ends: "bearerTurnStart" } },
+    teleport: { activity: ECLIPSE, distance: 30, units: "ft" },   // one activity per rule: Shadow of the New Moon's own teleport is not ported (the bard keeps his Invisible)
     effectEnds: { QUmDKA6mnK7HoASC: "casterTurnStart", h2fM3EvwoZhWsulF: "bearerTurnEnd" },
-    breaksOnActivity: { [ECLIPSE]: ["attack", "damage", "spell"] },
+    breaksOnActivity: { [ECLIPSE]: ["attack", "damage", "spell"], [NEW_MOON]: ["attack", "damage", "spell"] },
     dataFixes: [
       { path: "system.activities.r5uxsrRfriTV142Q.effects", from: [{ _id: "ndVlhZQOg940ezfr" }], value: [] },
       { path: "system.activities.BDvndpGS01CsGOUP.target.affects.count", from: "2", value: "1" },
       { path: "system.activities.BDvndpGS01CsGOUP.target.affects.special", from: "self and Bardic Inspiration target", value: "" }
     ]
   },
+
+  // Eventide's Splendor (College of the Moon, level 14): two parts, both carried by the Moon's Inspiration entry above (the item has no activity of
+  // its own). New Moon: at level 14 the bard's offer is Shadow of the New Moon (Invisible and teleport 30 feet as the Eclipse, kept by the bard's
+  // `breaksOnActivity`), and right after he used it the creature that received the die is asked, by the GM, in its own window (reading Q1 = A: one
+  // offer, to that creature): yes spends ITS Reaction, makes it Invisible until the start of ITS next turn (not broken by its attacks, damage or
+  // spells: the sheet says so for the bard only) and lets it aim a teleport up to 30 feet; no Reaction left, or no answer: nothing is asked or
+  // spent. PARTIEL on two terms: (1) the Reaction is spent, the Invisible placed and the token moved together once the ally has answered and
+  // aimed (not Invisible first, aiming next), so that the GM can check the space before moving anything; (2) Full Moon (1d6 instead of a spent die
+  // for Lunar Vitality) is NOT ported, with the rest of Lunar Vitality (needs `afterCast` on the spell's target).
+  // (No entry of its own: the item has no activity, effect or rule; the 2.1.1 pack puts all of it on Moon's Inspiration, whose entry is above.)
 
   // Elemental Smite (Oath of the Noble Genies): right after the Core's Divine Smite (or one cast from the sheet), the paladin may spend a Channel
   // Divinity use on one of four effects, each a question to the player: Dao's Crush (the target is Grappled and Restrained), Djinni's Escape (a
@@ -59,6 +74,18 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
       { effect: "NrCdUkcfS1EuXE7v", path: "transfer", from: true, value: false },
       { effect: "NrCdUkcfS1EuXE7v", path: "disabled", from: true, value: false }
     ]
+  },
+
+  // Rallying Surge (Purple Dragon Knight, level 10): right after the fighter's Action Surge, a list of the allies in the emanation is offered
+  // (the Group Recovery list: none preticked, as many as the Charisma modifier and at least one, allies only, the fighter himself left out).
+  // PARTIEL, two terms. (1) The text lets each ally attack once "immediately" with its Reaction: not held. The Commander's Strike way is used
+  // (`strikes`): each ally chosen that still has a Reaction gets an order noted in its turn budget, and its next weapon or Unarmed Strike this
+  // turn is paid by its Reaction; the player decides when to attack, until the end of the fighter's turn, no later. An ally with no Reaction left is
+  // not ordered. (2) The other option of the text, a move of half the Speed without Opportunity Attacks, is NOT ported (it is the GM's); no
+  // choice between the two is asked.
+  "rallying-surge": {
+    afterItem: { items: ["action-surge"], used: ["jtpVG47zPBUI0CZ5"], offers: { f2S9cHcG1bVxZVeE: "picked" }, strikes: ["f2S9cHcG1bVxZVeE"] },
+    pickTargets: { activities: ["f2S9cHcG1bVxZVeE"], radius: "@scale.group-recovery.range", units: "ft", check: "allies", max: "max(1, @abilities.cha.mod)" }
   },
 
   // Death Armor: a creature that hits the bearer with a melee attack roll from within 5 feet takes 2d4 necrotic damage, once per turn

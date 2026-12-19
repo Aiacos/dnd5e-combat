@@ -195,7 +195,7 @@ export async function askAnyway(title, lines, forced={}) {
     asking.delete(key);
   }
   if ( choice !== "go" ) return false;
-  reportForced({ ...forced, reasons: forcedReasons({ lines, action: choice }) }).catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
+  if ( !forced.silent ) reportForced({ ...forced, reasons: forcedReasons({ lines, action: choice }) }).catch(err => console.error(`${MODULE_ID} | forced: alert`, err)); // silent: the asker is not the mover, the GM writes the line
   return true;
 }
 

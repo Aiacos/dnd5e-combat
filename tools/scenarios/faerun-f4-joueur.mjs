@@ -68,12 +68,12 @@ export default {
       for ( const stop = Date.now() + 30000; Date.now() < stop && !seen; await pause(700) ) {
         atGm = atGm.concat((((await ctx.call("list-dialogs", { dialogsOnly: true }).catch(() => null))?.windows ?? []).map(w => w.title ?? "").filter(t => ASK.test(t))));
         seen = await ctx.asPlayer(`
-          const w = [...foundry.applications.instances.values()].find(a => a.rendered && ASK.test(a.element?.textContent ?? ""));
+          const w = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.tagName === "DIALOG" && ASK.test(a.element?.textContent ?? ""));
           if ( !w ) return null;
           const buttons = [...w.element.querySelectorAll("button")].map(b => ({ action: b.dataset.action ?? "", text: b.textContent.trim() }));
           const pick = buttons.find(b => new RegExp(args.button, "i").test(b.text));
           if ( pick ) w.element.querySelector('button[data-action="' + pick.action + '"]')?.click();
-          return { title: w.title, buttons: buttons.map(b => b.text), clicked: pick?.text ?? null };`.replace("ASK.test", "/Moon's Inspiration|Inspiration lunaire/i.test"), { button });
+          return { title: w.title, app: w.constructor.name, buttons: buttons.map(b => b.text), clicked: pick?.text ?? null };`.replace("ASK.test", "/Moon's Inspiration|Inspiration lunaire/i.test"), { button });
       }
       await used;
       const settled = await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 30000 });
