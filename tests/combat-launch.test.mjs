@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classify, initiativeGroups, allRolled } from "../module/scripts/core/turn/combat-launch.mjs";
+import { classify, initiativeGroups, allRolled, reusableCombat, defaultMasked, combatantVisibility } from "../module/scripts/core/turn/combat-launch.mjs";
 import { normalizeRequest } from "../module/scripts/core/rolls/group-roll.mjs";
 
 const base = { creature: true, alive: true, sameLevel: true, notCombatant: false, summon: null, seen: false, player: false, online: false };
@@ -45,5 +45,54 @@ describe("§397 : lancer un combat", () => {
     const { request } = normalizeRequest({ type: "initiative", combat: "abc", group: true });
     expect(request).toMatchObject({ type: "initiative", key: "init", combat: "abc", group: false });
     expect(normalizeRequest({ type: "skill", key: "ath" }).request.combat).toBeUndefined();
+  });
+
+  it("a creature already in the tracker is listed, checked and locked, whatever the other filters say", () => {
+    const { players, seen, rest } = classify([
+      e("pj", { player: true, online: true, inCombat: true }),
+      e("gobelin", { seen: true, inCombat: true }),
+      e("etage", { sameLevel: false, inCombat: true }),
+      e("mort", { alive: false, inCombat: true }),
+      e("libre")
+    ]);
+    expect(players.map(p => [p.id, p.checked, p.locked])).toEqual([["pj", true, true]]);
+    expect(seen.map(p => [p.id, p.checked, p.locked])).toEqual([["gobelin", true, true]]);
+    expect(rest.map(p => [p.id, p.checked, !!p.locked])).toEqual([["etage", true, true], ["mort", true, true], ["libre", false, false]]);
+  });
+
+  it("the launch reuses an existing tracker: the viewed one, then the scene's, then the token HUD's with no scene", () => {
+    const c = (id, extra={}) => ({ id, started: false, active: false, sceneId: null, ...extra });
+    expect(reusableCombat([c("hud", { active: true })], { sceneId: "s" })).toBe("hud");
+    expect(reusableCombat([c("hud", { active: true }), c("own", { sceneId: "s" })], { sceneId: "s" })).toBe("own");
+    expect(reusableCombat([c("own", { sceneId: "s" }), c("seen", { sceneId: "s" })], { sceneId: "s", viewedId: "seen" })).toBe("seen");
+  });
+
+  it("opposite: never a started combat, another scene's, or an inactive one with no scene", () => {
+    const c = (id, extra={}) => ({ id, started: false, active: false, sceneId: null, ...extra });
+    expect(reusableCombat([c("going", { sceneId: "s", started: true })], { sceneId: "s" })).toBeNull();
+    expect(reusableCombat([c("other", { sceneId: "t", active: true })], { sceneId: "s", viewedId: "other" })).toBeNull();
+    expect(reusableCombat([c("idle")], { sceneId: "s" })).toBeNull();
+    expect(reusableCombat([], { sceneId: "s" })).toBeNull();
+  });
+
+  it("masked by default: a hidden token, a GM-side creature Hidden by Stealth, or what the tracker already says", () => {
+    expect(defaultMasked({ hiddenToken: true })).toBe(true);
+    expect(defaultMasked({ stealthHidden: true })).toBe(true);
+    expect(defaultMasked({ inCombat: true, combatantHidden: true, hiddenToken: false })).toBe(true);
+    expect(classify([e("ombre", { seen: true, stealthHidden: true })]).seen[0].masked).toBe(true);
+  });
+
+  it("opposite: a player's Hidden creature stays shown to its party; the tracker's « shown » wins over a hidden token", () => {
+    expect(defaultMasked({ player: true, stealthHidden: true })).toBe(false);
+    expect(defaultMasked({ inCombat: true, combatantHidden: false, hiddenToken: true })).toBe(false);
+    expect(defaultMasked({})).toBe(false);
+  });
+
+  it("entering the tracker: masked or unseen = hidden; shown again by itself unless the GM masked it or its token is hidden", () => {
+    expect(combatantVisibility({ masked: false, byDefault: true, unseen: true, tokenHidden: false })).toEqual({ hidden: true, reveal: true });
+    expect(combatantVisibility({ masked: true, byDefault: true, unseen: true, tokenHidden: false })).toEqual({ hidden: true, reveal: true });
+    expect(combatantVisibility({ masked: true, byDefault: false, unseen: false, tokenHidden: false })).toEqual({ hidden: true, reveal: false });
+    expect(combatantVisibility({ masked: true, byDefault: true, unseen: true, tokenHidden: true })).toEqual({ hidden: true, reveal: false });
+    expect(combatantVisibility({ masked: false, byDefault: false, unseen: false, tokenHidden: false })).toEqual({ hidden: false, reveal: false });
   });
 });

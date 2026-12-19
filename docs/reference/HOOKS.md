@@ -126,7 +126,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-166 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+168 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -161,8 +161,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. perception: hearing mark not drawn
 8. perception: hearing mark not drawn
 9. ethereal: gray filter removed
-10. sneak: layer removed
-11. area heights: layer removed
+10. combat launch: frames kept across scenes
+11. sneak: layer removed
+12. area heights: layer removed
 
 ### `clientSettingChanged`
 
@@ -349,11 +350,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 37. visual feedback: effect ending
 38. group roll: tracker not opened
 
+### `createCombat`
+
+1. combat launch: window not following the tracker
+
 ### `createCombatant`
 
 1. menu HUD column: not repainted
 2. feat effect not synced _(MJ)_
 3. basic actions added _(MJ)_
+4. combat launch: window not following the tracker
 
 ### `createDrawing`
 
@@ -511,7 +517,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. flammable: fire not put out with the combat _(MJ)_
 15. help: end of combat _(MJ)_
 16. combat launch: music not restored _(MJ)_
-17. sneak: cones redrawn
+17. combat launch: window not following the tracker
+18. sneak: cones redrawn
 
 ### `deleteCombatant`
 
@@ -519,6 +526,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. turn statuses not synchronized _(MJ)_
 3. turns in a row: note not removed (combatant removed) _(MJ)_
 4. base actions: not taken back from a token taken out of the combat _(MJ)_
+5. combat launch: window not following the tracker
 
 ### `deleteDrawing`
 
@@ -1151,6 +1159,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 10. antimagic: applied effect not marked magical
 11. size: change not added
 
+### `preCreateCombatant`
+
+1. combat launch: Hidden creature not masked in the tracker
+
 ### `preCreateItem`
 
 1. content: flags on creation _(stop)_
@@ -1256,7 +1268,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. perception: hearing mark not drawn
 2. ethereal: ghost not drawn
-3. sneak: cones redrawn
+3. combat launch: frame not following its token
+4. sneak: cones redrawn
 
 ### `renderActivityChoiceDialog`
 
@@ -1426,6 +1439,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. surprise: Surprised not removed _(MJ)_
 6. combat launch: initiative not followed _(MJ)_
 7. tracker: budget
+8. combat launch: window not following the tracker
 
 ### `updateCompendium`
 
