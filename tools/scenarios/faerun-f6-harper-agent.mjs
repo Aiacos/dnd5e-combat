@@ -47,7 +47,7 @@ export default {
       }
     });
 
-    await place(helper, 0, 0); await place(ally, 1, 0); await place(enemy, 8, 0);
+    await place(helper, 0, 0); await place(ally, 0, 2); await place(enemy, 8, 0);   // the ally stays off the squares the enemy is tried on
     await ctx.startCombat([helper, ally, enemy]);
     const engineItem = async (token, kind) => ((await ctx.call("get-actor", { actorId: token.actorId })).items ?? []).find(i => i.flags?.[MODULE_ID]?.basicAction === kind);
     let help = null;
