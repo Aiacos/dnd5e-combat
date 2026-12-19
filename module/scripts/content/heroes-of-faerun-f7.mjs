@@ -1,13 +1,25 @@
 /**
  * Forgotten Realms: Heroes of Faerûn (`dnd-heroes-faerun` 2.1.1), lot F7: Bloodied in `effectWhile` (brick 3) and the maximum on damage
  * dice (brick 2). Ids are read from the module's packs; played on the bench (tools/scenarios/faerun-f7-*.mjs).
- * Not declared here: the sorcery points spent (brick 1, `spellfire-burst`'s offers wait for it; only its value fixes are made).
+ * Brick 1 (sorcery points spent) is `spellfire-burst`'s `afterItem.spends`; Honed Spellfire (`honed-spellfire`) has no activity of its own: its two
+ * improved activities live on the Burst and show from level 14 of Sorcerer (their level visibility).
  */
 
 export const HEROES_OF_FAERUN_F7 = Object.freeze({
-  // Spellfire Burst (brick 1 pending): the data defects only. The "Honed" Radiant Burst is visible up to level 13 in the data instead of
-  // from level 14, and both Radiant Burst activities leave the number of creatures empty (free number) where the text says one creature.
+  // Spellfire Burst: once on each of his turns (the item's use), when he spends sorcery points during an Action or a Bonus Action, the owner is
+  // offered one of its effects — temporary Hit Points for himself or a creature he sees within range, or Radiant Burst on a creature (the
+  // spell's own target allowed). The points count when the card that spends them is paid by an Action or a Bonus Action; a spend with no cost of
+  // its own (a Metamagic option) waits, marked on its own card, for the next such card of the same turn (core/items/spend-pending.mjs); a card
+  // refunded or cancelled takes its waiting points with it. Outside a combat dnd5e does not spend the Burst itself (its use recovers at the start of
+  // a turn, a combat-only recovery that dnd5e leaves out of the consumption when the actor is not in a combat, `_prepareUsageConfig`): it is then
+  // offered after every spend, with no limit, there being no turns. Empowered Spell's reroll point (a spend with no card) is wired but not played
+  // on the bench. PARTIEL: a spend made by a card the
+  // Core cannot tie to the spell it belongs to (Seeking Spell, Transmuted Spell) waits for the next paid action instead of counting for the current
+  // spell. The data defects: the "Honed" Radiant Burst is visible up to level 13 in the data instead of from level 14, and both Radiant Burst
+  // activities leave the number of creatures empty (free number) where the text says one creature.
   "spellfire-burst": {
+    afterItem: { spends: { item: "font-of-magic", min: 1 }, castTime: ["action", "bonus"],
+      offers: { oMBPgiikMtgHnqD0: "selfOrCreature", VDizxcmKZMIp6jYj: "creature", z94nYyaliG8vfojD: "selfOrCreature", ouMd9bwtzVGBTTIy: "creature" } },
     dataFixes: [
       { path: "system.activities.ouMd9bwtzVGBTTIy.visibility.level", from: { min: null, max: 13 }, value: { min: 14, max: null } },
       { path: "system.activities.ouMd9bwtzVGBTTIy.target.affects.count", from: "", value: "1" },
