@@ -269,8 +269,7 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
 /**
  * Arcana lot 9 (6b): the `takesDamage` window — before the engine applies damage to a creature, the creature itself may react to reduce
  * it (Heat Tolerant: 1d4 + level, from an effect it carries): the first accepted reduction comes off the parts of the declared types, before
- * resistances; one rolled without an activity spends the Reaction here. F8: or a typed Resistance placed before the damage lands
- * (runtime/damage/typed-resistance.mjs). Active GM; `auto`: `autoReact`.
+ * resistances; one rolled without an activity spends the Reaction here. F8: or a typed Resistance placed before the damage lands. Active GM; `auto`: `autoReact`.
  * @param {Array<{type: string, value: number}>} rolled  The damage parts about to be applied.
  * @returns {Promise<{rolled: object[], reduced: number, by: string}|null>}  null: no reaction.
  */

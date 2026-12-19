@@ -1,0 +1,71 @@
+/**
+ * Helpers of the Heroes of Faerun F8 scenarios (`tools/scenarios/faerun-f8-*.mjs`): Elminster's Effulgent Spheres on the Lanceur of
+ * the Arène des sorts, and a test feature that deals FIXED damage of chosen types (so a Resistance is read off the hit points exactly).
+ */
+
+import { lend, answerChoice } from "./arcana.mjs";
+import { HOF, pause } from "./faerun-f3.mjs";
+
+export const MODULE_ID = "dnd5e-combat";
+export const SPHERES = HOF("hofElminstersEff");
+export const ACT = Object.freeze({ cast: "dKHRCjJ8LBPCCF72", absorb: "DgArj81LsdVxGk2q", blast: "waTx1EQN0rVbAgQs" });
+export const ORBITING = "A9xO0s6vBbdsnF8i";
+export const WINDOW = /about to take|allez subir/i;
+
+export const script = async (ctx, code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result;
+
+/** The Lanceur's Effulgent Spheres, lent with the slots the scenario needs; put back by the harness. */
+export async function lendSpheres(ctx, caster) {
+  return (await lend(ctx, caster, SPHERES, { system: { method: "spell" } })).itemId;
+}
+
+/** The spheres left (the item's uses). */
+export const spheresLeft = (ctx, caster, itemId) => script(ctx,
+  `return canvas.tokens.get(args.t).actor.items.get(args.i).system.uses.value;`, { t: caster.id, i: itemId });
+
+/** Sets the spheres left (the item's uses spent = max - n). */
+export const setSpheres = (ctx, caster, itemId, n) => script(ctx, `const it = canvas.tokens.get(args.t).actor.items.get(args.i);
+  await it.update({ "system.uses.spent": Number(it.system.uses.max) - args.n }); return it.system.uses.value;`, { t: caster.id, i: itemId, n });
+
+/** The names of the effects the Spheres put on the caster (the spell's own, and the Resistances). */
+export const sphereEffects = (ctx, caster, itemId) => script(ctx, `return canvas.tokens.get(args.t).actor.effects
+  .filter(e => (e.origin ?? "").includes(args.i)).map(e => e.name).sort();`, { t: caster.id, i: itemId });
+
+/** Removes every effect the Spheres put on the caster (a clean start; `orbiting: false` keeps the spell's own). */
+export const clearEffects = (ctx, caster, itemId, { orbiting=true }={}) => script(ctx, `const a = canvas.tokens.get(args.t).actor;
+  const ids = a.effects.filter(e => (e.origin ?? "").includes(args.i) && (args.orbiting || (e.name !== "Orbiting Spheres"))).map(e => e.id);
+  if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`, { t: caster.id, i: itemId, orbiting });
+
+/** Casts the spell at a slot (the consumption is NOT waived: it is what sets the spheres). */
+export async function cast(ctx, caster, itemId, slot) {
+  const used = await ctx.use({ tokenId: caster.id, itemId, activityId: ACT.cast, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
+  if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(err => ctx.log(`cast settle: ${err.message}`));
+  await pause(2500);
+  return used;
+}
+
+/** A feature on `attacker` dealing FIXED damage: `parts` = [[formula, [types]]], one Dexterity save (DC 30, forced to fail by the d20). */
+export async function fixedBlast(ctx, attacker, name, parts) {
+  const id = await script(ctx, `const actor = canvas.tokens.get(args.t).actor;
+    const [item] = await actor.createEmbeddedDocuments("Item", [{ name: args.name, type: "feat", system: { identifier: "f8-" + args.name.toLowerCase().replace(/\\W+/g, "-"),
+      activities: { f8blastactivity0: { _id: "f8blastactivity0", type: "save", activation: { type: "action", value: 1 }, range: { value: 200, units: "ft" },
+        target: { affects: { type: "creature", count: "1", choice: false } }, save: { ability: ["dex"], dc: { calculation: "", formula: "30" } },
+        damage: { onSave: "none", parts: args.parts.map(([formula, types]) => ({ custom: { enabled: true, formula }, types })) } } } } }]);
+    return item.id;`, { t: attacker.id, name, parts });
+  ctx.restore(() => script(ctx, `await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.delete();`, { t: attacker.id, i: id }).catch(() => {}));
+  return id;
+}
+
+/**
+ * The attacker's feature lands on the victim (hit points set to 500 first). `pick`: the label pattern of the window's button, or null for
+ * "Do not react"; `ms`: how long to wait for a window (short when none is expected). Rend what the window said and what was lost.
+ */
+export async function strike(ctx, attacker, featureId, victim, pick, { ms=20000 }={}) {
+  await ctx.setHp(victim, 500);
+  await ctx.engine("rigD20", { face: 1, count: 3 });
+  const used = await ctx.use({ tokenId: attacker.id, itemId: featureId, consume: false, targetTokenIds: [victim.id], usageConfig: { [MODULE_ID]: { autoReact: null } } });
+  const asked = await answerChoice(ctx, WINDOW, buttons => (pick ? buttons.find(b => pick.test(b.label ?? "")) : buttons.find(b => b.action === "none"))?.action ?? "none", { ms });
+  await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
+  await pause(2500);
+  return { asked, lost: 500 - (await ctx.hp(victim)), message: used.usageMessageId };
+}
