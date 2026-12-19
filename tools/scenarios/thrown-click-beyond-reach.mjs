@@ -1,20 +1,22 @@
 /**
- * User's decision (2026-12-19): "for the javelin, the click must throw beyond reach". A click on a creature with a melee weapon that has
- * the Thrown property (javelin, dagger, handaxe) throws it from where the character stands when the creature is beyond the weapon's reach
- * but within its long range (ui/pointer-mouse.mjs `clickAttackMode` / `clickEngage`, the path of the plain click and of the targeting
- * click); within reach it strikes in melee (verif-drafts-b-true-strike-javelin, case 2); beyond long range nothing changes (the melee
- * approach of §16.29). "Arène des refus", the Guerrier des refus (javelin; a dagger and a handaxe lent), out of combat:
- *  1. For each weapon, the Mannequin 20 ft away: the plain click, as `onPointerUp` does it with that weapon as the basic attack — the
- *     attack card is a thrown attack, the Guerrier does not move, one weapon is spent;
- *  2. The click's choice against the Cible lointaine (155 ft, beyond every long range): no throw (the approach stays).
- * Put back: settings, both positions, the weapons' quantities and dnd5e's remembered attack mode, the Mannequin's HP, the lent weapons.
+ * User's decision (2026-12-19): "for the javelin, the click must throw beyond reach", then "only in the targeting". A click on a creature in
+ * an open targeting (True Strike's enchanted weapon: verif-drafts-b-true-strike-javelin), with a melee weapon that has the Thrown property
+ * (javelin, dagger, handaxe), throws it from where the character stands when the creature is beyond the weapon's reach but within its long
+ * range (ui/pointer-mouse.mjs `clickAttackMode` / `targetingEngage`); beyond long range the melee approach of §16.29 stays. The plain click
+ * on an enemy (no targeting open) keeps walking up to strike. "Arène des refus", the Guerrier des refus (javelin; a dagger and a handaxe
+ * lent), out of combat:
+ *  1. For each weapon, the Mannequin 20 ft away: the targeting's choice is "thrown"; the plain click, as `onPointerUp` plays it with that
+ *     weapon as the basic attack, walks the Guerrier up and strikes in melee, no weapon spent;
+ *  2. The targeting's choice against the Cible lointaine (155 ft, beyond every long range): no throw (the approach stays).
+ * Put back: settings, both positions, the weapons' quantities and dnd5e's remembered attack mode, the Mannequin's HP and inventory, the
+ * lent weapons.
  */
 const MODULE_ID = "dnd5e-combat";
 const EQUIPMENT = "dnd-players-handbook.equipment";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "thrown weapon click beyond reach — the javelin, dagger and handaxe are thrown, not walked up to",
+  name: "thrown weapon click beyond reach — thrown in a targeting, walked up to with the plain click (javelin, dagger, handaxe)",
   scene: "Arène des refus",
 
   async run(ctx) {
@@ -86,15 +88,16 @@ export default {
       await ctx.setHp(dummy, hp0);
       const held = await gm(`return fromUuidSync(args.u).system.quantity;`, { u: w.uuid });
       const since = await ctx.lastMessageId();
-      // The plain click on an enemy, as ui/pointer-mouse.mjs `onPointerUp` plays it with this weapon as the basic attack.
+      // The targeting's choice for this creature; then the plain click on an enemy, as ui/pointer-mouse.mjs `onPointerUp` plays it with
+      // this weapon as the basic attack (`engageWith`, no attack mode).
       const click = await gm(`
         const mm = await import("/modules/${MODULE_ID}/scripts/ui/pointer-mouse.mjs");
         const m = await import("/modules/${MODULE_ID}/scripts/ui/pointer.mjs");
         const token = canvas.scene.tokens.get(args.f), hover = canvas.scene.tokens.get(args.d);
         const activity = fromUuidSync(args.u).system.activities.find(a => a.type === "attack");
-        const mode = mm.clickAttackMode(token, hover, activity);
-        m.exclusive(() => mm.clickEngage(token, hover, activity));
-        return { mode };`, { f: fighter.id, d: dummy.id, u: w.uuid });
+        const targetingMode = mm.clickAttackMode(token, hover, activity);
+        m.exclusive(() => m.engageWith(token, hover, activity, {}));
+        return { targetingMode };`, { f: fighter.id, d: dummy.id, u: w.uuid });
       const answering = answerWindows(12000);
       let attack = null;
       for ( const stop = Date.now() + 20000; (Date.now() < stop) && !attack; await pause(500) ) {
@@ -108,18 +111,19 @@ export default {
       const at = await ctx.position(fighter);
       const moved = (at.x !== fHome.x) || (at.y !== fHome.y);
       ctx.log(`${w.label} at 20 ft: click ${show(click)}, roll ${show(roll)}, moved ${moved}, ${held} → ${after}, windows ${show(windowsSeen.splice(0))}`);
-      ctx.expect(!!roll && String(roll.attackMode ?? "").startsWith("thrown") && !moved && (after === held - 1),
-        `${w.label} at 20 ft: the click throws it from where the Guerrier stands (mode ${roll?.attackMode}, moved ${moved}, ${held} → ${after})`);
+      ctx.expect(click?.targetingMode === "thrown", `${w.label} at 20 ft: a click in a targeting would throw it (${show(click)})`);
+      ctx.expect(!!roll && !String(roll.attackMode ?? "").startsWith("thrown") && moved && (after === held),
+        `${w.label} at 20 ft, plain click: the Guerrier walks up and strikes in melee, nothing thrown (mode ${roll?.attackMode}, moved ${moved}, ${held} → ${after})`);
       if ( attack ) await ctx.settle(attack.id).catch(() => null);
     }
 
-    // 2. Beyond every long range (the Cible lointaine, 155 ft): the click does not throw.
+    // 2. Beyond every long range (the Cible lointaine, 155 ft): a click in a targeting does not throw.
     const beyond = await gm(`
       const mm = await import("/modules/${MODULE_ID}/scripts/ui/pointer-mouse.mjs");
       const token = canvas.scene.tokens.get(args.f), hover = canvas.scene.tokens.get(args.t);
       return args.u.map(u => mm.clickAttackMode(token, hover, fromUuidSync(u).system.activities.find(a => a.type === "attack")));`,
       { f: fighter.id, t: far.id, u: weapons.map(w => w.uuid) });
-    ctx.expect(Array.isArray(beyond) && beyond.every(m => m === null), `at 155 ft, beyond every long range: no throw chosen by the click (${show(beyond)})`);
+    ctx.expect(Array.isArray(beyond) && beyond.every(m => m === null), `at 155 ft, beyond every long range: no throw chosen by a targeting click (${show(beyond)})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

@@ -113,8 +113,8 @@ export function throwableAttackMode({ requested, remembered, byDefault, hasTarge
 }
 
 /**
- * User's decision (2026-12-19): a click on a creature with a melee weapon that has the Thrown property throws it when the creature is
- * beyond the weapon's reach but within its long range, instead of walking up to strike. Within reach, or beyond long range, the click keeps
+ * User's decision (2026-12-19, "only in the targeting"): a click on a creature in an open targeting, with a melee weapon that has the
+ * Thrown property, throws it when the creature is beyond the weapon's reach but within its long range, instead of walking up to strike. Within reach, or beyond long range, the click keeps
  * the melee attack (and its approach). A mode already chosen (a menu entry, a neighbour's usage config) is never replaced.
  * @param {object} p
  * @param {number} p.gap          the distance to the creature, in squares (3D)

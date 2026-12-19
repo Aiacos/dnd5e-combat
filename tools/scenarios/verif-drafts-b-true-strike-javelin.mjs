@@ -3,9 +3,9 @@
  * Click a target beyond your melee reach and DAS should throw the javelin by itself; a target within reach gets a melee attack."
  * True Strike (PHB 2024) enchants the caster's weapon for one attack (content `true-strike`: `enchantTarget: "ownWeapon"`, `oneAttack`);
  * the engine then opens the targeting for that weapon's attack (ui/pointer-offers.mjs `offerEnchantedAttack`), and a click on a creature
- * goes through `clickEngage` (ui/pointer-mouse.mjs `onPointerUp`), which throws a Thrown weapon at a creature beyond its reach and within
- * its long range (user's decision, 2026-12-19: "for the javelin, the click must throw beyond reach"; plain click: scenario
- * thrown-click-beyond-reach). "Arène des refus", the Guerrier des refus (owned by the test player, who is not connected: the GM's client
+ * goes through `targetingEngage` (ui/pointer-mouse.mjs `onPointerUp`), which throws a Thrown weapon at a creature beyond its reach and
+ * within its long range (user's decision, 2026-12-19: "for the javelin, the click must throw beyond reach", "only in the targeting"; the
+ * plain click still walks up: scenario thrown-click-beyond-reach). "Arène des refus", the Guerrier des refus (owned by the test player, who is not connected: the GM's client
  * gets the targeting), out of combat:
  *  1. Mannequin 30 ft away: True Strike on the javelin, the targeting opens, the click on the Mannequin is replayed as the mouse does:
  *     a thrown attack, the Guerrier does not move, one javelin spent, the enchantment present before the attack and gone after it;
@@ -114,7 +114,7 @@ export default {
         const { token, activity, usage } = t;
         const mode = mm.clickAttackMode(token, hover, activity, usage?.[0]);
         m.stopTargeting();
-        m.exclusive(() => mm.clickEngage(token, hover, activity, { usage, targeted: true }));
+        m.exclusive(() => mm.targetingEngage(token, hover, activity, { usage }));
         return { open: true, mode };`, { d: dummy.id });
       ctx.log(`${label}: click ${show(click)}`);
       const answering = answerWindows(15000);

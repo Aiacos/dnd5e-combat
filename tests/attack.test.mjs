@@ -65,7 +65,7 @@ describe("§39.2 mode d'une arme qui se lance", () => {
   });
 });
 
-describe("a click with a throwable weapon beyond reach throws it (user's decision, 2026-12-19)", async () => {
+describe("a targeting click with a throwable weapon beyond reach throws it (user's decision, 2026-12-19)", async () => {
   const { clickThrows } = await import("../module/scripts/core/attack/attack.mjs");
   const javelin = { reach: 1, thrownLong: 24, canThrow: true, chosen: false };
   it("beyond reach and within long range: thrown", () => {

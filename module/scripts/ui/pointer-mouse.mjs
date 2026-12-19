@@ -197,7 +197,7 @@ export function onPointerUp(event) {
     // et la fenêtre de légalité dit ce qui cloche (Renoncer, ou faire quand même : le MJ prévenu). Le réticule rouge reste l'aperçu.
     const { token, activity, usage } = targeting;
     stopTargeting();
-    return exclusive(() => clickEngage(token, hover, activity, { usage, event, targeted: true }));
+    return exclusive(() => targetingEngage(token, hover, activity, { usage, event }));
   }
 
   const me = actingToken();
@@ -207,7 +207,7 @@ export function onPointerUp(event) {
   if ( busy ) {
     const point = scenePoint(event);
     if ( left && hover && (hover !== me) && attackClick(event) && clickAttackApplies(me, hover) ) {
-      if ( interruptWalk(me, () => clickEngage(me, hover, basicAttack(me.actor).activity, { event })) ) return;
+      if ( interruptWalk(me, () => engageWith(me, hover, basicAttack(me.actor).activity, { event })) ) return;
     }
     else if ( left && !hover && plain(event) && clickMoveAllowed() ) {
       if ( interruptWalk(me, () => moveTo(me, point)) ) { lastHoverKey = null; return; }
@@ -216,7 +216,7 @@ export function onPointerUp(event) {
   }
   if ( left ) {
     if ( hover && (hover !== me) && attackClick(event) && clickAttackApplies(me, hover) ) {
-      return exclusive(() => clickEngage(me, hover, basicAttack(me.actor).activity, { event }));
+      return exclusive(() => engageWith(me, hover, basicAttack(me.actor).activity, { event }));
     }
     const door = (!hover && plain(event) && clickMoveAllowed()) ? hoveredDoor() : null;
     if ( door ) return exclusive(() => setDoorOpen(me, door, doorState(door) !== "open"));
@@ -335,9 +335,10 @@ export function refusalFor(me, hover, activity, usageConfig=null, mode=null) {
 }
 
 /**
- * User's decision (2026-12-19): the attack mode a click picks — "thrown" for a melee weapon with the Thrown property when the creature is
- * beyond its reach but within its long range (core/attack/attack.mjs `clickThrows`), otherwise null (melee, with the approach of §16.29).
- * A mode already in the usage config (a neighbour's off hand) is kept.
+ * User's decision (2026-12-19, "only in the targeting"): the attack mode a click in an open targeting (True Strike's enchanted weapon…)
+ * picks — "thrown" for a melee weapon with the Thrown property when the creature is beyond its reach but within its long range
+ * (core/attack/attack.mjs `clickThrows`), otherwise null (melee, with the approach of §16.29). The plain click on an enemy does not use it:
+ * it walks up and strikes. A mode already in the usage config (a neighbour's off hand) is kept.
  */
 export function clickAttackMode(me, hover, activity, usageConfig=null) {
   if ( !activity || !hover || (hover === me) || !canBeThrown(activity) ) return null;
@@ -350,12 +351,12 @@ export function clickAttackMode(me, hover, activity, usageConfig=null) {
 }
 
 /**
- * The attack of a click on a creature (the plain click's basic attack, or the targeting's activity): with the mode `clickAttackMode`
- * picks. `targeted`: a targeting click — what the legality window does not see itself goes with the use (§411, `refusalIssues`).
+ * The click on a creature in an open targeting: the targeting's activity, with the mode `clickAttackMode` picks; what the legality window
+ * does not see itself goes with the use (§411, `refusalIssues`).
  */
-export function clickEngage(me, hover, activity, { usage=null, event=null, targeted=false }={}) {
+export function targetingEngage(me, hover, activity, { usage=null, event=null }={}) {
   const mode = clickAttackMode(me, hover, activity, usage?.[0]);
-  const issues = targeted ? refusalIssues(me, hover, activity, usage?.[0], { mode }) : [];
+  const issues = refusalIssues(me, hover, activity, usage?.[0], { mode });
   return engageWith(me, hover, activity, { usage, event, issues, ...(mode ? { mode } : {}) });
 }
 
@@ -585,8 +586,8 @@ export const onPointerMove = foundry.utils.throttle(event => {
   if ( hover && ((hover !== me) || targeting || picking) ) {
     const activity = (picking ?? targeting)?.activity ?? (clickAttackApplies(me, hover) ? basicAttack(me.actor).activity : null);
     // §16.29 : hors du corps à corps, pas d'approche — la portée se lit telle quelle, et un refus s'annonce au curseur.
-    // The click's own choice (thrown beyond reach, `clickAttackMode`): the preview shows what the click will do.
-    const mode = (activity && !picking) ? clickAttackMode(me, hover, activity, targeting?.usage?.[0]) : null;
+    // In a targeting, the click's own choice (thrown beyond reach, `clickAttackMode`): the preview shows what the click will do.
+    const mode = (activity && targeting && !picking) ? clickAttackMode(me, hover, activity, targeting.usage?.[0]) : null;
     const attempt = activity ? attackPlanOf(me, hover, activity, { usage: targeting?.usage?.[0], mode }) : {};
     const { refusal, outOfReach, posA } = attempt;
     setReticleRefused(!!refusal);
