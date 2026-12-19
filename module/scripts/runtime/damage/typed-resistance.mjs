@@ -64,13 +64,13 @@ export async function grantTypedResistance(token, answer, rolled, options) {
   return { rolled, reduced: 0, by: answer.name ?? "" };
 }
 
+const asked = new Set();   // card ids already handled: a use is answered once
+
 /**
  * The Reaction used BY HAND (no damage in flight, no reaction flag on its card): the data carries one effect per type and none is placed
  * by the card, so the user chooses the type (one button per type of the declaration) and only that effect is placed. Closing the
  * question places nothing; the use itself (the sphere, the action) has been spent as the card says.
  */
-const asked = new Set();   // card ids already handled: a use is answered once
-
 async function onUsedByHand(activity, usageConfig, results) {
   const item = activity?.item;
   const actor = item?.actor;
@@ -78,18 +78,17 @@ async function onUsedByHand(activity, usageConfig, results) {
   if ( !effects || !results?.message || results.message.getFlag?.(MODULE_ID, "reaction") || !actor?.isOwner ) return;
   if ( asked.has(results.message.id) ) return;
   asked.add(results.message.id);
-  const before = Number(item.system.uses?.spent) || 0;
   const options = Object.keys(effects).map(type => ({ id: type, label: typeLabel(type) }));
   const answer = await askChoice(actor, { actor: actor.uuid, item: item.name, options });
   const type = answer?.id;
   if ( !type || !Object.hasOwn(effects, type) ) {
-    // The question was closed: the use is cancelled, so what it spent is given back. The spend can land after the hook returns
-    // (the card is finalised first): wait briefly for it to show, never give back what was not spent.
-    for ( let i = 0; (i < 20) && ((Number(item.system.uses?.spent) || 0) <= before); i++ ) await new Promise(resolve => setTimeout(resolve, 250));
-    const cost = activity.consumption?.targets?.find(t => (t.type === "itemUses") && !t.target);
-    const spent = Number(item.system.uses?.spent) || 0;
-    if ( (usageConfig?.consume !== false) && Number.isInteger(Number(cost?.value)) && (Number(cost.value) > 0) && (spent > 0) ) {
-      await item.update({ "system.uses.spent": Math.max(0, spent - Number(cost.value)) });
+    // The question was closed: the use is cancelled, so what it spent is given back. This client may still hold the item from before the
+    // spend, so the base is the value the use applied (`results.updates.item`), not the item in memory.
+    const cost = activity.consumption?.targets?.find(x => (x.type === "itemUses") && !x.target);
+    const applied = results.updates?.item?.find(u => u._id === item.id)?.["system.uses.spent"];
+    const spent = Number(applied ?? item.system.uses?.spent) || 0;
+    if ( (usageConfig?.consume !== false) && (Number(cost?.value) > 0) && (spent >= Number(cost.value)) ) {
+      await item.update({ "system.uses.spent": spent - Number(cost.value) });
       log(`${actor.name}: ${item.name} used by hand, the question was closed: the use is given back`);
     }
     return;
