@@ -233,6 +233,20 @@ export function statusCoverOf(statuses) {
 }
 
 /**
+ * F8: a cover that is a FLOOR (`coverFloor`: "you have at least Three-Quarters Cover"): the stronger of the calculated cover and the floor.
+ * The floor is returned as a condition cover (`inAc`: dnd5e already put its bonus in the sheet AC); a calculated cover that beats it
+ * (Total Cover behind a wall) is returned as it is.
+ * @param {{degree: string}|null} calculated
+ * @param {"half"|"threeQuarters"|"total"|null} floor
+ * @param {number} [inAc]
+ */
+export function coverWithFloor(calculated, floor, inAc=0) {
+  if ( !floor ) return calculated;
+  if ( calculated && (strongerCover(calculated.degree, floor) !== floor) ) return calculated;
+  return conditionCover(floor, inAc);
+}
+
+/**
  * §624: the cover object of a cover condition, in the shape of a calculated one, with `manual: true` and source "manual".
  * `inAc`: the part of it the sheet's AC already holds (dnd5e adds +2 / +5 to the AC of a creature carrying its Half / Three-Quarters
  * Cover status) — see `coverAcBonus`.

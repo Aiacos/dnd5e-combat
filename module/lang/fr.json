@@ -1255,6 +1255,8 @@
   "DND5ECOMBAT.RenvoyerSort.Oui": "Le retourner ({item})",
   "DND5ECOMBAT.RenvoyerSort.Copie": "{spell} (renvoyé)",
   "DND5ECOMBAT.RenvoyerSort.Carte": "Sort retourné contre {name}",
+  "DND5ECOMBAT.RenvoyerSort.QuestionSans": "Sauvegarde réussie contre {spell} : le renvoyer vers {caster} ? (Réaction)",
+  "DND5ECOMBAT.RenvoyerSort.CarteLanceur": "{strike} renvoyé : {name} fait la sauvegarde contre son propre sort",
   "DND5ECOMBAT.ToursAffilee.Jet": "{item} : {n} tours d'affilée",
   "DND5ECOMBAT.ToursAffilee.Tour": "{item} : un tour de plus ({left} restant(s))",
   "DND5ECOMBAT.Tirer": "Tirer",

@@ -43,7 +43,7 @@ describe("REA-10 — one common reaction window", () => {
 
   // Engine differs from the sentence (2026-12-11): these files ask their own question (`askChoice`, the engine's generic choice window)
   // and then spend the Reaction themselves — Combat Inspiration's defence, roll bonuses paid with a Reaction (§94, Arcana lot 5 rerolls),
-  // Shield Master's Interpose Shield (§133), a reflected spell (`saveReflect`). Marked `fails` until the user decides whether the sentence
+  // Shield Master's Interpose Shield (§133), a reflected spell (`saveReflect`, now in runtime/spells/save-reflect.mjs). Marked `fails` until the user decides whether the sentence
   // or the code changes: when no file is left, this test fails and the marker must go.
   it.fails("no reaction spends the Reaction after a question of its own (askChoice)", () => {
     const own = where(/\baskChoice\(/).filter(f => /reaction:\s*Math\.max\(0/.test(source.get(f)));
@@ -52,6 +52,6 @@ describe("REA-10 — one common reaction window", () => {
 
   it("the reactions that do so today are exactly these (a new one fails here)", () => {
     const own = where(/\baskChoice\(/).filter(f => /reaction:\s*Math\.max\(0/.test(source.get(f)));
-    expect(own).toEqual(["adapter/characters/inspiration.mjs", "runtime/characters/feats.mjs", "runtime/engine/engine-messages.mjs"]);
+    expect(own).toEqual(["adapter/characters/inspiration.mjs", "runtime/characters/feats.mjs", "runtime/spells/save-reflect.mjs"]);
   });
 });

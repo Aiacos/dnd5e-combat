@@ -24,10 +24,11 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen,
-  statusCoverOf, conditionCover, spaceSquares, spacesOverlap } from "../../core/attack/cover.mjs";
+  statusCoverOf, conditionCover, coverWithFloor, spaceSquares, spacesOverlap } from "../../core/attack/cover.mjs";
 import { crossesWall } from "../../core/areas/wall.mjs";
 import { verticalExtent } from "../../core/movement/space.mjs";
 import { contentOf } from "../content/content.mjs";
+import { coverFloorOf, coverInAc } from "./cover-floor.mjs";
 import { grappleRulesOf } from "./grapple-rules.mjs";
 import { victimsOf } from "./grapple.mjs";
 import { wallGeometryOf } from "../areas/wall-side.mjs";
@@ -309,7 +310,7 @@ function zoneCoverDetail(attacker, target, posA, activity=null, attackMode=null)
 export function conditionCoverOf(target) {
   const actor = target?.actor;
   const degree = statusCoverOf(actor?.statuses);
-  if ( !degree ) return null;
+  if ( !degree || coverFloorOf(actor) ) return null;   // F8: a cover that is only a floor does not replace the calculation
   const overridden = Number.isFinite(actor.system?.attributes?.ac?.override);
   return conditionCover(degree, overridden ? 0 : actor.coverBonus);
 }
@@ -337,7 +338,10 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
     if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${stated.degree} (condition on the target, not calculated)`);
     return stated;
   }
-  if ( !canJudgeCover(attacker.parent) ) return null;
+  // F8: a floor (`coverFloor`) needs no canvas to hold, and the calculation can only raise it.
+  const floor = coverFloorOf(target.actor);
+  const floored = calculated => coverWithFloor(calculated, floor, coverInAc(target.actor));
+  if ( !canJudgeCover(attacker.parent) ) return floored(null);
   // §589: one of them buried in the ground, the other not: the earth is a total cover.
   if ( earthBetween(isBuried(attacker, posA), isBuried(target)) ) {
     if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — total (earth: one of them is buried)`);
@@ -371,9 +375,9 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
       zone = null;
     }
   }
-  if ( cover.degree === "none" ) return null;
-  if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${cover.degree}${cover.byCreature ? " (creature in between)" : ""}`);
-  return { degree: cover.degree, bonus: cover.bonus, byCreature: cover.byCreature, sources: cover.sources ?? [], zone };
+  if ( (cover.degree === "none") && !floor ) return null;
+  if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${cover.degree}${cover.byCreature ? " (creature in between)" : ""}${floor ? ` (floor ${floor})` : ""}`);
+  return floored({ degree: cover.degree, bonus: cover.bonus, byCreature: cover.byCreature, sources: cover.sources ?? [], zone });
 }
 
 /** #33, §624: the degree a cover condition on the target states ("none" for "No cover"), or null. See `statusCoverOf` for several. */

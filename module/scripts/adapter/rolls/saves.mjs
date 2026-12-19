@@ -38,6 +38,7 @@ import { normalizeTargetModes, saveModeFor } from "../../core/attack/target-mode
 import { areEnemies, sideOf, factionOf } from "../table/factions.mjs";
 import { samePlane } from "../vision/plane.mjs";
 import { coverFor } from "../attack/cover.mjs";
+import { floorCover } from "../attack/cover-floor.mjs";
 import { dexSaveTakesCover, coverSaveBonus } from "../../core/attack/save-cover.mjs";
 import { isBreathWeapon, breathAdvantageHolds } from "../../core/monsters/breath.mjs";
 import { saveDisadvantageAgainst } from "./save-against.mjs";
@@ -146,11 +147,15 @@ const SAVE_TIMEOUT = 40000;   // deux fenêtres possibles (choix, jet), chacune 
 function coverBonusForSave(activity, token, ability) {
   const area = !!activity?.target?.template?.type;
   const ignores = contentOf(activity?.item).entry?.saveIgnoresCover === true;
+  // F8: a cover that is a floor (the mote) needs no origin point, so it also holds against an area.
+  // dnd5e puts the cover status into the Dexterity save whatever the AC does (an overridden AC does not count it): `coverBonus` is what it holds.
+  const actor = token?.actor ?? token?.document?.actor ?? null;
+  if ( area && !ignores && (ability === "dex") ) return coverSaveBonus(floorCover(actor), actor?.coverBonus);
   if ( !dexSaveTakesCover({ ability, area, ignores }) ) return 0;
   const caster = usageTokenOf(activity);
   const target = token?.document ?? token;
   if ( !caster || !target || (caster === target) ) return 0;
-  return coverSaveBonus(coverFor(caster.document ?? caster, target, { activity, quiet: true }));
+  return coverSaveBonus(coverFor(caster.document ?? caster, target, { activity, quiet: true }), target.actor?.coverBonus);
 }
 
 /** La part « abri » ajoutée aux parts d'un jet de sauvegarde, sous sa propre clé de donnée. */

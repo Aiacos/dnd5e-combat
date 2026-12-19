@@ -1255,6 +1255,8 @@
   "DND5ECOMBAT.RenvoyerSort.Oui": "Turn it back ({item})",
   "DND5ECOMBAT.RenvoyerSort.Copie": "{spell} (reflected)",
   "DND5ECOMBAT.RenvoyerSort.Carte": "Spell turned back on {name}",
+  "DND5ECOMBAT.RenvoyerSort.QuestionSans": "Saving throw succeeded against {spell}: deflect it back at {caster}? (Reaction)",
+  "DND5ECOMBAT.RenvoyerSort.CarteLanceur": "{strike} deflected: {name} makes the saving throw against it",
   "DND5ECOMBAT.ToursAffilee.Jet": "{item}: {n} turns in a row",
   "DND5ECOMBAT.ToursAffilee.Tour": "{item}: another turn ({left} left)",
   "DND5ECOMBAT.Tirer": "Pull",

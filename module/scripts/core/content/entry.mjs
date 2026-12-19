@@ -746,11 +746,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     errors.push(`${at}givesInspiration: { activity, self?: true }`);
   }
   if ( "casterEffects" in entry ) errors.push(...casterEffectsErrors(entry.casterEffects, `${at}casterEffects`));
-  if ( ("zoneCarries" in entry) && !(Array.isArray(entry.zoneCarries) && entry.zoneCarries.length && entry.zoneCarries.every(isId)) ) {
-    errors.push(`${at}zoneCarries: list of effect ids (16 characters)`);
-  }
-  if ( ("dropsEffects" in entry) && !(Array.isArray(entry.dropsEffects) && entry.dropsEffects.length && entry.dropsEffects.every(isId)) ) {
-    errors.push(`${at}dropsEffects: list of effect ids (16 characters)`);
+  for ( const key of ["zoneCarries", "dropsEffects", "coverFloor"] ) {
+    if ( (key in entry) && !(Array.isArray(entry[key]) && entry[key].length && entry[key].every(isId)) ) errors.push(`${at}${key}: list of effect ids (16 characters)`);
   }
   if ( ("noDamage" in entry) && !(Array.isArray(entry.noDamage) && entry.noDamage.length && entry.noDamage.every(isId)) ) {
     errors.push(`${at}noDamage: list of activity ids (16 characters)`);

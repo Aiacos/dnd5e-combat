@@ -50,7 +50,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `cantripVitality` | 1 | `improved-blessed-strikes` |
 | `carriedLight` | 15 | `adventurers-ring`, `bright-fungal-cloak`, `bullseye-lantern`, `candle`, `flame-tongue-enchanted`, `helm-of-brilliance-enchanted`, … |
 | `castDuration` | 1 | `oil-of-slipperiness` |
-| `casterEffects` | 2 | `cacophonic-shield`, `elemental-suffusion` |
+| `casterEffects` | 3 | `cacophonic-shield`, `elemental-suffusion`, `holy-star-of-mystra` |
 | `casterPulse` | 7 | `cloudkill`, `delayed-blast-fireball`, `doomtide`, `earthquake`, `incendiary-cloud`, `storm-of-vengeance`, … |
 | `castFromBearer` | 1 | `gaze-of-two-minds` |
 | `castOption` | 1 | `blessing-of-moonlight` |
@@ -70,6 +70,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `confusion` | 1 | `confusion` |
 | `contest` | 2 | `chain`, `rope` |
 | `counter` | 2 | `absorption-ioun-stone`, `greater-absorption-ioun-stone` |
+| `coverFloor` | 1 | `holy-star-of-mystra` |
 | `coverThrough` | 3 | `blade-barrier`, `prismatic-wall`, `wind-wall` |
 | `critFeeds` | 1 | `sword-of-life-stealing-enchanted` |
 | `critMark` | 2 | `crusher`, `slasher` |
@@ -90,7 +91,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `dispel` | 6 | `dispel-magic`, `dispelling-ammunition-arrow`, `dispelling-ammunition-bolt`, `dispelling-ammunition-bullet-firearm`, `dispelling-ammunition-bullet-sling`, `dispelling-ammunition-needle` |
 | `drain` | 9 | `bite`, `draining-kiss`, `draining-swipe`, `energy-drain`, `fell-word`, `life-drain`, … |
 | `drawsOnEnd` | 1 | `living-shadow` |
-| `dropsEffects` | 6 | `cacophonic-shield`, `dirge`, `draconic-strike`, `elemental-suffusion`, `mage-breaker`, `mm-beholder-eye-rays` |
+| `dropsEffects` | 7 | `cacophonic-shield`, `dirge`, `draconic-strike`, `elemental-suffusion`, `holy-star-of-mystra`, `mage-breaker`, … |
 | `duplicates` | 1 | `mirror-image` |
 | `durationByLevel` | 1 | `bestow-curse` |
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
@@ -186,7 +187,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `leavesEffects` | 1 | `mark-of-sacrifice` |
 | `levitate` | 1 | `levitate` |
 | `lifesteal` | 3 | `consume-energy`, `enervation`, `vampiric-touch` |
-| `light` | 16 | `continual-flame`, `darkness`, `daylight`, `doomtide`, `faerie-fire`, `fire-shield`, … |
+| `light` | 17 | `continual-flame`, `darkness`, `daylight`, `doomtide`, `faerie-fire`, `fire-shield`, … |
 | `limitedAction` | 1 | `haste` |
 | `locksExhaustion` | 1 | `iron-body` |
 | `lowersSave` | 1 | `modify-magic` |
@@ -254,7 +255,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `reactions` | 2 | `reactive`, `reactive-heads` |
 | `reactiveSpell` | 1 | `war-caster` |
 | `reactiveStrike` | 1 | `polearm-master` |
-| `recast` | 7 | `alter-self`, `call-lightning`, `expeditious-retreat`, `flame-blade`, `swift-quiver`, `telekinesis`, … |
+| `recast` | 8 | `alter-self`, `call-lightning`, `expeditious-retreat`, `flame-blade`, `holy-star-of-mystra`, `swift-quiver`, … |
 | `recastCost` | 2 | `flame-blade`, `swift-quiver` |
 | `reckless` | 1 | `reckless-attack` |
 | `reducesForcedMove` | 1 | `dwarven-plate-enchanted` |
@@ -285,7 +286,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `saveDisadvantageAgainst` | 1 | `demon-armor-enchanted` |
 | `saveDisadvantageFor` | 5 | `arcanists-bestiary`, `overwhelming-radiance`, `shatter`, `talisman-of-pure-good`, `talisman-of-ultimate-evil` |
 | `saveIgnoresCover` | 1 | `sacred-flame` |
-| `saveReflect` | 1 | `staff-of-charming` |
+| `saveReflect` | 2 | `holy-star-of-mystra`, `staff-of-charming` |
 | `saveResist` | 1 | `staff-of-charming` |
 | `savesCharges` | 1 | `use-magic-device` |
 | `scatter` | 2 | `ball-bearings`, `caltrops` |
@@ -483,7 +484,7 @@ flags. Layers are not merged "key by key" in one way: each key has its strategy 
 |---|---|---|
 | `copy` | an object replaced whole | `afterSneak`, `afterUse`, `chosenOrigin`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `escapeCheck`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `weaponFocus`, `zoneEnd` |
 | `deep` | a nested object replaced whole | `afterCast`, `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `onSummon`, `selfZone`, `summonZone` |
-| `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects`, `zoneCarries` |
+| `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `coverFloor`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects`, `zoneCarries` |
 | `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
 | `trace` | an object merged field by field, or a plain value that replaces it | `trace` |
 | `triggers` | the list of declarations replaced whole (a single declaration counts as a list of one) | `triggers` |

@@ -78,7 +78,8 @@ export function nobodyAffected(resolution, condition) {
  * cibles : la seconde libérée avec la première). `flags` : les drapeaux du moteur sur le message d'utilisation.
  */
 export function isReplayUsage(flags) {
-  return !!(flags?.resave || flags?.areaTick || flags?.recast);
+  // `reflected`: the card of a spell turned back on its caster (F8). Its replay (`areaTick.judged`) is the one that says who was affected.
+  return !!(flags?.resave || flags?.recast || flags?.reflected || (flags?.areaTick && !flags.areaTick.judged));
 }
 
 /**
