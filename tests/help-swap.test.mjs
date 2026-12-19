@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateHelpSwap, swapCandidates, swapPick, swapAllyPlan } from "../module/scripts/core/turn/help-swap.mjs";
+import { validateHelpSwap, swapCandidates, swapPick, swapStillAllowed, swapAllyPlan, pickIsConsent } from "../module/scripts/core/turn/help-swap.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { mergeEntries } from "../module/scripts/core/content/merge.mjs";
 import { HEROES_OF_FAERUN_F6 } from "../module/scripts/content/heroes-of-faerun-f6.mjs";
@@ -24,32 +24,61 @@ describe("helpSwap: declaration", () => {
   });
 });
 
-describe("helpSwap: who is offered", () => {
-  const near = (id, extra = {}) => ({ id, ally: true, distance: 5, incapacitated: false, ...extra });
+describe("helpSwap: who is offered, who is greyed", () => {
+  const ally = (id, extra = {}) => ({ id, ally: true, distance: 5, incapacitated: false, ...extra });
   it("an ally at 5 feet is offered, the nearest first", () => {
-    expect(swapCandidates([near("b", { distance: 5 }), near("a", { distance: 0 })], 5)).toEqual(["a", "b"]);
+    expect(swapCandidates([ally("b", { distance: 5 }), ally("a", { distance: 0 })], 5)).toEqual({ offered: ["a", "b"], greyed: [] });
   });
-  it("an ally further than the reach is not offered; exactly at the reach is", () => {
-    expect(swapCandidates([near("far", { distance: 10 })], 5)).toEqual([]);
-    expect(swapCandidates([near("edge", { distance: 5 })], 5)).toEqual(["edge"]);
+  it("exactly at the reach is offered; beyond it, up to twice the reach, it is greyed with its reason; further, it is not listed", () => {
+    expect(swapCandidates([ally("edge", { distance: 5 })], 5).offered).toEqual(["edge"]);
+    expect(swapCandidates([ally("far", { distance: 10 })], 5)).toEqual({ offered: [], greyed: [{ id: "far", reasons: ["far"] }] });
+    expect(swapCandidates([ally("away", { distance: 10.5 })], 5)).toEqual({ offered: [], greyed: [] });
   });
-  it("an Incapacitated, a defeated or a non-allied creature is not offered", () => {
-    expect(swapCandidates([near("stunned", { incapacitated: true }), near("dead", { defeated: true }), near("foe", { ally: false })], 5)).toEqual([]);
+  it("an Incapacitated ally is greyed, with both reasons when it is also too far", () => {
+    expect(swapCandidates([ally("stunned", { incapacitated: true })], 5).greyed).toEqual([{ id: "stunned", reasons: ["incapacitated"] }]);
+    expect(swapCandidates([ally("both", { incapacitated: true, distance: 10 })], 5).greyed).toEqual([{ id: "both", reasons: ["far", "incapacitated"] }]);
   });
-  it("nothing around: nothing", () => expect(swapCandidates([], 5)).toEqual([]));
+  it("a defeated or non-allied creature is never listed; nothing around: nothing", () => {
+    expect(swapCandidates([ally("dead", { defeated: true }), ally("foe", { ally: false })], 5)).toEqual({ offered: [], greyed: [] });
+    expect(swapCandidates([], 5)).toEqual({ offered: [], greyed: [] });
+  });
 });
 
 describe("helpSwap: what the GM does with the pick", () => {
-  it("an offered id is taken, \"none\" and nothing are \"no\", an id the GM did not offer is refused", () => {
-    expect(swapPick(["a", "b"], "b")).toEqual({ swap: "b" });
-    expect(swapPick(["a"], "none")).toEqual({ skip: "none" });
-    expect(swapPick(["a"], undefined)).toEqual({ skip: "none" });
-    expect(swapPick(["a"], "z")).toEqual({ skip: "notOffered" });
+  const lists = { offered: ["a", "b"], greyed: [{ id: "g", reasons: ["far"] }] };
+  it("an offered id is taken; a greyed id is taken with its reasons to force; \"none\" and nothing are \"no\"; an unlisted id is refused", () => {
+    expect(swapPick(lists, "b")).toEqual({ swap: "b" });
+    expect(swapPick(lists, "g")).toEqual({ swap: "g", forced: ["far"] });
+    expect(swapPick(lists, "none")).toEqual({ skip: "none" });
+    expect(swapPick(lists, undefined)).toEqual({ skip: "none" });
+    expect(swapPick(lists, "z")).toEqual({ skip: "notOffered" });
   });
-  it("the ally's plan: the player, else the GM; an Incapacitated ally or an absent player is never asked", () => {
+  it("the final check allows what was offered and exactly what was forced, nothing more", () => {
+    expect(swapStillAllowed({ offered: ["a"], greyed: [] }, "a")).toBe(true);
+    expect(swapStillAllowed({ offered: [], greyed: [{ id: "g", reasons: ["far"] }] }, "g", ["far"])).toBe(true);
+    expect(swapStillAllowed({ offered: [], greyed: [{ id: "g", reasons: ["far"] }] }, "g", [])).toBe(false);
+    // forced for the distance, but the ally has been stunned meanwhile: a new reason was not forced
+    expect(swapStillAllowed({ offered: [], greyed: [{ id: "g", reasons: ["far", "incapacitated"] }] }, "g", ["far"])).toBe(false);
+    expect(swapStillAllowed({ offered: [], greyed: [] }, "g", ["far"])).toBe(false);
+  });
+});
+
+describe("helpSwap: who answers for the ally", () => {
+  it("the player, else the GM; an absent player is never asked", () => {
     expect(swapAllyPlan({ incapacitated: false, controller: "player" })).toEqual({ ask: "player" });
     expect(swapAllyPlan({ incapacitated: false, controller: "gm" })).toEqual({ ask: "gm" });
-    expect(swapAllyPlan({ incapacitated: true, controller: "player" })).toEqual({ skip: "incapacitated" });
     expect(swapAllyPlan({ incapacitated: false, controller: "absent" })).toEqual({ skip: "absent" });
+  });
+  it("an Incapacitated ally is not asked, unless the swap was forced: then the GM answers for it (an absent player still stops it)", () => {
+    expect(swapAllyPlan({ incapacitated: true, controller: "player" })).toEqual({ skip: "incapacitated" });
+    expect(swapAllyPlan({ incapacitated: true, controller: "player" }, { forced: true })).toEqual({ ask: "gm", gmForIncapacitated: true });
+    expect(swapAllyPlan({ incapacitated: true, controller: "absent" }, { forced: true })).toEqual({ skip: "absent" });
+  });
+  it("the pick is the consent when the same person answers for both creatures, the GM for two creatures nobody plays included", () => {
+    expect(pickIsConsent("u1", "u1")).toBe(true);
+    expect(pickIsConsent(null, null)).toBe(true);
+    expect(pickIsConsent(undefined, null)).toBe(true);
+    expect(pickIsConsent("u1", "u2")).toBe(false);
+    expect(pickIsConsent(null, "u2")).toBe(false);
   });
 });

@@ -281,7 +281,7 @@ async function teleportSwap(activity, rule, self, other) {
       size: CONFIG.DND5E.actorSizes?.[rule.maxSize]?.label ?? rule.maxSize ?? "" }));
     if ( !(await askAnyway(`${activity.item.name} — ${other.name}`, lines, { actor: activity.actor, item: activity.item, token: self })) ) return false;
   }
-  await exchangePlaces(self, other);
+  if ( !(await exchangePlaces(self, other)) ) { log(`${activity.item.name}: the teleport swap of ${self.name} and ${other.name} did not happen`); return false; }
   log(`${activity.item.name}: ${self.name} and ${other.name} swap places (teleport)`);
   return true;
 }

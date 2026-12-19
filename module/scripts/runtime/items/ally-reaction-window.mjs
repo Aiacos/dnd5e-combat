@@ -28,9 +28,12 @@ export async function handleAllyReaction(payload, { user=null }={}) {
       window: { title: loc("Duo.Titre", { name: actor.name }) },
       position: { width: 520 },
       content: `<p>${esc(loc("Duo.Question", { name: actor.name, helper: payload.bard }))}</p>`,
-      buttons: [{ action: "yes", label: loc("Duo.Accepter"), icon: "fa-solid fa-people-arrows", default: true },
-        { action: "no", label: loc("Duo.Refuser"), icon: "fa-solid fa-xmark" }]
-    }, { fallback: "no", awaiting: { actor, kind: "choice" } });
+      // « Stay » is the default button and what a window left alone answers: nothing moves without a clear yes.
+      buttons: [{ action: "no", label: loc("Duo.Refuser"), icon: "fa-solid fa-xmark", default: true },
+        { action: "yes", label: loc("Duo.Accepter"), icon: "fa-solid fa-people-arrows" }]
+    }, { fallback: "no", awaiting: { actor, kind: "choice" },
+      // Unlimited windows: the window still ends before the GM stops waiting for it (the same shared deadline as the aim of the Reaction window).
+      ...((payload.budgetMs && windowsUnlimited()) ? { seconds: Math.max(1, Math.floor(payload.budgetMs / 1000)) } : {}) });
     return { answer: (consent === "yes") ? "yes" : "no", destination: null };
   }
   const until = (payload.budgetMs && !windowsUnlimited()) ? Date.now() + payload.budgetMs : null;

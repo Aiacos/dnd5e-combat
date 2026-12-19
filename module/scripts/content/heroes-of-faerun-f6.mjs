@@ -17,7 +17,7 @@ export const HEROES_OF_FAERUN_F6 = Object.freeze({
   // Emerald Enclave Fledgling (origin feat), Duo: when the bearer takes the Help action on an enemy, his player may swap places with a willing ally
   // within 5 feet (1.5 m): the ally's player (else the GM) accepts or refuses, an Incapacitated ally is not offered, the swap provokes no opportunity attack
   // and costs nothing more than the Help action. Speak with Animals, always prepared, comes from the item's own data (dnd5e): the rule only carries the
-  // Duo. The 8 hours of a ritual cast and the Help given to an ability check are not carried (kept partial).
+  // Duo. The Help given to an ability check offers the swap too; an ally out of reach or Incapacitated is shown greyed and the bearer's player may force it. Only the 8 hours of a ritual cast are not carried (kept partial).
   "emerald-enclave-fledgling": {
     helpSwap: { within: 5, units: "ft" }
   },

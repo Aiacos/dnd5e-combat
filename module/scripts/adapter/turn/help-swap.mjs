@@ -24,7 +24,11 @@ const incapacitated = actor => INCAPACITATING.some(s => actor.statuses?.has(s));
 /** Is this creature unable to act (Incapacitated and the conditions that include it)? */
 export const cannotAct = token => incapacitated(token.actor);
 
-/** The allies of the bearer within the rule's distance who are able to take part, nearest first (tokens). */
+/**
+ * The allies around the bearer, read by the GM: the ones he may be offered (tokens, nearest first) and the greyed ones, each with its reasons
+ * (`far`, `incapacitated`; core/turn/help-swap.mjs).
+ * @returns {{offered: TokenDocument[], greyed: Array<{token: TokenDocument, reasons: string[]}>}}
+ */
 export function swapAllies(helper, rule) {
   const reach = lengthIn(rule.within, rule.units, helper.parent.grid.units);
   const others = helper.parent.tokens.filter(t => (t !== helper) && t.actor);
@@ -32,5 +36,10 @@ export function swapAllies(helper, rule) {
     id: t.uuid, ally: areAllies(helper, t), distance: distanceBetween(helper, t).value,
     incapacitated: incapacitated(t.actor), defeated: (t.actor.system?.attributes?.hp?.value ?? 1) <= 0
   }));
-  return swapCandidates(facts, reach).map(id => others.find(t => t.uuid === id));
+  const found = swapCandidates(facts, reach);
+  const tokenOf = id => others.find(t => t.uuid === id);
+  return { offered: found.offered.map(tokenOf), greyed: found.greyed.map(g => ({ token: tokenOf(g.id), reasons: g.reasons })) };
 }
+
+/** The same lists as ids, for the pure decisions. */
+export const swapLists = found => ({ offered: found.offered.map(t => t.uuid), greyed: found.greyed.map(g => ({ id: g.token.uuid, reasons: g.reasons })) });

@@ -1234,3 +1234,7 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 .das-autoroll slide-toggle { --slide-toggle-track-color-checked: var(--das-accent); }
 .das-autoroll__row.soon { opacity: 0.5; }
 .das-autoroll__row .soon { font-style: italic; }
+
+/* The Help swap (Duo): an ally who cannot be swapped with is shown greyed, with the reason under the name; the bearer's player may still force it. */
+.dnd5e-combat-choice-greyed { opacity: 0.65; }
+.dnd5e-combat-choice-greyed::after { content: var(--caption, ""); display: block; font-size: 0.8em; white-space: normal; }
