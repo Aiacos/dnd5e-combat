@@ -6,6 +6,7 @@
  *  - accepted: the two stand exactly on each other's square, the Help's cost is the Action alone (Bonus Action and Reaction unchanged), the enemy that
  *    touches both has no opportunity attack (its Reaction is kept, no line);
  *  - the ally refuses, the ally's window is closed, the bearer says « No », the bearer's window is closed: nobody moves, each with its line;
+ *  - the ally's player is not connected: nothing is asked, nobody moves (the GM is told); from then on nobody owns the two creatures;
  *  - an ally at 3 squares, an ally Stunned: not offered (the line says so, no window opens);
  *  - the bearer is Stunned while the ally is thinking: the GM reads again and nothing moves;
  *  - a creature without the feat that takes the Help action: nothing is offered.
@@ -91,8 +92,22 @@ export default {
     };
     const stayed = r => same(r.end.helper, r.start.helper) && same(r.end.ally, r.start.ally);
 
+    let r;
+    // ---- The ally's player is not connected: nothing is asked of him, nobody moves, the GM is told -----------------------------------------------------
+    const owned = await page(`return game.actors.get(args.a).hasPlayerOwner;`, { a: ally.actorId });
+    ctx.expect(owned === true, `the Clerc belongs to a player of the world, who is not connected (${owned})`);
+    r = await duo({ helperAnswer: new RegExp(ally.name, "i"), allyAnswer: null, signal: /nothing asked of .* \(absent\)/i });
+    ctx.expect(!!r.line && stayed(r) && !(await answerChoice(ctx, ASK_ALLY, null, { ms: 3000 })), `an ally whose player is absent is not asked: nobody moves (${r.line ?? "no line"})`);
+    // From here nobody owns the two creatures: the GM answers their windows.
+    const own = await page(`const saved = {};
+      for ( const id of [args.a, args.b] ) { const actor = game.actors.get(id); saved[id] = foundry.utils.deepClone(actor.toObject().ownership);
+        const upd = {}; for ( const u of game.users ) if ( !u.isGM ) upd["ownership." + u.id] = 0; await actor.update(upd); }
+      return saved;`, { a: ally.actorId, b: helper.actorId });
+    ctx.restore(() => page(`for ( const [id, o] of Object.entries(args.saved) ) { const a = game.actors.get(id); const now = a.toObject().ownership; const upd = {}; for ( const k of Object.keys(now) ) if ( !(k in o) ) upd["ownership.-=" + k] = null; for ( const [k, v] of Object.entries(o) ) upd["ownership." + k] = v; await a.update(upd); } return true;`, { saved: own }).catch(() => {}));
+    await pause(1000);
+
     // ---- Accepted ------------------------------------------------------------------------------------------------------------------------------
-    let r = await duo({ helperAnswer: new RegExp(ally.name, "i"), allyAnswer: /Swap places|Échanger/i, signal: /swap places$/i });
+    r = await duo({ helperAnswer: new RegExp(ally.name, "i"), allyAnswer: /Swap places|Échanger/i, signal: /swap places$/i });
     ctx.log(`lines: ${JSON.stringify(r.lines)}`);
     ctx.expect(!!r.asked && !!r.askedAlly, `both windows opened: the bearer's (${r.asked?.title ?? "none"}) then the ally's (${r.askedAlly?.title ?? "none"})`);
     ctx.expect(same(r.end.helper, r.start.ally) && same(r.end.ally, r.start.helper), `accepted: each stands on the other's square (${JSON.stringify(r.end)} from ${JSON.stringify(r.start)})`);
