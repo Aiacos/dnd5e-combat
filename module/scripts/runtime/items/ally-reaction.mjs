@@ -32,7 +32,7 @@ const ALLY_TIMEOUT = 240000;
 /** How long the GM waits for the effect of the die to be on the creature (dnd5e applies it after the card). */
 const RECIPIENT_WAIT_MS = 3000;
 /** What the client is given to finish (window, aim): less than the query's timeout, so it ends first. */
-const CLIENT_BUDGET_MS = ALLY_TIMEOUT - 30000;
+export const CLIENT_BUDGET_MS = ALLY_TIMEOUT - 30000;
 
 /** The creature that received the die: the use's first target, once it carries the item's effect (waited for a moment). */
 async function dieRecipient(use) {
@@ -46,17 +46,17 @@ async function dieRecipient(use) {
 }
 
 /** A line in the chat everybody reads (what the creature did). */
-function tellAll(item, key, data={}) {
+export function tellAll(item, key, data={}) {
   return say({ alias: item.name }, locEsc(key, data), { allyReaction: key });
 }
 
 /** A line in the chat that only the GMs read. */
-function tellGm(item, key, data={}) {
+export function tellGm(item, key, data={}) {
   return say({ alias: item.name }, locEsc(key, data), { allyReaction: key }, { whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id) });
 }
 
 /** Asks the creature's controller; null when nothing came back (the caller tells the GM). */
-async function ask(item, token, who, payload) {
+export async function ask(item, token, who, payload) {
   try {
     if ( who.ask === "player" ) return await queryPlayer(game.users.get(who.userId), ALLY_REACTION_QUERY, payload, { timeout: ALLY_TIMEOUT, actor: token.actor, label: waitLabel("Reaction") });
     return await handleAllyReaction(payload);

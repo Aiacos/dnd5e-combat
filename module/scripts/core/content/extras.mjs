@@ -15,6 +15,7 @@ import { castOptionErrors, onSpellSaveErrors } from "../spells/spell-save-rules.
 import { validateAfterItem } from "../items/after-item.mjs";
 import { validateAtInitiative } from "../turn/at-initiative.mjs";
 import { validateHelpReach } from "../turn/help-reach.mjs";
+import { validateHelpSwap } from "../turn/help-swap.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -82,6 +83,8 @@ export function validateExtras(entry, at, errors) {
   if ( "atInitiative" in entry ) errors.push(...validateAtInitiative(entry.atInitiative, at));
   // Heroes of Faerun F6: the reach of the Help action on an attack (core/turn/help-reach.mjs).
   if ( "helpReach" in entry ) errors.push(...validateHelpReach(entry.helpReach, at));
+  // Heroes of Faerun F6: the swap of places a Help action allows (core/turn/help-swap.mjs).
+  if ( "helpSwap" in entry ) errors.push(...validateHelpSwap(entry.helpSwap, at));
   if ( "pickTargets" in entry ) {
     const p = entry.pickTargets;
     if ( !isObject(p) ) errors.push(`${at}pickTargets: { activities, radius, units, upgrade? }`);
