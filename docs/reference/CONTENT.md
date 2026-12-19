@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1225 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
+1228 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -14,7 +14,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `actionEnds` | 25 | `black-tentacles`, `blossom-rod`, `catnap`, `earthquake`, `ensnaring-strike`, `essence-of-ether`, … |
 | `actionOrBonus` | 6 | `abjure-foes`, `coward-spirit`, `fetid-cloud`, `mm-beholder-eye-rays`, `slow`, `wardaway` |
 | `advantageIfFighting` | 6 | `charm-monster`, `charm-person`, `dominate-beast`, `dominate-monster`, `dominate-person`, `modify-memory` |
-| `afterCast` | 10 | `abjuration-adept`, `arcane-artist`, `dispelling-recovery`, `divination-adept`, `instinctive-charm`, `modify-magic`, … |
+| `afterCast` | 11 | `abjuration-adept`, `arcane-artist`, `dispelling-recovery`, `divination-adept`, `instinctive-charm`, `modify-magic`, … |
 | `afterItem` | 4 | `elemental-smite`, `group-recovery`, `moons-inspiration`, `rallying-surge` |
 | `afterRollBonus` | 1 | `indomitable-teleport` |
 | `afterSmite` | 1 | `smite-of-protection` |
@@ -22,6 +22,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `afterTeleport` | 1 | `steps-of-the-fey` |
 | `ammunitionHit` | 10 | `dispelling-ammunition-arrow`, `dispelling-ammunition-bolt`, `dispelling-ammunition-bullet-firearm`, `dispelling-ammunition-bullet-sling`, `dispelling-ammunition-needle`, `goading-ammunition-arrow`, … |
 | `antimagicZone` | 2 | `antimagic-cone`, `antimagic-field` |
+| `atInitiative` | 1 | `purple-dragon-rook` |
 | `attackIgnoresCover` | 1 | `spellfire-flare` |
 | `atTurnStart` | 4 | `aura-of-vitality`, `enervation`, `phantasmal-force`, `witch-bolt` |
 | `atZero` | 3 | `ancient-might`, `necrotic-husk`, `power-of-shadow` |
@@ -155,6 +156,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `healRaisesMax` | 1 | `heroes-feast` |
 | `healsDownedMax` | 1 | `circle-of-mortality` |
 | `heldEffect` | 1 | `quivering-palm` |
+| `helpReach` | 1 | `harper-agent` |
 | `heroicWarrior` | 1 | `heroic-warrior` |
 | `hiddenCasting` | 1 | `spell-subterfuge` |
 | `hidesBehindLarger` | 1 | `naturally-stealthy` |
@@ -230,7 +232,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `peerlessAim` | 1 | `boon-of-combat-prowess` |
 | `pendingDie` | 2 | `feinting-attack`, `lunging-attack` |
 | `persistentRage` | 1 | `persistent-rage` |
-| `pickTargets` | 14 | `aura-of-vitality`, `beacon-of-hope`, `channel-divinity`, `channel-divinity-cleric`, `clockwork-cavalcade`, `elemental-smite`, … |
+| `pickTargets` | 15 | `aura-of-vitality`, `beacon-of-hope`, `channel-divinity`, `channel-divinity-cleric`, `clockwork-cavalcade`, `elemental-smite`, … |
 | `piercer` | 1 | `piercer` |
 | `placesSummons` | 6 | `animate-dead`, `conjure-animals`, `grasping-vine`, `phantom-steed`, `project-image`, `summon-undead` |
 | `pointWall` | 5 | `arcane-gate`, `demiplane`, `gate`, `magnificent-mansion`, `mordenkainens-magnificent-mansion` |
@@ -469,7 +471,7 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (282 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (284 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |

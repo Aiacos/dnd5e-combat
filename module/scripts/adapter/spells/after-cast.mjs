@@ -7,6 +7,7 @@
  * targets the caster had.
  */
 
+import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../content/content.mjs";
 import { spellSchoolOf } from "../items/scrolls.mjs";
 import { combatantFor, isOwnTurn, speakerTokenOf, distanceBetween } from "../turn/turn.mjs";
@@ -43,8 +44,11 @@ export function castOf(message) {
   const entry = contentOf(spell).entry ?? {};
   if ( CURE_KEYS.some(k => k in entry) ) does.push("cure");
   const combatant = combatantFor(actor);
+  // A Quickened spell (Metamagic) is cast with a Bonus Action: its casting time is no longer one action (the card carries the options used).
+  const quickened = [message.flags?.[MODULE_ID]?.metamagic].flat().includes("quickened");
+  const declared = activity?.activation?.type ?? null;
   return {
-    isSpell: true, school: spellSchoolOf(spell), level, slot, castTime: activity?.activation?.type ?? null, does,
+    isSpell: true, school: spellSchoolOf(spell), level, slot, castTime: (quickened && (declared === "action")) ? "bonus" : declared, does,
     ownTurn: !combatant || isOwnTurn(combatant), spell, activity, actor, token: speakerTokenOf(message)
   };
 }

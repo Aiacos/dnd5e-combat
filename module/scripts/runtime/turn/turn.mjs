@@ -24,6 +24,8 @@ import { untrainedArmor } from "../../adapter/items/armor-training.mjs";
 import { reactionsBlocked, actionOrBonusOnly } from "../../adapter/engine/reactions.mjs";
 import { conditionUseIssues } from "../../core/effects/conditions.mjs";
 import { canSee, pinpointsTarget } from "../../adapter/vision/vision.mjs";
+import { unheardBeyondTouch } from "../../adapter/vision/help-perceived.mjs";
+import { rangeLine } from "./range-lines.mjs";
 import { hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { locationUnknown } from "../../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../../adapter/engine/eligibility.mjs";
@@ -56,6 +58,7 @@ import { windowDisengaged } from "../engine/reactions.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../../adapter/spells/chain.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { monkRequest, servedMarks } from "./strike-cost.mjs";
 import { commandOutOfRange, controlledMountUncommanded } from "../../adapter/summons/mount.mjs";
 
 /* -------------------------------------------- */
@@ -81,14 +84,14 @@ export function rangeProblems(activity, attackMode=null) {
   const min = contentOf(activity.item).entry?.minRange ?? null;
   const issueFrom = (o, target) => {
     const measured = distanceBetween(o, target);
-    return (min && tooClose(measured, min, factors)) ? "tooClose" : (rangeIssue(measured, range, factors) ?? null);
+    return (min && tooClose(measured, min, factors)) ? "tooClose" : (rangeIssue(measured, range, factors) ?? (unheardBeyondTouch(range, o, target, measured) ? "outOfRange" : null));
   };
   for ( const target of game.user.targets ) {
     if ( target.document === origin ) continue;
     ids.push(target.id);
     const issue = from.map(o => issueFrom(o, target.document))
       .reduce((best, i) => (rank(i) < rank(best) ? i : best));
-    if ( issue ) problems.push({ issue, name: target.name });
+    if ( issue ) problems.push({ issue, name: target.name, unheard: (issue === "outOfRange") && (range.helpReach?.perceived === true) && unheardBeyondTouch(range, origin, target.document, distanceBetween(origin, target.document)) });
   }
   return { key: `${activity.uuid}|${attackMode ?? ""}|${ids.sort().join(",")}`, problems };
 }
@@ -383,29 +386,6 @@ function outOfAmmunition(activity, attackMode) {
   return !(item.system.ammunitionOptions ?? []).some(o => !o.disabled);
 }
 
-/** Une frappe à mains nues (l'item de l'Attaque à mains nues, ou une attaque classée « unarmed »). */
-const isUnarmedStrike = activity => (activity?.type === "attack")
-  && ((identifierOf(activity.item).id === "unarmed-strike") || (activity.attack?.type?.classification === "unarmed"));
-
-/**
- * §24 : ce que le Moine change au coût d'une frappe à mains nues. Déluge de coups ouvert : gratuite (`flurry`). Arts martiaux :
- * payée de l'action Bonus quand l'action (et les attaques qu'elle couvre) est épuisée.
- */
-export function monkRequest(activity, request, budget) {
-  if ( !request || !budget ) return request;
-  // §90 : Frappe commandée — l'attaque d'arme (ou à mains nues) ordonnée ce tour se paie par la Réaction, hors de l'action Attaquer.
-  const strike = (activity?.type === "attack") && ["weapon", "unarmed"].includes(activity.attack?.type?.classification);
-  if ( strike && budget.commanded && (budget.commanded.turn === currentTurnKey()) ) return { ...request, cost: "reaction", weaponAttack: false, commanded: true };
-  // §27 : Prêtre de guerre — l'attaque ouverte vaut aussi pour une arme.
-  const weapon = (activity?.type === "attack") && (activity.item?.type === "weapon");
-  if ( ((budget.flurry ?? 0) > 0) && (isUnarmedStrike(activity) || (budget.flurryAny && weapon)) ) return { ...request, cost: "free", flurry: true };
-  if ( !isUnarmedStrike(activity) ) return request;
-  const martial = activity.actor?.items.some(i => contentOf(i).entry?.martialArts === true);
-  const actionLeft = (budget.action >= 1) || (budget.attacks.used < budget.attacks.granted);
-  if ( martial && (request.cost === "action") && !actionLeft && (budget.bonus >= 1) ) return { ...request, cost: "bonus", weaponAttack: false };
-  return request;
-}
-
 /* -------------------------------------------- */
 /*  K5 (§326) : actions légendaires              */
 /* -------------------------------------------- */
@@ -590,7 +570,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     extra,
     ...use.lines,
     ...legend,
-    ...range.blocking.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : "Souci.outOfRange", { name: r.name })),
+    ...range.blocking.map(r => rangeLine(r)),
     ...(seenBy.length ? [loc("Souci.hideSeen", { names: seenBy.map(t => t.name).join(", ") })] : []),
     ...wrongType.map(t => loc("Souci.wrongType", { name: t.name, types: typesLabel(t.types), item: activity.item.name })),
     ...unmet.map(t => loc("Souci.targetRequirement", { name: t.name, item: activity.item.name })),
@@ -798,13 +778,13 @@ function onPostAttackRollConfiguration(rolls, config, dialogConfig, messageConfi
   const range = assessRange(activity, options.attackMode ?? null);
   // §416 : portée déjà passée outre à l'utilisation — pas de seconde fenêtre ni de seconde alerte, la carte d'attaque reste marquée.
   if ( range.forced?.length && messageConfig ) {
-    const forcedLines = range.forced.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : "Souci.outOfRange", { name: r.name }));
+    const forcedLines = range.forced.map(r => rangeLine(r));
     foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.overridden`, overriddenFlag(forcedReasons({ lines: forcedLines, action: "go" })));
   }
   if ( !range.blocking.length ) return true;
 
   const beyondReach = canBeThrown(activity) && !options.attackMode?.startsWith("thrown");
-  const lines = range.blocking.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : (beyondReach ? "Souci.outOfReach" : "Souci.outOfRange"), { name: r.name }));
+  const lines = range.blocking.map(r => rangeLine(r, beyondReach ? "Souci.outOfReach" : "Souci.outOfRange"));
   const buttons = [{ action: "go", label: loc("AttaquerQuandMeme"), default: true }, { action: "cancel", label: loc("Renoncer") }];
   confirmDialog(`${activity.item.name} — ${activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
     if ( choice !== "go" ) return;
@@ -913,7 +893,7 @@ async function onUsageMessage(message) {
   let after = kind ? basicAction(before, kind)
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
-  if ( request?.commanded ) after = { ...after, commanded: null };   // §90 : l'ordre est servi
+  after = servedMarks(after, request);   // §90 : l'ordre est servi ; Song of Victory: so is the permission
   // §211 : l'action préparée est libérée — le plan est servi avec la Réaction (écrit ici, d'une seule écriture, pour ne pas croiser).
   if ( message.getFlag(MODULE_ID, "readiedRelease") ) after = { ...after, readied: false };
   // §24 : Déluge de coups — les frappes à mains nues qu'il ouvre.

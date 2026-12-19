@@ -12,6 +12,8 @@ import { useMarkErrors } from "../effects/use-mark.mjs";
 import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
 import { freeCastErrors } from "../characters/free-cast.mjs";
 import { validateAfterItem } from "../items/after-item.mjs";
+import { validateAtInitiative } from "../turn/at-initiative.mjs";
+import { validateHelpReach } from "../turn/help-reach.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -75,6 +77,10 @@ export function validateExtras(entry, at, errors) {
   }
   // Heroes of Faerun F4: after the use of an item, the feature's activities offered (core/items/after-item.mjs).
   if ( "afterItem" in entry ) errors.push(...validateAfterItem(entry.afterItem, at));
+  // Heroes of Faerun F6: at the combatant's first Initiative, the feature's activity offered (core/turn/at-initiative.mjs).
+  if ( "atInitiative" in entry ) errors.push(...validateAtInitiative(entry.atInitiative, at));
+  // Heroes of Faerun F6: the reach of the Help action on an attack (core/turn/help-reach.mjs).
+  if ( "helpReach" in entry ) errors.push(...validateHelpReach(entry.helpReach, at));
   if ( "pickTargets" in entry ) {
     const p = entry.pickTargets;
     if ( !isObject(p) ) errors.push(`${at}pickTargets: { activities, radius, units, upgrade? }`);
@@ -94,6 +100,8 @@ export function validateExtras(entry, at, errors) {
       if ( ("self" in p) && (p.self !== true) ) errors.push(`${at}pickTargets.self: true or absent`);
       if ( ("check" in p) && !["enemies", "allies"].includes(p.check) ) errors.push(`${at}pickTargets.check: enemies, allies`);
       if ( ("filter" in p) && (p.filter !== "bloodied") ) errors.push(`${at}pickTargets.filter: bloodied`);
+      // F6: `sees` — the list shows only the creatures the user sees (Rallying Cry: "creatures you can see").
+      if ( ("sees" in p) && (p.sees !== true) ) errors.push(`${at}pickTargets.sees: true or absent`);
       // §438 : `after` — l'activité utilitaire qui manifeste, puis la liste pour l'activité qui suit, autour du lanceur ou des cibles ;
       // `bearers` — aussi autour des créatures qui portent un effet de l'item (l'émanation manifestée sur une autre créature).
       if ( "after" in p ) {
@@ -108,7 +116,7 @@ export function validateExtras(entry, at, errors) {
       }
       if ( ("bearers" in p) && !(isObject(p.bearers) && Number.isFinite(p.bearers.radius) && (p.bearers.radius > 0) && ["ft", "m"].includes(p.bearers.units)
         && Object.keys(p.bearers).every(k => ["radius", "units"].includes(k))) ) errors.push(`${at}pickTargets.bearers: { radius, units }`);
-      for ( const key of Object.keys(p) ) if ( !["activities", "radius", "units", "upgrade", "max", "self", "check", "filter", "after", "bearers"].includes(key) ) errors.push(`${at}pickTargets.${key}: unknown key`);
+      for ( const key of Object.keys(p) ) if ( !["activities", "radius", "units", "upgrade", "max", "self", "check", "filter", "after", "bearers", "sees"].includes(key) ) errors.push(`${at}pickTargets.${key}: unknown key`);
     }
   }
   // §188 : une activité qui remplace une attaque — tout l'item (`true`) ou certaines activités (l'Huile : le lancer, pas l'étalage).

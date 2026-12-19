@@ -447,11 +447,12 @@ export async function climbDown({ tokenId, cells }) {
  * approche, et le verdict de portée ; `engage: true` lance l'attaque de base comme un clic sur l'ennemi (sans dialogue) et dit si le
  * token a bougé et si une carte a été créée. `approach: true` : `api.approach({ target })` (la marche de l'IA, §179) et son résultat.
  */
-export async function reachCheck({ tokenId, targetId, engage: doEngage=false, approach: doApproach=false }) {
+export async function reachCheck({ tokenId, targetId, itemId=null, engage: doEngage=false, approach: doApproach=false }) {
   const token = viewedToken({ tokenId });
   const target = viewedToken({ tokenId: targetId });
-  const attack = basicAttack(token.actor);
-  const reach = attack ? reachCells(attack.activity) : null;
+  // `itemId`: the click is made with the first activity of that item (the Help) instead of the basic attack.
+  const attack = itemId ? { activity: token.actor.items.get(itemId)?.system.activities.contents[0] } : basicAttack(token.actor);
+  const reach = attack?.activity ? reachCells(attack.activity, null, { token, target }) : null;
   const out = {
     weapon: attack?.activity?.item?.name ?? null, reach, gap: gapCells(token, target), vertical: verticalGapCells(token, target),
     tooHigh: attack ? tooHighFor(token, target, reach) : null, status: attack ? rangeStatus(token, target, attack.activity) : null,

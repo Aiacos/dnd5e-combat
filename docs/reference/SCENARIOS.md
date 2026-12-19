@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-805 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+809 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -331,6 +331,10 @@ la sélection sans rien jouer.
 | `faerun-f5-pilot` |  |  | Blade of Disaster: two attacks per command; Conjure Constructs: a free move only once the caster has moved |
 | `faerun-f5-slot-reduction` |  |  | Slot Test Blast |
 | `faerun-f5-spellfire-spark` |  |  | Spellfire Spark: 1d4 off magical damage, once per turn, not while Incapacitated, no Reaction |
+| `faerun-f6-harper-agent` |  |  | Harper Agent: the Help on an attack reaches 30 feet if the enemy sees or hears the helper (helpReach) |
+| `faerun-f6-rallying-cry-joueur` | Arène de test |  | player's client: the Rallying Cry list opens for the owner at his first Initiative, who ticks a creature |
+| `faerun-f6-rallying-cry` |  |  | Rallying Cry: the list of creatures seen at the first Initiative (atInitiative), Heroic Inspiration given by the GM |
+| `faerun-f6-song-of-victory` |  |  | Song of Victory: a weapon attack for the Bonus Action after a spell of one action (afterCast.strike) |
 | `faerun-f7-bloodied` |  |  | Boon of Desperate Resilience: Resistance while Bloodied (effectWhile bloodied), Spellfire Burst data fixes |
 | `faerun-f7-maximize-joueur` |  |  | player's client: the maximum question opens for the owner, who answers |
 | `faerun-f7-maximize` |  |  | maximum of the damage dice: Boon of Exquisite Radiance (whole roll), Boon of Poison Mastery (poison dice only) |
