@@ -103,7 +103,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.combatLaunch.begin` | `()` | `runtime/turn/combat-launch.mjs` | MJ : la pause pour toute la table, avec son message. |
 | `api.combatLaunch.cancel` | `()` | `runtime/turn/combat-launch.mjs` | MJ : la fenêtre fermée sans lancer — la pause d'avant revient. |
 | `api.combatLaunch.candidates` | `(scene=canvas.scene)` | `runtime/turn/combat-launch.mjs` | Les tokens de la scène, rangés pour la fenêtre (core/turn/combat-launch.mjs `classify`). |
-| `api.combatLaunch.launch` | `({ participants=[], npcAuto=true, grouped=false, playlist=null }={})` | `runtime/turn/combat-launch.mjs` | MJ : lance le combat. @param {object} input @param {Array<{uuid: string, surprised?: boolean}>} input.participants @param {boolean} [input.npcAuto=true] Les PNJ lancent leur initiative tout seuls. @param {boolean} [inpu… |
+| `api.combatLaunch.launch` | `({ participants=[], npcAuto=true, grouped=false, playlist=null }={})` | `runtime/turn/combat-launch.mjs` | MJ : lance le combat. @param {object} input @param {Array<{uuid: string, surprised?: boolean, masked?: boolean}>} input.participants `masked`: hidden from the players in the tracker; left out, the window's default (core… |
 | `api.combatLaunch.open` | `()` | `ui/combat-launch.mjs` | Ouvre la fenêtre (MJ) : la pause d'abord. |
 | `api.combatLaunch.pending` | `()` | `runtime/turn/combat-launch.mjs` | Un lancement de combat est-il en cours (pause posée par `begin`, participants pas encore choisis) ? Réglage de monde, tout client. |
 

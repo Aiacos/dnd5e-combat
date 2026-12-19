@@ -3,14 +3,15 @@
  * Click a target beyond your melee reach and DAS should throw the javelin by itself; a target within reach gets a melee attack."
  * True Strike (PHB 2024) enchants the caster's weapon for one attack (content `true-strike`: `enchantTarget: "ownWeapon"`, `oneAttack`);
  * the engine then opens the targeting for that weapon's attack (ui/pointer-offers.mjs `offerEnchantedAttack`), and a click on a creature
- * goes through `engageWith` (ui/pointer-mouse.mjs `onPointerUp`) with no attack mode. "Arène des refus", the Guerrier des refus (owned by
- * the test player, who is not connected: the GM's client gets the targeting), out of combat:
- *  1. Mannequin 30 ft away: True Strike on the javelin, the targeting opens, the click on the Mannequin is replayed as the mouse does.
- *     Recorded: does the Guerrier walk, the attack mode of the attack card (thrown or melee), the javelin's quantity, the enchantment
- *     (present before the attack, gone after it) and the attack ability while enchanted;
+ * goes through `targetingEngage` (ui/pointer-mouse.mjs `onPointerUp`), which throws a Thrown weapon at a creature beyond its reach and
+ * within its long range (user's decision, 2026-12-19: "for the javelin, the click must throw beyond reach", "only in the targeting"; the
+ * plain click still walks up: scenario thrown-click-beyond-reach). "Arène des refus", the Guerrier des refus (owned by the test player, who is not connected: the GM's client
+ * gets the targeting), out of combat:
+ *  1. Mannequin 30 ft away: True Strike on the javelin, the targeting opens, the click on the Mannequin is replayed as the mouse does:
+ *     a thrown attack, the Guerrier does not move, one javelin spent, the enchantment present before the attack and gone after it;
  *  2. Mannequin adjacent: same, expected melee, the Guerrier does not move;
  *  3. Mannequin at 30 ft, the targeting cancelled and the javelin's attack used from the sheet with the Mannequin targeted: thrown.
- * Put back: settings, both positions, the javelin's quantity and enchantments, the Mannequin's HP, the lent spell.
+ * Put back: settings, both positions, the javelin's quantity and enchantments, the Mannequin's HP and inventory, the lent spell.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "dnd-players-handbook.spells";
@@ -42,6 +43,10 @@ export default {
     }
     const hp0 = await ctx.hp(dummy);
     ctx.restore(() => ctx.setHp(dummy, hp0));
+    // A thrown javelin can land in its target's inventory (Loot & Trade's thrown weapons): what the Mannequin gains is removed.
+    const dummyItems = await gm(`return canvas.scene.tokens.get(args.d).actor.items.map(i => i.id);`, { d: dummy.id });
+    if ( Array.isArray(dummyItems) ) ctx.restore(() => gm(`const actor = canvas.scene.tokens.get(args.d).actor; const ids = actor.items.filter(i => !args.ids.includes(i.id)).map(i => i.id);
+      if ( ids.length ) await actor.deleteEmbeddedDocuments("Item", ids); return ids.length;`, { d: dummy.id, ids: dummyItems }));
     const quantity = await gm(`return fromUuidSync(args.j).system.quantity;`, { j: javUuid });
     ctx.restore(() => gm(`await fromUuidSync(args.j).update({ "system.quantity": args.q }); return true;`, { j: javUuid, q: quantity }));
     ctx.restore(() => gm(`const w = fromUuidSync(args.j); const ids = w.effects.filter(e => e.type === "enchantment").map(e => e.id);
@@ -106,11 +111,11 @@ export default {
         const t = m.targeting;
         if ( !t ) return { open: false };
         const hover = canvas.scene.tokens.get(args.d);
-        const issues = mm.refusalIssues(t.token, hover, t.activity, t.usage?.[0]);
         const { token, activity, usage } = t;
+        const mode = mm.clickAttackMode(token, hover, activity, usage?.[0]);
         m.stopTargeting();
-        m.exclusive(() => m.engageWith(token, hover, activity, { usage, issues }));
-        return { open: true, issues };`, { d: dummy.id });
+        m.exclusive(() => mm.targetingEngage(token, hover, activity, { usage }));
+        return { open: true, mode };`, { d: dummy.id });
       ctx.log(`${label}: click ${show(click)}`);
       const answering = answerWindows(15000);
       let attack = null;
@@ -129,15 +134,13 @@ export default {
       return out;
     };
 
-    // 1. A target 30 ft away (6 squares). Observed 2026-12-19 (the draft said the javelin would be thrown): the click goes through `engage`
-    // with no attack mode, and a melee-type weapon approaches its target (runtime/engine/actions.mjs `approaches`, §16.29): the Guerrier
-    // walks next to the Mannequin and strikes in melee, the javelin kept. This scenario holds that behaviour.
+    // 1. A target 30 ft away (6 squares), within the javelin's normal range: the click throws it (until 2026-12-19 the Guerrier walked up and
+    // struck in melee, the javelin kept).
     const far = await play("Mannequin at 30 ft", 6);
     if ( far ) {
       ctx.expect(!!far.roll, `30 ft: an attack is rolled after the click (${show(far.roll)})`);
-      ctx.log(`30 ft verdict: ${far.moved ? "the Guerrier WALKED to the Mannequin" : "the Guerrier stayed in place"}, javelins ${far.held} → ${far.after.quantity}`);
-      ctx.expect(far.moved && (far.after.quantity === far.held),
-        `30 ft, click in True Strike's targeting: the Guerrier walks to the Mannequin and strikes in melee, the javelin is not thrown (moved ${far.moved}, javelins ${far.held} → ${far.after.quantity})`);
+      ctx.expect(String(far.roll?.attackMode ?? "").startsWith("thrown") && !far.moved && (far.after.quantity === far.held - 1),
+        `30 ft, click in True Strike's targeting: the javelin is thrown from where the Guerrier stands (mode ${far.roll?.attackMode}, moved ${far.moved}, javelins ${far.held} → ${far.after.quantity})`);
       ctx.expect(far.after.enchantments === 0, `30 ft: True Strike's enchantment ends after the attack (${far.after.enchantments} left)`);
     }
 

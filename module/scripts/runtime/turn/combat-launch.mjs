@@ -17,9 +17,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { classify, initiativeGroups, allRolled } from "../../core/turn/combat-launch.mjs";
+import { classify, initiativeGroups, allRolled, reusableCombat, combatantVisibility, defaultMasked } from "../../core/turn/combat-launch.mjs";
 import { initiativeAfter } from "../../core/turn/turn.mjs";
 import { canLocate } from "../../adapter/vision/vision.mjs";
+import { hiddenEffectsOf } from "../../adapter/vision/hide.mjs";
 import { summonItemOf } from "../../adapter/summons/summons.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { requestGroupRoll } from "../rolls/group-roll.mjs";
@@ -31,6 +32,7 @@ export const LAUNCH_STATE = "combatLaunch";
 export const LAUNCH_BUTTON = "combatLaunchButton";
 export const LAUNCH_PLAYLIST = "combatLaunchPlaylist";
 const HIDDEN_FLAG = "revealWhenSeen";
+const LAUNCH_MASKS = `${MODULE_ID}.launchMasks`;
 
 const state = () => { try { return game.settings.get(MODULE_ID, LAUNCH_STATE) ?? {}; } catch { return {}; } };
 const setState = changes => game.settings.set(MODULE_ID, LAUNCH_STATE, { ...state(), ...changes });
@@ -65,10 +67,28 @@ function playerTokens(scene) {
   return scene.tokens.filter(t => t.actor?.hasPlayerOwner && isCreature(t.actor) && alive(t.actor));
 }
 
+/**
+ * The combat the launch will use: one that already exists for this scene and has not started, the token HUD's combat with no scene
+ * included (core/turn/combat-launch.mjs `reusableCombat`), or null.
+ * @param {Scene} scene
+ * @returns {Combat|null}
+ */
+export function existingCombat(scene=canvas.scene) {
+  if ( !scene ) return null;
+  const id = reusableCombat((game.combats?.contents ?? []).map(c => ({ id: c.id, started: c.started, active: c.active, sceneId: c.scene?.id ?? null })),
+    { sceneId: scene.id, viewedId: game.combats?.viewed?.id ?? null });
+  return id ? (game.combats.get(id) ?? null) : null;
+}
+
+/** A token's default « masked » state outside the tracker (core/turn/combat-launch.mjs `defaultMasked`). */
+const maskedByDefault = token => defaultMasked({ hiddenToken: token.hidden, player: !!token.actor?.hasPlayerOwner,
+  stealthHidden: hiddenEffectsOf(token.actor).length > 0 });
+
 /** Les tokens de la scène, rangés pour la fenêtre (core/turn/combat-launch.mjs `classify`). */
 export function launchCandidates(scene=canvas.scene) {
   if ( !scene ) return { players: [], seen: [], rest: [] };
   const observers = playerTokens(scene);
+  const inCombat = new Map(existingCombat(scene)?.combatants.map(c => [c.tokenId, c.hidden]) ?? []);
   const entries = scene.tokens.filter(t => t.actor).map(token => {
     const actor = token.actor;
     const player = !!actor.hasPlayerOwner;
@@ -83,7 +103,8 @@ export function launchCandidates(scene=canvas.scene) {
       actorKey: (token.actorLink ? actor.id : token.actorId) ?? actor.id,
       player, online, creature: isCreature(actor), alive: alive(actor), sameLevel: sameLevel(token),
       notCombatant: token.getFlag?.(MODULE_ID, "notCombatant") === true || actor.getFlag?.(MODULE_ID, "notCombatant") === true,
-      summon, master: summon === "after" ? masterToken(token)?.id ?? null : null, seen, hiddenToken: token.hidden
+      summon, master: summon === "after" ? masterToken(token)?.id ?? null : null, seen, hiddenToken: token.hidden,
+      inCombat: inCombat.has(token.id), combatantHidden: inCombat.get(token.id) === true, stealthHidden: hiddenEffectsOf(actor).length > 0
     };
   });
   return classify(entries);
@@ -140,7 +161,8 @@ async function restoreMusic(music) {
 /**
  * MJ : lance le combat.
  * @param {object} input
- * @param {Array<{uuid: string, surprised?: boolean}>} input.participants
+ * @param {Array<{uuid: string, surprised?: boolean, masked?: boolean}>} input.participants  `masked`: hidden from the players in the
+ *   tracker; left out, the window's default (core/turn/combat-launch.mjs `defaultMasked`).
  * @param {boolean} [input.npcAuto=true]       Les PNJ lancent leur initiative tout seuls.
  * @param {boolean} [input.grouped=false]     Une initiative par type de créature.
  * @param {string|null} [input.playlist]      La playlist de combat.
@@ -149,21 +171,28 @@ async function restoreMusic(music) {
 export async function launchCombat({ participants=[], npcAuto=true, grouped=false, playlist=null }={}) {
   if ( !game.user.isGM ) return null;
   const scene = canvas.scene;
-  const tokens = participants.map(p => ({ token: fromUuidSync(p.uuid, { strict: false }), surprised: !!p.surprised })).filter(p => p.token?.actor);
+  const tokens = participants.map(p => ({ token: fromUuidSync(p.uuid, { strict: false }), surprised: !!p.surprised, masked: p.masked }))
+    .filter(p => p.token?.actor);
   if ( !scene || !tokens.length ) { ui.notifications.warn(loc("Lancement.Personne")); return null; }
   const observers = playerTokens(scene);
   const unseen = token => !token.actor.hasPlayerOwner && !observers.some(o => canLocate(o, token) === true);
 
-  let combat = game.combats.find(c => !c.started && (c.scene?.id === scene.id)) ?? null;
+  // An existing tracker is used and completed, never doubled (user's rule, 2026-12-18); the HUD's combat gets the scene.
+  let combat = existingCombat(scene);
+  if ( combat && !combat.scene ) await combat.update({ scene: scene.id });
   combat ??= await Combat.implementation.create({ scene: scene.id, active: true });
   if ( !combat.active ) await combat.activate();
+  ui.combat?.render?.({ combat });
   const already = new Set(combat.combatants.map(c => c.tokenId));
-  const data = tokens.filter(p => !already.has(p.token.id)).map(({ token }) => {
-    const hidden = token.hidden || unseen(token);
+  const data = tokens.filter(p => !already.has(p.token.id)).map(({ token, masked }) => {
+    const byDefault = (typeof masked !== "boolean");
+    const { hidden, reveal } = combatantVisibility({ masked: byDefault ? maskedByDefault(token) : masked, byDefault,
+      unseen: unseen(token), tokenHidden: token.hidden });
     return { tokenId: token.id, sceneId: scene.id, actorId: token.actorId, hidden,
-      ...(hidden && !token.hidden ? { flags: { [MODULE_ID]: { [HIDDEN_FLAG]: true } } } : {}) };
+      ...(reveal ? { flags: { [MODULE_ID]: { [HIDDEN_FLAG]: true } } } : {}) };
   });
-  if ( data.length ) await combat.createEmbeddedDocuments("Combatant", data);
+  // The launch decided each creature's state itself (`launchMasks`: the stealth rule below leaves it alone).
+  if ( data.length ) await combat.createEmbeddedDocuments("Combatant", data, { [LAUNCH_MASKS]: true });
 
   for ( const { token, surprised } of tokens ) {
     if ( surprised && !token.actor.statuses?.has("surprised") ) await token.actor.toggleStatusEffect("surprised", { active: true });
@@ -175,8 +204,8 @@ export async function launchCombat({ participants=[], npcAuto=true, grouped=fals
   log(`combat launch: ${tokens.length} participant(s)${music ? ", combat music on" : ""}`);
 
   // L'initiative : les joueurs par la demande de jets, les PNJ par dnd5e, les invocations « après » quand leur maître a la sienne.
-  const ids = new Set(tokens.map(p => p.token.id));
-  const members = combat.combatants.filter(c => ids.has(c.tokenId));
+  // Every combatant still without an initiative rolls, those already in the tracker included: round 1 waits for all of them.
+  const members = combat.combatants.filter(c => !Number.isFinite(c.initiative));
   const rule = c => summonRule(c.token);
   const players = members.filter(c => c.actor?.hasPlayerOwner && ownersOnline(c.actor) && (rule(c) !== "after"));
   const npcs = members.filter(c => !players.includes(c) && (rule(c) !== "after"));
@@ -279,6 +308,13 @@ export function registerCombatLaunch() {
     const { pending, by } = state();
     if ( pending && (by ? by === game.user.id : isExecutor()) ) return cancelLaunch();
   }, { label: "combat launch: pending launch not cleared" });
+  // A GM-side creature Hidden by Stealth enters any tracker masked (token HUD, tracker; user's rule, 2026-12-18), shown again once a
+  // player's creature sees it. The core already copies a hidden token's state (client/documents/token.mjs:1574).
+  route("preCreateCombatant", (combatant, data, options) => {
+    const token = combatant.token;
+    if ( options?.[LAUNCH_MASKS] || data.hidden || !token?.actor || token.actor.hasPlayerOwner || !hiddenEffectsOf(token.actor).length ) return;
+    combatant.updateSource({ hidden: true, [`flags.${MODULE_ID}.${HIDDEN_FLAG}`]: true });
+  }, { label: "combat launch: Hidden creature not masked in the tracker" });
   route("updateCombatant", (combatant, changes) => {
     if ( !("initiative" in changes) ) return;
     const combat = combatant.combat;

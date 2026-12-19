@@ -4,9 +4,10 @@
  */
 
 import { forwardsIssue } from "../core/engine/forced.mjs";
+import { clickThrows } from "../core/attack/attack.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { positionOf, distanceBetween } from "../adapter/turn/turn.mjs";
+import { positionOf, distanceBetween, canBeThrown } from "../adapter/turn/turn.mjs";
 import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
 import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/summons/familiar.mjs";
@@ -194,10 +195,9 @@ export function onPointerUp(event) {
     }
     // §411 (issue #44, lot 4) : une cible refusée (hors de portée, mauvais type, rebond impossible) n'est plus un clic perdu — le geste part,
     // et la fenêtre de légalité dit ce qui cloche (Renoncer, ou faire quand même : le MJ prévenu). Le réticule rouge reste l'aperçu.
-    const issues = refusalIssues(targeting.token, hover, targeting.activity, targeting.usage?.[0]);
     const { token, activity, usage } = targeting;
     stopTargeting();
-    return exclusive(() => engageWith(token, hover, activity, { usage, event, issues }));
+    return exclusive(() => targetingEngage(token, hover, activity, { usage, event }));
   }
 
   const me = actingToken();
@@ -332,6 +332,32 @@ function hoveredToken() {
  */
 export function refusalFor(me, hover, activity, usageConfig=null, mode=null) {
   return refusalOf(me, hover, activity, usageConfig, mode)?.text ?? null;
+}
+
+/**
+ * User's decision (2026-12-19, "only in the targeting"): the attack mode a click in an open targeting (True Strike's enchanted weapon…)
+ * picks — "thrown" for a melee weapon with the Thrown property when the creature is beyond its reach but within its long range
+ * (core/attack/attack.mjs `clickThrows`), otherwise null (melee, with the approach of §16.29). The plain click on an enemy does not use it:
+ * it walks up and strikes. A mode already in the usage config (a neighbour's off hand) is kept.
+ */
+export function clickAttackMode(me, hover, activity, usageConfig=null) {
+  if ( !activity || !hover || (hover === me) || !canBeThrown(activity) ) return null;
+  const reach = reachCells(activity);
+  const thrown = reachCells(activity, "thrown", { token: me, target: hover });
+  if ( !reach || !thrown ) return null;
+  const throws = clickThrows({ gap: gapCells(me, hover), reach: reach.normal, thrownLong: thrown.long, canThrow: true,
+    chosen: !!usageConfig?.[MODULE_ID]?.attackMode });
+  return throws ? "thrown" : null;
+}
+
+/**
+ * The click on a creature in an open targeting: the targeting's activity, with the mode `clickAttackMode` picks; what the legality window
+ * does not see itself goes with the use (§411, `refusalIssues`).
+ */
+export function targetingEngage(me, hover, activity, { usage=null, event=null }={}) {
+  const mode = clickAttackMode(me, hover, activity, usage?.[0]);
+  const issues = refusalIssues(me, hover, activity, usage?.[0], { mode });
+  return engageWith(me, hover, activity, { usage, event, issues, ...(mode ? { mode } : {}) });
 }
 
 /**
@@ -560,7 +586,9 @@ export const onPointerMove = foundry.utils.throttle(event => {
   if ( hover && ((hover !== me) || targeting || picking) ) {
     const activity = (picking ?? targeting)?.activity ?? (clickAttackApplies(me, hover) ? basicAttack(me.actor).activity : null);
     // §16.29 : hors du corps à corps, pas d'approche — la portée se lit telle quelle, et un refus s'annonce au curseur.
-    const attempt = activity ? attackPlanOf(me, hover, activity, { usage: targeting?.usage?.[0] }) : {};
+    // In a targeting, the click's own choice (thrown beyond reach, `clickAttackMode`): the preview shows what the click will do.
+    const mode = (activity && targeting && !picking) ? clickAttackMode(me, hover, activity, targeting.usage?.[0]) : null;
+    const attempt = activity ? attackPlanOf(me, hover, activity, { usage: targeting?.usage?.[0], mode }) : {};
     const { refusal, outOfReach, posA } = attempt;
     setReticleRefused(!!refusal);
     if ( refusal ) {
@@ -574,15 +602,15 @@ export const onPointerMove = foundry.utils.throttle(event => {
     }
     if ( attempt.far ) plan = attempt.plan;
     if ( activity?.type === "attack" ) {
-      showHitChance(event, me, hover, activity, { posA, outOfReach, keys });
-      showAttackLine(me, hover, activity, { posA, unreachable: outOfReach });   // #33
+      showHitChance(event, me, hover, activity, { posA, outOfReach, keys, attackMode: mode });
+      showAttackLine(me, hover, activity, { posA, unreachable: outOfReach, attackMode: mode });   // #33
     }
     // §15.3 : une sauvegarde — la chance que la cible la rate (le mode visée ne vise qu'avec une activité choisie).
     else if ( activity?.type === "save" ) showSaveChance(event, me, hover, activity, { outOfReach });
     if ( activity ) {
       cursor = outOfReach ? "outOfRange"
         : (activity.type !== "attack") ? "spell"
-        : (activity.attack?.type?.value === "ranged") ? "ranged" : "melee";
+        : ((activity.attack?.type?.value === "ranged") || mode) ? "ranged" : "melee";
     }
   }
   // §189 : en visée d'une action de feu, une flaque d'huile, une toile, se vise comme une cible.
