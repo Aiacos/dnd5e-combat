@@ -146,8 +146,9 @@ export default {
     r = await duo({ helperAnswer: ally1, insist: /Do it anyway|Le faire quand même/i, signal: /swap places \(forced: far\)/i });
     ctx.expect(!!r.forced && swapped(r) && forcedLine(r).length === 1, `an ally at 10 feet, « do it anyway »: they swap, the GM writes ONE forced line (${forcedLine(r).length}; ${r.line ?? "no line"})`);
     await reset(3);
-    r = await duo({ signal: /no ally within reach/i });
-    ctx.expect(!!r.line && await noWindow(SWAP) && stayed(r), `an ally 15 feet away is not listed at all: no window (${r.line ?? "no line"}; ${JSON.stringify(r.lines)}; ${JSON.stringify(r.end)})`);
+    // Other creatures of the arena may stand within 10 feet: the bearer's window then opens (and is answered « No »), but the Clerc is not in it.
+    r = await duo({ helperAnswer: /^No/i, signal: /keeps its place \(none\)|no ally within reach/i });
+    ctx.expect(!!r.line && stayed(r) && !(r.asked?.buttons ?? []).includes(ally.name), `an ally 15 feet away is not listed at all (${r.line ?? "no line"}; window: ${JSON.stringify(r.asked?.buttons ?? null)})`);
 
     // ---- Greyed: Incapacitated ----------------------------------------------------------------------------------------------------------------------
     await reset(1);
