@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-816 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+817 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -342,9 +342,10 @@ la sélection sans rien jouer.
 | `faerun-f7-maximize-joueur` |  |  | player's client: the maximum question opens for the owner, who answers |
 | `faerun-f7-maximize` |  |  | maximum of the damage dice: Boon of Exquisite Radiance (whole roll), Boon of Poison Mastery (poison dice only) |
 | `faerun-f8-effulgent-absorb` |  |  | Effulgent Spheres: Absorb Energy gives the Resistance to the chosen type before the damage lands, once per Reaction |
-| `faerun-f8-effulgent-bolt` |  |  | faerun F8 â€” Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell |
-| `faerun-f8-effulgent-cast` |  |  | faerun F8 â€” Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres |
-| `faerun-f8-effulgent-joueur` |  |  | faerun F8 â€” player's client: the Absorb Energy window opens for the owner, who answers |
+| `faerun-f8-effulgent-bolt` |  |  | Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell |
+| `faerun-f8-effulgent-cast` |  |  | Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres |
+| `faerun-f8-effulgent-hand` |  |  | Effulgent Spheres: Absorb Energy used by hand asks the type and places that effect only |
+| `faerun-f8-effulgent-joueur` |  |  | player's client: the Absorb Energy window opens for the owner, who answers |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { usesSpentEnds } from "../module/scripts/core/effects/endings.mjs";
-import { resistableTypes, resistOptions, resistStepErrors } from "../module/scripts/core/damage/typed-resistance.mjs";
+import { resistableTypes, resistOptions, resistStepErrors, matchingResistOption, typedResistEffects } from "../module/scripts/core/damage/typed-resistance.mjs";
 import { plainCost, isShort } from "../module/scripts/core/turn/resources.mjs";
 import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
@@ -123,3 +123,46 @@ describe("F8: the Cast activity's consumption fix", () => {
 function Roll_eval(formula, { level, value }) {
   return Function(`return (${formula.replaceAll("@item.level", level).replaceAll("@item.uses.value", value)});`)();
 }
+
+describe("F8: an answer from a client is checked against the options the GM offered", () => {
+  const offered = [
+    { activity: "Item.a.Activity.b", resistType: "fire", resistEffect: "no9gAtdli0aOOueV" },
+    { activity: "Item.a.Activity.b", resistType: "cold", resistEffect: "jool4VGnsBOI3AyP" }
+  ];
+  const answer = (over = {}) => ({ used: "Item.a.Activity.b", resistType: "cold", resistEffect: "jool4VGnsBOI3AyP", ...over });
+  it("finds the option of an honest answer", () => {
+    expect(matchingResistOption(answer(), offered)).toBe(offered[1]);
+  });
+  it("refuses an effect, a type or an activity that was not offered together", () => {
+    expect(matchingResistOption(answer({ resistEffect: "BFluXbNH5nXNnzId" }), offered)).toBeNull();
+    expect(matchingResistOption(answer({ resistType: "fire" }), offered)).toBeNull();
+    expect(matchingResistOption(answer({ used: "Item.other.Activity.b" }), offered)).toBeNull();
+    expect(matchingResistOption(answer({ used: null }), offered)).toBeNull();
+  });
+  it("refuses an answer with no effect, or when nothing was offered", () => {
+    expect(matchingResistOption({ used: "Item.a.Activity.b" }, offered)).toBeNull();
+    expect(matchingResistOption(null, offered)).toBeNull();
+    expect(matchingResistOption(answer(), [])).toBeNull();
+    expect(matchingResistOption(answer(), undefined)).toBeNull();
+  });
+});
+
+describe("F8: a `resist` step with effects is for takesDamage alone", () => {
+  const steps = [{ type: "use" }, { type: "resist", effects: { fire: ID } }];
+  it("is refused at a hit window or together with another moment", () => {
+    expect(validateEntry({ triggers: [{ on: "isHit", do: steps }] }).length).toBeGreaterThan(0);
+    expect(validateEntry({ triggers: [{ on: ["takesDamage", "isHit"], do: steps }] }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("F8: the typed Resistance an activity gives", () => {
+  const entry = CONTENT["effulgent-spheres"];
+  it("is found for the declared activity, and for no other", () => {
+    expect(typedResistEffects(entry, "DgArj81LsdVxGk2q")).toEqual(EFFECTS);
+    expect(typedResistEffects(entry, "dKHRCjJ8LBPCCF72")).toBeNull();
+  });
+  it("is not found for an entry without it, nor for Hunter's Defense (a `resist` with no map)", () => {
+    expect(typedResistEffects(null, "x")).toBeNull();
+    expect(typedResistEffects({ triggers: [{ on: "isHit", do: [{ type: "use" }, { type: "resist" }] }] }, "x")).toBeNull();
+  });
+});

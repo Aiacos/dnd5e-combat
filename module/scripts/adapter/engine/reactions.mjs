@@ -117,7 +117,7 @@ function reactionOptionsOf(actor, eligible) {
     targetTarget: step.target === "target",   // §133 : Protection
     halve: stepsOf(d, "halve").length > 0,
     resistEffects: stepsOf(d, "resist")[0]?.effects ?? null,   // F8: before one's own damage, the effect of the item to place per damage type
-    resist: stepsOf(d, "resist").length > 0,   //Défense supérieure du chasseur : la Résistance aux types du coup, ce tour
+    resist: stepsOf(d, "resist").length > 0,   // Défense supérieure du chasseur : la Résistance aux types du coup, ce tour
     endCondition: stepsOf(d, "endCondition").length > 0,
     uncrit: stepsOf(d, "uncrit").length > 0,
     reduce: stepsOf(d, "reduce").length > 0,

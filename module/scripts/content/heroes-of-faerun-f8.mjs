@@ -14,7 +14,10 @@ export const HEROES_OF_FAERUN_F8 = Object.freeze({
   //  - Absorb Energy: a Reaction when the creature is about to take Acid, Cold, Fire, Lightning or Thunder damage; the player picks one of
   //    the types of that damage, and the Resistance to that type only is placed BEFORE the damage lands (so it resists the blow that
   //    triggered it) and ends when the caster's next turn starts. A creature already Resistant or Immune to a type is not offered it;
-  //  - the spell ends when the last sphere is spent (Absorb Energy or Energy Blast, whether the bolt hits or not).
+  //  - the spell ends when the last sphere is spent (Absorb Energy or Energy Blast, whether the bolt hits or not);
+  //  - SCOPE: the Absorb Energy window exists only where the Core resolves damage (an attack, a save, a spell the Core plays), like every
+  //    other `takesDamage` reaction. Damage applied by other paths (Burning, flammable surfaces, oil, retaliation such as Fire Shield,
+  //    smite riders, `damage` steps of triggers, damage entered by hand) opens no window.
   "effulgent-spheres": {
     usageLimits: { DgArj81LsdVxGk2q: { whileEffect: ORBITING }, waTx1EQN0rVbAgQs: { whileEffect: ORBITING } },
     triggers: [{ on: "takesDamage", do: [{ type: "use", activity: "DgArj81LsdVxGk2q" }, { type: "resist", effects: SPHERES }] }],

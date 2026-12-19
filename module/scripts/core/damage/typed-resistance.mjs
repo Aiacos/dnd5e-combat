@@ -38,6 +38,33 @@ export function resistableTypes(parts, effects, { resisted=[], immune=[] }={}) {
 }
 
 /**
+ * The `{ damage type: effect id }` map of the typed Resistance an activity gives (a `use` of that activity next to a `resist` step with
+ * `effects`), or null: the data of such an item carries one effect per type, which must never be placed all at once.
+ * @param {object|null|undefined} entry  The item's content entry.
+ * @param {string} activityId
+ */
+export function typedResistEffects(entry, activityId) {
+  for ( const d of entry?.triggers ?? [] ) {
+    const resist = (d.do ?? []).find(s => (s?.type === "resist") && isObject(s.effects));
+    if ( resist && (d.do ?? []).some(s => (s?.type === "use") && (!s.activity || (s.activity === activityId))) ) return resist.effects;
+  }
+  return null;
+}
+
+/**
+ * The option the GM itself offered that an answer coming back from a client matches: same activity, same effect id, same type. An answer
+ * is data from another machine; anything the GM did not offer places nothing.
+ * @param {{used?: string, resistEffect?: string, resistType?: string}|null} answer
+ * @param {object[]} options  The options the GM computed (`resistOptions`).
+ * @returns {object|null}
+ */
+export function matchingResistOption(answer, options) {
+  if ( !answer?.resistEffect ) return null;
+  return (options ?? []).find(o => o.resistEffect && (o.resistEffect === answer.resistEffect) && (o.resistType === answer.resistType)
+    && o.activity && (o.activity === answer.used)) ?? null;
+}
+
+/**
  * One option per resistable type, from the declaration's option: the button names the type, the option carries the effect to place.
  * @param {object} option           The reaction option the declaration gives (`resistEffects` : the step's map).
  * @param {string[]} types          `resistableTypes`.

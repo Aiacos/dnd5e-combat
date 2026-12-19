@@ -1,5 +1,5 @@
-﻿/**
- * Heroes of Faerun F8, Elminster's Effulgent Spheres (`effulgent-spheres`), the cast, Â« ArÃ¨ne des sorts Â»:
+/**
+ * Heroes of Faerun F8, Elminster's Effulgent Spheres (`effulgent-spheres`), the cast, « Arène des sorts »:
  *  1. the DEFECT, before the fix: with the Cast activity's consumption as the module writes it (`uses.value - level`, a negative amount
  *     that sets the spheres to the spell's level) and no sphere left, the Core refuses the cast for want of uses;
  *  2. with the fix (the value the data fix writes): no refusal; cast at level 6: six spheres on the sheet, the spell's effect on the caster;
@@ -10,12 +10,12 @@
 import { ARENE_SORTS } from "../lib/stages.mjs";
 import { setSlots } from "../lib/arcana.mjs";
 import { hasHeroes } from "../lib/faerun-f3.mjs";
-import { ACT, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
+import { ACT, REASON, gives, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
 
 const ORIGINAL = "@item.uses.value - @item.level";
 
 export default {
-  name: "faerun F8 â€” Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres",
+  name: "faerun F8 — Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres",
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
@@ -38,7 +38,7 @@ export default {
     await writeConsumption(ORIGINAL);
     const refused = await issues(ACT.cast);
     ctx.log(`with the original formula, 0 spheres: ${JSON.stringify(refused)}`);
-    ctx.expect(refused.length > 0, "the original formula at 0 spheres: the Core refuses the cast (the defect the fix removes)");
+    ctx.expect(gives(refused, REASON.noUses), `the original formula at 0 spheres: the Core refuses the cast for want of uses, the defect the fix removes (${JSON.stringify(refused)})`);
 
     // 2. With the fix.
     await writeConsumption("-(@item.level - @item.uses.value)");
@@ -61,10 +61,10 @@ export default {
     await setSpheres(ctx, caster, item, 3);
     const alone = await issues(ACT.blast);
     ctx.log(`spell effect gone, 3 spheres, Energy Blast: ${JSON.stringify(alone)}`);
-    ctx.expect(alone.length > 0, "the spell gone with three spheres left: Energy Blast is refused (it needs the spell's effect)");
+    ctx.expect(gives(alone, REASON.needsEffect), `the spell gone with three spheres left: Energy Blast is refused because it needs the spell's effect (${JSON.stringify(alone)})`);
     await cast(ctx, caster, item, 6);
     ctx.expect(!(await issues(ACT.blast)).length, `with the effect back, Energy Blast is allowed (${JSON.stringify(await issues(ACT.blast))})`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` â€” ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

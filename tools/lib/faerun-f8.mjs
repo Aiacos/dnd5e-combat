@@ -1,6 +1,6 @@
-﻿/**
+/**
  * Helpers of the Heroes of Faerun F8 scenarios (`tools/scenarios/faerun-f8-*.mjs`): Elminster's Effulgent Spheres on the Lanceur of
- * the ArÃ¨ne des sorts, and a test feature that deals FIXED damage of chosen types (so a Resistance is read off the hit points exactly).
+ * the Arène des sorts, and a test feature that deals FIXED damage of chosen types (so a Resistance is read off the hit points exactly).
  */
 
 import { lend, answerChoice } from "./arcana.mjs";
@@ -11,6 +11,17 @@ export const SPHERES = HOF("hofElminstersEff");
 export const ACT = Object.freeze({ cast: "dKHRCjJ8LBPCCF72", absorb: "DgArj81LsdVxGk2q", blast: "waTx1EQN0rVbAgQs" });
 export const ORBITING = "A9xO0s6vBbdsnF8i";
 export const WINDOW = /about to take|allez subir/i;
+
+/** The reasons a refusal can give (English and French clients): what the scenarios assert instead of "something was refused". */
+export const REASON = Object.freeze({
+  noUses: /no uses left|plus d.utilisation|aucune utilisation/i,
+  needsEffect: /only possible under|possible seulement|seulement possible|uniquement possible/i,
+  bonusSpent: /already used your Bonus Action|action bonus/i,
+  range: /range|reach|too far|portée|trop loin|distance/i
+});
+
+/** Whether some line of a refusal list (`issues`) gives that reason. */
+export const gives = (issues, re) => (issues ?? []).some(l => re.test(String(l)));
 
 export const script = async (ctx, code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result;
 
@@ -45,14 +56,14 @@ export async function cast(ctx, caster, itemId, slot) {
   return used;
 }
 
-/** A feature on `attacker` dealing FIXED damage: `parts` = [[formula, [types]]], one Dexterity save (DC 30, forced to fail by the d20). */
-export async function fixedBlast(ctx, attacker, name, parts) {
+/** A feature on `attacker` dealing FIXED damage: `parts` = [[formula, [types]]], one Dexterity save (`dc` 30 by default: forced to fail by the d20; `onSave` "half" for a save-for-half spell). */
+export async function fixedBlast(ctx, attacker, name, parts, { dc=30, onSave="none" }={}) {
   const id = await script(ctx, `const actor = canvas.tokens.get(args.t).actor;
     const [item] = await actor.createEmbeddedDocuments("Item", [{ name: args.name, type: "feat", system: { identifier: "f8-" + args.name.toLowerCase().replace(/\\W+/g, "-"),
       activities: { f8blastactivity0: { _id: "f8blastactivity0", type: "save", activation: { type: "action", value: 1 }, range: { value: 200, units: "ft" },
-        target: { affects: { type: "creature", count: "1", choice: false } }, save: { ability: ["dex"], dc: { calculation: "", formula: "30" } },
-        damage: { onSave: "none", parts: args.parts.map(([formula, types]) => ({ custom: { enabled: true, formula }, types })) } } } } }]);
-    return item.id;`, { t: attacker.id, name, parts });
+        target: { affects: { type: "creature", count: "1", choice: false } }, save: { ability: ["dex"], dc: { calculation: "", formula: String(args.dc) } },
+        damage: { onSave: args.onSave, parts: args.parts.map(([formula, types]) => ({ custom: { enabled: true, formula }, types })) } } } } }]);
+    return item.id;`, { t: attacker.id, name, parts, dc, onSave });
   ctx.restore(() => script(ctx, `await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.delete();`, { t: attacker.id, i: id }).catch(() => {}));
   return id;
 }
@@ -61,9 +72,9 @@ export async function fixedBlast(ctx, attacker, name, parts) {
  * The attacker's feature lands on the victim (hit points set to 500 first). `pick`: the label pattern of the window's button, or null for
  * "Do not react"; `ms`: how long to wait for a window (short when none is expected). Rend what the window said and what was lost.
  */
-export async function strike(ctx, attacker, featureId, victim, pick, { ms=20000 }={}) {
+export async function strike(ctx, attacker, featureId, victim, pick, { ms=20000, face=1 }={}) {
   await ctx.setHp(victim, 500);
-  await ctx.engine("rigD20", { face: 1, count: 3 });
+  await ctx.engine("rigD20", { face, count: 3 });
   const used = await ctx.use({ tokenId: attacker.id, itemId: featureId, consume: false, targetTokenIds: [victim.id], usageConfig: { [MODULE_ID]: { autoReact: null } } });
   const asked = await answerChoice(ctx, WINDOW, buttons => (pick ? buttons.find(b => pick.test(b.label ?? "")) : buttons.find(b => b.action === "none"))?.action ?? "none", { ms });
   await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);

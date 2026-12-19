@@ -20,7 +20,7 @@ import { areEnemies, sideOf } from "../../adapter/table/factions.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import {
   ARMOR_WEIGHTS, armorEnds, healsMagically, isEndableEnchantment, isReplayUsage, nobodyAffected, reusedEnds, tooFarApart, unperceivedEnds,
-  usesSpentEnds, zeroHpEnds
+  zeroHpEnds
 } from "../../core/effects/endings.mjs";
 import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -118,7 +118,7 @@ const sceneActorsOf = scene => new Set((scene?.tokens ?? []).map(t => t.actor).f
  * par le sort, pas comme un effet porté).
  * @returns {{actor: Actor, effect: ActiveEffect, item: Item, rule: object}[]}
  */
-function endingEffects(actors) {
+export function endingEffects(actors) {
   const out = [];
   for ( const actor of actors ) {
     for ( const effect of actor?.effects ?? [] ) {
@@ -175,7 +175,7 @@ export async function switchOffProfile(effect) {
  * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"|"unperceived"|"reused"|"leavesArea"|string} reason
  * @param {Set<string>} done  Les sorts déjà terminés pendant ce passage.
  */
-async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
+export async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
   if ( done.has(item.uuid) || done.has(effect.uuid) ) return;
   if ( rule.spell ) {
     done.add(item.uuid);
@@ -282,20 +282,6 @@ async function onTempHpGone(actor) {
   return enqueue(`endsWhen:${actor.uuid}`, async () => {
     const done = new Set();
     for ( const e of entries ) await endEntry(e, "tempHpGone", scene, done);
-  });
-}
-
-/** F8: the item's uses ran out — the effects its `endsWhen.usesSpent` names end on its owner (Elminster's Effulgent Spheres: no sphere left). */
-async function onItemUsesSpent(item, changes) {
-  const actor = item?.parent;
-  const ids = rulesOf(item)?.usesSpent;
-  if ( !ids || (actor?.documentName !== "Actor") || !foundry.utils.hasProperty(changes, "system.uses.spent") || !usesSpentEnds(item.system?.uses) ) return;
-  const entries = endingEffects([actor]).filter(e => (e.item === item) && ids.some(id => comesFromItemEffect(e.effect, id)));
-  if ( !entries.length ) return;
-  const scene = actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
-  return enqueue(`endsWhen:${actor.uuid}`, async () => {
-    const done = new Set();
-    for ( const e of entries ) await endEntry(e, "usesSpent", scene, done);
   });
 }
 
@@ -489,7 +475,6 @@ export function registerEndings() {
   });
   route("deleteActiveEffect", onDeleteEffect, { executor: true, label: "effect end: next effect not applied" });
   route("updateItem", onUpdateItem, { executor: true, label: "effect end on armor: not played" });
-  route("updateItem", onItemUsesSpent, { executor: true, label: "effect end when the item's uses ran out: not played" });
   route("updateActor", onUpdateActor, { executor: true, label: "effect end at 0 HP: not played" });
   route("dnd5e.applyDamage", onHealed, { label: "effect end on magical healing: not played" });
   route("createActiveEffect", onIncapacitated, { executor: true, label: "effect end when Incapacitated: not played" });

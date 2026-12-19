@@ -44,7 +44,9 @@ export default {
       mix: await fixedBlast(ctx, foe, "F8 Mix", [["12", ["fire"]], ["12", ["cold"]]]),
       hail: await fixedBlast(ctx, foe, "F8 Hail", [["12", ["bludgeoning"]], ["12", ["cold"]]]),
       slash: await fixedBlast(ctx, foe, "F8 Slash", [["20", ["slashing"]]]),
-      dark: await fixedBlast(ctx, foe, "F8 Dark", [["20", ["necrotic"]]])
+      dark: await fixedBlast(ctx, foe, "F8 Dark", [["20", ["necrotic"]]]),
+      odd: await fixedBlast(ctx, foe, "F8 Odd", [["21", ["fire"]]]),
+      half: await fixedBlast(ctx, foe, "F8 Half", [["21", ["fire"]]], { dc: 1, onSave: "half" })
     };
     const fresh = async n => { await clearEffects(ctx, caster, item); await setSpheres(ctx, caster, item, 0); await cast(ctx, caster, item, 6); await setSpheres(ctx, caster, item, n); };
     const resistances = async () => (await sphereEffects(ctx, caster, item)).filter(n => n !== "Orbiting Spheres");
@@ -89,6 +91,23 @@ export default {
       ctx.expect(!r.asked && r.lost === 20, `${key}: no window, the whole damage (${r.lost})`);
     }
     ctx.expect((await spheresLeft(ctx, caster, item)) === before, "nothing spent for a blow of another type");
+
+    // 4 bis. Rounding down, and a save for half: 21 -> 10; 21 saved for half (10) then halved by the Resistance -> 5 (21 x 1/4 = 5.25).
+    await clearEffects(ctx, caster, item, { orbiting: false });
+    r = await hit("odd", /Fire|Feu/i);
+    ctx.expect(r.lost === 10, `an odd 21 of fire with the Resistance rounds down: 10 (${r.lost})`);
+    await clearEffects(ctx, caster, item, { orbiting: false });
+    r = await hit("half", /Fire|Feu/i, { face: 20 });
+    ctx.expect(r.lost === 5, `a save-for-half spell, the save made, then the Resistance: 21 -> 5, rounded down (${r.lost})`);
+
+    // 4 ter. The LAST sphere spent by Absorb Energy: the spell ends, and the Resistance still halves that blow and lasts.
+    await fresh(1);
+    r = await hit("fire", /Fire|Feu/i);
+    ctx.expect(r.lost === 10, `the last sphere spent by Absorb Energy: the blow is still halved, 20 -> 10 (${r.lost})`);
+    ctx.expect((await spheresLeft(ctx, caster, item)) === 0 && !(await sphereEffects(ctx, caster, item)).includes("Orbiting Spheres"), `... and the spell ends (${await spheresLeft(ctx, caster, item)} left, ${JSON.stringify(await sphereEffects(ctx, caster, item))})`);
+    ctx.expect((await resistances()).length === 1 && /Fire/i.test((await resistances())[0]), `... the Fire Resistance stays (${JSON.stringify(await resistances())})`);
+    r = await hit("fire", null, { ms: 7000 });
+    ctx.expect(!r.asked && r.lost === 10, `... and keeps halving the next fire blow, with no window and no sphere (${r.lost})`);
 
     // 5. Immune to fire: nothing to offer.
     await script(ctx, `const a = canvas.tokens.get(args.t).actor; await a.update({ "system.traits.di.value": [...a.system.traits.di.value, "fire"] }); return true;`, { t: caster.id });

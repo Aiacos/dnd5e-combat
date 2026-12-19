@@ -823,25 +823,26 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 25. maneuver: promised die or AC not applied
 26. Exhaustion not lowered on use
 27. spell ended by a special function: not ended
-28. escape
-29. jump: Step of the Wind doubling not noted
-30. Ready: readied action not chosen
-31. improvised weapon: not requested
-32. effect ending on spell or damage not removed
-33. potion: conditions not removed
-34. healer's kit: stabilization
-35. hide
-36. search
-37. light object: the caster does not shed light
-38. caster light: not lit
-39. light source: not lit
-40. Wild Shape: transformation not done
-41. enchantment: weapon not enchanted
-42. summon permissions / data: caster not told
-43. ethereal: Ethereal Jaunt / Stride not applied
-44. Arcane Vigor: Hit Point Dice not spent
-45. restoration: condition not removed
-46. tinderbox: nothing lit
+28. typed Resistance used by hand: not asked
+29. escape
+30. jump: Step of the Wind doubling not noted
+31. Ready: readied action not chosen
+32. improvised weapon: not requested
+33. effect ending on spell or damage not removed
+34. potion: conditions not removed
+35. healer's kit: stabilization
+36. hide
+37. search
+38. light object: the caster does not shed light
+39. caster light: not lit
+40. light source: not lit
+41. Wild Shape: transformation not done
+42. enchantment: weapon not enchanted
+43. summon permissions / data: caster not told
+44. ethereal: Ethereal Jaunt / Stride not applied
+45. Arcane Vigor: Hit Point Dice not spent
+46. restoration: condition not removed
+47. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 

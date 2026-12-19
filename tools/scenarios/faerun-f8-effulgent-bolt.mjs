@@ -1,5 +1,5 @@
-﻿/**
- * Heroes of Faerun F8, Elminster's Effulgent Spheres, Energy Blast and the end of the spell, Â« ArÃ¨ne des sorts Â»:
+/**
+ * Heroes of Faerun F8, Elminster's Effulgent Spheres, Energy Blast and the end of the spell, « Arène des sorts »:
  *  1. a ranged spell attack by a Bonus Action that hits: 3d6 of the type the caster chooses (lightning), one sphere spent;
  *  2. the bolt that MISSES spends its sphere too, and deals nothing;
  *  3. a second bolt in the same turn is refused (the Bonus Action is spent); a target beyond 120 feet is refused;
@@ -11,10 +11,10 @@
 import { ARENE_SORTS } from "../lib/stages.mjs";
 import { setSlots, answerChoice, buttonLike } from "../lib/arcana.mjs";
 import { hasHeroes, pause } from "../lib/faerun-f3.mjs";
-import { ACT, MODULE_ID, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
+import { ACT, MODULE_ID, REASON, gives, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
 
 export default {
-  name: "faerun F8 â€” Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell",
+  name: "faerun F8 — Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell",
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
@@ -74,20 +74,24 @@ export default {
     const current = async () => { const st = await ctx.combat(); const c = st.combat ?? st.combats?.[0] ?? st; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     ctx.expect((await current()) === caster.id, "combat: the caster's turn");
+    const beyond = await issues(ACT.blast, far);
+    ctx.log(`the far target (150 ft), Bonus Action available: ${JSON.stringify(beyond)}`);
+    ctx.expect(gives(beyond, REASON.range) && !gives(beyond, REASON.bonusSpent), `a target beyond 120 feet is refused for its range, the Bonus Action being free (${JSON.stringify(beyond)})`);
     const bonusBefore = (await ctx.engine("budget", { tokenId: caster.id }))?.bonus;
     r = await bolt(19, "cold");
     const bonusAfter = (await ctx.engine("budget", { tokenId: caster.id }))?.bonus;
     ctx.expect(bonusBefore > 0 && bonusAfter === 0, `the bolt spends the Bonus Action (${bonusBefore} -> ${bonusAfter})`);
     const second = await issues(ACT.blast);
     ctx.log(`second bolt, same turn: ${JSON.stringify(second)}`);
-    ctx.expect(second.length > 0, "a second bolt in the same turn is refused (no Bonus Action left)");
-    const beyond = await issues(ACT.blast, far);
-    ctx.log(`the far target (150 ft): ${JSON.stringify(beyond)}`);
-    ctx.expect(beyond.length > 0, "a target beyond 120 feet is refused");
+    ctx.expect(gives(second, REASON.bonusSpent), `a second bolt in the same turn is refused because the Bonus Action is spent (${JSON.stringify(second)})`);
     await ctx.endCombat();
     ctx.ownCombat = null;
 
-    // 4. The end of the spell.
+    // 4. The end of the spell: the last sphere spent by a bolt that HITS (the damage is dealt), then by a miss.
+    await fresh(1);
+    r = await bolt(19, "acid");
+    ctx.expect(r.damage.some(d => d.type === "acid") && r.lost >= 3, `the last sphere spent by a bolt that hits: the damage is still dealt (${r.lost}, ${JSON.stringify(r.damage)})`);
+    ctx.expect((await spheresLeft(ctx, caster, item)) === 0 && !(await sphereEffects(ctx, caster, item)).includes("Orbiting Spheres"), `... and the spell ends (${await spheresLeft(ctx, caster, item)} left, ${JSON.stringify(await sphereEffects(ctx, caster, item))})`);
     await fresh(2);
     r = await bolt(19, "acid");
     ctx.expect((await spheresLeft(ctx, caster, item)) === 1, `two spheres, one bolt: one left (${await spheresLeft(ctx, caster, item)})`);
@@ -102,8 +106,9 @@ export default {
 
     // 5. No spell, no sphere to spend.
     await setSpheres(ctx, caster, item, 3);
-    ctx.expect((await issues(ACT.absorb, caster)).length > 0, "the spell gone with spheres left: Absorb Energy is refused too");
+    const gone = await issues(ACT.absorb, caster);
+    ctx.expect(gives(gone, REASON.needsEffect), `the spell gone with spheres left: Absorb Energy is refused because it needs the spell's effect (${JSON.stringify(gone)})`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` â€” ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -292,7 +292,7 @@ export async function askOwnDamageReactions(targetUuid, sourceUuid, activity, ro
     target: author?.uuid ?? null,
     auto: auto === "first"
   });
-  if ( answer?.resistEffect ) return grantTypedResistance(hurtToken, answer, rolled);   // F8: a typed Resistance, before the damage lands
+  if ( answer?.resistEffect ) return grantTypedResistance(hurtToken, answer, rolled, options);   // F8: a typed Resistance, before the damage lands
   if ( !answer?.reduce ) return null;
   if ( answer.formulaOnly && !answer.free ) await spendReactionOf(target, answer.name);
   const { parts, reduced } = reduceParts(rolled, answer.reduceTypes ?? null, answer.reduce);
