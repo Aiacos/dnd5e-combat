@@ -1,6 +1,6 @@
 /**
  * The ally Reaction window of `afterItem` (core/items/ally-reaction.mjs), read in Foundry by the GM: who received the die, whether that
- * creature can react and who decides for it, 
+ * creature can react and who decides for it, and whether the creature carries the die's effect.
  */
 
 import { combatantFor } from "../turn/turn.mjs";

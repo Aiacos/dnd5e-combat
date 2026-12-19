@@ -192,6 +192,8 @@ export async function askAnyway(title, lines, forced={}) {
     asking.delete(key);
   }
   if ( choice !== "go" ) return false;
+  // `silent`: the one who asked is not the one who moves (the ally Reaction window): the active GM writes the forced line itself.
+  if ( forced.silent ) return true;
   reportForced({ ...forced, reasons: forcedReasons({ lines, action: choice }) }).catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
   return true;
 }

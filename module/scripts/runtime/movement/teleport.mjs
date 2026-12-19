@@ -305,7 +305,7 @@ const NEAR_SPACE_MS = 30000;
  * case choisie `{ x, y }` (le token y est), ou null (il reste où il est).
  * @param {{token: string, distance: number, units: string, mustMove?: boolean, item?: string}} payload
  */
-export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false }) {
+export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false, until=null }) {
   const doc = await fromUuid(uuid);
   const object = doc?.object;
   if ( !object ) return null;
@@ -330,7 +330,10 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
       for ( let attempt = 0; attempt < 5; attempt++ ) {
         object.control({ releaseOthers: true });
         let timer = null;
-        const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, NEAR_SPACE_MS); });
+        // `until` (dry only): the whole exchange stops at that time (epoch ms), so that the one who asked has not given up before the answer.
+        const room = until ? until - Date.now() : Infinity;
+        if ( room <= 0 ) return null;
+        const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, Math.min(NEAR_SPACE_MS, room)); });
         const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true }), timeout]);
         clearTimeout(timer);
         let chosen = own.chosen;
@@ -339,7 +342,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         // the engine still chooses the space, waited for here until the same delay.
         if ( dry && !plan && !chosen ) {
           let waitTimer = null;
-          await Promise.race([new Promise(resolve => { own.wake = resolve; }), new Promise(resolve => { waitTimer = setTimeout(resolve, NEAR_SPACE_MS); })]);
+          await Promise.race([new Promise(resolve => { own.wake = resolve; }), new Promise(resolve => { waitTimer = setTimeout(resolve, Math.min(NEAR_SPACE_MS, room)); })]);
           clearTimeout(waitTimer);
           chosen = own.chosen;
           own.chosen = null;
@@ -356,7 +359,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
           lines.push(loc("EspaceProche.TropLoinCibles", { distance: label }));
         }
         lines.push(...teleportIssues(null, doc, to).map(i => i.line));
-        if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc })) ) continue;
+        if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc, silent: dry })) ) continue;
         // `dry` (the ally Reaction window, runtime/items/ally-reaction.mjs): the space is chosen and checked here, the one who asked moves the token.
         if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
         await doc.move([{ x: to.x, y: to.y, elevation: doc._source.elevation ?? 0, action: "blink", snapped: true }],

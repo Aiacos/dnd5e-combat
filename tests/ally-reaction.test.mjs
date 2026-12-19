@@ -22,10 +22,13 @@ describe("ally Reaction window: pure rules", () => {
     expect(allyPlan({ ...base, inCombat: false }).skip).toBe("noCombat");
     expect(allyPlan({ ...base, recipient: false }).skip).toBe("notRecipient");
   });
-  it("holds the chosen space to the rule unless forced", () => {
-    expect(destinationVerdict({ distance: 30, limit: 30, occupied: false, forced: false })).toBe("ok");
-    expect(destinationVerdict({ distance: 31, limit: 30, occupied: false, forced: false })).toBe("far");
-    expect(destinationVerdict({ distance: 10, limit: 30, occupied: true, forced: false })).toBe("occupied");
-    expect(destinationVerdict({ distance: 99, limit: 30, occupied: true, forced: true })).toBe("forced");
+  it("decides on the GM's own reasons, never on the client's forced flag", () => {
+    const base = { finite: true, inScene: true, reasons: [], forced: false };
+    expect(destinationVerdict(base)).toBe("ok");
+    expect(destinationVerdict({ ...base, forced: true })).toBe("ok");                         // forced with nothing wrong: plain
+    expect(destinationVerdict({ ...base, reasons: ["too far"] })).toBe("refused");
+    expect(destinationVerdict({ ...base, reasons: ["too far"], forced: true })).toBe("forced"); // the GM writes the line
+    expect(destinationVerdict({ ...base, inScene: false, forced: true, reasons: ["x"] })).toBe("invalid");
+    expect(destinationVerdict({ ...base, finite: false, forced: true })).toBe("invalid");
   });
 });

@@ -5,9 +5,10 @@
  * turn, kept by its attacks) and moves the token to the space the creature chose, after checking it against the rule. No, no answer, a player who
  * is not there, no Reaction left: nothing happens, nothing is spent, and the GM is told in the chat (the first case only needs the log).
  *
- * The window and the aim run on the ally's client (ally-reaction-window.mjs) and change nothing there; its answer is the only thing that
- * comes back. The query waits longer than the window and the aim together, and the window closes at its own delay: an answer given after the GM
- * stopped waiting cannot exist, and the GM never acts on a late one.
+ * The window and the aim run on the ally's client (ally-reaction-window.mjs) and change nothing there, report nothing; its answer is the only
+ * thing that comes back. The client holds the exchange under the query's timeout (a shared deadline, `budgetMs`), but a « do it anyway » dialog left
+ * open can still outlast it: such a late answer reaches nobody (the query already failed, the GM said « no answer »), and since the GM alone
+ * spends, places, moves and writes the forced line, it leaves no half state and no alert for a move that never happened.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -16,12 +17,13 @@ import { recipientOf, carriesEffectOf, allyState } from "../../adapter/items/all
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
-import { occupiedAt } from "../engine/actions.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
+import { teleportIssues } from "../movement/teleport.mjs";
+import { reportForced } from "../engine/forced.mjs";
 import { handleAllyReaction } from "./ally-reaction-window.mjs";
 import { placeEffectsOf } from "./after-item-effects.mjs";
 import { logQuiet } from "../../quiet.mjs";
-import { log, locEsc, notice, say, sleep } from "../shared.mjs";
+import { log, loc, locEsc, notice, say, sleep } from "../shared.mjs";
 
 export const ALLY_REACTION_QUERY = `${MODULE_ID}.allyReaction`;
 
@@ -29,6 +31,8 @@ export const ALLY_REACTION_QUERY = `${MODULE_ID}.allyReaction`;
 const ALLY_TIMEOUT = 240000;
 /** How long the GM waits for the effect of the die to be on the creature (dnd5e applies it after the card). */
 const RECIPIENT_WAIT_MS = 3000;
+/** What the client is given to finish (window, aim): less than the query's timeout, so it ends first. */
+const CLIENT_BUDGET_MS = ALLY_TIMEOUT - 30000;
 
 /** The creature that received the die: the use's first target, once it carries the item's effect (waited for a moment). */
 async function dieRecipient(use) {
@@ -41,12 +45,17 @@ async function dieRecipient(use) {
   }
 }
 
+/** A line in the chat everybody reads (what the creature did). */
+function tellAll(item, key, data={}) {
+  return say({ alias: item.name }, locEsc(key, data), { allyReaction: key });
+}
+
 /** A line in the chat that only the GMs read. */
 function tellGm(item, key, data={}) {
   return say({ alias: item.name }, locEsc(key, data), { allyReaction: key }, { whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id) });
 }
 
-/** Asks the creature's controller; null when nothing came back (the GM is told). */
+/** Asks the creature's controller; null when nothing came back (the caller tells the GM). */
 async function ask(item, token, who, payload) {
   try {
     if ( who.ask === "player" ) return await queryPlayer(game.users.get(who.userId), ALLY_REACTION_QUERY, payload, { timeout: ALLY_TIMEOUT, actor: token.actor, label: waitLabel("Reaction") });
@@ -54,29 +63,38 @@ async function ask(item, token, who, payload) {
   } catch(err) {
     logQuiet(err);
     log(`${item.name}: ${token.name} gave no answer (${err.message}), nothing done`);
-    await tellGm(item, "AllyReaction.SansReponse", { name: token.name, item: item.name });
     return null;
   }
 }
 
 /**
- * The space the ally chose, held to the rule before anything moves: null when it is refused (the GM is told).
- * @returns {Promise<{x: number, y: number, elevation: number, forced: boolean}|null|undefined>}  undefined: no space chosen (none to refuse).
+ * The space the ally chose, checked by the GM with its OWN reasons (never the client's): too far, occupied, not seen, antimagic… A point outside
+ * the scene or not a number is never moved to; a reason without the creature's « use anyway » refuses; with it the GM moves and writes the forced
+ * line after the move. The point is snapped to the grid here.
+ * @returns {Promise<{x: number, y: number, elevation: number, reasons: string[]}|null|undefined>}  null: refused (the GM is told); undefined: no space chosen.
  */
 async function checkedSpace(item, rule, token, answer) {
   const to = answer?.destination;
   if ( !to ) return undefined;
-  if ( !Number.isFinite(to.x) || !Number.isFinite(to.y) ) return null;
-  const elevation = token._source.elevation ?? 0;
-  const at = { x: to.x, y: to.y, elevation };
-  const limit = lengthIn(rule.ally.teleport.distance, rule.ally.teleport.units, token.parent.grid.units);
-  const verdict = destinationVerdict({ distance: distanceBetween(token, token, { posB: at }).value, limit, occupied: occupiedAt(token, at), forced: to.forced === true });
-  if ( (verdict === "far") || (verdict === "occupied") ) {
-    log(`${item.name}: ${token.name}'s chosen space refused (${verdict}), nothing done`);
+  const scene = token.parent;
+  const finite = Number.isFinite(to.x) && Number.isFinite(to.y);
+  const inScene = finite && scene.dimensions.sceneRect.contains(to.x, to.y);
+  const snapped = inScene ? scene.grid.getTopLeftPoint({ x: to.x, y: to.y }) : null;
+  const at = snapped ? { x: snapped.x, y: snapped.y, elevation: token._source.elevation ?? 0 } : null;
+  const reasons = [];
+  if ( at ) {
+    const limit = lengthIn(rule.ally.teleport.distance, rule.ally.teleport.units, scene.grid.units);
+    if ( distanceBetween(token, token, { posB: at }).value > limit + 1e-6 ) reasons.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: scene.grid.units }));
+    reasons.push(...teleportIssues(null, token, at).map(i => i.line));
+  }
+  const unique = [...new Set(reasons)];
+  const verdict = destinationVerdict({ finite, inScene, reasons: unique, forced: to.forced === true });
+  if ( (verdict === "invalid") || (verdict === "refused") ) {
+    log(`${item.name}: ${token.name}'s chosen space refused (${verdict}${unique.length ? `: ${unique.join(" | ")}` : ""}), nothing done`);
     await tellGm(item, "AllyReaction.Refusee", { name: token.name, item: item.name });
     return null;
   }
-  return { ...at, forced: verdict === "forced" };
+  return { ...at, reasons: verdict === "forced" ? unique : [] };
 }
 
 /**
@@ -95,8 +113,8 @@ export async function offerToAlly(item, rule, use) {
     return;
   }
   const { distance, units } = rule.ally.teleport;
-  const answer = await ask(item, token, { ...plan, userId: state.userId }, { token: token.uuid, name: item.name, bard: use.actor.name, distance, units });
-  if ( !answer ) return;
+  const answer = await ask(item, token, { ...plan, userId: state.userId }, { token: token.uuid, name: item.name, bard: use.actor.name, distance, units, budgetMs: CLIENT_BUDGET_MS });
+  if ( !answer ) { await tellGm(item, "AllyReaction.SansReponse", { name: token.name, item: item.name }); return; }
   if ( answer.answer !== "yes" ) { log(`${item.name}: ${token.name} keeps its Reaction`); return; }
   // The creature may have used its Reaction (or lost it) while it was thinking: read again before anything is spent.
   const now = allyState(token);
@@ -104,11 +122,22 @@ export async function offerToAlly(item, rule, use) {
   const space = await checkedSpace(item, rule, token, answer);
   if ( space === null ) return;
   await spendReactionOf(token.actor, item.name);
-  await placeEffectsOf(item, { activity: rule.ally.activity, tokens: [token.uuid] }, { flags: { [MODULE_ID]: { allyEffect: { ends: rule.ally.ends } } } });
-  log(`${item.name}: ${token.name} uses its Reaction (Invisible${space ? ", teleports" : ""})`);
-  if ( !space ) return;
-  await token.move([{ x: space.x, y: space.y, elevation: space.elevation, action: "blink", snapped: true }],
-    { ...(space.forced ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
-  notice(token, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });
-  log(`${item.name}: ${token.name} teleports${space.forced ? " (forced)" : ""}`);
+  try {
+    await placeEffectsOf(item, { activity: rule.ally.activity, tokens: [token.uuid] }, { flags: { [MODULE_ID]: { allyEffect: { ends: rule.ally.ends } } } });
+    log(`${item.name}: ${token.name} uses its Reaction (Invisible${space ? ", teleports" : ""})`);
+    if ( !space ) {
+      await tellAll(item, answer.otherScene ? "AllyReaction.SansDestinationScene" : "AllyReaction.SansDestination", { name: token.name, item: item.name });
+      return;
+    }
+    await token.move([{ x: space.x, y: space.y, elevation: space.elevation, action: "blink", snapped: true }],
+      { ...(space.reasons.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
+    notice(token, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });
+    log(`${item.name}: ${token.name} teleports${space.reasons.length ? " (forced)" : ""}`);
+    // The GM is the only author of the forced line, with the reasons it computed.
+    if ( space.reasons.length ) await reportForced({ actor: token.actor, item, reasons: space.reasons, token });
+  } catch(err) {
+    logQuiet(err);
+    log(`${item.name}: ${token.name} used its Reaction but the effect or the move failed (${err.message})`);
+    await tellGm(item, "AllyReaction.Echec", { name: token.name, item: item.name });
+  }
 }

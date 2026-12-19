@@ -142,8 +142,8 @@ export default {
       await answerChoice(ctx, /./, buttonLike(/Use anyway|Utiliser quand même/i), { ms: 6000 });
       const made = await Promise.race([p, pause(12000)]);
       await pause(3000);
-      if ( made?.usageMessageId ) ctx.expect(await invisible(pal), "the Paladin's attack does not end its Invisible");
-      else ctx.log("NOT PLAYED: the Paladin's out-of-turn attack was not made, the « attack does not break it » term is not proved here");
+      ctx.expect(!!made?.usageMessageId, `the Paladin's out-of-turn attack is really made (${made?.error ?? made?.usageMessageId ?? "no card"})`);
+      ctx.expect(await invisible(pal), "the Paladin's attack does not end its Invisible");
     }
     else ctx.log("NOT PLAYED: the Paladin has no equipped weapon");
 

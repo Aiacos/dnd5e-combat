@@ -56,7 +56,7 @@ export default {
       await set(args.bard, 0); await set(args.ally, 3);
       return { userId: u.id, saved };`, { user: PLAYER, bard: bard.actorId, ally: ally.actorId });
     if ( !ctx.expect(!!own && !own.error, `the player account « ${PLAYER} » exists (${own?.error ?? "ok"})`) ) return;
-    ctx.restore(() => script(`for ( const [id, o] of Object.entries(args.saved) ) { const a = game.actors.get(id); const upd = {}; for ( const k of Object.keys(a.toObject().ownership) ) upd["ownership.-=" + k] = null; await a.update(upd); await a.update({ ownership: o }, { diff: false, recursive: false }); } return true;`, { saved: own.saved }).catch(() => {}));
+    ctx.restore(() => script(`for ( const [id, o] of Object.entries(args.saved) ) { const a = game.actors.get(id); const now = a.toObject().ownership; const upd = {}; for ( const k of Object.keys(now) ) if ( !(k in o) ) upd["ownership.-=" + k] = null; for ( const [k, v] of Object.entries(o) ) upd["ownership." + k] = v; await a.update(upd); } return true;`, { saved: own.saved }).catch(() => {}));
     await pause(1000);
 
     const readWho = () => ctx.asPlayer(`
@@ -147,6 +147,54 @@ export default {
     ctx.expect(await playerClick(2, 2), "the aim reopens after the cancel: a valid spot closes it");
     await pause(3500);
     ctx.expect((await reactionOf(ally)) === 0 && (await invisible(ally)), "a valid spot after the refusal: Reaction spent, Invisible");
+    // 4. Forged answers (the player's query handler is replaced for these steps): the GM decides on its own reasons and writes its own lines.
+    const QUERY = "dnd5e-combat.allyReaction";
+    const forge = answer => ctx.asPlayer(`if ( !CONFIG.queries.__allyOrig ) CONFIG.queries.__allyOrig = CONFIG.queries[args.q]; const a = args.answer; CONFIG.queries[args.q] = async () => a; return true;`, { q: QUERY, answer });
+    ctx.restore(() => ctx.asPlayer(`if ( CONFIG.queries.__allyOrig ) { CONFIG.queries[args.q] = CONFIG.queries.__allyOrig; delete CONFIG.queries.__allyOrig; } return true;`, { q: QUERY }).catch(() => {}));
+    const fresh = async () => {
+      ctx.expect(await fight.turnOf(ally), "the ally's turn"); ctx.expect(await fight.turnOf(bard), "the bard's next turn");
+      await ctx.call("move-token", { tokenId: ally.id, x: homes.get(ally.id).x, y: homes.get(ally.id).y, elevation: homes.get(ally.id).elevation });
+    };
+    const forgedGive = async () => {
+      await clean();
+      await ctx.call("run-script", { code: `const c = game.combats.get(args.c); const cb = c.combatants.find(x => x.tokenId === args.t); await cb.setFlag("dnd5e-combat", "turn", { ...cb.getFlag("dnd5e-combat", "turn"), action: 1, bonus: 1 }); return true;`, args: { c: ctx.ownCombat, t: bard.id } });
+      await flushLog(ctx);
+      const since = Date.now();
+      const used = ctx.use({ tokenId: bard.id, itemId: inspiration, activityId: "dnd5eactivity000", targetTokenIds: [ally.id], consume: false }).catch(err => ({ error: err.message }));
+      await answerChoice(ctx, BARD_ASK, buttonLike(/^(Yes|Oui)$/i), { ms: 14000 });
+      await used; await pause(5000);
+      return since;
+    };
+    const lines = since => script(`return game.messages.contents.filter(m => m.timestamp >= args.since).map(m => ({ key: m.flags?.["dnd5e-combat"]?.allyReaction ?? null, whisper: m.whisper.length, text: m.content.replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ").slice(0, 300) }));`, { since });
+    const FAR = { x: cell(12, 2).x, y: cell(12, 2).y };
+
+    // 4a. A point outside the scene, forced: never moved to, nothing spent, the GM says so.
+    await fresh(); await forge({ answer: "yes", destination: { x: -99999, y: -99999, forced: true } });
+    let since = await forgedGive(); let out = await lines(since);
+    ctx.expect((await reactionOf(ally)) === 1 && !(await invisible(ally)), "forged point outside the scene: refused, Reaction 1 to 1, nobody Invisible");
+    ctx.expect(out.some(m => m.key === "AllyReaction.Refusee" && m.whisper > 0), `...and the GM is told by whisper (${JSON.stringify(out.map(m => m.key))})`);
+    // 4b. A far point with forged « forced »: the creature may force it; the GM computes the reasons and writes the forced line itself (once).
+    await fresh(); await forge({ answer: "yes", destination: { ...FAR, forced: true } });
+    since = await forgedGive(); out = await lines(since);
+    let pos = await ctx.position(ally);
+    ctx.expect((await reactionOf(ally)) === 0 && pos.x === FAR.x && pos.y === FAR.y, "forged far + forced: the Reaction is spent and the token is on the far point");
+    const forcedLines = out.filter(m => /too far/i.test(m.text) && !m.key);
+    ctx.log(`forced lines: ${JSON.stringify(out)}`);
+    ctx.expect(forcedLines.length === 1, `the GM wrote ONE forced line with its own reasons (${forcedLines.length})`);
+    // 4c. A far point WITHOUT forced (a forged « ok »): refused by the GM's own distance check, nothing spent.
+    await fresh(); await forge({ answer: "yes", destination: { ...FAR, forced: false } });
+    since = await forgedGive(); out = await lines(since);
+    pos = await ctx.position(ally);
+    ctx.expect((await reactionOf(ally)) === 1 && pos.x === homes.get(ally.id).x && !(await invisible(ally)), "far point without forced: refused by the GM, Reaction 1 to 1, not moved");
+    // 4d. « Yes » without a destination: Reaction spent, Invisible, and a public line says it stays in place.
+    await fresh(); await forge({ answer: "yes", destination: null });
+    since = await forgedGive(); out = await lines(since);
+    ctx.expect((await reactionOf(ally)) === 0 && (await invisible(ally)), "yes without a destination: Reaction spent, Invisible");
+    ctx.expect(out.some(m => m.key === "AllyReaction.SansDestination" && m.whisper === 0), `...and a public line says it stays in place (${JSON.stringify(out.map(m => m.key))})`);
+    // 4e. A null answer (the client cannot answer): the GM writes the « no answer » line, nothing spent.
+    await fresh(); await forge(null);
+    since = await forgedGive(); out = await lines(since);
+    ctx.expect((await reactionOf(ally)) === 1 && !(await invisible(ally)) && out.some(m => m.key === "AllyReaction.SansReponse" && m.whisper > 0), `null answer: nothing spent and the GM is told (${JSON.stringify(out.map(m => m.key))})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

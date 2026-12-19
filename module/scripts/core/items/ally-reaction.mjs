@@ -42,14 +42,15 @@ export function allyPlan({ recipient, inCombat, hasReaction, blocked, controller
 }
 
 /**
- * Is the destination the ally's client returned acceptable? A destination the player forced ("do it anyway", the table and the GM were told by
- * the window itself) is honoured; any other is held to the rule: within the distance, on a free space.
- * @param {{distance: number, limit: number, occupied: boolean, forced: boolean}} d  Distance and limit in the same unit.
- * @returns {"ok"|"forced"|"far"|"occupied"}
+ * What the GM does with the destination the ally's client returned, from the reasons the GM computed ITSELF (too far, occupied, not seen…): the
+ * client's own `forced` only says the creature wanted it anyway, it never makes a space valid by itself.
+ * @param {{finite: boolean, inScene: boolean, reasons: string[], forced: boolean}} d
+ *   finite: both coordinates are numbers; inScene: the point lies inside the scene; reasons: the GM's own list; forced: the client said « use anyway ».
+ * @returns {"invalid"|"ok"|"forced"|"refused"}  invalid: never moved, even forced; ok: no reason (a forced flag is then plain); forced: the GM
+ *   moves and writes the forced line itself; refused: reasons without a forced flag.
  */
-export function destinationVerdict({ distance, limit, occupied, forced }) {
-  if ( forced ) return "forced";
-  if ( distance > limit + 1e-6 ) return "far";
-  if ( occupied ) return "occupied";
-  return "ok";
+export function destinationVerdict({ finite, inScene, reasons, forced }) {
+  if ( !finite || !inScene ) return "invalid";
+  if ( !reasons?.length ) return "ok";
+  return forced ? "forced" : "refused";
 }

@@ -31,6 +31,6 @@ export async function orderStrikes(item, bearer, uuids) {
     log(`${item.name}: ${token.name} can attack with its Reaction`);
     ordered.push(token.name);
   }
-  if ( ordered.length ) await say({ actor: bearer }, locEsc("Rally.Carte", { item: item.name, names: ordered.join(", ") }), { orderedStrikes: ordered });
+  if ( ordered.length ) await say({ actor: bearer }, locEsc(ordered.length === 1 ? "Rally.CarteUne" : "Rally.Carte", { item: item.name, names: ordered.join(", ") }), { orderedStrikes: ordered });
   return ordered;
 }
