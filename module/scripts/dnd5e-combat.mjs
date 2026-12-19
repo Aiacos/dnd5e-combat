@@ -105,6 +105,7 @@ import { registerNaturalOne } from "./runtime/rolls/natural-one.mjs";
 import { registerRise } from "./runtime/health/rise.mjs";
 import { registerAfterSneak } from "./runtime/characters/after-sneak.mjs";
 import { registerAfterCast } from "./runtime/spells/after-cast.mjs";
+import { registerCastOption, registerSpellSaveRules } from "./runtime/spells/spell-save-rules.mjs";
 import { registerAfterItem } from "./runtime/items/after-item.mjs";
 import { registerOnSummon } from "./runtime/summons/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/attack/ammunition-hit.mjs";
@@ -474,6 +475,7 @@ Hooks.once("init", () => {
   gated(registerMetamagic);   // §32 : avant registerTurn — le Sort accéléré change le coût que la légalité lit
   gated(registerAtWillSpells); // Arcana F10: a granted spell cast at will — before registerTurn, which counts the slot
   gated(registerFreeCast);    // Intervention divine : avant registerTurn aussi — le sort retenu part sans coût d'action
+  gated(registerCastOption);  // Faerun F5: « modify this spell? » (Blessing of Moonlight), before legality and the Counterspell gate
   gated(registerPotionChoice);   // issue #31 : potion de soins en action (soin maximal) — le coût, avant la légalité
   gated(registerFormLock);   // B09 (§488) : juste avant la légalité — la tentative de changer de forme punie une fois, puis refusée
   gated(registerHitInstead);   // Energy Bow: damage or Arrow of Restraint, asked before the legality check (its refusals go there)
@@ -553,6 +555,7 @@ Hooks.once("init", () => {
   gated(registerRise);           // §95 : se relever à 0 PV (Cosse nécrotique, Force du tombeau, Courroux persistant)
   gated(registerAfterSneak);     // §95 : après une Attaque sournoise (Lamentations d'outre-tombe)
   gated(registerAfterCast);      // Arcana F1: right after casting one's own spell (Abjuration Adept, Undead Vitality…)
+  gated(registerSpellSaveRules); // Faerun F5: an option as a spell is cast; a modified casting noted; a failed save against my spell (Absorb Spells, Blessing of Moonlight)
   gated(registerAfterItem);      // Heroes of Faerun F4: right after the use of an item (Second Wind, Bardic Inspiration, Divine Smite…)
   gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
   gated(registerHpMoments);  // Arcana F8/F12/F13: Bloodied / drop windows, Exhaustion lock and lowering, weapon damage in a shot

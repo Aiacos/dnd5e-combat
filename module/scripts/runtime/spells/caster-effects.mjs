@@ -18,7 +18,7 @@ import { log } from "../shared.mjs";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** The concentration the use opens, which may appear a moment after the usage card (null: the item has none). */
-async function concentrationOf(item) {
+export async function concentrationOf(item) {
   if ( !item.system?.properties?.has?.("concentration") ) return null;
   for ( let i = 0; i < 15; i++ ) {
     const effect = concentrationOn(item);

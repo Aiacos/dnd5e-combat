@@ -5,6 +5,7 @@
  */
 
 import { combatantFor } from "../turn/turn.mjs";
+import { isBloodiedHp } from "../../core/characters/feats.mjs";
 import { identifierOf } from "../content/content.mjs";
 import { lightAt } from "../vision/illumination.mjs";
 import { LIGHT_NAMES } from "../../core/vision/illumination.mjs";
@@ -47,7 +48,10 @@ export function effectFacts(actor) {
   const abilities = Object.fromEntries(Object.entries(actor?.system?.abilities ?? {}).map(([k, v]) => [k, Number(v?.value) || 0]));
   // O7 (§343) : un bouclier équipé (Bracelets de défense).
   const shield = !!actor?.system?.attributes?.ac?.equippedShield;
-  return { armor, shield, weapons, inCombat: !!combatantFor(actor)?.parent?.started, abilities, get light() { return lightOfActor(actor); },
+  // Heroes of Faerun F7: Bloodied read on the Hit Points (the dnd5e status exists only when the world setting asks for it).
+  const hp = actor?.system?.attributes?.hp;
+  const bloodied = isBloodiedHp({ value: hp?.value, effectiveMax: hp?.effectiveMax, threshold: hp?.bloodied });
+  return { armor, shield, bloodied, weapons, inCombat: !!combatantFor(actor)?.parent?.started, abilities, get light() { return lightOfActor(actor); },
     // C12-c : sous une Forme sauvage (l'acteur métamorphosé de dnd5e) ; les identifiants des items d'où viennent ses effets actifs.
     wildShaped: !!actor?.isPolymorphed,
     get effectsFrom() { return effectOrigins(actor); },

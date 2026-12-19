@@ -21,6 +21,7 @@ import { optionalBonusesFor, bonusTypeChoicesFor } from "./triggers.mjs";
 import { pickedType } from "../../core/damage/damage-type.mjs";
 import { askSpellSurge } from "../damage/surge.mjs";
 import { askHitDiceDamage } from "../damage/hit-dice-damage.mjs";
+import { maximizeDialogConfig } from "../damage/maximize.mjs";
 import { speakerTokenOf } from "../turn/turn.mjs";
 import { chooseSmite } from "../characters/smite.mjs";
 import { criticalChoice, drawCriticalTable } from "../attack/criticals.mjs";
@@ -164,7 +165,8 @@ export function criticalExtraRolls(rolls, flavor) {
     if ( !formula ) continue;
     const { type, types, properties } = roll.options;
     out.push(new CONFIG.Dice.DamageRoll(formula, roll.data, {
-      type, types, properties, isCritical: false, flavor, [MODULE_ID]: { criticalExtra: true }
+      type, types, properties, isCritical: false, flavor,
+      [MODULE_ID]: { criticalExtra: true, ...(roll.options?.[MODULE_ID]?.scope === "roll" ? { maximized: roll.options[MODULE_ID].maximized } : {}) }
     }));
   }
   return out;
@@ -221,7 +223,7 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   // touchées. Le temps du jet, les cibles de l'auteur sont celles de la résolution, puis on remet les siennes (§55).
   const restore = targetResolution(resolution.targets.map(t => t.token));
   try {
-    return await activity.rollDamage(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}, damageDialogConfig(dialog), {
+    return await activity.rollDamage(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}, maximizeDialogConfig(dialog, activity.actor) ?? damageDialogConfig(dialog), {
       // Les cibles de la résolution, pas celles du message : pour une zone, seules les premières sont justes.
       data: { system: { origin: carrier.id, targets: resolution.targets.map(({ token, actor, name }) => ({ token, actor, name })) } }
     });
@@ -329,7 +331,7 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const system = { ...(origin ? { origin } : {}), ...(targets ? { targets } : {}) };
   return activity.rollDamage(
     { ability, ammunition, attackMode, isCritical, ...(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}) },
-    damageDialogConfig(dialog),
+    maximizeDialogConfig(dialog, activity.actor) ?? damageDialogConfig(dialog),
     Object.keys(system).length ? { data: { system } } : {}
   );
 }

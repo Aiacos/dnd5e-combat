@@ -592,7 +592,7 @@ export function sharesSpace(a, b) {
   return (p.x < q.x + q.w - eps) && (q.x < p.x + p.w - eps) && (p.y < q.y + q.h - eps) && (q.y < p.y + p.h - eps);
 }
 
-export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null, usageCost=null }={}) {
+export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null, usageCost=null, rollTypes=null }={}) {
   const properties = activity?.item?.system?.properties;
   const spellLevel = castLevelKnown(activity, castLevel);
   // « Une attaque au corps à corps » : activité d'attaque de type mêlée, sauf un jet en mode lancé ou à distance
@@ -638,6 +638,9 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // et ceux de l'arme si elle les reprend. Sans activité connue (pré-contrôle « peut-il réagir ? », runtime/engine/reactions.mjs,
     // `canReactToHit`), on tient pour oui : la vraie fenêtre, elle, connaît l'attaque.
     // Core#356: with the type the author picked before the roll (`pickedType`: Chromatic Orb cast as fire), only that one.
+    // Heroes of Faerun F7: the damage types of the WHOLE damage roll as it will be made (`rollTypes`, adapter/damage/maximize.mjs: the activity's
+    // parts and what a smite, a coating or an accepted bonus part added). Without a roll in hand (every other moment), no type is dealt.
+    "roll.dealsType": types => !!rollTypes && [types].flat().some(t => rollTypes.includes(t)),
     "activity.dealsType": types => !activity || damageTypesOf(activity, pickedType).some(t => [types].flat().includes(t)),
     // Propriété de l'item (clés de dnd5e : "hvy" Lourde, "two" Deux mains, "fin" Finesse, "sil" Argentée…).
     "activity.hasProperty": id => (properties?.has?.(id) ?? properties?.includes?.(id)) === true,

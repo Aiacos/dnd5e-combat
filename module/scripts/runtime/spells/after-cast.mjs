@@ -17,6 +17,7 @@ import { combatantFor, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import { castOf, afterCastCandidates } from "../../adapter/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
@@ -50,7 +51,7 @@ export async function useOn(activity, token, rule, cast) {
     const rolled = rolledActivity(used, activity);
     const roll = healBonusRoll(healBonusFor(rule, cast), Array.from(rolled.healing?.types ?? []), rolled.getRollData?.() ?? {});
     const extra = roll ? { rolls: [roll] } : {};
-    await rolled.rollDamage(extra, { configure: false }, { data: { system: { origin: used.message.id } } });
+    await rolled.rollDamage(extra, maximizeDialogConfig(null, rolled.actor) ?? { configure: false }, { data: { system: { origin: used.message.id } } });
   }
   return !!used;
 }
