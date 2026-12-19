@@ -15,7 +15,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `actionOrBonus` | 6 | `abjure-foes`, `coward-spirit`, `fetid-cloud`, `mm-beholder-eye-rays`, `slow`, `wardaway` |
 | `advantageIfFighting` | 6 | `charm-monster`, `charm-person`, `dominate-beast`, `dominate-monster`, `dominate-person`, `modify-memory` |
 | `afterCast` | 11 | `abjuration-adept`, `arcane-artist`, `dispelling-recovery`, `divination-adept`, `instinctive-charm`, `modify-magic`, … |
-| `afterItem` | 4 | `elemental-smite`, `group-recovery`, `moons-inspiration`, `rallying-surge` |
+| `afterItem` | 5 | `elemental-smite`, `group-recovery`, `moons-inspiration`, `rallying-surge`, `spellfire-burst` |
 | `afterRollBonus` | 1 | `indomitable-teleport` |
 | `afterSmite` | 1 | `smite-of-protection` |
 | `afterSneak` | 1 | `wails-from-the-grave` |

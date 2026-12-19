@@ -1186,6 +1186,7 @@
   "DND5ECOMBAT.AfterCast.StrikeAllowed": "{item}: um ataque com arma neste turno, pago pela ação Bônus",
   "DND5ECOMBAT.AfterItem.Question": "{item}: {activity}, logo após {used}?",
   "DND5ECOMBAT.AfterItem.Creature": "{item}: {activity} — mais uma criatura?",
+  "DND5ECOMBAT.AfterItem.SelfOrCreature": "{item}: {activity} — em quem (você primeiro)?",
   "DND5ECOMBAT.AfterItem.PickHelp": "{activity}: marque as criaturas que ela atinge.",
   "DND5ECOMBAT.RollBonus.After": "{source} transformou a rolagem em sucesso. Usar {activity} ({item}) agora?",
   "DND5ECOMBAT.RollBonus.Concentration": "Teste de resistência de concentração",

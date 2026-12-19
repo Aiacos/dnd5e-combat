@@ -9,7 +9,7 @@
 import { identifierOf } from "../content/content.mjs";
 import { speakerTokenOf } from "../turn/turn.mjs";
 import { pickCandidates, pickTargetsOf } from "../areas/pick-targets.mjs";
-import { asksList, asksCreature, needsUsedTarget } from "../../core/items/after-item.mjs";
+import { asksList, asksCreature, needsUsedTarget, includesSelf } from "../../core/items/after-item.mjs";
 import { afterCastCandidates } from "../spells/after-cast.mjs";
 
 /** The tokens of a usage message's targets. */
@@ -49,11 +49,13 @@ export function useOfSmite(item, source, target) {
 }
 
 /**
- * Another creature the user sees within the activity's range (the activity's own reach, the user's line of sight), the first target excluded.
+ * Another creature the user sees within the activity's range (the activity's own reach, the user's line of sight). The targets of the use that
+ * triggers the offer are left out only when the mode takes them as its own ("usedTarget+creature": the smite's target is already in); a mode
+ * that just asks for a creature ("creature", "selfOrCreature") may name them (Radiant Burst on the target of the spell).
  * @returns {TokenDocument[]}
  */
-export function creaturesNear(activity, use) {
-  const taken = new Set(use.targets.map(t => t.uuid));
+export function creaturesNear(activity, use, mode="creature") {
+  const taken = new Set(needsUsedTarget(mode) ? use.targets.map(t => t.uuid) : []);
   return afterCastCandidates({ target: "creature" }, { token: use.token, actor: use.actor }, activity, null)
     .filter(t => (t !== use.token) && !taken.has(t.uuid));
 }
@@ -82,11 +84,11 @@ export function pickableFor(activity, use, { withoutTarget=false }={}) {
 export function allowedFor(activity, mode, use) {
   const others = new Set();
   let limit = 0;
-  if ( asksCreature(mode) ) { creaturesNear(activity, use).forEach(t => others.add(t.uuid)); limit = 1; }
+  if ( asksCreature(mode) ) { creaturesNear(activity, use, mode).forEach(t => others.add(t.uuid)); limit = 1; }
   if ( asksList(mode) ) {
     const list = pickableFor(activity, use, { withoutTarget: mode === "usedTarget+picked" });
     list.creatures.forEach(t => others.add(t.uuid));
     limit = list.max ?? Infinity;
   }
-  return { self: (mode === "self") ? (use.token?.uuid ?? null) : null, used: needsUsedTarget(mode) ? (use.targets[0]?.uuid ?? null) : null, others, limit };
+  return { self: includesSelf(mode) ? (use.token?.uuid ?? null) : null, used: needsUsedTarget(mode) ? (use.targets[0]?.uuid ?? null) : null, others, limit };
 }
