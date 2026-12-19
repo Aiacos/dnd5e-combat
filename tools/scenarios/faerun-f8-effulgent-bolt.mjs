@@ -1,5 +1,5 @@
-/**
- * Heroes of Faerun F8, Elminster's Effulgent Spheres, Energy Blast and the end of the spell, « Arène des sorts »:
+﻿/**
+ * Heroes of Faerun F8, Elminster's Effulgent Spheres, Energy Blast and the end of the spell, Â« ArÃ¨ne des sorts Â»:
  *  1. a ranged spell attack by a Bonus Action that hits: 3d6 of the type the caster chooses (lightning), one sphere spent;
  *  2. the bolt that MISSES spends its sphere too, and deals nothing;
  *  3. a second bolt in the same turn is refused (the Bonus Action is spent); a target beyond 120 feet is refused;
@@ -14,7 +14,7 @@ import { hasHeroes, pause } from "../lib/faerun-f3.mjs";
 import { ACT, MODULE_ID, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
 
 export default {
-  name: "faerun F8 — Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell",
+  name: "faerun F8 â€” Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell",
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
@@ -43,7 +43,7 @@ export default {
       await ctx.setHp(who, hp0);
       await ctx.engine("rigD20", { face, count: 2 });
       const since = await ctx.lastMessageId();
-      const used = await ctx.use({ tokenId: caster.id, itemId: item, activityId: ACT.blast, targetTokenIds: [who.id] });
+      const used = await ctx.use({ tokenId: caster.id, itemId: item, activityId: ACT.blast, targetTokenIds: [who.id], consume: true });
       const asked = type ? await answerChoice(ctx, /type|Acid|Acide/i, buttonLike(new RegExp(type, "i")), { ms: 12000 }) : null;
       await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(err => ctx.log(`bolt settle: ${err.message}`));
       await pause(2500);
@@ -104,6 +104,6 @@ export default {
     await setSpheres(ctx, caster, item, 3);
     ctx.expect((await issues(ACT.absorb, caster)).length > 0, "the spell gone with spheres left: Absorb Energy is refused too");
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` â€” ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

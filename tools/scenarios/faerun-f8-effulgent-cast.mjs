@@ -1,5 +1,5 @@
-/**
- * Heroes of Faerun F8, Elminster's Effulgent Spheres (`effulgent-spheres`), the cast, « Arène des sorts »:
+﻿/**
+ * Heroes of Faerun F8, Elminster's Effulgent Spheres (`effulgent-spheres`), the cast, Â« ArÃ¨ne des sorts Â»:
  *  1. the DEFECT, before the fix: with the Cast activity's consumption as the module writes it (`uses.value - level`, a negative amount
  *     that sets the spheres to the spell's level) and no sphere left, the Core refuses the cast for want of uses;
  *  2. with the fix (the value the data fix writes): no refusal; cast at level 6: six spheres on the sheet, the spell's effect on the caster;
@@ -15,7 +15,7 @@ import { ACT, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clear
 const ORIGINAL = "@item.uses.value - @item.level";
 
 export default {
-  name: "faerun F8 — Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres",
+  name: "faerun F8 â€” Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres",
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
@@ -65,6 +65,6 @@ export default {
     await cast(ctx, caster, item, 6);
     ctx.expect(!(await issues(ACT.blast)).length, `with the effect back, Energy Blast is allowed (${JSON.stringify(await issues(ACT.blast))})`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` â€” ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

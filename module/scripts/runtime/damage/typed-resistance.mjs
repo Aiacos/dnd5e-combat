@@ -6,6 +6,7 @@
 import { resistableTypes, resistOptions } from "../../core/damage/typed-resistance.mjs";
 import { hurtsWith } from "../../core/summons/summon-source.mjs";
 import { placeItemEffect } from "../../adapter/effects/effects.mjs";
+import { usageLimitProblems } from "../../adapter/turn/limits.mjs";
 import { log, loc, notice } from "../shared.mjs";
 
 const typeLabel = type => CONFIG.DND5E?.damageTypes?.[type]?.label ?? type;
@@ -23,6 +24,9 @@ export function ownDamageOptions(options, rolled, actor) {
   const bearer = { resisted: traits.dr?.value ?? [], immune: traits.di?.value ?? [] };
   return options.flatMap(o => {
     if ( o.resistEffects ) {
+      // The Reaction's own rule (`whileEffect`: the spell still on the bearer) holds here too: no spell, nothing to offer.
+      const activity = o.activity ? fromUuidSync(o.activity, { strict: false }) : null;
+      if ( activity && usageLimitProblems(activity, { inCombat: false, ownTurn: true }).issues.includes("needsEffect") ) return [];
       return resistOptions(o, resistableTypes(rolled, o.resistEffects, bearer), typeLabel,
         (option, type) => loc("ReactionResistType", { name: option.name, type }));
     }

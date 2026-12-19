@@ -1,6 +1,6 @@
-/**
+﻿/**
  * Helpers of the Heroes of Faerun F8 scenarios (`tools/scenarios/faerun-f8-*.mjs`): Elminster's Effulgent Spheres on the Lanceur of
- * the Arène des sorts, and a test feature that deals FIXED damage of chosen types (so a Resistance is read off the hit points exactly).
+ * the ArÃ¨ne des sorts, and a test feature that deals FIXED damage of chosen types (so a Resistance is read off the hit points exactly).
  */
 
 import { lend, answerChoice } from "./arcana.mjs";
@@ -38,9 +38,10 @@ export const clearEffects = (ctx, caster, itemId, { orbiting=true }={}) => scrip
 
 /** Casts the spell at a slot (the consumption is NOT waived: it is what sets the spheres). */
 export async function cast(ctx, caster, itemId, slot) {
-  const used = await ctx.use({ tokenId: caster.id, itemId, activityId: ACT.cast, targetTokenIds: [caster.id], usageConfig: { spell: { slot: `spell${slot}` } } });
+  const used = await ctx.use({ tokenId: caster.id, itemId, activityId: ACT.cast, targetTokenIds: [caster.id], consume: true, usageConfig: { spell: { slot: `spell${slot}` } } });
   if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(err => ctx.log(`cast settle: ${err.message}`));
   await pause(2500);
+  ctx.log(`cast at ${slot}: uses=${JSON.stringify(await script(ctx, `const it = canvas.tokens.get(args.t).actor.items.get(args.i); return { spent: it.system.uses.spent, max: it.system.uses.max, value: it.system.uses.value, level: it.system.level };`, { t: caster.id, i: itemId }))}`);
   return used;
 }
 
