@@ -54,8 +54,8 @@ export async function handleChoiceQuery({ actor: actorUuid, item, prompt, option
       ...(o.class ? { class: o.class } : {}), ...(o.tooltip ? { tooltip: o.tooltip } : {}),
       ...(o.caption ? { style: { "--caption": JSON.stringify(String(o.caption)) } } : {}) }));
   const list = many ? `<select name="pick" class="dnd5e-combat-choice-list" autofocus>${options
-    .map((o, i) => ({ i, label: o.label })).sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang))
-    .map(o => `<option value="${o.i}">${foundry.utils.escapeHTML(String(o.label))}</option>`).join("")}</select>` : "";
+    .map((o, i) => ({ i, label: o.label, preselect: !!o.preselect })).sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang))
+    .map(o => `<option value="${o.i}"${o.preselect ? " selected" : ""}>${foundry.utils.escapeHTML(String(o.label))}</option>`).join("")}</select>` : "";
   const config = {
     window: { title: game.i18n.format("DND5ECOMBAT.ChoixTitre", { item, name: actor?.name ?? "" }), ...(icon ? { icon } : {}) },
     classes: [...classes, "das-themed"],
@@ -86,7 +86,8 @@ export async function askChoice(actor, payload) {
     try { answer = await queryPlayer(game.users.get(userId), CHOICE_QUERY, payload, { timeout, actor, label: waitLabel("Choix", { item: payload.item ?? "" }) }); }
     catch(err) { console.warn(`${MODULE_ID} | choice for ${actor.name}: no answer from the player`, err); }
     // §137 : une question sans délai reste au joueur — fermée sans choisir, le MJ n'est pas consulté à sa place.
-    if ( payload.untimed ) return answer;
+    // A question that only the player may answer (§137), or that nobody answers in his place (`noGm`: the Help swap): no GM fallback.
+    if ( payload.untimed || payload.noGm ) return answer;
   }
   return answer ?? handleChoiceQuery(payload);
 }

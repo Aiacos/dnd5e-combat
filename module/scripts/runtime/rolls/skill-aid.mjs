@@ -38,9 +38,11 @@ async function perform({ kind, helper, tester, skill, tool }) {
   if ( !actor || !target?.actor ) return false;
   const what = testLabel({ skill, tool });
   if ( kind === "help" ) {
-    await say({ actor }, locEsc("AideTest.CarteSoutien", { helper: actor.name, name: target.name, test: what }));
+    // The helper's token rides on the card: the GM reads it (runtime/attack/help.mjs) to offer the swap of places some features allow with the Help.
+    const helperToken = tokenOfActor(actor)?.uuid ?? null;
+    await say({ actor }, locEsc("AideTest.CarteSoutien", { helper: actor.name, name: target.name, test: what }), helperToken ? { helpCheck: { helper: helperToken } } : null);
     log(`help: ${actor.name} helps ${target.name} with their ${what} check (Advantage)`);
-    windowHelpsCheck(tokenOfActor(actor)?.uuid ?? null, target.uuid);   // Arcana lot 9 (F15): what the Help triggers (Arcane Safeguard)
+    windowHelpsCheck(helperToken, target.uuid);   // Arcana lot 9 (F15): what the Help triggers (Arcane Safeguard)
     return true;
   }
   if ( kind === "inspiration" ) {

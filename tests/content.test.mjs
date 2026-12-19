@@ -244,7 +244,7 @@ describe("contenu livré", () => {
       "elder-champion", "eldritch-blast", "eldritch-smite", "elemental-adept", "elemental-affinity", "elemental-affinity-acid",
       "elemental-affinity-cold", "elemental-affinity-fire", "elemental-affinity-lightning", "elemental-affinity-poison", "elemental-attunement",
       "elemental-epitome", "elemental-familiar", "elemental-fury", "elemental-fury-potent-spellcasting", "elemental-gem", "elemental-rebuke", "elemental-smite", "elemental-suffusion", "elemental-weapon",
-      "elixir-of-health", "elusion", "elusive", "emerald-elemental-gem", "empowered-channeling", "empowered-evocation", "empowered-spell", "enchantment-adept",
+      "elixir-of-health", "elusion", "elusive", "emerald-elemental-gem", "emerald-enclave-fledgling", "empowered-channeling", "empowered-evocation", "empowered-spell", "enchantment-adept",
       "energy-bow-enchanted", "energy-drain", "enervation", "enfeebling-shot", "engulf", "enhance-ability", "enlarge-reduce", "ensnaring-strike",
       "entangle", "entangling-trail", "enthrall", "entrancing-mirrors", "esoteric-ward",
       "essence-of-ether", "ethereal-jaunt", "ethereal-stride", "etherealness", "evards-black-tentacles", "evasion", "evasive-footwork",
