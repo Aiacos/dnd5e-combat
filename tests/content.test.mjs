@@ -186,7 +186,7 @@ describe("contenu livré", () => {
   it("réunit déclencheurs et auras par identifiant", () => {
     expect(Object.keys(CONTENT).sort()).toEqual([
       "1-wand-of-the-war-mage-enchanted",
-      "aberrant-anatomy", "abjuration-adept", "abjure-foes", "absorb-elements", "absorption-ioun-stone", "acid", "acid-arrow", "acrobatic-movement",
+      "aberrant-anatomy", "abjuration-adept", "abjure-foes", "absorb-elements", "absorb-spells", "absorption-ioun-stone", "acid", "acid-arrow", "acrobatic-movement",
       "action-surge", "adrenaline-rush", "adventurers-ring", "agile", "aid", "air-element", "air-form", "alchemists-fire", "alert", "alter-self", "ambush",
       "ancient-might", "animal-friendship", "animate-dead", "animate-objects", "animate-trees", "animated-shield",
       "antilife-shell", "antimagic-cone", "antimagic-field", "antimatter-rifle", "antipathy-sympathy", "antitoxin",
@@ -201,7 +201,7 @@ describe("contenu livré", () => {
       "bead-of-force", "befuddlement", "beguiling-defenses",
       "beguiling-magic", "beguiling-shot", "beguiling-twist", "bellows-of-strangulation", "belt-of-dwarvenkind", "benign-transposition", "berserker-axe-enchanted", "bestow-curse", "bigbys-hand", "bite",
       "bites", "black-tentacles", "blackrazor", "blade-barrier", "blade-of-disaster", "blade-ward", "bladesinger-extra-attack", "blazing-movement", "blessed-healer", "blessed-strikes",
-      "blessed-strikes-potent-spellcasting", "blessing-of-the-trickster", "blight",
+      "blessed-strikes-potent-spellcasting", "blessing-of-moonlight", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
       "blood-amulet", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-bloodshed", "boon-of-combat-prowess", "boon-of-desperate-resilience", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
       "boon-of-exquisite-radiance", "boon-of-fate", "boon-of-fluid-forms", "boon-of-fortitude", "boon-of-fortunes-favor", "boon-of-irresistible-offense", "boon-of-poison-mastery", "boon-of-recovery", "boon-of-speed", "boon-of-spell-recall",

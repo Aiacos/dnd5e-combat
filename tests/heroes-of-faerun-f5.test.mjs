@@ -10,6 +10,8 @@ import { emanationTargets } from "../module/scripts/core/monsters/emanation.mjs"
 import { validateEmanation, validateSummon } from "../module/scripts/core/content/annex.mjs";
 import { castCommand, planCommand } from "../module/scripts/core/summons/pilot.mjs";
 import { casterEffectPlan, casterEffectsErrors } from "../module/scripts/core/spells/caster-effects.mjs";
+import { castOptionErrors, castOptionOffered, onSpellSaveErrors, spellSaveApplies } from "../module/scripts/core/spells/spell-save-rules.mjs";
+import { dataFixPlan } from "../module/scripts/core/content/data-fixes.mjs";
 import { HEROES_OF_FAERUN } from "../module/scripts/content/heroes-of-faerun.mjs";
 
 // Lot F5 (Heroes of Faerun), bricks 2, 1, 4 and 6, with synthetic data. Brick 2: a reduction of one's own damage with no window and no Reaction, once per turn, with synthetic data.
@@ -297,5 +299,51 @@ describe("F5 brick 7: richer piloted commands (uses, moveCost, moveWith)", () =>
       moveCost: "free", moveWith: "caster" });
     expect(HEROES_OF_FAERUN["move-and-attack"].dataFixes).toEqual([{ path: "system.activities.QfW5WJg9cSudB0s3.range.value", from: "60", value: "5" }]);
     for ( const key of ["blade-of-disaster", "conjure-constructs", "move-and-attack"] ) expect(validateEntry(HEROES_OF_FAERUN[key], { facts: FACTS })).toEqual([]);
+  });
+});
+
+describe("F5 brick 5: a failed save against my spell, an option as a spell is cast", () => {
+  const absorb = { spells: ["counterspell"], on: "failedSave", use: "aaaaaaaaaaaaaaaa", target: "self" };
+  const moon = { spells: ["moonbeam"], on: "failedSave", use: "bbbbbbbbbbbbbbbb", target: "creature", needsOption: true };
+
+  it("plays on a failed save only, against a named spell", () => {
+    expect(spellSaveApplies(absorb, { spell: "counterspell", feature: "f", failed: true })).toBe(true);
+    expect(spellSaveApplies(absorb, { spell: "counterspell", feature: "f", failed: false })).toBe(false);
+    expect(spellSaveApplies(absorb, { spell: "fireball", feature: "f", failed: true })).toBe(false);
+    expect(spellSaveApplies(null, { spell: "counterspell", feature: "f", failed: true })).toBe(false);
+  });
+
+  it("needsOption: only a casting this very feature modified", () => {
+    expect(spellSaveApplies(moon, { spell: "moonbeam", modifiedBy: "f", feature: "f", failed: true })).toBe(true);
+    expect(spellSaveApplies(moon, { spell: "moonbeam", modifiedBy: null, feature: "f", failed: true })).toBe(false);
+    expect(spellSaveApplies(moon, { spell: "moonbeam", modifiedBy: "g", feature: "f", failed: true })).toBe(false);
+  });
+
+  it("the question is asked with enough uses left, once per casting", () => {
+    const option = { spells: ["moonbeam"], uses: 1 };
+    expect(castOptionOffered(option, { spell: "moonbeam", usesLeft: 1 })).toBe(true);
+    expect(castOptionOffered(option, { spell: "moonbeam", usesLeft: 0 })).toBe(false);
+    expect(castOptionOffered(option, { spell: "moonbeam", usesLeft: 1, answered: true })).toBe(false);
+    expect(castOptionOffered(option, { spell: "fireball", usesLeft: 1 })).toBe(false);
+  });
+
+  it("validates onSpellSave and castOption", () => {
+    expect(onSpellSaveErrors(absorb, "")).toEqual([]);
+    expect(onSpellSaveErrors(moon, "")).toEqual([]);
+    for ( const bad of [{ ...absorb, on: "savedSave" }, { ...absorb, target: "ally" }, { ...absorb, spells: [] }, { ...absorb, use: "x" },
+      { ...absorb, needsOption: false }, { ...absorb, extra: 1 }] ) expect(onSpellSaveErrors(bad, "")).toHaveLength(1);
+    expect(castOptionErrors({ spells: ["moonbeam"], uses: 1, casterEffects: ["RhRODxlxbQEzToM4"] }, "")).toEqual([]);
+    for ( const bad of [{ spells: ["moonbeam"], uses: 0 }, { spells: ["moonbeam"] }, { spells: ["moonbeam"], uses: 1, casterEffects: ["x"] }] ) {
+      expect(castOptionErrors(bad, "")).toHaveLength(1);
+    }
+  });
+
+  it("Absorb Spells and Blessing of Moonlight declare it; the enchantment is hidden and the healing is no longer a rider", () => {
+    for ( const key of ["absorb-spells", "blessing-of-moonlight"] ) expect(validateEntry(HEROES_OF_FAERUN[key], { facts: FACTS })).toEqual([]);
+    const profile = { _id: "o6CwVis7z1Mh7ul4", level: { min: null, max: null }, riders: { activity: ["TxIz1K69kM8dUXjh", "FnYEKLJErvGjffxh"], effect: [], item: [] } };
+    const source = { system: { activities: { iQQJrCOfCTK75irU: { visibility: { level: {} }, effects: [profile] } } }, effects: [] };
+    const plan = dataFixPlan(source, HEROES_OF_FAERUN["blessing-of-moonlight"].dataFixes);
+    expect(plan.item).toEqual({ "system.activities.iQQJrCOfCTK75irU.visibility.level.max": 0,
+      "system.activities.iQQJrCOfCTK75irU.effects": [{ ...profile, riders: { ...profile.riders, activity: ["TxIz1K69kM8dUXjh"] } }] });
   });
 });

@@ -11,6 +11,7 @@ import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 import { useMarkErrors } from "../effects/use-mark.mjs";
 import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
 import { freeCastErrors } from "../characters/free-cast.mjs";
+import { castOptionErrors, onSpellSaveErrors } from "../spells/spell-save-rules.mjs";
 import { validateAfterItem } from "../items/after-item.mjs";
 import { validateAtInitiative } from "../turn/at-initiative.mjs";
 import { validateHelpReach } from "../turn/help-reach.mjs";
@@ -326,6 +327,9 @@ export function validateExtras(entry, at, errors) {
   // Intervention divine : l'activité retient un lancement sans emplacement, « dans la même action », pour le sort suivant de
   // niveau `maxLevel` au plus (`class` : seulement un sort de cette classe) — core/characters/free-cast.mjs.
   if ( "freeCast" in entry ) errors.push(...freeCastErrors(entry.freeCast, at));
+  // F5 brick 5: a failed save against one of my named spells, an option as such a spell is cast (core/spells/spell-save-rules.mjs).
+  if ( "onSpellSave" in entry ) errors.push(...onSpellSaveErrors(entry.onSpellSave, at));
+  if ( "castOption" in entry ) errors.push(...castOptionErrors(entry.castOption, at));
   if ( ("metamagic" in entry) && !(isObject(entry.metamagic) && isId(entry.metamagic.activity) && METAMAGIC_KINDS.includes(entry.metamagic.kind)
     && Object.keys(entry.metamagic).every(k => ["activity", "kind"].includes(k))) ) errors.push(`${at}metamagic: { activity, kind: ${METAMAGIC_KINDS.join(" | ")} }`);
   // Relevé des trous : `reroll` — sans activité, le d20 relancé avec ce bonus, le nouveau jet imposé, une fois par effet de `during`.
