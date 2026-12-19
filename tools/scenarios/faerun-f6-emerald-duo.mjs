@@ -17,7 +17,7 @@ import { clearLog, waitLine, linesLike, freshTurn } from "../lib/faerun-f6.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const SWAP = /swap places with an ally within reach|échanger sa place avec un allié/i;
-const ASK_ALLY = /offers to swap places|propose d'échanger sa place/i;
+const ASK_ALLY = /Duo — |offers to swap places|propose d'échanger sa place/i;
 
 export default {
   name: "faerun F6 B2 — Emerald Enclave Fledgling: the Duo, a swap of places with a willing ally when the bearer takes the Help action (helpSwap)",
