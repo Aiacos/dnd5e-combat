@@ -44,6 +44,8 @@ async function breakEffects(actor, moments, exceptItem=null, { present=null }={}
     if ( !presentAtSaveStart(e.id, present) ) return false;
     const item = originItemOf(e);
     if ( !item || (exceptItem && (item.uuid === exceptItem.uuid)) ) return false;
+    // The effect of an ally Reaction window (runtime/items/ally-reaction.mjs) is not broken by what its bearer does: the sheet says so for the caster only.
+    if ( e.getFlag?.(MODULE_ID, "allyEffect") ) return false;
     // §438 : `breaksOnActivity` — seulement les effets posés par cette activité (Foulée évanescente, pas Nargué du même item).
     const entry = contentOf(item).entry;
     const on = entry?.breaksOnActivity ? effectBreakMoments(entry, originActivityIdOf(e, item)) : (entry?.breaksOn ?? []);

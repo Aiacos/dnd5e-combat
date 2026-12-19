@@ -12,6 +12,9 @@
  *     offers        { <activity id>: target }: the feature's activities offered, one question for the list
  *     places?       activities (among the offers) whose own effects are placed on the creatures they are used on, once used: for the kinds
  *                   dnd5e does not apply by itself (a check or a teleport: Dao's Crush places Grappled and Restrained on the smite's target)
+ *     strikes?      activities (among the offers) whose chosen creatures each get an attack by their Reaction, once used (Rallying Surge): the
+ *                   Commander's Strike way (runtime/items/after-item-orders.mjs)
+ *     ally?         { activity, teleport, ends }: once that activity is used, the creature that received the die may use its own Reaction (core/items/ally-reaction.mjs)
  *   }
  *   target = "self" | "usedTarget" (the target of the item used) | "creature" (another creature seen within the activity's range, chosen)
  *          | "usedTarget+creature" (the target, and one more creature chosen) | "picked" (the creatures ticked in a list, none preticked)
@@ -21,10 +24,11 @@
  */
 
 import { isId, isObject } from "../content/shared.mjs";
+import { validateAlly } from "./ally-reaction.mjs";
 
 export const AFTER_ITEM_TARGETS = Object.freeze(["self", "usedTarget", "creature", "usedTarget+creature", "picked", "usedTarget+picked"]);
 export const AFTER_ITEM_TIMES = Object.freeze(["action", "bonus", "reaction"]);
-const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "places"]);
+const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "places", "strikes", "ally"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 
 /** The rules of an `afterItem` value, always a list. */
@@ -48,6 +52,8 @@ export function validateAfterItem(value, at="") {
     if ( !isObject(r.offers) || !Object.keys(r.offers).length || !Object.entries(r.offers).every(([id, t]) => isId(id) && AFTER_ITEM_TARGETS.includes(t)) ) {
       errors.push(`${p}.offers: { <activity id>: ${AFTER_ITEM_TARGETS.join(" | ")} }`);
     }
+    if ( ("strikes" in r) && !(Array.isArray(r.strikes) && r.strikes.length && r.strikes.every(id => isId(id) && isObject(r.offers) && (id in r.offers))) ) errors.push(`${p}.strikes: a list of activity ids among the offers`);
+    if ( "ally" in r ) errors.push(...validateAlly(r.ally, r.offers, `${p}.`));
     if ( ("places" in r) && !(Array.isArray(r.places) && r.places.length && r.places.every(id => isId(id) && isObject(r.offers) && (id in r.offers))) ) errors.push(`${p}.places: a list of activity ids among the offers`);
   });
   return errors;
@@ -100,7 +106,7 @@ export function costPaid(spent) {
  * @returns {{activity: string, tokens: string[]}|null}  Null when nothing is to be placed.
  */
 export function acceptedAnswer(rule, answer, allowed) {
-  if ( !answer?.done || !rule?.places?.includes(answer.activity) || !Object.hasOwn(rule.offers ?? {}, answer.activity) ) return null;
+  if ( !answer?.done || ![...(rule?.places ?? []), ...(rule?.strikes ?? [])].includes(answer.activity) || !Object.hasOwn(rule.offers ?? {}, answer.activity) ) return null;
   const { self=null, used=null, others=new Set(), limit=0 } = allowed ?? {};
   const tokens = [];
   let more = 0;
