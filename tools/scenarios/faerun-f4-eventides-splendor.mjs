@@ -118,7 +118,7 @@ export default {
     ctx.expect(await invisible(bard), "the bard himself is Invisible (his own offer, yes)");
     let at = await where(pal);
     ctx.expect((at.x === cell(1, 1).x) && (at.y === cell(1, 1).y), "« No »: the Paladin did not move");
-    ctx.expect((await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 20000 })) === 2, "both rules settled (the Eclipse is hidden at 14: nothing offered, the New Moon is)");
+    ctx.expect((await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 20000 })) === 1, "the offer is settled once (the Eclipse is hidden at 14, the New Moon is the one offered)");
 
     // 2. "Yes" and a spot 20 feet away: Reaction spent strictly, Invisible, moved.
     await put(pal, 1, 1);
@@ -188,7 +188,7 @@ export default {
     const settled = await offersSettled(ctx, /Bardic Inspiration|Inspiration bardique/i, { ms: 20000 });
     const lines = await ctx.engineLog();
     ctx.expect(lines.some(l => /nothing asked of the creature that received the die \(noReaction\)/.test(l)), "the engine says why nothing was asked (noReaction)");
-    ctx.expect(settled === 2 && !(await invisible(pal)) && (await reactionOf(pal)) === 0, "nothing changed on the Paladin");
+    ctx.expect(settled === 1 && !(await invisible(pal)) && (await reactionOf(pal)) === 0, "nothing changed on the Paladin");
 
     // 8. The die paid by an Action: the bard's offer is not made, so no window.
     ctx.expect(await fight.turnOf(pal), "the Paladin's turn (clean 3)");

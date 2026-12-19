@@ -31,13 +31,11 @@ export const HEROES_OF_FAERUN_F4 = Object.freeze({
   // Data fixes: the Eclipse names two targets (the bard and the creature inspired) where this reading keeps the bard alone; the dead effect link
   // of Vibrance of the Full Moon is kept removed (lot F0) and the Speed effect of Lunar Vitality ends at the end of the creature's next turn.
   "moons-inspiration": {
-    // Level 14 (Eventide's Splendor, Shadow of the New Moon): the same offer; once the bard used it, the creature that received the die may use its
-    // own Reaction (`ally`, see below). Each activity is shown at its level only (levelHidden), so one of the two rules asks.
-    afterItem: [
-      { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [ECLIPSE]: "self" }, places: [ECLIPSE] },
-      { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [NEW_MOON]: "self" }, places: [NEW_MOON],
-        ally: { activity: NEW_MOON, teleport: { distance: 30, units: "ft" }, ends: "bearerTurnStart" } }
-    ],
+    // One rule, two offers: each activity is shown at its level only (levelHidden: Eclipse up to 13, Shadow of the New Moon from 14), so the bard
+    // is asked about one. At level 14 (Eventide's Splendor), once he used Shadow of the New Moon the creature that received the die may use its own
+    // Reaction (`ally`, see below).
+    afterItem: { items: ["bardic-inspiration"], used: ["dnd5eactivity000"], castTime: "bonus", offers: { [ECLIPSE]: "self", [NEW_MOON]: "self" },
+      places: [ECLIPSE, NEW_MOON], ally: { activity: NEW_MOON, teleport: { distance: 30, units: "ft" }, ends: "bearerTurnStart" } },
     teleport: { activity: ECLIPSE, distance: 30, units: "ft" },   // one activity per rule: Shadow of the New Moon's own teleport is not ported (the bard keeps his Invisible)
     effectEnds: { QUmDKA6mnK7HoASC: "casterTurnStart", h2fM3EvwoZhWsulF: "bearerTurnEnd" },
     breaksOnActivity: { [ECLIPSE]: ["attack", "damage", "spell"], [NEW_MOON]: ["attack", "damage", "spell"] },
