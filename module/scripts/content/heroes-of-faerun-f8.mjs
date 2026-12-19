@@ -9,6 +9,8 @@ const ORBITING = "A9xO0s6vBbdsnF8i";
 // The effect "Holy Star of Mystra": the mote above the caster (state: Three-Quarters Cover); the spell's one activity, "Cast and attack".
 const MOTE = "Mn7CmPM3Xk1Kfiae";
 const STAR_CAST = "y2TqbGhkeDe8oiei";
+// The effect "Simbul's Synostodweomer" the spell places on the creature it touches (it has no change of its own: the rule below reads it).
+const SYNOSTODWEOMER = "ZFeU6lKzEXaAhvu7";
 const SPHERES = { acid: "Dqub3USZoPPxwiLE", cold: "jool4VGnsBOI3AyP", fire: "no9gAtdli0aOOueV", lightning: "BFluXbNH5nXNnzId", thunder: "R2rdmvqYSGl1cHhD" };
 
 export const HEROES_OF_FAERUN_F8 = Object.freeze({
@@ -46,5 +48,16 @@ export const HEROES_OF_FAERUN_F8 = Object.freeze({
     light: { on: "effect", bright: 5, dim: 10, units: "ft" },
     coverFloor: [MOTE],
     saveReflect: { activity: STAR_CAST, maxLevel: 7, singleTarget: true, noArea: true, whileEffect: MOTE, by: "caster" }
+  },
+  // Simbul's Synostodweomer: the creature that bears the effect may, each time it casts a spell with a spell slot it really spends, spend as many of its
+  // unspent Hit Dice as the slot's level (the window asks how many of each size; none is allowed, and closing it spends nothing) and regain their roll
+  // plus the spellcasting modifier of the creature that cast the Synostodweomer, read when it was cast and kept on the effect (an hour later, that
+  // creature may be gone). A cantrip, a ritual, a spell from a scroll, a free cast or a spell used again with no slot offers nothing. No limit per
+  // turn: every spell cast with a slot counts, a Pact Magic slot too. The healing does not add Constitution (the text names no ability but the caster's).
+  //  - the touch: the Core measures no reach for "touch" (the data has no number), so the activity is given 5 feet (the spell is cast on a creature
+  //    beside the caster; a creature further away is refused, forceable like any range);
+  "simbuls-synostodweomer": {
+    ranges: { EJ1suBcxXzFmYw3v: { value: 5, units: "ft" } },
+    afterCast: { via: "effect", effect: SYNOSTODWEOMER, hitDice: "slot" }
   }
 });

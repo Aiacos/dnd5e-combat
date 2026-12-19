@@ -19,9 +19,10 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
+import { offerEffectHitDice, registerEffectHitDice } from "./effect-hit-dice.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { log, loc, notice, sleep } from "../shared.mjs";
+import { log, loc, notice, sleep, logQuiet } from "../shared.mjs";
 
 const CARD_WAIT_MS = 3000;
 
@@ -127,6 +128,7 @@ async function onUsage(message) {
   if ( !cast ) return noStrikeFor(message);
   for ( const item of Array.from(cast.actor.items) ) {
     for ( const rule of afterCastRules(contentOf(item).entry?.afterCast) ) {
+      if ( rule.via ) continue;   // carried by an effect the creature bears: read below
       const action = afterCastAction(rule, cast);
       if ( !action ) {
         if ( rule.strike ) log(`${item.name}: no strike allowed after ${cast.spell.name} (casting time ${cast.castTime}, ${cast.ownTurn ? "own turn" : "not its turn"})`);
@@ -140,9 +142,11 @@ async function onUsage(message) {
       await offer(item, rule, cast, message, action);
     }
   }
+  await offerEffectHitDice(cast, message).catch(err => { logQuiet(err); log(`Hit Dice after ${cast.spell.name}: ${err.message}`); });
 }
 
 export function registerAfterCast() {
+  registerEffectHitDice();
   route("createChatMessage", message => {
     if ( message.type !== "usage" ) return;
     return enqueue(`after-cast:${message.id}`, () => onUsage(message));

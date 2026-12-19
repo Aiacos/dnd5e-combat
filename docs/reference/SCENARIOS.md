@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-829 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+836 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -354,6 +354,13 @@ la sélection sans rien jouer.
 | `faerun-f8-holy-star-joueur` |  |  | player's client: the Holy Star deflection window opens for the owner, who answers |
 | `faerun-f8-holy-star-reflect` |  |  | Holy Star of Mystra: a succeeded save against a single-target spell of level 7 or lower can be deflected at its caster |
 | `faerun-f8-holy-star-save` |  |  | Holy Star of Mystra: the caster's own DC and level in the replay, +5 on Dexterity saves |
+| `faerun-f8-simbul-cast` |  |  | Simbul's Synostodweomer: the effect is placed on the touched creature, one hour, with the caster's modifier |
+| `faerun-f8-simbul-deflect` |  |  | Simbul's Synostodweomer: the replay of a deflected spell is not a cast with a slot |
+| `faerun-f8-simbul-duration` |  |  | Simbul's Synostodweomer: the Hit Dice are offered for an hour, not after |
+| `faerun-f8-simbul-heal` |  |  | Simbul's Synostodweomer: the Hit Dice chosen are spent and healed with the caster's stored modifier |
+| `faerun-f8-simbul-joueur` |  |  | player's client: the Synostodweomer window opens for the owner, and a forged answer spends nothing |
+| `faerun-f8-simbul-qualify` |  |  | Simbul's Synostodweomer: only a cast with a spell slot, by the bearer, offers the Hit Dice |
+| `faerun-f8-simbul-sizes` |  |  | Simbul's Synostodweomer: dice of several sizes are asked size by size, within the slot's level |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |
