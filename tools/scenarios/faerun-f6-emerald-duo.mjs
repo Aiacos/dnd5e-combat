@@ -103,7 +103,7 @@ export default {
     const swapped = r => same(r.end.helper, r.start.ally) && same(r.end.ally, r.start.helper);
     const forcedLine = r => r.lines.filter(l => /rule overridden by/i.test(l));
     const noWindow = async re => !(await answerChoice(ctx, re, null, { ms: 3000 }));
-    const reset = async (dx = 1) => { await place(helper, 0, 0); await place(ally, dx, 0); await pause(800); };
+    const reset = async (dx = 1) => { await place(ally, 0, 4); await place(helper, 0, 0); await place(ally, dx, 0); await pause(800); };
     const ally1 = new RegExp(ally.name, "i");
     let r;
 

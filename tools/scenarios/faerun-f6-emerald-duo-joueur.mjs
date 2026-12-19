@@ -128,7 +128,7 @@ export default {
     };
     const stayed = r => same(r.end.helper, r.start.helper) && same(r.end.ally, r.start.ally);
     const swapped = r => same(r.end.helper, r.start.ally) && same(r.end.ally, r.start.helper);
-    const reset = async () => { await place(helper, 0, 0); await place(ally, 1, 0); await pause(800); };
+    const reset = async () => { await place(ally, 0, 4); await place(helper, 0, 0); await place(ally, 1, 0); await pause(800); };
 
     // ---- Phase A ----------------------------------------------------------------------------------------------------------------------------------------
     let r = await duo({ ally: "Swap places|Échanger les places" });
