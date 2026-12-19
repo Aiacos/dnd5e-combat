@@ -6,7 +6,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { asksList, asksCreature, needsUsedTarget } from "../../core/items/after-item.mjs";
+import { asksList, asksCreature, needsUsedTarget, includesSelf } from "../../core/items/after-item.mjs";
 import { needsCheck } from "../../core/engine/requests.mjs";
 import { creaturesNear, pickableFor } from "../../adapter/items/after-item.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
@@ -21,13 +21,14 @@ export const AFTER_ITEM_QUERY = `${MODULE_ID}.afterItem`;
 
 const resolve = async uuids => (await Promise.all(uuids.map(uuid => fromUuid(uuid)))).filter(Boolean);
 
-/** One more creature, chosen among those near enough; null when nobody is chosen or nobody is there. */
-async function chooseCreature(activity, item, actor, others) {
-  if ( !others.length ) return null;
+/** One more creature (or, with `self`, the bearer first), chosen among those near enough; null when nobody is chosen or nobody is there. */
+async function chooseCreature(activity, item, actor, others, self=null) {
+  const list = [...(self ? [self] : []), ...others];
+  if ( !list.length ) return null;
   const answer = await handleChoiceQuery({ actor: actor.uuid, item: item.name,
-    prompt: loc("AfterItem.Creature", { item: item.name, activity: activity.name || item.name }),
-    options: [{ id: "none", label: loc("AfterCast.No") }, ...others.map(t => ({ id: t.uuid, label: t.name }))] });
-  return others.find(t => t.uuid === answer?.id) ?? null;
+    prompt: loc(self ? "AfterItem.SelfOrCreature" : "AfterItem.Creature", { item: item.name, activity: activity.name || item.name }),
+    options: [{ id: "none", label: loc("AfterCast.No") }, ...list.map(t => ({ id: t.uuid, label: t.name }))] });
+  return list.find(t => t.uuid === answer?.id) ?? null;
 }
 
 /** The creatures ticked in the list (none preticked: no answer is no creature). */
@@ -42,7 +43,7 @@ async function chooseList(activity, item, actor, pickable) {
 /** The offers the actor can really take: shown at its level, paid for, with what they need (a target, a token). */
 function affordable(offers, use) {
   return offers.filter(o => o.activity && !levelHidden(o.activity) && (usesLeftFor(o.activity) > 0)
-    && (!needsUsedTarget(o.mode) || use.targets.length) && ((o.mode !== "self") || use.token));
+    && (!needsUsedTarget(o.mode) || use.targets.length) && (!includesSelf(o.mode) || use.token));
 }
 
 /**
@@ -71,9 +72,10 @@ export async function handleAfterItem(payload, { user=null }={}) {
   const { activity, mode } = chosen;
   const others = [];
   if ( asksCreature(mode) ) {
-    const one = await chooseCreature(activity, item, actor, creaturesNear(activity, use));
+    const self = (mode === "selfOrCreature") ? use.token : null;
+    const one = await chooseCreature(activity, item, actor, creaturesNear(activity, use, mode), self);
     if ( one ) others.push(one);
-    else if ( mode === "creature" ) return { done: false };
+    else if ( ["creature", "selfOrCreature"].includes(mode) ) return { done: false };
   }
   if ( asksList(mode) ) {
     others.push(...await chooseList(activity, item, actor, pickableFor(activity, use, { withoutTarget: mode === "usedTarget+picked" })));

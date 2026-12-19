@@ -10,6 +10,7 @@ import { afterItemRules, afterItemMatches, offeredActivities, acceptedAnswer, co
 import { startsCast } from "../../core/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { useOfMessage, allowedFor, usageCardsOf } from "../../adapter/items/after-item.mjs";
+import { spentOn, settleUse } from "../../adapter/items/spends.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
@@ -84,6 +85,14 @@ async function placeAnswered(item, rule, use, answer, known) {
  */
 export async function afterItemFor(use) {
   let asked = 0;
+  // Lot F7 (brick 1): the uses this card spent, with the ones that waited for an Action or a Bonus Action (core/items/spend-pending.mjs).
+  if ( use.spent === undefined ) {
+    const own = spentOn(use.message, use.actor);
+    if ( use.message && (Object.keys(own).length || use.actor.getFlag(MODULE_ID, "spendMark")) ) {
+      use.paid ??= await paidOf(use);
+      use.spent = await settleUse(use, own);
+    }
+  }
   for ( const item of Array.from(use.actor.items) ) {
     for ( const rule of afterItemRules(contentOf(item).entry?.afterItem) ) {
       if ( !afterItemMatches({ ...rule, castTime: undefined }, use) ) continue;
@@ -98,6 +107,23 @@ export async function afterItemFor(use) {
     }
   }
   log(`after ${use.item.name}: ${asked} offer(s) asked`);
+}
+
+/**
+ * Points spent in the middle of a spell, with no card of their own (Empowered Spell's rerolls): they count for that spell, so the offers the
+ * spell's card could not make (it came before the spend) are asked now, about the same card.
+ * @param {Actor} actor
+ * @param {ChatMessage|null} card  The usage card of the spell.
+ * @param {Object<string, number>} spent  The uses spent, by item identifier.
+ */
+export async function afterSpendInSpell(actor, card, spent) {
+  if ( !card || !Object.keys(spent ?? {}).length ) return;
+  const use = useOfMessage(card);
+  if ( !use || (use.actor !== actor) ) return;
+  use.paid = await paidOf(use);
+  use.spent = spent;
+  // Queued, not awaited: the offer waits for a player's answer and must not hold the damage back.
+  enqueue(`after-item:${card.id}:spent`, () => afterItemFor(use)).catch(err => log(`after the points spent in ${use.item.name}: ${err.message}`));
 }
 
 export function registerAfterItem() {

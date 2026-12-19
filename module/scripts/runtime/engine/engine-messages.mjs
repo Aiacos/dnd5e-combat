@@ -14,6 +14,8 @@ import { isMagicalUse } from "../../core/spells/antimagic.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { readUsage } from "../../adapter/engine/usage.mjs";
 import { canResistSave, askLegendary, resistSave, legendaryLeft } from "../../adapter/monsters/legendary.mjs";
+import { usesSnapshot, spentSince } from "../../adapter/items/spends.mjs";
+import { afterSpendInSpell } from "../items/after-item.mjs";
 import { offerInterpose, offerPeerlessAim, offerSpellDamageRerolls, offerOverchannel } from "../characters/feats.mjs";
 import { offerHeroicD20, offerHeroicDamage } from "../rolls/heroic.mjs";
 import { hasHeroic } from "../../adapter/rolls/heroic.mjs";
@@ -172,7 +174,11 @@ export async function onDamageMessage(message) {
   // Sort renforcé (Métamagie) : des dés de dégâts d'un sort relancés contre 1 point de sorcellerie ; mêmes parts de l'agrégat.
   // Surcharge (Évocateur 14) d'abord : des dés au maximum n'ont plus rien à relancer.
   const maxed = actor ? await offerOverchannel(actor, message, game.messages.get(damage.origin ?? "") ?? null) : [];
-  for ( const delta of [...maxed, ...((actor && !maxed.length) ? await offerSpellDamageRerolls(actor, message) : [])] ) {
+  const before = actor ? usesSnapshot(actor) : null;
+  const rerolled = (actor && !maxed.length) ? await offerSpellDamageRerolls(actor, message) : [];
+  // Lot F7: the sorcery points a reroll spent count for this spell (afterItem.spends).
+  if ( actor && rerolled.length ) afterSpendInSpell(actor, game.messages.get(damage.origin ?? "") ?? null, spentSince(actor, before));
+  for ( const delta of [...maxed, ...rerolled] ) {
     const sameProps = d => (d.properties.size === delta.properties.length) && delta.properties.every(p => d.properties.has(p));
     const part = damage.damages.find(d => (d.type === delta.type) && sameProps(d))
       ?? damage.damages.find(d => d.type === delta.type);

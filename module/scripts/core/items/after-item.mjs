@@ -7,6 +7,8 @@
  *   afterItem: rule | rule[]
  *   rule = {
  *     items         identifiers of the item used (dnd5e identifier: "second-wind", "divine-smite")
+ *     spends?       { item, min }: instead of `items`, the rule fires when the use spends at least `min` uses of the item named (the Font of Magic's
+ *                   sorcery points: Spellfire Burst). What counts is settled by core/items/spend-pending.mjs
  *     used?         only these activities of the item used (Second Wind's healing, not Tactical Mind's use of it)
  *     castTime?     "action", "bonus" or "reaction", or a list: the activation of the activity used
  *     offers        { <activity id>: target }: the feature's activities offered, one question for the list
@@ -17,6 +19,7 @@
  *     ally?         { activity, teleport, ends }: once that activity is used, the creature that received the die may use its own Reaction (core/items/ally-reaction.mjs)
  *   }
  *   target = "self" | "usedTarget" (the target of the item used) | "creature" (another creature seen within the activity's range, chosen)
+ *          | "selfOrCreature" (the bearer, or a creature seen within range, chosen: the bearer first)
  *          | "usedTarget+creature" (the target, and one more creature chosen) | "picked" (the creatures ticked in a list, none preticked)
  *          | "usedTarget+picked" (the target, and the creatures ticked)
  *
@@ -26,9 +29,9 @@
 import { isId, isObject } from "../content/shared.mjs";
 import { validateAlly } from "./ally-reaction.mjs";
 
-export const AFTER_ITEM_TARGETS = Object.freeze(["self", "usedTarget", "creature", "usedTarget+creature", "picked", "usedTarget+picked"]);
+export const AFTER_ITEM_TARGETS = Object.freeze(["self", "usedTarget", "creature", "selfOrCreature", "usedTarget+creature", "picked", "usedTarget+picked"]);
 export const AFTER_ITEM_TIMES = Object.freeze(["action", "bonus", "reaction"]);
-const RULE_KEYS = Object.freeze(["items", "used", "castTime", "offers", "places", "strikes", "ally"]);
+const RULE_KEYS = Object.freeze(["items", "spends", "used", "castTime", "offers", "places", "strikes", "ally"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 
 /** The rules of an `afterItem` value, always a list. */
@@ -46,7 +49,14 @@ export function validateAfterItem(value, at="") {
     const p = `${at}afterItem${Array.isArray(value) ? `[${i}]` : ""}`;
     for ( const key of Object.keys(r) ) if ( !RULE_KEYS.includes(key) ) errors.push(`${p}.${key}: unknown key (${RULE_KEYS.join(", ")})`);
     const nameList = v => Array.isArray(v) && v.length && v.every(s => (typeof s === "string") && s) && (new Set(v).size === v.length);
-    if ( !nameList(r.items) ) errors.push(`${p}.items: a list of item identifiers`);
+    if ( "spends" in r ) {
+      const sp = r.spends;
+      if ( "items" in r ) errors.push(`${p}: items or spends, not both`);
+      if ( "used" in r ) errors.push(`${p}.used: only with items`);
+      if ( !isObject(sp) || (typeof sp.item !== "string") || !sp.item || !Number.isInteger(sp.min) || (sp.min < 1)
+        || Object.keys(sp).some(k => !["item", "min"].includes(k)) ) errors.push(`${p}.spends: { item: <identifier>, min: <1 or more> }`);
+    }
+    else if ( !nameList(r.items) ) errors.push(`${p}.items: a list of item identifiers`);
     if ( ("used" in r) && !(Array.isArray(r.used) && r.used.length && r.used.every(isId)) ) errors.push(`${p}.used: a list of activity ids`);
     if ( ("castTime" in r) && !(listOf(r.castTime).length && listOf(r.castTime).every(t => AFTER_ITEM_TIMES.includes(t))) ) errors.push(`${p}.castTime: ${AFTER_ITEM_TIMES.join(", ")} (one or a list)`);
     if ( !isObject(r.offers) || !Object.keys(r.offers).length || !Object.entries(r.offers).every(([id, t]) => isId(id) && AFTER_ITEM_TARGETS.includes(t)) ) {
@@ -62,11 +72,14 @@ export function validateAfterItem(value, at="") {
 /**
  * Does this use answer the rule?
  * @param {object} rule
- * @param {{id: string, activity: string|null, castTime: string|null, paid?: string|null}} use  The item used (identifier), the activity, its
- *   activation, and the cost really paid when known (`costPaid`: in a combat, the Bonus Action an Inspiration given through a test aid does not take).
+ * @param {{id: string, activity: string|null, castTime: string|null, paid?: string|null, spent?: Object<string, number>}} use  The item used (identifier), the activity, its
+ *   activation, the cost really paid when known (`costPaid`: in a combat, the Bonus Action an Inspiration given through a test aid does not take),
+ *   and the uses it spent by item identifier (`spent`, settled by core/items/spend-pending.mjs).
  */
 export function afterItemMatches(rule, use) {
-  if ( !rule || !use?.id || !listOf(rule.items).includes(use.id) ) return false;
+  if ( !rule || !use?.id ) return false;
+  if ( rule.spends ) { if ( !((use.spent?.[rule.spends.item] ?? 0) >= rule.spends.min) ) return false; }
+  else if ( !listOf(rule.items).includes(use.id) ) return false;
   if ( rule.used && !rule.used.includes(use.activity) ) return false;
   const times = listOf(rule.castTime);
   if ( times.length && !times.includes(use.paid ?? use.castTime) ) return false;
@@ -83,7 +96,9 @@ export const needsUsedTarget = target => ["usedTarget", "usedTarget+creature", "
 /** Does this target ask for a list of creatures? */
 export const asksList = target => ["picked", "usedTarget+picked"].includes(target);
 /** Does this target ask for one more creature? */
-export const asksCreature = target => ["creature", "usedTarget+creature"].includes(target);
+export const asksCreature = target => ["creature", "selfOrCreature", "usedTarget+creature"].includes(target);
+/** Does this target let the bearer be the one chosen (the bearer first in the list)? */
+export const includesSelf = target => ["self", "selfOrCreature"].includes(target);
 
 /**
  * The cost a usage card really took, read from the spending the engine wrote on it (`flags.dnd5e-combat.spent`: the turn budget before and
