@@ -87,6 +87,8 @@ async function placeAnswered(item, rule, use, answer, known) {
 export async function settleSpendsOf(use) {
   const watched = watchedBy(use.actor);
   if ( !watched.size || !use.message ) return;
+  // Term 3 (on his own turn): in a combat, what is spent outside the bearer's turn counts for nothing, waits for nothing, and releases nothing.
+  if ( !onOwnTurn(use.actor) ) { use.spent = {}; return; }
   const own = spentOn(use.message, use.actor, watched);
   if ( !Object.keys(own).length && !waitingCards(use.actor, watched, use.message).cards.length ) { use.spent = {}; return; }
   use.paid ??= await paidOf(use);

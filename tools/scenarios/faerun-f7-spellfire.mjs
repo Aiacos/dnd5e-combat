@@ -209,6 +209,7 @@ export default {
     await flushLog(ctx); await setBudget({ action: 1, bonus: 1 });
     await ctx.use({ tokenId: lead.id, itemId: quick, consume: true, usageConfig: { "dnd5e-combat": { confirmed: true } } }).catch(() => null);
     await offersSettled(ctx, /Quickened/i, { ms: 30000 });
+    ctx.expect((await waiting()) === 1, `this turn: the held Quickened option is marked on its card (${await waiting()} waiting card)`);
     ctx.expect(await fight.turnOf(ally), "combat: the Allié's turn");
     await flushLog(ctx);
     // The use is made available for this check only (else "nothing asked" would be the spent use's doing), then spent again.
