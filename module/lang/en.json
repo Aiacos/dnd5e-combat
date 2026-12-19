@@ -1064,7 +1064,6 @@
   "DND5ECOMBAT.Retour.PasSoi": "Not yourself",
   "DND5ECOMBAT.Retour.PasAllie": "Not an ally",
   "DND5ECOMBAT.Retour.PasEnnemi": "Not an enemy",
-  "DND5ECOMBAT.Retour.SoutienIgnore": "Neither sees nor hears you",
   "DND5ECOMBAT.Retour.TropGrand": "Too large",
   "DND5ECOMBAT.Retour.PasLiee": "Not the bound creature",
   "DND5ECOMBAT.Retour.Reduit": "{item}: −{n}",

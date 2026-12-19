@@ -1064,7 +1064,6 @@
   "DND5ECOMBAT.Retour.PasSoi": "Pas vous-même",
   "DND5ECOMBAT.Retour.PasAllie": "Pas un allié",
   "DND5ECOMBAT.Retour.PasEnnemi": "Pas un ennemi",
-  "DND5ECOMBAT.Retour.SoutienIgnore": "Ne vous voit ni ne vous entend",
   "DND5ECOMBAT.Retour.TropGrand": "Trop grand",
   "DND5ECOMBAT.Retour.PasLiee": "Pas la créature liée",
   "DND5ECOMBAT.Retour.Reduit": "{item} : −{n}",

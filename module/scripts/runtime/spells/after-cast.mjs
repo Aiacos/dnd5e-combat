@@ -20,7 +20,9 @@ import { askChoice } from "../../adapter/engine/choices.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { log, loc, notice } from "../shared.mjs";
+import { log, loc, notice, sleep } from "../shared.mjs";
+
+const CARD_WAIT_MS = 3000;
 
 /** One expended use of the item back (Instinctive Charm, Divination Adept: "you regain your expended use of it"). */
 async function regainUse(item, cast) {
@@ -86,13 +88,28 @@ async function offer(item, rule, cast, message, action) {
  * `strike`: the weapon attack the cast allows for the Bonus Action. The mark is written alone (its own key of the turn budget): the
  * spending of the cast itself is written at the same time and carries the rest of the budget.
  */
-async function allowStrike(item, cast) {
+async function allowStrike(item, cast, message) {
   const combatant = combatantFor(cast.actor);
   if ( !combatant ) { log(`${item.name}: no strike allowed after ${cast.spell.name} (not in a combat)`); return; }
-  await combatant.update({ [`flags.${MODULE_ID}.turn.grantedStrike`]: grantedStrikeMark(currentTurnKey(), item.system.identifier) });
+  // Hook-order dependence: the cast's own spending (runtime/turn/turn.mjs, `onUsageMessage`) sends its budget write synchronously on the same
+  // `createChatMessage`, before this queued handler runs; this single-key update therefore lands after it and is not overwritten by it.
+  const mark = grantedStrikeMark(currentTurnKey(), item.system.identifier);
+  await combatant.update({ [`flags.${MODULE_ID}.turn.grantedStrike`]: mark });
+  await recordOnCard(message, mark);
   log(`${item.name}: a weapon attack allowed for the Bonus Action after ${cast.spell.name}`);
   const token = cast.token ?? combatant.token;
   if ( token ) notice(token, { key: "AfterCast.StrikeAllowed", data: { item: item.name } }, "gain", { all: true, action: "stage", outcome: "success" });
+}
+
+/**
+ * The mark joins the "spent" record of the cast's card (its budget before and after), so a cast cancelled before any roll takes the mark back
+ * with the Action it gives back (core/turn/turn.mjs, `refundUse`). The record is written by the turn code on the same message: waited for.
+ */
+async function recordOnCard(message, mark) {
+  let spent = message.getFlag(MODULE_ID, "spent");
+  for ( let waited = 0; !spent && (waited < CARD_WAIT_MS); waited += 100 ) { await sleep(100); spent = message.getFlag(MODULE_ID, "spent"); }
+  if ( !spent ) return log(`${message.id}: the cast has no spending record: its strike mark is not taken back if it is cancelled`);
+  await message.setFlag(MODULE_ID, "spent", { ...spent, after: { ...spent.after, grantedStrike: mark } });
 }
 
 /** A use that is not a spell cast: nothing is allowed; said once for each feature of the user that carries a `strike` rule. */
@@ -114,7 +131,7 @@ async function onUsage(message) {
         if ( rule.strike ) log(`${item.name}: no strike allowed after ${cast.spell.name} (casting time ${cast.castTime}, ${cast.ownTurn ? "own turn" : "not its turn"})`);
         continue;
       }
-      if ( action === "strike" ) { await allowStrike(item, cast); continue; }
+      if ( action === "strike" ) { await allowStrike(item, cast, message); continue; }
       if ( action === "regain" ) {
         if ( await regainUse(item, cast) ) log(`${item.name}: a use regained (${cast.spell.name})`);
         continue;

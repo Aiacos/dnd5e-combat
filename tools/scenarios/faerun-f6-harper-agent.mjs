@@ -7,11 +7,15 @@
  *  - the Help is used on an enemy at 25 feet WITHOUT the helper moving: the mark is laid, the ally's attack has Advantage and the mark is spent;
  *  - the enemy sees but cannot hear (Deafened): in reach; hears but cannot see (Blinded): in reach; neither (Blinded and Deafened) at 30 feet: out
  *    of reach, with the reason (the problem says the enemy does not perceive him); the same enemy at touch: in reach (the common rule);
+ *  - the CLICK on the enemy (the engine's `engage`, as a click on a token does): an enemy at 15 ft that cannot see or hear the helper: the helper
+ *    walks to touch (the ordinary Help), never a Help from 15 ft; an enemy at 15 ft that hears him (Blinded) with a wall that blocks his sight but not
+ *    sound in between: no move at all, the Help is given from where he stands (he does not need to see the enemy);
  *  - an ability check's aid keeps its own reach: the helper 3 squares from the tester is not offered.
  * Restores: positions, statuses, lent items, marks, combat.
  */
 import { lend } from "../lib/arcana.mjs";
 import { HOF, pause, hasHeroes } from "../lib/faerun-f3.mjs";
+import { freshTurn } from "../lib/faerun-f6.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 
@@ -114,6 +118,46 @@ export default {
       for ( let i = 0; (i < 15) && left.length; i++ ) { left = await marks(); if ( left.length ) await pause(400); }
       ctx.expect(!left.length, "the mark is spent by the attack");
     }
+
+    // ---- The click: the engine's own entry (`engage`) with the Help item -----------------------------------------------------------
+    const clearMarks = async () => {
+      const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: enemy.id });
+      const scene = (await ctx.scene()).sceneId;
+      for ( const e of (data.delta?.effects ?? []).filter(e => e.flags?.[MODULE_ID]?.help) ) {
+        await ctx.call("remove-embedded-effect", { uuid: `Scene.${scene}.Token.${enemy.id}.Actor.${data.actorId}`, effectId: e._id }).catch(() => {});
+      }
+    };
+    const squares = async () => Math.round(Math.hypot((await ctx.position(enemy)).x - (await ctx.position(helper)).x, (await ctx.position(enemy)).y - (await ctx.position(helper)).y) / grid);
+    const click = async () => {
+      await clearMarks();
+      await freshTurn(ctx, helper);
+      const r = await ctx.engine("reachCheck", { tokenId: helper.id, targetId: enemy.id, itemId: help._id, engage: true });
+      await pause(1200);
+      return { r, marks: (await marks()).length, gap: await squares() };
+    };
+    // Unperceived at 15 ft: the ordinary touch Help — the helper walks next to the enemy.
+    await place(helper, 0, 0); await place(enemy, 3, 0); await pause(900);
+    await status(enemy, "blinded", true); await status(enemy, "deafened", true);
+    let c = await click();
+    ctx.expect(c.r.reach?.normal === 1, `click, enemy blind and deaf at 15 ft: the reach is touch (${JSON.stringify(c.r.reach)})`);
+    ctx.expect(c.r.moved === true && c.gap === 1 && c.marks === 1, `... the helper walked to touch (${c.gap} square) and laid the mark (${c.marks}), not from 15 ft (moved ${c.r.moved})`);
+    // Perceived at 15 ft: the Help from where he stands.
+    await status(enemy, "blinded", false); await status(enemy, "deafened", false);
+    await place(helper, 0, 0); await place(enemy, 3, 0); await pause(900);
+    c = await click();
+    ctx.expect(c.r.reach?.normal === 6 && c.r.moved === false && c.gap === 3 && c.marks === 1, `click, enemy that sees at 15 ft: no move (moved ${c.r.moved}, ${c.gap} squares), mark laid (${c.marks}), reach ${JSON.stringify(c.r.reach)}`);
+    // Heard but not seen across a wall that stops sight, not sound: the helper does not need to see the enemy.
+    await status(enemy, "blinded", true);
+    await place(helper, 0, 0); await place(enemy, 3, 0); await pause(900);
+    const screen = await page(`const g = args.grid; const x = args.x + 1.5 * g;
+      const [w] = await canvas.scene.createEmbeddedDocuments("Wall", [{ c: [x, args.y - 3 * g, x, args.y + 4 * g], move: 0, sight: 20, light: 20, sound: 0 }]); return w.id;`, { grid, x: home.x, y: home.y });
+    ctx.restore(() => page(`await canvas.scene.deleteEmbeddedDocuments("Wall", [args.id]); return true;`, { id: screen }).catch(() => {}));
+    await pause(1500);
+    c = await click();
+    ctx.expect(c.r.moved === false && c.gap === 3 && c.marks === 1, `click, enemy that hears (Blinded) behind a wall that stops sight but not sound: no move (moved ${c.r.moved}), mark laid from 15 ft (${c.marks}, ${c.gap} squares)`);
+    await page(`await canvas.scene.deleteEmbeddedDocuments("Wall", [args.id]); return true;`, { id: screen });
+    await status(enemy, "blinded", false);
+    await clearMarks();
 
     // ---- An ability check's aid keeps its own reach ---------------------------------------------------------------------------------------------------------
     await place(helper, 0, 0); await place(ally, 3, 0);

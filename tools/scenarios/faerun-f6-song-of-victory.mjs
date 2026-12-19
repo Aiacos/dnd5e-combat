@@ -55,6 +55,8 @@ export default {
 
     const budget = () => ctx.engine("budget", { tokenId: lead.id });
     const issuesOf = (itemId, activityType="attack") => ctx.engine("issues", { tokenId: lead.id, itemId, activityType });
+    /** The refusal says why: the Action is spent (not just "something is refused"). */
+    const spentReason = lines => lines.some(l => /already used your action/i.test(l));
     ctx.restore(() => script(`await canvas.tokens.get(args.t).actor.unsetFlag("dnd5e-combat", "metamagic"); return true;`, { t: lead.id }).catch(() => {}));
 
     /** The Lanceur's attack with an item on a target, the d20 forced; returns once the engine has spent the use. */
@@ -85,7 +87,7 @@ export default {
     b = await budget();
     ctx.expect(b.action === 0 && !b.grantedStrike, `Longsword attack: the Action is spent (${b.action}), no mark (${JSON.stringify(b.grantedStrike)})`);
     let issues = await issuesOf(sword);
-    ctx.expect(issues.length > 0, `without the spell, a second weapon attack is refused (${JSON.stringify(issues)})`);
+    ctx.expect(spentReason(issues), `without the spell, a second weapon attack is refused because the Action is spent (${JSON.stringify(issues)})`);
 
     // ---- Fire Bolt on his turn: the mark, then a move, then the Longsword paid by the Bonus Action --------------------------------
     await freshTurn(ctx, lead);
@@ -110,7 +112,7 @@ export default {
     // One attack only: a Bonus Action given back, the second weapon attack is refused again (the mark, not the Bonus Action, is what ended).
     await patchBudget(ctx, lead, { bonus: 1 });
     issues = await issuesOf(sword);
-    ctx.expect(issues.length > 0, `one attack only: with a Bonus Action given back, a second weapon attack is refused (${JSON.stringify(issues)})`);
+    ctx.expect(spentReason(issues), `one attack only: with a Bonus Action given back, a second weapon attack is refused because the Action is spent (${JSON.stringify(issues)})`);
 
     // ---- A ranged weapon is a weapon too ------------------------------------------------------------------------------------------
     await putLead(0, 0); await putEnemy(12, 6);
@@ -131,16 +133,16 @@ export default {
     ctx.expect(!!cast.line, "Fire Bolt: the mark is placed");
     if ( strike ) {
       issues = await issuesOf(strike);
-      ctx.expect(issues.length > 0, `an unarmed strike is not a weapon attack: refused (${JSON.stringify(issues)})`);
+      ctx.expect(spentReason(issues), `an unarmed strike is not a weapon attack: refused because the Action is spent (${JSON.stringify(issues)})`);
     }
     issues = await issuesOf(fireBolt);
-    ctx.expect(issues.length > 0, `a spell attack is not a weapon attack: refused (${JSON.stringify(issues)})`);
+    ctx.expect(spentReason(issues), `a spell attack is not a weapon attack: refused because the Action is spent (${JSON.stringify(issues)})`);
     b = await budget();
     ctx.expect(b.bonus === 1 && !!b.grantedStrike, `those questions spent nothing: Bonus ${b.bonus}, mark ${JSON.stringify(b.grantedStrike)}`);
     // The Bonus Action already spent: refused.
     await patchBudget(ctx, lead, { bonus: 0 });
     issues = await issuesOf(sword);
-    ctx.expect(issues.length > 0, `the Bonus Action already spent: the weapon attack is refused (${JSON.stringify(issues)})`);
+    ctx.expect(spentReason(issues), `the Bonus Action already spent: the weapon attack is refused (${JSON.stringify(issues)})`);
     // An Action still there (Action Surge): the Action pays first, the mark stays for the next attack.
     await patchBudget(ctx, lead, { bonus: 1, action: 1 });
     await clearLog(ctx);
@@ -150,6 +152,31 @@ export default {
     ctx.expect(b.action === 0 && b.bonus === 1 && !!b.grantedStrike, `an Action left: the Longsword attack takes the Action (${b.action}), the Bonus Action stays (${b.bonus}), the mark stays`);
     issues = await issuesOf(sword);
     ctx.expect(issues.length === 0, `... and the next weapon attack is the one the Bonus Action pays (${JSON.stringify(issues)})`);
+
+    // ---- A cast cancelled before any roll takes the mark back with the Action it gives back ----------------------------------------
+    await freshTurn(ctx, lead);
+    await clearLog(ctx);
+    const laid = await use(fireBolt, foe);
+    await waitLine(ctx, /a weapon attack allowed for the Bonus Action after Fire Bolt/i);
+    b = await budget();
+    ctx.expect(b.action === 0 && !!b.grantedStrike, `before the cancel: the Action is spent (${b.action}) and the mark is laid (${JSON.stringify(b.grantedStrike)})`);
+    // The spending record of the card carries the mark (written once the cast's own spending is there): looked for, never guessed.
+    let recorded = false;
+    for ( let i = 0; (i < 20) && !recorded; i++ ) {
+      recorded = !!(await script(`return !!game.messages.get(args.id)?.getFlag("dnd5e-combat", "spent")?.after?.grantedStrike;`, { id: laid.usageMessageId }));
+      if ( !recorded ) await pause(300);
+    }
+    ctx.expect(recorded, "the mark is recorded on the cast's card");
+    await script(`await game.messages.get(args.id).delete(); return true;`, { id: laid.usageMessageId });
+    for ( let i = 0; (i < 20) && ((b.action !== 1) || b.grantedStrike); i++ ) { await pause(300); b = await budget(); }
+    ctx.expect(b.action === 1 && b.bonus === 1 && !b.grantedStrike, `the cast cancelled: the Action is back (${b.action}), the Bonus Action untouched (${b.bonus}), the mark is gone (${JSON.stringify(b.grantedStrike)})`);
+    await clearLog(ctx);
+    await use(sword, enemy);
+    await waitLine(ctx, /action \(Longsword/i);
+    b = await budget();
+    ctx.expect(b.action === 0 && b.bonus === 1, `the next weapon attack is paid by the Action (${b.action}), not the Bonus Action (${b.bonus})`);
+    issues = await issuesOf(sword);
+    ctx.expect(spentReason(issues), `... and a second one is refused: no spell was cast (${JSON.stringify(issues)})`);
 
     // ---- The opposites of the trigger: each read on the engine's « no strike allowed » line --------------------------------------
     const noMark = async (itemId, activityType, re, why, targetToken=foe) => {
@@ -182,6 +209,19 @@ export default {
     b = await budget();
     ctx.expect(!!other, `a spell cast on another creature's turn: the engine says nothing is allowed (${other ?? "no line"})`);
     ctx.expect(!b.grantedStrike, `... no mark (${JSON.stringify(b.grantedStrike)})`);
+    // ---- A real new turn: the mark of the previous turn pays nothing --------------------------------------------------------------
+    ctx.expect(await fight.turnOf(lead), "the Lanceur's turn again (a new round)");
+    await freshTurn(ctx, lead);
+    cast = await castFireBolt();
+    ctx.expect(!!cast.line, "Fire Bolt: the mark is placed on this turn");
+    ctx.expect(await fight.turnOf(foe) && await fight.turnOf(lead), "the turn passes round and comes back to the Lanceur");
+    b = await budget();
+    ctx.expect(b.action === 1 && b.bonus === 1, `the new turn has its own Action (${b.action}) and Bonus Action (${b.bonus})`);
+    await clearLog(ctx);
+    await use(sword, enemy);
+    await waitLine(ctx, /action \(Longsword/i);
+    issues = await issuesOf(sword);
+    ctx.expect(spentReason(issues), `the mark of the previous turn pays no attack: a second weapon attack is refused (${JSON.stringify(issues)})`);
     ctx.log(`lines: ${JSON.stringify((await linesLike(ctx, /strike|allowed/i)).slice(-4))}`);
   }
 };

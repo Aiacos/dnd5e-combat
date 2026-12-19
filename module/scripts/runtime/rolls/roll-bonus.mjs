@@ -142,17 +142,20 @@ async function onUpdateCombatant(combatant, changes, options) {
     if ( Number.isFinite(changes?.initiative) && !combatant.getFlag(MODULE_ID, "extraTurn") ) noteLaterInitiative(combatant);
     return;
   }
-  if ( !combatant.getFlag(MODULE_ID, "extraTurn") ) {
+  const first = !combatant.getFlag(MODULE_ID, "extraTurn");
+  if ( first ) {
     await regainOnInitiative(combatant.actor);
-    await offerAtInitiative(combatant);   // F6: a feature that offers an activity at the first Initiative (Rallying Cry)
     await extraFirstTurn(combatant);
   }
   const total = combatant.initiative;
   const added = await offerRollBonus(combatant.actor, { kind: "initiative", what: game.i18n.localize("DND5E.Initiative"), total });
-  if ( !added ) return;
-  // La valeur en vigueur, pas celle d'avant la question : une Hypervigilance a pu la changer entre-temps.
-  await combatant.update({ initiative: (combatant.initiative ?? total) + added });
-  log(`${combatant.name}: die added to their Initiative, ${total} + ${added}`);
+  if ( added ) {
+    // La valeur en vigueur, pas celle d'avant la question : une Hypervigilance a pu la changer entre-temps.
+    await combatant.update({ initiative: (combatant.initiative ?? total) + added });
+    log(`${combatant.name}: die added to their Initiative, ${total} + ${added}`);
+  }
+  // F6: last, and not awaited here: a feature's question (Rallying Cry) never delays the steps above nor the route; its window has the table's delay.
+  if ( first ) enqueue(`at-initiative:${combatant.id}`, () => offerAtInitiative(combatant));
 }
 
 /**

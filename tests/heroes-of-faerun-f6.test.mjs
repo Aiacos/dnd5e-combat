@@ -125,3 +125,25 @@ describe("F6 C: Song of Victory", () => {
     expect(CONTENT["song-of-victory"].afterCast).toEqual({ castTime: "action", ownTurn: true, strike: "bonus" });
   });
 });
+
+describe("Song of Victory: the mark follows the cast's card", () => {
+  const mark = { turn: "c.1.0", item: "song-of-victory" };
+  it("a cast cancelled before any roll takes the mark it laid back with the Action", () => {
+    const before = { ...freshBudget() };
+    const after = { ...freshBudget(), action: 0, grantedStrike: mark };   // the card's record once the mark is joined to it
+    const current = { ...after };
+    const back = refundUse(current, before, after);
+    expect(back.action).toBe(1);
+    expect(back.grantedStrike ?? null).toBeNull();
+  });
+  it("a second cast that laid the same mark leaves the first one's mark alone when cancelled", () => {
+    const before = { ...freshBudget(), grantedStrike: mark };
+    const after = { ...freshBudget(), action: 0, grantedStrike: mark };
+    expect(refundUse({ ...after }, before, after).grantedStrike).toEqual(mark);
+  });
+  it("an attack that served the mark gives it back when cancelled", () => {
+    const before = { ...freshBudget(), action: 0, grantedStrike: mark };
+    const after = { ...before, bonus: 0, grantedStrike: null };
+    expect(refundUse({ ...after }, before, after).grantedStrike).toEqual(mark);
+  });
+});

@@ -278,17 +278,8 @@
  *                                               ask?, target? (self | spellTarget | creature), creatureTypes?, scaling? ("slot": at
  *                                               the slot's level), healBonus? ("slot": the slot's level added to the activity's
  *                                               healing), school?, slot? (cast with a spell slot), minLevel?, castTime?
- *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`;
- *                                               or `{ strike: "bonus", filters… }`: no offer, the next weapon attack of the turn is paid
- *                                               by the Bonus Action once the Action is spent (Song of Victory)
+ *                                               (action | bonus | reaction), does? (heal | cure | summon: any of them), ownTurn? }`
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/spells/after-cast.mjs)
- *     atInitiative?: { offers, able?, inspires? }  Heroes of Faerun (F6): at the bearer's FIRST Initiative of a combat, the item's activities in `offers`
- *                                               ({ <activity id>: self | creature | picked }) are offered to its owner as `afterItem` does
- *                                               (the list of creatures is the question); `able`: not when Incapacitated; `inspires`: the
- *                                               creatures reached, checked by the GM, receive Heroic Inspiration (core/turn/at-initiative.mjs)
- *     helpReach?: { value, units, perceived? }  Heroes of Faerun (F6): the Help action taken to distract an enemy for an ally's attack reaches this far
- *                                               instead of touch; `perceived`: beyond touch, the enemy must see or hear the helper, else the Help is
- *                                               refused with that reason (forceable). The aid to an ability check keeps its own reach (core/turn/help-reach.mjs)
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/characters/inspiration.mjs)

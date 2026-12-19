@@ -154,7 +154,7 @@ export default {
     await setInspired(cleric, true);
     ids = await fight([rook, cleric, paladin]);
     r = await rollRook(ids, names => names.filter(n => n === "Clerc"));
-    ctx.expect(/not used|used, 0 given/.test(r.settled ?? ""), `the Clerc already inspired: none given (${r.settled})`);
+    ctx.expect(/\(used, 0 given\)/.test(r.settled ?? ""), `the Clerc already inspired: the activity was used, none given (${r.settled})`);
     ctx.expect((await linesLike(ctx, /Heroic Inspiration not given to Clerc/)).length === 1, "... and the engine says why");
     ctx.expect((await inspired(cleric)) && (await spent()) === 1, "... the Clerc keeps hers; the use was spent (the activity was used)");
 
