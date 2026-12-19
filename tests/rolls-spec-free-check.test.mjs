@@ -20,6 +20,7 @@ vi.mock("../module/scripts/adapter/content/content.mjs", () => ({
 vi.mock("../module/scripts/adapter/engine/choices.mjs", () => ({
   askChoice: async (actor, question) => { calls.push(["ask", question.options.map(o => o.id)]); return state.choice; }
 }));
+vi.mock("../module/scripts/runtime/rolls/at-initiative.mjs", () => ({ offerAtInitiative: async () => {}, noteLaterInitiative: () => {} }));
 vi.mock("../module/scripts/runtime/rolls/heroic.mjs", () => ({
   heroicAfter: () => { calls.push(["heroic"]); return state.heroic; }
 }));

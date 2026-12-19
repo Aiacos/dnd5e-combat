@@ -5,7 +5,7 @@ import { ENTRY_TABLES, BRICKS } from "../module/scripts/content/index.mjs";
  * Keys merged by "replace" (core/content/merge.mjs): when two content tables declare one of them for the same identifier, the later table
  * silently replaces the earlier one (a data fix or an offer vanishes without a sound). Each of these keys has one table per identifier.
  */
-const REPLACED_KEYS = ["dataFixes", "afterItem", "pickTargets"];
+const REPLACED_KEYS = ["dataFixes", "afterItem", "atInitiative", "helpReach", "pickTargets"];
 
 describe("content tables: a replaced key is declared once per identifier", () => {
   for ( const key of REPLACED_KEYS ) {

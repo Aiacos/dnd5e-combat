@@ -112,7 +112,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1223 clés)_ |  |  |
+| `api.content.builtin` | _données (1226 clés)_ |  |  |
 | `api.content.facts` | _liste (104)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
@@ -135,7 +135,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
-| `api.content.shipped` | _données (1223 clés)_ |  |  |
+| `api.content.shipped` | _données (1226 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
@@ -372,7 +372,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.rangeCheck` | `({ tokenId, itemId, targetIds=[], activityType=null })` | `runtime/testing/testing-rules.mjs` | O8h (§351) : les soucis de portée (hors de portée, portée longue, trop près) d'une activité contre ces cibles, désignées ici. |
 | `api.mcp.rangedPlacement` | `({ tokenId, itemId, shapes })` | `runtime/testing/testing-areas.mjs` | §286 : ce que la pose refuserait pour ces formes de l'activité de zone de l'item (`far`, `hidden`, `apart` — cubes non contigus), ou null ; sans ouvrir la pose de dnd5e. `shapes` : formes de région en pixels (`circle` {… |
 | `api.mcp.rawMove` | `({ tokenId, cell=null, elevation=null, action=null, settleMs=1500 })` | `runtime/testing/testing-moves.mjs` | §224 : un déplacement « à la main », comme le glisser ou le champ d'élévation du HUD — `token.move` d'un seul point (case `cell`, sinon sur place) à `elevation` (sinon la sienne), dans le mode `action` (sinon le sien),… |
-| `api.mcp.reachCheck` | `({ tokenId, targetId, engage: doEngage=false, approach: doApproach=false })` | `runtime/testing/testing-moves.mjs` | §192 lot 2 : ce que l'attaque de base de `tokenId` pense de `targetId` — écart en cases (3D), vide vertical, trop haut pour une approche, et le verdict de portée ; `engage: true` lance l'attaque de base comme un clic su… |
+| `api.mcp.reachCheck` | `({ tokenId, targetId, itemId=null, engage: doEngage=false, approach: doApproach=false })` | `runtime/testing/testing-moves.mjs` | §192 lot 2 : ce que l'attaque de base de `tokenId` pense de `targetId` — écart en cases (3D), vide vertical, trop haut pour une approche, et le verdict de portée ; `engage: true` lance l'attaque de base comme un clic su… |
 | `api.mcp.ready` | `({ tokenId, name=null, trigger="enters", targetId=null }={})` | `runtime/testing/testing-rules.mjs` | §211 : Se tenir prêt, pour un scénario — sans `name`, ce que le token peut préparer et son plan ; avec, le plan rangé (l'option dont le nom contient `name`, le déclencheur, la créature `targetId`, l'emplacement le plus… |
 | `api.mcp.reload` | `()` | `runtime/testing/testing.mjs` | Le F5 du client du MJ, pour qu'il relise le code du moteur après un changement : la réponse part avant le rechargement. Réservé au MJ ; `call-module-api` n'existe que dans un monde où le réglage « Outils de test » du co… |
 | `api.mcp.removeItemEffect` | `({ actorId, itemId, effectId })` | `runtime/testing/testing.mjs` | §346 : retire un effet d'un item de l'acteur (un enchantement appliqué). |

@@ -214,13 +214,16 @@ async function onInspiringUsage(message) {
   const tokens = rule.self ? [user] : (message.system?.targets ?? []).map(t => fromUuidSync(t.token, { strict: false }));
   const actors = [...new Set(tokens.filter(Boolean).map(t => t.actor).filter(Boolean))];
   if ( !actors.length ) { ui.notifications.info(loc("Heroique.SansCible", { item: activity.item.name })); return; }
-  for ( const actor of actors ) {
-    if ( !(await setHeroic(actor, true)) ) continue;
-    const token = tokenOfActor(actor);
-    if ( token ) notice(token, { key: "Retour.InspirationDonnee", data: { item: activity.item.name } }, "gain",
-      { all: true, action: "stage", outcome: "success" });
-    log(`${activity.item.name}: Heroic Inspiration given to ${actor.name}`);
-  }
+  for ( const actor of actors ) await giveHeroic(actor, activity.item.name);
+}
+
+/** Gives Heroic Inspiration to a character (a card, a notice for everyone, a log line); false when it cannot receive it or already has it. */
+export async function giveHeroic(actor, itemName) {
+  if ( !(await setHeroic(actor, true)) ) { log(`${itemName}: Heroic Inspiration not given to ${actor.name} (already has it, or not a character)`); return false; }
+  const token = tokenOfActor(actor);
+  if ( token ) notice(token, { key: "Retour.InspirationDonnee", data: { item: itemName } }, "gain", { all: true, action: "stage", outcome: "success" });
+  log(`${itemName}: Heroic Inspiration given to ${actor.name}`);
+  return true;
 }
 
 export function registerHeroic() {

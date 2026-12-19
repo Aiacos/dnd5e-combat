@@ -25,6 +25,7 @@ import { swapPartners } from "../../core/characters/feats.mjs";
 import { initiativeRegain } from "../../core/effects/self-care.mjs";
 import { enqueue } from "../queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
+import { offerAtInitiative, noteLaterInitiative } from "./at-initiative.mjs";
 import { route } from "../router.mjs";
 import { log, say, locEsc, logQuiet } from "../shared.mjs";
 import { sideOf } from "../../adapter/table/factions.mjs";
@@ -137,17 +138,24 @@ async function onUpdateCombat(combat, changes) {
 }
 
 async function onUpdateCombatant(combatant, changes, options) {
-  if ( !options?.[MODULE_ID]?.firstInitiative || !Number.isFinite(combatant.initiative) || !combatant.actor ) return;
-  if ( !combatant.getFlag(MODULE_ID, "extraTurn") ) {
+  if ( !options?.[MODULE_ID]?.firstInitiative || !Number.isFinite(combatant.initiative) || !combatant.actor ) {
+    if ( Number.isFinite(changes?.initiative) && !combatant.getFlag(MODULE_ID, "extraTurn") ) noteLaterInitiative(combatant);
+    return;
+  }
+  const first = !combatant.getFlag(MODULE_ID, "extraTurn");
+  if ( first ) {
     await regainOnInitiative(combatant.actor);
     await extraFirstTurn(combatant);
   }
   const total = combatant.initiative;
   const added = await offerRollBonus(combatant.actor, { kind: "initiative", what: game.i18n.localize("DND5E.Initiative"), total });
-  if ( !added ) return;
-  // La valeur en vigueur, pas celle d'avant la question : une Hypervigilance a pu la changer entre-temps.
-  await combatant.update({ initiative: (combatant.initiative ?? total) + added });
-  log(`${combatant.name}: die added to their Initiative, ${total} + ${added}`);
+  if ( added ) {
+    // La valeur en vigueur, pas celle d'avant la question : une Hypervigilance a pu la changer entre-temps.
+    await combatant.update({ initiative: (combatant.initiative ?? total) + added });
+    log(`${combatant.name}: die added to their Initiative, ${total} + ${added}`);
+  }
+  // F6: last, and not awaited here: a feature's question (Rallying Cry) never delays the steps above nor the route; its window has the table's delay.
+  if ( first ) enqueue(`at-initiative:${combatant.id}`, () => offerAtInitiative(combatant));
 }
 
 /**
