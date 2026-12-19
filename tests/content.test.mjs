@@ -316,7 +316,7 @@ describe("contenu livré", () => {
       "primal-companion", "primal-knowledge", "prismatic-rune", "prismatic-spray", "prismatic-wall", "proboscis", "produce-flame",
       "programmed-illusion", "project-image",
       "projected-claw", "projected-ward", "protection", "protection-from-energy", "protection-from-evil-and-good", "protection-from-poison", "prowl",
-      "psionic-power", "psychic-blade", "psychic-defenses", "psychic-skewer", "psychic-spells", "psychic-veil", "purple-dragon-commandant", "pushing-attack",
+      "psionic-power", "psychic-blade", "psychic-defenses", "psychic-skewer", "psychic-spells", "psychic-veil", "purple-dragon-commandant", "purple-dragon-rook", "pushing-attack",
       "quarterstaff-of-the-acrobat", "quickened-spell", "quivering-palm", "radiant-soul", "radiant-teleport", "rage",
       "rage-of-the-wilds", "raise-dead", "rally", "ram", "ray-of-enfeeblement", "ray-of-frost", "reactive", "reactive-heads",
       "reanimated-companion", "reckless-attack", "recuperative-teleport", "red-elemental-gem",

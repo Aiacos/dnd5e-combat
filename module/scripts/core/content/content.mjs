@@ -282,6 +282,10 @@
  *                                               or `{ strike: "bonus", filters… }`: no offer, the next weapon attack of the turn is paid
  *                                               by the Bonus Action once the Action is spent (Song of Victory)
  *                                               (Abjuration Adept, Undead Vitality, Instinctive Charm's recharge — core/spells/after-cast.mjs)
+ *     atInitiative?: { offers, able?, inspires? }  Heroes of Faerun (F6): at the bearer's FIRST Initiative of a combat, the item's activities in `offers`
+ *                                               ({ <activity id>: self | creature | picked }) are offered to its owner as `afterItem` does
+ *                                               (the list of creatures is the question); `able`: not when Incapacitated; `inspires`: the
+ *                                               creatures reached, checked by the GM, receive Heroic Inspiration (core/turn/at-initiative.mjs)
  *     afterRollBonus?: { item, activity }       Arcana Unleashed (F3): when the `rollBonus` of the bearer's item `item` (identifier)
  *                                               turns a failed roll into a success (DC known), this item's activity is offered
  *                                               (Indomitable Teleport after Indomitable — adapter/characters/inspiration.mjs)

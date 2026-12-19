@@ -4,7 +4,20 @@
  * answers (brick B2: the Duo of `emerald-enclave-fledgling`) is not declared.
  */
 
+const RALLYING_CRY = "x7pM3AZJgz3lZZBx";
+
 export const HEROES_OF_FAERUN_F6 = Object.freeze({
+  // Rallying Cry (Purple Dragon Rook): when the bearer rolls his first Initiative of a combat, if he is not Incapacitated and the use is left, a
+  // list of the creatures he sees within 30 feet (9 m) is asked of his player, none preticked, as many as his proficiency bonus at most (the bearer is
+  // not in the list: reading Q2 = A of the term sheet). The ones ticked, once the GM has checked them, receive Heroic Inspiration (a character who
+  // already has it receives nothing more; a creature that cannot have it, as an NPC, receives nothing). Closing the list or ticking nobody is "no":
+  // the use is not spent. The activity stays usable by hand from the sheet (an encounter activation, outside the turn's budget).
+  // The Heroic Inspiration is given by the GM from what it accepted (`atInitiative.inspires`), not by `givesInspiration` from the targets of the card.
+  "purple-dragon-rook": {
+    atInitiative: { offers: { [RALLYING_CRY]: "picked" }, able: true, inspires: true },
+    pickTargets: { activities: [RALLYING_CRY], radius: 30, units: "ft", max: "@prof", sees: true }
+  },
+
   // Song of Victory (Bladesinger 14): after casting a spell whose casting time is one action, on his own turn, the bearer may make ONE weapon
   // attack with a Bonus Action. Reading Q1 = A of the term sheet: not an offer right after the cast, a permission for the rest of the turn:
   // a mark in the turn budget, and the next weapon attack, once the Action (and the attacks it gave) is spent, is paid by the Bonus Action

@@ -27,7 +27,7 @@ const OFFER_TIMEOUT = 240000;
  * Asks the one who decides (the owner's player, else this GM) and rends `{ done }`, or null. A player who was asked and did not answer
  * (timeout, disconnection, an error after the activity may have run on his client) is not replaced by this GM: the use could be spent twice.
  */
-async function askOwner(actor, payload) {
+export async function askOwner(actor, payload) {
   const userId = rollerFor(actor);
   if ( whoAnswers(userId, game.user.id) === "here" ) return handleAfterItem(payload);
   try {
@@ -68,7 +68,7 @@ async function placeEffectsOf(item, accepted) {
 const CARD_WAIT_MS = 3000;
 
 /** Did the activity the answer names really get used (a usage card of it appeared since the question)? */
-async function wasUsed(item, answer, use, known) {
+export async function wasUsed(item, answer, use, known) {
   for ( let waited = 0; ; waited += 100 ) {
     if ( usedSince(usageCardsOf(use.actor), known, { item: item.uuid, activity: answer.activity }) ) return true;
     if ( waited >= CARD_WAIT_MS ) return false;

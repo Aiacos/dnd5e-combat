@@ -25,6 +25,7 @@ import { swapPartners } from "../../core/characters/feats.mjs";
 import { initiativeRegain } from "../../core/effects/self-care.mjs";
 import { enqueue } from "../queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
+import { offerAtInitiative, noteLaterInitiative } from "./at-initiative.mjs";
 import { route } from "../router.mjs";
 import { log, say, locEsc, logQuiet } from "../shared.mjs";
 import { sideOf } from "../../adapter/table/factions.mjs";
@@ -137,9 +138,13 @@ async function onUpdateCombat(combat, changes) {
 }
 
 async function onUpdateCombatant(combatant, changes, options) {
-  if ( !options?.[MODULE_ID]?.firstInitiative || !Number.isFinite(combatant.initiative) || !combatant.actor ) return;
+  if ( !options?.[MODULE_ID]?.firstInitiative || !Number.isFinite(combatant.initiative) || !combatant.actor ) {
+    if ( Number.isFinite(changes?.initiative) && !combatant.getFlag(MODULE_ID, "extraTurn") ) noteLaterInitiative(combatant);
+    return;
+  }
   if ( !combatant.getFlag(MODULE_ID, "extraTurn") ) {
     await regainOnInitiative(combatant.actor);
+    await offerAtInitiative(combatant);   // F6: a feature that offers an activity at the first Initiative (Rallying Cry)
     await extraFirstTurn(combatant);
   }
   const total = combatant.initiative;
