@@ -93,6 +93,7 @@ export default {
 
     // ---- Accepted ------------------------------------------------------------------------------------------------------------------------------
     let r = await duo({ helperAnswer: new RegExp(ally.name, "i"), allyAnswer: /Swap places|Échanger/i, signal: /swap places$/i });
+    ctx.log(`lines: ${JSON.stringify(r.lines)}`);
     ctx.expect(!!r.asked && !!r.askedAlly, `both windows opened: the bearer's (${r.asked?.title ?? "none"}) then the ally's (${r.askedAlly?.title ?? "none"})`);
     ctx.expect(same(r.end.helper, r.start.ally) && same(r.end.ally, r.start.helper), `accepted: each stands on the other's square (${JSON.stringify(r.end)} from ${JSON.stringify(r.start)})`);
     ctx.expect(!!r.line, `accepted: the engine says so (${r.line ?? "no line"})`);
