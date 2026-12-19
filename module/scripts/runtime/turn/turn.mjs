@@ -24,6 +24,8 @@ import { untrainedArmor } from "../../adapter/items/armor-training.mjs";
 import { reactionsBlocked, actionOrBonusOnly } from "../../adapter/engine/reactions.mjs";
 import { conditionUseIssues } from "../../core/effects/conditions.mjs";
 import { canSee, pinpointsTarget } from "../../adapter/vision/vision.mjs";
+import { unheardBeyondTouch } from "../../adapter/vision/help-perceived.mjs";
+import { rangeLine } from "./range-lines.mjs";
 import { hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { locationUnknown } from "../../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../../adapter/engine/eligibility.mjs";
@@ -82,14 +84,14 @@ export function rangeProblems(activity, attackMode=null) {
   const min = contentOf(activity.item).entry?.minRange ?? null;
   const issueFrom = (o, target) => {
     const measured = distanceBetween(o, target);
-    return (min && tooClose(measured, min, factors)) ? "tooClose" : (rangeIssue(measured, range, factors) ?? null);
+    return (min && tooClose(measured, min, factors)) ? "tooClose" : (rangeIssue(measured, range, factors) ?? (unheardBeyondTouch(range, o, target, measured) ? "outOfRange" : null));
   };
   for ( const target of game.user.targets ) {
     if ( target.document === origin ) continue;
     ids.push(target.id);
     const issue = from.map(o => issueFrom(o, target.document))
       .reduce((best, i) => (rank(i) < rank(best) ? i : best));
-    if ( issue ) problems.push({ issue, name: target.name });
+    if ( issue ) problems.push({ issue, name: target.name, unheard: (issue === "outOfRange") && (range.helpReach?.perceived === true) && unheardBeyondTouch(range, origin, target.document, distanceBetween(origin, target.document)) });
   }
   return { key: `${activity.uuid}|${attackMode ?? ""}|${ids.sort().join(",")}`, problems };
 }
@@ -568,7 +570,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     extra,
     ...use.lines,
     ...legend,
-    ...range.blocking.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : "Souci.outOfRange", { name: r.name })),
+    ...range.blocking.map(r => rangeLine(r)),
     ...(seenBy.length ? [loc("Souci.hideSeen", { names: seenBy.map(t => t.name).join(", ") })] : []),
     ...wrongType.map(t => loc("Souci.wrongType", { name: t.name, types: typesLabel(t.types), item: activity.item.name })),
     ...unmet.map(t => loc("Souci.targetRequirement", { name: t.name, item: activity.item.name })),
@@ -776,13 +778,13 @@ function onPostAttackRollConfiguration(rolls, config, dialogConfig, messageConfi
   const range = assessRange(activity, options.attackMode ?? null);
   // §416 : portée déjà passée outre à l'utilisation — pas de seconde fenêtre ni de seconde alerte, la carte d'attaque reste marquée.
   if ( range.forced?.length && messageConfig ) {
-    const forcedLines = range.forced.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : "Souci.outOfRange", { name: r.name }));
+    const forcedLines = range.forced.map(r => rangeLine(r));
     foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.overridden`, overriddenFlag(forcedReasons({ lines: forcedLines, action: "go" })));
   }
   if ( !range.blocking.length ) return true;
 
   const beyondReach = canBeThrown(activity) && !options.attackMode?.startsWith("thrown");
-  const lines = range.blocking.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : (beyondReach ? "Souci.outOfReach" : "Souci.outOfRange"), { name: r.name }));
+  const lines = range.blocking.map(r => rangeLine(r, beyondReach ? "Souci.outOfReach" : "Souci.outOfRange"));
   const buttons = [{ action: "go", label: loc("AttaquerQuandMeme"), default: true }, { action: "cancel", label: loc("Renoncer") }];
   confirmDialog(`${activity.item.name} — ${activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
     if ( choice !== "go" ) return;

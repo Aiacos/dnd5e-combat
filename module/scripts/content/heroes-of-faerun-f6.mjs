@@ -7,6 +7,13 @@
 const RALLYING_CRY = "x7pM3AZJgz3lZZBx";
 
 export const HEROES_OF_FAERUN_F6 = Object.freeze({
+  // Harper Agent (origin feat), Distracting Melody: the Help action taken to distract an enemy for an ally's attack reaches 30 feet instead of
+  // touch, if the enemy sees or hears the helper. The thieves' cant and the instrument come from the item's own data (dnd5e traits). The Help given to
+  // an ability check keeps its own reach. Beyond touch, an enemy that neither sees nor hears the helper is out of reach: a refusal with its reason,
+  // which the table can force.
+  "harper-agent": {
+    helpReach: { value: 30, units: "ft", perceived: true }
+  },
   // Rallying Cry (Purple Dragon Rook): when the bearer rolls his first Initiative of a combat, if he is not Incapacitated and the use is left, a
   // list of the creatures he sees within 30 feet (9 m) is asked of his player, none preticked, as many as his proficiency bonus at most (the bearer is
   // not in the list: reading Q2 = A of the term sheet). The ones ticked, once the GM has checked them, receive Heroic Inspiration (a character who

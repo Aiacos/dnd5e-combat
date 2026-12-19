@@ -23,6 +23,8 @@ import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
 import { hasLineOfSight } from "../../adapter/vision/vision.mjs";
+import { perceives } from "../../adapter/vision/help-perceived.mjs";
+import { helpReachFor } from "../../adapter/turn/help-reach.mjs";
 import { victimsOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
 import { grappleRulesOf } from "../../adapter/attack/grapple-rules.mjs";
 import { basicActionOf, unarmedAttackOf } from "../../adapter/turn/basics.mjs";
@@ -721,6 +723,8 @@ export function contactRefusal(token, target, activity) {
   if ( !contactAction(activity) ) return null;
   if ( target === token ) return loc("Retour.PasSoi");
   if ( (basicActionOf(activity.item) === "help") && !hostileTo(token, target) ) return loc("Retour.PasEnnemi");
+  // F6: a Help widened by `helpReach` (Harper Agent) works beyond touch only on an enemy that sees or hears the helper.
+  if ( helpReachFor(activity)?.perceived && (gapCells(token, target) > 1) && !perceives(target, token) ) return loc("Retour.SoutienIgnore");
   // §281 : `grappleSize.bonus` — l'auteur compte comme plus grand pour Agripper et Pousser (Poids lourd).
   if ( (activity.type === "save") && (sizeRankOf(target.actor) > sizeRankOf(token.actor) + 1 + grappleRulesOf(token.actor).bonus) ) return loc("Retour.TropGrand");
   return null;

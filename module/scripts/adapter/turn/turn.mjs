@@ -26,6 +26,7 @@ import { climbSpeed } from "../../core/movement/climb.mjs";
 import { multiattackOf, useKeysOf, isMultiattackItem } from "../monsters/multiattack.mjs";
 import { rangedFeatsOf } from "../effects/conditions.mjs";
 import { pendingMetamagic, distantRange } from "../characters/metamagic.mjs";
+import { helpRangeOf } from "./help-reach.mjs";
 
 /** Les acteurs de la scène du combat (tokens non liés compris), une fois chacun. */
 export function combatSceneActors(combat) {
@@ -355,6 +356,9 @@ export function rangeOf(activity, attackMode=null) {
   // §16.43 : la portée de la règle quand les données disent autre chose (Trait ensorcelé : « personnelle » → 18 m).
   const fixed = activity.item ? contentOf(activity.item).entry?.ranges?.[activity.id] : null;
   if ( fixed ) return { value: fixed.value, long: null, units: fixed.units };
+  // Heroes of Faerun F6: the Help on an attack reaches as far as `helpReach` says (Harper Agent), instead of touch.
+  const widened = helpRangeOf(activity);
+  if ( widened ) return widened;
   const prepared = activity.range ?? {};
   const weapon = (activity.type === "attack") && (activity.item?.type === "weapon") ? activity.item.system.range : null;
   if ( !weapon ) {

@@ -13,6 +13,7 @@ import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
 import { freeCastErrors } from "../characters/free-cast.mjs";
 import { validateAfterItem } from "../items/after-item.mjs";
 import { validateAtInitiative } from "../turn/at-initiative.mjs";
+import { validateHelpReach } from "../turn/help-reach.mjs";
 /**
  * Les clés validées hors de `validateEntry` : d'abord celles du Roublard (§20 : parts de plus de l'Attaque sournoise, Frappes
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
@@ -78,6 +79,8 @@ export function validateExtras(entry, at, errors) {
   if ( "afterItem" in entry ) errors.push(...validateAfterItem(entry.afterItem, at));
   // Heroes of Faerun F6: at the combatant's first Initiative, the feature's activity offered (core/turn/at-initiative.mjs).
   if ( "atInitiative" in entry ) errors.push(...validateAtInitiative(entry.atInitiative, at));
+  // Heroes of Faerun F6: the reach of the Help action on an attack (core/turn/help-reach.mjs).
+  if ( "helpReach" in entry ) errors.push(...validateHelpReach(entry.helpReach, at));
   if ( "pickTargets" in entry ) {
     const p = entry.pickTargets;
     if ( !isObject(p) ) errors.push(`${at}pickTargets: { activities, radius, units, upgrade? }`);

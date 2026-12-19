@@ -1,0 +1,121 @@
+/**
+ * Heroes of Faerun F6, brick B1: Harper Agent (`harper-agent`, premium module `dnd-heroes-faerun` 2.1.1), `helpReach`, « Arène de test ».
+ * Terms (term sheet F6, item 3): the Help action taken to distract an enemy for an ally's attack reaches 30 feet instead of touch, if the enemy
+ * sees or hears the helper. The Guerrier is the helper (the Help item of the engine), the Clerc the ally, the Zombi the enemy.
+ *  - without the feat: the Help reaches touch only (the range the engine applies, and the range check against an enemy 3 squares away);
+ *  - with it: 30 feet; an enemy at 25 feet and at exactly 30 feet is in reach; at 35 feet it is not (a strict boundary);
+ *  - the Help is used on an enemy at 25 feet WITHOUT the helper moving: the mark is laid, the ally's attack has Advantage and the mark is spent;
+ *  - the enemy sees but cannot hear (Deafened): in reach; hears but cannot see (Blinded): in reach; neither (Blinded and Deafened) at 30 feet: out
+ *    of reach, with the reason (the problem says the enemy does not perceive him); the same enemy at touch: in reach (the common rule);
+ *  - an ability check's aid keeps its own reach: the helper 3 squares from the tester is not offered.
+ * Restores: positions, statuses, lent items, marks, combat.
+ */
+import { lend } from "../lib/arcana.mjs";
+import { HOF, pause, hasHeroes } from "../lib/faerun-f3.mjs";
+
+const MODULE_ID = "dnd5e-combat";
+
+export default {
+  name: "faerun F6 B1 — Harper Agent: the Help on an attack reaches 30 feet if the enemy sees or hears the helper (helpReach)",
+
+  async run(ctx) {
+    if ( !(await hasHeroes(ctx)) ) return;
+    const helper = await ctx.token("Guerrier");
+    const ally = await ctx.token("Clerc");
+    const enemy = await ctx.token("Zombi");
+    const grid = await ctx.gridSize();
+    const page = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 30000 }))?.result;
+    const all = [helper, ally, enemy];
+    const homes = new Map();
+    for ( const t of all ) homes.set(t.id, await ctx.position(t));
+    for ( const t of all ) ctx.restore(() => { const h = homes.get(t.id); return ctx.call("move-token", { tokenId: t.id, x: h.x, y: h.y, elevation: h.elevation }).catch(() => {}); });
+    const hp0 = await ctx.hp(enemy);
+    ctx.restore(() => ctx.setHp(enemy, hp0));
+    const home = homes.get(helper.id);
+    const place = (t, dx, dy) => ctx.call("move-token", { tokenId: t.id, x: home.x + (dx * grid), y: home.y + (dy * grid), elevation: 0 });
+    const status = (t, id, on) => page(`await canvas.tokens.get(args.t).actor.toggleStatusEffect(args.id, { active: args.on }); return true;`, { t: t.id, id, on });
+    for ( const s of ["blinded", "deafened"] ) ctx.restore(() => status(enemy, s, false).catch(() => {}));
+    const marks = async () => {
+      const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: enemy.id });
+      return (data.delta?.effects ?? []).filter(e => e.flags?.[MODULE_ID]?.help);
+    };
+    ctx.restore(async () => {
+      const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: enemy.id });
+      const scene = (await ctx.scene()).sceneId;
+      for ( const e of (data.delta?.effects ?? []).filter(e => e.flags?.[MODULE_ID]?.help) ) {
+        await ctx.call("remove-embedded-effect", { uuid: `Scene.${scene}.Token.${enemy.id}.Actor.${data.actorId}`, effectId: e._id }).catch(() => {});
+      }
+    });
+
+    await place(helper, 0, 0); await place(ally, 1, 0); await place(enemy, 8, 0);
+    await ctx.startCombat([helper, ally, enemy]);
+    const engineItem = async (token, kind) => ((await ctx.call("get-actor", { actorId: token.actorId })).items ?? []).find(i => i.flags?.[MODULE_ID]?.basicAction === kind);
+    let help = null;
+    for ( let i = 0; (i < 15) && !help; i++ ) { help = await engineItem(helper, "help"); if ( !help ) await pause(400); }
+    if ( !ctx.expect(!!help, `the Help item is on the Guerrier (${help?.name ?? "absent"})`) ) return;
+    const reachOf = async () => ctx.engine("range", { tokenId: helper.id, itemId: help._id, activityType: "utility" });
+    const problems = async (cells) => { await place(enemy, cells, 0); await pause(900); return ctx.engine("rangeCheck", { tokenId: helper.id, itemId: help._id, activityType: "utility", targetIds: [enemy.id] }); };
+
+    // ---- Without the feat: touch ----------------------------------------------------------------------------------------------------------------
+    let range = await reachOf();
+    ctx.expect(range?.units === "touch", `without the feat the Help reaches touch (${JSON.stringify(range)})`);
+    let found = await problems(3);
+    ctx.expect(found.length === 1 && found[0].issue === "outOfRange", `an enemy 3 squares away: out of reach (${JSON.stringify(found)})`);
+
+    // ---- With the feat: 30 feet, strict boundary ---------------------------------------------------------------------------------------------------
+    await lend(ctx, helper, HOF("hofHarperAgent00"));
+    await pause(1200);
+    range = await reachOf();
+    ctx.expect((range?.value === 30) && (range?.units === "ft"), `with Harper Agent the Help reaches 30 ft (${JSON.stringify(range)})`);
+    for ( const [cells, ok] of [[1, true], [5, true], [6, true], [7, false]] ) {
+      found = await problems(cells);
+      ctx.expect((found.length === 0) === ok, `an enemy ${cells * 5} ft away: ${ok ? "in" : "out of"} reach (${JSON.stringify(found)})`);
+    }
+
+    // ---- Perception: sees or hears --------------------------------------------------------------------------------------------------------------------
+    await status(enemy, "deafened", true);
+    found = await problems(6);
+    ctx.expect(found.length === 0, `Deafened (it still sees) at 30 ft: in reach (${JSON.stringify(found)})`);
+    await status(enemy, "deafened", false); await status(enemy, "blinded", true);
+    found = await problems(6);
+    ctx.expect(found.length === 0, `Blinded (it still hears) at 30 ft: in reach (${JSON.stringify(found)})`);
+    await status(enemy, "deafened", true);
+    found = await problems(6);
+    ctx.expect(found.length === 1 && found[0].issue === "outOfRange" && found[0].unheard === true, `Blinded and Deafened at 30 ft: out of reach, and the reason is that it does not perceive him (${JSON.stringify(found)})`);
+    found = await problems(1);
+    ctx.expect(found.length === 0, `Blinded and Deafened at touch: in reach, the common rule (${JSON.stringify(found)})`);
+    await status(enemy, "blinded", false); await status(enemy, "deafened", false);
+
+    // ---- The Help itself, from 25 feet, without moving --------------------------------------------------------------------------------------------------
+    await place(enemy, 5, 0);
+    await pause(900);
+    const before = await ctx.position(helper);
+    await ctx.use({ tokenId: helper.id, itemId: help._id, activityType: "utility", targetTokenIds: [enemy.id] });
+    let laid = [];
+    for ( let i = 0; (i < 15) && !laid.length; i++ ) { laid = await marks(); if ( !laid.length ) await pause(400); }
+    ctx.expect(laid.length === 1, `the Help from 25 ft lays its mark on the enemy (${laid.map(e => e.name).join(", ") || "none"})`);
+    const after = await ctx.position(helper);
+    ctx.expect((after.x === before.x) && (after.y === before.y), "the helper did not move");
+    const weapon = ((await ctx.call("get-actor", { actorId: ally.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
+    if ( ctx.expect(!!weapon, "the Clerc has an equipped weapon") ) {
+      await place(ally, 4, 0);
+      await pause(900);
+      const used = await ctx.use({ tokenId: ally.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [enemy.id], confirmed: true });
+      await ctx.settle(used.usageMessageId).catch(() => null);
+      const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
+      const adv = (attack?.flags?.[MODULE_ID]?.modifiers ?? attack?.flags?.modifiers)?.advantage ?? [];
+      ctx.expect(adv.some(r => r.key === "helped"), `the ally's attack has Advantage from the Help (${adv.map(r => `${r.who}.${r.key}`).join(", ") || "none"})`);
+      let left = laid;
+      for ( let i = 0; (i < 15) && left.length; i++ ) { left = await marks(); if ( left.length ) await pause(400); }
+      ctx.expect(!left.length, "the mark is spent by the attack");
+    }
+
+    // ---- An ability check's aid keeps its own reach ---------------------------------------------------------------------------------------------------------
+    await place(helper, 0, 0); await place(ally, 3, 0);
+    await pause(900);
+    const aids = await ctx.engine("skillAids", { tokenId: ally.id, skill: "ath" });
+    ctx.expect(!aids.some(a => a.token === helper.id), `the aid to an ability check is not offered at 15 ft (${JSON.stringify(aids)})`);
+    const errors = await ctx.clientErrors();
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+  }
+};

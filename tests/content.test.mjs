@@ -266,7 +266,7 @@ describe("contenu livré", () => {
       "greater-absorption-ioun-stone",
       "greater-magic-resistance", "greater-portent", "greater-restoration", "grenade-smoke", "group-recovery", "guardian-of-faith", "guidance",
       "guiding-bolt", "gust-of-wind", "hail-of-thorns", "hammer-of-thunderbolts", "hammer-of-thunderbolts-enchanted", "hand-of-healing",
-      "hand-of-ultimate-mercy", "harkons-bite", "harper-teamwork", "harvest-undead", "haste", "heal", "healer", "healers-kit", "heat-aura", "heat-metal",
+      "hand-of-ultimate-mercy", "harkons-bite", "harper-agent", "harper-teamwork", "harvest-undead", "haste", "heal", "healer", "healers-kit", "heat-aura", "heat-metal",
       "heavy-armor-master", "heightened-focus", "heightened-spell", "heist-planning-chamber", "hellish-rebuke", "helm-of-brilliance",
       "helm-of-brilliance-enchanted", "helm-of-telepathy",
       "heroes-feast", "heroic-warrior", "heroism", "hex", "hideous-laughter", "hills-tumble",
