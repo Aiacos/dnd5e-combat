@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { maximizeStepErrors, maximizePlacementErrors, rollTypes, rollDealsType, partsToMaximize } from "../module/scripts/core/damage/maximize.mjs";
+import { maximizeStepErrors, maximizePlacementErrors, rollTypes, rollDealsType, diceToMaximize } from "../module/scripts/core/damage/maximize.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const ID = "abcdefghijklmnop";
@@ -53,12 +53,32 @@ describe("maximize: what a roll deals", () => {
     expect(rollDealsType([{ type: "slashing" }], ["radiant", "slashing"])).toBe(true);
     expect(rollDealsType([{ type: "healing" }], "radiant")).toBe(false);
   });
-  it("a whole roll maximizes every part", () => {
-    expect(partsToMaximize(sword, { dice: "roll" })).toEqual([0, 1]);
+  it("a die flavoured inside another part counts: 1d8[slashing] + 1d4[radiant] deals radiant", () => {
+    const parts = [{ type: "slashing", flavors: ["radiant"] }];
+    expect(rollTypes(parts)).toEqual(["slashing", "radiant"]);
+    expect(rollDealsType(parts, "radiant")).toBe(true);
+    expect(rollDealsType([{ type: "slashing", flavors: [] }], "radiant")).toBe(false);
   });
-  it("a type maximizes the parts of that type only (the part that has not chosen one is left)", () => {
-    const dagger = [{ type: "piercing" }, { type: "poison" }, { types: ["fire", "poison"] }];
-    expect(partsToMaximize(dagger, { dice: "type", damageType: "poison" })).toEqual([1]);
-    expect(partsToMaximize(dagger, { dice: "type", damageType: "acid" })).toEqual([]);
+});
+
+describe("maximize: which dice", () => {
+  const sword = [{ type: "slashing", dice: [{ type: "slashing" }, { type: "radiant" }] }, { type: "poison", dice: [{ type: "poison" }] }];
+  it("a whole roll takes every die that is not done, flavoured or not", () => {
+    expect(diceToMaximize(sword, { dice: "roll" })).toEqual([[0, 0], [0, 1], [1, 0]]);
+    const half = [{ dice: [{ type: "slashing", done: true }, { type: "radiant" }] }];
+    expect(diceToMaximize(half, { dice: "roll" })).toEqual([[0, 1]]);
+  });
+  it("a type takes the dice that deal it, one by one (a flavoured die in a slashing part, a poison part)", () => {
+    expect(diceToMaximize(sword, { dice: "type", damageType: "radiant" })).toEqual([[0, 1]]);
+    expect(diceToMaximize(sword, { dice: "type", damageType: "poison" })).toEqual([[1, 0]]);
+    expect(diceToMaximize(sword, { dice: "type", damageType: "acid" })).toEqual([]);
+  });
+  it("a die already at its maximum is not offered again (two boons on one roll)", () => {
+    const done = [{ dice: [{ type: "radiant", done: true }, { type: "poison", done: true }] }];
+    expect(diceToMaximize(done, { dice: "type", damageType: "poison" })).toEqual([]);
+    expect(diceToMaximize(done, { dice: "roll" })).toEqual([]);
+  });
+  it("a part with no dice (a flat bonus) offers nothing", () => {
+    expect(diceToMaximize([{ type: "radiant" }], { dice: "roll" })).toEqual([]);
   });
 });

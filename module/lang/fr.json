@@ -1534,7 +1534,7 @@
   "DND5ECOMBAT.Surge.Yes": "Surcharger",
   "DND5ECOMBAT.Surge.No": "Pas cette fois",
   "DND5ECOMBAT.Surge.Status": "{item} : {status}",
-  "DND5ECOMBAT.Maximize.QuestionRoll": "{item} : prendre le maximum de chaque dé des dégâts de {activity} au lieu de les lancer ?",
+  "DND5ECOMBAT.Maximize.QuestionRoll": "{item} : prendre le maximum de tous les dés de dégâts de {activity} au lieu de les lancer ?",
   "DND5ECOMBAT.Maximize.QuestionType": "{item} : prendre le maximum des dés de dégâts de type {type} de {activity} au lieu de les lancer ?",
   "DND5ECOMBAT.Maximize.Yes": "Prendre le maximum",
   "DND5ECOMBAT.Maximize.No": "Lancer normalement",

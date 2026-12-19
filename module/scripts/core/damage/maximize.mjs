@@ -4,9 +4,9 @@
  *
  * A declaration is `{ on: "preDamageRoll", if: { "roll.dealsType": <type> }, ask: { uses }, do: [{ type: "maximize", dice, damageType? }] }`:
  *  - `dice: "roll"`: every die of the roll, once it deals the type the condition names (Exquisite Radiance, whole roll);
- *  - `dice: "type"` + `damageType`: only the dice of the parts of that type (Perfect Poisoner).
+ *  - `dice: "type"` + `damageType`: only the dice that deal that type, die by die: a die's own flavour (`1d4[poison]`), else its part's type.
  * The roll is the damage roll as it will be made: the activity's own parts and everything added to it (a smite, a coating, an accepted
- * bonus part), each part a `{ type?, types? }` — the type a part deals is its chosen `type`, else the list it offers.
+ * bonus part), each part a `{ type?, types?, flavors?, dice? }` — the type a part deals is its chosen `type`, else the list it offers, plus the flavours of its terms.
  */
 
 import { DAMAGE_TYPES } from "../content/enums.mjs";
@@ -34,9 +34,14 @@ export function maximizePlacementErrors(declaration, at) {
     : [`${at}.do: "maximize" requires preDamageRoll as the only moment, "ask", and no other step`];
 }
 
-/** The types one part of a roll deals: the chosen one, else the list it offers. */
+/**
+ * The types one part of a roll deals: its chosen type, else the list it offers, plus the damage types its terms carry as a flavour
+ * (`1d4[radiant]` inside a slashing part: `part.flavors`, already limited to damage types by the adapter).
+ * @param {{type?: string, types?: string[], flavors?: string[]}} part
+ */
 export function partTypes(part) {
-  return part?.type ? [part.type] : [part?.types ?? []].flat().filter(Boolean);
+  const own = part?.type ? [part.type] : [part?.types ?? []].flat().filter(Boolean);
+  return [...new Set([...own, ...(part?.flavors ?? [])])];
 }
 
 /** The damage types a whole roll deals, in the order of its parts, each once. */
@@ -51,14 +56,18 @@ export function rollDealsType(parts, wanted) {
 }
 
 /**
- * Which parts of the roll take their maximum for this step. `dice: "roll"`: all of them; `dice: "type"`: those whose type is the step's
- * (a part that only offers a list, with no type chosen, is not one of them).
- * @param {Array<{type?: string, types?: string[]}>} parts
+ * The dice that take their maximum for this step, one by one. A part lists its dice as `part.dice = [{ type, done }]`: `type` is what the
+ * die deals (its own flavour, else the part's type), `done` says it was already put at its maximum (by an earlier offer of the same roll).
+ * `dice: "roll"`: every die not done; `dice: "type"`: those not done that deal the step's type.
+ * @param {Array<{dice?: Array<{type?: string|null, done?: boolean}>}>} parts
  * @param {{dice: string, damageType?: string}} step
- * @returns {number[]}  The indices.
+ * @returns {Array<[number, number]>}  `[part index, die index]` pairs.
  */
-export function partsToMaximize(parts, step) {
-  const all = (parts ?? []).map((p, i) => i);
-  if ( step?.dice === "roll" ) return all;
-  return all.filter(i => parts[i]?.type === step?.damageType);
+export function diceToMaximize(parts, step) {
+  const out = [];
+  (parts ?? []).forEach((part, i) => (part?.dice ?? []).forEach((die, j) => {
+    if ( die.done ) return;
+    if ( (step?.dice === "roll") || (die.type === step?.damageType) ) out.push([i, j]);
+  }));
+  return out;
 }

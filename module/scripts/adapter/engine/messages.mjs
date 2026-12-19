@@ -166,7 +166,7 @@ export function criticalExtraRolls(rolls, flavor) {
     const { type, types, properties } = roll.options;
     out.push(new CONFIG.Dice.DamageRoll(formula, roll.data, {
       type, types, properties, isCritical: false, flavor,
-      [MODULE_ID]: { criticalExtra: true, ...(roll.options?.[MODULE_ID]?.maximized ? { maximized: roll.options[MODULE_ID].maximized } : {}) }
+      [MODULE_ID]: { criticalExtra: true, ...(roll.options?.[MODULE_ID]?.scope === "roll" ? { maximized: roll.options[MODULE_ID].maximized } : {}) }
     }));
   }
   return out;

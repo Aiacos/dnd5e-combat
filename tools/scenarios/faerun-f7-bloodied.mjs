@@ -96,16 +96,24 @@ export default {
     ctx.expect(quick.mid === 40, `the first blow (60 - 20) is taken whole (${quick.mid})`);
     ctx.expect((await effectOff()) === false, "after both blows the effect is on");
 
-    // A creature without the boon: its Hit Points move, the engine writes nothing on it.
-    const written = await script(`const a = canvas.tokens.get(args.t).actor;
-      window.__f7Writes = 0; const h = (doc) => { if ( (doc.parent === a) || (doc.parent?.parent === a) ) window.__f7Writes++; };
-      const ids = ["updateItem", "updateActiveEffect"].map(n => [n, Hooks.on(n, h)]);
-      await a.update({ "system.attributes.hp.max": 100, "system.attributes.hp.value": 40 });
+    // The filter of the re-sync: a creature WITH the boon gets writes when its Hit Points cross half (positive control: the probe sees them),
+    // the same creature WITHOUT it gets none.
+    const hpMoveWrites = (to, from) => script(`const a = canvas.tokens.get(args.t).actor;
+      await a.update({ "system.attributes.hp.max": 100, "system.attributes.hp.value": args.from });
       const { enqueue } = await import("/modules/dnd5e-combat/scripts/runtime/queue.mjs");
       await enqueue("effectWhile:" + a.uuid, async () => true);
+      let writes = 0; const h = doc => { if ( (doc.parent === a) || (doc.parent?.parent === a) ) writes++; };
+      const ids = ["updateItem", "updateActiveEffect"].map(n => [n, Hooks.on(n, h)]);
+      await a.update({ "system.attributes.hp.value": args.to });
+      await enqueue("effectWhile:" + a.uuid, async () => true);
       for ( const [n, id] of ids ) Hooks.off(n, id);
-      return window.__f7Writes;`, { t: ally.id });
-    ctx.expect(written === 0, `a creature without the boon: no item or effect written when its Hit Points change (${written})`);
+      return writes;`, { t: ally.id, to, from });
+    const allyBoon = (await lend(ctx, ally, HOF("hofBoonofDespera"))).itemId;
+    const withBoon = await hpMoveWrites(40, 100);
+    ctx.expect(withBoon > 0, `positive control: a creature WITH the boon gets writes when its Hit Points cross half (${withBoon})`);
+    await script(`await canvas.tokens.get(args.t).actor.items.get(args.i)?.delete(); return true;`, { t: ally.id, i: allyBoon });
+    const written = await hpMoveWrites(40, 100);
+    ctx.expect(written === 0, `the same creature without the boon: no item or effect written when its Hit Points change (${written})`);
 
     // Spellfire Burst's data fixes (value only), read on an item created from the compendium.
     const burst = (await lend(ctx, lead, HOF("hofSpfSpellfireB"))).itemId;

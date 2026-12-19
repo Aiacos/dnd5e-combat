@@ -5,13 +5,15 @@
  * damage dialog, once the dialog is closed. dnd5e names that moment itself: `dialog.applicationClass.configure` (dice/basic-roll.mjs,
  * `buildConfigure`), awaited between the pre-roll hooks and the evaluation. No prototype is touched: the actor who holds no such
  * declaration gets exactly the dialog configuration it had; the others get a class that does what dnd5e does and asks in between.
- * What is chosen is carried by the rolls themselves: each maximized roll evaluates with Foundry's own `maximize` option (so a Critical
- * Hit's doubled dice count too) and says so in `options["dnd5e-combat"].maximized`.
+ * What is chosen is carried by the rolls themselves, through Foundry's own `maximize` option (so a Critical Hit's doubled dice count too):
+ * a whole roll evaluates with it; a type is applied die by die, to the dice whose flavour (`1d4[poison]`) or, with none, whose part's type is
+ * the one named — dnd5e keeps a flavoured term inside the part it was written in. A maximized roll says so in
+ * `options["dnd5e-combat"].maximized` (the boon's name) and `.scope` ("roll" or "type").
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { select, stepsOf } from "../../core/engine/triggers.mjs";
-import { partsToMaximize, rollTypes } from "../../core/damage/maximize.mjs";
+import { diceToMaximize, rollTypes } from "../../core/damage/maximize.mjs";
 import { declarationsOf } from "../engine/triggers.mjs";
 import { factsFor } from "../engine/facts.mjs";
 import { askChoice } from "../engine/choices.mjs";
@@ -21,8 +23,37 @@ import { engineDamageDialog } from "./damage-dialog.mjs";
 /** The `maximize` declarations of an actor's items. */
 const declarationsFor = actor => declarationsOf(actor).filter(d => stepsOf(d, "maximize").length);
 
-/** The part of a built roll that the rules read: its chosen type, else the list it offers. */
-const partOf = roll => ({ type: roll.options?.type ?? null, types: roll.options?.types ?? [] });
+/** The dice terms already put at their maximum (by an earlier offer on the same roll). */
+const DONE = new WeakSet();
+/** The rolls whose evaluation was already wrapped as a whole. */
+const WHOLE = new WeakSet();
+
+/** The damage type a term names as its flavour (`1d4[radiant]`), else null. */
+const flavorType = term => {
+  const flavor = String(term?.flavor ?? "").toLowerCase().trim();
+  return (flavor in CONFIG.DND5E.damageTypes) ? flavor : null;
+};
+
+/** The dice terms of a list of terms (a parenthesis too), each with the damage type it names, else the one it inherits. */
+function diceOf(terms, inherited, out=[]) {
+  for ( const term of terms ?? [] ) {
+    const type = flavorType(term) ?? inherited;
+    if ( term instanceof foundry.dice.terms.DiceTerm ) out.push({ term, type });
+    else if ( term.roll?.terms ) diceOf(term.roll.terms, type, out);
+  }
+  return out;
+}
+
+/**
+ * The part of a built roll that the rules read: its chosen type, else the list it offers, the types its terms carry as flavours (dnd5e keeps
+ * `1d4[radiant]` inside the part it was written in: a damage bonus is added to the first part), and its dice one by one.
+ */
+function partOf(roll) {
+  const own = roll.options?.type ?? null;
+  const dice = diceOf(roll.terms, own);
+  return { type: own, types: roll.options?.types ?? [], flavors: [...new Set((roll.terms ?? []).map(flavorType).filter(Boolean).concat(dice.map(d => d.type).filter(t => t && (t !== own))))],
+    dice: dice.map(d => ({ type: d.type, done: DONE.has(d.term) })), terms: dice.map(d => d.term) };
+}
 
 /**
  * The offers for this damage roll: each `maximize` declaration of the actor whose condition holds on the whole roll (`roll.dealsType`) against
@@ -44,27 +75,45 @@ export function maximizeOffersFor({ actor, activity, sourceToken, targetTokens, 
     const holder = uses ? usesHolderOf(uses) : null;
     if ( !holder || !(holder.left > 0) ) continue;
     const step = stepsOf(d, "maximize")[0];
-    if ( !partsToMaximize(parts, step).length ) continue;
+    if ( !diceToMaximize(parts, step).length ) continue;
     out.push({ declaration: d, item, uses, holder, step });
   }
   return out;
 }
 
 /**
- * Makes these rolls evaluate with every die at its maximum (Foundry's `maximize` option) and says so in their options. A roll that says it
- * already (the extra critical dice built from a maximized roll, runtime/attack/criticals.mjs) only gets the evaluation.
+ * Puts dice at their maximum. `indices`: `[part, die]` pairs of the step (core/damage/maximize.mjs `diceToMaximize`); `scope` "roll" wraps the
+ * evaluation of each rolled part (Foundry's `maximize` option), "type" wraps the evaluation of the chosen dice terms only. Instance
+ * wrappers, nothing on a prototype. Every roll touched says so in its options.
  */
 export function applyMaximized(rolls, name=null) {
   for ( const roll of rolls ?? [] ) {
     const mark = name ?? roll.options?.[MODULE_ID]?.maximized;
-    if ( !mark || Object.hasOwn(roll, "evaluate") ) continue;
+    if ( !mark || WHOLE.has(roll) ) continue;
+    WHOLE.add(roll);
     const evaluate = roll.evaluate;
     roll.evaluate = function(options={}) { return evaluate.call(this, { ...options, maximize: true }); };
-    roll.options[MODULE_ID] = { ...(roll.options[MODULE_ID] ?? {}), maximized: mark };
+    roll.options[MODULE_ID] = { ...(roll.options[MODULE_ID] ?? {}), maximized: mark, scope: "roll" };
   }
 }
 
-const maximize = (rolls, indices, name) => applyMaximized(indices.map(i => rolls[i]), name);
+function maximize(rolls, parts, pairs, step, name) {
+  if ( step.dice === "roll" ) {
+    const touched = [...new Set(pairs.map(([i]) => i))].map(i => rolls[i]);
+    applyMaximized(touched, name);
+    for ( const [i, j] of pairs ) DONE.add(parts[i].terms[j]);
+    return;
+  }
+  for ( const [i, j] of pairs ) {
+    const term = parts[i].terms[j];
+    if ( DONE.has(term) ) continue;
+    DONE.add(term);
+    const evaluate = term.evaluate;
+    term.evaluate = function(options={}) { return evaluate.call(this, { ...options, maximize: true }); };
+    const roll = rolls[i];
+    roll.options[MODULE_ID] = { ...(roll.options[MODULE_ID] ?? {}), maximized: name, scope: roll.options[MODULE_ID]?.scope ?? "type" };
+  }
+}
 
 /**
  * The question, then the choice applied: for each offer, « No » first; « Yes » spends the use and puts the dice at their maximum. On the
@@ -90,6 +139,7 @@ export async function offerMaximum(rolls, config, message) {
   for ( let offer = next(); offer; offer = next() ) {
     asked.add(key(offer));
     const whole = offer.step.dice === "roll";
+    const parts = rolls.map(partOf);
     const answer = await askChoice(actor, {
       actor: actor.uuid, item: offer.item.name,
       prompt: game.i18n.format(whole ? "DND5ECOMBAT.Maximize.QuestionRoll" : "DND5ECOMBAT.Maximize.QuestionType", { item: offer.item.name,
@@ -98,7 +148,7 @@ export async function offerMaximum(rolls, config, message) {
     });
     if ( answer?.id !== "yes" ) { console.log(`${MODULE_ID} | ${offer.item.name}: maximum declined for ${activity.item?.name}`); continue; }
     await offer.holder.spend().catch(err => console.warn(`${MODULE_ID} | ${offer.item.name}: use not spent`, err));
-    maximize(rolls, partsToMaximize(rolls.map(partOf), offer.step), offer.item.name);
+    maximize(rolls, parts, diceToMaximize(parts, offer.step), offer.step, offer.item.name);
     console.log(`${MODULE_ID} | ${offer.item.name}: ${activity.item?.name} damage dice at their maximum (${whole ? "whole roll" : offer.step.damageType})`);
   }
 }
