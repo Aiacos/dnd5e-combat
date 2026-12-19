@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-819 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+823 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -797,6 +797,10 @@ la sélection sans rien jouer.
 | `vague-destructrice` |  | §263 | les alliés du lanceur sont épargnés |
 | `vampire-weakness` |  | §484 | sunlight at turn start, running water at turn end, Disadvantage on checks (PR #265) |
 | `variantes-attaque` |  | §18.8 | charge, En sang, avantage |
+| `verif-drafts-a-manual-dice` | Arène des refus |  | manual dice on a player's client: DAS attack, damage and save wait for the typed result |
+| `verif-drafts-b-true-strike-javelin` | Arène des refus |  | True Strike with a javelin: what a click on a far and on an adjacent target does |
+| `verif-drafts-c-grate-sight` |  |  | a grate wall: cover degrees, and whether it blocks sight |
+| `verif-drafts-de-combat-ui-player` |  |  | Combat UI: exact HP between players in the Party, names in the initiative strip |
 | `verrou-forme-porte` |  | §488 | tentative punie et refusée, Régénération suspendue (§488, brique B09) |
 | `vision-coeur-couleur` |  |  | issue #318: Truesight shorter than Darkvision keeps its disc in colour (GM and player) |
 | `vision-lumiere-regles` |  | §16.48 §184 | twilight, Adjust darkness regions, a token without its own vision, the scene padding (Vision spec) |
