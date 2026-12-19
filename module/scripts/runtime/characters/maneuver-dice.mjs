@@ -48,6 +48,7 @@ import { movementCap } from "../engine/actions.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { swapActivities, swapIssues } from "../../core/movement/swap.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { exchangePlaces } from "../movement/exchange.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, sleep, say, locEsc, logQuiet } from "../shared.mjs";
 
@@ -280,13 +281,7 @@ async function teleportSwap(activity, rule, self, other) {
       size: CONFIG.DND5E.actorSizes?.[rule.maxSize]?.label ?? rule.maxSize ?? "" }));
     if ( !(await askAnyway(`${activity.item.name} — ${other.name}`, lines, { actor: activity.actor, item: activity.item, token: self })) ) return false;
   }
-  const at = t => { const p = t._source; return { x: p.x, y: p.y, elevation: p.elevation ?? 0, level: p.level ?? null }; };
-  const from = at(self), to = at(other);
-  const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true } };
-  await other.move([{ ...from, snapped: true, action: "blink" }], options);
-  await self.move([{ ...to, snapped: true, action: "blink" }], options);
-  // The table sees and hears it (DAS rule: feedback seen and heard by every client).
-  notice(self, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });
+  await exchangePlaces(self, other);
   log(`${activity.item.name}: ${self.name} and ${other.name} swap places (teleport)`);
   return true;
 }

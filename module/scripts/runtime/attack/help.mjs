@@ -13,6 +13,8 @@ import { helpMarksOn, helpMarksUsedBy, markHelped } from "../../adapter/attack/h
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
 import { speakerTokenOf } from "../../adapter/turn/turn.mjs";
+import { offerHelpSwap } from "../turn/help-swap.mjs";
+import { enqueue } from "../queue.mjs";
 
 async function onUsage(message) {
   const activity = message.getAssociatedActivity?.();
@@ -25,6 +27,8 @@ async function onUsage(message) {
   if ( !target ) return ui.notifications.info(loc("Soutien.SansCible", { name: helper.name }));
   await markHelped(target, helper, { name: loc("Soutien.Marque", { name: helper.name }), img: "icons/svg/aura.svg" });
   log(`help: ${helper.name} distracts ${target.name}`);
+  // The swap of places the Help allows (Duo): asked in the background, so the windows never hold the other Help cards back.
+  enqueue(`help-swap:${helper.uuid}`, () => offerHelpSwap(helper)).catch(err => log(`help: the swap offer of ${helper.name} failed (${err.message})`));
 }
 
 async function onAttack(message) {

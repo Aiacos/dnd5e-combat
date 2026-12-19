@@ -1,7 +1,7 @@
 /**
  * Forgotten Realms: Heroes of Faerûn (`dnd-heroes-faerun` 2.1.1), lot F6 ("Help, initiative, a weapon attack allowed"). Identifiers and
  * ids are read from the module's packs; played on the bench (tools/scenarios/faerun-f6-*.mjs). What waits for the window an ally's player
- * answers (brick B2: the Duo of `emerald-enclave-fledgling`) is not declared.
+ * answers is the Duo of `emerald-enclave-fledgling` (brick B2, `helpSwap`).
  */
 
 const RALLYING_CRY = "x7pM3AZJgz3lZZBx";
@@ -13,6 +13,13 @@ export const HEROES_OF_FAERUN_F6 = Object.freeze({
   // which the table can force.
   "harper-agent": {
     helpReach: { value: 30, units: "ft", perceived: true }
+  },
+  // Emerald Enclave Fledgling (origin feat), Duo: when the bearer takes the Help action on an enemy, his player may swap places with a willing ally
+  // within 5 feet (1.5 m): the ally's player (else the GM) accepts or refuses, an Incapacitated ally is not offered, the swap provokes no opportunity attack
+  // and costs nothing more than the Help action. Speak with Animals, always prepared, comes from the item's own data (dnd5e): the rule only carries the
+  // Duo. The 8 hours of a ritual cast and the Help given to an ability check are not carried (kept partial).
+  "emerald-enclave-fledgling": {
+    helpSwap: { within: 5, units: "ft" }
   },
   // Rallying Cry (Purple Dragon Rook): when the bearer rolls his first Initiative of a combat, if he is not Incapacitated and the use is left, a
   // list of the creatures he sees within 30 feet (9 m) is asked of his player, none preticked, as many as his proficiency bonus at most (the bearer is

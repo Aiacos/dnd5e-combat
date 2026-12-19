@@ -46,17 +46,17 @@ async function dieRecipient(use) {
 }
 
 /** A line in the chat everybody reads (what the creature did). */
-function tellAll(item, key, data={}) {
+export function tellAll(item, key, data={}) {
   return say({ alias: item.name }, locEsc(key, data), { allyReaction: key });
 }
 
 /** A line in the chat that only the GMs read. */
-function tellGm(item, key, data={}) {
+export function tellGm(item, key, data={}) {
   return say({ alias: item.name }, locEsc(key, data), { allyReaction: key }, { whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id) });
 }
 
 /** Asks the creature's controller; null when nothing came back (the caller tells the GM). */
-async function ask(item, token, who, payload) {
+export async function ask(item, token, who, payload) {
   try {
     if ( who.ask === "player" ) return await queryPlayer(game.users.get(who.userId), ALLY_REACTION_QUERY, payload, { timeout: ALLY_TIMEOUT, actor: token.actor, label: waitLabel("Reaction") });
     return await handleAllyReaction(payload);

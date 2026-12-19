@@ -13,7 +13,8 @@ import { loc, esc } from "../shared.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 
 /**
- * @param {{token: string, name: string, bard: string, distance: number, units: string, budgetMs?: number}} payload
+ * A second caller (the swap of places a Help action allows, runtime/turn/help-swap.mjs) asks only the consent: `kind: "swap"`, no Reaction, no aim.
+ * @param {{token: string, name: string, bard: string, distance?: number, units?: string, budgetMs?: number, kind?: "swap"}} payload
  * @returns {Promise<{answer: "yes"|"no", destination: {x: number, y: number, forced: boolean}|null, otherScene?: boolean}|null>}
  *   null: this client cannot answer (not the owner, the token is not here): the GM says so.
  */
@@ -22,6 +23,16 @@ export async function handleAllyReaction(payload, { user=null }={}) {
   const token = await fromUuid(payload.token);
   const actor = token?.actor;
   if ( !actor?.isOwner ) return null;
+  if ( payload.kind === "swap" ) {
+    const consent = await timedWait({
+      window: { title: loc("Duo.Titre", { name: actor.name }) },
+      position: { width: 520 },
+      content: `<p>${esc(loc("Duo.Question", { name: actor.name, helper: payload.bard }))}</p>`,
+      buttons: [{ action: "yes", label: loc("Duo.Accepter"), icon: "fa-solid fa-people-arrows", default: true },
+        { action: "no", label: loc("Duo.Refuser"), icon: "fa-solid fa-xmark" }]
+    }, { fallback: "no", awaiting: { actor, kind: "choice" } });
+    return { answer: (consent === "yes") ? "yes" : "no", destination: null };
+  }
   const until = (payload.budgetMs && !windowsUnlimited()) ? Date.now() + payload.budgetMs : null;
   const scene = token.parent.grid.units;
   const shown = Math.round(lengthIn(payload.distance, payload.units, scene) * 10) / 10;
