@@ -79,19 +79,28 @@ export async function castSimbul(ctx, caster, itemId, target, slot=7) {
   return used;
 }
 
+/**
+ * Gives the bearer a Warlock class (Pact Magic) of `levels` levels with all its Pact slots (level 4, two slots at 7); removed at the end. Rends
+ * `{ level, max }` of the pact.
+ */
+export async function givePact(ctx, bearer, levels=7) {
+  const r = await script(ctx, `const a = canvas.tokens.get(args.t).actor;
+    const [made] = await a.createEmbeddedDocuments("Item", [{ name: "Test Warlock", type: "class", system: { identifier: "test-warlock", levels: args.levels,
+      hd: { denomination: "d8", spent: 0 }, spellcasting: { progression: "pact", ability: "cha" } } }]);
+    await a.update({ "system.spells.pact.value": a.system.spells.pact.max });
+    return { id: made.id, level: a.system.spells.pact.level, max: a.system.spells.pact.max };`, { t: bearer.id, levels });
+  ctx.restore(() => script(ctx, `await canvas.tokens.get(args.t).actor.items.get(args.id)?.delete(); return true;`, { t: bearer.id, id: r.id }).catch(() => {}));
+  return r;
+}
+
 /** The die size a Hit Dice window is about ("d12"), read from its text. */
 const dieOf = text => /\b(d\d+)\b/i.exec(text)?.[1]?.toLowerCase() ?? null;
 
 /**
- * The bearer casts `itemId` (slot level `slot`, or none); each Hit Dice window is answered from `answers` (die → count; absent or 0: "No",
- * `null` for a die: the window is closed). Windows are answered until none comes for `quietMs`. Rend the windows seen, the cards, the error and
- * the heal card (the roll's dice and flat part) when there is one.
+ * Answers the Hit Dice windows that come, from `answers` (die → count; absent or 0: "No", `null` for a die: the window is closed), until none
+ * comes for `quietMs` (the first wait is `ms`). Rend the windows seen: `{ die, options, answered, text }`.
  */
-export async function castAndAnswer(ctx, bearer, { itemId, slot=null, answers={}, ms=25000, quietMs=12000, usage={}, targets=null, activityId=null, consume=true }={}) {
-  await ctx.call("get-client-errors", { levels: ["log", "warn"], clear: true, limit: 200 });
-  const since = await ctx.lastMessageId();
-  const used = ctx.use({ tokenId: bearer.id, itemId, ...(activityId ? { activityId } : {}), consume, targetTokenIds: (targets ?? [bearer]).map(t => t.id),
-    usageConfig: { ...(slot ? { spell: { slot: `spell${slot}` } } : {}), ...usage } }).catch(err => ({ error: err.message }));
+export async function answerDiceWindows(ctx, answers, { ms=25000, quietMs=12000 }={}) {
   const windows = [];
   for ( let wait = ms; ; wait = quietMs ) {
     const w = await answerChoice(ctx, DICE_WINDOW, (buttons, d) => {
@@ -103,17 +112,37 @@ export async function castAndAnswer(ctx, bearer, { itemId, slot=null, answers={}
     if ( !w ) break;
     windows.push({ die: dieOf(w.text), options: (w.options?.length ? w.options : w.buttons).map(o => o.trim()), answered: w.answered, text: w.text });
   }
-  const done = await used;
-  if ( done?.usageMessageId ) await ctx.settle(done.usageMessageId, { timeoutMs: 45000 }).catch(err => ctx.log(`settle: ${err.message}`));
-  await pause(2500);
+  return windows;
+}
+
+/** The healing cards of the spell posted since a message (flavor "Simbul's Synostodweomer"): flavor, total, formula, dice, flat part. */
+export async function healCards(ctx, since) {
   const cards = await ctx.messagesSince(since);
-  const heal = await script(ctx, `const out = []; for ( const id of args.ids ) { const m = game.messages.get(id);
+  return script(ctx, `const out = []; for ( const id of args.ids ) { const m = game.messages.get(id);
       if ( !m?.rolls?.length || !/Synostodweomer/i.test(m.flavor ?? "") ) continue;
       const r = m.rolls[0]; out.push({ flavor: m.flavor, total: r.total, formula: r.formula,
         dice: r.dice.map(d => ({ faces: d.faces, results: d.results.map(x => x.result) })), flat: r.terms.filter(t => t.constructor.name === "NumericTerm").reduce((n, t) => n + t.number, 0) }); }
     return out;`, { ids: cards.map(c => c.id) });
-  const log = (await ctx.engineLog()).map(String).filter(l => /Hit Dice|Synostodweomer/i.test(l)).slice(-6);
-  return { windows, log, cards, types: cards.map(c => c.type), error: done?.error ?? null, heal, used: done };
+}
+
+/** The engine's own lines about the Hit Dice (the last few). */
+export async function diceLog(ctx) { return (await ctx.engineLog()).map(String).filter(l => /Hit Dice|Synostodweomer/i.test(l)).slice(-6); }
+
+/**
+ * The bearer casts `itemId` (slot level `slot`, or none); each Hit Dice window is answered from `answers` (see `answerDiceWindows`). Rend the
+ * windows seen, the cards, the error and the heal cards (the roll's dice and flat part) when there are some.
+ */
+export async function castAndAnswer(ctx, bearer, { itemId, slot=null, answers={}, ms=25000, quietMs=12000, usage={}, targets=null, activityId=null, activityType=null, consume=true }={}) {
+  await ctx.call("get-client-errors", { levels: ["log", "warn"], clear: true, limit: 200 });
+  const since = await ctx.lastMessageId();
+  const used = ctx.use({ tokenId: bearer.id, itemId, ...(activityId ? { activityId } : {}), ...(activityType ? { activityType } : {}), consume, targetTokenIds: (targets ?? [bearer]).map(t => t.id),
+    usageConfig: { ...(slot ? { spell: { slot: (typeof slot === "number") ? `spell${slot}` : slot } } : {}), ...usage } }).catch(err => ({ error: err.message }));
+  const windows = await answerDiceWindows(ctx, answers, { ms, quietMs });
+  const done = await used;
+  if ( done?.usageMessageId ) await ctx.settle(done.usageMessageId, { timeoutMs: 45000 }).catch(err => ctx.log(`settle: ${err.message}`));
+  await pause(2500);
+  const cards = await ctx.messagesSince(since);
+  return { windows, log: await diceLog(ctx), cards, types: cards.map(c => c.type), error: done?.error ?? null, heal: await healCards(ctx, since), used: done };
 }
 
 export { setSlots, MODULE_ID };

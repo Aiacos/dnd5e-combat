@@ -8,6 +8,7 @@ import { afterCastRules } from "../../core/spells/after-cast.mjs";
 import { slotLevelSpent, healingFormula } from "../../core/spells/effect-hit-dice.mjs";
 import { contentOf, identifierOf, entryOfIdentifier } from "../content/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
+import { logQuiet } from "../../quiet.mjs";
 import { unexpended, spendHitDice } from "../damage/hit-dice-damage.mjs";
 
 /**
@@ -71,21 +72,31 @@ export function carriedRules(actor) {
 export const unspentBySize = actor => unexpended(actor?.system?.attributes?.hd);
 
 /**
- * Spends the dice (by size) and heals the actor with their roll plus the modifier. A size the actor no longer has is skipped. Rends the roll, or
- * null when nothing was spent.
+ * Spends the dice (by size) and heals the actor with their roll plus the modifier. What is spent is what the actor still has: a count is cut to
+ * the dice left. The roll is made BEFORE any die is spent, so a roll that fails loses nothing; a card that fails to post still leaves the healing
+ * and the spent dice (the healing is applied from the roll, not the card). Rends `{ roll, spent, message }` (`message` null if it was not posted),
+ * or null when nothing was spent.
  * @param {Actor} actor
  * @param {Object<string, number>} counts  Dice to spend by size.
  * @param {number} mod
  * @param {string} flavor
  */
 export async function spendAndHeal(actor, counts, mod, flavor) {
-  const spent = {};
+  const left = unspentBySize(actor);
+  const planned = {};
   for ( const [die, count] of Object.entries(counts) ) {
+    const n = Math.min(Number(count) || 0, Number(left[die]) || 0);
+    if ( n > 0 ) planned[die] = n;
+  }
+  if ( !Object.keys(planned).length ) return null;
+  const roll = await new CONFIG.Dice.DamageRoll(healingFormula(planned, mod), {}, { type: "healing" }).evaluate();
+  const spent = {};
+  for ( const [die, count] of Object.entries(planned) ) {
     const n = await spendHitDice(actor, die, count);
     if ( n > 0 ) spent[die] = n;
   }
   if ( !Object.keys(spent).length ) return null;
-  const roll = await new CONFIG.Dice.DamageRoll(healingFormula(spent, mod), {}, { type: "healing" }).evaluate();
-  const message = await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `${flavor} — ${healingFormula(spent, 0)}` });
+  const message = await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `${flavor} — ${healingFormula(spent, 0)}` })
+    .catch(err => { logQuiet(err); return null; });
   return { roll, spent, message };
 }

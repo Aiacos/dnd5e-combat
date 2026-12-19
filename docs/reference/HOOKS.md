@@ -1424,9 +1424,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. creatureDefeated (tracker) not announced _(MJ)_
 3. turn statuses not synchronized _(MJ)_
 4. Initiative die not offered _(MJ)_
-5. surprise: Surprised not removed _(MJ)_
-6. combat launch: initiative not followed _(MJ)_
-7. tracker: budget
+5. Hit Dice not offered after a readied spell _(MJ)_
+6. surprise: Surprised not removed _(MJ)_
+7. combat launch: initiative not followed _(MJ)_
+8. tracker: budget
 
 ### `updateCompendium`
 

@@ -56,3 +56,13 @@ export function distantRange(range) {
   if ( (range.units === "touch") || !(Number(range.value) > 0) ) return { ...range, value: 30, units: "ft" };
   return { ...range, value: Number(range.value) * 2, long: range.long ? Number(range.long) * 2 : range.long };
 }
+
+/**
+ * The range a rule fixes for an activity (content key `ranges`), as `rangeOf` returns it. One marked `touch` is a touch the data does not
+ * measure: Distant Spell, retained for the spell, makes it 30 feet like any other touch.
+ */
+export function fixedRange(activity, fixed) {
+  const range = { value: fixed.value, long: null, units: fixed.units };
+  const distant = fixed.touch && (activity.item?.type === "spell") && pendingMetamagic(activity.actor).includes("distant");
+  return distant ? distantRange({ ...range, units: "touch" }) : range;
+}

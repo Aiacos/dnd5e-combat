@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { validateAfterCast } from "../module/scripts/core/spells/after-cast.mjs";
-import { slotLevelSpent, dieSizes, countsFor, healingFormula, bestCarried } from "../module/scripts/core/spells/effect-hit-dice.mjs";
+import { isReplayUsage } from "../module/scripts/core/effects/endings.mjs";
+import { slotLevelSpent, slotLevelOfKey, dieSizes, countsFor, healingFormula, bestCarried } from "../module/scripts/core/spells/effect-hit-dice.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const ID = "abcdefghijklmnop";
@@ -21,6 +22,31 @@ describe("F8: the spell slot a card really spent", () => {
     expect(slotLevelSpent([])).toBeNull();
     expect(slotLevelSpent([{ keyPath: "system.uses.spent", delta: 1 }])).toBeNull();
     expect(slotLevelSpent([{ keyPath: "system.spells.spell2.value", delta: 1 }])).toBeNull();
+  });
+});
+
+describe("F8: the slot the Core spends itself (a smite, a readied spell)", () => {
+  it("reads the level a slot key names", () => {
+    expect(slotLevelOfKey("spell1")).toBe(1);
+    expect(slotLevelOfKey("spell9")).toBe(9);
+    expect(slotLevelOfKey("pact", 3)).toBe(3);
+  });
+  it("reads nothing for a pact with no level, or a key that is no slot", () => {
+    expect(slotLevelOfKey("pact", 0)).toBeNull();
+    expect(slotLevelOfKey("spell0")).toBeNull();
+    expect(slotLevelOfKey("uses")).toBeNull();
+    expect(slotLevelOfKey(null)).toBeNull();
+  });
+});
+
+describe("F8: a spell used again is not a cast", () => {
+  it("is a replay when it is a recast, a repeated save, a reflected spell or a repeat of an area", () => {
+    for ( const flags of [{ recast: { n: 1 } }, { resave: true }, { reflected: true }, { areaTick: {} }] ) expect(isReplayUsage(flags)).toBe(true);
+  });
+  it("is not one for the cast itself, or the area's judged tick", () => {
+    expect(isReplayUsage({})).toBe(false);
+    expect(isReplayUsage(undefined)).toBe(false);
+    expect(isReplayUsage({ areaTick: { judged: true } })).toBe(false);
   });
 });
 
@@ -58,6 +84,11 @@ describe("F8: afterCast carried by an effect (via)", () => {
       { via: "effect", effect: ID }, { ...rule, activity: ID }, { ...rule, regain: true }, { ...rule, school: "evo" }, { effect: ID }, { hitDice: "slot" }] ) {
       expect(validateAfterCast(bad).length, JSON.stringify(bad)).toBeGreaterThan(0);
     }
+  });
+  it("fixes the touch the data does not measure, marked as a touch (Distant Spell widens it)", () => {
+    expect(CONTENT["simbuls-synostodweomer"].ranges.EJ1suBcxXzFmYw3v).toEqual({ value: 5, units: "ft", touch: true });
+    expect(validateEntry({ ranges: { [ID]: { value: 5, units: "ft", touch: true } } }, "x")).toEqual([]);
+    expect(validateEntry({ ranges: { [ID]: { value: 5, units: "ft", touch: "yes" } } }, "x")).not.toEqual([]);
   });
   it("is declared on the spell and validates", () => {
     const entry = CONTENT["simbuls-synostodweomer"];

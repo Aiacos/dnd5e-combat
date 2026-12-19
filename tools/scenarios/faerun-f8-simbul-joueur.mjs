@@ -3,8 +3,8 @@
  * « Arène des sorts »: the Héros belongs to the connected player and bears the effect (the Lanceur's +5).
  *  1. the Hit Dice window opens at the PLAYER's client, not at the GM's, and answered « 2 d12 » there: two dice are spent and rolled, +5;
  *  2. a FORGED answer: the Héros has two d12 left and the slot is 5, the client answers « 5 » (more than he has, never offered): nothing is
- *     spent, nothing healed; another one, an id never listed: the same; and NO answer at all: the GM's own fallback window is left
- *     unanswered, nothing is spent.
+ *     spent, nothing healed; another one, an id never listed: the same; and NO answer at all (the player closes the window): nothing is
+ *     spent, nothing healed, and NO window opens at the GM in his place (the question is the player's alone).
  * Puts back: ownership, lent items, effects, hit points, slots, Hit Dice, the client's query handler.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -87,12 +87,13 @@ export default {
     await setDiceLeft(ctx, hero, [2]);
     const QUERY = `${MODULE_ID}.choice`;
     ctx.restore(() => ctx.asPlayer(`if ( CONFIG.queries.__choiceOrig ) { CONFIG.queries[args.q] = CONFIG.queries.__choiceOrig; delete CONFIG.queries.__choiceOrig; } return true;`, { q: QUERY }).catch(() => {}));
-    for ( const [label, forged] of [["« 5 » (more than he has, never offered)", "5"], ["an id never listed", "bogus"], ["no answer from the client (the GM's fallback window is left unanswered)", null]] ) {
+    for ( const [label, forged] of [["« 5 » (more than he has, never offered)", "5"], ["an id never listed", "bogus"], ["no answer from the client (the window closed: no window at the GM in his place)", null]] ) {
       await ctx.asPlayer(`if ( !CONFIG.queries.__choiceOrig ) CONFIG.queries.__choiceOrig = CONFIG.queries[args.q];
         CONFIG.queries[args.q] = async () => (args.id === null ? null : { id: args.id }); return true;`, { q: QUERY, id: forged });
       r = await castOnce(5, "^$", { ms: 8000 });
       ctx.expect(!r.error && r.types.includes("usage") && r.healed === 0 && r.after.bySize.d12 === 2 && r.after.hp === r.before.hp,
         `forged answer ${label}: the spell was cast, nothing spent, nothing healed (${r.before.bySize.d12} → ${r.after.bySize.d12}, ${r.healed} card, hp ${r.before.hp} → ${r.after.hp})`);
+      ctx.expect(r.atGm === 0, `forged answer ${label}: no Hit Dice window opened at the GM (${r.atGm} seen)`);
     }
     await ctx.asPlayer(`if ( CONFIG.queries.__choiceOrig ) { CONFIG.queries[args.q] = CONFIG.queries.__choiceOrig; delete CONFIG.queries.__choiceOrig; } return true;`, { q: QUERY });
     // A legitimate answer through the same replaced path still works: the forged ones above were refused because of what they said.

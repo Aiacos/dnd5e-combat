@@ -57,7 +57,7 @@ export const HEROES_OF_FAERUN_F8 = Object.freeze({
   //  - the touch: the Core measures no reach for "touch" (the data has no number), so the activity is given 5 feet (the spell is cast on a creature
   //    beside the caster; a creature further away is refused, forceable like any range);
   "simbuls-synostodweomer": {
-    ranges: { EJ1suBcxXzFmYw3v: { value: 5, units: "ft" } },
+    ranges: { EJ1suBcxXzFmYw3v: { value: 5, units: "ft", touch: true } },
     afterCast: { via: "effect", effect: SYNOSTODWEOMER, hitDice: "slot" }
   }
 });

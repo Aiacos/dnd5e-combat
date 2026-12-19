@@ -624,7 +624,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   // §124 : « self » (sans valeur) — une capacité que les données disent viser une créature, mais qui ne vise que le lanceur.
   const isRange = r => isObject(r) && (((r.units === "self") && !("value" in r))
-    || (Number.isFinite(r.value) && (r.value > 0) && (typeof r.units === "string") && !!r.units));
+    || (Number.isFinite(r.value) && (r.value > 0) && (typeof r.units === "string") && !!r.units && (!("touch" in r) || (r.touch === true))));
   if ( "ranges" in entry ) {
     if ( !isObject(entry.ranges) ) errors.push(`${at}ranges: { activity id: { value, units } }`);
     else for ( const [id, r] of Object.entries(entry.ranges) ) {

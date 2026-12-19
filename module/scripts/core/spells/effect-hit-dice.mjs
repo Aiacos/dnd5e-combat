@@ -27,6 +27,18 @@ export function slotLevelSpent(deltas, pactLevel=0) {
   return null;
 }
 
+/**
+ * The level of the slot a key of `system.spells` names ("spell5", "pact"), or null: what the Core reads when it spends a slot itself, with no
+ * usage card (a smite, a readied spell).
+ * @param {string} key
+ * @param {number} pactLevel
+ */
+export function slotLevelOfKey(key, pactLevel=0) {
+  if ( key === "pact" ) return (Number(pactLevel) >= 1) ? Number(pactLevel) : null;
+  const m = /^spell([1-9])$/.exec(String(key));
+  return m ? Number(m[1]) : null;
+}
+
 /** Unspent Hit Dice by size, largest first: `[{ die: "d10", available: 3 }]`. */
 export function dieSizes(bySize) {
   return Object.entries(bySize ?? {}).filter(([die, n]) => /^d\d+$/.test(die) && ((Number(n) || 0) > 0))
