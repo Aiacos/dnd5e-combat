@@ -40,7 +40,12 @@ export const HEROES_OF_FAERUN = Object.freeze({
     dataFixes: [
       { effect: "R2rdmvqYSGl1cHhD", path: "system.changes", from: [{ key: "system.traits.dr.value", type: "add", value: "acid" }],
         value: [change("4R9zf6snDf7uHm67", "system.traits.dr.value", "add", "thunder")] },
-      { path: "system.activities.waTx1EQN0rVbAgQs.attack.type.value", from: "", value: "ranged" }
+      { path: "system.activities.waTx1EQN0rVbAgQs.attack.type.value", from: "", value: "ranged" },
+      // Lot F8: the Cast activity spends a NEGATIVE amount (`uses.value - level` sets the spheres to the spell's level); the Core reads only
+      // a formula that STARTS with a minus as a gain, took it for a cost of 1 and refused the cast at 0 spheres. Same number for dnd5e.
+      { path: "system.activities.dKHRCjJ8LBPCCF72.consumption.targets",
+        from: [{ type: "itemUses", value: "@item.uses.value - @item.level", target: "" }],
+        value: [{ type: "itemUses", value: "-(@item.level - @item.uses.value)", target: "", scaling: { mode: "", formula: "" } }] }
     ]
   },
   // Holy Star of Mystra: the attack is a ranged spell attack (attack type empty, so dnd5e took melee), and the caster picks Force or

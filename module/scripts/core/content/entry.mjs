@@ -1273,7 +1273,7 @@ export function aliasConflicts(aliases, registered) {
 /** §258 : `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic?, unperceived?, reused?, leavesArea? }` (§495) — les fins génériques d'un sort ou d'un effet (core/effects/endings.mjs). */
 function validateEndsWhen(w, at, errors) {
   if ( !isObject(w) || !Object.keys(w).length ) return errors.push(`${at}: { armor?, apart?, zeroHp?, unaffected?, spell? }`);
-  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "unperceived", "reused", "leavesArea"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "usesSpent", "unperceived", "reused", "leavesArea"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) ) errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}`);
   if ( "apart" in w ) {
     const a = w.apart;
@@ -1287,7 +1287,7 @@ function validateEndsWhen(w, at, errors) {
   // §299 : Neutralisé (ou mort) — le porteur, le lanceur, ou l'un ou l'autre.
   if ( ("incapacitated" in w) && !["bearer", "caster", "either"].includes(w.incapacitated) ) errors.push(`${at}.incapacitated: bearer, caster, either`);
   if ( ("unaffected" in w) && !ENDS_UNAFFECTED.includes(w.unaffected) ) errors.push(`${at}.unaffected: ${ENDS_UNAFFECTED.join(", ")}`);
-  // F2: `tempHpGone` may name the effects it ends (Syluné's Viper: its own, not the Venom a target bears).
-  if ( ("tempHpGone" in w) && (w.tempHpGone !== true) && !(Array.isArray(w.tempHpGone) && w.tempHpGone.length && w.tempHpGone.every(isId)) ) errors.push(`${at}.tempHpGone: true or a list of effect ids`);
+  // F2: `tempHpGone` may name the effects it ends (Syluné's Viper). F8: `usesSpent` is such a list only (the item's uses ran out).
+  for ( const [key, any] of [["tempHpGone", true], ["usesSpent", false]] ) if ( (key in w) && !(any && (w[key] === true)) && !(Array.isArray(w[key]) && w[key].length && w[key].every(isId)) ) errors.push(`${at}.${key}: ${any ? "true or " : ""}a list of effect ids`);
   for ( const flag of ["spell", "casterTargetsOther", "allyDamages", "healedByMagic", "unperceived", "reused", "leavesArea"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
 }

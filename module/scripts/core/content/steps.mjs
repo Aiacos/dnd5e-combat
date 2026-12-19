@@ -13,6 +13,7 @@ import { SAME_DAMAGE } from "../damage/damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
 import { slotStepErrors } from "../spells/slot-choice.mjs";
 import { maximizeStepErrors, maximizePlacementErrors } from "../damage/maximize.mjs";
+import { resistStepErrors } from "../damage/typed-resistance.mjs";
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -71,6 +72,7 @@ function validateStep(step, at, errors) {
   if ( (step.type === "crit") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "crit" takes no option`);
   // Heroes of Faerun F7: `maximize` — the author takes the maximum of the dice of the damage roll (core/damage/maximize.mjs).
   if ( step.type === "maximize" ) errors.push(...maximizeStepErrors(step, at));
+  if ( step.type === "resist" ) errors.push(...resistStepErrors(step, at));
   // Arcana lot 9 (Taisus): the target's highest unexpended spell slot is expended (outcome moments).
   if ( (step.type === "drainSlot") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "drainSlot" takes no option`);
   // Arcana lot 9 (Death's Master): the source explodes — the item's activity played around it (its template radius), scaled by its Hit Dice.
@@ -310,7 +312,7 @@ export function validateTrigger(declaration, at, facts, errors) {
       const fallReaction = d.on.some(m => FALL_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
       // Arcana lot 9 (6b): `reduce` before one's own damage (takesDamage) — with a "use" reaction, or rolled from its own `formula`.
       const selfDamage = (d.on.length === 1) && (d.on[0] === "takesDamage") && (d.do.some(x => isObject(x) && (x.type === "use")) || (isObject(s) && !!s.formula));
-      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && !((s.type === "resist") && selfDamage && ("effects" in s)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
       if ( isObject(s) && (s.type === "reduce") && ("formula" in s) && !selfDamage ) errors.push(`${at}.do: "reduce" with a formula requires takesDamage as the only moment`);
       // Heroes of Faerun F5 brick 1: `slot` — the reduction paid with a spell slot, and its `then` (core/spells/slot-choice.mjs).
       if ( isObject(s) && (s.type === "reduce") ) errors.push(...slotStepErrors(s, `${at}.do`, facts));

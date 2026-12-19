@@ -1442,12 +1442,13 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. vision: declared senses to read again
 5. feat effect not synced _(MJ)_
 6. effect end on armor: not played _(MJ)_
-7. armor training: shield AC not updated _(MJ)_
-8. granted speed not synced _(MJ)_
-9. hearing: ranges to read again
-10. light source: worn light not put out _(MJ)_
-11. perception: Devil's Sight or blind hearing not granted after an update
-12. perception: hearing mark not drawn
+7. effect end when the item's uses ran out: not played _(MJ)_
+8. armor training: shield AC not updated _(MJ)_
+9. granted speed not synced _(MJ)_
+10. hearing: ranges to read again
+11. light source: worn light not put out _(MJ)_
+12. perception: Devil's Sight or blind hearing not granted after an update
+13. perception: hearing mark not drawn
 
 ### `updateNote`
 

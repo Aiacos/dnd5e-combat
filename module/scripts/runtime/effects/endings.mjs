@@ -20,7 +20,7 @@ import { areEnemies, sideOf } from "../../adapter/table/factions.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import {
   ARMOR_WEIGHTS, armorEnds, healsMagically, isEndableEnchantment, isReplayUsage, nobodyAffected, reusedEnds, tooFarApart, unperceivedEnds,
-  zeroHpEnds
+  usesSpentEnds, zeroHpEnds
 } from "../../core/effects/endings.mjs";
 import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -285,6 +285,20 @@ async function onTempHpGone(actor) {
   });
 }
 
+/** F8: the item's uses ran out — the effects its `endsWhen.usesSpent` names end on its owner (Elminster's Effulgent Spheres: no sphere left). */
+async function onItemUsesSpent(item, changes) {
+  const actor = item?.parent;
+  const ids = rulesOf(item)?.usesSpent;
+  if ( !ids || (actor?.documentName !== "Actor") || !foundry.utils.hasProperty(changes, "system.uses.spent") || !usesSpentEnds(item.system?.uses) ) return;
+  const entries = endingEffects([actor]).filter(e => (e.item === item) && ids.some(id => comesFromItemEffect(e.effect, id)));
+  if ( !entries.length ) return;
+  const scene = actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
+  return enqueue(`endsWhen:${actor.uuid}`, async () => {
+    const done = new Set();
+    for ( const e of entries ) await endEntry(e, "usesSpent", scene, done);
+  });
+}
+
 async function onHurt(actor) {
   const scene = actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
   const entries = endingEffects([actor]).filter(e => e.rule.allyDamages && hurtByCasterAlly(actor, e.item.actor, scene));
@@ -475,6 +489,7 @@ export function registerEndings() {
   });
   route("deleteActiveEffect", onDeleteEffect, { executor: true, label: "effect end: next effect not applied" });
   route("updateItem", onUpdateItem, { executor: true, label: "effect end on armor: not played" });
+  route("updateItem", onItemUsesSpent, { executor: true, label: "effect end when the item's uses ran out: not played" });
   route("updateActor", onUpdateActor, { executor: true, label: "effect end at 0 HP: not played" });
   route("dnd5e.applyDamage", onHealed, { label: "effect end on magical healing: not played" });
   route("createActiveEffect", onIncapacitated, { executor: true, label: "effect end when Incapacitated: not played" });
