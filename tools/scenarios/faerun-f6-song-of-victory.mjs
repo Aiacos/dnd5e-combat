@@ -167,7 +167,8 @@ export default {
       if ( !recorded ) await pause(300);
     }
     ctx.expect(recorded, "the mark is recorded on the cast's card");
-    await script(`await game.messages.get(args.id).delete(); return true;`, { id: laid.usageMessageId });
+    // What the engine's own cancel does to the card (runtime/engine/cancel.mjs): marked `cancelled`, then deleted; the active GM gives the spending back.
+    await script(`const m = game.messages.get(args.id); await m.setFlag("dnd5e-combat", "cancelled", true); await m.delete(); return true;`, { id: laid.usageMessageId });
     for ( let i = 0; (i < 20) && ((b.action !== 1) || b.grantedStrike); i++ ) { await pause(300); b = await budget(); }
     ctx.expect(b.action === 1 && b.bonus === 1 && !b.grantedStrike, `the cast cancelled: the Action is back (${b.action}), the Bonus Action untouched (${b.bonus}), the mark is gone (${JSON.stringify(b.grantedStrike)})`);
     await clearLog(ctx);

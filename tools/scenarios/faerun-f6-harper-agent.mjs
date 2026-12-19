@@ -132,13 +132,15 @@ export default {
       await clearMarks();
       await freshTurn(ctx, helper);
       const r = await ctx.engine("reachCheck", { tokenId: helper.id, targetId: enemy.id, itemId: help._id, engage: true });
-      await pause(1200);
-      return { r, marks: (await marks()).length, gap: await squares() };
+      let laid = [];
+      for ( let i = 0; (i < 20) && !laid.length; i++ ) { laid = await marks(); if ( !laid.length ) await pause(400); }
+      return { r, marks: laid.length, gap: await squares() };
     };
     // Unperceived at 15 ft: the ordinary touch Help — the helper walks next to the enemy.
     await place(helper, 0, 0); await place(enemy, 3, 0); await pause(900);
     await status(enemy, "blinded", true); await status(enemy, "deafened", true);
     let c = await click();
+    ctx.log(`engaged: ${JSON.stringify(c.r.engaged)}, windows: ${JSON.stringify(((await ctx.call("list-dialogs", {}).catch(() => null))?.windows ?? []).map(w => w.title))}`);
     ctx.expect(c.r.reach?.normal === 1, `click, enemy blind and deaf at 15 ft: the reach is touch (${JSON.stringify(c.r.reach)})`);
     ctx.expect(c.r.moved === true && c.gap === 1 && c.marks === 1, `... the helper walked to touch (${c.gap} square) and laid the mark (${c.marks}), not from 15 ft (moved ${c.r.moved})`);
     // Perceived at 15 ft: the Help from where he stands.
