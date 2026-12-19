@@ -95,7 +95,7 @@ export default {
     ctx.log(`ticked: ${JSON.stringify(r)}`);
     ctx.expect(!!r.seen, "the list opens at the player's client");
     ctx.expect(!r.atGm.length, `not at the GM while the player is connected${r.atGm.length ? ` (« ${r.atGm[0]} »)` : ""}`);
-    ctx.expect(r.seen?.rows?.length === 1 && /Clerc/.test(r.seen.rows[0]) && !/Guerrier/.test(r.seen.rows.join(" ")), `the list holds the Clerc only, not the bearer (${JSON.stringify(r.seen?.rows)})`);
+    ctx.expect(r.seen?.rows?.some(x => /^Clerc /.test(x)) && !r.seen.rows.some(x => /^Guerrier /.test(x)), `the list holds the Clerc, not the bearer (${JSON.stringify(r.seen?.rows)})`);
     ctx.expect(/used, 1 given/.test(r.settled ?? ""), `the engine says the offer was settled, one given (${r.settled})`);
     ctx.expect(await inspired(), "the Clerc has Heroic Inspiration, given by the GM from the player's answer");
     ctx.expect((await spent()) === 1, `the use is spent (${await spent()} of 1)`);

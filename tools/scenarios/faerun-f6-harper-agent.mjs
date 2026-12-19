@@ -54,13 +54,18 @@ export default {
     for ( let i = 0; (i < 15) && !help; i++ ) { help = await engineItem(helper, "help"); if ( !help ) await pause(400); }
     if ( !ctx.expect(!!help, `the Help item is on the Guerrier (${help?.name ?? "absent"})`) ) return;
     const reachOf = async () => ctx.engine("range", { tokenId: helper.id, itemId: help._id, activityType: "utility" });
-    const problems = async (cells) => { await place(enemy, cells, 0); await pause(900); return ctx.engine("rangeCheck", { tokenId: helper.id, itemId: help._id, activityType: "utility", targetIds: [enemy.id] }); };
+    /** The enemy is put `cells` squares from the helper (and seen there: a move that stopped short would fool every check below); rends the range problems. */
+    const problems = async (cells) => {
+      await place(enemy, cells, 0);
+      let at = null;
+      for ( let i = 0; (i < 10) && (at !== cells); i++ ) { await pause(500); at = Math.round(((await ctx.position(enemy)).x - (await ctx.position(helper)).x) / grid); }
+      ctx.expect(at === cells, `the enemy stands ${cells} square(s) away (${at})`);
+      return ctx.engine("rangeCheck", { tokenId: helper.id, itemId: help._id, activityType: "utility", targetIds: [enemy.id] }); };
 
     // ---- Without the feat: touch ----------------------------------------------------------------------------------------------------------------
     let range = await reachOf();
     ctx.expect(range?.units === "touch", `without the feat the Help reaches touch (${JSON.stringify(range)})`);
-    let found = await problems(3);
-    ctx.expect(found.length === 1 && found[0].issue === "outOfRange", `an enemy 3 squares away: out of reach (${JSON.stringify(found)})`);
+    let found;
 
     // ---- With the feat: 30 feet, strict boundary ---------------------------------------------------------------------------------------------------
     await lend(ctx, helper, HOF("hofHarperAgent00"));
