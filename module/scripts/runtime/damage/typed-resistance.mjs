@@ -78,12 +78,14 @@ async function onUsedByHand(activity, usageConfig, results) {
   if ( !effects || !results?.message || results.message.getFlag?.(MODULE_ID, "reaction") || !actor?.isOwner ) return;
   if ( asked.has(results.message.id) ) return;
   asked.add(results.message.id);
-  log(`${actor.name}: ${item.name} used by hand (card ${results.message.id}, spent ${item.system.uses?.spent})`);
+  const before = Number(item.system.uses?.spent) || 0;
   const options = Object.keys(effects).map(type => ({ id: type, label: typeLabel(type) }));
   const answer = await askChoice(actor, { actor: actor.uuid, item: item.name, options });
   const type = answer?.id;
   if ( !type || !Object.hasOwn(effects, type) ) {
-    // The question was closed: the use is cancelled, so what it spent (dnd5e spends at the use, before the question) is given back.
+    // The question was closed: the use is cancelled, so what it spent is given back. The spend can land after the hook returns
+    // (the card is finalised first): wait briefly for it to show, never give back what was not spent.
+    for ( let i = 0; (i < 20) && ((Number(item.system.uses?.spent) || 0) <= before); i++ ) await new Promise(resolve => setTimeout(resolve, 250));
     const cost = activity.consumption?.targets?.find(t => (t.type === "itemUses") && !t.target);
     const spent = Number(item.system.uses?.spent) || 0;
     if ( (usageConfig?.consume !== false) && Number.isInteger(Number(cost?.value)) && (Number(cost.value) > 0) && (spent > 0) ) {
