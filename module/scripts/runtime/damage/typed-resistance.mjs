@@ -69,11 +69,16 @@ export async function grantTypedResistance(token, answer, rolled, options) {
  * by the card, so the user chooses the type (one button per type of the declaration) and only that effect is placed. Closing the
  * question places nothing; the use itself (the sphere, the action) has been spent as the card says.
  */
+const asked = new Set();   // card ids already handled: a use is answered once
+
 async function onUsedByHand(activity, usageConfig, results) {
   const item = activity?.item;
   const actor = item?.actor;
   const effects = typedResistEffects(contentOf(item).entry, activity.id);
   if ( !effects || !results?.message || results.message.getFlag?.(MODULE_ID, "reaction") || !actor?.isOwner ) return;
+  if ( asked.has(results.message.id) ) return;
+  asked.add(results.message.id);
+  log(`${actor.name}: ${item.name} used by hand (card ${results.message.id}, spent ${item.system.uses?.spent})`);
   const options = Object.keys(effects).map(type => ({ id: type, label: typeLabel(type) }));
   const answer = await askChoice(actor, { actor: actor.uuid, item: item.name, options });
   const type = answer?.id;
