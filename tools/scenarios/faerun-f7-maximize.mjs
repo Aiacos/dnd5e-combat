@@ -158,31 +158,33 @@ export default {
     const lowDice = [15, 15, 1, 1, 1, 1, 1, 1, 1, 1];   // the attack, then every damage die that is rolled shows its lowest face
     // Exquisite Radiance, Divine Favor style: 1d4[radiant] in a slashing part. The question comes, every die of the roll goes to its maximum.
     await reset(exq, EXQ);
-    let fx = await effectOn("1d4[radiant]");
+    let fx = await effectOn("2d8 + 1d4[radiant]");
     s = await strike(sword, { answer: /maximum/i, sequence: lowDice });
     await effectOff(fx);
     let main = s.rolls.find(r => r.type === "slashing");
     ctx.expect(!s.missed && /\[radiant\]/i.test(main?.formula ?? ""), `the weapon roll carries the flavoured die (${main?.formula})`);
     ctx.expect(s.windows.length === 1 && /maximum/i.test(s.windows[0]?.text ?? ""), `a radiant die inside a slashing part: the Exquisite question is asked (${s.windows.length})`);
-    ctx.expect(!!main && main.dice.length === 2 && allMax(main), `every die of the roll, the sword's and the radiant one, is at its maximum (${JSON.stringify(main?.dice?.map(d => d.results))})`);
+    const plain8 = main?.dice?.find(d => d.faces === 8 && d.number === 2);
+    ctx.expect(!!main && !!plain8 && main.dice.some(d => d.faces === 4) && allMax(main), `every die of the roll, the plain 2d8 and the radiant d4 included, is at its maximum (${JSON.stringify(main?.dice?.map(d => d.results))})`);
     ctx.expect(main?.total === main?.maxTotal, `the total is the exact maximum (${main?.total} of ${main?.maxTotal})`);
     ctx.expect((await left(exq, EXQ)) === 0, "its use is spent");
 
     // Poison Mastery with 2d6[poison] in a slashing part: only those dice, the sword's are rolled normally.
     await reset(psn, PSN);
-    fx = await effectOn("2d6[poison]");
+    fx = await effectOn("2d8 + 2d10[poison]");
     s = await strike(sword, { answer: /maximum/i, sequence: lowDice });
     await effectOff(fx);
     main = s.rolls.find(r => r.type === "slashing");
-    const flavoured = main?.dice?.[main.dice.length - 1];
+    const flavoured = main?.dice?.find(d => d.faces === 10);
     ctx.expect(!s.missed && s.windows.length === 1 && /poison/i.test(s.windows[0]?.text ?? ""), `a poison die inside a slashing part: the Poison Mastery question is asked (${s.windows.length})`);
-    ctx.expect(flavoured?.number === 2 && flavoured.results.every(x => x === 6), `the 2d6[poison] dice are at 6 (${JSON.stringify(flavoured?.results)})`);
-    ctx.expect(main?.dice?.length === 2 && main.dice[0].results.every(x => x < 6), `the sword's dice are rolled, not maximised (${JSON.stringify(main?.dice?.[0]?.results)})`);
+    ctx.expect(flavoured?.number === 2 && flavoured.results.every(x => x === 10), `the 2d10[poison] dice are at 10 (${JSON.stringify(flavoured?.results)})`);
+    const plain = main?.dice?.find(d => d.faces === 8 && d.number === 2);
+    ctx.expect(!!plain && plain.results.every(x => x < 8), `the plain 2d8 dice are rolled, not maximised (${JSON.stringify(plain?.results)})`);
     ctx.expect((await left(psn, PSN)) === 0, "its use is spent");
 
     // Both boons on one roll: radiant and poison flavoured dice. Exquisite first (yes) takes every die; Poison Mastery has nothing left and is not offered.
     await reset(exq, EXQ); await reset(psn, PSN);
-    fx = await effectOn("1d4[radiant] + 1d4[poison]");
+    fx = await effectOn("2d8 + 1d4[radiant] + 1d4[poison]");
     s = await strike(sword, { answer: /maximum/i, sequence: lowDice });
     await effectOff(fx);
     ctx.expect(!s.missed && s.windows.length === 1, `two boons, one roll: a single question (${s.windows.length}), the dice left to Poison Mastery are none`);

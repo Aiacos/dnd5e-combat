@@ -69,7 +69,7 @@ export default {
         for ( const stop = Date.now() + 25000; Date.now() < stop && !seen; await pause(700) ) {
           atGm = atGm.concat((((await ctx.call("list-dialogs", { dialogsOnly: true }).catch(() => null))?.windows ?? []).map(w => `${w.title ?? ""} ${w.content ?? w.text ?? ""}`).filter(t => ASK.test(t))));
           seen = await ctx.asPlayer(`
-            const w = [...foundry.applications.instances.values()].find(a => a.rendered && /maximum|maximale/i.test(a.element?.textContent ?? ""));
+            const w = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.matches?.("dialog, .dialog") && (a.element.textContent.length < 1200) && /Boon of Exquisite|Faveur d.Exquis|of Guiding Bolt|maximum/i.test(a.element.textContent) && [...a.element.querySelectorAll("button")].some(b => /maximum/i.test(b.textContent)));
             if ( !w ) return null;
             const buttons = [...w.element.querySelectorAll("button")].map(b => ({ action: b.dataset.action ?? "", text: b.textContent.trim() }));
             const pick = buttons.find(b => new RegExp(args.button, "i").test(b.text));
@@ -82,8 +82,9 @@ export default {
         await unrig(ctx);
         if ( !seen && (settled?.targets?.[0]?.hit !== true) ) continue;   // a miss: try again
         const rolls = [];
-        for ( const m of (await ctx.messagesSince(done.usageMessageId)).filter(x => x.type === "damage") ) {
+        for ( let k = 0; (k < 20) && !rolls.length; k++ ) for ( const m of (await ctx.messagesSince(done.usageMessageId)).filter(x => x.type === "damage") ) {
           rolls.push(...((await script(`return (game.messages.get(args.id)?.rolls ?? []).map(r => ({ type: r.options?.type ?? null, total: r.total, dice: r.dice.map(d => ({ faces: d.faces, results: d.results.map(x => x.result) })) }));`, { id: m.id })) ?? []));
+          if ( !rolls.length ) await pause(500);
         }
         return { seen, atGm, rolls, since };
       }
