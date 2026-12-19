@@ -9,7 +9,11 @@ export const HEROES_OF_FAERUN_F7 = Object.freeze({
   // Spellfire Burst: once on each of his turns (the item's use), when he spends sorcery points during an Action or a Bonus Action, the owner is
   // offered one of its effects — temporary Hit Points for himself or a creature he sees within range, or Radiant Burst on a creature (the
   // spell's own target allowed). The points count when the card that spends them is paid by an Action or a Bonus Action; a spend with no cost of
-  // its own (a Metamagic option) waits for the next such card of the same turn (core/items/spend-pending.mjs). PARTIEL: a spend made by a card the
+  // its own (a Metamagic option) waits, marked on its own card, for the next such card of the same turn (core/items/spend-pending.mjs); a card
+  // refunded or cancelled takes its waiting points with it. Outside a combat dnd5e does not spend the Burst itself (its use recovers at the start of
+  // a turn, a combat-only recovery that dnd5e leaves out of the consumption when the actor is not in a combat, `_prepareUsageConfig`): it is then
+  // offered after every spend, with no limit, there being no turns. Empowered Spell's reroll point (a spend with no card) is wired but not played
+  // on the bench. PARTIEL: a spend made by a card the
   // Core cannot tie to the spell it belongs to (Seeking Spell, Transmuted Spell) waits for the next paid action instead of counting for the current
   // spell. The data defects: the "Honed" Radiant Burst is visible up to level 13 in the data instead of from level 14, and both Radiant Burst
   // activities leave the number of creatures empty (free number) where the text says one creature.

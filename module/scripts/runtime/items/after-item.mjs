@@ -10,7 +10,7 @@ import { afterItemRules, afterItemMatches, offeredActivities, acceptedAnswer, co
 import { startsCast } from "../../core/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { useOfMessage, allowedFor, usageCardsOf } from "../../adapter/items/after-item.mjs";
-import { spentOn, settleUse } from "../../adapter/items/spends.mjs";
+import { watchedBy, spentOn, waitingCards, settleUse, onOwnTurn } from "../../adapter/items/spends.mjs";
 import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
@@ -80,19 +80,25 @@ async function placeAnswered(item, rule, use, answer, known) {
 }
 
 /**
+ * Lot F7 (brick 1): the uses this card spent, with the ones that waited for an Action or a Bonus Action (core/items/spend-pending.mjs). Only for
+ * an actor with an item that watches a spend (`afterItem.spends`): any other actor is left alone, no mark, no write. Run under the actor's own
+ * queue key, so two cards of the same turn (a Metamagic option, then the spell) are settled in the order they were made.
+ */
+export async function settleSpendsOf(use) {
+  const watched = watchedBy(use.actor);
+  if ( !watched.size || !use.message ) return;
+  const own = spentOn(use.message, use.actor, watched);
+  if ( !Object.keys(own).length && !waitingCards(use.actor, watched, use.message).cards.length ) { use.spent = {}; return; }
+  use.paid ??= await paidOf(use);
+  use.spent = await settleUse(use, watched, { own });
+}
+
+/**
  * The offers a use triggers. Ends with one line telling how many offers were asked: what the bench waits on to say "nothing was offered".
  * @param {{id: string, activity: string|null, castTime: string|null, item: Item, actor: Actor, token: TokenDocument|null, targets: TokenDocument[], message?: ChatMessage}} use
  */
 export async function afterItemFor(use) {
   let asked = 0;
-  // Lot F7 (brick 1): the uses this card spent, with the ones that waited for an Action or a Bonus Action (core/items/spend-pending.mjs).
-  if ( use.spent === undefined ) {
-    const own = spentOn(use.message, use.actor);
-    if ( use.message && (Object.keys(own).length || use.actor.getFlag(MODULE_ID, "spendMark")) ) {
-      use.paid ??= await paidOf(use);
-      use.spent = await settleUse(use, own);
-    }
-  }
   for ( const item of Array.from(use.actor.items) ) {
     for ( const rule of afterItemRules(contentOf(item).entry?.afterItem) ) {
       if ( !afterItemMatches({ ...rule, castTime: undefined }, use) ) continue;
@@ -116,14 +122,17 @@ export async function afterItemFor(use) {
  * @param {ChatMessage|null} card  The usage card of the spell.
  * @param {Object<string, number>} spent  The uses spent, by item identifier.
  */
-export async function afterSpendInSpell(actor, card, spent) {
-  if ( !card || !Object.keys(spent ?? {}).length ) return;
+export function afterSpendInSpell(actor, card, spent) {
+  if ( !card || !Object.keys(spent ?? {}).length || !onOwnTurn(actor) ) return;
   const use = useOfMessage(card);
-  if ( !use || (use.actor !== actor) ) return;
-  use.paid = await paidOf(use);
-  use.spent = spent;
+  const watched = watchedBy(actor);
+  if ( !use || (use.actor !== actor) || !Object.keys(spent).some(id => watched.has(id)) ) return;
   // Queued, not awaited: the offer waits for a player's answer and must not hold the damage back.
-  enqueue(`after-item:${card.id}:spent`, () => afterItemFor(use)).catch(err => log(`after the points spent in ${use.item.name}: ${err.message}`));
+  enqueue(`spends:${actor.id}`, async () => {
+    use.paid = await paidOf(use);
+    use.spent = await settleUse(use, watched, { own: spent, mayWait: false });
+  }).then(() => enqueue(`after-item:${card.id}:spent`, () => afterItemFor(use)))
+    .catch(err => { logQuiet(err); log(`after the points spent in ${use.item.name}: ${err.message}`); });
 }
 
 export function registerAfterItem() {
@@ -133,6 +142,6 @@ export function registerAfterItem() {
     if ( (message.type !== "usage") || !startsCast(message.flags?.[MODULE_ID]) ) return;
     const use = useOfMessage(message);
     if ( !use ) return;
-    return enqueue(`after-item:${message.id}`, () => afterItemFor(use));
+    return enqueue(`spends:${use.actor.id}`, () => settleSpendsOf(use)).then(() => enqueue(`after-item:${message.id}`, () => afterItemFor(use)));
   }, { executor: true, label: "after the use of an item: nothing offered" });
 }

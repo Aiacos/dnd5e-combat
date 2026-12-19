@@ -45,46 +45,51 @@ describe("F7: spends in an afterItem rule", () => {
 });
 
 describe("F7: settleSpends", () => {
-  const at = { turn: TURN, now: 100 };
   it("a card paid by a Bonus Action counts its own points at once", () => {
-    expect(settleSpends({ own: { [FONT]: 2 }, mark: null, paid: "bonus" }, at)).toEqual({ spent: { [FONT]: 2 }, mark: null });
+    expect(settleSpends({ own: { [FONT]: 2 }, waiting: {}, paid: "bonus" })).toEqual({ spent: { [FONT]: 2 }, wait: false, release: false });
   });
-  it("a card with no cost of its own (a Metamagic option) waits", () => {
-    const r = settleSpends({ own: { [FONT]: 2 }, mark: null, paid: "free" }, at);
-    expect(r.spent).toEqual({});
-    expect(r.mark).toEqual({ turn: TURN, at: 100, spent: { [FONT]: 2 } });
+  it("a card with no cost of its own (a Metamagic option) waits, and counts nothing yet", () => {
+    expect(settleSpends({ own: { [FONT]: 2 }, waiting: {}, paid: "free" })).toEqual({ spent: {}, wait: true, release: false });
   });
-  it("the next card of the same turn paid by an Action takes what waited", () => {
-    const mark = { turn: TURN, at: 100, spent: { [FONT]: 2 } };
-    expect(settleSpends({ own: {}, mark, paid: "action" }, at)).toEqual({ spent: { [FONT]: 2 }, mark: null });
+  it("the next card paid by an Action takes what waited and releases it", () => {
+    expect(settleSpends({ own: {}, waiting: { [FONT]: 2 }, paid: "action" })).toEqual({ spent: { [FONT]: 2 }, wait: false, release: true });
   });
-  it("waiting spends add up; a free card with nothing spent keeps the mark", () => {
-    const mark = { turn: TURN, at: 100, spent: { [FONT]: 1 } };
-    expect(settleSpends({ own: { [FONT]: 1 }, mark, paid: "free" }, at).mark.spent).toEqual({ [FONT]: 2 });
-    expect(settleSpends({ own: {}, mark, paid: "free" }, at).mark).toBe(mark);
-  });
-  it("opposite: a mark of another turn is dropped, never counted", () => {
-    const mark = { turn: "2.1", at: 50, spent: { [FONT]: 2 } };
-    expect(settleSpends({ own: {}, mark, paid: "action" }, at)).toEqual({ spent: {}, mark: null });
+  it("waiting and own points add up", () => {
+    expect(settleSpends({ own: { [FONT]: 1 }, waiting: { [FONT]: 2 }, paid: "bonus" }).spent).toEqual({ [FONT]: 3 });
   });
   it("opposite: points regained (a negative delta) are not a spend", () => {
-    expect(settleSpends({ own: { [FONT]: -4 }, mark: null, paid: "bonus" }, at)).toEqual({ spent: {}, mark: null });
+    expect(settleSpends({ own: { [FONT]: -4 }, waiting: {}, paid: "bonus" })).toEqual({ spent: {}, wait: false, release: false });
+    expect(settleSpends({ own: { [FONT]: -4 }, waiting: {}, paid: "free" }).wait).toBe(false);
+  });
+  it("opposite: a free card that spends nothing neither counts nor waits", () => {
+    expect(settleSpends({ own: {}, waiting: {}, paid: "free" })).toEqual({ spent: {}, wait: false, release: false });
   });
   it("opposite: a Reaction that spends points (Bend Luck) neither counts nor waits", () => {
-    expect(settleSpends({ own: { [FONT]: 2 }, mark: null, paid: "reaction" }, at)).toEqual({ spent: {}, mark: null });
+    expect(settleSpends({ own: { [FONT]: 2 }, waiting: {}, paid: "reaction" })).toEqual({ spent: {}, wait: false, release: false });
   });
   it("a Reaction does not release a waiting spend", () => {
-    const mark = { turn: TURN, at: 100, spent: { [FONT]: 2 } };
-    const r = settleSpends({ own: {}, mark, paid: "reaction" }, at);
-    expect(r.spent).toEqual({});
-    expect(r.mark).toBe(mark);
+    expect(settleSpends({ own: {}, waiting: { [FONT]: 2 }, paid: "reaction" })).toEqual({ spent: {}, wait: false, release: false });
   });
-  it("outside a combat the activation counts, and a waiting spend lasts a minute", () => {
-    const out = { turn: null, now: 1000 };
-    expect(settleSpends({ own: { [FONT]: 1 }, mark: null, paid: null, castTime: "action" }, out).spent).toEqual({ [FONT]: 1 });
-    const mark = { turn: null, at: 1000, spent: { [FONT]: 1 } };
+  it("a refunded card has no record, so nothing waits for the next card (the caller sums only the records still there)", () => {
+    expect(settleSpends({ own: {}, waiting: {}, paid: "action" })).toEqual({ spent: {}, wait: false, release: false });
+  });
+  it("outside a combat the activation counts", () => {
+    expect(settleSpends({ own: { [FONT]: 1 }, waiting: {}, paid: null, castTime: "action" }).spent).toEqual({ [FONT]: 1 });
+  });
+});
+
+describe("F7: pendingHolds", () => {
+  it("a card of the same turn holds, another turn does not", () => {
+    expect(pendingHolds({ turn: TURN, at: 1 }, { turn: TURN, now: 5 })).toBe(true);
+    expect(pendingHolds({ turn: "2.1", at: 1 }, { turn: TURN, now: 5 })).toBe(false);
+  });
+  it("outside a combat a card holds for a minute of world time, not in a combat turn", () => {
+    const mark = { turn: null, at: 1000 };
     expect(pendingHolds(mark, { turn: null, now: 1000 + PENDING_SECONDS })).toBe(true);
     expect(pendingHolds(mark, { turn: null, now: 1000 + PENDING_SECONDS + 1 })).toBe(false);
     expect(pendingHolds(mark, { turn: TURN, now: 1001 })).toBe(false);
+  });
+  it("no mark, no hold", () => {
+    expect(pendingHolds(null, { turn: TURN, now: 1 })).toBe(false);
   });
 });

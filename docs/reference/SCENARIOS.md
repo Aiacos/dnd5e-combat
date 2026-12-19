@@ -342,7 +342,7 @@ la sélection sans rien jouer.
 | `faerun-f7-maximize-joueur` |  |  | player's client: the maximum question opens for the owner, who answers |
 | `faerun-f7-maximize` |  |  | maximum of the damage dice: Boon of Exquisite Radiance (whole roll), Boon of Poison Mastery (poison dice only) |
 | `faerun-f7-spellfire-joueur` |  |  | player's client: the Spellfire Burst question and its creature window open for the owner |
-| `faerun-f7-spellfire` |  |  | Spellfire Burst: sorcery points spent (afterItem.spends), self or creature, Honed from level 14 |
+| `faerun-f7-spellfire` |  |  | Spellfire Burst: sorcery points spent (afterItem.spends), self or creature, once per turn, Honed from level 14 |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |

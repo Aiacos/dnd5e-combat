@@ -4,11 +4,13 @@
  *  1. the Burst's question opens at the PLAYER's client, not at the GM's while that player is connected;
  *  2. answered « No » there: nothing is given, the Burst's use is kept;
  *  3. answered « Bolstering Flames » there, then the creature window (the bearer first, a dropdown: more than six creatures) answered at the
- *     player's client too: the temporary Hit Points land on the bearer. The Burst's use is NOT asserted here (see the note at the end).
+ *     player's client too: the temporary Hit Points land on the bearer and the Burst's use is spent.
+ * It runs in a combat (the Lanceur first): the Burst's use recovers at the start of a turn, a combat-only recovery that dnd5e leaves out of the
+ * consumption when the actor is in no combat (`_prepareUsageConfig`), so out of a combat nothing is spent.
  * Puts back: ownership, lent items, slots, Hit Points.
  */
 import { lend, setSlots } from "../lib/arcana.mjs";
-import { HOF, pause, hasHeroes } from "../lib/faerun-f3.mjs";
+import { HOF, pause, hasHeroes, combatWith } from "../lib/faerun-f3.mjs";
 import { flushLog, offersSettled } from "../lib/faerun-f4.mjs";
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -41,6 +43,13 @@ export default {
       await a.update(args.before === null ? { ["ownership.-=" + args.u]: null } : { ownership: { [args.u]: args.before } }); return true;`,
     { id: caster.actorId, u: own.userId, before: own.before }).catch(() => {}));
     await pause(1000);
+    const foe = await ctx.token("Cible");
+    const fight = await combatWith(ctx, [[caster, 20], [foe, 5]]);
+    if ( !ctx.expect(await fight.turnOf(caster), "combat: the Lanceur's turn") ) return;
+    const setBudget = async patch => {
+      const { combatantId, cap, ...turn } = await ctx.engine("budget", { tokenId: caster.id });
+      await ctx.call("run-script", { code: `await game.combats.get(args.c).combatants.get(args.cb).setFlag("dnd5e-combat", "turn", { ...args.turn, ...args.patch });`, args: { c: ctx.ownCombat, cb: combatantId, turn, patch } });
+    };
 
     const readWho = () => ctx.asPlayer(`
       const scene = game.scenes.get(args.scene);
@@ -58,6 +67,7 @@ export default {
     /** The spend is made; every Burst window is looked for at the player's client (answered by the first `buttons` that matches) and at the GM's. */
     const spendAndAnswer = async buttons => {
       await flushLog(ctx);
+      await setBudget({ action: 1, bonus: 1 });
       const used = ctx.use({ tokenId: caster.id, itemId: font, activityId: SLOT, consume: true, usageConfig: { "dnd5e-combat": { confirmed: true } } }).catch(err => ({ error: err.message }));
       const seen = []; let atGm = []; const everything = [];
       const settled = offersSettled(ctx, /Font of Magic|Regain/i, { ms: 40000 });
@@ -95,8 +105,7 @@ export default {
     ctx.expect(r.seen.length >= 2, `both windows answered at the player's client (${r.seen.map(s => `${s.clicked}`).join(" ; ")})`);
     ctx.expect(!r.atGm.length, "none of them at the GM");
     ctx.expect((await temp()) > 0, `temporary Hit Points on the bearer, chosen in the dropdown at the player's client (${await temp()})`);
-    // Not asserted: the Burst's own use. On a PLAYER's client dnd5e consumes nothing for this activity, even for a bare `activity.use` with no offer
-    // involved (read on the bench 2026-12-19: spent stays 0); the GM scenario (faerun-f7-spellfire) proves the consumption on the GM's client.
+    ctx.expect((await left()) === 0, `the Burst's use is spent from the player's answer (${await left()} left)`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
