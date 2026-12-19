@@ -21,5 +21,19 @@ export const HEROES_OF_FAERUN_F7 = Object.freeze({
   "boon-of-desperate-resilience": {
     effectWhile: { "1wwg8ROyk0yY7iRA": { if: { bloodied: true } } },
     dataFixes: [{ path: "system.activities.l6QLAFvmupF6wqSw.effects", from: [{ _id: "1wwg8ROyk0yY7iRA" }], value: [] }]
+  },
+
+  // Boon of Exquisite Radiance: once per Long Rest (the item's use), when the author rolls damage that deals Radiant damage, he may take the
+  // maximum of each die of the roll instead of rolling (reading A of the sheet: asked BEFORE the roll, once its parts are final; reading A
+  // of Q3: every die of the roll, the other parts of a mixed roll and the extra dice of a Critical Hit included). A roll made by hand from the
+  // card, outside the Core's resolution, asks nothing. PARTIEL: Eternal Rest (a creature he drops to 0 cannot become undead) stays with the GM.
+  "boon-of-exquisite-radiance": {
+    triggers: [{ on: "preDamageRoll", if: { "roll.dealsType": "radiant" }, ask: { uses: "4npDTQpGxwCS7znc" }, do: [{ type: "maximize", dice: "roll" }] }]
+  },
+
+  // Boon of Poison Mastery: once per turn (the item's use, back at the start of each turn in a combat), when the author rolls dice for the
+  // Poison damage a creature takes, he may take the maximum of those dice (not the other parts of the roll); asked, never applied by itself.
+  "boon-of-poison-mastery": {
+    triggers: [{ on: "preDamageRoll", if: { "roll.dealsType": "poison" }, ask: { uses: "oEiAtymK7ck3rx3b" }, do: [{ type: "maximize", dice: "type", damageType: "poison" }] }]
   }
 });

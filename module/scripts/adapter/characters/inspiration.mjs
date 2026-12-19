@@ -14,6 +14,7 @@ import { aurasOf } from "../areas/auras.mjs";
 import { helpReach } from "../../core/rolls/roll-bonus-help.mjs";
 import { identifierOf, contentOf } from "../content/content.mjs";
 import { askChoice } from "../engine/choices.mjs";
+import { maximizeDialogConfig } from "../damage/maximize.mjs";
 import { combatantFor, readBudget, writeBudget } from "../turn/turn.mjs";
 import { inspirationOffer } from "../../core/characters/inspiration.mjs";
 import { activityOffered, riderActivity, rerollFormula, rerollOffered, paidReroll, rerollQuestion, rollBonusAnswers, rollBonusFormula, turnedToSuccess } from "../../core/rolls/reroll.mjs";
@@ -504,7 +505,7 @@ async function useActivityOn(activity, actor) {
   const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true } }, { configure: false },
     { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: activity.actor }) } }).catch(logQuiet);
   if ( used?.message && (activity.type === "heal") ) {
-    await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+    await activity.rollDamage({}, maximizeDialogConfig(null, activity.actor) ?? { configure: false }, { data: { system: { origin: used.message.id } } });
   }
   return !!used;
 }

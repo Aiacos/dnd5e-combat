@@ -1451,6 +1451,10 @@
  *                                                        lands on another creature within its range (not the attacker, not the
  *                                                        reactor), with the same natural d20; several: the reactor chooses; none:
  *                                                        the attack is lost (Instinctive Charm)
+ *   { type: "maximize", dice: "roll" | "type", damageType? }   Heroes of Faerun F7: alone in a `preDamageRoll` declaration with `ask` — once the
+ *                                                        damage roll is final (every part added), the author may take the maximum of each
+ *                                                        die: of the whole roll, or of the parts of `damageType`. Its condition reads
+ *                                                        `roll.dealsType`; `ask.uses` is spent with the yes (Boon of Exquisite Radiance).
  *   { type: "crit" }                                     Arcana family 5: alone in a `preDamageRoll` declaration with `ask` — the author
  *                                                        chooses, in the window before its damage roll (one target), to turn the hit
  *                                                        into a Critical Hit; `ask.uses` is spent with that choice (Namer's Needle).
