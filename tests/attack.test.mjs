@@ -65,6 +65,26 @@ describe("§39.2 mode d'une arme qui se lance", () => {
   });
 });
 
+describe("a targeting click with a throwable weapon beyond reach throws it (user's decision, 2026-12-19)", async () => {
+  const { clickThrows } = await import("../module/scripts/core/attack/attack.mjs");
+  const javelin = { reach: 1, thrownLong: 24, canThrow: true, chosen: false };
+  it("beyond reach and within long range: thrown", () => {
+    expect(clickThrows({ ...javelin, gap: 2 })).toBe(true);
+    expect(clickThrows({ ...javelin, gap: 6 })).toBe(true);
+    expect(clickThrows({ ...javelin, gap: 24 })).toBe(true);
+  });
+  it("within reach, or beyond long range: no throw", () => {
+    expect(clickThrows({ ...javelin, gap: 0 })).toBe(false);
+    expect(clickThrows({ ...javelin, gap: 1 })).toBe(false);
+    expect(clickThrows({ ...javelin, gap: 25 })).toBe(false);
+  });
+  it("a weapon that cannot be thrown, or a mode already chosen: no throw", () => {
+    expect(clickThrows({ ...javelin, gap: 6, canThrow: false })).toBe(false);
+    expect(clickThrows({ ...javelin, gap: 6, chosen: true })).toBe(false);
+    expect(clickThrows({ ...javelin, gap: Number.NaN })).toBe(false);
+  });
+});
+
 describe("§604 (issue #317): an off-hand mode is never taken from dnd5e's memory", async () => {
   const { forgetRememberedOffhand } = await import("../module/scripts/core/attack/attack.mjs");
   const sword = ["oneHanded", "offhand"];

@@ -113,6 +113,22 @@ export function throwableAttackMode({ requested, remembered, byDefault, hasTarge
 }
 
 /**
+ * User's decision (2026-12-19, "only in the targeting"): a click on a creature in an open targeting, with a melee weapon that has the
+ * Thrown property, throws it when the creature is beyond the weapon's reach but within its long range, instead of walking up to strike. Within reach, or beyond long range, the click keeps
+ * the melee attack (and its approach). A mode already chosen (a menu entry, a neighbour's usage config) is never replaced.
+ * @param {object} p
+ * @param {number} p.gap          the distance to the creature, in squares (3D)
+ * @param {number} p.reach        the weapon's melee reach, in squares
+ * @param {number} p.thrownLong   the weapon's long thrown range, in squares
+ * @param {boolean} p.canThrow    the weapon is a melee weapon with the Thrown property
+ * @param {boolean} p.chosen      an attack mode is already chosen
+ * @returns {boolean}
+ */
+export function clickThrows({ gap, reach, thrownLong, canThrow, chosen }) {
+  return !chosen && !!canThrow && Number.isFinite(gap) && (gap > reach) && (gap <= thrownLong);
+}
+
+/**
  * O8e (§348) : « Désavantage aux jets d'attaque avec les armes autres que celle-ci » (Hache du berserker, Arc du serment tant que
  * l'ennemi juré vit). Les noms des règles qui gênent une attaque d'arme faite avec l'item `attacking` : actives, d'un autre item.
  * @param {Array<{item: string, name: string, active: boolean}>} rules
