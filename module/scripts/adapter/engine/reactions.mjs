@@ -116,6 +116,7 @@ function reactionOptionsOf(actor, eligible) {
     name: activityLabel(d, step), img: d.img, targetSource: step.target === "source", targetSelf: step.target === "self",
     targetTarget: step.target === "target",   // §133 : Protection
     halve: stepsOf(d, "halve").length > 0,
+    resistEffects: stepsOf(d, "resist")[0]?.effects ?? null,   // F8: before one's own damage, the effect of the item to place per damage type
     resist: stepsOf(d, "resist").length > 0,   // Défense supérieure du chasseur : la Résistance aux types du coup, ce tour
     endCondition: stepsOf(d, "endCondition").length > 0,
     uncrit: stepsOf(d, "uncrit").length > 0,
@@ -532,7 +533,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   const counter = (results && (castLevel !== null)) ? await resolveCounter(actor, activity.item, castLevel) : null;
   return results ? { counter, reduce, reduceTypes: option.damageTypes ?? null, penalty, bonus, disadvantage: option.disadvantage === true,
     grantsAdvantage: option.grantsAdvantage === true, rerollKeep: (option.rerollKeep === "lower") ? "lower" : null, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
-    resist: option.resist === true,
+    resist: option.resist === true, resistEffect: option.resistEffect ?? null, resistType: option.resistType ?? null,
     uncrit: option.uncrit === true, miss: option.miss === true, missIfSourceFails: option.missIfSourceFails === true, deflect: option.deflect === true,
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,

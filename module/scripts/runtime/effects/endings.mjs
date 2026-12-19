@@ -118,7 +118,7 @@ const sceneActorsOf = scene => new Set((scene?.tokens ?? []).map(t => t.actor).f
  * par le sort, pas comme un effet porté).
  * @returns {{actor: Actor, effect: ActiveEffect, item: Item, rule: object}[]}
  */
-function endingEffects(actors) {
+export function endingEffects(actors) {
   const out = [];
   for ( const actor of actors ) {
     for ( const effect of actor?.effects ?? [] ) {
@@ -175,7 +175,7 @@ export async function switchOffProfile(effect) {
  * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"|"unperceived"|"reused"|"leavesArea"|string} reason
  * @param {Set<string>} done  Les sorts déjà terminés pendant ce passage.
  */
-async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
+export async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
   if ( done.has(item.uuid) || done.has(effect.uuid) ) return;
   if ( rule.spell ) {
     done.add(item.uuid);

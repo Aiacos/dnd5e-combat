@@ -90,6 +90,8 @@ import { registerBarbarian } from "./runtime/characters/barbarian.mjs";
 import { registerCantrips } from "./runtime/spells/cantrips.mjs";
 import { registerTemplateExpiry } from "./runtime/effects/template-expiry.mjs";
 import { registerEndings } from "./runtime/effects/endings.mjs";
+import { registerItemUsesSpent } from "./runtime/effects/item-uses-spent.mjs";
+import { registerTypedResistance } from "./runtime/damage/typed-resistance.mjs";
 import { registerActionEnd } from "./runtime/effects/action-end.mjs";
 import { registerActivityChoice } from "./runtime/engine/activity-choice.mjs";
 import { registerMonk } from "./runtime/characters/monk.mjs";
@@ -564,6 +566,8 @@ Hooks.once("init", () => {
   gated(registerCantrips);   // §23 : tours de magie (durées, soins bloqués, Glas, Frappe assurée)
   gated(registerTemplateExpiry);   // Faerun F1: a timed effect template on an item is not expired by V14 (Strike Fear, creature breaths)
   gated(registerEndings);   // §42.2 : ce qui suit la fin d'un effet (léthargie de Hâte)
+  gated(registerTypedResistance);   // F8: a typed Resistance used by hand asks which type (Effulgent Spheres)
+  gated(registerItemUsesSpent);   // F8: an effect ends with the last use of its item (Effulgent Spheres)
   gated(registerActionEnd);   // §43.2 : une action met fin à un effet (requête au MJ actif)
   gated(registerBarbarian);   // §22 : Rage entretenue, Rage implacable, Témérité (après la légalité : la question vient une fois l'usage confirmé)
   gated(registerSwallow);

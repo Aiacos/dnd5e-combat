@@ -25,6 +25,7 @@ import { usageMetamagic } from "../characters/metamagic.mjs";
 import { OUTCOME_STEPS } from "../../core/content/content.mjs";
 import { OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../../core/engine/action.mjs";
 import { placesOwnResistance } from "../../core/damage/turn-resistance.mjs";
+import { typedResistEffects } from "../../core/damage/typed-resistance.mjs";
 import { hitInsteadChoice } from "../../core/attack/hit-instead.mjs";
 import { siblingSaveOf, soleSaveOf, sizeGateOf } from "../../core/monsters/riders.mjs";
 import { chargeOnlyEffects } from "../../core/monsters/variants.mjs";
@@ -510,7 +511,9 @@ function readPlan(message) {
       if ( contentOf(activity.item).entry?.rolledAc?.activity === activity.id ) return null;
       // Défense supérieure du chasseur : la donnée porte un effet de Résistance par type de dégâts, que dnd5e poserait tous.
       // Prise en Réaction, l'étape `resist` pose celle du coup (runtime/engine/reactions.mjs) ; à la main, la carte les laisse au joueur.
-      if ( message.getFlag?.(MODULE_ID, "reaction") && placesOwnResistance(contentOf(activity.item).entry, activity.id) ) {
+      // F8: a typed Resistance (Effulgent Spheres) is placed by the Core in a reaction and, by hand, after a question (runtime/damage/typed-resistance.mjs).
+      if ( placesOwnResistance(contentOf(activity.item).entry, activity.id)
+        && (message.getFlag?.(MODULE_ID, "reaction") || typedResistEffects(contentOf(activity.item).entry, activity.id)) ) {
         return null;
       }
       // §72 : un test en opposition (`contest`) — l'effet ne se pose que gagné (runtime/rolls/contest.mjs).

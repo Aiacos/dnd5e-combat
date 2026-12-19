@@ -823,25 +823,26 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 25. maneuver: promised die or AC not applied
 26. Exhaustion not lowered on use
 27. spell ended by a special function: not ended
-28. escape
-29. jump: Step of the Wind doubling not noted
-30. Ready: readied action not chosen
-31. improvised weapon: not requested
-32. effect ending on spell or damage not removed
-33. potion: conditions not removed
-34. healer's kit: stabilization
-35. hide
-36. search
-37. light object: the caster does not shed light
-38. caster light: not lit
-39. light source: not lit
-40. Wild Shape: transformation not done
-41. enchantment: weapon not enchanted
-42. summon permissions / data: caster not told
-43. ethereal: Ethereal Jaunt / Stride not applied
-44. Arcane Vigor: Hit Point Dice not spent
-45. restoration: condition not removed
-46. tinderbox: nothing lit
+28. typed Resistance used by hand: not asked
+29. escape
+30. jump: Step of the Wind doubling not noted
+31. Ready: readied action not chosen
+32. improvised weapon: not requested
+33. effect ending on spell or damage not removed
+34. potion: conditions not removed
+35. healer's kit: stabilization
+36. hide
+37. search
+38. light object: the caster does not shed light
+39. caster light: not lit
+40. light source: not lit
+41. Wild Shape: transformation not done
+42. enchantment: weapon not enchanted
+43. summon permissions / data: caster not told
+44. ethereal: Ethereal Jaunt / Stride not applied
+45. Arcane Vigor: Hit Point Dice not spent
+46. restoration: condition not removed
+47. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -1442,12 +1443,13 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. vision: declared senses to read again
 5. feat effect not synced _(MJ)_
 6. effect end on armor: not played _(MJ)_
-7. armor training: shield AC not updated _(MJ)_
-8. granted speed not synced _(MJ)_
-9. hearing: ranges to read again
-10. light source: worn light not put out _(MJ)_
-11. perception: Devil's Sight or blind hearing not granted after an update
-12. perception: hearing mark not drawn
+7. effect end when the item's uses ran out: not played _(MJ)_
+8. armor training: shield AC not updated _(MJ)_
+9. granted speed not synced _(MJ)_
+10. hearing: ranges to read again
+11. light source: worn light not put out _(MJ)_
+12. perception: Devil's Sight or blind hearing not granted after an update
+13. perception: hearing mark not drawn
 
 ### `updateNote`
 

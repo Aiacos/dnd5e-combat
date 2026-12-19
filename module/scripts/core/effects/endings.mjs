@@ -25,6 +25,11 @@ export function armorEnds(rule, weight) {
   return (rule === "heavy") && (weight === "heavy");
 }
 
+/** `endsWhen.usesSpent`: the item's uses are all spent (it has some at all, and none is left). */
+export function usesSpentEnds({ max, value } = {}) {
+  return (Number(max) > 0) && !(Number(value) > 0);
+}
+
 /** Who a `zeroHp` rule watches: `true` (legacy) or "either", "bearer", "caster". */
 export const ZERO_HP_WHO = Object.freeze(["bearer", "caster", "either"]);
 

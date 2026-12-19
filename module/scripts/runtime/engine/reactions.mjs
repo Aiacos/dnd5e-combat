@@ -43,6 +43,7 @@ import { ownReactionSettlesFirst, targetWindowContext } from "../../core/engine/
 import { turnResistanceChanges } from "../../core/damage/turn-resistance.mjs";
 import { attackDamageTypes } from "../../adapter/characters/smite.mjs";
 import { reduceParts, hurtsWith } from "../../core/summons/summon-source.mjs";
+import { ownDamageOptions, grantTypedResistance } from "../damage/typed-resistance.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
 import { caughtAround } from "../areas/bursts.mjs";
 import { burstCaught, explosionRadius, explosionScaling } from "../../core/areas/burst.mjs";
@@ -267,10 +268,8 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
 
 /**
  * Arcana lot 9 (6b): the `takesDamage` window — before the engine applies damage to a creature, the creature itself may react to reduce
- * it (Heat Tolerant: Fire damage from any source, 1d4 + level, from an effect it carries). Its declarations (its items, the effects it
- * carries) whose `damageTypes` match a damaged part are offered; the first accepted reduction comes off the parts of those types, before
- * resistances (reductions first, PHB 2024). A reduction rolled without an activity spends the Reaction here. The card of the die, a
- * floating text and a sound tell every client. Active GM; `auto`: the scenario tool `autoReact`.
+ * it (Heat Tolerant: 1d4 + level, from an effect it carries): the first accepted reduction comes off the parts of the declared types, before
+ * resistances; one rolled without an activity spends the Reaction here. F8: or a typed Resistance placed before the damage lands. Active GM; `auto`: `autoReact`.
  * @param {Array<{type: string, value: number}>} rolled  The damage parts about to be applied.
  * @returns {Promise<{rolled: object[], reduced: number, by: string}|null>}  null: no reaction.
  */
@@ -280,8 +279,8 @@ export async function askOwnDamageReactions(targetUuid, sourceUuid, activity, ro
   const target = hurtToken?.actor;
   if ( !target || ((target.system.attributes?.hp?.value ?? 0) <= 0) || !hurtsWith(rolled, null) ) return null;
   const author = sourceUuid ? await fromUuid(sourceUuid) : null;
-  const options = reactionsOf(target, "takesDamage", { source: author?.actor ?? activity?.actor ?? null, target, activity, self: target,
-    selfToken: hurtToken, sourceToken: author, targetToken: hurtToken }, { publish: true }).filter(o => o.reduce && hurtsWith(rolled, o.damageTypes));
+  const options = ownDamageOptions(reactionsOf(target, "takesDamage", { source: author?.actor ?? activity?.actor ?? null, target, activity, self: target,
+    selfToken: hurtToken, sourceToken: author, targetToken: hurtToken }, { publish: true }), rolled, target);
   if ( !options.length ) return null;
   const types = [...new Set(rolled.filter(p => (Number(p.value) || 0) > 0).map(p => p.type))];
   const damage = rolled.reduce((sum, p) => sum + (["healing", "temphp"].includes(p.type) ? 0 : (Number(p.value) || 0)), 0);
@@ -293,6 +292,7 @@ export async function askOwnDamageReactions(targetUuid, sourceUuid, activity, ro
     target: author?.uuid ?? null,
     auto: auto === "first"
   });
+  if ( answer?.resistEffect ) return grantTypedResistance(hurtToken, answer, rolled, options);   // F8: a typed Resistance, before the damage lands
   if ( !answer?.reduce ) return null;
   if ( answer.formulaOnly && !answer.free ) await spendReactionOf(target, answer.name);
   const { parts, reduced } = reduceParts(rolled, answer.reduceTypes ?? null, answer.reduce);
