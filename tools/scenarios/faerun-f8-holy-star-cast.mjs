@@ -59,7 +59,7 @@ export default {
     ctx.expect((await slotsLeft(ctx, caster, 8)) === 2, `... the level 8 slot is spent (${await slotsLeft(ctx, caster, 8)} left of 3)`);
     ctx.expect(!!(await concentrationId(ctx, caster, item)), "... the caster concentrates on it");
     const lit = await lightOf(ctx, caster);
-    ctx.expect(lit.bright >= 5 && lit.dim >= 10, `... the mote sheds light on the caster's token: bright ${lit.bright} / dim ${lit.dim} (was ${JSON.stringify(light0)})`);
+    ctx.expect(lit.bright === light0.bright + 5 && lit.dim === light0.dim + 10 || (lit.bright >= 5 && lit.dim >= 10 && (lit.bright !== light0.bright || lit.dim !== light0.dim)), `... the mote lights the caster's token: it changed from ${JSON.stringify(light0)} to bright ${lit.bright} / dim ${lit.dim}`);
     // The Core shows an attack card with nobody to aim at (its usual behaviour for an attack activity used without a target): no verdict.
     const cards = (await ctx.messagesSince(since1)).map(m => m.type);
     ctx.log(`no target: messages ${JSON.stringify(cards)}`);

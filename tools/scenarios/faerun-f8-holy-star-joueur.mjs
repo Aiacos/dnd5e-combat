@@ -4,8 +4,10 @@
  *  1. the deflection window opens at the PLAYER's client (not at the GM's while that player is connected);
  *  2. answered « Turn it back » there: the Cible plays the spell again against himself (a replay card, he is hurt when he fails);
  *  3. answered « No » there: nothing is turned back;
- *  4. a FORGED answer (the client's query handler replaced: an option the offer never listed, then no answer): the GM takes only what it
- *     offered: nothing is turned back, nobody is hurt, no Reaction is spent.
+ *  4. a FORGED answer (the client's query handler replaced: an option the offer never listed): the GM takes only what it offered, nothing is
+ *     turned back, nobody is hurt; and NO answer at all from the client: the Core falls back to the GM's own window, left unanswered here
+ *     (it is closed), nothing is turned back either. The Reaction budget is not played here (no combat): it is asserted in
+ *     faerun-f8-holy-star-reflect.
  * Puts back: ownership, lent items, effects, hit points, slots, the « Reactions » setting, the client's query handler.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -113,7 +115,7 @@ export default {
         CONFIG.queries[args.q] = async () => (args.id === null ? null : { id: args.id }); return true;`, { q: QUERY, id: forged });
       r = await castOnce("^$", { ms: 8000 });
       ctx.expect(r.replay === 0 && r.foeLost === 0 && r.bearerLost === 0,
-        `forged answer (${forged === null ? "no answer" : forged}): nothing turned back, nobody hurt (${r.replay}, ${r.foeLost}, ${r.bearerLost})`);
+        `${forged === null ? "no answer from the client (the GM's fallback window is left unanswered)" : `forged answer (${forged})`}: nothing turned back, nobody hurt (${r.replay}, ${r.foeLost}, ${r.bearerLost})`);
     }
     await ctx.asPlayer(`if ( CONFIG.queries.__choiceOrig ) { CONFIG.queries[args.q] = CONFIG.queries.__choiceOrig; delete CONFIG.queries.__choiceOrig; } return true;`, { q: QUERY });
     const errors = await ctx.clientErrors();

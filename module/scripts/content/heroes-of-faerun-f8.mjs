@@ -35,6 +35,10 @@ export const HEROES_OF_FAERUN_F8 = Object.freeze({
   //  - while the mote is there, a saving throw succeeded against a spell cast at level 7 or lower that targeted only the bearer and made
   //    no area can be deflected with a Reaction (`saveReflect`, `by: "caster"`): the spell's own caster plays it again against himself,
   //    at the level he cast it, with his own save DC. Nothing is spent but the Reaction. An attack-roll spell has no save to succeed.
+  //  - Offered only on the save made when the spell is cast at the bearer, never on a repeated save (end of turn, a zone's tick) or on a
+  //    replay (user's decision, 2026-12-19). A spell cast from a scroll is a real spell item of the caster (dnd5e's cast activity uses it),
+  //    so it is deflectable. A cover condition set by hand on the bearer replaces the calculation as before (§624): the floor is off then,
+  //    unless that condition is weaker than the strongest cover status.
   "holy-star-of-mystra": {
     casterEffects: { [STAR_CAST]: [MOTE] },
     dropsEffects: [MOTE],

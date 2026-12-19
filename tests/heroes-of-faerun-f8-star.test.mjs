@@ -82,3 +82,32 @@ describe("F8: Holy Star of Mystra is declared", () => {
     expect(entry.dataFixes.map(f => f.path)).toEqual(expect.arrayContaining(["system.activities.y2TqbGhkeDe8oiei.attack.type.value"]));
   });
 });
+
+describe("F8: replays that do not say who a spell affected (isReplayUsage)", () => {
+  it("the card of a deflected spell and a plain zone tick are replays; the judged replay of a deflection is not", async () => {
+    const { isReplayUsage } = await import("../module/scripts/core/effects/endings.mjs");
+    expect(isReplayUsage({ reflected: true })).toBe(true);
+    expect(isReplayUsage({ areaTick: { event: "burst" } })).toBe(true);
+    expect(isReplayUsage({ areaTick: { event: "cunningStrike", judged: true } })).toBe(false);
+    expect(isReplayUsage({ resave: {} })).toBe(true);
+    expect(isReplayUsage({})).toBe(false);
+  });
+});
+
+describe("F8: coverFloorOf on effects whose origin is inside a compendium", () => {
+  it("does not throw on an embedded compendium uuid, and does not look at effects with no cover status", async () => {
+    const { coverFloorOf } = await import("../module/scripts/adapter/attack/cover-floor.mjs");
+    const seen = [];
+    globalThis.fromUuidSync = (uuid, options) => {
+      seen.push(uuid);
+      if ( options?.strict !== false ) throw new Error("embedded compendium uuid");
+      return null;
+    };
+    const effect = (statuses, origin) => ({ statuses: new Set(statuses), origin, _stats: {} });
+    const actor = { appliedEffects: [effect(["prone"], "Compendium.mod.pack.Actor.AAAAAAAAAAAAAAAA.Item.BBBBBBBBBBBBBBBB"),
+      effect(["coverHalf"], "Compendium.mod.pack.Actor.AAAAAAAAAAAAAAAA.Item.BBBBBBBBBBBBBBBB")] };
+    expect(coverFloorOf(actor)).toBe(null);
+    expect(seen).toHaveLength(1);
+    delete globalThis.fromUuidSync;
+  });
+});

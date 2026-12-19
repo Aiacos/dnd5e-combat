@@ -28,7 +28,7 @@ import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetwe
 import { crossesWall } from "../../core/areas/wall.mjs";
 import { verticalExtent } from "../../core/movement/space.mjs";
 import { contentOf } from "../content/content.mjs";
-import { coverFloorOf } from "./cover-floor.mjs";
+import { coverFloorOf, coverInAc } from "./cover-floor.mjs";
 import { grappleRulesOf } from "./grapple-rules.mjs";
 import { victimsOf } from "./grapple.mjs";
 import { wallGeometryOf } from "../areas/wall-side.mjs";
@@ -340,7 +340,7 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   }
   // F8: a floor (`coverFloor`) needs no canvas to hold, and the calculation can only raise it.
   const floor = coverFloorOf(target.actor);
-  const floored = calculated => coverWithFloor(calculated, floor, Number.isFinite(target.actor?.system?.attributes?.ac?.override) ? 0 : target.actor?.coverBonus);
+  const floored = calculated => coverWithFloor(calculated, floor, coverInAc(target.actor));
   if ( !canJudgeCover(attacker.parent) ) return floored(null);
   // §589: one of them buried in the ground, the other not: the earth is a total cover.
   if ( earthBetween(isBuried(attacker, posA), isBuried(target)) ) {

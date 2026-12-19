@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-827 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+829 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -349,9 +349,11 @@ la sélection sans rien jouer.
 | `faerun-f8-effulgent-hand` |  |  | Effulgent Spheres: Absorb Energy used by hand asks the type and places that effect only |
 | `faerun-f8-effulgent-joueur` |  |  | player's client: the Absorb Energy window opens for the owner, who answers |
 | `faerun-f8-holy-star-cast` |  |  | Holy Star of Mystra: the mote belongs to the caster, the bolt is a choice, later bolts cost no slot |
+| `faerun-f8-holy-star-concentration` |  |  | Holy Star of Mystra: a deflected concentration spell hangs on its caster's concentration |
 | `faerun-f8-holy-star-cover` |  |  | Holy Star of Mystra: Three-Quarters Cover is a floor, a creature or a wall can only raise it |
 | `faerun-f8-holy-star-joueur` |  |  | player's client: the Holy Star deflection window opens for the owner, who answers |
 | `faerun-f8-holy-star-reflect` |  |  | Holy Star of Mystra: a succeeded save against a single-target spell of level 7 or lower can be deflected at its caster |
+| `faerun-f8-holy-star-save` |  |  | Holy Star of Mystra: the caster's own DC and level in the replay, +5 on Dexterity saves |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |

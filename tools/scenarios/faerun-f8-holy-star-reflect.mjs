@@ -58,14 +58,14 @@ export default {
      * The Cible casts `itemId` at the targets. The bearer's save is forced to `face`; if a window opens it is answered with `pick`
      * (the Cible's own save is then forced to `foeFace`). Rend what the window said, the hit points each lost, and the replay card.
      */
-    async function cast(itemId, { slot=null, targets=[bearer], face=20, pick=null, foeFace=1, ms=30000, activityId=null, noMote=false }={}) {
+    async function cast(itemId, { slot=null, targets=[bearer], face=20, pick=null, foeFace=1, ms=30000, activityId=null, noMote=false, area=null }={}) {
       await ctx.setHp(foe, 500);
       // Hit points of the bearer are only ever healed here: damage would make him roll a concentration save and could end the mote.
       if ( (await ctx.hp(bearer)) < 500 ) await ctx.setHp(bearer, 500);
       if ( !noMote && !(await motes()) ) { await setSlots(ctx, bearer, { spell8: 6 }); await castStar(ctx, bearer, star, { target: null }); await ctx.engine("rigD20", { face: 20, count: 4 }); }
       await ctx.engine("rigD20", { face, count: 4 });
       const since = await ctx.lastMessageId();
-      const used = ctx.use({ tokenId: foe.id, itemId, ...(activityId ? { activityId } : {}), consume: true, targetTokenIds: targets.map(t => t.id),
+      const used = ctx.use({ tokenId: foe.id, itemId, ...(activityId ? { activityId } : {}), consume: true, targetTokenIds: area ? [] : targets.map(t => t.id), ...(area ? { area } : {}),
         usageConfig: { ...(slot ? { spell: { slot: `spell${slot}` } } : {}), [MODULE_ID]: { autoReact: null } } }).catch(err => ({ error: err.message }));
       const asked = await answerChoice(ctx, WINDOW, buttons => (pick ? buttons.find(b => pick.test(b.label ?? ""))?.action ?? null : null),
         { ms, before: pick === YES ? () => ctx.engine("rigD20", { face: foeFace, count: 4 }) : null });
@@ -74,9 +74,11 @@ export default {
       await pause(3000);
       const replay = (await ctx.messagesSince(since)).filter(m => m.type === "usage" && m.flags?.[MODULE_ID]?.areaTick);
       ctx.log(`cast ${itemId.slice(0, 4)}: used ${JSON.stringify(done?.error ?? done?.usageMessageId ?? null)}, messages ${JSON.stringify((await ctx.messagesSince(since)).map(m => m.type))}, window ${JSON.stringify(asked?.buttons ?? null)}`);
-      return { asked, replay, foeLost: 500 - (await ctx.hp(foe)), bearerLost: 500 - (await ctx.hp(bearer)), error: done?.error ?? null };
+      return { asked, replay, types: (await ctx.messagesSince(since)).map(m => m.type), foeLost: 500 - (await ctx.hp(foe)), bearerLost: 500 - (await ctx.hp(bearer)), error: done?.error ?? null };
     }
     const buttons = r => (r.asked?.buttons ?? []);
+    /** The cast happened (no error) and produced a card of this type: an absence of window means something. */
+    const ran = (r, type) => !r.error && r.types.includes(type);
 
     await ctx.setHp(bearer, 500);
     await castStar(ctx, bearer, star, { target: null });
@@ -106,7 +108,7 @@ export default {
     r = await cast(hold, { slot: 7, pick: NO });
     ctx.expect(!!r.asked, `a spell cast with a level 7 slot is offered (${JSON.stringify(buttons(r))})`);
     r = await cast(hold, { slot: 8, pick: null, ms: 16000 });
-    ctx.expect(!r.asked, "the same spell cast with a level 8 slot: no window (the level it was cast at counts)");
+    ctx.expect(!r.asked && ran(r, "save"), `the same spell cast with a level 8 slot: no window, and the bearer did make his save (the level it was cast at counts; ${JSON.stringify(r.types)})`);
 
     // 3. No window.
     // The Cible's DC raised out of reach of the bearer's bonus: the save fails whatever the die.
@@ -114,13 +116,13 @@ export default {
     ctx.restore(() => script(ctx, `await canvas.tokens.get(args.t).actor.update({ "system.bonuses.spell.dc": args.v }); return true;`, { t: foe.id, v: dc0 }).catch(() => {}));
     r = await cast(mockery, { face: 1, ms: 16000 });
     await script(ctx, `await canvas.tokens.get(args.t).actor.update({ "system.bonuses.spell.dc": args.v }); return true;`, { t: foe.id, v: dc0 });
-    ctx.expect(!r.asked, "a failed save: no window");
+    ctx.expect(!r.asked && ran(r, "save"), `a failed save: the save was made, no window (${JSON.stringify(r.types)})`);
     r = await cast(bolt, { ms: 16000 });
-    ctx.expect(!r.asked, "an attack spell (no saving throw to succeed): no window");
+    ctx.expect(!r.asked && ran(r, "attack"), `an attack spell (no saving throw to succeed): its attack was resolved (the damage makes the bearer roll a concentration save), no window (${JSON.stringify(r.types)})`);
     r = await cast(hold, { slot: 3, targets: [bearer, third], ms: 16000 });
-    ctx.expect(!r.asked, "a spell on two creatures: no window");
-    r = await cast(fireball, { slot: 3, ms: 16000 });
-    ctx.expect(!r.asked, "an area spell (Fireball) that took only him: no window");
+    ctx.expect(!r.asked && ran(r, "save"), `a spell on two creatures: both saved, no window (${JSON.stringify(r.types)})`);
+    r = await cast(fireball, { slot: 3, ms: 16000, area: { shape: "rectangle", ...(await ctx.box(bearer)) } });
+    ctx.expect(!r.asked && ran(r, "save"), `an area spell (Fireball) that took only him: he saved, no window (${JSON.stringify(r.types)})`);
     await clearStar(ctx, bearer, star);
     await pause(1500);
     r = await cast(mockery, { ms: 16000, noMote: true });

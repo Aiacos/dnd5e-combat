@@ -3,7 +3,7 @@
  * Lanceur of the Arène des sorts, its mote, its concentration, the slots, and a spell cast at the Lanceur by another creature.
  */
 
-import { lend } from "./arcana.mjs";
+import { lend, answerChoice } from "./arcana.mjs";
 import { HOF, pause } from "./faerun-f3.mjs";
 import { script } from "./faerun-f8.mjs";
 
@@ -49,13 +49,23 @@ export async function castStar(ctx, caster, itemId, { target=null, slot=8 }={}) 
   return used;
 }
 
+export const DEFLECT_WINDOW = /deflect|renvoy|desvi|devolv/i;
+
 /**
- * A spell of another creature, cast at the bearer: the spell lent to `attacker` (`uuid`), then used on `victim`. The bearer's saving
- * throw is forced to succeed (`face` 20) or to fail (1) by the d20. Rend the usage result.
+ * The foe casts `itemId` at the bearer(s). The bearer's d20s are forced to `face`; when the deflection window opens it is answered with
+ * `pick` (a label pattern, or null to close it) and the foe's own d20s are then forced to `foeFace`. The caller keeps the hit points
+ * (the bearer must never be damaged: a concentration save would end the mote). Rend what the window said, the cards, the error.
  */
-export async function castAt(ctx, attacker, itemId, victim, { face=20, slot=null, activityId=null }={}) {
+export async function castAtBearer(ctx, { foe, bearer, itemId, slot=null, targets=null, face=20, pick=null, foeFace=null, ms=30000, activityId=null, area=null }) {
   await ctx.engine("rigD20", { face, count: 4 });
-  const used = await ctx.use({ tokenId: attacker.id, itemId, ...(activityId ? { activityId } : {}), consume: false, targetTokenIds: [victim.id],
-    usageConfig: { ...(slot ? { spell: { slot: `spell${slot}` } } : {}), "dnd5e-combat": { autoReact: null } } });
-  return used;
+  const since = await ctx.lastMessageId();
+  const used = ctx.use({ tokenId: foe.id, itemId, ...(activityId ? { activityId } : {}), consume: true, targetTokenIds: area ? [] : (targets ?? [bearer]).map(t => t.id), ...(area ? { area } : {}),
+    usageConfig: { ...(slot ? { spell: { slot: `spell${slot}` } } : {}), "dnd5e-combat": { autoReact: null } } }).catch(err => ({ error: err.message }));
+  const asked = await answerChoice(ctx, DEFLECT_WINDOW, buttons => (pick ? buttons.find(b => pick.test(b.label ?? ""))?.action ?? null : null),
+    { ms, before: (pick && foeFace) ? () => ctx.engine("rigD20", { face: foeFace, count: 4 }) : null });
+  const done = await used;
+  if ( done?.usageMessageId ) await ctx.settle(done.usageMessageId, { timeoutMs: 45000 }).catch(err => ctx.log(`settle: ${err.message}`));
+  await pause(3000);
+  const cards = await ctx.messagesSince(since);
+  return { asked, since, cards, types: cards.map(m => m.type), replay: cards.filter(m => m.type === "usage" && m.flags?.["dnd5e-combat"]?.areaTick), error: done?.error ?? null };
 }

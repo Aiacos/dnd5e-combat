@@ -26,7 +26,9 @@ export default {
     // A weapon attack that misses by 1 would open the GM's "Success at a Cost" window and hide the retaliation: the setting is fixed here.
     const costBefore = (await ctx.engine("setting", { key: "successAtCost" }))?.now;
     await ctx.engine("setting", { key: "successAtCost", value: false });
-    ctx.restore(() => ctx.engine("setting", { key: "successAtCost", value: costBefore ?? true }));
+    // Only what was read is put back: a failed read leaves the setting as the scenario set it, said in the log.
+    if ( typeof costBefore === "boolean" ) ctx.restore(() => ctx.engine("setting", { key: "successAtCost", value: costBefore }));
+    else ctx.log("successAtCost could not be read: not restored");
     const T = {};
     for ( const n of need ) T[n] = await ctx.token(n);
     const grid = await ctx.gridSize();
