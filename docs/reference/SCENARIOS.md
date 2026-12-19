@@ -331,7 +331,7 @@ la sélection sans rien jouer.
 | `faerun-f5-pilot` |  |  | Blade of Disaster: two attacks per command; Conjure Constructs: a free move only once the caster has moved |
 | `faerun-f5-slot-reduction` |  |  | Slot Test Blast |
 | `faerun-f5-spellfire-spark` |  |  | Spellfire Spark: 1d4 off magical damage, once per turn, not while Incapacitated, no Reaction |
-| `faerun-f6-emerald-duo-joueur` |  |  | player's client: the Duo window opens for the player of the ally the bearer swaps with |
+| `faerun-f6-emerald-duo-joueur` |  |  | player's client: the Duo windows open for the player of the ally and of the bearer, never in the GM's place |
 | `faerun-f6-emerald-duo` |  |  | Emerald Enclave Fledgling: the Duo, a swap of places with a willing ally when the bearer takes the Help action (helpSwap) |
 | `faerun-f6-harper-agent` |  |  | Harper Agent: the Help on an attack reaches 30 feet if the enemy sees or hears the helper (helpReach) |
 | `faerun-f6-rallying-cry-joueur` | Arène de test |  | player's client: the Rallying Cry list opens for the owner at his first Initiative, who ticks a creature |
