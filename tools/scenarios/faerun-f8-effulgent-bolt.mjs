@@ -11,7 +11,7 @@
 import { ARENE_SORTS } from "../lib/stages.mjs";
 import { setSlots, answerChoice, buttonLike } from "../lib/arcana.mjs";
 import { hasHeroes, pause } from "../lib/faerun-f3.mjs";
-import { ACT, MODULE_ID, REASON, gives, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
+import { ACT, MODULE_ID, REASON, gives, legalityWindow, script, lendSpheres, spheresLeft, setSpheres, sphereEffects, clearEffects, cast } from "../lib/faerun-f8.mjs";
 
 export default {
   name: "faerun F8 — Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell",
@@ -74,9 +74,9 @@ export default {
     const current = async () => { const st = await ctx.combat(); const c = st.combat ?? st.combats?.[0] ?? st; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     ctx.expect((await current()) === caster.id, "combat: the caster's turn");
-    const beyond = await issues(ACT.blast, far);
-    ctx.log(`the far target (150 ft), Bonus Action available: ${JSON.stringify(beyond)}`);
-    ctx.expect(gives(beyond, REASON.range) && !gives(beyond, REASON.bonusSpent), `a target beyond 120 feet is refused for its range, the Bonus Action being free (${JSON.stringify(beyond)})`);
+    const beyond = await legalityWindow(ctx, caster, item, ACT.blast, far.id);
+    ctx.log(`the far target (150 ft), Bonus Action available: ${beyond}`);
+    ctx.expect(!!beyond && REASON.range.test(beyond) && !REASON.bonusSpent.test(beyond), `a target beyond 120 feet is refused for its range, the Bonus Action being free (${beyond})`);
     const bonusBefore = (await ctx.engine("budget", { tokenId: caster.id }))?.bonus;
     r = await bolt(19, "cold");
     const bonusAfter = (await ctx.engine("budget", { tokenId: caster.id }))?.bonus;

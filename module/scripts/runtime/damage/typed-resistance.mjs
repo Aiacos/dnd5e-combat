@@ -77,7 +77,16 @@ async function onUsedByHand(activity, usageConfig, results) {
   const options = Object.keys(effects).map(type => ({ id: type, label: typeLabel(type) }));
   const answer = await askChoice(actor, { actor: actor.uuid, item: item.name, options });
   const type = answer?.id;
-  if ( !type || !Object.hasOwn(effects, type) ) return;
+  if ( !type || !Object.hasOwn(effects, type) ) {
+    // The question was closed: the use is cancelled, so what it spent (dnd5e spends at the use, before the question) is given back.
+    const cost = activity.consumption?.targets?.find(t => (t.type === "itemUses") && !t.target);
+    const spent = Number(item.system.uses?.spent) || 0;
+    if ( (usageConfig?.consume !== false) && Number.isInteger(Number(cost?.value)) && (Number(cost.value) > 0) && (spent > 0) ) {
+      await item.update({ "system.uses.spent": Math.max(0, spent - Number(cost.value)) });
+      log(`${actor.name}: ${item.name} used by hand, the question was closed: the use is given back`);
+    }
+    return;
+  }
   if ( await placeItemEffect(item, effects[type], actor) ) log(`${actor.name}: ${item.name} used by hand, Resistance to ${type} placed`);
 }
 

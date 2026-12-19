@@ -3,7 +3,7 @@
  * the Arène des sorts, and a test feature that deals FIXED damage of chosen types (so a Resistance is read off the hit points exactly).
  */
 
-import { lend, answerChoice } from "./arcana.mjs";
+import { lend, answerChoice, setSlots } from "./arcana.mjs";
 import { HOF, pause } from "./faerun-f3.mjs";
 
 export const MODULE_ID = "dnd5e-combat";
@@ -49,6 +49,7 @@ export const clearEffects = (ctx, caster, itemId, { orbiting=true }={}) => scrip
 
 /** Casts the spell at a slot (the consumption is NOT waived: it is what sets the spheres). */
 export async function cast(ctx, caster, itemId, slot) {
+  await setSlots(ctx, caster, { spell6: 6, spell7: 6, spell8: 6 });   // a scenario casts many times: the slots are never what limits it
   const used = await ctx.use({ tokenId: caster.id, itemId, activityId: ACT.cast, targetTokenIds: [caster.id], consume: true, usageConfig: { spell: { slot: `spell${slot}` } } });
   if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(err => ctx.log(`cast settle: ${err.message}`));
   await pause(2500);
@@ -80,4 +81,28 @@ export async function strike(ctx, attacker, featureId, victim, pick, { ms=20000,
   await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
   await pause(2500);
   return { asked, lost: 500 - (await ctx.hp(victim)), message: used.usageMessageId };
+}
+
+/**
+ * The legality window the Core opens (setting « Action impossible » on `window`) when an activity is used from the sheet on a target the
+ * Core refuses: its text, or null when no window opened. The window is closed (« cancel »): nothing is used. The setting is put back.
+ */
+export async function legalityWindow(ctx, token, itemId, activityId, targetId, { ms=8000 }={}) {
+  const before = (await ctx.engine("setting", { key: "refusalMode" }))?.now ?? "level";
+  await ctx.engine("setting", { key: "refusalMode", value: "window" });
+  try {
+    await script(ctx, `canvas.tokens.get(args.target).setTarget(true, { releaseOthers: true });
+      canvas.tokens.get(args.t).actor.items.get(args.i).system.activities.get(args.a).use(); return true;`, { t: token.id, i: itemId, a: activityId, target: targetId });
+    for ( const stop = Date.now() + ms; Date.now() < stop; ) {
+      const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1000, details: true }).catch(() => null);
+      const d = (r?.windows ?? []).find(w => (w.buttons ?? []).some(b => b.action === "go") && (w.buttons ?? []).some(b => b.action === "cancel"));
+      if ( d ) {
+        await ctx.call("answer-dialog", { id: d.id, button: "cancel" }).catch(() => {});
+        return `${d.title ?? ""} ${d.content ?? d.text ?? ""}`;
+      }
+    }
+    return null;
+  } finally {
+    await ctx.engine("setting", { key: "refusalMode", value: before });
+  }
 }
