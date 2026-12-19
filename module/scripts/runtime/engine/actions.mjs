@@ -23,6 +23,7 @@ import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
 import { hasLineOfSight } from "../../adapter/vision/vision.mjs";
+import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { victimsOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
 import { grappleRulesOf } from "../../adapter/attack/grapple-rules.mjs";
 import { basicActionOf, unarmedAttackOf } from "../../adapter/turn/basics.mjs";
@@ -118,8 +119,11 @@ export function occupiedAt(token, position) {
 export const isGrappled = token => token.actor?.statuses?.has("grappled") === true;
 
 /** Portée d'une activité en cases, pour un mode d'attaque. null : pas de portée à tenir (soi-même, illimitée). */
-export function reachCells(activity, mode=null) {
+export function reachCells(activity, mode=null, against=null) {
   const range = rangeOf(activity, mode ?? "melee");
+  // F6: a Help widened by `helpReach` (Harper Agent) is widened only against an enemy that sees or hears the helper; else it is the ordinary
+  // touch Help (the helper walks next to the enemy).
+  if ( range.helpReach?.perceived && against && !perceives(against.target, against.token) ) return { normal: 1, long: 1 };
   const grid = canvas.scene.grid;
   const toCells = value => {
     let v = lengthIn(value, range.units, grid.units);
@@ -734,11 +738,11 @@ export function contactRefusal(token, target, activity) {
  * derrière, curseur « interdit », même à l'occultiste qui la voyait.
  */
 export function rangeStatus(token, target, activity, mode=null) {
-  const reach = reachCells(activity, mode);
+  const reach = reachCells(activity, mode, { token, target });
   if ( !reach ) return null;
   const gap = gapCells(token, target);   // §192 : en trois dimensions (une cible au plafond est hors d'allonge)
   const out = gap > reach.long;
-  const blind = !out && (reach.normal > 1) && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });
+  const blind = !out && (reach.normal > 1) && !rangeOf(activity, mode).helpReach && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });
   return { out, blind, gap, reach };
 }
 
@@ -796,7 +800,7 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
     if ( status?.blind ) refuse(loc("Souci.noLineOfSight", { name: target.name }), { range: false });
   }
   // §16.15 : un objet piloté agit au contact — la portée de « Roll » (9 m) est celle de son déplacement, pas de son effet.
-  const reach = pilotOfActor(activity.actor) ? { normal: 1, long: 1 } : reachCells(activity, mode);
+  const reach = pilotOfActor(activity.actor) ? { normal: 1, long: 1 } : reachCells(activity, mode, { token, target });
   // §192 : une cible que le vide vertical seul met hors d'allonge (au plafond, en vol) — l'approche au sol n'y mène pas.
   const tooHigh = !!reach && approaches(activity, mode) && tooHighFor(token, target, reach);
   if ( tooHigh ) refuse(loc("Escalade.HorsDallonge", { name: target.name }));
@@ -806,7 +810,8 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
     const gap = gapCells(token, target);
     // P1 : à distance, on ne s'approche que jusqu'à une case d'où l'on VOIT la cible — et si l'on est
     // déjà à portée sans la voir, on cherche une telle case.
-    const ranged = reach.normal > 1;
+    // The widened Help does not need the helper to see the enemy: only the enemy must perceive him (sheet, Harper Agent).
+    const ranged = (reach.normal > 1) && !rangeOf(activity, mode).helpReach;
     const seeing = ranged;
     const blind = ranged && (gap <= reach.normal) && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });   // issue #42 : comme `rangeStatus`
     if ( (gap > reach.normal) || blind ) {

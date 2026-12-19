@@ -17,6 +17,7 @@ import { excludedByRule } from "../engine/eligibility.mjs";
 import { levelHidden } from "../engine/level-gate.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { picksFor, withinCenters } from "../../core/areas/pick-after.mjs";
+import { canSee } from "../vision/vision.mjs";
 
 /** En sang : à la moitié de ses PV maximum ou moins (et pas à 0 : Survivance ne relève personne). */
 const isBloodied = actor => { const hp = actor?.system?.attributes?.hp ?? {}; const max = hp.effectiveMax ?? hp.max ?? 0;
@@ -114,6 +115,8 @@ export function pickCandidates(activity, { seen=() => true, centers=null, rule: 
     // §438 : « une AUTRE créature dans l'émanation » — pas celle autour de qui elle est manifestée.
     if ( around.some(c => (c.token === token) && (c.token !== caster)) ) continue;
     if ( !samePlane(caster, token) || !seen(token) || excludedByRule(activity, token) ) continue;
+    // F6: `sees` — "creatures you can see": the caster's own sight (an unknown answer, no canvas for another scene, does not exclude).
+    if ( rule.sees && (caster.parent === canvas?.scene) && (token !== caster) && (canSee(caster, token) === false) ) continue;
     // §296 : `filter: "bloodied"` — seulement les créatures En sang, à la moitié de leurs PV ou moins (Survivance).
     if ( (rule.filter === "bloodied") && !isBloodied(token.actor) ) continue;
     const distance = (token === caster) ? 0

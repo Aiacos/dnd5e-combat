@@ -280,6 +280,8 @@ export function refundUse(current, before, after) {
   if ( (after.attacks?.granted !== before.attacks?.granted) && (next.attacks.used === 0) ) next.attacks.granted = before.attacks?.granted ?? 0;
   for ( const flag of ["slotCast", "nickUsed", "offhandUsed", "lightAttack", "fleetStep"] ) if ( !before[flag] && after[flag] ) next[flag] = false;
   if ( before.fleetStep && !after.fleetStep ) next.fleetStep = true;   // §236 : le Pas du vent offert est rendu
+  // Song of Victory: the permission follows the card — given back with the attack that served it, taken back with the cast that laid it.
+  if ( JSON.stringify(before.grantedStrike ?? null) !== JSON.stringify(after.grantedStrike ?? null) ) next.grantedStrike = before.grantedStrike ?? null;
   // §652: the casting given back leaves the Attack action (the Attack action it opened is closed above).
   if ( JSON.stringify(after.spellsInAttack ?? []) !== JSON.stringify(before.spellsInAttack ?? []) ) {
     const given = (after.spellsInAttack ?? []).at(-1);

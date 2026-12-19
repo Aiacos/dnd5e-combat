@@ -22,6 +22,8 @@
  *     castTime?   "action", "bonus" or "reaction", or a list: the casting activity's activation
  *     does?       "heal", "cure" or "summon", or a list (any of them): the spell restores Hit Points, ends a condition, summons
  *     ownTurn?    true: only on the bearer's own turn (or out of combat)
+ *     strike?     "bonus": nothing is offered; the bearer's next weapon attack this turn, once the Action is spent, is paid by the
+ *                 Bonus Action instead of being refused (Song of Victory). A permission, not a question; no activity or regain
  *   }
  *
  * Pure: no dependency on Foundry. The cast is described by the adapter (adapter/spells/after-cast.mjs, `castOf`).
@@ -34,7 +36,7 @@ export const AFTER_CAST_DOES = Object.freeze(["heal", "cure", "summon"]);
 export const AFTER_CAST_TIMES = Object.freeze(["action", "bonus", "reaction"]);
 export const AFTER_CAST_TARGETS = Object.freeze(["self", "spellTarget", "creature"]);
 
-const RULE_KEYS = Object.freeze(["activity", "ask", "regain", "target", "creatureTypes", "scaling", "healBonus", "school", "slot", "minLevel", "castTime", "does", "ownTurn"]);
+const RULE_KEYS = Object.freeze(["activity", "ask", "regain", "target", "creatureTypes", "scaling", "healBonus", "school", "slot", "minLevel", "castTime", "does", "ownTurn", "strike"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 const oneOrList = (v, allowed) => {
   const list = [v].flat();
@@ -65,7 +67,11 @@ export function validateAfterCast(value, at="", creatureTypes=null) {
     if ( ("activity" in r) && !(acts.length && acts.every(isId) && (new Set(acts).size === acts.length)) ) errors.push(`${p}.activity: activity id (16 characters) or a list of them`);
     else if ( (acts.length > 1) && ((r.target ?? "self") !== "self") ) errors.push(`${p}.activity: a list only with target "self"`);
     if ( ("regain" in r) && (r.regain !== true) ) errors.push(`${p}.regain: true or absent`);
-    if ( !("activity" in r) && (r.regain !== true) ) errors.push(`${p}: an activity to offer or play, or regain: true`);
+    if ( !("activity" in r) && (r.regain !== true) && !("strike" in r) ) errors.push(`${p}: an activity to offer or play, or regain: true, or strike: "bonus"`);
+    if ( ("strike" in r) && (r.strike !== "bonus") ) errors.push(`${p}.strike: "bonus" or absent`);
+    if ( ("strike" in r) && ["activity", "regain", "ask", "target", "creatureTypes", "scaling", "healBonus"].some(k => k in r) ) {
+      errors.push(`${p}: strike takes no activity, regain, ask, target, creatureTypes, scaling or healBonus`);
+    }
     if ( ("activity" in r) && (r.regain === true) ) errors.push(`${p}: activity or regain, not both`);
     if ( ("ask" in r) && (r.ask !== false) ) errors.push(`${p}.ask: false or absent`);
     if ( ("target" in r) && !AFTER_CAST_TARGETS.includes(r.target) ) errors.push(`${p}.target: ${AFTER_CAST_TARGETS.join(", ")}`);
@@ -167,10 +173,12 @@ export function startsCast(flags) {
 }
 
 /**
- * What the rule does for this cast: "regain", "play" (no question), "offer" (asked first), or null (the cast doesn't count).
+ * What the rule does for this cast: "strike" (a weapon attack allowed for the Bonus Action), "regain", "play" (no question), "offer"
+ * (asked first), or null (the cast doesn't count).
  */
 export function afterCastAction(rule, cast) {
   if ( !castMatches(rule, cast) ) return null;
+  if ( rule.strike ) return "strike";
   if ( rule.regain === true ) return "regain";
   return (rule.ask === false) ? "play" : "offer";
 }
