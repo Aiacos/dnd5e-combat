@@ -12,6 +12,7 @@ import { isRetaliation } from "../turn/once-per-turn.mjs";
 import { SAME_DAMAGE } from "../damage/damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
 import { slotStepErrors } from "../spells/slot-choice.mjs";
+import { maximizeStepErrors, maximizePlacementErrors } from "../damage/maximize.mjs";
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -68,6 +69,8 @@ function validateStep(step, at, errors) {
   if ( (step.type === "deflect") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "deflect" takes no option`);
   // Arcana family 5: `crit` — a hit the author chooses (before the damage roll) to turn into a Critical Hit (Namer's Needle). No option.
   if ( (step.type === "crit") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "crit" takes no option`);
+  // Heroes of Faerun F7: `maximize` — the author takes the maximum of the dice of the damage roll (core/damage/maximize.mjs).
+  if ( step.type === "maximize" ) errors.push(...maximizeStepErrors(step, at));
   // Arcana lot 9 (Taisus): the target's highest unexpended spell slot is expended (outcome moments).
   if ( (step.type === "drainSlot") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "drainSlot" takes no option`);
   // Arcana lot 9 (Death's Master): the source explodes — the item's activity played around it (its template radius), scaled by its Hit Dice.
@@ -333,6 +336,7 @@ export function validateTrigger(declaration, at, facts, errors) {
       // spent with the choice, not with a bonus damage part).
       if ( isObject(s) && (s.type === "crit") && !(("ask" in declaration) && (d.on.length === 1) && (d.on[0] === "preDamageRoll")
         && d.do.every(x => isObject(x) && (x.type === "crit"))) ) errors.push(`${at}.do: "crit" requires preDamageRoll as the only moment, "ask", and no other step`);
+      if ( isObject(s) && (s.type === "maximize") ) errors.push(...maximizePlacementErrors(declaration, at));
       if ( isObject(s) && (s.type === "deflect") && !(d.on.includes("isHit") && d.do.some(x => isObject(x) && (x.type === "miss"))) ) errors.push(`${at}.do: "deflect" requires the isHit moment and a "miss" step`);
       if ( isObject(s) && (s.type === "miss") && (s.ifSourceFails === true) && !d.do.some(x => isObject(x) && (x.type === "use") && (x.target === "source")) ) errors.push(`${at}.do: "miss" with ifSourceFails requires a "use" reaction with target: "source"`);
       if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);

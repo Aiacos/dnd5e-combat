@@ -349,6 +349,8 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
     if ( !targetToken?.actor ) continue;
     const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
     for ( const d of select(declarations, "preDamageRoll", facts) ) {
+      // F7: a `maximize` declaration adds no part (adapter/damage/maximize.mjs asks it once the roll is final).
+      if ( stepsOf(d, "maximize").length ) continue;
       // Core#358: a once-per-turn part already spent this turn is not rolled again (runtime/engine/triggers.mjs): no type to ask.
       if ( ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) || bonusTakenBy(actor, d, targetToken) ) continue;
       const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
@@ -381,7 +383,8 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=n
     const holders = targets.filter((t, i) => holding[i].some(o => bonusKeyOf(o) === bonusKeyOf(d))
       && ((d.oneTarget !== true) || !self || (t.uuid !== self.uuid)));
     if ( (d.oneTarget === true) ? !holders.length : (holders.length < targets.length) ) continue;
-    if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
+    // F7: a `maximize` declaration is no part to tick here: it is asked once the roll is final (adapter/damage/maximize.mjs).
+    if ( !d.ask || stepsOf(d, "maximize").length || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
     // Core#358 (DAM-05): a once-per-cast part the cast already used (`cast`: its first usage message) is not offered again.
     if ( (d.oncePerCast === true) && spentInCast(cast, bonusKeyOf(d)) ) continue;
     const item = fromUuidSync(d.item ?? "", { strict: false });

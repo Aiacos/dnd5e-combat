@@ -180,7 +180,13 @@ export default {
     const spell = await answerChoice(ctx, ASKED, () => null, { ms: 8000, known });
     await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     ctx.expect(!spell, `une sauvegarde de sort n'est pas un jet d'attaque : pas de question (${spell?.title ?? "aucune"})`);
+    // The GM places Command's effect a moment after the card settles; removing it at once misses it and leaves the Paladin « Command: Approach »
+    // (no Bonus Action: the next scenario's Divine Smite is never offered). Wait for it, remove it, and prove it is gone.
+    await pause(2500);
     await ctx.removeEffectsNamed(paladin, /^(Command|Injonction)/i).catch(() => {});
+    await pause(500);
+    const left = await page("return canvas.tokens.get(args.t).actor.effects.filter(e => /^(Command|Injonction)/i.test(e.name)).map(e => e.name);", { t: paladin.id });
+    ctx.expect(!left.length, `Command's effect is not left on the Paladin (${left.join(", ") || "none"})`);
 
     // The uses: max(1, Charisma modifier) — Charisma 10 gives one.
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.abilities.cha.value': 10 });", { t: paladin.id });

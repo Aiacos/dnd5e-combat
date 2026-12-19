@@ -8,6 +8,7 @@ import { CRIT_MARGIN_SETTING, CRITICAL_MODE_SETTING, CRITICAL_TABLE_SETTING, CRI
   FUMBLE_MODE_SETTING, FUMBLE_TABLE_SETTING, FUMBLE_NPC_SETTING, FUMBLE_MODES, fumbleChoice, drawRuleTable } from "../../adapter/attack/criticals.mjs";
 import { fumbleDraws } from "../../core/attack/rule-tables.mjs";
 import { criticalExtraRolls } from "../../adapter/engine/messages.mjs";
+import { applyMaximized } from "../../adapter/damage/maximize.mjs";
 import { loc, log } from "../shared.mjs";
 
 import { route } from "../router.mjs";
@@ -32,6 +33,7 @@ function onPostDamageConfiguration(rolls, config, dialog, message) {
   if ( !extra?.tokens?.length || !Array.isArray(rolls) ) return true;
   const label = loc("CoupCritique.PartCritique", { names: (extra.names ?? []).join(", ") });
   const added = criticalExtraRolls(rolls, label);
+  applyMaximized(added);   // F7: the extra critical dice of a roll taken at its maximum are at their maximum too
   rolls.push(...added);
   if ( message ) foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.criticalFor`, extra.tokens);
   log(`critical dice apart for ${(extra.names ?? []).join(", ")}: ${added.map(r => r.formula).join(" + ") || "none"}`);
