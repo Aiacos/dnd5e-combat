@@ -29,6 +29,7 @@ import { rangedWeaponHit, smiteOptions, spendSmite } from "../../adapter/charact
 import { requestSave } from "../turn/neighbours.mjs";
 import { afterItemFor } from "../items/after-item.mjs";
 import { useOfSmite } from "../../adapter/items/after-item.mjs";
+import { offerAfterSmite } from "../spells/effect-hit-dice.mjs";
 
 /**
  * §402 : la concentration d'un châtiment qui en demande une (Frappe piégeuse, Châtiment courroucé…) — celles qui dépassent la limite
@@ -141,6 +142,8 @@ async function onMissed(resolution) {
   const option = options[Number(String(answer?.id ?? "").replace("o", ""))];
   if ( !answer?.id?.startsWith?.("o") || !option ) return;
   await spendSmite(actor, option);
+  // The slot the smite spent (it makes no usage card): Hit Dice an effect on the caster offers after a cast (Simbul's Synostodweomer).
+  if ( !option.free ) offerAfterSmite(actor, option.item, option.level);
   const combatant = combatantFor(actor);
   const budget = combatant ? readBudget(combatant) : null;
   if ( budget ) await writeBudget(combatant, { ...budget, bonus: Math.max(0, (budget.bonus ?? 1) - 1) });
@@ -169,6 +172,8 @@ async function onResolution(resolution) {
   const actor = item?.actor;
   if ( !actor ) return;
   if ( smite.kind === "rider" ) return applyRider(smite, item, resolution);
+  // The slot the smite spent when its damage was rolled (the Core's smite makes no usage card, so the card path never sees it).
+  if ( !smite.free ) offerAfterSmite(actor, item, smite.level);
   // « Action Bonus, que vous prenez immédiatement après avoir touché ».
   const combatant = combatantFor(actor);
   const budget = combatant ? readBudget(combatant) : null;

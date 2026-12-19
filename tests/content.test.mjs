@@ -342,7 +342,7 @@ describe("contenu livré", () => {
       "shadow-walk", "shadowy-dodge", "shadowy-teleport", "shape-shift", "shared-resilience", "sharp-eye-ravenloft", "sharpshooter", "shatter", "shield", "shield-master",
       "shield-of-missile-attraction", "shield-of-the-cavalier", "shillelagh", "shining-smite", "shocking-grasp",
       "sickening-vapors", "silence", "silent-image", "silver-hemmed-cape",
-      "silver-horn-of-valhalla", "silver-lance", "silver-needle", "silver-raven-uncommon", "skulker", "skull", "slam", "slasher", "sleep",
+      "silver-horn-of-valhalla", "silver-lance", "silver-needle", "silver-raven-uncommon", "simbuls-synostodweomer", "skulker", "skull", "slam", "slasher", "sleep",
       "sleet-storm", "slippers-of-spider-climbing", "slow", "slow-fall", "smelting-charge", "smite-of-protection", "sneak-attack",
       "soldier-feature", "song-of-defense", "song-of-victory", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "spear", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
       "spell-resistant", "spell-sniper", "spell-subterfuge", "spellfire-burst", "spellfire-flare", "spellfire-spark", "spellfire-storm", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",

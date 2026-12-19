@@ -19,9 +19,10 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
+import { offerEffectHitDice, registerEffectHitDice } from "./effect-hit-dice.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { log, loc, notice, sleep } from "../shared.mjs";
+import { log, loc, notice, sleep, logQuiet } from "../shared.mjs";
 
 const CARD_WAIT_MS = 3000;
 
@@ -121,28 +122,37 @@ function noStrikeFor(message) {
   }
 }
 
+/** One feature's rule, for the cast. */
+async function onRule(item, rule, cast, message) {
+  const action = afterCastAction(rule, cast);
+  if ( !action ) {
+    if ( rule.strike ) log(`${item.name}: no strike allowed after ${cast.spell.name} (casting time ${cast.castTime}, ${cast.ownTurn ? "own turn" : "not its turn"})`);
+    return;
+  }
+  if ( action === "strike" ) return allowStrike(item, cast, message);
+  if ( action === "regain" ) {
+    if ( await regainUse(item, cast) ) log(`${item.name}: a use regained (${cast.spell.name})`);
+    return;
+  }
+  return offer(item, rule, cast, message, action);
+}
+
 async function onUsage(message) {
   if ( !startsCast(message.flags?.[MODULE_ID]) ) return;
   const cast = castOf(message);
   if ( !cast ) return noStrikeFor(message);
+  // A feature that fails does not take the Hit Dice offer below with it.
   for ( const item of Array.from(cast.actor.items) ) {
     for ( const rule of afterCastRules(contentOf(item).entry?.afterCast) ) {
-      const action = afterCastAction(rule, cast);
-      if ( !action ) {
-        if ( rule.strike ) log(`${item.name}: no strike allowed after ${cast.spell.name} (casting time ${cast.castTime}, ${cast.ownTurn ? "own turn" : "not its turn"})`);
-        continue;
-      }
-      if ( action === "strike" ) { await allowStrike(item, cast, message); continue; }
-      if ( action === "regain" ) {
-        if ( await regainUse(item, cast) ) log(`${item.name}: a use regained (${cast.spell.name})`);
-        continue;
-      }
-      await offer(item, rule, cast, message, action);
+      if ( rule.via ) continue;   // carried by an effect the creature bears: read below
+      await onRule(item, rule, cast, message).catch(err => { logQuiet(err); log(`${item.name}: after ${cast.spell.name}: ${err.message}`); });
     }
   }
+  await offerEffectHitDice(cast, message).catch(err => { logQuiet(err); log(`Hit Dice after ${cast.spell.name}: ${err.message}`); });
 }
 
 export function registerAfterCast() {
+  registerEffectHitDice();
   route("createChatMessage", message => {
     if ( message.type !== "usage" ) return;
     return enqueue(`after-cast:${message.id}`, () => onUsage(message));

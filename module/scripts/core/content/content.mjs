@@ -562,7 +562,7 @@
  *                                               de l'activité qui la crée (sans utilisation dépensée, pas de réserve) ;
  *                                               `recharge: { school, perLevel }` = un sort de cette école lancé avec un
  *                                               emplacement lui rend `perLevel` × le niveau de l'emplacement
- *     ranges?: { <id d'activité>: { value, units } | { units: "self" } }
+ *     ranges?: { <id d'activité>: { value, units, touch? } | { units: "self" } }
  *                                               la portée de la règle quand les données de dnd5e disent autre chose (Trait
  *                                               ensorcelé : « personnelle » dans les données, 18 m au PHB 2024)
  *     tether?: { attack, activity, range }      lien avec la créature visée par l'activité `attack`, touchée ou ratée (§16.43,

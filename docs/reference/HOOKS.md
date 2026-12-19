@@ -264,34 +264,35 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 24. regeneration: automatic Dead removed _(MJ)_
 25. Quivering Palm: one creature at a time _(MJ)_
 26. feat effect not synced _(MJ)_
-27. effect end when Incapacitated: not played _(MJ)_
-28. features held by Rage not synced _(MJ)_
-29. Rage: end on condition not evaluated _(MJ)_
-30. swallow: effect not tracked _(MJ)_
-31. grapple: does it still hold? _(MJ)_
-32. grapple: grappler's mark _(MJ)_
-33. grapple: only one creature at a time not enforced _(MJ)_
-34. Prone: crawl mode not set or not removed _(MJ)_
-35. climbing: fall not triggered _(MJ)_
-36. fall: not triggered automatically _(MJ)_
-37. burning: flammable zone not ignited on catching fire _(MJ)_
-38. effect origins not loaded
-39. chosen origin of an effect: not asked _(MJ)_
-40. Exhaustion: level not raised by an item effect _(MJ)_
-41. Blink: permanent Ethereal not removed _(MJ)_
-42. Levitate: not lifted _(MJ)_
-43. passive perception _(MJ)_
-44. hearing: ranges to read again
-45. enchanted weapon: light not updated _(MJ)_
-46. invisibility: not suspended _(MJ)_
-47. Wild Shape: end if Incapacitated _(MJ)_
-48. floating texts: effect
-49. perception: Devil's Sight or blind hearing not granted after an update
-50. perception: hearing mark not drawn
-51. perception: display not refreshed
-52. ethereal: view not updated
-53. ethereal: movement action not switched _(MJ)_
-54. sneak: cones redrawn
+27. effect that gives Hit Dice after a spell: the caster's modifier not kept _(MJ)_
+28. effect end when Incapacitated: not played _(MJ)_
+29. features held by Rage not synced _(MJ)_
+30. Rage: end on condition not evaluated _(MJ)_
+31. swallow: effect not tracked _(MJ)_
+32. grapple: does it still hold? _(MJ)_
+33. grapple: grappler's mark _(MJ)_
+34. grapple: only one creature at a time not enforced _(MJ)_
+35. Prone: crawl mode not set or not removed _(MJ)_
+36. climbing: fall not triggered _(MJ)_
+37. fall: not triggered automatically _(MJ)_
+38. burning: flammable zone not ignited on catching fire _(MJ)_
+39. effect origins not loaded
+40. chosen origin of an effect: not asked _(MJ)_
+41. Exhaustion: level not raised by an item effect _(MJ)_
+42. Blink: permanent Ethereal not removed _(MJ)_
+43. Levitate: not lifted _(MJ)_
+44. passive perception _(MJ)_
+45. hearing: ranges to read again
+46. enchanted weapon: light not updated _(MJ)_
+47. invisibility: not suspended _(MJ)_
+48. Wild Shape: end if Incapacitated _(MJ)_
+49. floating texts: effect
+50. perception: Devil's Sight or blind hearing not granted after an update
+51. perception: hearing mark not drawn
+52. perception: display not refreshed
+53. ethereal: view not updated
+54. ethereal: movement action not switched _(MJ)_
+55. sneak: cones redrawn
 
 ### `createActor`
 
@@ -1436,10 +1437,11 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. creatureDefeated (tracker) not announced _(MJ)_
 3. turn statuses not synchronized _(MJ)_
 4. Initiative die not offered _(MJ)_
-5. surprise: Surprised not removed _(MJ)_
-6. combat launch: initiative not followed _(MJ)_
-7. tracker: budget
-8. combat launch: window not following the tracker
+5. Hit Dice not offered after a readied spell _(MJ)_
+6. surprise: Surprised not removed _(MJ)_
+7. combat launch: initiative not followed _(MJ)_
+8. tracker: budget
+9. combat launch: window not following the tracker
 
 ### `updateCompendium`
 
