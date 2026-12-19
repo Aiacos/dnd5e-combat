@@ -25,9 +25,8 @@ import { critMargin } from "../../adapter/attack/criticals.mjs";
 import { log, loc, waitForDice } from "../shared.mjs";
 import { atCostMarginOf, holdForAtCost } from "../rolls/success-at-cost.mjs";
 import { LOOKBACK, castLevelOfMessage, dispatcher, enrich, forcedThrough, openingFor, resolutionOn, serializeDamages, speakerTokenUuid } from "./engine.mjs";
-import { saveResistApplies, saveReflectApplies } from "../../core/rolls/save-resist.mjs";
-import { combatantFor, readBudget, writeBudget } from "../../adapter/turn/turn.mjs";
-import { strikeAgainst } from "../../adapter/areas/areas.mjs";
+import { saveResistApplies } from "../../core/rolls/save-resist.mjs";
+import { offerSaveReflect, reflectSpell } from "../spells/save-reflect.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 
 /* -------------------------------------------- */
@@ -283,58 +282,9 @@ export async function onSaveMessage(message) {
   if ( reflect ) await reflectSpell(reflect, saver, carrier);
 }
 
-/** `saveReflect` : proposé au porteur qui a une charge et sa Réaction ; accepté, la charge et la Réaction sont dépensées. */
+/** `saveReflect`: offered to the bearer after a successful save (runtime/spells/save-reflect.mjs). */
 async function declaredSaveReflect(saver, carrier, resolution) {
-  const spell = carrier?.getAssociatedActivity?.()?.item;
-  if ( !saver || !spell?.actor || (spell.actor === saver) ) return null;
-  const against = { isSpell: spell.type === "spell", school: spell.system?.school ?? null,
-    targets: (resolution.targets ?? []).length };
-  const combatant = combatantFor(saver);
-  const budget = combatant ? readBudget(combatant) : null;
-  const reaction = budget ? ((budget.reaction ?? 1) >= 1) : null;
-  for ( const item of saver.items ?? [] ) {
-    const rule = contentOf(item).entry?.saveReflect;
-    const charges = item.system?.uses?.value ?? 0;
-    if ( (item.system?.equipped === false) || !saveReflectApplies(rule, against, { charges, reaction }) ) continue;
-    const activity = item.system.activities?.get(rule.activity);
-    if ( !activity ) continue;
-    const answer = await askChoice(saver, { actor: saver.uuid, item: item.name,
-      prompt: loc("RenvoyerSort.Question", { spell: spell.name, caster: spell.actor.name }),
-      options: [{ id: "no", label: loc("RenvoyerSort.Non") },
-        { id: "reflect", label: loc("RenvoyerSort.Oui", { item: activity.name }) }] });
-    if ( answer?.id !== "reflect" ) continue;
-    await item.update({ "system.uses.spent": (item.system.uses.spent ?? 0) + 1 });
-    if ( budget ) await writeBudget(combatant, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) });
-    log(`${item.name}: ${saver.name} turns ${spell.name} back on ${spell.actor.name} (Reaction, 1 charge)`);
-    return { item };
-  }
-  return null;
-}
-
-/**
- * Le sort retourné « comme si vous l'aviez lancé » : une copie du sort sur le porteur (son DD, sa caractéristique), marquée et
- * remplacée au renvoi suivant, dont l'activité joue contre le lanceur d'origine — rien d'autre n'est dépensé.
- */
-async function reflectSpell(reflect, saver, carrier) {
-  const original = carrier.getAssociatedActivity();
-  const spell = original.item;
-  const scene = carrier.speaker?.scene ? game.scenes.get(carrier.speaker.scene) : canvas.scene;
-  const tokenOf = actor => actor?.getActiveTokens?.(false, true)?.find(t => t.parent === scene) ?? null;
-  const source = tokenOf(saver);
-  const target = tokenOf(spell.actor);
-  if ( !source || !target ) return;
-  const stale = saver.items.filter(i => i.getFlag(MODULE_ID, "reflected")).map(i => i.id);
-  if ( stale.length ) await saver.deleteEmbeddedDocuments("Item", stale);
-  const data = spell.toObject();
-  delete data._id;
-  data.name = loc("RenvoyerSort.Copie", { spell: spell.name });
-  data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), reflected: true } };
-  if ( data.flags.dnd5e ) delete data.flags.dnd5e.cachedFor;
-  data.system.method = "innate";
-  data.system.sourceClass = "";
-  const [copy] = await saver.createEmbeddedDocuments("Item", [data]);
-  const activity = copy?.system.activities?.get(original.id);
-  if ( activity ) await strikeAgainst(activity, source, target, { flavor: "DND5ECOMBAT.RenvoyerSort.Carte" });
+  return offerSaveReflect(saver, carrier, resolution);
 }
 
 /**

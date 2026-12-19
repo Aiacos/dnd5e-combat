@@ -2591,6 +2591,8 @@
   "DND5ECOMBAT.RenvoyerSort.Oui": "Devolver ({item})",
   "DND5ECOMBAT.RenvoyerSort.Copie": "{spell} (devolvida)",
   "DND5ECOMBAT.RenvoyerSort.Carte": "Magia devolvida contra {name}",
+  "DND5ECOMBAT.RenvoyerSort.QuestionSans": "Salvaguarda bem-sucedida contra {spell}: desviá-la de volta para {caster}? (Reação)",
+  "DND5ECOMBAT.RenvoyerSort.CarteLanceur": "{strike} desviada: {name} faz a salvaguarda contra ela",
   "DND5ECOMBAT.ToursAffilee.Jet": "{item}: {n} turnos seguidos",
   "DND5ECOMBAT.ToursAffilee.Tour": "{item}: mais um turno ({left} restantes)",
   "DND5ECOMBAT.Tirer": "Puxar",

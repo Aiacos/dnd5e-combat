@@ -6,6 +6,7 @@
  * damage type it resists), through the Core's choice window (its player, else the GM; no answer: the first).
  */
 
+import { MODULE_ID } from "../../constants.mjs";
 import { casterEffectPlan } from "../../core/spells/caster-effects.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
@@ -29,7 +30,8 @@ export async function concentrationOf(item) {
 }
 
 async function onUsage(message) {
-  if ( message.type !== "usage" ) return;
+  // A recast (the same activity again while the concentration holds, no slot) puts nothing again: the effect is already there.
+  if ( (message.type !== "usage") || message.getFlag(MODULE_ID, "recast") ) return;
   const activity = message.getAssociatedActivity?.();
   const item = activity?.item;
   const declared = item ? contentOf(item).entry?.casterEffects?.[activity.id] : null;
