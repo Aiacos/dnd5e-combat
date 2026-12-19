@@ -228,3 +228,17 @@ describe("F4: who answers an offer", () => {
     expect(whoAnswers(null, "gm", true)).toBe("here");
   });
 });
+
+describe("F4 step 3: `strikes`, the creatures chosen get an attack by their Reaction", () => {
+  const rule = { items: ["action-surge"], offers: { [ID]: "picked" }, strikes: [ID] };
+  it("is a list of activities among the offers", () => {
+    expect(validateAfterItem(rule)).toEqual([]);
+    expect(validateAfterItem({ ...rule, strikes: ["abcdefghijklmnoq"] }).join()).toMatch(/strikes/);
+    expect(validateAfterItem({ ...rule, strikes: [] }).join()).toMatch(/strikes/);
+  });
+  it("makes the GM accept the answer (the creatures it validated), like a rule that places", () => {
+    const allowed = { others: new Set(["Scene.s.Token.a"]), limit: 1 };
+    expect(acceptedAnswer(rule, { done: true, activity: ID, tokens: ["Scene.s.Token.a", "Scene.s.Token.enemy"] }, allowed)).toEqual({ activity: ID, tokens: ["Scene.s.Token.a"] });
+    expect(acceptedAnswer({ ...rule, strikes: undefined }, { done: true, activity: ID, tokens: ["Scene.s.Token.a"] }, allowed)).toBeNull();
+  });
+});
