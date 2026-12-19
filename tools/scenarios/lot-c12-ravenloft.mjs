@@ -23,6 +23,10 @@ export default {
     if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
     if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    // A weapon attack that misses by 1 would open the GM's "Success at a Cost" window and hide the retaliation: the setting is fixed here.
+    const costBefore = (await ctx.engine("setting", { key: "successAtCost" }))?.now;
+    await ctx.engine("setting", { key: "successAtCost", value: false });
+    ctx.restore(() => ctx.engine("setting", { key: "successAtCost", value: costBefore ?? true }));
     const T = {};
     for ( const n of need ) T[n] = await ctx.token(n);
     const grid = await ctx.gridSize();
