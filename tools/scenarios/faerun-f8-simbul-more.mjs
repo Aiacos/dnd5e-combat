@@ -15,7 +15,7 @@ import { ARENE_SORTS } from "../lib/stages.mjs";
 import { setSlots } from "../lib/arcana.mjs";
 import { hasHeroes } from "../lib/faerun-f3.mjs";
 import { script, MODULE_ID } from "../lib/faerun-f8.mjs";
-import { lendSimbul, lendPhb, moveBeside, giveHitDice, givePact, setDiceLeft, state, synostodweomerOf, clearSimbul, castSimbul, castAndAnswer, shapeOf, adds } from "../lib/faerun-f8-simbul.mjs";
+import { lendSimbul, lendPhb, moveBeside, giveHitDice, givePact, setDiceLeft, state, synostodweomerOf, clearSimbul, castSimbul, castAndAnswer, answerDiceWindows, DICE_WINDOW, shapeOf, adds } from "../lib/faerun-f8-simbul.mjs";
 
 const opts = (n, die) => ["No " + die, ...Array.from({ length: n }, (_, i) => `${i + 1} ${die}`)];
 
@@ -89,15 +89,18 @@ export default {
     ctx.expect(r.windows.length === 1 && JSON.stringify(r.windows[0].options) === JSON.stringify(opts(5, "d12")), `second cast, slot 6: five dice left, so up to 5 (${JSON.stringify(r.windows.map(w => w.options))})`);
     ctx.expect((await state(ctx, hero)).bySize.d12 === 0, "all eight dice are spent by the two casts");
 
-    // 5. Two casts at once.
-    before = await fresh();
-    const first = cast({ slot: 3, answers: { d12: 3 }, ms: 40000, quietMs: 20000 });
-    await new Promise(res => setTimeout(res, 300));
-    const second = ctx.use({ tokenId: hero.id, itemId: life, consume: true, targetTokenIds: [hero.id], usageConfig: { spell: { slot: "spell6" } } }).catch(() => null);
-    r = await first; await second; await ctx.settle((await second)?.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
-    const sizes = r.windows.map(w => w.options.length - 1);
-    ctx.log(`parallel: ${JSON.stringify(r.windows.map(w => w.options))}`);
-    ctx.expect(r.windows.length === 2 && sizes[0] === 3 && sizes[1] === 5, `two casts at once: the first window offers up to 3, the second up to 5 (the dice left), never 6 (${JSON.stringify(sizes)})`);
+    // 5. Two casts at once: nothing is answered until both are made; one window is open, the other waits for it.
+    await fresh();
+    const use = slot => ctx.use({ tokenId: hero.id, itemId: life, consume: true, targetTokenIds: [hero.id], usageConfig: { spell: { slot: `spell${slot}` } } }).catch(() => null);
+    const both = [use(6), use(6)];
+    await new Promise(res => setTimeout(res, 9000));
+    const open = ((await ctx.call("list-dialogs", { dialogsOnly: true }).catch(() => null))?.windows ?? []).filter(w => DICE_WINDOW.test(`${w.title ?? ""} ${w.content ?? w.text ?? ""}`)).length;
+    ctx.expect(open === 1, `two casts at once: one Hit Dice window is open, not two (${open})`);
+    const windows = await answerDiceWindows(ctx, { d12: 3 }, { ms: 20000, quietMs: 12000 });
+    for ( const used of await Promise.all(both) ) if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
+    const sizes = windows.map(w => w.options.length - 1).sort();
+    ctx.log(`parallel: ${JSON.stringify(windows.map(w => w.options))}`);
+    ctx.expect(windows.length === 2 && sizes[0] === 5 && sizes[1] === 6, `the first window offers up to 6, the second the dice left after it (5, never 6 again): ${JSON.stringify(sizes)}`);
 
     // 6. Two effects from two casters: one offer, the best modifier.
     await clearSimbul(ctx, hero);
