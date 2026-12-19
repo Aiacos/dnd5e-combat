@@ -69,7 +69,7 @@ export default {
       const { combatantId, cap, ...turn } = await ctx.engine("budget", { tokenId: lead.id });
       await ctx.call("run-script", { code: `await game.combats.get(args.c).combatants.get(args.cb).setFlag("dnd5e-combat", "turn", { ...args.turn, ...args.patch });`, args: { c: ctx.ownCombat, cb: combatantId, turn, patch } });
     };
-    const buttons = async (re, ms=12000) => { const w = await answerChoice(ctx, re, () => null, { ms }); return w; };
+    const buttons = (re, ms=12000) => answerChoice(ctx, re, () => null, { ms });
     const no = buttonLike(/^(No|Non)$/i);
 
     const fight = await combatWith(ctx, [[lead, 20], [ally, 15], [foe, 5]]);
@@ -122,6 +122,31 @@ export default {
     await page(`await canvas.tokens.get(args.t).actor.items.get(args.f).update({ "system.uses.spent": 4 }); return true;`, { t: lead.id, f: font });
     r = await spend(FONT_REGAIN_POINTS, { first: no });
     ctx.expect(!r.ask && r.n === 0, `points regained (not spent): nothing asked (${r.ask ? "a window opened" : "no window"}, ${r.n} offer(s))`);
+
+    // 4b. Opposite: a spell cast by an Action that spends no sorcery point (Fire Bolt): nothing asked.
+    await refill(); await clearTemp();
+    await flushLog(ctx); await setBudget({ action: 1, bonus: 1 });
+    await ctx.engine("rigD20", { sequence: [15, 15] });
+    await ctx.use({ tokenId: lead.id, itemId: bolt, activityType: "attack", targetTokenIds: [foe.id], consume: false, usageConfig: { "dnd5e-combat": { confirmed: true, autoReact: "none" } } }).catch(() => null);
+    const none = await offersSettled(ctx, /Fire Bolt/i, { ms: 30000 });
+    await unrig(ctx);
+    ctx.expect(none === 0 && !(await buttons(ASK, 1500)), `a spell that spends no point: nothing asked (${none} offer(s))`);
+
+    // 4c. Metamagic held for the next spell: the Quickened option alone asks nothing (the points wait), the spell cast next asks once.
+    await refill(); await clearTemp();
+    await flushLog(ctx); await setBudget({ action: 1, bonus: 1 });
+    await ctx.use({ tokenId: lead.id, itemId: quick, consume: true, usageConfig: { "dnd5e-combat": { confirmed: true } } }).catch(() => null);
+    const held = await offersSettled(ctx, /Quickened/i, { ms: 30000 });
+    ctx.expect(held === 0 && !(await buttons(ASK, 1500)), `the Quickened option alone: nothing asked, the points wait (${held} offer(s))`);
+    ctx.expect(!!(await page(`return !!canvas.tokens.get(args.t).actor.getFlag("dnd5e-combat", "spendMark");`, { t: lead.id })), "the waiting points are noted on the sorcerer");
+    await flushLog(ctx);
+    await ctx.engine("rigD20", { sequence: [15, 15] });
+    await ctx.use({ tokenId: lead.id, itemId: bolt, activityType: "attack", targetTokenIds: [foe.id], consume: false, usageConfig: { "dnd5e-combat": { confirmed: true, autoReact: "none" } } }).catch(() => null);
+    const quickAsk = await answerChoice(ctx, ASK, no, { ms: 20000 });
+    const after = await offersSettled(ctx, /Fire Bolt/i, { ms: 30000 });
+    await unrig(ctx);
+    ctx.expect(!!quickAsk && after === 1, `the spell cast next, paid by the Bonus Action: the question opens once (${after} offer(s))`);
+    ctx.expect(!(await page(`return !!canvas.tokens.get(args.t).actor.getFlag("dnd5e-combat", "spendMark");`, { t: lead.id })), "the waiting mark is cleared once counted");
 
     // 5. Honed from level 14.
     await setLevel(14); await pause(1500); await refill(); await clearTemp();
