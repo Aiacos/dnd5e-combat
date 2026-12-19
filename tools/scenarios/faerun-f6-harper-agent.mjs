@@ -136,7 +136,7 @@ export default {
       // The use opens the activity's own window (the click does not skip it): confirm it with its first non-cancel button.
       const win = ((await ctx.call("list-dialogs", {}).catch(() => null))?.windows ?? []).find(w => /Soutien/.test(w.title ?? ""));
       if ( win ) {
-        const button = (win.buttons ?? []).find(b => b.action !== "cancel" && b.action !== "close");
+        const button = (win.buttons ?? []).find(b => b.action === "go");
         ctx.log(`window "${win.title}": buttons ${JSON.stringify((win.buttons ?? []).map(b => b.action))}`);
         if ( button ) await ctx.call("answer-dialog", { id: win.id, button: button.action }).catch(err => ctx.log(`answer: ${err.message}`));
       }      let laid = [];
