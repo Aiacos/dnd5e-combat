@@ -262,7 +262,16 @@ function casterImposedDisadvantage(activity, token) {
     return "Eldritch Strike";
   }
   const marked = token.actor.effects.find(e => !e.disabled && !e.isSuppressed && spellSaveMarkFrom(e, caster));
-  return marked ? marked.name : null;
+  if ( marked ) return marked.name;
+  // F8 C (Boon of the Furious Storm, Storm's Fury): the spell deals damage of one of the item's types.
+  const storm = caster.items.find(i => spellDealsTypes(activity, contentOf(i).entry?.spellSaveDisadvantageTypes));
+  return storm ? storm.name : null;
+}
+
+/** F8 C: does this activity's damage name one of these types (a part with a choice of types does not: the type is known only after the save)? */
+function spellDealsTypes(activity, types) {
+  if ( !Array.isArray(types) || !types.length ) return false;
+  return (activity?.damage?.parts ?? []).some(p => (p.types?.size === 1) && types.includes([...p.types][0]));
 }
 
 /** Is this effect one the caster placed and that its item declares as `spellSaveDisadvantage`? */

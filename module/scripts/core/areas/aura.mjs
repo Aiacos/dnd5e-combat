@@ -21,6 +21,8 @@ import { alliedSides } from "../table/factions.mjs";
  * @property {boolean} includeSelf   Le porteur reçoit-il lui aussi la copie ? (non s'il a déjà l'effet d'origine)
  * @property {number} value          Force de l'aura, pour départager deux auras de même nom.
  * @property {string[]} [types]      Seulement ces types de créature (« les morts-vivants de son choix »).
+ * @property {boolean} [pair]        Faerun F8: a pair benefit — only an ally that is not Incapacitated (`inactive` on the candidate) receives it,
+ *   and the bearer keeps its own copy only while at least one ally does ("you and that ally have…", Order's Resilience).
  */
 
 /**
@@ -44,17 +46,20 @@ export function bearerGetsCopy(aura, activityEffect) {
  */
 export function auraRecipients(source, candidates) {
   if ( source.inactive ) return [];
-  return candidates.filter(c => {
+  const found = candidates.filter(c => {
     if ( c.token === source.token ) return source.includeSelf;
     if ( c.distance > source.radius + 1e-6 ) return false;
     // Une émanation est arrêtée par un abri total (règles 2024) : plancher, plafond, mur plein — P2 (§14.2).
     if ( c.lineOfEffect === false ) return false;
     if ( source.types?.length && !source.types.includes(c.type) ) return false;
+    if ( source.pair && c.inactive ) return false;
     if ( source.affects === "summoner" ) return (source.summoners ?? []).includes(c.token);
     if ( source.affects === "ally" ) return alliedSides(c, source.side ?? source);     // §181 : factions, sinon dispositions
     if ( source.affects === "enemy" ) return !alliedSides(c, source.side ?? source);
     return true;
-  }).map(c => c.token);
+  });
+  if ( source.pair && !found.some(c => c.token !== source.token) ) return [];
+  return found.map(c => c.token);
 }
 
 /**

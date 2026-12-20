@@ -10,6 +10,9 @@ import { areEnemies } from "../table/factions.mjs";
 import { samePlane } from "../vision/plane.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 
+/** Inspiring Strike's once-per-turn key (read by the `self.inspiredThisTurn` fact and spent by runtime/engine/inspire-ally.mjs). */
+export const INSPIRE_KEY = "inspiring-strike";
+
 /**
  * @param {TokenDocument} giver
  * @param {{within: number, units: string, perceives?: boolean}} rule

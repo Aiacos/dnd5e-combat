@@ -5,6 +5,7 @@
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
 import { ACTION_END_BY, ACTION_END_ROLLS, ACTION_END_STATUSES, ACTION_END_VERBS, EFFECT_ENDS, METAMAGIC_KINDS, ROLL_BONUS_ON, SIZES, WEAPON_KINDS } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
+import { f8KeyErrors } from "./keys-f8.mjs";
 import { validatePlan } from "../monsters/multiattack.mjs";
 import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
@@ -21,6 +22,8 @@ import { validateHelpSwap } from "../turn/help-swap.mjs";
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
  */
 export function validateExtras(entry, at, errors) {
+  // Heroes of Faerun F8 (lots B1 and C): the keys they add, validated apart (keys-f8.mjs).
+  errors.push(...f8KeyErrors(entry, at));
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
   // Issue #409: using a listed activity puts the engine's own timed mark on the user.
@@ -474,7 +477,7 @@ export function validateExtras(entry, at, errors) {
 /** Une faveur au toucher (`hitRider`), seule ou dans une liste (§372). */
 function validRider(r) {
   return isObject(r) && Object.keys(r).length
-    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition"].includes(k))
+    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition", "boosted"].includes(k))
     && ["melee", "shield"].every(k => !(k in r) || (r[k] === true))
     && (!("damageType" in r) || ((typeof r.damageType === "string") && !!r.damageType))
     && (!("sizeAbove" in r) || (Number.isInteger(r.sizeAbove) && (r.sizeAbove >= 0)))
@@ -490,6 +493,8 @@ function validRider(r) {
     // Arcana lot 6: `oncePerTurn` may name a mark shared by several items (Arcane Shot); `ammunition` — an attack that fires it.
     && (!("oncePerTurn" in r) || (r.oncePerTurn === true) || ((typeof r.oncePerTurn === "string") && !!r.oncePerTurn))
     && (!("ammunition" in r) || (r.ammunition === true))
+    // Faerun F8 (Fairy Trickster): `boosted` — the option of the ability the item's own Ability Score Improvement raised.
+    && (!("boosted" in r) || ["str", "dex", "con", "int", "wis", "cha"].includes(r.boosted))
     && ["damage", "effect", "save"].every(k => !(k in r) || isId(r[k]))
     && (!("item" in r) || (typeof r.item === "string"))
     && (!("status" in r) || (typeof r.status === "string"))

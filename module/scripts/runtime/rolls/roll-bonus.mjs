@@ -26,6 +26,7 @@ import { initiativeRegain } from "../../core/effects/self-care.mjs";
 import { enqueue } from "../queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
 import { offerAtInitiative, noteLaterInitiative } from "./at-initiative.mjs";
+import { registerFamilyFirst } from "./family-first.mjs";
 import { route } from "../router.mjs";
 import { log, say, locEsc, logQuiet } from "../shared.mjs";
 import { sideOf } from "../../adapter/table/factions.mjs";
@@ -255,4 +256,5 @@ export function registerRollBonus() {
   route("updateCombatant", onUpdateCombatant, { executor: true, label: "Initiative die not offered" });
   route("updateCombat", onUpdateCombat, { executor: true, label: "second turn not removed" });
   route("createChatMessage", onInitiativeMessage, { executor: true, label: "Initiative d20 not rerolled" });
+  registerFamilyFirst();   // Faerun F8 B2: Heroic Inspiration spent before the Initiative rolls
 }

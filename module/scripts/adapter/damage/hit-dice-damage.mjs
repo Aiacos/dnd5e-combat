@@ -13,6 +13,9 @@ import { askChoice } from "../engine/choices.mjs";
 import { castOf } from "../spells/after-cast.mjs";
 import { bonusSpent, bonusTurnKey } from "../engine/triggers.mjs";
 
+/** The damage types written on the activity's damage parts. */
+const damageTypesOf = activity => Array.from(activity?.damage?.parts ?? []).flatMap(part => Array.from(part.types ?? []));
+
 /** The once-per-turn mark of the rule (`flags.dnd5e-combat.oncePerTurn.<key>`). */
 const onceKey = item => `hitDiceDamage-${item.id}`;
 
@@ -57,7 +60,7 @@ export async function askHitDiceDamage(usage) {
     const hd = actor.system?.attributes?.hd;
     const bySize = unexpended(hd);
     const available = Object.values(bySize).reduce((n, v) => n + (Number(v) || 0), 0);
-    if ( !hitDiceDamageOffered(rule, cast, { available, usedThisTurn: bonusSpent(actor, onceKey(item)) }) ) continue;
+    if ( !hitDiceDamageOffered(rule, { ...cast, damageTypes: damageTypesOf(cast.activity) }, { available, usedThisTurn: bonusSpent(actor, onceKey(item)) }) ) continue;
     const choices = hitDiceChoices(bySize, rule);
     if ( !choices.length ) continue;
     const answer = await askChoice(actor, {
@@ -73,7 +76,7 @@ export async function askHitDiceDamage(usage) {
     const turn = bonusTurnKey();
     if ( (rule.oncePerTurn === true) && turn ) await actor.setFlag(MODULE_ID, `oncePerTurn.${onceKey(item)}`, turn);
     console.log(`${MODULE_ID} | ${item.name}: ${spent}${chosen.die} added to ${cast.spell?.name ?? "the spell"}'s damage`);
-    return { item: item.uuid, name: item.name, formula: `${spent}${chosen.die}` };
+    return { item: item.uuid, name: item.name, formula: `${spent}${chosen.die}`, ...(rule.damageType ? { damageType: rule.damageType } : {}) };
   }
   return null;
 }

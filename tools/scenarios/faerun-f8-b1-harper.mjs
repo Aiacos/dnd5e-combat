@@ -6,12 +6,14 @@
  *  - the Help action on the Ennemi: it carries the effect (Disadvantage on saves);
  *  - its first saving throw has Disadvantage and uses the effect up; the second has none (the opposite case);
  *  - a second Help, then the character's next turn begins: the effect is gone without any save.
- * Inspiring Willpower (a repeated save that ends Frightened / Paralyzed offers to end it on a seen ally) has no scenario yet: it needs a
- * spell whose repeated save the engine plays, see the lot's report.
+ * Inspiring Willpower (a save that ends Frightened / Paralyzed on the bearer offers to end it on a seen ally): the offer function the
+ * repeated save calls (runtime/effects/share-end.mjs) is called directly, the repeated save's own play is not covered:
+ *  - the Héros and the Allié both Frightened: the window opens, "the Allié" picked, the Allié is free and the Héros keeps its own state;
+ *  - the Allié not Frightened (the opposite case): no window.
  * Restores: lent items, effects, combat, dice.
  */
 import { lend } from "../lib/arcana.mjs";
-import { HOF, pause, hasHeroes, unrig, combatWith } from "../lib/faerun-f3.mjs";
+import { HOF, pause, hasHeroes, unrig, combatWith, watchWindows } from "../lib/faerun-f3.mjs";
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
 export default {
@@ -69,6 +71,27 @@ export default {
     await pause(2000);
     ctx.expect((await wordplay()) === 0, `the effect ended at the start of the Héros's turn (${await wordplay()})`);
     await ctx.endCombat();
+
+    // Inspiring Willpower: the bearer (the Héros) ended Frightened on itself; an ally it sees that is Frightened may be freed.
+    const ally = await ctx.token("Allié");
+    const allyHp = await ctx.hp(ally);
+    ctx.restore(() => ctx.setHp(ally, allyHp));
+    const fright = (t, on) => script(`const a = canvas.tokens.get(args.t).actor; await a.toggleStatusEffect("frightened", { active: args.on }); return true;`, { t: t.id, on });
+    ctx.restore(() => fright(ally, false));
+    const frightened = t => script(`return canvas.tokens.get(args.t).actor.statuses.has("frightened");`, { t: t.id });
+    const offer = async (pick) => {
+      const watch = watchWindows(ctx, (w, buttons) => (/end frightened on an ally|Frightened/i.test(`${w.text}`) ? (buttons.find(b => pick(b))?.action ?? null) : null));
+      await script(`const { shareEndedCondition } = await import("/modules/dnd5e-combat/scripts/runtime/effects/share-end.mjs"); await shareEndedCondition(canvas.tokens.get(args.t).document, new Set(["frightened"]), "Test"); return true;`, { t: hero.id });
+      await pause(1500);
+      return watch.stop();
+    };
+    await fright(ally, true);
+    const seen = await offer(b => /Allié/.test(b.label ?? ""));
+    ctx.log(`Inspiring Willpower windows: ${JSON.stringify(seen)}`);
+    ctx.expect(seen.some(w => w.answered), "Inspiring Willpower: the window opens and the Allié is picked");
+    ctx.expect(!(await frightened(ally)), "... the Allié is no longer Frightened");
+    const none = await offer(b => /Allié/.test(b.label ?? ""));
+    ctx.expect(!none.length, `the Allié is not Frightened: no window (${none.length})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

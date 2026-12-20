@@ -7,7 +7,7 @@
 
 import { contentOf } from "../content/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
-import { escapeCheckOf, dcOf } from "./escape.mjs";
+import { escapeCheckOf, dcOf, knotBonusOf } from "./escape.mjs";
 
 /** §288 : le test que pose une activité « check » de l'item (`{ ability, skill, dc }`), ou null. */
 export function activityCheckOf(item) {
@@ -47,6 +47,7 @@ export function actionEndingsOf(actor, by) {
       // §288 : à défaut de test lisible dans le texte, celui de l'activité « check » de l'item (Dédale : Intelligence (Investigation) DD 20).
       check = (dc !== null) ? { ability: written.ability, skill: written.skill, dc } : activityCheckOf(item);
       if ( !check ) continue;   // pas de test lisible : rien à offrir
+      check = { ...check, dc: check.dc + knotBonusOf(item) };   // Faerun F8: Sturdy Knot
     }
     out.push({ effect, item, rule, check });
   }

@@ -8,15 +8,15 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
-import { lengthIn } from "../../adapter/movement/units.mjs";
+import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { areAllies } from "../../adapter/table/factions.mjs";
 import { log, loc } from "../shared.mjs";
 
 /** Allies (not the bearer) that the bearer sees within reach and that hold this condition. */
 function candidates(bearer, rule, status) {
-  const reach = lengthIn(rule.within, rule.units, bearer.parent.grid.units);
-  return (canvas.tokens?.placeables ?? []).map(t => t.document).filter(t => t.actor && (t !== bearer) && !t.hidden
-    && areAllies(bearer, t) && t.actor.statuses?.has(status) && (distanceBetween(bearer, t) <= reach) && perceives(bearer, t));
+  const reach = lengthIn(rule.within, rule.units, bearer.parent.grid.units, readUnitFactors());
+  return Array.from(bearer.parent?.tokens ?? []).filter(t => t.actor && (t !== bearer) && !t.hidden
+    && areAllies(bearer, t) && t.actor.statuses?.has(status) && (distanceBetween(bearer, t).value <= reach + 1e-6) && perceives(bearer, t));
 }
 
 /**

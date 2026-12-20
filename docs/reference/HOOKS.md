@@ -90,6 +90,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `castsSpell` | a hostile creature casts a spell within range and in sight (Counterspell: reaction window) |
 | `isMissed` | an attack just missed the creature (Riposte, Disarming Attack: reaction window) |
 | `enemyTurnEnd` | a hostile creature ends its turn (reaction window; it is the source) |
+| `creatureStartsTurn` | another creature starts its turn (Boon of Terror: reaction window; it is the source) |
 | `isTargeted` | a hostile creature is about to use an activity without attack roll that targets the creature (Shield against Magic Missile: reaction window) |
 | `isAttacked` | a creature is about to attack the bearer (Sanctuary: the attacker's saving throw, via an effect; §34: the target's reaction window, before the roll — Shadowy Dodge) |
 | `enemyAttacks` | a hostile creature is about to make an attack roll (Warding Flare: reaction window, before the roll) |
@@ -127,7 +128,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-168 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+169 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -208,28 +209,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. cursed weapon: wrath not ended _(MJ)_
 15. monster emanation _(MJ)_
 16. regeneration at start of turn _(MJ)_
-17. turns in a row: note not removed _(MJ)_
-18. weapon mastery: mark not removed _(MJ)_
-19. Heroic Warrior: inspiration not given _(MJ)_
-20. feat turn start _(MJ)_
-21. spell effect end not played _(MJ)_
-22. effect end by distance at turn end: not judged _(MJ)_
-23. study to escape: not offered _(MJ)_
-24. Rage: end not evaluated _(MJ)_
-25. swallow: turn not handled _(MJ)_
-26. climbing: check not asked _(MJ)_
-27. Ready: held spell not lost at turn start _(MJ)_
-28. burning: start-of-turn fire damage not dealt _(MJ)_
-29. improvised weapon: not removed at end of turn _(MJ)_
-30. Blink: d6 not rolled _(MJ)_
-31. flammable: not burnt out _(MJ)_
-32. help: ends on the helper's turn _(MJ)_
-33. Stealth Attack: cover not judged _(MJ)_
-34. antimagic: cone not ended _(MJ)_
-35. Compulsion: direction not played _(MJ)_
-36. imposed command: not carried out _(MJ)_
-37. control spells: turn behaviour not played _(MJ)_
-38. involuntary change: not played _(MJ)_
+17. "creature starts its turn" window not opened _(MJ)_
+18. turns in a row: note not removed _(MJ)_
+19. weapon mastery: mark not removed _(MJ)_
+20. Heroic Warrior: inspiration not given _(MJ)_
+21. feat turn start _(MJ)_
+22. spell effect end not played _(MJ)_
+23. effect end by distance at turn end: not judged _(MJ)_
+24. study to escape: not offered _(MJ)_
+25. Rage: end not evaluated _(MJ)_
+26. swallow: turn not handled _(MJ)_
+27. climbing: check not asked _(MJ)_
+28. Ready: held spell not lost at turn start _(MJ)_
+29. burning: start-of-turn fire damage not dealt _(MJ)_
+30. improvised weapon: not removed at end of turn _(MJ)_
+31. Blink: d6 not rolled _(MJ)_
+32. flammable: not burnt out _(MJ)_
+33. help: ends on the helper's turn _(MJ)_
+34. Stealth Attack: cover not judged _(MJ)_
+35. antimagic: cone not ended _(MJ)_
+36. Compulsion: direction not played _(MJ)_
+37. imposed command: not carried out _(MJ)_
+38. control spells: turn behaviour not played _(MJ)_
+39. involuntary change: not played _(MJ)_
 
 ### `controlToken`
 
@@ -361,8 +363,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. menu HUD column: not repainted
 2. feat effect not synced _(MJ)_
-3. basic actions added _(MJ)_
-4. combat launch: window not following the tracker
+3. Family First not offered _(MJ)_
+4. basic actions added _(MJ)_
+5. combat launch: window not following the tracker
 
 ### `createDrawing`
 
@@ -664,28 +667,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 9. backfire: explosion chance not rolled _(MJ)_
 10. spent enchantment not removed _(MJ)_
 11. emanation: immunity after saving throw _(MJ)_
-12. drain on save or on hit: effect not applied _(MJ)_
-13. curse: early end not offered _(MJ)_
-14. weapon mastery not played _(MJ)_
-15. Cunning Strikes not played _(MJ)_
-16. Superior Hunter's Prey: extra damage not offered _(MJ)_
-17. critical mark not placed _(MJ)_
-18. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
-19. Quivering Palm: vibrations not ended _(MJ)_
-20. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
-21. smite: saving throw not played _(MJ)_
-22. hit follow-up not offered _(MJ)_
-23. maneuver: promised die not cleared _(MJ)_
-24. Wails from the Grave not offered _(MJ)_
-25. failed save against my spell: feature not used _(MJ)_
-26. ammunition rule not played _(MJ)_
-27. attack enchantment not removed _(MJ)_
-28. concentration end when nobody is affected: not played _(MJ)_
-29. Brutal Strike: effects not applied _(MJ)_
-30. swallow: the frog doesn't spit out _(MJ)_
-31. Skulker: hiding not kept _(MJ)_
-32. imposed command: effect not placed _(MJ)_
-33. control spells: dropped items not handled _(MJ)_
+12. Boon of Terror: flight not played _(MJ)_
+13. drain on save or on hit: effect not applied _(MJ)_
+14. curse: early end not offered _(MJ)_
+15. weapon mastery not played _(MJ)_
+16. Cunning Strikes not played _(MJ)_
+17. Superior Hunter's Prey: extra damage not offered _(MJ)_
+18. critical mark not placed _(MJ)_
+19. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
+20. Quivering Palm: vibrations not ended _(MJ)_
+21. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
+22. smite: saving throw not played _(MJ)_
+23. hit follow-up not offered _(MJ)_
+24. maneuver: promised die not cleared _(MJ)_
+25. Wails from the Grave not offered _(MJ)_
+26. failed save against my spell: feature not used _(MJ)_
+27. ammunition rule not played _(MJ)_
+28. attack enchantment not removed _(MJ)_
+29. concentration end when nobody is affected: not played _(MJ)_
+30. Brutal Strike: effects not applied _(MJ)_
+31. swallow: the frog doesn't spit out _(MJ)_
+32. Skulker: hiding not kept _(MJ)_
+33. imposed command: effect not placed _(MJ)_
+34. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 
@@ -880,6 +884,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preCalculateDamage`
 
 1. damage absorption
+2. Boon of Bountiful Health: Temporary Hit Points raised _(stop)_
 
 ### `dnd5e.preCombatRecovery`
 
@@ -887,7 +892,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.preConfigureInitiative`
 
-1. surprise: initiative Disadvantage
+1. Family First Advantage not applied
+2. surprise: initiative Disadvantage
 
 ### `dnd5e.preCreateMeasuredTemplate`
 
@@ -950,6 +956,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preRollDeathSaveV2`
 
 1. Survivor: death saves _(stop)_
+
+### `dnd5e.preRollHitDieV2`
+
+1. Boon of Bountiful Health: Hit Die at its maximum _(stop)_
 
 ### `dnd5e.preRollSavingThrowV2`
 
@@ -1438,12 +1448,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. mount: controlled mount initiative not set _(MJ)_
 2. creatureDefeated (tracker) not announced _(MJ)_
 3. turn statuses not synchronized _(MJ)_
-4. Initiative die not offered _(MJ)_
-5. Hit Dice not offered after a readied spell _(MJ)_
-6. surprise: Surprised not removed _(MJ)_
-7. combat launch: initiative not followed _(MJ)_
-8. tracker: budget
-9. combat launch: window not following the tracker
+4. feat effect not synced _(MJ)_
+5. Initiative die not offered _(MJ)_
+6. Family First mark not cleared _(MJ)_
+7. Hit Dice not offered after a readied spell _(MJ)_
+8. surprise: Surprised not removed _(MJ)_
+9. combat launch: initiative not followed _(MJ)_
+10. tracker: budget
+11. combat launch: window not following the tracker
 
 ### `updateCompendium`
 

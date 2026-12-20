@@ -6,10 +6,7 @@ import { log, loc } from "../shared.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { giveHeroic } from "../rolls/heroic.mjs";
-import { inspirableAllies, spendThisTurn } from "../../adapter/characters/inspire-allies.mjs";
-
-/** The benefit's once-per-turn key (read by the `self.inspiredThisTurn` fact). */
-export const INSPIRE_KEY = "inspiring-strike";   // keep equal to facts-f8-b1.mjs
+import { inspirableAllies, spendThisTurn, INSPIRE_KEY } from "../../adapter/characters/inspire-allies.mjs";
 
 /**
  * @param {TokenDocument} giver

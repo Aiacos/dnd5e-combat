@@ -31,7 +31,7 @@ export default {
     for ( const t of [agent, foe, near, hero] ) { const hp = await ctx.hp(t); ctx.restore(() => ctx.setHp(t, hp)); }
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("reactionPrompts", "ask");
-    for ( const t of [agent, foe, near, hero] ) await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.value": 90, "system.attributes.hp.max": 90 }); return true;`, { t: t.id });
+    for ( const t of [agent, foe, near, hero] ) await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.value": 90 }); return true;`, { t: t.id });
 
     await lend(ctx, agent, HOF("hofLordsAlliance"));
     const dagger = (await lend(ctx, agent, "Compendium.dnd5e.equipment24.Item.phbwepDagger0000", { ready: true })).itemId;

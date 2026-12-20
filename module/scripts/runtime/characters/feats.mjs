@@ -97,6 +97,13 @@ function onPreRollDamage(config, dialog, message) {
     if ( turn ) actor.setFlag(MODULE_ID, "savageAttacker", turn).catch(logQuiet);
     log(`Savage Attacker: ${base.parts[0]}`);
   }
+  // Faerun F8 (Zhentarim Ruffian, Exploit Opening): the damage dice of an Opportunity Attack are rolled twice, the better kept — with no
+  // question (exception to "you can" asked in the sheet's reading B, to confirm); not on top of Savage Attacker, which did the same to this roll.
+  if ( (activity.type === "attack") && (config[MODULE_ID]?.opportunity === true) && (savage !== "apply") && hasRule(actor, "exploitOpening") ) {
+    const base = config.rolls.find(r => r.base) ?? config.rolls[0];
+    base.parts = (base.parts ?? []).map((p, i) => (i === 0 ? twiceKeepHighest(p) : p));
+    log(`Exploit Opening: ${base.parts[0]}`);
+  }
   // §134: Elemental Adept — applied once the rolls are built (`onPostDamageConfiguration`), when their type is final.
   // §135 : Faveur d'attaque irrésistible, Frappe écrasante — « quand vous obtenez un 20 au d20 d'un jet d'attaque, des dégâts en plus
   // égaux à la valeur de la caractéristique augmentée par la faveur, du type de l'attaque ». Le moteur lit le critique (un seuil abaissé
@@ -702,7 +709,7 @@ async function healAtTurnStart(actor) {
   const hp = actor.system.attributes?.hp;
   for ( const item of actor.items ) {
     const rule = contentOf(item).entry?.turnStartHeal;
-    if ( !turnStartHealDue(rule, { hp: Number(hp?.value) || 0, max: Number(hp?.effectiveMax ?? hp?.max) || 0 }) ) continue;
+    if ( !turnStartHealDue(rule, { hp: Number(hp?.value) || 0, max: Number(hp?.effectiveMax ?? hp?.max) || 0, threshold: hp?.bloodied }) ) continue;
     const activity = item.system.activities?.get(rule.activity);
     if ( !activity ) continue;
     await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(logQuiet);

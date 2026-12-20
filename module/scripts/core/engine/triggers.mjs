@@ -67,6 +67,9 @@ export const MOMENTS = Object.freeze({
   // §19.6 : fenêtres sans attente, comme « blessé ».
   isMissed: "an attack just missed the creature (Riposte, Disarming Attack: reaction window)",
   enemyTurnEnd: "a hostile creature ends its turn (reaction window; it is the source)",
+  // Heroes of Faerun F8 C: any other creature starts its turn (Boon of Terror: reaction window for the bearer, who sees it is Frightened and near).
+  // Facts: the reactor in `self` and `target`, the creature whose turn starts in `source`. Opened by runtime/characters/terror.mjs.
+  creatureStartsTurn: "another creature starts its turn (Boon of Terror: reaction window; it is the source)",
   // §157 : avant une utilisation SANS jet d'attaque qui la vise (chaque projectile de Projectile magique est une utilisation) — la
   // créature visée peut réagir (Bouclier). Faits : le réacteur en `target` et `actor`, l'utilisateur en `source`.
   isTargeted: "a hostile creature is about to use an activity without attack roll that targets the creature (Shield against Magic Missile: reaction window)",

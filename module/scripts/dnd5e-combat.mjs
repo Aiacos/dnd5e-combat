@@ -70,6 +70,8 @@ import { registerProjectiles } from "./runtime/spells/projectiles.mjs";
 import { registerAuras } from "./runtime/areas/auras.mjs";
 import { registerEmanations } from "./runtime/monsters/emanations.mjs";
 import { registerRegeneration } from "./runtime/monsters/regeneration.mjs";
+import { registerTerror } from "./runtime/characters/terror.mjs";
+import { registerBoons } from "./runtime/characters/boons.mjs";
 import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
@@ -530,6 +532,8 @@ Hooks.once("init", () => {
   gated(registerAuras);
   gated(registerEmanations);
   gated(registerRegeneration);
+  gated(registerTerror);   // F8 C: Boon of Terror (a creature starts its turn: window, flight)
+  gated(registerBoons);   // F8 C: epic boons that raise a roll or a write (Bountiful Health)
   gated(registerFortitude);   // §61 : Robustesse de la non-vie (la sauvegarde due part avec les PV, adapter/health/death.mjs)
   gated(registerDamageTraits);   // trait qui répond à un type de dégâts subi (Gel, Aversion au feu)
   gated(registerExtraTurns);   // des tours d'affilée (Arrêt du temps)

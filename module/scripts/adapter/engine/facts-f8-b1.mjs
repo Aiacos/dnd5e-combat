@@ -1,14 +1,13 @@
 /**
  * Heroes of Faerun F8, lot B1: the facts of Lords' Alliance Agent (and the shared mark readers of the lot). Kept apart from facts.mjs.
  */
-import { inspirableAllies, spentThisTurn } from "../characters/inspire-allies.mjs";
+import { inspirableAllies, spentThisTurn, INSPIRE_KEY } from "../characters/inspire-allies.mjs";
 import { areEnemies } from "../table/factions.mjs";
 
 const tokenFor = (actor, token) => token ?? actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
 
 /** Inspiring Strike: who may be inspired, and its once-per-turn key (runtime/engine/inspire-ally.mjs). */
 const INSPIRING = { within: 30, units: "ft", perceives: true };
-const INSPIRING_KEY = "inspiring-strike";
 
 /** @returns {Record<string, Function>} */
 export function lordsFacts({ self, selfToken, source, sourceToken, target, resolution, originItemOf }) {
@@ -20,7 +19,7 @@ export function lordsFacts({ self, selfToken, source, sourceToken, target, resol
       return (!!hit?.critical === want);
     },
     // Inspiring Strike was already used by the creature this turn.
-    "self.inspiredThisTurn": want => (spentThisTurn(self, INSPIRING_KEY) === want),
+    "self.inspiredThisTurn": want => (spentThisTurn(self, INSPIRE_KEY) === want),
     // An ally within 30 feet that lacks Heroic Inspiration exists (who sees or hears the creature is judged when the ally is picked).
     "self.canInspire": want => ((inspirableAllies(tokenFor(self, selfToken), INSPIRING).length > 0) === want),
     // The creature holds Heroic Inspiration.

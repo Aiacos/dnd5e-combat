@@ -25,6 +25,7 @@ import {
 } from "../../adapter/summons/pilot.mjs";
 import { pulseAgainst } from "../../adapter/areas/areas.mjs";
 import { summonItemOf } from "../../adapter/summons/summons.mjs";
+import { pendingFortitude } from "../../adapter/monsters/fortitude.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, viaActiveGM } from "../shared.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -350,6 +351,14 @@ async function vanish(token) {
   if ( token.parent?.tokens?.has(token.id) ) await token.delete();
 }
 
+/** F8 C: a summoned creature at 0 HP whose item says it vanishes there (called once its fortitude save has failed). MJ actif. */
+export async function vanishIfAtZero(actor) {
+  const token = actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+  const origin = token ? summonItemOf(token) : null;
+  if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero && ((actor.system.attributes?.hp?.value ?? 1) <= 0) ) { await vanish(token); return true; }
+  return false;
+}
+
 /**
  * §259 : Gardien de la foi — « le gardien disparaît quand il a infligé un total de 60 dégâts ». À chaque résolution d'une pulsation
  * (`areaTick.event: "pulse"`, adapter/areas/areas.mjs), les dégâts appliqués s'ajoutent au total noté sur son token ; le plafond
@@ -383,6 +392,8 @@ async function onUpdateActor(actor, changes) {
   if ( (hp.value ?? 1) > 0 ) return;
   // §259 : « elle disparaît lorsqu'elle tombe à 0 point de vie » — le token et son combattant partent, le sort continue.
   const origin = summoned;
+  // F8 C: a creature that rolls a fortitude save at 0 HP (Domestic Wonder) vanishes only once the save is failed (runtime/monsters/fortitude.mjs).
+  if ( pendingFortitude(actor) ) return;
   if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero ) return vanish(token);
   if ( !token?.getFlag(MODULE_ID, "endsAtZero") ) return;
   const effect = fromUuidSync(token.getFlag(MODULE_ID, "summonedBy") ?? "", { strict: false });

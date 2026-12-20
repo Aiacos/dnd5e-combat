@@ -485,6 +485,7 @@
     "attacks",
     "becomesBloodied",
     "castsSpell",
+    "creatureStartsTurn",
     "dealsDamage",
     "dropsNear",
     "endOfTurn",

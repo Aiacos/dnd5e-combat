@@ -29,7 +29,7 @@ export default {
     const script = async (code, args={}) => (await ctx.call("run-script", { waitMs: 15000, args, code }))?.result;
     ctx.restore(() => unrig(ctx));
     for ( const t of [tyro, foe, ally, far] ) { const hp = await ctx.hp(t); ctx.restore(() => ctx.setHp(t, hp)); }
-    for ( const t of [tyro, foe, ally, far] ) await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.value": 90, "system.attributes.hp.max": 90 }); return true;`, { t: t.id });
+    for ( const t of [tyro, foe, ally, far] ) await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.value": 90 }); return true;`, { t: t.id });
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("reactionPrompts", "ask");
 
