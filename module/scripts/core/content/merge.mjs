@@ -38,6 +38,7 @@ export const MERGE = Object.freeze({
   fortitude: "replace", reducesForcedMove: "replace", onDamageTaken: "replace", castFromBearer: "replace", extraTurns: "replace", damageByCount: "replace", hitInstead: "replace", noOpportunity: "replace", sharesSpace: "replace", placesSummons: "replace", targetedSummon: "replace", drain: "replace",
   swallow: "replace", savedEffects: "list", ignoresCloseCombat: "replace", sharedHp: "replace", failMargins: "shallow",
   multiattackPlan: "replace",
+  headlock: "replace", sturdyKnot: "replace", exploitOpening: "replace", familyFirst: "replace",   // Faerun F8 B2
   mount: "copy", commands: "copy",
   resize: "shallow", orders: "list", reactions: "copy", lastStand: "copy", counter: "copy", difficultTerrain: "copy",
   storm: "copy", stableAtZero: "replace", wardsAtZero: "replace", zoneCharges: "replace", noDamage: "list", dropsEffects: "list", coverFloor: "list", zoneCarries: "list", casterEffects: "replace",

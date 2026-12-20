@@ -1,0 +1,71 @@
+/**
+ * Heroes of Faerun F8 B2 (Zhentarim Ruffian, Family First; content key `familyFirst`): "if you have Heroic Inspiration when you roll
+ * Initiative, you can expend it so that you and your allies have Advantage on the roll".
+ *
+ * Reading (sheet Q1, reading A): the Initiative of a combat is one common roll. When a combatant that bears the feature joins a combat
+ * that has not started, with no Initiative yet, its player is asked BEFORE any roll whether to spend Heroic Inspiration; if so, it is
+ * spent and the combat remembers it (a flag), and every Initiative roll of the bearer and of the creatures allied with it, before the
+ * combat starts, is made with Advantage (`dnd5e.preConfigureInitiative`). Nothing is offered without Heroic Inspiration.
+ */
+
+import { MODULE_ID } from "../../constants.mjs";
+import { contentOf } from "../../adapter/content/content.mjs";
+import { askChoice } from "../../adapter/engine/choices.mjs";
+import { hasHeroic, spendHeroic } from "../../adapter/rolls/heroic.mjs";
+import { areAllies } from "../../adapter/table/factions.mjs";
+import { route } from "../router.mjs";
+import { log, logQuiet } from "../shared.mjs";
+
+const FLAG = "familyFirst";
+
+/** The feature of the actor that carries the rule, or null. */
+const featureOf = actor => Array.from(actor?.items ?? []).find(i => contentOf(i).entry?.familyFirst === true) ?? null;
+
+/** The question to the bearer, when a combatant of a combat not yet started joins it with no Initiative. */
+async function offer(combatant) {
+  const combat = combatant.parent;
+  const actor = combatant.actor;
+  if ( !combat || combat.started || (combatant.initiative !== null) || !actor ) return;
+  const feature = featureOf(actor);
+  if ( !feature ) return;
+  if ( !hasHeroic(actor) ) { log(`${feature.name}: not offered (${actor.name} has no Heroic Inspiration)`); return; }
+  if ( combat.getFlag(MODULE_ID, FLAG) ) return;
+  const answer = await askChoice(actor, {
+    actor: actor.uuid, item: feature.name,
+    prompt: game.i18n.localize("DND5ECOMBAT.FamilyFirst.Question"),
+    // "No" first: without an answer in time, nothing is spent.
+    options: [{ id: "no", label: game.i18n.localize("DND5ECOMBAT.FamilyFirst.Non") }, { id: "yes", label: game.i18n.localize("DND5ECOMBAT.FamilyFirst.Oui") }]
+  });
+  if ( answer?.id !== "yes" ) { log(`${feature.name}: ${actor.name} keeps Heroic Inspiration`); return; }
+  if ( !await spendHeroic(actor) ) return;
+  await combat.setFlag(MODULE_ID, FLAG, combatant.tokenId ?? combatant.id).catch(logQuiet);
+  log(`${feature.name}: ${actor.name} spent Heroic Inspiration, the bearer and its allies roll Initiative with Advantage`);
+}
+
+/** The combat not yet started that holds this actor and carries a Family First mark, with the bearer's token. */
+function markedCombat(actor) {
+  for ( const combat of game.combats ?? [] ) {
+    if ( combat.started || !combat.getFlag(MODULE_ID, FLAG) ) continue;
+    if ( combat.combatants.some(c => c.actorId === actor.id) ) return combat;
+  }
+  return null;
+}
+
+/** dnd5e builds an Initiative roll: Advantage for the bearer and its allies when the combat carries the mark. */
+function onConfigureInitiative(actor, rollConfig) {
+  const combat = markedCombat(actor);
+  if ( !combat ) return;
+  const bearer = combat.combatants.get(combat.getFlag(MODULE_ID, FLAG)) ?? combat.combatants.find(c => c.tokenId === combat.getFlag(MODULE_ID, FLAG));
+  const own = combat.combatants.find(c => c.actorId === actor.id);
+  if ( !bearer?.token || !own?.token ) return;
+  if ( (own.id !== bearer.id) && !areAllies(own.token, bearer.token) ) return;
+  rollConfig.options ??= {};
+  rollConfig.options.advantage = true;
+  log(`Family First: ${actor.name} rolls Initiative with Advantage`);
+}
+
+export function registerFamilyFirst() {
+  route("createCombatant", combatant => offer(combatant).catch(err => console.error(`${MODULE_ID} | Family First`, err)),
+    { executor: true, label: "Family First not offered" });
+  route("dnd5e.preConfigureInitiative", onConfigureInitiative, { label: "Family First Advantage not applied" });
+}

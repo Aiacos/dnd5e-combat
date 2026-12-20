@@ -1102,7 +1102,7 @@ async function handleOpportunityQuery({ token: tokenUuid, attackers }, { user=nu
       prompt: { key: "ReactionOpportunite", data: { mover: token.name } },
       // §16.26 : Mage de guerre — un sort visant la seule créature qui s'en va, au lieu de l'attaque.
       // §134 : Rapide — « les attaques d'opportunité contre vous ont le Désavantage » : marqué sur l'attaque choisie.
-      options: [...meleeAttacksOf(attacker.actor).options, ...reactiveSpellsOf(attacker.actor)].map(o => (hamperedBy(token.actor) ? { ...o, hampered: hamperedBy(token.actor) } : o)),
+      options: [...meleeAttacksOf(attacker.actor).options.map(o => ({ ...o, flags: { ...(o.flags ?? {}), opportunity: true } })), ...reactiveSpellsOf(attacker.actor)].map(o => (hamperedBy(token.actor) ? { ...o, hampered: hamperedBy(token.actor) } : o)),
       target: token.uuid
     });
     if ( answer?.message ) await attackSettled(answer.message);

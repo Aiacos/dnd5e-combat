@@ -1099,7 +1099,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     }
   }
   // §129 : dons d'origine du Manuel des joueurs.
-  for ( const key of ["savageAttacker", "initiativeSwap", "healingRerolls"] ) {
+  for ( const key of ["savageAttacker", "initiativeSwap", "healingRerolls", "headlock", "sturdyKnot", "exploitOpening", "familyFirst"] ) {
     if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
   }
   if ( ("rerollInitiative" in entry) && !(isObject(entry.rerollInitiative) && Number.isInteger(entry.rerollInitiative.atMost)

@@ -324,6 +324,8 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
     ...(Object.keys(hitOptions.targets ?? {}).length ? { bonusTargets: hitOptions.targets } : {}),
     ...(criticalTable ? { criticalHit: criticalTable } : {}), ...(inspired ? { combatInspiration: inspired } : {}),
     ...(typeof hitOptions.savage === "boolean" ? { savageAttacker: hitOptions.savage } : {}),
+    // Faerun F8 (Zhentarim Ruffian, Exploit Opening): the attack is an Opportunity Attack (its usage card carries the mark).
+    ...(game.messages.get(origin ?? "")?.getFlag(MODULE_ID, "opportunity") ? { opportunity: true } : {}),
     ...(criticalExtra ? { criticalExtra } : {}), ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}), ...(dialog ? { dialog } : {}), ...((dialog && noCritical) ? { noCritical } : {}) };
   // §373 : les cibles de l'attaque sur la carte de dégâts — dnd5e les lirait dans la sélection de l'utilisateur au moment du jet
   // (`TargetsField.getDescriptors()`), qu'une autre résolution (une prise après le coup) a pu relâcher entre-temps.

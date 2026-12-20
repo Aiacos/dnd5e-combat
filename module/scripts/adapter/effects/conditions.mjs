@@ -17,7 +17,7 @@ import { distanceBetween, rangeOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "../vision/vision.mjs";
 import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "../engine/facts.mjs";
-import { grappledElsewhere } from "../attack/grapple.mjs";
+import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly } from "../attack/flanking.mjs";
 import { spellCommandOf } from "../summons/pilot.mjs";
@@ -327,6 +327,8 @@ export function attackContext(origin, target, activity, attackMode, factors, { p
     grappledElsewhere: grappledElsewhere(origin, target),
     // Soutien (2024) : un allié de l'attaquant a distrait la cible (adapter/attack/help.mjs).
     helped: helpedAgainst(origin, target),
+    // Faerun F8 (Street Justice, Headlock): grappled by an ally of the attacker who has the feat.
+    headlock: headlockAgainst(origin, target),
     // §369 : prise en tenaille (règle optionnelle, réglage `flanking`, désactivée par défaut) — le nom de l'allié de l'autre côté.
     flankedWith: flankingAlly(origin, target, { ranged, factors, posA }),
     // Ce que le contenu déclare (§16, B6) : Lueurs féeriques, Tactique de meute, Protection contre le mal et le bien.

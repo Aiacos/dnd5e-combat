@@ -349,7 +349,7 @@ describe("contenu livré", () => {
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-lost", "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
       "starry-wisp", "steady-aim", "steel-wind-strike", "stench", "steps-of-the-fey", "stinking-cloud", "stomp",
-      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder", "strike-fear",
+      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder", "street-justice", "strike-fear",
       "stroke-of-luck", "studied-attacks", "stunning-strike", "subtle-spell", "suggestion", "summon-aberration", "summon-beast", "summon-celestial",
       "summon-construct", "summon-dinosaur", "summon-dragon", "summon-elemental", "summon-fey", "summon-fiend", "summon-plant", "summon-undead", "sun-blade", "sunbeam",
       "sunburst", "sunlight-weakness", "superior-defense", "superior-hunters-defense", "superior-hunters-prey",
@@ -377,7 +377,7 @@ describe("contenu livré", () => {
       "watchers", "water-element", "water-form", "watery-rush", "waves-of-exhaustion", "weakening-breath", "weapon-of-warning-enchanted", "web", "weird",
       "weird-insight", "whelm", "whip-feather-token", "whirling-form", "wild-companion", "wild-resurgence", "wind-walk",
       "wind-wall", "witch-bolt", "word-of-radiance", "wrath-of-the-sea", "wrath-of-the-wild", "wrathful-smite",
-      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
+      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-ruffian", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
     ]);
     expect(CONTENT["aura-of-protection"].aura.radius).toBe(10);
     expect(CONTENT.hex.triggers).toHaveLength(1);

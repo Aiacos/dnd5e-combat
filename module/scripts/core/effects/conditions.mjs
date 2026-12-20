@@ -55,6 +55,8 @@ const SUBSUMED_BY_VISION = ["blinded", "invisible"];
  *        true = l'attaquant est agrippé et la cible n'est pas son agrippeur ; null = inconnu (pas de désavantage).
  * @param {boolean} [context.helped]
  *        Soutien (2024) : un allié de l'attaquant a distrait la cible — avantage.
+ * @param {boolean} [context.headlock]
+ *        Faerun F8: the target is Grappled by an ally of the attacker (not the attacker) who has Headlock — advantage.
  * @param {string|null} [context.flankedWith]
  *        Prise en tenaille (§369, règle optionnelle) : le nom de l'allié qui se tient de l'autre côté de la cible — avantage au
  *        corps à corps. null : pas de tenaille (ou règle désactivée).
@@ -65,7 +67,7 @@ const SUBSUMED_BY_VISION = ["blinded", "invisible"];
  *        Ce que le contenu déclare (§16, B6 : Lueurs féeriques, Tactique de meute…), par nom d'item.
  * @returns {{advantage: Reason[], disadvantage: Reason[]}}
  */
-export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false }) {
+export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false, headlock=false }) {
   const advantage = (declared?.advantage ?? []).map(key => ({ who: "content", key }));
   const disadvantage = (declared?.disadvantage ?? []).map(key => ({ who: "content", key }));
   const kept = key => !vision || !SUBSUMED_BY_VISION.includes(key);
@@ -90,6 +92,8 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
   }
   if ( grappledElsewhere === true ) disadvantage.push({ who: "attacker", key: "grappled" });
   if ( helped === true ) advantage.push({ who: "situation", key: "helped" });
+  // Faerun F8 (Street Justice, Headlock): the target is Grappled by an ally of the attacker whose feat gives its allies Advantage.
+  if ( headlock === true ) advantage.push({ who: "situation", key: "headlock" });
   // §369 : prise en tenaille (règle optionnelle du DMG 2014, réglage `flanking`) — le nom de l'allié qui prend la cible à revers.
   if ( flankedWith && !ranged ) advantage.push({ who: "situation", key: "flanking", ally: String(flankedWith) });
   // À terre : avantage pour qui est au contact, désavantage pour tous les autres.

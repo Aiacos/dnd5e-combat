@@ -22,6 +22,8 @@ export const HEROES_OF_FAERUN_F8_B2 = Object.freeze({
   },
   // Spellfire Adept. Fueled Spellfire: once per turn, a spell that deals Radiant damage — up to two Hit Dice added to a Radiant roll.
   // Searing Spellfire: Radiant damage ignores Resistance to Radiant.
+  "street-justice": { headlock: true, sturdyKnot: true },
+  "zhentarim-ruffian": { exploitOpening: true, familyFirst: true },
   "spellfire-adept": {
     hitDiceDamage: { max: 2, oncePerTurn: true, damageType: "radiant" },
     ignoresResistance: { types: ["radiant"] }

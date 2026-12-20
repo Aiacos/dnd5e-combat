@@ -324,6 +324,7 @@
  *     lifesteal?: { damageType?, fraction? }    §120 : l'auteur regagne des PV égaux à une part (`fraction`, 1 par défaut ; arrondi
  *                                               inférieur) des dégâts de ce type que l'item inflige (Caresse du vampire : la moitié
  *                                               des dégâts nécrotiques) — runtime/damage/lifesteal.mjs
+ *     headlock?: true, sturdyKnot?: true, exploitOpening?: true, familyFirst?: true (Initiative: Heroic Inspiration spent before the rolls gives the bearer and allies Advantage)   Faerun F8 B2 (street-justice, zhentarim-ruffian): allies attack with Advantage a creature the bearer grips; the bearer's Proficiency Bonus added to the escape DC of a Chain, Rope or Manacles he used; the better of two damage rolls on an Opportunity Attack
  *     savageAttacker?: true                     §129 : une fois par tour, au jet de dégâts d'une arme, ses dés lancés deux fois, le
  *                                               meilleur gardé (Sauvagerie martiale) — runtime/characters/feats.mjs
  *     initiativeSwap?: true                     §129 : juste après son jet d'initiative, la créature peut échanger son initiative avec celle
