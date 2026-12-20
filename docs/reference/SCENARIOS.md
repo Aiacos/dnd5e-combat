@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-842 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+847 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -343,6 +343,11 @@ la sélection sans rien jouer.
 | `faerun-f7-maximize` |  |  | maximum of the damage dice: Boon of Exquisite Radiance (whole roll), Boon of Poison Mastery (poison dice only) |
 | `faerun-f7-spellfire-joueur` |  |  | player's client: the Spellfire Burst question and its creature window open for the owner |
 | `faerun-f7-spellfire` |  |  | Spellfire Burst: sorcery points spent (afterItem.spends), self or creature, once per turn, Honed from level 14 |
+| `faerun-f8-c-bloodied` |  |  | Bloodied counts at 0 Hit Points (one reader for facts, pick-targets, variants, self-care) |
+| `faerun-f8-c-boons` |  |  | Boon of Bountiful Health (+5 temporary HP, maximum Hit Dice) and Boon of the Furious Storm (Immunity while Bloodied, Disadvantage to the saves) |
+| `faerun-f8-c-revelry` |  |  | Boon of Revelry: Inspire the Dance (no components, concentration kept), Make Them Sing (no Verbal spell when Charmed by the Dance) |
+| `faerun-f8-c-terror` |  |  | Boon of Terror: Flee, Fools! (window when a Frightened creature starts its turn, flight on a failed save, one use) |
+| `faerun-f8-c-wonder` |  |  | Domestic Wonder: Mechanical Determination (save at 0 HP, not against lightning) |
 | `faerun-f8-effulgent-absorb` |  |  | Effulgent Spheres: Absorb Energy gives the Resistance to the chosen type before the damage lands, once per Reaction |
 | `faerun-f8-effulgent-bolt` |  |  | Effulgent Spheres: Energy Blast spends its sphere hit or miss, the last sphere ends the spell |
 | `faerun-f8-effulgent-cast` |  |  | Effulgent Spheres: the cast sets the spheres to the spell's level, the Core no longer refuses it at 0 spheres |

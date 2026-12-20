@@ -3,6 +3,8 @@
  * les utilisations d'items au jet d'initiative. Formes de règle et décisions, sans Foundry (runtime/characters/feats.mjs, runtime/rolls/roll-bonus.mjs).
  */
 
+import { isBloodiedHp } from "../characters/feats.mjs";
+
 /**
  * `endsOwnConditions` : la liste d'états (§236, Auto-restauration : à la fin du tour), ou `{ statuses?, at?, exhaustion?, uses? }` —
  * `at` : "turnStart" | "turnEnd" (défaut) ; `exhaustion` : à défaut d'un état, un niveau d'Épuisement retiré ; `uses` : chaque fois coûte
@@ -69,9 +71,9 @@ export function initiativeRegain(rule, { items={}, exhaustion=0, usesLeft=null }
  * @param {{bloodied?: true}} rule
  * @param {{hp: number, max: number}} state
  */
-export function turnStartHealDue(rule, { hp, max }) {
+export function turnStartHealDue(rule, { hp, max, threshold }) {
   if ( !rule || !(hp >= 1) || !(max > 0) || (hp >= max) ) return false;
-  return rule.bloodied ? (hp <= Math.floor(max / 2)) : true;
+  return rule.bloodied ? isBloodiedHp({ value: hp, effectiveMax: max, threshold }) : true;
 }
 
 /**

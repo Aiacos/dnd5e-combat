@@ -19,6 +19,7 @@ import { metamagicLimit, mayHold } from "../../core/characters/metamagic-rules.m
 import { metamagicKindOf, pendingMetamagic, metamagicRulesOf } from "../../adapter/characters/metamagic.mjs";
 import { enemiesSeeing } from "../../adapter/vision/hide.mjs";
 import { stealthRules } from "../../adapter/vision/stealth.mjs";
+import { noVerbalBoonOf } from "../../adapter/spells/no-verbal.mjs";
 import { verbalBlockOf, charmersOf, hostileToCharmer, sightRequired } from "../../adapter/effects/conditions.mjs";
 import { untrainedArmor } from "../../adapter/items/armor-training.mjs";
 import { reactionsBlocked, actionOrBonusOnly } from "../../adapter/engine/reactions.mjs";
@@ -304,6 +305,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (item !== activity.item) && (contentOf(item).entry?.noSpells === true)) ?? null
     : null;
+  // F8 C: Make Them Sing — a creature charmed by the boon bearer's Irresistible Dance can't cast a spell with a Verbal component.
+  const singing = noVerbalBoonOf(activity);
   // C12-c : une invocation qui n'agit pas librement — le familier n'attaque pas (§107 ne retirait que l'attaque de base) ; le Compagnon
   // primitif ne prend que l'action Esquiver, sauf si son maître le commande (action Bonus « Command ») à ce round.
   const summonRule = summonRuleOf(activity.actor);
@@ -362,6 +365,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(shapeless ? [loc("Souci.noAttacksOrSpells", { item: shapeless.name })] : []),
     ...(shackled ? [loc("Souci.noTeleport", { item: shackled.name })] : []),
     ...(befuddled ? [loc("Souci.noSpells", { item: befuddled.name })] : []),
+    ...(singing ? [loc("Souci.noVerbalSong", { item: singing.name })] : []),
     ...(unarmored ? [loc("Souci.untrainedArmor", { item: unarmored.name })] : []),
     ...(antimagic ? [loc(isSpellCast(activity.item) ? "Souci.antimagic" : "Souci.antimagicItem",
       { item: antimagic.name, use: activity.item.name })] : []),
