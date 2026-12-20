@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-860 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+861 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -372,6 +372,7 @@ la sélection sans rien jouer.
 | `faerun-f8-holy-star-joueur` |  |  | player's client: the Holy Star deflection window opens for the owner, who answers |
 | `faerun-f8-holy-star-reflect` |  |  | Holy Star of Mystra: a succeeded save against a single-target spell of level 7 or lower can be deflected at its caster |
 | `faerun-f8-holy-star-save` |  |  | Holy Star of Mystra: the caster's own DC and level in the replay, +5 on Dexterity saves |
+| `faerun-f8-mythal` |  |  | Mythal Touched: the Mythal Ward reaction and its d20 table (AC, dissipation, burst, stun, gravity), no use: no window |
 | `faerun-f8-simbul-cast` |  |  | Simbul's Synostodweomer: the effect is placed on the touched creature, one hour, with the caster's modifier |
 | `faerun-f8-simbul-core-slots` |  |  | Simbul's Synostodweomer: a smite or a readied spell spends a slot with no card, and offers the dice once |
 | `faerun-f8-simbul-deflect` |  |  | Simbul's Synostodweomer: the replay of a deflected spell is not a cast with a slot |

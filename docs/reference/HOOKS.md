@@ -116,6 +116,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `helpsCheck` | the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source) |
 | `takesDamage` | the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too) |
 | `frightens` | the creature just made another Frightened (Inspired by Fear: reaction window) |
+| `failsAgainst` | the creature just failed a saving throw an activity requests (Mythal Ward: reaction window; the author is the source) |
 
 ## Hooks d'autres espaces émis par le moteur
 

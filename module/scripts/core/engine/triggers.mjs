@@ -129,7 +129,11 @@ export const MOMENTS = Object.freeze({
   // effect the creature carries (`via: "effect"`); `damageTypes` filters on the damage's types.
   takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)",
   // Heroes of Faerun F8 (B1): the source of a fear — the creature an effect carrying Frightened comes from — reacts; the frightened creature is the source.
-  frightens: "the creature just made another Frightened (Inspired by Fear: reaction window)"
+  frightens: "the creature just made another Frightened (Inspired by Fear: reaction window)",
+  // Heroes of Faerun F8 (Mythal Touched): the counterpart of `savesAgainst` — the creature just FAILED the saving throw an activity requests
+  // (« against a spell »: `activity.isSpell`), whoever its author. Facts: the reactor in `target` and `self`, the author in `source`. Window
+  // without waiting; the resolution's carrier travels with it (`carrier`) for what the reaction does to the spell afterwards.
+  failsAgainst: "the creature just failed a saving throw an activity requests (Mythal Ward: reaction window; the author is the source)"
 });
 
 /**

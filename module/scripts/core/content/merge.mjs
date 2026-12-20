@@ -69,7 +69,7 @@ export const MERGE = Object.freeze({
   prismatic: "replace", wallSide: "replace", cellWall: "replace", coverThrough: "replace", thinWall: "replace",
   wallAura: "replace", effectEnds: "shallow", effectThen: "shallow", actionEnds: "shallow", sneakBonus: "shallow",
   cunningStrikes: "shallow",
-  blocksForcedMove: "shallow", onReady: "shallow", helpEffect: "shallow", sharesCondition: "shallow"
+  blocksForcedMove: "shallow", onReady: "shallow", helpEffect: "shallow", sharesCondition: "shallow", mythalTable: "shallow"
 });
 
 /** Le rang de chaque clé dans `MERGE` : l'ordre des clés d'une entrée fusionnée. */

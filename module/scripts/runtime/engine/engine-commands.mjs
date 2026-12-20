@@ -20,6 +20,7 @@ import { removeTransientRegions, zoneCenter, closeCountedResave } from "../../ad
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { shareEndedCondition } from "../effects/share-end.mjs";
 import { movePrevented } from "./stand-as-one.mjs";
+import { windowFailsAgainst } from "../items/mythal-table.mjs";
 import { takesStrongestWithoutAsking } from "../../core/engine/npc-choices.mjs";
 import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
@@ -152,7 +153,7 @@ export const COMMANDS = {
   },
 
   askReactions: (command, carrier, resolution) => askHitReactions(resolution, command.tokens, id => dispatcher.drained(id), {
-    auto: autoReactOf(carrier, resolution)
+    auto: autoReactOf(carrier, resolution), carrier: carrier.id
   }),
 
   /**
@@ -694,6 +695,9 @@ export const COMMANDS = {
     // §487 : « réussit une sauvegarde contre » (Représailles du mage).
     if ( command.window === "savesAgainst" ) windowSavesAgainst(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
       { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });
+    // F8 (Mythal Touched): « fails a saving throw against » (Mythal Ward), the carrier with it.
+    if ( command.window === "failsAgainst" ) windowFailsAgainst(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
+      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution), carrier: carrier.id });
   },
 
   /**

@@ -496,6 +496,7 @@
     "enemyTurnEnd",
     "enter",
     "failedSave",
+    "failsAgainst",
     "falls",
     "frightens",
     "gainsCondition",
