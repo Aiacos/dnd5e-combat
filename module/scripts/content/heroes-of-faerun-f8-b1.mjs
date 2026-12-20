@@ -99,6 +99,6 @@ export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
     blocksForcedMove: { within: 5, units: "ft" },
     onReady: { effect: VIGILANT },
     effectEnds: { [VIGILANT]: "casterTurnStart" },
-    triggers: [{ on: "preAttackRoll", via: "effect", if: { "target.hasEffectFrom": "tyro-of-the-gauntlet" }, do: [{ type: "disadvantage" }, { type: "consume", side: "target" }] }]
+    triggers: [{ on: "preAttackRoll", via: "effect", if: { "target.hasEffect": "tyro-of-the-gauntlet" }, do: [{ type: "disadvantage" }, { type: "consume", side: "target" }] }]
   }
 });
