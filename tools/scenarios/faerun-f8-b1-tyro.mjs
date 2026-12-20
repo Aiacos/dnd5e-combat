@@ -99,7 +99,7 @@ export default {
     ctx.expect(await fight.turnOf(tyro), "the Lanceur's turn");
     let readyId = null;
     for ( let i = 0; (i < 15) && !readyId; i++ ) {
-      readyId = ((await ctx.call("get-actor", { actorId: tyro.actorId })).items ?? []).find(it => it.flags?.["dnd5e-combat"]?.basicAction === "ready")?.id ?? null;
+      readyId = ((await ctx.call("get-actor", { actorId: tyro.actorId })).items ?? []).find(it => it.flags?.["dnd5e-combat"]?.basicAction === "ready")?._id ?? null;
       if ( !readyId ) await pause(400);
     }
     if ( !ctx.expect(!!readyId, "the Ready action is on the Lanceur") ) return;
