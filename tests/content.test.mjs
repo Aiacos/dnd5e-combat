@@ -301,7 +301,7 @@ describe("contenu livré", () => {
       "necklace-of-adaptation", "necklace-of-prayer-beads", "necromancy-adept", "necromancy-spellbook", "necrotic-husk", "negative-energy-cone", "negative-energy-flood", "net", "nimble-escape",
       "nine-lives-stealer-enchanted", "noble-scion", "nondetection", "noxious-miasma", "oathbow-enchanted", "observant", "obsidian-steed-very-rare", "oil",
       "oil-of-sharpness", "oil-of-slipperiness", "oil-of-taggit", "one-with-shadows", "onyx-dog-rare", "open-hand-technique", "orb-of-damara",
-      "orb-of-dragonkind", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
+      "orb-of-dragonkind", "orders-resilience", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
       "overwhelming-radiance", "pack-tactics", "pact-of-the-blade", "pact-of-the-chain", "pale-tincture", "parry", "parry-maneuver", "pass-without-trace",
       "path-to-the-grave", "pbso-troglodyte-bite", "pbso-water-weird-constrict", "peerless-skill", "perfect-focus",
       "periapt-of-health", "periapt-of-wound-closure", "persistent-rage", "phantasmal-creatures", "phantasmal-force",
@@ -345,11 +345,11 @@ describe("contenu livré", () => {
       "silver-horn-of-valhalla", "silver-lance", "silver-needle", "silver-raven-uncommon", "simbuls-synostodweomer", "skulker", "skull", "slam", "slasher", "sleep",
       "sleet-storm", "slippers-of-spider-climbing", "slow", "slow-fall", "smelting-charge", "smite-of-protection", "sneak-attack",
       "soldier-feature", "song-of-defense", "song-of-victory", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "spear", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
-      "spell-resistant", "spell-sniper", "spell-subterfuge", "spellfire-burst", "spellfire-flare", "spellfire-spark", "spellfire-storm", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",
+      "spell-resistant", "spell-sniper", "spell-subterfuge", "spellfire-adept", "spellfire-burst", "spellfire-flare", "spellfire-spark", "spellfire-storm", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-lost", "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
       "starry-wisp", "steady-aim", "steel-wind-strike", "stench", "steps-of-the-fey", "stinking-cloud", "stomp",
-      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder", "strike-fear",
+      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder", "street-justice", "strike-fear",
       "stroke-of-luck", "studied-attacks", "stunning-strike", "subtle-spell", "suggestion", "summon-aberration", "summon-beast", "summon-celestial",
       "summon-construct", "summon-dinosaur", "summon-dragon", "summon-elemental", "summon-fey", "summon-fiend", "summon-plant", "summon-undead", "sun-blade", "sunbeam",
       "sunburst", "sunlight-weakness", "superior-defense", "superior-hunters-defense", "superior-hunters-prey",
@@ -377,7 +377,7 @@ describe("contenu livré", () => {
       "watchers", "water-element", "water-form", "watery-rush", "waves-of-exhaustion", "weakening-breath", "weapon-of-warning-enchanted", "web", "weird",
       "weird-insight", "whelm", "whip-feather-token", "whirling-form", "wild-companion", "wild-resurgence", "wind-walk",
       "wind-wall", "witch-bolt", "word-of-radiance", "wrath-of-the-sea", "wrath-of-the-wild", "wrathful-smite",
-      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
+      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-ruffian", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
     ]);
     expect(CONTENT["aura-of-protection"].aura.radius).toBe(10);
     expect(CONTENT.hex.triggers).toHaveLength(1);

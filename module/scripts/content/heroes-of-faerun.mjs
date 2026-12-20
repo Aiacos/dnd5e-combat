@@ -69,7 +69,12 @@ export const HEROES_OF_FAERUN = Object.freeze({
   // death save alike: the death save stays (it is a saving throw), only the sign is wrong.
   "fairy-trickster": {
     dataFixes: [savesDisadvantage("qcGxA9i7QOy0g0Ak",
-      ["v4mQpLbRObY9PiL5", "3vRnlq5GQLOaJ1tK", "aJwiUhM5f9pOLopf", "uAbEAkTe880L8H6V", "69gXihKytTxmno9B", "XeDAKpw8zPBT80ac", "BAMZJXZpzrh10ajy"])]
+      ["v4mQpLbRObY9PiL5", "3vRnlq5GQLOaJ1tK", "aJwiUhM5f9pOLopf", "uAbEAkTe880L8H6V", "69gXihKytTxmno9B", "XeDAKpw8zPBT80ac", "BAMZJXZpzrh10ajy"]),
+      // Lot F8 B2, Faerie Trod Trotter: the item has no effect for it; one is created (off) that ignores Difficult Terrain, and
+      // `effectWhile` (heroes-of-faerun-f8-b2.mjs) turns it on after the Disengage action, for the rest of the bearer's turn.
+      { effect: "hofTrodTrotter01", create: { name: "Faerie Trod Trotter", type: "base", transfer: true, disabled: true, statuses: [],
+        img: "icons/creatures/magical/fae-fairy-winged-glowing-green.webp", duration: { value: null, units: "seconds" },
+        system: { changes: [change("hofTrodChange001", "system.attributes.movement.ignoredDifficultTerrain", "add", "all")] } } }]
   },
   // Harper Teamwork, Withering Wordplay: it also imposes Disadvantage on a save: the same effect, the same sign.
   "harper-teamwork": {

@@ -366,6 +366,7 @@ export function validateAura(aura, at, errors) {
   if ( ("effect" in aura) && !isId(aura.effect) ) errors.push(`${at}.effect: effect id (16 characters)`);
   if ( ("radiusFormula" in aura) && (typeof aura.radiusFormula !== "string") ) errors.push(`${at}.radiusFormula: string`);
   if ( ("whileActive" in aura) && (aura.whileActive !== true) ) errors.push(`${at}.whileActive: true or absent`);
+  if ( ("pair" in aura) && (aura.pair !== true) ) errors.push(`${at}.pair: true or absent`);
   if ( "changes" in aura ) {
     const ok = Array.isArray(aura.changes) && aura.changes.length && aura.changes.every(c => isObject(c)
       && (typeof c.key === "string") && c.key && (typeof c.value === "string") && (typeof c.type === "string") && c.type);
@@ -377,6 +378,6 @@ export function validateAura(aura, at, errors) {
   // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summons/summon-source.mjs).
   errors.push(...validateCarriedAura(aura, at));
   for ( const key of Object.keys(aura) ) {
-    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "pair", "changes", "types"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }

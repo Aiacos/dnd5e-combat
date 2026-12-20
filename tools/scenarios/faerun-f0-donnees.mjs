@@ -172,7 +172,10 @@ export default {
     const repairedRead = await read(rawId);
     checkFixed(repairedRead ?? {}, "diagnostic:");
     const after = Object.fromEntries(Object.entries(repairedRead ?? {}).map(([k, v]) => [k, [Object.keys(v.acts).length, v.effects]]));
-    ctx.expect(JSON.stringify(after) === JSON.stringify(before), `repair: no item, activity or effect lost (${JSON.stringify(before) === JSON.stringify(after) ? "same counts" : "counts differ"})`);
+    // Fairy Trickster's repair also creates its Faerie Trod Trotter effect (lot F8 B2): one effect more, nothing lost.
+    const expected = JSON.parse(JSON.stringify(before));
+    if ( expected["fairy-trickster"] ) expected["fairy-trickster"][1] += 1;
+    ctx.expect(JSON.stringify(after) === JSON.stringify(expected), `repair: no item, activity or effect lost (${JSON.stringify(expected) === JSON.stringify(after) ? "same counts" : "counts differ"})`);
     const again = await api("diagnosticScan", { checks: ["data-fixes"] });
     ctx.expect(!(again["data-fixes"] ?? []).some(t => t.root?.uuid === `Actor.${rawId}`), "after the repair: nothing left to fix");
 

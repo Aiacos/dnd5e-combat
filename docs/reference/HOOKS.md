@@ -361,8 +361,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. menu HUD column: not repainted
 2. feat effect not synced _(MJ)_
-3. basic actions added _(MJ)_
-4. combat launch: window not following the tracker
+3. Family First not offered _(MJ)_
+4. basic actions added _(MJ)_
+5. combat launch: window not following the tracker
 
 ### `createDrawing`
 
@@ -889,7 +890,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.preConfigureInitiative`
 
-1. surprise: initiative Disadvantage
+1. Family First Advantage not applied
+2. surprise: initiative Disadvantage
 
 ### `dnd5e.preCreateMeasuredTemplate`
 
@@ -1444,12 +1446,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. mount: controlled mount initiative not set _(MJ)_
 2. creatureDefeated (tracker) not announced _(MJ)_
 3. turn statuses not synchronized _(MJ)_
-4. Initiative die not offered _(MJ)_
-5. Hit Dice not offered after a readied spell _(MJ)_
-6. surprise: Surprised not removed _(MJ)_
-7. combat launch: initiative not followed _(MJ)_
-8. tracker: budget
-9. combat launch: window not following the tracker
+4. feat effect not synced _(MJ)_
+5. Initiative die not offered _(MJ)_
+6. Family First mark not cleared _(MJ)_
+7. Hit Dice not offered after a readied spell _(MJ)_
+8. surprise: Surprised not removed _(MJ)_
+9. combat launch: initiative not followed _(MJ)_
+10. tracker: budget
+11. combat launch: window not following the tracker
 
 ### `updateCompendium`
 

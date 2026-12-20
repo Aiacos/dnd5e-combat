@@ -190,3 +190,17 @@ describe("Aura of Warding: declared resistances, whatever copy of the item carri
     expect(auraRecipients(source, [at("T.pal", 0), at("T.ally", 5), at("T.far", 30), at("T.foe", 5, -1)])).toEqual(["T.pal", "T.ally"]);
   });
 });
+
+describe("pair aura (Faerun F8, Order's Resilience)", () => {
+  const source = { token: "A", disposition: 1, inactive: false, radius: 5, affects: "ally", includeSelf: true, pair: true };
+  const near = (token, extra={}) => ({ token, disposition: 1, distance: 5, lineOfEffect: null, ...extra });
+  it("gives the bearer and an active ally the copy", () => {
+    expect(auraRecipients(source, [near("A", { distance: 0 }), near("B")]).sort()).toEqual(["A", "B"]);
+  });
+  it("gives nothing to an Incapacitated ally, and the bearer none either when alone", () => {
+    expect(auraRecipients(source, [near("A", { distance: 0 }), near("B", { inactive: true })])).toEqual([]);
+  });
+  it("gives nothing when the bearer is Incapacitated", () => {
+    expect(auraRecipients({ ...source, inactive: true }, [near("A", { distance: 0 }), near("B")])).toEqual([]);
+  });
+});
