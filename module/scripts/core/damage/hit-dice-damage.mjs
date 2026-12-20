@@ -10,11 +10,12 @@ import { isObject } from "../content/shared.mjs";
 
 /** Validation of `hitDiceDamage`: `{ school?: three-letter school key, max?: integer 1–5, oncePerTurn?: true }`. */
 export function validateHitDiceDamage(rule, at="") {
-  const ok = isObject(rule) && Object.keys(rule).every(k => ["school", "max", "oncePerTurn"].includes(k))
+  const ok = isObject(rule) && Object.keys(rule).every(k => ["school", "max", "oncePerTurn", "damageType"].includes(k))
     && (!("school" in rule) || ((typeof rule.school === "string") && /^[a-z]{3}$/.test(rule.school)))
+    && (!("damageType" in rule) || ((typeof rule.damageType === "string") && /^[a-z]+$/.test(rule.damageType)))
     && (!("max" in rule) || (Number.isInteger(rule.max) && (rule.max >= 1) && (rule.max <= 5)))
     && (!("oncePerTurn" in rule) || (rule.oncePerTurn === true));
-  return ok ? [] : [`${at}hitDiceDamage: { school?: school key (3 letters), max?: integer 1–5, oncePerTurn?: true }`];
+  return ok ? [] : [`${at}hitDiceDamage: { school?: school key (3 letters), max?: integer 1–5, oncePerTurn?: true, damageType?: damage type the spell must deal }`];
 }
 
 /** The most dice one use spends (default 2). */
@@ -29,6 +30,8 @@ export const hitDiceMax = rule => (Number.isInteger(rule?.max) ? rule.max : 2);
 export function hitDiceDamageOffered(rule, cast, { available=0, usedThisTurn=false }={}) {
   if ( !isObject(rule) || !cast?.isSpell ) return false;
   if ( rule.school && (cast.school !== rule.school) ) return false;
+  // Faerun F8 (Spellfire Adept): only a spell that deals this damage type.
+  if ( rule.damageType && !(cast.damageTypes ?? []).includes(rule.damageType) ) return false;
   if ( (rule.oncePerTurn === true) && usedThisTurn ) return false;
   return (Number(available) || 0) > 0;
 }
