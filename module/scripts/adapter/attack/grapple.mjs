@@ -231,7 +231,8 @@ export function headlockAgainst(attackerToken, targetToken) {
     const grappler = grapplerOf(effect);
     if ( !grappler || (grappler === attacker) || (grappler.uuid === attacker?.uuid) ) continue;
     if ( !Array.from(grappler.items ?? []).some(i => contentOf(i).entry?.headlock === true) ) continue;
-    const token = grappler.getActiveTokens?.(false, true)?.find(t => t.parent === attackerToken?.parent);
+    const scene = attackerToken?.document?.parent ?? attackerToken?.parent;   // a placeable or a token document
+    const token = grappler.getActiveTokens?.(false, true)?.find(t => t.parent === scene);
     if ( token && areAllies(attackerToken, token) ) return true;
   }
   return false;

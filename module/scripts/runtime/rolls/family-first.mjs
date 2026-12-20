@@ -4,8 +4,7 @@
  *
  * Reading (sheet Q1, reading A): the Initiative of a combat is one common roll. When a combatant that bears the feature joins a combat
  * that has not started, with no Initiative yet, its player is asked BEFORE any roll whether to spend Heroic Inspiration; if so, it is
- * spent and the combat remembers it (a flag), and every Initiative roll of the bearer and of the creatures allied with it, before the
- * combat starts, is made with Advantage (`dnd5e.preConfigureInitiative`). Nothing is offered without Heroic Inspiration.
+ * spent and the combat remembers it (a flag), and every first Initiative roll of the bearer and of the creatures allied with it is made with Advantage (`dnd5e.preConfigureInitiative`). Nothing is offered without Heroic Inspiration.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -42,11 +41,11 @@ async function offer(combatant) {
   log(`${feature.name}: ${actor.name} spent Heroic Inspiration, the bearer and its allies roll Initiative with Advantage`);
 }
 
-/** The combat not yet started that holds this actor and carries a Family First mark, with the bearer's token. */
+/** The combat that holds this actor, still with no Initiative, and carries a Family First mark (a combat can start before its rolls). */
 function markedCombat(actor) {
   for ( const combat of game.combats ?? [] ) {
-    if ( combat.started || !combat.getFlag(MODULE_ID, FLAG) ) continue;
-    if ( combat.combatants.some(c => c.actorId === actor.id) ) return combat;
+    if ( !combat.getFlag(MODULE_ID, FLAG) ) continue;
+    if ( combat.combatants.some(c => (c.actorId === actor.id) && (c.initiative === null)) ) return combat;
   }
   return null;
 }

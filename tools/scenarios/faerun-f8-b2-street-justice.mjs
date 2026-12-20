@@ -37,7 +37,7 @@ export default {
     ctx.restore(cleanup);
     await cleanup();
     const { itemId } = await lend(ctx, bearer, HOF("hofStreetJustice"));
-    const weaponOf = async token => ((await ctx.call("get-actor", { actorId: token.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
+    const weaponOf = async token => ((await ctx.call("get-actor", { actorId: token.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")));
     const bearerWeapon = await weaponOf(bearer);
     const allyWeapon = await weaponOf(ally);
     if ( !ctx.expect(!!bearerWeapon && !!allyWeapon, "the Guerrier and the Clerc have an equipped weapon") ) return;
@@ -55,7 +55,7 @@ export default {
       if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
       await pause(1500);
       await unrig(ctx);
-      return (await lastAttack(ctx, since, who.name))?.mode ?? null;
+      return (await lastAttack(ctx, since, null))?.mode ?? null;
     };
     const base = await attackMode(ally, allyWeapon);
     ctx.log(`Clerc's attack on the free Zombi: mode ${base}`);

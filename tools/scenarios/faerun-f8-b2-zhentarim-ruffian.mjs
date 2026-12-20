@@ -52,7 +52,7 @@ export default {
     await ctx.engine("rigD20", { sequence: [face, face, face, face, 5, 5, 5, 5] });
     const watch = watchWindows(ctx, (w, buttons) => {
       const mine = /Guerrier/.test(w.title) && buttons.some(b => b.action !== "none");
-      if ( mine ) return buttons.find(b => b.action !== "none")?.action ?? null;
+      if ( mine ) return (buttons.find(b => /Épée|sword/i.test(b.label))?.action) ?? null;
       return buttons.find(b => /^(none|no|confirm|ok|continue)/i.test(`${b.action} ${b.label}`))?.action ?? null;
     });
     const walking = ctx.engine("move", { tokenId: foe.id, point: { x: home.x + 4 * grid + grid / 2, y: home.y + grid / 2 }, stopAfterMs: 15000 }, { timeoutMs: 30000 }).catch(() => null);
@@ -66,7 +66,7 @@ export default {
 
     // 2. Contrary: an ordinary attack on the Guerrier's own turn.
     await ctx.call("move-token", { tokenId: foe.id, x: home.x + grid, y: home.y, elevation: home.elevation });
-    const weapon = ((await ctx.call("get-actor", { actorId: bearer.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
+    const weapon = ((await ctx.call("get-actor", { actorId: bearer.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")));
     if ( ctx.expect(!!weapon, "the Guerrier has an equipped weapon") ) {
       const ordinary = await ctx.lastMessageId();
       await ctx.engine("rigD20", { sequence: [face, face, face, face] });

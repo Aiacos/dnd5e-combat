@@ -34,7 +34,7 @@ export default {
     const home = await ctx.position(bearer);
     await ctx.call("move-token", { tokenId: foe.id, x: home.x + grid, y: home.y, elevation: home.elevation });
     const { itemId } = await lend(ctx, bearer, HOF("hofFairyTrickste"));
-    const weapon = ((await ctx.call("get-actor", { actorId: bearer.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
+    const weapon = ((await ctx.call("get-actor", { actorId: bearer.actorId })).items ?? []).find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")));
     if ( !ctx.expect(!!weapon, "the Guerrier has an equipped weapon") ) return;
     const aim = await script(`const a = canvas.tokens.get(args.a).actor, t = canvas.tokens.get(args.t).actor; return { ac: t.system.attributes.ac.value, bonus: 4 + a.system.attributes.prof };`, { a: bearer.id, t: foe.id });
     const face = hitFace(aim.ac, aim.bonus);
@@ -45,10 +45,10 @@ export default {
     const u0 = await uses();
     ctx.expect(Number(u0.max) >= 2, `the feat has its uses (proficiency: ${JSON.stringify(u0)})`);
 
-    /** The Guerrier hits with the weapon (d20 rigged: two hitting dice in case of (dis)advantage, then 1s for the Zombi's save); the window of the feat answered by `answer`. */
+    /** The Guerrier hits with the weapon (d20 rigged: the hitting die, then 1s for the Zombi's save); the window of the feat answered by `answer`. */
     const strike = async (answer) => {
       const since = await ctx.lastMessageId();
-      await ctx.engine("rigD20", { sequence: [face, face, 1, 1, 1] });
+      await ctx.engine("rigD20", { sequence: [face, 1, 1, 1] });
       const watch = watchWindows(ctx, answer);
       const used = await ctx.use({ tokenId: bearer.id, itemId: weapon._id, activityType: "attack", consume: false, targetTokenIds: [foe.id], confirmed: true }).catch(err => ({ error: err.message }));
       if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
