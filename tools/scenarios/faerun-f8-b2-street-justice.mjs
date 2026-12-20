@@ -28,8 +28,14 @@ export default {
     const pos = await ctx.position(foe);
     ctx.restore(() => ctx.call("move-token", { tokenId: foe.id, x: pos.x, y: pos.y, elevation: pos.elevation }).catch(() => {}));
     const grid = await ctx.gridSize();
-    const home = await ctx.position(ally);
-    await ctx.call("move-token", { tokenId: foe.id, x: home.x + grid, y: home.y, elevation: home.elevation });
+    // The Zombi next to the Guerrier (a grip is broken beyond his reach), the Clerc diagonally next to the Zombi.
+    const allyPos = await ctx.position(ally);
+    ctx.restore(() => ctx.call("move-token", { tokenId: ally.id, x: allyPos.x, y: allyPos.y, elevation: allyPos.elevation }).catch(() => {}));
+    const bearerPos = await ctx.position(bearer);
+    ctx.restore(() => ctx.call("move-token", { tokenId: bearer.id, x: bearerPos.x, y: bearerPos.y, elevation: bearerPos.elevation }).catch(() => {}));
+    await ctx.call("move-token", { tokenId: foe.id, x: bearerPos.x + grid, y: bearerPos.y, elevation: bearerPos.elevation });
+    await ctx.call("move-token", { tokenId: ally.id, x: bearerPos.x + grid, y: bearerPos.y + grid, elevation: bearerPos.elevation });
+    await pause(800);
     const cleanup = async () => {
       await script(`for ( const t of [args.f, args.a] ) { const actor = canvas.tokens.get(t).actor; const ids = actor.effects.filter(e => /^F8B2/.test(e.name) || /^Bound$/.test(e.name)).map(e => e.id); if ( ids.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", ids); } return true;`, { f: foe.id, a: ally.id });
       await ctx.removeStatusEffects(ally, "restrained");
