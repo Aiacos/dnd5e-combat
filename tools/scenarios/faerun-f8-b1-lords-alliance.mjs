@@ -12,7 +12,7 @@
  *  - an enemy hurting the Héros (more than 5 ft away): no mark.
  * Played in a combat (the once-per-turn mark is read inside one). Restores: lent items, effects, Hit Points, Inspiration, settings, dice.
  */
-import { lend, captureConsole } from "../lib/arcana.mjs";
+import { lend } from "../lib/arcana.mjs";
 import { HOF, pause, hasHeroes, watchWindows, yes, aimFor, hitFace, unrig, combatWith, lastAttack } from "../lib/faerun-f3.mjs";
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -94,9 +94,7 @@ export default {
     ctx.expect(await fight.turnOf(foe), "the enemy's turn");
     r = await strike(foe, foeDagger, hero, 19);
     ctx.expect((await marks()) === 0, "the enemy hurts the Héros (more than 5 ft from the Lanceur): no mark");
-    const cap = await captureConsole(ctx);
     r = await strike(foe, foeDagger, near, 19);
-    ctx.log(`enemy on the Allié: attack ${JSON.stringify(r.attack)}, console ${JSON.stringify((await cap.lines(25)) ?? [])}`);
     ctx.expect((await marks()) === 1, `the enemy hurts the Allié within 5 ft: the enemy carries the mark (${await marks()})`);
     ctx.expect(!r.windows.some(w => /Reassert/i.test(`${w.title} ${w.text}`)), "... with no window");
     ctx.expect(await fight.turnOf(agent), "the Lanceur's next turn");

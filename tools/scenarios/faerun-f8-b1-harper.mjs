@@ -10,7 +10,7 @@
  * spell whose repeated save the engine plays, see the lot's report.
  * Restores: lent items, effects, combat, dice.
  */
-import { lend, captureConsole } from "../lib/arcana.mjs";
+import { lend } from "../lib/arcana.mjs";
 import { HOF, pause, hasHeroes, unrig, combatWith } from "../lib/faerun-f3.mjs";
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -53,9 +53,7 @@ export default {
     };
 
     ctx.expect((await wordplay()) === 0, "before the Help action: no Withering Wordplay effect on the Ennemi");
-    const cap = await captureConsole(ctx);
     await help();
-    ctx.log(`Help console: ${JSON.stringify((await cap.lines(25)).filter(l => /help|Help|Wordplay|harper/i.test(l)))}; effects on the foe: ${JSON.stringify(await script(`return canvas.tokens.get(args.t).actor.effects.map(e => e.name + ":" + e.disabled);`, { t: foe.id }))}`);
     ctx.expect((await wordplay()) === 1, `the Help action: the Ennemi carries Withering Wordplay (${await wordplay()})`);
     const first = await save();
     ctx.expect(first === -1, `its first saving throw has Disadvantage (mode ${first})`);
