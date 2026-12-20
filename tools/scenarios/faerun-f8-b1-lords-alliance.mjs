@@ -92,11 +92,10 @@ export default {
     // 5. Reassert Honor: the enemy hurts the Allié (5 ft from the Lanceur): marked, no window.
     await setInspired(hero, false);
     ctx.expect(await fight.turnOf(foe), "the enemy's turn");
-    const aimNear = await aimFor(ctx, foe, near);
-    r = await strike(foe, foeDagger, hero, hitFace(aimNear.ac, aimNear.prof + 3));
+    r = await strike(foe, foeDagger, hero, 19);
     ctx.expect((await marks()) === 0, "the enemy hurts the Héros (more than 5 ft from the Lanceur): no mark");
     const cap = await captureConsole(ctx);
-    r = await strike(foe, foeDagger, near, hitFace(aimNear.ac, aimNear.prof + 3));
+    r = await strike(foe, foeDagger, near, 19);
     ctx.log(`enemy on the Allié: attack ${JSON.stringify(r.attack)}, console ${JSON.stringify((await cap.lines(25)) ?? [])}`);
     ctx.expect((await marks()) === 1, `the enemy hurts the Allié within 5 ft: the enemy carries the mark (${await marks()})`);
     ctx.expect(!r.windows.some(w => /Reassert/i.test(`${w.title} ${w.text}`)), "... with no window");

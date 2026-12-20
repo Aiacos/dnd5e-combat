@@ -6,7 +6,7 @@
  *  - Thunderwave on the Allié (5 ft from the Lanceur), the offer accepted: the Allié is not pushed, the Lanceur's Reaction is spent;
  *  - the offer declined: the Allié is pushed, the Reaction kept (the opposite);
  *  - the Allié Incapacitated: no offer, pushed;
- *  - the Héros (farther than 5 ft): no offer, pushed;
+ *  - the Allié moved three squares away (farther than 5 ft): no offer, pushed;
  *  - the Lanceur takes the Ready action: it carries the effect; the next attack roll against it has Disadvantage and uses the effect up;
  *    the attack after that has none.
  * Played in a combat (the Reaction is a budget of the turn). Restores: lent items, effects, statuses, positions, Hit Points, settings, dice.
@@ -25,7 +25,7 @@ export default {
     const tyro = await ctx.token("Lanceur");
     const foe = await ctx.token("Ennemi au contact");
     const ally = await ctx.token("Allié");
-    const far = await ctx.token("Héros");
+    const far = await ctx.token("Héros");   // only a bystander of the combat
     const script = async (code, args={}) => (await ctx.call("run-script", { waitMs: 15000, args, code }))?.result;
     ctx.restore(() => unrig(ctx));
     for ( const t of [tyro, foe, ally, far] ) { const hp = await ctx.hp(t); ctx.restore(() => ctx.setHp(t, hp)); }
@@ -87,12 +87,18 @@ export default {
     ctx.expect(!asked(r).length && r.moved, `the Allié Incapacitated: no offer, pushed (offer ${asked(r).length}, moved ${r.moved})`);
     await incapacitated(ally, false);
     await refill();
-    r = await push(far, true);
-    ctx.expect(!asked(r).length && r.moved, `the Héros farther than 5 ft: no offer, pushed (offer ${asked(r).length}, moved ${r.moved})`);
+    // The Héros is a character whose saves may pass: the Allié is moved three squares away from the Lanceur instead (15 ft).
+    const grid = await ctx.gridSize();
+    const where = await ctx.position(ally);
+    await ctx.call("move-token", { tokenId: ally.id, x: where.x, y: where.y + 3 * grid, elevation: where.elevation });
+    await pause(1500);
+    r = await push(ally, true);
+    ctx.expect(!asked(r).length && r.moved, `the Allié farther than 5 ft: no offer, pushed (offer ${asked(r).length}, moved ${r.moved})`);
 
     // Vigilant.
     ctx.expect(await fight.turnOf(tyro), "the Lanceur's turn");
-    const readyId = await script(`return canvas.tokens.get(args.t).actor.items.find(i => i.flags?.["dnd5e-combat"]?.basicAction === "ready")?.id ?? null;`, { t: tyro.id });
+    const delta = (await ctx.call("get-scene-object", { type: "Token", objectId: tyro.id })).data.delta?.items ?? [];
+    const readyId = delta.find(i => i.flags?.["dnd5e-combat"]?.basicAction === "ready")?._id ?? null;
     if ( !ctx.expect(!!readyId, "the Ready action is on the Lanceur") ) return;
     const vigilant = () => script(`return canvas.tokens.get(args.t).actor.effects.filter(e => /Vigilant/i.test(e.name) && !e.disabled).length;`, { t: tyro.id });
     ctx.expect((await vigilant()) === 0, "before Ready: no Vigilant effect");
