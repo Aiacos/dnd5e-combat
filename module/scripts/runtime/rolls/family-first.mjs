@@ -13,7 +13,7 @@ import { askChoice } from "../../adapter/engine/choices.mjs";
 import { hasHeroic, spendHeroic } from "../../adapter/rolls/heroic.mjs";
 import { areAllies } from "../../adapter/table/factions.mjs";
 import { route } from "../router.mjs";
-import { log, logQuiet } from "../shared.mjs";
+import { log } from "../shared.mjs";
 
 const FLAG = "familyFirst";
 
@@ -36,8 +36,10 @@ async function offer(combatant) {
     options: [{ id: "no", label: game.i18n.localize("DND5ECOMBAT.FamilyFirst.Non") }, { id: "yes", label: game.i18n.localize("DND5ECOMBAT.FamilyFirst.Oui") }]
   });
   if ( answer?.id !== "yes" ) { log(`${feature.name}: ${actor.name} keeps Heroic Inspiration`); return; }
+  // Re-read after the answer: another bearer may have answered first, or the bearer may have rolled meanwhile.
+  if ( (combatant.initiative !== null) || combat.getFlag(MODULE_ID, FLAG) ) { log(`${feature.name}: not spent (the combat moved on while ${actor.name} answered)`); return; }
   if ( !await spendHeroic(actor) ) return;
-  await combat.setFlag(MODULE_ID, FLAG, combatant.tokenId ?? combatant.id).catch(logQuiet);
+  await combat.setFlag(MODULE_ID, FLAG, combatant.tokenId ?? combatant.id);
   log(`${feature.name}: ${actor.name} spent Heroic Inspiration, the bearer and its allies roll Initiative with Advantage`);
 }
 
@@ -63,8 +65,19 @@ function onConfigureInitiative(actor, rollConfig) {
   log(`Family First: ${actor.name} rolls Initiative with Advantage`);
 }
 
+/** Once the bearer and every ally have rolled, the mark is dropped, so a later "Reset initiative" re-rolls without Advantage. */
+function onInitiativeRolled(combatant, changes) {
+  const combat = combatant.parent;
+  const mark = combat?.getFlag(MODULE_ID, FLAG);
+  if ( !mark || (changes?.initiative == null) ) return null;
+  const bearer = combat.combatants.get(mark) ?? combat.combatants.find(c => c.tokenId === mark);
+  if ( !bearer?.token ) return null;
+  const pending = combat.combatants.some(c => (c.initiative === null) && c.token && ((c.id === bearer.id) || areAllies(c.token, bearer.token)));
+  return pending ? null : combat.unsetFlag(MODULE_ID, FLAG);
+}
+
 export function registerFamilyFirst() {
-  route("createCombatant", combatant => offer(combatant).catch(err => console.error(`${MODULE_ID} | Family First`, err)),
-    { executor: true, label: "Family First not offered" });
+  route("createCombatant", offer, { executor: true, label: "Family First not offered" });
+  route("updateCombatant", onInitiativeRolled, { executor: true, label: "Family First mark not cleared" });
   route("dnd5e.preConfigureInitiative", onConfigureInitiative, { label: "Family First Advantage not applied" });
 }

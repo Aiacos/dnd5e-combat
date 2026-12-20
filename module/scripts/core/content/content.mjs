@@ -19,8 +19,7 @@
  *                                               rolled from its own data (Heat Tolerant) ; Heroes of Faerun F5: `passive: true`
  *                                               (+ `oncePerTurn: true`) on takesDamage — the `reduce` formula is taken off with
  *                                               no window and no Reaction, before the window (Spellfire Spark, runtime/damage/passive-reductions.mjs)
- *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive?, pair? }
- *                                               `pair: true` (Faerun F8): only a non-Incapacitated ally receives it, and the bearer's own copy holds only while one does
+ *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive?, pair? }   (`pair: true`, Faerun F8: only a non-Incapacitated ally gets it; the bearer's copy holds only while one does)
  *                                               `includeSelf`: does the bearer get a copy too? Written, it decides (#352,
  *                                               §659: `false` = allies only, never the bearer); left out, no — except for an
  *                                               `ally` aura whose effect an activity of the item names (an activity effect,
@@ -324,8 +323,7 @@
  *     lifesteal?: { damageType?, fraction? }    §120 : l'auteur regagne des PV égaux à une part (`fraction`, 1 par défaut ; arrondi
  *                                               inférieur) des dégâts de ce type que l'item inflige (Caresse du vampire : la moitié
  *                                               des dégâts nécrotiques) — runtime/damage/lifesteal.mjs
- *     headlock?: true, sturdyKnot?: true, exploitOpening?: true, familyFirst?: true (Initiative: Heroic Inspiration spent before the rolls gives the bearer and allies Advantage)   Faerun F8 B2 (street-justice, zhentarim-ruffian): allies attack with Advantage a creature the bearer grips; the bearer's Proficiency Bonus added to the escape DC of a Chain, Rope or Manacles he used; the better of two damage rolls on an Opportunity Attack
- *     savageAttacker?: true                     §129 : une fois par tour, au jet de dégâts d'une arme, ses dés lancés deux fois, le
+ *     savageAttacker?: true  (also Faerun F8 B2: headlock, sturdyKnot, exploitOpening, familyFirst = true)  §129 : une fois par tour, au jet de dégâts d'une arme, ses dés lancés deux fois, le
  *                                               meilleur gardé (Sauvagerie martiale) — runtime/characters/feats.mjs
  *     initiativeSwap?: true                     §129 : juste après son jet d'initiative, la créature peut échanger son initiative avec celle
  *                                               d'un allié du combat (Vigilant) — runtime/rolls/roll-bonus.mjs
