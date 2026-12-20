@@ -7,7 +7,7 @@
  *  - the offer declined: the Allié is pushed, the Reaction kept (the opposite);
  *  - the Allié Incapacitated: no offer, pushed;
  *  - the Allié moved three squares away (farther than 5 ft): no offer, pushed;
- *  - the Lanceur takes the Ready action: it carries the effect; the next attack roll against it has Disadvantage and uses the effect up;
+ *  - the Héros (a character) takes the Ready action: it carries the effect; the next attack roll against it has Disadvantage and uses the effect up;
  *    the attack after that has none.
  * Played in a combat (the Reaction is a budget of the turn). Restores: lent items, effects, statuses, positions, Hit Points, settings, dice.
  */
@@ -95,36 +95,38 @@ export default {
     r = await push(ally, true);
     ctx.expect(!asked(r).length && r.moved, `the Allié farther than 5 ft: no offer, pushed (offer ${asked(r).length}, moved ${r.moved})`);
 
+    ctx.restore(() => ctx.removeEffectsFrom(far, "tyro-of-the-gauntlet"));
+    await lend(ctx, far, HOF("hofTyrooftheGaun"));
     // Vigilant.
-    ctx.expect(await fight.turnOf(tyro), "the Lanceur's turn");
+    ctx.expect(await fight.turnOf(far), "the Héros's turn (a character: the engine places its basic actions)");
     let readyId = null;
     for ( let i = 0; (i < 15) && !readyId; i++ ) {
-      readyId = await script(`return canvas.tokens.get(args.t).actor.items.find(i => i.getFlag("dnd5e-combat", "basicAction") === "ready")?.id ?? null;`, { t: tyro.id });
+      readyId = await script(`return canvas.tokens.get(args.t).actor.items.find(i => i.getFlag("dnd5e-combat", "basicAction") === "ready")?.id ?? null;`, { t: far.id });
       if ( !readyId ) await pause(400);
     }
-    if ( !ctx.expect(!!readyId, "the Ready action is on the Lanceur") ) return;
-    const vigilant = () => script(`return canvas.tokens.get(args.t).actor.effects.filter(e => /Vigilant/i.test(e.name) && !e.disabled).length;`, { t: tyro.id });
+    if ( !ctx.expect(!!readyId, "the Ready action is on the Héros") ) return;
+    const vigilant = () => script(`return canvas.tokens.get(args.t).actor.effects.filter(e => /Vigilant/i.test(e.name) && !e.disabled).length;`, { t: far.id });
     ctx.expect((await vigilant()) === 0, "before Ready: no Vigilant effect");
     const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
-    const readyUse = ctx.use({ tokenId: tyro.id, itemId: readyId, activityType: "utility" }).catch(err => ({ error: err.message }));
+    const readyUse = ctx.use({ tokenId: far.id, itemId: readyId, activityType: "utility" }).catch(err => ({ error: err.message }));
     const win = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 6000 }).catch(() => null))?.windows?.[0];
     if ( win ) await ctx.call("answer-dialog", { id: win.id, button: "cancel" }).catch(() => {});
     await readyUse;
     await pause(2000);
-    ctx.expect((await vigilant()) === 1, `the Ready action taken: the Lanceur carries the Vigilant effect (${await vigilant()})`);
+    ctx.expect((await vigilant()) === 1, `the Ready action taken: the Héros carries the Vigilant effect (${await vigilant()})`);
     ctx.expect(await fight.turnOf(foe), "the enemy's turn");
-    const aim = await aimFor(ctx, foe, tyro);
+    const aim = await aimFor(ctx, foe, far);
     const attack = async () => {
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { face: hitFace(aim.ac, aim.prof + 3), count: 6 });
-      const used = await ctx.use({ tokenId: foe.id, itemId: foeDagger, activityType: "attack", consume: false, targetTokenIds: [tyro.id], usageConfig: { "dnd5e-combat": { autoReact: true, confirmed: true } } }).catch(err => ({ error: err.message }));
+      const used = await ctx.use({ tokenId: foe.id, itemId: foeDagger, activityType: "attack", consume: false, targetTokenIds: [far.id], usageConfig: { "dnd5e-combat": { autoReact: true, confirmed: true } } }).catch(err => ({ error: err.message }));
       if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
       await pause(2000);
       await unrig(ctx);
       return lastAttack(ctx, since, foe.name);
     };
     let a = await attack();
-    ctx.expect(a?.mode === -1, `the next attack roll against the Lanceur has Disadvantage (mode ${a?.mode})`);
+    ctx.expect(a?.mode === -1, `the next attack roll against the Héros has Disadvantage (mode ${a?.mode})`);
     ctx.expect((await vigilant()) === 0, "... and uses the effect up");
     a = await attack();
     ctx.expect(a?.mode === 0, `the attack after that has none (mode ${a?.mode})`);
