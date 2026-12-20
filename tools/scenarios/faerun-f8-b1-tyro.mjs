@@ -105,6 +105,10 @@ export default {
       if ( !readyId ) await pause(400);
     }
     if ( !ctx.expect(!!readyId, "the Ready action is on the Héros") ) return;
+    // The enemy stands next to the Héros: a dagger thrown from afar would carry its own Disadvantage and hide the effect's.
+    const farHome = await ctx.position(far);
+    await ctx.call("move-token", { tokenId: foe.id, x: farHome.x + grid, y: farHome.y, elevation: farHome.elevation });
+    await pause(1500);
     const vigilant = () => script(`return canvas.tokens.get(args.t).actor.effects.filter(e => /Vigilant/i.test(e.name) && !e.disabled).length;`, { t: far.id });
     ctx.expect((await vigilant()) === 0, "before Ready: no Vigilant effect");
     const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
