@@ -702,7 +702,7 @@ async function healAtTurnStart(actor) {
   const hp = actor.system.attributes?.hp;
   for ( const item of actor.items ) {
     const rule = contentOf(item).entry?.turnStartHeal;
-    if ( !turnStartHealDue(rule, { hp: Number(hp?.value) || 0, max: Number(hp?.effectiveMax ?? hp?.max) || 0 }) ) continue;
+    if ( !turnStartHealDue(rule, { hp: Number(hp?.value) || 0, max: Number(hp?.effectiveMax ?? hp?.max) || 0, threshold: hp?.bloodied }) ) continue;
     const activity = item.system.activities?.get(rule.activity);
     if ( !activity ) continue;
     await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}).catch(logQuiet);

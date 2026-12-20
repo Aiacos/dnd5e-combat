@@ -10,6 +10,7 @@ import { englishDescription } from "./multiattack.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { committedPosition } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
+import { isBloodiedActor } from "../characters/bloodied.mjs";
 
 /** Le nom anglais d'une activité : celui d'avant Babele, sinon le sien. */
 function englishName(item, activity) {
@@ -29,10 +30,7 @@ export function variantPlanOf(item) {
   return variantsOf(activities, englishDescription(item));
 }
 
-const bloodied = actor => {
-  const hp = actor?.system?.attributes?.hp;
-  return !!hp && (hp.value > 0) && (hp.value <= (hp.max / 2));
-};
+const bloodied = isBloodiedActor;
 
 /** Centre d'un token en cases. */
 function centerCells(p, size) {
