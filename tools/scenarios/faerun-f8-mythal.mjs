@@ -8,7 +8,7 @@
  *  - Hold Person failed, the table 1 (1-2): the force burst around the Héros, 2d8 (a level 2 spell);
  *  - Hold Person failed, the table 12 (11-13): the Héros and the Lanceur fail their Constitution save, both Stunned;
  *  - Hold Person failed, the table 9 (8-10): the Héros fails the gravity save and is lifted;
- *  - opposite: no use left, a failed save opens no window; a weapon attack that hits opens none either (when the Ennemi has one).
+ *  - opposite: no use left, a failed save opens no window; a dagger attack (lent to the Ennemi) that hits opens none either.
  * Out of combat (a Reaction is not counted there). Not checked here: the Stunned ending at the end of each creature's next turn.
  * Restores: lent items, slots, effects, statuses, Hit Points, elevations, settings, dice.
  */
@@ -48,33 +48,44 @@ export default {
     const featId = (await lend(ctx, hero, HOF("hofMythalTouched"))).itemId;
     const bolt = (await lend(ctx, caster, PHB("phbsplFireBolt00"))).itemId;
     const hold = (await lend(ctx, caster, PHB("phbsplHoldPerson"))).itemId;
+    const dagger = (await lend(ctx, foe, "Compendium.dnd-players-handbook.equipment.Item.phbwepDagger0000")).itemId;
     await setSlots(ctx, caster, { spell2: 3 });
+    const refillSlots = () => script(`await canvas.tokens.get(args.t).actor.update({ "system.spells.spell2.value": 3 }); return true;`, { t: caster.id });
     ctx.restore(() => script(`await canvas.tokens.get(args.t)?.actor?.endConcentration(); return true;`, { t: caster.id }).catch(() => {}));
 
+    // What the engine reads on the lent feat (the activities after the data fixes, the declared rules): logged for a failure.
+    for ( let i = 0; i < 20; i++ ) {
+      if ( await script(`return !!canvas.tokens.get(args.t).actor.items.get(args.i)?.system.activities.get("dasMythalWard001");`, { t: hero.id, i: featId }) ) break;
+      await pause(500);
+    }
+    ctx.log(`feat as read: ${JSON.stringify(await script(`const i = canvas.tokens.get(args.t).actor.items.get(args.i); const c = game.modules.get("dnd5e-combat").api.content.of(i); const e = c?.entry ?? c;
+      return { identifier: i.system.identifier, activities: i.system.activities.map(a => [a.id, a.type, a.activation?.type]), triggers: (e?.triggers ?? []).map(t => t.on), table: !!e?.mythalTable,
+        owner: i.actor.hasPlayerOwner, prompts: game.settings.get("dnd5e-combat", "reactionPrompts") };`, { t: hero.id, i: featId }))}`);
     const spent = () => script(`return canvas.tokens.get(args.t).actor.items.get(args.i).system.uses.spent;`, { t: hero.id, i: featId });
     const setSpent = n => script(`await canvas.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": args.n }); return true;`, { t: hero.id, i: featId, n });
     const usesMax = await script(`return canvas.tokens.get(args.t).actor.items.get(args.i).system.uses.max;`, { t: hero.id, i: featId });
     const state = t => script(`const a = canvas.tokens.get(args.t).actor; return { statuses: [...a.statuses], armor: a.effects.some(e => e._stats?.compendiumSource?.endsWith?.(args.armor) || e._stats?.duplicateSource?.endsWith?.(args.armor)),
       elevation: canvas.tokens.get(args.t).document.elevation, slot2: a.system.spells?.spell2?.value ?? null, concentrating: a.statuses.has("concentrating") };`, { t: t.id, armor: ARMOR });
-    const clear = async () => {
+    const clear = async ({ keepUses=false }={}) => {
       for ( const t of [hero, caster] ) {
         for ( const s of ["stunned", "paralyzed"] ) await ctx.removeStatusEffects(t, s).catch(() => {});
         await ctx.removeEffectsFrom(t, "mythal-touched").catch(() => {});
       }
       await script(`await canvas.tokens.get(args.t)?.actor?.endConcentration(); return true;`, { t: caster.id });
       await ctx.setHp(hero, 300);
-      await setSpent(0);
+      if ( !keepUses ) await setSpent(0);
+      await refillSlots();
       await pause(800);
     };
     const mythalButton = buttons => buttons.find(b => /Mythal/i.test(`${b.label}`))?.action ?? null;
 
     /** Casts `itemId` at the Héros with the d20s forced to `sequence`; the windows seen, the settled resolution and the chat since. */
-    const cast = async (itemId, activityType, sequence, { answer=true }={}) => {
-      await clear();
+    const cast = async (itemId, activityType, sequence, { answer=true, keepUses=false }={}) => {
+      await clear({ keepUses });
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { sequence, count: sequence.length + 6, ms: 30000 });
       const watch = watchWindows(ctx, (w, buttons) => (answer ? mythalButton(buttons) : null));
-      const used = await ctx.use({ tokenId: caster.id, itemId, activityType, targetTokenIds: [hero.id], usageConfig: { "dnd5e-combat": { confirmed: true } } })
+      const used = await ctx.use({ tokenId: caster.id, itemId, activityType, targetTokenIds: [hero.id], consume: true, usageConfig: { "dnd5e-combat": { confirmed: true, autoReact: null } } })
         .catch(err => ({ error: err.message }));
       const settled = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
       await pause(6000);
@@ -89,7 +100,7 @@ export default {
 
     // 1. Fire Bolt hits by 1; the table 15: +2 AC, the hit becomes a miss.
     const { ac, spell } = await aimFor(ctx, caster, hero);
-    let r = await cast(bolt, "attack", [hitFace(ac, spell), 15]);
+    let r = await cast(bolt, "attack", [hitFace(ac, spell), 15, 15, 15, 15, 15, 15, 15, 15]);
     ctx.log(`Fire Bolt + 15: ${JSON.stringify({ windows: r.windows, entry: r.entry, error: r.error })}`);
     let s = await state(hero);
     ctx.expect(offered(r).length === 1, `a spell attack that hits: the Mythal Ward window opens (${offered(r).length})`);
@@ -115,6 +126,8 @@ export default {
     await pause(4000);
     const burst = rolled(r, /2d8/);
     ctx.log(`Hold Person + 1: rolls ${JSON.stringify(r.messages.flatMap(m => (m.rolls ?? []).map(x => x.formula)))}`);
+    // The same cast without the 20 keeps its slot spent: the 20 above did give one back.
+    ctx.expect((await state(caster)).slot2 === 2, `without the 20 the slot stays spent (3 -> ${(await state(caster)).slot2})`);
     ctx.expect(burst.length >= 1, `1-2: the force burst rolls 2d8 (${burst.join(" | ")})`);
 
     // 4. The table 12: the Héros and the Lanceur fail their Constitution save, both Stunned.
@@ -133,21 +146,22 @@ export default {
 
     // Opposite: no use left — a failed save opens no window.
     await setSpent(usesMax);
-    const none = await cast(hold, "save", [1], { answer: false });
+    const none = await cast(hold, "save", [1], { answer: false, keepUses: true });
+    ctx.log(`no use left: ${JSON.stringify({ windows: none.windows, save: none.entry?.save, error: none.error, spent: await spent(), max: usesMax })}`);
     ctx.expect(none.entry?.save?.success === false && !offered(none).length, `no use left: no window (${offered(none).length})`);
     // Opposite: a weapon attack that hits opens no window.
-    const weapon = await script(`const a = canvas.tokens.get(args.t).actor; const i = a.items.find(i => (i.type === "weapon") && i.system.activities.some(x => x.type === "attack")); return i?.id ?? null;`, { t: foe.id });
-    if ( weapon ) {
-      await clear();
+    {
+      await clear({ keepUses: false });
       const watch = watchWindows(ctx, () => null);
-      await ctx.engine("rigD20", { face: 19, count: 1 });
-      const used = await ctx.use({ tokenId: foe.id, itemId: weapon, activityType: "attack", targetTokenIds: [hero.id], usageConfig: { "dnd5e-combat": { confirmed: true } } }).catch(() => null);
-      if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
+      await ctx.engine("rigD20", { face: 19, count: 2 });
+      const used = await ctx.use({ tokenId: foe.id, itemId: dagger, activityType: "attack", targetTokenIds: [hero.id], consume: true, usageConfig: { "dnd5e-combat": { confirmed: true, autoReact: null } } }).catch(() => null);
+      const settled = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null) : null;
+      ctx.expect(settled?.targets?.find(t => t.name === hero.name)?.hit === true, "the dagger attack hits the Héros");
       await pause(3000);
       const seen = await watch.stop();
       await unrig(ctx);
       ctx.expect(!seen.some(w => w.buttons.some(b => /Mythal/i.test(b))), "a weapon attack that hits: no Mythal Ward window");
-    } else ctx.log("the Ennemi has no weapon: the weapon opposite is not played");
+    }
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
