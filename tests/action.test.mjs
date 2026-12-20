@@ -252,14 +252,19 @@ describe("sauvegarde", () => {
     expect(commands.at(-1).entries.map(e => e.multiplier)).toEqual([0.5, 1]);
   });
 
-  it("§487 : une réussite ouvre la fenêtre « réussit une sauvegarde contre », sur ce seul token ; F8 : un échec ouvre « rate une sauvegarde contre »", () => {
+  it("§487 : une réussite ouvre la fenêtre « réussit une sauvegarde contre », sur ce seul token, un échec non", () => {
     const ok = advance(opened().resolution, { type: "saveRolled", actor: "A1", total: 15, messageId: "s1" });
     expect(ok.commands).toEqual([{ type: "window", window: "savesAgainst", tokens: ["T1"] }]);
     const ko = advance(opened().resolution, { type: "saveRolled", actor: "A2", total: 14, messageId: "s2" });
-    expect(ko.commands.filter(c => c.type === "window")).toEqual([{ type: "window", window: "failsAgainst", tokens: ["T2"] }]);
+    expect(ko.commands.filter(c => c.window === "savesAgainst")).toEqual([]);
     // Résistance légendaire : la créature réussit, la fenêtre s'ouvre aussi.
     const lr = advance(opened().resolution, { type: "saveRolled", actor: "A2", total: 3, messageId: "s3", resisted: true });
     expect(lr.commands).toEqual([{ type: "window", window: "savesAgainst", tokens: ["T2"] }]);
+  });
+
+  it("F8 (Mythal Ward): a failed save opens the failsAgainst window, on that token only", () => {
+    const ko = advance(opened().resolution, { type: "saveRolled", actor: "A2", total: 14, messageId: "s2" });
+    expect(ko.commands.filter(c => c.type === "window")).toEqual([{ type: "window", window: "failsAgainst", tokens: ["T2"] }]);
   });
 
   it("sert deux tokens du même acteur l'un après l'autre", () => {
