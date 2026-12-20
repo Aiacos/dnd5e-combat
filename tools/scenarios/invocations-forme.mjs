@@ -9,10 +9,10 @@ const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // `index` : la forme choisie, par sa place (les noms suivent la langue du client du MJ : Defender / Défenseur avec le PHB-fr).
-// `fx` : un morceau du nom de l'animation d'apparition attendue quand BLFX et darsh-animations sont actifs (Céleste : l'entrée que
-// darsh-animations ajoute, BLFX n'en a pas ; Élémentaire : celle de BLFX).
+// `fx`: a piece of the expected appearance animation name when BLFX and darsh-animations are both active. Celestial: BLFX 3.6.3's own
+// (`summon-celestial`, its `light_rays2` aura) — darsh-animations gives way (`untilBlfx`); Elemental: BLFX's too.
 const CASES = [
-  { item: "phbsplSummonCele", index: 1, label: "Défenseur", fx: "holy_light2" },
+  { item: "phbsplSummonCele", index: 1, label: "Défenseur", fx: "light_rays2" },
   { item: "phbsplSummonElem", index: 2, label: "Feu", fx: null },
   // Depuis la fiche, par le MJ, sans emplacement de niveau 5 (Kaalisti, Occultiste 5, dans le retour de table) : « Plus de charge »
   // (§77) → « Lancer quand même », dont la relance sautait la fenêtre de dnd5e — Vengeur d'office.
