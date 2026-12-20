@@ -33,8 +33,11 @@ export default {
     ctx.restore(async () => { if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; } });
     if ( !ctx.expect(await fight.turnOf(hero), "the Héros's turn") ) return;
 
-    const delta = (await ctx.call("get-scene-object", { type: "Token", objectId: hero.id })).data.delta?.items ?? [];
-    const helpId = delta.find(i => i.flags?.["dnd5e-combat"]?.basicAction === "help")?._id ?? null;
+    let helpId = null;
+    for ( let i = 0; (i < 15) && !helpId; i++ ) {
+      helpId = ((await ctx.call("get-actor", { actorId: hero.actorId })).items ?? []).find(it => it.flags?.["dnd5e-combat"]?.basicAction === "help")?.id ?? null;
+      if ( !helpId ) await pause(400);
+    }
     if ( !ctx.expect(!!helpId, "the Help action is on the Héros") ) return;
     const help = async () => {
       await ctx.use({ tokenId: hero.id, itemId: helpId, activityType: "utility", consume: false, targetTokenIds: [foe.id], usageConfig: { "dnd5e-combat": { confirmed: true } } }).catch(err => ({ error: err.message }));
