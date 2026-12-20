@@ -18,6 +18,7 @@ import { creatureTypeOf, factsFor, originItemOf } from "../../adapter/engine/fac
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { removeTransientRegions, zoneCenter, closeCountedResave } from "../../adapter/areas/areas.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { movePrevented } from "./stand-as-one.mjs";
 import { takesStrongestWithoutAsking } from "../../core/engine/npc-choices.mjs";
 import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
@@ -708,6 +709,7 @@ export const COMMANDS = {
 async function forcedMove(source, target, { mode, distance, units, follow=false, upTo=false, toward=null, activity=null, directions=null, ifBlocked="stop", minSpeed=null }) {
   if ( !source || !target ) return;
   if ( mode === "random" ) return randomMove(source, target, { distance, units, directions, ifBlocked, minSpeed, activity });
+  if ( await movePrevented(target, mode) ) return;   // F8 (B1): Stand as One
   // §466 : vers le centre de la zone de l'activité (Implosion) — la dernière région posée par elle sur la scène de la cible.
   let point = null;
   if ( toward === "area" ) {

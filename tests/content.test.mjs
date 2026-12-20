@@ -366,7 +366,7 @@ describe("contenu livré", () => {
       "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tree-club", "tricksters-transposition",
       "trident-of-fish-command", "trip-attack", "true-resurrection",
       "true-seeing-crystal-ball-of", "true-strike", "truth-serum", "tsunami",
-      "twinned-spell", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
+      "twinned-spell", "tyro-of-the-gauntlet", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
       "uncanny-dodge", "uncanny-metabolism", "uncertain-footing", "undead-fortitude", "unraveling-flesh", "unseen-servant", "use-magic-device",
       "valor-extra-attack", "vampire-weakness", "vampiric-bite", "vampiric-touch", "vestige-companion", "vestige-power", "vestige-recovery", "vicious-mockery", "vile-appearance",
       "vine-attack", "viral-aura",

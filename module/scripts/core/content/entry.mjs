@@ -5,6 +5,7 @@
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
 import { ORDERS } from "../spells/orders.mjs";
 import { unknownFacts } from "../engine/triggers.mjs";
+import { f8B1KeyErrors } from "./keys-f8-b1.mjs";
 import { validateAbsorb, validateCarriedLight, validateChoice, validateEmanation, validateLight, validateSummon, validateTargets, validateTeleport } from "./annex.mjs";
 import { BASIC_ACTION_KINDS, BONUS_ATTACK_AFTER, BREAK_MOMENTS, EFFECT_EXPIRIES, ENDS_APART_AT, ENDS_ARMOR, ENDS_UNAFFECTED, ENTRY_KEYS, SIZES, WEAPON_KINDS, DAMAGE_TYPES, ROLL_DISADVANTAGE_ON } from "./enums.mjs";
 import { hasPaidForm } from "../turn/basic-kinds.mjs";
@@ -135,6 +136,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( "saveDisadvantageAgainst" in entry ) errors.push(...validateSaveDisadvantageAgainst(entry.saveDisadvantageAgainst, at));
   if ( "onDamageTaken" in entry ) errors.push(...validateOnDamageTaken(entry.onDamageTaken, at, DAMAGE_TYPES, isId));
+  errors.push(...f8B1KeyErrors(entry, at));
   if ( "reducesForcedMove" in entry ) errors.push(...validateReducesForcedMove(entry.reducesForcedMove, at));
   if ( "saveResist" in entry ) errors.push(...validateSaveResist(entry.saveResist, at, isId));
   if ( "lowersSave" in entry ) errors.push(...validateLowersSave(entry.lowersSave, at, isId));

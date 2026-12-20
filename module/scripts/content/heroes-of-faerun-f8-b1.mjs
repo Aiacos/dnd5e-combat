@@ -21,6 +21,9 @@ const utility = (_id, name, affects, effects=[]) => ({
   roll: { prompt: false, visible: false, name: "", formula: "" }
 });
 
+// Tyro of the Gauntlet: the effect of Vigilant (written transferred and disabled in the data; the engine places it when Ready is taken).
+const VIGILANT = "zpSGM6XvTaDTCMFw";
+
 export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
   // Lords' Alliance Agent.
   //  - Inspiring Strike: once per turn, on a Critical Hit, the character may choose an ally within 30 feet who sees or hears it and lacks
@@ -44,5 +47,17 @@ export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
         do: [{ type: "use", activity: HONOR, target: "source", free: true }] },
       { on: "preAttackRoll", via: "effect", if: { "target.hasEffectFrom": "lords-alliance-agent" }, do: [{ type: "advantage" }, { type: "consume", side: "target" }] }
     ]
+  },
+
+  // Tyro of the Gauntlet.
+  //  - Stand as One: when an ally within 5 feet who is not Incapacitated is about to be pushed or pulled, the character may take a Reaction to
+  //    prevent it (a window to the character's player; the whole push or pull is cancelled). A random move is not a push or a pull.
+  //  - Vigilant: with no question (the text names no « can »), taking the Ready action places the effect; the next attack roll against the
+  //    character before the start of its next turn has Disadvantage and uses it up.
+  "tyro-of-the-gauntlet": {
+    blocksForcedMove: { within: 5, units: "ft" },
+    onReady: { effect: VIGILANT },
+    effectEnds: { [VIGILANT]: "casterTurnStart" },
+    triggers: [{ on: "preAttackRoll", via: "effect", if: { "target.hasEffectFrom": "tyro-of-the-gauntlet" }, do: [{ type: "disadvantage" }, { type: "consume", side: "target" }] }]
   }
 });
