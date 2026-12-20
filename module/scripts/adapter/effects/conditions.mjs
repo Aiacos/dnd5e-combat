@@ -17,7 +17,7 @@ import { distanceBetween, rangeOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "../vision/vision.mjs";
 import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "../engine/facts.mjs";
-import { grappledElsewhere } from "../attack/grapple.mjs";
+import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly } from "../attack/flanking.mjs";
 import { spellCommandOf } from "../summons/pilot.mjs";
@@ -327,6 +327,8 @@ export function attackContext(origin, target, activity, attackMode, factors, { p
     grappledElsewhere: grappledElsewhere(origin, target),
     // Soutien (2024) : un allié de l'attaquant a distrait la cible (adapter/attack/help.mjs).
     helped: helpedAgainst(origin, target),
+    // Faerun F8 (Street Justice, Headlock): grappled by an ally of the attacker who has the feat.
+    headlock: headlockAgainst(origin, target),
     // §369 : prise en tenaille (règle optionnelle, réglage `flanking`, désactivée par défaut) — le nom de l'allié de l'autre côté.
     flankedWith: flankingAlly(origin, target, { ranged, factors, posA }),
     // Ce que le contenu déclare (§16, B6) : Lueurs féeriques, Tactique de meute, Protection contre le mal et le bien.
@@ -351,11 +353,18 @@ export function verbalBlockOf(activity) {
   if ( spellCommandOf(activity) ) return null;   // commander les lumières d'un sort déjà lancé n'est pas lancer un sort (§16.17)
   return verbalSpellBlocked(Array.from(activity?.actor?.statuses ?? []), {
     spell: isSpellCast(item),   // §48 : lire un parchemin, c'est lancer le sort
-    // §409 : Sort subtil — « sans composante verbale, somatique ni matérielle » (Métamagie retenue jusqu'au sort suivant).
-    verbal: !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
-      // Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
-      && !waivedFor(activity).has("vocal")
+    verbal: castsVerbal(activity)
   });
+}
+
+/**
+ * Is this cast made WITH a Verbal component? §409 : Sort subtil — « sans composante verbale, somatique ni matérielle » (Métamagie retenue
+ * jusqu'au sort suivant) ; Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
+ */
+export function castsVerbal(activity) {
+  const item = activity?.item;
+  return !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
+    && !waivedFor(activity).has("vocal");
 }
 
 /** Pose ou retire un état sur un acteur, sans rien faire s'il est déjà dans l'état voulu. */

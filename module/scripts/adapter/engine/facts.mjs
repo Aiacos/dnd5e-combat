@@ -11,8 +11,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { isBloodiedActor, hasStatusRead } from "../characters/bloodied.mjs";
 import { areaShapeOf } from "../../core/areas/area-shield.mjs";
 import { coverAcBonus } from "../../core/attack/cover.mjs";
+import { hasLineOfEffect } from "../attack/cover.mjs";
 import { seesBetween, canSee } from "../vision/vision.mjs";
 import { chargedFeet } from "../monsters/variants.mjs";
 import { lightOnToken, inSunlight } from "../vision/illumination.mjs";
@@ -40,6 +42,7 @@ import { attackedDuring } from "../attack/attacked-this-turn.mjs";
 import { dealtTypes, dealtTypeLists } from "../../core/damage/damage-type.mjs";
 import { isFamiliarToken, masterOf } from "../summons/familiar.mjs";
 import { stateFacts } from "./facts-turn.mjs";
+import { lordsFacts } from "./facts-f8-b1.mjs";
 
 /** §484 : ce token se tient-il en lumière vive (torche, sort, jour) ? Sans token : non. */
 const isBright = doc => !!doc && (lightOnToken(doc)?.level === LIGHT.BRIGHT);
@@ -490,7 +493,7 @@ function hpOf(actor) {
   return { value: hp.value ?? 0, max: hp.effectiveMax ?? ((hp.max ?? 0) + (hp.tempmax ?? 0)) };
 }
 export const isWounded = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value < hp.max); };
-const isBloodied = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value > 0) && (hp.value <= hp.max / 2); };
+const isBloodied = isBloodiedActor;
 
 /** Le type de créature d'un acteur (« undead », « fiend »…), tel que dnd5e le range dans `details.type.value`. */
 export const creatureTypeOf = actor => actor?.system?.details?.type?.value ?? null;
@@ -600,7 +603,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
   const ranged = !!attackMode && (attackMode.includes("thrown") || (attackMode === "ranged"));
   const isMelee = (activity?.type === "attack") && (activity.attack?.type?.value === "melee") && !ranged;
   return {
-    ...stateFacts({ source, self, usageCost }, { isBloodied, ownTurn }),
+    ...stateFacts({ source, self, usageCost }, { isBloodied, ownTurn, lineOfEffect: () => hasLineOfEffect(tokenOf(self, selfToken), tokenOf(source, sourceToken)) }),
     "activity.type": activity?.type ?? null,
     "activity.isAttack": activity?.type === "attack",
     "activity.isSpell": isSpellCast(activity?.item),   // §48 : un parchemin aussi
@@ -645,7 +648,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // Propriété de l'item (clés de dnd5e : "hvy" Lourde, "two" Deux mains, "fin" Finesse, "sil" Argentée…).
     "activity.hasProperty": id => (properties?.has?.(id) ?? properties?.includes?.(id)) === true,
     // Un état, ou l'un d'une liste (`["grappled", "restrained"]`) : la forme que donne l'en-tête de core/engine/triggers.mjs.
-    "source.hasStatus": id => [id].flat().some(s => source?.statuses?.has(s) === true),
+    "source.hasStatus": id => [id].flat().some(s => hasStatusRead(source, s)),
     "source.hasEffect": id => hasEffectFrom(source, id, null, BEARER),
     // §30 : sous une Forme sauvage (dnd5e : l'acteur métamorphosé, `isPolymorphed`) — Attaques primitives, Forme lunaire.
     "source.wildShaped": want => (!!source?.isPolymorphed === want),
@@ -658,7 +661,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "target.hasFeature": id => (target?.items ?? []).some(i => identifierOf(i).id === id),
     // §302 : la caractéristique de l'attaque (dnd5e : `activity.ability`, la meilleure pour une arme de Finesse) — Rayon affaiblissant.
     "activity.ability": id => [id].flat().includes(activity?.ability ?? null),
-    "target.hasStatus": id => [id].flat().some(s => target?.statuses?.has(s) === true),
+    "target.hasStatus": id => [id].flat().some(s => hasStatusRead(target, s)),
     "target.hasEffect": id => hasEffectFrom(target, id, null, BEARER),
     "target.hasEffectFrom": id => hasEffectFrom(target, id, source, BEARER),
     // K1 (§334) : la cible porte cette marque (immunité temporaire après une réussite : `immune:<identifiant>`).
@@ -818,11 +821,12 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // Arcana lot 9: one of the creature's familiars is within this range of it (Familiar Friend, Helpful Friend: within 5 feet).
     "self.familiarNear": range => familiarNear(tokenOf(self, selfToken), range ?? {}) === true,
     // The bearer has this status, or one of a list (`rollAdvantage`: "while Bloodied").
-    "self.hasStatus": id => [id].flat().some(s => self?.statuses?.has(s) === true),
+    "self.hasStatus": id => [id].flat().some(s => hasStatusRead(self, s)),
     // §485 : le réacteur porte un effet dont il peut rejouer la sauvegarde (Indomptable) — `savableEffectsOf`.
     "self.hasSavableEffect": want => ((savableEffectsOf(self).length > 0) === want),
     // §492 : la source a attaqué la créature (`self`, sinon `target`) pendant ce tour — true / false, "melee", "ranged" ou une liste.
     // « Quand une créature hostile termine son tour après l'avoir attaquée au corps à corps » : { "source.attackedSelfThisTurn": "melee" }.
-    "source.attackedSelfThisTurn": want => attackedMatches(attackedDuring(source, self ?? target, { turn: turnKey }), want)
+    "source.attackedSelfThisTurn": want => attackedMatches(attackedDuring(source, self ?? target, { turn: turnKey }), want),
+    ...lordsFacts({ self, selfToken, source, sourceToken, target, resolution, originItemOf })
   };
 }

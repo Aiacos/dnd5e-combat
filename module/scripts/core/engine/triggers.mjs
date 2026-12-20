@@ -67,6 +67,9 @@ export const MOMENTS = Object.freeze({
   // §19.6 : fenêtres sans attente, comme « blessé ».
   isMissed: "an attack just missed the creature (Riposte, Disarming Attack: reaction window)",
   enemyTurnEnd: "a hostile creature ends its turn (reaction window; it is the source)",
+  // Heroes of Faerun F8 C: any other creature starts its turn (Boon of Terror: reaction window for the bearer, who sees it is Frightened and near).
+  // Facts: the reactor in `self` and `target`, the creature whose turn starts in `source`. Opened by runtime/characters/terror.mjs.
+  creatureStartsTurn: "another creature starts its turn (Boon of Terror: reaction window; it is the source)",
   // §157 : avant une utilisation SANS jet d'attaque qui la vise (chaque projectile de Projectile magique est une utilisation) — la
   // créature visée peut réagir (Bouclier). Faits : le réacteur en `target` et `actor`, l'utilisateur en `source`.
   isTargeted: "a hostile creature is about to use an activity without attack roll that targets the creature (Shield against Magic Missile: reaction window)",
@@ -124,14 +127,16 @@ export const MOMENTS = Object.freeze({
   // Arcana lot 9 (6b): the creature itself is about to take damage the engine applies, amount known, before application (Heat Tolerant:
   // a Reaction reduces Fire damage). Facts: the creature in `self` and `target`, the author in `source`. Declarations may come from an
   // effect the creature carries (`via: "effect"`); `damageTypes` filters on the damage's types.
-  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)"
+  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)",
+  // Heroes of Faerun F8 (B1): the source of a fear — the creature an effect carrying Frightened comes from — reacts; the frightened creature is the source.
+  frightens: "the creature just made another Frightened (Inspired by Fear: reaction window)"
 });
 
 /**
  * Heroes of Faerun F3: the moments whose declaration may be `silent` — a free use on the creature itself that places a mark, with no window
  * (« when you damage a creature with the Attack action, you mark yourself »): nothing there is a choice, so nothing is asked.
  */
-export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop"]);
+export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop", "allyIsDamaged"]);
 
 /** Arcana lot 9 (6b): the moments whose declarations may also come from effects the creature carries, besides BEARER_MOMENTS. */
 export const SELF_DAMAGE_WINDOWS = Object.freeze(["takesDamage"]);

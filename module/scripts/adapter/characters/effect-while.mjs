@@ -4,8 +4,8 @@
  * les valeurs de caractéristique.
  */
 
-import { combatantFor } from "../turn/turn.mjs";
-import { isBloodiedHp } from "../../core/characters/feats.mjs";
+import { combatantFor, isOwnTurn, readBudget } from "../turn/turn.mjs";
+import { isBloodiedActor } from "./bloodied.mjs";
 import { identifierOf } from "../content/content.mjs";
 import { lightAt } from "../vision/illumination.mjs";
 import { LIGHT_NAMES } from "../../core/vision/illumination.mjs";
@@ -49,11 +49,11 @@ export function effectFacts(actor) {
   // O7 (§343) : un bouclier équipé (Bracelets de défense).
   const shield = !!actor?.system?.attributes?.ac?.equippedShield;
   // Heroes of Faerun F7: Bloodied read on the Hit Points (the dnd5e status exists only when the world setting asks for it).
-  const hp = actor?.system?.attributes?.hp;
-  const bloodied = isBloodiedHp({ value: hp?.value, effectiveMax: hp?.effectiveMax, threshold: hp?.bloodied });
+  const bloodied = isBloodiedActor(actor);
   return { armor, shield, bloodied, weapons, inCombat: !!combatantFor(actor)?.parent?.started, abilities, get light() { return lightOfActor(actor); },
     // C12-c : sous une Forme sauvage (l'acteur métamorphosé de dnd5e) ; les identifiants des items d'où viennent ses effets actifs.
     wildShaped: !!actor?.isPolymorphed,
+    get disengaged() { const c = combatantFor(actor); return !!c && isOwnTurn(c) && (readBudget(c).disengaged === true); },
     get effectsFrom() { return effectOrigins(actor); },
     // Arcana lot 5 (F5): the schools of the spells the actor concentrates on.
     get concentrationSchools() { return concentrationSchools(actor); } };

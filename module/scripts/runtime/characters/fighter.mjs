@@ -47,7 +47,8 @@ function onPreRollDamage(config, dialog, message) {
   // first roll, at its damage type.
   const hitDice = config?.[MODULE_ID]?.hitDice;
   if ( hitDice?.formula && config.rolls?.length ) {
-    const first = config.rolls[0];
+    // Spellfire Adept names a damage type: the dice join a roll of that type.
+    const first = (hitDice.damageType && config.rolls.find(r => (r.options?.type === hitDice.damageType) || Array.from(r.options?.types ?? []).includes(hitDice.damageType))) || config.rolls[0];
     first.parts = [...(first.parts ?? []), hitDice.formula];
     log(`${hitDice.name}: +${hitDice.formula}`);
   }

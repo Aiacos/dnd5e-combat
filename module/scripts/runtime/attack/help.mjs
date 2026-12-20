@@ -15,6 +15,7 @@ import { log, loc } from "../shared.mjs";
 import { speakerTokenOf } from "../../adapter/turn/turn.mjs";
 import { offerHelpSwap } from "../turn/help-swap.mjs";
 import { enqueue } from "../queue.mjs";
+import { placeHelpEffects } from "./help-effect.mjs";
 
 async function onUsage(message) {
   const activity = message.getAssociatedActivity?.();
@@ -27,6 +28,7 @@ async function onUsage(message) {
   if ( !target ) return ui.notifications.info(loc("Soutien.SansCible", { name: helper.name }));
   await markHelped(target, helper, { name: loc("Soutien.Marque", { name: helper.name }), img: "icons/svg/aura.svg" });
   log(`help: ${helper.name} distracts ${target.name}`);
+  await placeHelpEffects(helper, target);   // F8 (B1): Withering Wordplay
   // The swap of places the Help allows (Duo): asked in the background, so the windows never hold the other Help cards back.
   queueSwap(helper);
 }

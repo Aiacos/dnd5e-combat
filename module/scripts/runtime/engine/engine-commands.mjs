@@ -18,6 +18,8 @@ import { creatureTypeOf, factsFor, originItemOf } from "../../adapter/engine/fac
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { removeTransientRegions, zoneCenter, closeCountedResave } from "../../adapter/areas/areas.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { shareEndedCondition } from "../effects/share-end.mjs";
+import { movePrevented } from "./stand-as-one.mjs";
 import { takesStrongestWithoutAsking } from "../../core/engine/npc-choices.mjs";
 import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
@@ -600,7 +602,11 @@ export const COMMANDS = {
         }
         if ( resave.keep ) { log(`repeated saving throw succeeded: ${t.name} keeps the effect (it does not end on a success)`); continue; }
         const effect = await fromUuid(resave.effect);
-        if ( effect ) { await effect.delete(); log(`repeated saving throw succeeded: "${effect.name}" removed from ${t.name}`); }
+        if ( effect ) {
+          const ended = new Set(effect.statuses);
+          await effect.delete(); log(`repeated saving throw succeeded: "${effect.name}" removed from ${t.name}`);
+          await shareEndedCondition(await fromUuid(t.token), ended, effect.name);   // F8 (B1): Inspiring Willpower
+        }
       }
     }
     return [{ type: "applied", entries, extra }];
@@ -652,7 +658,7 @@ export const COMMANDS = {
       // Arcana lot 8 (F12): the attacker's own windows — its attack hit (Spell Duelist's Trophy) or missed (Curving Shot).
       const struck = resolution.targets.filter(t => !t.unaffected);
       windowAttackOutcome(speakerTokenUuid(carrier), { hit: struck.find(t => t.hit === true)?.token ?? null, missed: struck.find(t => t.hit === false)?.token ?? null },
-        { activity: resolution.activity, auto: autoReactOf(carrier, resolution) });
+        { activity: resolution.activity, auto: autoReactOf(carrier, resolution), resolution });
       // Core#26: a natural 1 may draw the fumble table (house rule, off by default) — without waiting, the miss unchanged.
       offerFumbleTable(resolution, carrier);
       // §236 : « une créature hostile vient d'attaquer » (Âme de la vengeance), touché ou raté.
@@ -708,6 +714,7 @@ export const COMMANDS = {
 async function forcedMove(source, target, { mode, distance, units, follow=false, upTo=false, toward=null, activity=null, directions=null, ifBlocked="stop", minSpeed=null }) {
   if ( !source || !target ) return;
   if ( mode === "random" ) return randomMove(source, target, { distance, units, directions, ifBlocked, minSpeed, activity });
+  if ( await movePrevented(target, mode) ) return;   // F8 (B1): Stand as One
   // §466 : vers le centre de la zone de l'activité (Implosion) — la dernière région posée par elle sur la scène de la cible.
   let point = null;
   if ( toward === "area" ) {

@@ -38,6 +38,7 @@ export const MERGE = Object.freeze({
   fortitude: "replace", reducesForcedMove: "replace", onDamageTaken: "replace", castFromBearer: "replace", extraTurns: "replace", damageByCount: "replace", hitInstead: "replace", noOpportunity: "replace", sharesSpace: "replace", placesSummons: "replace", targetedSummon: "replace", drain: "replace",
   swallow: "replace", savedEffects: "list", ignoresCloseCombat: "replace", sharedHp: "replace", failMargins: "shallow",
   multiattackPlan: "replace",
+  headlock: "replace", sturdyKnot: "replace", exploitOpening: "replace", familyFirst: "replace",   // Faerun F8 B2
   mount: "copy", commands: "copy",
   resize: "shallow", orders: "list", reactions: "copy", lastStand: "copy", counter: "copy", difficultTerrain: "copy",
   storm: "copy", stableAtZero: "replace", wardsAtZero: "replace", zoneCharges: "replace", noDamage: "list", dropsEffects: "list", coverFloor: "list", zoneCarries: "list", casterEffects: "replace",
@@ -49,7 +50,7 @@ export const MERGE = Object.freeze({
   sneakAttack: "replace", evasion: "replace", avoidance: "replace", elusive: "replace", holdsStill: "replace", cunningStrikeMax: "replace",
   grantsAction: "replace", movesAfter: "replace", studiedAttacks: "replace", heroicWarrior: "replace",
   greatWeaponFighting: "replace", thrownDamage: "replace", rage: "replace", persistentRage: "replace", reckless: "replace",
-  relentless: "replace", blocksHealing: "replace", blocksTempHp: "replace", noOpportunityAttacks: "replace", byWounds: "replace",
+  relentless: "replace", blocksHealing: "replace", blocksTempHp: "replace", tempHpBonus: "replace", fleeNow: "replace", effectNoVerbal: "replace", spellSaveDisadvantageTypes: "replace", hitDiceMaximum: "replace", noOpportunityAttacks: "replace", byWounds: "replace",
   oneAttack: "replace", martialArts: "replace", flurry: "replace", stunningStrike: "replace", openHand: "replace",
   smite: "replace", supremeHealing: "replace", discipleOfLife: "replace", blessedHealer: "replace",
   potentCantrip: "replace", cantripVitality: "replace", sculptSpells: "replace", endurance: "replace", replacesAttack: "replace", hitRider: "replace", heldEffect: "replace",
@@ -67,7 +68,8 @@ export const MERGE = Object.freeze({
   blink: "replace", walls: "replace", pointWall: "replace", barrier: "replace", recastCost: "replace", levitate: "replace",
   prismatic: "replace", wallSide: "replace", cellWall: "replace", coverThrough: "replace", thinWall: "replace",
   wallAura: "replace", effectEnds: "shallow", effectThen: "shallow", actionEnds: "shallow", sneakBonus: "shallow",
-  cunningStrikes: "shallow"
+  cunningStrikes: "shallow",
+  blocksForcedMove: "shallow", onReady: "shallow", helpEffect: "shallow", sharesCondition: "shallow"
 });
 
 /** Le rang de chaque clé dans `MERGE` : l'ordre des clés d'une entrée fusionnée. */

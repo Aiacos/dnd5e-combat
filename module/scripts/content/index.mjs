@@ -34,6 +34,9 @@ import { HEROES_OF_FAERUN_F6 } from "./heroes-of-faerun-f6.mjs";
 import { HEROES_OF_FAERUN_F7 } from "./heroes-of-faerun-f7.mjs";
 import { HEROES_OF_FAERUN_F8 } from "./heroes-of-faerun-f8.mjs";
 import { HEROES_OF_FAERUN_F8_A } from "./heroes-of-faerun-f8-a.mjs";
+import { HEROES_OF_FAERUN_F8_B1 } from "./heroes-of-faerun-f8-b1.mjs";
+import { HEROES_OF_FAERUN_F8_B2 } from "./heroes-of-faerun-f8-b2.mjs";
+import { HEROES_OF_FAERUN_F8_C } from "./heroes-of-faerun-f8-c.mjs";
 import { RAVENLOFT } from "./ravenloft.mjs";
 import { TASHAS } from "./tashas.mjs";
 import { TOMB_OF_ANNIHILATION } from "./tomb-of-annihilation.mjs";
@@ -93,7 +96,7 @@ export const BRICKS = Object.freeze([
 export const ENTRY_TABLES = Object.freeze([
   FLEE_ON_FAILED_SAVE, CONTROL, RAVENLOFT, TASHAS, MONSTERS, ROGUE, FIGHTER, BARBARIAN, CANTRIPS, MONK, PALADIN, RANGER, CLERIC, WIZARD, WARLOCK,
   DRUID, SPECIES, FEATS, SORCERER, BARD, SPELL_RULES, GEAR, ITEM_FIXES, PHANDELVER, TOMB_OF_ANNIHILATION, ADVENTURES_IN_FAERUN,
-  HEROES_OF_FAERUN, HEROES_OF_FAERUN_F3, HEROES_OF_FAERUN_F4, HEROES_OF_FAERUN_F6, HEROES_OF_FAERUN_F7, HEROES_OF_FAERUN_F8, HEROES_OF_FAERUN_F8_A, ARCANA_UNLEASHED
+  HEROES_OF_FAERUN, HEROES_OF_FAERUN_F3, HEROES_OF_FAERUN_F4, HEROES_OF_FAERUN_F6, HEROES_OF_FAERUN_F7, HEROES_OF_FAERUN_F8, HEROES_OF_FAERUN_F8_A, HEROES_OF_FAERUN_F8_B1, HEROES_OF_FAERUN_F8_B2, HEROES_OF_FAERUN_F8_C, ARCANA_UNLEASHED
 ]);
 
 /**

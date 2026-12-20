@@ -277,7 +277,7 @@ describe("F3: the data fixes find what they expect, change it, and leave a hand-
   });
   it("Dragonscarred: the mark effect and the activity that places it are added", () => {
     const plan = dataFixPlan({ system: { activities: {} }, effects: [] }, fixesOf("dragonscarred"));
-    expect(plan.create).toHaveLength(1);
+    expect(plan.create).toHaveLength(2);
     expect(plan.item["system.activities.dasFearsomePower"]).toMatchObject({ type: "utility", target: { affects: { type: "self" } }, effects: [{ _id: plan.create[0]._id }] });
   });
   it("Lordly Resolve: the two immunities become the two save-advantage marks", () => {

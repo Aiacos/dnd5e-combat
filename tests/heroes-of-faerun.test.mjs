@@ -73,7 +73,9 @@ describe("Heroes of Faerûn module: data fixes (lot F0)", () => {
 
   for ( const [id, effect] of [["fairy-trickster", "qcGxA9i7QOy0g0Ak"], ["harper-teamwork", "BaE0kAZ4BsdIqdx6"]] ) {
     it(`${id}: the seven roll modes turn to Disadvantage, ids and other fields kept; a hand-set mode stays`, () => {
-      const source = { effects: [{ _id: effect, system: { changes: modes(1) } }] };
+      // Fairy Trickster also gets its created Faerie Trod Trotter effect (lot F8 B2): present in the fixed source, so the plan is empty.
+      const trod = (id === "fairy-trickster") ? [{ _id: "hofTrodTrotter01", name: "Faerie Trod Trotter" }] : [];
+      const source = { effects: [{ _id: effect, system: { changes: modes(1) } }, ...trod] };
       const plan = dataFixPlan(source, fixes(id));
       const written = plan.effects[0]["system.changes"];
       expect(written).toHaveLength(7);
@@ -83,8 +85,8 @@ describe("Heroes of Faerûn module: data fixes (lot F0)", () => {
       expect(written.map(c => c.key)).toEqual(SAVE_KEYS);
       expect(planIsEmpty(dataFixPlan(withDataFixes(source, fixes(id)).data, fixes(id)))).toBe(true);
       const hand = modes(1); hand[2].value = 0;
-      expect(planIsEmpty(dataFixPlan({ effects: [{ _id: effect, system: { changes: hand } }] }, fixes(id)))).toBe(true);
-      expect(planIsEmpty(dataFixPlan({ effects: [{ _id: effect, system: { changes: modes(-1) } }] }, fixes(id)))).toBe(true);
+      expect(planIsEmpty(dataFixPlan({ effects: [{ _id: effect, system: { changes: hand } }, ...trod] }, fixes(id)))).toBe(true);
+      expect(planIsEmpty(dataFixPlan({ effects: [{ _id: effect, system: { changes: modes(-1) } }, ...trod] }, fixes(id)))).toBe(true);
     });
   }
 

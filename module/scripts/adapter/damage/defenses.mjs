@@ -13,6 +13,8 @@ import { originItemOf } from "../engine/facts.mjs";
 // La clé porte l'id du combat : la marque « une fois par tour » d'un combat précédent ne compte plus.
 import { currentTurnKey } from "../turn/turn.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { hitDiceAtMaximum } from "../characters/bountiful-health.mjs";
+import { maximizeDice } from "../../core/health/bountiful-health.mjs";
 
 /** Un objet porté qui protège (§65) : équipé, et harmonisé s'il exige une harmonisation. */
 function worn(item) {
@@ -98,7 +100,7 @@ export async function spendHitDiceToHeal(activity, die, count) {
   }
   const spent = count - left;
   if ( !spent ) return null;
-  const roll = await new CONFIG.Dice.DamageRoll(`${spent}${die} + @mod`, activity.getRollData(), { type: "healing" }).evaluate();
+  const roll = await new CONFIG.Dice.DamageRoll(hitDiceAtMaximum(actor) ? maximizeDice(`${spent}${die} + @mod`) : `${spent}${die} + @mod`, activity.getRollData(), { type: "healing" }).evaluate();
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `${activity.item.name} — ${spent}${die}` });
   await actor.applyDamage([{ value: roll.total, type: "healing" }]);
   return roll;

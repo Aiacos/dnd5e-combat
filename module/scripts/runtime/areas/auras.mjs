@@ -74,7 +74,7 @@ async function refreshScene(scene) {
     const source = {
       ...sideOf(sourceToken), token: sourceToken.uuid, key: aura.key,
       inactive: isInactive(sourceToken.actor) || leashed, radius, affects: aura.affects,
-      includeSelf: aura.includeSelf === true, value: auraValue(aura, sourceToken.actor), types: aura.types ?? null,
+      includeSelf: aura.includeSelf === true, pair: aura.pair === true, value: auraValue(aura, sourceToken.actor), types: aura.types ?? null,
       ...(aura.affects === "summoner" ? { summoners: summonerTokens(sourceToken) } : {}),
       ...(aura.summoner ? { side: summonerSide(aura.summoner, scene) } : {})
     };
@@ -86,7 +86,7 @@ async function refreshScene(scene) {
       const distance = (carriesOriginal(t.actor, aura) || !samePlane(sourceToken, t)) ? Infinity
         : (t === sourceToken ? 0 : distanceBetween(sourceToken, t).value);
       const lineOfEffect = ((t === sourceToken) || (distance > radius + 1e-6)) ? null : hasLineOfEffect(sourceToken, t);
-      return { ...sideOf(t), token: t.uuid, distance, lineOfEffect, type: t.actor.system.details?.type?.value ?? null };
+      return { ...sideOf(t), token: t.uuid, distance, lineOfEffect, type: t.actor.system.details?.type?.value ?? null, inactive: isInactive(t.actor) };
     });
     auras.push({ source, recipients: auraRecipients(source, candidates) });
     auraBySlot.set(`${source.token}|${source.key}`, { aura, sourceToken });

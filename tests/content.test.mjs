@@ -6,9 +6,9 @@ import { formExpired, revertSeconds, sharedSlotUpdates } from "../module/scripts
 
 const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.weaponKind", "activity.baseItem", "activity.identifier", "activity.id",
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
-  "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
-  "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "source.bloodied", "self.onOwnTurn", "usage.cost", "activity.dealsType", "roll.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "self.hasStatus", "source.hasEffectFromTarget", "source.hasEffectFromTargetOrSummon", "source.summonedByTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater", "self.familiarNear"].map(k => [k, true]));
-const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesBloodied, seesDrop, dropsNear, helpsCheck, takesDamage";
+  "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "hit.isCritical", "self.hasInspiration", "target.hasMarkFrom", "self.inspiredThisTurn", "self.canInspire", "source.hostileToSelf", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
+  "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "source.bloodied", "self.onOwnTurn", "self.lineToSource", "usage.cost", "activity.dealsType", "roll.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "self.hasStatus", "source.hasEffectFromTarget", "source.hasEffectFromTargetOrSummon", "source.summonedByTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater", "self.familiarNear"].map(k => [k, true]));
+const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, creatureStartsTurn, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesBloodied, seesDrop, dropsNear, helpsCheck, takesDamage, frightens";
 
 describe("validation d'une entrée", () => {
   it("accepte une entrée complète et bien formée", () => {
@@ -28,7 +28,7 @@ describe("validation d'une entrée", () => {
     const errors = validateEntry({ triggers: [{ on: "onHit", if: { "moon.phase": "full" }, do: [{ type: "smite" }] }] }, { facts });
     expect(errors).toEqual([
       `triggers[0].on: unknown moment "onHit" (${MOMENTS_LIST})`,
-      "triggers[0].do[0].type: unknown \"smite\" (lift, disarm, use, replay, damage, move, status, resave, remove, halve, uncrit, consume, advantage, disadvantage, ward, attackBonus, endCondition, reduce, miss, penalty, bonus, absorb, interpose, mark, save, breakConcentration, cancel, intercept, redirect, retarget, banish, revertForm, reroll, cancelForSelf, resist, withdraw, strike, deflect, crit, drainSlot, explode, maximize)",
+      "triggers[0].do[0].type: unknown \"smite\" (lift, disarm, use, replay, damage, move, status, resave, remove, halve, uncrit, consume, advantage, disadvantage, ward, attackBonus, endCondition, reduce, miss, penalty, bonus, absorb, interpose, mark, save, breakConcentration, cancel, intercept, redirect, retarget, banish, revertForm, reroll, cancelForSelf, resist, withdraw, strike, deflect, crit, drainSlot, explode, maximize, inspire)",
       "triggers[0].if: unknown fact \"moon.phase\""
     ]);
     expect(validateEntry({ triggers: [{ on: "isHit" }] }, { facts })).toEqual(["triggers[0].do: at least one step"]);
@@ -203,9 +203,9 @@ describe("contenu livré", () => {
       "bites", "black-tentacles", "blackrazor", "blade-barrier", "blade-of-disaster", "blade-ward", "bladesinger-extra-attack", "bladesong", "blazing-movement", "blessed-healer", "blessed-strikes",
       "blessed-strikes-potent-spellcasting", "blessing-of-moonlight", "blessing-of-the-trickster", "blight",
       "blinding-smite", "blindness-deafness", "blink",
-      "blood-amulet", "bloodthirst", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-bloodshed", "boon-of-combat-prowess", "boon-of-desperate-resilience", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
-      "boon-of-exquisite-radiance", "boon-of-fate", "boon-of-fluid-forms", "boon-of-fortitude", "boon-of-fortunes-favor", "boon-of-irresistible-offense", "boon-of-poison-mastery", "boon-of-recovery", "boon-of-speed", "boon-of-spell-recall",
-      "boon-of-the-bright-sun", "boon-of-the-iron-mind", "boon-of-the-night-spirit", "boon-of-the-soul-drinker", "boots-of-elvenkind", "boots-of-speed", "boots-of-striding-and-springing",
+      "blood-amulet", "bloodthirst", "blossom-rod", "blue-elemental-gem", "blur", "booming-blade", "boon-companions-bands", "boon-of-bloodshed", "boon-of-bountiful-health", "boon-of-combat-prowess", "boon-of-desperate-resilience", "boon-of-dimensional-travel", "boon-of-energy-resistance", "boon-of-erupting-spellpower",
+      "boon-of-exquisite-radiance", "boon-of-fate", "boon-of-fluid-forms", "boon-of-fortitude", "boon-of-fortunes-favor", "boon-of-irresistible-offense", "boon-of-poison-mastery", "boon-of-recovery", "boon-of-revelry", "boon-of-speed", "boon-of-spell-recall",
+      "boon-of-terror", "boon-of-the-bright-sun", "boon-of-the-furious-storm", "boon-of-the-iron-mind", "boon-of-the-night-spirit", "boon-of-the-soul-drinker", "boots-of-elvenkind", "boots-of-speed", "boots-of-striding-and-springing",
       "bowl-of-commanding-water-elementals", "bracers-of-archery", "bracers-of-defense", "brain-drain", "brass-horn-of-valhalla", "brave",
       "brazier-of-commanding-fire-elementals", "breath-weapon", "bright-fungal-cloak", "bronze-griffon-rare", "bronze-horn-of-valhalla",
       "broom-of-flying", "brutal-strike",
@@ -223,7 +223,7 @@ describe("contenu livré", () => {
       "contact-other-plane", "contagion", "continual-flame",
       "control-water", "cordon-of-arrows", "corrosive-form", "cosmic-omen", "countercharm",
       "counterspell", "coward-spirit", "crawler-mucus", "create-undead", "crossbow-expert", "crown-of-madness", "crown-of-spellfire", "crusher",
-      "cunning-action", "cunning-strike", "curving-shot", "cutting-words", "dagger-of-venom", "dancing-lights",
+      "cult-of-the-dragon-initiate", "cunning-action", "cunning-strike", "curving-shot", "cutting-words", "dagger-of-venom", "dancing-lights",
       "dancing-sword", "dark-ones-blessing",
       "dark-ones-own-luck", "darkness", "darkness-aura", "daylight", "death-armor", "death-burst", "death-curse", "death-throes", "death-ward",
       "deathless-agility", "deathly-stench", "deathly-teleport", "deaths-friend", "deaths-master", "decanter-of-endless-water",
@@ -282,13 +282,13 @@ describe("contenu livré", () => {
       "jester", "jolt-to-life", "jump", "keoghtoms-ointment", "keyholes-dagger", "knowledge-from-a-past-life", "lamp", "lantern-bullseye",
       "lantern-hooded", "lantern-of-revealing", "large-form", "laser-pistol", "laser-rifle", "lay-on-hands", "leading-evasion",
       "leomunds-secret-chest", "lesser-restoration", "levitate", "life-drain", "lifedrinker", "light", "lightbringer", "lightning-arrow",
-      "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "lordly-resolve", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
+      "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "lordly-resolve", "lords-alliance-agent", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
       "lunging-attack", "lupin-howl", "luring-song",
       "mace", "mace-of-disruption", "mace-of-smiting", "mace-of-terror", "mage-armor", "mage-breaker", "mage-hand", "mage-slayer", "magic-binding-chains", "magic-circle",
       "magic-missile", "magic-resistance", "magic-weapon", "magnificent-mansion", "major-image", "manacles",
       "maneuvering-attack", "mangonel", "mantle-of-spell-resistance",
       "manual-of-bodily-health", "manual-of-gainful-exercise", "manual-of-quickness-of-action", "marble-elephant-rare", "mark-of-sacrifice", "marshal-undead", "martial-arts", "martial-training", "martialists-quarterstaff", "mass-cure-wounds", "mass-heal",
-      "mass-suggestion", "mastered-abjuration", "mastered-conjuration", "mastered-divination", "mastered-enchantment", "mastered-evocation", "mastered-illusion", "mastered-necromancy", "mastered-transmutation", "masterful-shots", "maze", "medium-armor-master", "melfs-acid-arrow", "menacing-attack", "mind-blank", "mind-corrosion", "mind-magic", "mind-sliver",
+      "mass-suggestion", "mastered-abjuration", "mastered-conjuration", "mastered-divination", "mastered-enchantment", "mastered-evocation", "mastered-illusion", "mastered-necromancy", "mastered-transmutation", "masterful-shots", "maze", "mechanical-determination", "medium-armor-master", "melfs-acid-arrow", "menacing-attack", "mind-blank", "mind-corrosion", "mind-magic", "mind-sliver",
       "mind-spike", "mindless-rage", "minor-illusion", "mirror-image",
       "mirror-of-life-trapping", "mislead", "mist-walker", "misty-form",
       "misty-step", "mm-balor-fire-aura", "mm-beholder-eye-rays", "mm-fire-aura-each", "mm-homunculus-bite",
@@ -301,7 +301,7 @@ describe("contenu livré", () => {
       "necklace-of-adaptation", "necklace-of-prayer-beads", "necromancy-adept", "necromancy-spellbook", "necrotic-husk", "negative-energy-cone", "negative-energy-flood", "net", "nimble-escape",
       "nine-lives-stealer-enchanted", "noble-scion", "nondetection", "noxious-miasma", "oathbow-enchanted", "observant", "obsidian-steed-very-rare", "oil",
       "oil-of-sharpness", "oil-of-slipperiness", "oil-of-taggit", "one-with-shadows", "onyx-dog-rare", "open-hand-technique", "orb-of-damara",
-      "orb-of-dragonkind", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
+      "orb-of-dragonkind", "orders-resilience", "otilukes-freezing-sphere", "otilukes-resilient-sphere", "ottos-irresistible-dance", "overchannel",
       "overwhelming-radiance", "pack-tactics", "pact-of-the-blade", "pact-of-the-chain", "pale-tincture", "parry", "parry-maneuver", "pass-without-trace",
       "path-to-the-grave", "pbso-troglodyte-bite", "pbso-water-weird-constrict", "peerless-skill", "perfect-focus",
       "periapt-of-health", "periapt-of-wound-closure", "persistent-rage", "phantasmal-creatures", "phantasmal-force",
@@ -345,11 +345,11 @@ describe("contenu livré", () => {
       "silver-horn-of-valhalla", "silver-lance", "silver-needle", "silver-raven-uncommon", "simbuls-synostodweomer", "skulker", "skull", "slam", "slasher", "sleep",
       "sleet-storm", "slippers-of-spider-climbing", "slow", "slow-fall", "smelting-charge", "smite-of-protection", "sneak-attack",
       "soldier-feature", "song-of-defense", "song-of-victory", "soothing-familiar", "sorcery-incarnate", "soul-of-vengeance", "spare-the-dying", "spear", "speedy", "spell-duelists-trophy", "spell-mimicry-vitriolic-sphere", "spell-resistance",
-      "spell-resistant", "spell-sniper", "spell-subterfuge", "spellfire-burst", "spellfire-flare", "spellfire-spark", "spellfire-storm", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",
+      "spell-resistant", "spell-sniper", "spell-subterfuge", "spellfire-adept", "spellfire-burst", "spellfire-flare", "spellfire-spark", "spellfire-storm", "spellguard-shield", "spider-climb", "spider-staff", "spiders-sting", "spike-growth", "spirit-guardians", "spirit-lantern", "spirit-shroud",
       "spiritual-weapon", "staff-of-charming", "staff-of-power", "staff-of-striking", "staff-of-swarming-insects",
       "staff-of-the-lost", "staff-of-the-magi", "staff-of-the-python", "staff-of-thunder-and-lightning", "staff-of-withering", "staggering-smite",
       "starry-wisp", "steady-aim", "steel-wind-strike", "stench", "steps-of-the-fey", "stinking-cloud", "stomp",
-      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder", "strike-fear",
+      "stone-of-controlling-earth-elementals", "stones-endurance", "storm-of-radiance", "storm-of-vengeance", "storms-thunder", "street-justice", "strike-fear",
       "stroke-of-luck", "studied-attacks", "stunning-strike", "subtle-spell", "suggestion", "summon-aberration", "summon-beast", "summon-celestial",
       "summon-construct", "summon-dinosaur", "summon-dragon", "summon-elemental", "summon-fey", "summon-fiend", "summon-plant", "summon-undead", "sun-blade", "sunbeam",
       "sunburst", "sunlight-weakness", "superior-defense", "superior-hunters-defense", "superior-hunters-prey",
@@ -366,7 +366,7 @@ describe("contenu livré", () => {
       "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tree-club", "tricksters-transposition",
       "trident-of-fish-command", "trip-attack", "true-resurrection",
       "true-seeing-crystal-ball-of", "true-strike", "truth-serum", "tsunami",
-      "twinned-spell", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
+      "twinned-spell", "tyro-of-the-gauntlet", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
       "uncanny-dodge", "uncanny-metabolism", "uncertain-footing", "undead-fortitude", "unraveling-flesh", "unseen-servant", "use-magic-device",
       "valor-extra-attack", "vampire-weakness", "vampiric-bite", "vampiric-touch", "vestige-companion", "vestige-power", "vestige-recovery", "vicious-mockery", "vile-appearance",
       "vine-attack", "viral-aura",
@@ -377,7 +377,7 @@ describe("contenu livré", () => {
       "watchers", "water-element", "water-form", "watery-rush", "waves-of-exhaustion", "weakening-breath", "weapon-of-warning-enchanted", "web", "weird",
       "weird-insight", "whelm", "whip-feather-token", "whirling-form", "wild-companion", "wild-resurgence", "wind-walk",
       "wind-wall", "witch-bolt", "word-of-radiance", "wrath-of-the-sea", "wrath-of-the-wild", "wrathful-smite",
-      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
+      "yellow-elemental-gem", "yolandes-regal-presence", "zealous-presence", "zhentarim-ruffian", "zhentarim-tactics", "zone-of-amicability", "zone-of-truth",
     ]);
     expect(CONTENT["aura-of-protection"].aura.radius).toBe(10);
     expect(CONTENT.hex.triggers).toHaveLength(1);

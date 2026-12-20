@@ -14,6 +14,7 @@ import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mj
 import { slotStepErrors } from "../spells/slot-choice.mjs";
 import { maximizeStepErrors, maximizePlacementErrors } from "../damage/maximize.mjs";
 import { resistStepErrors } from "../damage/typed-resistance.mjs";
+import { inspireStepErrors } from "./steps-f8.mjs";
 
 /** §485 : `resave.own` — la sauvegarde d'un effet porté par le réacteur, que son joueur choisit (Indomptable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -261,9 +262,9 @@ export function validateTrigger(declaration, at, facts, errors) {
   // Heroes of Faerun F3: `silent` — the declaration plays without a window: a free use on the creature itself, at a moment where nothing
   // is a choice (core/engine/triggers.mjs, SILENT_MOMENTS).
   if ( "silent" in declaration ) {
-    const uses = Array.isArray(d.do) && d.do.every(s => isObject(s) && (s.type === "use") && (s.target === "self") && (s.free === true));
+    const uses = Array.isArray(d.do) && d.do.every(s => isObject(s) && (s.type === "use") && ((s.target === "self") || ((s.target === "source") && d.on.every(m => m === "allyIsDamaged"))) && (s.free === true));
     if ( (declaration.silent !== true) || !d.on.length || !d.on.every(m => SILENT_MOMENTS.includes(m)) || (declaration.free !== true) || !uses ) {
-      errors.push(`${at}.silent: true, with only ${SILENT_MOMENTS.join(" / ")} moments, free: true and only free "use" steps on target "self"`);
+      errors.push(`${at}.silent: true, with only ${SILENT_MOMENTS.join(" / ")} moments, free: true and only free "use" steps on target "self" ("source" with allyIsDamaged only)`);
     }
   }
   // §334 : `defends` — une déclaration `preAttackRoll` de l'item de la cible (Déplacement).
@@ -340,6 +341,7 @@ export function validateTrigger(declaration, at, facts, errors) {
       if ( isObject(s) && (s.type === "crit") && !(("ask" in declaration) && (d.on.length === 1) && (d.on[0] === "preDamageRoll")
         && d.do.every(x => isObject(x) && (x.type === "crit"))) ) errors.push(`${at}.do: "crit" requires preDamageRoll as the only moment, "ask", and no other step`);
       if ( isObject(s) && (s.type === "maximize") ) errors.push(...maximizePlacementErrors(declaration, at));
+      if ( isObject(s) && (s.type === "inspire") ) errors.push(...inspireStepErrors(s, d, `${at}.do`));
       if ( isObject(s) && (s.type === "deflect") && !(d.on.includes("isHit") && d.do.some(x => isObject(x) && (x.type === "miss"))) ) errors.push(`${at}.do: "deflect" requires the isHit moment and a "miss" step`);
       if ( isObject(s) && (s.type === "miss") && (s.ifSourceFails === true) && !d.do.some(x => isObject(x) && (x.type === "use") && (x.target === "source")) ) errors.push(`${at}.do: "miss" with ifSourceFails requires a "use" reaction with target: "source"`);
       if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);
@@ -366,6 +368,7 @@ export function validateAura(aura, at, errors) {
   if ( ("effect" in aura) && !isId(aura.effect) ) errors.push(`${at}.effect: effect id (16 characters)`);
   if ( ("radiusFormula" in aura) && (typeof aura.radiusFormula !== "string") ) errors.push(`${at}.radiusFormula: string`);
   if ( ("whileActive" in aura) && (aura.whileActive !== true) ) errors.push(`${at}.whileActive: true or absent`);
+  if ( ("pair" in aura) && (aura.pair !== true) ) errors.push(`${at}.pair: true or absent`);
   if ( "changes" in aura ) {
     const ok = Array.isArray(aura.changes) && aura.changes.length && aura.changes.every(c => isObject(c)
       && (typeof c.key === "string") && c.key && (typeof c.value === "string") && (typeof c.type === "string") && c.type);
@@ -377,6 +380,6 @@ export function validateAura(aura, at, errors) {
   // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summons/summon-source.mjs).
   errors.push(...validateCarriedAura(aura, at));
   for ( const key of Object.keys(aura) ) {
-    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types", "chosenResistance"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "pair", "changes", "types", "chosenResistance"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }
