@@ -37,7 +37,7 @@ export default {
     const waveUuid = await phbSpell(ctx, "thunderwave");
     if ( !ctx.expect(!!waveUuid, "Thunderwave is found") ) return;
     const wave = (await lend(ctx, foe, waveUuid)).itemId;
-    const dagger = (await lend(ctx, tyro, "Compendium.dnd5e.equipment24.Item.phbwepDagger0000", { ready: true })).itemId;
+    // (the Lanceur needs no weapon here)
     const foeDagger = (await lend(ctx, foe, "Compendium.dnd5e.equipment24.Item.phbwepDagger0000", { ready: true })).itemId;
     ctx.restore(() => ctx.removeEffectsFrom(tyro, "tyro-of-the-gauntlet"));
     for ( const t of [ally, far, foe] ) { const home = await ctx.position(t); ctx.restore(() => ctx.call("move-token", { tokenId: t.id, x: home.x, y: home.y, elevation: home.elevation }).catch(() => {})); }

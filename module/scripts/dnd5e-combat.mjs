@@ -112,6 +112,7 @@ import { registerAfterItem } from "./runtime/items/after-item.mjs";
 import { registerOnSummon } from "./runtime/summons/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/attack/ammunition-hit.mjs";
 import { registerHpMoments } from "./runtime/health/hp-moments.mjs";
+import { registerFearWindows } from "./runtime/engine/fear-windows.mjs";
 import { registerSwallow } from "./runtime/monsters/swallow.mjs";
 import { registerBasics, giveBasics } from "./runtime/turn/basics.mjs";
 import { registerFamiliars } from "./runtime/summons/familiar.mjs";
@@ -560,6 +561,7 @@ Hooks.once("init", () => {
   gated(registerSpellSaveRules); // Faerun F5: an option as a spell is cast; a modified casting noted; a failed save against my spell (Absorb Spells, Blessing of Moonlight)
   gated(registerAfterItem);      // Heroes of Faerun F4: right after the use of an item (Second Wind, Bardic Inspiration, Divine Smite…)
   gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
+  gated(registerFearWindows);   // F8 (B1): « I frightened a creature »
   gated(registerHpMoments);  // Arcana F8/F12/F13: Bloodied / drop windows, Exhaustion lock and lowering, weapon damage in a shot
   gated(registerAmmunitionHit);  // Arcana F7: the rule of the ammunition an attack fired (Dispelling, Goading Ammunition)
   gated(registerActivityChoice);   // §42.1 : le choix d'activité de dnd5e, répondu quand il n'y a rien à choisir

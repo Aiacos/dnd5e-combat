@@ -19,3 +19,21 @@ describe("F8 B1: the inspire step", () => {
     expect(inspireStepErrors({ ...step, perceives: false }, declaration(["attackHits"]), "at")).toHaveLength(1);
   });
 });
+
+describe("F8 B1: Dragon's Terror's 24-hour immunity is one mark for both feats", async () => {
+  const { CONTENT } = await import("../module/scripts/content/index.mjs");
+  const marks = id => CONTENT[id].triggers.filter(t => t.on.includes("savedSave")).flatMap(t => t.do.filter(s => s.type === "mark").map(s => s.mark));
+  it("both entries place the same mark and read it per creature that frightened", () => {
+    expect(marks("cult-of-the-dragon-initiate")).toEqual(["immune:dragons-terror"]);
+    expect(marks("dragonscarred")).toEqual(["immune:dragons-terror"]);
+    expect(CONTENT["cult-of-the-dragon-initiate"].targets.unaffectedIf).toEqual(CONTENT["dragonscarred"].targets.unaffectedIf);
+    expect(CONTENT["dragonscarred"].targets.unaffectedIf).toEqual({ "target.hasMarkFrom": "immune:dragons-terror" });
+  });
+  it("the effect that ends puts the immunity in its place, for 24 hours", () => {
+    for ( const id of ["cult-of-the-dragon-initiate", "dragonscarred"] ) {
+      const [ended, immune] = Object.entries(CONTENT[id].effectThen)[0];
+      expect(ended).toHaveLength(16);
+      expect(CONTENT[id].effectDurations[immune]).toEqual({ seconds: 86400 });
+    }
+  });
+});

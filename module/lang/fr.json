@@ -1120,6 +1120,7 @@
   "DND5ECOMBAT.ReactionRateSienne": "Vous ratez {attacker}. Réagir ?",
   "DND5ECOMBAT.ReactionInflige": "Vous venez de blesser {attacker}. L'utiliser ?",
   "DND5ECOMBAT.ReactionEnsanglante": "Vous êtes Ensanglanté. Réagir ?",
+  "DND5ECOMBAT.ReactionEffraye": "Vous avez effrayé {attacker}. Réagir ?",
   "DND5ECOMBAT.ReactionTombe": "{attacker} tombe à 0 point de vie. Réagir ?",
   "DND5ECOMBAT.ReactionSoutien": "Vous aidez {attacker}. L'utiliser ?",
   "DND5ECOMBAT.Heroique.SansCible": "{item} : aucune cible à inspirer",

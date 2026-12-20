@@ -825,6 +825,6 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §492 : la source a attaqué la créature (`self`, sinon `target`) pendant ce tour — true / false, "melee", "ranged" ou une liste.
     // « Quand une créature hostile termine son tour après l'avoir attaquée au corps à corps » : { "source.attackedSelfThisTurn": "melee" }.
     "source.attackedSelfThisTurn": want => attackedMatches(attackedDuring(source, self ?? target, { turn: turnKey }), want),
-    ...lordsFacts({ self, selfToken, source, sourceToken, resolution })
+    ...lordsFacts({ self, selfToken, source, sourceToken, target, resolution, originItemOf })
   };
 }

@@ -24,6 +24,13 @@ const utility = (_id, name, affects, effects=[]) => ({
 // Tyro of the Gauntlet: the effect of Vigilant (written transferred and disabled in the data; the engine places it when Ready is taken).
 const VIGILANT = "zpSGM6XvTaDTCMFw";
 
+// Cult of the Dragon Initiate: Dragon's Terror (its activity and its Frightened effect), Inspired by Fear, and the shared 24-hour immunity.
+const CULT_TERROR = "rAHXfll0UUPCdO7e";
+const CULT_FRIGHTENED = "jSQuIMh5gK6vbvk2";
+const CULT_FEAR_GIFT = "k8lZ0OQqHr9En6Rm";
+const CULT_IMMUNE = "cdTerrorImmune01";
+const TERROR_MARK = "immune:dragons-terror";
+
 export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
   // Lords' Alliance Agent.
   //  - Inspiring Strike: once per turn, on a Critical Hit, the character may choose an ally within 30 feet who sees or hears it and lacks
@@ -46,6 +53,28 @@ export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
         if: { "source.hostileToSelf": true, "self.seesSource": true, "target.nearSelf": { distance: 5, units: "ft" }, "target.isSelf": false },
         do: [{ type: "use", activity: HONOR, target: "source", free: true }] },
       { on: "preAttackRoll", via: "effect", if: { "target.hasEffectFrom": "lords-alliance-agent" }, do: [{ type: "advantage" }, { type: "consume", side: "target" }] }
+    ]
+  },
+
+  // Cult of the Dragon Initiate (and what it finishes on Dragonscarred, heroes-of-faerun-f3.mjs: the same mark).
+  //  - Dragon's Terror: the Frightened effect lasts until the end of the character's next turn (the data ended it at the start of the target's).
+  //    On a success, and when the effect ends, the creature is immune to the character's Terror for 24 hours: a mark named by the creature that
+  //    frightened (`target.hasMarkFrom`), so another creature's Terror still works; an immune creature is not a target (no save). The same mark
+  //    serves both Terror activities (Cult's Magic action, Dragonscarred's Bonus Action).
+  //  - Inspired by Fear: when the character causes a creature to be Frightened and is the source of its fear (an effect carrying Frightened
+  //    that comes from one of its items or activities: Terror, but also a spell), a window offers the benefit if it lacks Heroic Inspiration; one
+  //    use until a Short or Long Rest (the activity's own use). The Draconic language is dnd5e's advancement.
+  "cult-of-the-dragon-initiate": {
+    dataFixes: [{ effect: CULT_IMMUNE, create: { name: "Dragon's Terror: immune", type: "base", transfer: false, disabled: false, statuses: [], system: { changes: [] },
+      flags: { "dnd5e-combat": { mark: TERROR_MARK } } } }],
+    effectEnds: { [CULT_FRIGHTENED]: "casterTurnEnd" },
+    effectThen: { [CULT_FRIGHTENED]: CULT_IMMUNE },
+    effectDurations: { [CULT_IMMUNE]: { seconds: 86400 } },
+    targets: { unaffectedIf: { "target.hasMarkFrom": TERROR_MARK } },
+    givesInspiration: { activity: CULT_FEAR_GIFT, self: true },
+    triggers: [
+      { on: "savedSave", if: { "activity.id": CULT_TERROR }, do: [{ type: "mark", mark: TERROR_MARK, label: "Marque.Immunite", seconds: 86400 }] },
+      { on: "frightens", free: true, if: { "self.hasInspiration": false }, do: [{ type: "use", activity: CULT_FEAR_GIFT, target: "self", free: true }] }
     ]
   },
 
