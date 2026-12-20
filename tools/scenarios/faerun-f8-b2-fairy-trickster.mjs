@@ -63,7 +63,8 @@ export default {
     ctx.expect(asked.length >= 1 && asked.some(w => w.answered), `the hit offers Flustering Strike and it is accepted (${JSON.stringify(s.windows.map(w => [w.title, w.buttons]))} attack: ${JSON.stringify(s.attack)?.slice(0, 400)})`);
     await pause(2000);
     const fx = await flustered();
-    ctx.expect(fx.length === 1 && fx[0].modes.every(v => Number(v) === -1), `the Zombi carries Flustered with Disadvantage on every save (${JSON.stringify(fx)})`);
+    const around = await script(`const a = canvas.tokens.get(args.t).actor; return { effects: a.effects.map(e => e.name), save: (game.messages.contents.slice(-12).filter(m => /save/i.test(m.flavor ?? "")).map(m => m.rolls?.[0]?.formula + "=" + m.rolls?.[0]?.total)) };`, { t: foe.id });
+    ctx.expect(fx.length === 1 && fx[0].modes.every(v => Number(v) === -1), `the Zombi carries Flustered with Disadvantage on every save (${JSON.stringify(fx)}; around: ${JSON.stringify(around)})`);
     const u1 = await uses();
     ctx.expect(Number(u1.spent) === Number(u0.spent) + 1, `one use spent (${u0.spent} → ${u1.spent})`);
 
