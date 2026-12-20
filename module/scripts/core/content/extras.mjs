@@ -474,7 +474,7 @@ export function validateExtras(entry, at, errors) {
 /** Une faveur au toucher (`hitRider`), seule ou dans une liste (§372). */
 function validRider(r) {
   return isObject(r) && Object.keys(r).length
-    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition"].includes(k))
+    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition", "boosted"].includes(k))
     && ["melee", "shield"].every(k => !(k in r) || (r[k] === true))
     && (!("damageType" in r) || ((typeof r.damageType === "string") && !!r.damageType))
     && (!("sizeAbove" in r) || (Number.isInteger(r.sizeAbove) && (r.sizeAbove >= 0)))
@@ -490,6 +490,8 @@ function validRider(r) {
     // Arcana lot 6: `oncePerTurn` may name a mark shared by several items (Arcane Shot); `ammunition` — an attack that fires it.
     && (!("oncePerTurn" in r) || (r.oncePerTurn === true) || ((typeof r.oncePerTurn === "string") && !!r.oncePerTurn))
     && (!("ammunition" in r) || (r.ammunition === true))
+    // Faerun F8 (Fairy Trickster): `boosted` — the option of the ability the item's own Ability Score Improvement raised.
+    && (!("boosted" in r) || ["str", "dex", "con", "int", "wis", "cha"].includes(r.boosted))
     && ["damage", "effect", "save"].every(k => !(k in r) || isId(r[k]))
     && (!("item" in r) || (typeof r.item === "string"))
     && (!("status" in r) || (typeof r.status === "string"))

@@ -71,8 +71,11 @@ export function registerEffectWhile() {
     return null;
   }, opts);
   // Le combat commence quand son round passe à 1 : `combatStart` part AVANT cette écriture (le combat n'est pas encore `started`).
-  route("updateCombat", (combat, changes) => (("round" in (changes ?? {})) ? Promise.all(combat.combatants.map(c => later(c.actor))) : null), opts);
+  route("updateCombat", (combat, changes) => ((("round" in (changes ?? {})) || ("turn" in (changes ?? {}))) ? Promise.all(combat.combatants.map(c => later(c.actor))) : null), opts);
   route("deleteCombat", combat => Promise.all(combat.combatants.map(c => later(c.actor))), opts);
+  // Faerun F8: the Disengage flag of a turn budget (Faerie Trod Trotter) — only an actor that carries a `disengaged` rule is re-synced.
+  route("updateCombatant", (combatant, changes) => (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.turn`) && watched(combatant.actor).some(w => w.rule.if?.disengaged)
+    ? later(combatant.actor) : null), opts);
   route("createCombatant", combatant => later(combatant.actor), opts);
   // C12-c : un effet qui dépend d'un autre effet (Forme stellaire) ou de la Forme sauvage — recalculé quand les effets de l'acteur changent
   // (pas nos propres écritures, faites sur les effets des items).

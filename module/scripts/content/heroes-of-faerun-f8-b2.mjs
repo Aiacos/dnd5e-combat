@@ -4,6 +4,15 @@
  */
 
 export const HEROES_OF_FAERUN_F8_B2 = Object.freeze({
+  // Fairy Trickster (its data fixes are in heroes-of-faerun.mjs: a replaced key is declared once per identifier). Faerie Trod Trotter: the
+  // created effect (ignores Difficult Terrain) is on from the Disengage action to the end of the bearer's turn. Flustering Strike: when an
+  // attack hits, a Wisdom save (DC 8 + the raised ability's modifier + proficiency: the two save activities follow the ability the feat raised;
+  // unreadable, both are offered), uses = proficiency; on a fail Disadvantage on saves until the end of the bearer's next turn.
+  "fairy-trickster": {
+    effectWhile: { hofTrodTrotter01: { if: { disengaged: true } } },
+    hitRider: [{ save: "pn4ED90WpiqZgKtV", name: "pn4ED90WpiqZgKtV", boosted: "cha" }, { save: "6gYPID7GKNubutA8", name: "6gYPID7GKNubutA8", boosted: "dex" }],
+    effectEnds: { qcGxA9i7QOy0g0Ak: "casterTurnEnd" }
+  },
   // Order's Resilience. Resurge: standing from Prone costs 5 feet. Stronger Together: within 5 feet of an ally that is not Incapacitated, the bearer
   // and that ally have Advantage on Strength saves (the item's own effect, copied). `pair`: an Incapacitated ally receives nothing, the bearer
   // keeps its copy only while an ally does, and an Incapacitated bearer has none (an inactive aura).

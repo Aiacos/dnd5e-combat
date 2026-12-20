@@ -1080,7 +1080,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // §130 : effets de don conditionnels.
   if ( "effectWhile" in entry ) {
     const ARMORS = ["light", "medium", "heavy"];
-    const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored", "concentratingOn", "boosted", "bloodied"].includes(k))
+    const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored", "concentratingOn", "boosted", "bloodied", "disengaged"].includes(k))
       && (!("concentratingOn" in c) || (Array.isArray(c.concentratingOn) && c.concentratingOn.length
         && c.concentratingOn.every(x => ["abj", "con", "div", "enc", "evo", "ill", "nec", "trs"].includes(x))))
       && (!("boosted" in c) || ["str", "dex", "con", "int", "wis", "cha"].includes(c.boosted))
@@ -1089,7 +1089,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       && (!("wildShaped" in c) || (c.wildShaped === true)) && (!("hasEffect" in c) || ((typeof c.hasEffect === "string") && c.hasEffect))
       && (!("light" in c) || (Array.isArray(c.light) && c.light.length && c.light.every(l => ["dark", "dim", "bright"].includes(l))))
       && (!("armor" in c) || (Array.isArray(c.armor) && c.armor.length && c.armor.every(a => ARMORS.includes(a))))
-      && (!("oneHanded" in c) || (c.oneHanded === true)) && (!("bloodied" in c) || (c.bloodied === true)) && (!("inCombat" in c) || (c.inCombat === true))
+      && (!("oneHanded" in c) || (c.oneHanded === true)) && (!("disengaged" in c) || (c.disengaged === true)) && (!("bloodied" in c) || (c.bloodied === true)) && (!("inCombat" in c) || (c.inCombat === true))
       && (!("abilityAtLeast" in c) || (isObject(c.abilityAtLeast) && Object.values(c.abilityAtLeast).every(n => Number.isInteger(n) && (n > 0))));
     const okChanges = list => Array.isArray(list) && list.length && list.every(c => isObject(c) && (typeof c.key === "string") && c.key
       && (typeof c.type === "string") && c.type && ("value" in c));
