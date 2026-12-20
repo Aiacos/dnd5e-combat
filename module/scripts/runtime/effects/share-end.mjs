@@ -26,7 +26,7 @@ function candidates(bearer, rule, status) {
  */
 export async function shareEndedCondition(bearer, statuses, effectName="") {
   for ( const item of bearer.actor?.items ?? [] ) {
-    const rule = contentOf(item)?.sharesCondition;
+    const rule = contentOf(item).entry?.sharesCondition;
     if ( !rule ) continue;
     const status = rule.conditions.find(c => statuses?.has(c));
     if ( !status ) continue;

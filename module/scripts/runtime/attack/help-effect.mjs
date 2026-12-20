@@ -14,7 +14,7 @@ import { log } from "../shared.mjs";
 export async function placeHelpEffects(helper, target) {
   if ( !target?.actor ) return;
   for ( const item of helper.actor?.items ?? [] ) {
-    const rule = contentOf(item)?.helpEffect;
+    const rule = contentOf(item).entry?.helpEffect;
     if ( !rule ) continue;
     const placed = await placeItemEffect(item, rule.effect, target.actor);
     if ( placed ) log(`${item.name}: ${helper.name}'s Help puts "${placed.name}" on ${target.name}`);
