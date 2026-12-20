@@ -39,7 +39,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `blocksTempHp` | 1 | `swarm` |
 | `bolt` | 1 | `call-lightning` |
 | `bonusAttack` | 1 | `great-weapon-master` |
-| `breaksOn` | 11 | `boon-of-the-night-spirit`, `cold-caster`, `dust-of-disappearance`, `invisibility`, `mind-sliver`, `mislead`, … |
+| `breaksOn` | 12 | `boon-of-the-night-spirit`, `cold-caster`, `dust-of-disappearance`, `harper-teamwork`, `invisibility`, `mind-sliver`, … |
 | `breaksOnActivity` | 2 | `moons-inspiration`, `steps-of-the-fey` |
 | `breaksOnOrigin` | 2 | `beguiling-shot`, `friends` |
 | `breathAdvantage` | 1 | `dragon-scale-mail-enchanted` |
@@ -98,7 +98,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
 | `effectChanges` | 22 | `brutal-strike`, `caltrops`, `contagion`, `elemental-epitome`, `fool`, `gaseous-form`, … |
 | `effectDurations` | 11 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `cold-caster`, `cult-of-the-dragon-initiate`, `dragonscarred`, `dust-of-disappearance`, … |
-| `effectEnds` | 66 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `boon-of-bloodshed`, `brutal-strike`, `celestial-revelation`, … |
+| `effectEnds` | 67 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `boon-of-bloodshed`, `brutal-strike`, `celestial-revelation`, … |
 | `effectsExpire` | 2 | `blessing-of-the-trickster`, `prayer-of-healing` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |
 | `effectsIf` | 12 | `elemental-familiar`, `esoteric-ward`, `hammer-of-thunderbolts-enchanted`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, … |
@@ -159,6 +159,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `healRaisesMax` | 1 | `heroes-feast` |
 | `healsDownedMax` | 1 | `circle-of-mortality` |
 | `heldEffect` | 1 | `quivering-palm` |
+| `helpEffect` | 1 | `harper-teamwork` |
 | `helpReach` | 1 | `harper-agent` |
 | `helpSwap` | 1 | `emerald-enclave-fledgling` |
 | `heroicWarrior` | 1 | `heroic-warrior` |
@@ -299,6 +300,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `seesThroughOwnDarkness` | 1 | `power-of-shadow` |
 | `selfZone` | 4 | `conjure-minor-elementals`, `conjure-woodland-beings`, `forbiddance`, `yolandes-regal-presence` |
 | `sense` | 7 | `channel-divinity`, `channel-divinity-paladin`, `detect-evil-and-good`, `detect-magic`, `detect-poison-and-disease`, `detect-thoughts`, … |
+| `sharesCondition` | 1 | `harper-teamwork` |
 | `sharesSpace` | 7 | `air-form`, `fire-form`, `gaseous-form`, `misty-form`, `swarm`, `water-form`, … |
 | `silences` | 1 | `silence` |
 | `singleAttack` | 1 | `slow` |
@@ -489,7 +491,7 @@ flags. Layers are not merged "key by key" in one way: each key has its strategy 
 | `copy` | an object replaced whole | `afterSneak`, `afterUse`, `chosenOrigin`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `escapeCheck`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `weaponFocus`, `zoneEnd` |
 | `deep` | a nested object replaced whole | `afterCast`, `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `onSummon`, `selfZone`, `summonZone` |
 | `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `coverFloor`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects`, `zoneCarries` |
-| `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `blocksForcedMove`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `onReady`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
+| `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `blocksForcedMove`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `helpEffect`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `onReady`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sharesCondition`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
 | `trace` | an object merged field by field, or a plain value that replaces it | `trace` |
 | `triggers` | the list of declarations replaced whole (a single declaration counts as a list of one) | `triggers` |
 

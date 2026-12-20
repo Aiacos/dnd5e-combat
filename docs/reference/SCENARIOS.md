@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-845 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+846 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -344,6 +344,7 @@ la sélection sans rien jouer.
 | `faerun-f7-spellfire-joueur` |  |  | player's client: the Spellfire Burst question and its creature window open for the owner |
 | `faerun-f7-spellfire` |  |  | Spellfire Burst: sorcery points spent (afterItem.spends), self or creature, once per turn, Honed from level 14 |
 | `faerun-f8-b1-cult-dragon` |  |  | Cult of the Dragon Initiate: Terror's 24-hour immunity (success and end of effect), Inspired by Fear once |
+| `faerun-f8-b1-harper` |  |  | Harper Teamwork: the Help action gives the enemy Disadvantage on its first saving throw |
 | `faerun-f8-b1-lords-alliance` |  |  | Lords' Alliance Agent: Inspiring Strike on a Critical Hit once per turn, Reassert Honor's Advantage |
 | `faerun-f8-b1-tyro` |  |  | Tyro of the Gauntlet: Stand as One stops an ally's push with a Reaction, Vigilant gives Disadvantage after Ready |
 | `faerun-f8-effulgent-absorb` |  |  | Effulgent Spheres: Absorb Energy gives the Resistance to the chosen type before the damage lands, once per Reaction |

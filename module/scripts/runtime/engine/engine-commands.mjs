@@ -18,6 +18,7 @@ import { creatureTypeOf, factsFor, originItemOf } from "../../adapter/engine/fac
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { removeTransientRegions, zoneCenter, closeCountedResave } from "../../adapter/areas/areas.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { shareEndedCondition } from "../effects/share-end.mjs";
 import { movePrevented } from "./stand-as-one.mjs";
 import { takesStrongestWithoutAsking } from "../../core/engine/npc-choices.mjs";
 import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
@@ -601,7 +602,11 @@ export const COMMANDS = {
         }
         if ( resave.keep ) { log(`repeated saving throw succeeded: ${t.name} keeps the effect (it does not end on a success)`); continue; }
         const effect = await fromUuid(resave.effect);
-        if ( effect ) { await effect.delete(); log(`repeated saving throw succeeded: "${effect.name}" removed from ${t.name}`); }
+        if ( effect ) {
+          const ended = new Set(effect.statuses);
+          await effect.delete(); log(`repeated saving throw succeeded: "${effect.name}" removed from ${t.name}`);
+          await shareEndedCondition(await fromUuid(t.token), ended, effect.name);   // F8 (B1): Inspiring Willpower
+        }
       }
     }
     return [{ type: "applied", entries, extra }];

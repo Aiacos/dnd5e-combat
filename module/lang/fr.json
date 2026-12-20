@@ -1248,6 +1248,8 @@
   "DND5ECOMBAT.DistanceQuestion": "De combien déplacer {name} ?",
   "DND5ECOMBAT.Ancrage.Question": "Déplacement subi : prendre une Réaction pour le réduire de {n} {units} ?",
   "DND5ECOMBAT.Ancrage.Non": "Garder la Réaction",
+  "DND5ECOMBAT.Partage.Question": "{name} : mettre fin à l'état {condition} chez un allié que vous voyez à 9 m ?",
+  "DND5ECOMBAT.Partage.Non": "Personne",
   "DND5ECOMBAT.Bloc.Question": "{ally} va être poussé ou tiré : prendre la Réaction pour l'en empêcher ?",
   "DND5ECOMBAT.Bloc.Non": "Garder la Réaction",
   "DND5ECOMBAT.Bloc.Oui": "L'en empêcher (Réaction)",

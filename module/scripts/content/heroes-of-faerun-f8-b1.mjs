@@ -78,6 +78,18 @@ export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
     ]
   },
 
+  // Harper Teamwork: the F0 fix (heroes-of-faerun.mjs) gave the effect its Disadvantage on saves. Withering Wordplay: the Help action on an enemy
+  // puts that effect on it (`helpEffect`); it ends before the start of the helper's next turn (`effectEnds`) and after the enemy's first
+  // saving throw (`breaksOn`, as Mind Sliver). Inspiring Willpower: a repeated save that ends Frightened or Paralyzed on the bearer offers to
+  // end it on an ally it sees within 30 feet (`sharesCondition`). The entry's F0 `dataFixes` stay (the layers merge entry by entry, and this
+  // table declares none of them).
+  "harper-teamwork": {
+    helpEffect: { effect: "BaE0kAZ4BsdIqdx6" },
+    effectEnds: { BaE0kAZ4BsdIqdx6: "casterTurnStart" },
+    breaksOn: ["save"],
+    sharesCondition: { conditions: ["frightened", "paralyzed"], within: 30, units: "ft" }
+  },
+
   // Tyro of the Gauntlet.
   //  - Stand as One: when an ally within 5 feet who is not Incapacitated is about to be pushed or pulled, the character may take a Reaction to
   //    prevent it (a window to the character's player; the whole push or pull is cancelled). A random move is not a push or a pull.

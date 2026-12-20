@@ -1248,6 +1248,8 @@
   "DND5ECOMBAT.DistanceQuestion": "How far do you move {name}?",
   "DND5ECOMBAT.Ancrage.Question": "Forced movement: take a Reaction to reduce it by {n} {units}?",
   "DND5ECOMBAT.Ancrage.Non": "Keep the Reaction",
+  "DND5ECOMBAT.Partage.Question": "{name}: end {condition} on an ally you see within 30 feet?",
+  "DND5ECOMBAT.Partage.Non": "No one",
   "DND5ECOMBAT.Bloc.Question": "{ally} is about to be pushed or pulled: take a Reaction to prevent it?",
   "DND5ECOMBAT.Bloc.Non": "Keep the Reaction",
   "DND5ECOMBAT.Bloc.Oui": "Prevent it (Reaction)",

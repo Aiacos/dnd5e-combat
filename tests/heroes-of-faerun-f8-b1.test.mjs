@@ -37,3 +37,19 @@ describe("F8 B1: Dragon's Terror's 24-hour immunity is one mark for both feats",
     }
   });
 });
+
+describe("F8 B1: Harper Teamwork keys", async () => {
+  const { f8B1KeyErrors } = await import("../module/scripts/core/content/keys-f8-b1.mjs");
+  const { CONTENT } = await import("../module/scripts/content/index.mjs");
+  it("accepts the declared entry and keeps the F0 data fix", () => {
+    expect(f8B1KeyErrors(CONTENT["harper-teamwork"], "x.")).toEqual([]);
+    expect(CONTENT["harper-teamwork"].dataFixes.length).toBeGreaterThan(0);
+    expect(CONTENT["harper-teamwork"].breaksOn).toEqual(["save"]);
+  });
+  it("refuses a malformed helpEffect or sharesCondition", () => {
+    expect(f8B1KeyErrors({ helpEffect: { effect: "short" } }, "x.")).toHaveLength(1);
+    expect(f8B1KeyErrors({ helpEffect: { effect: "BaE0kAZ4BsdIqdx6", extra: 1 } }, "x.")).toHaveLength(1);
+    expect(f8B1KeyErrors({ sharesCondition: { conditions: [], within: 30, units: "ft" } }, "x.")).toHaveLength(1);
+    expect(f8B1KeyErrors({ sharesCondition: { conditions: ["frightened"], within: 0, units: "ft" } }, "x.")).toHaveLength(1);
+  });
+});
