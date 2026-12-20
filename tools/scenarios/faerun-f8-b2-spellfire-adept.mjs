@@ -8,7 +8,7 @@
  *  3. contrary: a second Sacred Flame the same turn: no question.
  * Restores: lent items, Hit Dice, HP, combat.
  */
-import { answerChoice, available, buttonLike, keepVitals, lend, openDialogs, vitals } from "../lib/arcana.mjs";
+import { answerChoice, buttonLike, keepVitals, lend, openDialogs, vitals } from "../lib/arcana.mjs";
 import { HOF, hasHeroes, phbSpell, pause } from "../lib/faerun-f3.mjs";
 
 export default {
