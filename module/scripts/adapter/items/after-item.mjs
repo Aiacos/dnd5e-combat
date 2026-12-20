@@ -92,3 +92,36 @@ export function allowedFor(activity, mode, use) {
   }
   return { self: includesSelf(mode) ? (use.token?.uuid ?? null) : null, used: needsUsedTarget(mode) ? (use.targets[0]?.uuid ?? null) : null, others, limit };
 }
+
+/**
+ * Lot F8-A: does the actor have a spell slot of the level a `spellSlots` consumption target asks for or higher (Frozen Haunt's "Expend Slot":
+ * a level 4+ slot)? Pact Magic slots count. An activity that asks for no slot is not concerned (true).
+ * @param {Activity} activity
+ * @returns {boolean}
+ */
+export function slotAvailableFor(activity) {
+  const targets = (activity?.consumption?.targets ?? []).filter(t => t.type === "spellSlots");
+  if ( !targets.length ) return true;
+  const spells = activity.actor?.system?.spells ?? {};
+  return targets.every(t => {
+    const min = Number(t.target) || 1;
+    return Object.entries(spells).some(([key, slot]) => {
+      const level = (key === "pact") ? Number(slot?.level) : Number(key.match(/^spell(\d+)$/)?.[1]);
+      return (level >= min) && (Number(slot?.value) > 0);
+    });
+  });
+}
+
+/**
+ * Lot F8-A: a "forward" activity is the way to pay differently for the activity it forwards to (dnd5e): offered only when the plain way is closed
+ * — the forwarded activity's own uses are spent — and the other payment (the slot) is there. Frozen Haunt: "Adopt Form" costs the feature's use;
+ * once spent, "Expend Slot & Adopt Form" is what is offered. Any other kind of activity: true.
+ * @param {Activity} activity
+ * @param {function(Activity): number} usesLeft  The uses left of an activity (runtime/items/after-item-offer.mjs).
+ * @returns {boolean}
+ */
+export function forwardOffered(activity, usesLeft) {
+  if ( activity?.type !== "forward" ) return true;
+  const linked = activity.item?.system?.activities?.get(activity.activity?.id);
+  return !!linked && !(usesLeft(linked) > 0) && slotAvailableFor(activity);
+}

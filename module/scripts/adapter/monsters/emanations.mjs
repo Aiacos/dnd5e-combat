@@ -9,6 +9,7 @@ import { readEmanationText } from "../../core/monsters/emanation.mjs";
 import { contentOf } from "../content/content.mjs";
 import { englishDescription } from "./multiattack.mjs";
 import { originItemOf } from "../engine/facts.mjs";
+import { riderActivity } from "../../core/rolls/reroll.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
 const ACTING = ["save", "damage", "attack"];
@@ -16,7 +17,8 @@ const ACTING = ["save", "damage", "attack"];
 /** L'activité qui agit : celle que le contenu nomme, sinon la première sauvegarde, puis dégâts, puis attaque. */
 function actingActivity(item, rule) {
   const activities = item.system.activities;
-  if ( rule.activity ) return activities?.get(rule.activity) ?? null;
+  // F8: an activity that is a rider of the item's own enchantment (Frozen Haunt's Frozen Soul) acts through the copy the enchantment added.
+  if ( rule.activity ) return riderActivity(activities?.get(rule.activity), activities) ?? null;
   for ( const type of ACTING ) {
     const found = activities?.find(a => a.type === type);
     if ( found ) return found;

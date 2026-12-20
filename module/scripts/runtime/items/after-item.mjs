@@ -110,7 +110,7 @@ export async function afterItemFor(use) {
       asked++;
       const known = new Set(usageCardsOf(use.actor).map(c => c.id));
       const answer = await askOwner(use.actor, { actor: use.actor.uuid, item: item.uuid, name: item.name, token: use.token?.uuid ?? null,
-        targets: use.targets.map(t => t.uuid), used: use.item.name, offers: offeredActivities(rule) });
+        targets: use.targets.map(t => t.uuid), used: use.item.name, offers: offeredActivities(rule), ask: rule.ask !== false });
       if ( answer?.done ) await placeAnswered(item, rule, use, answer, known);
     }
   }

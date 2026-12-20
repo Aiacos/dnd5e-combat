@@ -8,7 +8,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { asksList, asksCreature, needsUsedTarget, includesSelf } from "../../core/items/after-item.mjs";
 import { needsCheck } from "../../core/engine/requests.mjs";
-import { creaturesNear, pickableFor } from "../../adapter/items/after-item.mjs";
+import { creaturesNear, pickableFor, forwardOffered } from "../../adapter/items/after-item.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
 import { levelHidden } from "../../adapter/engine/level-gate.mjs";
 import { handleChoiceQuery } from "../../adapter/engine/choices.mjs";
@@ -42,7 +42,9 @@ async function chooseList(activity, item, actor, pickable) {
 
 /** The offers the actor can really take: shown at its level, paid for, with what they need (a target, a token). */
 function affordable(offers, use) {
-  return offers.filter(o => o.activity && !levelHidden(o.activity) && (usesLeftFor(o.activity) > 0)
+  // A "forward" activity (the slot way to pay for another activity) has no uses of its own: it is offered when the activity it forwards to is spent.
+  return offers.filter(o => o.activity && !levelHidden(o.activity)
+    && ((o.activity.type === "forward") ? forwardOffered(o.activity, usesLeftFor) : (usesLeftFor(o.activity) > 0))
     && (!needsUsedTarget(o.mode) || use.targets.length) && (!includesSelf(o.mode) || use.token));
 }
 
@@ -60,7 +62,7 @@ export async function handleAfterItem(payload, { user=null }={}) {
   if ( !offers.length ) { log(`${item.name}: nothing offered after ${payload.used} (spent, hidden at this level, or no target)`); return { done: false }; }
   let chosen = offers[0];
   // A list of creatures is its own question: closing it, or ticking nobody, is "no".
-  if ( !((offers.length === 1) && asksList(chosen.mode)) ) {
+  if ( (payload.ask !== false) && !((offers.length === 1) && asksList(chosen.mode)) ) {
     const several = offers.length > 1;
     const answer = await handleChoiceQuery({ actor: actor.uuid, item: item.name,
       prompt: loc("AfterItem.Question", { item: item.name, activity: several ? item.name : (chosen.activity.name || item.name), used: payload.used }),

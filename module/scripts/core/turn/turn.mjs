@@ -308,7 +308,12 @@ export function refundUse(current, before, after) {
  * (`basicActions`: a kind, a list of kinds, or `{ choose }` — a choice is judged once made, not here).
  */
 export function takesDash(...kinds) {
-  return kinds.some(k => (k === "dash") || (Array.isArray(k) && k.includes("dash")));
+  return takesBasic("dash", ...kinds);
+}
+
+/** Heroes of Faerun lot F8: the same for any basic action (`takesBasic("disengage", …)`). */
+export function takesBasic(kind, ...kinds) {
+  return kinds.some(k => (k === kind) || (Array.isArray(k) && k.includes(kind)));
 }
 
 /** L'état du tour que pose chaque action de base qui en pose un. */

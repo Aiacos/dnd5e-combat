@@ -1270,7 +1270,7 @@ export function aliasConflicts(aliases, registered) {
 /** §258 : `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic?, unperceived?, reused?, leavesArea? }` (§495) — les fins génériques d'un sort ou d'un effet (core/effects/endings.mjs). */
 function validateEndsWhen(w, at, errors) {
   if ( !isObject(w) || !Object.keys(w).length ) return errors.push(`${at}: { armor?, apart?, zeroHp?, unaffected?, spell? }`);
-  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "usesSpent", "unperceived", "reused", "leavesArea"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "usesSpent", "unperceived", "reused", "leavesArea", "with", "shield", "twoHanded"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) ) errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}`);
   if ( "apart" in w ) {
     const a = w.apart;

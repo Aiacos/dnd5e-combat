@@ -1,0 +1,68 @@
+/**
+ * Lot F8-A: three more ends of an effect (`endsWhen`, core/content/faerun-f8-a.mjs), played with the other generic ends
+ * (runtime/effects/endings.mjs `endEntry`; the end card says why, `FinGenerique.<reason>`). Active GM only.
+ *  - `with`: an effect of the item of that identifier, on the SAME creature, ends (Frozen Haunt with its Hunter's Mark, Crown of Spellfire with
+ *    Innate Sorcery);
+ *  - `shield`: the bearer dons a Shield (Bladesong);
+ *  - `twoHanded`: the bearer makes an attack with a weapon in two hands (Bladesong).
+ */
+
+import { MODULE_ID } from "../../constants.mjs";
+import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { originItemOf } from "../../adapter/engine/facts.mjs";
+import { route } from "../router.mjs";
+import { enqueue } from "../queue.mjs";
+import { log } from "../shared.mjs";
+import { endingEffects, endEntry } from "./endings.mjs";
+
+const sceneOf = actor => (actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene));
+
+/** Ends the entries of an actor that a rule key names, together, under the actor's own queue. */
+function endAll(actor, entries, reason) {
+  if ( !entries.length ) return;
+  const scene = sceneOf(actor);
+  return enqueue(`endsWhen:${actor.uuid}`, async () => {
+    const done = new Set();
+    for ( const e of entries ) await endEntry(e, reason, scene, done);
+  });
+}
+
+/** An effect is gone: what ended with it (`with`) ends on the creature that bore it. */
+async function onDeleteEffect(effect) {
+  const actor = (effect.parent?.documentName === "Item") ? effect.parent.parent : effect.parent;
+  if ( actor?.documentName !== "Actor" ) return;
+  const item = originItemOf(effect);
+  const id = item ? identifierOf(item).id : null;
+  if ( !id ) return;
+  const entries = endingEffects([actor]).filter(e => (e.rule.with === id) && (e.effect !== effect) && (e.effect.parent?.effects?.has(e.effect.id)));
+  if ( entries.length ) log(`${actor.name}: "${effect.name}" ended, so do ${entries.map(e => e.effect.name).join(", ")}`);
+  return endAll(actor, entries, "with");
+}
+
+/** A Shield donned. */
+async function onUpdateItem(item, changes) {
+  if ( (item.type !== "equipment") || (item.system?.type?.value !== "shield") || (foundry.utils.getProperty(changes, "system.equipped") !== true) ) return;
+  const actor = item.parent;
+  if ( actor?.documentName !== "Actor" ) return;
+  return endAll(actor, endingEffects([actor]).filter(e => e.rule.shield), "shield");
+}
+
+/** An attack roll is about to be made with a weapon held in two hands (a Two-Handed weapon, or a Versatile one used with two hands). */
+function onPreRollAttack(config) {
+  const activity = config?.subject;
+  const actor = activity?.actor;
+  const weapon = activity?.item;
+  if ( !actor || (activity.type !== "attack") || (weapon?.type !== "weapon") || String(config.attackMode ?? "").startsWith("thrown") ) return true;
+  const props = weapon.system.properties;
+  const two = props?.has?.("two") || (props?.has?.("ver") && (config.attackMode === "twoHanded")) || (config.attackMode === "twoHanded");
+  if ( !two ) return true;
+  const entries = endingEffects([actor]).filter(e => e.rule.twoHanded);
+  if ( entries.length ) endAll(actor, entries, "twoHanded");
+  return true;
+}
+
+export function registerFaerunF8AEndings() {
+  route("deleteActiveEffect", onDeleteEffect, { executor: true, label: "effect end with another effect: not played" });
+  route("updateItem", onUpdateItem, { executor: true, label: "effect end on a Shield: not played" });
+  route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "effect end on a two-handed attack: not played" });
+}
