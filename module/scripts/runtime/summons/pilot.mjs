@@ -355,7 +355,8 @@ async function vanish(token) {
 export async function vanishIfAtZero(actor) {
   const token = actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
   const origin = token ? summonItemOf(token) : null;
-  if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero && ((actor.system.attributes?.hp?.value ?? 1) <= 0) ) return vanish(token);
+  if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero && ((actor.system.attributes?.hp?.value ?? 1) <= 0) ) { await vanish(token); return true; }
+  return false;
 }
 
 /**

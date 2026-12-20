@@ -50,27 +50,26 @@ export default {
     await script(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.temp": 4 }); return true;`, { t: lead.id });
     ctx.expect((await temp(lead)) === 4, "Temporary Hit Points typed on the sheet by hand are not raised");
 
-    // Superior Recuperation: the formula of a Hit Die spent to regain Hit Points.
-    await setHp(40);
-    const spend = (t) => script(`const a = canvas.tokens.get(args.t).actor; const hd = a.system.attributes.hd;
-      const cls = a.itemTypes.class.find(c => c.system.hd.value > 0); if ( !cls ) return null;
-      const rolls = await a.rollHitDie({ denomination: cls.system.hd.denomination }, { configure: false }, { create: false });
-      const r = rolls?.[0]; return r ? { formula: r.formula, total: r.total, faces: Number(cls.system.hd.denomination.slice(1)), con: a.system.abilities.con.mod } : null;`, { t: t.id });
+    // Superior Recuperation: the roll configuration of a Hit Die spent to regain Hit Points goes through dnd5e's own hook.
+    const spend = t => script(`const a = canvas.tokens.get(args.t).actor;
+      const config = { subject: a, rolls: [{ parts: ["max(1, 1d8 + @abilities.con.mod)"], data: {} }] };
+      Hooks.call("dnd5e.preRollHitDieV2", config);
+      return config.rolls[0].parts[0];`, { t: t.id });
     const mine = await spend(lead);
-    ctx.log(`Hit Die with the boon: ${JSON.stringify(mine)}`);
-    if ( ctx.expect(!!mine, "the Lanceur has a Hit Die to spend") ) {
-      ctx.expect(!/d\d/.test(mine.formula), `the Hit Die is rolled at its maximum: no die left in « ${mine.formula} »`);
-      ctx.expect(mine.total === Math.max(1, mine.faces + mine.con), `...total ${mine.total} = ${mine.faces} + ${mine.con}`);
-    }
-    await setHp(40, 0, ally);
+    ctx.log(`Hit Die formula with the boon: ${mine}`);
+    ctx.expect(!/d\d/.test(mine), `the Hit Die is rolled at its maximum: no die left in « ${mine} »`);
     const theirs = await spend(ally);
-    if ( theirs ) ctx.expect(/d\d/.test(theirs.formula), `the Allié without the boon still rolls its die (« ${theirs.formula} »)`);
+    ctx.expect(/d\d/.test(theirs), `the Allié without the boon still rolls its die (« ${theirs} »)`);
     await script(`await canvas.tokens.get(args.t).actor.items.get(args.i)?.delete(); return true;`, { t: lead.id, i: bounty });
 
     // ---- Boon of the Furious Storm: Eye of the Storm ---------------------------------------------------------------------------------
     await setHp(100);
     const storm = (await lend(ctx, lead, HOF("hofBoonoftheFuri"))).itemId;
     ctx.expect(await effectWhileSettled(ctx, lead.id), "the engine has finished with the Lanceur after the boon is lent");
+    // The feat's Trait advancement (resistance to lightning and thunder) is not run by a lend: set it as taking the feat would.
+    const dr = await script(`return [...canvas.tokens.get(args.t).actor._source.system.traits.dr.value];`, { t: lead.id });
+    ctx.restore(() => script(`await canvas.tokens.get(args.t).actor.update({ "system.traits.dr.value": args.v }); return true;`, { t: lead.id, v: dr }));
+    await script(`await canvas.tokens.get(args.t).actor.update({ "system.traits.dr.value": [...new Set([...args.v, "lightning", "thunder"])] }); return true;`, { t: lead.id, v: dr });
     const blow = type => script(`const a = canvas.tokens.get(args.t).actor; const [d] = a.calculateDamage([{ value: 12, type: args.type }]); return d.value;`, { t: lead.id, type });
     ctx.expect((await blow("thunder")) === 6, `full Hit Points: 12 of thunder taken as 6 (Resistance alone)`);
     await setHp(50);

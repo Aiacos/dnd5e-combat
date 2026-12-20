@@ -38,6 +38,7 @@ function onZero(actor) {
       // PV > 0 : `clearDeathMarks` (adapter/health/death.mjs) retire les marques du moteur et Stabilisé ; l'état que dnd5e pose d'office à
       // 0 PV (flag `autoDowned`) se retire ici.
       await actor.update({ "system.attributes.hp.value": 1 }, hpByEngine());
+      await sleep(AFTER_ZERO_HP_MS);   // dnd5e removes that effect itself on the client that wrote the HP: let it, then take what is left
       const downed = actor.effects.filter(e => e.getFlag("dnd5e", "autoDowned")).map(e => e.id);
       if ( downed.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", downed).catch(() => {});   // silent: may already be deleted (another client, a cascade)
       const token = tokenOf(actor);
@@ -46,8 +47,9 @@ function onZero(actor) {
       return;
     }
     log(`${item}: ${actor.name} fails (${total} vs DC ${dc})`);
+    // A summoned creature that vanishes at 0 HP leaves without a death effect (writing one just before the token goes crossed with dnd5e's own).
+    if ( await vanishIfAtZero(actor) ) return;
     await ensureDowned(actor);
-    await vanishIfAtZero(actor);
   });
 }
 
