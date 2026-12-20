@@ -13,9 +13,8 @@
  *   endsWhen.twoHanded?: true              the effect ends when the bearer attacks with a weapon in two hands (Bladesong)
  */
 
-import { isObject } from "./shared.mjs";
+import { isObject, isId } from "./shared.mjs";
 
-const isId = v => (typeof v === "string") && /^[A-Za-z0-9]{16}$/.test(v);
 
 /** The errors of the keys of lot F8-A in an entry. */
 export function validateFaerunF8A(entry, at, errors) {
