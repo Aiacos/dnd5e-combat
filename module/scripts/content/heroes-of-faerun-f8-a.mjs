@@ -11,7 +11,43 @@ const HAUNT_ADOPT = "DSD6panmxvWFqSRp";
 const HAUNT_SLOT = "SRayGgP04REmiPpb";
 const HAUNT_SOUL = "fmd3RftvhB8jMgI3";
 
+// Bloodthirst: the Reaction teleport, and Aura of Malevolence's damage activity (carried by Bloodthirst in the data, level 13, Rogue).
+const BLOOD_TELEPORT = "YUD3OCJ4g10rkgsy";
+const MALEVOLENCE = "zCvB8S8dLyBQLvP7";
+
+const BLADESONG_INVOKE = "ZRx69wF5iJCuT7TG";
+
 export const HEROES_OF_FAERUN_F8_A = Object.freeze({
+  // Bladesinger, Bladesong: a Bonus Action, not in armor or with a Shield (refused, forceable: `usageLimits.noArmor`); it ends when the
+  // Wizard is Incapacitated, dons armor or a Shield, or attacks with a weapon in two hands (`endsWhen`); one use comes back
+  // when Arcane Recovery recovers slots (`regainOnSlotRecovery`). Dismissing it takes no action: the GM or the player removes the effect (dnd5e).
+  // PARTIEL: the Intelligence modifier for weapon attacks and damage, and for the Concentration saves, comes from the module's own enchantment
+  // and effect, which apply it even when it is lower than Strength or Dexterity; the Core does not correct that yet.
+  "bladesong": {
+    usageLimits: { [BLADESONG_INVOKE]: { noArmor: true } },
+    endsWhen: { armor: "any", shield: true, twoHanded: true, incapacitated: "bearer" },
+    regainOnSlotRecovery: 1
+  },
+
+  // Scion of the Three, Bloodthirst: a hostile creature the Rogue sees within 30 feet (9 m) takes damage and is Bloodied after it (0 Hit Points
+  // counts), not killed outright (moment `seesBloodied`, at every wound): the Reaction window; accepted, the Rogue teleports to an unoccupied
+  // space he sees within 5 feet of that enemy (`teleport.destination`, the creature that triggered it), then may make a melee attack: the weapon
+  // question, the enemy first (`choose`; any creature within reach can be picked: reading A of the sheet). One use per Long Rest.
+  "bloodthirst": {
+    triggers: [{ on: "seesBloodied", if: { "source.nearSelf": { distance: 30, units: "ft" } },
+      do: [{ type: "use", activity: BLOOD_TELEPORT, target: "source" }, { type: "use", target: "source", weapon: true, choose: true }] }],
+    teleport: { activity: BLOOD_TELEPORT, destination: { near: "creature", within: 5, units: "ft", trigger: true } },
+    // Aura of Malevolence: the list of creatures within 10 feet of the Rogue (the activity is on this item in the data).
+    pickTargets: { activities: [MALEVOLENCE], radius: 10, units: "ft" }
+  },
+
+  // Scion of the Three, Aura of Malevolence (Rogue 13): when Bloodthirst teleports him, creatures of his choice within 10 feet of the space
+  // he arrives in take his Intelligence modifier in damage, of the type of the Resistance chosen with Dread Allegiance, ignoring Resistance.
+  // PARTIEL: the space he LEFT is not offered (the list of creatures is centred on the caster; the GM applies it by hand).
+  "aura-of-malevolence": {
+    afterTeleport: { spells: ["bloodthirst"], options: [{ activity: MALEVOLENCE, item: "bloodthirst", around: "arrival", pick: true }] }
+  },
+
   // Winter Walker, Hunter's Rime: when the Ranger casts Hunter's Mark he gains 1d10 + his Ranger levels Temporary Hit Points, with no question
   // (nothing in the text is a choice). The data gives them to two creatures (the Ranger and the marked one) and places a "rimed" mark of its
   // own, which the Core does not read: the activity is fixed to the Ranger alone and loses that effect (the mark is the spell's, moved with it).

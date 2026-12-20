@@ -104,7 +104,8 @@ export function usageLimitProblems(activity, { inCombat, ownTurn }) {
   // Arcana lot 7 (F6): the movement the use costs, and what is left of the turn's (in the scene's units).
   const paid = (rule.movement && inCombat) ? movementCostOf(activity, rule) : null;
   const issues = usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remaining, moved, underEffect,
-    barredByEffect: barring.length ? !!barredBy : null, light, movementLeft: paid?.left ?? null, movementCost: paid?.cost ?? null });
+    barredByEffect: barring.length ? !!barredBy : null, light, movementLeft: paid?.left ?? null, movementCost: paid?.cost ?? null,
+    armored: !!rule.noArmor && Array.from(activity.actor?.items ?? []).some(i => (i.type === "equipment") && i.system.equipped && ["light", "medium", "heavy", "shield"].includes(i.system.type?.value)) });
   const effect = issues.includes("needsEffect") ? needed.map(r => refName(activity.actor, r)).join(" / ")
     : (barredBy ? refName(activity.actor, barredBy) : null);
   return { issues, item, effect };

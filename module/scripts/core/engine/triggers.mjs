@@ -115,6 +115,8 @@ export const MOMENTS = Object.freeze({
   attackMisses: "the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source)",
   dealsDamage: "the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source)",
   becomesBloodied: "the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window)",
+  // Heroes of Faerun F8-A: a creature the reactor sees takes damage and is Bloodied afterwards, not killed outright (Bloodthirst: hostile creatures only).
+  seesBloodied: "a hostile creature the creature can see took damage and is Bloodied after it, not killed outright, at every wound (Bloodthirst: reaction window; it is the source)",
   seesDrop: "another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source)",
   // Heroes of Faerun F3: the same drop, for the creatures that need not see it (Boon of the Soul Drinker: « within 120 feet »).
   dropsNear: "another creature just dropped to 0 Hit Points, any cause, seen or not (Boon of the Soul Drinker: reaction window; it is the source)",

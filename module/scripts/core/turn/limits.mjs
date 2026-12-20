@@ -24,7 +24,7 @@
  *   « wrongLight ».
  */
 export function usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remaining, moved=false, underEffect=null, barredByEffect=null,
-  light=null, movementLeft=null, movementCost=null }) {
+  light=null, movementLeft=null, movementCost=null, armored=false }) {
   const issues = [];
   if ( rule?.oncePerTurn && inCombat ) {
     if ( !ownTurn ) issues.push("notOwnTurn");
@@ -35,6 +35,8 @@ export function usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remain
   if ( rule?.whileEffect && (underEffect === false) ) issues.push("needsEffect");
   if ( rule?.unlessEffect && (barredByEffect === true) ) issues.push("barredByEffect");
   if ( rule?.light && light && !rule.light.includes(light) ) issues.push("wrongLight");
+  // Lot F8-A: `noArmor` — not while wearing armor or holding a Shield (Bladesong).
+  if ( rule?.noArmor && armored ) issues.push("armored");
   // `automatic` : le moteur joue déjà cette activité de lui-même (un déclencheur du même item) ; la lancer en plus à la main la jouerait
   // deux fois (Marteau de tonnerre, Guide 3.0.0 : « Thunderclap »). Refus forçable, en combat ou non.
   if ( rule?.automatic ) issues.push("automatic");
