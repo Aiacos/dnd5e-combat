@@ -1,0 +1,48 @@
+/**
+ * Forgotten Realms: Heroes of Faerûn (`dnd-heroes-faerun` 2.1.1), lot F8, batch B1: feats with new moments and reaction windows.
+ * Ids are read from the module's packs; played on the bench (tools/scenarios/faerun-f8-b1-*.mjs).
+ */
+
+// Lords' Alliance Agent: the two activities and the mark the data lacks. Inspiring Strike gives Heroic Inspiration to an ally (the
+// `inspire` step); Reassert Honor's mark sits on the enemy that hurt an ally and gives the bearer Advantage on its next attack roll.
+const STRIKE = "dasInspireStrik0";
+const HONOR = "dasReassertHonr0";
+const HONOR_MARK = "dasHonorMark0001";
+
+/** A utility activity with no cost, used by a declaration. `affects` is the target type ("self" or one creature). */
+const utility = (_id, name, affects, effects=[]) => ({
+  _id, type: "utility", name, sort: 100000,
+  activation: { type: "special", value: null, override: false, condition: "" },
+  consumption: { scaling: { allowed: false }, spellSlot: false, targets: [] },
+  uses: { spent: 0, recovery: [], max: "" }, range: { override: false, units: (affects === "self") ? "self" : "any" },
+  target: { template: { contiguous: false, units: "ft", type: "" }, affects: (affects === "self") ? { choice: false, count: "", type: "self" }
+    : { choice: false, count: "1", type: "creature", special: "" }, override: false, prompt: false },
+  duration: { units: "inst", concentration: false, override: false }, effects: effects.map(_id => ({ _id })),
+  roll: { prompt: false, visible: false, name: "", formula: "" }
+});
+
+export const HEROES_OF_FAERUN_F8_B1 = Object.freeze({
+  // Lords' Alliance Agent.
+  //  - Inspiring Strike: once per turn, on a Critical Hit, the character may choose an ally within 30 feet who sees or hears it and lacks
+  //    Heroic Inspiration, who gains it. A player's choice (a window, then the ally). The Critical Hit is read on the attack that just
+  //    hit; the once-per-turn mark is the character's own, kept for any turn (not only its own: a reaction attack counts).
+  //  - Reassert Honor: with no question (the text names no « can »), when a creature hostile to the character that it sees damages an ally
+  //    within 5 feet of it, the enemy takes a mark; the character's next attack roll against it has Advantage and uses the mark up. The
+  //    mark ends at the end of the character's next turn.
+  "lords-alliance-agent": {
+    dataFixes: [
+      { path: `system.activities.${STRIKE}`, value: utility(STRIKE, "Inspiring Strike", "self") },
+      { effect: HONOR_MARK, create: { name: "Reasserted Honor", type: "base", transfer: false, disabled: false, statuses: [], system: { changes: [] } } },
+      { path: `system.activities.${HONOR}`, value: utility(HONOR, "Reassert Honor", "creature", [HONOR_MARK]) }
+    ],
+    effectEnds: { [HONOR_MARK]: "casterTurnEnd" },
+    triggers: [
+      { on: "attackHits", free: true, if: { "hit.isCritical": true, "self.inspiredThisTurn": false, "self.canInspire": true },
+        do: [{ type: "use", activity: STRIKE, target: "self", free: true }, { type: "inspire", within: 30, units: "ft", perceives: true }] },
+      { on: "allyIsDamaged", free: true, silent: true,
+        if: { "source.hostileToSelf": true, "self.seesSource": true, "target.nearSelf": { distance: 5, units: "ft" }, "target.isSelf": false },
+        do: [{ type: "use", activity: HONOR, target: "source", free: true }] },
+      { on: "preAttackRoll", via: "effect", if: { "target.hasEffectFrom": "lords-alliance-agent" }, do: [{ type: "advantage" }, { type: "consume", side: "target" }] }
+    ]
+  }
+});

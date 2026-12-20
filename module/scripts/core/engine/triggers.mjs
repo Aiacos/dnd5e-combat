@@ -129,7 +129,7 @@ export const MOMENTS = Object.freeze({
  * Heroes of Faerun F3: the moments whose declaration may be `silent` — a free use on the creature itself that places a mark, with no window
  * (« when you damage a creature with the Attack action, you mark yourself »): nothing there is a choice, so nothing is asked.
  */
-export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop"]);
+export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop", "allyIsDamaged"]);
 
 /** Arcana lot 9 (6b): the moments whose declarations may also come from effects the creature carries, besides BEARER_MOMENTS. */
 export const SELF_DAMAGE_WINDOWS = Object.freeze(["takesDamage"]);

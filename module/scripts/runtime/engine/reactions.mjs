@@ -40,6 +40,7 @@ import { forceReroll } from "../attack/forced-reroll.mjs";
 import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../../core/areas/area-shield.mjs";
 import { ownReactionSettlesFirst, targetWindowContext } from "../../core/engine/triggers.mjs";
+import { inspireAlly } from "./inspire-ally.mjs";
 import { turnResistanceChanges } from "../../core/damage/turn-resistance.mjs";
 import { attackDamageTypes } from "../../adapter/characters/smite.mjs";
 import { reduceParts, hurtsWith } from "../../core/summons/summon-source.mjs";
@@ -249,8 +250,11 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
     if ( areEnemies(other, hurtToken) || ((actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
     const pool = poolsOf(actor).find(p => p.pool > 0);   // d'abord le moins cher : sans égide pleine, pas d'absorption
     // §78 : une Interposition ne demande pas de réserve.
-    const options = reactionsOf(actor, "allyIsDamaged", { source: attacker?.actor ?? null, target, activity, self: actor, selfToken: other,
-      sourceToken: attacker, targetToken: hurtToken }, { publish: true }).filter(o => (o.absorb && pool) || o.interpose);
+    // F8 (B1): a silent declaration (Reassert Honor) plays first, with no window, on the creature that dealt the damage.
+    const all = reactionsOf(actor, "allyIsDamaged", { source: attacker?.actor ?? null, target, activity, self: actor, selfToken: other,
+      sourceToken: attacker, targetToken: hurtToken }, { publish: true });
+    await playSilentReactions(actor, all, { promptKey: "ReactionAllieBlesse", sourceName: attacker?.name ?? "", what: "seeing an ally damaged", target: sourceUuid ?? null });
+    const options = all.filter(o => !o.silent && ((o.absorb && pool) || o.interpose));
     if ( !options.length ) continue;
     log(`${hurtToken.name} is about to take damage: ${other.name} can react (${options.map(o => o.name).join(", ")}${pool ? `, pool ${pool.pool}` : ""})`);
     const answer = await askReaction(actor, {
@@ -428,6 +432,7 @@ export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { 
     // Arcana family 4: Masterful Shots — a move away from the attacker without Opportunity Attacks, then a weapon attack against it.
     if ( answer?.withdraw ) await withdrawAfterReaction(tokenDocument, attackerToken, answer.withdraw, answer.name);
     if ( answer?.strike ) await strikeSource(tokenDocument, attackerToken, answer.strike, answer.name);
+    if ( answer?.inspire ) await inspireAlly(tokenDocument, answer.inspire, answer.name);
     // Arcana lot 9 (6c): Death's Master — the source explodes; an explosion with nothing used first spends the Reaction unless free.
     if ( answer?.explode ) {
       if ( answer.formulaOnly && !answer.free ) await spendReactionOf(tokenDocument, answer.name);
@@ -570,10 +575,10 @@ async function strikeSource(reactor, attacker, kind, name) {
  * Arcana lot 8 (F12): windows for the attacker after the verdict — `attackHits` (the first creature hit) and `attackMisses` (the first
  * creature missed); the creature hit or missed is the source. Without waiting.
  */
-export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { activity=null, auto=null }={}) {
+export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { activity=null, auto=null, resolution=null }={}) {
   if ( !attackerUuid ) return;
   const nameOf = uuid => fromUuidSync(uuid ?? "", { strict: false })?.name ?? "";
-  if ( hit ) fireTargetWindow("attackHits", [attackerUuid], hit, nameOf(hit), { activity, auto, promptKey: "ReactionToucheSienne", what: "hitting" });
+  if ( hit ) fireTargetWindow("attackHits", [attackerUuid], hit, nameOf(hit), { activity, auto, extra: resolution ? { resolution } : {}, promptKey: "ReactionToucheSienne", what: "hitting" });
   if ( missed ) fireTargetWindow("attackMisses", [attackerUuid], missed, nameOf(missed), { activity, auto, promptKey: "ReactionRateSienne", what: "missing" });
 }
 

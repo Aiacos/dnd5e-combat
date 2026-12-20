@@ -1126,6 +1126,7 @@
   "DND5ECOMBAT.Retour.InspirationDonnee": "{item}: Heroic Inspiration given",
   "DND5ECOMBAT.Reciblage.Personne": "{item}: no other creature in sight near the target",
   "DND5ECOMBAT.Reciblage.Question": "Attack which creature, near {name}?",
+  "DND5ECOMBAT.Inspire.Question": "{name}: which ally receives Heroic Inspiration?",
   "DND5ECOMBAT.Retour.EpuisementBloque": "{item}: no Exhaustion gained",
   "DND5ECOMBAT.Retour.EpuisementRetire": "{item}: one level of Exhaustion less",
   "DND5ECOMBAT.DegatsArme.SansArme": "{item}: no equipped weapon to add its damage",

@@ -652,7 +652,7 @@ export const COMMANDS = {
       // Arcana lot 8 (F12): the attacker's own windows — its attack hit (Spell Duelist's Trophy) or missed (Curving Shot).
       const struck = resolution.targets.filter(t => !t.unaffected);
       windowAttackOutcome(speakerTokenUuid(carrier), { hit: struck.find(t => t.hit === true)?.token ?? null, missed: struck.find(t => t.hit === false)?.token ?? null },
-        { activity: resolution.activity, auto: autoReactOf(carrier, resolution) });
+        { activity: resolution.activity, auto: autoReactOf(carrier, resolution), resolution });
       // Core#26: a natural 1 may draw the fumble table (house rule, off by default) — without waiting, the miss unchanged.
       offerFumbleTable(resolution, carrier);
       // §236 : « une créature hostile vient d'attaquer » (Âme de la vengeance), touché ou raté.
