@@ -1,22 +1,25 @@
 /**
  * What a Reaction's answer sets in motion after the window, besides the use itself (called by runtime/engine/reactions.mjs):
- * Masterful Shots (`withdraw`, `strike`, Arcana family 4) and Inspiring Strike (`inspire`, Faerun F8 B1).
+ * Masterful Shots (`withdraw`, `strike`, Arcana family 4), Inspiring Strike (`inspire`, Faerun F8 B1) and Mythal Ward (`mythalTable`, F8).
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { log, notice } from "../shared.mjs";
 import { targetDescriptorsOf } from "../../adapter/areas/pick-targets.mjs";
 import { withdrawFrom, weaponAttacks, reachCells, gapCells } from "./actions.mjs";
 import { inspireAlly } from "./inspire-ally.mjs";
+import { playMythalTable } from "../items/mythal-table.mjs";
 
 /**
  * @param {object} answer  The reactor's answer (`withdraw`, `strike`, `inspire` set by its chosen option).
  * @param {TokenDocument} reactor
  * @param {TokenDocument} attacker  The window's source creature.
+ * @param {{carrier?: string}} [context]  The window's own facts; `carrier`: the message of the resolution that opened it.
  */
-export async function followUpsOf(answer, reactor, attacker) {
+export async function followUpsOf(answer, reactor, attacker, context={}) {
   if ( answer?.withdraw ) await withdrawAfterReaction(reactor, attacker, answer.withdraw, answer.name);
   if ( answer?.strike ) await strikeSource(reactor, attacker, answer.strike, answer.name);
   if ( answer?.inspire ) await inspireAlly(reactor, answer.inspire, answer.name);
+  if ( answer?.used && context?.carrier ) await playMythalTable(answer, reactor, attacker, context.carrier);
 }
 
 /**

@@ -145,7 +145,7 @@ async function grantTurnResistance(actor, activity, answer) {
  * @param {(carrierId: string) => Promise} drained  Attend la fin de la résolution d'un autre porteur.
  * @returns {Promise<object[]>}  Un évènement `reactionResolved` par cible consultée.
  */
-export async function askHitReactions(resolution, tokens, drained, { auto=null }={}) {
+export async function askHitReactions(resolution, tokens, drained, { auto=null, carrier=null }={}) {
   const events = [];
   const source = await fromUuid(resolution.source ?? "");
   const attacker = source?.name ?? "";
@@ -168,7 +168,7 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
         auto: auto === "first"
       });
     }
-    if ( answer?.message ) await drained(answer.message);
+    if ( answer?.message ) await drained(answer.message).then(async () => followUpsOf(answer, await fromUuid(tokenUuid), tokenOf(source), { carrier }));   // F8: Mythal Ward, before the AC is read again
     // C12-f : Défenses envoûtantes (`retort`) — l'attaquant qui a raté la sauvegarde de la réaction subira, à l'application, des dégâts égaux
     // à ceux que le porteur aura subis (après la moitié) : noté sur le porteur pour cette résolution (runtime/engine/engine-commands.mjs).
     if ( answer?.message && actor ) await noteRetort(actor, resolution, answer.message, source);
@@ -429,7 +429,7 @@ export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { 
     });
     if ( answer?.redirect ) await redirectAttack(used, attackerToken, tokenDocument);
     if ( answer?.retarget ) await retargetAttack(used, tokenDocument, attackerToken, answer.retarget);
-    await followUpsOf(answer, tokenDocument, attackerToken);   // Masterful Shots (withdraw, strike), Inspiring Strike (inspire)
+    await followUpsOf(answer, tokenDocument, attackerToken, extra);   // Masterful Shots (withdraw, strike), Inspiring Strike (inspire), Mythal Ward
     // Arcana lot 9 (6c): Death's Master — the source explodes; an explosion with nothing used first spends the Reaction unless free.
     if ( answer?.explode ) {
       if ( answer.formulaOnly && !answer.free ) await spendReactionOf(tokenDocument, answer.name);

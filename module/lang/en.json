@@ -3829,5 +3829,12 @@
   "DND5ECOMBAT.HauteurZones.Marque.Surface": "a floor or ceiling in between",
   "DND5ECOMBAT.HauteurZones.Marque.Mur": "behind a wall",
   "DND5ECOMBAT.HauteurZones.MarqueDe": "{area}: {mark}",
-  "DND5ECOMBAT.UseLock.Waiting": "{name}: {item} waits until the action in progress is resolved."
+  "DND5ECOMBAT.UseLock.Waiting": "{name}: {item} waits until the action in progress is resolved.",
+  "DND5ECOMBAT.ReactionSauvegardeRatee": "{attacker}: you fail your saving throw. React?",
+  "DND5ECOMBAT.Mythal.Table": "Mythal-Touched Magic",
+  "DND5ECOMBAT.Mythal.Lien": "Mythal: telepathic link with {name} (for the GM)",
+  "DND5ECOMBAT.Mythal.Feu": "Mythal: objects catch fire near {name} (for the GM)",
+  "DND5ECOMBAT.Mythal.Armure": "{item}: +2 AC for 1 minute",
+  "DND5ECOMBAT.Mythal.SansNiveau": "{item}: a cantrip, no burst damage",
+  "DND5ECOMBAT.Mythal.Dissipe": "Mythal: {spell} dissipates"
 }
