@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1241 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
+1244 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -34,11 +34,12 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `basicActions` | 12 | `adrenaline-rush`, `boon-of-speed`, `conjure-woodland-beings`, `cunning-action`, `deathless-agility`, `evasive-footwork`, … |
 | `blessedHealer` | 1 | `blessed-healer` |
 | `blink` | 1 | `blink` |
+| `blocksForcedMove` | 1 | `tyro-of-the-gauntlet` |
 | `blocksHealing` | 7 | `chill-touch`, `dirge`, `mm-beholder-eye-rays`, `pale-tincture`, `swarm`, `sword-of-wounding-enchanted`, … |
 | `blocksTempHp` | 1 | `swarm` |
 | `bolt` | 1 | `call-lightning` |
 | `bonusAttack` | 1 | `great-weapon-master` |
-| `breaksOn` | 11 | `boon-of-the-night-spirit`, `cold-caster`, `dust-of-disappearance`, `invisibility`, `mind-sliver`, `mislead`, … |
+| `breaksOn` | 12 | `boon-of-the-night-spirit`, `cold-caster`, `dust-of-disappearance`, `harper-teamwork`, `invisibility`, `mind-sliver`, … |
 | `breaksOnActivity` | 2 | `moons-inspiration`, `steps-of-the-fey` |
 | `breaksOnOrigin` | 2 | `beguiling-shot`, `friends` |
 | `breathAdvantage` | 1 | `dragon-scale-mail-enchanted` |
@@ -82,7 +83,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `curesOn` | 6 | `dispel-evil-and-good`, `divine-power`, `hand-of-healing`, `lay-on-hands`, `physicians-touch`, `restoring-touch` |
 | `damageByCount` | 1 | `ring-of-shooting-stars` |
 | `damageShield` | 2 | `resistance`, `ring-of-warmth` |
-| `dataFixes` | 192 | `alchemists-fire`, `animate-dead`, `antilife-shell`, `antimatter-rifle`, `antitoxin`, `armor-of-vulnerability`, … |
+| `dataFixes` | 194 | `alchemists-fire`, `animate-dead`, `antilife-shell`, `antimatter-rifle`, `antitoxin`, `armor-of-vulnerability`, … |
 | `deathSaveCritical` | 1 | `survivor` |
 | `devours` | 1 | `blackrazor` |
 | `difficultTerrain` | 17 | `black-tentacles`, `blade-barrier`, `conjure-minor-elementals`, `earthquake`, `entangle`, `evards-black-tentacles`, … |
@@ -96,14 +97,14 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `durationByLevel` | 1 | `bestow-curse` |
 | `duringRage` | 4 | `mindless-rage`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
 | `effectChanges` | 22 | `brutal-strike`, `caltrops`, `contagion`, `elemental-epitome`, `fool`, `gaseous-form`, … |
-| `effectDurations` | 9 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `cold-caster`, `dust-of-disappearance`, `group-recovery`, `heist-planning-chamber`, … |
-| `effectEnds` | 64 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `boon-of-bloodshed`, `brutal-strike`, `celestial-revelation`, … |
+| `effectDurations` | 11 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `cold-caster`, `cult-of-the-dragon-initiate`, `dragonscarred`, `dust-of-disappearance`, … |
+| `effectEnds` | 68 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `boon-of-bloodshed`, `brutal-strike`, `celestial-revelation`, … |
 | `effectNoVerbal` | 1 | `boon-of-revelry` |
 | `effectsExpire` | 2 | `blessing-of-the-trickster`, `prayer-of-healing` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |
 | `effectsIf` | 12 | `elemental-familiar`, `esoteric-ward`, `hammer-of-thunderbolts-enchanted`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, … |
 | `effectStatuses` | 6 | `coward-spirit`, `death-curse`, `divine-word`, `mm-beholder-eye-rays`, `mm-pseudodragon-sting`, `poisoned-needle` |
-| `effectThen` | 1 | `haste` |
+| `effectThen` | 3 | `cult-of-the-dragon-initiate`, `dragonscarred`, `haste` |
 | `effectWhile` | 17 | `aspect-of-the-wilds`, `boon-of-desperate-resilience`, `boon-of-the-furious-storm`, `boon-of-the-night-spirit`, `bracers-of-defense`, `conjuration-adept`, … |
 | `elementalAdept` | 1 | `elemental-adept` |
 | `elusive` | 1 | `elusive` |
@@ -143,7 +144,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `fortitude` | 2 | `mechanical-determination`, `undead-fortitude` |
 | `freeCast` | 3 | `divine-intervention`, `genie-magic`, `mind-magic` |
 | `freeSomatic` | 1 | `war-caster` |
-| `givesInspiration` | 2 | `arcane-artist`, `arcane-undertaker` |
+| `givesInspiration` | 3 | `arcane-artist`, `arcane-undertaker`, `cult-of-the-dragon-initiate` |
 | `globe` | 3 | `antimagic-field`, `globe-of-invulnerability`, `tiny-hut` |
 | `gmAlert` | 48 | `abjure-foes`, `antilife-shell`, `antimagic-field`, `boon-of-fate`, `compulsion`, `conjure-elemental`, … |
 | `grants` | 1 | `dragons-breath` |
@@ -163,6 +164,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `healRaisesMax` | 1 | `heroes-feast` |
 | `healsDownedMax` | 1 | `circle-of-mortality` |
 | `heldEffect` | 1 | `quivering-palm` |
+| `helpEffect` | 1 | `harper-teamwork` |
 | `helpReach` | 1 | `harper-agent` |
 | `helpSwap` | 1 | `emerald-enclave-fledgling` |
 | `heroicWarrior` | 1 | `heroic-warrior` |
@@ -228,6 +230,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `onFell` | 2 | `dark-ones-blessing`, `spirit-lantern` |
 | `onHit` | 2 | `dagger-of-venom`, `sword-of-wounding-enchanted` |
 | `onNatural1` | 6 | `aberrant-anatomy`, `echoing-soul`, `gathered-whispers`, `living-shadow`, `symbiotic-being`, `watchers` |
+| `onReady` | 1 | `tyro-of-the-gauntlet` |
 | `onSpellSave` | 2 | `absorb-spells`, `blessing-of-moonlight` |
 | `onSummon` | 1 | `durable-summons` |
 | `onUsesSpent` | 6 | `manual-of-bodily-health`, `manual-of-gainful-exercise`, `manual-of-quickness-of-action`, `tome-of-clear-thought`, `tome-of-leadership-and-influence`, `tome-of-understanding` |
@@ -303,6 +306,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `seesThroughOwnDarkness` | 1 | `power-of-shadow` |
 | `selfZone` | 4 | `conjure-minor-elementals`, `conjure-woodland-beings`, `forbiddance`, `yolandes-regal-presence` |
 | `sense` | 7 | `channel-divinity`, `channel-divinity-paladin`, `detect-evil-and-good`, `detect-magic`, `detect-poison-and-disease`, `detect-thoughts`, … |
+| `sharesCondition` | 1 | `harper-teamwork` |
 | `sharesSpace` | 7 | `air-form`, `fire-form`, `gaseous-form`, `misty-form`, `swarm`, `water-form`, … |
 | `silences` | 1 | `silence` |
 | `singleAttack` | 1 | `slow` |
@@ -339,7 +343,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `sweep` | 1 | `sweeping-attack` |
 | `swornEnemy` | 1 | `oathbow-enchanted` |
 | `targetedSummon` | 2 | `finger-of-death`, `negative-energy-flood` |
-| `targets` | 31 | `animal-friendship`, `blossom-rod`, `calm-emotions`, `cause-fear`, `channel-divinity`, `channel-divinity-cleric`, … |
+| `targets` | 33 | `animal-friendship`, `blossom-rod`, `calm-emotions`, `cause-fear`, `channel-divinity`, `channel-divinity-cleric`, … |
 | `teleport` | 11 | `boon-of-dimensional-travel`, `clouds-jaunt`, `dimension-door`, `elemental-smite`, `mist-walker`, `misty-step`, … |
 | `tempHpBonus` | 1 | `boon-of-bountiful-health` |
 | `tempHpPool` | 1 | `power-word-fortify` |
@@ -349,7 +353,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `thrownDamage` | 1 | `thrown-weapon-fighting` |
 | `trace` | 7 | `armor-of-agathys`, `blade-ward`, `dispel-evil-and-good`, `flame-blade`, `moonlight-step`, `produce-flame`, … |
 | `transpose` | 1 | `tricksters-transposition` |
-| `triggers` | 349 | `abjure-foes`, `absorb-elements`, `absorption-ioun-stone`, `acid-arrow`, `air-element`, `ancient-might`, … |
+| `triggers` | 352 | `abjure-foes`, `absorb-elements`, `absorption-ioun-stone`, `acid-arrow`, `air-element`, `ancient-might`, … |
 | `turnStartHeal` | 1 | `survivor` |
 | `untypedDamage` | 3 | `freezing-sphere`, `mm-wight-life-drain`, `otilukes-freezing-sphere` |
 | `upkeep` | 1 | `crown-of-madness` |
@@ -386,7 +390,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `allyAttacks → bonus` | 1 | `cosmic-omen` |
 | `allyAttacks → use` | 2 | `cosmic-omen`, `divination-adept` |
 | `allyIsDamaged → absorb` | 1 | `projected-ward` |
-| `allyIsDamaged → use` | 1 | `projected-ward` |
+| `allyIsDamaged → use` | 2 | `lords-alliance-agent`, `projected-ward` |
 | `allyIsHit → halve` | 1 | `sentinel-at-deaths-door` |
 | `allyIsHit → penalty` | 2 | `cutting-words`, `warlike-familiar` |
 | `allyIsHit → reduce` | 2 | `interception`, `psionic-power` |
@@ -395,7 +399,8 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `allyIsHit → use` | 8 | `cutting-words`, `defensive-divination`, `interception`, `psionic-power`, `sentinel`, `sentinel-at-deaths-door`, … |
 | `allySaves → advantage` | 1 | `divination-adept` |
 | `allySaves → use` | 1 | `divination-adept` |
-| `attackHits → use` | 2 | `martialists-quarterstaff`, `spell-duelists-trophy` |
+| `attackHits → inspire` | 1 | `lords-alliance-agent` |
+| `attackHits → use` | 3 | `lords-alliance-agent`, `martialists-quarterstaff`, `spell-duelists-trophy` |
 | `attackMisses → retarget` | 1 | `curving-shot` |
 | `attackMisses → use` | 1 | `curving-shot` |
 | `attacks → advantage` | 1 | `martialists-quarterstaff` |
@@ -433,6 +438,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `falls → use` | 2 | `ring-of-feather-falling`, `slow-fall` |
 | `falls,allyFalls → cancel` | 1 | `feather-fall` |
 | `falls,allyFalls → use` | 1 | `feather-fall` |
+| `frightens → use` | 1 | `cult-of-the-dragon-initiate` |
 | `helpsCheck → use` | 1 | `arcane-safeguard` |
 | `hit → mark` | 1 | `booming-blade` |
 | `hit → move` | 5 | `repelling-blast`, `ring-of-the-ram`, `shield-of-the-cavalier`, `thorn-whip`, `vine-attack` |
@@ -462,14 +468,14 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `moves → replay` | 1 | `spike-growth` |
 | `movesWillingly → damage` | 1 | `booming-blade` |
 | `movesWillingly → remove` | 1 | `booming-blade` |
-| `preAttackRoll → advantage` | 30 | `assassinate`, `avenging-angel`, `boon-of-bloodshed`, `clairvoyant-combatant`, `distracting-strike`, `faerie-fire`, … |
+| `preAttackRoll → advantage` | 31 | `assassinate`, `avenging-angel`, `boon-of-bloodshed`, `clairvoyant-combatant`, `distracting-strike`, `faerie-fire`, … |
 | `preAttackRoll → attackBonus` | 3 | `blade-ward`, `brutal-strike`, `improved-brutal-strike` |
-| `preAttackRoll → consume` | 11 | `boon-of-bloodshed`, `brutal-strike`, `distracting-strike`, `feinting-attack`, `guiding-bolt`, `improved-brutal-strike`, … |
-| `preAttackRoll → disadvantage` | 38 | `bestow-curse`, `blur`, `cacophonic-shield`, `clairvoyant-combatant`, `cloak-of-displacement`, `compelled-duel`, … |
+| `preAttackRoll → consume` | 13 | `boon-of-bloodshed`, `brutal-strike`, `distracting-strike`, `feinting-attack`, `guiding-bolt`, `improved-brutal-strike`, … |
+| `preAttackRoll → disadvantage` | 39 | `bestow-curse`, `blur`, `cacophonic-shield`, `clairvoyant-combatant`, `cloak-of-displacement`, `compelled-duel`, … |
 | `preDamageRoll → crit` | 1 | `namers-needle` |
 | `preDamageRoll → damage` | 41 | `ancient-might`, `arcane-overload`, `bestow-curse`, `blessed-strikes`, `blessed-strikes-potent-spellcasting`, `booming-blade`, … |
 | `preDamageRoll → maximize` | 2 | `boon-of-exquisite-radiance`, `boon-of-poison-mastery` |
-| `savedSave → mark` | 6 | `eyebite`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, `mm-weretiger-bite`, `mm-werewolf-bite` |
+| `savedSave → mark` | 8 | `cult-of-the-dragon-initiate`, `dragonscarred`, `eyebite`, `mm-werebear-bite`, `mm-wereboar-gore`, `mm-wererat-bite`, … |
 | `savedSave → move` | 1 | `bead-of-force` |
 | `seesDrop → explode` | 1 | `deaths-master` |
 | `seesDrop → use` | 2 | `boon-of-bloodshed`, `deaths-master` |
@@ -495,7 +501,7 @@ flags. Layers are not merged "key by key" in one way: each key has its strategy 
 | `copy` | an object replaced whole | `afterSneak`, `afterUse`, `chosenOrigin`, `commandStrike`, `commands`, `contest`, `counter`, `difficultTerrain`, `duringRage`, `escapeCheck`, `grappleSize`, `healPool`, `lastStand`, `lifesteal`, `maxDamage`, `mount`, `onNatural1`, `pendingDie`, `reactions`, `rerollInitiative`, `rolledAc`, `searchBonus`, `spellsInAttack`, `storm`, `swapPlaces`, `sweep`, `weaponDamageTypes`, `weaponFocus`, `zoneEnd` |
 | `deep` | a nested object replaced whole | `afterCast`, `afterTeleport`, `atZero`, `casterPulse`, `effectStatuses`, `onSummon`, `selfZone`, `summonZone` |
 | `list` | a list replaced whole | `absorbsDamage`, `breaksOn`, `coverFloor`, `cures`, `curesAll`, `dropsEffects`, `grantsConditionImmunities`, `noDamage`, `orders`, `regainOnShortRest`, `saveAdvantage`, `savedEffects`, `zoneCarries` |
-| `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
+| `shallow` | an object merged field by field: the fields the upper layer names replace the lower layer's, the others stay | `absorb`, `actionEnds`, `atTurnStart`, `aura`, `basicActions`, `blocksForcedMove`, `bolt`, `bonusAttack`, `breaksOnActivity`, `burst`, `changesForm`, `choice`, `cunningStrikes`, `damageShield`, `discharge`, `drawsOnEnd`, `effectChanges`, `effectDurations`, `effectEnds`, `effectThen`, `emanation`, `empower`, `endActivity`, `endsWhen`, `failMargins`, `grapples`, `helpEffect`, `hitDiceHeal`, `hpCost`, `leap`, `light`, `lineDash`, `movable`, `onFell`, `onHit`, `onReady`, `pact`, `projectiles`, `ranges`, `resize`, `saveDamage`, `secondPhase`, `sharesCondition`, `sneakBonus`, `summon`, `targets`, `teleport`, `tether`, `usageLimits` |
 | `trace` | an object merged field by field, or a plain value that replaces it | `trace` |
 | `triggers` | the list of declarations replaced whole (a single declaration counts as a list of one) | `triggers` |
 

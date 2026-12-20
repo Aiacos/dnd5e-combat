@@ -133,6 +133,8 @@ function reactionOptionsOf(actor, eligible) {
     // Arcana family 4: after a reaction to a miss, a move away from the source (share of the Speed), then a weapon attack against it.
     withdraw: stepsOf(d, "withdraw")[0]?.fraction ?? null,
     strike: stepsOf(d, "strike")[0]?.attack ?? null,
+    // Heroes of Faerun F8 (B1): after the use, an ally in reach receives Heroic Inspiration (Inspiring Strike).
+    inspire: stepsOf(d, "inspire")[0] ? { within: stepsOf(d, "inspire")[0].within, units: stepsOf(d, "inspire")[0].units, perceives: stepsOf(d, "inspire")[0].perceives === true } : null,
     reroll: stepsOf(d, "reroll").length > 0,   // §489 : Parade d'un monstre — l'attaquant relance son jet
     // Heroes of Faerun F3: a silent declaration plays without a window (core/engine/triggers.mjs, SILENT_MOMENTS).
     silent: d.silent === true,
@@ -540,6 +542,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true,
     // Arcana bench C6: Curving Shot's new attack (runtime/engine/reactions.mjs reads `answer.retarget`; the answer used to leave it out).
     retarget: option.retarget ? { within: option.retarget.within, units: option.retarget.units } : null,
+    inspire: option.inspire ? { within: option.inspire.within, units: option.inspire.units, perceives: option.inspire.perceives === true } : null,
     explode: (typeof option.explode === "string") ? option.explode : null } : null;
 }
 

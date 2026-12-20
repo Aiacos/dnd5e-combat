@@ -13,7 +13,6 @@ import { ORIGIN_BREAK_AGAINST } from "../effects/endings.mjs";
 import { validateConcentrationRule, validateKeepsConcentration } from "../spells/concentration.mjs";
 import { validateSpellFailure } from "../spells/spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
-import { validateFortitude } from "../monsters/fortitude.mjs";
 import { validateDataFixes } from "./data-fixes.mjs";
 import { WEAPON_MATERIALS, WEAPON_FOCUS_WEAPONS } from "../spells/hands.mjs";
 import { validateRoles } from "./roles.mjs";
@@ -29,9 +28,6 @@ import { validateOnSummon } from "../summons/on-summon.mjs";
 import { validateAmmunitionHit } from "../attack/ammunition-hit.mjs";
 import { validateSwapPlaces } from "../movement/swap.mjs";
 import { validateExhaustionOnUse, validateTemporaryExhaustion } from "../health/hp-moments.mjs";
-import { validateFleeNow } from "../spells/terror.mjs";
-import { validateEffectNoVerbal } from "../spells/no-verbal.mjs";
-import { validateBountiful, validateDisadvantageTypes } from "../health/bountiful-health.mjs";
 import { validateHitDiceDamage } from "../damage/hit-dice-damage.mjs";
 import { validateWeaponDamage } from "../damage/weapon-damage.mjs";
 import { validateSculpt } from "../characters/sculpt.mjs";
@@ -426,7 +422,6 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       && (!("activities" in k) || (Array.isArray(k.activities) && k.activities.length && k.activities.every(isId)));
     if ( !ok ) errors.push(`${at}killsAtZero: true or { types?, sizeAtMost?, activities? }`);
   }
-  if ( "fortitude" in entry ) errors.push(...validateFortitude(entry.fortitude, at));
   // Arcana lot 9: `greatWeaponFighting` — true (the fighting style), or the spell form (Erupting Spellpower, core/damage/surge.mjs).
   if ( "greatWeaponFighting" in entry ) errors.push(...validateGreatWeaponFighting(entry.greatWeaponFighting).map(e => `${at}${e}`));
   for ( const key of ["singleAttack", "noAttacksOrSpells", "healRaisesMax", "spellAttacksMiss", "noTeleport", "saveIgnoresCover", "noSpells", "knownToOrigin", "upkeep", "keepsProne", "stableAtZero", "zoneEffects", "advantageIfFighting", "drain", "swallow", "ignoresCloseCombat", "sharedHp", "forOneAttack", "avoidance", "elusive", "holdsStill", "grantsAction", "studiedAttacks", "heroicWarrior", "persistentRage", "reckless", "oneAttack", "martialArts", "supremeHealing", "discipleOfLife", "blessedHealer", "potentCantrip", "stabilizes", "kindles", "castTargets", "halfOnMiss", "seesInvisible", "scatter", "climbsCeilings", "climbsOnTurn", "slippery", "notOnSlippery", "encloses", "willingFails", "critMove", "combatInspiration", "quietPose", "zoneBound", "effectsFirst", "hitDefense", "enterOnPose", "summonEffectsOnCaster", "sniper", "hiddenCasting", "hidesBehindLarger", "checkPoses", "magicEvasion", "compels", "keepsSpeed", "windward", "magical", "antimagicZone", "seesThroughOwnDarkness", "oncePerCastRules", "enchantmentSpent", "ownMastery", "vanishes"] ) if ( (key in entry) && (entry[key] !== true) ) errors.push(`${at}${key}: true or absent`);
@@ -738,7 +733,6 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   if ( "exhaustionOnUse" in entry ) errors.push(...validateExhaustionOnUse(entry.exhaustionOnUse, at));
   // Arcana lot 9 (6c): Exhaustion given by the item's effects, capped and taken back when the spell ends; Hit Dice added to spell damage.
   if ( "temporaryExhaustion" in entry ) errors.push(...validateTemporaryExhaustion(entry.temporaryExhaustion, at));
-  errors.push(...validateBountiful(entry, at), ...validateDisadvantageTypes(entry, at), ...validateEffectNoVerbal(entry, at), ...validateFleeNow(entry, at));
   if ( "hitDiceDamage" in entry ) errors.push(...validateHitDiceDamage(entry.hitDiceDamage, at));
   if ( "weaponDamage" in entry ) errors.push(...validateWeaponDamage(entry.weaponDamage, at));
   if ( "sculptSpells" in entry ) errors.push(...validateSculpt(entry.sculptSpells, `${at}sculptSpells`));

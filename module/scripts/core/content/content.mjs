@@ -692,10 +692,9 @@
  *                                               d'une arme argentée), `stoppedByItems` (identifiants des objets dont les dégâts la
  *                                               coupent : "holy-water"), `stoppedWhile` ("sunlight", "runningWater" : ne fonctionne
  *                                               pas tant que la créature y est), `survivesZero`, `critical` (un coup critique la coupe)
- *     fortitude?: true | { breakers }          Robustesse de la non-vie (MM 2024, §61) : des dégâts qui font tomber le porteur à
+ *     fortitude?: true                          Robustesse de la non-vie (MM 2024, §61) : des dégâts qui font tomber le porteur à
  *                                               0 PV lui font jeter une sauvegarde de Constitution (DD 5 + dégâts subis), sauf
- *                                               dégâts radiants ou coup critique ; réussie, il reste à 1 PV (core/monsters/fortitude.mjs) ;
- *                                               F8 C: `{ breakers: [types] }` — these types skip the save instead of radiant (Domestic Wonder: lightning)
+ *                                               dégâts radiants ou coup critique ; réussie, il reste à 1 PV (core/monsters/fortitude.mjs)
  *     onDamageTaken?: { types, effect }         le porteur qui subit des dégâts d'un de ces types reçoit cet effet de l'item, sans
  *                                               Réaction ni question (Gel, Aversion au feu ; core/damage/damage-traits.mjs)
  *     reducesForcedMove?: { distance, units }   le porteur peut prendre sa Réaction pour raccourcir d'autant un déplacement subi
@@ -940,15 +939,6 @@
  *     blocksHealing?: true                      le porteur d'un effet de l'item ne regagne pas de PV (Contact glacial, §23)
  *     blocksTempHp?: true | [ids d'effets]     §505 (B25) : ne reçoit pas de PV temporaires — la créature qui porte le trait, ou le porteur
  *                                               d'un effet de l'item (nuées : « can't gain Temporary Hit Points »)
- *     tempHpBonus?: number                      F8 C: every gain of Temporary Hit Points of the bearer is raised by this much (Boon of
- *                                               Bountiful Health; runtime/characters/boons.mjs, core/health/bountiful-health.mjs)
- *     hitDiceMaximum?: true                     F8 C: a Hit Die the bearer spends to regain Hit Points is rolled at its maximum (same boon)
- *     fleeNow?: true                            F8 C: on a failed save of the item's activity, the creature spends the turn it has just started moving away from
- *                                               the user (Dash, Action and Bonus Action; Boon of Terror; runtime/characters/terror.mjs)
- *     effectNoVerbal?: { item, effect }         F8 C: a creature carrying the effect `effect` of the item `item` (identifier) that the bearer cast can't
- *                                               cast a spell with a Verbal component (Boon of Revelry, Make Them Sing; adapter/spells/no-verbal.mjs)
- *     spellSaveDisadvantageTypes?: string[]     F8 C: creatures have Disadvantage on the save against the bearer's spell that deals damage of one of
- *                                               these types (Storm's Fury: lightning, thunder); a type chosen after the save does not count
  *     noOpportunityAttacks?: true|string[]      le porteur d'un effet de l'item (ou de ces effets : Coup chancelant) ne fait pas
  *                                               d'attaque d'opportunité (Poigne électrique)
  *     byWounds?: { healthy, wounded }           deux activités (ids) : les dégâts sont ceux de `wounded` contre une cible blessée,

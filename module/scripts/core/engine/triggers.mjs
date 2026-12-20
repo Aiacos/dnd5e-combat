@@ -125,14 +125,16 @@ export const MOMENTS = Object.freeze({
   // Arcana lot 9 (6b): the creature itself is about to take damage the engine applies, amount known, before application (Heat Tolerant:
   // a Reaction reduces Fire damage). Facts: the creature in `self` and `target`, the author in `source`. Declarations may come from an
   // effect the creature carries (`via: "effect"`); `damageTypes` filters on the damage's types.
-  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)"
+  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)",
+  // Heroes of Faerun F8 (B1): the source of a fear — the creature an effect carrying Frightened comes from — reacts; the frightened creature is the source.
+  frightens: "the creature just made another Frightened (Inspired by Fear: reaction window)"
 });
 
 /**
  * Heroes of Faerun F3: the moments whose declaration may be `silent` — a free use on the creature itself that places a mark, with no window
  * (« when you damage a creature with the Attack action, you mark yourself »): nothing there is a choice, so nothing is asked.
  */
-export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop"]);
+export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop", "allyIsDamaged"]);
 
 /** Arcana lot 9 (6b): the moments whose declarations may also come from effects the creature carries, besides BEARER_MOMENTS. */
 export const SELF_DAMAGE_WINDOWS = Object.freeze(["takesDamage"]);

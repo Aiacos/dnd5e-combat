@@ -6,9 +6,9 @@ import { formExpired, revertSeconds, sharedSlotUpdates } from "../module/scripts
 
 const facts = Object.fromEntries(["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.weaponKind", "activity.baseItem", "activity.identifier", "activity.id",
   "activity.hasProperty", "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
-  "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
+  "target.hasStatus", "target.speaksLanguage", "target.poisonous", "target.carriesMagic", "target.hasMark", "target.hasEffect", "target.hasEffectFrom", "hit.stoppableBy", "hit.critical", "hit.isCritical", "self.hasInspiration", "target.hasMarkFrom", "self.inspiredThisTurn", "self.canInspire", "source.hostileToSelf", "damage.resisted", "target.grappledBySource", "target.wieldsProperty", "target.isSelf", "self.hasShield", "self.wieldsWeapon", "target.hasFeature", "activity.ability", "target.sizeAtMost", "target.within", "target.seesSource", "target.creatureType", "target.creatureSubtype", "target.immuneTo", "activity.isMelee", "target.hasTempHp", "target.speedZero", "target.atZero", "target.isDead", "damage.hasType", "target.hpAtMost", "condition.gained",
   "target.hasSpeed", "target.wounded", "target.bloodied", "source.classLevelAtLeast", "target.nearSelf", "self.seesTarget", "target.hasNotActed", "source.onOwnTurn", "source.bloodied", "self.onOwnTurn", "self.lineToSource", "usage.cost", "activity.dealsType", "roll.dealsType", "source.hasFeature", "source.hasClassFeature", "activity.cantripOf", "activity.school", "activity.enchantedBy", "source.wildShaped", "activity.classSpell", "source.resists", "source.nearSelf", "self.seesSource", "self.hasEffect", "self.hasStatus", "source.hasEffectFromTarget", "source.hasEffectFromTargetOrSummon", "source.summonedByTarget", "source.hasSense", "target.allied", "source.inSunlight", "self.inSunlight", "self.inRunningWater", "self.familiarNear"].map(k => [k, true]));
-const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, creatureStartsTurn, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, dropsNear, helpsCheck, takesDamage";
+const MOMENTS_LIST = "isHit, isDamaged, leavesReach, enemyDisengages, enter, turnStart, turnEnd, moves, preDamageRoll, hit, failedSave, savedSave, startOfTurn, endOfTurn, originTurnStart, movesWillingly, preAttackRoll, castsSpell, isMissed, enemyTurnEnd, creatureStartsTurn, isTargeted, isAttacked, enemyAttacks, allyAttacks, attacks, allySaves, enemySaves, gainsCondition, allyIsHit, allyIsDamaged, enemyAttacked, falls, allyFalls, savesAgainst, inArea, attackHits, attackMisses, dealsDamage, becomesBloodied, seesDrop, dropsNear, helpsCheck, takesDamage, frightens";
 
 describe("validation d'une entrée", () => {
   it("accepte une entrée complète et bien formée", () => {
@@ -28,7 +28,7 @@ describe("validation d'une entrée", () => {
     const errors = validateEntry({ triggers: [{ on: "onHit", if: { "moon.phase": "full" }, do: [{ type: "smite" }] }] }, { facts });
     expect(errors).toEqual([
       `triggers[0].on: unknown moment "onHit" (${MOMENTS_LIST})`,
-      "triggers[0].do[0].type: unknown \"smite\" (lift, disarm, use, replay, damage, move, status, resave, remove, halve, uncrit, consume, advantage, disadvantage, ward, attackBonus, endCondition, reduce, miss, penalty, bonus, absorb, interpose, mark, save, breakConcentration, cancel, intercept, redirect, retarget, banish, revertForm, reroll, cancelForSelf, resist, withdraw, strike, deflect, crit, drainSlot, explode, maximize)",
+      "triggers[0].do[0].type: unknown \"smite\" (lift, disarm, use, replay, damage, move, status, resave, remove, halve, uncrit, consume, advantage, disadvantage, ward, attackBonus, endCondition, reduce, miss, penalty, bonus, absorb, interpose, mark, save, breakConcentration, cancel, intercept, redirect, retarget, banish, revertForm, reroll, cancelForSelf, resist, withdraw, strike, deflect, crit, drainSlot, explode, maximize, inspire)",
       "triggers[0].if: unknown fact \"moon.phase\""
     ]);
     expect(validateEntry({ triggers: [{ on: "isHit" }] }, { facts })).toEqual(["triggers[0].do: at least one step"]);
@@ -223,7 +223,7 @@ describe("contenu livré", () => {
       "contact-other-plane", "contagion", "continual-flame",
       "control-water", "cordon-of-arrows", "corrosive-form", "cosmic-omen", "countercharm",
       "counterspell", "coward-spirit", "crawler-mucus", "create-undead", "crossbow-expert", "crown-of-madness", "crusher",
-      "cunning-action", "cunning-strike", "curving-shot", "cutting-words", "dagger-of-venom", "dancing-lights",
+      "cult-of-the-dragon-initiate", "cunning-action", "cunning-strike", "curving-shot", "cutting-words", "dagger-of-venom", "dancing-lights",
       "dancing-sword", "dark-ones-blessing",
       "dark-ones-own-luck", "darkness", "darkness-aura", "daylight", "death-armor", "death-burst", "death-curse", "death-throes", "death-ward",
       "deathless-agility", "deathly-stench", "deathly-teleport", "deaths-friend", "deaths-master", "decanter-of-endless-water",
@@ -282,7 +282,7 @@ describe("contenu livré", () => {
       "jester", "jolt-to-life", "jump", "keoghtoms-ointment", "keyholes-dagger", "knowledge-from-a-past-life", "lamp", "lantern-bullseye",
       "lantern-hooded", "lantern-of-revealing", "large-form", "laser-pistol", "laser-rifle", "lay-on-hands", "leading-evasion",
       "leomunds-secret-chest", "lesser-restoration", "levitate", "life-drain", "lifedrinker", "light", "lightbringer", "lightning-arrow",
-      "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "lordly-resolve", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
+      "lightning-ring", "limited-foresight", "living-shadow", "lolths-sting", "lordly-presence", "lordly-resolve", "lords-alliance-agent", "luck-blade-enchanted", "lucky", "lucky-foot", "lunar-form",
       "lunging-attack", "lupin-howl", "luring-song",
       "mace", "mace-of-disruption", "mace-of-smiting", "mace-of-terror", "mage-armor", "mage-breaker", "mage-hand", "mage-slayer", "magic-binding-chains", "magic-circle",
       "magic-missile", "magic-resistance", "magic-weapon", "magnificent-mansion", "major-image", "manacles",
@@ -366,7 +366,7 @@ describe("contenu livré", () => {
       "toxic-escape", "training-in-war-and-song", "trampling-charge", "transmutation-adept", "transmuted-anatomy", "transmuted-spell", "travel-along-the-tree", "trebuchet", "tree-club", "tricksters-transposition",
       "trident-of-fish-command", "trip-attack", "true-resurrection",
       "true-seeing-crystal-ball-of", "true-strike", "truth-serum", "tsunami",
-      "twinned-spell", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
+      "twinned-spell", "tyro-of-the-gauntlet", "umbral-dagger", "umbral-form", "unarmed-fighting", "unarmed-strike", "unarmored-movement",
       "uncanny-dodge", "uncanny-metabolism", "uncertain-footing", "undead-fortitude", "unraveling-flesh", "unseen-servant", "use-magic-device",
       "valor-extra-attack", "vampire-weakness", "vampiric-bite", "vampiric-touch", "vestige-companion", "vestige-power", "vestige-recovery", "vicious-mockery", "vile-appearance",
       "vine-attack", "viral-aura",

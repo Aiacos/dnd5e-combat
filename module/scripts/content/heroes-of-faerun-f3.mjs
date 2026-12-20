@@ -17,6 +17,9 @@ const TERROR = "6C9A5iicR111v7El";
 const TERROR_FRIGHTENED = "1nBVBMyc9aJceZPe";
 const FEAR_ACTIVITY = "dasFearsomePower";
 const FEAR_MARK = "dsPowerMark00001";
+// The 24-hour immunity to Dragon's Terror, shared with Cult of the Dragon Initiate (heroes-of-faerun-f8-b1.mjs): ONE mark for both activities.
+const TERROR_MARK = "immune:dragons-terror";
+const TERROR_IMMUNE = "dsTerrorImmune01";
 
 // Boon of Bloodshed: Killer's Fortune and its effect (emptied and disabled in the data).
 const KILLERS_ACTIVITY = "3gyjbKRgDdAwgylP";
@@ -54,6 +57,8 @@ export const HEROES_OF_FAERUN_F3 = Object.freeze({
     dataFixes: [
       { path: "system.advancement.v1EPmPE0rI7wlOYj.configuration.locked", from: ["str", "dex", "int", "wis", "cha"], value: ["str", "dex", "int", "wis"] },
       { effect: FEAR_MARK, create: { name: "Fearsome Power", type: "base", transfer: false, disabled: false, statuses: [], system: { changes: [] } } },
+      { effect: TERROR_IMMUNE, create: { name: "Dragon's Terror: immune", type: "base", transfer: false, disabled: false, statuses: [], system: { changes: [] },
+        flags: { "dnd5e-combat": { mark: TERROR_MARK } } } },
       { path: `system.activities.${FEAR_ACTIVITY}`, value: {
         _id: FEAR_ACTIVITY, type: "utility", name: "Fearsome Power", sort: 100000,
         activation: { type: "special", value: null, override: false, condition: "" },
@@ -66,7 +71,13 @@ export const HEROES_OF_FAERUN_F3 = Object.freeze({
     ],
     usageLimits: { [TERROR]: { whileEffect: FEAR_MARK } },
     effectEnds: { [FEAR_MARK]: "currentTurnEnd", [TERROR_FRIGHTENED]: "casterTurnEnd" },
-    triggers: [{ on: "dealsDamage", free: true, silent: true, if: { "usage.cost": "action", "self.onOwnTurn": true },
+    // F8 (B1): « If the target succeeds on the save or when the effect ends for a target, the target is immune to this effect for 24 hours »: the
+    // same mark as the feat's own Terror, held per creature that frightened (read from its origin), placed on a success and when the effect ends.
+    effectThen: { [TERROR_FRIGHTENED]: TERROR_IMMUNE },
+    effectDurations: { [TERROR_IMMUNE]: { seconds: 86400 } },
+    targets: { unaffectedIf: { "target.hasMarkFrom": TERROR_MARK } },
+    triggers: [{ on: "savedSave", if: { "activity.id": TERROR }, do: [{ type: "mark", mark: TERROR_MARK, label: "Marque.Immunite", seconds: 86400 }] },
+      { on: "dealsDamage", free: true, silent: true, if: { "usage.cost": "action", "self.onOwnTurn": true },
       do: [{ type: "use", activity: FEAR_ACTIVITY, target: "self", free: true }] }]
   },
 

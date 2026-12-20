@@ -5,6 +5,7 @@
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
 import { ACTION_END_BY, ACTION_END_ROLLS, ACTION_END_STATUSES, ACTION_END_VERBS, EFFECT_ENDS, METAMAGIC_KINDS, ROLL_BONUS_ON, SIZES, WEAPON_KINDS } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
+import { f8KeyErrors } from "./keys-f8.mjs";
 import { validatePlan } from "../monsters/multiattack.mjs";
 import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
@@ -21,6 +22,8 @@ import { validateHelpSwap } from "../turn/help-swap.mjs";
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
  */
 export function validateExtras(entry, at, errors) {
+  // Heroes of Faerun F8 (lots B1 and C): the keys they add, validated apart (keys-f8.mjs).
+  errors.push(...f8KeyErrors(entry, at));
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
   // Issue #409: using a listed activity puts the engine's own timed mark on the user.
