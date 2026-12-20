@@ -3829,5 +3829,14 @@
   "DND5ECOMBAT.HauteurZones.Marque.Surface": "plancher ou plafond entre les deux",
   "DND5ECOMBAT.HauteurZones.Marque.Mur": "derrière un mur",
   "DND5ECOMBAT.HauteurZones.MarqueDe": "{area} : {mark}",
-  "DND5ECOMBAT.UseLock.Waiting": "{name} : {item} attend la fin de l’action en cours."
+  "DND5ECOMBAT.UseLock.Waiting": "{name} : {item} attend la fin de l’action en cours.",
+  "DND5ECOMBAT.ReactionSauvegardeRatee": "{attacker} : vous ratez votre jet de sauvegarde. Réagir ?",
+  "DND5ECOMBAT.Mythal.Table": "Magie du mythal",
+  "DND5ECOMBAT.Mythal.Lien": "Mythal : lien télépathique avec {name} (au MJ)",
+  "DND5ECOMBAT.Mythal.Feu": "Mythal : des objets prennent feu près de {name} (au MJ)",
+  "DND5ECOMBAT.Mythal.Armure": "{item} : +2 à la CA pendant 1 minute",
+  "DND5ECOMBAT.Mythal.SansNiveau": "{item} : un tour de magie, aucun dégât d’explosion",
+  "DND5ECOMBAT.Mythal.Dissipe": "Mythal : {spell} se dissipe",
+  "DND5ECOMBAT.Mythal.NonAnnulee": "Mythal : {spell} n’a pas pu être annulé, laissé au MJ",
+  "DND5ECOMBAT.Mythal.Echec": "{item} : la table du Mythal a échoué, voir la console"
 }
