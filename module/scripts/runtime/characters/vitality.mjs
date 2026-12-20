@@ -8,6 +8,7 @@ import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { vitalityApplies, vitalityRecipients, vitalityGain } from "../../core/characters/vitality.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { tempHpGain } from "../../adapter/characters/bountiful-health.mjs";
 import { factsFor } from "../../adapter/engine/facts.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
@@ -48,7 +49,7 @@ export async function onVitalityResolution(resolution) {
       ...recipients.map(t => ({ id: t.id, label: t.self ? game.i18n.localize("DND5ECOMBAT.Vitalite.Soi") : t.name }))] });
   const chosen = scene.tokens.get(answer?.id ?? "");
   if ( !chosen?.actor ) return;
-  const gain = vitalityGain(amount, chosen.actor.system?.attributes?.hp?.temp);
+  const gain = vitalityGain(tempHpGain(chosen.actor, amount), chosen.actor.system?.attributes?.hp?.temp);
   if ( gain ) await chosen.actor.update({ "system.attributes.hp.temp": gain }, hpByEngine());
   await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: source }),
     content: `<p>${foundry.utils.escapeHTML(game.i18n.format("DND5ECOMBAT.Vitalite.Carte",

@@ -8,8 +8,13 @@ import { afterCastRules } from "../../core/spells/after-cast.mjs";
 import { slotLevelSpent, healingFormula } from "../../core/spells/effect-hit-dice.mjs";
 import { contentOf, identifierOf, entryOfIdentifier } from "../content/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
+import { hitDiceAtMaximum } from "../characters/bountiful-health.mjs";
+import { maximizeDice } from "../../core/health/bountiful-health.mjs";
 import { logQuiet } from "../../quiet.mjs";
 import { unexpended, spendHitDice } from "../damage/hit-dice-damage.mjs";
+
+/** F8 C (Boon of Bountiful Health): Hit Dice spent to regain Hit Points are rolled at their maximum. */
+const atMaximum = (actor, formula) => hitDiceAtMaximum(actor) ? maximizeDice(formula) : formula;
 
 /**
  * The flags of the effect, written when it was placed: the modifier (the caster's spellcasting modifier) and the identifier of the spell that placed
@@ -89,7 +94,7 @@ export async function spendAndHeal(actor, counts, mod, flavor) {
     if ( n > 0 ) planned[die] = n;
   }
   if ( !Object.keys(planned).length ) return null;
-  const roll = await new CONFIG.Dice.DamageRoll(healingFormula(planned, mod), {}, { type: "healing" }).evaluate();
+  const roll = await new CONFIG.Dice.DamageRoll(atMaximum(actor, healingFormula(planned, mod)), {}, { type: "healing" }).evaluate();
   const spent = {};
   for ( const [die, count] of Object.entries(planned) ) {
     const n = await spendHitDice(actor, die, count);

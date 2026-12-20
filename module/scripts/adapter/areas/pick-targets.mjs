@@ -18,10 +18,8 @@ import { levelHidden } from "../engine/level-gate.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { picksFor, withinCenters } from "../../core/areas/pick-after.mjs";
 import { canSee } from "../vision/vision.mjs";
+import { isBloodiedActor } from "../characters/bloodied.mjs";
 
-/** En sang : à la moitié de ses PV maximum ou moins (et pas à 0 : Survivance ne relève personne). */
-const isBloodied = actor => { const hp = actor?.system?.attributes?.hp ?? {}; const max = hp.effectiveMax ?? hp.max ?? 0;
-  return (max > 0) && (hp.value > 0) && (hp.value <= max / 2); };
 
 /**
  * Les cibles d'un message d'utilisation, comme dnd5e les écrit (`TargetsField.getDescriptors`, data/chat-message/fields/targets-field.mjs:32).
@@ -118,7 +116,7 @@ export function pickCandidates(activity, { seen=() => true, centers=null, rule: 
     // F6: `sees` — "creatures you can see": the caster's own sight (an unknown answer, no canvas for another scene, does not exclude).
     if ( rule.sees && (caster.parent === canvas?.scene) && (token !== caster) && (canSee(caster, token) === false) ) continue;
     // §296 : `filter: "bloodied"` — seulement les créatures En sang, à la moitié de leurs PV ou moins (Survivance).
-    if ( (rule.filter === "bloodied") && !isBloodied(token.actor) ) continue;
+    if ( (rule.filter === "bloodied") && !isBloodiedActor(token.actor) ) continue;
     const distance = (token === caster) ? 0
       : withinCenters(around.map(c => ({ radius: c.radius, distance: (c.token === token) ? 0 : distanceBetween(c.token, token).value })));
     if ( distance === null ) continue;

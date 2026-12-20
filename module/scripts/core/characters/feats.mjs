@@ -120,7 +120,7 @@ export function effectHolds(rule, facts) {
 
 /**
  * Heroes of Faerun F7: is a creature Bloodied, in the rules' sense (« half its Hit Points or fewer »)? 0 Hit Points counts (the glossary
- * and dnd5e's own status do; the `source.bloodied` fact of the Core does not, a different question). Integer arithmetic: no rounding
+ * and dnd5e's own status do; a defeated creature does not, see `adapter/characters/bloodied.mjs`). Integer arithmetic: no rounding
  * at exactly half. The threshold is dnd5e's (`system.attributes.hp.bloodied`, a percentage, 50 by default).
  * @param {{value: number, effectiveMax: number, threshold?: number}} hp
  * @returns {boolean}

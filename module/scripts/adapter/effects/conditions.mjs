@@ -353,11 +353,18 @@ export function verbalBlockOf(activity) {
   if ( spellCommandOf(activity) ) return null;   // commander les lumières d'un sort déjà lancé n'est pas lancer un sort (§16.17)
   return verbalSpellBlocked(Array.from(activity?.actor?.statuses ?? []), {
     spell: isSpellCast(item),   // §48 : lire un parchemin, c'est lancer le sort
-    // §409 : Sort subtil — « sans composante verbale, somatique ni matérielle » (Métamagie retenue jusqu'au sort suivant).
-    verbal: !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
-      // Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
-      && !waivedFor(activity).has("vocal")
+    verbal: castsVerbal(activity)
   });
+}
+
+/**
+ * Is this cast made WITH a Verbal component? §409 : Sort subtil — « sans composante verbale, somatique ni matérielle » (Métamagie retenue
+ * jusqu'au sort suivant) ; Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
+ */
+export function castsVerbal(activity) {
+  const item = activity?.item;
+  return !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
+    && !waivedFor(activity).has("vocal");
 }
 
 /** Pose ou retire un état sur un acteur, sans rien faire s'il est déjà dans l'état voulu. */
