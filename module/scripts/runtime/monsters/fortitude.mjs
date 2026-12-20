@@ -9,6 +9,7 @@ import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { fortitudeOf, pendingFortitude, clearFortitude } from "../../adapter/monsters/fortitude.mjs";
 import { ensureDowned, AFTER_ZERO_HP_MS } from "../../adapter/health/death.mjs";
 import { tokenOf } from "../../adapter/engine/facts.mjs";
+import { vanishIfAtZero } from "../summons/pilot.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, sleep } from "../shared.mjs";
@@ -46,6 +47,7 @@ function onZero(actor) {
     }
     log(`${item}: ${actor.name} fails (${total} vs DC ${dc})`);
     await ensureDowned(actor);
+    await vanishIfAtZero(actor);
   });
 }
 

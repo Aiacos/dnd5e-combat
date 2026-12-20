@@ -14,6 +14,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { isBloodiedActor, hasStatusRead } from "../characters/bloodied.mjs";
 import { areaShapeOf } from "../../core/areas/area-shield.mjs";
 import { coverAcBonus } from "../../core/attack/cover.mjs";
+import { hasLineOfEffect } from "../attack/cover.mjs";
 import { seesBetween, canSee } from "../vision/vision.mjs";
 import { chargedFeet } from "../monsters/variants.mjs";
 import { lightOnToken, inSunlight } from "../vision/illumination.mjs";
@@ -601,7 +602,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
   const ranged = !!attackMode && (attackMode.includes("thrown") || (attackMode === "ranged"));
   const isMelee = (activity?.type === "attack") && (activity.attack?.type?.value === "melee") && !ranged;
   return {
-    ...stateFacts({ source, self, usageCost }, { isBloodied, ownTurn }),
+    ...stateFacts({ source, self, usageCost }, { isBloodied, ownTurn, lineOfEffect: () => hasLineOfEffect(tokenOf(self, selfToken), tokenOf(source, sourceToken)) }),
     "activity.type": activity?.type ?? null,
     "activity.isAttack": activity?.type === "attack",
     "activity.isSpell": isSpellCast(activity?.item),   // §48 : un parchemin aussi

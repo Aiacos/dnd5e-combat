@@ -7,6 +7,7 @@
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { route } from "../router.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { tempHpGain } from "../../adapter/characters/bountiful-health.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { hasNoSpeed } from "../../adapter/engine/facts-turn.mjs";
 import { usageTokenOf } from "../../adapter/turn/turn.mjs";
@@ -81,7 +82,8 @@ async function handleCure(payload, { user=null }={}) {
   if ( status === "hp" ) { const actor = (await fromUuid(target))?.actor; if ( actor ) await actor.update({ "system.attributes.hp.value": value }, hpByEngine()); return 1; }
   if ( status === "temphp" ) {
     const actor = (await fromUuid(target))?.actor;
-    if ( actor && (value > (Number(actor.system.attributes.hp.temp) || 0)) ) await actor.update({ "system.attributes.hp.temp": value }, hpByEngine());
+    const gain = actor ? tempHpGain(actor, value) : 0;
+    if ( actor && (gain > (Number(actor.system.attributes.hp.temp) || 0)) ) await actor.update({ "system.attributes.hp.temp": gain }, hpByEngine());
     return 1;
   }
   if ( status === "curses" ) {

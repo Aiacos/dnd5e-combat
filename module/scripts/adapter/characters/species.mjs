@@ -5,6 +5,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { tempHpGain } from "./bountiful-health.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { spendItemUses } from "../turn/uses.mjs";
 import { placeItemEffect } from "../effects/effects.mjs";
@@ -70,7 +71,8 @@ function afterEndurance(actor, item, { effect, tempHp, restores }, hp, updates) 
     try { amount = Math.floor(Roll.safeEval(Roll.replaceFormulaData(tempHp, actor.getRollData(), { missing: "0" }))) || 0; }
     catch(err) { console.warn(`${MODULE_ID} | ${item.name}: temporary HP formula « ${tempHp} »`, err); }
     const left = Number(updates["system.attributes.hp.temp"] ?? hp.temp) || 0;
-    if ( amount > left ) updates["system.attributes.hp.temp"] = amount;
+    const gained = tempHpGain(actor, amount);
+    if ( gained > left ) updates["system.attributes.hp.temp"] = gained;
   }
   if ( effect ) placeItemEffect(item, effect, actor)
     .catch(err => console.warn(`${MODULE_ID} | ${item.name}: effect not placed`, err));
