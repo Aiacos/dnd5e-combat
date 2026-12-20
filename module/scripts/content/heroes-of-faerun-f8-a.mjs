@@ -17,7 +17,31 @@ const MALEVOLENCE = "zCvB8S8dLyBQLvP7";
 
 const BLADESONG_INVOKE = "ZRx69wF5iJCuT7TG";
 
+const SHIELDING_APPLY = "FhUfg55W7NaY6q2y";
+
+const CROWN_ACTIVATE = "U8zLPuy0ACVK5AHc";
+
 export const HEROES_OF_FAERUN_F8_A = Object.freeze({
+  // Spellfire, Crown of Spellfire: using Innate Sorcery, the Sorcerer may alter it: for as long as that Innate Sorcery lasts, the feature's own
+  // enchantment (Fly Speed 60 feet through its rider effect) is on: offered after Innate Sorcery (a use per Long Rest, or the "Recover Use"
+  // activity for 5 sorcery points, by hand), and it ends with Innate Sorcery (`endsWhen.with`, shared with Frozen Haunt).
+  // PARTIEL: Burning Life Force (spend Hit Point Dice to reduce an attack's damage, once per turn) and Spell Avoidance (half damage on a
+  // save, none on a success, against a spell or magical effect) are the data's rider activities: used by hand, not automated (the Core has
+  // no reduction paid in Hit Dice, and the activities come as copies with new ids when the enchantment is applied).
+  "crown-of-spellfire": {
+    afterItem: { items: ["innate-sorcery"], offers: { [CROWN_ACTIVATE]: "self" } },
+    endsWhen: { with: "innate-sorcery" }
+  },
+
+  // Oath of the Noble Genies, Aura of Elemental Shielding: the Paladin chooses acid, cold, fire, lightning or thunder; he and his allies in his
+  // Aura of Protection have Resistance to that type (the radius is Aura of Protection's, the Paladin included). Out of combat the type is
+  // chosen by using the feature's activity; in combat it can only be changed at the start of his turn, "Keep" first (`chosenResistance`,
+  // runtime/areas/chosen-resistance.mjs). Until a type is chosen there is no aura. The data's five effects are not used.
+  "aura-of-elemental-shielding": {
+    aura: { includeSelf: true, affects: "ally", radiusFormula: "@scale.paladin.aura", radius: 10, units: "ft",
+      chosenResistance: { types: ["acid", "cold", "fire", "lightning", "thunder"], activity: SHIELDING_APPLY } }
+  },
+
   // Bladesinger, Bladesong: a Bonus Action, not in armor or with a Shield (refused, forceable: `usageLimits.noArmor`); it ends when the
   // Wizard is Incapacitated, dons armor or a Shield, or attacks with a weapon in two hands (`endsWhen`); one use comes back
   // when Arcane Recovery recovers slots (`regainOnSlotRecovery`). Dismissing it takes no action: the GM or the player removes the effect (dnd5e).

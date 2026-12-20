@@ -7,7 +7,7 @@
  * no window (reading A of the sheet).
  */
 
-import { isBloodiedHp } from "../../core/characters/feats.mjs";
+import { woundLeavesBloodied } from "../../core/health/wounds.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
@@ -15,13 +15,6 @@ import { fireTargetWindow } from "../engine/reactions.mjs";
 import { route } from "../router.mjs";
 
 const tokenOfActor = actor => actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
-
-/** Was this update a wound that leaves the creature Bloodied and not killed outright? Pure on the numbers (tests/heroes-of-faerun-f8-a.test.mjs). */
-export function woundLeavesBloodied(before, after, { max, survivesZero=false }) {
-  if ( !before || !after || !(Number(after.value) < Number(before.value)) ) return false;
-  if ( !isBloodiedHp({ value: Number(after.value), effectiveMax: max }) ) return false;
-  return (Number(after.value) > 0) || survivesZero;
-}
 
 function onUpdateActor(actor, changed, options) {
   if ( !foundry.utils.hasProperty(changed ?? {}, "system.attributes.hp") || options?.isRest || options?.isAdvancement ) return;

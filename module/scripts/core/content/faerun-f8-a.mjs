@@ -3,6 +3,8 @@
  *
  *   noDisengage?: { mark: <identifier> }   the creature that bears an effect of the item `mark` cast by the bearer of this feature
  *                                          can't take the Disengage action (Hunter's Rime: the creature marked by his Hunter's Mark)
+ *   aura.chosenResistance?: { types, activity }  the aura's changes are one Resistance among `types`, chosen by the bearer (flag of the item):
+ *                                          `activity` (used out of combat) asks the type; at the start of his turn in combat he may change it (Aura of Elemental Shielding)
  *   regainOnSlotRecovery?: <n>             the item gets n uses back when spell slots are recovered by Arcane Recovery (Bladesong)
  *   usageLimits.<id>.noArmor?: true        (core/turn/limits.mjs) the activity is refused in armor or with a Shield (Bladesong)
  *   endsWhen.with?: <item identifier>      the effect ends when an effect of the item of that identifier, borne by the SAME creature, ends:
@@ -13,6 +15,8 @@
 
 import { isObject } from "./shared.mjs";
 
+const isId = v => (typeof v === "string") && /^[A-Za-z0-9]{16}$/.test(v);
+
 /** The errors of the keys of lot F8-A in an entry. */
 export function validateFaerunF8A(entry, at, errors) {
   const w = entry.endsWhen;
@@ -21,6 +25,11 @@ export function validateFaerunF8A(entry, at, errors) {
     for ( const flag of ["shield", "twoHanded"] ) if ( (flag in w) && (w[flag] !== true) ) errors.push(`${at}endsWhen.${flag}: true or absent`);
   }
   if ( ("regainOnSlotRecovery" in entry) && !(Number.isInteger(entry.regainOnSlotRecovery) && (entry.regainOnSlotRecovery > 0)) ) errors.push(`${at}regainOnSlotRecovery: a positive whole number of uses`);
+  if ( isObject(entry.aura) && ("chosenResistance" in entry.aura) ) {
+    const c = entry.aura.chosenResistance;
+    if ( !isObject(c) || !Array.isArray(c.types) || !c.types.length || !c.types.every(t => (typeof t === "string") && t) || !isId(c.activity)
+      || Object.keys(c).some(k => !["types", "activity"].includes(k)) ) errors.push(`${at}aura.chosenResistance: { types: [damage types], activity: activity id }`);
+  }
   if ( "noDisengage" in entry ) {
     const v = entry.noDisengage;
     if ( !isObject(v) || (typeof v.mark !== "string") || !v.mark || Object.keys(v).some(k => k !== "mark") ) errors.push(`${at}noDisengage: { mark: <item identifier> }`);
