@@ -46,19 +46,21 @@ export default {
     ctx.expect(Number(u0.max) >= 2, `the feat has its uses (proficiency: ${JSON.stringify(u0)})`);
 
     /** The Guerrier hits with the weapon (d20 rigged: the hitting die, then 1s for the Zombi's save); the window of the feat answered by `answer`. */
-    const strike = async (answer) => {
+    const strike = async (answer, { waitEffect=false }={}) => {
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { sequence: [face, 1, 1, 1] });
       const watch = watchWindows(ctx, answer);
       const used = await ctx.use({ tokenId: bearer.id, itemId: weapon._id, activityType: "attack", consume: false, targetTokenIds: [foe.id], confirmed: true }).catch(err => ({ error: err.message }));
       if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
       await pause(3500);
+      // The forced save is rolled by the GM client after the window: keep the dice rigged until its effect is there (slow on a loaded machine).
+      for ( let n = 0; waitEffect && (n < 30) && !(await flustered()).length; n++ ) await pause(1000);
       const windows = await watch.stop();
       await unrig(ctx);
       return { windows, attack: await lastAttack(ctx, since, bearer.name) };
     };
     const ours = (w, b) => (/Fairy Trickster|Flustering|Save Using/i.test(`${w.title} ${w.text} ${w.buttons.join(" ")}`)) ? (b.find(x => /Charisma/i.test(x.label ?? ""))?.action ?? null) : null;
-    let s = await strike(ours);
+    let s = await strike(ours, { waitEffect: true });
     const asked = s.windows.filter(w => /Save Using Charisma/i.test(`${w.title} ${w.text} ${w.buttons.join(" ")}`));
     ctx.expect(asked.length >= 1 && asked.some(w => w.answered), `the hit offers Flustering Strike and it is accepted (${JSON.stringify(s.windows.map(w => [w.title, w.buttons]))} attack: ${JSON.stringify(s.attack)?.slice(0, 400)})`);
     await pause(2000);
