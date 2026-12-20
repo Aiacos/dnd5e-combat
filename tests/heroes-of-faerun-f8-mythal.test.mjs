@@ -33,6 +33,8 @@ describe("Mythal Touched: the d20 table", () => {
     expect(slotRefund([{ keyPath: "system.spells.pact.value", delta: -1 }], () => 0)).toEqual({ "system.spells.pact.value": 1 });
     expect(slotRefund([{ keyPath: "system.uses.spent", delta: 1 }], () => 0)).toBeNull();
     expect(slotRefund(null, () => 0)).toBeNull();
+    // never above the slot's maximum
+    expect(slotRefund([{ keyPath: "system.spells.spell2.value", delta: -1 }], () => 2, () => 2)).toEqual({ "system.spells.spell2.value": 2 });
   });
 });
 

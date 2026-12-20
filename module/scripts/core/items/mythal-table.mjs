@@ -47,14 +47,18 @@ const SLOT_KEY = /^system\.spells\.(?:spell[1-9]|pact)\.(value|spent)$/;
  * (`system.deltas.actor`): the recorded change reversed on the caster's stored value. null when no slot was spent (a cantrip, a free cast).
  * @param {Array<{keyPath: string, delta: number}>|null|undefined} deltas
  * @param {(keyPath: string) => number} stored  The caster's stored value at a key path.
+ * @param {((keyPath: string) => number)|null} [maxOf]  The slot's maximum for a `value` key path: the refund never goes above it.
  * @returns {Record<string, number>|null}
  */
-export function slotRefund(deltas, stored) {
+export function slotRefund(deltas, stored, maxOf=null) {
   for ( const { keyPath, delta } of deltas ?? [] ) {
     const m = SLOT_KEY.exec(String(keyPath));
     const d = Number(delta) || 0;
     if ( !m || !((m[1] === "value") ? (d < 0) : (d > 0)) ) continue;
-    return { [keyPath]: Math.max(0, (Number(stored(keyPath)) || 0) - d) };
+    let next = Math.max(0, (Number(stored(keyPath)) || 0) - d);
+    const max = (m[1] === "value") ? Number(maxOf?.(keyPath)) : NaN;
+    if ( Number.isFinite(max) ) next = Math.min(next, max);
+    return { [keyPath]: next };
   }
   return null;
 }

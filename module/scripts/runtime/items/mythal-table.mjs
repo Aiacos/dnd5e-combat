@@ -22,6 +22,7 @@ import { burstScaling, mythalAbility, mythalOutcome, slotRefund, MYTHAL_GM_OUTCO
 import { caughtAround } from "../areas/bursts.mjs";
 import { fireTargetWindow } from "../engine/reactions.mjs";
 import { resolutionOn, undo } from "../engine/engine.mjs";
+import { STEPS } from "../../core/engine/action.mjs";
 import { log, notice } from "../shared.mjs";
 
 /**
@@ -79,18 +80,33 @@ function around(item, activityId, bearer) {
 
 /** The 20: the spell's resolution undone once settled, its caster's concentration on it ended, the slot it spent given back. */
 async function dissipate(carrierId, resolution, caster, bearer) {
-  const settled = await settledResolution(carrierId);
-  const carrier = game.messages.get(carrierId);
-  if ( carrier && settled ) await undo(carrier);
+  // One dissipation per cast: a second 20 on the same cast (another bearer, a hit then a failed save) does nothing.
+  if ( dissipated.has(carrierId) ) return;
+  dissipated.add(carrierId);
+  if ( dissipated.size > DISSIPATED_MAX ) dissipated.delete(dissipated.values().next().value);
   const usage = game.messages.get(resolution?.origin ?? "");
   const spell = usage?.getAssociatedItem?.() ?? null;
+  const settled = await settledResolution(carrierId);
+  const carrier = game.messages.get(carrierId);
+  if ( carrier && (settled?.step === STEPS.DONE) ) await undo(carrier);
+  // Concentration, slot and notice only once the undo has really run.
+  if ( resolutionOn(game.messages.get(carrierId))?.step !== STEPS.UNDONE ) {
+    notice(bearer, { key: "Mythal.NonAnnulee", data: { spell: spell?.name ?? "" } }, "refused", { all: true, gmOnly: true });
+    log(`Mythal Ward: ${spell?.name ?? "the spell"} could not be undone (resolution ${settled?.step ?? "not settled"}), left to the GM`);
+    return;
+  }
   const actor = caster?.actor ?? null;
   if ( actor && spell ) await actor.endConcentration?.(spell);
-  const refund = actor ? slotRefund(usage?.system?.deltas?.actor, path => foundry.utils.getProperty(actor._source, path)) : null;
+  const refund = actor ? slotRefund(usage?.system?.deltas?.actor, path => foundry.utils.getProperty(actor._source, path),
+    path => foundry.utils.getProperty(actor, path.replace(/\.value$/, ".max"))) : null;
   if ( refund ) await actor.update(refund);
   notice(bearer, { key: "Mythal.Dissipe", data: { spell: spell?.name ?? "" } }, "gain", { all: true });
-  log(`Mythal Ward: ${spell?.name ?? "the spell"} dissipates (undone: ${!!settled}, slot given back: ${!!refund})`);
+  log(`Mythal Ward: ${spell?.name ?? "the spell"} dissipates (slot given back: ${!!refund})`);
 }
+
+/** Casts already dissipated (carrier message ids), bounded. */
+const dissipated = new Set();
+const DISSIPATED_MAX = 50;
 
 /**
  * After the Reaction's use, when its activity is the item's `mythalTable.activity`: the table drawn and its outcome played. `carrierId`: the
@@ -130,5 +146,8 @@ export async function playMythalTable(answer, bearer, source, carrierId) {
   if ( outcome === "gravity" ) return playOn(item, rule.gravity[ability], bearer, around(item, rule.gravity[ability], bearer));
   if ( outcome === "stun" ) return playOn(item, rule.stun[ability], bearer, [bearer, ...((caster && (caster !== bearer)) ? [caster] : [])]);
   // The 20: not waited here — the hit window this may come from holds the resolution until it returns.
-  if ( outcome === "dissipate" ) dissipate(carrierId, resolution, caster, bearer).catch(err => log("Mythal Ward: dissipation failed", err?.message));
+  if ( outcome === "dissipate" ) dissipate(carrierId, resolution, caster, bearer).catch(err => {
+    log("Mythal Ward: dissipation failed", err?.message);
+    notice(bearer, { key: "Mythal.Echec", data: { item: item.name } }, "refused", { all: true, gmOnly: true });
+  });
 }

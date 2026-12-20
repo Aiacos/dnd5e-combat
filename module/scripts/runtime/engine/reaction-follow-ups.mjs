@@ -19,7 +19,13 @@ export async function followUpsOf(answer, reactor, attacker, context={}) {
   if ( answer?.withdraw ) await withdrawAfterReaction(reactor, attacker, answer.withdraw, answer.name);
   if ( answer?.strike ) await strikeSource(reactor, attacker, answer.strike, answer.name);
   if ( answer?.inspire ) await inspireAlly(reactor, answer.inspire, answer.name);
-  if ( answer?.used && context?.carrier ) await playMythalTable(answer, reactor, attacker, context.carrier);
+  if ( answer?.used && context?.carrier ) {
+    // A failure of the table must not reject the window and leave the spell attack's resolution stuck: reported, the hit goes on.
+    await playMythalTable(answer, reactor, attacker, context.carrier).catch(err => {
+      log("Mythal Ward: the table failed", err?.message);
+      notice(reactor, { key: "Mythal.Echec", data: { item: answer.name ?? "" } }, "refused", { all: true, gmOnly: true });
+    });
+  }
 }
 
 /**

@@ -3836,5 +3836,7 @@
   "DND5ECOMBAT.Mythal.Feu": "Mythal : des objets prennent feu près de {name} (au MJ)",
   "DND5ECOMBAT.Mythal.Armure": "{item} : +2 à la CA pendant 1 minute",
   "DND5ECOMBAT.Mythal.SansNiveau": "{item} : un tour de magie, aucun dégât d’explosion",
-  "DND5ECOMBAT.Mythal.Dissipe": "Mythal : {spell} se dissipe"
+  "DND5ECOMBAT.Mythal.Dissipe": "Mythal : {spell} se dissipe",
+  "DND5ECOMBAT.Mythal.NonAnnulee": "Mythal : {spell} n’a pas pu être annulé, laissé au MJ",
+  "DND5ECOMBAT.Mythal.Echec": "{item} : la table du Mythal a échoué, voir la console"
 }

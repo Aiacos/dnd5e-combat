@@ -3836,5 +3836,7 @@
   "DND5ECOMBAT.Mythal.Feu": "Mythal: objects catch fire near {name} (for the GM)",
   "DND5ECOMBAT.Mythal.Armure": "{item}: +2 AC for 1 minute",
   "DND5ECOMBAT.Mythal.SansNiveau": "{item}: a cantrip, no burst damage",
-  "DND5ECOMBAT.Mythal.Dissipe": "Mythal: {spell} dissipates"
+  "DND5ECOMBAT.Mythal.Dissipe": "Mythal: {spell} dissipates",
+  "DND5ECOMBAT.Mythal.NonAnnulee": "Mythal: {spell} could not be undone, left to the GM",
+  "DND5ECOMBAT.Mythal.Echec": "{item}: the Mythal table failed, see the console"
 }
