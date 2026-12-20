@@ -29,7 +29,7 @@ export default {
     for ( const t of [lead, foe] ) { const hp = await ctx.hp(t); ctx.restore(() => ctx.setHp(t, hp).catch(() => {})); }
     const clearTemp = () => page(`await canvas.tokens.get(args.t).actor.update({ "system.attributes.hp.temp": 0 }); return true;`, { t: lead.id });
     ctx.restore(clearTemp);
-    const rime = (await lend(ctx, lead, HOF("hofWiwHuntersRim"))).itemId;
+    await lend(ctx, lead, HOF("hofWiwHuntersRim"));
     const haunt = (await lend(ctx, lead, HOF("hofWiwFrozenHaun"))).itemId;
     const mark = (await lend(ctx, lead, await phbSpell(ctx, "hunters-mark"), { system: { method: "atwill" } })).itemId;
     const cls = await page(`const a = canvas.tokens.get(args.t).actor; const [c] = await a.createEmbeddedDocuments("Item", [{ name: "Ranger", type: "class", system: { identifier: "ranger", levels: 11 } }]); return c.id;`, { t: lead.id });

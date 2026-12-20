@@ -6,6 +6,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
+import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
@@ -33,7 +34,7 @@ function onPreUse(activity) {
   const rule = activity?.item ? contentOf(activity.item).entry?.aura?.chosenResistance : null;
   const actor = activity?.actor;
   if ( !rule || (rule.activity !== activity.id) || !actor ) return true;
-  if ( actor.inCombat ) ui.notifications.warn(loc("Resistance.EnCombat", { item: activity.item.name }));
+  if ( combatantFor(actor) ) ui.notifications.warn(loc("Resistance.EnCombat", { item: activity.item.name }));
   else chooseType(actor, activity.item, rule).catch(err => console.error(`${MODULE_ID} | chosen Resistance`, err));
   return false;
 }

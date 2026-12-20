@@ -122,6 +122,8 @@ function auraOfItem(item, actor, declared) {
     const type = item.getFlag(MODULE_ID, "chosenResistance");
     if ( !known.chosenResistance.types.includes(type) ) return null;
     merged.changes = [{ key: "system.traits.dr.value", value: type, type: "add" }];
+    // The key follows the type: a new choice replaces the copies of the old one (a copy is updated only when its numeric value changes).
+    merged.key = `${item.system.identifier ?? item.id}:${type}`;
   }
   // Ordre de confiance : ce que le monde ou l'item disent explicitement, puis le gabarit de
   // l'activité, puis l'échelle de classe, puis la valeur par défaut du contenu livré.

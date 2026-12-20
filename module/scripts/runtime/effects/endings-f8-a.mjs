@@ -7,8 +7,7 @@
  *  - `twoHanded`: the bearer makes an attack with a weapon in two hands (Bladesong).
  */
 
-import { MODULE_ID } from "../../constants.mjs";
-import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { identifierOf } from "../../adapter/content/content.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";

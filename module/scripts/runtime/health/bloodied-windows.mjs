@@ -13,6 +13,7 @@ import { samePlane } from "../../adapter/vision/plane.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
 import { fireTargetWindow } from "../engine/reactions.mjs";
 import { route } from "../router.mjs";
+import { log } from "../shared.mjs";
 
 const tokenOfActor = actor => actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
 
@@ -25,6 +26,7 @@ function onUpdateActor(actor, changed, options) {
   const max = Number(hp.effectiveMax ?? hp.max);
   if ( !woundLeavesBloodied(before, hp, { max, survivesZero: actor.type === "character" }) ) return;
   const reactors = token.parent.tokens.filter(t => (t !== token) && t.actor && !isObjectToken(t) && samePlane(t, token) && (canSee(t, token) !== false)).map(t => t.uuid);
+  log(`${token.name} wounded and Bloodied: ${reactors.length} creature(s) see it (seesBloodied)`);
   if ( reactors.length ) fireTargetWindow("seesBloodied", reactors, token.uuid, token.name, { promptKey: "ReactionSangEnnemi", what: "seeing a Bloodied enemy", hostile: true });
 }
 

@@ -58,6 +58,8 @@ export default {
 
     const fight = await combatWith(ctx, [[lead, 20], [ally, 10]]);
     if ( !ctx.expect(await fight.turnOf(lead), "combat: the Paladin's turn") ) return;
+    // The turn-start question comes first (the type is already chosen): keep it, then use the activity.
+    await answerChoice(ctx, TYPE, buttons => buttons.find(b => /keep|garder/i.test(b.label ?? ""))?.action ?? null, { ms: 8000 });
     await use();
     ask = await answerChoice(ctx, TYPE, () => null, { ms: 4000 });
     ctx.expect(!ask, "in combat the activity is refused: no window");
@@ -77,7 +79,7 @@ export default {
     const innate = (await lend(ctx, lead, "Compendium.dnd-players-handbook.classes.Item.phbscrInnateSorc")).itemId;
     const crown = (await lend(ctx, lead, HOF("hofSpfCrownofSpe"))).itemId;
     await pause(1500);
-    const form = () => page(`const i = canvas.tokens.get(args.t).actor.items.get(args.c); return { on: i.effects.some(e => e.type === "enchantment" && !e.disabled && e.isAppliedEnchantment), left: i.system.uses.max - i.system.uses.spent };`, { t: lead.id, c: crown });
+    const form = () => page(`const i = canvas.tokens.get(args.t).actor.items.get(args.c); return { on: i.effects.some(e => e.type === "enchantment" && !e.disabled && (e.flags?.dnd5e?.enchantmentProfile === e.id)), left: i.system.uses.max - i.system.uses.spent };`, { t: lead.id, c: crown });
     const activate = async answer => {
       await flushLog(ctx);
       await ctx.use({ tokenId: lead.id, itemId: innate, consume: false }).catch(err => ({ error: err.message }));
