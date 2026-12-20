@@ -331,7 +331,6 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // B09 (§488) : un objet porté verrouille la forme (collier) — les étapes de la tentative : runtime/items/form-lock.mjs.
   const wornLock = formAttemptLock(activity);
   const bright = (!pilot && usageToken(activity) && selfTeleportOf(activity)) ? (tooBrightFor(activity, usageToken(activity)) === "from") : false;
-  // Arcana family 3: `noDash` — the bearer of the effect can't take the Dash action (Uncertain Footing); forceable as any refusal.
   const dashBan = pilot ? null : banOfUse(activity, basicActionOf(activity.item), declaredBasicsOf(activity));
   // Arcana lot 9 (6b): an area from a summon (`summonZone`, Energy Pulse) — none on the scene, too far, or its Reaction already taken.
   const fromSummon = pilot ? null : summonZoneCarrier(activity);

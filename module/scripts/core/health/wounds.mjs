@@ -1,18 +1,17 @@
 /**
- * Lot F8-A: the wound that opens the `seesBloodied` window (Bloodthirst). Pure.
+ * Lot F8-A: the wound that opens the `seesBloodied` window (Bloodthirst). Pure; Bloodied itself is read by the caller
+ * (adapter/characters/bloodied.mjs, the one reader: threshold, 0 Hit Points counting, a corpse not).
  */
-
-import { isBloodiedHp } from "../characters/feats.mjs";
 
 /**
- * Did this Hit Point change wound the creature, leave it Bloodied (0 counts) and not killed outright?
+ * Did this Hit Point change wound the creature, leave it Bloodied and not killed outright?
  * @param {{value: number}} before
  * @param {{value: number}} after
- * @param {{max: number, survivesZero?: boolean}} options  `survivesZero`: a creature at 0 that does not die (a character going down).
+ * @param {{bloodied: boolean, survivesZero?: boolean}} options  `bloodied`: the creature is Bloodied after the wound; `survivesZero`: a
+ *   creature at 0 that does not die (a character going down, a creature knocked out by non-lethal damage).
  * @returns {boolean}
  */
-export function woundLeavesBloodied(before, after, { max, survivesZero=false }) {
-  if ( !before || !after || !(Number(after.value) < Number(before.value)) ) return false;
-  if ( !isBloodiedHp({ value: Number(after.value), effectiveMax: max }) ) return false;
+export function woundLeavesBloodied(before, after, { bloodied, survivesZero=false }) {
+  if ( !before || !after || !(Number(after.value) < Number(before.value)) || !bloodied ) return false;
   return (Number(after.value) > 0) || survivesZero;
 }

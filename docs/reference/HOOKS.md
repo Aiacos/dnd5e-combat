@@ -1477,16 +1477,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. premium data: item not fixed when its effects change _(MJ)_
 3. effect of a completed item not applied _(MJ)_
 4. vision: declared senses to read again
-5. feat effect not synced _(MJ)_
-6. effect end on armor: not played _(MJ)_
-7. effect end when the item's uses ran out: not played _(MJ)_
-8. effect end on a Shield: not played _(MJ)_
-9. armor training: shield AC not updated _(MJ)_
-10. granted speed not synced _(MJ)_
-11. hearing: ranges to read again
-12. light source: worn light not put out _(MJ)_
-13. perception: Devil's Sight or blind hearing not granted after an update
-14. perception: hearing mark not drawn
+5. auras: recalculation requested
+6. feat effect not synced _(MJ)_
+7. effect end on armor: not played _(MJ)_
+8. effect end when the item's uses ran out: not played _(MJ)_
+9. effect end on a Shield: not played _(MJ)_
+10. armor training: shield AC not updated _(MJ)_
+11. granted speed not synced _(MJ)_
+12. hearing: ranges to read again
+13. light source: worn light not put out _(MJ)_
+14. perception: Devil's Sight or blind hearing not granted after an update
+15. perception: hearing mark not drawn
 
 ### `updateNote`
 

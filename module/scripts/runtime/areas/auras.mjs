@@ -145,4 +145,6 @@ export function registerAuras() {
   route("createActiveEffect", onEffect, auras);
   route("deleteActiveEffect", onEffect, auras);
   route("updateActor", (actor, changes) => { if ( changes.system?.abilities ) refresh(); }, auras);
+  // F8-A: the Resistance a bearer chose for his aura (flag of his item, set on his own client): the active GM recalculates.
+  route("updateItem", (item, changes) => { if ( "chosenResistance" in (changes.flags?.[MODULE_ID] ?? {}) ) refresh(); }, auras);
 }

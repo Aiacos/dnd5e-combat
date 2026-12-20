@@ -15,6 +15,10 @@ const HAUNT_SOUL = "fmd3RftvhB8jMgI3";
 const BLOOD_TELEPORT = "YUD3OCJ4g10rkgsy";
 const MALEVOLENCE = "zCvB8S8dLyBQLvP7";
 
+// Hunter's Mark (phbsplHuntersMar) has three activities: the cast ("Mark Creature"), "Move Mark" (Bonus Action, no slot) and the bonus damage:
+// only the cast offers Hunter's Rime and Frozen Haunt, so moving the mark does not grant Temporary Hit Points again.
+const MARK_CAST = "vxr2JKuQ3jyMDTwb";
+
 const BLADESONG_INVOKE = "ZRx69wF5iJCuT7TG";
 
 const SHIELDING_APPLY = "FhUfg55W7NaY6q2y";
@@ -67,7 +71,10 @@ export const HEROES_OF_FAERUN_F8_A = Object.freeze({
 
   // Scion of the Three, Aura of Malevolence (Rogue 13): when Bloodthirst teleports him, creatures of his choice within 10 feet of the space
   // he arrives in take his Intelligence modifier in damage, of the type of the Resistance chosen with Dread Allegiance, ignoring Resistance.
-  // PARTIEL: the space he LEFT is not offered (the list of creatures is centred on the caster; the GM applies it by hand).
+  // The data (2.1.1) already holds the formula (`@abilities.int.mod`, read in the pack: no dataFix needed) and offers the three types
+  // (necrotic, poison, psychic). PARTIEL: the type is NOT forced to the Dread Allegiance Resistance (the Core has no key that sets a damage type
+  // from another feature's choice): dnd5e's own damage-type choice shows on the roll, the player picks the type of his allegiance.
+  // The space he LEFT is not offered either (the list of creatures is centred on the caster; the GM applies it by hand).
   "aura-of-malevolence": {
     afterTeleport: { spells: ["bloodthirst"], options: [{ activity: MALEVOLENCE, item: "bloodthirst", around: "arrival", pick: true }] }
   },
@@ -77,7 +84,7 @@ export const HEROES_OF_FAERUN_F8_A = Object.freeze({
   // own, which the Core does not read: the activity is fixed to the Ranger alone and loses that effect (the mark is the spell's, moved with it).
   // The marked creature can't take the Disengage action (`noDisengage`: a creature bearing a Hunter's Mark effect of this Ranger).
   "hunters-rime": {
-    afterItem: { items: ["hunters-mark"], ask: false, offers: { [RIME_HEAL]: "self" } },
+    afterItem: { items: ["hunters-mark"], used: [MARK_CAST], ask: false, offers: { [RIME_HEAL]: "self" } },
     noDisengage: { mark: "hunters-mark" },
     dataFixes: [
       { path: `system.activities.${RIME_HEAL}.effects`, from: [{ _id: RIMED_MARK }], value: [] },
@@ -95,7 +102,7 @@ export const HEROES_OF_FAERUN_F8_A = Object.freeze({
   // the data writes as an Action where the text says no action. PARTIEL: moving through creatures and objects, the 1d10 force at the end of
   // the turn inside one and the shunt out of it when the form ends stay with the GM (no mechanism for it in the Core).
   "frozen-haunt": {
-    afterItem: { items: ["hunters-mark"], offers: { [HAUNT_ADOPT]: "self", [HAUNT_SLOT]: "self" } },
+    afterItem: { items: ["hunters-mark"], used: [MARK_CAST], offers: { [HAUNT_ADOPT]: "self", [HAUNT_SLOT]: "self" } },
     emanation: { on: "ownTurnStart", affects: "choice", activity: HAUNT_SOUL, radius: 15, units: "ft", whileActive: true, atStart: true },
     endsWhen: { with: "hunters-mark" },
     dataFixes: [{ path: `system.activities.${HAUNT_SLOT}.activation.type`, from: "action", value: "special" }]

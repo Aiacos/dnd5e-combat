@@ -10,7 +10,7 @@ import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
-import { log, loc } from "../shared.mjs";
+import { log, loc, logQuiet } from "../shared.mjs";
 
 const damageName = type => (CONFIG.DND5E?.damageTypes?.[type]?.label ?? type);
 
@@ -35,7 +35,7 @@ function onPreUse(activity) {
   const actor = activity?.actor;
   if ( !rule || (rule.activity !== activity.id) || !actor ) return true;
   if ( combatantFor(actor) ) ui.notifications.warn(loc("Resistance.EnCombat", { item: activity.item.name }));
-  else chooseType(actor, activity.item, rule).catch(err => console.error(`${MODULE_ID} | chosen Resistance`, err));
+  else chooseType(actor, activity.item, rule).catch(logQuiet);
   return false;
 }
 
@@ -46,7 +46,7 @@ function onUpdateCombat(combat, changes) {
   if ( !actor ) return;
   for ( const item of actor.items ) {
     const rule = contentOf(item).entry?.aura?.chosenResistance;
-    if ( rule && item.getFlag(MODULE_ID, "chosenResistance") ) enqueue(`chosenResistance:${item.uuid}`, () => chooseType(actor, item, rule));
+    if ( rule ) enqueue(`chosenResistance:${item.uuid}`, () => chooseType(actor, item, rule));
   }
 }
 

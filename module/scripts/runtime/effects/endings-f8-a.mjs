@@ -1,6 +1,7 @@
 /**
  * Lot F8-A: three more ends of an effect (`endsWhen`, core/content/faerun-f8-a.mjs), played with the other generic ends
- * (runtime/effects/endings.mjs `endEntry`; the end card says why, `FinGenerique.<reason>`). Active GM only.
+ * (runtime/effects/endings.mjs `endEntry`; the end card says why, `FinGenerique.<reason>`). The effect-end and Shield ends run on the active GM;
+ * the two-handed end runs on the client of the attacker (the attack roll hook), and a failure there is reported by the router (notice).
  *  - `with`: an effect of the item of that identifier, on the SAME creature, ends (Frozen Haunt with its Hunter's Mark, Crown of Spellfire with
  *    Innate Sorcery);
  *  - `shield`: the bearer dons a Shield (Bladesong);
@@ -56,12 +57,12 @@ function onPreRollAttack(config) {
   const two = props?.has?.("two") || (props?.has?.("ver") && (config.attackMode === "twoHanded")) || (config.attackMode === "twoHanded");
   if ( !two ) return true;
   const entries = endingEffects([actor]).filter(e => e.rule.twoHanded);
-  if ( entries.length ) endAll(actor, entries, "twoHanded");
-  return true;
+  // The promise goes back to the router, which reports a rejection (and shows the notice); the roll itself is not held up.
+  return entries.length ? endAll(actor, entries, "twoHanded") : true;
 }
 
 export function registerFaerunF8AEndings() {
   route("deleteActiveEffect", onDeleteEffect, { executor: true, label: "effect end with another effect: not played" });
   route("updateItem", onUpdateItem, { executor: true, label: "effect end on a Shield: not played" });
-  route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "effect end on a two-handed attack: not played" });
+  route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, notify: "DND5ECOMBAT.ResolutionInterrompue", label: "effect end on a two-handed attack: not played" });
 }

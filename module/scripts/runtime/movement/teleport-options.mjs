@@ -10,7 +10,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
-import { loc, log } from "../shared.mjs";
+import { loc, log, logQuiet } from "../shared.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { levelHidden } from "../../adapter/engine/level-gate.mjs";
 
@@ -59,7 +59,7 @@ export async function afterTeleportOptions(activity, token, from) {
   // F8-A: `pick` — the Core's own list of creatures (pickTargets, ui/pick-targets.mjs) is asked: nothing is designated here.
   if ( chosen.pick ) {
     log(`${chosen.item.name}: ${chosen.activity.name}, the creatures are picked from the list`);
-    return void await chosen.activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }).catch(err => console.error(`${MODULE_ID} | teleport option`, err));
+    return void await chosen.activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }).catch(logQuiet);
   }
   const targets = chosen.around ? around(token, chosen.around === "left" ? from : here) : [token];
   canvas.tokens.setTargets(targets.map(t => t.id));

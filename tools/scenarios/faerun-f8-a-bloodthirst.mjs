@@ -6,7 +6,9 @@
  *    accepted, the teleport activity is used (its use is spent; the arrival space itself is a click of the player, not played);
  *  - the contraries: a wound that leaves the Cible above half (no window); a wound that drops a monster to 0 (killed outright: no window);
  *    an enemy 150 feet away (no window); an ally wounded (no window: hostile creatures only); no Reaction left: nothing to answer.
- * Not played: the teleport destination (a canvas click) and the melee attack that follows it; Aura of Malevolence's list (it follows the teleport).
+ * - Aura of Malevolence: the after-teleport step is called directly (no destination click): without the feature nothing is asked; with it the
+ *    question offers its activity (the damage itself, picked from the list and rolled by the player, is not played).
+ * Not played: the teleport destination (a canvas click) and the melee attack that follows it; Aura of Malevolence's list and damage.
  * Restores: lent items, class level, Hit Points, combat.
  */
 import { answerChoice, lend } from "../lib/arcana.mjs";
@@ -55,11 +57,24 @@ export default {
     await wound(ally, 40, 10);
     ctx.expect(!(await none()), "a Bloodied ally: no window (hostile creatures only)");
 
+    await wound(foe, 40, 0);
+    ctx.expect(!(await none()), "a monster dropped to 0 by the wound: killed outright, no window");
+    await page(`const a = canvas.tokens.get(args.t).actor; await a.toggleStatusEffect(CONFIG.specialStatusEffects.DEFEATED, { active: false }); return true;`, { t: foe.id });
+
     // Main: the Cible falls to 10 of 40.
     await wound(foe, 40, 10);
     const ask = await answerChoice(ctx, ASK, buttons => buttons.find(b => /Bloodthirst|Soif de sang/i.test(b.label ?? ""))?.action ?? buttons.find(b => !/^(no|non)$/i.test(b.label ?? ""))?.action ?? null, { ms: 12000 });
     ctx.expect(!!ask, `the Reaction window opens for a Bloodied enemy (${ask ? ask.buttons.join(" | ") : "no window"})`);
     if ( !ask ) ctx.log(`engine: ${(await ctx.engineLog()).filter(l => /Bloodthirst|bloodthirst|window/.test(l)).slice(-12).join(" || ")}`);
+    // Aura of Malevolence: the step that follows the teleport, called directly.
+    const afterTeleport = () => page(`const m = await import("/modules/dnd5e-combat/scripts/runtime/movement/teleport-options.mjs"); const t = canvas.tokens.get(args.t); const item = t.actor.items.find(i => i.system.identifier === "bloodthirst"); m.afterTeleportOptions(item.system.activities.get(args.a), t.document, { x: t.document.x, y: t.document.y, elevation: 0 }); return true;`, { t: lead.id, a: "YUD3OCJ4g10rkgsy" });
+    const malevolence = buttons => buttons.find(b => /Malevolence|malveill/i.test(b.label ?? ""))?.action ?? null;
+    await afterTeleport();
+    ctx.expect(!(await answerChoice(ctx, /Bloodthirst|Soif de sang/i, malevolence, { ms: 5000 })), "without Aura of Malevolence: no option after the teleport");
+    await lend(ctx, lead, HOF("hofSotAuraofMale"));
+    await afterTeleport();
+    const aura = await answerChoice(ctx, /Bloodthirst|Soif de sang/i, malevolence, { ms: 10000 });
+    ctx.expect(!!aura?.answered, `with Aura of Malevolence (Rogue 13): the teleport offers its activity (${aura ? aura.buttons.join(" | ") : "no question"})`);
     await pause(1500);   // accepted: the use is spent once the arrival space is clicked: not played on the bench
     // Close whatever the teleport left open.
     for ( const w of ((await ctx.call("list-dialogs", {}).catch(() => null))?.windows ?? []) ) await ctx.call("answer-dialog", { id: w.id, close: true }).catch(() => {});

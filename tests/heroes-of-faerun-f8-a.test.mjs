@@ -8,12 +8,12 @@ const errorsOf = entry => { const e = []; validateFaerunF8A(entry, "", e); retur
 
 describe("Heroes of Faerun F8-A", () => {
   it("a wound that leaves the creature Bloodied and not killed outright opens Bloodthirst's window", () => {
-    expect(woundLeavesBloodied({ value: 30 }, { value: 20 }, { max: 40 })).toBe(true);     // 20 of 40: Bloodied (half counts)
-    expect(woundLeavesBloodied({ value: 30 }, { value: 21 }, { max: 40 })).toBe(false);    // above half
-    expect(woundLeavesBloodied({ value: 12 }, { value: 8 }, { max: 40 })).toBe(true);      // already Bloodied: every wound counts
-    expect(woundLeavesBloodied({ value: 12 }, { value: 0 }, { max: 40 })).toBe(false);     // dies at 0: killed outright
-    expect(woundLeavesBloodied({ value: 12 }, { value: 0 }, { max: 40, survivesZero: true })).toBe(true);   // goes down, does not die
-    expect(woundLeavesBloodied({ value: 12 }, { value: 15 }, { max: 40 })).toBe(false);    // healed
+    expect(woundLeavesBloodied({ value: 30 }, { value: 20 }, { bloodied: true })).toBe(true);
+    expect(woundLeavesBloodied({ value: 30 }, { value: 21 }, { bloodied: false })).toBe(false);   // above half
+    expect(woundLeavesBloodied({ value: 12 }, { value: 8 }, { bloodied: true })).toBe(true);      // already Bloodied: every wound counts
+    expect(woundLeavesBloodied({ value: 12 }, { value: 0 }, { bloodied: true })).toBe(false);     // dies at 0: killed outright
+    expect(woundLeavesBloodied({ value: 12 }, { value: 0 }, { bloodied: true, survivesZero: true })).toBe(true);   // goes down, does not die
+    expect(woundLeavesBloodied({ value: 12 }, { value: 15 }, { bloodied: true })).toBe(false);    // healed
   });
 
   it("noArmor refuses a use while armor or a Shield is worn, and only then", () => {
@@ -30,6 +30,9 @@ describe("Heroes of Faerun F8-A", () => {
     expect(errorsOf({ endsWhen: { shield: false } }).length).toBe(1);
     expect(errorsOf({ endsWhen: { with: "" } }).length).toBe(1);
     expect(errorsOf({ regainOnSlotRecovery: 0 }).length).toBe(1);
+    expect(errorsOf({ afterTeleport: { options: [{ activity: "zCvB8S8dLyBQLvP7", item: "bloodthirst", pick: true }] } })).toEqual([]);
+    expect(errorsOf({ afterTeleport: { options: [{ activity: "zCvB8S8dLyBQLvP7", item: 3 }] } }).length).toBe(1);
+    expect(errorsOf({ afterTeleport: { options: [{ activity: "zCvB8S8dLyBQLvP7", pick: false }] } }).length).toBe(1);
     expect(errorsOf({ aura: { chosenResistance: { types: ["fire"], activity: "FhUfg55W7NaY6q2y" } } })).toEqual([]);
     expect(errorsOf({ aura: { chosenResistance: { types: [], activity: "FhUfg55W7NaY6q2y" } } }).length).toBe(1);
   });
