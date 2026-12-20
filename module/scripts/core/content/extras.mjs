@@ -14,6 +14,7 @@ import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
 import { freeCastErrors } from "../characters/free-cast.mjs";
 import { castOptionErrors, onSpellSaveErrors } from "../spells/spell-save-rules.mjs";
 import { validateAfterItem } from "../items/after-item.mjs";
+import { validateFaerunF8A } from "./faerun-f8-a.mjs";
 import { validateAtInitiative } from "../turn/at-initiative.mjs";
 import { validateHelpReach } from "../turn/help-reach.mjs";
 import { validateHelpSwap } from "../turn/help-swap.mjs";
@@ -22,6 +23,7 @@ import { validateHelpSwap } from "../turn/help-swap.mjs";
  * rusées), puis toutes celles ajoutées depuis (murs, globes, paliers de PV, rappel de sort…).
  */
 export function validateExtras(entry, at, errors) {
+  validateFaerunF8A(entry, at, errors);
   // Heroes of Faerun F8 (lots B1 and C): the keys they add, validated apart (keys-f8.mjs).
   errors.push(...f8KeyErrors(entry, at));
   // Issue #276: using the item costs its user hit points.

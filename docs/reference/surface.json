@@ -516,6 +516,7 @@
     "preDamageRoll",
     "savedSave",
     "savesAgainst",
+    "seesBloodied",
     "seesDrop",
     "startOfTurn",
     "takesDamage",

@@ -851,7 +851,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     else for ( const [id, rule] of Object.entries(u) ) {
       if ( !isId(id) ) errors.push(`${at}usageLimits.${id}: activity id (16 characters) expected`);
       if ( !isObject(rule) ) { errors.push(`${at}usageLimits.${id}: an object`); continue; }
-      for ( const flag of ["oncePerTurn", "lowestSlot", "noDialog", "unmoved", "automatic"] ) if ( (flag in rule) && (rule[flag] !== true) ) errors.push(`${at}usageLimits.${id}.${flag}: true or absent`);
+      for ( const flag of ["oncePerTurn", "lowestSlot", "noDialog", "unmoved", "automatic", "noArmor"] ) if ( (flag in rule) && (rule[flag] !== true) ) errors.push(`${at}usageLimits.${id}.${flag}: true or absent`);
       if ( ("whenEmpty" in rule) && ((typeof rule.whenEmpty !== "string") || !rule.whenEmpty) ) errors.push(`${at}usageLimits.${id}.whenEmpty: item identifier`);
       if ( ("light" in rule) && !(Array.isArray(rule.light) && rule.light.length
         && rule.light.every(l => ["dark", "dim", "bright"].includes(l))) ) {
@@ -871,7 +871,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
         && (typeof rule.movement.units === "string") && rule.movement.units && Object.keys(rule.movement).every(k => ["distance", "units"].includes(k))) ) {
         errors.push(`${at}usageLimits.${id}.movement: { distance, units }`);
       }
-      for ( const key of Object.keys(rule) ) if ( !["oncePerTurn", "whenEmpty", "lowestSlot", "noDialog", "cost", "unmoved", "whileEffect", "unlessEffect", "automatic", "light", "movement"].includes(key) ) errors.push(`${at}usageLimits.${id}.${key}: unknown key`);
+      for ( const key of Object.keys(rule) ) if ( !["oncePerTurn", "whenEmpty", "lowestSlot", "noDialog", "cost", "unmoved", "whileEffect", "unlessEffect", "automatic", "light", "movement", "noArmor"].includes(key) ) errors.push(`${at}usageLimits.${id}.${key}: unknown key`);
     }
   }
   if ( ("effectsExpire" in entry) && !EFFECT_EXPIRIES.includes(entry.effectsExpire) ) errors.push(`${at}effectsExpire: ${EFFECT_EXPIRIES.join(", ")}`);
@@ -1114,7 +1114,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     if ( !isObject(t) || !Array.isArray(t.spells) || !t.spells.length || !t.spells.every(x => (typeof x === "string") && x)
       || !Array.isArray(t.options) || !t.options.length || Object.keys(t).some(k => !["spells", "options"].includes(k))
       || !t.options.every(o => isObject(o) && isId(o.activity) && (!("around" in o) || ["left", "arrival"].includes(o.around))
-        && Object.keys(o).every(k => ["activity", "around"].includes(k))) ) errors.push(`${at}afterTeleport: { spells: [identifiers], options: [{ activity, around?: left|arrival }] }`);
+        && Object.keys(o).every(k => ["activity", "around", "item", "pick"].includes(k))) ) errors.push(`${at}afterTeleport: { spells: [identifiers], options: [{ activity, around?: left|arrival }] }`);
   }
   if ( "casterPulse" in entry ) {
     const p = entry.casterPulse;
@@ -1270,7 +1270,7 @@ export function aliasConflicts(aliases, registered) {
 /** §258 : `endsWhen: { armor?, apart?, zeroHp?, unaffected?, spell?, healedByMagic?, unperceived?, reused?, leavesArea? }` (§495) — les fins génériques d'un sort ou d'un effet (core/effects/endings.mjs). */
 function validateEndsWhen(w, at, errors) {
   if ( !isObject(w) || !Object.keys(w).length ) return errors.push(`${at}: { armor?, apart?, zeroHp?, unaffected?, spell? }`);
-  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "usesSpent", "unperceived", "reused", "leavesArea"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "usesSpent", "unperceived", "reused", "leavesArea", "with", "shield", "twoHanded"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) ) errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}`);
   if ( "apart" in w ) {
     const a = w.apart;

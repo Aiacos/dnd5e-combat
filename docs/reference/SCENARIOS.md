@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-857 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+861 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -343,6 +343,10 @@ la sélection sans rien jouer.
 | `faerun-f7-maximize` |  |  | maximum of the damage dice: Boon of Exquisite Radiance (whole roll), Boon of Poison Mastery (poison dice only) |
 | `faerun-f7-spellfire-joueur` |  |  | player's client: the Spellfire Burst question and its creature window open for the owner |
 | `faerun-f7-spellfire` |  |  | Spellfire Burst: sorcery points spent (afterItem.spends), self or creature, once per turn, Honed from level 14 |
+| `faerun-f8-a-bladesong` |  |  | Bladesinger: Bladesong refused with a Shield, ends when a Shield is donned |
+| `faerun-f8-a-bloodthirst` |  |  | Scion of the Three: Bloodthirst reaction window (a hostile creature seen is Bloodied and not killed outright) |
+| `faerun-f8-a-genies-spellfire` |  |  | Aura of Elemental Shielding (chosen Resistance) and Crown of Spellfire (form with Innate Sorcery) |
+| `faerun-f8-a-winter-walker` |  |  | Winter Walker: Hunter's Rime (temporary Hit Points, no Disengage) and Frozen Haunt (form until the spell ends) |
 | `faerun-f8-b1-cult-dragon` |  |  | Cult of the Dragon Initiate: Terror's 24-hour immunity (success and end of effect), Inspired by Fear once |
 | `faerun-f8-b1-harper` |  |  | Harper Teamwork: the Help action gives the enemy Disadvantage on its first saving throw |
 | `faerun-f8-b1-lords-alliance` |  |  | Lords' Alliance Agent: Inspiring Strike on a Critical Hit once per turn, Reassert Honor's Advantage |

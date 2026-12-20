@@ -44,7 +44,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.noise` |  | `{ token, point: doorPoint(wall), scene: wall.parent, cause: "forceDoor", wall }` | `runtime/movement/doors.mjs` | §244 | §244 : chez le MJ actif, un bruit à signaler aux modules qui font entendre les créatures : `({ token, point, scene, cause, wall })` — aujourd'hui seulement `cause: "forceDoor"`, émis à chaque essai pour forcer une porte… |
 | `dnd5e-combat.notice` |  | `{ token: uuid, text: noticeText(text, loc), kind }`<br>`{ token, text: noticeText(text, loc), kind }` | `runtime/shared.mjs` | §252 | §252 : sur chaque client qui doit montrer un avis du moteur au-dessus d'un token (refus, invite, retour d'une action) : `({ token, text, kind })` — `token` un uuid, `text` déjà traduit. L'interface du moteur l'écrit en… |
 | `dnd5e-combat.playerWaits` |  | `playerWaits()` | `adapter/table/player-wait.mjs` | §290 | §290 : sur le client qui pose une question à un joueur (en général le MJ actif), quand une attente commence ou finit : `(waits)`, `[{ id, userId, userName, actor, actorName, img, label, since }]`. Lecture seule ; la mêm… |
-| `dnd5e-combat.refreshAuras` |  |  | `runtime/areas/auras.mjs`, `runtime/table/vanilla.mjs` |  | Sur chaque client, quand le réglage `aurasOnlyInCombat` change (sans argument) : les auras se recalculent. Un voisin peut l'émettre pour le même effet. |
+| `dnd5e-combat.refreshAuras` |  |  | `runtime/areas/auras.mjs`, `runtime/areas/chosen-resistance.mjs`, `runtime/table/vanilla.mjs` |  | Sur chaque client, quand le réglage `aurasOnlyInCombat` change (sans argument) : les auras se recalculent. Un voisin peut l'émettre pour le même effet. |
 | `dnd5e-combat.registerContent` |  | `(source, table, options) => registerExternal(source, table, options)` | `runtime/content/content.mjs` |  | Le hook par lequel le moteur demande leur contenu aux autres modules (à `setup`). |
 | `dnd5e-combat.registerStatuses` |  | `(source, definitions) => registerStatuses(source, definitions)` | `runtime/effects/statuses.mjs` |  | The hook by which the engine asks other modules for their statuses (at its `init`). |
 | `dnd5e-combat.resolution` |  | `resolution, event` | `runtime/engine/engine.mjs` | §5.6 | SPEC §5.6 : à chaque étape d'une résolution (verdict, sauvegardes, dégâts, effets…), sur le client qui l'exécute (le MJ actif) : `(resolution, event)` — l'état de la résolution et ce qui l'a fait avancer. Sortie en lect… |
@@ -110,6 +110,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `attackMisses` | the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source) |
 | `dealsDamage` | the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source) |
 | `becomesBloodied` | the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window) |
+| `seesBloodied` | a hostile creature the creature can see took damage and is Bloodied after it, not killed outright, at every wound (Bloodthirst: reaction window; it is the source) |
 | `seesDrop` | another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source) |
 | `dropsNear` | another creature just dropped to 0 Hit Points, any cause, seen or not (Boon of the Soul Drinker: reaction window; it is the source) |
 | `helpsCheck` | the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source) |
@@ -463,29 +464,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 17. auras: recalculation requested
 18. feat effect not synced _(MJ)_
 19. effect end: next effect not applied _(MJ)_
-20. features held by Rage not synced _(MJ)_
-21. swallow: the swallowed creature doesn't leave _(MJ)_
-22. grapple: does it still hold? _(MJ)_
-23. grapple: grappler's mark _(MJ)_
-24. Prone: crawl mode not set or not removed _(MJ)_
-25. climbing: fall not triggered _(MJ)_
-26. fall: not triggered automatically _(MJ)_
-27. Ready: broken concentration not noted _(MJ)_
-28. temporary Exhaustion not taken back _(MJ)_
-29. Levitate: not brought down _(MJ)_
-30. passive perception _(MJ)_
-31. hearing: ranges to read again
-32. enchanted weapon: light not updated _(MJ)_
-33. invisibility: not restored _(MJ)_
-34. light source: remaining time not kept _(MJ)_
-35. tether: not forgotten _(MJ)_
-36. floating texts: effect
-37. perception: Devil's Sight or blind hearing not granted after an update
-38. perception: hearing mark not drawn
-39. perception: display not refreshed
-40. ethereal: view not updated
-41. ethereal: movement action not switched _(MJ)_
-42. sneak: cones redrawn
+20. effect end with another effect: not played _(MJ)_
+21. features held by Rage not synced _(MJ)_
+22. swallow: the swallowed creature doesn't leave _(MJ)_
+23. grapple: does it still hold? _(MJ)_
+24. grapple: grappler's mark _(MJ)_
+25. Prone: crawl mode not set or not removed _(MJ)_
+26. climbing: fall not triggered _(MJ)_
+27. fall: not triggered automatically _(MJ)_
+28. Ready: broken concentration not noted _(MJ)_
+29. temporary Exhaustion not taken back _(MJ)_
+30. Levitate: not brought down _(MJ)_
+31. passive perception _(MJ)_
+32. hearing: ranges to read again
+33. enchanted weapon: light not updated _(MJ)_
+34. invisibility: not restored _(MJ)_
+35. light source: remaining time not kept _(MJ)_
+36. tether: not forgotten _(MJ)_
+37. floating texts: effect
+38. perception: Devil's Sight or blind hearing not granted after an update
+39. perception: hearing mark not drawn
+40. perception: display not refreshed
+41. ethereal: view not updated
+42. ethereal: movement action not switched _(MJ)_
+43. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 
@@ -925,6 +927,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. advantage and disadvantage given per target _(stop)_
 6. standing mastery not applied _(stop)_
 7. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
+8. effect end on a two-handed attack: not played _(stop)_
 
 ### `dnd5e.preRollConcentrationV2`
 
@@ -1010,12 +1013,13 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 20. self area: without the "Place Template" box _(stop)_
 21. Sneak Attack: item activity not redirected _(stop)_
 22. Use Magic Device: charges not noted _(stop)_
-23. Reckless Attack: prompt _(stop)_
-24. swallow: Bite not refused _(stop)_
-25. potion: concentration not removed
-26. ground item: area placed on use, copy kept
-27. light object: placed on cast _(stop)_
-28. light source: dnd5e consumption not skipped
+23. chosen Resistance not asked _(stop)_
+24. Reckless Attack: prompt _(stop)_
+25. swallow: Bite not refused _(stop)_
+26. potion: concentration not removed
+27. ground item: area placed on use, copy kept
+28. light object: placed on cast _(stop)_
+29. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 
@@ -1402,16 +1406,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 12. rise at 0 Hit Points not played _(MJ)_
 13. Bloodied / drop to 0 windows not opened _(MJ)_
 14. effect end at 0 HP: not played _(MJ)_
-15. Relentless Rage not played _(MJ)_
-16. knocked out: not woken up _(MJ)_
-17. armor training: shield AC not updated _(MJ)_
-18. granted speed not synced _(MJ)_
-19. hearing: ranges to read again
-20. Wild Shape: end at 0 Hit Points _(MJ)_
-21. floating texts: hit points changed by the engine
-22. perception: Devil's Sight or blind hearing not granted after an update
-23. weapon mastery window not refreshed
-24. sneak: cones redrawn
+15. seesBloodied window not opened _(MJ)_
+16. Relentless Rage not played _(MJ)_
+17. knocked out: not woken up _(MJ)_
+18. armor training: shield AC not updated _(MJ)_
+19. granted speed not synced _(MJ)_
+20. hearing: ranges to read again
+21. Wild Shape: end at 0 Hit Points _(MJ)_
+22. floating texts: hit points changed by the engine
+23. perception: Devil's Sight or blind hearing not granted after an update
+24. weapon mastery window not refreshed
+25. sneak: cones redrawn
 
 ### `updateAmbientLight`
 
@@ -1442,7 +1447,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. use mark: spent mark not removed _(MJ)_
 5. feat effect not synced _(MJ)_
 6. second turn not removed _(MJ)_
-7. sneak: cones redrawn
+7. chosen Resistance not offered at the start of the turn _(MJ)_
+8. sneak: cones redrawn
 
 ### `updateCombatant`
 
@@ -1472,15 +1478,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. premium data: item not fixed when its effects change _(MJ)_
 3. effect of a completed item not applied _(MJ)_
 4. vision: declared senses to read again
-5. feat effect not synced _(MJ)_
-6. effect end on armor: not played _(MJ)_
-7. effect end when the item's uses ran out: not played _(MJ)_
-8. armor training: shield AC not updated _(MJ)_
-9. granted speed not synced _(MJ)_
-10. hearing: ranges to read again
-11. light source: worn light not put out _(MJ)_
-12. perception: Devil's Sight or blind hearing not granted after an update
-13. perception: hearing mark not drawn
+5. auras: recalculation requested
+6. feat effect not synced _(MJ)_
+7. effect end on armor: not played _(MJ)_
+8. effect end when the item's uses ran out: not played _(MJ)_
+9. effect end on a Shield: not played _(MJ)_
+10. armor training: shield AC not updated _(MJ)_
+11. granted speed not synced _(MJ)_
+12. hearing: ranges to read again
+13. light source: worn light not put out _(MJ)_
+14. perception: Devil's Sight or blind hearing not granted after an update
+15. perception: hearing mark not drawn
 
 ### `updateNote`
 

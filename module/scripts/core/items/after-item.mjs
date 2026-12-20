@@ -11,6 +11,7 @@
  *                   sorcery points: Spellfire Burst). What counts is settled by core/items/spend-pending.mjs
  *     used?         only these activities of the item used (Second Wind's healing, not Tactical Mind's use of it)
  *     castTime?     "action", "bonus" or "reaction", or a list: the activation of the activity used
+ *     ask?          false: taken with no question (a feature that always applies: Hunter's Rime's temporary Hit Points); "self" / "usedTarget" offers only
  *     offers        { <activity id>: target }: the feature's activities offered, one question for the list
  *     places?       activities (among the offers) whose own effects are placed on the creatures they are used on, once used: for the kinds
  *                   dnd5e does not apply by itself (a check or a teleport: Dao's Crush places Grappled and Restrained on the smite's target)
@@ -31,7 +32,7 @@ import { validateAlly } from "./ally-reaction.mjs";
 
 export const AFTER_ITEM_TARGETS = Object.freeze(["self", "usedTarget", "creature", "selfOrCreature", "usedTarget+creature", "picked", "usedTarget+picked"]);
 export const AFTER_ITEM_TIMES = Object.freeze(["action", "bonus", "reaction"]);
-const RULE_KEYS = Object.freeze(["items", "spends", "used", "castTime", "offers", "places", "strikes", "ally"]);
+const RULE_KEYS = Object.freeze(["items", "spends", "used", "castTime", "ask", "offers", "places", "strikes", "ally"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 
 /** The rules of an `afterItem` value, always a list. */
@@ -59,6 +60,7 @@ export function validateAfterItem(value, at="") {
     else if ( !nameList(r.items) ) errors.push(`${p}.items: a list of item identifiers`);
     if ( ("used" in r) && !(Array.isArray(r.used) && r.used.length && r.used.every(isId)) ) errors.push(`${p}.used: a list of activity ids`);
     if ( ("castTime" in r) && !(listOf(r.castTime).length && listOf(r.castTime).every(t => AFTER_ITEM_TIMES.includes(t))) ) errors.push(`${p}.castTime: ${AFTER_ITEM_TIMES.join(", ")} (one or a list)`);
+    if ( ("ask" in r) && !((r.ask === false) && isObject(r.offers) && Object.values(r.offers).every(t => ["self", "usedTarget"].includes(t))) ) errors.push(`${p}.ask: only false, with "self" or "usedTarget" offers`);
     if ( !isObject(r.offers) || !Object.keys(r.offers).length || !Object.entries(r.offers).every(([id, t]) => isId(id) && AFTER_ITEM_TARGETS.includes(t)) ) {
       errors.push(`${p}.offers: { <activity id>: ${AFTER_ITEM_TARGETS.join(" | ")} }`);
     }

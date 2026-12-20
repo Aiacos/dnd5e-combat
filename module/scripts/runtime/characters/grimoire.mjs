@@ -131,6 +131,15 @@ async function onRestCompleted(actor, result, config) {
     await item.update({ [`system.activities.${rule.activity}.uses.spent`]: spent + 1 });
   }
   else if ( counter === "item" ) await spendItemUses(item);
+  // Lot F8-A: an item that gets a use back when ARCANE RECOVERY recovers slots (Bladesong), not for another recovery (Natural Recovery).
+  for ( const other of (rule.class === "wizard") ? actor.items : [] ) {
+    const back = contentOf(other).entry?.regainOnSlotRecovery;
+    const spent = Number(other.system?.uses?.spent) || 0;
+    if ( back && (spent > 0) ) {
+      await other.update({ "system.uses.spent": Math.max(0, spent - back) });
+      log(`${actor.name}: ${other.name} regains ${back} use(s) with the slots recovered`);
+    }
+  }
   const text = loc("Restauration.Faite", { item: item.name, levels: taken.sort((a, b) => a - b).join(", ") });
   notice(tokenOfActor(actor), text, "gain");
   log(`${actor.name}: ${item.name}, spell slots recovered (levels ${taken.join(", ")})`);

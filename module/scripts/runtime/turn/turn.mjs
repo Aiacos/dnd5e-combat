@@ -1,15 +1,16 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor } from "../../core/engine/requests.mjs";
-import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash, takesDash } from "../../core/turn/turn.mjs";
+import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash } from "../../core/turn/turn.mjs";
 import { rangeIssue, tooClose } from "../../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../../core/attack/attack.mjs";
-import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
+import { combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../../adapter/turn/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { neighbourIssues } from "./neighbour-issues.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../../adapter/turn/basics.mjs";
+import { banOfUse } from "../../adapter/turn/basic-bans.mjs";
 import { castItemOf, contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { borneItemOf } from "../../adapter/engine/facts.mjs";
 import { linkedBearers } from "../../adapter/spells/cast-from.mjs";
@@ -330,8 +331,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // B09 (§488) : un objet porté verrouille la forme (collier) — les étapes de la tentative : runtime/items/form-lock.mjs.
   const wornLock = formAttemptLock(activity);
   const bright = (!pilot && usageToken(activity) && selfTeleportOf(activity)) ? (tooBrightFor(activity, usageToken(activity)) === "from") : false;
-  // Arcana family 3: `noDash` — the bearer of the effect can't take the Dash action (Uncertain Footing); forceable as any refusal.
-  const dashBan = (!pilot && takesDash(basicActionOf(activity.item), declaredBasicsOf(activity))) ? ruleEffectItem(activity.actor, "noDash") : null;
+  const dashBan = pilot ? null : banOfUse(activity, basicActionOf(activity.item), declaredBasicsOf(activity));
   // Arcana lot 9 (6b): an area from a summon (`summonZone`, Energy Pulse) — none on the scene, too far, or its Reaction already taken.
   const fromSummon = pilot ? null : summonZoneCarrier(activity);
   const budgetLines = issues.map(i => loc(`Souci.${i}`));
@@ -341,7 +341,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(formLocked ? [loc("Souci.formLocked", { item: formLocked.name })] : []),
     ...(wornLock ? [loc("Souci.formLockedWorn", { item: wornLock.item.name })] : []),
     ...(bright ? [loc("Souci.tooBright", { item: activity.item.name })] : []),
-    ...(dashBan ? [loc("Souci.noDash", { item: dashBan.name })] : []),
+    ...(dashBan ? [loc(`Souci.${dashBan.text}`, { item: dashBan.item.name })] : []),
     ...(outOfAmmunition(activity, attackMode) ? [loc("Souci.noAmmunition", { item: activity.item.name })] : []),
     ...(silenced ? [loc("Souci.silenced")] : []),
     ...(handsFull ? [loc("Souci.noFreeHand", { items: handsFull.items.join(", ") })] : []),
