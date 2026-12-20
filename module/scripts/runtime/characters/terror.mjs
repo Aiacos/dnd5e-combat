@@ -20,9 +20,10 @@ import { fleeFrom } from "../engine/actions.mjs";
 import { announce, matching } from "../engine/triggers.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
-import { log, loc, notice } from "../shared.mjs";
+import { log, loc, notice, sleep } from "../shared.mjs";
 
 const handled = new Set();
+const HANDLED_MAX = 50;
 
 /** The window: every other creature of the scene that carries a declaration at this moment may react to the one whose turn starts. */
 function onTurnStart(started) {
@@ -45,10 +46,10 @@ function onTurnStart(started) {
 /** The failed save: the creature flees the user now. */
 async function onResolution(resolution) {
   if ( (resolution?.step !== STEPS.DONE) || handled.has(resolution.origin) ) return;
-  const activity = fromUuidSync(resolution.activity ?? "", { strict: false });
-  const item = activity?.item;
+  const item = fromUuidSync(resolution.activity ?? "", { strict: false })?.item;
   if ( !item || (contentOf(item).entry?.fleeNow !== true) ) return;
   handled.add(resolution.origin);
+  if ( handled.size > HANDLED_MAX ) handled.delete(handled.values().next().value);
   const usage = game.messages.get(resolution.origin);
   const sp = usage?.speaker ?? {};
   const user = (sp.scene && sp.token) ? game.scenes.get(sp.scene)?.tokens.get(sp.token) : null;
@@ -57,6 +58,10 @@ async function onResolution(resolution) {
     const token = await fromUuid(t.token);
     if ( !token?.actor || (token === user) ) continue;
     const combatant = combatantFor(token.actor);
+    // The turn's budget reset (runtime/turn/turn.mjs) leaves at the same turn change: let it land first (as control.mjs does), and
+    // skip the flight when the turn it should spend has already ended.
+    await sleep(600);
+    if ( combatant && (game.combat?.combatant?.id !== combatant.id) ) continue;
     if ( combatant ) await writeBudget(combatant, fledTurnBudget(readBudget(combatant)));
     const fled = await fleeFrom(token, user);
     notice(token, loc("Terreur.Fuite"), "refused", { all: true, action: "control", outcome: "failure" });
@@ -65,7 +70,11 @@ async function onResolution(resolution) {
 }
 
 export function registerTerror() {
-  route(`${MODULE_ID}.resolution`, resolution => enqueue(`terror:${resolution?.origin}`, () => onResolution(resolution)),
+  route(`${MODULE_ID}.resolution`, resolution => {
+    // Only a resolution of an item that flees its targets is queued (the activity's item is read again inside).
+    const item = (resolution?.step === STEPS.DONE) ? fromUuidSync(resolution.activity ?? "", { strict: false })?.item : null;
+    if ( item && (contentOf(item).entry?.fleeNow === true) ) return enqueue(`terror:${resolution.origin}`, () => onResolution(resolution));
+  },
     { executor: true, label: "Boon of Terror: flight not played" });
   route("combatTurnChange", (combat, prior, current) => {
     const started = combat.combatants.get(current?.combatantId);

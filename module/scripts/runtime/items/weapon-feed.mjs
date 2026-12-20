@@ -50,7 +50,7 @@ async function onResolution(resolution) {
   await wielder.update({ "system.attributes.hp.temp": gained }, hpByEngine());
   log(`${activity.item.name}: ${wielder.name} gains ${gained} temporary Hit Points`);
   const token = wielder.getActiveTokens?.(false, true)?.[0];
-  if ( token ) notice(token, loc("Retour.PvTemporaires", { n: tempHp, item: activity.item.name }), "gain", { all: true, action: "weaponFeed" });
+  if ( token ) notice(token, loc("Retour.PvTemporaires", { n: gained, item: activity.item.name }), "gain", { all: true, action: "weaponFeed" });
 }
 
 export function registerWeaponFeed() {

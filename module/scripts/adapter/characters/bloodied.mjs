@@ -12,6 +12,8 @@ import { isBloodiedHp } from "../../core/characters/feats.mjs";
 export function isBloodiedActor(actor) {
   const hp = actor?.system?.attributes?.hp;
   if ( !hp ) return false;
+  // 0 Hit Points counts, a corpse does not (same read as adapter/movement `isDefeated`).
+  if ( actor.statuses?.has(CONFIG.specialStatusEffects.DEFEATED) ) return false;
   return isBloodiedHp({ value: hp.value ?? 0, effectiveMax: hp.effectiveMax ?? ((hp.max ?? 0) + (hp.tempmax ?? 0)), threshold: hp.bloodied });
 }
 
