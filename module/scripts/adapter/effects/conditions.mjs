@@ -19,7 +19,7 @@ import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "../v
 import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "../engine/facts.mjs";
 import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
-import { flankingAlly } from "../attack/flanking.mjs";
+import { flankingAlly, flankingMode } from "../attack/flanking.mjs";
 import { spellCommandOf } from "../summons/pilot.mjs";
 import { declaredAttackModifiers } from "../engine/triggers.mjs";
 import { isDeadActor } from "../health/death.mjs";
@@ -311,6 +311,7 @@ export function heavyTooWeak(actor, activity) {
 export function attackContext(origin, target, activity, attackMode, factors, { posA }={}) {
   const ranged = isRangedAttack(activity, attackMode);
   const feats = rangedFeatsOf(origin?.actor, activity, attackMode);   // §131
+  const flankMode = flankingMode();
   return {
     attacker: statusesOf(origin, target),
     target: statusesOf(target, origin),
@@ -330,7 +331,8 @@ export function attackContext(origin, target, activity, attackMode, factors, { p
     // Faerun F8 (Street Justice, Headlock): grappled by an ally of the attacker who has the feat.
     headlock: headlockAgainst(origin, target),
     // §369 : prise en tenaille (règle optionnelle, réglage `flanking`, désactivée par défaut) — le nom de l'allié de l'autre côté.
-    flankedWith: flankingAlly(origin, target, { ranged, factors, posA }),
+    flankedWith: flankingAlly(origin, target, { ranged, factors, posA, mode: flankMode }),
+    flankingMode: flankMode,
     // Ce que le contenu déclare (§16, B6) : Lueurs féeriques, Tactique de meute, Protection contre le mal et le bien.
     declared: declaredAttackModifiers(origin, target, activity, attackMode),
     // §20 : Insaisissable — aucun Avantage contre la cible.

@@ -60,6 +60,8 @@ const SUBSUMED_BY_VISION = ["blinded", "invisible"];
  * @param {string|null} [context.flankedWith]
  *        Prise en tenaille (§369, règle optionnelle) : le nom de l'allié qui se tient de l'autre côté de la cible — avantage au
  *        corps à corps. null : pas de tenaille (ou règle désactivée).
+ * @param {"off"|"advantage"|"bonus"} [context.flankingMode]
+ *        The flanking rule in force: only "advantage" gives Advantage ("bonus" gives a flat +2, see `flankingAttackBonus`).
  * @param {boolean|null} [context.frightenedSourceSeen]
  *        Effrayé : « tant que la source de la peur est en vue ». false = aucune source connue n'est
  *        en vue, l'état ne gêne pas l'attaque ; null = source inconnue ou non jugée, l'état s'applique.
@@ -67,7 +69,7 @@ const SUBSUMED_BY_VISION = ["blinded", "invisible"];
  *        Ce que le contenu déclare (§16, B6 : Lueurs féeriques, Tactique de meute…), par nom d'item.
  * @returns {{advantage: Reason[], disadvantage: Reason[]}}
  */
-export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false, headlock=false }) {
+export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, flankingMode="advantage", declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false, headlock=false }) {
   const advantage = (declared?.advantage ?? []).map(key => ({ who: "content", key }));
   const disadvantage = (declared?.disadvantage ?? []).map(key => ({ who: "content", key }));
   const kept = key => !vision || !SUBSUMED_BY_VISION.includes(key);
@@ -95,7 +97,7 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
   // Faerun F8 (Street Justice, Headlock): the target is Grappled by an ally of the attacker whose feat gives its allies Advantage.
   if ( headlock === true ) advantage.push({ who: "situation", key: "headlock" });
   // §369 : prise en tenaille (règle optionnelle du DMG 2014, réglage `flanking`) — le nom de l'allié qui prend la cible à revers.
-  if ( flankedWith && !ranged ) advantage.push({ who: "situation", key: "flanking", ally: String(flankedWith) });
+  if ( flankedWith && !ranged && (flankingMode === "advantage") ) advantage.push({ who: "situation", key: "flanking", ally: String(flankedWith) });
   // À terre : avantage pour qui est au contact, désavantage pour tous les autres.
   if ( target.includes("prone") ) (adjacent ? advantage : disadvantage).push({ who: "target", key: adjacent ? "prone" : "proneFar" });
   if ( ranged && longRange ) disadvantage.push({ who: "situation", key: "longRange" });

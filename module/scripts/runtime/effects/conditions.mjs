@@ -8,6 +8,7 @@ import { readBudget, usageTokenOf as usageToken } from "../../adapter/turn/turn.
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { route } from "../router.mjs";
 import { takeAttackMods } from "../engine/reactions.mjs";
+import { flankingAttackBonus } from "../../core/attack/flanking.mjs";
 import { foretoldRange } from "../../core/characters/portent.mjs";
 import { log, loc } from "../shared.mjs";
 import { enqueue } from "../queue.mjs";
@@ -91,6 +92,9 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
   }
   // §16.46 : ce que les déclarations ajoutent au jet (Voile défensif : « -1d4 »), pour la première cible.
   const bonuses = declaredAttackBonuses(origin, targets[0], activity, attackMode);
+  // #279: flanking in `bonus` mode adds a flat +2 (only when every target of this roll is flanked), shown on the card by name.
+  const flankBonus = flankingAttackBonus(...contexts);
+  if ( flankBonus ) bonuses.push({ name: loc("Reglages.Groupe.flanking"), formula: String(flankBonus) });
   if ( bonuses.length ) {
     roll.parts ??= [];
     for ( const b of bonuses ) roll.parts.push(b.formula);
