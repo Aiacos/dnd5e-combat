@@ -25,10 +25,11 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { coverBetween, bodyGivesCover, bodyLevelCounts, isBuriedBody, earthBetween, strongerCover, pullBack, COVER, GRATE_MODES, grateOf, windowOpen,
-  statusCoverOf, conditionCover } from "../../core/attack/cover.mjs";
+  statusCoverOf, conditionCover, coverWithFloor, spaceSquares, spacesOverlap } from "../../core/attack/cover.mjs";
 import { crossesWall } from "../../core/areas/wall.mjs";
 import { verticalExtent } from "../../core/movement/space.mjs";
 import { contentOf } from "../content/content.mjs";
+import { coverFloorOf, coverInAc } from "./cover-floor.mjs";
 import { grappleRulesOf } from "./grapple-rules.mjs";
 import { victimsOf } from "./grapple.mjs";
 import { wallGeometryOf } from "../areas/wall-side.mjs";
@@ -70,6 +71,18 @@ export function canJudgeCover(scene) {
 export function rectOf(doc, pos=committedPosition(doc)) {
   const grid = doc.parent.grid;
   return { x: pos.x, y: pos.y, width: Math.max(pos.width ?? 1, 0.5) * grid.sizeX, height: Math.max(pos.height ?? 1, 0.5) * grid.sizeY };
+}
+
+/**
+ * The squares the lines may aim at in a target's space: on a square grid each grid square it covers (DMG 2024, "any one square
+ * the target occupies"); on a gridless or hex scene, the whole space (null).
+ * @param {Scene} scene
+ * @param {Rect} rect  The target's space (`rectOf`).
+ */
+export function targetSquaresOf(scene, rect) {
+  const grid = scene?.grid;
+  if ( !grid?.isSquare ) return null;
+  return spaceSquares(rect, grid.sizeX, grid.sizeY);
 }
 
 /**
@@ -245,10 +258,13 @@ export function coverBodies(attacker, target, seenOnly=false, { posA }={}) {
   const own = new Set([...mountGroup(attacker, mountOf, riderOf), ...mountGroup(target, mountOf, riderOf)]);
   const attackerLevel = posA?.level ?? attacker._source?.level ?? null;
   const targetLevel = target._source?.level ?? null;
+  // A creature sharing the target's or the attacker's space (a swarm over a hero) stands with it, not between them.
+  const spaces = [rectOf(attacker, posA ? { ...committedPosition(attacker), ...posA } : undefined), rectOf(target)];
   const between = { proneRule, attackerSize: attacker.actor?.system?.traits?.size, targetSize: target.actor?.system?.traits?.size };
   return attacker.parent.tokens
     .filter(t => !own.has(t) && (t !== attacker) && (t !== target) && t.actor && !t.hidden && !isObjectToken(t)
       && bodyLevelCounts(t._source?.level ?? null, attackerLevel, targetLevel)
+      && !spaces.some(space => spacesOverlap(rectOf(t), space))
       && (!seenOnly || (t.object?.isVisible === true))
       && bodyGivesCover({ dead: isDeadActor(t.actor), size: t.actor.system?.traits?.size, prone: t.actor.statuses?.has("prone") === true }, between));
 }
@@ -296,7 +312,7 @@ function zoneCoverDetail(attacker, target, posA, activity=null, attackMode=null)
 export function conditionCoverOf(target) {
   const actor = target?.actor;
   const degree = statusCoverOf(actor?.statuses);
-  if ( !degree ) return null;
+  if ( !degree || coverFloorOf(actor) ) return null;   // F8: a cover that is only a floor does not replace the calculation
   const overridden = Number.isFinite(actor.system?.attributes?.ac?.override);
   return conditionCover(degree, overridden ? 0 : actor.coverBonus);
 }
@@ -325,7 +341,10 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
     if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${stated.degree} (condition on the target, not calculated)`);
     return stated;
   }
-  if ( !canJudgeCover(attacker.parent) ) return null;
+  // F8: a floor (`coverFloor`) needs no canvas to hold, and the calculation can only raise it.
+  const floor = coverFloorOf(target.actor);
+  const floored = calculated => coverWithFloor(calculated, floor, coverInAc(target.actor));
+  if ( !canJudgeCover(attacker.parent) ) return floored(null);
   // §589: one of them buried in the ground, the other not: the earth is a total cover.
   if ( earthBetween(isBuried(attacker, posA), isBuried(target)) ) {
     if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — total (earth: one of them is buried)`);
@@ -334,8 +353,10 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
   const grid = attacker.parent.grid;
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(attacker), ...posA } : undefined;
+  const targetRect = rectOf(target);
   const cover = coverBetween({
-    attacker: rectOf(attacker, pa), target: rectOf(target), bodies: bodiesAround(attacker, target, seenOnly, posA),
+    attacker: rectOf(attacker, pa), target: targetRect, targetSquares: targetSquaresOf(attacker.parent, targetRect),
+    bodies: bodiesAround(attacker, target, seenOnly, posA),
     blocked: rayBlocker(attacker, target, { posA, windows: true }), inset,
     clipAttacker: spaceClipper(attacker, pa, inset), clipTarget: spaceClipper(target, undefined, inset),
     // A body only blocks a line that passes through its height: a creature flying above the line, or below it, gives no cover.
@@ -357,9 +378,9 @@ export function coverFor(attacker, target, { posA, quiet=false, activity=null, a
       zone = null;
     }
   }
-  if ( cover.degree === "none" ) return null;
-  if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${cover.degree}${cover.byCreature ? " (creature in between)" : ""}`);
-  return { degree: cover.degree, bonus: cover.bonus, byCreature: cover.byCreature, sources: cover.sources ?? [], zone };
+  if ( (cover.degree === "none") && !floor ) return null;
+  if ( !quiet ) console.log(`${MODULE_ID} | cover: ${target.name} against ${attacker.name} — ${cover.degree}${cover.byCreature ? " (creature in between)" : ""}${floor ? ` (floor ${floor})` : ""}`);
+  return floored({ degree: cover.degree, bonus: cover.bonus, byCreature: cover.byCreature, sources: cover.sources ?? [], zone });
 }
 
 /** #33, §624: the degree a cover condition on the target states ("none" for "No cover"), or null. See `statusCoverOf` for several. */
@@ -419,8 +440,9 @@ export function hasLineOfEffect(from, to, positions={}) {
   const inset = grid.size * INSET_FRACTION;
   const pa = posA ? { ...committedPosition(from), ...posA } : undefined;
   const pb = posB ? { ...committedPosition(to), ...posB } : undefined;
+  const targetRect = rectOf(to, pb);
   const cover = coverBetween({
-    attacker: rectOf(from, pa), target: rectOf(to, pb),
+    attacker: rectOf(from, pa), target: targetRect, targetSquares: targetSquaresOf(from.parent, targetRect),
     bodies: [], blocked: rayBlocker(from, to, positions), inset,
     clipAttacker: spaceClipper(from, pa, inset), clipTarget: spaceClipper(to, pb, inset)
   });

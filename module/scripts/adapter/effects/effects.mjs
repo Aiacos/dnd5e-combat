@@ -5,7 +5,7 @@
  */
 
 import { contentOf } from "../content/content.mjs";
-import { originItemOf } from "../engine/facts.mjs";
+import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
 import { englishDescription } from "../monsters/multiattack.mjs";
 import { expiryFromText, namesStatus } from "../../core/effects/durations.mjs";
 
@@ -36,6 +36,18 @@ export function setTextExpiry(effect) {
   if ( !generic && (d.expiry || (Number.isFinite(d.value) && (d.value > 0))) ) return null;
   const item = originItemOf(effect);
   if ( !item || effect.transfer ) return null;   // a passive effect of an actor's item is not "placed"
+  // A first stage whose counted repeated save places the second stage (`tally.effect`, "until the end of its next turn, when it repeats
+  // the save"): the save ends it or replaces it, so no length of its own at that turn's end — it would be gone before the save settles.
+  // A save nobody answers is bounded by 3 combat rounds: then it lapses by itself. A turn-edge expiry would race with the target's own
+  // end-of-turn trigger (both fire on the same turn change), and the effect would be gone before its save is even asked.
+  const staged = (contentOf(item).entry?.triggers ?? []).some(t => t.fromEffect && comesFromItemEffect(effect, t.fromEffect)
+    && (t.do ?? []).some(step => step.type === "resave" && step.tally?.effect));
+  if ( staged ) {
+    // The start is set too: an effect copied from a compendium keeps its stale start (time 0, no combat), and a length counted from there is spent.
+    const start = CONFIG.ActiveEffect.documentClass.getEffectStart?.() ?? { time: game.time.worldTime };
+    effect.updateSource({ "duration.value": 3, "duration.units": "rounds", "duration.expiry": null, start });
+    return "rounds";
+  }
   const statuses = Array.from(effect.statuses ?? []);
   // The description of the effect that names its condition is authoritative, even without a duration; otherwise the item.
   let expiry = namesStatus(effect.description, statuses)
@@ -65,13 +77,14 @@ export function setTextExpiry(effect) {
  * name, as `placeItemEffect` places an item effect: previous copy removed, origin = the item,
  * `compendiumSource` = the compendium effect.
  */
-export async function placeRemoteEffect(item, uuid, actor) {
+export async function placeRemoteEffect(item, uuid, actor, { flags=null }={}) {
   const source = uuid ? await fromUuid(uuid) : null;
   if ( !source || !actor || (source.documentName !== "ActiveEffect") ) return null;
   const old = actor.effects.filter(e => (e._stats?.compendiumSource === uuid) && (e.origin === item.uuid)).map(e => e.id);
   if ( old.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
   const data = foundry.utils.mergeObject(source.toObject(), {
     disabled: false, transfer: false, origin: item.uuid, system: { origin: { item: item.uuid } },
+    ...(flags ? { flags } : {}),
     _stats: { compendiumSource: uuid, duplicateSource: null }
   }, { inplace: false });
   delete data._id;
@@ -79,7 +92,7 @@ export async function placeRemoteEffect(item, uuid, actor) {
   return created ?? null;
 }
 
-export async function placeItemEffect(item, effectId, actor, { scaling=0, dependentOn=null }={}) {
+export async function placeItemEffect(item, effectId, actor, { scaling=0, dependentOn=null, flags=null }={}) {
   const source = item?.effects?.get(effectId);
   if ( !source || !actor ) return null;
   const old = actor.effects.filter(e => (e._stats?.duplicateSource === source.uuid) || (e._stats?.compendiumSource === source.uuid)).map(e => e.id);
@@ -90,7 +103,7 @@ export async function placeItemEffect(item, effectId, actor, { scaling=0, depend
     transfer: false,
     origin: item.uuid,
     // §402: `dependentOn` — the effect falls with the caster's Concentration (dnd5e documents/mixins/dependent.mjs).
-    flags: { dnd5e: { scaling, spellLevel: (Number(item.system?.level) || 0) + scaling, ...(dependentOn ? { dependentOn } : {}) } },
+    flags: { ...(flags ?? {}), dnd5e: { scaling, spellLevel: (Number(item.system?.level) || 0) + scaling, ...(dependentOn ? { dependentOn } : {}) } },
     system: { origin: { item: item.uuid } },
     _stats: { [sourceKey]: source.uuid }
   }, { inplace: false });

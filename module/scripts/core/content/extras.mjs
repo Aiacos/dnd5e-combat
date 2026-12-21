@@ -5,15 +5,27 @@
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
 import { ACTION_END_BY, ACTION_END_ROLLS, ACTION_END_STATUSES, ACTION_END_VERBS, EFFECT_ENDS, METAMAGIC_KINDS, ROLL_BONUS_ON, SIZES, WEAPON_KINDS } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
+import { f8KeyErrors } from "./keys-f8.mjs";
 import { validatePlan } from "../monsters/multiattack.mjs";
 import { validateHpCost } from "../health/hp-cost.mjs";
 import { STATUS_REFERENCE } from "../effects/statuses.mjs";
 import { useMarkErrors } from "../effects/use-mark.mjs";
+import { helpRuleErrors, othersShapeOk } from "../rolls/roll-bonus-help.mjs";
+import { freeCastErrors } from "../characters/free-cast.mjs";
+import { castOptionErrors, onSpellSaveErrors } from "../spells/spell-save-rules.mjs";
+import { validateAfterItem } from "../items/after-item.mjs";
+import { validateFaerunF8A } from "./faerun-f8-a.mjs";
+import { validateAtInitiative } from "../turn/at-initiative.mjs";
+import { validateHelpReach } from "../turn/help-reach.mjs";
+import { validateHelpSwap } from "../turn/help-swap.mjs";
 /**
  * The keys validated outside `validateEntry`: first those of the Rogue (§20: extra parts of Sneak Attack, Cunning Strike),
  * then all those added since (walls, globes, HP tiers, spell recall…).
  */
 export function validateExtras(entry, at, errors) {
+  validateFaerunF8A(entry, at, errors);
+  // Heroes of Faerun F8 (lots B1 and C): the keys they add, validated apart (keys-f8.mjs).
+  errors.push(...f8KeyErrors(entry, at));
   // Issue #276: using the item costs its user hit points.
   if ( "hpCost" in entry ) validateHpCost(entry.hpCost, at, errors);
   // Issue #409: using a listed activity puts the engine's own timed mark on the user.
@@ -71,6 +83,14 @@ export function validateExtras(entry, at, errors) {
       errors.push(`${at}healPool: { activities, cap?: "halfMax", temp?: true, formula?, choose?: true }`);
     }
   }
+  // Heroes of Faerun F4: after the use of an item, the feature's activities offered (core/items/after-item.mjs).
+  if ( "afterItem" in entry ) errors.push(...validateAfterItem(entry.afterItem, at));
+  // Heroes of Faerun F6: at the combatant's first Initiative, the feature's activity offered (core/turn/at-initiative.mjs).
+  if ( "atInitiative" in entry ) errors.push(...validateAtInitiative(entry.atInitiative, at));
+  // Heroes of Faerun F6: the reach of the Help action on an attack (core/turn/help-reach.mjs).
+  if ( "helpReach" in entry ) errors.push(...validateHelpReach(entry.helpReach, at));
+  // Heroes of Faerun F6: the swap of places a Help action allows (core/turn/help-swap.mjs).
+  if ( "helpSwap" in entry ) errors.push(...validateHelpSwap(entry.helpSwap, at));
   if ( "pickTargets" in entry ) {
     const p = entry.pickTargets;
     if ( !isObject(p) ) errors.push(`${at}pickTargets: { activities, radius, units, upgrade? }`);
@@ -86,10 +106,12 @@ export function validateExtras(entry, at, errors) {
         errors.push(`${at}pickTargets.upgrade: { item: identifier, activity: activity id, requires?: identifier } or a list of them`);
       }
       // §296: `max` (number of creatures), `self` (the caster too), `check` (which is ticked in advance), `filter` ("bloodied").
-      if ( ("max" in p) && !(Number.isInteger(p.max) && (p.max > 0)) ) errors.push(`${at}pickTargets.max: positive integer`);
+      if ( ("max" in p) && !((Number.isInteger(p.max) && (p.max > 0)) || ((typeof p.max === "string") && p.max.trim())) ) errors.push(`${at}pickTargets.max: positive integer or formula`);
       if ( ("self" in p) && (p.self !== true) ) errors.push(`${at}pickTargets.self: true or absent`);
       if ( ("check" in p) && !["enemies", "allies"].includes(p.check) ) errors.push(`${at}pickTargets.check: enemies, allies`);
       if ( ("filter" in p) && (p.filter !== "bloodied") ) errors.push(`${at}pickTargets.filter: bloodied`);
+      // F6: `sees` — the list shows only the creatures the user sees (Rallying Cry: "creatures you can see").
+      if ( ("sees" in p) && (p.sees !== true) ) errors.push(`${at}pickTargets.sees: true or absent`);
       // §438: `after` — the utility activity that manifests, then the list for the following activity, around the caster
       // or the targets; `bearers` — also around the creatures that bear an effect of the item (the Emanation manifested
       // on another creature).
@@ -105,7 +127,7 @@ export function validateExtras(entry, at, errors) {
       }
       if ( ("bearers" in p) && !(isObject(p.bearers) && Number.isFinite(p.bearers.radius) && (p.bearers.radius > 0) && ["ft", "m"].includes(p.bearers.units)
         && Object.keys(p.bearers).every(k => ["radius", "units"].includes(k))) ) errors.push(`${at}pickTargets.bearers: { radius, units }`);
-      for ( const key of Object.keys(p) ) if ( !["activities", "radius", "units", "upgrade", "max", "self", "check", "filter", "after", "bearers"].includes(key) ) errors.push(`${at}pickTargets.${key}: unknown key`);
+      for ( const key of Object.keys(p) ) if ( !["activities", "radius", "units", "upgrade", "max", "self", "check", "filter", "after", "bearers", "sees"].includes(key) ) errors.push(`${at}pickTargets.${key}: unknown key`);
     }
   }
   // §188: an activity that replaces an attack — the whole item (`true`) or some activities (Oil: the throw, not the spreading).
@@ -183,7 +205,7 @@ export function validateExtras(entry, at, errors) {
   if ( ("endsCurses" in entry) && !(Array.isArray(entry.endsCurses) && entry.endsCurses.length && entry.endsCurses.every(s => typeof s === "string" && s)) ) errors.push(`${at}endsCurses: item identifiers`);
   if ( ("tempHpPool" in entry) && !(Number.isFinite(entry.tempHpPool) && (entry.tempHpPool > 0)) ) errors.push(`${at}tempHpPool: positive number`);
   if ( ("revivesFull" in entry) && (entry.revivesFull !== true) ) errors.push(`${at}revivesFull: true or absent`);
-  if ( ("standsWithReaction" in entry) && (entry.standsWithReaction !== true) ) errors.push(`${at}standsWithReaction: true or absent`);
+  if ( ("standsWithReaction" in entry) && ![true, "moving"].includes(entry.standsWithReaction) ) errors.push(`${at}standsWithReaction: true, "moving" (only a creature with a Speed) or absent`);
   if ( ("pointWall" in entry) && (entry.pointWall !== false) ) errors.push(`${at}pointWall: false or absent`);
   if ( ("cellWall" in entry) && (entry.cellWall !== true) ) errors.push(`${at}cellWall: true or absent`);
   if ( "coverThrough" in entry ) {
@@ -314,12 +336,10 @@ export function validateExtras(entry, at, errors) {
   }
   // Divine Intervention: the activity records a cast without a slot, "as part of the same action", for the next spell of
   // level `maxLevel` at most (`class`: only a spell of this class) — core/characters/free-cast.mjs.
-  if ( ("freeCast" in entry) && !(isObject(entry.freeCast) && isId(entry.freeCast.activity)
-    && Number.isInteger(entry.freeCast.maxLevel) && (entry.freeCast.maxLevel >= 1)
-    && (!("class" in entry.freeCast) || ((typeof entry.freeCast.class === "string") && !!entry.freeCast.class))
-    && Object.keys(entry.freeCast).every(k => ["activity", "maxLevel", "class"].includes(k))) ) {
-    errors.push(`${at}freeCast: { activity, maxLevel: integer ≥ 1, class?: identifier }`);
-  }
+  if ( "freeCast" in entry ) errors.push(...freeCastErrors(entry.freeCast, at));
+  // F5 brick 5: a failed save against one of my named spells, an option as such a spell is cast (core/spells/spell-save-rules.mjs).
+  if ( "onSpellSave" in entry ) errors.push(...onSpellSaveErrors(entry.onSpellSave, at));
+  if ( "castOption" in entry ) errors.push(...castOptionErrors(entry.castOption, at));
   if ( ("metamagic" in entry) && !(isObject(entry.metamagic) && isId(entry.metamagic.activity) && METAMAGIC_KINDS.includes(entry.metamagic.kind)
     && Object.keys(entry.metamagic).every(k => ["activity", "kind"].includes(k))) ) errors.push(`${at}metamagic: { activity, kind: ${METAMAGIC_KINDS.join(" | ")} }`);
   // Gap survey: `reroll` — with no activity, the d20 rerolled with this bonus, the new roll imposed, once per effect of `during`.
@@ -348,12 +368,12 @@ export function validateExtras(entry, at, errors) {
     const rb = entry.rollBonus;
     if ( ("magic" in rb) && !((rb.magic === true) && Array.isArray(rb.on) && rb.on.includes("save")) ) errors.push(`${at}rollBonus.magic: true, with on: ["save"]`);
     if ( ("withItem" in rb) && !((rb.withItem === true) && Array.isArray(rb.on) && rb.on.includes("attack")) ) errors.push(`${at}rollBonus.withItem: true, with on: ["attack"]`);
-    if ( ("others" in rb) && !(isObject(rb.others) && (Number(rb.others.range) > 0) && (typeof rb.others.units === "string") && rb.others.units
-      && Object.keys(rb.others).every(k => ["range", "units", "allies"].includes(k)) && (!("allies" in rb.others) || (rb.others.allies === true))
-      && isId(rb.activity)
-      && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack"].includes(k))) ) {
-      errors.push(`${at}rollBonus.others: { range, units, allies?: true }, with an activity, on save / check / attack only`);
+    // Heroes of Faerun F5 brick 4: `others.aura` — the reach of one of the bearer's auras instead of a range (core/rolls/roll-bonus-help.mjs).
+    if ( ("others" in rb) && !(othersShapeOk(rb.others) && isId(rb.activity)
+      && Array.isArray(rb.on) && rb.on.every(k => ["save", "check", "attack", "concentration"].includes(k))) ) {
+      errors.push(`${at}rollBonus.others: { range, units, allies?: true } or { aura, allies?: true }, with an activity, on save / check / attack / concentration only`);
     }
+    errors.push(...helpRuleErrors(rb, at));
     if ( ("then" in rb) && !(isId(rb.then) && isId(rb.activity)) ) errors.push(`${at}rollBonus.then: activity id (16 characters), with an activity`);
     // Arcana bench C3: `destroys` — the item is removed once the activity has spent its last use (Lucky Foot).
     if ( ("destroys" in rb) && !((rb.destroys === true) && isId(rb.activity)) ) errors.push(`${at}rollBonus.destroys: true, with an activity`);
@@ -370,7 +390,7 @@ export function validateExtras(entry, at, errors) {
     && (!("luck" in entry.rollBonus) || (entry.rollBonus.luck === true))
     && (!("succeed" in entry.rollBonus) || (entry.rollBonus.succeed === true))
     && (!("abilities" in entry.rollBonus) || (Array.isArray(entry.rollBonus.abilities) && entry.rollBonus.abilities.length && entry.rollBonus.abilities.every(a => (typeof a === "string") && a)))
-    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys", "formula"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
+    && Object.keys(entry.rollBonus).every(k => ["activity", "on", "skills", "statuses", "luck", "succeed", "abilities", "reroll", "failRefund", "spellAttack", "magic", "withItem", "others", "then", "destroys", "formula", "reaction", "includeSelf", "whileEffect"].includes(k))) ) errors.push(`${at}rollBonus: { activity (or reroll: { bonus, during }), on: [${ROLL_BONUS_ON.join(" | ")}], skills?, statuses?, luck?: true, succeed?: true, abilities?, reroll?: { bonus?, advantage?: true, sets?: 1–20 }, failRefund?: true }`);
   // Use Magic Device: a d`die` on each magic item property that expends charges; on `on` or more, they
   // are not expended (core/characters/charges.mjs).
   if ( ("savesCharges" in entry) && !(isObject(entry.savesCharges) && Number.isInteger(entry.savesCharges.die)
@@ -462,7 +482,7 @@ export function validateExtras(entry, at, errors) {
 /** A boon on hit (`hitRider`), alone or in a list (§372). */
 function validRider(r) {
   return isObject(r) && Object.keys(r).length
-    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition"].includes(k))
+    && Object.keys(r).every(k => ["damage", "effect", "status", "sizeAtMost", "slot", "weapon", "oncePerTurn", "save", "item", "pays", "cost", "weaponDamage", "whileActive", "push", "unarmed", "melee", "shield", "damageType", "sizeAbove", "name", "formula", "weapons", "perTurn", "ammunition", "boosted"].includes(k))
     && ["melee", "shield"].every(k => !(k in r) || (r[k] === true))
     && (!("damageType" in r) || ((typeof r.damageType === "string") && !!r.damageType))
     && (!("sizeAbove" in r) || (Number.isInteger(r.sizeAbove) && (r.sizeAbove >= 0)))
@@ -478,6 +498,8 @@ function validRider(r) {
     // Arcana lot 6: `oncePerTurn` may name a mark shared by several items (Arcane Shot); `ammunition` — an attack that fires it.
     && (!("oncePerTurn" in r) || (r.oncePerTurn === true) || ((typeof r.oncePerTurn === "string") && !!r.oncePerTurn))
     && (!("ammunition" in r) || (r.ammunition === true))
+    // Faerun F8 (Fairy Trickster): `boosted` — the option of the ability the item's own Ability Score Improvement raised.
+    && (!("boosted" in r) || ["str", "dex", "con", "int", "wis", "cha"].includes(r.boosted))
     && ["damage", "effect", "save"].every(k => !(k in r) || isId(r[k]))
     && (!("item" in r) || (typeof r.item === "string"))
     && (!("status" in r) || (typeof r.status === "string"))

@@ -18,11 +18,12 @@ import { jumpOptionsOf, landsOnDifficult } from "../../adapter/movement/jump.mjs
 import { groundUnder, boundsUnder } from "../../adapter/movement/altitude.mjs";
 import { fallNow, fallingAloft } from "../movement/altitude.mjs";
 import { overlapsVertically, verticalExtent, verticalGap } from "../../core/movement/space.mjs";
-import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible } from "../../adapter/summons/pilot.mjs";
+import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible, casterMoved } from "../../adapter/summons/pilot.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
 import { hasLineOfSight } from "../../adapter/vision/vision.mjs";
+import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { victimsOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
 import { grappleRulesOf } from "../../adapter/attack/grapple-rules.mjs";
 import { basicActionOf, unarmedAttackOf } from "../../adapter/turn/basics.mjs";
@@ -89,6 +90,7 @@ export function pilotMove(token, pilot) {
   const { spent, excluded } = historyCosts(token);
   const stuck = issue => ({ cap: spent + excluded, issue });
   if ( !plan.ownTurn ) return stuck("PasSonTour");
+  if ( (pilot.rule.moveWith === "caster") && !casterMoved(pilot) ) return stuck("LanceurImmobile");
   // §403: Flaming Sphere — "if you ram the sphere into a creature… the sphere stops moving for the turn"
   // (runtime/summons/pilot.mjs).
   if ( token.getFlag?.(MODULE_ID, "stoppedOn") === currentTurnKey() ) return stuck("Arretee");
@@ -119,8 +121,11 @@ export function occupiedAt(token, position) {
 export const isGrappled = token => token.actor?.statuses?.has("grappled") === true;
 
 /** Range of an activity in cells, for an attack mode. null: no range to hold (self, unlimited). */
-export function reachCells(activity, mode=null) {
+export function reachCells(activity, mode=null, against=null) {
   const range = rangeOf(activity, mode ?? "melee");
+  // F6: a Help widened by `helpReach` (Harper Agent) is widened only against an enemy that sees or hears the helper; else it is the ordinary
+  // touch Help (the helper walks next to the enemy).
+  if ( range.helpReach?.perceived && against && !perceives(against.target, against.token) ) return { normal: 1, long: 1 };
   const grid = canvas.scene.grid;
   const toCells = value => {
     let v = lengthIn(value, range.units, grid.units);
@@ -741,11 +746,11 @@ export function contactRefusal(token, target, activity) {
  * inside or behind, "forbidden" cursor, even to the warlock who saw it.
  */
 export function rangeStatus(token, target, activity, mode=null) {
-  const reach = reachCells(activity, mode);
+  const reach = reachCells(activity, mode, { token, target });
   if ( !reach ) return null;
   const gap = gapCells(token, target);   // §192: in three dimensions (a target on the ceiling is out of reach)
   const out = gap > reach.long;
-  const blind = !out && (reach.normal > 1) && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });
+  const blind = !out && (reach.normal > 1) && !rangeOf(activity, mode).helpReach && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });
   return { out, blind, gap, reach };
 }
 
@@ -804,7 +809,7 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
     if ( status?.blind ) refuse(loc("Souci.noLineOfSight", { name: target.name }), { range: false });
   }
   // §16.15: a piloted object acts in contact — the range of "Roll" (9 m) is that of its movement, not of its effect.
-  const reach = pilotOfActor(activity.actor) ? { normal: 1, long: 1 } : reachCells(activity, mode);
+  const reach = pilotOfActor(activity.actor) ? { normal: 1, long: 1 } : reachCells(activity, mode, { token, target });
   // §192: a target that the vertical void alone puts out of reach (on the ceiling, in flight) —
   // the ground approach does not lead there.
   const tooHigh = !!reach && approaches(activity, mode) && tooHighFor(token, target, reach);
@@ -813,9 +818,10 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
   // A target refused outright (contact, other plane, too high): no approach for nothing.
   if ( reach && approaches(activity, mode) && !tooHigh && !contact && !otherPlane ) {
     const gap = gapCells(token, target);
-    // P1: at range, one only approaches to a cell from which one SEES the target — and if one is
-    // already within range without seeing it, one looks for such a cell.
-    const ranged = reach.normal > 1;
+    // P1: at range, you approach only as far as a cell from which you SEE the target — and if you are already in range
+    // without seeing it, you look for such a cell.
+    // The widened Help does not need the helper to see the enemy: only the enemy must perceive him (sheet, Harper Agent).
+    const ranged = (reach.normal > 1) && !rangeOf(activity, mode).helpReach;
     const seeing = ranged;
     const blind = ranged && (gap <= reach.normal) && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });   // issue #42 : comme `rangeStatus`
     if ( (gap > reach.normal) || blind ) {

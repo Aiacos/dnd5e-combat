@@ -10,6 +10,8 @@
  * system does not handle.
  */
 
+import { dodgeLost } from "../turn/dodge.mjs";
+
 /** Attacker conditions that give it Disadvantage on the attack. */
 const ATTACKER_DISADVANTAGE = ["blinded", "frightened", "prone", "restrained"];
 /** Attacker conditions that give it Advantage on the attack. */
@@ -38,24 +40,26 @@ const AUTO_CRITICAL = ["paralyzed", "unconscious"];
 const SUBSUMED_BY_VISION = ["blinded", "invisible"];
 
 /**
- * Sources of Advantage and Disadvantage of an attack against ONE target.
+ * Sources of Advantage and Disadvantage for an attack against ONE target.
  * @param {object} context
- * @param {string[]} context.attacker       Attacker conditions.
- * @param {string[]} context.target         Target conditions.
- * @param {boolean} context.adjacent        The target is 5 ft away or less.
+ * @param {string[]} context.attacker       Conditions of the attacker.
+ * @param {string[]} context.target         Conditions of the target.
+ * @param {boolean} context.adjacent        The target is within 5 ft.
  * @param {boolean} context.ranged          Ranged attack (ranged weapon, thrown weapon, ranged spell).
  * @param {boolean} [context.longRange]     Target beyond normal range.
- * @param {boolean} [context.closeCombat]   A valid enemy stands 5 ft from the attacker.
+ * @param {boolean} [context.closeCombat]   A valid enemy stands within 5 ft of the attacker.
  * @param {{attackerSees: boolean, targetSees: boolean}|null} [context.vision]
  *        Who sees whom, if known (P1): attacking without seeing = Disadvantage, attacking without being seen = Advantage.
  * @param {boolean|null} [context.grappledElsewhere]
- *        Grappled (2024 rule): Disadvantage on attacks against any target other than the one grappling.
+ *        Grappled (2024 rule): Disadvantage on attacks against any target other than the creature grappling it.
  *        true = the attacker is Grappled and the target is not its grappler; null = unknown (no Disadvantage).
  * @param {boolean} [context.helped]
- *        Help (2024): an ally of the attacker distracted the target — Advantage.
+ *        Help (2024): an ally of the attacker has distracted the target — Advantage.
+ * @param {boolean} [context.headlock]
+ *        Faerun F8: the target is Grappled by an ally of the attacker (not the attacker) who has Headlock — advantage.
  * @param {string|null} [context.flankedWith]
- *        Flanking (§369, optional rule): the name of the ally standing on the other side of the target — Advantage in
- *        melee. null: no flanking (or rule disabled).
+ *        Flanking (§369, optional rule): the name of the ally standing on the other side of the target — Advantage on
+ *        melee attacks. null: no flanking (or rule disabled).
  * @param {boolean|null} [context.frightenedSourceSeen]
  *        Frightened: "while the source of the fear is in line of sight". false = no known source is
  *        in sight, the condition does not hinder the attack; null = source unknown or not judged, the condition applies.
@@ -63,7 +67,7 @@ const SUBSUMED_BY_VISION = ["blinded", "invisible"];
  *        What the content declares (§16, B6: Faerie Fire, Pack Tactics…), by item name.
  * @returns {{advantage: Reason[], disadvantage: Reason[]}}
  */
-export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false }) {
+export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false, headlock=false }) {
   const advantage = (declared?.advantage ?? []).map(key => ({ who: "content", key }));
   const disadvantage = (declared?.disadvantage ?? []).map(key => ({ who: "content", key }));
   const kept = key => !vision || !SUBSUMED_BY_VISION.includes(key);
@@ -78,6 +82,8 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
     if ( !target.includes(key) || !kept(key) ) continue;
     // Dodge (2024): Disadvantage only if the target sees the attacker.
     if ( (key === "dodging") && vision && !vision.targetSees ) continue;
+    // §728 (#395): lost while Incapacitated or at Speed 0 (the conditions only; a Speed set to 0 otherwise: the budget, runtime).
+    if ( (key === "dodging") && dodgeLost({ statuses: target }) ) continue;
     disadvantage.push({ who: "target", key });
   }
   if ( vision ) {
@@ -86,6 +92,8 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
   }
   if ( grappledElsewhere === true ) disadvantage.push({ who: "attacker", key: "grappled" });
   if ( helped === true ) advantage.push({ who: "situation", key: "helped" });
+  // Faerun F8 (Street Justice, Headlock): the target is Grappled by an ally of the attacker whose feat gives its allies Advantage.
+  if ( headlock === true ) advantage.push({ who: "situation", key: "headlock" });
   // §369: Flanking (optional rule of the 2014 DMG, setting `flanking`) — the name of the ally who catches the target from behind.
   if ( flankedWith && !ranged ) advantage.push({ who: "situation", key: "flanking", ally: String(flankedWith) });
   // Prone: Advantage for whoever is adjacent, Disadvantage for all the others.

@@ -4,13 +4,13 @@
  * and the core's Surfaces, levels). Validated positions (`_source`). The rule is in core/vision/hearing.mjs.
  */
 
-import { MODULE_ID } from "../../constants.mjs";
 import { hears, hearingRange, beyondHearing } from "../../core/vision/hearing.mjs";
 import { tokenCenter, distanceBetween } from "../turn/turn.mjs";
 import { hiddenDcOf } from "./search.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 import { trapLike } from "../content/content.mjs";
 import { blockedBetween, isSenseless } from "./vision.mjs";
+import { settingCached } from "../settings.mjs";
 import { lengthIn, readUnitFactors } from "../movement/units.mjs";
 
 /**
@@ -52,8 +52,7 @@ export function clearHearingRanges() {
  * @returns {number|null}
  */
 export function hearingRangeOf(observer) {
-  let formula = "";
-  try { formula = String(game.settings.get(MODULE_ID, "hearingRange") ?? "").trim(); } catch { formula = ""; }
+  const formula = String(settingCached("hearingRange", "") ?? "").trim();
   const actor = observer?.actor;
   if ( !formula || !actor ) return null;
   let known = ranges.get(actor);
@@ -77,18 +76,18 @@ export function hearingRangeOf(observer) {
 export function canHear(observer, target) {
   if ( !observer || !target || (observer === target) || target.hidden || (observer.parent !== target.parent) ) return false;
   const statuses = s => target.actor?.statuses?.has(s) ?? false;
-  return hears({
-    // `unconsciousSenses` setting: Unconscious, it no longer hears anything either.
-    deafened: (observer.actor?.statuses?.has("deafened") ?? false) || isSenseless(observer),
-    hidden: hiddenDcOf(target.actor) !== null,
-    // §255: an object (placed trap, Spiritual Weapon) or a trap actor makes no noise — a trap spotted out of sight would
-    // show up as "heard".
-    silent: statuses("dead") || isObjectToken(target) || trapLike(target.actor),
-    // Issue #42: Silence — "no sound can be created within or pass through the Sphere": the target inside, or the line
-    // joining them passing through it (the observer inside is already Deafened by the area, §37.4).
-    soundBlocked: soundBlocked(observer, target) || blockedBetween(observer, target).silence,
-    outOfRange: outOfHearing(observer, target)
-  });
+  // The free refusals first, then the range, the walls and Silence (a distance, a collision test, a sight test): `hears` is a plain
+  // AND of its conditions, so the order changes no answer.
+  // Setting `unconsciousSenses`: Unconscious, it hears nothing either.
+  if ( (observer.actor?.statuses?.has("deafened") ?? false) || isSenseless(observer) ) return false;
+  if ( hiddenDcOf(target.actor) !== null ) return false;
+  // §255: an object (placed trap, Spiritual Weapon) or a trap actor makes no noise — a trap spotted out of sight would
+  // show up as "heard".
+  if ( statuses("dead") || isObjectToken(target) || trapLike(target.actor) ) return false;
+  if ( outOfHearing(observer, target) ) return false;
+  // Issue #42: Silence — "no sound can be created within or pass through the Sphere": the target inside, or the line
+  // joining them passing through it (the observer inside is already Deafened by the area, §37.4).
+  return hears({ soundBlocked: soundBlocked(observer, target) || blockedBetween(observer, target).silence });
 }
 
 /** Is the target beyond the observer's hearing range? With no range, the distance is not read. */

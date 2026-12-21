@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { forgetSettings } from "../module/scripts/adapter/settings.mjs";
 import "../module/scripts/adapter/content/content.mjs";   // ordre des imports circulaires des adaptateurs
 
 const { stealthRules, isHidden } = await import("../module/scripts/adapter/vision/stealth.mjs");
@@ -8,6 +9,7 @@ const { stealthRules, isHidden } = await import("../module/scripts/adapter/visio
  * Hidden for it, even a token that still carries a Stealth effect applied before the setting changed.
  */
 const withRules = value => {
+  forgetSettings();
   globalThis.game = { settings: { get: (module, key) => {
     if ( (module === "dnd5e-combat") && (key === "stealthRules") ) return value;
     throw new Error(`setting ${module}.${key} not registered`);
@@ -26,6 +28,7 @@ describe("Stealth not handled (issue #65)", () => {
     withRules("autre");
     expect(stealthRules()).toBe("2024");
     delete globalThis.game;
+    forgetSettings();
     expect(stealthRules()).toBe("2024");
   });
 

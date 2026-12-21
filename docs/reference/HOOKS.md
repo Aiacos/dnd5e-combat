@@ -44,7 +44,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.noise` |  | `{ token, point: doorPoint(wall), scene: wall.parent, cause: "forceDoor", wall }` | `runtime/movement/doors.mjs` | §244 | §244: on the active GM's side, a noise to report to modules that make creatures hear: `({ token, point, scene, cause, wall })` — today only `cause: "forceDoor"`, emitted on each attempt to force a door, before judging i… |
 | `dnd5e-combat.notice` |  | `{ token: uuid, text: noticeText(text, loc), kind }`<br>`{ token, text: noticeText(text, loc), kind }` | `runtime/shared.mjs` | §252 | §252: on each client that must show an engine notice above a token (refusal, prompt, return of an action): `({ token, text, kind })` — `token` a uuid, `text` already translated. The engine's interface writes it as float… |
 | `dnd5e-combat.playerWaits` |  | `playerWaits()` | `adapter/table/player-wait.mjs` | §290 | §290: on the client that asks a player a question (usually the active GM), when a wait starts or ends: `(waits)`, `[{ id, userId, userName, actor, actorName, img, label, since }]`. Read-only; the same list: `api.waits.l… |
-| `dnd5e-combat.refreshAuras` |  |  | `runtime/areas/auras.mjs`, `runtime/table/vanilla.mjs` |  | On each client, when the `aurasOnlyInCombat` setting changes (no argument): the auras are recomputed. A neighbor may emit it for the same effect. |
+| `dnd5e-combat.refreshAuras` |  |  | `runtime/areas/auras.mjs`, `runtime/areas/chosen-resistance.mjs`, `runtime/table/vanilla.mjs` |  | On each client, when the `aurasOnlyInCombat` setting changes (no argument): the auras are recomputed. A neighbor may emit it for the same effect. |
 | `dnd5e-combat.registerContent` |  | `(source, table, options) => registerExternal(source, table, options)` | `runtime/content/content.mjs` |  | The hook through which the engine asks other modules for their content (at `setup`). |
 | `dnd5e-combat.registerStatuses` |  | `(source, definitions) => registerStatuses(source, definitions)` | `runtime/effects/statuses.mjs` |  | The hook by which the engine asks other modules for their statuses (at its `init`). |
 | `dnd5e-combat.resolution` |  | `resolution, event` | `runtime/engine/engine.mjs` | §5.6 | SPEC §5.6: at each step of a resolution (verdict, saves, damage, effects…), on the client that runs it (the active GM): `(resolution, event)` — the state of the resolution and what advanced it. Read-only output for anim… |
@@ -90,6 +90,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `castsSpell` | a hostile creature casts a spell within range and in sight (Counterspell: reaction window) |
 | `isMissed` | an attack just missed the creature (Riposte, Disarming Attack: reaction window) |
 | `enemyTurnEnd` | a hostile creature ends its turn (reaction window; it is the source) |
+| `creatureStartsTurn` | another creature starts its turn (Boon of Terror: reaction window; it is the source) |
 | `isTargeted` | a hostile creature is about to use an activity without attack roll that targets the creature (Shield against Magic Missile: reaction window) |
 | `isAttacked` | a creature is about to attack the bearer (Sanctuary: the attacker's saving throw, via an effect; §34: the target's reaction window, before the roll — Shadowy Dodge) |
 | `enemyAttacks` | a hostile creature is about to make an attack roll (Warding Flare: reaction window, before the roll) |
@@ -109,9 +110,13 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 | `attackMisses` | the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source) |
 | `dealsDamage` | the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source) |
 | `becomesBloodied` | the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window) |
+| `seesBloodied` | a hostile creature the creature can see took damage and is Bloodied after it, not killed outright, at every wound (Bloodthirst: reaction window; it is the source) |
 | `seesDrop` | another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source) |
+| `dropsNear` | another creature just dropped to 0 Hit Points, any cause, seen or not (Boon of the Soul Drinker: reaction window; it is the source) |
 | `helpsCheck` | the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source) |
 | `takesDamage` | the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too) |
+| `frightens` | the creature just made another Frightened (Inspired by Fear: reaction window) |
+| `failsAgainst` | the creature just failed a saving throw an activity requests (Mythal Ward: reaction window; the author is the source) |
 
 ## Hooks d'autres espaces émis par le moteur
 
@@ -125,7 +130,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-163 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+169 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -160,12 +165,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. perception: hearing mark not drawn
 8. perception: hearing mark not drawn
 9. ethereal: gray filter removed
-10. sneak: layer removed
-11. area heights: layer removed
+10. combat launch: frames kept across scenes
+11. sneak: layer removed
+12. area heights: layer removed
 
 ### `clientSettingChanged`
 
 1. interface theme: follow Foundry's light / dark setting
+2. settings: values kept in memory
 
 ### `combatRound`
 
@@ -204,28 +211,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. cursed weapon: wrath not ended _(MJ)_
 15. monster emanation _(MJ)_
 16. regeneration at start of turn _(MJ)_
-17. turns in a row: note not removed _(MJ)_
-18. weapon mastery: mark not removed _(MJ)_
-19. Heroic Warrior: inspiration not given _(MJ)_
-20. feat turn start _(MJ)_
-21. spell effect end not played _(MJ)_
-22. effect end by distance at turn end: not judged _(MJ)_
-23. study to escape: not offered _(MJ)_
-24. Rage: end not evaluated _(MJ)_
-25. swallow: turn not handled _(MJ)_
-26. climbing: check not asked _(MJ)_
-27. Ready: held spell not lost at turn start _(MJ)_
-28. burning: start-of-turn fire damage not dealt _(MJ)_
-29. improvised weapon: not removed at end of turn _(MJ)_
-30. Blink: d6 not rolled _(MJ)_
-31. flammable: not burnt out _(MJ)_
-32. help: ends on the helper's turn _(MJ)_
-33. Stealth Attack: cover not judged _(MJ)_
-34. antimagic: cone not ended _(MJ)_
-35. Compulsion: direction not played _(MJ)_
-36. imposed command: not carried out _(MJ)_
-37. control spells: turn behaviour not played _(MJ)_
-38. involuntary change: not played _(MJ)_
+17. "creature starts its turn" window not opened _(MJ)_
+18. turns in a row: note not removed _(MJ)_
+19. weapon mastery: mark not removed _(MJ)_
+20. Heroic Warrior: inspiration not given _(MJ)_
+21. feat turn start _(MJ)_
+22. spell effect end not played _(MJ)_
+23. effect end by distance at turn end: not judged _(MJ)_
+24. study to escape: not offered _(MJ)_
+25. Rage: end not evaluated _(MJ)_
+26. swallow: turn not handled _(MJ)_
+27. climbing: check not asked _(MJ)_
+28. Ready: held spell not lost at turn start _(MJ)_
+29. burning: start-of-turn fire damage not dealt _(MJ)_
+30. improvised weapon: not removed at end of turn _(MJ)_
+31. Blink: d6 not rolled _(MJ)_
+32. flammable: not burnt out _(MJ)_
+33. help: ends on the helper's turn _(MJ)_
+34. Stealth Attack: cover not judged _(MJ)_
+35. antimagic: cone not ended _(MJ)_
+36. Compulsion: direction not played _(MJ)_
+37. imposed command: not carried out _(MJ)_
+38. control spells: turn behaviour not played _(MJ)_
+39. involuntary change: not played _(MJ)_
 
 ### `controlToken`
 
@@ -244,48 +252,53 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. creatureDefeated not announced _(MJ)_
 8. True Strike: attack not offered
 9. cover preview: not refreshed after a cover status
-10. premium data: item not fixed when an effect is added _(MJ)_
-11. "suffers a condition" window not opened _(MJ)_
-12. lose one reaction: budget not reduced _(MJ)_
-13. Warding Bond: foreign damage sharing not disarmed _(MJ)_
-14. vision: sources to rebuild
-15. vision: declared senses to read again
-16. area: carried effects not realigned with the area's reach _(MJ)_
-17. area: not tied to its caster's mark _(MJ)_
-18. banishment: target not removed from the scene _(MJ)_
-19. auras: recalculation requested
-20. emanation on death _(MJ)_
-21. regeneration: automatic Dead removed _(MJ)_
-22. Quivering Palm: one creature at a time _(MJ)_
-23. feat effect not synced _(MJ)_
-24. effect end when Incapacitated: not played _(MJ)_
-25. features held by Rage not synced _(MJ)_
-26. Rage: end on condition not evaluated _(MJ)_
-27. swallow: effect not tracked _(MJ)_
-28. grapple: does it still hold? _(MJ)_
-29. grapple: grappler's mark _(MJ)_
-30. grapple: only one creature at a time not enforced _(MJ)_
-31. Prone: crawl mode not set or not removed _(MJ)_
-32. climbing: fall not triggered _(MJ)_
-33. fall: not triggered automatically _(MJ)_
-34. burning: flammable zone not ignited on catching fire _(MJ)_
-35. effect origins not loaded
-36. chosen origin of an effect: not asked _(MJ)_
-37. Exhaustion: level not raised by an item effect _(MJ)_
-38. Blink: permanent Ethereal not removed _(MJ)_
-39. Levitate: not lifted _(MJ)_
-40. passive perception _(MJ)_
-41. hearing: ranges to read again
-42. enchanted weapon: light not updated _(MJ)_
-43. invisibility: not suspended _(MJ)_
-44. Wild Shape: end if Incapacitated _(MJ)_
-45. floating texts: effect
-46. perception: Devil's Sight or blind hearing not granted after an update
-47. perception: hearing mark not drawn
-48. perception: display not refreshed
-49. ethereal: view not updated
-50. ethereal: movement action not switched _(MJ)_
-51. sneak: cones redrawn
+10. menu HUD column: not repainted
+11. premium data: item not fixed when an effect is added _(MJ)_
+12. "suffers a condition" window not opened _(MJ)_
+13. lose one reaction: budget not reduced _(MJ)_
+14. Dodge not ended (Incapacitated or Speed 0) _(MJ)_
+15. Warding Bond: foreign damage sharing not disarmed _(MJ)_
+16. vision: sources to rebuild
+17. vision: declared senses to read again
+18. area: carried effects not realigned with the area's reach _(MJ)_
+19. area: not tied to its caster's mark _(MJ)_
+20. area: carried effects not kept in step _(MJ)_
+21. banishment: target not removed from the scene _(MJ)_
+22. auras: recalculation requested
+23. emanation on death _(MJ)_
+24. regeneration: automatic Dead removed _(MJ)_
+25. Quivering Palm: one creature at a time _(MJ)_
+26. feat effect not synced _(MJ)_
+27. effect that gives Hit Dice after a spell: the caster's modifier not kept _(MJ)_
+28. "I frightened a creature" window not opened _(MJ)_
+29. effect end when Incapacitated: not played _(MJ)_
+30. features held by Rage not synced _(MJ)_
+31. Rage: end on condition not evaluated _(MJ)_
+32. swallow: effect not tracked _(MJ)_
+33. grapple: does it still hold? _(MJ)_
+34. grapple: grappler's mark _(MJ)_
+35. grapple: only one creature at a time not enforced _(MJ)_
+36. Prone: crawl mode not set or not removed _(MJ)_
+37. climbing: fall not triggered _(MJ)_
+38. fall: not triggered automatically _(MJ)_
+39. burning: flammable zone not ignited on catching fire _(MJ)_
+40. effect origins not loaded
+41. chosen origin of an effect: not asked _(MJ)_
+42. Exhaustion: level not raised by an item effect _(MJ)_
+43. Blink: permanent Ethereal not removed _(MJ)_
+44. Levitate: not lifted _(MJ)_
+45. passive perception _(MJ)_
+46. hearing: ranges to read again
+47. enchanted weapon: light not updated _(MJ)_
+48. invisibility: not suspended _(MJ)_
+49. Wild Shape: end if Incapacitated _(MJ)_
+50. floating texts: effect
+51. perception: Devil's Sight or blind hearing not granted after an update
+52. perception: hearing mark not drawn
+53. perception: display not refreshed
+54. ethereal: view not updated
+55. ethereal: movement action not switched _(MJ)_
+56. sneak: cones redrawn
 
 ### `createActor`
 
@@ -314,37 +327,47 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. Dispel Magic: nothing dispelled _(MJ)_
 8. trace or mark not handled _(MJ)_
 9. manual roll mode: GM not told _(MJ)_
-10. granted activity not given _(MJ)_
-11. backfire: explosion chance not rolled _(MJ)_
-12. spent enchantment not removed _(MJ)_
-13. weapon mastery: mark not used up _(MJ)_
-14. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
-15. Heroic Inspiration not given by the activity _(MJ)_
-16. Heroic Inspiration not offered on Initiative _(MJ)_
-17. Initiative d20 not rerolled _(MJ)_
-18. after casting one's own spell: nothing offered _(MJ)_
-19. effect end when the caster targets another creature: not judged _(MJ)_
-20. Rage: upkeep not recorded _(MJ)_
-21. swallow / engulf: action not tracked _(MJ)_
-22. GM queue: not refreshed (new message)
-23. fall damage not applied _(MJ)_
-24. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
-25. effect ending on the caster's action not removed _(MJ)_
-26. help _(MJ)_
-27. group roll: result not processed
-28. tether: not recorded _(MJ)_
-29. single card: roll not folded
-30. GM alert: not posted _(MJ)_
-31. HP cost: not paid _(MJ)_
-32. GM alert: banner not shown
-33. chat log purge _(MJ)_
-34. visual feedback: effect ending
-35. group roll: tracker not opened
+10. caster effects not placed _(MJ)_
+11. granted activity not given _(MJ)_
+12. backfire: explosion chance not rolled _(MJ)_
+13. spent enchantment not removed _(MJ)_
+14. weapon mastery: mark not used up _(MJ)_
+15. maneuver: Bait and Switch or Commander's Strike not played _(MJ)_
+16. Heroic Inspiration not given by the activity _(MJ)_
+17. Heroic Inspiration not offered on Initiative _(MJ)_
+18. Initiative d20 not rerolled _(MJ)_
+19. after casting one's own spell: nothing offered _(MJ)_
+20. cast option: uses, effects or mark not applied _(MJ)_
+21. after the use of an item: nothing offered _(MJ)_
+22. effect end when the caster targets another creature: not judged _(MJ)_
+23. Rage: upkeep not recorded _(MJ)_
+24. swallow / engulf: action not tracked _(MJ)_
+25. GM queue: not refreshed (new message)
+26. fall damage not applied _(MJ)_
+27. Ready: "attacks / casts a spell" trigger not checked _(MJ)_
+28. effect ending on the caster's action not removed _(MJ)_
+29. help _(MJ)_
+30. group roll: result not processed
+31. tether: not recorded _(MJ)_
+32. single card: roll not folded
+33. GM alert: not posted _(MJ)_
+34. HP cost: not paid _(MJ)_
+35. GM alert: banner not shown
+36. chat log purge _(MJ)_
+37. visual feedback: effect ending
+38. group roll: tracker not opened
+
+### `createCombat`
+
+1. combat launch: window not following the tracker
 
 ### `createCombatant`
 
-1. feat effect not synced _(MJ)_
-2. basic actions added _(MJ)_
+1. menu HUD column: not repainted
+2. feat effect not synced _(MJ)_
+3. Family First not offered _(MJ)_
+4. basic actions added _(MJ)_
+5. combat launch: window not following the tracker
 
 ### `createDrawing`
 
@@ -390,6 +413,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. animations: start (Sequencer)
 
+### `createSetting`
+
+1. settings: values kept in memory
+
 ### `createTile`
 
 1. perception: Devil's Sight or blind hearing not granted after an update
@@ -398,16 +425,18 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. summon: creature not attached _(MJ)_
 2. piloted object: command on cast _(MJ)_
-3. summon: duration not recorded _(MJ)_
-4. summon: previous one not replaced _(MJ)_
-5. auras: recalculation requested
-6. feat effect not synced _(MJ)_
-7. basic actions added _(MJ)_
-8. familiar: pocket not emptied _(MJ)_
-9. effect origins not loaded
-10. light object not handled _(MJ)_
-11. perception: Devil's Sight or blind hearing not granted after an update
-12. sneak: cones redrawn
+3. premium data: token items not fixed on creation _(MJ)_
+4. summon: duration not recorded _(MJ)_
+5. summon: previous one not replaced _(MJ)_
+6. area: carried effects not kept in step _(MJ)_
+7. auras: recalculation requested
+8. feat effect not synced _(MJ)_
+9. basic actions added _(MJ)_
+10. familiar: pocket not emptied _(MJ)_
+11. effect origins not loaded
+12. light object not handled _(MJ)_
+13. perception: Devil's Sight or blind hearing not granted after an update
+14. sneak: cones redrawn
 
 ### `createWall`
 
@@ -424,37 +453,41 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 6. spell weapon: object put away not brought back _(MJ)_
 7. creatureDefeated: return not noted _(MJ)_
 8. cover preview: not refreshed after a cover status
-9. vision: sources to rebuild
-10. vision: declared senses to read again
-11. area: not removed with its caster's mark _(MJ)_
-12. banishment: target not returned _(MJ)_
-13. granted activity not removed _(MJ)_
-14. auras: recalculation requested
-15. feat effect not synced _(MJ)_
-16. effect end: next effect not applied _(MJ)_
-17. features held by Rage not synced _(MJ)_
-18. swallow: the swallowed creature doesn't leave _(MJ)_
-19. grapple: does it still hold? _(MJ)_
-20. grapple: grappler's mark _(MJ)_
-21. Prone: crawl mode not set or not removed _(MJ)_
-22. climbing: fall not triggered _(MJ)_
-23. fall: not triggered automatically _(MJ)_
-24. Ready: broken concentration not noted _(MJ)_
-25. temporary Exhaustion not taken back _(MJ)_
-26. Levitate: not brought down _(MJ)_
-27. passive perception _(MJ)_
-28. hearing: ranges to read again
-29. enchanted weapon: light not updated _(MJ)_
-30. invisibility: not restored _(MJ)_
-31. light source: remaining time not kept _(MJ)_
-32. tether: not forgotten _(MJ)_
-33. floating texts: effect
-34. perception: Devil's Sight or blind hearing not granted after an update
-35. perception: hearing mark not drawn
-36. perception: display not refreshed
-37. ethereal: view not updated
-38. ethereal: movement action not switched _(MJ)_
-39. sneak: cones redrawn
+9. menu HUD column: not repainted
+10. Dodge not ended (Incapacitated or Speed 0) _(MJ)_
+11. vision: sources to rebuild
+12. vision: declared senses to read again
+13. area: not removed with its caster's mark _(MJ)_
+14. area: carried effects not kept in step _(MJ)_
+15. banishment: target not returned _(MJ)_
+16. granted activity not removed _(MJ)_
+17. auras: recalculation requested
+18. feat effect not synced _(MJ)_
+19. effect end: next effect not applied _(MJ)_
+20. effect end with another effect: not played _(MJ)_
+21. features held by Rage not synced _(MJ)_
+22. swallow: the swallowed creature doesn't leave _(MJ)_
+23. grapple: does it still hold? _(MJ)_
+24. grapple: grappler's mark _(MJ)_
+25. Prone: crawl mode not set or not removed _(MJ)_
+26. climbing: fall not triggered _(MJ)_
+27. fall: not triggered automatically _(MJ)_
+28. Ready: broken concentration not noted _(MJ)_
+29. temporary Exhaustion not taken back _(MJ)_
+30. Levitate: not brought down _(MJ)_
+31. passive perception _(MJ)_
+32. hearing: ranges to read again
+33. enchanted weapon: light not updated _(MJ)_
+34. invisibility: not restored _(MJ)_
+35. light source: remaining time not kept _(MJ)_
+36. tether: not forgotten _(MJ)_
+37. floating texts: effect
+38. perception: Devil's Sight or blind hearing not granted after an update
+39. perception: hearing mark not drawn
+40. perception: display not refreshed
+41. ethereal: view not updated
+42. ethereal: movement action not switched _(MJ)_
+43. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 
@@ -480,25 +513,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. stealth: detection not scheduled
 2. deleteCombat
 3. combatEnded not announced _(MJ)_
-4. vision: declared senses to read again
-5. turn statuses not synchronized _(MJ)_
-6. lingering terrain not removed with the combat _(MJ)_
-7. auras: recalculation requested
-8. turns in a row: note not removed (combat ended) _(MJ)_
-9. critical marks not removed _(MJ)_
-10. feat effect not synced _(MJ)_
-11. base actions: not taken back at the end of the combat _(MJ)_
-12. improvised weapon: not removed with the combat _(MJ)_
-13. flammable: fire not put out with the combat _(MJ)_
-14. help: end of combat _(MJ)_
-15. combat launch: music not restored _(MJ)_
-16. sneak: cones redrawn
+4. menu HUD column: not repainted
+5. vision: declared senses to read again
+6. turn statuses not synchronized _(MJ)_
+7. lingering terrain not removed with the combat _(MJ)_
+8. auras: recalculation requested
+9. turns in a row: note not removed (combat ended) _(MJ)_
+10. critical marks not removed _(MJ)_
+11. feat effect not synced _(MJ)_
+12. base actions: not taken back at the end of the combat _(MJ)_
+13. improvised weapon: not removed with the combat _(MJ)_
+14. flammable: fire not put out with the combat _(MJ)_
+15. help: end of combat _(MJ)_
+16. combat launch: music not restored _(MJ)_
+17. combat launch: window not following the tracker
+18. sneak: cones redrawn
 
 ### `deleteCombatant`
 
-1. turn statuses not synchronized _(MJ)_
-2. turns in a row: note not removed (combatant removed) _(MJ)_
-3. base actions: not taken back from a token taken out of the combat _(MJ)_
+1. menu HUD column: not repainted
+2. turn statuses not synchronized _(MJ)_
+3. turns in a row: note not removed (combatant removed) _(MJ)_
+4. base actions: not taken back from a token taken out of the combat _(MJ)_
+5. combat launch: window not following the tracker
 
 ### `deleteDrawing`
 
@@ -527,20 +564,22 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. area: ended without its activity (zoneEnd) _(MJ)_
 2. area: bound effects not removed _(MJ)_
 3. area: its caster's mark not removed _(MJ)_
-4. area: walls not removed _(MJ)_
-5. wall: burning side not removed _(MJ)_
-6. Reverse Gravity: fall not applied _(MJ)_
-7. ground item: tile not removed _(MJ)_
-8. flammable: light or held creatures left behind _(MJ)_
-9. zone light not extinguished _(MJ)_
-10. vision: sources to rebuild
-11. perception: Devil's Sight or blind hearing not granted after an update
-12. perception: display not refreshed
-13. area heights: labels redrawn
+4. area: carried effects not kept in step _(MJ)_
+5. area: walls not removed _(MJ)_
+6. wall: burning side not removed _(MJ)_
+7. Reverse Gravity: fall not applied _(MJ)_
+8. ground item: tile not removed _(MJ)_
+9. flammable: light or held creatures left behind _(MJ)_
+10. zone light not extinguished _(MJ)_
+11. vision: sources to rebuild
+12. perception: Devil's Sight or blind hearing not granted after an update
+13. perception: display not refreshed
+14. area heights: labels redrawn
 
 ### `deleteSetting`
 
-1. settings window: onChange of a removed setting value
+1. settings: values kept in memory
+2. settings window: onChange of a removed setting value
 
 ### `deleteTile`
 
@@ -552,10 +591,11 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. follow: the leader is gone
 3. mount: bond not cleared _(MJ)_
 4. creatureDefeated: removed token not forgotten _(MJ)_
-5. auras: recalculation requested
-6. grapple: does it still hold? _(MJ)_
-7. perception: Devil's Sight or blind hearing not granted after an update
-8. sneak: cones redrawn
+5. area: carried effects not kept in step _(MJ)_
+6. auras: recalculation requested
+7. grapple: does it still hold? _(MJ)_
+8. perception: Devil's Sight or blind hearing not granted after an update
+9. sneak: cones redrawn
 
 ### `deleteWall`
 
@@ -630,27 +670,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 9. backfire: explosion chance not rolled _(MJ)_
 10. spent enchantment not removed _(MJ)_
 11. emanation: immunity after saving throw _(MJ)_
-12. drain on save or on hit: effect not applied _(MJ)_
-13. curse: early end not offered _(MJ)_
-14. weapon mastery not played _(MJ)_
-15. Cunning Strikes not played _(MJ)_
-16. Superior Hunter's Prey: extra damage not offered _(MJ)_
-17. critical mark not placed _(MJ)_
-18. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
-19. Quivering Palm: vibrations not ended _(MJ)_
-20. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
-21. smite: saving throw not played _(MJ)_
-22. hit follow-up not offered _(MJ)_
-23. maneuver: promised die not cleared _(MJ)_
-24. Wails from the Grave not offered _(MJ)_
-25. ammunition rule not played _(MJ)_
-26. attack enchantment not removed _(MJ)_
-27. concentration end when nobody is affected: not played _(MJ)_
-28. Brutal Strike: effects not applied _(MJ)_
-29. swallow: the frog doesn't spit out _(MJ)_
-30. Skulker: hiding not kept _(MJ)_
-31. imposed command: effect not placed _(MJ)_
-32. control spells: dropped items not handled _(MJ)_
+12. Boon of Terror: flight not played _(MJ)_
+13. drain on save or on hit: effect not applied _(MJ)_
+14. curse: early end not offered _(MJ)_
+15. weapon mastery not played _(MJ)_
+16. Cunning Strikes not played _(MJ)_
+17. Superior Hunter's Prey: extra damage not offered _(MJ)_
+18. critical mark not placed _(MJ)_
+19. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
+20. Quivering Palm: vibrations not ended _(MJ)_
+21. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
+22. smite: saving throw not played _(MJ)_
+23. hit follow-up not offered _(MJ)_
+24. maneuver: promised die not cleared _(MJ)_
+25. Wails from the Grave not offered _(MJ)_
+26. failed save against my spell: feature not used _(MJ)_
+27. ammunition rule not played _(MJ)_
+28. attack enchantment not removed _(MJ)_
+29. concentration end when nobody is affected: not played _(MJ)_
+30. Brutal Strike: effects not applied _(MJ)_
+31. swallow: the frog doesn't spit out _(MJ)_
+32. Skulker: hiding not kept _(MJ)_
+33. imposed command: effect not placed _(MJ)_
+34. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 
@@ -672,6 +714,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e-combat.usage`
 
 1. use lock: not given back after a use given up (#418)
+
+### `dnd5e-combat.useIssues`
+
+1. Dodge taken while Incapacitated or at Speed 0: not refused
 
 ### `dnd5e-combat.withoutDasList`
 
@@ -795,25 +841,26 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 25. maneuver: promised die or AC not applied
 26. Exhaustion not lowered on use
 27. spell ended by a special function: not ended
-28. escape
-29. jump: Step of the Wind doubling not noted
-30. Ready: readied action not chosen
-31. improvised weapon: not requested
-32. effect ending on spell or damage not removed
-33. potion: conditions not removed
-34. healer's kit: stabilization
-35. hide
-36. search
-37. light object: the caster does not shed light
-38. caster light: not lit
-39. light source: not lit
-40. Wild Shape: transformation not done
-41. enchantment: weapon not enchanted
-42. summon permissions / data: caster not told
-43. ethereal: Ethereal Jaunt / Stride not applied
-44. Arcane Vigor: Hit Point Dice not spent
-45. restoration: condition not removed
-46. tinderbox: nothing lit
+28. typed Resistance used by hand: not asked
+29. escape
+30. jump: Step of the Wind doubling not noted
+31. Ready: readied action not chosen
+32. improvised weapon: not requested
+33. effect ending on spell or damage not removed
+34. potion: conditions not removed
+35. healer's kit: stabilization
+36. hide
+37. search
+38. light object: the caster does not shed light
+39. caster light: not lit
+40. light source: not lit
+41. Wild Shape: transformation not done
+42. enchantment: weapon not enchanted
+43. summon permissions / data: caster not told
+44. ethereal: Ethereal Jaunt / Stride not applied
+45. Arcane Vigor: Hit Point Dice not spent
+46. restoration: condition not removed
+47. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -840,6 +887,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preCalculateDamage`
 
 1. damage absorption
+2. Boon of Bountiful Health: Temporary Hit Points raised _(stop)_
 
 ### `dnd5e.preCombatRecovery`
 
@@ -847,7 +895,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.preConfigureInitiative`
 
-1. surprise: initiative Disadvantage
+1. Family First Advantage not applied
+2. surprise: initiative Disadvantage
 
 ### `dnd5e.preCreateMeasuredTemplate`
 
@@ -878,6 +927,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. advantage and disadvantage given per target _(stop)_
 6. standing mastery not applied _(stop)_
 7. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
+8. effect end on a two-handed attack: not played _(stop)_
 
 ### `dnd5e.preRollConcentrationV2`
 
@@ -910,6 +960,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preRollDeathSaveV2`
 
 1. Survivor: death saves _(stop)_
+
+### `dnd5e.preRollHitDieV2`
+
+1. Boon of Bountiful Health: Hit Die at its maximum _(stop)_
 
 ### `dnd5e.preRollSavingThrowV2`
 
@@ -947,23 +1001,25 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. metamagic: spell not modified _(stop)_
 9. at-will spell: slot not lifted _(stop)_
 10. free cast: spell not modified _(stop)_
-11. healing potion: Bonus Action or action not chosen _(stop)_
-12. worn form lock: attempt not punished
-13. hitInstead: damage or sibling activity not chosen _(stop)_
-14. use lock: second use not held (#418) _(stop)_
-15. use legality _(stop)_
-16. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-17. summon on targets: neighbours asked
-18. Ritual: cast without a spell slot _(stop)_
-19. self area: without the "Place Template" box _(stop)_
-20. Sneak Attack: item activity not redirected _(stop)_
-21. Use Magic Device: charges not noted _(stop)_
-22. Reckless Attack: prompt _(stop)_
-23. swallow: Bite not refused _(stop)_
-24. potion: concentration not removed
-25. ground item: area placed on use, copy kept
-26. light object: placed on cast _(stop)_
-27. light source: dnd5e consumption not skipped
+11. cast option: spell not modified _(stop)_
+12. healing potion: Bonus Action or action not chosen _(stop)_
+13. worn form lock: attempt not punished
+14. hitInstead: damage or sibling activity not chosen _(stop)_
+15. use lock: second use not held (#418) _(stop)_
+16. use legality _(stop)_
+17. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+18. summon on targets: neighbours asked
+19. Ritual: cast without a spell slot _(stop)_
+20. self area: without the "Place Template" box _(stop)_
+21. Sneak Attack: item activity not redirected _(stop)_
+22. Use Magic Device: charges not noted _(stop)_
+23. chosen Resistance not asked _(stop)_
+24. Reckless Attack: prompt _(stop)_
+25. swallow: Bite not refused _(stop)_
+26. potion: concentration not removed
+27. ground item: area placed on use, copy kept
+28. light object: placed on cast _(stop)_
+29. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 
@@ -1003,8 +1059,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.rollAttackV2`
 
 1. riposte: die not dropped after a miss
-2. effect ending on attack roll not removed
-3. hide: ends on attack roll
+2. vanishing weapon spent by a throw
+3. effect ending on attack roll not removed
+4. hide: ends on attack roll
 
 ### `dnd5e.rollDeathSave`
 
@@ -1093,30 +1150,37 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. area: bound effects not removed _(MJ)_
 8. area: trigger interrupted _(MJ)_
 9. area: carried effects not realigned _(MJ)_
-10. auras: recalculation requested
-11. effect end by distance: not judged _(MJ)_
-12. swallow: the swallowed creatures don't follow _(MJ)_
-13. grapple: the victim follows the grappler _(MJ)_
-14. tether: break not judged _(MJ)_
+10. area: carried effects not kept in step _(MJ)_
+11. auras: recalculation requested
+12. effect end by distance: not judged _(MJ)_
+13. swallow: the swallowed creatures don't follow _(MJ)_
+14. grapple: the victim follows the grappler _(MJ)_
+15. tether: break not judged _(MJ)_
 
 ### `pauseGame`
 
 1. pause: walks stopped
-2. combat launch: pause message not shown
+2. menu HUD column: not repainted
+3. combat launch: pause message not shown
 
 ### `preCreateActiveEffect`
 
 1. climbing switch: Falling status _(stop)_
 2. status icon always visible
 3. spell effect end not recorded _(stop)_
-4. potion: effect not completed
-5. invisibility: not suspended
-6. light effect not completed
-7. effect: stale start not reset
-8. effect: consumable origin not kept
-9. effect: end on rest or next turn not applied
-10. antimagic: applied effect not marked magical
-11. size: change not added
+4. weapon ability: Intelligence forced even when lower
+5. potion: effect not completed
+6. invisibility: not suspended
+7. light effect not completed
+8. effect: stale start not reset
+9. effect: consumable origin not kept
+10. effect: end on rest or next turn not applied
+11. antimagic: applied effect not marked magical
+12. size: change not added
+
+### `preCreateCombatant`
+
+1. combat launch: Hidden creature not masked in the tracker
 
 ### `preCreateItem`
 
@@ -1153,6 +1217,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. status icon always visible
 2. worn form lock: form effect not refused _(stop)_
 3. True Strike: enchantment expired too early _(stop)_
+4. item effect template: expired by V14 _(stop)_
 
 ### `preUpdateActor`
 
@@ -1194,34 +1259,36 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. DDB Importer: Arcane Ward automation not turned off _(MJ)_
 12. movement modes: Better Levels setting
 13. mouse: listeners not attached
-14. real-time clock: not started
-15. vision: API check
-16. space: API check
-17. weapon index not read
-18. Sneak Attack default for existing worlds _(MJ)_
-19. Elemental Adept: type not asked _(MJ)_
-20. feat effect not synced _(MJ)_
-21. basic actions added _(MJ)_
-22. awaiting: not synchronised
-23. familiar: vision not enabled _(MJ)_
-24. climbing: out-of-combat checks
-25. armor training: shield AC not updated _(MJ)_
-26. granted speed not synced _(MJ)_
-27. combat launch: pause message not shown
-28. combat launch: pending launch not cleared
-29. single card
-30. light chat log
-31. summon permissions: GM alert
-32. chat log purge on load _(MJ)_
-33. floating texts: system texts muted
-34. debug report: errors raised during loading not shown
-35. settings window: late settings taken from Foundry's list
+14. actor menu: former Shift box not carried over
+15. real-time clock: not started
+16. vision: API check
+17. space: API check
+18. weapon index not read
+19. Sneak Attack default for existing worlds _(MJ)_
+20. Elemental Adept: type not asked _(MJ)_
+21. feat effect not synced _(MJ)_
+22. basic actions added _(MJ)_
+23. awaiting: not synchronised
+24. familiar: vision not enabled _(MJ)_
+25. climbing: out-of-combat checks
+26. armor training: shield AC not updated _(MJ)_
+27. granted speed not synced _(MJ)_
+28. combat launch: pause message not shown
+29. combat launch: pending launch not cleared
+30. single card
+31. light chat log
+32. summon permissions: GM alert
+33. chat log purge on load _(MJ)_
+34. floating texts: system texts muted
+35. debug report: errors raised during loading not shown
+36. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 
 1. perception: hearing mark not drawn
 2. ethereal: ghost not drawn
-3. sneak: cones redrawn
+3. combat launch: frame not following its token
+4. sneak: cones redrawn
 
 ### `renderActivityChoiceDialog`
 
@@ -1290,33 +1357,39 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. area: trigger interrupted _(MJ)_
 
+### `targetToken`
+
+1. menu HUD column: not repainted
+
 ### `updateActiveEffect`
 
 1. concentration disabled: not ended _(MJ)_
 2. spell weapon: expired trace not removed _(MJ)_
 3. summon: ends on Incapacitated _(MJ)_
 4. follow: a follower that falls stops following
-5. Warding Bond: foreign damage sharing not disarmed _(MJ)_
-6. vision: sources to rebuild
-7. vision: declared senses to read again
-8. feat effect not synced _(MJ)_
-9. features held by Rage not synced _(MJ)_
-10. grapple: does it still hold? _(MJ)_
-11. grapple: grappler's mark _(MJ)_
-12. Prone: crawl mode not set or not removed _(MJ)_
-13. climbing: fall not triggered _(MJ)_
-14. fall: not triggered automatically _(MJ)_
-15. hearing: ranges to read again
-16. enchanted weapon: light not updated _(MJ)_
-17. invisibility: not restored _(MJ)_
-18. light source: not burnt out _(MJ)_
-19. floating texts: effect
-20. perception: Devil's Sight or blind hearing not granted after an update
-21. perception: hearing mark not drawn
-22. perception: display not refreshed
-23. ethereal: view not updated
-24. ethereal: movement action not switched _(MJ)_
-25. sneak: cones redrawn
+5. menu HUD column: not repainted
+6. Dodge not ended (Incapacitated or Speed 0) _(MJ)_
+7. Warding Bond: foreign damage sharing not disarmed _(MJ)_
+8. vision: sources to rebuild
+9. vision: declared senses to read again
+10. feat effect not synced _(MJ)_
+11. features held by Rage not synced _(MJ)_
+12. grapple: does it still hold? _(MJ)_
+13. grapple: grappler's mark _(MJ)_
+14. Prone: crawl mode not set or not removed _(MJ)_
+15. climbing: fall not triggered _(MJ)_
+16. fall: not triggered automatically _(MJ)_
+17. hearing: ranges to read again
+18. enchanted weapon: light not updated _(MJ)_
+19. invisibility: not restored _(MJ)_
+20. light source: not burnt out _(MJ)_
+21. floating texts: effect
+22. perception: Devil's Sight or blind hearing not granted after an update
+23. perception: hearing mark not drawn
+24. perception: display not refreshed
+25. ethereal: view not updated
+26. ethereal: movement action not switched _(MJ)_
+27. sneak: cones redrawn
 
 ### `updateActor`
 
@@ -1325,23 +1398,26 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 3. second phase not played _(MJ)_
 4. follow: a follower that dies stops following
 5. mount: fall at 0 HP not checked _(MJ)_
-6. vision: sources to rebuild
-7. auras: recalculation requested
-8. Undead Fortitude: saving throw not rolled _(MJ)_
-9. feat effect not synced _(MJ)_
-10. rise at 0 Hit Points not played _(MJ)_
-11. Bloodied / drop to 0 windows not opened _(MJ)_
-12. effect end at 0 HP: not played _(MJ)_
-13. Relentless Rage not played _(MJ)_
-14. knocked out: not woken up _(MJ)_
-15. armor training: shield AC not updated _(MJ)_
-16. granted speed not synced _(MJ)_
-17. hearing: ranges to read again
-18. Wild Shape: end at 0 Hit Points _(MJ)_
-19. floating texts: hit points changed by the engine
-20. perception: Devil's Sight or blind hearing not granted after an update
-21. weapon mastery window not refreshed
-22. sneak: cones redrawn
+6. menu HUD column: not repainted
+7. Dodge not ended (Incapacitated or Speed 0) _(MJ)_
+8. vision: sources to rebuild
+9. auras: recalculation requested
+10. Undead Fortitude: saving throw not rolled _(MJ)_
+11. feat effect not synced _(MJ)_
+12. rise at 0 Hit Points not played _(MJ)_
+13. Bloodied / drop to 0 windows not opened _(MJ)_
+14. effect end at 0 HP: not played _(MJ)_
+15. seesBloodied window not opened _(MJ)_
+16. Relentless Rage not played _(MJ)_
+17. knocked out: not woken up _(MJ)_
+18. armor training: shield AC not updated _(MJ)_
+19. granted speed not synced _(MJ)_
+20. hearing: ranges to read again
+21. Wild Shape: end at 0 Hit Points _(MJ)_
+22. floating texts: hit points changed by the engine
+23. perception: Devil's Sight or blind hearing not granted after an update
+24. weapon mastery window not refreshed
+25. sneak: cones redrawn
 
 ### `updateAmbientLight`
 
@@ -1372,17 +1448,22 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. use mark: spent mark not removed _(MJ)_
 5. feat effect not synced _(MJ)_
 6. second turn not removed _(MJ)_
-7. sneak: cones redrawn
+7. chosen Resistance not offered at the start of the turn _(MJ)_
+8. sneak: cones redrawn
 
 ### `updateCombatant`
 
 1. mount: controlled mount initiative not set _(MJ)_
 2. creatureDefeated (tracker) not announced _(MJ)_
 3. turn statuses not synchronized _(MJ)_
-4. Initiative die not offered _(MJ)_
-5. surprise: Surprised not removed _(MJ)_
-6. combat launch: initiative not followed _(MJ)_
-7. tracker: budget
+4. feat effect not synced _(MJ)_
+5. Initiative die not offered _(MJ)_
+6. Family First mark not cleared _(MJ)_
+7. Hit Dice not offered after a readied spell _(MJ)_
+8. surprise: Surprised not removed _(MJ)_
+9. combat launch: initiative not followed _(MJ)_
+10. tracker: budget
+11. combat launch: window not following the tracker
 
 ### `updateCompendium`
 
@@ -1398,13 +1479,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. premium data: item not fixed when its effects change _(MJ)_
 3. effect of a completed item not applied _(MJ)_
 4. vision: declared senses to read again
-5. feat effect not synced _(MJ)_
-6. effect end on armor: not played _(MJ)_
-7. armor training: shield AC not updated _(MJ)_
-8. granted speed not synced _(MJ)_
-9. hearing: ranges to read again
-10. perception: Devil's Sight or blind hearing not granted after an update
-11. perception: hearing mark not drawn
+5. auras: recalculation requested
+6. feat effect not synced _(MJ)_
+7. effect end on armor: not played _(MJ)_
+8. effect end when the item's uses ran out: not played _(MJ)_
+9. effect end on a Shield: not played _(MJ)_
+10. armor training: shield AC not updated _(MJ)_
+11. granted speed not synced _(MJ)_
+12. hearing: ranges to read again
+13. light source: worn light not put out _(MJ)_
+14. perception: Devil's Sight or blind hearing not granted after an update
+15. perception: hearing mark not drawn
 
 ### `updateNote`
 
@@ -1414,13 +1499,14 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. regions: polygons not prepared
 2. area: trigger interrupted _(MJ)_
-3. area: walls not moved _(MJ)_
-4. wall: burning side not placed _(MJ)_
-5. zone light not moved _(MJ)_
-6. vision: sources to rebuild
-7. perception: Devil's Sight or blind hearing not granted after an update
-8. perception: display not refreshed
-9. area heights: labels redrawn
+3. area: carried effects not kept in step _(MJ)_
+4. area: walls not moved _(MJ)_
+5. wall: burning side not placed _(MJ)_
+6. zone light not moved _(MJ)_
+7. vision: sources to rebuild
+8. perception: Devil's Sight or blind hearing not granted after an update
+9. perception: display not refreshed
+10. area heights: labels redrawn
 
 ### `updateScene`
 
@@ -1429,7 +1515,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `updateSetting`
 
-1. light chat log: setting changed
+1. settings: values kept in memory
+2. light chat log: setting changed
 
 ### `updateTile`
 
@@ -1442,22 +1529,23 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 3. second phase not played (unlinked token) _(MJ)_
 4. follow: the leader moved
 5. cover preview: not refreshed after a move
-6. protection emanation: not ended on contact _(MJ)_
-7. auras: recalculation requested
-8. Undead Fortitude: saving throw not rolled (unlinked token) _(MJ)_
-9. feat effect not synced _(MJ)_
-10. rise at 0 Hit Points not played (unlinked token) _(MJ)_
-11. Relentless Rage not played (unlinked token) _(MJ)_
-12. grapple: does it still hold? _(MJ)_
-13. climbing: status, flip or landing not applied _(MJ)_
-14. burning: flammable zone not ignited by a burning creature _(MJ)_
-15. combat launch: seen creature not shown _(MJ)_
-16. passive perception _(MJ)_
-17. tracker: movement
-18. perception: Devil's Sight or blind hearing not granted after an update
+6. menu HUD column: not repainted
+7. protection emanation: not ended on contact _(MJ)_
+8. auras: recalculation requested
+9. Undead Fortitude: saving throw not rolled (unlinked token) _(MJ)_
+10. feat effect not synced _(MJ)_
+11. rise at 0 Hit Points not played (unlinked token) _(MJ)_
+12. Relentless Rage not played (unlinked token) _(MJ)_
+13. grapple: does it still hold? _(MJ)_
+14. climbing: status, flip or landing not applied _(MJ)_
+15. burning: flammable zone not ignited by a burning creature _(MJ)_
+16. combat launch: seen creature not shown _(MJ)_
+17. passive perception _(MJ)_
+18. tracker: movement
 19. perception: Devil's Sight or blind hearing not granted after an update
-20. sneak: cones redrawn
-21. area heights: labels redrawn
+20. perception: Devil's Sight or blind hearing not granted after an update
+21. sneak: cones redrawn
+22. area heights: labels redrawn
 
 ### `updateWall`
 

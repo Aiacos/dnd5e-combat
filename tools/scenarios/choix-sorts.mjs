@@ -1,11 +1,12 @@
 /**
- * §401: the choices that a spell's text leaves to the caster, given to the caster (here the Caster, an NPC: the question opens on
- * the GM's side) in the "Spell Arena". `PART=<mot>` only plays the parts whose name contains it.
- *  - Word of Radiance ("each creature of your choice"): the Ally and the Enemy in contact within the Emanation — the question
- *    opens (mixed area); ticking the Ally makes it save, the default answer only takes the Enemy; setting "never": no question.
- *  - Thorn Whip ("up to 3 m"): the distance asked; 1.50 m → one cell.
+ * §401: the choices a spell's text leaves to the caster, put to the caster (here the Lanceur, an NPC: the question opens at the
+ * GM's) in the "Arène des sorts". `PART=<mot>` plays only the parts whose name contains it.
+ *  - Word of Radiance ("each creature of your choice"): the Allié and the Ennemi in contact within the Emanation — the question
+ *    opens (mixed area); ticking the Allié makes him save, the default answer takes only the Ennemi; setting "never": no question.
+ *  - Thorn Whip ("up to 3 m"): the distance asked; 1.50 m → one cell. `npcChoices` = ask (§715: by default, an NPC takes the full
+ *    distance without asking) — the question at the GM's is what is checked here.
  *  - Enhance Ability at level 3 (two targets, "a different ability for each target"): two questions.
- *  - Power Word Fortify ("120 Temporary Hit Points that you divide"): the split asked, 100 / 20.
+ *  - Power Word Fortify ("120 Temporary Hit Points that you split"): the split asked, 100 / 20.
  *  - Power Word Heal on a Prone target: "stand up using its Reaction" asked, yes → no longer Prone.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -65,6 +66,8 @@ export default {
     const centre = async tok => { const p = await ctx.position(tok); return { x: p.x + grid / 2, y: p.y + grid / 2 }; };
     const before = await ctx.engine("setting", { key: "zoneChoice", value: "mixed" });
     ctx.restore(() => ctx.engine("setting", { key: "zoneChoice", value: before?.before ?? "never" }));
+    const npcChoices = await ctx.engine("setting", { key: "npcChoices", value: "ask" });
+    ctx.restore(() => ctx.engine("setting", { key: "npcChoices", value: npcChoices?.before ?? "max" }).catch(() => {}));
 
     // ---- Parole radieuse ----
     if ( wanted("parole") ) {

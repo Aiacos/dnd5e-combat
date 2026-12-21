@@ -54,10 +54,12 @@ describe("repairTasks — a task without a document is skipped", () => {
     vi.doMock("../module/scripts/runtime/diagnostic/checks.mjs", () => ({ CHECKS: [] }));
     vi.doMock("../module/scripts/runtime/diagnostic/backup.mjs", () => ({
       createBackup: async () => ({ uuid: "Compendium.world.das-backups.Adventure.b", name: "backup" }),
-      listBackups: async () => [], restoreBackup: async () => null
+      listBackups: async () => [], restoreBackup: async () => null,
+      // §729: no root document here, so the before/after guard stands aside.
+      rootDocument: () => null, restoreRoot: async () => false, snapshot: () => ({ data: null })
     }));
     vi.doMock("../module/scripts/core/diagnostic/backup.mjs", () => ({ uniqueRoots: tasks => tasks.map(t => t.root) }));
-    vi.doMock("../module/scripts/runtime/shared.mjs", () => ({ loc: (k, d) => (d ? `${k} ${d.error}` : k), log: () => {} }));
+    vi.doMock("../module/scripts/runtime/shared.mjs", () => ({ loc: (k, d) => (d ? `${k} ${d.error}` : k), log: () => {}, esc: t => t }));
     const { fresh } = await import("../module/scripts/runtime/diagnostic/fresh.mjs");
     const { repairTasks } = await import("../module/scripts/runtime/diagnostic/index.mjs");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

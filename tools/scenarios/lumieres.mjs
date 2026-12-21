@@ -46,6 +46,22 @@ export default {
     if ( held.reduce((n, i) => n + hands(i), 0) >= 2 ) {
       await use(lamp);
       ctx.expect(!(await lit()).length, `mains pleines (${held.map(i => i.name).join(", ")}) : la lampe n'est pas allumée`);
+      // §643: the refusal asks « use anyway » (titled « <lamp> — <bearer> »): given up here. Left open, it waited on the GM's client
+      // and the next scenario's answer went to it (`mains-liste-unique`, 2026-12-15).
+      const owner = await ctx.call("get-actor", { actorId });
+      const title = `${(owner.items ?? []).find(i => i._id === lamp)?.name} — ${owner.name}`;
+      const giveUp = async () => {
+        const r = await ctx.call("list-dialogs", { dialogsOnly: true, details: true }).catch(() => null);
+        const d = (r?.windows ?? []).find(w => w.title === title);
+        const b = (d?.buttons ?? []).find(x => x.action === "cancel");
+        if ( !b ) return false;
+        await ctx.call("answer-dialog", { id: d.id, button: b.action });
+        return true;
+      };
+      let gaveUp = await giveUp();
+      for ( let i = 0; (i < 10) && !gaveUp; i++ ) { await pause(500); gaveUp = await giveUp(); }
+      await pause(800);
+      ctx.expect(gaveUp && !(await lit()).length, `hands full: « use anyway » offered, given up, the lamp stays out (answered ${gaveUp})`);
     }
     for ( const i of held ) await setItem(i._id, { "system.equipped": false });
     ctx.restore(async () => { for ( const i of held ) await setItem(i._id, { "system.equipped": true }); });

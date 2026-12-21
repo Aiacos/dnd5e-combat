@@ -186,10 +186,26 @@ export const deserializeDamages = damages => damages.map(d => ({ ...d, propertie
 /** The time an instant area stays visible after its resolution (other modules' animations included). */
 export const TRANSIENT_LINGER_MS = 4000;
 
+/**
+ * #453: runs one command on its carrier. A chat-pruning module can delete the card while the resolution is still running; the
+ * commands that only read it for the speaker (verdict echo, "is damaged" / "saves against" windows) then stop cleanly — logged, the
+ * GM told when a window was lost — instead of throwing, and the resolution ends normally. `cleanup` only needs the id.
+ */
+function runCommand(command, id, resolution) {
+  const carrier = game.messages.get(id);
+  if ( !carrier && ["echo", "window"].includes(command.type) ) {
+    const lost = (command.type === "window") ? `window "${command.window}"` : `echo on "${command.on}"`;
+    log(`the card ${id} is gone, ${lost} skipped (the resolution goes on)`);
+    if ( game.user.isGM && ((command.type === "window") || (command.on === "attack")) ) ui.notifications.warn(game.i18n.localize("DND5ECOMBAT.CarteDisparue"));
+    return [];
+  }
+  return COMMANDS[command.type]?.(command, (command.type === "cleanup") ? (carrier ?? { id }) : carrier, resolution);
+}
+
 export const dispatcher = createDispatcher({
   read: id => game.messages.get(id)?.getFlag(MODULE_ID, "resolution") ?? null,
   write: (id, resolution) => game.messages.get(id)?.setFlag(MODULE_ID, "resolution", resolution),
-  execute: (command, id, resolution) => COMMANDS[command.type]?.(command, game.messages.get(id), resolution),
+  execute: (command, id, resolution) => runCommand(command, id, resolution),
   enqueue,
   coalesce: () => game.settings.get(MODULE_ID, CHAT_LIGHT_SETTING),
   publish: (resolution, event) => {
@@ -269,10 +285,12 @@ export async function enrich(targets, plan, originUuid, activityUuid=null, attac
       autoFail: plan.save ? autoFailSave(statuses, plan.save.ability) : null,
       defenceless: !!origin && !!token && isAutoCritical(statuses, areAdjacent(origin, token, factors)),
       // §74: the attack and its author are known here — a Reaction that depends on it (Parry: "in melee") is counted.
-      canReact: plan.attack ? await canReactToHit(target.token, { activity, source: origin?.actor ?? null }) : false,
+      canReact: plan.attack ? await canReactToHit(target.token, { activity, source: origin?.actor ?? null, attackMode }) : false,
       duplicates: plan.attack ? duplicatesAgainst(token?.actor, origin?.actor) : 0,
       // §20: Evasion (Rogue, Monk, monsters) — judged at the application (core/engine/action.mjs, `applicationPlan`).
-      evasion: !!plan.save && (evades(token?.actor) || ((avoids(token?.actor) || magicEvasionAgainst(token?.actor, activity)) ? "any" : false)),
+      evasion: !!plan.save && (evades(token?.actor) || (avoids(token?.actor) ? "any" : false)),
+      // F2: a success against the magic takes no damage; a failure keeps the ordinary damage (this rule never halves it).
+      magicEvasion: !!plan.save && magicEvasionAgainst(token?.actor, activity),
       sculpted: (!!plan.sculptSelf && !!token && !!caster && (token.actor === caster))
         || bondedSpared(plan.sculptBonds, caster, token, bonds)
         || ((sculpts > 0) && !!token && !!casterToken && (token.actor !== caster) && areAllies(token, casterToken)
@@ -396,7 +414,7 @@ export async function undo(message) {
   const resolution = resolutionOn(carrier);
   if ( resolution?.step !== STEPS.DONE ) return;
   const plan = undoPlan(resolution);
-  for ( const { actor, restore } of plan.hp ) await restoreHp(actor, restore);
+  for ( const { actor, restore, failures } of plan.hp ) await restoreHp(actor, restore, { failures });
   await removeEffects(plan.effects);
   await dispatcher.send(carrier.id, { type: "undone" });
   log("resolution cancelled");

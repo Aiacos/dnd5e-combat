@@ -25,6 +25,7 @@ import {
 } from "../../adapter/summons/pilot.mjs";
 import { pulseAgainst } from "../../adapter/areas/areas.mjs";
 import { summonItemOf } from "../../adapter/summons/summons.mjs";
+import { pendingFortitude } from "../../adapter/monsters/fortitude.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, viaActiveGM } from "../shared.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -350,6 +351,14 @@ async function vanish(token) {
   if ( token.parent?.tokens?.has(token.id) ) await token.delete();
 }
 
+/** F8 C: a summoned creature at 0 HP whose item says it vanishes there (called once its fortitude save has failed). MJ actif. */
+export async function vanishIfAtZero(actor) {
+  const token = actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+  const origin = token ? summonItemOf(token) : null;
+  if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero && ((actor.system.attributes?.hp?.value ?? 1) <= 0) ) { await vanish(token); return true; }
+  return false;
+}
+
 /**
  * §259: Guardian of Faith — "the guardian vanishes when it has dealt a total of 60 damage". At each resolution of a pulse
  * (`areaTick.event: "pulse"`, adapter/areas/areas.mjs), the damage applied is added to the total recorded on its token; the cap
@@ -383,6 +392,8 @@ async function onUpdateActor(actor, changes) {
   if ( (hp.value ?? 1) > 0 ) return;
   // §259: "it disappears when it drops to 0 Hit Points" — the token and its combatant go, the spell continues.
   const origin = summoned;
+  // F8 C: a creature that rolls a fortitude save at 0 HP (Domestic Wonder) vanishes only once the save is failed (runtime/monsters/fortitude.mjs).
+  if ( pendingFortitude(actor) ) return;
   if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero ) return vanish(token);
   if ( !token?.getFlag(MODULE_ID, "endsAtZero") ) return;
   const effect = fromUuidSync(token.getFlag(MODULE_ID, "summonedBy") ?? "", { strict: false });
@@ -475,8 +486,10 @@ export function registerPilot() {
   route("createActiveEffect", effect => onIncapacitated(effect.parent), { executor: true, label: "summon: ends on Incapacitated" });
   route("updateActiveEffect", effect => onIncapacitated(effect.parent), { executor: true, label: "summon: ends on Incapacitated" });
   CONFIG.queries[DISMISS_QUERY] = handleDismiss;
-  // §305: summons that follow their caster in death, or leave at the Long Rest.
-  route("createActiveEffect", effect => onCasterDead(effect.parent), { executor: true, label: "summon: not removed with its dead caster" });
+  // §305: summons that follow their caster in death, or leave at a Long Rest.
+  // #435: one death creates several effects; one pass at a time per caster, otherwise the same summon is removed twice.
+  route("createActiveEffect", effect => enqueue(`casterDead:${effect.parent?.uuid}`, () => onCasterDead(effect.parent)),
+    { executor: true, label: "summon: not removed with its dead caster" });
   CONFIG.queries[REST_QUERY] = handleRestSummons;
   route("dnd5e.restCompleted", onRestCompleted, { label: "summon: not dismissed at a Long Rest" });
 }

@@ -24,7 +24,7 @@
  *   "wrongLight".
  */
 export function usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remaining, moved=false, underEffect=null, barredByEffect=null,
-  light=null, movementLeft=null, movementCost=null }) {
+  light=null, movementLeft=null, movementCost=null, armored=false }) {
   const issues = [];
   if ( rule?.oncePerTurn && inCombat ) {
     if ( !ownTurn ) issues.push("notOwnTurn");
@@ -35,6 +35,8 @@ export function usageLimitIssues(rule, { inCombat, ownTurn, usedThisTurn, remain
   if ( rule?.whileEffect && (underEffect === false) ) issues.push("needsEffect");
   if ( rule?.unlessEffect && (barredByEffect === true) ) issues.push("barredByEffect");
   if ( rule?.light && light && !rule.light.includes(light) ) issues.push("wrongLight");
+  // Lot F8-A: `noArmor` — not while wearing armor or holding a Shield (Bladesong).
+  if ( rule?.noArmor && armored ) issues.push("armored");
   // `automatic`: the engine already plays this activity by itself (a trigger of the same item); also casting it by hand would
   // play it twice ("Hammer of Thunderbolts", Guide 3.0.0: "Thunderclap"). Forceable refusal, in combat or not.
   if ( rule?.automatic ) issues.push("automatic");

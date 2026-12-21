@@ -5,7 +5,7 @@
  */
 
 import { parseEscapeCheck, declaredEscapeCheck, escapableStatuses } from "../../core/effects/escape.mjs";
-import { contentOf } from "../content/content.mjs";
+import { contentOf, identifierOf } from "../content/content.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { englishDescription } from "../monsters/multiattack.mjs";
 
@@ -19,6 +19,17 @@ export function escapeCheckOf(item) {
   const known = { abilities: Object.keys(CONFIG.DND5E?.abilities ?? {}), skills: Object.keys(CONFIG.DND5E?.skills ?? {}),
     defaultDc: (item.type === "spell") ? "@attributes.spell.dc" : null };
   return parseEscapeCheck(englishDescription(item), known) ?? parseEscapeCheck(item.system?.description?.value, known);
+}
+
+/**
+ * Faerun F8 (Street Justice, Sturdy Knot): the Proficiency Bonus the binder adds to the escape DC of the Chain, Rope or Manacles he used.
+ * The binder is the owner of the item the restraint comes from; 0 for another item or a binder without the feature.
+ */
+export function knotBonusOf(item) {
+  if ( !["chain", "rope", "manacles"].includes(identifierOf(item ?? {}).id) ) return 0;
+  const owner = item.actor;
+  if ( !Array.from(owner?.items ?? []).some(i => contentOf(i).entry?.sturdyKnot === true) ) return 0;
+  return Number(owner.system?.attributes?.prof) || 0;
 }
 
 /** Does the item place Restrained (one of its effects)? For the badge: a written escape check only counts there. */
@@ -44,7 +55,7 @@ export function escapableRestraintsOf(actor) {
     const item = originItemOf(effect);
     const check = escapeCheckOf(item);
     const dc = check ? dcOf(check, item) : null;
-    if ( dc !== null ) out.push({ effect, item, ability: check.ability, skill: check.skill, dc });
+    if ( dc !== null ) out.push({ effect, item, ability: check.ability, skill: check.skill, dc: dc + knotBonusOf(item) });
   }
   return out;
 }

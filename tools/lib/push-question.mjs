@@ -59,3 +59,13 @@ export function pushQuestions(ctx) {
 
   return { watching, squares };
 }
+
+/**
+ * §715 (#358, step 3b): the bench's pre-generated characters have no player owner, so the Core reads them as creatures the GM plays
+ * and (setting `npcChoices` at its default) answers an "up to" distance itself, with no window. A scenario that checks the question
+ * itself asks the GM for it, as a table with the player away would. Restored at the end; a Core without the setting is left alone.
+ */
+export async function askTheGm(ctx) {
+  const s = await ctx.engine("setting", { key: "npcChoices", value: "ask" }).catch(() => null);
+  if ( s ) ctx.restore(() => ctx.engine("setting", { key: "npcChoices", value: s.before }).catch(() => {}));
+}

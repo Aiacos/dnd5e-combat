@@ -4,6 +4,9 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
+import { damageDialogSkipped } from "../core/engine/auto-roll.mjs";
+import { isStored } from "../adapter/support/settings-store.mjs";
+import { skipDamageDialog } from "../adapter/damage/maximize.mjs";
 import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn/turn.mjs";
 import { stormOf } from "../adapter/spells/storm.mjs";
 import { strike } from "../runtime/spells/storm.mjs";
@@ -257,5 +260,11 @@ export function onPostUseActivity(activity, usageConfig, results) {
  */
 export function onPreRollDamage(config, dialog) {
   if ( config?.[MODULE_ID]?.dialog === "required" ) return;
+  // #455: the damage dialog follows « Damage and healing » only; a quickRolls that is off by the table's default does not open it.
+  if ( dialog && damageDialogSkipped({ quickRolls: setting("quickRolls"), stored: isStored(`${MODULE_ID}.quickRolls`) }) ) skipDamageDialog(dialog);
+}
+
+/** The attack roll's dnd5e dialog: shown when « Rolls without dialog » is off, whatever its source (own choice or the table's default). */
+export function onPreRollAttack(config, dialog) {
   if ( dialog && setting("quickRolls") ) dialog.configure = false;
 }

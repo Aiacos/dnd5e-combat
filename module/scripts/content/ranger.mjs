@@ -73,8 +73,9 @@ export const RANGER = Object.freeze({
   // (and no longer their own): the one visible at this level counts (adapter/turn/uses.mjs).
   "dread-ambusher": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, ask: { uses: ["DMVf7FTyTC2HCAf9", "NGiX54LWGJGvMMwL"] }, if: { "activity.isWeapon": true },
     do: [{ type: "damage", formula: "2d(6 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "psychic" }] }] },
-  // Dreadful Strikes (Fey Wanderer 3): a weapon hit adds 1d4 psychic damage, limited to once per turn and per target,
-  // 1d6 at level 11 — the engine limits them to once per turn.
-  "dreadful-strikes": { triggers: [{ on: "preDamageRoll", oncePerTurn: true, if: { "activity.isWeapon": true },
+  // Dreadful Strikes (Fey Wanderer 3): a weapon hit adds 1d4 psychic, 1d6 at level 11; the target takes it only once per turn
+  // (`oncePerTurn: "target"`, core/damage/once-per-target.mjs): a second hit on it in the same turn adds none, another target or another
+  // creature's turn does.
+  "dreadful-strikes": { triggers: [{ on: "preDamageRoll", oncePerTurn: "target", if: { "activity.isWeapon": true },
     do: [{ type: "damage", formula: "1d(4 + 2 * min(1, floor(@classes.ranger.levels / 11)))", damageType: "psychic" }] }] }
 });

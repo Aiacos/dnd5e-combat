@@ -40,7 +40,7 @@ export function sizeLimitIn(text) {
 }
 
 /** Start of a sentence that sets a condition on the target. */
-const TARGET_CLAUSE = /(?:^|[.>]\s*)(?:If (?:the )?target is|Si la cible est)\b([^.]*)/gi;
+const TARGET_CLAUSE = /(?:^|[.>]\s*|,\s*and\s+)(?:If (?:the )?target is|Si la cible est)\b([^.]*)/gi;
 
 /**
  * The size gate of an attack: the activity's `target.affects.special` first, otherwise the first sentence

@@ -20,6 +20,14 @@ export default {
     ctx.restore(() => ctx.removeEffectsNamed(zombi, /Illumin|Starry|Poussi/i));
     ctx.restore(() => ctx.call("set-status", { tokenId: zombi.id, statusId: "invisible", active: false }));
     ctx.restore(() => ctx.removeStatusEffects(zombi, "invisible"));
+    // Two waits of `dnd-6` sit on Sylaene's shots, and nothing here checks them: the Heroic Inspiration window (10 s) before the
+    // verdict, then Success at a Cost (`successAtCostHold`, 20 s) on a miss by 1 or 2 — together past `settle`'s 30 s, in step
+    // `awaitingReaction` (5 failures in 43 bench runs, 2026-11-24 to 12-15; caught on bench 1 on 12-16: 30.4 s). Both fixed off here.
+    for ( const [key, value] of [["heroicInspiration", "off"], ["successAtCost", false]] ) {
+      const before = (await ctx.engine("setting", { key }))?.now;
+      ctx.restore(() => ctx.engine("setting", { key, value: before }));
+      await ctx.engine("setting", { key, value });
+    }
     await ctx.removeEffectsNamed(zombi, /Illumin|Starry|Poussi/i);
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "invisible", active: true });
 

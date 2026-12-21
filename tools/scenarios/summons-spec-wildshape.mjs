@@ -73,9 +73,12 @@ export default {
       const was = (await tokenData()).actorId;
       const used = await ctx.use({ tokenId: druid.id, identifier, activityType: "transform",
         usageConfig: { transform: { profile: MODULE_ID }, [MODULE_ID]: { wildForm: form } } });
-      for ( let i = 0; (i < 10) && ((await tokenData()).actorId === was); i++ ) await pause(1000);
+      // A new form taken in a form goes back to the druid first (SUM-114): the druid's own actor in between is not the new form yet.
+      // Returning on it left the bear to arrive after the next step had begun (bench pass of 2026-12-15).
+      const pending = id => (id === was) || (id === original);
+      for ( let i = 0; (i < 15) && pending((await tokenData()).actorId); i++ ) await pause(1000);
       const t = await tokenData();
-      if ( t.actorId === was ) ctx.log(`${identifier}: no new form (${JSON.stringify(used).slice(0, 300)})`);
+      if ( pending(t.actorId) ) ctx.log(`${identifier}: no new form (${JSON.stringify(used).slice(0, 300)})`);
       return { used: !!used.used, id: t.actorId, actor: (t.actorId !== original) ? await actorOf(t.actorId) : null };
     };
     const statuses = id => gm(`return Array.from(game.actors.get(args.id)?.statuses ?? []);`, { id });

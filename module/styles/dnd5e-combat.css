@@ -464,9 +464,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cur
 .das-actions { display: flex; justify-content: flex-end; gap: 0.6em; padding-top: 0.7em; margin-top: auto; border-top: 1px solid var(--das-line); }
 .das-saved { padding: 0.5em 0.8em; border-radius: 8px; background: var(--das-surface); border-left: 3px solid var(--das-accent); }
 .das-results, .das-backups { list-style: none; margin: 0.5em 0; padding: 0; flex: 1; }
-.das-results li { display: flex; gap: 0.5em; padding: 0.35em 0; border-top: 1px solid var(--das-line); font-size: 0.92em; }
+.das-results li { display: grid; grid-template-columns: auto minmax(9em, 14em) 1fr; gap: 0.6em; align-items: start; padding: 0.35em 0; border-top: 1px solid var(--das-line); font-size: 0.92em; }
 .das-results li.ok i { color: var(--das-ok); }
-.das-results li.ko i { color: var(--das-ko); }
+.das-results li.ko, .das-results li.ko i { color: var(--das-ko); }
 .das-backup { display: flex; align-items: center; gap: 1em; padding: 0.6em 0.8em; margin: 0.4em 0; border-radius: 8px; background: var(--das-surface); border: 1px solid var(--das-line); }
 .das-backup > div { flex: 1; }
 
@@ -1023,9 +1023,11 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cur
 .das-launch__portrait img { width: 100%; height: 100%; object-fit: cover; border: none; display: block; }
 .das-launch__tile.on .das-launch__portrait { opacity: 1; filter: none; border-color: var(--das-accent); box-shadow: 0 0 0 2px var(--das-accent-soft); }
 .das-launch__portrait:hover { opacity: 0.85; filter: none; }
-.das-launch__surprise { position: absolute; top: -4px; right: calc(50% - 38px); width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%;
+.das-launch__surprise, .das-launch__mask, .das-launch__locate { position: absolute; top: -4px; right: calc(50% - 38px); width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%;
   border: 1px solid var(--das-line); background: var(--das-surface); color: var(--das-muted); font-weight: 800; line-height: 1; cursor: pointer; font-size: 0.85em; }
-.das-launch__surprise:disabled { opacity: 0.25; cursor: default; }
+.das-launch__mask { right: auto; left: calc(50% - 38px); font-size: 0.7em; } .das-launch__locate { top: 44px; font-size: 0.7em; }
+.das-launch__surprise:disabled, .das-launch__mask:disabled { opacity: 0.25; cursor: default; }
+.das-launch__tile.masked .das-launch__mask { background: var(--das-ink); color: var(--das-surface); } .das-launch__tile.masked .das-launch__portrait { border-style: dashed; }
 .das-launch__tile.surprised .das-launch__surprise { background: var(--das-warn, #f0b43c); border-color: var(--das-warn, #f0b43c); color: #1a1205; }
 .das-launch__name { max-width: 100%; font-size: 0.78em; color: var(--das-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .das-launch__badges { position: absolute; left: calc(50% - 36px); bottom: 22px; display: flex; gap: 2px; font-size: 0.7em; color: var(--das-ink); }
@@ -1149,7 +1151,7 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cur
 dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: visible; }
 /* dnd5e2 dresses every `button` (capitals, centred, fixed height): the DAS controls built as buttons keep their own layout. */
 .das-themed :is(.das-settings__tab, .das-settings__card, .das-tab, .das-link, .das-settings__help, .das-launch__portrait,
-  .das-launch__surprise, .das-icon, .das-rel) { text-transform: none; letter-spacing: normal; }
+  .das-launch__surprise, .das-launch__mask, .das-launch__locate, .das-icon, .das-rel) { text-transform: none; letter-spacing: normal; }
 .das-themed .das-settings__tab { height: auto; min-height: 0; justify-content: flex-start; font-weight: normal; line-height: 1.25; }
 .das-themed .das-settings__card { justify-content: flex-start; }
 /* Range inputs in a themed DAS window: Foundry paints the track with the field background (`--input-background-color`), which
@@ -1222,3 +1224,19 @@ dialog.dnd5e2.dialog.das-themed > .window-header .window-title { visibility: vis
 .das-effect-applier__last { flex: 1; font-size: 0.88em; color: var(--das-muted); }
 .das-effect-applier__foot .das-button { width: auto; }
 .das-effect-applier__foot .das-button i { margin-right: 0.4em; }
+
+/* #455: the "Automatic roll" table of the settings window. */
+.das-autoroll { margin: 4px 0 10px 18px; padding: 8px 12px; border: 1px solid var(--das-line); border-radius: 6px; }
+.das-autoroll__intro { margin: 0 0 8px; color: var(--das-muted); font-size: 0.9em; }
+.das-autoroll__table { width: 100%; border-collapse: collapse; }
+.das-autoroll__table th, .das-autoroll__table td { padding: 5px 8px; text-align: center; border-top: 1px solid var(--das-line); }
+.das-autoroll__table th:first-child { text-align: left; font-weight: 600; }
+/* The header colour is the system's own (`table thead`: light text on its red gradient), never the muted grey: unreadable on it in the light theme. */
+.das-autoroll__table thead th { border-top: 0; color: inherit; font-weight: 600; }
+.das-autoroll slide-toggle { --slide-toggle-track-color-checked: var(--das-accent); }
+.das-autoroll__row.soon { opacity: 0.5; }
+.das-autoroll__row .soon { font-style: italic; }
+
+/* The Help swap (Duo): an ally who cannot be swapped with is shown greyed, with the reason under the name; the bearer's player may still force it. */
+.dnd5e-combat-choice-greyed { opacity: 0.65; }
+.dnd5e-combat-choice-greyed::after { content: var(--caption, ""); display: block; font-size: 0.8em; white-space: normal; }

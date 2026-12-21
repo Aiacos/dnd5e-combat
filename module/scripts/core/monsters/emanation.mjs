@@ -4,13 +4,19 @@
  * "unless Incapacitated", "other than a Ghast", "immune … for 24 hours". Pure functions, without Foundry.
  */
 
-import { hostileSides } from "../table/factions.mjs";
+import { alliedSides, hostileSides } from "../table/factions.mjs";
 
 /**
  * The moments of an Emanation: the end of its bearer's turn, the start of the turn of a creature inside it, the death of
  * its bearer (§18.14, Death Burst of Mephits, Death Throes of the Balor).
  */
 export const EMANATION_MOMENTS = Object.freeze(["ownTurnEnd", "ownTurnStart", "turnStart", "death"]);
+
+/**
+ * Who an emanation affects: everyone, the bearer's enemies (« of its choice » read as its enemies), its allies, or the bearer's choice
+ * (Heroes of Faerun F5, brick 3: the list of §401, checked in advance with its enemies).
+ */
+export const EMANATION_AFFECTS = Object.freeze(["any", "enemy", "ally", "choice"]);
 
 const plain = html => String(html ?? "").replace(/\[\[[^\]]*\]\]/g, "…").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ")
   .replace(/\s+/g, " ");
@@ -39,21 +45,25 @@ export function readEmanationText(html) {
 
 /**
  * Whom the Emanation reaches, among creatures whose distance to the bearer is known.
- * @param {{token: string, disposition: number, radius: number, affects: "any"|"enemy", inactive: boolean}} source
+ * @param {{token: string, disposition: number, radius: number, affects: string, inactive: boolean, self?: boolean}} source
+ *   `self` (brick 3): the bearer is affected too ("you and allies"); `affects: "choice"` keeps everyone reached (the bearer
+ *   chooses afterwards, runtime/monsters/emanations.mjs).
  * @param {Array<{token: string, disposition: number, distance: number, lineOfEffect?: boolean|null, kin?: boolean,
- *   immune?: boolean, sees?: boolean|null, out?: boolean}>} candidates
- *   `out`: out of play (dead, hidden, piloted object); `sees`: false excludes (the Emanation requires being seen), null does
- *   not exclude.
+ *   immune?: boolean, sees?: boolean|null, seen?: boolean|null, out?: boolean}>} candidates
+ *   `out`: out of play (dead, Hidden, piloted object); `sees`: false excludes (the Emanation requires being seen), null does not
+ *   exclude; `seen` (brick 3): false excludes (the bearer must see the creature).
  * @returns {string[]}
  */
 export function emanationTargets(source, candidates) {
   if ( source.inactive ) return [];
   return candidates.filter(c => {
-    if ( (c.token === source.token) || c.out || c.kin || c.immune ) return false;
+    if ( c.token === source.token ) return (source.self === true) && !c.out;
+    if ( c.out || c.kin || c.immune ) return false;
     if ( !(c.distance <= source.radius + 1e-6) ) return false;
     if ( c.lineOfEffect === false ) return false;   // an Emanation is stopped by Total Cover (§14.2)
-    if ( c.sees === false ) return false;
+    if ( (c.sees === false) || (c.seen === false) ) return false;
     if ( source.affects === "enemy" ) return hostileSides(source, c);   // "of its choice": opposing sides
+    if ( source.affects === "ally" ) return alliedSides(source, c);
     return true;
   }).map(c => c.token);
 }

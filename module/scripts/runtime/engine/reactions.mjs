@@ -18,12 +18,12 @@ import { current } from "../../core/engine/action.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { originItemOf, tokenOf, comesFromItemEffect } from "../../adapter/engine/facts.mjs";
 import { duplicatesAgainst } from "../../adapter/spells/duplicates.mjs";
-import { announce, matching } from "./triggers.mjs";
+import { announce, matching, playSilentReactions } from "./triggers.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, notice, say } from "../shared.mjs";
 import { setSaveReactions } from "../../adapter/rolls/saves.mjs";
 import { levelAtLeast } from "./levels.mjs";
-import { reactionApproach, withdrawFrom, weaponAttacks, reachCells, gapCells } from "./actions.mjs";
+import { reactionApproach, reachCells, gapCells } from "./actions.mjs";
 import { missHolds, deflectTargets } from "../../core/attack/deflect.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { poolsOf } from "../../adapter/damage/absorb.mjs";
@@ -40,9 +40,11 @@ import { forceReroll } from "../attack/forced-reroll.mjs";
 import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../../core/areas/area-shield.mjs";
 import { ownReactionSettlesFirst, targetWindowContext } from "../../core/engine/triggers.mjs";
+import { followUpsOf } from "./reaction-follow-ups.mjs";
 import { turnResistanceChanges } from "../../core/damage/turn-resistance.mjs";
 import { attackDamageTypes } from "../../adapter/characters/smite.mjs";
 import { reduceParts, hurtsWith } from "../../core/summons/summon-source.mjs";
+import { ownDamageOptions, grantTypedResistance } from "../damage/typed-resistance.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
 import { caughtAround } from "../areas/bursts.mjs";
 import { burstCaught, explosionRadius, explosionScaling } from "../../core/areas/burst.mjs";
@@ -66,12 +68,12 @@ function reactionsOf(actor, window, context={}, { publish=false }={}) {
 }
 
 /** Does this creature have anything to react with if hit? Consulted before opening a window: with no candidate, no waiting. */
-export async function canReactToHit(tokenUuid, { activity=null, source=null }={}) {
+export async function canReactToHit(tokenUuid, { activity=null, source=null, attackMode=null }={}) {
   const token = await fromUuid(tokenUuid);
   const actor = token?.actor;
   // §74: with the attack when it is known — without it, a condition on the attack ("in melee") never held, and the
   // window did not open (Parry from the Monster Manual, seen on 2026-10-04).
-  const context = activity ? { activity, source, target: actor, targetToken: token } : {};
+  const context = activity ? { activity, source, target: actor, targetToken: token, attackMode } : {};
   // §133: the guardians with the attacker — without it, a condition on its position (Sentinel: "a creature within 1.50 m of
   // you") never held, and the window did not open when the target itself had no reaction.
   // Survey of the gaps: the Combat Inspiration of a College of Valor bard (adapter/characters/inspiration.mjs) opens the window
@@ -144,7 +146,7 @@ async function grantTurnResistance(actor, activity, answer) {
  * @param {(carrierId: string) => Promise} drained  Waits for the end of another bearer's resolution.
  * @returns {Promise<object[]>}  One `reactionResolved` event per consulted target.
  */
-export async function askHitReactions(resolution, tokens, drained, { auto=null }={}) {
+export async function askHitReactions(resolution, tokens, drained, { auto=null, carrier=null }={}) {
   const events = [];
   const source = await fromUuid(resolution.source ?? "");
   const attacker = source?.name ?? "";
@@ -167,7 +169,7 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null }
         auto: auto === "first"
       });
     }
-    if ( answer?.message ) await drained(answer.message);
+    if ( answer?.message ) await drained(answer.message).then(async () => followUpsOf(answer, await fromUuid(tokenUuid), tokenOf(source), { carrier }));   // F8: Mythal Ward, before the AC is read again
     // C12-f: Beguiling Defenses (`retort`) — the attacker that failed the reaction's saving throw will take, at the application,
     // damage equal to what the bearer will have taken (after the halving): recorded on the bearer for this resolution
     // (runtime/engine/engine-commands.mjs).
@@ -249,9 +251,12 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
     if ( !actor || (other === hurtToken) || (other === attacker) || isObjectToken(other) ) continue;
     if ( areEnemies(other, hurtToken) || ((actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
     const pool = poolsOf(actor).find(p => p.pool > 0);   // cheapest first: without a full aegis, no absorption
-    // §78: an Interposition does not require a pool.
-    const options = reactionsOf(actor, "allyIsDamaged", { source: attacker?.actor ?? null, target, activity, self: actor, selfToken: other,
-      sourceToken: attacker, targetToken: hurtToken }, { publish: true }).filter(o => (o.absorb && pool) || o.interpose);
+    // §78: an Interposition does not ask for a reserve.
+    // F8 (B1): a silent declaration (Reassert Honor) plays first, with no window, on the creature that dealt the damage.
+    const all = reactionsOf(actor, "allyIsDamaged", { source: attacker?.actor ?? null, target, activity, self: actor, selfToken: other,
+      sourceToken: attacker, targetToken: hurtToken }, { publish: true });
+    await playSilentReactions(actor, all, { promptKey: "ReactionAllieBlesse", sourceName: attacker?.name ?? "", what: "seeing an ally damaged", target: sourceUuid ?? null });
+    const options = all.filter(o => !o.silent && ((o.absorb && pool) || o.interpose));
     if ( !options.length ) continue;
     log(`${hurtToken.name} is about to take damage: ${other.name} can react (${options.map(o => o.name).join(", ")}${pool ? `, pool ${pool.pool}` : ""})`);
     const answer = await askReaction(actor, {
@@ -269,10 +274,8 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
 
 /**
  * Arcana lot 9 (6b): the `takesDamage` window — before the engine applies damage to a creature, the creature itself may react to reduce
- * it (Heat Tolerant: Fire damage from any source, 1d4 + level, from an effect it carries). Its declarations (its items, the effects it
- * carries) whose `damageTypes` match a damaged part are offered; the first accepted reduction comes off the parts of those types, before
- * resistances (reductions first, PHB 2024). A reduction rolled without an activity spends the Reaction here. The card of the die, a
- * floating text and a sound tell every client. Active GM; `auto`: the scenario tool `autoReact`.
+ * it (Heat Tolerant: 1d4 + level, from an effect it carries): the first accepted reduction comes off the parts of the declared types, before
+ * resistances; one rolled without an activity spends the Reaction here. F8: or a typed Resistance placed before the damage lands. Active GM; `auto`: `autoReact`.
  * @param {Array<{type: string, value: number}>} rolled  The damage parts about to be applied.
  * @returns {Promise<{rolled: object[], reduced: number, by: string}|null>}  null: no reaction.
  */
@@ -282,8 +285,8 @@ export async function askOwnDamageReactions(targetUuid, sourceUuid, activity, ro
   const target = hurtToken?.actor;
   if ( !target || ((target.system.attributes?.hp?.value ?? 0) <= 0) || !hurtsWith(rolled, null) ) return null;
   const author = sourceUuid ? await fromUuid(sourceUuid) : null;
-  const options = reactionsOf(target, "takesDamage", { source: author?.actor ?? activity?.actor ?? null, target, activity, self: target,
-    selfToken: hurtToken, sourceToken: author, targetToken: hurtToken }, { publish: true }).filter(o => o.reduce && hurtsWith(rolled, o.damageTypes));
+  const options = ownDamageOptions(reactionsOf(target, "takesDamage", { source: author?.actor ?? activity?.actor ?? null, target, activity, self: target,
+    selfToken: hurtToken, sourceToken: author, targetToken: hurtToken }, { publish: true }), rolled, target);
   if ( !options.length ) return null;
   const types = [...new Set(rolled.filter(p => (Number(p.value) || 0) > 0).map(p => p.type))];
   const damage = rolled.reduce((sum, p) => sum + (["healing", "temphp"].includes(p.type) ? 0 : (Number(p.value) || 0)), 0);
@@ -295,6 +298,7 @@ export async function askOwnDamageReactions(targetUuid, sourceUuid, activity, ro
     target: author?.uuid ?? null,
     auto: auto === "first"
   });
+  if ( answer?.resistEffect ) return grantTypedResistance(hurtToken, answer, rolled, options);   // F8: a typed Resistance, before the damage lands
   if ( !answer?.reduce ) return null;
   if ( answer.formulaOnly && !answer.free ) await spendReactionOf(target, answer.name);
   const { parts, reduced } = reduceParts(rolled, answer.reduceTypes ?? null, answer.reduce);
@@ -405,7 +409,7 @@ export function windowIsDamaged(tokenUuids, sourceToken, sourceName, { activity=
  * A window opened for each target of a blow ("hurt", "missed"): without waiting, each on its own; a creature at 0 HP does not
  * react. `extra`: what the window adds to the facts (the damage types); `what`: the log's word.
  */
-function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activity=null, auto=null, extra={}, promptKey, what, hostile=false }) {
+export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activity=null, auto=null, extra={}, promptKey, what, hostile=false }) {
   if ( auto === "none" ) return;
   for ( const uuid of tokenUuids ) (async () => {
     const tokenDocument = await fromUuid(uuid);
@@ -415,8 +419,8 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     // §487: `hostile` — only against another creature hostile to it (the save imposed by an ally opens nothing).
     if ( hostile && (!attackerToken || (attackerToken === tokenDocument) || !areEnemies(tokenDocument, attackerToken)) ) return;
     const used = activity ? await fromUuid(activity) : null;
-    const options = reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
-      sourceToken: attackerToken, activity: used, extra }), { publish: true });
+    const options = await playSilentReactions(actor, reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
+      sourceToken: attackerToken, activity: used, extra }), { publish: true }), { promptKey, sourceName, what });
     if ( !options.length ) return;
     log(`${actor.name} is ${what}: reaction window (${options.map(o => o.name).join(", ")})`);
     const answer = await askReaction(actor, {
@@ -428,9 +432,7 @@ function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { activit
     });
     if ( answer?.redirect ) await redirectAttack(used, attackerToken, tokenDocument);
     if ( answer?.retarget ) await retargetAttack(used, tokenDocument, attackerToken, answer.retarget);
-    // Arcana family 4: Masterful Shots — a move away from the attacker without Opportunity Attacks, then a weapon attack against it.
-    if ( answer?.withdraw ) await withdrawAfterReaction(tokenDocument, attackerToken, answer.withdraw, answer.name);
-    if ( answer?.strike ) await strikeSource(tokenDocument, attackerToken, answer.strike, answer.name);
+    await followUpsOf(answer, tokenDocument, attackerToken, extra);   // Masterful Shots (withdraw, strike), Inspiring Strike (inspire), Mythal Ward
     // Arcana lot 9 (6c): Death's Master — the source explodes; an explosion with nothing used first spends the Reaction unless free.
     if ( answer?.explode ) {
       if ( answer.formulaOnly && !answer.free ) await spendReactionOf(tokenDocument, answer.name);
@@ -537,55 +539,22 @@ async function deflectAttack(activity, attacker, reactor, natural, name) {
 }
 
 /**
- * Arcana family 4 (`withdraw`, Masterful Shots): after the reaction, the reactor moves away from the attacker, up to its share of the
- * Speed, without provoking Opportunity Attacks (runtime/engine/actions.mjs, `withdrawFrom`: as far as the path reaches; where exactly stays the
- * player's to adjust). Seen by every client.
- */
-async function withdrawAfterReaction(reactor, attacker, fraction, name) {
-  if ( !reactor || !attacker ) return;
-  const out = await withdrawFrom(reactor, attacker, fraction);
-  log(`${reactor.name}: ${name}, ${out.moved ? `moves away from ${attacker.name} (${out.from} → ${out.to} squares)` : `does not move (${out.reason ?? "no farther square"})`}`);
-  if ( out.moved ) notice(reactor, { key: "Repli.Retour", data: { item: name ?? "" } }, "gain", { all: true, action: "withdraw", outcome: "success" });
-}
-
-/**
- * Arcana family 4 (`strike`, Masterful Shots): « a ranged attack roll against the attacker as part of this Reaction if the attacker is
- * within the weapon's range » — the first held weapon of that kind (`weaponAttacks`), free (the Reaction is paid), its long range
- * included, used by the active GM for the reactor. No such weapon, or the attacker out of range: nothing, said to everyone.
- */
-async function strikeSource(reactor, attacker, kind, name) {
-  if ( !reactor?.actor || !attacker?.actor || ((attacker.actor.system.attributes?.hp?.value ?? 0) <= 0) ) return;
-  const weapon = weaponAttacks(reactor.actor).sort((a, b) => a.sort - b.sort).find(w => (kind === "ranged") ? !w.melee : w.melee);
-  const reach = weapon ? reachCells(weapon.activity) : null;
-  if ( !weapon || !reach || (gapCells(reactor, attacker) > reach.long) ) {
-    log(`${reactor.name}: ${name}, ${weapon ? `${attacker.name} is out of range of ${weapon.activity.item?.name}` : `no ${kind} weapon held`} — no attack`);
-    notice(reactor, { key: weapon ? "Repli.HorsPortee" : "Repli.SansArme", data: { item: name ?? "", name: attacker.name } }, "refused", { all: true });
-    return;
-  }
-  log(`${reactor.name}: ${name}, ${weapon.activity.item?.name} attack against ${attacker.name}`);
-  const activity = weapon.activity;
-  const results = await activity.use({ [MODULE_ID]: { confirmed: true }, subsequentActions: false, create: { measuredTemplate: false } },
-    { configure: false }, { data: { flags: { [MODULE_ID]: { cost: "free", reactionStrike: name ?? true } } } });
-  if ( results ) await activity.rollAttack({}, { configure: false }, { data: { system: { origin: results.message?.id, targets: targetDescriptorsOf([attacker]) } } });
-}
-
-/**
  * Arcana lot 8 (F12): windows for the attacker after the verdict — `attackHits` (the first creature hit) and `attackMisses` (the first
  * creature missed); the creature hit or missed is the source. Without waiting.
  */
-export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { activity=null, auto=null }={}) {
+export function windowAttackOutcome(attackerUuid, { hit=null, missed=null }, { activity=null, auto=null, resolution=null }={}) {
   if ( !attackerUuid ) return;
   const nameOf = uuid => fromUuidSync(uuid ?? "", { strict: false })?.name ?? "";
-  if ( hit ) fireTargetWindow("attackHits", [attackerUuid], hit, nameOf(hit), { activity, auto, promptKey: "ReactionToucheSienne", what: "hitting" });
+  if ( hit ) fireTargetWindow("attackHits", [attackerUuid], hit, nameOf(hit), { activity, auto, extra: resolution ? { resolution } : {}, promptKey: "ReactionToucheSienne", what: "hitting" });
   if ( missed ) fireTargetWindow("attackMisses", [attackerUuid], missed, nameOf(missed), { activity, auto, promptKey: "ReactionRateSienne", what: "missing" });
 }
 
 /** Arcana lot 8 (F12): `dealsDamage` — a window for the author of damage the engine applied; the creature damaged is the source. */
-export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null }={}) {
+export function windowDealsDamage(authorUuid, hurt, { activity=null, auto=null, damageTypes=[], usageCost=null }={}) {
   const victim = (hurt ?? []).find(u => u && (u !== authorUuid));
   if ( !authorUuid || !victim ) return;
   fireTargetWindow("dealsDamage", [authorUuid], victim, fromUuidSync(victim, { strict: false })?.name ?? "",
-    { activity, auto, promptKey: "ReactionInflige", what: "dealing damage" });
+    { activity, auto, extra: { damageTypes, usageCost }, promptKey: "ReactionInflige", what: "dealing damage" });
 }
 
 /** Arcana lot 9 (F15): `helpsCheck` — a window for the creature that just helped an ally's check; the ally is the source. */
@@ -1108,7 +1077,7 @@ async function handleOpportunityQuery({ token: tokenUuid, attackers }, { user=nu
       prompt: { key: "ReactionOpportunite", data: { mover: token.name } },
       // §16.26: War Mage — a spell targeting only the creature that leaves, instead of the attack.
       // §134: Mobile — "Opportunity Attacks against you have Disadvantage": marked on the chosen attack.
-      options: [...meleeAttacksOf(attacker.actor).options, ...reactiveSpellsOf(attacker.actor)].map(o => (hamperedBy(token.actor) ? { ...o, hampered: hamperedBy(token.actor) } : o)),
+      options: [...meleeAttacksOf(attacker.actor).options.map(o => ({ ...o, flags: { ...(o.flags ?? {}), opportunity: true } })), ...reactiveSpellsOf(attacker.actor)].map(o => (hamperedBy(token.actor) ? { ...o, hampered: hamperedBy(token.actor) } : o)),
       target: token.uuid
     });
     if ( answer?.message ) await attackSettled(answer.message);

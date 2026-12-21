@@ -11,7 +11,7 @@
  * Shield of the Cavalier: Prone is still applied even at 0 ft (#358 step 7 will ask it); only logged here.
  * Fixed: the windows' timer (4 s, not unlimited). Restored: positions, HP, states, lent items, summoned tokens, class level.
  */
-import { pause, pushQuestions } from "../lib/push-question.mjs";
+import { askTheGm, pause, pushQuestions } from "../lib/push-question.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -30,6 +30,7 @@ export default {
   name: "pousser-jusqu-a — Repelling Blast, Shield of the Cavalier, Forceful Hand and Push let the player choose the distance (#358 step 3a)",
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const { tokens } = await ctx.scene();
     const need = ["Occultiste", "Guerrier", "Magicien", "Bandit"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }

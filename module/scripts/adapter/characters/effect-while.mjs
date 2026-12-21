@@ -4,7 +4,8 @@
  * Strike), the combat, the ability scores.
  */
 
-import { combatantFor } from "../turn/turn.mjs";
+import { combatantFor, isOwnTurn, readBudget } from "../turn/turn.mjs";
+import { isBloodiedActor } from "./bloodied.mjs";
 import { identifierOf } from "../content/content.mjs";
 import { lightAt } from "../vision/illumination.mjs";
 import { LIGHT_NAMES } from "../../core/vision/illumination.mjs";
@@ -47,9 +48,12 @@ export function effectFacts(actor) {
   const abilities = Object.fromEntries(Object.entries(actor?.system?.abilities ?? {}).map(([k, v]) => [k, Number(v?.value) || 0]));
   // O7 (§343): an equipped shield (Bracers of Defense).
   const shield = !!actor?.system?.attributes?.ac?.equippedShield;
-  return { armor, shield, weapons, inCombat: !!combatantFor(actor)?.parent?.started, abilities, get light() { return lightOfActor(actor); },
+  // Heroes of Faerun F7: Bloodied read on the Hit Points (the dnd5e status exists only when the world setting asks for it).
+  const bloodied = isBloodiedActor(actor);
+  return { armor, shield, bloodied, weapons, inCombat: !!combatantFor(actor)?.parent?.started, abilities, get light() { return lightOfActor(actor); },
     // C12-c: under a Wild Shape (dnd5e's polymorphed actor); the identifiers of the items its Active Effects come from.
     wildShaped: !!actor?.isPolymorphed,
+    get disengaged() { const c = combatantFor(actor); return !!c && isOwnTurn(c) && (readBudget(c).disengaged === true); },
     get effectsFrom() { return effectOrigins(actor); },
     // Arcana lot 5 (F5): the schools of the spells the actor concentrates on.
     get concentrationSchools() { return concentrationSchools(actor); } };

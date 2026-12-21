@@ -1,14 +1,14 @@
 /**
  * Damage spec DAM-54, DAM-55 (journal §396, §396 bis): the GM's correction, through the public `api.correction`, in the Arène de
  * test (Magicien, Bandit). The window (`api.correction.open`) is not driven: `apply` and `undo` are what its buttons call.
- *  1. Ray of Frost: hit, maximum → the maximum; minimum → the minimum; Critical Hit, maximum → more than the maximum; miss and
+ *  1. Ray of Frost: hit, maximum → the maximum (single dice); minimum → the minimum; Critical Hit, maximum → the doubled dice at
+ *     their maximum (issue #398); miss and
  *     damage none → nothing; the Bandit resistant to cold, hit, maximum → half.
  *  2. A save with damage (Thunderwave, else Acid Splash): failed → the maximum; succeeded → what its onSave says (half or none).
  *  3. Undo: a correction that took the Temporary Hit Points is undone: HP and Temporary HP back, Ray of Frost's effect gone;
  *     opposite: a second undo changes nothing. Hold Person (lent, save failed): its effect and the Magicien's concentration, then
  *     undone.
- * Engine differs, guarded in tests/damage-spec-guards.test.mjs: the Critical Hit outcome rolls ordinary damage (DAM-54, logged here,
- * not expected). The undo of a correction that dropped a creature to 0 is played in `damage-correction-undo-lethal` (DAM-55).
+ * The undo of a correction that dropped a creature to 0 is played in `damage-correction-undo-lethal` (DAM-55).
  * The Bandit (an ordinary NPC: the Zombi's Undead Fortitude could keep it at 1 HP) gets 200 more maximum HP while the scenario
  * runs, so that no correction drops it to 0 unless meant to.
  * Put back: Hit Points, Temporary HP, maximum HP, resistances, effects, concentration.
@@ -92,9 +92,9 @@ export default {
     const hitMin = await loss({ ...base, attack: "hit", damage: "min" });
     ctx.expect(hitMin.lost === ray.min, `hit, minimum: ${hitMin.lost} HP lost, expected ${ray.min}`);
     const crit = await loss({ ...base, attack: "critical", damage: "max" });
-    // DAM-54 engine differs: the correction's Critical Hit rolls ordinary damage (guard in tests/damage-spec-guards.test.mjs).
-    ctx.expect(crit.ok && (crit.lost >= ray.max), `Critical Hit, maximum: ${crit.lost} HP lost, at least the ordinary maximum ${ray.max}`);
-    ctx.log(`DAM-54: a Critical Hit at maximum would be ${ray.critMax}; the correction dealt ${crit.lost}`);
+    // DAM-54, issue #398: the Critical Hit outcome doubles the dice, as a rolled Critical Hit does.
+    ctx.expect(crit.ok && (ray.critMax > ray.max) && (crit.lost === ray.critMax),
+      `Critical Hit, maximum: ${crit.lost} HP lost, expected the doubled dice ${ray.critMax} (a hit: ${ray.max})`);
     const miss = await loss({ ...base, attack: "miss", damage: "max" });
     ctx.expect(miss.ok && (miss.lost === 0), `opposite, miss: ${miss.lost} HP lost`);
     const none = await loss({ ...base, attack: "hit", damage: "none" });

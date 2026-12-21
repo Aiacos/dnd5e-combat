@@ -25,6 +25,11 @@ export function armorEnds(rule, weight) {
   return (rule === "heavy") && (weight === "heavy");
 }
 
+/** `endsWhen.usesSpent`: the item's uses are all spent (it has some at all, and none is left). */
+export function usesSpentEnds({ max, value } = {}) {
+  return (Number(max) > 0) && !(Number(value) > 0);
+}
+
 /** Who a `zeroHp` rule watches: `true` (legacy) or "either", "bearer", "caster". */
 export const ZERO_HP_WHO = Object.freeze(["bearer", "caster", "either"]);
 
@@ -73,7 +78,8 @@ export function nobodyAffected(resolution, condition) {
  * Hold Person on two targets: the second freed along with the first). `flags`: the engine's flags on the use message.
  */
 export function isReplayUsage(flags) {
-  return !!(flags?.resave || flags?.areaTick || flags?.recast);
+  // `reflected`: the card of a spell turned back on its caster (F8). Its replay (`areaTick.judged`) is the one that says who was affected.
+  return !!(flags?.resave || flags?.recast || flags?.reflected || (flags?.areaTick && !flags.areaTick.judged));
 }
 
 /**

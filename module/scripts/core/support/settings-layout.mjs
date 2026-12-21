@@ -8,6 +8,10 @@
 
 import { classProblems } from "./settings-view.mjs";
 import { levelDefaultProblems } from "../engine/level-defaults.mjs";
+import { offeredControls } from "../table/hud-controls.mjs";
+
+/** #460, MNU-30: the Token HUD column — its switch, then one box per offered control, in the Token HUD's order, greyed while it is off. */
+const HUD_KEYS = ["actorMenuHud", ...offeredControls().map(c => c.setting)];
 
 /**
  * A group of settings for one rule (user's request, 2026-11-06, mockup approved: one frame per rule, always open,
@@ -20,34 +24,36 @@ const offIf = (parent, ...off) => ({ parent, off });
 
 /** The tabs, in order. `tools`: the windows that a button of the tab opens (GM only); `groups`: the frames. */
 export const SETTINGS_TABS = Object.freeze([
-  { id: "general", icon: "fa-solid fa-dragon", keys: ["automationLevel", "refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"],
+  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton"],
     groups: [
-      g("automation", "fa-solid fa-gauge", ["automationLevel", "theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
+      g("automation", "fa-solid fa-gauge", ["theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
       g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts", "damageFlow"]),   // §417: how the engine proceeds — refusal (then reactions, damage)
       g("ethereal", "fa-solid fa-ghost", ["etherealPlane"]),
       g("data", "fa-solid fa-language", ["autoTranslate", "dataFixes"]),
       g("time", "fa-solid fa-clock", ["realTimeClock"]),
       g("groupRoll", "fa-solid fa-dice-d20", ["groupRollSeconds", "inlineChecksEngine", "combatLaunchButton"]),
-      g("interface", "fa-solid fa-window-maximize", ["uiTheme", "uiThemeUser", "sidebarButton", "effectApplierMenu"])
+      g("interface", "fa-solid fa-window-maximize", ["uiTheme", "uiThemeUser", "sidebarButton"])
     ],
     tools: [{ id: "welcome", icon: "fa-solid fa-dragon" }, { id: "releaseNotes", icon: "fa-solid fa-bullhorn" }, { id: "diagnostic", icon: "fa-solid fa-stethoscope" },
       { id: "reports", icon: "fa-solid fa-flag" }, { id: "debugReport", icon: "fa-solid fa-bug", everyone: true }] },
+  // #455: the automation level and, under it, the automatic roll table (drawn by ui/settings.mjs).
+  { id: "automation", icon: "fa-solid fa-gauge", keys: ["automationLevel"], groups: [g("level", "fa-solid fa-gauge", ["automationLevel"])] },
   { id: "combat", icon: "fa-solid fa-shield-halved",
-    keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "portent", "combatWindowUnlimited", "combatWindowSeconds",
-      "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "nonLethalMenu", "endUnaffected", "somaticHands"],
+    keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
+      "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "endUnaffected", "somaticHands"],
     groups: [
       g("combatGeneral", "fa-solid fa-shield-halved", ["skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "endUnaffected", "combatWindowUnlimited", "combatWindowSeconds"],
         { sub: { combatWindowSeconds: offIf("combatWindowUnlimited", true) } }),
       g("cover", "fa-solid fa-block-brick", ["cover", "coverProne"], { sub: { coverProne: offIf("cover", false) } }),   // §626
       g("flanking", "fa-solid fa-people-arrows", ["flanking", "flankingSide", "flankingConga"],
         { tag: "house", sub: { flankingSide: offIf("flanking", "off"), flankingConga: offIf("flanking", "off") } }),
-      g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance"]),
+      g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance", "npcChoices"]),
       g("criticals", "fa-solid fa-burst", ["critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc"],
         { tag: "house", sub: { criticalTable: offIf("criticalMode", "standard"), criticalNpc: offIf("criticalMode", "standard"),
           fumbleTable: offIf("fumbleMode", "off"), fumbleNpc: offIf("fumbleMode", "off") } }),   // Core#26
       g("successAtCost", "fa-solid fa-scale-balanced", ["successAtCost", "successAtCostHold"],
         { tag: "dmg", sub: { successAtCostHold: offIf("successAtCost", false) } }),
-      g("weapons", "fa-solid fa-khanda", ["masteryRules", "sneakAttackMode", "savageAttackerMode", "nonLethalMenu"]),
+      g("weapons", "fa-solid fa-khanda", ["masteryRules", "sneakAttackMode", "savageAttackerMode"]),
       g("spellcasting", "fa-solid fa-hand-sparkles", ["somaticHands"]),   // §409
       g("potions", "fa-solid fa-flask", ["potionHealing"], { tag: "house" }),   // issue #31
       g("rollAids", "fa-solid fa-star", ["portent", "heroicInspiration"])
@@ -83,6 +89,16 @@ export const SETTINGS_TABS = Object.freeze([
         { sub: { attackLineMelee: offIf("attackLine", false), attackLineCurve: offIf("attackLine", false), attackLinePulse: offIf("attackLine", false) } }),   // §634
       g("sheet", "fa-solid fa-id-card", ["closeSheetOnUse"])
     ] },
+  // Issue #460: the context menu of actors — how it opens, then the settings of the entries it offers (moved here: same keys, same values).
+  { id: "menu", icon: "fa-solid fa-bars",
+    keys: ["actorMenuGesture", "actorMenuOffensiveRed", ...HUD_KEYS, "nonLethalMenu", "effectApplierMenu", "debugMenu"],
+    groups: [
+      g("menuOpen", "fa-solid fa-computer-mouse", ["actorMenuGesture"]),
+         g("menuLook", "fa-solid fa-palette", ["actorMenuOffensiveRed"]),
+         g("menuHud", "fa-solid fa-table-cells", HUD_KEYS,
+           { sub: Object.fromEntries(HUD_KEYS.slice(1).map(key => [key, offIf("actorMenuHud", false)])) }),
+      g("menuEntries", "fa-solid fa-list", ["nonLethalMenu", "effectApplierMenu", "debugMenu"])
+    ] },
   { id: "chat", icon: "fa-solid fa-comments",
     keys: ["chatLight", "chatCompact", "chatRows", "chatPurgeMax", "chatPurgeKeep", "syncAnimations", "animationWait", "gmAlerts", "gmAlertBanner", "gmAlertSeconds", "forcedAlerts", "overrideVisibility"],
     groups: [
@@ -112,7 +128,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("awaiting", "fa-solid fa-hourglass-half", ["awaitingShow", "awaitingGm", "awaitingHide"],
         { sub: { awaitingGm: offIf("awaitingShow", false) } })
     ] },
-  { id: "advanced", icon: "fa-solid fa-gears", keys: ["perfWarnMs", "automationBadges", "debugCapture", "debugAllModules", "debugNotify", "debugMenu", "connectionTest"] }
+  { id: "advanced", icon: "fa-solid fa-gears", keys: ["perfWarnMs", "automationBadges", "debugCapture", "debugAllModules", "debugNotify", "connectionTest"] }
 ]);
 
 /**

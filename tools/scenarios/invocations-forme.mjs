@@ -8,11 +8,11 @@
 const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// `index`: the chosen form, by its position (the names follow the language of the GM's client: Defender / Défenseur with
-// the PHB-fr). `fx`: a piece of the name of the appearance animation expected when BLFX and darsh-animations are active
-// (Celestial: the entry that darsh-animations adds, BLFX has none; Elemental: BLFX's).
+// `index`: the chosen form, by its place (the names follow the language of the GM's client: Defender / Défenseur with the PHB-fr).
+// `fx`: a piece of the expected appearance animation name when BLFX and darsh-animations are both active. Celestial: BLFX 3.6.3's
+// own (`summon-celestial`, its `light_rays2` aura) — darsh-animations gives way (`untilBlfx`); Elemental: BLFX's too.
 const CASES = [
-  { item: "phbsplSummonCele", index: 1, label: "Défenseur", fx: "holy_light2" },
+  { item: "phbsplSummonCele", index: 1, label: "Défenseur", fx: "light_rays2" },
   { item: "phbsplSummonElem", index: 2, label: "Feu", fx: null },
   // From the sheet, by the GM, without a level 5 slot (Kaalisti, Warlock 5, in the table feedback): "No more charge"
   // (§77) → "Cast anyway", whose replay skipped dnd5e's window — Avenger by default.

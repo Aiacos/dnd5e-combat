@@ -5,6 +5,7 @@
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { REACTION_MODES, DAMAGE_MODES, damageSteps } from "../../core/engine/flow.mjs";
+import { registerAutoRoll } from "./auto-roll.mjs";
 
 /** World setting "Reactions": ask everyone, players only, or never. Read by `askReaction` (adapter/engine/reactions.mjs). */
 export const REACTION_SETTING = "reactionPrompts";
@@ -24,6 +25,7 @@ export function damageFlow({ playerAuthor=false }={}) {
 }
 
 export function registerFlow() {
+  registerAutoRoll();   // #455: the attack switches of the automatic roll table
   game.settings.register(MODULE_ID, DAMAGE_SETTING, { scope: "world", config: true, type: String, default: "level",
     name: `DND5ECOMBAT.Reglage.${DAMAGE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${DAMAGE_SETTING}.Aide`,
     choices: Object.fromEntries(DAMAGE_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${DAMAGE_SETTING}.${m}`])) });

@@ -121,7 +121,7 @@ const sceneActorsOf = scene => new Set((scene?.tokens ?? []).map(t => t.actor).f
  * through the spell, not as a carried effect).
  * @returns {{actor: Actor, effect: ActiveEffect, item: Item, rule: object}[]}
  */
-function endingEffects(actors) {
+export function endingEffects(actors) {
   const out = [];
   for ( const actor of actors ) {
     for ( const effect of actor?.effects ?? [] ) {
@@ -179,7 +179,7 @@ export async function switchOffProfile(effect) {
  * @param {"armor"|"apart"|"zeroHp"|"tempHpGone"|"unperceived"|"reused"|"leavesArea"|string} reason
  * @param {Set<string>} done  The spells already ended during this pass.
  */
-async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
+export async function endEntry({ actor, effect, item, rule }, reason, scene, done) {
   if ( done.has(item.uuid) || done.has(effect.uuid) ) return;
   if ( rule.spell ) {
     done.add(item.uuid);
@@ -278,9 +278,10 @@ async function onUpdateActor(actor, changes) {
   });
 }
 
-/** Arcana lot 4: the bearer's Temporary Hit Points ran out — its effects whose rule says `tempHpGone` end (Durable Summons). */
+/** Arcana lot 4: the bearer's Temporary Hit Points ran out — its effects whose rule says `tempHpGone` end (Durable Summons; F2: only the listed effects when it names some). */
 async function onTempHpGone(actor) {
-  const entries = endingEffects([actor]).filter(e => e.rule.tempHpGone && (e.actor === actor));
+  const entries = endingEffects([actor]).filter(e => (e.actor === actor) && ((e.rule.tempHpGone === true)
+    || (Array.isArray(e.rule.tempHpGone) && e.rule.tempHpGone.some(id => comesFromItemEffect(e.effect, id)))));
   if ( !entries.length ) return;
   const scene = actor.isToken ? actor.token?.parent : (actor.getActiveTokens?.(false, true)?.[0]?.parent ?? canvas?.scene);
   return enqueue(`endsWhen:${actor.uuid}`, async () => {

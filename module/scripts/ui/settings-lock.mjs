@@ -3,6 +3,7 @@
  * A real button, `aria-pressed` when closed, a one-sentence tooltip naming the level that gives the default. The window binds it.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { ATTACK_CLIENT_KEYS } from "../core/engine/auto-roll.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { automationLevel } from "../runtime/engine/levels.mjs";
 
@@ -11,7 +12,9 @@ export function lockButton(id, state) {
   if ( !state ) return "";
   const level = game.i18n.localize(`DND5ECOMBAT.Accueil.Niveau.${automationLevel()}.Nom`);
   const closed = state === "closed";
-  const tip = loc(closed ? "Reglages.Cadenas.Ferme" : "Reglages.Cadenas.Ouvert", { level });
+  // #455: the two attack rows follow the automatic roll table (runtime/engine/auto-roll.mjs), not the level's own table.
+  const table = ATTACK_CLIENT_KEYS.some(key => id === `${MODULE_ID}.${key}`) ? "Table" : "";
+  const tip = loc(`Reglages.Cadenas.${closed ? "Ferme" : "Ouvert"}${table}`, { level });
   return `<button type="button" class="${MODULE_ID}-lock das-settings__lock ${state}" data-lock="${esc(id)}" aria-pressed="${closed}"
     aria-label="${esc(tip)}" data-tooltip="${esc(tip)}"><i class="fa-solid ${closed ? "fa-lock" : "fa-lock-open"}"></i>
     <span>${esc(loc(closed ? "Reglages.Cadenas.Garde" : "Reglages.Cadenas.Suit"))}</span></button>`;

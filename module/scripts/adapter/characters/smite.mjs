@@ -16,6 +16,7 @@ import { riderAffordable } from "../../core/characters/held-effect.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { spendItemUses } from "../turn/uses.mjs";
+import { boostedAbilityOf } from "./effect-while.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Chatiment.${key}`, data ?? {});
 
@@ -145,6 +146,8 @@ export function riderOptions(actor, target, activity=null, attackMode=null, { am
       // §298: the damage activity is missing on this item (the Soul Knife's "psionic-power" carries the same identifier as the
       // Psi Warrior's, without Psionic Strike): nothing to offer.
       if ( rule.damage && !item.system.activities?.get(rule.damage) ) continue;
+      // Faerun F8: an option tied to the ability the item's Ability Score Improvement raised; unreadable (no assignment), every option is offered.
+      if ( rule.boosted ) { const raised = boostedAbilityOf(item); if ( raised && (raised !== rule.boosted) ) continue; }
       if ( payer ) {
         const uses = payer.system.uses ?? {};
         left = Number.isFinite(Number(uses.value)) ? Number(uses.value) : (Number(uses.max) || 0) - (Number(uses.spent) || 0);

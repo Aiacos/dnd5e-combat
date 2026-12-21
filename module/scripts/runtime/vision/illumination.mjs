@@ -11,6 +11,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { route } from "../router.mjs";
+import { forgetSettings } from "../../adapter/settings.mjs";
 import { clearHearingRanges } from "../../adapter/vision/hearing.mjs";
 
 export function registerIllumination() {
@@ -49,6 +50,11 @@ export function registerIllumination() {
       for ( const token of canvas.tokens.placeables ) token.renderFlags.set({ refreshState: true });
     }
   });
+  // A setting of the engine changed or was deleted, on any client: what `settingCached` kept is read again (hearing range, stealth rules).
+  const mine = key => String(key ?? "").startsWith(`${MODULE_ID}.`);
+  const forget = { always: true, label: "settings: values kept in memory" };
+  for ( const hook of ["createSetting", "updateSetting", "deleteSetting"] ) route(hook, doc => { if ( mine(doc?.key) ) forgetSettings(); }, forget);
+  route("clientSettingChanged", key => { if ( mine(key) ) forgetSettings(); }, forget);
   // The sheet, its effects or its items change: the hearing range is read again (passive Perception enters the formula).
   const stale = { label: "hearing: ranges to read again" };
   for ( const hook of ["updateActor", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createItem", "updateItem",

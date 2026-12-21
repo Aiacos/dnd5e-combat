@@ -9,18 +9,21 @@ import { alliedSides } from "../table/factions.mjs";
 
 /**
  * @typedef {object} AuraSource
- * @property {string} token          UUID of the token that bears the aura.
+ * @property {string} token          UUID of the bearer's token for the aura.
  * @property {string} key            Identifier of the aura (two auras of the same name do not stack).
  * @property {number} disposition
  * @property {boolean} inactive      Bearer Incapacitated or dead: the aura is off.
- * @property {number} radius         In the same unit as the distances supplied.
+ * @property {number} radius         In the same unit as the distances provided.
  * @property {"ally"|"enemy"|"any"|"summoner"} affects
  * @property {string[]} [summoners]  §403: with `summoner`, the tokens of whoever summoned the bearer.
  * @property {{disposition: number|null, faction?: string|null}} [side]  #359: the side `ally` and `enemy` are judged from — the
  *   summoner's, for an aura a summon carries for it (`carrier`); without it, the carrier's own side.
- * @property {boolean} includeSelf   Does the bearer also receive the copy? (no if it already has the original effect)
- * @property {number} value          Strength of the aura, to decide between two auras of the same name.
+ * @property {boolean} includeSelf   Does the bearer also receive the copy? (not if it already has the original effect)
+ * @property {number} value          Strength of the aura, to tell two auras of the same name apart.
  * @property {string[]} [types]      Only these creature types ("the Undead of its choice").
+ * @property {boolean} [pair]        Faerun F8: a pair benefit — only an ally that is not Incapacitated (`inactive` on the
+ *   candidate) receives it, and the bearer keeps its own copy only while at least one ally does ("you and that ally have…",
+ *   Order's Resilience).
  */
 
 /**
@@ -44,17 +47,20 @@ export function bearerGetsCopy(aura, activityEffect) {
  */
 export function auraRecipients(source, candidates) {
   if ( source.inactive ) return [];
-  return candidates.filter(c => {
+  const found = candidates.filter(c => {
     if ( c.token === source.token ) return source.includeSelf;
     if ( c.distance > source.radius + 1e-6 ) return false;
     // An Emanation is stopped by Total Cover (2024 rules): floor, ceiling, solid wall — P2 (§14.2).
     if ( c.lineOfEffect === false ) return false;
     if ( source.types?.length && !source.types.includes(c.type) ) return false;
+    if ( source.pair && c.inactive ) return false;
     if ( source.affects === "summoner" ) return (source.summoners ?? []).includes(c.token);
     if ( source.affects === "ally" ) return alliedSides(c, source.side ?? source);     // §181 : factions, sinon dispositions
     if ( source.affects === "enemy" ) return !alliedSides(c, source.side ?? source);
     return true;
-  }).map(c => c.token);
+  });
+  if ( source.pair && !found.some(c => c.token !== source.token) ) return [];
+  return found.map(c => c.token);
 }
 
 /**

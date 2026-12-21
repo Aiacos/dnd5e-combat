@@ -23,6 +23,7 @@ import { rollerFor } from "../spells/concentration.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
+import { chosenMeleeAttack } from "./weapon-choice.mjs";
 import { markReactionAdvantage, markReactionDamage, markReactionDisadvantage } from "./marks.mjs";
 import { combatantFor, readBudget, currentTurnKey, losesOnlyOneReaction } from "../turn/turn.mjs";
 import { cannotReact } from "../../core/turn/reaction-loss.mjs";
@@ -34,6 +35,7 @@ import { victimsOf } from "../attack/grapple.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { needsCheck, plainReaction } from "../../core/engine/requests.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { slotReactionOptions, slotFollowUp, spendReactionSlot } from "./slot-reactions.mjs";
 
 export const REACTION_QUERY = `${MODULE_ID}.reaction`;
 
@@ -88,15 +90,17 @@ export function reactionOptions(actor, window, declarations) {
   const eligible = eligibleReactions(declarations, window, reactionState(actor));
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity, paid with the Reaction alone (Heat Tolerant, carried by an
   // effect: the effect's item has no activity of its own for it).
-  const rolled = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula)).map(d => ({
-    activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula).formula,
+  // Heroes of Faerun F5: a `passive` reduction is no reaction: runtime/damage/passive-reductions.mjs takes it off before the window.
+  const rolled = eligible.filter(d => !d.passive && !stepsOf(d, "use").length && stepsOf(d, "reduce").some(s => s.formula && !s.slot)).map(d => ({
+    activity: null, name: d.name, img: d.img, reduce: true, reduceFormula: stepsOf(d, "reduce").find(s => s.formula && !s.slot).formula,
     damageTypes: d.damageTypes ?? null, free: d.free === true, consume: false, payer: null
   }));
   // Arcana lot 9 (6c): an explosion without a paying activity (Death's Master on an Undead the reactor controls: free).
   const exploding = eligible.filter(d => !stepsOf(d, "use").length && stepsOf(d, "explode").length).map(d => ({
     activity: null, name: d.name, img: d.img, explode: explodeOf(d), free: d.free === true, consume: false, payer: null
   })).filter(o => o.explode);
-  return [...rolled, ...exploding, ...reactionOptionsOf(actor, eligible)];
+  // Heroes of Faerun F5 brick 1: a reduction paid with a spell slot, one option per slot level (adapter/engine/slot-reactions.mjs).
+  return [...rolled, ...slotReactionOptions(actor, eligible), ...exploding, ...reactionOptionsOf(actor, eligible)];
 }
 
 /** Arcana lot 9 (6c): the activity (uuid) the declaration's `explode` step plays around the source, or null. */
@@ -112,6 +116,7 @@ function reactionOptionsOf(actor, eligible) {
     name: activityLabel(d, step), img: d.img, targetSource: step.target === "source", targetSelf: step.target === "self",
     targetTarget: step.target === "target",   // §133 : Protection
     halve: stepsOf(d, "halve").length > 0,
+    resistEffects: stepsOf(d, "resist")[0]?.effects ?? null,   // F8: before one's own damage, the effect of the item to place per damage type
     resist: stepsOf(d, "resist").length > 0,   // Hunter's Superior Defense: Resistance to the types of the hit, this turn
     endCondition: stepsOf(d, "endCondition").length > 0,
     uncrit: stepsOf(d, "uncrit").length > 0,
@@ -128,7 +133,11 @@ function reactionOptionsOf(actor, eligible) {
     // Arcana family 4: after a reaction to a miss, a move away from the source (share of the Speed), then a weapon attack against it.
     withdraw: stepsOf(d, "withdraw")[0]?.fraction ?? null,
     strike: stepsOf(d, "strike")[0]?.attack ?? null,
+    // Heroes of Faerun F8 (B1): after the use, an ally in reach receives Heroic Inspiration (Inspiring Strike).
+    inspire: stepsOf(d, "inspire")[0] ? { within: stepsOf(d, "inspire")[0].within, units: stepsOf(d, "inspire")[0].units, perceives: stepsOf(d, "inspire")[0].perceives === true } : null,
     reroll: stepsOf(d, "reroll").length > 0,   // §489 : Parade d'un monstre — l'attaquant relance son jet
+    // Heroes of Faerun F3: a silent declaration plays without a window (core/engine/triggers.mjs, SILENT_MOMENTS).
+    silent: d.silent === true,
     free: step.free === true,   // §489: a Parry's riposte costs the budget nothing
     penalty: stepsOf(d, "penalty")[0]?.formula ?? null,
     bonus: stepsOf(d, "bonus")[0]?.formula ?? null,
@@ -153,6 +162,7 @@ function reactionOptionsOf(actor, eligible) {
     advantage: step.advantage === true,
     // §88: the attack is made with a melee weapon of the actor; the item's activity pays and gives the die (Riposte).
     weapon: step.weapon === true,
+    chooseWeapon: step.choose === true,
     // Arcana lot 9 (6c): after the use, the declaration's explosion around the source (Death's Master, paid with a Reaction and a slot).
     explode: explodeOf(d)
   // §133: a weapon attack as a Reaction needs no item activity to pay (Sentinel has none).
@@ -398,7 +408,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     console.warn(`${MODULE_ID} | reaction query from ${user.name} refused: ${actor?.name ?? actorUuid} is not answered here`);
     return null;
   }
-  const buttons = options.map((o, i) => ({ action: `use${i}`, label: o.name, icon: "fa-solid fa-bolt", default: i === 0 }));
+  const buttons = options.map((o, i) => ({ action: `use${i}`, label: o.label ?? o.name, icon: "fa-solid fa-bolt", default: i === 0 }));
   buttons.push({ action: "none", label: game.i18n.localize("DND5ECOMBAT.NePasReagir") });
   // With no answer within the timeout: no Reaction (it is not spent without consent).
   // `auto` (scenario tool, `usageConfig["dnd5e-combat"].autoReact`): the first option, without a window.
@@ -422,6 +432,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity (Heat Tolerant) — the die in clear, nothing used; the asking
   // side spends the Reaction (runtime/engine/reactions.mjs, `askOwnDamageReactions`).
   if ( !option.activity && option.reduceFormula ) {
+    if ( option.slot && !(await spendReactionSlot(actor, option.slot)) ) return null;
     const reduce = Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name));
     return { reduce, reduceTypes: option.damageTypes ?? null, formulaOnly: true, free: option.free === true, name: option.name, used: null, message: null };
   }
@@ -441,7 +452,9 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // weapon of the actor (the first equipped, `meleeAttacksOf`), against the source, and the die is added to its damage if it hits.
   // §133: without an item activity (Sentinel), the weapon attack alone, paid by the Reaction.
   if ( option.weapon ) {
-    const weapon = await fromUuid(meleeAttacksOf(actor).options[0]?.activity ?? "");
+    // Heroes of Faerun F3: `choose` — the player picks the weapon when several melee attacks are at hand (adapter/engine/weapon-choice.mjs).
+    const attacks = meleeAttacksOf(actor).options;
+    const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name) : attacks[0]?.activity) ?? "");
     if ( !weapon ) return null;
     if ( activity ) {
       await payWithoutUse(activity);
@@ -496,9 +509,11 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   });
   if ( results && aimed ) activity.rollAttack({}, {}, { data: { system: { origin: results.message?.id, targets: aimed } } });
   // §24: Parry — the activity's roll (a heal in the data, which the engine does not apply: `reduceOnly`) is the amount removed
-  // from the attack's damage. dnd5e rolls it by itself on use (heal.mjs:60); it is awaited a little.
-  let reduce = 0;
-  if ( results && option.reduce ) {
+  // from the attack's damage. dnd5e rolls it by itself on use (heal.mjs:60); we wait for it a little.
+  // Heroes of Faerun F5 brick 1: a spell cast with a slot whose reduction the Core rolls (Backlash), then its follow-up question.
+  let reduce = (results && option.reduceFormula) ? Math.max(0, await rollInClear(actor, option.reduceFormula, "DND5ECOMBAT.Reduction", option.name)) : 0;
+  if ( results && option.then ) await slotFollowUp(actor, option, target);
+  if ( results && option.reduce && !option.reduceFormula ) {
     const usage = results.message?.id;
     for ( let waited = 0; usage && !reduce && (waited < 8000); waited += 200 ) {
       const roll = game.messages.contents.findLast(m => ["healing", "damage"].includes(m.type) && (m._source.system?.origin === usage));
@@ -523,13 +538,14 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   const counter = (results && (castLevel !== null)) ? await resolveCounter(actor, activity.item, castLevel) : null;
   return results ? { counter, reduce, reduceTypes: option.damageTypes ?? null, penalty, bonus, disadvantage: option.disadvantage === true,
     grantsAdvantage: option.grantsAdvantage === true, rerollKeep: (option.rerollKeep === "lower") ? "lower" : null, used: option.activity, name: option.name, message: results.message?.id ?? null, halve: option.halve === true,
-    resist: option.resist === true,
+    resist: option.resist === true, resistEffect: option.resistEffect ?? null, resistType: option.resistType ?? null,
     uncrit: option.uncrit === true, miss: option.miss === true, missIfSourceFails: option.missIfSourceFails === true, deflect: option.deflect === true,
     withdraw: Number(option.withdraw) || null, strike: ["ranged", "melee"].includes(option.strike) ? option.strike : null, reroll: option.reroll === true, absorb: option.absorb === true, interpose: option.interpose === true,
     endCondition: option.endCondition === true, cancel: option.cancel === true,
     cancelForSelf: option.cancelForSelf ? { ifSourceFails: option.cancelForSelf.ifSourceFails === true } : null, intercept: option.intercept === true, redirect: option.redirect === true,
     // Arcana bench C6: Curving Shot's new attack (runtime/engine/reactions.mjs reads `answer.retarget`; the answer used to leave it out).
     retarget: option.retarget ? { within: option.retarget.within, units: option.retarget.units } : null,
+    inspire: option.inspire ? { within: option.inspire.within, units: option.inspire.units, perceives: option.inspire.perceives === true } : null,
     explode: (typeof option.explode === "string") ? option.explode : null } : null;
 }
 
@@ -560,7 +576,7 @@ function riderFormula(activity) {
 }
 
 /** A Reaction die rolled openly (its card in the chat); its total, 0 if the formula is unreadable. */
-async function rollInClear(actor, formula, flavorKey, item) {
+export async function rollInClear(actor, formula, flavorKey, item) {
   try {
     const roll = await new Roll(formula, actor.getRollData()).evaluate();
     await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: game.i18n.format(flavorKey, { item }) });

@@ -6,17 +6,25 @@
  * `healBonus: "slot"` adds that level to its healing.
  * The activity's use is dnd5e's: its consumption (uses, Channel Divinity, Hit Dice) is paid there, its card and animation shown to
  * everyone.
+ * `strike: "bonus"` (Song of Victory) offers nothing: it leaves a mark in the caster's turn budget that lets the next weapon attack of
+ * the turn be paid by the Bonus Action (core/turn/granted-strike.mjs, read by runtime/turn/strike-cost.mjs).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../../core/spells/after-cast.mjs";
+import { grantedStrikeMark } from "../../core/turn/granted-strike.mjs";
+import { combatantFor, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import { castOf, afterCastCandidates } from "../../adapter/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
+import { offerEffectHitDice, registerEffectHitDice } from "./effect-hit-dice.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { log, loc } from "../shared.mjs";
+import { log, loc, notice, sleep, logQuiet } from "../shared.mjs";
+
+const CARD_WAIT_MS = 3000;
 
 /** One expended use of the item back (Instinctive Charm, Divination Adept: "you regain your expended use of it"). */
 async function regainUse(item, cast) {
@@ -44,7 +52,7 @@ export async function useOn(activity, token, rule, cast) {
     const rolled = rolledActivity(used, activity);
     const roll = healBonusRoll(healBonusFor(rule, cast), Array.from(rolled.healing?.types ?? []), rolled.getRollData?.() ?? {});
     const extra = roll ? { rolls: [roll] } : {};
-    await rolled.rollDamage(extra, { configure: false }, { data: { system: { origin: used.message.id } } });
+    await rolled.rollDamage(extra, maximizeDialogConfig(null, rolled.actor) ?? { configure: false }, { data: { system: { origin: used.message.id } } });
   }
   return !!used;
 }
@@ -78,24 +86,73 @@ async function offer(item, rule, cast, message, action) {
   await useOn(activity, chosen, rule, cast).catch(err => console.error(`${MODULE_ID} | ${item.name}`, err));
 }
 
-async function onUsage(message) {
-  if ( !startsCast(message.flags?.[MODULE_ID]) ) return;
-  const cast = castOf(message);
-  if ( !cast ) return;
-  for ( const item of Array.from(cast.actor.items) ) {
-    for ( const rule of afterCastRules(contentOf(item).entry?.afterCast) ) {
-      const action = afterCastAction(rule, cast);
-      if ( !action ) continue;
-      if ( action === "regain" ) {
-        if ( await regainUse(item, cast) ) log(`${item.name}: a use regained (${cast.spell.name})`);
-        continue;
-      }
-      await offer(item, rule, cast, message, action);
-    }
+/**
+ * `strike`: the weapon attack the cast allows for the Bonus Action. The mark is written alone (its own key of the turn budget): the
+ * spending of the cast itself is written at the same time and carries the rest of the budget.
+ */
+async function allowStrike(item, cast, message) {
+  const combatant = combatantFor(cast.actor);
+  if ( !combatant ) { log(`${item.name}: no strike allowed after ${cast.spell.name} (not in a combat)`); return; }
+  // Hook-order dependence: the cast's own spending (runtime/turn/turn.mjs, `onUsageMessage`) sends its budget write synchronously on the same
+  // `createChatMessage`, before this queued handler runs; this single-key update therefore lands after it and is not overwritten by it.
+  const mark = grantedStrikeMark(currentTurnKey(), item.system.identifier);
+  await combatant.update({ [`flags.${MODULE_ID}.turn.grantedStrike`]: mark });
+  await recordOnCard(message, mark);
+  log(`${item.name}: a weapon attack allowed for the Bonus Action after ${cast.spell.name}`);
+  const token = cast.token ?? combatant.token;
+  if ( token ) notice(token, { key: "AfterCast.StrikeAllowed", data: { item: item.name } }, "gain", { all: true, action: "stage", outcome: "success" });
+}
+
+/**
+ * The mark joins the "spent" record of the cast's card (its budget before and after), so a cast cancelled before any roll takes the mark back
+ * with the Action it gives back (core/turn/turn.mjs, `refundUse`). The record is written by the turn code on the same message: waited for.
+ */
+async function recordOnCard(message, mark) {
+  let spent = message.getFlag(MODULE_ID, "spent");
+  for ( let waited = 0; !spent && (waited < CARD_WAIT_MS); waited += 100 ) { await sleep(100); spent = message.getFlag(MODULE_ID, "spent"); }
+  if ( !spent ) return log(`${message.id}: the cast has no spending record: its strike mark is not taken back if it is cancelled`);
+  await message.setFlag(MODULE_ID, "spent", { ...spent, after: { ...spent.after, grantedStrike: mark } });
+}
+
+/** A use that is not a spell cast: nothing is allowed; said once for each feature of the user that carries a `strike` rule. */
+function noStrikeFor(message) {
+  const actor = message.getAssociatedActor?.();
+  for ( const item of Array.from(actor?.items ?? []) ) {
+    if ( afterCastRules(contentOf(item).entry?.afterCast).some(rule => rule.strike) ) log(`${item.name}: no strike allowed (the use is not a spell cast)`);
   }
 }
 
+/** One feature's rule, for the cast. */
+async function onRule(item, rule, cast, message) {
+  const action = afterCastAction(rule, cast);
+  if ( !action ) {
+    if ( rule.strike ) log(`${item.name}: no strike allowed after ${cast.spell.name} (casting time ${cast.castTime}, ${cast.ownTurn ? "own turn" : "not its turn"})`);
+    return;
+  }
+  if ( action === "strike" ) return allowStrike(item, cast, message);
+  if ( action === "regain" ) {
+    if ( await regainUse(item, cast) ) log(`${item.name}: a use regained (${cast.spell.name})`);
+    return;
+  }
+  return offer(item, rule, cast, message, action);
+}
+
+async function onUsage(message) {
+  if ( !startsCast(message.flags?.[MODULE_ID]) ) return;
+  const cast = castOf(message);
+  if ( !cast ) return noStrikeFor(message);
+  // A feature that fails does not take the Hit Dice offer below with it.
+  for ( const item of Array.from(cast.actor.items) ) {
+    for ( const rule of afterCastRules(contentOf(item).entry?.afterCast) ) {
+      if ( rule.via ) continue;   // carried by an effect the creature bears: read below
+      await onRule(item, rule, cast, message).catch(err => { logQuiet(err); log(`${item.name}: after ${cast.spell.name}: ${err.message}`); });
+    }
+  }
+  await offerEffectHitDice(cast, message).catch(err => { logQuiet(err); log(`Hit Dice after ${cast.spell.name}: ${err.message}`); });
+}
+
 export function registerAfterCast() {
+  registerEffectHitDice();
   route("createChatMessage", message => {
     if ( message.type !== "usage" ) return;
     return enqueue(`after-cast:${message.id}`, () => onUsage(message));

@@ -7,6 +7,7 @@ import {
   DEATH_QUERY, handleDeathSaveQuery, planDamageAtZero, settleDamageAtZero, settleDeathSave, deathSaveDue,
   requestDeathSave, clearDeathMarks, ensureDowned
 } from "../../adapter/health/death.mjs";
+import { turnWentBack } from "../../core/turn/turn.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { MODULE_ID } from "../../constants.mjs";
@@ -20,6 +21,8 @@ function onTurnChange(combat, prior, current) {
   if ( !actor ) return;
   // §17.1: a creature left at 0 HP without its condition (HP written before the engine, system setting) receives it.
   if ( (actor.system?.attributes?.hp?.value ?? 1) <= 0 ) ensureDowned(actor).catch(err => console.error(err));
+  // Previous turn: no turn starts, so no new Death Saving Throw (TRN-110).
+  if ( turnWentBack(prior, current) ) return;
   if ( !deathSaveDue(actor) ) return;
   // Same queue as the turn triggers of this creature (runtime/engine/triggers.mjs).
   return enqueue(`turn:${token.uuid}`, async () => {

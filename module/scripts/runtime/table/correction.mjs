@@ -74,9 +74,13 @@ function slotKey(actor, level) {
 /** The damage rolls, already evaluated (maximum, minimum or random). */
 async function rollDamage(activity, { mode, critical }) {
   const config = activity.getDamageConfig({ isCritical: critical });
+  // #398: dnd5e reads a Critical Hit on each roll (`options.isCritical`, set by its roll process in `applyKeybindings`) and its
+  // critical rules from `config.critical` (`DamageRoll.build`); neither runs here, so both are given as a rolled Critical Hit has them.
+  if ( critical ) config.critical = { multiplyNumeric: game.settings.get("dnd5e", "criticalDamageModifiers"),
+    powerfulCritical: game.settings.get("dnd5e", "criticalDamageMaxDice"), ...(config.critical ?? {}) };
   const rolls = [];
   for ( const r of config.rolls ?? [] ) {
-    const roll = CONFIG.Dice.DamageRoll.fromConfig(r, config);
+    const roll = CONFIG.Dice.DamageRoll.fromConfig({ ...r, options: { ...(r.options ?? {}), isCritical: r.options?.isCritical ?? critical } }, config);
     await roll.evaluate({ maximize: mode === "max", minimize: mode === "min", allowInteractive: false });
     rolls.push(roll);
   }

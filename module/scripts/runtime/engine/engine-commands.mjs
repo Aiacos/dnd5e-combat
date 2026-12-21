@@ -9,19 +9,24 @@ import { banishToken } from "../spells/banish.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { STEPS, damageFor } from "../../core/engine/action.mjs";
-import { retaliationsFor, retaliate, inflict, saveRetaliation } from "../../adapter/damage/retaliation.mjs";
+import { retaliationsFor, retaliate, inflict, saveRetaliation, markRetaliation } from "../../adapter/damage/retaliation.mjs";
 import { applyDamageToToken, maximizedHealing } from "../../adapter/engine/messages.mjs";
-import { requestSaves, applyEffectsToToken, applyStatusToToken, applyMarkToToken, splitPushes } from "../../adapter/rolls/saves.mjs";
+import { requestSaves, applyEffectsToToken, whyNotPlaced, applyStatusToToken, applyMarkToToken, splitPushes } from "../../adapter/rolls/saves.mjs";
 import { holds } from "../../core/engine/triggers.mjs";
 import { effectsBeforeDamage } from "../../core/effects/conditions.mjs";
 import { creatureTypeOf, factsFor, originItemOf } from "../../adapter/engine/facts.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
-import { removeTransientRegions, zoneCenter } from "../../adapter/areas/areas.mjs";
+import { removeTransientRegions, zoneCenter, closeCountedResave } from "../../adapter/areas/areas.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { shareEndedCondition } from "../effects/share-end.mjs";
+import { movePrevented } from "./stand-as-one.mjs";
+import { windowFailsAgainst } from "../items/mythal-table.mjs";
+import { takesStrongestWithoutAsking } from "../../core/engine/npc-choices.mjs";
 import { lengthIn, readUnitFactors } from "../../adapter/movement/units.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { combatantFor, readBudget, writeBudget, distanceBetween, speedOf, tokenCenter } from "../../adapter/turn/turn.mjs";
+import { usageCostOfResolution } from "../../adapter/turn/usage-cost.mjs";
 import { summonTokenFor } from "../../adapter/summons/pilot.mjs";
 import { randomDirection, randomDie } from "../../core/spells/control.mjs";
 import { MOVE_DIRECTIONS } from "../../core/content/content.mjs";
@@ -94,6 +99,7 @@ import { isRangedWeaponAttack } from "../../adapter/attack/cover.mjs";
 import { TRANSIENT_LINGER_MS, deserializeDamages, dispatcher, healsDownedToMax, healsMax, hpTierFor, prismaticFor, slotHealBonus, speakerTokenUuid } from "./engine.mjs";
 import { healingTotal, withMaxRaise } from "../../core/health/heal-raises-max.mjs";
 import { braceCut } from "../../core/movement/forced-move.mjs";
+import { applyPassiveReductions } from "../damage/passive-reductions.mjs";
 
 /* -------------------------------------------- */
 /*  Commandes de la machine d'action            */
@@ -147,7 +153,7 @@ export const COMMANDS = {
   },
 
   askReactions: (command, carrier, resolution) => askHitReactions(resolution, command.tokens, id => dispatcher.drained(id), {
-    auto: autoReactOf(carrier, resolution)
+    auto: autoReactOf(carrier, resolution), carrier: carrier.id
   }),
 
   /**
@@ -275,6 +281,9 @@ export const COMMANDS = {
       // §493 (B13): caught in an area, the creature can react ("Insect Shield") — spared, it alone does not take the damage.
       const shielded = hurting ? await askAreaReactions(entry.token, source?.uuid ?? null, activity, { auto: autoReactOf(carrier, resolution) }) : null;
       if ( shielded?.spared ) rolled = [];
+      // Heroes of Faerun F5: reductions that need no window come off first (Spellfire Spark).
+      const softened = (hurting && !shielded?.spared) ? await applyPassiveReductions(entry.token, source?.uuid ?? null, activity, rolled) : null;
+      if ( softened ) rolled = softened;
       // Arcana lot 9 (6b): the creature itself may reduce damage of some types with a reaction, before it lands (Heat Tolerant).
       const lessened = (hurting && !shielded?.spared) ? await askOwnDamageReactions(entry.token, source?.uuid ?? null, activity, rolled, { auto: autoReactOf(carrier, resolution) }) : null;
       if ( lessened ) rolled = lessened.rolled;
@@ -467,6 +476,7 @@ export const COMMANDS = {
       }
       entries.push({ token: entry.token, actor: entry.actor, before: hp?.before ?? null, after: hp?.after ?? null, effects });
       for ( const r of retaliations ) {
+        await markRetaliation(r, struck);
         // §86: a retaliation by a save of the attacker (Holy Aura) — its own resolution, apart.
         if ( r.step.type === "save" ) {
           const asked = await saveRetaliation(r, { bearerToken: struck, attackerToken: source });
@@ -537,6 +547,12 @@ export const COMMANDS = {
         }
         // §43.1: counter — the effect only drops at the success threshold; at the failure threshold, it stays, no more replays.
         if ( resave.tally && t.save ) {
+          // A counted first stage asks one save, answered once (adapter/areas/areas.mjs, openCountedResave): the card is closed here, so
+          // a card answered again, or a late answer once the effect is gone (removed by hand), places nothing more.
+          if ( resave.tally.effect ) {
+            if ( carrier.getFlag(MODULE_ID, "resave")?.answered ) { log(`tally: the repeated save of ${t.name} was already answered`); continue; }
+            await closeCountedResave(carrier);
+          }
           const effect = await fromUuid(resave.effect);
           if ( !effect ) continue;
           const after = tallyAfter(effect.getFlag(MODULE_ID, "tally"), t.save.success === true, resave.tally);
@@ -546,6 +562,30 @@ export const COMMANDS = {
             notice(t.token, effect.name, "effectOff");
             await effect.delete();
             continue;
+          }
+          // The second stage is an effect of the item itself (`tally.effect`): placed through the ordinary application path (its own length,
+          // condition immunities, origin), and the counted first-stage effect ends. A target immune to the condition gets nothing placed.
+          // When the effect cannot be placed for another reason than immunity (no activity of the item cites it, no sheet has it), the
+          // condition goes onto the first-stage effect instead, as for a breath with no effect of its own: the creature is not freed.
+          let asEffect = (after.outcome === "settled") && !!resave.tally.effect;
+          if ( asEffect ) {
+            const owner = activity?.item?.system?.activities?.find?.(a => Array.from(a.effects ?? []).some(e => (e._id ?? e.id) === resave.tally.effect));
+            const ref = owner ? { id: resave.tally.effect, activity: owner.uuid } : null;
+            const why = ref ? await whyNotPlaced(carrier, t.token, ref) : "missing";
+            const placed = (why === null) ? (await applyEffectsToToken(carrier, t.token, [ref]))[0] : null;
+            if ( (why === "missing") || ((why === null) && !placed) ) {
+              asEffect = false;
+              log(`tally: ${t.name} — the second-stage effect ${resave.tally.effect} cannot be placed (${why === "missing" ? "the item's activities do not cite it, or no sheet has it" : "nothing was created"}): ${resave.tally.status} goes onto "${effect.name}"`);
+            }
+            else {
+              if ( placed ) entries.find(e => e.token === t.token)?.effects?.push(placed);
+              const next = placed ? (await fromUuid(placed))?.name : null;
+              log(`tally: ${t.name} — ${said}; "${effect.name}" ends${next ? `, "${next}" placed` : ` (nothing placed: ${resave.tally.status} not applicable)`}`);
+              notice(t.token, next ? loc("Compteur.Etape", { item: effect.name, next }) : loc("Compteur.Clos", { item: effect.name }), "refused");
+              await effect.delete();
+              await onFailure(t);
+              continue;
+            }
           }
           const update = { [`flags.${MODULE_ID}.tally`]: { successes: after.successes, failures: after.failures, settled: after.settled } };
           // #349 (§658): `replaces` — the settled condition takes the place of the first one ("Petrified instead of Restrained").
@@ -566,7 +606,11 @@ export const COMMANDS = {
         }
         if ( resave.keep ) { log(`repeated saving throw succeeded: ${t.name} keeps the effect (it does not end on a success)`); continue; }
         const effect = await fromUuid(resave.effect);
-        if ( effect ) { await effect.delete(); log(`repeated saving throw succeeded: "${effect.name}" removed from ${t.name}`); }
+        if ( effect ) {
+          const ended = new Set(effect.statuses);
+          await effect.delete(); log(`repeated saving throw succeeded: "${effect.name}" removed from ${t.name}`);
+          await shareEndedCondition(await fromUuid(t.token), ended, effect.name);   // F8 (B1): Inspiring Willpower
+        }
       }
     }
     return [{ type: "applied", entries, extra }];
@@ -618,7 +662,7 @@ export const COMMANDS = {
       // Arcana lot 8 (F12): the attacker's own windows — its attack hit (Spell Duelist's Trophy) or missed (Curving Shot).
       const struck = resolution.targets.filter(t => !t.unaffected);
       windowAttackOutcome(speakerTokenUuid(carrier), { hit: struck.find(t => t.hit === true)?.token ?? null, missed: struck.find(t => t.hit === false)?.token ?? null },
-        { activity: resolution.activity, auto: autoReactOf(carrier, resolution) });
+        { activity: resolution.activity, auto: autoReactOf(carrier, resolution), resolution });
       // Core#26: a natural 1 may draw the fumble table (house rule, off by default) — without waiting, the miss unchanged.
       offerFumbleTable(resolution, carrier);
       // §236: "a hostile creature has just attacked" (Soul of Vengeance), hit or miss.
@@ -647,13 +691,16 @@ export const COMMANDS = {
       { activity: resolution?.activity ?? null, damageTypes, auto: autoReactOf(carrier, resolution) });
     // Arcana lot 8 (F12): the author dealt that damage (Blood Amulet).
     if ( command.window === "isDamaged" ) windowDealsDamage(speakerTokenUuid(carrier), command.tokens,
-      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });
+      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution), damageTypes, usageCost: usageCostOfResolution(resolution) });
     // Arcana lot 9 (Erupting Spellpower): each creature damaged by a surging spell roll gains the rule's condition (Prone).
     if ( command.window === "isDamaged" ) surgeStatus(command.tokens, carrier, resolution)
       .catch(err => console.warn(`${MODULE_ID} | surge: condition not given`, err));
     // §487: "succeeds on a saving throw against" ("Mage's Retaliation").
     if ( command.window === "savesAgainst" ) windowSavesAgainst(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
       { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution) });
+    // F8 (Mythal Touched): « fails a saving throw against » (Mythal Ward), the carrier with it.
+    if ( command.window === "failsAgainst" ) windowFailsAgainst(command.tokens, speakerTokenUuid(carrier), carrier.speaker?.alias ?? "",
+      { activity: resolution?.activity ?? null, auto: autoReactOf(carrier, resolution), carrier: carrier.id });
   },
 
   /**
@@ -674,6 +721,7 @@ export const COMMANDS = {
 async function forcedMove(source, target, { mode, distance, units, follow=false, upTo=false, toward=null, activity=null, directions=null, ifBlocked="stop", minSpeed=null }) {
   if ( !source || !target ) return;
   if ( mode === "random" ) return randomMove(source, target, { distance, units, directions, ifBlocked, minSpeed, activity });
+  if ( await movePrevented(target, mode) ) return;   // F8 (B1): Stand as One
   // §466: toward the center of the activity's area (Implosion) — the last region placed by it on the target's scene.
   let point = null;
   if ( toward === "area" ) {
@@ -771,12 +819,17 @@ async function randomMove(source, target, { distance, units, directions, ifBlock
 }
 
 /**
- * §401: the distance of an "up to" forced move — asked of the author (their player, otherwise the GM), by cells of the scene.
- * Returns the distance in `units`, or null if the author has no actor.
+ * §401: the distance of a forced "up to" movement — asked of the author (its player, otherwise the GM), in cells of the scene.
+ * Returns the distance in `units`, or null if the author has no actor. §715 (#358, step 3b): a creature no player owns takes the
+ * full distance without a window, unless the world setting `npcChoices` asks the GM.
  */
 export async function askDistance(source, target, { mode, distance, units }) {
   const actor = source.actor;
   if ( !actor ) return null;
+  if ( takesStrongestWithoutAsking({ playerOwned: actor.hasPlayerOwner === true, setting: game.settings.get(MODULE_ID, "npcChoices") }) ) {
+    log(`${mode}: ${source.name} is played by the GM, full distance without asking (npcChoices)`);
+    return distance;
+  }
   const scene = source.parent;
   const sceneUnits = scene?.grid?.units || units;
   const step = Number(scene?.grid?.distance) || 5;

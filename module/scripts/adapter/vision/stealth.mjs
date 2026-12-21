@@ -12,14 +12,14 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { areEnemies } from "../table/factions.mjs";
-import { settingOr } from "../settings.mjs";
+import { settingCached } from "../settings.mjs";
 import { knownTo } from "../engine/facts.mjs";
 
 export const RULES_SETTING = "stealthRules";
 
 /** The world's Stealth rules: `"2024"`, `"bg3"` or `"off"` (not managed by the engine). */
 export function stealthRules() {
-  const value = settingOr(RULES_SETTING, "2024");
+  const value = settingCached(RULES_SETTING, "2024");
   return ["bg3", "off"].includes(value) ? value : "2024";
 }
 

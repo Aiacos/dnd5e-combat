@@ -38,6 +38,7 @@ import { registerLeaves } from "./runtime/effects/leaves.mjs";
 import { registerUsesSpent } from "./runtime/effects/uses-spent.mjs";
 import { registerFlee } from "./runtime/spells/flee.mjs";
 import { registerReactionLoss } from "./runtime/turn/reaction-loss.mjs";
+import { registerDodgeLoss } from "./runtime/effects/dodge-loss.mjs";
 import { registerDispel } from "./runtime/spells/dispel.mjs";
 import { registerTriggers } from "./runtime/engine/triggers.mjs";
 import { registerWillingMove } from "./runtime/movement/willing-move.mjs";
@@ -51,6 +52,8 @@ import { canSee as visionCanSee, pinpointsTarget, sensedThrough, isVisionAvailab
 import { registerSpace } from "./runtime/movement/space.mjs";
 import { registerSelfAreas } from "./runtime/areas/self-area.mjs";
 import { registerAreas } from "./runtime/areas/areas.mjs";
+import { registerCarried } from "./runtime/areas/carried.mjs";
+import { registerCasterEffects } from "./runtime/spells/caster-effects.mjs";
 import { registerLingering } from "./runtime/areas/lingering.mjs";
 import { registerPassengers } from "./runtime/movement/passengers.mjs";
 import { registerBanish } from "./runtime/spells/banish.mjs";
@@ -67,6 +70,8 @@ import { registerProjectiles } from "./runtime/spells/projectiles.mjs";
 import { registerAuras } from "./runtime/areas/auras.mjs";
 import { registerEmanations } from "./runtime/monsters/emanations.mjs";
 import { registerRegeneration } from "./runtime/monsters/regeneration.mjs";
+import { registerTerror } from "./runtime/characters/terror.mjs";
+import { registerBoons } from "./runtime/characters/boons.mjs";
 import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
@@ -85,7 +90,14 @@ import { registerFeats } from "./runtime/characters/feats.mjs";
 import { registerEffectWhile } from "./runtime/characters/effect-while.mjs";
 import { registerBarbarian } from "./runtime/characters/barbarian.mjs";
 import { registerCantrips } from "./runtime/spells/cantrips.mjs";
+import { registerTemplateExpiry } from "./runtime/effects/template-expiry.mjs";
 import { registerEndings } from "./runtime/effects/endings.mjs";
+import { registerItemUsesSpent } from "./runtime/effects/item-uses-spent.mjs";
+import { registerFaerunF8AEndings } from "./runtime/effects/endings-f8-a.mjs";
+import { registerBloodiedWindows } from "./runtime/health/bloodied-windows.mjs";
+import { registerChosenResistance } from "./runtime/areas/chosen-resistance.mjs";
+import { registerWeaponAbility } from "./runtime/effects/weapon-ability.mjs";
+import { registerTypedResistance } from "./runtime/damage/typed-resistance.mjs";
 import { registerActionEnd } from "./runtime/effects/action-end.mjs";
 import { registerActivityChoice } from "./runtime/engine/activity-choice.mjs";
 import { registerMonk } from "./runtime/characters/monk.mjs";
@@ -101,9 +113,12 @@ import { registerNaturalOne } from "./runtime/rolls/natural-one.mjs";
 import { registerRise } from "./runtime/health/rise.mjs";
 import { registerAfterSneak } from "./runtime/characters/after-sneak.mjs";
 import { registerAfterCast } from "./runtime/spells/after-cast.mjs";
+import { registerCastOption, registerSpellSaveRules } from "./runtime/spells/spell-save-rules.mjs";
+import { registerAfterItem } from "./runtime/items/after-item.mjs";
 import { registerOnSummon } from "./runtime/summons/on-summon.mjs";
 import { registerAmmunitionHit } from "./runtime/attack/ammunition-hit.mjs";
 import { registerHpMoments } from "./runtime/health/hp-moments.mjs";
+import { registerFearWindows } from "./runtime/engine/fear-windows.mjs";
 import { registerSwallow } from "./runtime/monsters/swallow.mjs";
 import { registerBasics, giveBasics } from "./runtime/turn/basics.mjs";
 import { registerFamiliars } from "./runtime/summons/familiar.mjs";
@@ -211,6 +226,8 @@ import { registerSpellWeaponsUI } from "./ui/spell-weapons.mjs";
 import { uiApi } from "./ui/api.mjs";
 import { registerTheme } from "./ui/theme.mjs";
 import { registerQuickConditions } from "./ui/quick-conditions.mjs";
+import { registerActorMenu } from "./ui/actor-menu.mjs";
+import { registerHudColumn } from "./ui/menu-hud-column.mjs";
 import { registerEffectApplier } from "./runtime/effects/effect-applier.mjs";
 import { registerEffectApplierUI } from "./ui/effect-applier.mjs";
 import { scrollSpellOf } from "./adapter/items/scrolls.mjs";
@@ -469,11 +486,14 @@ Hooks.once("init", () => {
   gated(registerEffectApplier);   // §628: the GM's effect applier — its index is forgotten when a compendium changes
   gated(registerEffectApplierUI);   // §628: its menu entry's setting
   gated(registerQuickConditions);   // the GM's quick-conditions drawer of the token menu: its two memories (open, favourites)
+  gated(registerActorMenu);   // #460: the context menu of actors — "Menu only with Shift + right-click"
+  gated(registerHudColumn);   // #460: the menu's Token HUD column follows its token's changes
   gated(registerProjectiles);   // after aiming (the targets are designated), before legality
   gated(registerUsage);   // §68: before metamagic and legality — the chosen slot is the one they will read
   gated(registerMetamagic);   // §32: before registerTurn — Quickened Spell changes the cost that legality reads
   gated(registerAtWillSpells); // Arcana F10: a granted spell cast at will — before registerTurn, which counts the slot
   gated(registerFreeCast);    // Divine Intervention: before registerTurn too — the retained spell goes off at no action cost
+  gated(registerCastOption);  // Faerun F5: « modify this spell? » (Blessing of Moonlight), before legality and the Counterspell gate
   gated(registerPotionChoice);   // issue #31: healing potion as an action (maximum healing) — the cost, before legality
   gated(registerFormLock);   // B09 (§488): just before legality — the attempt to change form punished once, then refused
   gated(registerHitInstead);   // Energy Bow: damage or Arrow of Restraint, asked before the legality check (its refusals go there)
@@ -494,6 +514,7 @@ Hooks.once("init", () => {
   gated(registerUsesSpent);   // §458: an item with spent uses (book read for 48 hours) applies its declared effects
   gated(registerFlee);   // §147: Dissonant Whispers, the flight by Reaction
   gated(registerReactionLoss);   // §501 (B21): "it only loses one reaction"
+  gated(registerDodgeLoss);   // §728 (#395): Dodge lost while Incapacitated or at Speed 0
   gated(registerDispel);   // §37.2 : Dissipation de la magie
   gated(registerInlineChecks);   // §536: inline journal checks to the requested-roll flow — before every other pre-roll listener
   gated(registerTriggers);
@@ -503,6 +524,8 @@ Hooks.once("init", () => {
   gated(registerSpace);
   gated(registerConditions);
   gated(registerAreas);
+  gated(registerCasterEffects);   // F2: effects that belong to the caster when an activity covers an area (casterEffects)
+  gated(registerCarried);   // F2: effects an area carries to the creatures it affects (zoneCarries)
   gated(registerBanish);   // §265: the real Banishment (target Hidden, return at the end)
   gated(registerPassengers);   // §264: passengers of a teleportation (Dimension Door), placed by the active GM
   gated(registerLingering);   // §261: the terrain left by an instantaneous area (Ice Storm)
@@ -522,6 +545,8 @@ Hooks.once("init", () => {
   gated(registerAuras);
   gated(registerEmanations);
   gated(registerRegeneration);
+  gated(registerTerror);   // F8 C: Boon of Terror (a creature starts its turn: window, flight)
+  gated(registerBoons);   // F8 C: epic boons that raise a roll or a write (Bountiful Health)
   gated(registerFortitude);   // §61: Undead Fortitude (the due save leaves with the HP, adapter/health/death.mjs)
   gated(registerDamageTraits);   // trait that answers a type of damage taken ("Freeze", "Aversion to Fire")
   gated(registerExtraTurns);   // consecutive turns (Time Stop)
@@ -550,12 +575,22 @@ Hooks.once("init", () => {
   gated(registerRise);           // §95: rising at 0 HP ("Necrotic Husk", "Strength of the Grave", "Persistent Wrath")
   gated(registerAfterSneak);     // §95: after a Sneak Attack ("Wails from the Grave")
   gated(registerAfterCast);      // Arcana F1: right after casting one's own spell (Abjuration Adept, Undead Vitality…)
+  gated(registerSpellSaveRules); // Faerun F5: an option as a spell is cast; a modified casting noted; a failed save against my spell (Absorb Spells, Blessing of Moonlight)
+  gated(registerAfterItem);      // Heroes of Faerun F4: right after the use of an item (Second Wind, Bardic Inspiration, Divine Smite…)
   gated(registerOnSummon);       // Arcana F2: a feature applied to each summoned creature on arrival (Durable Summons)
+  gated(registerFearWindows);   // F8 (B1): « I frightened a creature »
   gated(registerHpMoments);  // Arcana F8/F12/F13: Bloodied / drop windows, Exhaustion lock and lowering, weapon damage in a shot
   gated(registerAmmunitionHit);  // Arcana F7: the rule of the ammunition an attack fired (Dispelling, Goading Ammunition)
   gated(registerActivityChoice);   // §42.1: dnd5e's activity choice, answered when there is nothing to choose
   gated(registerCantrips);   // §23: cantrips (durations, blocked healing, Toll the Dead, True Strike)
+  gated(registerTemplateExpiry);   // Faerun F1: a timed effect template on an item is not expired by V14 (Strike Fear, creature breaths)
   gated(registerEndings);   // §42.2: what follows the end of an effect (Haste lethargy)
+  gated(registerTypedResistance);   // F8: a typed Resistance used by hand asks which type (Effulgent Spheres)
+  gated(registerItemUsesSpent);   // F8: an effect ends with the last use of its item (Effulgent Spheres)
+  gated(registerChosenResistance);   // F8-A: the Resistance an aura's bearer chooses (Aura of Elemental Shielding)
+  gated(registerBloodiedWindows);   // F8-A: a hostile creature seen is wounded and Bloodied, not killed outright (Bloodthirst)
+  gated(registerWeaponAbility);   // F8-A: Bladesong's Intelligence offered with the weapon's own abilities, not forced (Bladework)
+  gated(registerFaerunF8AEndings);   // F8-A: an effect ends with another effect, a Shield donned, a two-handed attack (Frozen Haunt, Bladesong)
   gated(registerActionEnd);   // §43.2: an action ends an effect (request to the active GM)
   gated(registerBarbarian);   // §22: Persistent Rage, Relentless Rage, Reckless Attack (after legality: the question comes once use is confirmed)
   gated(registerSwallow);

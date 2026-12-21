@@ -25,6 +25,7 @@ import { usageMetamagic } from "../characters/metamagic.mjs";
 import { OUTCOME_STEPS } from "../../core/content/content.mjs";
 import { OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../../core/engine/action.mjs";
 import { placesOwnResistance } from "../../core/damage/turn-resistance.mjs";
+import { typedResistEffects } from "../../core/damage/typed-resistance.mjs";
 import { hitInsteadChoice } from "../../core/attack/hit-instead.mjs";
 import { siblingSaveOf, soleSaveOf, sizeGateOf } from "../../core/monsters/riders.mjs";
 import { chargeOnlyEffects } from "../../core/monsters/variants.mjs";
@@ -510,10 +511,13 @@ function readPlan(message) {
       // §90: a die added to the AC (Bait and Switch: one effect per die value in the data) — runtime/characters/maneuver-dice.mjs
       // places the right one.
       if ( contentOf(activity.item).entry?.rolledAc?.activity === activity.id ) return null;
-      // Superior Hunter's Defense: the data carries one Resistance effect per damage type, all of which dnd5e would place.
-      // Taken as a Reaction, the `resist` step places the one for the hit (runtime/engine/reactions.mjs); by hand, the card leaves
-      // them to the player.
-      if ( message.getFlag?.(MODULE_ID, "reaction") && placesOwnResistance(contentOf(activity.item).entry, activity.id) ) {
+      // Superior Hunter's Defense: the data carries one Resistance effect per damage type, which dnd5e would place all at once.
+      // Taken as a Reaction, the `resist` step places the one for the hit (runtime/engine/reactions.mjs); by hand, the card
+      // leaves them to the player.
+      // F8: a typed Resistance (Effulgent Spheres) is placed by the Core in a reaction and, by hand, after a question
+      // (runtime/damage/typed-resistance.mjs).
+      if ( placesOwnResistance(contentOf(activity.item).entry, activity.id)
+        && (message.getFlag?.(MODULE_ID, "reaction") || typedResistEffects(contentOf(activity.item).entry, activity.id)) ) {
         return null;
       }
       // §72: a contest (`contest`) — the effect is only placed when won (runtime/rolls/contest.mjs).

@@ -7,6 +7,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { uniqueRoots } from "../../core/diagnostic/backup.mjs";
 import { CHECKS, allChecks, registerImporter, unregisterImporter } from "./checks.mjs";
 import { createBackup, listBackups, restoreBackup } from "./backup.mjs";
+import { repairGuarded } from "./guard.mjs";
 import { loc, log } from "../shared.mjs";
 
 let busy = false;
@@ -28,11 +29,11 @@ export async function scanWorld(ids=null) {
 }
 
 /**
- * Repairs these tasks. Returns `{ backup, results: [{ task, ok, line }] }`. Throws if the backup could not be made (nothing has
- * then been modified). `options`: `{ [checkId]: { [optionId]: valeur } }`, a check's options (`check.options`),
- * passed to the `apply` of each of its tasks.
+ * Repairs these tasks → `{ backup, results: [{ task, ok, line, guard? }] }`. Throws when the backup could not be made (nothing was
+ * changed then). `options`: `{ [checkId]: { [optionId]: value } }`, a check's options (`check.options`), passed to the `apply` of
+ * each of its tasks. `guard: false` runs the tasks without the before/after guard (to measure it; never from the window).
  */
-export async function repairTasks(tasks, options={}) {
+export async function repairTasks(tasks, options={}, { guard=true }={}) {
   if ( !game.user.isGM ) throw new Error("only a GM can repair");
   if ( busy ) throw new Error(loc("Diagnostic.Occupe"));
   const todo = tasks.filter(t => typeof t.apply === "function" && t.root);
@@ -41,16 +42,8 @@ export async function repairTasks(tasks, options={}) {
   try {
     const backup = await createBackup(uniqueRoots(todo), { label: loc("Diagnostic.Titre"), checks: [...new Set(todo.map(t => t.check))] });
     const results = [];
-    for ( const task of todo ) {
-      try {
-        results.push({ task, ok: true, line: await task.apply(options[task.check] ?? {}) });
-      } catch(err) {
-        // The task's document was removed by an earlier repair of this pass (fresh.mjs): not a failure.
-        if ( err?.vanished ) { results.push({ task, ok: true, line: loc("Diagnostic.ReparationDisparu") }); continue; }
-        console.error(`${MODULE_ID} | repair ${task.id}`, err);
-        results.push({ task, ok: false, line: loc("Diagnostic.ReparationEchec", { error: foundry.utils.escapeHTML(err.message) }) });
-      }
-    }
+    // §729: each task under the before/after guard (guard.mjs), which also reports a task that throws.
+    for ( const task of todo ) results.push(await repairGuarded(task, options[task.check] ?? {}, backup, guard));
     log(`diagnostic: ${results.filter(r => r.ok).length}/${results.length} repaired, backup ${backup.name}`);
     return { backup, results };
   } finally {

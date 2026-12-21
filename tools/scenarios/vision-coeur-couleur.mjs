@@ -102,7 +102,9 @@ export default {
       await scene.activate();
       await scene.view();
       for ( let i = 0; (i < 40) && !(canvas.ready && (canvas.scene?.id === scene.id)); i++ ) await new Promise(r => setTimeout(r, 150));
-      return { previous, scene: scene.id, actors: actors.map(a => a.id), A: tokens[0].id, B: tokens[1].id, C: tokens[2].id };`);
+      // By actor, not by position: the server returns a batch in the order its ids were drawn, not the order asked (Foundry 14.371).
+      const of = i => tokens.find(t => t.actorId === actors[i].id)?.id ?? null;
+      return { previous, scene: scene.id, actors: actors.map(a => a.id), A: of(0), B: of(1), C: of(2) };`);
     if ( !ctx.expect(setup?.A, `temporary scene, stripes and three owned viewers ready (${setup?.error ?? "ok"})`) ) return;
     ctx.restore(() => gm(`
       if ( args.previous.active ) await game.scenes.get(args.previous.active)?.activate();

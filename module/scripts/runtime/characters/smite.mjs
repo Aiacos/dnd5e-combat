@@ -17,7 +17,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { strikeAgainst } from "../../adapter/areas/areas.mjs";
 import { placeItemEffect } from "../../adapter/effects/effects.mjs";
-import { combatantFor, readBudget, writeBudget, distanceBetween } from "../../adapter/turn/turn.mjs";
+import { combatantFor, readBudget, writeBudget, distanceBetween, speakerTokenOf } from "../../adapter/turn/turn.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
@@ -27,6 +27,9 @@ import { log, loc, locEsc, notice, say, waitForDice, logQuiet } from "../shared.
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { rangedWeaponHit, smiteOptions, spendSmite } from "../../adapter/characters/smite.mjs";
 import { requestSave } from "../turn/neighbours.mjs";
+import { afterItemFor } from "../items/after-item.mjs";
+import { useOfSmite } from "../../adapter/items/after-item.mjs";
+import { offerAfterSmite } from "../spells/effect-hit-dice.mjs";
 
 /**
  * §402: the Concentration of a smite that requires one (Trapping Strike, Wrathful Smite…) — those that exceed the actor's
@@ -140,6 +143,8 @@ async function onMissed(resolution) {
   const option = options[Number(String(answer?.id ?? "").replace("o", ""))];
   if ( !answer?.id?.startsWith?.("o") || !option ) return;
   await spendSmite(actor, option);
+  // The slot the smite spent (it makes no usage card): Hit Dice an effect on the caster offers after a cast (Simbul's Synostodweomer).
+  if ( !option.free ) offerAfterSmite(actor, option.item, option.level);
   const combatant = combatantFor(actor);
   const budget = combatant ? readBudget(combatant) : null;
   if ( budget ) await writeBudget(combatant, { ...budget, bonus: Math.max(0, (budget.bonus ?? 1) - 1) });
@@ -168,11 +173,21 @@ async function onResolution(resolution) {
   const actor = item?.actor;
   if ( !actor ) return;
   if ( smite.kind === "rider" ) return applyRider(smite, item, resolution);
+  // The slot the smite spent when its damage was rolled (the Core's smite makes no usage card, so the card path never sees it).
+  if ( !smite.free ) offerAfterSmite(actor, item, smite.level);
   // "Bonus Action, which you take immediately after hitting".
   const combatant = combatantFor(actor);
   const budget = combatant ? readBudget(combatant) : null;
   if ( budget ) await writeBudget(combatant, { ...budget, bonus: Math.max(0, (budget.bonus ?? 1) - 1) });
-  if ( (resolution.targets ?? []).some(t => (t.token === smite.target) && (t.hit === true)) ) await afterSmite(actor, item);
+  if ( (resolution.targets ?? []).some(t => (t.token === smite.target) && (t.hit === true)) ) {
+    await afterSmite(actor, item);
+    // Heroes of Faerun F4 (`afterItem`): what the feature offers right after the smite (Elemental Smite). The Core's smite makes no usage card,
+    // so the use is described here; the offer waits for a player's answer, so it does not hold the resolution back.
+    const struck = fromUuidSync(smite.target, { strict: false });
+    // The token that struck: the speaker of the weapon's usage card (the resolution's origin); only without one, the combatant's or the first token of the actor.
+    const token = speakerTokenOf(game.messages.get(resolution.origin ?? "")) ?? combatantFor(actor)?.token ?? actor.getActiveTokens()[0]?.document ?? null;
+    enqueue(`after-item:smite:${resolution.id}`, () => afterItemFor(useOfSmite(item, token, struck))).catch(err => log(`after the smite: ${err.message}`));
+  }
   // §288: the burst of Lightning Arrow, the target hit (even if down).
   if ( smite.blast ) {
     const struck = fromUuidSync(smite.target, { strict: false });

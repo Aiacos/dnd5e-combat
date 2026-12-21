@@ -1,14 +1,17 @@
 /**
- * The diagnostic's checks (SPEC §177): those of the "GM Tools" macros (tools/macros/, SPEC §56), whose logic they reproduce
- * identically, split into tasks. A check modifies nothing: `scan()` returns tasks
- *   { check, root, where, text, apply?, preselect }
- * `root`: the document to back up before repairing (backup.mjs, `rootOf`); `apply()` repairs and returns the report's sentence;
- * a task without `apply` is only flagged. The texts are the macros' (keys DND5ECOMBAT.Macro.*).
+ * The diagnostic's checks (SPEC §177): those of the "GM Tools" macros (tools/macros/, SPEC §56), whose logic they take over
+ * identically, split into tasks. A check changes nothing: `scan()` returns tasks
+ *   { check, root, where, text, apply?, preselect, removes? } — `removes`: ids of the items `apply` deletes (guard.mjs).
+ * `root`: the document to back up before repairing (backup.mjs, `rootOf`); `apply()` repairs and returns the report sentence;
+ * a task without `apply` is only reported. The texts are those of the macros (keys DND5ECOMBAT.Macro.*).
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { loc, esc, logQuiet } from "../shared.mjs";
 import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
+import { lostTemplateTasks } from "./lost-templates.mjs";
+import { rebuildItem, rebuildBlockersOf, replacementCost } from "./rebuild.mjs";
+import { missingCitedIds, midiItemAction, rebuiltWithEffects } from "../../core/diagnostic/no-loss.mjs";
 import { basicActionData } from "../../adapter/turn/basics.mjs";
 import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
 import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
@@ -17,6 +20,7 @@ import { referenceReader, retranslationOf, applyRetranslation } from "../../adap
 import { contentOf } from "../../adapter/content/content.mjs";
 import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";
 import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
+import { replaceable, recordedChoices } from "../../core/diagnostic/replaceable.mjs";
 import { withDataFixes } from "../../core/content/data-fixes.mjs";
 import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/spells/antimagic.mjs";
 import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment,
@@ -38,9 +42,6 @@ const effectsOf = (reference, effects=reference.effects) =>
   localizeEffectNames(effects.map(e => (e.toObject ? e.toObject() : e)), reference.flags?.babele?.originalName ?? null, reference.name);
 
 const tr = prefix => (key, data) => loc(`Macro.${prefix}.${key}`, data);
-
-/** §456: an item deleted to be recreated at once (replacement) — `leavesEffects` must not play (runtime/effects/leaves.mjs). */
-const replacing = () => ({ [MODULE_ID]: { replacing: true } });
 
 /**
  * §456: the compendium reference as the engine returns it (its `dataFixes` applied). Compared raw, an item corrected on the sheet
@@ -109,6 +110,7 @@ const needsWork = item => hasBad(item.flags) || item.effects.some(badEffect) || 
   || (sourceKind(item._stats?.compendiumSource) === "other");
 const touchedByMidi = actor => hasBad(actor.flags) || actor.effects.some(e => hasBad(e.flags))
   || actor.items.some(i => hasBad(i.flags) || i.effects.some(e => hasBad(e.flags)) || MIDI.THIRD_PARTY.test(i._stats?.compendiumSource ?? ""));
+const idsOf = doc => new Set([...Object.keys(doc?._source?.system?.activities ?? {}), ...(doc?.effects?.map(e => e.id) ?? [])]);
 
 async function officialFor(item) {
   const src = item._stats?.compendiumSource ?? "";
@@ -166,10 +168,10 @@ async function deleteInvalidEffects(doc, dry, t) {
 
 /**
  * Cleans one sheet, as the macro does: `dry` writes nothing. Returns the report lines.
- * Issue #112: `onlyInvalid` — a sheet Midi never touched, listed only because one of its effects fails to initialize: nothing
- * but those effects is removed (no item is replaced, no flag stripped).
+ * Issue #112: `onlyInvalid` — a sheet listed only for an effect that fails to initialize: only those effects are removed.
+ * Without loss: replaced officially only with `replace` (off by default). `removed` gets the ids it deletes.
  */
-export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
+export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false, removed=[] }={}) {
   const t = tr("CleanMidi");
   const lines = [];
   if ( onlyInvalid ) {
@@ -187,27 +189,35 @@ export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
       || (id === "arcane-ward-resource-usage-10010" && ids("arcane-ward").length > 0);
     if ( (id === "generic-actions") || duplicate ) {
       lines.push(`🗑 ${esc(item.name)}`);
+      removed.push(item.id);
       if ( !dry ) await item.delete();
       continue;
     }
     if ( !needsWork(item) ) continue;
     const doc = MIDI.STRIP_ONLY.has(id) || /^spell-scroll/.test(id) ? null : await officialFor(item);
     const custom = MIDI.PHYSICAL.has(item.type) && !!doc && (doc.name !== item.name) && !MIDI.THIRD_PARTY.test(src) && !(id in MIDI.RENAMED);
-    if ( doc && !custom ) {
-      lines.push(`♻ ${esc(item.name)} ← ${esc(doc.name)} (${esc(doc.uuid.replace("Compendium.", ""))})`);
-      if ( !dry ) {
-        const data = midiReplacement(item, doc);
-        await actor.deleteEmbeddedDocuments("Item", [item.id], replacing());
-        await actor.createEmbeddedDocuments("Item", [data], { keepId: true });
-      }
+    // Issue #456: a class, subclass, origin or item with advancements is never replaced (levels and choices live there): cleaned in place.
+    const byHand = !!doc && !replaceable(item._source, doc._source);
+    const action = midiItemAction({ official: !!doc, custom, byHand, replace });
+    const replaced = `♻ ${esc(item.name)} ← ${esc(doc?.name)} (${esc(doc?.uuid.replace("Compendium.", ""))})${doc ? replacementCost(item) : ""}`;
+    if ( action === "replace" ) {
+      lines.push(replaced);
+      if ( !dry ) await rebuildItem(item, midiReplacement(item, doc));
       continue;
     }
-    if ( !hasBad(item.flags) && !item.effects.some(badEffect) && !(item.effects.invalidDocumentIds?.size > 0) ) continue;
+    // Cleaned in place: the preview names what the option would do, and an automation that cannot work on the item as it is.
+    const offer = ((action === "offer") && dry) ? ` — ${t("ReplaceOption", { replaced })}` : "";
+    const unreadable = (action === "offer") && missingCitedIds(contentOf(item).entry, idsOf(item), idsOf(doc)).length ? ` — ⚠ ${t("Unreadable")}` : "";
+    if ( !hasBad(item.flags) && !item.effects.some(badEffect) && !(item.effects.invalidDocumentIds?.size > 0) ) {
+      if ( action === "offer" ) lines.push(`➖ ${t("LeftAsIs", { name: esc(item.name) })}${unreadable}${offer}`);
+      continue;
+    }
     const invalid = [...(item.effects.invalidDocumentIds ?? [])];
     const effects = item.effects.filter(badEffect);
-    lines.push(`🧹 ${t("Cleaned", { name: esc(item.name), campaign: doc ? ` ${t("CampaignItem")}` : "",
+    lines.push(`🧹 ${t("Cleaned", { name: esc(item.name), campaign: byHand ? ` ${t("KeptInPlace")}` : custom ? ` ${t("CampaignItem")}` : "",
       flags: Object.keys(deletion(item.flags)).map(k => k.slice(6)).join(", ") || "—" })}`
-      + `${invalid.length ? ` ; ${t("AuraEffectsDeleted", { count: invalid.length })}` : ""}${effects.length ? ` ; ${t("EffectsCleaned", { names: esc(effects.map(e => e.name).join(", ")) })}` : ""}`);
+      + `${invalid.length ? ` ; ${t("AuraEffectsDeleted", { count: invalid.length })}` : ""}${effects.length ? ` ; ${t("EffectsCleaned", { names: esc(effects.map(e => e.name).join(", ")) })}` : ""}`
+      + unreadable + offer);
     if ( dry ) continue;
     if ( invalid.length ) await item.deleteEmbeddedDocuments("ActiveEffect", invalid);
     const update = deletion(item.flags);
@@ -245,17 +255,18 @@ export async function cleanActor(actor, dry, { onlyInvalid=false }={}) {
 }
 
 const cleanMidi = {
-  id: "clean-midi", icon: "fa-solid fa-flask",
+  id: "clean-midi", icon: "fa-solid fa-flask", options: [{ id: "replace", default: false }],
   async scan() {
     const tasks = [];
     // Issue #112: a sheet is also listed when one of its effects fails to initialize, Midi traces or not — the core logs an
     // error for it at every preparation. Without Midi traces the repair is limited to those effects (`onlyInvalid`).
     for ( const actor of game.actors.filter(a => touchedByMidi(a) || hasInvalidEffects(a)) ) {
-      const options = { onlyInvalid: !touchedByMidi(actor) };
-      const lines = await cleanActor(actor, true, options);
+      const options = { onlyInvalid: !touchedByMidi(actor) }, removes = [];
+      const lines = await cleanActor(actor, true, { ...options, removed: removes });
       if ( !lines.length ) continue;
-      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), preselect: actor.hasPlayerOwner,
-        apply: async () => (await cleanActor(fresh(actor), false, options)).join("<br>") });
+      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), removes,
+        preselect: actor.hasPlayerOwner && lines.some(l => !l.startsWith("➖")),   // "➖" only: nothing to do without the option
+        apply: async ({ replace=false }={}) => (await cleanActor(fresh(actor), false, { ...options, replace })).join("<br>") });
     }
     return tasks;
   }
@@ -328,23 +339,22 @@ const lostEffects = {
         if ( ref.effects.some(e => !item.effects.has(e.id)) ) tasks.push({ root: rootOf(item), where, text: t("LineDifferent", { where, names }) });
         continue;
       }
-      tasks.push({ root: rootOf(item), where, text: t("LineToCopy", { where, names }), preselect: true,
+      // dnd5e silently refuses enchantments added to an existing item (§54.4): rebuilt from its own data plus them, same id
+      // (rebuild.mjs) — never while that would end a concentration or recreate cast spells (the preview says so).
+      const enchantment = ref.effects.some(e => e.type === "enchantment");
+      const blocked = enchantment ? rebuildBlockersOf(item) : [];
+      if ( blocked.length ) {
+        tasks.push({ root: rootOf(item), where, text: t("LineBlocked", { where, names, reasons: blocked.map(b => t(`Blocked.${b}`)).join(", ") }) });
+        continue;
+      }
+      tasks.push({ root: rootOf(item), where, text: `${t("LineToCopy", { where, names })}${enchantment ? ` ${t("RebuildNote")}` : ""}`, preselect: true,
         apply: async () => {
           const item = fresh(scanned);
-          if ( ref.effects.some(e => e.type === "enchantment") ) {
-            // Enchantment effects are not added to an existing item (dnd5e refuses them, data/active-effect/enchantment.mjs,
-            // `_preCreate`): the item is replaced by a fresh copy from the compendium, which keeps name, quantity, container,
-            // price, order and flags of other modules.
-            const data = game.items.fromCompendium(ref);
-            data.name = item.name;
-            data.effects = effectsOf(ref, data.effects ?? []);
-            data.sort = item.sort;
-            Object.assign(data.system, { quantity: item.system.quantity, container: item.system.container ?? null, price: item.system.price ?? data.system.price });
-            for ( const [scope, value] of Object.entries(item.flags ?? {}) ) if ( !["dnd5e", "core"].includes(scope) ) data.flags[scope] = foundry.utils.deepClone(value);
-            if ( item.parent ) await item.parent.createEmbeddedDocuments("Item", [data]);
-            else await Item.implementation.create({ ...data, folder: item.folder?.id ?? null });
-            await item.delete();
-            return t("LineReplaced", { where, names });
+          if ( enchantment ) {
+            const now = rebuildBlockersOf(item);
+            if ( now.length ) throw new Error(t("LineBlocked", { where, names, reasons: now.map(b => t(`Blocked.${b}`)).join(", ") }));
+            await rebuildItem(item, rebuiltWithEffects(item.toObject(), copies));
+            return t("LineRebuilt", { where, names });
           }
           await item.createEmbeddedDocuments("ActiveEffect", copies, { keepId: true });
           const refused = ref.effects.filter(e => !item.effects.has(e.id)).map(e => e.name);
@@ -354,6 +364,20 @@ const lostEffects = {
     }
     return tasks;
   }
+};
+
+/* -------------------------------------------- */
+/*  Lost effect templates                        */
+/* -------------------------------------------- */
+
+/**
+ * Items whose timed effect template was lost to V14's expiry (core/diagnostic/lost-templates.mjs). World actors, the own items of
+ * unlinked tokens (an item a token inherits from its base actor is repaired through the base) and world items; like the other checks,
+ * not the GM's own compendium packs.
+ */
+const lostTemplates = {
+  id: "lost-templates", icon: "fa-solid fa-hourglass-end",
+  scan: () => lostTemplateTasks(allItems(), whereOf)
 };
 
 /* -------------------------------------------- */
@@ -461,11 +485,10 @@ export const ddbItemsAtRisk = () => importedItemsAtRisk(DDB_IMPORTER.id);
 const IMPORTERS = new Map();
 
 /**
- * Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item does not
- * have, and replaces them with the official item as for DDB Importer (same id, sheet state and importer flags kept;
- * no lock). A second declaration of the same `id` by the same caller replaces the first.
- * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  see core/diagnostic/importer.mjs,
- *        `importerErrors`
+ * Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item lacks, and
+ * offers to replace them (never ticked by default) by the official item as for DDB Importer (same id, sheet state and the importer's
+ * flags kept; no lock). A second declaration of the same `id` replaces the first.
+ * @param {{id: string, flag: string, name: string, hint?: string, icon?: string}} def  see core/diagnostic/importer.mjs, `importerErrors`
  * @returns {string}  the id of its check
  */
 export function registerImporter(def) {
@@ -490,32 +513,19 @@ async function importedItemsAtRisk(importer) {
   for ( const item of allItems() ) {
     if ( importerOf(item.flags, declared) !== importer ) continue;
     const { entry } = contentOf(item);
-    if ( !entry ) continue;
-    const cited = new Set(JSON.stringify(entry).match(/[A-Za-z0-9]{16}/g) ?? []);
-    if ( !cited.size ) continue;
+    if ( !entry || !/[A-Za-z0-9]{16}/.test(JSON.stringify(entry)) ) continue;
     const official = await officialFor(item).catch(logQuiet);
-    const idsOf = doc => new Set([...Object.keys(doc?._source?.system?.activities ?? {}), ...(doc?.effects?.map(e => e.id) ?? [])]);
-    const own = idsOf(item);
-    const reference = official ? idsOf(official) : null;
-    const relevant = [...cited].filter(id => reference ? reference.has(id) : /\d/.test(id));
-    if ( !relevant.some(id => !own.has(id)) ) continue;
-    // The "Midi-QOL" check already replaces this item with the official one (sheet touched by Midi, item to take over).
+    if ( !missingCitedIds(entry, idsOf(item), official ? idsOf(official) : null).length ) continue;
+    // The « Midi-QOL » check lists this item too (sheet touched by Midi, item to rework): its option replaces it by the official one.
     const actor = item.parent?.documentName === "Actor" ? item.parent : null;
     // Issue #112: `touchedByMidi` on purpose, not "listed by clean-midi" — a sheet listed only for an invalid effect has
     // nothing replaced by that check, so its items stay with this one.
-    const viaMidi = !!official && !!actor && touchedByMidi(actor) && needsWork(item);
+    const viaMidi = !!official && !!actor && touchedByMidi(actor) && needsWork(item) && replaceable(item._source, official._source);
     out.push({ item, official, viaMidi });
   }
   return out;
 }
 
-/**
- * The items the repair does not replace: classes, subclasses and origins, and any official item with advancements — the choices
- * made on the sheet (skills, feats, scale values…) live in its advancements and do not carry over from one version to the other.
- */
-const DDB_BY_HAND = new Set(["class", "subclass", "background", "race"]);
-const ddbRepairable = official => !DDB_BY_HAND.has(official.type)
-  && !Object.keys(official._source?.system?.advancement ?? {}).length;
 
 /**
  * The official item in place of the imported item, like the Midi-QOL check (`midiReplacement`: same id, sheet state
@@ -533,7 +543,6 @@ function ddbReplacement(item, doc, { lock=false }={}) {
     if ( ddbFlags.definitionId === undefined ) data.name = item._source.name;
   }
   data.flags.ddbimporter = ddbFlags;
-  if ( !item.parent ) data.folder = item._source.folder ?? null;
   return data;
 }
 
@@ -548,20 +557,12 @@ const ddb = {
       if ( viaMidi ) return { root, where, text: t("LineMidi", { name, official: esc(official.name) }) };
       if ( !official ) return { root, where, text: t("LineNone", { name }) };
       const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
-      if ( !ddbRepairable(official) ) return { root, where, text: t("LineByHand", target) };
+      if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
       const text = t("LineRepair", target);
-      return { root, where, text, preselect: true,
+      return { root, where, text: text + replacementCost(item), preselect: false,   // without loss: ticked by the GM, never by default
         apply: async ({ lock=false }={}) => {
           const current = fresh(item);
-          const data = ddbReplacement(current, official, { lock });
-          const parent = current.parent;
-          if ( parent ) {
-            await parent.deleteEmbeddedDocuments("Item", [current.id], replacing());
-            await parent.createEmbeddedDocuments("Item", [data], { keepId: true });
-          } else {
-            await current.delete();
-            await Item.implementation.create(data, { keepId: true });
-          }
+          await rebuildItem(current, ddbReplacement(current, official, { lock }));   // folder, ownership and favourites kept
           return lock ? `${text} ${t("Locked")}` : text;
         } };
     });
@@ -589,21 +590,12 @@ function importedCheck(def) {
         if ( viaMidi ) return { root, where, text: t("LineMidi", { name, official: esc(official.name) }) };
         if ( !official ) return { root, where, text: t("LineNone", { name }) };
         const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
-        if ( !ddbRepairable(official) ) return { root, where, text: t("LineByHand", target) };
+        if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
         const text = t("LineRepair", target);
-        return { root, where, text, preselect: true,
+        return { root, where, text: text + replacementCost(item), preselect: false,   // without loss: as « ddb »
           apply: async () => {
             const current = fresh(item);
-            const data = midiReplacement(current, official);
-            const parent = current.parent;
-            if ( parent ) {
-              await parent.deleteEmbeddedDocuments("Item", [current.id], replacing());
-              await parent.createEmbeddedDocuments("Item", [data], { keepId: true });
-            } else {
-              data.folder = current._source.folder ?? null;
-              await current.delete();
-              await Item.implementation.create(data, { keepId: true });
-            }
+            await rebuildItem(current, midiReplacement(current, official));   // folder, ownership and favourites kept
             return text;
           } };
       });
@@ -624,7 +616,7 @@ const pileBasics = {
     const add = (actor, basics) => {
       if ( !basics.length ) return;
       const root = rootOf(actor);
-      tasks.push({ root, where: `<b>${esc(root.name)}</b>`, text: esc(basics.map(i => i.name).join(", ")), preselect: true,
+      tasks.push({ root, where: `<b>${esc(root.name)}</b>`, text: esc(basics.map(i => i.name).join(", ")), preselect: true, removes: basics.map(i => i.id),
         apply: async () => {
           await fresh(actor).deleteEmbeddedDocuments("Item", basics.map(i => i.id));
           return esc(basics.map(i => i.name).join(", "));
@@ -667,7 +659,7 @@ const creatures = {
             apply: async () => { await fresh(item).update({ "system.identifier": RENAMED[id] }); return what; } });
         } else if ( (actor.type === "npc") && (item.type === "feat") && BASIC[id] && !item.getFlag(MODULE_ID, "basicAction") ) {
           const what = t("WhatBasic", { to: BASIC[id] });
-          tasks.push({ root: rootOf(item), where, text: what, preselect: true,
+          tasks.push({ root: rootOf(item), where, text: what, preselect: true, removes: [item.id],
             apply: async () => {
               // A single base action of the engine per kind: a second CPR copy of the same action is only removed.
               const owner = fresh(actor);
@@ -788,15 +780,15 @@ const magicalEffects = {
 /* -------------------------------------------- */
 
 /**
- * §438: the sheets made with Player's Handbook 2.2.0 keep their items as they were; dnd5e 6.1.0 only migrates one
- * subclass identifier (Circle of the Moon, `SubclassData.#migrateMoonIdentifier`) and the Handbook module has no
- * migration code. Two checks, at the user's request (2026-11-14):
- *  - `phb3-subclasses`: the identifier of a Handbook subclass put back to its reference's (`vengeance` → `oath-vengeance`), and
- *    the spells it gave (`system.sourceItem` "subclass:<id>", dnd5e.mjs:23417) followed. Ticked by default. The preview flags the
- *    items that still cite the old identifier in a formula (`@scale.fey.…` of the old Dreadful Strikes): to be replaced;
- *  - `phb3-items`: the Handbook features and spells whose reference changed (identifier, activities, effects, content, advancement)
- *    replaced by it — same id, sheet state kept (uses, preparation, advancement origin) as the Midi-QOL cleanup
- *    does. One task per sheet, the preview lists each item and what changes; nothing is ticked by default.
+ * §438: sheets made with the Player's Handbook 2.2.0 keep their items as they were; dnd5e 6.1.0 migrates only one subclass identifier
+ * (Circle of the Moon, `SubclassData.#migrateMoonIdentifier`) and the Handbook module has no migration code. Two checks, at the user's
+ * request (2026-11-14):
+ *  - `phb3-subclasses`: a Handbook subclass's identifier set back to its reference's (`vengeance` → `oath-vengeance`), and the spells it
+ *    granted (`system.sourceItem` "subclass:<id>", dnd5e.mjs:23417) follow. Ticked by default, except when the preview warns that
+ *    items still cite the old identifier in a formula (`@scale.fey.…` of the old Dreadful Strikes): those formulas would stop resolving;
+ *  - `phb3-items`: Handbook features and spells whose reference changed (identifier, activities, effects, content, advancement)
+ *    replaced by it — same id, sheet state kept (uses, preparation, advancement origin) as the Midi-QOL cleanup does. One task per
+ *    sheet, the preview lists each item and what changes; nothing is ticked by default.
  */
 const PHB_ITEM = /^Compendium\.dnd-players-handbook\.(classes|feats|origins|spells)\.Item\./;
 const sourceOf = item => item._stats?.compendiumSource ?? item.flags?.dnd5e?.sourceId ?? "";
@@ -818,7 +810,7 @@ const phb3Subclasses = {
       const text = [t("Line", { from: esc(from), to: esc(to) }),
         spells.length ? t("Spells", { count: spells.length }) : null,
         citing.length ? `⚠ ${t("Cites", { from: esc(from), names: esc(citing.map(i => i.name).join(", ")) })}` : null].filter(Boolean).join("<br>");
-      tasks.push({ root: rootOf(item), where: whereOf(item), text, preselect: true,
+      tasks.push({ root: rootOf(item), where: whereOf(item), text, preselect: !citing.length,   // without loss: not ticked when formulas still cite the old identifier
         apply: async () => {
           const own = fresh(item);
           await own.update({ "system.identifier": to });
@@ -887,7 +879,8 @@ async function phb3Outdated(actor) {
     if ( isCachedSpell(item) ) own = withoutCastEnchantment(own);
     const reasons = phbDifferences(own, ref);
     if ( lostSpellGrant(item) ) reasons.push("grant");
-    if ( reasons.length ) out.push({ item, reference, reasons });
+    // Issue #456: choices already recorded in its advancements would be lost: to redo by hand, never replaced.
+    if ( reasons.length ) out.push({ item, reference, reasons, byHand: recordedChoices(item._source, refData).length > 0 });
   }
   return out;
 }
@@ -900,20 +893,19 @@ const phb3Items = {
     for ( const actor of game.actors ) {
       const outdated = await phb3Outdated(actor);
       if ( !outdated.length ) continue;
-      const lines = outdated.map(({ item, reference, reasons }) => reference
-        ? `♻ ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}`
+      const lines = outdated.map(({ item, reference, reasons, byHand }) => reference
+        ? `${byHand ? "✋" : "♻"} ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}${byHand ? ` — ${t("ByHand")}` : replacementCost(item)}`
         : `⚠ ${t("Gone", { name: esc(item.name) })}`);
-      const replaceable = outdated.filter(o => o.reference);
+      const toReplace = outdated.filter(o => o.reference && !o.byHand);
       tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), preselect: false,
-        ...(replaceable.length ? { apply: async () => {
+        ...(toReplace.length ? { apply: async () => {
           const sheet = fresh(actor);
           const done = [];
-          for ( const { item, reference } of replaceable ) {
+          for ( const { item, reference } of toReplace ) {
             const current = sheet.items.get(item.id);
             if ( !current ) continue;
-            const data = phb3Replacement(current, reference);
-            await sheet.deleteEmbeddedDocuments("Item", [current.id], replacing());
-            await sheet.createEmbeddedDocuments("Item", [data], { keepId: true });
+            try { await rebuildItem(current, phb3Replacement(current, reference)); }
+            catch(err) { throw Object.assign(new Error([...done, err.message].join(" ; ")), { lostItem: err.lostItem }); }   // done, then why it stopped
             done.push(`♻ ${esc(current.name)} ← ${esc(reference.name)}`);
           }
           return done.join("<br>");
@@ -978,7 +970,7 @@ const spellDuplicatesCheck = {
       });
       const text = lines.join("<br>");
       tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text, preselect: actor.hasPlayerOwner,
-        apply: async () => {
+        removes: groups.flatMap(g => g.remove.map(r => r.id)), apply: async () => {
           const sheet = fresh(actor);
           for ( const g of groups ) {
             const keep = sheet.items.get(g.keep.id);
@@ -1201,7 +1193,7 @@ const unknownStatuses = {
 };
 
 /** The checks, in the order the macros offered them. */
-export const CHECKS = Object.freeze([cleanMidi, phbEffects, lostEffects, scrolls, ddb, pileBasics, creatures,
+export const CHECKS = Object.freeze([cleanMidi, phbEffects, lostEffects, lostTemplates, scrolls, ddb, pileBasics, creatures,
   retranslate, dataFixes, magicalEffects, phb3Subclasses, phb3Items, spellDuplicatesCheck, modifyItemCheck, sourceLinks, summonPermissions, unknownStatuses]);
 
 /** The current checks: the engine's, and, after "ddb", that of each importer declared by another module. */

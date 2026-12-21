@@ -57,6 +57,26 @@ async function lostEffectOf(activity, effectId) {
   return null;
 }
 
+/** The effect an activity cites by id: its own profile's, else (profile kept, effect lost) the one on the item's source. */
+async function effectOfRef(activity, id) {
+  // §37: a pool effect (`choice.pool`) is not an activity profile.
+  const profile = [...(activity?.effects ?? []), ...poolEffectsOf(activity)].find(e => effectKey(e) === id);
+  const own = await profile?.getEffect();
+  return { own, effect: own ?? (profile ? await lostEffectOf(activity, id) : null) };
+}
+
+/**
+ * Could this effect be placed on this token? Null when it can, `"missing"` when the activity does not cite it or no sheet has it,
+ * `"immune"` when the creature is immune to one of its conditions (§16.8). Writes nothing.
+ */
+export async function whyNotPlaced(usageMessage, tokenUuid, ref) {
+  const actor = (await fromUuid(tokenUuid))?.actor;
+  const activity = activityFor(usageMessage, ref.activity);
+  const { effect } = await effectOfRef(activity, ref.id);
+  if ( !actor || !effect ) return "missing";
+  return blockedFor(effect, actor, activity?.actor ?? usageMessage.getAssociatedActor?.() ?? null).length ? "immune" : null;
+}
+
 export async function applyEffectsToToken(usageMessage, tokenUuid, refs) {
   if ( !refs.length ) return [];
   const actor = (await fromUuid(tokenUuid))?.actor;
@@ -66,10 +86,7 @@ export async function applyEffectsToToken(usageMessage, tokenUuid, refs) {
   const applied = [];
   for ( const ref of refs ) {
     const activity = activityFor(usageMessage, ref.activity);
-    // §37: a pool effect (`choice.pool`) is not an activity profile.
-    const profile = [...(activity?.effects ?? []), ...poolEffectsOf(activity)].find(e => effectKey(e) === ref.id);
-    const own = await profile?.getEffect();
-    const effect = own ?? (profile ? await lostEffectOf(activity, ref.id) : null);
+    const { own, effect } = await effectOfRef(activity, ref.id);
     if ( !effect ) {
       console.log(`${MODULE_ID} | effect ${ref.id} not found on ${activity?.item?.name ?? ref.activity}, nor on its source sheet`);
       continue;

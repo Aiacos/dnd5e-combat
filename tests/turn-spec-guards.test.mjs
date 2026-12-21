@@ -1,7 +1,6 @@
 /**
- * Turn spec (prive/specs/TURN.md): two sentences the engine does not follow today (2026-12-11). Nothing in module/ changes here: each
- * guard marks the target `fails` and lists today's exceptions, so the gap cannot grow unseen. When the user decides and the code
- * changes, the `fails` test passes, fails as a marker, and must become an ordinary test.
+ * Turn spec (prive/specs/TURN.md). TRN-75 (#395) was fixed on 2026-12-16 (§728): its guard is now an ordinary test. TRN-110 (#396) was fixed on 2026-12-14: its guard is now an ordinary test that fails if a start of turn
+ * effect stops checking the direction of the turn change.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -15,16 +14,14 @@ describe("TRN-75 — Dodge ends early when Incapacitated or at Speed 0", () => {
     expect(against(["dodging"])).toContain("dodging");
   });
 
-  // Engine differs: the engine keeps `dodging` (budget flag `dodging`, the native status synced from it in runtime/effects/conditions.mjs
-  // `wantedStatuses`) until the creature's next turn, and the attack reads the raw status (core/effects/conditions.mjs TARGET_DISADVANTAGE).
-  // Only dnd5e's own part (Advantage on Dexterity saves) is suppressed, by dnd5e (Actor5e#hasConditionEffect).
-  it.fails("an Incapacitated or Grappled (Speed 0) dodging target gives no Disadvantage", () => {
-    expect(against(["dodging", "incapacitated"])).not.toContain("dodging");
-    expect(against(["dodging", "grappled"])).not.toContain("dodging");
+  // §728 (#395), fixed on 2026-12-16: the attack rule stops reading `dodging` on a target with a condition that ends it, and the
+  // runtime clears the budget's `dodging` for good (runtime/effects/dodge-loss.mjs, a Speed set to 0 by an effect included).
+  it("an Incapacitated or Grappled (Speed 0) dodging target gives no Disadvantage", () => {
+    for ( const status of ["incapacitated", "stunned", "unconscious", "grappled", "restrained"] ) expect(against(["dodging", status]), status).not.toContain("dodging");
   });
 
-  it("today: Dodge's Disadvantage stays while Incapacitated, Grappled or Restrained", () => {
-    for ( const status of ["incapacitated", "grappled", "restrained"] ) expect(against(["dodging", status]), status).toContain("dodging");
+  it("Prone or Poisoned keep the Dodge", () => {
+    for ( const status of ["prone", "poisoned"] ) expect(against(["dodging", status]), status).toContain("dodging");
   });
 });
 
@@ -57,15 +54,10 @@ describe("TRN-110 — going back to the previous turn plays no start of turn eff
     for ( const file of TURN_START_EFFECTS ) expect(source.get(file), file).toMatch(/route\("combatTurnChange"/);
   });
 
-  // Engine differs: only the content triggers check the direction (runtime/engine/triggers.mjs `onTurnChange`, `turnWentBack`). Burning
-  // (runtime/effects/burning.mjs `onTurnStart`: 1d4 fire), Regeneration (runtime/monsters/regeneration.mjs `onTurnChange`: Hit Points back)
-  // and the Death Saving Throw (runtime/health/death.mjs `onTurnChange`) run again when the GM goes back to that creature's turn.
-  it.fails("every start of turn effect checks the direction of the turn change", () => {
+  // Fixed for #396 (§716): Burning (runtime/effects/burning.mjs), Regeneration (runtime/monsters/regeneration.mjs) and the Death Saving
+  // Throw (runtime/health/death.mjs) skip a backward turn change like the content triggers do, with the same `turnWentBack`.
+  it("every start of turn effect checks the direction of the turn change", () => {
     expect(TURN_START_EFFECTS.filter(f => !checksDirection(f))).toEqual([]);
   });
 
-  it("today these do not (a new one fails here)", () => {
-    expect(TURN_START_EFFECTS.filter(f => !checksDirection(f)))
-      .toEqual(["runtime/effects/burning.mjs", "runtime/monsters/regeneration.mjs", "runtime/health/death.mjs"]);
-  });
 });

@@ -10,6 +10,7 @@ import { STEPS } from "../../core/engine/action.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { comesFromItemEffect } from "../../adapter/engine/facts.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
+import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
@@ -70,7 +71,7 @@ async function onResolution(resolution) {
           { data: { speaker: ChatMessage.getSpeaker({ token }) } });
         // Arcana lot 9 (6c): an activity without a damage or healing roll (Spirit Lantern's Capture Soul gives a use back) is only used.
         if ( used?.message && (typeof activity.rollDamage === "function") ) {
-          await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+          await activity.rollDamage({}, maximizeDialogConfig(null, activity.actor) ?? { configure: false }, { data: { system: { origin: used.message.id } } });
         } else if ( used ) {
           notice(token, { key: "Retour.ActiviteJouee", data: { item: found.item.name, activity: activity.name || found.item.name } }, "gain",
             { all: true, action: "stage", outcome: "success" });

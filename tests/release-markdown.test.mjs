@@ -38,7 +38,9 @@ describe("release note as Markdown", () => {
     expect(md).toContain("## What's new\n\n- Point A.\n- Point B for {who}.");
     expect(md).toContain("- **Risk title** — Risk text. _Only when DAS · Loot & Trade is active (before 0.22.1)._");
     expect(md).toContain("- World Diagnostic: Fix things _Only when dnd5e is 6.1.0 or later._");
-    expect(md).toContain("- Tested with Foundry VTT 14.370 and dnd5e 6.1.1\n- Books: Player's Handbook (2024) 3.0.0, other-book 1.0.0");
+    expect(md).toContain("- Tested with Foundry VTT 14.370 and dnd5e 6.1.1\n- Premium content: Player's Handbook (2024) 3.0.0, other-book 1.0.0");
+    expect(describeWhen({ module: "dnd-tomb-annihilation" })).toBe("Only when Tomb of Annihilation is active.");
+    expect(describeWhen({ module: "unknown-module" })).toBe("Only when unknown-module is active.");
     expect(md).toContain("- Other DAS modules, this version or later: DAS · Loot & Trade 0.22.6");
   });
 

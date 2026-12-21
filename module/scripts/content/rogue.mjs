@@ -24,6 +24,9 @@ export const ROGUE = Object.freeze({
   // §299: Psychic Veil (Soulknife 13) — the invisibility "ends immediately after you deal damage to a creature or
   // force a creature to make a saving throw" (an attack roll counts: it deals the damage of the hit).
   "psychic-veil": { breaksOn: ["attack", "damage", "forcesSave"] },
+  // §727 (#372): Psychic Blade (Soulknife 3) — Vex is the wielder's without Weapon Mastery (the item has no base weapon), and the
+  // blade vanishes after the attack: a throw spends nothing and leaves nothing on the ground or in the target.
+  "psychic-blade": { ownMastery: true, vanishes: true },
   // Sneak Attack: the item's dice (`@scale.rogue.sneak-attack`), once per turn (core/characters/sneak.mjs).
   "sneak-attack": { sneakAttack: true },
   // §208: Second-Story Work (Thief 3), Jumper — "the jump distance with Dexterity instead of Strength".

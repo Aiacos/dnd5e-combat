@@ -20,11 +20,13 @@ vi.mock("../module/scripts/adapter/content/content.mjs", () => ({
 vi.mock("../module/scripts/adapter/engine/choices.mjs", () => ({
   askChoice: async (actor, question) => { calls.push(["ask", question.options.map(o => o.id)]); return state.choice; }
 }));
+vi.mock("../module/scripts/runtime/rolls/at-initiative.mjs", () => ({ offerAtInitiative: async () => {}, noteLaterInitiative: () => {} }));
 vi.mock("../module/scripts/runtime/rolls/heroic.mjs", () => ({
   heroicAfter: () => { calls.push(["heroic"]); return state.heroic; }
 }));
 vi.mock("../module/scripts/adapter/characters/inspiration.mjs", () => ({
   keptD20: () => 7,
+  d20Context: () => ({ d20: 7, dice: null }),
   offerRollBonus: async (actor, context) => { calls.push(["own", context.kind]); return state.bonus; },
   othersMayHelp: () => state.others,
   offerOthersRollBonus: async () => { calls.push(["others"]); return 0; },

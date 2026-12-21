@@ -137,7 +137,7 @@ export default {
     await evoke(2);
     await pause(2500);
     s = await state();
-    ctx.expect(s.traces.length === 1 && !s.traces[0].mark, `player's favorite: the blade does not mark it (${s.traces[0]?.mark ?? "no mark"})`);
+    ctx.expect(s.traces.length === 1 && !s.traces[0].mark, `player's favorite: the blade does not mark it (${s.traces.length} trace(s), mark: ${s.traces[0]?.mark ?? "no mark"})`);
     await dropConcentration();
     await pause(2500);
     s = await state();

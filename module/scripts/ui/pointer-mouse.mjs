@@ -4,9 +4,10 @@
  */
 
 import { forwardsIssue } from "../core/engine/forced.mjs";
+import { clickThrows } from "../core/attack/attack.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { positionOf, distanceBetween } from "../adapter/turn/turn.mjs";
+import { positionOf, distanceBetween, canBeThrown } from "../adapter/turn/turn.mjs";
 import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
 import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/summons/familiar.mjs";
@@ -26,6 +27,11 @@ import { floatNotice } from "./feedback.mjs";
 import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
+import { menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
+import { hasHudColumn } from "./menu-hud-column.mjs";
+
+/** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
+const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
 
 /* -------------------------------------------- */
 /*  Souris                                      */
@@ -130,10 +136,14 @@ export function onPointerDown(event) {
   hideHitChance();
   lastHoverKey = null;
   down = null;
-  if ( !onBoard(event) || ![0, 2].includes(event.button) ) return;
-  // `me`: the token in hand at the press. Without a token in hand, the core takes the right click on a token (it selects it and
-  // opens its HUD); at the release, this token is in hand, but the engine does not open its menu on top (feedback of 2026-10-18).
-  down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null };
+  if ( !onBoard(event) ) return;
+  if ( event.button === 1 ) return middleDown(event);
+  if ( ![0, 2].includes(event.button) ) return;
+  // `me`: the token in hand at the press. With no token in hand, the core takes the right click on a token (it selects it and opens
+  // its HUD); on release, this token is in hand, but the engine does not open its menu on top (feedback of 2026-10-18).
+  // `keys`: the modifier keys at the press — the token menu opens on them, even if Shift is released before the button (#460).
+  down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null,
+    keys: pressKeys(event) };
   if ( aimingByClick() || ((event.button === 2) && cancellable()) ) return swallow(event);
   // §39.3: on this client, at the press of a left click on the board, before the engine handles it: `(event)`. Cancellable: a
   // neighbouring module that claims the click (search a chest, a corpse, a ground pile — Darsh Loot) returns `false`, and the
@@ -142,14 +152,14 @@ export function onPointerDown(event) {
   const me = actingToken();
   const hover = hoveredToken();
   // Right click on one's own grappled token or controlled object: the menu (Escape, Dismiss) instead of the core's HUD.
-  if ( me && (hover === me) && (event.button === 2) && plain(event) && selecting() && hasSelfMenu(me) ) return swallow(event);
+  if ( me && (hover === me) && (event.button === 2) && pressOpensMenu(event, me) && selecting() && ownMenu(me) ) return swallow(event);
   // §18.24: right click on a door, a token in hand — the door menu instead of the core's lock (GM).
   if ( me && !hover && (event.button === 2) && plain(event) && selecting() && hoveredDoor() ) return swallow(event);
   // §18.25: left click on a door, when a click moves — step up, then open or close it, not open it from afar.
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
   if ( !me || !hover || (hover === me) || !selecting() ) return;
   // The engine takes this click: no selection of the targeted token (GM), no token HUD.
-  if ( ((event.button === 2) && plain(event)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
+  if ( ((event.button === 2) && pressOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
 }
 
 export function onPointerUp(event) {
@@ -160,6 +170,7 @@ export function onPointerUp(event) {
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 ) return;   // it was a drag
   // A long press is the core's ping (500 ms): it is not a movement order.
   if ( !aimingByClick() && ((Date.now() - start.at) > LONG_PRESS_MS) ) return;
+  if ( start.button === 1 ) return middleUp(event, start);
   if ( !targeting && !picking && (event.button === 2) && cancellable() ) return exclusive(cancelInProgress);
   const hover = hoveredToken();
   const left = event.button === 0;
@@ -185,10 +196,9 @@ export function onPointerUp(event) {
     // §411 (issue #44, batch 4): a refused target (out of range, wrong type, impossible bounce) is no longer a lost click — the
     // gesture goes off, and the legality window says what is wrong (Give up, or do it anyway: the GM is warned). The red
     // reticle stays the preview.
-    const issues = refusalIssues(targeting.token, hover, targeting.activity, targeting.usage?.[0]);
     const { token, activity, usage } = targeting;
     stopTargeting();
-    return exclusive(() => engageWith(token, hover, activity, { usage, event, issues }));
+    return exclusive(() => targetingEngage(token, hover, activity, { usage, event }));
   }
 
   const me = actingToken();
@@ -219,12 +229,14 @@ export function onPointerUp(event) {
     if ( !hover && plain(event) && clickMoveAllowed() ) { lastHoverKey = null; return exclusive(() => moveTo(me, scenePoint(event))); }
     return;
   }
-  if ( !plain(event) ) return;
+  // Issue #460: on a token, its menu opens on the right-click its setting asks for (Shift + right-click on an actor with that
+  // gesture, no right-click at all with the middle click); a cell or a door keeps the plain right-click.
+  if ( hover ? !pressOpensMenu(start.keys, hover) : !plain(event) ) return;
   if ( doubleRightOnToken(hover, me) ) {
     closeMenu();
     return hover.sheet?.render(true);
   }
-  if ( hover && (hover === me) && hasSelfMenu(me) ) {
+  if ( hover && (hover === me) && ownMenu(me) ) {
     if ( start.me !== me.id ) return;   // the core took this click: selection and HUD
     return openMenu(event, selfEntries(me), null, me);
   }
@@ -232,6 +244,35 @@ export function onPointerUp(event) {
   const door = hover ? null : hoveredDoor();
   if ( door ) return openMenu(event, doorEntries(me, door));
   if ( !hover ) openMenu(event, groundEntries(me, scenePoint(event)));
+}
+
+/** The button and modifier keys of a press, kept until its release (#460: the menu opens on the keys held at the press). */
+const pressKeys = event => ({ button: event.button, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
+  metaKey: event.metaKey });
+
+/**
+ * MNU-14: a middle press on the board. With the middle click chosen, on an actor's token, the engine takes it (nothing else for
+ * Foundry, no browser auto-scroll) and opens the menu at the release; one's own token not in hand is taken in hand first.
+ * Anything else (another gesture, no token under the pointer, an aiming in progress) is left alone.
+ */
+function middleDown(event) {
+  if ( (menuGesture() !== "middle") || aimingByClick() || targeting || picking || !selecting() ) return;
+  const hover = hoveredToken();
+  if ( !hover || !pressOpensMenu(event, hover) ) return;
+  if ( !actingToken() && hover.isOwner ) hover.object?.control({ releaseOthers: true });
+  const me = actingToken();
+  if ( !me || ((hover === me) && !ownMenu(me)) ) return;
+  down = { x: event.clientX, y: event.clientY, button: 1, at: Date.now(), me: me.id, keys: pressKeys(event) };
+  swallow(event);
+}
+
+/** MNU-14: the release of a middle press the engine took — the token's menu, or one's own token's. */
+function middleUp(event, start) {
+  const me = actingToken();
+  const hover = hoveredToken();
+  if ( !me || (me.id !== start.me) || !hover || !selecting() || !pressOpensMenu(start.keys, hover) ) return;
+  if ( hover !== me ) return openTokenMenu(event, me, hover);
+  if ( ownMenu(me) ) openMenu(event, selfEntries(me), null, me);
 }
 
 /* ---- path preview, in combat ---- */
@@ -292,6 +333,32 @@ function hoveredToken() {
  */
 export function refusalFor(me, hover, activity, usageConfig=null, mode=null) {
   return refusalOf(me, hover, activity, usageConfig, mode)?.text ?? null;
+}
+
+/**
+ * User's decision (2026-12-19, "only in the targeting"): the attack mode a click in an open targeting (True Strike's enchanted weapon…)
+ * picks — "thrown" for a melee weapon with the Thrown property when the creature is beyond its reach but within its long range
+ * (core/attack/attack.mjs `clickThrows`), otherwise null (melee, with the approach of §16.29). The plain click on an enemy does not use it:
+ * it walks up and strikes. A mode already in the usage config (a neighbour's off hand) is kept.
+ */
+export function clickAttackMode(me, hover, activity, usageConfig=null) {
+  if ( !activity || !hover || (hover === me) || !canBeThrown(activity) ) return null;
+  const reach = reachCells(activity);
+  const thrown = reachCells(activity, "thrown", { token: me, target: hover });
+  if ( !reach || !thrown ) return null;
+  const throws = clickThrows({ gap: gapCells(me, hover), reach: reach.normal, thrownLong: thrown.long, canThrow: true,
+    chosen: !!usageConfig?.[MODULE_ID]?.attackMode });
+  return throws ? "thrown" : null;
+}
+
+/**
+ * The click on a creature in an open targeting: the targeting's activity, with the mode `clickAttackMode` picks; what the legality window
+ * does not see itself goes with the use (§411, `refusalIssues`).
+ */
+export function targetingEngage(me, hover, activity, { usage=null, event=null }={}) {
+  const mode = clickAttackMode(me, hover, activity, usage?.[0]);
+  const issues = refusalIssues(me, hover, activity, usage?.[0], { mode });
+  return engageWith(me, hover, activity, { usage, event, issues, ...(mode ? { mode } : {}) });
 }
 
 /**
@@ -521,7 +588,9 @@ export const onPointerMove = foundry.utils.throttle(event => {
   if ( hover && ((hover !== me) || targeting || picking) ) {
     const activity = (picking ?? targeting)?.activity ?? (clickAttackApplies(me, hover) ? basicAttack(me.actor).activity : null);
     // §16.29: outside melee, no approach — the range is read as is, and a refusal is announced at the cursor.
-    const attempt = activity ? attackPlanOf(me, hover, activity, { usage: targeting?.usage?.[0] }) : {};
+    // In a targeting, the click's own choice (thrown beyond reach, `clickAttackMode`): the preview shows what the click will do.
+    const mode = (activity && targeting && !picking) ? clickAttackMode(me, hover, activity, targeting.usage?.[0]) : null;
+    const attempt = activity ? attackPlanOf(me, hover, activity, { usage: targeting?.usage?.[0], mode }) : {};
     const { refusal, outOfReach, posA } = attempt;
     setReticleRefused(!!refusal);
     if ( refusal ) {
@@ -535,15 +604,15 @@ export const onPointerMove = foundry.utils.throttle(event => {
     }
     if ( attempt.far ) plan = attempt.plan;
     if ( activity?.type === "attack" ) {
-      showHitChance(event, me, hover, activity, { posA, outOfReach, keys });
-      showAttackLine(me, hover, activity, { posA, unreachable: outOfReach });   // #33
+      showHitChance(event, me, hover, activity, { posA, outOfReach, keys, attackMode: mode });
+      showAttackLine(me, hover, activity, { posA, unreachable: outOfReach, attackMode: mode });   // #33
     }
     // §15.3: a saving throw — the chance that the target fails it (aim mode only aims with a chosen activity).
     else if ( activity?.type === "save" ) showSaveChance(event, me, hover, activity, { outOfReach });
     if ( activity ) {
       cursor = outOfReach ? "outOfRange"
         : (activity.type !== "attack") ? "spell"
-        : (activity.attack?.type?.value === "ranged") ? "ranged" : "melee";
+        : ((activity.attack?.type?.value === "ranged") || mode) ? "ranged" : "melee";
     }
   }
   // §189: when aiming a fire action, an oil puddle, a web, is aimed like a target.

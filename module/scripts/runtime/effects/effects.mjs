@@ -7,7 +7,8 @@ import { log } from "../shared.mjs";
 
 const EXPIRY_LABEL = {
   targetStart: "at the start of their next turn", targetEnd: "at the end of their next turn",
-  sourceStart: "at the start of the source's next turn", sourceEnd: "at the end of the source's next turn"
+  sourceStart: "at the start of the source's next turn", sourceEnd: "at the end of the source's next turn",
+  rounds: "when its repeated save is settled (or after 3 rounds)"
 };
 
 /**

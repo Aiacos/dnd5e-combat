@@ -7,7 +7,7 @@
 
 import { contentOf } from "../content/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
-import { escapeCheckOf, dcOf } from "./escape.mjs";
+import { escapeCheckOf, dcOf, knotBonusOf } from "./escape.mjs";
 
 /** §288: the check set by a "check" activity of the item (`{ ability, skill, dc }`), or null. */
 export function activityCheckOf(item) {
@@ -49,6 +49,7 @@ export function actionEndingsOf(actor, by) {
       // (Maze: Intelligence (Investigation) DC 20).
       check = (dc !== null) ? { ability: written.ability, skill: written.skill, dc } : activityCheckOf(item);
       if ( !check ) continue;   // no readable check: nothing to offer
+      check = { ...check, dc: check.dc + knotBonusOf(item) };   // Faerun F8: Sturdy Knot
     }
     out.push({ effect, item, rule, check });
   }

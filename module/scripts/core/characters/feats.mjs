@@ -98,6 +98,10 @@ export function effectHolds(rule, facts) {
     if ( (w.length !== 1) || !w[0].melee || w[0].twoHanded ) return false;
   }
   if ( rule.inCombat && !facts.inCombat ) return false;
+  // Heroes of Faerun F7: `bloodied` — half the Hit Points or fewer, 0 included (`isBloodiedHp`).
+  if ( rule.bloodied && !facts.bloodied ) return false;
+  // Faerun F8: `disengaged` — the bearer took the Disengage action this turn and the turn is still its own (Faerie Trod Trotter).
+  if ( rule.disengaged && !facts.disengaged ) return false;
   // O7 (§343): `unarmored` — neither armor nor shield (Bracers of Defense).
   if ( rule.unarmored && (facts.armor || facts.shield) ) return false;
   // §135: `light` — the light where the bearer stands (Boon of the Night Spirit: "in Dim Light or Darkness").
@@ -114,6 +118,18 @@ export function effectHolds(rule, facts) {
   if ( rule.concentratingOn && !rule.concentratingOn.some(s => facts.concentrationSchools?.includes?.(s)) ) return false;
   if ( rule.boosted && (facts.boosted !== rule.boosted) ) return false;
   return true;
+}
+
+/**
+ * Heroes of Faerun F7: is a creature Bloodied, in the rules' sense (« half its Hit Points or fewer »)? 0 Hit Points counts (the glossary
+ * and dnd5e's own status do; a defeated creature does not, see `adapter/characters/bloodied.mjs`). Integer arithmetic: no rounding
+ * at exactly half. The threshold is dnd5e's (`system.attributes.hp.bloodied`, a percentage, 50 by default).
+ * @param {{value: number, effectiveMax: number, threshold?: number}} hp
+ * @returns {boolean}
+ */
+export function isBloodiedHp({ value, effectiveMax, threshold=50 }) {
+  if ( !(effectiveMax > 0) || !Number.isFinite(value) ) return false;
+  return (Math.max(value, 0) * 100) <= (threshold * effectiveMax);
 }
 
 /** Are an effect's changes already those the rule asks for (key, type, value — in order)? */

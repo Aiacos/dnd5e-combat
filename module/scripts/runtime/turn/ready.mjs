@@ -28,6 +28,7 @@ import { tokenOf } from "../../adapter/engine/facts.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { current } from "../../core/engine/action.mjs";
 import { releaseReady } from "../engine/reactions.mjs";
+import { placeReadyEffects } from "./ready-effects.mjs";
 import { route } from "../router.mjs";
 import { esc, log, loc, notice, say, sleep } from "../shared.mjs";
 
@@ -93,6 +94,7 @@ async function onReadyUsed(activity) {
   const combatant = combatantFor(actor);
   const token = tokenOf(actor);
   if ( !combatant || !token || !actor.isOwner ) return;
+  await placeReadyEffects(actor);   // F8 (B1): Vigilant
   const answer = await askPlan(actor, token);
   if ( !answer ) { log(`${actor.name}: Ready taken, no readied action chosen`); return; }
   if ( !(await readiedRecorded(combatant)) ) log(`${actor.name}: Ready not recorded in the turn budget yet, the plan is written anyway`);

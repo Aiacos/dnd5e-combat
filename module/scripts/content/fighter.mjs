@@ -36,7 +36,7 @@ export const FIGHTER = Object.freeze({
   "tactical-shift": { movesAfter: "second-wind" },
   // §298 (pass C3) — Indomitable (Fighter 9): "reroll a failed saving throw, with a bonus equal to your Fighter level, and
   // use the new roll"; offered after the failed save, at no action cost (the data says "action", without consumption).
-  "indomitable": { rollBonus: { activity: "84EBzlT1nDmNqhqM", on: ["save"], reroll: { bonus: "@classes.fighter.levels" } },
+  "indomitable": { rollBonus: { activity: "84EBzlT1nDmNqhqM", on: ["save", "concentration"], reroll: { bonus: "@classes.fighter.levels" } },
     usageLimits: { "84EBzlT1nDmNqhqM": { cost: "free" } } },
   // War Magic (Eldritch Knight 7): "replace one of the attacks of the Attack action with a Wizard cantrip";
   // Improved War Magic (18): "two of the attacks with a Wizard spell of level 1 or 2".

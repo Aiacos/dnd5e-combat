@@ -1,10 +1,11 @@
 /**
- * §466: the pushes and pulls that K8 (§329) did not read, read in the monsters' text. Spell arena: the Caster (NPC) and the
- * Target, abilities borrowed from the compendia.
- *  - Giant Squid's Tentacle (MM): on a hit, "can pull the target up to 10 feet toward it" — the author chooses the distance; we
- *    answer 5 ft: the Target moves forward one cell;
- *  - Bulette's Deadly Leap (MM): on a SUCCESSFUL saving throw, "pushed 5 feet": the Target moves back one cell;
- *  - Tome Inquisitor's Implosion (Ravenloft): on a failure, "pulled up to 20 feet toward the center of the Sphere": the Target,
+ * §466: the pushes and pulls that K8 (§329) did not read, read in the monsters' text. Arène des sorts: the Lanceur (NPC) and the
+ * Cible, abilities lent from the compendia.
+ *  - Giant Squid's Tentacle (MM): on a hit, "can pull the target up to 3 m toward it" — the author chooses the distance; the
+ *    answer is 1.50 m: the Cible advances one cell (§715: the Lanceur is an NPC, so `npcChoices` = ask for the time of this
+ *    part; by default it would take the 3 m without asking);
+ *  - Bulette's Deadly Leap (MM): on a SUCCESSFUL save, "pushed back 1.50 m": the Cible steps back one cell;
+ *  - Inquisitor of the Tome's Implosion (Ravenloft): on a failure, "pulled up to 6 m toward the center of the Sphere": the Cible,
  *    3 cells from the center, ends on the center cell.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -76,6 +77,8 @@ export default {
     };
 
     // Tentacle: on a hit, pulled "up to" 10 ft — we choose 5 ft.
+    const npc = await ctx.engine("setting", { key: "npcChoices", value: "ask" });
+    ctx.restore(() => ctx.engine("setting", { key: "npcChoices", value: npc.before }).catch(() => {}));
     const tentacle = await lend(TENTACLE);
     let checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -90,6 +93,7 @@ export default {
       checked = true;
     }
     ctx.expect(checked, "le Tentacule touche (20 essais au plus)");
+    await ctx.engine("setting", { key: "npcChoices", value: npc.before });   // the Implosion, further down, plays the default setting: no window
 
     // Deadly Leap: the push of the success.
     const leap = await lend(LEAP);

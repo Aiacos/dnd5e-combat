@@ -108,7 +108,7 @@ export default {
     ctx.log(`at Full: ${JSON.stringify(shown)}`);
     ctx.expect(row(shown, "mouse", "clickToAttack")?.lock === "open", `clickToAttack: open padlock (${JSON.stringify(row(shown, "mouse", "clickToAttack"))})`);
     ctx.expect(row(shown, "movement", "clickToMove")?.lock === "closed", `clickToMove: closed padlock (${JSON.stringify(row(shown, "movement", "clickToMove"))})`);
-    const others = Object.values(shown ?? {}).flat().filter(r => !["clickToAttack", "clickToMove"].includes(r.key));
+    const others = Object.values(shown ?? {}).flat().filter(r => !["clickToAttack", "clickToMove", "fastAttack", "quickRolls"].includes(r.key));   // #455: the two attack rows follow the automatic roll table, so they carry a padlock too
     ctx.expect(others.length > 0 && others.every(r => r.lock === null), `no padlock on the ${others.length} other rows`);
     ctx.expect(!row(shown, "mouse", "ammoPrompt"), "ammoPrompt is hidden (advanced)");
 

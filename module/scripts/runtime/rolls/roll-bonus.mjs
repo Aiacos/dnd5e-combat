@@ -18,7 +18,7 @@
 
 import { d20Keep } from "../../core/rolls/d20.mjs";
 import { MODULE_ID } from "../../constants.mjs";
-import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20 } from "../../adapter/characters/inspiration.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { initiativeReroll, rerolledInitiative } from "../../core/turn/initiative.mjs";
@@ -26,6 +26,8 @@ import { swapPartners } from "../../core/characters/feats.mjs";
 import { initiativeRegain } from "../../core/effects/self-care.mjs";
 import { enqueue } from "../queue.mjs";
 import { heroicAfter } from "./heroic.mjs";
+import { offerAtInitiative, noteLaterInitiative } from "./at-initiative.mjs";
+import { registerFamilyFirst } from "./family-first.mjs";
 import { route } from "../router.mjs";
 import { log, say, locEsc, logQuiet } from "../shared.mjs";
 import { sideOf } from "../../adapter/table/factions.mjs";
@@ -53,7 +55,7 @@ async function onCheckRolled(rolls, { skill=null, tool=null, ability=null, subje
   const rolled = heroic?.total ?? total;
   // §280: the check's ability and its DC, when the roll carries them (a rule limited to certain abilities, "when you fail").
   const used = ability ?? rolls?.[0]?.data?.abilityId ?? (skill ? actor.system?.skills?.[skill]?.ability : null) ?? null;
-  const checkContext = { kind: "check", what, total: rolled, skill, d20: heroic?.kept ?? keptD20(rolls?.[0]), needed: dc, ability: used };
+  const checkContext = { kind: "check", what, total: rolled, skill, ...d20Context(rolls?.[0], heroic), needed: dc, ability: used };
   let added = await offerRollBonus(actor, checkContext);
   // Arcana lot 5 (F3): a creature nearby may help (`rollBonus.others`: Reweave Fate) — on a check known to fail only.
   if ( !added && Number.isFinite(dc) && (rolled < dc) && othersMayHelp(actor, "check") ) added = await offerOthersRollBonus(actor, checkContext);
@@ -141,17 +143,24 @@ async function onUpdateCombat(combat, changes) {
 }
 
 async function onUpdateCombatant(combatant, changes, options) {
-  if ( !options?.[MODULE_ID]?.firstInitiative || !Number.isFinite(combatant.initiative) || !combatant.actor ) return;
-  if ( !combatant.getFlag(MODULE_ID, "extraTurn") ) {
+  if ( !options?.[MODULE_ID]?.firstInitiative || !Number.isFinite(combatant.initiative) || !combatant.actor ) {
+    if ( Number.isFinite(changes?.initiative) && !combatant.getFlag(MODULE_ID, "extraTurn") ) noteLaterInitiative(combatant);
+    return;
+  }
+  const first = !combatant.getFlag(MODULE_ID, "extraTurn");
+  if ( first ) {
     await regainOnInitiative(combatant.actor);
     await extraFirstTurn(combatant);
   }
   const total = combatant.initiative;
   const added = await offerRollBonus(combatant.actor, { kind: "initiative", what: game.i18n.localize("DND5E.Initiative"), total });
-  if ( !added ) return;
-  // The value in force, not the one from before the question: a Hypervigilance may have changed it in the meantime.
-  await combatant.update({ initiative: (combatant.initiative ?? total) + added });
-  log(`${combatant.name}: die added to their Initiative, ${total} + ${added}`);
+  if ( added ) {
+    // The value in force, not the one from before the question: a Hypervigilance may have changed it in the meantime.
+    await combatant.update({ initiative: (combatant.initiative ?? total) + added });
+    log(`${combatant.name}: die added to their Initiative, ${total} + ${added}`);
+  }
+  // F6: last, and not awaited here: a feature's question (Rallying Cry) never delays the steps above nor the route; its window has the table's delay.
+  if ( first ) enqueue(`at-initiative:${combatant.id}`, () => offerAtInitiative(combatant));
 }
 
 /**
@@ -252,4 +261,5 @@ export function registerRollBonus() {
   route("updateCombatant", onUpdateCombatant, { executor: true, label: "Initiative die not offered" });
   route("updateCombat", onUpdateCombat, { executor: true, label: "second turn not removed" });
   route("createChatMessage", onInitiativeMessage, { executor: true, label: "Initiative d20 not rerolled" });
+  registerFamilyFirst();   // Faerun F8 B2: Heroic Inspiration spent before the Initiative rolls
 }

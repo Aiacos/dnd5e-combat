@@ -71,6 +71,7 @@ export default {
     ctx.expect(!mine.some(t => /DAS DDB renamed|DAS DDB intact|DAS not DDB/.test(t.text)),
       "neither the copy the fallback reads, nor the intact DDB copy, nor the copy without a DDB mark");
     ctx.expect(mine[0]?.fixable === true, "the split DDB copy is repairable");
+    ctx.expect(mine[0]?.preselect === false, "without loss: the replacement is not ticked by default");
     ctx.expect(await snapshot() === before, "the scan wrote nothing");
 
     // The repair: the official item in its place, same id, DDB flags kept; with the lock, `ignoreItemImport` and the DDB name

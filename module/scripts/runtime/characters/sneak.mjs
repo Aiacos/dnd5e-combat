@@ -22,7 +22,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
-import { settleStrikes, affordableStrikes } from "../../core/characters/sneak.mjs";
+import { settleStrikes, affordableStrikes, diceFormula } from "../../core/characters/sneak.mjs";
 import { oldDefaultStep } from "../../core/support/world-defaults.mjs";
 import { sneakAttackFor, attackMessageFor, markSneakSpent, sneakBonusesOf, strikeOptionsOf, strikeMaxOf, sneakItemOf, sneakSpent, sneakMode,
   armSneak, sneakArmed, SNEAK_MODE_SETTING, SNEAK_MODES, SNEAK_SETTLED_SETTING, sneakDefaultFacts } from "../../adapter/characters/sneak.mjs";
@@ -63,13 +63,14 @@ function onPreRollDamage(config, dialog, message) {
   const type = config.rolls[0]?.options?.type ?? Array.from(attack.item?.system?.damage?.base?.types ?? [])[0] ?? null;
   const data = activity.getRollData();
   const push = (formula, rollData=data) => config.rolls.push({ data: rollData, parts: [formula], options: { type, types: type ? [type] : [], properties: [] } });
-  if ( dice > 0 ) push(`${dice}d${sneak.dice.faces}`);
+  // The scale value's modifiers (Murderous Intent: "min3") stay on this part only, for the dice left after Cunning Strikes.
+  if ( dice > 0 ) push(diceFormula(sneak.dice, dice));
   const bonuses = sneakBonusesOf(actor);
   for ( const b of bonuses ) push(b.formula, b.data);
   markSneakSpent(actor).catch(err => console.warn(`${MODULE_ID} | Sneak Attack: turn not marked`, err));
   if ( sneakArmed(actor) ) armSneak(actor, false).catch(logQuiet);
   foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.sneak`, {
-    item: sneak.item.uuid, dice, faces: sneak.dice.faces, strikes, target: sneak.target.uuid, source: sneak.source.uuid,
+    item: sneak.item.uuid, dice, faces: sneak.dice.faces, ...(sneak.dice.modifiers ? { modifiers: sneak.dice.modifiers } : {}), strikes, target: sneak.target.uuid, source: sneak.source.uuid,
     bonuses: bonuses.map(b => b.name)
   });
   log(`Sneak Attack: +${dice}d${sneak.dice.faces} ${type ?? ""}${strikes.length ? ` (Cunning Strikes: ${strikes.join(", ")})` : ""}${bonuses.length ? `; ${bonuses.map(b => `${b.name} +${b.formula}`).join(", ")}` : ""}`);

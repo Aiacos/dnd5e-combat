@@ -42,6 +42,9 @@ import { switchOffProfile } from "../effects/endings.mjs";
 /** The `effectEnds` rule that applies to this effect (placed by an item), or null. */
 function endRuleOf(effect) {
   const item = originItemOf(effect);
+  // An effect the engine placed with its own end (the Invisible of the ally Reaction window: the bearer's own next turn, not the caster's).
+  const own = effect.getFlag?.(MODULE_ID, "allyEffect")?.ends;
+  if ( own ) return { when: own, caster: item?.actor ?? null };
   const rules = item ? contentOf(item).entry?.effectEnds : null;
   if ( !rules ) return null;
   // §157: `status:<id>` — a condition placed by the item without an effect of its own (step `status`: Stunned of Staggering Smite).

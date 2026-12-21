@@ -16,7 +16,7 @@ export function dexSaveTakesCover({ ability, area=false, ignores=false }) {
  * §624: a cover condition's bonus is already in the creature's Dexterity save (dnd5e adds it, `inAc`): nothing more from the
  * engine.
  */
-export function coverSaveBonus(cover) {
+export function coverSaveBonus(cover, inSave=cover?.inAc) {
   if ( !Number.isFinite(cover?.bonus) ) return 0;
-  return Math.max(0, cover.bonus - (Number(cover.inAc) || 0));
+  return Math.max(0, cover.bonus - (Number(inSave) || 0));
 }

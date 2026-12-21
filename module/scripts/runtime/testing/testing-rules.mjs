@@ -440,12 +440,13 @@ export function sheetUse({ tokenId, itemId, targetIds=null }) {
 }
 
 /**
- * An activity used as on click (§47): including dnd5e's area placement — unlike the connector's `use-activity`,
- * which cuts it (`create.measuredTemplate: false`). Without a slot; the dnd5e window, if it opens, is captured then confirmed;
- * GM reactions refused. Returns the use card and the regions created by this activity within 3 s (an interactive placement
- * would wait for a click: nothing).
+ * An activity used as by a click (§47): including dnd5e's template placement — unlike the connector's `use-activity`,
+ * which cuts it (`create.measuredTemplate: false`). With no slot; dnd5e's window, if it opens, is caught then confirmed; GM
+ * reactions refused. Returns the use card and the regions born from this activity within 3 s (an interactive placement, for
+ * its part, would wait for a click: nothing).
+ * `slot`: the chosen slot (`"spell5"`), for a spell cast at a higher level.
  */
-export async function use({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false }) {
+export async function use({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false, slot=null }) {
   gmOnly();
   const token = canvas.scene?.tokens.get(tokenId);
   const item = token?.actor?.items.get(itemId);
@@ -464,7 +465,7 @@ export async function use({ tokenId, itemId, activityType=null, activityId=null,
   let used;
   // `consume`: like a real click, resources spent (§77: without a charge, the GM's "No charge left" window).
   // §436: like an engine click — under the `antimagic` status, its forceable window before dnd5e's flat refusal.
-  try { used = await useDespiteAntimagic(activity, more => activity.use({ ...(consume ? {} : { consume: false }),
+  try { used = await useDespiteAntimagic(activity, more => activity.use({ ...(consume ? {} : { consume: false }), ...(slot ? { spell: { slot } } : {}),
     [MODULE_ID]: { confirmed: true, autoReact: "none", ...(extra ?? {}), ...more } }, { configure: true })); }
   finally { Hooks.off("renderActivityUsageDialog", hook); }
   for ( let i = 0; (i < 30) && !mine().length; i++ ) await sleep(100);

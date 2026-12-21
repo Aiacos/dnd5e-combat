@@ -77,6 +77,8 @@ const DEFAULTS = Object.freeze({
   grappleReleased: { success: CORE_SOUNDS.rattle, failure: null },
   // §501 (B21): a single reaction lost instead of all of them ("it loses only one reaction").
   reactionLost: { success: null, failure: CORE_SOUNDS.dull },
+  // §728 (#395): the Dodge lost early (Incapacitated, or Speed 0).
+  dodgeLost: { success: null, failure: CORE_SOUNDS.dull },
   // §500 (B20): a creature killed by a drain (maximum HP or ability score brought to 0) — the dull blow.
   drainDeath: { success: CORE_SOUNDS.thud, failure: null },
   // §499 (B19): damage sent back to the attacker (the dull blow).

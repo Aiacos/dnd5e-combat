@@ -53,20 +53,29 @@ export default {
       return { r, t: r?.targets?.[0] ?? null, used: { usageMessageId: used.usageMessageId ?? mark } };
     };
 
+    // The Guerrier of `dnd-6` has 13 HP: two hits of step 1 (two criticals, 2026-12-15) dropped him to 0 HP, Unconscious and Prone,
+    // so he could not intercept in step 2 and every bolt of step 3 had Disadvantage. Back on his feet before each shot that needs him.
+    const standUp = async () => {
+      await ctx.setHp(fighter, hp0);
+      for ( const s of ["unconscious", "prone"] ) await ctx.removeStatusEffects(fighter, s).catch(() => {});
+    };
+
     // 1. CA contre le carreau.
     await set(catcher, { system: { equipped: true, attuned: false } });
     await pause(400);
     const plain = (await shoot(fighter, "none")).t?.ac;
+    await standUp();
     await set(catcher, { system: { equipped: true, attuned: true } });
     await pause(400);
     const shielded = (await shoot(fighter, "none")).t?.ac;
     ctx.expect(Number.isFinite(plain) && (shielded === plain + 2), `Bouclier antiprojectiles : CA ${plain} → ${shielded} contre le carreau`);
 
     // 2. Interception.
+    await standUp();
     const caught = await shoot(cleric);
     ctx.expect(caught.t?.name === "Guerrier", `Le Guerrier intercepte le carreau tiré sur le Clerc (cible : ${caught.t?.name ?? "?"})`);
     await set(catcher, { system: { equipped: false, attuned: false } });
-    await ctx.setHp(fighter, hp0);
+    await standUp();
 
     // 3. Bouclier d'attraction.
     await set(attractor, { system: { equipped: true, attuned: false } });
@@ -78,7 +87,7 @@ export default {
     await pause(400);
     let halved = null;
     for ( let i = 0; (i < 20) && (halved === null); i++ ) {
-      await ctx.setHp(fighter, hp0);
+      await standUp();
       const { t, used } = await shoot(cleric, "none");
       if ( i === 0 ) ctx.expect(t?.name === "Guerrier", `Bouclier d'attraction : le carreau tiré sur le Clerc vise le Guerrier (${t?.name ?? "?"})`);
       if ( !t?.hit ) continue;

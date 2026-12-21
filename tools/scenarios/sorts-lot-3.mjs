@@ -104,7 +104,7 @@ export default {
         const fled = await next("panic");
         if ( !ctx.expect(!!fled, "au tour du Zombi : la fuite est jouée") ) return;
         const after = await gap();
-        ctx.expect(after > before, `le Zombi s'éloigne du Clerc (${before} → ${after} cases)`);
+        ctx.expect(after > before, `le Zombi s'éloigne du Clerc (${before} → ${after} cases; the engine's card: ${fled.from} → ${fled.to})`);
         ctx.expect((await budget())?.dashed === true, "il a pris l'action Foncer");
         if ( key === "eyebite" ) ctx.expect(fled.ended === false, "Mauvais œil : toujours vu du Clerc, l'effet reste");
       });

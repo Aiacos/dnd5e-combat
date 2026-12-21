@@ -16,8 +16,10 @@
  *                                               creature the item's actor summoned reacts with the item's "use" activity (its
  *                                               Reaction spent, the item's actor pays; Warlike Familiar); moment `takesDamage` +
  *                                               `damageTypes?: [types]` — the creature itself before damage it takes, `reduce` by a
- *                                               "use" or a `formula` rolled from its own data (Heat Tolerant)
- *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive? }
+ *                                               "use" or a `formula` rolled from its own data (Heat Tolerant) ; Heroes of Faerun F5: `passive: true`
+ *                                               (+ `oncePerTurn: true`) on takesDamage — the `reduce` formula is taken off with
+ *                                               no window and no Reaction, before the window (Spellfire Spark, runtime/damage/passive-reductions.mjs)
+ *     aura?: { radius?, units?, affects?, includeSelf?, effect?, radiusFormula?, changes?, types?, whileActive?, pair? }   (`pair: true`, Faerun F8: only a non-Incapacitated ally gets it; the bearer's copy holds only while one does)
  *                                               `includeSelf`: does the bearer get a copy too? Written, it decides (#352,
  *                                               §659: `false` = allies only, never the bearer); left out, no — except for an
  *                                               `ally` aura whose effect an activity of the item names (an activity effect,
@@ -73,10 +75,10 @@
  *                                               the activation of the activity, without a slot; `cost: "none"` — at no
  *                                               cost, on one's turn, from the turn of the placement (the area follows the
  *                                               caster's movement: Summon Celestial)
- *     summon?: { initiative: "after"|"own"|"none", pilot?, endsSpell?, untargeted?, chooseCount? }
+ *     summon?: { initiative: "after"|"own"|"none", pilot?, endsSpell?, untargeted?, chooseCount?, wakes? }
  *                                               §385: `untargeted` — accepted, without effect: since §394 a summon is aimed
  *                                               only on request (`targetedSummon`); `chooseCount` — "up to N" creatures:
- *                                               the caster chooses how many
+ *                                               the caster chooses how many ; `wakes: true` (Heroes of Faerun F3) — the creature arrives awake
  *                                               in the "Choose the form" window (with the level), N depending on the spell's level:
  *                                               true = the `count` of the profile, or a formula (§387, Animate Dead).
  *                                               the summoned creatures enter combat (§16.13, B12): `after` =
@@ -95,9 +97,9 @@
  *                                               `familiar: true` (§107): a familiar — basic actions except the attack, vision
  *                                               enabled, its master can dismiss it into its pocket dimension and recall it.
  *                                               `pilot: { cost, distance, units, onCast? }` (§16.15, B19): an object that
- *                                               the caster commands during its turn (Spiritual Weapon) — its turn is
- *                                               skipped, a command costs `cost` to the caster and opens a move of
- *                                               `distance` and a use; `onCast`: "use" | "command", the
+ *                                               the caster commands on its turn (Spiritual Weapon) — a command costs `cost`,
+ *                                               opens a move of `distance` and `uses` uses (1); F5: `moveCost` pays the
+ *                                               move separately, `moveWith: "caster"` if the caster has moved; `onCast`: "use" | "command", the
  *                                               command offered on the turn of the cast; `occupies: false`: the object
  *                                               does not occupy its space (Bigby's Hand); `shared: true`: one command
  *                                               holds for all the objects of the spell ("move the lights");
@@ -298,7 +300,7 @@
  *     temporaryExhaustion?: true | { max? }     Arcana lot 9 (6c): the Exhaustion an effect of this item gives never goes above
  *                                               `max` (1–6; a notice at the cap), and the levels it gave are taken back when the
  *                                               caster's concentration on the item ends (Waves of Exhaustion)
- *     hitDiceDamage?: { school?, max?, oncePerTurn? }
+ *     hitDiceDamage?: { school?, max?, oncePerTurn?, damageType? }
  *                                               Arcana lot 9 (6c): before the damage roll of a spell the bearer casts (of
  *                                               `school`), up to `max` (2) unexpended Hit Point Dice of one size are offered, spent
  *                                               and added to the roll; `oncePerTurn` (Evocation Adept, Fueled Evocation —
@@ -331,7 +333,7 @@
  *     lifesteal?: { damageType?, fraction? }    §120: the author regains HP equal to a share (`fraction`, 1 by default; rounded
  *                                               down) of the damage of this type that the item deals (Vampiric Touch: half
  *                                               the Necrotic damage) — runtime/damage/lifesteal.mjs
- *     savageAttacker?: true                     §129: once per turn, on a weapon's damage roll, its dice rolled twice, the
+ *     savageAttacker?: true  (also Faerun F8 B2: headlock, sturdyKnot, exploitOpening, familyFirst = true)  §129: once per turn, on a weapon's damage roll, its dice rolled twice, the
  *                                               better kept (Savage Attacker) — runtime/characters/feats.mjs
  *     initiativeSwap?: true                     §129: right after its Initiative roll, the creature can swap its Initiative with
  *                                               that of an ally in the combat (Alert) — runtime/rolls/roll-bonus.mjs
@@ -427,8 +429,8 @@
  *     leavesEffects?: [effect ids]       §456: when the item leaves the sheet, these effects of the item are applied to the former
  *                                               bearer ("Mark of Sacrifice" removed: Disadvantage on Wisdom saves for 24 h); not
  *                                               during a replacement by the diagnostic (option `replacing`)
- *     magicEvasion?: true                  §402: the spell's borne effect cancels the half damage of a successful save against
- *                                               magic (Circle of Power)
+ *     magicEvasion?: true                  §402: the spell's borne effect cancels the damage of a successful save against magic that would
+ *                                               give half (Circle of Power, Elminster's Elusion); a failure stays whole (F2)
  *     saveAdvantageFrom?: { types, statuses }  §402: Advantage on saves against these conditions applied by these types
  *                                               (Protection from Evil and Good)
  *     breathAdvantage?: { types }               Advantage on saves against the breath ("…-breath" feature) of a creature
@@ -490,8 +492,9 @@
  *                                               Choking)
  *     absorbsDamage?: string[]                  K7 (§328): the bearer of the item turns these damage types into healing, before
  *                                               Resistances and Immunities (the golems' Acid, Fire, Lightning Absorption)
- *     regainOnShortRest?: string[]              C12-j: on a Short Rest, the uses of these items (identifiers) come back (Font of
- *                                               Inspiration, Improved Warding Flare; runtime/characters/grimoire.mjs)
+ *     regainOnShortRest?: Array<string | { item, uses }>   C12-j: on a Short Rest, the uses of these items (identifiers) come back
+ *                                               (Font of Inspiration, Improved Warding Flare; runtime/characters/grimoire.mjs);
+ *                                               `{ item, uses }`: only that number of uses (core/characters/rest-regain.mjs)
  *     sniper?: true                             C12-i: hidden, a missed attack roll does not reveal the bearer (Skulker,
  *                                               runtime/vision/hide.mjs)
  *     hiddenCasting?: true                      Arcana family 4: hidden, casting a spell with a Verbal component or making a spell
@@ -609,7 +612,7 @@
  *                                               of the activity that creates it (without a use spent, no pool);
  *                                               `recharge: { school, perLevel }` = a spell of this school cast with a
  *                                               slot gives it back `perLevel` × the level of the slot
- *     ranges?: { <activity id>: { value, units } | { units: "self" } }
+ *     ranges?: { <activity id>: { value, units, touch? } | { units: "self" } }
  *                                               the range of the rule when dnd5e's data says otherwise (Witch
  *                                               Bolt: "self" in the data, 18 m in the PHB 2024)
  *     tether?: { attack, activity, range }      link with the creature targeted by the activity `attack`, hit or missed (§16.43,
@@ -720,12 +723,12 @@
  *                                               on the item drops (Dismissal, Break Enchantment of Dispel Evil and Good)
  *     advantageIfFighting?: true                Advantage on the target's save if it is in combat against the caster
  *                                               or its allies (Charm Person, §16.47)
- *     emanation?: { on, affects?, sees?, radius?, radiusFormula?, units?, activity?, whileActive?, atStart? }
+ *     emanation?: { on, affects?, sees?, self?, seen?, radius?, radiusFormula?, units?, activity?, whileActive?, atStart? }
  *                                               monster aura that acts (§18.11, M7): at the end of the bearer's turn
  *                                               (`on: "ownTurnEnd"`, Fire Aura) or at the start of the turn of a creature that is
  *                                               in it (`"turnStart"`, Stench), the item's activity (default: the first
  *                                               save, damage or attack) plays on it. Radius: the template or the range
- *                                               of the activity; `affects: "enemy"`: "of its choice"; `sees`: the creature
+ *                                               of the activity; `affects`: "enemy" ("of its choice"), "ally", "choice" (§401, F5); `self`: the bearer too; `seen: "bearer"`: that it sees; `sees`: the creature
  *                                               must see the bearer. The English text says the rest (core/monsters/emanation.mjs);
  *                                               §92: `radiusFormula` (read on the bearer, with `units`: the Paladin's Aura of
  *                                               Protection); `whileActive`: only while an effect of the item is on the
@@ -920,6 +923,10 @@
  *                                               with a spell slot, paid with a use of `uses`: every die counts 1 and 2 as 3, and
  *                                               each creature the roll damages gains the condition `status` (core/damage/surge.mjs)
  *     thrownDamage?: number                     bonus to the damage of a ranged attack with a thrown weapon (§21)
+ *     ownMastery?: true                         §727: the wielder uses this weapon's own mastery property without Weapon Mastery
+ *                                               (Psychic Blade, no base weapon) — runtime/attack/mastery.mjs
+ *     vanishes?: true                           §727: a thrown attack with this weapon spends nothing and leaves nothing behind
+ *                                               (Psychic Blade) — runtime/attack/mastery.mjs; neighbours read it by `api.content.of`
  *     effectEnds?: { <effect id> | "status:<condition>": "casterTurnStart"|"casterTurnEnd"|"bearerTurnStart"|"bearerTurnEnd"
  *                    |"currentTurnEnd" }
  *                                               (`status:stunned`: the condition applied by a `status` step of the item, §157)
@@ -941,9 +948,8 @@
  *     afterSmite?: { effect, smites? }           §273: when one of the named smites (identifiers; all without `smites`) of its
  *                                               bearer
  *                                               hits, this effect of the item is applied to it ("Shielding Smite")
- *     wardsConditions?: { types, statuses }      §268: the bearer of an effect of the item is immune to these conditions when they
- *                                               come from a creature of these types (Protection from Evil and Good: Charmed,
- *                                               Frightened)
+ *     wardsConditions?: { types?, statuses }     §268: the bearer of an effect of the item is immune to these conditions when they
+ *                                               come from a creature of these types, from any source without `types` (Protection from Evil and Good)
  *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can neither attack nor cast spells
  *                                               (Gaseous Form) — a legality issue, the item itself excepted
  *     noTeleport?: true                         the bearer of an effect of the item cannot teleport (Dimensional
@@ -983,7 +989,7 @@
  *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?:
  *       true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
- *                  healedByMagic?: true, tempHpGone?: true, unperceived?: true, reused?: true, leavesArea?: true }
+ *                  healedByMagic?: true, tempHpGone?: true|[effect ids], usesSpent?: [effect ids], unperceived?: true, reused?: true, leavesArea?: true }
  *                                               §258: generic ends (core/effects/endings.mjs, runtime/effects/endings.mjs) — the
  *                                               item's effect
  *                                               ends when its bearer dons armor (`heavy`: heavy; Mage Armor, Rage),
@@ -998,7 +1004,7 @@
  *                                               (Compelled Duel); §495 `healedByMagic`: the bearer receives magical healing (spell,
  *                                               magic item, potion, feature declared `magical`); Arcana lot 4 `tempHpGone`: the
  *                                               bearer's Temporary Hit Points run out ("as long as it has Temporary Hit Points":
- *                                               Durable Summons); `unperceived`: the bearer can neither see nor hear the caster,
+ *                                               Durable Summons); F2: a list of effect ids limits it to those effects; `unperceived`: the bearer can neither see nor hear the caster,
  *                                               judged when a token moves and at each turn change (Hypnotic Presence); `reused`:
  *                                               the activity that placed the effect is used again by its owner (Grasping Shot:
  *                                               "until you use this option again"); `leavesArea`: the
@@ -1110,6 +1116,12 @@
  *                                               §91: outside a self range, placed with the mouse (Forbiddance)
  *     zoneAffects?: "enemy"|"ally"              whom the item's area affects, when the data does not say (§86: "a
  *                                               creature that you can see… you can force it" — allies spared)
+ *     casterEffects?: { <activity id>: [effect ids] | { choose: [ids] } }   F2: on use, these effects (F5: one of them, chosen) on the caster
+ *                                               (tied to its concentration); to be listed in `dropsEffects` too, so that the area does not give them
+ *                                               to the creatures it covers (Cacophonic Shield: the Resistance is the caster's)
+ *     zoneCarries?: [effect ids]             F2: the item's area carries these effects of the item to every creature it affects (neither the spared
+ *                                               ones nor the caster) while it stays in it, and removes them when it leaves or when the area ends
+ *                                               (Dirge: the block on healing; Spellfire Storm: the loss of spells)
  *     dropsEffects?: [effect ids]             §334: these effects of the item are never applied — the data has the wrong condition
  *                                               ("Draconic Strike": Prone instead of Frightened, which the text applies)
  *     noDamage?: [activity ids]                 the engine does not roll the damage of these activities (§81, Ensnaring Strike: the
@@ -1317,8 +1329,8 @@
  *                                               identifiers (Remove Curse: Bestow Curse, Hex)
  *     tempHpPool?: number                       §160: that many Temporary Hit Points split in equal shares between the targets
  *                                               (Power Word Fortify: 120)
- *     standsWithReaction?: true                 §401: a Prone target can stand up with its Reaction (Power Word Heal); the
- *                                               question goes to its player, else to the GM
+ *     standsWithReaction?: true | "moving"      §401: a Prone target can stand up with its Reaction (Power Word Heal); the
+ *                                               question goes to its player, else to the GM; "moving": only if its Speed is not 0
  *     revivesFull?: true                        §160: the target comes back at its Hit Point maximum (Resurrection, True
  *                                               Resurrection)
  *     noActions?: <effect id>                     §158: the bearer of this effect of the item has neither action nor Bonus Action
@@ -1357,7 +1369,7 @@
  *     supremeHealing?: true                     the bearer heals for the maximum of the dice with a spell or a Channel Divinity
  *                                                        (§27)
  *     stabilizes?: true                         using the item stabilizes the target at 0 HP, without a check (Healer's Kit, §50)
- *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel?, sunlight? }
+ *     carriedLight?: { bright, dim, units, angle?, animation?, burn?, fuel?, sunlight?, hands?: false, worn?: true }
  *                                               a light source that one carries (§52: lamp, lanterns, torch, candle) —
  *                                               its utility activity lights it or puts it out; `angle`: a cone (Bullseye Lantern);
  *                                               `sunlight` (Core#289): its light is sunlight, as `light.sunlight` (Sun Blade)
@@ -1430,12 +1442,16 @@
  *   { type: "mark", mark, label, seconds? }              §54: a mark applied to the target (moments hit, failedSave) — a
  *                                                        named effect (`label`: translation key), attached to the item, of
  *                                                        `seconds` seconds (Oil: "covered in oil", 1 minute)
- *   { type: "resave", …, tally: { successes, failures, status?, replaces? } }
+ *   { type: "resave", …, tally: { successes, failures, status?, replaces?, effect? } }
  *                                                        §43.1: counter — the effect only drops at `successes` successes; at
  *                                                        `failures` failures no more save is replayed, the effect stays
  *                                                        and receives the condition `status` (Petrification: "petrified")
  *                                                        ; `replaces`: the condition that `status` replaces (#349, "Petrified
  *                                                        instead of the Restrained condition")
+ *                                                        ; `effect` : an item effect (needs `status`, not with `replaces`) placed on the
+ *                                                        bearer at the failure threshold through the ordinary application path (its own
+ *                                                        duration, immunities, origin) while the counted effect ends; a bearer immune to
+ *                                                        `status` gets nothing placed and the counted effect still ends (two-stage breaths)
  *   { type: "resave", …, stages: [{ effect?, status? }, …], onSuccess?: "down"|"end", critEnds?: true }
  *                                                        §495: ladder of conditions — each failure goes up one stage (an effect of
  *                                                        the item `effect`, applied separately and removed with the effect, and/or

@@ -1,12 +1,12 @@
 /**
  * The world diagnostic (§177), end to end, on an actor created for the test (marked `flags.dnd5e-combat.scenario`):
- *  - the actor carries Midi-QOL traces (flag on the sheet, Player's Handbook Fire Bolt marked Midi, homebrew item
+ *  - the actor carries traces of Midi-QOL (flag on the sheet, Player's Handbook Fire Bolt marked Midi, homebrew item
  *    marked DAE);
- *  - the analysis finds it without writing anything;
- *  - the repair backs it up first ("DAS · Backups" compendium entry, read back and verified), then cleans: flags
- *    removed, Fire Bolt replaced by the official one with the same id;
- *  - the restoration puts it back exactly as before (flags back, same items, same ids), after a "before
- *    restoration" backup.
+ *  - the scan finds it without writing anything;
+ *  - the repair backs it up first (entry of the compendium "DAS · Sauvegardes", re-read and verified), then cleans: flags
+ *    removed, Fire Bolt cleaned in place (same id; without the "replace" option nothing is replaced, diagnostic-no-loss);
+ *  - the restoration puts it back exactly as before (flags back, same items, same ids), after a "before restoration"
+ *    backup.
  * Restores everything: actor, backup entries, and the compendium if it did not exist before.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -62,7 +62,7 @@ export default {
     ctx.expect(!after.flags?.["midi-qol"], `réparation : flag Midi-QOL retiré de la fiche (${flagsOf(after)})`);
     const boltAfter = (after.items ?? []).find(i => i.name === bolt.name || i.system?.identifier === "fire-bolt");
     ctx.expect(!!boltAfter && !boltAfter.flags?.["midi-qol"], "réparation : Trait de feu sans flag Midi");
-    ctx.expect(itemIds(after) === itemIds(before), "réparation : mêmes ids d'objets (remplacement sur place)");
+    ctx.expect(itemIds(after) === itemIds(before), "réparation : mêmes ids d'objets (nettoyage sur place)");
 
     // 3. The backup is there, and contains the sheet.
     const list = await api("diagnosticBackups");

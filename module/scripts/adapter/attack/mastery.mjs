@@ -19,6 +19,7 @@ import { isDeadActor } from "../health/death.mjs";
 import { areEnemies } from "../table/factions.mjs";
 import { masterySources, standingMastery, standingChoiceToStore } from "../../core/attack/mastery.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { contentOf } from "../content/content.mjs";
 
 const loc = (key, data) => game.i18n.format(`DND5ECOMBAT.Botte.${key}`, data ?? {});
 
@@ -233,6 +234,19 @@ export const STANDING_FLAG = "standingMastery";
  * @returns {string[]}
  */
 export const masteryChoicesOf = item => (item?.system?.masteryOptions ?? []).map(o => o.value).filter(Boolean);
+
+/**
+ * §727 (#372): the weapon's own mastery when its content lets the wielder use it without Weapon Mastery (`ownMastery`: Psychic
+ * Blade, which has no base weapon, so dnd5e `masteryOptions` is null), and only then; null otherwise.
+ * @returns {string|null}
+ */
+export function ownMasteryOf(item) {
+  if ( (item?.type !== "weapon") || !item.system?.mastery || masteryChoicesOf(item).length ) return null;
+  return (contentOf(item)?.entry?.ownMastery === true) ? item.system.mastery : null;
+}
+
+/** §727 (#372): a weapon whose content says it vanishes after the attack (`vanishes`: Psychic Blade). */
+export const vanishesAfterAttack = item => (item?.type === "weapon") && (contentOf(item)?.entry?.vanishes === true);
 
 /** The stored choice, as written (may no longer be offered). */
 export const storedStandingOf = item => item?.getFlag?.(MODULE_ID, STANDING_FLAG) ?? null;

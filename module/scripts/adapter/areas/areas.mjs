@@ -296,13 +296,43 @@ export async function resaveAgainst(effect, activity, token, moment, { onFail=nu
       core: { canPopout: true },
       // §19.6: `onFail` — damage to the bearer that applies only if the save fails (Thorn's bleeding).
       // §37: `keep` — on success, the effect stays; `dodge` — on failure, the creature takes the Dodge action (Curse).
-      [MODULE_ID]: { resave: { effect: effect.uuid, token: token.uuid, moment, ...(onFail ? { onFail } : {}), ...(keep ? { keep } : {}), ...(dodge ? { dodge } : {}), ...(tally ? { tally } : {}), ...(stages ? { stages } : {}), ...(save ? { save } : {}),
+      [MODULE_ID]: { resave: { effect: effect.uuid, token: token.uuid, moment, combat: game.combat?.id ?? null, ...(onFail ? { onFail } : {}), ...(keep ? { keep } : {}), ...(dodge ? { dodge } : {}), ...(tally ? { tally } : {}), ...(stages ? { stages } : {}), ...(save ? { save } : {}),
         ...(exhaustion > 0 ? { exhaustion } : {}) },
         // §285: Tasha's Hideous Laughter — "Advantage on the save when it is triggered by damage" (per-target mode, §249).
         ...(advantage ? { targetModes: [{ token: token.uuid, mode: "advantage" }] } : {}) }
     }
   });
 }
+
+/**
+ * The repeated-save card of a counted first stage (`tally.effect`) that nobody has answered yet: the engine asks ONE save per
+ * first-stage effect, however many turns pass before it is answered. Two dragons breathing on one creature give it two such effects
+ * (same `tally.effect`), each with its own card.
+ * `own` is the card asked for THIS effect; `orphan` is a card of this creature, of the same fight, whose effect is gone (a second breath
+ * replaced it): it may be adopted by this effect. Cards of an earlier fight are never taken.
+ * @param {string} tokenUuid     The creature's token.
+ * @param {string} tallyEffect   The `tally.effect` id of the declaration.
+ * @param {string} effectUuid    The first-stage effect asking.
+ * @returns {{own: ChatMessage|null, orphan: ChatMessage|null}}
+ */
+export function openCountedResave(tokenUuid, tallyEffect, effectUuid) {
+  const messages = game.messages.contents;
+  const combat = game.combat?.id ?? null;
+  let orphan = null;
+  for ( let i = messages.length - 1; i >= 0; i-- ) {
+    const resave = messages[i].flags?.[MODULE_ID]?.resave;
+    if ( !resave || (resave.token !== tokenUuid) || (resave.tally?.effect !== tallyEffect) || resave.answered ) continue;
+    if ( resave.effect === effectUuid ) return { own: messages[i], orphan: null };
+    if ( !orphan && ((resave.combat ?? null) === combat) && !fromUuidSync(resave.effect, { strict: false }) ) orphan = messages[i];
+  }
+  return { own: null, orphan };
+}
+
+/** The open card now answers for this effect (a second breath replaced the first-stage effect the card was asked for). */
+export const adoptCountedResave = (message, effect) => message.update({ [`flags.${MODULE_ID}.resave.effect`]: effect.uuid });
+
+/** The card has been answered: nothing else may come from it, and a new save may be asked. */
+export const closeCountedResave = message => message.update({ [`flags.${MODULE_ID}.resave.answered`]: true });
 
 /**
  * A summoned object acting on a nearby creature (§16.15, `summon.pulse`: the flames of Flaming Sphere on whoever
@@ -333,7 +363,7 @@ export async function pulseAgainst(activity, source, token, moment="turnEnd") {
  * @param {TokenDocument} source    The rogue.
  * @param {TokenDocument} token     The creature hit.
  */
-export async function strikeAgainst(activity, source, token, { flavor="DND5ECOMBAT.Sournoise.Carte", scaling=0, concentration=null }={}) {
+export async function strikeAgainst(activity, source, token, { flavor="DND5ECOMBAT.Sournoise.Carte", scaling=0, concentration=null, judged=false }={}) {
   const card = await activity.item.system.getCardData({ activity });
   return ChatMessage.implementation.create({
     type: "usage",
@@ -343,7 +373,7 @@ export async function strikeAgainst(activity, source, token, { flavor="DND5ECOMB
     // (applications/components/effect-application.mjs:248), which start-of-turn damage re-reads (Ensnaring Strike at level 2: 2d6).
     // `concentration`: the id of the caster's concentration effect — dnd5e attaches the effects placed from that message to it.
     system: { ...card, ...cardScaling(activity), targets: [describeTarget(token)], ...(scaling ? { scaling } : {}), ...(concentration ? { concentration } : {}) },
-    flags: { core: { canPopout: true }, [MODULE_ID]: { areaTick: { event: "cunningStrike", source: source.uuid, token: token.uuid } } }
+    flags: { core: { canPopout: true }, [MODULE_ID]: { areaTick: { event: "cunningStrike", source: source.uuid, token: token.uuid, ...(judged ? { judged: true } : {}) } } }
   });
 }
 

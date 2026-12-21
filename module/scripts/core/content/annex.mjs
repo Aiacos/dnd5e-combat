@@ -4,7 +4,7 @@
  */
 
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
-import { EMANATION_MOMENTS } from "../monsters/emanation.mjs";
+import { EMANATION_AFFECTS, EMANATION_MOMENTS } from "../monsters/emanation.mjs";
 import { LIGHT_ON } from "../vision/light.mjs";
 import { unknownFacts } from "../engine/triggers.mjs";
 import { CHOICE_EFFECTS, PILOT_COSTS, PILOT_ON_CAST, PULSE_MOMENTS } from "./enums.mjs";
@@ -13,7 +13,7 @@ export function validateSummon(summon, at, errors) {
   if ( !isObject(summon) || !["after", "own", "none"].includes(summon.initiative) ) return errors.push(`${at}.initiative: "after", "own" or "none"`);
   if ( ("endsSpell" in summon) && (summon.endsSpell !== true) ) errors.push(`${at}.endsSpell: true or absent`);
   // `untargeted`: accepted for the tables already written, read nowhere (§394: a summon is only targeted on `targetedSummon`).
-  for ( const flag of ["endsAtZero", "vanishesAtZero", "mimic", "endsIfIncapacitated", "castFrom", "familiar", "replaces", "vanishesWithCaster", "endsOnLongRest", "hostile", "untargeted"] ) {
+  for ( const flag of ["endsAtZero", "vanishesAtZero", "mimic", "endsIfIncapacitated", "castFrom", "familiar", "replaces", "vanishesWithCaster", "endsOnLongRest", "hostile", "untargeted", "wakes"] ) {
     if ( (flag in summon) && (summon[flag] !== true) ) errors.push(`${at}.${flag}: true or absent`);
   }
   // §385 / §387: `chooseCount` — true (the profile's `count`) or a formula ("@item.level * 2 - 5": Animate Dead).
@@ -54,12 +54,15 @@ export function validateSummon(summon, at, errors) {
       if ( ("onCast" in p) && !PILOT_ON_CAST.includes(p.onCast) ) errors.push(`${at}.pilot.onCast: ${PILOT_ON_CAST.join(", ")}`);
       if ( ("occupies" in p) && (p.occupies !== false) ) errors.push(`${at}.pilot.occupies: false or absent`);
       for ( const flag of ["shared", "leash"] ) if ( (flag in p) && (p[flag] !== true) ) errors.push(`${at}.pilot.${flag}: true or absent`);
+      if ( ("uses" in p) && !(Number.isInteger(p.uses) && (p.uses >= 1)) ) errors.push(`${at}.pilot.uses: a whole number, 1 or more`);
+      if ( ("moveCost" in p) && !PILOT_COSTS.includes(p.moveCost) ) errors.push(`${at}.pilot.moveCost: ${PILOT_COSTS.join(", ")}`);
+      if ( ("moveWith" in p) && (p.moveWith !== "caster") ) errors.push(`${at}.pilot.moveWith: caster`);
       for ( const key of ["cluster", "tether"] ) {
         if ( !(key in p) ) continue;
         const c = p[key];
         if ( !isObject(c) || !(Number.isFinite(c.distance) && (c.distance > 0)) || (typeof c.units !== "string") || !c.units ) errors.push(`${at}.pilot.${key}: { distance, units }`);
       }
-      for ( const key of Object.keys(p) ) if ( !["cost", "distance", "units", "onCast", "occupies", "shared", "cluster", "leash", "tether"].includes(key) ) errors.push(`${at}.pilot.${key}: unknown key`);
+      for ( const key of Object.keys(p) ) if ( !["cost", "distance", "units", "onCast", "occupies", "shared", "cluster", "leash", "tether", "uses", "moveCost", "moveWith"].includes(key) ) errors.push(`${at}.pilot.${key}: unknown key`);
     }
   }
   if ( "minLevels" in summon ) {
@@ -72,7 +75,7 @@ export function validateSummon(summon, at, errors) {
   if ( ("commanded" in summon) && !(isObject(summon.commanded) && isId(summon.commanded.activity) && (Object.keys(summon.commanded).length === 1)) ) {
     errors.push(`${at}.commanded: { activity }`);
   }
-  for ( const key of Object.keys(summon) ) if ( !["initiative", "pilot", "endsSpell", "endsAtZero", "vanishesAtZero", "vanishesWhenHurt", "vanishesAfterDamage", "pulse", "mimic", "endsIfIncapacitated", "castFrom", "lasts", "familiar", "replaces", "minLevels", "vanishesWithCaster", "endsOnLongRest", "commanded", "hostile", "untargeted", "chooseCount"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(summon) ) if ( !["initiative", "pilot", "endsSpell", "endsAtZero", "vanishesAtZero", "vanishesWhenHurt", "vanishesAfterDamage", "pulse", "mimic", "endsIfIncapacitated", "castFrom", "lasts", "familiar", "replaces", "minLevels", "vanishesWithCaster", "endsOnLongRest", "commanded", "hostile", "untargeted", "chooseCount", "wakes"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateAbsorb(absorb, at, errors) {
@@ -213,14 +216,20 @@ export function validateCarriedLight(l, at, errors) {
   if ( ("whileEnchanted" in l) && !isId(l.whileEnchanted) ) errors.push(`${at}.whileEnchanted: effect id (16 characters)`);
   // Core#289: its light is sunlight (Sun Blade).
   if ( ("sunlight" in l) && (l.sunlight !== true) ) errors.push(`${at}.sunlight: true or absent`);
-  for ( const key of Object.keys(l) ) if ( !["bright", "dim", "units", "angle", "animation", "burn", "fuel", "hooded", "whileEnchanted", "sunlight"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  // Heroes of Faerun F3: `hands: false` — the source takes no hand (a ring's flame, a cloak's fungi); `worn: true` — it shines only while equipped.
+  if ( ("hands" in l) && (l.hands !== false) ) errors.push(`${at}.hands: false or absent`);
+  if ( ("worn" in l) && (l.worn !== true) ) errors.push(`${at}.worn: true or absent`);
+  for ( const key of Object.keys(l) ) if ( !["bright", "dim", "units", "angle", "animation", "burn", "fuel", "hooded", "whileEnchanted", "sunlight", "hands", "worn"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateEmanation(e, at, errors) {
   if ( !isObject(e) ) return errors.push(`${at}: an object`);
   if ( !EMANATION_MOMENTS.includes(e.on) ) errors.push(`${at}.on: ${EMANATION_MOMENTS.join(", ")}`);
-  if ( ("affects" in e) && !["any", "enemy"].includes(e.affects) ) errors.push(`${at}.affects: any, enemy`);
+  if ( ("affects" in e) && !EMANATION_AFFECTS.includes(e.affects) ) errors.push(`${at}.affects: ${EMANATION_AFFECTS.join(", ")}`);
   if ( ("sees" in e) && (e.sees !== true) ) errors.push(`${at}.sees: true or absent`);
+  // Heroes of Faerun F5, brick 3: the bearer is affected too; only the creatures the bearer sees.
+  if ( ("self" in e) && (e.self !== true) ) errors.push(`${at}.self: true or absent`);
+  if ( ("seen" in e) && (e.seen !== "bearer") ) errors.push(`${at}.seen: "bearer" or absent`);
   if ( ("radius" in e) && !(Number.isFinite(e.radius) && (e.radius > 0)) ) errors.push(`${at}.radius: positive number`);
   if ( (("radius" in e) || ("radiusFormula" in e)) && ((typeof e.units !== "string") || !e.units) ) errors.push(`${at}.units: unit required with a radius`);
   if ( ("radiusFormula" in e) && ((typeof e.radiusFormula !== "string") || !e.radiusFormula) ) errors.push(`${at}.radiusFormula: a formula`);
@@ -228,5 +237,5 @@ export function validateEmanation(e, at, errors) {
   if ( ("activity" in e) && !isId(e.activity) ) errors.push(`${at}.activity: activity id (16 characters)`);
   // §447: `atStart` — also at the moment the item's effect arrives on the bearer (with `whileActive`).
   if ( ("atStart" in e) && ((e.atStart !== true) || (e.whileActive !== true)) ) errors.push(`${at}.atStart: true, with whileActive`);
-  for ( const key of Object.keys(e) ) if ( !["on", "affects", "sees", "radius", "radiusFormula", "units", "activity", "whileActive", "atStart"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(e) ) if ( !["on", "affects", "sees", "self", "seen", "radius", "radiusFormula", "units", "activity", "whileActive", "atStart"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }

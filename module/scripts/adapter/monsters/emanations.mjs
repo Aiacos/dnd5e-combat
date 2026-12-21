@@ -9,6 +9,7 @@ import { readEmanationText } from "../../core/monsters/emanation.mjs";
 import { contentOf } from "../content/content.mjs";
 import { englishDescription } from "./multiattack.mjs";
 import { originItemOf } from "../engine/facts.mjs";
+import { riderActivity } from "../../core/rolls/reroll.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
 const ACTING = ["save", "damage", "attack"];
@@ -16,7 +17,8 @@ const ACTING = ["save", "damage", "attack"];
 /** The activity that acts: the one the content names, otherwise the first save, then damage, then attack. */
 function actingActivity(item, rule) {
   const activities = item.system.activities;
-  if ( rule.activity ) return activities?.get(rule.activity) ?? null;
+  // F8: an activity that is a rider of the item's own enchantment (Frozen Haunt's Frozen Soul) acts through the copy the enchantment added.
+  if ( rule.activity ) return riderActivity(activities?.get(rule.activity), activities) ?? null;
   for ( const type of ACTING ) {
     const found = activities?.find(a => a.type === type);
     if ( found ) return found;
@@ -41,9 +43,10 @@ function radiusOf(activity, rule) {
 }
 
 /**
- * An actor's Emanations.
- * @returns {Array<{item: Item5e, activity: Activity, key: string, on: string, affects: string, sees: boolean,
- *   radius: number, units: string, active: boolean, kin: boolean, immunity: {hours: number, all: boolean}|null}>}
+ * The Emanations of an actor.
+ * @returns {Array<{item: Item5e, activity: Activity, key: string, on: string, affects: string, sees: boolean, self: boolean,
+ *   seen: string|null, radius: number, units: string, active: boolean, kin: boolean,
+ *   immunity: {hours: number, all: boolean}|null}>}
  */
 export function emanationsOf(actor) {
   const out = [];
@@ -60,7 +63,7 @@ export function emanationsOf(actor) {
       continue;
     }
     out.push({ item, activity, key: item.system.identifier || item.id, on: rule.on, affects: rule.affects ?? "any", atStart: rule.atStart === true,
-      sees: rule.sees === true, ...reach, ...readEmanationText(englishDescription(item)) });
+      sees: rule.sees === true, self: rule.self === true, seen: rule.seen ?? null, ...reach, ...readEmanationText(englishDescription(item)) });
   }
   return out;
 }

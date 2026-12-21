@@ -256,10 +256,15 @@ describe("sauvegarde", () => {
     const ok = advance(opened().resolution, { type: "saveRolled", actor: "A1", total: 15, messageId: "s1" });
     expect(ok.commands).toEqual([{ type: "window", window: "savesAgainst", tokens: ["T1"] }]);
     const ko = advance(opened().resolution, { type: "saveRolled", actor: "A2", total: 14, messageId: "s2" });
-    expect(ko.commands.filter(c => c.type === "window")).toEqual([]);
+    expect(ko.commands.filter(c => c.window === "savesAgainst")).toEqual([]);
     // Legendary Resistance: the creature succeeds, the window opens too.
     const lr = advance(opened().resolution, { type: "saveRolled", actor: "A2", total: 3, messageId: "s3", resisted: true });
     expect(lr.commands).toEqual([{ type: "window", window: "savesAgainst", tokens: ["T2"] }]);
+  });
+
+  it("F8 (Mythal Ward): a failed save opens the failsAgainst window, on that token only", () => {
+    const ko = advance(opened().resolution, { type: "saveRolled", actor: "A2", total: 14, messageId: "s2" });
+    expect(ko.commands.filter(c => c.type === "window")).toEqual([{ type: "window", window: "failsAgainst", tokens: ["T2"] }]);
   });
 
   it("serves two tokens of the same actor one after the other", () => {
@@ -273,7 +278,7 @@ describe("sauvegarde", () => {
     const a = play(opened(), { type: "damageRolled", messageId: "D", damages: FIRE }, { type: "saveRolled", actor: "A1", total: 20, messageId: "s1" });
     expect(types(a.commands)).toEqual(["requestSaves", "window"]);
     const b = play(a, { type: "saveRolled", actor: "A2", total: 3, messageId: "s2" });
-    expect(types(b.commands)).toEqual(["requestSaves", "window", "apply"]);
+    expect(types(b.commands)).toEqual(["requestSaves", "window", "window", "apply"]);
     expect(b.resolution.applying).toBe(true);
     expect(advance(b.resolution, { type: "damageRolled", messageId: "D2", damages: FIRE }).resolution).toBe(b.resolution);
   });
@@ -466,6 +471,21 @@ describe("journal et annulation", () => {
     const { resolution } = play(open({ ...base, plan: { effects: [{ id: "E", activity: "Act", when: "always" }] }, targets: [T(1)] }),
       { type: "applied", entries: [{ token: "T1", actor: "A1", before: null, after: null, effects: ["fx"] }] });
     expect(resolution.log).toEqual([{ at: "applyEffect", token: "T1", actor: "A1", effect: "fx" }]);
+  });
+
+  it("issue #389: the undo takes back the death saving throw failures the damage added, and only those", () => {
+    const at0 = (failures, after) => ({ before: { value: 0, temp: 0, failures }, after: { value: 0, temp: 0, failures: after } });
+    const { resolution } = play(open({ ...base, plan: { attack: true, damage: "author" }, targets: [] }),
+      { type: "attackRolled", roll: roll(25), messageId: "a", targets: [T(1), T(2)] },
+      { type: "damageRolled", messageId: "d", damages: FIRE },
+      { type: "applied", entries: [
+        { token: "T1", actor: "A1", ...at0(1, 2), effects: [] },      // one rolled before, one from this damage
+        { token: "T2", actor: "A2", ...hp(20, 12), effects: [] }      // above 0 HP, failures not read
+      ] });
+    expect(undoPlan(resolution).hp).toEqual([
+      { actor: "A2", restore: { value: 20, temp: 0 } },
+      { actor: "A1", restore: { value: 0, temp: 0, failures: 1 }, failures: 1 }
+    ]);
   });
 
   it("accepts nothing more once closed; is cancelled once, and says so again on the damage message", () => {

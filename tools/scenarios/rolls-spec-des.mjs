@@ -93,6 +93,12 @@ export default {
         return { total: roll?.total ?? null, d20: roll?.d20?.total ?? null };`));
       ctx.expect(death.rolled?.d20 === 1 && death.used, `ROL-98: a natural 1 on a death saving throw — the feature acts (${JSON.stringify(death.rolled)})`);
       await ctx.setHp(fighter, hp0.get(fighter.id));
+      // Healed, the engine takes its own Unconscious off (clearDeathMarks, adapter/health/death.mjs): wait for it before the clean-up
+      // below, which deleted the same effect at the same moment now and then ("ActiveEffect dnd5eunconscious does not exist", 2026-12-15).
+      const downed = async () => ((await ctx.call("get-actor", { actorId: fighter.actorId })).effects ?? []).some(e => (e.statuses ?? []).includes("unconscious"));
+      let still = await downed();
+      for ( let i = 0; (i < 20) && still; i++ ) { await pause(250); still = await downed(); }
+      ctx.expect(!still, "ROL-98: healed, the Guerrier is no longer Unconscious");
       await ctx.call("update-actor", { actorId: fighter.actorId, actorData: { "system.attributes.death.success": 0, "system.attributes.death.failure": 0 } });
       for ( const s of ["unconscious", "prone", "incapacitated"] ) await ctx.removeStatusEffects(fighter, s).catch(() => {});
       await pause(1000);

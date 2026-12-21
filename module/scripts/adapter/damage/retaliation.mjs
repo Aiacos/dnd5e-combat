@@ -19,6 +19,27 @@ import { select, stepsOf } from "../../core/engine/triggers.mjs";
 import { declarationsOf, declarationsOfEffects, factsFor } from "../engine/triggers.mjs";
 import { applyDamageToToken } from "../engine/messages.mjs";
 import { describeTarget, cardScaling } from "../areas/areas.mjs";
+import { currentTurnKey } from "../turn/turn.mjs";
+import { spentThisTurn } from "../../core/turn/once-per-turn.mjs";
+import { logQuiet } from "../../quiet.mjs";
+
+/** Where a once-per-turn retaliation keeps its mark: the effect that carries it (as a shield's), else the bearer. */
+const TURN_FLAG = "retaliationTurn";
+const markHolder = (declaration, bearer) => (declaration.effect ? fromUuidSync(declaration.effect, { strict: false }) : null) ?? bearer;
+const markKey = declaration => `${TURN_FLAG}.${declaration.identifier ?? "item"}`;
+
+/** Heroes of Faerun F4: has this once-per-turn retaliation already answered during the turn in progress? */
+function answeredThisTurn(declaration, bearer) {
+  if ( declaration.oncePerTurn !== true ) return false;
+  return spentThisTurn(markHolder(declaration, bearer)?.getFlag?.(MODULE_ID, markKey(declaration)), currentTurnKey());
+}
+
+/** Notes that a once-per-turn retaliation answers now (written before its damage is played, so a second hit of the same resolution finds it). */
+export async function markRetaliation({ declaration }, bearerToken) {
+  const key = currentTurnKey();
+  if ( (declaration.oncePerTurn !== true) || !key ) return;
+  await markHolder(declaration, bearerToken?.actor)?.setFlag?.(MODULE_ID, markKey(declaration), key).catch(logQuiet);
+}
 
 /**
  * §86: retaliation by a save (step `save`, `to: "source"`) — the attacker makes the save of an activity of the item
@@ -62,7 +83,7 @@ export function retaliationsFor({ bearerToken, attackerToken, activity, attackMo
   if ( !bearer || !attacker || (bearer === attacker) ) return [];
   const declarations = [...declarationsOf(bearer), ...declarationsOfEffects(bearer)];
   const facts = factsFor({ source: attacker, target: bearer, activity, sourceToken: attackerToken, targetToken: bearerToken, attackMode });
-  return select(declarations, "isHit", facts).flatMap(d => [...stepsOf(d, "damage"), ...stepsOf(d, "save")]
+  return select(declarations, "isHit", facts).filter(d => !answeredThisTurn(d, bearer)).flatMap(d => [...stepsOf(d, "damage"), ...stepsOf(d, "save")]
     .filter(s => s.to === "source").map(step => ({ declaration: d, step })));
 }
 

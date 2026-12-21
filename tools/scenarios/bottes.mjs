@@ -11,6 +11,8 @@
  *  - in combat: Sap drops at the start of the Guerrier's next turn, Vex at the end of his next turn.
  * Puts back the sword, positions, HP, conditions.
  */
+import { askTheGm } from "../lib/push-question.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -18,6 +20,7 @@ export default {
   name: "bottes — Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement",
 
   async run(ctx) {
+    await askTheGm(ctx);   // the bench's characters have no player owner (§715): the Push question goes to the GM
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
     if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }

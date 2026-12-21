@@ -10,6 +10,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { recoveryBudget, recoverableLevels } from "../../core/characters/grimoire.mjs";
+import { shortRestRegains, spentAfterShortRest } from "../../core/characters/rest-regain.mjs";
 import { ritualModeOf, slotRecoveryOf } from "../../adapter/characters/grimoire.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { route } from "../router.mjs";
@@ -35,7 +36,9 @@ function asRitual(activity, usageConfig) {
 
 function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
   const ours = usageConfig?.[MODULE_ID] ?? {};
-  if ( ours.ritual === "slot" ) return true;
+  // Heroes of Faerun F5, brick 6: a free cast (`freeCast`, registered before: Divine Intervention, Mind Magic) already costs no slot —
+  // no Ritual question (it would cancel the cast and ask "Ritual or slot?").
+  if ( (ours.ritual === "slot") || ours.freeCast ) return true;
   const mode = (ours.ritual === "ritual") ? "ritual" : ritualModeOf(activity);
   if ( mode === "none" ) return true;
   if ( mode === "ritual" ) {
@@ -57,17 +60,20 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
 }
 
 /**
- * C12-j: `regainOnShortRest` — the uses of these items (identifiers) all come back on a Short Rest (Font of Inspiration:
- * Bardic Inspiration; Improved Warding Flare: Warding Flare), where the data only restores them on a Long Rest.
+ * C12-j: `regainOnShortRest` — the uses of these items (identifiers) all come back on a Short Rest, or the number that
+ * `{ item, uses }` gives (Font of Inspiration: Bardic Inspiration; Improved Warding Flare: Warding Flare), where the
+ * data gives them back only on a Long Rest.
  */
 async function shortRestRegain(actor, result, config) {
   if ( (config?.type !== "short") || !actor?.isOwner ) return;
-  const ids = new Set(Array.from(actor.items).flatMap(i => contentOf(i).entry?.regainOnShortRest ?? []));
-  if ( !ids.size ) return;
+  const regains = shortRestRegains(Array.from(actor.items).map(i => contentOf(i).entry?.regainOnShortRest ?? []));
+  if ( !regains.size ) return;
   for ( const item of actor.items ) {
-    if ( !ids.has(identifierOf(item).id) || !(Number(item.system?.uses?.spent) > 0) ) continue;
-    await item.update({ "system.uses.spent": 0 });
-    log(`${actor.name}: ${item.name} regained on a Short Rest`);
+    const regain = regains.get(identifierOf(item).id);
+    if ( (regain === undefined) || !(Number(item.system?.uses?.spent) > 0) ) continue;
+    const spent = spentAfterShortRest(item.system.uses.spent, regain);
+    await item.update({ "system.uses.spent": spent });
+    log(`${actor.name}: ${item.name} regained ${Number.isFinite(regain) ? regain : "all"} use(s) on a Short Rest (${spent} spent)`);
   }
 }
 
@@ -126,6 +132,15 @@ async function onRestCompleted(actor, result, config) {
     await item.update({ [`system.activities.${rule.activity}.uses.spent`]: spent + 1 });
   }
   else if ( counter === "item" ) await spendItemUses(item);
+  // Lot F8-A: an item that gets a use back when ARCANE RECOVERY recovers slots (Bladesong), not for another recovery (Natural Recovery).
+  for ( const other of (rule.class === "wizard") ? actor.items : [] ) {
+    const back = contentOf(other).entry?.regainOnSlotRecovery;
+    const spent = Number(other.system?.uses?.spent) || 0;
+    if ( back && (spent > 0) ) {
+      await other.update({ "system.uses.spent": Math.max(0, spent - back) });
+      log(`${actor.name}: ${other.name} regains ${back} use(s) with the slots recovered`);
+    }
+  }
   const text = loc("Restauration.Faite", { item: item.name, levels: taken.sort((a, b) => a - b).join(", ") });
   notice(tokenOfActor(actor), text, "gain");
   log(`${actor.name}: ${item.name}, spell slots recovered (levels ${taken.join(", ")})`);

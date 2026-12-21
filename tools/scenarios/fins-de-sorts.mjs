@@ -95,8 +95,7 @@ export default {
         else ctx.expect(still, `fin de tour, sauvegarde ratée (${t.save.total}) : la Lenteur reste`);
       }
       ctx.expect(resaves > 0, `au moins une sauvegarde rejouée en fin de tour (${resaves})`);
-      await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
-      ctx.ownCombat = null;
+      await ctx.endCombat();   // waits for the effects V14 expired: the cleanup below must not delete them a second time
     }
     await endConcentration();
     await clearZombi();

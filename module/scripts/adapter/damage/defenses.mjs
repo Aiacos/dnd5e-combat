@@ -14,6 +14,8 @@ import { originItemOf } from "../engine/facts.mjs";
 // The key carries the combat id: the "once per turn" mark from a previous combat no longer counts.
 import { currentTurnKey } from "../turn/turn.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { hitDiceAtMaximum } from "../characters/bountiful-health.mjs";
+import { maximizeDice } from "../../core/health/bountiful-health.mjs";
 
 /** A worn item that protects (§65): equipped, and attuned if it requires attunement. */
 function worn(item) {
@@ -99,7 +101,7 @@ export async function spendHitDiceToHeal(activity, die, count) {
   }
   const spent = count - left;
   if ( !spent ) return null;
-  const roll = await new CONFIG.Dice.DamageRoll(`${spent}${die} + @mod`, activity.getRollData(), { type: "healing" }).evaluate();
+  const roll = await new CONFIG.Dice.DamageRoll(hitDiceAtMaximum(actor) ? maximizeDice(`${spent}${die} + @mod`) : `${spent}${die} + @mod`, activity.getRollData(), { type: "healing" }).evaluate();
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `${activity.item.name} — ${spent}${die}` });
   await actor.applyDamage([{ value: roll.total, type: "healing" }]);
   return roll;

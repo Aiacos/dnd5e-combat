@@ -448,11 +448,12 @@ export async function climbDown({ tokenId, cells }) {
  * whether the token moved and whether a card was created. `approach: true`: `api.approach({ target })` (the AI's walk, §179)
  * and its result.
  */
-export async function reachCheck({ tokenId, targetId, engage: doEngage=false, approach: doApproach=false }) {
+export async function reachCheck({ tokenId, targetId, itemId=null, engage: doEngage=false, approach: doApproach=false }) {
   const token = viewedToken({ tokenId });
   const target = viewedToken({ tokenId: targetId });
-  const attack = basicAttack(token.actor);
-  const reach = attack ? reachCells(attack.activity) : null;
+  // `itemId`: the click is made with the first activity of that item (the Help) instead of the basic attack.
+  const attack = itemId ? { activity: token.actor.items.get(itemId)?.system.activities.contents[0] } : basicAttack(token.actor);
+  const reach = attack?.activity ? reachCells(attack.activity, null, { token, target }) : null;
   const out = {
     weapon: attack?.activity?.item?.name ?? null, reach, gap: gapCells(token, target), vertical: verticalGapCells(token, target),
     tooHigh: attack ? tooHighFor(token, target, reach) : null, status: attack ? rangeStatus(token, target, attack.activity) : null,

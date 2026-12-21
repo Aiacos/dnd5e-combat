@@ -3,12 +3,18 @@
  */
 
 import { CREATURE_TYPES } from "../engine/eligibility.mjs";
-import { MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../engine/triggers.mjs";
+import { MOMENTS, SILENT_MOMENTS, OUTCOME_MOMENTS, RESAVE_MOMENTS, BEARER_MOMENTS, BEARER_DAMAGE_MOMENTS, TURN_MOMENTS, unknownFacts, normalize, PRE_ATTACK_WINDOWS, PRE_SAVE_WINDOWS, DAMAGED_BY } from "../engine/triggers.mjs";
 import { validateReactor, validateDamageTypes, validateCarriedAura, CARRIED_AURA_KEYS } from "../summons/summon-source.mjs";
 import { DAMAGE_TYPES, ABILITIES, ATTACK_STEPS, AURA_AFFECTS, DAMAGE_ON_SAVE, DAMAGE_TO, FALL_WINDOWS, HIT_WINDOWS, MOVE_DIRECTIONS, MOVE_IF_BLOCKED, MOVE_MODES, OUTCOME_STEPS, RESAVE_ON_FAIL, STEP_TYPES, VIA } from "./enums.mjs";
 import { isId, isObject } from "./shared.mjs";
+import { oncePerTurnScope } from "../damage/once-per-target.mjs";
+import { isRetaliation } from "../turn/once-per-turn.mjs";
 import { SAME_DAMAGE } from "../damage/damage-return.mjs";
 import { WILLING_MOVE_MOMENT, distanceErrors } from "../movement/willing-move.mjs";
+import { slotStepErrors } from "../spells/slot-choice.mjs";
+import { maximizeStepErrors, maximizePlacementErrors } from "../damage/maximize.mjs";
+import { resistStepErrors } from "../damage/typed-resistance.mjs";
+import { inspireStepErrors } from "./steps-f8.mjs";
 
 /** §485: `resave.own` — the save of an effect borne by the reacting creature, which their player chooses (Indomitable). */
 export const RESAVE_OWN = Object.freeze(["choose"]);
@@ -65,6 +71,9 @@ function validateStep(step, at, errors) {
   if ( (step.type === "deflect") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "deflect" takes no option`);
   // Arcana family 5: `crit` — a hit the author chooses (before the damage roll) to turn into a Critical Hit (Namer's Needle). No option.
   if ( (step.type === "crit") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "crit" takes no option`);
+  // Heroes of Faerun F7: `maximize` — the author takes the maximum of the dice of the damage roll (core/damage/maximize.mjs).
+  if ( step.type === "maximize" ) errors.push(...maximizeStepErrors(step, at));
+  if ( step.type === "resist" ) errors.push(...resistStepErrors(step, at));
   // Arcana lot 9 (Taisus): the target's highest unexpended spell slot is expended (outcome moments).
   if ( (step.type === "drainSlot") && Object.keys(step).some(k => k !== "type") ) errors.push(`${at}: "drainSlot" takes no option`);
   // Arcana lot 9 (Death's Master): the source explodes — the item's activity played around it (its template radius), scaled by its Hit Dice.
@@ -81,6 +90,8 @@ function validateStep(step, at, errors) {
   if ( (step.type === "use") && ("approach" in step) && ((step.approach !== true) || (step.target !== "source")) ) errors.push(`${at}.approach: true, with target: "source"`);
   // §88: attack with a melee weapon of the actor (Riposte).
   if ( (step.type === "use") && ("weapon" in step) && ((step.weapon !== true) || (step.target !== "source")) ) errors.push(`${at}.weapon: true, with target: "source"`);
+  // Heroes of Faerun F3: `choose` — the player picks the weapon among the melee attacks at hand (an Opportunity Attack, Zhentarim Tactics).
+  if ( (step.type === "use") && ("choose" in step) && ((step.choose !== true) || (step.weapon !== true)) ) errors.push(`${at}.choose: true, with weapon: true`);
   if ( "margin" in step ) {
     const mg = step.margin;
     const ok = (typeof mg === "object") && mg && Object.keys(mg).length && Object.entries(mg).every(([k, v]) => ["min", "max"].includes(k) && Number.isFinite(v) && (v >= 0));
@@ -142,7 +153,8 @@ function validateStep(step, at, errors) {
     const condition = k => !(k in t) || ((typeof t[k] === "string") && !!t[k]);
     // #349 (§658): `replaces` — the condition the settled `status` takes the place of ("Petrified instead of Restrained").
     if ( !isObject(t) || !count(t.successes) || !count(t.failures) || !condition("status") || !condition("replaces") || (("replaces" in t) && !("status" in t))
-      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces? } (positive integers, conditions; replaces needs status)`);
+      || (("effect" in t) && (!isId(t.effect) || !("status" in t) || ("replaces" in t)))
+      || !Object.keys(t).every(k => ["successes", "failures", "status", "replaces", "effect"].includes(k)) ) errors.push(`${at}.tally: { successes, failures, status?, replaces?, effect? } (positive integers, conditions, effect id; replaces and effect need status, not together)`);
     if ( step.keep === true ) errors.push(`${at}.tally: not applicable with keep`);
   }
   // §495 (brick B15): condition ladder — `stages: [{ effect?, status? }]`, `onSuccess`, `critEnds`.
@@ -212,9 +224,25 @@ export function validateTrigger(declaration, at, facts, errors) {
     if ( !DAMAGED_BY.includes(declaration.by) ) errors.push(`${at}.by: ${DAMAGED_BY.join(", ")}`);
     if ( (d.via !== "effect") || (d.on.length !== 1) || (d.on[0] !== "isDamaged") ) errors.push(`${at}.by: requires via: "effect" and isDamaged as the only moment`);
   }
-  // `oncePerTurn`: a share of bonus damage that only applies once per turn ("Attraction of Death": "once per turn").
-  if ( ("oncePerTurn" in declaration) && ((declaration.oncePerTurn !== true) || (d.on.length !== 1) || (d.on[0] !== "preDamageRoll")) ) {
-    errors.push(`${at}.oncePerTurn: true, with preDamageRoll as the only moment`);
+  // `oncePerTurn`: a bonus damage part that counts only once per turn ("Attraction of Death": "once per turn").
+  // `"target"`: each target takes the part once per turn (Dreadful Strikes), not only once per turn for the attacker
+  // (core/damage/once-per-target.mjs).
+  // Heroes of Faerun F5: `passive` — a reduction of one's own damage that needs no window and no Reaction (Spellfire Spark),
+  // applied before the reaction window, at most once per turn with `oncePerTurn: true`.
+  const passive = declaration.passive === true;
+  const onlyTakesDamage = (d.on.length === 1) && (d.on[0] === "takesDamage");
+  if ( "passive" in declaration ) {
+    const reduces = Array.isArray(d.do) && d.do.length && d.do.every(s => isObject(s) && (s.type === "reduce") && (typeof s.formula === "string") && !("slot" in s));
+    if ( !passive || !onlyTakesDamage || !reduces ) errors.push(`${at}.passive: true, with takesDamage as the only moment and "reduce" steps with a formula only`);
+  }
+  // Heroes of Faerun F4: a retaliation (`isHit` with a `damage` or `save` step aimed `to: "source"`) may also be limited to once per turn
+  // (Death Armor); the mark lives on the effect that carries it (core/turn/once-per-turn.mjs).
+  const oncePerTurnOk = passive ? (declaration.oncePerTurn === true) && onlyTakesDamage
+    : isRetaliation(d) ? (declaration.oncePerTurn === true)
+      : (!!oncePerTurnScope(declaration.oncePerTurn) && (d.on.length === 1) && (d.on[0] === "preDamageRoll"));
+  if ( ("oncePerTurn" in declaration) && !oncePerTurnOk ) {
+    errors.push(passive ? `${at}.oncePerTurn: true, with passive on takesDamage` : isRetaliation(d) ? `${at}.oncePerTurn: true on a retaliation`
+      : `${at}.oncePerTurn: true or "target", with preDamageRoll as the only moment`);
   }
   // §223 (#12): `ask` — a share of bonus damage the author chooses to add or not before the roll (Dreadful Strikes); `uses`:
   // the activity of the item it spends a use of, and without which it is not offered.
@@ -232,6 +260,14 @@ export function validateTrigger(declaration, at, facts, errors) {
   }
   // §129: `free` — a reaction window that does not cost the Reaction (Lucky: a luck point), offered even if it is taken.
   if ( ("free" in declaration) && (declaration.free !== true) ) errors.push(`${at}.free: true or absent`);
+  // Heroes of Faerun F3: `silent` — the declaration plays without a window: a free use on the creature itself, at a moment where nothing
+  // is a choice (core/engine/triggers.mjs, SILENT_MOMENTS).
+  if ( "silent" in declaration ) {
+    const uses = Array.isArray(d.do) && d.do.every(s => isObject(s) && (s.type === "use") && ((s.target === "self") || ((s.target === "source") && d.on.every(m => m === "allyIsDamaged"))) && (s.free === true));
+    if ( (declaration.silent !== true) || !d.on.length || !d.on.every(m => SILENT_MOMENTS.includes(m)) || (declaration.free !== true) || !uses ) {
+      errors.push(`${at}.silent: true, with only ${SILENT_MOMENTS.join(" / ")} moments, free: true and only free "use" steps on target "self" ("source" with allyIsDamaged only)`);
+    }
+  }
   // §334: `defends` — a `preAttackRoll` declaration of the target's item (Displacement).
   if ( ("defends" in declaration) && ((declaration.defends !== true) || !(declaration.on ?? []).includes?.("preAttackRoll") && (declaration.on !== "preAttackRoll")) ) errors.push(`${at}.defends: true, with preAttackRoll`);
   if ( !Array.isArray(d.do) || !d.do.length ) errors.push(`${at}.do: at least one step`);
@@ -278,8 +314,11 @@ export function validateTrigger(declaration, at, facts, errors) {
       const fallReaction = d.on.some(m => FALL_WINDOWS.includes(m)) && d.do.some(x => isObject(x) && (x.type === "use"));
       // Arcana lot 9 (6b): `reduce` before one's own damage (takesDamage) — with a "use" reaction, or rolled from its own `formula`.
       const selfDamage = (d.on.length === 1) && (d.on[0] === "takesDamage") && (d.do.some(x => isObject(x) && (x.type === "use")) || (isObject(s) && !!s.formula));
-      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      if ( isObject(s) && ["halve", "uncrit", "reduce", "miss", "penalty", "reroll", "resist"].includes(s.type) && !((s.type === "penalty") && preAttackReaction) && !((s.type === "reduce") && (fallReaction || selfDamage)) && !((s.type === "resist") && selfDamage && ("effects" in s)) && (!d.on.some(m => HIT_WINDOWS.includes(m)) || !d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "${s.type}" requires the isHit or allyIsHit moment and a "use" reaction`);
+      if ( isObject(s) && (s.type === "resist") && ("effects" in s) && !selfDamage ) errors.push(`${at}.do: "resist" with effects requires takesDamage as the only moment, with a use`);
       if ( isObject(s) && (s.type === "reduce") && ("formula" in s) && !selfDamage ) errors.push(`${at}.do: "reduce" with a formula requires takesDamage as the only moment`);
+      // Heroes of Faerun F5 brick 1: `slot` — the reduction paid with a spell slot, and its `then` (core/spells/slot-choice.mjs).
+      if ( isObject(s) && (s.type === "reduce") ) errors.push(...slotStepErrors(s, `${at}.do`, facts));
       // §344: `cancel` also at the `isTargeted` window (Rod of Absorption: the spell that targets the bearer is canceled).
       const targetedReaction = d.on.includes("isTargeted") && d.do.some(x => isObject(x) && (x.type === "use"));
       if ( isObject(s) && (s.type === "cancel") && !fallReaction && !targetedReaction ) errors.push(`${at}.do: "cancel" requires the falls, allyFalls or isTargeted moment and a "use" reaction`);
@@ -302,6 +341,8 @@ export function validateTrigger(declaration, at, facts, errors) {
       // spent with the choice, not with a bonus damage part).
       if ( isObject(s) && (s.type === "crit") && !(("ask" in declaration) && (d.on.length === 1) && (d.on[0] === "preDamageRoll")
         && d.do.every(x => isObject(x) && (x.type === "crit"))) ) errors.push(`${at}.do: "crit" requires preDamageRoll as the only moment, "ask", and no other step`);
+      if ( isObject(s) && (s.type === "maximize") ) errors.push(...maximizePlacementErrors(declaration, at));
+      if ( isObject(s) && (s.type === "inspire") ) errors.push(...inspireStepErrors(s, d, `${at}.do`));
       if ( isObject(s) && (s.type === "deflect") && !(d.on.includes("isHit") && d.do.some(x => isObject(x) && (x.type === "miss"))) ) errors.push(`${at}.do: "deflect" requires the isHit moment and a "miss" step`);
       if ( isObject(s) && (s.type === "miss") && (s.ifSourceFails === true) && !d.do.some(x => isObject(x) && (x.type === "use") && (x.target === "source")) ) errors.push(`${at}.do: "miss" with ifSourceFails requires a "use" reaction with target: "source"`);
       if ( isObject(s) && (s.type === "retarget") && !(d.on.includes("attackMisses") && d.do.some(x => isObject(x) && (x.type === "use"))) ) errors.push(`${at}.do: "retarget" requires the attackMisses moment and a "use" step`);
@@ -328,6 +369,7 @@ export function validateAura(aura, at, errors) {
   if ( ("effect" in aura) && !isId(aura.effect) ) errors.push(`${at}.effect: effect id (16 characters)`);
   if ( ("radiusFormula" in aura) && (typeof aura.radiusFormula !== "string") ) errors.push(`${at}.radiusFormula: string`);
   if ( ("whileActive" in aura) && (aura.whileActive !== true) ) errors.push(`${at}.whileActive: true or absent`);
+  if ( ("pair" in aura) && (aura.pair !== true) ) errors.push(`${at}.pair: true or absent`);
   if ( "changes" in aura ) {
     const ok = Array.isArray(aura.changes) && aura.changes.length && aura.changes.every(c => isObject(c)
       && (typeof c.key === "string") && c.key && (typeof c.value === "string") && (typeof c.type === "string") && c.type);
@@ -339,6 +381,6 @@ export function validateAura(aura, at, errors) {
   // Arcana lot 9 (6b): an aura centred on a summon of the item's actor (`carrier`), and what it may do (core/summons/summon-source.mjs).
   errors.push(...validateCarriedAura(aura, at));
   for ( const key of Object.keys(aura) ) {
-    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "changes", "types"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( ![...["radius", "units", "affects", "includeSelf", "effect", "radiusFormula", "whileActive", "pair", "changes", "types", "chosenResistance"], ...CARRIED_AURA_KEYS].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }

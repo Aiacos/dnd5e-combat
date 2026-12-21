@@ -17,6 +17,7 @@ import { isInside } from "../../adapter/areas/areas.mjs";
 import { setStatus } from "../../adapter/effects/conditions.mjs";
 import { tokenOf } from "../../adapter/engine/facts.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { turnWentBack } from "../../core/turn/turn.mjs";
 import { unlitZones, igniteViaGM } from "../areas/flammable.mjs";
 import { payAction } from "./action-end.mjs";
 import { enqueue } from "../queue.mjs";
@@ -36,6 +37,8 @@ const spreads = () => {
 
 /** Active GM, at the start of a burning combatant's turn: 1d4 fire, rolled in the chat, applied (dnd5e Resistances). */
 function onTurnStart(combat, prior, now) {
+  // Previous turn: no turn starts, so no fire damage (TRN-110).
+  if ( turnWentBack(prior, now) ) return;
   const actor = combat.combatants.get(now?.combatantId)?.actor;
   if ( !actor || !isBurning(actor) ) return;
   enqueue(`burning:${actor.uuid}`, async () => {

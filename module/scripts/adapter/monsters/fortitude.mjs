@@ -13,7 +13,7 @@ const FLAG = "fortitude";
 
 /** L'item de Robustesse de la non-vie de l'acteur, ou null. */
 export function fortitudeOf(actor) {
-  return (actor?.items ?? []).find(i => contentOf(i).entry?.fortitude === true) ?? null;
+  return (actor?.items ?? []).find(i => !!contentOf(i).entry?.fortitude) ?? null;
 }
 
 /** La sauvegarde en attente : `{ dc, item }`, ou null. */
@@ -26,7 +26,8 @@ export const pendingFortitude = actor => actor?.getFlag(MODULE_ID, FLAG) ?? null
 export function planFortitude(actor, hit, updates) {
   const item = fortitudeOf(actor);
   if ( !item ) return null;
-  const save = fortitudeSave(hit);
+  const breakers = contentOf(item).entry?.fortitude?.breakers;
+  const save = fortitudeSave(breakers ? { ...hit, breakers } : hit);
   if ( !save ) return null;
   updates[`flags.${MODULE_ID}.${FLAG}`] = { dc: save.dc, item: item.name };
   return save;

@@ -33,6 +33,7 @@ import { gmOnly, windows, viewedToken } from "./testing-shared.mjs";
 import { exportSettings, previewImport, applyImport, transferModules } from "../support/settings-transfer.mjs";
 import { blockerFor, tellGM } from "../summons/summon-permissions.mjs";
 import { debugThrow, debugReport, debugClear, debugVerbose, connectionTest } from "./testing-debug.mjs";
+import { diagnosticGuardTrial } from "./testing-diagnostic.mjs";
 import { barrierBetween } from "../../adapter/areas/barriers.mjs";
 import { climbEntries } from "../movement/climb.mjs";
 import { atCostCandidates, dismissAtCost, offerAtCost, offerOnMessage, offerOnRow, rowCandidate, nativeCandidate } from "../rolls/success-at-cost.mjs";
@@ -451,21 +452,34 @@ async function setting({ key, value }) {
  * `ceil((1 - u) * faces)`, client/dice/terms/dice.mjs:412), put back after `count` dice or `ms` milliseconds, whichever comes first.
  * Every die consumes one draw: rig only a roll whose dice are known (one d20 without advantage). Returns `{ face, count }`.
  */
-function rigD20({ face=1, count=1, ms=20000 }={}) {
+function rigD20({ face=1, count=1, ms=20000, sequence=null }={}) {
   gmOnly();
   const faces = 20;
+  const uniform = f => 1 - ((Math.min(faces, Math.max(1, Math.round(Number(f) || 1))) - 0.5) / faces);
   const wanted = Math.min(faces, Math.max(1, Math.round(Number(face) || 1)));
-  const u = 1 - ((wanted - 0.5) / faces);
-  const original = CONFIG.Dice.randomUniform;
-  let left = Math.max(1, Math.round(Number(count) || 1));
-  const restore = () => { if ( CONFIG.Dice.randomUniform === rigged ) CONFIG.Dice.randomUniform = original; };
+  const u = uniform(wanted);
+  // A rig that already ended (its dice used up or its timer passed) is never put back by a later rig: it would hand its leftover forced
+  // dice to whoever rolls next. Walk past every spent rig down to the generator underneath.
+  const unspent = fn => { while ( fn?.rigSpent ) fn = fn.rigOriginal; return fn; };
+  const original = unspent(CONFIG.Dice.randomUniform);
+  // `sequence` (Heroes of Faerun F1): the faces of the next dice, in the order they are drawn (two d20s with Advantage that must differ,
+  // an attack roll then damage dice that must all be low). A die of another size takes the same position on its own faces: 1 is
+  // always its lowest face, 20 its highest.
+  const queue = Array.isArray(sequence) ? sequence.map(uniform) : null;
+  let left = queue ? queue.length : Math.max(1, Math.round(Number(count) || 1));
+  const restore = () => {
+    rigged.rigSpent = true;
+    if ( CONFIG.Dice.randomUniform === rigged ) CONFIG.Dice.randomUniform = unspent(original);
+  };
   const rigged = () => {
     if ( --left <= 0 ) restore();
-    return u;
+    return queue ? queue.shift() : u;
   };
+  rigged.rigOriginal = original;
+  rigged.rigSpent = false;
   CONFIG.Dice.randomUniform = rigged;
   setTimeout(restore, ms);
-  return { face: wanted, count: left };
+  return queue ? { sequence: sequence.length } : { face: wanted, count: left };
 }
 
 /** The engine's world settings that are not at their default value (read-only): what the table chose. */
@@ -564,14 +578,17 @@ async function diagnosticScan({ checks=null }={}) {
 }
 
 /**
- * Repairs the repairable tasks of these checks whose root is one of these uuids (all if `roots` is absent), with these
- * check options (`{ [checkId]: { [optionId]: valeur } }`).
+ * Repairs the repairable tasks of these checks whose root is one of these uuids (all if `roots` is absent), with these check
+ * options (`{ [checkId]: { [optionId]: valeur } }`). `preselected`: only the tasks the window ticks by default.
  */
-async function diagnosticRepair({ checks=null, roots=null, options={} }={}) {
+async function diagnosticRepair({ checks=null, roots=null, options={}, preselected=false, guard=true }={}) {
   const scan = await scanWorld(checks);
-  const tasks = Object.values(scan).flat().filter(t => t.apply && (!roots || roots.includes(t.root?.uuid)));
-  const { backup, results } = await repairTasks(tasks, options);
-  return { backup, results: results.map(r => ({ ...plainTask(r.task), ok: r.ok, line: String(r.line).replace(/<[^>]+>/g, "") })) };
+  const tasks = Object.values(scan).flat().filter(t => t.apply && (!roots || roots.includes(t.root?.uuid)) && (!preselected || t.preselect));
+  const start = performance.now();
+  const { backup, results } = await repairTasks(tasks, options, { guard });
+  // §729: `guard` is set on a task the before/after guard put back; `ms` measures the repairs (guard on or off).
+  return { backup, ms: Math.round(performance.now() - start), results: results.map(r => ({ ...plainTask(r.task), ok: r.ok,
+    line: String(r.line).replace(/<[^>]+>/g, ""), guard: r.guard ?? null })) };
 }
 
 /** The world diagnostic's backups, most recent first: `[{ id, uuid, name, date, roots, checks }]`. */
@@ -875,4 +892,4 @@ async function effectApplier({ tokenIds=null, open=false, refresh=false, search=
   return out;
 }
 
-export const testApi = Object.freeze({ effectApplier, combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, aimCone, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright, settingsTransfer });
+export const testApi = Object.freeze({ effectApplier, combatOutcome, rigD20, summonBlocked, gmQueue: gmQueueState, gmQueueForce, gmQueueRoll, gmQueueAnswer, atCost, barrier, gmAlerts, controls, menu, quickConditions, wall, wallSide, cover, coverPreview, issues, planning, stormStrike, storm, placeRegionAt, effectOrigins, enchant, overrideContent, heal, hurt, rollSave, rollCheck, range, rangeCheck, naturalOne, perf, threats, missedOpportunities, attackReasons, perceived, inventory, budget, potionOptions: potionOptionsOf, identify, verdict, contentTable, itemData, stairs, plan, movement, move, windows, closeWindow, view, reports, rollCard, status, reload, clickCard, summonAt, castFromBar, summonCaptured, owners, makeScroll, scrollReading, hampered, stats, teleport, teleportPick, restoreItem, runMacro, saveChance, portent, transpose, dash, chatCards, setting, foreignSetting, viewScene, sequencer, stairsAt, takeStairs, follow, unfollow, followState, mount, endings, actionEnd, use, sheetUse, familiar, familiarPocket, familiarRecall, skillAids, skillAid, animations: animationState, toggleLight, hood, removeItemEffect, lightState, advanceTime, longRest, shortRest, clock, door, lock, diagnosticScan, diagnosticRepair, diagnosticBackups, diagnosticRestore, diagnosticForget, diagnosticGuardTrial, factions, sees, stealth, scatter, flammable, climb, climbState, climbHolds, climbToward, climbCeiling, climbDown, reachCheck, dropDown, rawMove, jump, hoist, grab, ready, burning, masteries, masteryWindow, etherealWalls, flight, groupRoll, groupRollState, groupRollBreakdown, groupRollForce, groupRollMode, placeMenu, settingsChanged, placeItemEffect, concentrate, upkeep, stand, rangedPlacement, aimCone, chainCheck, tokenLight, damageTypes, fortified, catalyst, grappleState, attacksThisTurn, waits, awaiting, forcePlayerWait, pickTargets, castPicked , debugThrow, debugReport, debugClear, debugVerbose, connectionTest, visionMatrix, screenHere, setOwners, sightIssues, screenAfterUpdate, controlToken, sceneBright, settingsTransfer });

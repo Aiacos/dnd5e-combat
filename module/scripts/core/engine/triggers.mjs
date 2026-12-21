@@ -67,6 +67,9 @@ export const MOMENTS = Object.freeze({
   // §19.6: windows with no waiting, like "wounded".
   isMissed: "an attack just missed the creature (Riposte, Disarming Attack: reaction window)",
   enemyTurnEnd: "a hostile creature ends its turn (reaction window; it is the source)",
+  // Heroes of Faerun F8 C: any other creature starts its turn (Boon of Terror: reaction window for the bearer, who sees it is Frightened and near).
+  // Facts: the reactor in `self` and `target`, the creature whose turn starts in `source`. Opened by runtime/characters/terror.mjs.
+  creatureStartsTurn: "another creature starts its turn (Boon of Terror: reaction window; it is the source)",
   // §157: before a use WITHOUT an attack roll that targets it (each Magic Missile dart is a use) — the
   // targeted creature can react (Shield). Facts: the reactor in `target` and `actor`, the user in `source`.
   isTargeted: "a hostile creature is about to use an activity without attack roll that targets the creature (Shield against Magic Missile: reaction window)",
@@ -117,13 +120,29 @@ export const MOMENTS = Object.freeze({
   attackMisses: "the creature's own attack just missed (Curving Shot: window for the attacker; the creature missed is the source)",
   dealsDamage: "the creature just dealt damage with an activity the engine resolved (Blood Amulet: window for the author; the creature damaged is the source)",
   becomesBloodied: "the creature's Hit Points just fell to half its maximum or less without dropping to 0, any cause (Harvest Undead: reaction window)",
+  // Heroes of Faerun F8-A: a creature the reactor sees takes damage and is Bloodied afterwards, not killed outright (Bloodthirst: hostile creatures only).
+  seesBloodied: "a hostile creature the creature can see took damage and is Bloodied after it, not killed outright, at every wound (Bloodthirst: reaction window; it is the source)",
   seesDrop: "another creature the creature can see just dropped to 0 Hit Points, any cause (Death's Master: reaction window; it is the source)",
+  // Heroes of Faerun F3: the same drop, for the creatures that need not see it (Boon of the Soul Drinker: « within 120 feet »).
+  dropsNear: "another creature just dropped to 0 Hit Points, any cause, seen or not (Boon of the Soul Drinker: reaction window; it is the source)",
   helpsCheck: "the creature just gave the Help action to an ally's ability check (Arcane Safeguard: window for the helper; the ally is the source)",
   // Arcana lot 9 (6b): the creature itself is about to take damage the engine applies, amount known, before application (Heat Tolerant:
   // a Reaction reduces Fire damage). Facts: the creature in `self` and `target`, the author in `source`. Declarations may come from an
   // effect the creature carries (`via: "effect"`); `damageTypes` filters on the damage's types.
-  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)"
+  takesDamage: "the creature itself is about to take damage, before application (Heat Tolerant: reaction window for itself; via an effect too)",
+  // Heroes of Faerun F8 (B1): the source of a fear — the creature an effect carrying Frightened comes from — reacts; the frightened creature is the source.
+  frightens: "the creature just made another Frightened (Inspired by Fear: reaction window)",
+  // Heroes of Faerun F8 (Mythal Touched): the counterpart of `savesAgainst` — the creature just FAILED the saving throw an activity requests
+  // (« against a spell »: `activity.isSpell`), whoever its author. Facts: the reactor in `target` and `self`, the author in `source`. Window
+  // without waiting; the resolution's carrier travels with it (`carrier`) for what the reaction does to the spell afterwards.
+  failsAgainst: "the creature just failed a saving throw an activity requests (Mythal Ward: reaction window; the author is the source)"
 });
+
+/**
+ * Heroes of Faerun F3: the moments whose declaration may be `silent` — a free use on the creature itself that places a mark, with no window
+ * (« when you damage a creature with the Attack action, you mark yourself »): nothing there is a choice, so nothing is asked.
+ */
+export const SILENT_MOMENTS = Object.freeze(["dealsDamage", "seesDrop", "allyIsDamaged"]);
 
 /** Arcana lot 9 (6b): the moments whose declarations may also come from effects the creature carries, besides BEARER_MOMENTS. */
 export const SELF_DAMAGE_WINDOWS = Object.freeze(["takesDamage"]);

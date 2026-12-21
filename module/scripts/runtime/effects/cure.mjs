@@ -7,7 +7,9 @@
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { route } from "../router.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { tempHpGain } from "../../adapter/characters/bountiful-health.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
+import { hasNoSpeed } from "../../adapter/engine/facts-turn.mjs";
 import { usageTokenOf } from "../../adapter/turn/turn.mjs";
 import { splitPool } from "../../core/health/pools.mjs";
 import { askAllocation } from "../../adapter/spells/projectiles.mjs";
@@ -80,7 +82,8 @@ async function handleCure(payload, { user=null }={}) {
   if ( status === "hp" ) { const actor = (await fromUuid(target))?.actor; if ( actor ) await actor.update({ "system.attributes.hp.value": value }, hpByEngine()); return 1; }
   if ( status === "temphp" ) {
     const actor = (await fromUuid(target))?.actor;
-    if ( actor && (value > (Number(actor.system.attributes.hp.temp) || 0)) ) await actor.update({ "system.attributes.hp.temp": value }, hpByEngine());
+    const gain = actor ? tempHpGain(actor, value) : 0;
+    if ( actor && (gain > (Number(actor.system.attributes.hp.temp) || 0)) ) await actor.update({ "system.attributes.hp.temp": gain }, hpByEngine());
     return 1;
   }
   if ( status === "curses" ) {
@@ -220,8 +223,10 @@ async function onPostUseAll(activity, usageConfig, results) {
     for ( const [i, target] of targets.entries() ) if ( shares[i] ) await onTarget(target, "temphp", shares[i], usage);
     log(`${activity.item.name}: temporary HP — ${targets.map((t, i) => `${t.name} ${shares[i]}`).join(", ")}`);
   }
-  // §401: standing up with one's Reaction (Power Word Heal) — always by the active GM (the budget is a combatant flag).
+  // §401: standing up by its Reaction (Power Word Heal) — always by the active GM (the budget is a combatant flag).
+  // `"moving"` (Lordly Resolve: « if its Speed isn't 0 »): a creature with no Speed is not asked.
   if ( entry.standsWithReaction ) for ( const target of targets ) {
+    if ( (entry.standsWithReaction === "moving") && hasNoSpeed(target.actor) ) continue;
     if ( target.actor.statuses?.has("prone") ) await viaOwnerOrGM(game.users.activeGM?.isSelf === true, CURE_QUERY, handleCure,
       { target: target.uuid, status: "standReaction", value: activity.item.name, usage }, { fallback: 0, timeout: 45000 });
   }

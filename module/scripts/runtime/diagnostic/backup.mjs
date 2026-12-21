@@ -56,7 +56,7 @@ export function rootOf(doc) {
 }
 
 /** The data to copy from a root: the whole document, or a token's delta. */
-function snapshot(root) {
+export function snapshot(root) {
   if ( root.type === "Token" ) {
     const token = fromUuidSync(root.uuid, { strict: false });
     if ( !token ) throw new Error(`${rootKey(root)} not found`);
@@ -236,6 +236,25 @@ async function restoreDocument(doc, type, saved, notes=[]) {
 }
 
 /**
+ * Puts one root back in the state of `root.data` (a copy from `snapshot`): a world actor or item deleted since is created again
+ * under its id (linked tokens find it again). Also used by the guard (guard.mjs) from its copy in memory. Returns whether it was
+ * created again; throws when it cannot.
+ */
+export async function restoreRoot(root, notes=[]) {
+  const doc = rootDocument(root);
+  if ( !doc ) {
+    if ( root.type === "Token" ) throw new Error(loc("Diagnostic.TokenDisparu"));
+    await CONFIG[root.type].documentClass.create(acceptable(root.data, notes), { keepId: true });
+    return true;
+  }
+  if ( root.type === "Token" ) {
+    const token = fromUuidSync(root.uuid);
+    await token.update({ delta: acceptable(root.data, notes, token._source?.delta ?? null) }, { diff: false, recursive: false });
+  } else await restoreDocument(doc, root.type, root.data, notes);
+  return false;
+}
+
+/**
  * Restores a backup. First backs up the current state of the same roots ("before restore"): a restore is undone
  * like a repair. Returns `{ lines, before }`.
  */
@@ -250,22 +269,9 @@ export async function restoreBackup(uuid) {
   for ( const root of roots ) {
     try {
       if ( !root.data ) throw new Error("no saved data");
-      let doc = rootDocument(root);
-      if ( !doc ) {
-        // A world actor or item deleted since: recreated with its id (linked tokens find it again).
-        if ( root.type === "Token" ) throw new Error(loc("Diagnostic.TokenDisparu"));
-        const cls = CONFIG[root.type].documentClass;
-        const notes = [];
-        await cls.create(acceptable(root.data, notes), { keepId: true });
-        lines.push(loc("Diagnostic.Recree", { name: foundry.utils.escapeHTML(root.name) }), ...notes);
-        continue;
-      }
       const notes = [];
-      if ( root.type === "Token" ) {
-        const token = fromUuidSync(root.uuid);
-        await token.update({ delta: acceptable(root.data, notes, token._source?.delta ?? null) }, { diff: false, recursive: false });
-      } else await restoreDocument(doc, root.type, root.data, notes);
-      lines.push(loc("Diagnostic.Restaure", { name: foundry.utils.escapeHTML(root.name) }), ...notes);
+      const recreated = await restoreRoot(root, notes);
+      lines.push(loc(recreated ? "Diagnostic.Recree" : "Diagnostic.Restaure", { name: foundry.utils.escapeHTML(root.name) }), ...notes);
     } catch(err) {
       console.error(`${MODULE_ID} | restore`, root, err);
       lines.push(loc("Diagnostic.RestaurationEchec", { name: foundry.utils.escapeHTML(root.name), error: foundry.utils.escapeHTML(err.message) }));

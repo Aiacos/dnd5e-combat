@@ -224,6 +224,7 @@ export function teleportClick(point) {
   const at = tp.token.parent.grid.getTopLeftPoint(cellUnder(tp.token, point));
   tp.chosen = { x: at.x, y: at.y };
   canvas.tokens._cancelMovementPlanning();
+  tp.wake?.();
   return true;
 }
 
@@ -306,7 +307,7 @@ const NEAR_SPACE_MS = 30000;
  * chosen cell `{ x, y }` (the token is there), or null (it stays where it is).
  * @param {{token: string, distance: number, units: string, mustMove?: boolean, item?: string}} payload
  */
-export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null }) {
+export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false, until=null }) {
   const doc = await fromUuid(uuid);
   const object = doc?.object;
   if ( !object ) return null;
@@ -331,11 +332,23 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
       for ( let attempt = 0; attempt < 5; attempt++ ) {
         object.control({ releaseOthers: true });
         let timer = null;
-        const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, NEAR_SPACE_MS); });
+        // `until` (dry only): the whole exchange stops at that time (epoch ms), so that the one who asked has not given up before the answer.
+        const room = until ? until - Date.now() : Infinity;
+        if ( room <= 0 ) return null;
+        const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, Math.min(NEAR_SPACE_MS, room)); });
         const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true }), timeout]);
         clearTimeout(timer);
-        const chosen = own.chosen;
+        let chosen = own.chosen;
         own.chosen = null;
+        // `dry` only (the ally Reaction window): the core's planning of a player's token can end at once when it is not that token's turn; the click of
+        // the engine still chooses the space, waited for here until the same delay.
+        if ( dry && !plan && !chosen ) {
+          let waitTimer = null;
+          await Promise.race([new Promise(resolve => { own.wake = resolve; }), new Promise(resolve => { waitTimer = setTimeout(resolve, Math.min(NEAR_SPACE_MS, room)); })]);
+          clearTimeout(waitTimer);
+          chosen = own.chosen;
+          own.chosen = null;
+        }
         const to = plan?.destination ?? (chosen ? { ...chosen, elevation: doc._source.elevation ?? 0 } : null);
         if ( !to ) return null;
         // A click is not bounded by the core's planning: the range is read again here.
@@ -348,7 +361,9 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
           lines.push(loc("EspaceProche.TropLoinCibles", { distance: label }));
         }
         lines.push(...teleportIssues(null, doc, to).map(i => i.line));
-        if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc })) ) continue;
+        if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc, silent: dry })) ) continue;
+        // `dry` (the ally Reaction window, runtime/items/ally-reaction.mjs): the space is chosen and checked here, the one who asked moves the token.
+        if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
         await doc.move([{ x: to.x, y: to.y, elevation: doc._source.elevation ?? 0, action: "blink", snapped: true }],
           { ...(lines.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
         log(`${doc.name}: comes back in the chosen space (${Math.round(travelled * 10) / 10} ${doc.parent.grid.units})`);

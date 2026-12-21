@@ -38,11 +38,12 @@ import { normalizeTargetModes, saveModeFor } from "../../core/attack/target-mode
 import { areEnemies, sideOf, factionOf } from "../table/factions.mjs";
 import { samePlane } from "../vision/plane.mjs";
 import { coverFor } from "../attack/cover.mjs";
+import { floorCover } from "../attack/cover-floor.mjs";
 import { dexSaveTakesCover, coverSaveBonus } from "../../core/attack/save-cover.mjs";
 import { isBreathWeapon, breathAdvantageHolds } from "../../core/monsters/breath.mjs";
 import { saveDisadvantageAgainst } from "./save-against.mjs";
 import { quietOr } from "../../quiet.mjs";
-export { applyEffectsToToken, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "../engine/apply-effects.mjs";
+export { applyEffectsToToken, whyNotPlaced, applyMarkToToken, applyStatusToToken, removeEffects, splitPushes } from "../engine/apply-effects.mjs";
 export { TARGETS_QUERY, handleTargetsQuery, showTargetsTo } from "../engine/show-targets.mjs";
 
 /**
@@ -146,11 +147,15 @@ const SAVE_TIMEOUT = 40000;   // two possible windows (choice, roll), each bound
 function coverBonusForSave(activity, token, ability) {
   const area = !!activity?.target?.template?.type;
   const ignores = contentOf(activity?.item).entry?.saveIgnoresCover === true;
+  // F8: a cover that is a floor (the mote) needs no origin point, so it also holds against an area.
+  // dnd5e puts the cover status into the Dexterity save whatever the AC does (an overridden AC does not count it): `coverBonus` is what it holds.
+  const actor = token?.actor ?? token?.document?.actor ?? null;
+  if ( area && !ignores && (ability === "dex") ) return coverSaveBonus(floorCover(actor), actor?.coverBonus);
   if ( !dexSaveTakesCover({ ability, area, ignores }) ) return 0;
   const caster = usageTokenOf(activity);
   const target = token?.document ?? token;
   if ( !caster || !target || (caster === target) ) return 0;
-  return coverSaveBonus(coverFor(caster.document ?? caster, target, { activity, quiet: true }));
+  return coverSaveBonus(coverFor(caster.document ?? caster, target, { activity, quiet: true }), target.actor?.coverBonus);
 }
 
 /** The "cover" part added to a saving throw's parts, under its own data key. */
@@ -257,7 +262,16 @@ function casterImposedDisadvantage(activity, token) {
     return "Eldritch Strike";
   }
   const marked = token.actor.effects.find(e => !e.disabled && !e.isSuppressed && spellSaveMarkFrom(e, caster));
-  return marked ? marked.name : null;
+  if ( marked ) return marked.name;
+  // F8 C (Boon of the Furious Storm, Storm's Fury): the spell deals damage of one of the item's types.
+  const storm = caster.items.find(i => spellDealsTypes(activity, contentOf(i).entry?.spellSaveDisadvantageTypes));
+  return storm ? storm.name : null;
+}
+
+/** F8 C: does this activity's damage name one of these types (a part with a choice of types does not: the type is known only after the save)? */
+function spellDealsTypes(activity, types) {
+  if ( !Array.isArray(types) || !types.length ) return false;
+  return (activity?.damage?.parts ?? []).some(p => (p.types?.size === 1) && types.includes([...p.types][0]));
 }
 
 /** Is this effect one the caster placed and that its item declares as `spellSaveDisadvantage`? */

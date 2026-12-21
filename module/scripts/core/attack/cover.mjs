@@ -119,6 +119,38 @@ export function segmentRectSpan(a, b, rect) {
   return (t1 - t0 > 1e-9) ? { t0, t1 } : null;
 }
 
+/**
+ * Do two spaces overlap (interiors share some area; touching edges do not count)? A creature standing inside the target's (or the
+ * attacker's) space — a swarm over a hero, two swarms overlapping — is not between them: it gives no cover (audit 2026-12-17).
+ * @param {Rect} a
+ * @param {Rect} b
+ */
+export function spacesOverlap(a, b) {
+  const eps = 1;
+  return (a.x < b.x + b.width - eps) && (b.x < a.x + a.width - eps) && (a.y < b.y + b.height - eps) && (b.y < a.y + a.height - eps);
+}
+
+/**
+ * The grid squares of a space on a square grid, each `size` × `size` px (the last row or column cut to the space). DMG 2024, cover on
+ * a grid: the lines go to every corner of ANY ONE square the target occupies — a Large target is judged square by square.
+ * @param {Rect} rect
+ * @param {number} sizeX
+ * @param {number} [sizeY]
+ * @returns {Rect[]}  One rectangle per square; the space itself when it holds one square or less.
+ */
+export function spaceSquares(rect, sizeX, sizeY=sizeX) {
+  const cols = Math.ceil((rect.width / sizeX) - 1e-6);
+  const rows = Math.ceil((rect.height / sizeY) - 1e-6);
+  if ( !(sizeX > 0) || !(sizeY > 0) || ((cols <= 1) && (rows <= 1)) ) return [rect];
+  const squares = [];
+  for ( let j = 0; j < rows; j++ ) for ( let i = 0; i < cols; i++ ) {
+    const x = rect.x + (i * sizeX);
+    const y = rect.y + (j * sizeY);
+    squares.push({ x, y, width: Math.min(sizeX, rect.x + rect.width - x), height: Math.min(sizeY, rect.y + rect.height - y) });
+  }
+  return squares;
+}
+
 /** Does the segment [a, b] cross the INTERIOR of the rectangle? (Liang–Barsky; running along an edge does not count) */
 export function segmentCrossesRect(a, b, rect) {
   return segmentRectSpan(a, b, rect) !== null;
@@ -201,6 +233,20 @@ export function statusCoverOf(statuses) {
 }
 
 /**
+ * F8: a cover that is a FLOOR (`coverFloor`: "you have at least Three-Quarters Cover"): the stronger of the calculated cover and the floor.
+ * The floor is returned as a condition cover (`inAc`: dnd5e already put its bonus in the sheet AC); a calculated cover that beats it
+ * (Total Cover behind a wall) is returned as it is.
+ * @param {{degree: string}|null} calculated
+ * @param {"half"|"threeQuarters"|"total"|null} floor
+ * @param {number} [inAc]
+ */
+export function coverWithFloor(calculated, floor, inAc=0) {
+  if ( !floor ) return calculated;
+  if ( calculated && (strongerCover(calculated.degree, floor) !== floor) ) return calculated;
+  return conditionCover(floor, inAc);
+}
+
+/**
  * §624: the cover object of a cover condition, in the shape of a calculated one, with `manual: true` and source "manual".
  * `inAc`: the part of it the sheet's AC already holds (dnd5e adds +2 / +5 to the AC of a creature carrying its Half / Three-Quarters
  * Cover status) — see `coverAcBonus`.
@@ -270,28 +316,39 @@ export function windowOpen({ mode="auto", spellWall=false, seenThrough=false }={
 }
 
 /**
- * The cover a target benefits from against an attacker.
+ * The Cover a target gets against an attacker.
  * @param {object} context
- * @param {Rect} context.attacker                     Space of the attacker.
- * @param {Rect} context.target                       Space of the target.
- * @param {Array<Rect & {bottom?: number, top?: number}>} [context.bodies]  Spaces of the other creatures (neither the attacker
- *                                                    nor the target).
+ * @param {Rect} context.attacker                     The attacker's space.
+ * @param {Rect} context.target                       The target's space.
+ * @param {Array<Rect & {bottom?: number, top?: number}>} [context.bodies]  Spaces of the other creatures
+ *                                                    (neither the attacker nor the target).
  *                                                    With `bottom` / `top` (feet and head elevation), a body only blocks a line
  *                                                    that passes through that height slice (see `heights`).
  * @param {(a: {x,y}, b: {x,y}) => boolean|string} [context.blocked]  Does an obstacle (wall, surface) cut the line? A string
- *                                                    ("wall", "surface") says which (#33: sources of the cover); `true` is "wall".
- *                                                    "grate" (§468): only a grate — never more than Three-Quarters Cover.
- * @param {number} [context.inset]                    Inset of the corners and of the bodies, in pixels.
+ *                                                    ("wall", "surface") says which (#33: sources of Cover); `true` is "wall".
+ *                                                    "grate" (§468): a grate only — never more than Three-Quarters Cover.
+ * @param {number} [context.inset]                    Inset of the corners and bodies, in pixels.
  * @param {(centre: {x,y}, corner: {x,y}) => {x,y}} [context.clipAttacker]  §239: brings a corner of the attacker back to the
  *                                                    side of the walls where its centre is (a corner in the rock is not its space).
  * @param {(centre: {x,y}, corner: {x,y}) => {x,y}} [context.clipTarget]    §239: likewise for the target.
  * @param {{from: number, to: number}} [context.heights]  Elevation of every line at the attacker's end and at the target's end
  *                                                    (their eyes). Without it, bodies are judged in plan only.
+ * @param {Rect[]} [context.targetSquares]            The target's grid squares (`spaceSquares`): the lines go to the corners
+ *                                                    of each square in turn and the attacker keeps the square that leaves the
+ *                                                    least cover (DMG 2024, "any one square the target occupies"). Without it,
+ *                                                    or with one square, the corners of the whole target space.
  * @returns {{degree: "none"|"half"|"threeQuarters"|"total", bonus: number|null, blockedLines: number, byCreature: boolean,
- *            sources: string[]}}  `sources`: everything that cuts the lines of the retained corner ("wall", "surface", "creature"),
+ *            sources: string[]}}  `sources`: everything that cuts the lines of the chosen corner ("wall", "surface", "creature"),
  *            even what does not decide the degree.
  */
-export function coverBetween({ attacker, target, bodies=[], blocked=() => false, inset=0, clipAttacker=null, clipTarget=null, heights=null }) {
+export function coverBetween({ attacker, target, bodies=[], blocked=() => false, inset=0, clipAttacker=null, clipTarget=null, heights=null,
+  targetSquares=null }) {
+  if ( Array.isArray(targetSquares) && (targetSquares.length > 1) ) {
+    const rank = c => ["none", "half", "threeQuarters", "total"].indexOf(c.degree);
+    return targetSquares
+      .map(square => coverBetween({ attacker, target: square, bodies, blocked, inset, clipAttacker, clipTarget, heights }))
+      .reduce((best, c) => ((rank(c) < rank(best)) || ((rank(c) === rank(best)) && (c.blockedLines < best.blockedLines)) ? c : best));
+  }
   const from = clipped(attacker, inset, clipAttacker);
   const to = clipped(target, inset, clipTarget);
   // A body keeps its height slice (`bottom`, `top`) once shrunk in plan.

@@ -1,25 +1,27 @@
 /**
- * Mastery properties (SPEC §21). dnd5e 6 notes the mastery property used on the attack message; the engine draws the
- * consequences.
+ * Weapon masteries (SPEC §21). dnd5e 6 records the mastery used on the attack message; the engine draws the consequences.
  *
  *  - On the active GM, once the attack is settled and its damage applied (`dnd5e-combat.resolution`): Graze (damage equal to the
- *    modifier, on a miss), Push (10 ft), Topple (Constitution save, Prone on a failure) and Slow (a mark) — these three only when
- *    the attacker chooses to (§655, #358: "you can") —, and the Sap and Vex marks (engine effects, adapter/attack/mastery.mjs).
+ *    modifier, on a miss), Push (10 ft), Topple (Constitution save, Prone on a failure) and Slow (a mark) — these three only
+ *    when the attacker chooses to (§655, #358: "you can") —, and the Sap and Vex marks (engine effects,
+ *    adapter/attack/mastery.mjs).
  *  - The marks give their Advantage / Disadvantage to the roll (adapter/engine/triggers.mjs, `declaredAttackModifiers`), drop
- *    on the roll they concern (attack message), or at their time: Sap and Slow at the start of the attacker's next turn,
+ *    at the roll they concern (attack message), or at their time: Sap and Slow at the start of the attacker's next turn,
  *    Vex at the end of its next turn.
- *  - Cleave: the aiming of the second attack opens on the author's client (ui/pointer.mjs, at no cost: `cost: "free"`, flag
+ *  - Cleave: the aiming of the second attack opens at the author's (ui/pointer.mjs, at no cost: `cost: "free"`, flag
  *    `cleave`); its damage is rolled without the positive modifier; once per combat turn.
  *  - Nick: turn budget (core/turn/turn.mjs).
- *  - Topple: a PC's save opens on its player's client if connected (request `toppleSave`), else the GM rolls it.
- * Limit: cancelling an attack does not undo what the mastery property did.
+ *  - Topple: a PC's save opens at its player's if connected (`toppleSave` request), otherwise the GM rolls it.
+ * Limit: cancelling an attack does not undo what the mastery did.
+ * §727 (#372): a weapon's own mastery granted by its content (`ownMastery`), and a thrown weapon that vanishes (`vanishes`).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { masteryEffect, grazeDamage, toppleDC, cleaveModifier, markExpires } from "../../core/attack/mastery.mjs";
-import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel } from "../../adapter/attack/mastery.mjs";
+import { masteryOf, attackModOf, marksOn, markData, markModifiers, standingMasteryOf, storeStanding, masteryLabel, ownMasteryOf,
+  vanishesAfterAttack } from "../../adapter/attack/mastery.mjs";
 import { tokenOf } from "../../adapter/engine/facts.mjs";
 import { currentTurnKey, combatSceneActors, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
@@ -275,10 +277,37 @@ async function onCleaveUsed(message) {
 function onPreRollAttack(config) {
   const item = config?.subject?.item;
   const mastery = standingMasteryOf(item);
-  if ( !mastery ) return true;
+  if ( !mastery ) return ownMastery(config, item);
   config.mastery = mastery;
   log(`standing mastery: ${item.name} attacks with ${mastery}`);
   return true;
+}
+
+/**
+ * §727 (#372): a weapon whose own mastery its content grants (Psychic Blade: "you can use this property", Vex, without Weapon
+ * Mastery) attacks with it. Set before the roll, as the standing mastery: dnd5e writes it on the attack message (`system.mastery`),
+ * its card shows it, and `onResolution` plays it. The user's decision (2026-12-16): applied without a question.
+ */
+function ownMastery(config, item) {
+  const own = ownMasteryOf(item);
+  if ( !own || config.mastery ) return true;
+  config.mastery = own;
+  log(`own mastery: ${item.name} attacks with ${own}`);
+  return true;
+}
+
+/**
+ * §727 (#372): a thrown weapon that vanishes after the attack (Psychic Blade) is not spent. dnd5e takes one unit of a thrown weapon
+ * without the Returning property: it builds `ammoUpdate` and passes it to `dnd5e.rollAttackV2` before writing it
+ * (documents/activity/attack.mjs, `rollAttack`); setting the quantity back to the current one leaves nothing to spend. Runs on the
+ * client that rolls, the one that writes the quantity. Nothing lands either: neighbours read the same key (`api.content.of`).
+ */
+function onAttackRolledLocally(rolls, { subject, ammoUpdate }={}) {
+  const item = subject?.item;
+  if ( !ammoUpdate || !item || (ammoUpdate.id !== item.id) || !vanishesAfterAttack(item) ) return;
+  ammoUpdate.quantity = item.system.quantity;
+  ammoUpdate.destroy = false;
+  log(`${item.name} vanishes after the attack: nothing spent`);
 }
 
 /**
@@ -313,4 +342,5 @@ export function registerMastery() {
   route("combatTurnChange", onTurnChange, { executor: true, label: "weapon mastery: mark not removed" });
   route("dnd5e.preRollDamageV2", onPreRollDamage, { cancellable: true, label: "Cleave: modifier" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "standing mastery not applied" });
+  route("dnd5e.rollAttackV2", onAttackRolledLocally, { label: "vanishing weapon spent by a throw" });
 }

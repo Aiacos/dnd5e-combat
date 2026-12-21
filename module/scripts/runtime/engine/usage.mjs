@@ -23,6 +23,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { pickSpellSlot, misplacedSelfUses, canCastHigher, forcedSpellSlot, followUpScaling } from "../../core/engine/usage.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
+import { heldEffectScaling } from "../../adapter/spells/held-effect-level.mjs";
 import { formChangeOf } from "../../adapter/monsters/coven.mjs";
 import { movableZoneOf } from "../areas/zones.mjs";
 import { route } from "../router.mjs";
@@ -127,11 +128,12 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
   // casting level, which dnd5e noted on the spell's Concentration effect.
   const followUp = activity.isSpell ? followUpScaling({ spellLevel: activity.item.system.level,
     consumesSlot: activity.consumption?.spellSlot !== false, scaling: usageConfig.scaling,
-    concentrationScaling: concentrationOn(activity.item)?.getFlag?.("dnd5e", "scaling") }) : null;
+    concentrationScaling: concentrationOn(activity.item)?.getFlag?.("dnd5e", "scaling"),
+    effectScaling: concentrationOn(activity.item) ? undefined : heldEffectScaling(activity.item) }) : null;
   if ( followUp ) {
     usageConfig.scaling = followUp.scaling;
     usageConfig.spell = { ...(usageConfig.spell ?? {}), slot: followUp.slot };
-    log(`${activity.item.name}: played at its cast level (+${followUp.scaling}, from its concentration)`);
+    log(`${activity.item.name}: played at its cast level (+${followUp.scaling}, from its concentration or the effect it placed)`);
   }
   // §77: relaunched by the GM without a charge — nothing is consumed, no window.
   if ( usageConfig[MODULE_ID]?.forced ) {

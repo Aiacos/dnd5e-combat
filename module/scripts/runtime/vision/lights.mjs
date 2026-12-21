@@ -107,6 +107,17 @@ export async function toggleCarriedLight(item, on=null, { force=null }={}) {
       if ( force === false ) ui.notifications?.warn(text);
     }
   }
+  // Heroes of Faerun F3: a source that shines only while worn, still in the bag — refused, and forceable like the other refusals.
+  if ( result.reason === "notWorn" ) {
+    if ( (force === null) && await askAnyway(`${item.name} — ${item.actor.name}`, [locEsc("Lumiere.PasPorteeRaison")], { actor: item.actor, item, token }) ) {
+      result = { ...(await setCarriedLight(item, want, { held, force: true })), forced: true };
+      if ( result.changed ) log(`${item.actor.name}: ${item.name} lit without being worn`);
+    }
+    else {
+      notice(token, loc("Lumiere.PasPorteeCourt"));
+      if ( force === false ) ui.notifications?.warn(loc("Lumiere.PasPortee", { item: item.name }));
+    }
+  }
   if ( !result.changed ) return result;
   const left = burnLabel(result.left);
   if ( result.refilled ) notice(token, loc("Lumiere.Recharge", { item: item.name, fuel: result.refilled }), "gain");
@@ -299,6 +310,12 @@ export function registerLights() {
     const n = carriedLightOf(item) ? await dropCarriedLight(item) : 0;
     if ( n ) log(`${item.parent?.name ?? "?"}: ${item.name} no longer carried, its light goes out`);
   }, { executor: true, label: "light source: not extinguished" });
+
+  // Heroes of Faerun F3: a source that shines only while worn goes out when it is taken off.
+  route("updateItem", async (item, changes) => {
+    if ( (foundry.utils.getProperty(changes ?? {}, "system.equipped") !== false) || !carriedLightOf(item)?.worn ) return;
+    if ( await dropCarriedLight(item) ) log(`${item.parent?.name ?? "?"}: ${item.name} taken off, its light goes out`);
+  }, { executor: true, label: "light source: worn light not put out" });
 
   route("createToken", async tokenDoc => {
     const done = await placeLightObject(tokenDoc);

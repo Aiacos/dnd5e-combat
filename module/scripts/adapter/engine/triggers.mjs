@@ -18,6 +18,7 @@ import { isVanilla } from "../table/vanilla-state.mjs";
 import { shownActivityOf, usesHolderOf } from "../turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { spentInCast } from "../spells/once-per-cast.mjs";
+import { oncePerTurnScope, takenThisTurn, markTargets } from "../../core/damage/once-per-target.mjs";
 export { factsFor, originItemOf, tokenOf, comesFromItemEffect } from "./facts.mjs";
 
 /**
@@ -184,11 +185,11 @@ export function declarationsOfEffects(actor) {
  * for a mark on the target (Guiding Bolt), `source` for a mark on the attacker (Vicious Mockery).
  * @returns {Array<{effect: string, name: string, side: "target"|"source", bearer: string}>}  Uuids of the effects to remove.
  */
-export function consumedMarks(sourceToken, targetToken, activity) {
+export function consumedMarks(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   const out = [];
   for ( const [side, bearer] of [["target", target], ["source", source]] ) {
     for ( const d of select(declarationsOfEffects(bearer), "preAttackRoll", facts) ) {
@@ -215,12 +216,12 @@ export function consumedMarks(sourceToken, targetToken, activity) {
  * of what grants them.
  * @returns {Array<{name: string, formula: string}>}
  */
-export function declaredAttackBonuses(sourceToken, targetToken, activity) {
+export function declaredAttackBonuses(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   if ( !source || !target ) return [];
   const declarations = [...declarationsOf(source), ...declarationsOfEffects(source), ...declarationsOfEffects(target)];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   const out = [];
   for ( const d of select(declarations, "preAttackRoll", facts) ) {
     for ( const step of stepsOf(d, "attackBonus") ) out.push({ name: d.name, formula: step.formula });
@@ -228,7 +229,8 @@ export function declaredAttackBonuses(sourceToken, targetToken, activity) {
   return out;
 }
 
-export function declaredAttackModifiers(sourceToken, targetToken, activity) {
+/** `attackMode`: the mode of the roll ("thrown"…): a thrown dagger is no melee attack for the declarations that ask (F2, a defence against ranged attacks). */
+export function declaredAttackModifiers(sourceToken, targetToken, activity, attackMode=null) {
   const source = sourceToken?.actor ?? null;
   const target = targetToken?.actor ?? null;
   const out = { advantage: [], disadvantage: [] };
@@ -236,7 +238,7 @@ export function declaredAttackModifiers(sourceToken, targetToken, activity) {
   // §334: and the `defends` declarations of the target's items (Displacer Beast's Displacement: Disadvantage against it).
   const declarations = [...declarationsOf(source).filter(d => d.defends !== true), ...declarationsOfEffects(source), ...declarationsOfEffects(target),
     ...declarationsOf(target).filter(d => d.defends === true)];
-  const facts = factsFor({ source, target, activity, sourceToken, targetToken });
+  const facts = factsFor({ source, target, activity, sourceToken, targetToken, attackMode });
   for ( const d of select(declarations, "preAttackRoll", facts) ) {
     for ( const type of ["advantage", "disadvantage"] ) {
       if ( stepsOf(d, type).length && !out[type].includes(d.name) ) out[type].push(d.name);
@@ -308,6 +310,28 @@ export function bonusSpent(actor, once) {
 /** The key of a bonus damage declaration: what marks it "once per turn" and what the author accepts (`ask`). */
 export const bonusKeyOf = d => d.identifier ?? d.name;
 
+/** The flag (on the attacker) that holds the turn and the targets of a part limited to once per turn and per target. */
+const targetMarkPath = key => `oncePerTarget.${key}`;
+
+/**
+ * `oncePerTurn: "target"` (core/damage/once-per-target.mjs): has this target already taken the part this turn? Always false for a part
+ * limited another way, and outside a combat. The mark is the attacker's own, so two attackers with the feature count apart.
+ * @param {Actor} actor           The attacker.
+ * @param {{oncePerTurn?: true|"target", identifier?: string, name: string}} d  The declaration.
+ * @param {TokenDocument} targetToken
+ */
+export function bonusTakenBy(actor, d, targetToken) {
+  if ( oncePerTurnScope(d.oncePerTurn) !== "target" ) return false;
+  return takenThisTurn(actor?.getFlag(MODULE_ID, targetMarkPath(bonusKeyOf(d))), bonusTurnKey(), targetToken?.uuid);
+}
+
+/** Marks these targets as having taken the part this turn (on the attacker's client, which owns the actor). */
+export function markBonusTaken(actor, key, targetUuids) {
+  const turn = bonusTurnKey();
+  if ( !turn ) return Promise.resolve();
+  return actor.setFlag(MODULE_ID, targetMarkPath(key), markTargets(actor.getFlag(MODULE_ID, targetMarkPath(key)), turn, targetUuids));
+}
+
 /**
  * Core#321: the `preDamageRoll` bonus damage parts that leave their type to the author (a list of types, Conjure Minor Elementals: acid,
  * cold, fire or lightning) and hold against at least one of these targets — the engine asks which type before the roll
@@ -325,8 +349,10 @@ export function bonusTypeChoicesFor({ actor, activity, sourceToken, targetTokens
     if ( !targetToken?.actor ) continue;
     const facts = factsFor({ actor, source: actor, target: targetToken.actor, activity, sourceToken, targetToken, pickedType });
     for ( const d of select(declarations, "preDamageRoll", facts) ) {
+      // F7: a `maximize` declaration adds no part (adapter/damage/maximize.mjs asks it once the roll is final).
+      if ( stepsOf(d, "maximize").length ) continue;
       // Core#358: a once-per-turn part already spent this turn is not rolled again (runtime/engine/triggers.mjs): no type to ask.
-      if ( (d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d)) ) continue;
+      if ( ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) || bonusTakenBy(actor, d, targetToken) ) continue;
       const types = [stepsOf(d, "damage")[0]?.damageType].flat().filter(t => t && (t !== "weapon"));
       if ( (types.length > 1) && !out.has(bonusKeyOf(d)) ) out.set(bonusKeyOf(d), { key: bonusKeyOf(d), name: d.name, types, ask: !!d.ask });
     }
@@ -348,7 +374,7 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=n
   const targets = (targetTokens ?? [targetToken]).filter(t => t?.actor);
   if ( !actor || !targets.length ) return [];
   const holding = targets.map(t => select(declarationsOf(actor), "preDamageRoll",
-    factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })));
+    factsFor({ actor, source: actor, target: t.actor, activity, sourceToken, targetToken: t, pickedType })).filter(d => !bonusTakenBy(actor, d, t)));
   const out = [];
   // Core#358 (DAM-11): a part for one target only is offered when one target justifies it, for those targets only.
   const all = [...new Map(holding.flat().map(d => [bonusKeyOf(d), d])).values()];
@@ -358,7 +384,8 @@ export function optionalBonusesFor({ actor, activity, sourceToken, targetToken=n
     const holders = targets.filter((t, i) => holding[i].some(o => bonusKeyOf(o) === bonusKeyOf(d))
       && ((d.oneTarget !== true) || !self || (t.uuid !== self.uuid)));
     if ( (d.oneTarget === true) ? !holders.length : (holders.length < targets.length) ) continue;
-    if ( !d.ask || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
+    // F7: a `maximize` declaration is no part to tick here: it is asked once the roll is final (adapter/damage/maximize.mjs).
+    if ( !d.ask || stepsOf(d, "maximize").length || ((d.oncePerTurn === true) && bonusSpent(actor, bonusKeyOf(d))) ) continue;
     // Core#358 (DAM-05): a once-per-cast part the cast already used (`cast`: its first usage message) is not offered again.
     if ( (d.oncePerCast === true) && spentInCast(cast, bonusKeyOf(d)) ) continue;
     const item = fromUuidSync(d.item ?? "", { strict: false });

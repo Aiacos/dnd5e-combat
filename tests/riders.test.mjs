@@ -37,6 +37,10 @@ describe("porte de taille (M3)", () => {
     expect(sizeGateOf({ description: "<p>[[/attack extended]]. [[/damage average extended]]. If target is a Large or smaller creature, it has the Prone condition.</p>" })).toBe("lg");
   });
 
+  it("\", and if the target is\" in the middle of the sentence (#441)", () => {
+    expect(sizeGateOf({ description: "<p>[[/attack extended]]. [[/damage average extended]], and if the target is a Medium or smaller creature, it has the Grappled condition.</p>" })).toBe("med");
+  });
+
   it("ignores a size outside the sentence about the target", () => {
     expect(sizeGateOf({ description: "<p>The blob can move through the spaces of Huge or smaller creatures.</p>" })).toBeNull();
     expect(sizeGateOf({ description: "<p>[[/attack extended]]. [[/damage average extended]].</p>" })).toBeNull();

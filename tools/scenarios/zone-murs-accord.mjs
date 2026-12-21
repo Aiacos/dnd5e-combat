@@ -38,8 +38,12 @@ const watch = [["preCreateRegion", Hooks.on("preCreateRegion", (r, data) => { if
   levels: [...(r._source.levels ?? [])], restricted: r._source.restriction?.enabled, view: scene.levels.get(r._source.levels?.[0])?.isView ?? null } }); })],
   ["updateRegion", Hooks.on("updateRegion", (r, changes, options, userId) => { if ( r.name === "accord" ) touched.push({ update: Object.keys(changes),
     by: userId === game.user.id ? "me" : userId, constraints: (r._source._shapeConstraints ?? []).filter(c => c?.length).length }); })]];
-const [cut, open] = await scene.createEmbeddedDocuments("Region", [
+const made = await scene.createEmbeddedDocuments("Region", [
   { ...base, restriction: { enabled: true, type: "move" } }, { ...base, name: "accord-open", restriction: { enabled: false } }]);
+// By name, not by position: the server returns a batch in the order its ids were drawn, not the order asked (Foundry 14.371). Taken by
+// position, the open region was read as the core's cut now and then (no constraint, every token inside: 2026-12-13, 2026-12-15).
+const cut = made.find(r => r.name === "accord");
+const open = made.find(r => r.name === "accord-open");
 // The core cuts the restricted region's polygon a moment after its creation: wait until it is smaller than the open one (up to 3 s;
 // an open door cuts nothing and waits the whole time).
 const area = r => r.polygons.reduce((sum, poly) => sum + Math.abs(poly.signedArea()), 0);

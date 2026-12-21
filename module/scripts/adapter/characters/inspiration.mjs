@@ -10,17 +10,21 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { formulaShown } from "../../core/rolls/formula-text.mjs";
-import { originItemOf } from "../engine/facts.mjs";
+import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
+import { aurasOf } from "../areas/auras.mjs";
+import { helpReach } from "../../core/rolls/roll-bonus-help.mjs";
 import { identifierOf, contentOf } from "../content/content.mjs";
 import { askChoice } from "../engine/choices.mjs";
+import { maximizeDialogConfig } from "../damage/maximize.mjs";
 import { combatantFor, readBudget, writeBudget } from "../turn/turn.mjs";
 import { inspirationOffer } from "../../core/characters/inspiration.mjs";
-import { activityOffered, riderActivity, rerollFormula, rerollOffered, rerollQuestion, rollBonusAnswers, rollBonusFormula, turnedToSuccess } from "../../core/rolls/reroll.mjs";
+import { activityOffered, riderActivity, rerollFormula, rerollOffered, paidReroll, rerollQuestion, rollBonusAnswers, rollBonusFormula, turnedToSuccess } from "../../core/rolls/reroll.mjs";
 import { distanceBetween } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { seesBetween } from "../vision/vision.mjs";
 import { areEnemies } from "../table/factions.mjs";
 import { lowerSaveOffered } from "../../core/rolls/lowers-save.mjs";
+import { d20Facts } from "../rolls/heroic.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Inspiration.${key}`, data ?? {});
@@ -219,7 +223,40 @@ async function refundFailed(activity, item) {
   console.log(`${MODULE_ID} | ${item.name}: still failed, cost refunded and the feature is spent`);
 }
 
-export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, ability=null,
+/**
+ * What a paid reroll does to the roll. One d20 is rolled again (`1d20`, bonus on top): with Advantage or Disadvantage only the lowest of
+ * the two d20s is replaced and the kept die is read again (core/rolls/reroll.mjs, `paidReroll`) — the kept die used to be replaced
+ * whatever the other one said. `sets` (the d20 becomes a fixed value) and `advantage` (two new d20s) are decided by their own text:
+ * the kept die is replaced, as before.
+ * @param {object} reroll  The rule's `reroll`.
+ * @param {Roll} roll      The new roll, bonus included.
+ * @param {{d20: number, dice: {values: number[], mode: string|null}|null}} old  The kept d20, and every d20 of the roll.
+ * @returns {{added: number, replaced: number, flag: object}}
+ */
+function rerolled(reroll, roll, { d20, dice }) {
+  if ( Number.isInteger(reroll?.sets) || (reroll?.advantage === true) || !(dice?.values?.length > 1) ) {
+    return { added: roll.total - d20, replaced: d20, flag: {} };
+  }
+  const die = roll.dice.find(d => d.faces === 20)?.total ?? roll.total;
+  const out = paidReroll({ ...dice, d20 }, die, roll.total - die);
+  return { added: out.added, replaced: out.replaced, flag: { kept: out.kept } };
+}
+
+/**
+ * The d20 facts `offerRollBonus` reads from a d20 roll: the kept die (`d20`) and every d20 rolled with the roll's mode (`dice`, for a
+ * paid reroll with Advantage or Disadvantage). `heroic`: the result of a Heroic Inspiration reroll of that roll, whose dice are the
+ * ones in play (`values`, `kept`).
+ * @param {Roll} roll
+ * @param {{kept?: number, values?: number[]}|null} [heroic]
+ * @returns {{d20: number|null, dice: {values: number[], mode: string|null}|null}}
+ */
+export function d20Context(roll, heroic=null) {
+  const facts = d20Facts(roll);
+  const values = heroic?.values ?? facts?.values ?? null;
+  return { d20: heroic?.kept ?? keptD20(roll), dice: values ? { values, mode: facts?.mode ?? null } : null };
+}
+
+export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, dice=null, ability=null,
   seconds=null, spell=false, magical=false, weapon=null, helping=null }) {
   // Arcana lot 5 (F3): after the die, a roll that now succeeds plays what follows it (`then`, `afterRollBonus`).
   const done = async (item, rule, added) => {
@@ -232,6 +269,10 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     // Arcana lot 5 (F3): `magic`, `withItem`, `others` (core/rolls/reroll.mjs) — opt-in filters, a rule without them answers as before.
     if ( !rollBonusAnswers(rule, { magical, withItem: !!weapon && (weapon === item), helping: !!helping }) ) continue;
     if ( helping && !helpReaches(actor, helping, rule.others) ) continue;
+    // Heroes of Faerun F5 brick 4: only while one of the item's effects is on the bearer (Noble Scion's transformation); a help paid
+    // with the Reaction needs a bearer able to react.
+    if ( rule.whileEffect && !wearsEffect(actor, rule.whileEffect) ) continue;
+    if ( rule.reaction && (cannotHelp(actor) || !reactionLeft(actor)) ) continue;
     // O6 (§342): a ring or a wondrous item works only when worn, and attuned if it requires it.
     if ( (item.type === "equipment") && ((item.system?.equipped === false) || ((item.system?.attunement === "required") && !item.system?.attuned)) ) continue;
     // Seeking spell: "if you make an attack roll for a spell and miss" — not a weapon attack.
@@ -256,6 +297,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
       if ( answer?.id !== "yes" ) continue;
       const used = await activity.use({ [MODULE_ID]: { confirmed: true } }, { configure: false }, { create: false }).catch(logQuiet);
       if ( !used ) return 0;
+      if ( rule.reaction ) await spendReaction(actor);
       await ChatMessage.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         content: `<p>${game.i18n.format("DND5ECOMBAT.EspritGarde.Carte", { item: item.name, name: actor.name, what })}</p>`,
         flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added: needed - total, succeed: true } } } });
@@ -292,11 +334,12 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
         await item.update({ "system.uses.spent": (Number(item.system.uses.spent) || 0) + 1 });
       }
       const roll = await new Roll(rerollFormula(rule.reroll), actor.getRollData()).evaluate();
-      const added = roll.total - d20;
+      const outcome = rerolled(rule.reroll, roll, { d20, dice });
+      const added = outcome.added;
       await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         flavor: game.i18n.format(`DND5ECOMBAT.Relance.${fixed ? "CarteFixe" : "Carte"}`,
           { item: item.name, name: actor.name, what, sum: total + added, sets: rule.reroll.sets }),
-        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: d20, new: roll.total } } } } });
+        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: outcome.replaced, new: roll.total, ...outcome.flag } } } } });
       if ( reacting ) { const budget = readBudget(reacting); await writeBudget(reacting, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) }); }
       return done(item, rule, added);
     }
@@ -311,10 +354,11 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
       if ( answer?.id !== "yes" ) continue;
       await during.setFlag(MODULE_ID, "rerolled", true);
       const roll = await new Roll(`1d20 + ${rule.reroll.bonus}`, actor.getRollData()).evaluate();
-      const added = roll.total - d20;
+      const outcome = rerolled(rule.reroll, roll, { d20, dice });
+      const added = outcome.added;
       await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }),
         flavor: game.i18n.format("DND5ECOMBAT.Relance.Carte", { item: item.name, name: actor.name, what, sum: total + added }),
-        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: d20, new: roll.total } } } } });
+        flags: { [MODULE_ID]: { rollBonus: { item: identifierOf(item).id, kind, added, reroll: { old: outcome.replaced, new: roll.total, ...outcome.flag } } } } });
       return added;
     }
     // §129: Lucky — the d20 rerolled, the better one kept: the d20 of the roll must be known.
@@ -395,9 +439,26 @@ function helpReaches(helper, helped, others) {
   if ( !from || !to || (from.parent !== to.parent) || !others ) return false;
   // Arcana lot 9: `allies` — only a creature that is not hostile to the helper (Defensive Divination: "an ally").
   if ( (others.allies === true) && ((from === to) || areEnemies(from, to)) ) return false;
+  // Heroes of Faerun F5 brick 4: `others.aura` — as far as that aura of the helper reaches, sight not required ("in your aura").
+  const reach = helpReach(others, others.aura ? (aurasOf(helper).find(a => a.key === others.aura) ?? null) : null);
+  if ( !reach ) return false;
   const units = from.parent.grid?.units;
-  const reach = lengthIn(Number(others.range) || 0, others.units ?? units, units);
-  return (distanceBetween(from, to).value <= reach + 1e-6) && ((seesBetween(helper, helped) ?? true) === true);
+  const within = distanceBetween(from, to).value <= lengthIn(reach.range, reach.units ?? units, units) + 1e-6;
+  return within && (!!others.aura || ((seesBetween(helper, helped) ?? true) === true));
+}
+
+/** Heroes of Faerun F5 brick 4: is one of these effects of an item (by id, or a copy of it) active on the actor? */
+const wearsEffect = (actor, ids) => (actor?.appliedEffects ?? actor?.effects ?? [])
+  .some(e => !e.disabled && !e.isSuppressed && ids.some(id => comesFromItemEffect(e, id)));
+
+/** Heroes of Faerun F5 brick 4: out of combat the Reaction is always there; in combat, the budget says. */
+const reactionLeft = actor => { const combatant = combatantFor(actor); return !combatant || ((readBudget(combatant).reaction ?? 1) >= 1); };
+
+async function spendReaction(actor) {
+  const combatant = combatantFor(actor);
+  if ( !combatant ) return;
+  const budget = readBudget(combatant);
+  await writeBudget(combatant, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) });
 }
 
 /** Incapacitated, or out of Hit Points: cannot help (a Reaction). */
@@ -448,7 +509,7 @@ async function useActivityOn(activity, actor) {
   const used = await activity.use({ subsequentActions: false, [MODULE_ID]: { confirmed: true } }, { configure: false },
     { data: { speaker: ChatMessage.implementation.getSpeaker({ actor: activity.actor }) } }).catch(logQuiet);
   if ( used?.message && (activity.type === "heal") ) {
-    await activity.rollDamage({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+    await activity.rollDamage({}, maximizeDialogConfig(null, activity.actor) ?? { configure: false }, { data: { system: { origin: used.message.id } } });
   }
   return !!used;
 }

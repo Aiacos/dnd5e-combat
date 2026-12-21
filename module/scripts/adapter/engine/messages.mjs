@@ -21,6 +21,7 @@ import { optionalBonusesFor, bonusTypeChoicesFor } from "./triggers.mjs";
 import { pickedType } from "../../core/damage/damage-type.mjs";
 import { askSpellSurge } from "../damage/surge.mjs";
 import { askHitDiceDamage } from "../damage/hit-dice-damage.mjs";
+import { maximizeDialogConfig } from "../damage/maximize.mjs";
 import { speakerTokenOf } from "../turn/turn.mjs";
 import { chooseSmite } from "../characters/smite.mjs";
 import { criticalChoice, drawCriticalTable } from "../attack/criticals.mjs";
@@ -164,7 +165,8 @@ export function criticalExtraRolls(rolls, flavor) {
     if ( !formula ) continue;
     const { type, types, properties } = roll.options;
     out.push(new CONFIG.Dice.DamageRoll(formula, roll.data, {
-      type, types, properties, isCritical: false, flavor, [MODULE_ID]: { criticalExtra: true }
+      type, types, properties, isCritical: false, flavor,
+      [MODULE_ID]: { criticalExtra: true, ...(roll.options?.[MODULE_ID]?.scope === "roll" ? { maximized: roll.options[MODULE_ID].maximized } : {}) }
     }));
   }
   return out;
@@ -221,7 +223,7 @@ export async function rollDamageFor(carrier, resolution, critical, criticalFor=[
   // hit. For the duration of the roll, the author's targets are those of the resolution, then theirs are put back (§55).
   const restore = targetResolution(resolution.targets.map(t => t.token));
   try {
-    return await activity.rollDamage(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}, damageDialogConfig(dialog), {
+    return await activity.rollDamage(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}, maximizeDialogConfig(dialog, activity.actor) ?? damageDialogConfig(dialog), {
       // The resolution's targets, not the message's: for an area, only the first ones are right.
       data: { system: { origin: carrier.id, targets: resolution.targets.map(({ token, actor, name }) => ({ token, actor, name })) } }
     });
@@ -324,6 +326,8 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
     ...(Object.keys(hitOptions.targets ?? {}).length ? { bonusTargets: hitOptions.targets } : {}),
     ...(criticalTable ? { criticalHit: criticalTable } : {}), ...(inspired ? { combatInspiration: inspired } : {}),
     ...(typeof hitOptions.savage === "boolean" ? { savageAttacker: hitOptions.savage } : {}),
+    // Faerun F8 (Zhentarim Ruffian, Exploit Opening): the attack is an Opportunity Attack (its usage card carries the mark).
+    ...(game.messages.get(origin ?? "")?.getFlag(MODULE_ID, "opportunity") ? { opportunity: true } : {}),
     ...(criticalExtra ? { criticalExtra } : {}), ...(surge ? { surge } : {}), ...(hitDice ? { hitDice } : {}), ...(dialog ? { dialog } : {}), ...((dialog && noCritical) ? { noCritical } : {}) };
   // §373: the attack's targets on the damage card — dnd5e would read them from the user's selection at the time of the roll
   // (`TargetsField.getDescriptors()`), which another resolution (a grapple after the hit) may have released in the meantime.
@@ -331,7 +335,7 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
   const system = { ...(origin ? { origin } : {}), ...(targets ? { targets } : {}) };
   return activity.rollDamage(
     { ability, ammunition, attackMode, isCritical, ...(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}) },
-    damageDialogConfig(dialog),
+    maximizeDialogConfig(dialog, activity.actor) ?? damageDialogConfig(dialog),
     Object.keys(system).length ? { data: { system } } : {}
   );
 }
@@ -468,7 +472,9 @@ async function chosenBonusTypes({ actor, activity, sourceToken, targetTokens, ac
 
 function readHp(actor) {
   const hp = actor.system.attributes.hp;
-  return { value: hp.value, temp: hp.temp ?? 0 };
+  // #389: the death saving throw failures, so that an undo takes back those this damage added (`undoPlan`).
+  const failures = actor.system.attributes.death?.failure;
+  return { value: hp.value, temp: hp.temp ?? 0, ...(Number.isFinite(failures) ? { failures } : {}) };
 }
 
 /**
@@ -530,8 +536,15 @@ export async function maximizedHealing(damageMessage, { critical=false }={}) {
   return (damageMessage?.type === "healing") ? asHealingParts(out, damageMessage) : out;
 }
 
-/** Restores HP recorded in the log of a resolution. */
-export async function restoreHp(actorUuid, hp) {
+/**
+ * Restores Hit Points recorded in the log of a resolution. #389: `failures` — the death saving throw failures that damage added,
+ * taken back from today's count (those from a roll or other damage since then stay).
+ */
+export async function restoreHp(actorUuid, hp, { failures=0 }={}) {
   const actor = await fromUuid(actorUuid);
-  await actor?.update({ "system.attributes.hp.value": hp.value, "system.attributes.hp.temp": hp.temp }, hpByEngine());
+  if ( !actor ) return;
+  const update = { "system.attributes.hp.value": hp.value, "system.attributes.hp.temp": hp.temp };
+  const now = actor.system.attributes.death?.failure;
+  if ( (failures > 0) && Number.isFinite(now) ) update["system.attributes.death.failure"] = Math.max(0, now - failures);
+  await actor.update(update, hpByEngine());
 }

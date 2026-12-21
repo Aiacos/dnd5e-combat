@@ -11,8 +11,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { isBloodiedActor, hasStatusRead } from "../characters/bloodied.mjs";
 import { areaShapeOf } from "../../core/areas/area-shield.mjs";
 import { coverAcBonus } from "../../core/attack/cover.mjs";
+import { hasLineOfEffect } from "../attack/cover.mjs";
 import { seesBetween, canSee } from "../vision/vision.mjs";
 import { chargedFeet } from "../monsters/variants.mjs";
 import { lightOnToken, inSunlight } from "../vision/illumination.mjs";
@@ -26,7 +28,7 @@ import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { speedIsZero } from "../../core/movement/movement.mjs";
 import { subtypeMatches } from "../../core/engine/eligibility.mjs";
 import { isDeadActor } from "../health/death.mjs";
-import { spellClassOf } from "../spells/spell-class.mjs";
+import { isSpellOfClass, spellClassOf } from "../spells/spell-class.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 import { hasNotActedYet } from "../../core/characters/sneak.mjs";
 import { isSpellCast, spellSchoolOf, scrollSpellOf } from "../items/scrolls.mjs";
@@ -39,6 +41,8 @@ import { attackedMatches } from "../../core/attack/attacked-this-turn.mjs";
 import { attackedDuring } from "../attack/attacked-this-turn.mjs";
 import { dealtTypes, dealtTypeLists } from "../../core/damage/damage-type.mjs";
 import { isFamiliarToken, masterOf } from "../summons/familiar.mjs";
+import { stateFacts } from "./facts-turn.mjs";
+import { lordsFacts } from "./facts-f8-b1.mjs";
 
 /** §484: does this token stand in Bright Light (torch, spell, daylight)? Without a token: no. */
 const isBright = doc => !!doc && (lightOnToken(doc)?.level === LIGHT.BRIGHT);
@@ -492,7 +496,7 @@ function hpOf(actor) {
   return { value: hp.value ?? 0, max: hp.effectiveMax ?? ((hp.max ?? 0) + (hp.tempmax ?? 0)) };
 }
 export const isWounded = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value < hp.max); };
-const isBloodied = actor => { const hp = hpOf(actor); return !!hp && (hp.max > 0) && (hp.value > 0) && (hp.value <= hp.max / 2); };
+const isBloodied = isBloodiedActor;
 
 /** An actor's creature type ("undead", "fiend"…), as dnd5e stores it in `details.type.value`. */
 export const creatureTypeOf = actor => actor?.system?.details?.type?.value ?? null;
@@ -534,17 +538,17 @@ export function carriesMagic(actor) {
 export const conditionImmunitiesOf = actor => Array.from(actor?.system?.traits?.ci?.value ?? []);
 
 /**
- * §268: the conditions an actor is immune to against this source — its own, plus those that an effect it carries wards off when the
+ * §268: the conditions an actor is immune to from this source — its own, plus those that an effect it carries wards off when the
  * source is of a given type (`wardsConditions`: Protection from Evil and Good, "the target can't be Charmed or Frightened by
- * them"). With no known source: its own.
+ * them"). With no known source: its own. Heroes of Faerun F3: a rule without `types` wards against any source, even an unknown
+ * one (Lordly Resolve: "can't be Charmed or Frightened").
  */
 export function conditionImmunitiesAgainst(actor, source) {
   const own = conditionImmunitiesOf(actor);
   const type = source ? creatureTypeOf(source) : null;
-  if ( !type ) return own;
   const warded = (actor?.effects ?? []).filter(e => !e.disabled && !e.isSuppressed).flatMap(e => {
     const rule = contentOf(originItemOf(e)).entry?.wardsConditions;
-    return (rule && rule.types.includes(type)) ? rule.statuses : [];
+    return (rule && (!rule.types || (type && rule.types.includes(type)))) ? rule.statuses : [];
   });
   return [...new Set([...own, ...warded])];
 }
@@ -595,7 +599,7 @@ export function sharesSpace(a, b) {
   return (p.x < q.x + q.w - eps) && (q.x < p.x + p.w - eps) && (p.y < q.y + q.h - eps) && (q.y < p.y + p.h - eps);
 }
 
-export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null }={}) {
+export function factsFor({ source=null, target=null, activity=null, sourceToken=null, targetToken=null, attackMode=null, damageTypes=null, pickedType=null, condition=null, self=null, selfToken=null, resolution=null, castLevel=null, turnKey=null, usageCost=null, rollTypes=null }={}) {
   const properties = activity?.item?.system?.properties;
   const spellLevel = castLevelKnown(activity, castLevel);
   // "A melee attack": attack activity of melee type, except a roll in thrown or ranged mode
@@ -603,6 +607,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
   const ranged = !!attackMode && (attackMode.includes("thrown") || (attackMode === "ranged"));
   const isMelee = (activity?.type === "attack") && (activity.attack?.type?.value === "melee") && !ranged;
   return {
+    ...stateFacts({ source, self, usageCost }, { isBloodied, ownTurn, lineOfEffect: () => hasLineOfEffect(tokenOf(self, selfToken), tokenOf(source, sourceToken)) }),
     "activity.type": activity?.type ?? null,
     "activity.isAttack": activity?.type === "attack",
     "activity.isSpell": isSpellCast(activity?.item),   // §48: a scroll too
@@ -619,8 +624,8 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // { "activity.areaShape": ["cone", "line"] }.
     "activity.areaShape": areaShapeOf(activity),
     // §32: a spell of this class (Innate Sorcery: "Sorcerer spells") — the spell's class (`spellClassOf`), or the actor's.
-    "activity.classSpell": cls => (activity?.item?.type === "spell")
-      && ((spellClassOf(activity.item) || (activity.item.actor?.classes?.[cls] ? cls : null)) === cls),
+    // Not a spell whose source is a feat, species or background (Magic Initiate's cantrip is no Ranger spell): `isSpellOfClass`.
+    "activity.classSpell": cls => (activity?.item?.type === "spell") && isSpellOfClass(activity.item, cls),
     // §32: the actor resists this damage type (Elemental Affinity: the chosen type is that of the resistance granted).
     "source.resists": type => (source?.system?.traits?.dr?.value?.has?.(type) ?? source?.system?.traits?.dr?.value?.includes?.(type)) === true,
     // §29: the item carries an enchantment come from an item of this identifier (pact weapon: "pact-of-the-blade"; Repelling
@@ -638,17 +643,20 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "spell.castLevelAtLeast": n => castLevelAtLeast(spellLevel, n),
     // §27: "any Cleric cantrip" (Potent Spellcasting) — a cantrip filed under this class (`spellClassOf`);
     // a spell added by hand has none: it counts if the actor has this class.
-    "activity.cantripOf": cls => (activity?.item?.type === "spell") && (Number(activity.item.system.level) === 0)
-      && ((spellClassOf(activity.item) || (activity.item.actor?.classes?.[cls] ? cls : null)) === cls),
-    // §24: "its damage includes Bludgeoning, Piercing, or Slashing damage" ("Parry") — the types of the activity's parts,
-    // and those of the weapon if it takes them over. Without a known activity ("can it react?" pre-check,
-    // runtime/engine/reactions.mjs, `canReactToHit`), the answer is taken as yes: the real window does know the attack.
+    "activity.cantripOf": cls => (activity?.item?.type === "spell") && (Number(activity.item.system.level) === 0) && isSpellOfClass(activity.item, cls),
+    // §24: "its damage counts as bludgeoning, piercing, or slashing damage" (Parry) — the types of the activity's parts,
+    // and those of the weapon if it takes them over. With no known activity (pre-check "can it react?",
+    // runtime/engine/reactions.mjs, `canReactToHit`), we assume yes: the real window knows the attack.
     // Core#356: with the type the author picked before the roll (`pickedType`: Chromatic Orb cast as fire), only that one.
+    // Heroes of Faerun F7: the damage types of the WHOLE damage roll as it will be made (`rollTypes`, adapter/damage/maximize.mjs:
+    // the activity's parts and what a smite, a coating or an accepted bonus part added). Without a roll in hand (every other
+    // moment), no type is dealt.
+    "roll.dealsType": types => !!rollTypes && [types].flat().some(t => rollTypes.includes(t)),
     "activity.dealsType": types => !activity || damageTypesOf(activity, pickedType).some(t => [types].flat().includes(t)),
     // Item property (dnd5e keys: "hvy" Heavy, "two" Two-Handed, "fin" Finesse, "sil" Silvered…).
     "activity.hasProperty": id => (properties?.has?.(id) ?? properties?.includes?.(id)) === true,
     // A condition, or one of a list (`["grappled", "restrained"]`): the shape the header of core/engine/triggers.mjs gives.
-    "source.hasStatus": id => [id].flat().some(s => source?.statuses?.has(s) === true),
+    "source.hasStatus": id => [id].flat().some(s => hasStatusRead(source, s)),
     "source.hasEffect": id => hasEffectFrom(source, id, null, BEARER),
     // §30: under a Wild Shape (dnd5e: the polymorphed actor, `isPolymorphed`) — Primal Strike, "Lunar Form".
     "source.wildShaped": want => (!!source?.isPolymorphed === want),
@@ -661,7 +669,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "target.hasFeature": id => (target?.items ?? []).some(i => identifierOf(i).id === id),
     // §302: the attack's ability (dnd5e: `activity.ability`, the best one for a Finesse weapon) — Ray of Enfeeblement.
     "activity.ability": id => [id].flat().includes(activity?.ability ?? null),
-    "target.hasStatus": id => [id].flat().some(s => target?.statuses?.has(s) === true),
+    "target.hasStatus": id => [id].flat().some(s => hasStatusRead(target, s)),
     "target.hasEffect": id => hasEffectFrom(target, id, null, BEARER),
     "target.hasEffectFrom": id => hasEffectFrom(target, id, source, BEARER),
     // K1 (§334): the target carries this mark (temporary immunity after a success: `immune:<identifiant>`).
@@ -822,12 +830,13 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // Arcana lot 9: one of the creature's familiars is within this range of it (Familiar Friend, Helpful Friend: within 5 feet).
     "self.familiarNear": range => familiarNear(tokenOf(self, selfToken), range ?? {}) === true,
     // The bearer has this status, or one of a list (`rollAdvantage`: "while Bloodied").
-    "self.hasStatus": id => [id].flat().some(s => self?.statuses?.has(s) === true),
+    "self.hasStatus": id => [id].flat().some(s => hasStatusRead(self, s)),
     // §485: the reactor carries an effect whose save it can replay (Indomitable) — `savableEffectsOf`.
     "self.hasSavableEffect": want => ((savableEffectsOf(self).length > 0) === want),
     // §492: the source attacked the creature (`self`, otherwise `target`) during this turn — true / false,
     // "melee", "ranged" or a list.
     // "When a hostile creature ends its turn after attacking it in melee": { "source.attackedSelfThisTurn": "melee" }.
-    "source.attackedSelfThisTurn": want => attackedMatches(attackedDuring(source, self ?? target, { turn: turnKey }), want)
+    "source.attackedSelfThisTurn": want => attackedMatches(attackedDuring(source, self ?? target, { turn: turnKey }), want),
+    ...lordsFacts({ self, selfToken, source, sourceToken, target, resolution, originItemOf })
   };
 }

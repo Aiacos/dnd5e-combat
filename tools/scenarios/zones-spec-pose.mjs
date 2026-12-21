@@ -105,7 +105,11 @@ export default {
     if ( cast?.region ) regions.push(cast.region);
     if ( !ctx.expect(!!cast?.message && !!cast?.region, `Fireball used and its area placed (${JSON.stringify(cast)})`) ) return;
     ctx.expect(cast.visibility === 2, `the area is created visible to everyone (visibility ${cast.visibility}, areaVisibility ${cast.setting})`);
-    const shown = await script("return [...game.user.targets].map(t => t.document.name);");
+    // The engine targets what the area takes once its createRegion handler has read the area (runtime/engine/engine-areas.mjs,
+    // after awaits): read as soon as the area exists, the targets could still be empty (bench pass of 2026-12-15).
+    const targeted = () => script("return [...game.user.targets].map(t => t.document.name);");
+    let shown = await targeted();
+    for ( let i = 0; (i < 25) && !shown?.length; i++ ) { await pause(200); shown = await targeted(); }
     const r = await ctx.settle(cast.message);
     await pause(1000);
     const writes = await traced(cast.region);

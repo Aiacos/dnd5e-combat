@@ -8,12 +8,14 @@ import { STEPS } from "../../core/engine/action.mjs";
 import { readAttackMessage, readDamageMessage, isCriticalExtra } from "../../adapter/engine/messages.mjs";
 import { readSaveMessage, repairSaveAbility } from "../../adapter/rolls/saves.mjs";
 import { resolveAttack, hitsRegardless } from "../../core/attack/attack.mjs";
-import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, keptD20, offerSaveLowering } from "../../adapter/characters/inspiration.mjs";
+import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, offerSaveLowering, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { itemFacts } from "../../adapter/spells/antimagic.mjs";
 import { isMagicalUse } from "../../core/spells/antimagic.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { readUsage } from "../../adapter/engine/usage.mjs";
 import { canResistSave, askLegendary, resistSave, legendaryLeft } from "../../adapter/monsters/legendary.mjs";
+import { watchedBy, usesSnapshot, spentSince } from "../../adapter/items/spends.mjs";
+import { afterSpendInSpell } from "../items/after-item.mjs";
 import { offerInterpose, offerPeerlessAim, offerSpellDamageRerolls, offerOverchannel } from "../characters/feats.mjs";
 import { offerHeroicD20, offerHeroicDamage } from "../rolls/heroic.mjs";
 import { hasHeroic } from "../../adapter/rolls/heroic.mjs";
@@ -23,9 +25,8 @@ import { critMargin } from "../../adapter/attack/criticals.mjs";
 import { log, loc, waitForDice } from "../shared.mjs";
 import { atCostMarginOf, holdForAtCost } from "../rolls/success-at-cost.mjs";
 import { LOOKBACK, castLevelOfMessage, dispatcher, enrich, forcedThrough, openingFor, resolutionOn, serializeDamages, speakerTokenUuid } from "./engine.mjs";
-import { saveResistApplies, saveReflectApplies } from "../../core/rolls/save-resist.mjs";
-import { combatantFor, readBudget, writeBudget } from "../../adapter/turn/turn.mjs";
-import { strikeAgainst } from "../../adapter/areas/areas.mjs";
+import { saveResistApplies } from "../../core/rolls/save-resist.mjs";
+import { offerSaveReflect, reflectSpell } from "../spells/save-reflect.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 
 /* -------------------------------------------- */
@@ -80,7 +81,7 @@ async function inspiredAttack(message, roll, targets) {
   const rules = actor.items.some(i => contentOf(i).entry?.rollBonus?.on?.includes("attack"));
   const attackItem = message.getAssociatedActivity?.()?.item ?? null;
   const attackContext = { kind: "attack", what: loc("Inspiration.Attaque"), total, needed,
-    d20: roll.heroic?.kept ?? keptD20(message.rolls?.[0]), spell: attackItem?.type === "spell", weapon: attackItem };
+    ...d20Context(message.rolls?.[0], roll.heroic), spell: attackItem?.type === "spell", weapon: attackItem };
   let precise = (rules && (total < needed)) ? await offerRollBonus(actor, attackContext) : 0;
   // Arcana lot 5 (F3): still missed — a creature nearby may help (`rollBonus.others`: Reweave Fate).
   if ( !precise && (total < needed) && othersMayHelp(actor, "attack") ) precise = await offerOthersRollBonus(actor, attackContext);
@@ -107,7 +108,7 @@ async function heroicAttack(message, roll, targets, actor) {
   // The kept d20 changed: without it (`natural` removed), a Critical Hit counts as a natural 20, as before.
   const { natural: _old, ...rest } = roll;
   return { ...rest, total: after.total, isCritical: after.critical, isFumble: after.fumble,
-    ...(Number.isFinite(after.kept) ? { natural: after.kept } : {}), heroic: { old: after.old, kept: after.kept } };
+    ...(Number.isFinite(after.kept) ? { natural: after.kept } : {}), heroic: { old: after.old, kept: after.kept, values: after.values } };
 }
 
 export async function onAttackMessage(message) {
@@ -175,7 +176,12 @@ export async function onDamageMessage(message) {
   // Empowered Spell (Metamagic): a spell's damage dice rerolled for 1 sorcery point; same aggregate shares.
   // Overchannel (Evoker 14) first: dice at maximum have nothing left to reroll.
   const maxed = actor ? await offerOverchannel(actor, message, game.messages.get(damage.origin ?? "") ?? null) : [];
-  for ( const delta of [...maxed, ...((actor && !maxed.length) ? await offerSpellDamageRerolls(actor, message) : [])] ) {
+  const watched = actor ? watchedBy(actor) : new Set();
+  const before = watched.size ? usesSnapshot(actor, watched) : null;
+  const rerolled = (actor && !maxed.length) ? await offerSpellDamageRerolls(actor, message) : [];
+  // Lot F7: the sorcery points a reroll spent count for this spell (afterItem.spends).
+  if ( before && rerolled.length ) afterSpendInSpell(actor, game.messages.get(damage.origin ?? "") ?? null, spentSince(actor, before));
+  for ( const delta of [...maxed, ...rerolled] ) {
     const sameProps = d => (d.properties.size === delta.properties.length) && delta.properties.every(p => d.properties.has(p));
     const part = damage.damages.find(d => (d.type === delta.type) && sameProps(d))
       ?? damage.damages.find(d => d.type === delta.type);
@@ -249,7 +255,7 @@ export async function onSaveMessage(message) {
     // §38: Dark One's Own Luck — still failed, the creature can add its own die (`rollBonus`).
     // Arcana lot 5 (F3): `magical` — the save is against a spell or a magical effect (Spell Resistant's `rollBonus.magic`).
     const saveContext = { kind: "save", what: loc("Inspiration.Sauvegarde"), total, needed: dc, statuses: saveStatuses(carrier, resolution),
-      d20: heroic?.kept ?? keptD20(message.rolls?.[0]), ability: resolution.plan?.save?.ability ?? null, magical: magicalSave(carrier) };
+      ...d20Context(message.rolls?.[0], heroic), ability: resolution.plan?.save?.ability ?? null, magical: magicalSave(carrier) };
     const luck = (actor && (total < dc)) ? await offerRollBonus(actor, saveContext) : 0;
     if ( luck ) { log(`${actor.name}: die added to their saving throw, ${total} + ${luck} = ${total + luck}`); total += luck; }
     // Arcana lot 5 (F3): still failed — a creature nearby may help (`rollBonus.others`: Arcane Omens, Reweave Fate).
@@ -279,58 +285,9 @@ export async function onSaveMessage(message) {
   if ( reflect ) await reflectSpell(reflect, saver, carrier);
 }
 
-/** `saveReflect`: offered to the bearer who has a charge and their Reaction; accepted, the charge and the Reaction are spent. */
+/** `saveReflect`: offered to the bearer after a successful save (runtime/spells/save-reflect.mjs). */
 async function declaredSaveReflect(saver, carrier, resolution) {
-  const spell = carrier?.getAssociatedActivity?.()?.item;
-  if ( !saver || !spell?.actor || (spell.actor === saver) ) return null;
-  const against = { isSpell: spell.type === "spell", school: spell.system?.school ?? null,
-    targets: (resolution.targets ?? []).length };
-  const combatant = combatantFor(saver);
-  const budget = combatant ? readBudget(combatant) : null;
-  const reaction = budget ? ((budget.reaction ?? 1) >= 1) : null;
-  for ( const item of saver.items ?? [] ) {
-    const rule = contentOf(item).entry?.saveReflect;
-    const charges = item.system?.uses?.value ?? 0;
-    if ( (item.system?.equipped === false) || !saveReflectApplies(rule, against, { charges, reaction }) ) continue;
-    const activity = item.system.activities?.get(rule.activity);
-    if ( !activity ) continue;
-    const answer = await askChoice(saver, { actor: saver.uuid, item: item.name,
-      prompt: loc("RenvoyerSort.Question", { spell: spell.name, caster: spell.actor.name }),
-      options: [{ id: "no", label: loc("RenvoyerSort.Non") },
-        { id: "reflect", label: loc("RenvoyerSort.Oui", { item: activity.name }) }] });
-    if ( answer?.id !== "reflect" ) continue;
-    await item.update({ "system.uses.spent": (item.system.uses.spent ?? 0) + 1 });
-    if ( budget ) await writeBudget(combatant, { ...budget, reaction: Math.max(0, (budget.reaction ?? 1) - 1) });
-    log(`${item.name}: ${saver.name} turns ${spell.name} back on ${spell.actor.name} (Reaction, 1 charge)`);
-    return { item };
-  }
-  return null;
-}
-
-/**
- * The spell turned back "as if you had cast it": a copy of the spell on the bearer (their DC, their ability), marked and
- * replaced at the next reflection, whose activity plays against the original caster — nothing else is spent.
- */
-async function reflectSpell(reflect, saver, carrier) {
-  const original = carrier.getAssociatedActivity();
-  const spell = original.item;
-  const scene = carrier.speaker?.scene ? game.scenes.get(carrier.speaker.scene) : canvas.scene;
-  const tokenOf = actor => actor?.getActiveTokens?.(false, true)?.find(t => t.parent === scene) ?? null;
-  const source = tokenOf(saver);
-  const target = tokenOf(spell.actor);
-  if ( !source || !target ) return;
-  const stale = saver.items.filter(i => i.getFlag(MODULE_ID, "reflected")).map(i => i.id);
-  if ( stale.length ) await saver.deleteEmbeddedDocuments("Item", stale);
-  const data = spell.toObject();
-  delete data._id;
-  data.name = loc("RenvoyerSort.Copie", { spell: spell.name });
-  data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), reflected: true } };
-  if ( data.flags.dnd5e ) delete data.flags.dnd5e.cachedFor;
-  data.system.method = "innate";
-  data.system.sourceClass = "";
-  const [copy] = await saver.createEmbeddedDocuments("Item", [data]);
-  const activity = copy?.system.activities?.get(original.id);
-  if ( activity ) await strikeAgainst(activity, source, target, { flavor: "DND5ECOMBAT.RenvoyerSort.Carte" });
+  return offerSaveReflect(saver, carrier, resolution);
 }
 
 /**

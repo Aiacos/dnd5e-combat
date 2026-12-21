@@ -91,6 +91,13 @@ const td = await actor.getTokenDocument({ ...at, name, actorLink: false, ...(nea
 const [tok] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
 return { tokenId: tok.id, actorId: actor.id, createdActor: true, from };
 `;
+/** Puts the core's dice generator back on the GM client (a rigged one, `api.mcp.rigD20`, may still hold forced dice). Returns whether it had to. */
+const RESET_DICE_SCRIPT = `
+const core = foundry.dice.MersenneTwister.random;
+const leftover = CONFIG.Dice.randomUniform !== core;
+if ( leftover ) CONFIG.Dice.randomUniform = core;
+return { leftover };
+`;
 /** Restoration for `ctx.cast` / `ctx.ensureActor`: the token (or all those of the actor), then the imported actor. */
 const UNCAST_SCRIPT = `
 const { tokenId, actorId, createdActor, allTokens } = args;
@@ -623,6 +630,24 @@ function makeContext(mcp) {
       return r;
     },
     ownCombat: null,
+    /**
+     * Ends this scenario's own combat, then waits (6 s at most) until the effects V14 had marked expired are really gone. Foundry core
+     * deletes them on the way out of the combat (`Combat#onExit`) and dnd5e deletes their dependents; a cleanup that lists an effect
+     * before that ends deletes it a second time, and the server answers `ActiveEffect "…" does not exist!` in the GM console. The
+     * console error is not filtered anywhere: the cleanup simply no longer races the deletion.
+     */
+    async endCombat() {
+      if ( ctx.ownCombat ) await mcp.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
+      ctx.ownCombat = null;
+      const code = `const actors = new Set((canvas.scene?.tokens ?? []).map(t => t.actor).filter(Boolean));
+        for ( let i = 0; i < 24; i++ ) {
+          const left = [...actors].some(a => a.effects.some(e => e.duration?.expired === true));
+          if ( !left ) return true;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        return false;`;
+      await mcp.call("run-script", { code, waitMs: 10000 }).catch(() => null);
+    },
     nextTurn: () => mcp.call("next-turn", ctx.ownCombat ? { combatId: ctx.ownCombat } : {}),
     combat: () => mcp.call("get-combat", ctx.ownCombat ? { combatId: ctx.ownCombat } : {})
   };
@@ -1006,6 +1031,8 @@ for ( const file of files ) {
     continue;
   }
   console.log(`\n▶ ${scenario.name ?? basename(file)}`);
+  // Isolation: no forced dice from an earlier scenario reach this one.
+  await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => console.log(`    ! dice reset: ${err.message}`));
   // `scene: "<nom>"` (other than "keep"): the scene of that name, wherever it is ("metres", "Redbrand Hideout [30x20]"); absent,
   // the scenario is not applicable.
   const own = (scenario.scene && (scenario.scene !== "keep")) ? namedScene(scenario.scene) : null;
@@ -1086,6 +1113,8 @@ for ( const file of files ) {
     }
     await sleep(1500);   // the restoration's removals (auras, conditions) propagate
     await restoreScene(mcp, snap).catch(err => console.log(`    ! filet de sécurité : ${err.message}`));
+    const dice = await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => ({ error: err.message }));
+    if ( dice?.result?.leftover ) console.log(`    ↺ ${scenario.name ?? basename(file)}: forced dice left over, put back`);
     const left = (await openWindows()).filter(w => !windows0.has(w.id));
     if ( left.length ) console.log(`    ⚠ window(s) left open by the scenario: ${left.map(w => w.title ?? w.id).join(", ")}`);
     if ( seq0?.available ) {

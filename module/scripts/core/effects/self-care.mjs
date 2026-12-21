@@ -4,6 +4,8 @@
  * (runtime/characters/feats.mjs, runtime/rolls/roll-bonus.mjs).
  */
 
+import { isBloodiedHp } from "../characters/feats.mjs";
+
 /**
  * `endsOwnConditions`: the list of conditions (§236, Self-Restoration: at the end of the turn), or
  * `{ statuses?, at?, exhaustion?, uses? }` — `at`: "turnStart" | "turnEnd" (default); `exhaustion`: failing a condition, a level
@@ -71,9 +73,9 @@ export function initiativeRegain(rule, { items={}, exhaustion=0, usesLeft=null }
  * @param {{bloodied?: true}} rule
  * @param {{hp: number, max: number}} state
  */
-export function turnStartHealDue(rule, { hp, max }) {
+export function turnStartHealDue(rule, { hp, max, threshold }) {
   if ( !rule || !(hp >= 1) || !(max > 0) || (hp >= max) ) return false;
-  return rule.bloodied ? (hp <= Math.floor(max / 2)) : true;
+  return rule.bloodied ? isBloodiedHp({ value: hp, effectiveMax: max, threshold }) : true;
 }
 
 /**

@@ -9,6 +9,7 @@
 
 import { STEPS } from "../../core/engine/action.mjs";
 import { weaponFeed } from "../../core/damage/defenses.mjs";
+import { tempHpGain } from "../../adapter/characters/bountiful-health.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { creatureTypeOf } from "../../adapter/engine/facts.mjs";
 import { applyStatusToToken } from "../../adapter/engine/apply-effects.mjs";
@@ -44,11 +45,12 @@ async function onResolution(resolution) {
   }
   const wielder = activity.actor;
   const current = wielder?.system?.attributes?.hp?.temp ?? 0;
-  if ( !wielder || !(tempHp > current) ) return;
-  await wielder.update({ "system.attributes.hp.temp": tempHp }, hpByEngine());
-  log(`${activity.item.name}: ${wielder.name} gains ${tempHp} temporary Hit Points`);
+  const gained = wielder ? tempHpGain(wielder, tempHp) : 0;
+  if ( !wielder || !(gained > current) ) return;
+  await wielder.update({ "system.attributes.hp.temp": gained }, hpByEngine());
+  log(`${activity.item.name}: ${wielder.name} gains ${gained} temporary Hit Points`);
   const token = wielder.getActiveTokens?.(false, true)?.[0];
-  if ( token ) notice(token, loc("Retour.PvTemporaires", { n: tempHp, item: activity.item.name }), "gain", { all: true, action: "weaponFeed" });
+  if ( token ) notice(token, loc("Retour.PvTemporaires", { n: gained, item: activity.item.name }), "gain", { all: true, action: "weaponFeed" });
 }
 
 export function registerWeaponFeed() {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, COVER } from "../module/scripts/core/attack/cover.mjs";
+import { coverBetween, segmentCrossesRect, segmentRectSpan, spanMeetsHeight, bodyOnLine, bodyLevelCounts, isBuriedBody, earthBetween, corners, shrink, spaceSquares, spacesOverlap, COVER } from "../module/scripts/core/attack/cover.mjs";
 
 // Cells of 100 px. Attacker at (0,0), target two cells to the right.
 const cell = (i, j, w=1, h=1) => ({ x: j * 100, y: i * 100, width: w * 100, height: h * 100 });
@@ -337,5 +337,46 @@ describe("a creature buried in the ground (§589)", () => {
     expect(earthBetween(false, true)).toBe(true);
     expect(earthBetween(false, false)).toBe(false);
     expect(earthBetween(true, true)).toBe(false);
+  });
+});
+
+describe("a Large target is judged square by square (DMG 2024, audit 2026-12-17)", () => {
+  // The attacker two squares left and four down of a 2x2 target; a creature right under the target's bottom-right square.
+  const shooter = cell(5, 0);
+  const large = cell(0, 4, 2, 2);
+  const under = cell(2, 5);
+  const squares = spaceSquares(large, 100);
+
+  it("cuts a space into its grid squares", () => {
+    expect(squares).toEqual([cell(0, 4), cell(0, 5), cell(1, 4), cell(1, 5)]);
+    expect(spaceSquares(cell(0, 0), 100)).toEqual([cell(0, 0)]);
+    expect(spaceSquares({ x: 0, y: 0, width: 50, height: 50 }, 100)).toEqual([{ x: 0, y: 0, width: 50, height: 50 }]);
+  });
+
+  it("a creature hiding one corner of the whole space gives cover when the space is judged as one block", () => {
+    expect(coverBetween({ attacker: shooter, target: large, bodies: [under], inset: 10 }).degree).toBe("half");
+  });
+
+  it("the attacker aims at the clearest square: no cover", () => {
+    expect(coverBetween({ attacker: shooter, target: large, bodies: [under], inset: 10, targetSquares: squares })).toMatchObject({ degree: "none", bonus: 0 });
+  });
+
+  it("cover stays when every square is screened", () => {
+    const wallAll = wall(300, -1000, 1000);
+    expect(coverBetween({ attacker: shooter, target: large, blocked: wallAll, inset: 10, targetSquares: squares }).degree).toBe("total");
+  });
+
+  it("one square target: same result with or without its squares", () => {
+    const body = cell(0, 1);
+    expect(coverBetween({ attacker, target, bodies: [body], inset: 10, targetSquares: [target] }))
+      .toEqual(coverBetween({ attacker, target, bodies: [body], inset: 10 }));
+  });
+});
+
+describe("a creature sharing a space is not between (audit 2026-12-17)", () => {
+  it("overlap, not touching", () => {
+    expect(spacesOverlap(cell(0, 0, 2, 2), cell(1, 1))).toBe(true);
+    expect(spacesOverlap(cell(0, 0, 2, 2), cell(0, 2))).toBe(false);   // edge to edge
+    expect(spacesOverlap(cell(0, 0), cell(1, 1))).toBe(false);         // corner to corner
   });
 });

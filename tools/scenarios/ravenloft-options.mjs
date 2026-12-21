@@ -228,7 +228,11 @@ export default {
     const curse = await lend(clerc, PATH, { "system.activities.ZExOfIsAqbDCMYDk.consumption.targets": [] });
     await part("Chemin vers la tombe", async () => {
       await place(bandit, p.x + grid, p.y);
-      await ctx.setHp(bandit, 11);
+      // The curse ends with damage only on a creature still standing after the hit (runtime/characters/discharge.mjs skips a victim at
+      // 0 HP). With 11 HP, the Paladin's longsword (1d8 + 3, a Critical Hit 2d8 + 3) dropped the Bandit about one time in seven, and
+      // no question opened (7 failures in 51 passes, 2026-11-22 to 12-15). 40 HP here, so the hit always leaves him standing.
+      await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.attributes.hp.max": 40 } });
+      await ctx.setHp(bandit, 40);
       const u = await ctx.use({ tokenId: clerc.id, itemId: curse, activityType: "utility", targetTokenIds: [bandit.id] });
       await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(1500);
@@ -255,6 +259,7 @@ export default {
         return true;
       }, { before: async () => ({ known: await connus(), since: await ctx.lastMessageId() }), usage: { autoReact: "none" } });
       ctx.expect(done, "épée longue du Paladin : touché (20 essais au plus)");
+      await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.attributes.hp.max": 11 } });
     });
 
     const sentinel = await lend(clerc, SENTINEL);

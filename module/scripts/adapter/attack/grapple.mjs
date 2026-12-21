@@ -13,6 +13,7 @@ import { unarmedAttackOf, basicActionOf } from "../turn/basics.mjs";
 import { pilotOfActor, summonTokenFor } from "../summons/pilot.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { originItemOf } from "../engine/facts.mjs";
+import { areAllies } from "../table/factions.mjs";
 
 /** §502: the `grapples` rule of the item a Grappled effect comes from, or null. */
 export const grapplesRuleOf = item => (item ? (contentOf(item).entry?.grapples ?? null) : null);
@@ -219,4 +220,21 @@ export function victimsOf(grapplerToken) {
   return grapplingMarksOf(grapplerToken?.actor)
     .map(mark => fromUuidSync(mark.getFlag(MODULE_ID, "grappling").target))
     .filter(t => t && (t.parent === grapplerToken.parent));
+}
+
+/**
+ * Faerun F8 (Street Justice, Headlock): "your allies have Advantage on attack rolls against a creature Grappled by you". True when the
+ * target is Grappled by a creature other than the attacker that has a feature with `headlock` and is an ally of the attacker.
+ */
+export function headlockAgainst(attackerToken, targetToken) {
+  const attacker = attackerToken?.actor;
+  for ( const effect of grappleEffectsOf(targetToken?.actor) ) {
+    const grappler = grapplerOf(effect);
+    if ( !grappler || (grappler === attacker) || (grappler.uuid === attacker?.uuid) ) continue;
+    if ( !Array.from(grappler.items ?? []).some(i => contentOf(i).entry?.headlock === true) ) continue;
+    const scene = attackerToken?.document?.parent ?? attackerToken?.parent;   // a placeable or a token document
+    const token = grappler.getActiveTokens?.(false, true)?.find(t => t.parent === scene);
+    if ( token && areAllies(attackerToken, token) ) return true;
+  }
+  return false;
 }

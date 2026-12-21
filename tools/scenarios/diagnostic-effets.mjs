@@ -1,8 +1,9 @@
 /**
- * §202: the world diagnostic restores the lost enchantment of an item of the Dungeon Master's Guide (Walloping Ammunition), on an
- * actor created for the test: the item, with no effect, is found by "Items with lost effects"; repaired (backup first), it is
- * replaced by a fresh copy from the compendium that keeps its name and carries the enchantment — under the translated item's name,
- * never under the English name when the item is translated (core/diagnostic/localize.mjs).
+ * §202: the world diagnostic restores the lost enchantment of a Dungeon Master's Guide item (Walloping Ammunition), on an actor
+ * created for the test: the item, without an effect, is found by "Items with lost effects"; repaired (backup first), it is rebuilt
+ * from its own data under the same id (diagnostic without loss; diagnostic-no-loss checks the rest of its state), keeps its name
+ * and carries the enchantment — under the translated name of the item, never the English name
+ * when the item is translated (core/diagnostic/localize.mjs).
  * Restores everything: actor, backup entries, and the compendium if it did not exist before.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -32,6 +33,7 @@ export default {
     if ( actorId ) actors.push(actorId);
     if ( !ctx.expect(!!actorId, "acteur de test créé, avec le Projectile percutant sans enchantement") ) return;
     const root = `Actor.${actorId}`;
+    const idBefore = ((await ctx.call("get-actor", { actorId })).items ?? [])[0]?._id;
 
     const scan = await api("diagnosticScan", { checks: ["item-effects"] });
     const task = (scan["item-effects"] ?? []).find(t => t.root?.uuid === root);
@@ -44,6 +46,7 @@ export default {
     const item = (after.items ?? []).find(i => i.system?.identifier === itemData.system?.identifier);
     const names = (item?.effects ?? []).map(e => e.name);
     ctx.expect(!!item && (item.name === itemData.name), `l'objet garde son nom (${item?.name ?? "absent"})`);
+    ctx.expect(!!idBefore && (item?._id === idBefore), `the item keeps its id (${idBefore} → ${item?._id})`);
     ctx.expect(names.length === ref.data.effects.length, `l'enchantement est rétabli (${names.join(", ") || "aucun"})`);
     const original = ref.data.flags?.babele?.originalName ?? null;
     if ( original && (original !== itemData.name) ) {

@@ -135,6 +135,8 @@ function coveredByLimitedAction(budget, request) {
 
 /** Is this weapon attack covered by an Attack action that is already paid for? */
 function coveredByAttackAction(budget, request) {
+  // #439: with Multiattack open, the plan alone decides (`granted` there is the longest option, not the one that holds).
+  if ( budget.multi && request.keys ) return false;
   // §298: `attackCost` — a spell cast in place of two attacks (Improved War Magic) takes two.
   return request.weaponAttack && (request.cost === "action") && (budget.attacks.used + (request.attackCost ?? 1) <= budget.attacks.granted);
 }
@@ -279,6 +281,8 @@ export function refundUse(current, before, after) {
   if ( (after.attacks?.granted !== before.attacks?.granted) && (next.attacks.used === 0) ) next.attacks.granted = before.attacks?.granted ?? 0;
   for ( const flag of ["slotCast", "nickUsed", "offhandUsed", "lightAttack", "fleetStep"] ) if ( !before[flag] && after[flag] ) next[flag] = false;
   if ( before.fleetStep && !after.fleetStep ) next.fleetStep = true;   // §236: the offered Step of the Wind is returned
+  // Song of Victory: the permission follows the card — given back with the attack that served it, taken back with the cast that laid it.
+  if ( JSON.stringify(before.grantedStrike ?? null) !== JSON.stringify(after.grantedStrike ?? null) ) next.grantedStrike = before.grantedStrike ?? null;
   // §652: the casting given back leaves the Attack action (the Attack action it opened is closed above).
   if ( JSON.stringify(after.spellsInAttack ?? []) !== JSON.stringify(before.spellsInAttack ?? []) ) {
     const given = (after.spellsInAttack ?? []).at(-1);
@@ -305,7 +309,12 @@ export function refundUse(current, before, after) {
  * (`basicActions`: a kind, a list of kinds, or `{ choose }` — a choice is judged once made, not here).
  */
 export function takesDash(...kinds) {
-  return kinds.some(k => (k === "dash") || (Array.isArray(k) && k.includes("dash")));
+  return takesBasic("dash", ...kinds);
+}
+
+/** Heroes of Faerun lot F8: the same for any basic action (`takesBasic("disengage", …)`). */
+export function takesBasic(kind, ...kinds) {
+  return kinds.some(k => (k === kind) || (Array.isArray(k) && k.includes(kind)));
 }
 
 /** The turn state that each basic action that sets one sets. */

@@ -27,12 +27,15 @@ export default {
     ctx.restore(cleanup);
     await cleanup();
 
-    /** Creates effects on the Zombi's actor (tagged), returns their ids in order. */
+    /**
+     * Creates effects on the Zombi's actor (tagged), returns their ids in the order asked. Matched by name: the server returns a batch
+     * in the order its ids were drawn, not the order asked (Foundry 14.371, `_createDocuments`), which swapped the checks (2026-12-15).
+     */
     const create = list => script(`
       const actor = canvas.tokens.get(args.t)?.actor;
       const docs = await actor.createEmbeddedDocuments("ActiveEffect",
         args.list.map(d => ({ img: "icons/svg/aura.svg", ...d, flags: { world: { [args.tag]: true } } })));
-      return docs.map(d => d.id);`, { list });
+      return args.list.map(d => docs.find(e => e.name === d.name)?.id ?? null);`, { list });
     /** `{ id: { showIcon, start, statuses } }` of the tagged effects, and the core's names for showIcon. */
     const read = () => script(`
       const actor = canvas.tokens.get(args.t)?.actor;

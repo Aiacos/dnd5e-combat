@@ -19,17 +19,14 @@
     },
     "TURN.md": {
       "TRN-36": { "kind": "partial", "reason": "the Slow failure path is not played on the bench" },
-      "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" },
-      "TRN-75": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early" },
-      "TRN-110": { "kind": "engine differs", "issue": 396, "reason": "some start-of-turn effects replay when going back" }
+      "TRN-112": { "kind": "partial", "reason": "the request to the owning player is player side, not played" }
     },
     "DAMAGE.md": {
       "DAM-03": { "kind": "partial", "reason": "the one On hit window with every addition together is not played" },
       "DAM-143": { "kind": "partial", "reason": "a brand-new world is not played; the pure decision and the existing-world path are" },
       "DAM-90": { "kind": "partial", "reason": "how the non-lethal switch is set is not played; issue 388 rewrites the sentence" },
       "DAM-94": { "kind": "partial", "reason": "First Aid's check on a player's own screen is player side, not played" },
-      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" },
-      "DAM-54": { "kind": "engine differs", "issue": 398, "reason": "the correction's Critical Hit rolls ordinary damage" }
+      "DAM-130": { "kind": "partial", "reason": "the concentration save on the connected player's screen is player side, not played" }
     },
     "MOVEMENT.md": {
       "MOV-30": { "kind": "partial", "reason": "skipped: the planned Underwater region (#377) will rewrite it" },
@@ -38,11 +35,10 @@
       "MOV-129": { "kind": "partial", "reason": "the preview needs a real mouse hover, not played" },
       "MOV-50": { "kind": "partial", "reason": "the game case is not proved: on the bench the friendly, Tiny and Huge creature were not crossed, cause not found" },
       "MOV-96": { "kind": "partial", "reason": "proved by reading the guard source only; not played in game (the climbing creature fell off the wall on the bench)" },
-      "MOV-163": { "kind": "partial", "reason": "the question on a connected player's own screen is player side, not played; a creature the GM plays still asks the GM (#358 step 3b)" },
+      "MOV-163": { "kind": "partial", "reason": "the question on a connected player's own screen is player side, not played; the GM-creature half is MOV-165" },
       "MOV-114": { "kind": "engine differs", "issue": 399, "reason": "the GM is not told when no unoccupied space is in reach" }
     },
     "ATTACK.md": {
-      "ATK-17": { "kind": "engine differs", "issue": 400, "reason": "the long-range notice is shown twice for one attack (use, then roll)" },
       "ATK-161": { "kind": "partial", "reason": "the ability chosen in the target player's window is played nowhere; scenarios force the better one" }
     },
     "VISION.md": {
@@ -82,7 +78,6 @@
       "AOE-124": { "kind": "partial", "reason": "\"from areas only\" is not tested, partial as VIS-10 (Weather region, issue 382)" }
     },
     "EFFECTS.md": {
-      "EFF-41": { "kind": "engine differs", "issue": 395, "reason": "Dodge is not ended early (as TRN-75)" }
     },
     "ROLLS.md": {
       "ROL-03": { "kind": "partial", "reason": "the GM's 40-second ceiling for the whole query is neither tested nor played" },
@@ -108,7 +103,6 @@
       "SUM-50": { "kind": "partial", "reason": "allies next to a target and hiding are not played (cover and flanking are)" },
       "SUM-62": { "kind": "partial", "reason": "Investment of the Chain Master is not checked" },
       "SUM-69": { "kind": "partial", "reason": "a planned change rewrites it (issue #407); the re-cast with the old familiar on the scene is not played" },
-      "SUM-77": { "kind": "partial", "reason": "the rider at 0 Hit Points is not asserted (he fell, but the GM console showed Prone created twice; follow-up)" },
       "SUM-80": { "kind": "partial", "reason": "\"seen and heard by every client\" is not played (the sound is chosen in a pure test)" },
       "SUM-92": { "kind": "partial", "reason": "the floating text and the sound are visual feedback, not asserted" },
       "SUM-105": { "kind": "partial", "reason": "the known-forms window greying a form with its reason is not played" },

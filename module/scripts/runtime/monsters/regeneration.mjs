@@ -9,6 +9,7 @@ import { regenerationAtTurnStart, stopsRegeneration } from "../../core/monsters/
 import { setDeathStatus, dropAutoDead, ensureDowned } from "../../adapter/health/death.mjs";
 import { regenerationOf, isStopped, markStopped, clearStopped, regenerate, heldBy, damageItemIdentifier } from "../../adapter/monsters/regeneration.mjs";
 import { actorOfEffect } from "../../adapter/attack/grapple.mjs";
+import { turnWentBack } from "../../core/turn/turn.mjs";
 import { enqueue } from "../queue.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
@@ -45,6 +46,8 @@ async function onApplyDamage(actor, amount, options) {
 }
 
 function onTurnChange(combat, prior, current) {
+  // Previous turn: no turn starts, so nothing regenerates or dies for lack of regeneration (TRN-110).
+  if ( turnWentBack(prior, current) ) return;
   const token = combat.combatants.get(current?.combatantId)?.token;
   const actor = token?.actor;
   const regeneration = regenerationOf(actor);

@@ -5,7 +5,8 @@
  */
 import { checkUse, spendUse, basicAction, BASIC_ACTION_FLAGS } from "../../core/turn/turn.mjs";
 import { windowDisengaged } from "../engine/reactions.mjs";
-import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem } from "../../adapter/turn/turn.mjs";
+import { combatantFor, isOwnTurn, readBudget, writeBudget } from "../../adapter/turn/turn.mjs";
+import { basicBanOf } from "../../adapter/turn/basic-bans.mjs";
 import { dropHeld } from "../../adapter/spells/orders.mjs";
 
 const request = cost => ({ cost, weaponAttack: false, usesSpellSlot: false });
@@ -56,7 +57,7 @@ export async function takeBasicAction(actor, kind) {
   if ( !combatant ) return false;
   const before = readBudget(combatant);
   if ( (kind !== "dash") && before[BASIC_ACTION_FLAGS[kind]] ) return false;   // §402: Dash is taken again with another action
-  if ( (kind === "dash") && ruleEffectItem(actor, "noDash") ) return false;   // Arcana family 3: `noDash` (Uncertain Footing)
+  if ( basicBanOf(actor, kind) ) return false;   // Arcana family 3: `noDash` (Uncertain Footing); F8: `noDisengage` (Hunter's Rime)
   if ( checkUse(before, request("action"), { isOwnTurn: isOwnTurn(combatant) }).length ) return false;
   await writeBudget(combatant, basicAction(before, kind));
   if ( (kind === "disengage") && combatant.token ) windowDisengaged(combatant.token);

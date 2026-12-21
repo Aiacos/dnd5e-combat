@@ -34,10 +34,10 @@ const currentTurnKey = () => turnKeyOf(game.combat?.started ? game.combat.round 
  * — true ball or Cone, no floor or ceiling in between (adapter/movement/space.mjs, `areaReachesAt`). The second test is made only
  * when the first holds.
  */
-const inArea = (token, region, at) => isInside(token, region, at) && areaReachesAt(region, token, at);
+export const inArea = (token, region, at) => isInside(token, region, at) && areaReachesAt(region, token, at);
 
 /** Can the token suffer the zone? Not the creature that placed it from itself, not a dead one. */
-function isAffectable(token, state) {
+export function isAffectable(token, state) {
   if ( !token?.actor || (token.uuid === state.exclude) ) return false;
   if ( isObjectToken(token) ) return false;   // a driven object or a pile on the ground is not a creature (§16.15, §16.60)
   if ( token.actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED) ) return false;

@@ -29,6 +29,7 @@ import { withDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { monsterTextLayer } from "../module/scripts/core/monsters/monster-layer.mjs";
 import { mergeEntries } from "../module/scripts/core/content/content.mjs";
 import { readDrain } from "../module/scripts/core/monsters/drain.mjs";
+import { readSwallow } from "../module/scripts/core/monsters/swallow.mjs";
 
 const [out, data = "F:/Foundry V14/Data"] = process.argv.slice(2);
 if ( !out ) { console.error("usage : node tools/atlas.mjs <dossier de sortie> [Data]"); process.exit(1); }
@@ -438,7 +439,10 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   }
   // §438: a "remote effect" of dnd5e 6.1 (`uuid` to an effects compendium, Handbook 3.0.0) is not on the item: not a defect.
   for ( const a of acts ) for ( const e of a.effects ?? [] ) if ( !e.uuid && !effectIds.has(e._id) ) bad.push(`effet lié absent (${a.name || a.type})`);
-  const entryText = entry ? JSON.stringify(entry) : "";
+  // The swallow brick repeats the engulfed creature's save itself (runtime/monsters/swallow.mjs, `repeatsSave` read from the text): the
+  // text layer leaves that resave to it, so the brick carries it here.
+  const swallowSave = !!(entry?.swallow && readSwallow(html).repeatsSave);
+  const entryText = entry ? JSON.stringify(swallowSave ? { ...entry, repeatsSave: true } : entry) : "";
   // §455: a data effect that nothing sets, on an item whose rule the Core carries through its own mechanism (Reckless Attack,
   // Aura of Devotion, Eldritch Frailty), is not a defect: a note. §457: likewise an effect that the engine entrusts to the GM
   // through an alert (`gmAlert`: the +2 of a book after 48 hours of reading).

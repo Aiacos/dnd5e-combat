@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-399 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+400 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -103,7 +103,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.combatLaunch.begin` | `()` | `runtime/turn/combat-launch.mjs` | GM: the pause for the whole table, with its message. |
 | `api.combatLaunch.cancel` | `()` | `runtime/turn/combat-launch.mjs` | GM: the window closed without launching — the previous pause comes back. |
 | `api.combatLaunch.candidates` | `(scene=canvas.scene)` | `runtime/turn/combat-launch.mjs` | The tokens of the scene, sorted for the window (core/turn/combat-launch.mjs `classify`). |
-| `api.combatLaunch.launch` | `({ participants=[], npcAuto=true, grouped=false, playlist=null }={})` | `runtime/turn/combat-launch.mjs` | GM: launches the combat. @param {object} input @param {Array<{uuid: string, surprised?: boolean}>} input.participants @param {boolean} [input.npcAuto=true] NPCs roll their Initiative on their own. @param {boolean} [inpu… |
+| `api.combatLaunch.launch` | `({ participants=[], npcAuto=true, grouped=false, playlist=null }={})` | `runtime/turn/combat-launch.mjs` | GM: launches the combat. @param {object} input @param {Array<{uuid: string, surprised?: boolean, masked?: boolean}>} input.participants `masked`: hidden from the players in the tracker; left out, the window's default (c… |
 | `api.combatLaunch.open` | `()` | `ui/combat-launch.mjs` | Opens the window (GM): the pause first. |
 | `api.combatLaunch.pending` | `()` | `runtime/turn/combat-launch.mjs` | Is a combat launch in progress (pause placed by `begin`, participants not yet chosen)? World setting, any client. |
 
@@ -112,8 +112,8 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1169 clés)_ |  |  |
-| `api.content.facts` | _liste (101)_ |  |  |
+| `api.content.builtin` | _données (1252 clés)_ |  |  |
+| `api.content.facts` | _liste (112)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | The identifier under which an item is recognized, and where it comes from. §19.9: a premium item without an identifier (Ravenloft) gets one when created on a sheet — dnd5e 6 writes it from the name (documents/item.mjs:1… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | For in-play inspection: what each item of an actor declares, and where from. |
 | `api.content.of` | `(item)` | `adapter/content/content.mjs` | The effective entry of an item, layers combined. `null` if nothing is declared anywhere. `withoutDas`: the item is on the world's "without DAS" list — THE point where its passive rules are cut: no layer is read (NPC tex… |
@@ -135,7 +135,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Registers another module's content table (see the header). Validated entry by entry like the shipped content. @param {string} source The id of the module that provides it. @param {Record<string, object>} table `{ identi… |
 | `api.content.registered` | `()` | `content/index.mjs` | What is registered: `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Writes (or removes, with `null`) the entry of an identifier in the world overlay. GM only. |
-| `api.content.shipped` | _données (1169 clés)_ |  |  |
+| `api.content.shipped` | _données (1252 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | The registered sources: `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Removes a module's table (and its sources, §277). @returns {boolean} Whether it was registered. |
@@ -181,7 +181,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.diagnostic.open` | `({ check=null }={})` | `ui/diagnostic.mjs` | For the API and macros: open the diagnostic, optionally on a single check. |
-| `api.diagnostic.registerImporter` | `(def)` | `runtime/diagnostic/checks.mjs` | Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item does not have, and replaces them with the official item as for DDB Importer (same id, sheet state and im… |
+| `api.diagnostic.registerImporter` | `(def)` | `runtime/diagnostic/checks.mjs` | Another module declares its item importer: the diagnostic lists those of its items whose rule cites an id the item lacks, and offers to replace them (never ticked by default) by the official item as for DDB Importer (sa… |
 | `api.diagnostic.unregisterImporter` | `(id)` | `runtime/diagnostic/checks.mjs` | The importer is no longer declared. @returns {boolean} whether it was |
 
 ## `api.ethereal`
@@ -299,7 +299,8 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.debugVerbose` | `({ on }={})` | `runtime/testing/testing-debug.mjs` | This client's verbose mode, and an immediate send to the active GM (no effect on the GM itself). |
 | `api.mcp.diagnosticBackups` | `()` | `runtime/testing/testing.mjs` | The world diagnostic's backups, most recent first: `[{ id, uuid, name, date, roots, checks }]`. |
 | `api.mcp.diagnosticForget` | `({ uuids=[], dropPack=false, actors=[] }={})` | `runtime/testing/testing.mjs` | After a scenario: removes these backup entries, and the compendium if it is empty and the scenario created it (`dropPack`). |
-| `api.mcp.diagnosticRepair` | `({ checks=null, roots=null, options={} }={})` | `runtime/testing/testing.mjs` | Repairs the repairable tasks of these checks whose root is one of these uuids (all if `roots` is absent), with these check options (`{ [checkId]: { [optionId]: valeur } }`). |
+| `api.mcp.diagnosticGuardTrial` | `({ faults=[], checks=[], roots=[], options={}, guard=true }={})` | `runtime/testing/testing-diagnostic.mjs` | Plays the real tasks of `checks` on `roots`, then these faulty repairs, in one pass (the faults come last: the guard must keep the real repairs made before them on the same sheet) → `{ backup, ms, results }`. A fault wi… |
+| `api.mcp.diagnosticRepair` | `({ checks=null, roots=null, options={}, preselected=false, guard=true }={})` | `runtime/testing/testing.mjs` | Repairs the repairable tasks of these checks whose root is one of these uuids (all if `roots` is absent), with these check options (`{ [checkId]: { [optionId]: valeur } }`). `preselected`: only the tasks the window tick… |
 | `api.mcp.diagnosticRestore` | `({ uuid })` | `runtime/testing/testing.mjs` | GM: restores the diagnostic backup `uuid`, after saving the current state of the same documents → `{ lines, before }`. |
 | `api.mcp.diagnosticScan` | `({ checks=null }={})` | `runtime/testing/testing.mjs` | Analysis (nothing is written): the tasks, without their functions. |
 | `api.mcp.door` | `({ tokenId, wallId, open=true })` | `runtime/testing/testing-moves.mjs` | §152: open or close a door like the "Open / Close" entry of the menu (`setDoorOpen`: move into contact through `approachDoor`, then act). Returns the state of the door and the position of the token afterwards, and (Core… |
@@ -371,13 +372,13 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.rangeCheck` | `({ tokenId, itemId, targetIds=[], activityType=null })` | `runtime/testing/testing-rules.mjs` | O8h (§351): the range issues (out of range, long range, too close) of an activity against these targets, designated here. |
 | `api.mcp.rangedPlacement` | `({ tokenId, itemId, shapes })` | `runtime/testing/testing-areas.mjs` | §286: what the placement would refuse for these shapes of the item's area activity (`far`, `hidden`, `apart` — non-contiguous cubes), or null; without opening dnd5e's placement. `shapes`: region shapes in pixels (`circl… |
 | `api.mcp.rawMove` | `({ tokenId, cell=null, elevation=null, action=null, settleMs=1500 })` | `runtime/testing/testing-moves.mjs` | §224: a "by hand" move, like dragging or the HUD elevation field — `token.move` of a single point (cell `cell`, otherwise in place) to `elevation` (otherwise its own), in the `action` mode (otherwise its own), without t… |
-| `api.mcp.reachCheck` | `({ tokenId, targetId, engage: doEngage=false, approach: doApproach=false })` | `runtime/testing/testing-moves.mjs` | §192 batch 2: what `tokenId`'s basic attack thinks of `targetId` — gap in cells (3D), vertical gap, too high for an approach, and the range verdict; `engage: true` launches the basic attack like a click on the enemy (wi… |
+| `api.mcp.reachCheck` | `({ tokenId, targetId, itemId=null, engage: doEngage=false, approach: doApproach=false })` | `runtime/testing/testing-moves.mjs` | §192 batch 2: what `tokenId`'s basic attack thinks of `targetId` — gap in cells (3D), vertical gap, too high for an approach, and the range verdict; `engage: true` launches the basic attack like a click on the enemy (wi… |
 | `api.mcp.ready` | `({ tokenId, name=null, trigger="enters", targetId=null }={})` | `runtime/testing/testing-rules.mjs` | §211: Ready, for a scenario — without `name`, what the token can prepare and its plan; with it, the stored plan (the option whose name contains `name`, the trigger, the creature `targetId`, the lowest slot for a spell),… |
 | `api.mcp.reload` | `()` | `runtime/testing/testing.mjs` | The GM client's F5, so that it rereads the engine code after a change: the response goes out before the reload. GM only; `call-module-api` exists only in a world where the connector's "Test tools" setting is enabled. |
 | `api.mcp.removeItemEffect` | `({ actorId, itemId, effectId })` | `runtime/testing/testing.mjs` | §346: removes an effect from an actor's item (an applied enchantment). |
 | `api.mcp.reports` | `()` | `runtime/testing/testing.mjs` | The items partly reported by the GM (SPEC §9.2), for the summary reread by Claude. |
 | `api.mcp.restoreItem` | `({ actorId, itemData })` | `runtime/testing/testing.mjs` | Gives an item back to an actor under its original identifier (`keepId`), for a scenario that made it lose it ("Coward of Command" dropped in a heap by a neighboring module): the connector always creates a new identifier… |
-| `api.mcp.rigD20` | `({ face=1, count=1, ms=20000 }={})` | `runtime/testing/testing.mjs` | Core#26 (test only): the next `count` dice rolled on the GM client show `face` — a d20 attack roll that must be a natural 1 (or a 20), instead of trying until chance gives it. Through the core's own PRNG hook (`CONFIG.D… |
+| `api.mcp.rigD20` | `({ face=1, count=1, ms=20000, sequence=null }={})` | `runtime/testing/testing.mjs` | Core#26 (test only): the next `count` dice rolled on the GM client show `face` — a d20 attack roll that must be a natural 1 (or a 20), instead of trying until chance gives it. Through the core's own PRNG hook (`CONFIG.D… |
 | `api.mcp.rollCard` | `({ messageId })` | `runtime/testing/testing.mjs` | The click on "Damage" or "Healing" of a use card whose author's roll the engine is waiting for (healing, damage left to the system): what the connector does not do alone (it only rolls the attacks). Same path as the eng… |
 | `api.mcp.rollCheck` | `({ tokenId, skill=null, ability=null })` | `runtime/testing/testing-rules.mjs` | §90: a skill check (`skill`) or ability check (`ability`), without a window; what follows the roll (added die) is not awaited. |
 | `api.mcp.rollSave` | `({ tokenId, ability })` | `runtime/testing/testing-rules.mjs` | §23: a token's saving throw, without a window; returns its formula and its total. |
@@ -421,7 +422,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.transpose` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | §38.2: the place swap of Trickster's Transposition, like the menu entry (from illusion or caster); before / after positions. |
 | `api.mcp.unfollow` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | The token `tokenId` (displayed scene) stops following its leader (§41.3) → `{ stopped }`. |
 | `api.mcp.upkeep` | `({ tokenId, maintain=false })` | `runtime/testing/testing-rules.mjs` | §285: maintaining a spell (Crown of Madness) — the state, the menu entry offered, and `maintain`: the Magic action taken. |
-| `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false })` | `runtime/testing/testing-rules.mjs` | An activity used as on click (§47): including dnd5e's area placement — unlike the connector's `use-activity`, which cuts it (`create.measuredTemplate: false`). Without a slot; the dnd5e window, if it opens, is captured… |
+| `api.mcp.use` | `({ tokenId, itemId, activityType=null, activityId=null, extra=null, consume=false, slot=null })` | `runtime/testing/testing-rules.mjs` | An activity used as by a click (§47): including dnd5e's template placement — unlike the connector's `use-activity`, which cuts it (`create.measuredTemplate: false`). With no slot; dnd5e's window, if it opens, is caught… |
 | `api.mcp.verdict` | `({ tokenId, itemId=null })` | `runtime/testing/testing-rules.mjs` | The verdict on each item of a token (`api.content.verdict`), or on the item `itemId` alone — beside the keys `contentOf` merges for it (`read`), so that a scenario can hold the two readings equal — and the merged entry… |
 | `api.mcp.view` | `({ levelId })` | `runtime/testing/testing-moves.mjs` | Displays a scene level for the GM (an engine move makes the view follow: the scenario restores it). |
 | `api.mcp.viewScene` | `({ sceneId })` | `runtime/testing/testing.mjs` | Displays a scene for the GM (`Scene#view`): activating an already active scene does not change what the GM is looking at (seen on 2026-10-22: a sweep played against the Test Arena, displayed, while the Spell Arena was a… |

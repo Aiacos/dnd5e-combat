@@ -85,18 +85,20 @@ export function atCastLevel(activity, scaling) {
 }
 
 /**
- * §405: the level of an activity of a spell that does not spend a slot — the attack of Flame Blade (only "Evoke Blade"
- * spends one), the Bonus Action damage of Witch Bolt. dnd5e records the casting level on the concentration effect
+ * §405: the level of an activity of a spell that does not spend a slot — the attack of Flame Blade (only "Evoke Blade" spends
+ * one), the Bonus Action damage of Witch Bolt. dnd5e records the cast level on the Concentration effect
  * (`beginConcentrating(activity, { "flags.dnd5e.scaling": … })`, documents/activity/mixin.mjs), but a following use
- * recalculates it from the proposed slot, that of the spell's level (`_prepareUsageConfig` then `_prepareUsageScaling`): the
- * upcast falls back to 0. Returns `{ scaling, slot }` to put in the use configuration, or null (level 0 spell, activity that
- * spends a slot, upcast already set by the caller, no upcast concentration).
- * @param {{spellLevel: number, consumesSlot: boolean, scaling?: number|boolean, concentrationScaling?: number}} data
+ * recomputes it from the proposed slot, the one of the spell's level (`_prepareUsageConfig` then `_prepareUsageScaling`):
+ * the scaling falls back to 0. Returns `{ scaling, slot }` to put in the use configuration, or null (level 0 spell, activity that
+ * spends a slot, scaling already set by the caller, no Concentration scaling).
+ * @param {{spellLevel: number, consumesSlot: boolean, scaling?: number|boolean, concentrationScaling?: number,
+ *   effectScaling?: number}} data
  * @returns {{scaling: number, slot: string}|null}
  */
-export function followUpScaling({ spellLevel, consumesSlot, scaling, concentrationScaling }) {
+export function followUpScaling({ spellLevel, consumesSlot, scaling, concentrationScaling, effectScaling }) {
   const level = Math.trunc(Number(spellLevel) || 0);
-  const increase = Math.trunc(Number(concentrationScaling) || 0);
+  // F2: a spell with no concentration (Syluné's Viper) leaves the level on the effect it placed; the concentration is read first.
+  const increase = Math.trunc(Number(concentrationScaling ?? effectScaling) || 0);
   if ( (level <= 0) || consumesSlot || (Number(scaling) > 0) || (increase <= 0) ) return null;
   return { scaling: increase, slot: `spell${level + increase}` };
 }

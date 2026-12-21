@@ -65,10 +65,23 @@ export function registerEffectWhile() {
   }, opts);
   route("createItem", item => (item.parent?.documentName === "Actor" ? later(item.parent) : null), opts);
   route("deleteItem", item => (item.parent?.documentName === "Actor" ? later(item.parent) : null), opts);
-  route("updateActor", (actor, changes) => (foundry.utils.hasProperty(changes, "system.abilities") ? later(actor) : null), opts);
+  // Heroes of Faerun F7: a Hit Point change re-syncs only an actor that carries a `bloodied` rule (the other actors cost nothing).
+  route("updateActor", (actor, changes) => {
+    if ( foundry.utils.hasProperty(changes, "system.abilities") ) return later(actor);
+    if ( foundry.utils.hasProperty(changes, "system.attributes.hp") && watched(actor).some(w => w.rule.if?.bloodied) ) return later(actor);
+    return null;
+  }, opts);
   // Combat starts when its round goes to 1: `combatStart` fires BEFORE this write (the combat is not yet `started`).
-  route("updateCombat", (combat, changes) => (("round" in (changes ?? {})) ? Promise.all(combat.combatants.map(c => later(c.actor))) : null), opts);
+  route("updateCombat", (combat, changes) => {
+    if ( "round" in (changes ?? {}) ) return Promise.all(combat.combatants.map(c => later(c.actor)));
+    // Faerun F8: a new turn only re-syncs the actors whose rule reads `disengaged`; the other facts keep their per-round sync.
+    if ( "turn" in (changes ?? {}) ) return Promise.all(combat.combatants.filter(c => watched(c.actor).some(w => w.rule.if?.disengaged)).map(c => later(c.actor)));
+    return null;
+  }, opts);
   route("deleteCombat", combat => Promise.all(combat.combatants.map(c => later(c.actor))), opts);
+  // Faerun F8: the Disengage flag of a turn budget (Faerie Trod Trotter) — only an actor that carries a `disengaged` rule is re-synced.
+  route("updateCombatant", (combatant, changes) => (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.turn`) && watched(combatant.actor).some(w => w.rule.if?.disengaged)
+    ? later(combatant.actor) : null), opts);
   route("createCombatant", combatant => later(combatant.actor), opts);
   // C12-c: an effect that depends on another effect (Starry Form) or on Wild Shape — recomputed when the actor's effects change
   // (not our own writes, made on the items' effects).

@@ -91,7 +91,7 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
     foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.modifiers`, reasons);
   }
   // §16.46: what the declarations add to the roll ("Blade Ward": "-1d4"), for the first target.
-  const bonuses = declaredAttackBonuses(origin, targets[0], activity);
+  const bonuses = declaredAttackBonuses(origin, targets[0], activity, attackMode);
   if ( bonuses.length ) {
     roll.parts ??= [];
     for ( const b of bonuses ) roll.parts.push(b.formula);

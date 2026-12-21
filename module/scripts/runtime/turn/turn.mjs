@@ -1,15 +1,16 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor } from "../../core/engine/requests.mjs";
-import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash, takesDash } from "../../core/turn/turn.mjs";
+import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash } from "../../core/turn/turn.mjs";
 import { rangeIssue, tooClose } from "../../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../../core/attack/attack.mjs";
-import { combatantFor, isOwnTurn, readBudget, writeBudget, ruleEffectItem, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
+import { combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../../adapter/turn/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { neighbourIssues } from "./neighbour-issues.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../../adapter/turn/basics.mjs";
+import { banOfUse } from "../../adapter/turn/basic-bans.mjs";
 import { castItemOf, contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { borneItemOf } from "../../adapter/engine/facts.mjs";
 import { linkedBearers } from "../../adapter/spells/cast-from.mjs";
@@ -19,11 +20,14 @@ import { metamagicLimit, mayHold } from "../../core/characters/metamagic-rules.m
 import { metamagicKindOf, pendingMetamagic, metamagicRulesOf } from "../../adapter/characters/metamagic.mjs";
 import { enemiesSeeing } from "../../adapter/vision/hide.mjs";
 import { stealthRules } from "../../adapter/vision/stealth.mjs";
+import { spellRefusalsOf } from "./spell-refusals.mjs";
 import { verbalBlockOf, charmersOf, hostileToCharmer, sightRequired } from "../../adapter/effects/conditions.mjs";
 import { untrainedArmor } from "../../adapter/items/armor-training.mjs";
 import { reactionsBlocked, actionOrBonusOnly } from "../../adapter/engine/reactions.mjs";
 import { conditionUseIssues } from "../../core/effects/conditions.mjs";
 import { canSee, pinpointsTarget } from "../../adapter/vision/vision.mjs";
+import { unheardBeyondTouch } from "../../adapter/vision/help-perceived.mjs";
+import { rangeLine } from "./range-lines.mjs";
 import { hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { locationUnknown } from "../../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../../adapter/engine/eligibility.mjs";
@@ -56,6 +60,7 @@ import { windowDisengaged } from "../engine/reactions.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../../adapter/spells/chain.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { monkRequest, servedMarks } from "./strike-cost.mjs";
 import { commandOutOfRange, controlledMountUncommanded } from "../../adapter/summons/mount.mjs";
 
 /* -------------------------------------------- */
@@ -81,14 +86,14 @@ export function rangeProblems(activity, attackMode=null) {
   const min = contentOf(activity.item).entry?.minRange ?? null;
   const issueFrom = (o, target) => {
     const measured = distanceBetween(o, target);
-    return (min && tooClose(measured, min, factors)) ? "tooClose" : (rangeIssue(measured, range, factors) ?? null);
+    return (min && tooClose(measured, min, factors)) ? "tooClose" : (rangeIssue(measured, range, factors) ?? (unheardBeyondTouch(range, o, target, measured) ? "outOfRange" : null));
   };
   for ( const target of game.user.targets ) {
     if ( target.document === origin ) continue;
     ids.push(target.id);
     const issue = from.map(o => issueFrom(o, target.document))
       .reduce((best, i) => (rank(i) < rank(best) ? i : best));
-    if ( issue ) problems.push({ issue, name: target.name });
+    if ( issue ) problems.push({ issue, name: target.name, unheard: (issue === "outOfRange") && (range.helpReach?.perceived === true) && unheardBeyondTouch(range, origin, target.document, distanceBetween(origin, target.document)) });
   }
   return { key: `${activity.uuid}|${attackMode ?? ""}|${ids.sort().join(",")}`, problems };
 }
@@ -133,9 +138,12 @@ function assessRange(activity, attackMode=null) {
   if ( acknowledged(key) ) return { key, blocking: [] };
   // §416: the same range, already overridden at use — the attack mode, known only at the roll, changes the key, not the problem.
   if ( attackMode && sameAsForced(key, problems) ) return { key, blocking: [], forced: problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)) };
-  for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+  // #400: the notice is remembered without the attack mode — the use (no mode yet) and its roll (with its mode) are one attack.
+  if ( !acknowledged(withoutMode(key)) ) {
+    for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+  }
   const blocking = problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue));
-  if ( problems.length && !blocking.length ) acknowledge(key);   // reminder given once
+  if ( problems.length && !blocking.length ) { acknowledge(key); acknowledge(withoutMode(key)); }   // reminder given once
   return { key, blocking };
 }
 
@@ -189,7 +197,7 @@ export async function askAnyway(title, lines, forced={}) {
     asking.delete(key);
   }
   if ( choice !== "go" ) return false;
-  reportForced({ ...forced, reasons: forcedReasons({ lines, action: choice }) }).catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
+  if ( !forced.silent ) reportForced({ ...forced, reasons: forcedReasons({ lines, action: choice }) }).catch(err => console.error(`${MODULE_ID} | forced: alert`, err)); // silent: the asker is not the mover, the GM writes the line
   return true;
 }
 
@@ -292,12 +300,6 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (contentOf(item).entry?.noTeleport === true)) ?? null
     : null;
-  // §284: "Befuddlement" — "cannot cast spells or take the Magic action" (spells, scrolls, magic items).
-  const magicUse = isSpellCast(activity.item) || (activity.item?.system?.properties?.has?.("mgc") && (activity.activation?.type === "action"));
-  const befuddled = magicUse
-    ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
-      .find(item => item && (item !== activity.item) && (contentOf(item).entry?.noSpells === true)) ?? null
-    : null;
   // C12-c: a summon that does not act freely — the familiar does not attack (§107 removed only the basic attack); the Primal
   // Companion takes only the Dodge action, unless its master commands it (Bonus Action "Command") this round.
   const summonRule = summonRuleOf(activity.actor);
@@ -330,8 +332,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // B09 (§488): a worn item locks the form (collar) — the steps of the attempt: runtime/items/form-lock.mjs.
   const wornLock = formAttemptLock(activity);
   const bright = (!pilot && usageToken(activity) && selfTeleportOf(activity)) ? (tooBrightFor(activity, usageToken(activity)) === "from") : false;
-  // Arcana family 3: `noDash` — the bearer of the effect can't take the Dash action (Uncertain Footing); forceable as any refusal.
-  const dashBan = (!pilot && takesDash(basicActionOf(activity.item), declaredBasicsOf(activity))) ? ruleEffectItem(activity.actor, "noDash") : null;
+  const dashBan = pilot ? null : banOfUse(activity, basicActionOf(activity.item), declaredBasicsOf(activity));
   // Arcana lot 9 (6b): an area from a summon (`summonZone`, Energy Pulse) — none on the scene, too far, or its Reaction already taken.
   const fromSummon = pilot ? null : summonZoneCarrier(activity);
   const budgetLines = issues.map(i => loc(`Souci.${i}`));
@@ -341,7 +342,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(formLocked ? [loc("Souci.formLocked", { item: formLocked.name })] : []),
     ...(wornLock ? [loc("Souci.formLockedWorn", { item: wornLock.item.name })] : []),
     ...(bright ? [loc("Souci.tooBright", { item: activity.item.name })] : []),
-    ...(dashBan ? [loc("Souci.noDash", { item: dashBan.name })] : []),
+    ...(dashBan ? [loc(`Souci.${dashBan.text}`, { item: dashBan.item.name })] : []),
     ...(outOfAmmunition(activity, attackMode) ? [loc("Souci.noAmmunition", { item: activity.item.name })] : []),
     ...(silenced ? [loc("Souci.silenced")] : []),
     ...(handsFull ? [loc("Souci.noFreeHand", { items: handsFull.items.join(", ") })] : []),
@@ -356,7 +357,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
     ...(commandFar ? [loc("Souci.commandFar", commandFar)] : []),
     ...(shapeless ? [loc("Souci.noAttacksOrSpells", { item: shapeless.name })] : []),
     ...(shackled ? [loc("Souci.noTeleport", { item: shackled.name })] : []),
-    ...(befuddled ? [loc("Souci.noSpells", { item: befuddled.name })] : []),
+    ...spellRefusalsOf(activity),
     ...(unarmored ? [loc("Souci.untrainedArmor", { item: unarmored.name })] : []),
     ...(antimagic ? [loc(isSpellCast(activity.item) ? "Souci.antimagic" : "Souci.antimagicItem",
       { item: antimagic.name, use: activity.item.name })] : []),
@@ -379,30 +380,6 @@ function outOfAmmunition(activity, attackMode) {
   if ( !item.system.properties?.has?.("amm") ) return false;
   if ( attackMode && !attackMode.startsWith("ranged") ) return false;
   return !(item.system.ammunitionOptions ?? []).some(o => !o.disabled);
-}
-
-/** An unarmed strike (the Unarmed Strike item, or an attack classed "unarmed"). */
-const isUnarmedStrike = activity => (activity?.type === "attack")
-  && ((identifierOf(activity.item).id === "unarmed-strike") || (activity.attack?.type?.classification === "unarmed"));
-
-/**
- * §24: what the Monk changes to the cost of an unarmed strike. Flurry of Blows open: free (`flurry`). Martial Arts:
- * paid with the Bonus Action when the action (and the attacks it covers) is exhausted.
- */
-export function monkRequest(activity, request, budget) {
-  if ( !request || !budget ) return request;
-  // §90: "Commander's Strike" — the weapon (or unarmed) attack ordered this turn is paid with the Reaction,
-  // outside the Attack action.
-  const strike = (activity?.type === "attack") && ["weapon", "unarmed"].includes(activity.attack?.type?.classification);
-  if ( strike && budget.commanded && (budget.commanded.turn === currentTurnKey()) ) return { ...request, cost: "reaction", weaponAttack: false, commanded: true };
-  // §27: War Priest — the open attack also applies to a weapon.
-  const weapon = (activity?.type === "attack") && (activity.item?.type === "weapon");
-  if ( ((budget.flurry ?? 0) > 0) && (isUnarmedStrike(activity) || (budget.flurryAny && weapon)) ) return { ...request, cost: "free", flurry: true };
-  if ( !isUnarmedStrike(activity) ) return request;
-  const martial = activity.actor?.items.some(i => contentOf(i).entry?.martialArts === true);
-  const actionLeft = (budget.action >= 1) || (budget.attacks.used < budget.attacks.granted);
-  if ( martial && (request.cost === "action") && !actionLeft && (budget.bonus >= 1) ) return { ...request, cost: "bonus", weaponAttack: false };
-  return request;
 }
 
 /* -------------------------------------------- */
@@ -591,7 +568,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     extra,
     ...use.lines,
     ...legend,
-    ...range.blocking.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : "Souci.outOfRange", { name: r.name })),
+    ...range.blocking.map(r => rangeLine(r)),
     ...(seenBy.length ? [loc("Souci.hideSeen", { names: seenBy.map(t => t.name).join(", ") })] : []),
     ...wrongType.map(t => loc("Souci.wrongType", { name: t.name, types: typesLabel(t.types), item: activity.item.name })),
     ...unmet.map(t => loc("Souci.targetRequirement", { name: t.name, item: activity.item.name })),
@@ -800,13 +777,13 @@ function onPostAttackRollConfiguration(rolls, config, dialogConfig, messageConfi
   const range = assessRange(activity, options.attackMode ?? null);
   // §416: range already overridden at use — no second window or second alert, the attack card stays marked.
   if ( range.forced?.length && messageConfig ) {
-    const forcedLines = range.forced.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : "Souci.outOfRange", { name: r.name }));
+    const forcedLines = range.forced.map(r => rangeLine(r));
     foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.overridden`, overriddenFlag(forcedReasons({ lines: forcedLines, action: "go" })));
   }
   if ( !range.blocking.length ) return true;
 
   const beyondReach = canBeThrown(activity) && !options.attackMode?.startsWith("thrown");
-  const lines = range.blocking.map(r => loc((r.issue === "tooClose") ? "Souci.tooClose" : (beyondReach ? "Souci.outOfReach" : "Souci.outOfRange"), { name: r.name }));
+  const lines = range.blocking.map(r => rangeLine(r, beyondReach ? "Souci.outOfReach" : "Souci.outOfRange"));
   const buttons = [{ action: "go", label: loc("AttaquerQuandMeme"), default: true }, { action: "cancel", label: loc("Renoncer") }];
   confirmDialog(`${activity.item.name} — ${activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
     if ( choice !== "go" ) return;
@@ -915,7 +892,7 @@ async function onUsageMessage(message) {
   let after = kind ? basicAction(before, kind)
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
-  if ( request?.commanded ) after = { ...after, commanded: null };   // §90 : l'ordre est servi
+  after = servedMarks(after, request);   // §90 : l'ordre est servi ; Song of Victory: so is the permission
   // §211: the readied action is released — the plan is served with the Reaction (written here, in a single write,
   // so that writes do not cross).
   if ( message.getFlag(MODULE_ID, "readiedRelease") ) after = { ...after, readied: false };

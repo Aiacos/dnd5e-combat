@@ -17,7 +17,7 @@ import { distanceBetween, rangeOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "../vision/vision.mjs";
 import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "../engine/facts.mjs";
-import { grappledElsewhere } from "../attack/grapple.mjs";
+import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly } from "../attack/flanking.mjs";
 import { spellCommandOf } from "../summons/pilot.mjs";
@@ -328,10 +328,12 @@ export function attackContext(origin, target, activity, attackMode, factors, { p
     grappledElsewhere: grappledElsewhere(origin, target),
     // Help (2024): an ally of the attacker distracted the target (adapter/attack/help.mjs).
     helped: helpedAgainst(origin, target),
+    // Faerun F8 (Street Justice, Headlock): grappled by an ally of the attacker who has the feat.
+    headlock: headlockAgainst(origin, target),
     // §369: flanking (optional rule, `flanking` setting, off by default) — the name of the ally on the other side.
     flankedWith: flankingAlly(origin, target, { ranged, factors, posA }),
     // What the content declares (§16, B6): Faerie Fire, Pack Tactics, Protection from Evil and Good.
-    declared: declaredAttackModifiers(origin, target, activity),
+    declared: declaredAttackModifiers(origin, target, activity, attackMode),
     // §20 : Insaisissable — aucun Avantage contre la cible.
     elusive: isElusive(target),
     // §214: armor without training, Strength or Dexterity attack.
@@ -352,11 +354,18 @@ export function verbalBlockOf(activity) {
   if ( spellCommandOf(activity) ) return null;   // commanding the lights of an already cast spell is not casting a spell (§16.17)
   return verbalSpellBlocked(Array.from(activity?.actor?.statuses ?? []), {
     spell: isSpellCast(item),   // §48: reading a scroll is casting the spell
-    // §409: Subtle Spell — "without verbal, somatic or material components" (Metamagic held until the next spell).
-    verbal: !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
-      // Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
-      && !waivedFor(activity).has("vocal")
+    verbal: castsVerbal(activity)
   });
+}
+
+/**
+ * Is this cast made WITH a Verbal component? §409: Subtle Spell — "without Verbal, Somatic, or Material components" (Metamagic kept
+ * until the next spell); Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
+ */
+export function castsVerbal(activity) {
+  const item = activity?.item;
+  return !!item?.system?.properties?.has?.("vocal") && !((item?.type === "spell") && pendingMetamagic(activity.actor).includes("subtle"))
+    && !waivedFor(activity).has("vocal");
 }
 
 /** Applies or removes a condition on an actor, doing nothing if it is already in the desired state. */

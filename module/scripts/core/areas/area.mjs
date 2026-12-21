@@ -371,7 +371,7 @@ export function positionBeforeAreaMove(position, { at=null, now=null, sliceBefor
  * its duration cannot be counted (instantaneous, permanent, special, unknown).
  * @param {number} now                         World time, in seconds.
  * @param {{value: number|string, units: string}} duration  The activity's duration (dnd5e: `value`, `units`).
- * @param {Record<string, number>} minutesPer  Minutes per unit (CONFIG.DND5E.timeUnits.<unité>.conversion).
+ * @param {Record<string, number>} minutesPer  Minutes per unit (CONFIG.DND5E.timeUnits.<unit>.conversion).
  */
 export function expiryTime(now, { value, units }={}, minutesPer={}) {
   const n = Number(value);

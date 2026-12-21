@@ -1,10 +1,10 @@
 /**
  * #386: the simple view of the DAS settings window — the "Advanced" and "House rules" switches (each the GM's own), the search that
  * finds everything, the tab's defaults button limited to what it shows, the reminder of the hidden settings changed. On the GM client:
- *  1. both switches off: the two switches are at the top; the Core's tabs show only their simple settings (General 9, Combat rules 3,
+ *  1. both switches off: the two switches are at the top; the Core's tabs show only their simple settings (General 8, Automation 1, Combat rules 3,
  *     Movement 2, Vision and stealth 2, Mouse and targeting 4, Chat and feedback 2, Floating texts 4) and the Advanced tab is gone;
- *  2. "Advanced" ticked in the window: the Advanced tab is back and Combat rules shows 17; "House rules" alone: Combat rules shows 17;
- *     both: 31, as before the switches;
+ *  2. "Advanced" ticked in the window: the Advanced tab is back and Combat rules shows 17 (18 before `nonLethalMenu` moved to the Context menu tab, #460); "House rules" alone: Combat rules shows 17;
+ *     both: 31, and the Context menu tab is there;
  *  3. toggling the switches changes no setting's value (every Core setting read before and after);
  *  4. both off, the search for « tenaille » (en: "flanking") finds the three flanking settings, each tagged house rule; « Purge du
  *     journal » (en: "Chat purge") finds the two purge settings, tagged advanced;
@@ -15,7 +15,7 @@
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const SIMPLE = { general: 9, combat: 3, movement: 2, vision: 2, mouse: 4, chat: 2, float: 4 };
+const SIMPLE = { general: 8, automation: 1, combat: 3, movement: 2, vision: 2, mouse: 4, chat: 2, float: 4 };
 
 const SNAPSHOT = `
   const out = {};
@@ -110,7 +110,9 @@ export default {
     await view(true, true);
     await close();
     const both = await gm(PROBE, {});
-    ctx.expect(both?.tabs?.combat === 31, `both on: Combat rules ${both?.tabs?.combat} (31), as before the switches`);
+    ctx.log(`both on: ${JSON.stringify(both?.tabs)}`);
+    ctx.expect(both?.tabs?.combat === 31, `both on: Combat rules ${both?.tabs?.combat} (31; nonLethalMenu is on the Context menu tab)`);
+    ctx.expect(both?.tabs?.menu === 17, `both on: the Context menu tab is there with ${both?.tabs?.menu} rows (17)`);
 
     // 3. No value changed by the switches.
     const after = await gm(SNAPSHOT);

@@ -12,10 +12,10 @@
 
 /**
  * @typedef {object} CommandState
- * @property {string} turn     Key of the caster's turn where the command was paid.
+ * @property {string} turn     Key of the caster's turn on which the command was paid.
  * @property {boolean} paid    A command is open this turn (paid, or offered at casting).
  * @property {boolean} move    It allows moving the object.
- * @property {number} used     Activity uses made in this command (one at most).
+ * @property {number} used     Activity uses made in this command (`uses` at most, one by default).
  */
 
 /** The state valid for this turn, or null. */
@@ -25,20 +25,25 @@ export function currentCommand(state, turnKey) {
 
 /**
  * What a gesture of the piloted object costs, and the resulting state. A gesture that the open command no longer covers
- * (second attack, move after a free casting attack) opens a new one, at the price of `cost`: the
- * caster's budget will then say whether enough remains to pay.
+ * (second attack, movement after a free casting attack) opens a new one, at the price of `cost`: the caster's
+ * budget will then say whether there is enough left to pay.
  * @param {CommandState|null} state  The turn's state (`currentCommand`).
  * @param {"move"|"use"} gesture
  * @param {string} cost              Activation of a command ("bonus").
  * @param {string} turnKey
+ * @param {{uses?: number, moveCost?: string|null}} [rule]  F5 brick 7: `uses` activity uses per command (Blade of Disaster: two
+ *   attacks); `moveCost` the move is paid apart (Conjure Constructs: `free`, as the caster moves) and never opens nor closes
+ *   a command.
  * @returns {{pay: string|null, next: CommandState}}
  */
-export function planCommand(state, gesture, cost, turnKey) {
+export function planCommand(state, gesture, cost, turnKey, { uses=1, moveCost=null }={}) {
   const open = currentCommand(state, turnKey);
   if ( gesture === "use" ) {
-    if ( open?.paid && ((open.used ?? 0) < 1) ) return { pay: null, next: { ...open, move: false, used: 1 } };
+    const used = open?.used ?? 0;
+    if ( open?.paid && (used < uses) ) return { pay: null, next: { ...open, move: false, used: used + 1 } };
     return { pay: cost, next: { turn: turnKey, paid: true, move: false, used: 1 } };
   }
+  if ( moveCost ) return { pay: moveCost, next: open ?? { turn: turnKey, paid: false, move: false, used: 0 } };
   if ( open?.paid && open.move ) return { pay: null, next: open };
   return { pay: cost, next: { turn: turnKey, paid: true, move: true, used: 0 } };
 }

@@ -74,6 +74,24 @@ async function handOver(activity, options, profile, takers) {
   if ( activity.canSummon && canvas.scene && profile ) await activity.placeSummons({ ...options, profile: profile._id });
 }
 
+const DRAW_POLL_MS = 50;
+const DRAW_WAIT_MS = 3000;
+
+/**
+ * Resolves once every token placed on the viewed scene has its mesh, or after `DRAW_WAIT_MS` (the caller then goes on anyway).
+ * A token on a scene nobody views has no canvas object and never blocks.
+ * @param {Array<Token|TokenDocument>} tokens
+ */
+async function tokensDrawn(tokens) {
+  const pending = () => (tokens ?? []).some(t => {
+    const doc = t?.document ?? t;
+    return doc?.parent && doc.parent === canvas.scene && canvas.ready && !doc.object?.mesh;
+  });
+  for ( let waited = 0; pending() && waited < DRAW_WAIT_MS; waited += DRAW_POLL_MS ) {
+    await new Promise(resolve => setTimeout(resolve, DRAW_POLL_MS));
+  }
+}
+
 /**
  * §197: a GM summons from a player's sheet (Find Steed cast "to test", issue #9) — dnd5e creates the actor in their name
  * (`Actor5e.fetchExisting`, documents/actor/actor.mjs:461), and the player can neither move nor use the creature. After the
@@ -84,6 +102,9 @@ async function handOver(activity, options, profile, takers) {
  */
 async function onPostSummon(activity, profile, tokens) {
   if ( !game.user.isGM ) return;
+  // The ownership write rebuilds the tokens' synthetic actors; a status that redraws the token (Invisible) would hit a mesh not
+  // drawn yet (Foundry's `Token#_configureFilterEffect` reads `mesh.filters` unchecked), so the write waits for the drawing.
+  await tokensDrawn(tokens);
   const caster = activity?.actor;
   if ( !caster ) return;
   // O8f (§349): a hostile summon belongs to nobody (adapter/summons/summons.mjs, `makeSummonHostile`).

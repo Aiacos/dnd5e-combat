@@ -188,6 +188,11 @@ const evasionApplies = (plan, kind) => !!plan.damage && !!plan.save && !plan.sav
   && ((kind === "any") || ((plan.save.ability === "dex") && ((plan.save.abilities ?? ["dex"]).every(a => a === "dex"))))
   && ((plan.save.onSave ?? "half") === "half");
 
+// F2: magic evasion (Circle of Power, Elusion): on a success against a magical effect that deals half on a success, the creature takes
+// none. The success only: a failed save is the ordinary full damage (true Evasion, above, also halves a failure).
+const magicEvasionApplies = (plan, target) => !!target.magicEvasion && (target.save?.success === true) && !!plan.damage && !!plan.save
+  && !plan.save.chained && ((plan.save.onSave ?? "half") === "half");
+
 const passes = (when, saved) => (when === "always") || ((when === "saved") ? saved : !saved);
 
 /** By how much the target failed the save (DC − total), or null if it succeeded or made none. */
@@ -225,6 +230,7 @@ export function applicationPlan(resolution) {
     // §20: Evasion — a Dexterity save "to take only half damage": nothing on a success, half
     // on a failure.
     if ( t.evasion && evasionApplies(plan, t.evasion) ) multiplier = saved ? 0 : 0.5;
+    else if ( magicEvasionApplies(plan, t) ) multiplier = 0;
     if ( saved && (t.save?.interposed === true) && plan.damage ) multiplier = 0;   // §133 : Interposer le bouclier
     if ( t.halved ) multiplier *= 0.5;   // Uncanny Dodge (§16.11): half the attack's damage, rounded by dnd5e
     multiplier *= (t.times ?? 1);         // Magic Missile (§16.27): as many times the damage as projectiles received
@@ -267,8 +273,8 @@ export function applicationPlan(resolution) {
  *           it stays in the resolution so that it can be read, but no save, no damage, no effect.
  */
 
-function blankTarget({ token, actor, name, ac=null, defenceless=false, canReact=false, autoFail=null, autoSucceed=null, cover=null, unaffected=null, duplicates=0, times=1, evasion=false, sculpted=false, noCrit=false }) {
-  return { token, actor, name, ac, defenceless, canReact, autoFail, autoSucceed, cover, unaffected, duplicates, times, evasion, sculpted, noCrit, halved: false,
+function blankTarget({ token, actor, name, ac=null, defenceless=false, canReact=false, autoFail=null, autoSucceed=null, cover=null, unaffected=null, duplicates=0, times=1, evasion=false, magicEvasion=false, sculpted=false, noCrit=false }) {
+  return { token, actor, name, ac, defenceless, canReact, autoFail, autoSucceed, cover, unaffected, duplicates, times, evasion, magicEvasion, sculpted, noCrit, halved: false,
     hit: null, critical: false, reason: null, reaction: null, duplicate: null, save: null, damage: null, effects: [] };
 }
 
@@ -527,8 +533,9 @@ function saveRolled(resolution, { actor, total, messageId, mode=null, resisted=f
   // Issue #32: `atCost` — the success at an accepted cost (`{ cost }`) turns the failure into a success, total unchanged.
   const save = { total, success: resisted || !!atCost || (total >= resolution.plan.save.dc), messageId, ...(mode ? { mode } : {}), ...(resisted ? { resisted: true } : {}),
     ...(interposed ? { interposed: true } : {}), ...(atCost ? { atCost: { cost: atCost.cost ?? null } } : {}) };
-  // §487: a success opens the "succeeds on a save against" window ("Mage's Retaliation"), with no wait.
-  const commands = save.success ? [{ type: "window", window: "savesAgainst", tokens: [waiting.token] }] : [];
+  // §487: a success opens the window "succeeds on a saving throw against" ("Mage's Retaliation"), without waiting.
+  // F8 (Mythal Touched): a failure opens « fails a saving throw against » (Mythal Ward), without waiting either.
+  const commands = [{ type: "window", window: save.success ? "savesAgainst" : "failsAgainst", tokens: [waiting.token] }];
   // §401: once the last save has arrived, the per-target choice can be requested.
   const next = askChoiceWhenDue({ ...resolution, targets: resolution.targets.map(t => t === waiting ? { ...t, save } : t) }, commands);
   return settle(next, commands);
@@ -577,13 +584,16 @@ function applied(resolution, { entries, extra=[] }) {
 }
 
 /**
- * What must be undone to cancel, from the most recent to the oldest.
- * @returns {{hp: Array<{actor: string, restore: object}>, effects: string[]}}
+ * What must be undone to cancel, from the most recent to the oldest. #389: `failures` — the death saving throw failures the damage
+ * added (read before and after it), to take back with the Hit Points.
+ * @returns {{hp: Array<{actor: string, restore: object, failures?: number}>, effects: string[]}}
  */
 export function undoPlan(resolution) {
   const log = [...resolution.log].reverse();
+  const added = l => (Number.isFinite(l.after?.failures) && Number.isFinite(l.before?.failures)) ? (l.after.failures - l.before.failures) : 0;
   return {
-    hp: log.filter(l => l.at === "applyDamage").map(l => ({ actor: l.actor, restore: l.before })),
+    hp: log.filter(l => l.at === "applyDamage")
+      .map(l => ({ actor: l.actor, restore: l.before, ...((added(l) > 0) ? { failures: added(l) } : {}) })),
     effects: log.filter(l => l.at === "applyEffect").map(l => l.effect)
   };
 }
