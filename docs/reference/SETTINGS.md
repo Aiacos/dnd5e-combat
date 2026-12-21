@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-181 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+182 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -51,6 +51,7 @@ avec l'interrupteur « Règles maison ».
 | `criticalNpc` | Table de critiques pour les PNJ aussi | world | Boolean | `false` |  | règle maison | `runtime/attack/criticals.mjs` |
 | `criticalTable` | Table de critiques | world | String | `""` |  | règle maison | `runtime/attack/criticals.mjs` |
 | `critMargin` | Critique en dépassant la CA | world | Number | `0` |  | règle maison | `runtime/attack/criticals.mjs` |
+| `deadIcon` | Crâne des créatures mortes | world | String | `"big"` | big, small, none | simple | `runtime/health/dead-icon.mjs` |
 | `endUnaffected` | Fin de concentration quand personne n'est affecté | world | Boolean | `true` |  | avancé | `runtime/effects/endings.mjs` |
 | `flanking` | Prise en tenaille (règle maison) | world | String | `"off"` | off, advantage, bonus | règle maison | `runtime/attack/flanking.mjs` |
 | `flankingConga` | Prise en tenaille : pas de tenaille en chaîne | world | Boolean | `false` |  | règle maison | `runtime/attack/flanking.mjs` |

@@ -24,6 +24,7 @@ import { registerSceneBrightUi } from "./ui/scene-bright.mjs";
 import { registerCombatEvents, combatApi } from "./runtime/turn/combat-events.mjs";
 import { registerCombatOutcome } from "./runtime/turn/combat-outcome.mjs";
 import { registerSkipDefeated } from "./runtime/turn/skip-defeated.mjs";
+import { registerDeadIcon } from "./runtime/health/dead-icon.mjs";
 import { registerTurn } from "./runtime/turn/turn.mjs";
 import { registerUseLock } from "./runtime/turn/use-lock.mjs";
 import { registerFormLock } from "./runtime/items/form-lock.mjs";
@@ -470,6 +471,7 @@ Hooks.once("init", () => {
   gated(registerCombatEvents);   // §250 : évènements dans l'initiative (un piège à son initiative)
   gated(registerCombatOutcome);   // §555: combatEnded / creatureDefeated signals — Essentials, they only observe
   gated(registerSkipDefeated);   // 2026-11-28: the turn passes defeated NPCs (setting, on by default)
+  gated(registerDeadIcon);   // DAM-155: the dead creatures' skull, big / small / none (after registerIcons)
   usageTargetingSource(pendingTargeting);
   gated(registerLifecycle);   // §636: first of the preUseActivity listeners — a use begins before anything suspends it
   gated(registerRecast);   // avant la souris : une relance repasse par la visée et la légalité
