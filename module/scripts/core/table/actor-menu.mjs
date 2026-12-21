@@ -63,3 +63,13 @@ export function offensiveFlags(entries, calm) {
   const quiet = new Set(calm.map(entryKey));
   return entries.map(e => (e.hint ? false : (typeof e.offensive === "boolean") ? e.offensive : !quiet.has(entryKey(e))));
 }
+
+/**
+ * MNU-60, MNU-63, MNU-65 (#470): does this right-click open the engine's menu of a cell or a door with no token in hand? Only for
+ * the GM (a player with no token gets nothing new), with the select tool of the token layer, on a plain click (Ctrl and Alt on a
+ * door stay the core's quick lock, Shift stays the core's). Two or more selected tokens count as no token in hand.
+ * @param {{ isGM?: boolean, hasToken?: boolean, selecting?: boolean, button?: number, shiftKey?: boolean, ctrlKey?: boolean,
+ *   altKey?: boolean, metaKey?: boolean }} context
+ */
+export const opensPlaceMenuWithoutToken = ({ isGM=false, hasToken=false, selecting=false, button=2, shiftKey=false, ctrlKey=false,
+  altKey=false, metaKey=false }={}) => isGM && !hasToken && selecting && (button === 2) && !shiftKey && !ctrlKey && !altKey && !metaKey;
