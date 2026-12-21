@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { woundLeavesBloodied } from "../module/scripts/core/health/wounds.mjs";
 import { usageLimitIssues } from "../module/scripts/core/turn/limits.mjs";
 import { validateFaerunF8A } from "../module/scripts/core/content/faerun-f8-a.mjs";
+import { offerAbilityChanges } from "../module/scripts/core/characters/weapon-ability.mjs";
 import { takesBasic } from "../module/scripts/core/turn/turn.mjs";
 
 const errorsOf = entry => { const e = []; validateFaerunF8A(entry, "", e); return e; };
@@ -40,5 +41,23 @@ describe("Heroes of Faerun F8-A", () => {
   it("takesBasic is the generic form of takesDash", () => {
     expect(takesBasic("disengage", "disengage")).toBe(true);
     expect(takesBasic("disengage", "dash")).toBe(false);
+  });
+});
+
+describe("Bladesong, Bladework: Intelligence offered, not forced", () => {
+  const forced = { key: "activities[attack].attack.ability", type: "override", value: "int" };
+  it("turns the forced ability into an ability added to the attack's own", () => {
+    const out = offerAbilityChanges([forced, { key: "name", type: "override", value: "x" }], "int");
+    expect(out[0]).toEqual({ key: "activities[attack].attack.abilities", type: "add", value: "int" });
+    expect(out[1].key).toBe("name");
+  });
+  it("leaves another enchantment alone: another ability, another key, nothing", () => {
+    expect(offerAbilityChanges([{ ...forced, value: "cha" }], "int")).toBeNull();
+    expect(offerAbilityChanges([{ key: "system.damage.base.types", type: "override", value: "int" }], "int")).toBeNull();
+    expect(offerAbilityChanges(undefined, "int")).toBeNull();
+  });
+  it("the content key is an ability key", () => {
+    expect(errorsOf({ weaponAbilityIfHigher: "int" })).toEqual([]);
+    expect(errorsOf({ weaponAbilityIfHigher: "intelligence" }).length).toBe(1);
   });
 });

@@ -49,9 +49,11 @@ export const HEROES_OF_FAERUN_F8_A = Object.freeze({
   // Bladesinger, Bladesong: a Bonus Action, not in armor or with a Shield (refused, forceable: `usageLimits.noArmor`); it ends when the
   // Wizard is Incapacitated, dons armor or a Shield, or attacks with a weapon in two hands (`endsWhen`); one use comes back
   // when Arcane Recovery recovers slots (`regainOnSlotRecovery`). Dismissing it takes no action: the GM or the player removes the effect (dnd5e).
-  // PARTIEL: the Intelligence modifier for weapon attacks and damage, and for the Concentration saves, comes from the module's own enchantment
-  // and effect, which apply it even when it is lower than Strength or Dexterity; the Core does not correct that yet.
+  // Bladework: Intelligence for weapon attacks and damage, automatic and only when it is the higher (the project owner's reading, 2026-12-21):
+  // the module's enchantment forces it, so `weaponAbilityIfHigher` offers it next to the weapon's own abilities instead (the highest modifier
+  // is used). Focus (Intelligence added to Concentration saves) is the effect's own `max(0, Int mod)`: never lower than nothing, kept as it is.
   "bladesong": {
+    weaponAbilityIfHigher: "int",
     usageLimits: { [BLADESONG_INVOKE]: { noArmor: true } },
     endsWhen: { armor: "any", shield: true, twoHanded: true, incapacitated: "bearer" },
     regainOnSlotRecovery: 1
