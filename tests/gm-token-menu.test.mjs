@@ -1,0 +1,82 @@
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
+
+/**
+ * Issue #470 (MNU-67, MNU-69, MNU-70): the menu of a token read through the engine's own entry builders (`menuEntriesFor`, what
+ * `api.ui.tokenMenu` calls) with no token in hand; the hook `tokenMenu` is fired for real, the engine's own listener included.
+ */
+const HOOK = "dnd5e-combat.tokenMenu";
+const listeners = new Map();
+const routes = new Map();
+vi.mock("../module/scripts/runtime/router.mjs", async importOriginal => ({ ...(await importOriginal()),
+  route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler]) }));
+
+const kept = Object.fromEntries(["Hooks", "foundry", "game", "canvas", "CONFIG", "CONST", "ui"].map(k => [k, globalThis[k]]));
+let menuEntriesFor, handlessTokenEntries;
+const scene = { id: "scene" };
+const seen = [];
+let sheetOpened = 0;
+
+const target = { id: "npc", name: "Bandit", parent: scene, isOwner: true, flags: {}, getFlag: () => undefined };
+target.object = { document: target };
+target.actor = { type: "npc", name: "Bandit", uuid: "Actor.npc", isOwner: true, statuses: new Set(), items: [], effects: [], appliedEffects: [],
+  flags: {}, getFlag: () => undefined, system: { attributes: {} }, testUserPermission: () => true, sheet: { render: () => { sheetOpened++; } } };
+
+beforeAll(async () => {
+  globalThis.Hooks = { on() {}, once() {}, call: () => true, callAll: (hook, ...args) => { for ( const fn of listeners.get(hook) ?? [] ) fn(...args); } };
+  globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
+  globalThis.CONFIG = { specialStatusEffects: {} };
+  globalThis.game = { user: { isGM: true, id: "gm" }, users: [], modules: new Map(), i18n: { localize: k => k, format: k => k, has: () => true },
+    settings: { get: () => true, register() {}, settings: new Map() } };
+  globalThis.canvas = { ready: true, scene, tokens: { controlled: [] }, hud: { token: { bind: vi.fn() } } };
+  ({ menuEntriesFor, handlessTokenEntries } = await import("../module/scripts/ui/pointer-menu.mjs"));
+  const { registerBasics } = await import("../module/scripts/runtime/turn/basics.mjs");
+  registerBasics();
+});
+afterAll(() => { for ( const [k, v] of Object.entries(kept) ) { if ( v === undefined ) delete globalThis[k]; else globalThis[k] = v; } });
+beforeEach(() => {
+  seen.length = 0;
+  game.user.isGM = true;
+  canvas.tokens.controlled = [];
+  // The engine's own listener, then a neighbour's.
+  listeners.set(HOOK, [...(routes.get(HOOK) ?? []), (entries, context) => {
+    seen.push(context);
+    entries.push({ icon: "fa-solid fa-flask", label: "Neighbour", run() {} });
+  }]);
+});
+
+describe("issue #470: a token's entries with no token in hand", () => {
+  it("the engine's own listener of the hook is in the test", () => expect(routes.get(HOOK)?.length).toBe(1));
+  it("the GM gets Observe, Token HUD and the neighbour's entry; the hook receives `token: null`, `aggressive: false`", () => {
+    const labels = menuEntriesFor(target).map(e => e.label);
+    expect(labels.slice(0, 2)).toEqual(["DND5ECOMBAT.Menu.Observer", "DND5ECOMBAT.Menu.Hud"]);
+    expect(labels).toContain("Neighbour");
+    expect(seen).toEqual([{ token: null, target, aggressive: false }]);
+  });
+  it("nothing that needs an acting creature", () => {
+    const labels = menuEntriesFor(target).map(e => e.label);
+    for ( const key of ["Attaquer", "MainsNues", "MainsNuesChoix", "Soutien", "Relacher", "Suivre", "SuisMoi", "PremiersSoins", "FaireBoire", "MajOffensives"] ) {
+      expect(labels).not.toContain(`DND5ECOMBAT.Menu.${key}`);
+    }
+  });
+  it("Observe and Token HUD act on the target alone", () => {
+    const [observe, hud] = handlessTokenEntries(target);
+    observe.run();
+    expect(sheetOpened).toBe(1);
+    hud.run();
+    expect(canvas.hud.token.bind).toHaveBeenCalledWith(target.object);
+  });
+  it("two tokens selected count as no token in hand", () => {
+    canvas.tokens.controlled = [target, target].map(document => ({ document }));
+    expect(menuEntriesFor(target).map(e => e.label)).toContain("Neighbour");
+    expect(seen[0].token).toBe(null);
+  });
+  it("a player gets nothing and the hook is not fired", () => {
+    game.user.isGM = false;
+    expect(menuEntriesFor(target)).toEqual([]);
+    expect(seen).toEqual([]);
+  });
+  it("nothing for a token of another scene, or no token", () => {
+    expect(menuEntriesFor({ ...target, parent: { id: "other" } })).toEqual([]);
+    expect(menuEntriesFor(null)).toEqual([]);
+  });
+});

@@ -312,18 +312,19 @@ function controls({ tokenId=null }={}) {
 /**
  * §240 : les entrées du menu contextuel de `targetId` pour `tokenId` (pris en main le temps de la lecture), lues par l'API publique
  * `api.ui.tokenMenu` — `runtime/` n'importe pas `ui/`. `run` : lance l'entrée de ce libellé sans l'attendre (un jet peut ouvrir une
- * fenêtre) ; la prise en main d'avant revient quand elle a fini.
+ * fenêtre) ; la prise en main d'avant revient quand elle a fini. #470: without `tokenId`, no token is in hand (`token: null`).
  */
-function menu({ tokenId, targetId, run=null }) {
+function menu({ tokenId=null, targetId, run=null }) {
   gmOnly();
-  const token = viewedToken({ tokenId });
+  const token = tokenId ? viewedToken({ tokenId }) : null;
   const target = viewedToken({ tokenId: targetId });
   const before = canvas.tokens.controlled.map(t => t.document.id);
   const giveBack = () => {
     canvas.tokens.releaseAll();
     for ( const id of before ) canvas.tokens.get(id)?.control({ releaseOthers: false });
   };
-  token.object.control({ releaseOthers: true });
+  if ( token ) token.object.control({ releaseOthers: true });
+  else canvas.tokens.releaseAll();
   let entries;
   try { entries = game.modules.get(MODULE_ID).api.ui.tokenMenu(target); }
   catch(err) { giveBack(); throw err; }

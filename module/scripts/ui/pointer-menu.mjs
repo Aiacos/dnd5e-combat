@@ -184,6 +184,8 @@ function renderMenu(point, entries) {
  * contre une créature hostile ; sur une créature neutre ou amicale, Maj tenue une fois le menu ouvert les montre.
  */
 export function openTokenMenu(event, me, target) {
+  // #470 (MNU-66, MNU-67): the GM with no token in hand — what needs no acting creature, no Shift hint.
+  if ( !me ) return openMenu(event, handlessTokenEntries(target), null, target);
   const hostile = hostileTo(me, target);
   const build = aggressive => {
     const fight = hostile || aggressive;
@@ -200,8 +202,9 @@ export function openTokenMenu(event, me, target) {
 
 /**
  * Opens the engine's context menu of `target` for the token in hand, as a right-click on it does (its own menu on itself), at
- * `point` (`{ clientX, clientY }`; absent: on the token). Returns the menu's element, or null when there is none (no token in
- * hand, another scene, nothing to offer). For an interface that opens the menu without the mouse.
+ * `point` (`{ clientX, clientY }`; absent: on the token). Returns the menu's element, or null when there is none (another
+ * scene, nothing to offer, a player with no token in hand). The GM with no token in hand gets the entries that need no acting
+ * creature (#470). For an interface that opens the menu without the mouse.
  * @param {Token|TokenDocument} target
  * @param {{ clientX: number, clientY: number }} [point]
  * @returns {HTMLElement|null}
@@ -209,13 +212,13 @@ export function openTokenMenu(event, me, target) {
 export function showTokenMenu(target, point=null) {
   const me = actingToken();
   const doc = target?.document ?? target;
-  if ( !me || !doc?.parent || (doc.parent !== me.parent) || !doc.object ) return null;
+  if ( !doc?.object || !sameSceneForMenu(me, doc) ) return null;
   let at = point;
   if ( !Number.isFinite(at?.clientX) || !Number.isFinite(at?.clientY) ) {
     const { x, y } = canvas.clientCoordinatesFromCanvas(doc.object.center);
     at = { clientX: x, clientY: y };
   }
-  if ( doc === me ) openMenu(at, selfEntries(me), null, me);
+  if ( me && (doc === me) ) openMenu(at, selfEntries(me), null, me);
   else openTokenMenu(at, me, doc);
   return menu;
 }
@@ -226,20 +229,31 @@ export function showTokenMenu(target, point=null) {
  * les mêmes que le clic droit, entrées des modules voisins comprises, sans les actions offensives sur une créature qui
  * n'est pas hostile. Vide sans token en main, ou sur une autre scène. `run(event)` joue l'entrée (une à la fois). §411 : `refused`, la
  * raison d'une attaque refusée (à griser ; le clic ouvre la fenêtre de légalité, d'où l'on peut forcer).
+ * #470: the GM with no token in hand gets the entries that need no acting creature (a player still gets none).
  * @param {Token|TokenDocument} target
  * @returns {{icon: string, label: string, refused?: string, run: (event?: Event) => void}[]}
  */
 export function menuEntriesFor(target) {
   const me = actingToken();
   const doc = target?.document ?? target;
-  if ( !me || !doc?.parent || (doc.parent !== me.parent) ) return [];
-  const hostile = (doc !== me) && hostileTo(me, doc);
-  const raw = (doc === me) ? selfEntries(me) : withNeighbourEntries(tokenEntries(me, doc, { aggressive: hostile }), me, doc, hostile);
+  if ( !sameSceneForMenu(me, doc) ) return [];
+  const hostile = !!me && (doc !== me) && hostileTo(me, doc);
+  const raw = !me ? handlessTokenEntries(doc) : (doc === me) ? selfEntries(me)
+    : withNeighbourEntries(tokenEntries(me, doc, { aggressive: hostile }), me, doc, hostile);
   // §411 : `refused` — la raison d'une attaque que la fenêtre de légalité dira (l'entrée reste cliquable : on peut forcer).
   return raw.filter(e => !e.hint).map(e => {
     const refused = entryRefusal(e);
     return { icon: e.icon, label: e.label, ...(refused ? { refused } : {}), run: event => exclusive(() => e.run(event)) };
   });
+}
+
+/**
+ * #470 (MNU-69, MNU-70): is `doc` a token whose menu may be read now — on the scene of the token in hand or, for the GM with no
+ * token in hand, on the viewed scene? Never for a player with no token in hand.
+ */
+function sameSceneForMenu(me, doc) {
+  if ( !doc?.parent ) return false;
+  return me ? (doc.parent === me.parent) : (game.user.isGM && (doc.parent === canvas.scene));
 }
 
 /**
@@ -276,8 +290,8 @@ export function groundMenuFor(point) {
  */
 function withNeighbourEntries(entries, token, target, aggressive) {
   // §39.4 : sur le client qui construit le menu d'un autre token (clic droit, `api.ui.tokenMenu`) :
-  // `(entries, { token, target, aggressive })` — pousser `{ icon, label, run(event) }` dans `entries` ; rien d'autre (le hook part
-  // plusieurs fois par clic droit).
+  // `(entries, { token, target, aggressive })` — `token` is null for the GM with no token in hand (#470), `aggressive` then false ;
+  // pousser `{ icon, label, run(event) }` dans `entries` ; rien d'autre (le hook part plusieurs fois par clic droit).
   Hooks.callAll(`${MODULE_ID}.tokenMenu`, entries, { token, target, aggressive });
   return entries.filter(e => e && (typeof e.run === "function") && e.label);
 }
@@ -564,6 +578,19 @@ function potionEntries(token, target) {
       run: event => administerPotion(target, activity, { event }) });
   }
   return entries;
+}
+
+/**
+ * #470 (MNU-67): the menu of a token for the GM with no token in hand — Observe, Token HUD, the GM's entries that need no acting
+ * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`).
+ */
+export function handlessTokenEntries(target) {
+  const entries = [
+    { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) },
+    { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(target.object) }
+  ];
+  pushGroupRoll(entries, target);
+  return withNeighbourEntries(entries, null, target, false);
 }
 
 function tokenEntries(token, target, { aggressive=true }={}) {

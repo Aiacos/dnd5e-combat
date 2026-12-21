@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { isActorMenuToken, opensMenu, menuShiftEvent, offensiveFlags, MENU_GESTURES, gestureFromFormerBox, gestureWarned, opensPlaceMenuWithoutToken } from "../module/scripts/core/table/actor-menu.mjs";
+import { isActorMenuToken, opensMenu, menuShiftEvent, offensiveFlags, MENU_GESTURES, gestureFromFormerBox, gestureWarned, opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../module/scripts/core/table/actor-menu.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #460: which tokens have an actor's menu (MNU-01)", () => {
@@ -135,4 +135,31 @@ describe("issue #470: the GM's menu of a cell or a door with no token in hand (M
     for ( const key of ["shiftKey", "ctrlKey", "altKey", "metaKey"] ) expect(opensPlaceMenuWithoutToken({ ...gm, [key]: true })).toBe(false);
   });
   it("defaults to nothing", () => expect(opensPlaceMenuWithoutToken()).toBe(false));
+});
+
+describe("issue #470: the GM's menu of a token with no token in hand (MNU-66, MNU-68, MNU-70)", () => {
+  const gm = { isGM: true, hasToken: false, selecting: true, actor: true, gesture: "right" };
+  const plain = { button: 2 }, shift = { button: 2, shiftKey: true };
+  it("follows the GM's gesture on an actor's token", () => {
+    expect(opensTokenMenuWithoutToken(gm, plain)).toBe(true);
+    expect(opensTokenMenuWithoutToken(gm, shift)).toBe(false);
+    expect(opensTokenMenuWithoutToken({ ...gm, gesture: "shift" }, plain)).toBe(false);
+    expect(opensTokenMenuWithoutToken({ ...gm, gesture: "shift" }, shift)).toBe(true);
+  });
+  it("middle click chosen: no right-click opens it, and the middle click keeps its own path", () => {
+    for ( const keys of [plain, shift, { button: 1 }] ) expect(opensTokenMenuWithoutToken({ ...gm, gesture: "middle" }, keys)).toBe(false);
+  });
+  it("a plain right-click on any other token, whatever the gesture", () => {
+    for ( const gesture of MENU_GESTURES ) {
+      expect(opensTokenMenuWithoutToken({ ...gm, actor: false, gesture }, plain)).toBe(true);
+      expect(opensTokenMenuWithoutToken({ ...gm, actor: false, gesture }, shift)).toBe(false);
+    }
+  });
+  it("not for a player, with a token in hand, with another tool, with Ctrl, Alt or Meta", () => {
+    expect(opensTokenMenuWithoutToken({ ...gm, isGM: false }, plain)).toBe(false);
+    expect(opensTokenMenuWithoutToken({ ...gm, hasToken: true }, plain)).toBe(false);
+    expect(opensTokenMenuWithoutToken({ ...gm, selecting: false }, plain)).toBe(false);
+    for ( const key of ["ctrlKey", "altKey", "metaKey"] ) expect(opensTokenMenuWithoutToken(gm, { ...plain, [key]: true })).toBe(false);
+    expect(opensTokenMenuWithoutToken()).toBe(false);
+  });
 });

@@ -244,11 +244,13 @@ export const uiApi = {
    * `activity.use({ "dnd5e-combat": { potionMode: "bonus" | "action" } })` — action : soin maximal (`max`), coût d'une action.
    */
   potion: activity => { try { return potionOptions(activity); } catch { return null; } },
-  /** §41.4 : `tokenMenu(token)` — les entrées du menu contextuel de ce token pour le token en main (ui/pointer.mjs). */
+  /** §41.4 : `tokenMenu(token)` — les entrées du menu contextuel de ce token pour le token en main (ui/pointer.mjs) ; #470: for the GM
+   * with none, those that need no acting creature. */
   tokenMenu: menuEntriesFor,
   /**
    * `showTokenMenu(token, { clientX, clientY }?)` — opens the engine's context menu of this token for the token in hand, as a
-   * right-click on it does (without a point: on the token); returns the menu's element, or null when there is none.
+   * right-click on it does (without a point: on the token); returns the menu's element, or null when there is none. The GM with
+   * no token in hand gets the menu of what needs no acting creature (#470).
    */
   showTokenMenu,
   /**
