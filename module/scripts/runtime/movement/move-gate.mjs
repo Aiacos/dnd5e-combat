@@ -19,7 +19,8 @@ import { loc, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { forcedKey } from "../../core/engine/forced.mjs";
 import { windwardCost } from "../../adapter/movement/windward.mjs";
-import { isGrappled, movementCap, occupiedAt, pilotMove } from "../engine/actions.mjs";
+import { isGrappled, movementCap, occupantsAt, pilotMove } from "../engine/actions.mjs";
+import { holdsSpace } from "./ally-space.mjs";
 
 /* -------------------------------------------- */
 /*  Plafond de déplacement (joueurs)            */
@@ -186,7 +187,7 @@ function playerIssues(token, movement) {
   }
   const last = movement.passed.waypoints.at(-1) ?? movement.destination;
   if ( CONFIG.Token.movement.actions[last?.action]?.teleport ) return issues;
-  if ( occupiedAt(token, movement.destination) ) issues.push({ key: "occupied", line: loc("Deplacement.CaseOccupee") });
+  if ( holdsSpace(token, occupantsAt(token, movement.destination)) ) issues.push({ key: "occupied", line: loc("Deplacement.CaseOccupee") });
   if ( isGrappled(token) ) issues.push({ key: "grappled", line: loc("Empoignade.Immobile", { name: token.name }) });
   if ( pilot ) return [...issues, ...pilotIssues(token, movement, pilot)];
   if ( !combatantFor(token.actor) ) return issues;

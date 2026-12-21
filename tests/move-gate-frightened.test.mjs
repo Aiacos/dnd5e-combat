@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
  * d'un seul tenant (glisser, clavier) arrive à `preMoveToken` avec tout son trajet dans `passed` et rien dans `pending` (§225).
  */
 const source = { name: "Dragon", x: 0 };
+vi.mock("../module/scripts/adapter/table/factions.mjs", () => ({ areAllies: () => false }));
 vi.mock("../module/scripts/adapter/areas/barriers.mjs", () => ({ barrierCrossed: () => null }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => false, etherealWallBetween: () => false }));
 vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
@@ -24,7 +25,7 @@ vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: ()
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key, log: () => {} }));
 vi.mock("../module/scripts/runtime/turn/turn.mjs", () => ({ askAnyway: async () => false }));
 vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
-  isGrappled: () => false, movementCap: () => 30, occupiedAt: () => false, pilotMove: () => ({})
+  isGrappled: () => false, movementCap: () => 30, occupantsAt: () => [], pilotMove: () => ({})
 }));
 
 const { moveIssues } = await import("../module/scripts/runtime/movement/move-gate.mjs");

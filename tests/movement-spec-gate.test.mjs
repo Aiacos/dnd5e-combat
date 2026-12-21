@@ -7,9 +7,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const world = vi.hoisted(() => ({
   combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
-  leashes: [], distance: null, answer: true, asked: 0
+  leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed"
 }));
 
+vi.mock("../module/scripts/adapter/table/factions.mjs", () => ({ areAllies: (a, b) => b.ally === true }));
 vi.mock("../module/scripts/adapter/areas/barriers.mjs", () => ({ barrierCrossed: () => world.barrier }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => world.ethereal, etherealWallBetween: () => world.forceWall }));
 vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
@@ -29,16 +30,16 @@ vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: ()
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key, log: () => {} }));
 vi.mock("../module/scripts/runtime/turn/turn.mjs", () => ({ askAnyway: async () => { world.asked++; return world.answer; } }));
 vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
-  isGrappled: () => world.grappled, movementCap: () => world.cap, occupiedAt: () => world.occupied, pilotMove: () => ({})
+  isGrappled: () => world.grappled, movementCap: () => world.cap, occupantsAt: () => (world.occupied ? world.occupants : []), pilotMove: () => ({})
 }));
 
 const { moveIssues, onPreMoveToken } = await import("../module/scripts/runtime/movement/move-gate.mjs");
 
 const reset = { combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
-  leashes: [], distance: null, answer: true, asked: 0 };
+  leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed" };
 beforeEach(() => {
   Object.assign(world, reset);
-  globalThis.game = { user: { isGM: false } };
+  globalThis.game = { user: { isGM: false }, settings: { get: () => world.allyMode } };
   globalThis.CONFIG = { Token: { movement: { actions: { walk: {}, blink: { teleport: true }, displace: {} } } } };
 });
 afterEach(() => { delete globalThis.game; delete globalThis.CONFIG; vi.restoreAllMocks(); });
@@ -92,6 +93,28 @@ describe("MOV-51 — a move may not end in another creature's space", () => {
     const [, options] = t.move.mock.calls[0];
     expect(options["dnd5e-combat"]).toEqual({ forcedMove: true });
     expect(options.constrainOptions).toEqual({ ignoreTokens: true });
+  });
+});
+
+describe("MOV-170 / MOV-171 — out of combat, a space held only by allies may be ended on", () => {
+  beforeEach(() => { world.occupied = true; });
+  it("out of combat, a space held only by allies is not refused", () => {
+    world.occupants = [{ ally: true }, { ally: true }];
+    expect(moveIssues(token(), walk(5, 5))).toEqual([]);
+  });
+  it("opposite: one creature that is not an ally on the space keeps the refusal", () => {
+    world.occupants = [{ ally: true }, { ally: false }];
+    expect(keys(moveIssues(token(), walk(5, 5)))).toEqual(["occupied"]);
+  });
+  it("opposite: in a started combat, an ally's space is refused as before", () => {
+    world.combatant = { id: "c" };
+    world.occupants = [{ ally: true }];
+    expect(keys(moveIssues(token(), walk(5, 5)))).toEqual(["occupied"]);
+  });
+  it("opposite: with the setting on \"refused\", an ally's space is refused out of combat", () => {
+    world.occupants = [{ ally: true }];
+    world.allyMode = "refused";
+    expect(keys(moveIssues(token(), walk(5, 5)))).toEqual(["occupied"]);
   });
 });
 

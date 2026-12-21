@@ -77,6 +77,7 @@ avec l'interrupteur « Règles maison ».
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
+| `allySpaceOutOfCombat` | Case d'un allié hors combat | world | String | `"allowed"` | allowed, refused | avancé | `runtime/movement/ally-space.mjs` |
 | `altitude` | Modes de déplacement et élévation | world | Boolean | `true` |  | avancé | `runtime/movement/altitude.mjs` |
 | `autoFall` | Chute automatique | world | String | `"combat"` | off, combat, always | avancé | `runtime/movement/falls.mjs` |
 | `clickToMove` | Déplacement au clic gauche | client | String | `"off"` | always, combat, off | simple | `ui/pointer.mjs` |
@@ -220,7 +221,6 @@ avec l'interrupteur « Règles maison ».
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
 | `actorMenuShiftOnly` |  | user | Boolean | `false` |  |  | `ui/actor-menu.mjs` |
-| `allySpaceOutOfCombat` |  | world | String | `"allowed"` | allowed, refused |  | `runtime/movement/ally-space.mjs` |
 | `autoRollAttackNpc` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRollAttackPlayers` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRotateNotice` |  | world | Boolean | `false` |  |  | `ui/welcome.mjs` |

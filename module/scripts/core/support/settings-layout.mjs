@@ -61,12 +61,12 @@ export const SETTINGS_TABS = Object.freeze([
     ] },
   { id: "movement", icon: "fa-solid fa-shoe-prints",
     keys: ["climbSystem", "climbSystemButton", "altitude", "climbRules", "autoFall", "highJumpMenu", "fireSpread", "volumes", "clickToMove",
-      "pathPreview", "teleportPlanning", "lockFailure", "grateWalls"],
+      "pathPreview", "teleportPlanning", "allySpaceOutOfCombat", "lockFailure", "grateWalls"],
     groups: [
       g("climb", "fa-solid fa-person-hiking", ["climbSystem", "climbSystemButton", "climbRules", "autoFall", "highJumpMenu"],
         { sub: { climbRules: offIf("climbSystem", false), autoFall: offIf("climbSystem", false), highJumpMenu: offIf("climbSystem", false) } }),
       g("height", "fa-solid fa-arrows-up-down", ["altitude", "volumes"]),
-      g("mouseMove", "fa-solid fa-route", ["clickToMove", "pathPreview", "teleportPlanning"]),
+      g("mouseMove", "fa-solid fa-route", ["clickToMove", "pathPreview", "teleportPlanning", "allySpaceOutOfCombat"]),
       g("fire", "fa-solid fa-fire", ["fireSpread"], { tag: "house" }),
       g("doors", "fa-solid fa-door-closed", ["lockFailure", "grateWalls"])   // §476 : murs grilles
     ] },
