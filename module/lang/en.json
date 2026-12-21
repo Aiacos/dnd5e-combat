@@ -3896,5 +3896,7 @@
   "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Set by the GM",
   "DND5ECOMBAT.Reglages.Imposes.EtiquetteAide": "Your GM chose this setting for the whole table. Your own choice is kept.",
   "DND5ECOMBAT.Reglages.Imposes.Fixe": "Your GM set: {names}.",
-  "DND5ECOMBAT.Reglages.Imposes.Libre": "Your GM gave back: {names}."
+  "DND5ECOMBAT.Reglages.Imposes.Libre": "Your GM gave back: {names}.",
+  "DND5ECOMBAT.Reglages.Imposes.PourJoueurs": "Imposed on players",
+  "DND5ECOMBAT.Reglages.Imposes.PourJoueursAide": "You impose this setting on the players. Click to open the « Players » tab."
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, resolveDefault, planSync, nextAside, describeChange, editDraft }
+import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, resolveDefault, planSync, nextAside, describeChange, editDraft, checkImposable, splitId, mergeWorldMap }
   from "../module/scripts/core/support/settings-imposed.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
@@ -82,5 +82,37 @@ describe("notices and the GM's draft (SET-36, SET-38)", () => {
     draft = editDraft(draft, "a", { value: "combat" });
     expect(draft).toEqual({ a: "combat" });
     expect(editDraft(draft, "a", { on: false })).toEqual({});
+  });
+});
+
+describe("the list a module declares (SET-35, step 2)", () => {
+  const registered = { clickToLoot: { scope: "client" }, reach: { scope: "client" }, world: { scope: "world" }, hiddenOne: { scope: "client" }, gmThing: { scope: "client" } };
+  const describe_ = key => registered[key] ?? null;
+  const where = { shown: ["clickToLoot", "reach", "world", "gmThing"], gmOnly: ["gmThing"] };
+
+  it("accepts the module's own client settings shown in its window", () => {
+    expect(checkImposable(["clickToLoot", "reach"], describe_, where)).toEqual({ ok: ["clickToLoot", "reach"], refused: [] });
+  });
+  it("refuses every other key with its reason, and keeps the valid ones", () => {
+    const { ok, refused } = checkImposable(["clickToLoot", "world", "hiddenOne", "gmThing", "nothing", "other.key", "", 3], describe_, where);
+    expect(ok).toEqual(["clickToLoot"]);
+    expect(refused).toEqual([{ key: "world", reason: "scope" }, { key: "hiddenOne", reason: "hidden" }, { key: "gmThing", reason: "gm" },
+      { key: "nothing", reason: "unknown" }, { key: "other.key", reason: "key" }, { key: "", reason: "key" }, { key: 3, reason: "key" }]);
+  });
+  it("a module that declares nothing changes nothing; a declaration that is not a list is refused whole", () => {
+    expect(checkImposable(undefined, describe_, where)).toEqual({ ok: [], refused: [] });
+    expect(checkImposable("clickToLoot", describe_, where).refused).toEqual([{ key: "clickToLoot", reason: "list" }]);
+  });
+  it("counts a key once", () => {
+    expect(checkImposable(["clickToLoot", "clickToLoot"], describe_, where).ok).toEqual(["clickToLoot"]);
+  });
+  it("splits an id at its first dot", () => {
+    expect(splitId("darsh-loot.clickToLoot")).toEqual(["darsh-loot", "clickToLoot"]);
+  });
+  it("saving the tab keeps the imposition of a module that is off for this session", () => {
+    const raw = { "dnd5e-combat.clickToMove": "always", "darsh-loot.clickToLoot": "walk", "x.y": { bad: 1 } };
+    const allowed = ["dnd5e-combat.clickToMove", "dnd5e-combat.quickRolls"];
+    expect(mergeWorldMap(raw, { "dnd5e-combat.quickRolls": false }, allowed)).toEqual({ "darsh-loot.clickToLoot": "walk", "dnd5e-combat.quickRolls": false });
+    expect(mergeWorldMap(raw, {}, [...allowed, "darsh-loot.clickToLoot"])).toEqual({});
   });
 });
