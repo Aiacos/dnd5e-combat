@@ -184,6 +184,7 @@ import { registerFlanking } from "./runtime/attack/flanking.mjs";
 import { registerFalls } from "./runtime/movement/falls.mjs";
 import { registerKnockout } from "./runtime/health/knockout.mjs";
 import { registerTheater, theaterApi } from "./runtime/table/theater.mjs";
+import { registerCreateOnCanvas, createOnCanvasApi } from "./runtime/table/create-on-canvas.mjs";
 import { registerVanilla, vanillaApi } from "./runtime/table/vanilla.mjs";
 import { registerCorrection, correctionApi } from "./runtime/table/correction.mjs";
 import { registerCorrectionUi, openCorrection } from "./ui/correction.mjs";
@@ -337,6 +338,7 @@ const state = {
   antimagic: antimagicApi,
   vanilla: vanillaApi,   // §395 : `use(itemOrActivity, { event })` — lancer par dnd5e seul ; `is(docOrConfig)` — vient-il d'un tel lancement ?
   theater: theaterApi,   // §220 : Théâtre de l'esprit — `active()`, `set(on)` ; hook `dnd5e-combat.theater`
+  createOnCanvas: createOnCanvasApi,   // MNU-95: this GM's « Create on canvas » button — `active()`, `set(on)`; hook `dnd5e-combat.createOnCanvas`
   gm: { alert: alertGM, forced: reportForced },   // §408 : `api.gm.forced({ actor, item, reasons, targets, token })` ; hook `dnd5e-combat.forced`
     // §364 : alerte MJ (`api.gm.alert({ text, item, actor })`) ; hook `dnd5e-combat.gmAlert`
   rolls: { ...rollsApi, open: openGroupRoll, tracker: openTracker },   // §242 : jets demandés par le MJ — hooks `groupRoll`, `groupRollPrompt`
@@ -445,6 +447,7 @@ Hooks.once("init", () => {
   registerLevel();
   registerImposed();   // settings the GM imposes on players (SET-35..41): hidden settings, applied at ready, whatever the level
   gated(registerTheater);   // §220 : Théâtre de l'esprit — hors des niveaux d'automatisation : son bouton existe toujours
+  gated(registerCreateOnCanvas);   // MNU-90: the « Create on canvas » button, beside the theatre's
   gated(registerVanilla);   // §395 : « sans DAS » — marque ce qui découle d'une action lancée sans DAS, avant toute autre inscription
   gated(registerCorrection);   // §396 : correction du MJ — la zone remise ne résout rien à la pose
   gated(registerClimbSystem);   // §224 : l'interrupteur de l'escalade et des chutes — avant l'altitude et l'escalade, qui le lisent

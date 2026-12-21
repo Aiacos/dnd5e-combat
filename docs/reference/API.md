@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-400 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+402 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -154,6 +154,13 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.correction.open` | `(subject)` | `ui/correction.mjs` | Ouvre la fenêtre de correction (MJ) sur un objet ou une activité. |
 | `api.correction.shape` | `(activity)` | `runtime/table/correction.mjs` | L'activité fait-elle un jet d'attaque, impose-t-elle une sauvegarde, a-t-elle des dégâts, des effets ? |
 | `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris ; Inconscient / Mort partent alors avec leurs propriétaires, voir plus bas), les effets posés retirés, la concentration repr… |
+
+## `api.createOnCanvas`
+
+| Chemin | Signature | Fichier | Description |
+|---|---|---|---|
+| `api.createOnCanvas.active` | `()` | `runtime/table/create-on-canvas.mjs` | Is « Create on canvas » on for this user? Always false for a player, and while the button is hidden. |
+| `api.createOnCanvas.set` | `(on)` | `runtime/table/create-on-canvas.mjs` | Switches this GM's « Create on canvas ». Returns false, with nothing written, for a player or while the button is hidden. |
 
 ## `api.debug`
 

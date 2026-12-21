@@ -13,7 +13,8 @@
  *  7. a player with no token in hand: nothing new (empty API menus, no menu on a right-click).
  * Entries neighbour modules add (DAS · Loot & Trade: « Create a trap here »…) are emptied by a listener that runs last, so the
  * scenario holds whichever neighbours are installed; step 4 keeps them, on both sides of the comparison.
- * Restored: the placed door, the selected tokens, the tool, the menu, the view.
+ * « Create on canvas » is on for the whole scenario and the probe is a `create` entry (off: scenario `menu-creer-sur-la-scene`).
+ * Restored: that button, the placed door, the selected tokens, the tool, the menu, the view.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const PROBE = "DAS probe 470";
@@ -47,7 +48,7 @@ for ( const name of ["groundMenu", "doorMenu"] ) {
     if ( !A.neighbours ) entries.length = 0;   // registered last: the entries of the installed neighbours are already there
     if ( !A.probe ) return;
     seen.push({ hook: name, token: context.token?.id ?? null, wall: context.wall?.id ?? null, point: context.point ?? null });
-    entries.push({ icon: "fa-solid fa-flask", label: A.probe, run: () => {} });
+    entries.push({ icon: "fa-solid fa-flask", label: A.probe, group: "create", run: () => {} });
   })]);
 }
 const hoverWall = canvas.walls.hover?.id ?? null;
@@ -77,6 +78,8 @@ export default {
 
   async run(ctx) {
     await ctx.scene();
+    const creating = await ctx.engine("setting", { key: "createOnCanvas", value: true });
+    ctx.restore(() => ctx.engine("setting", { key: "createOnCanvas", value: creating.before }));
     const script = async (code, args={}) => (await ctx.call("run-script", { code: `const A = ${JSON.stringify(args)};\n${code}`, waitMs: 30000 }))?.result;
     const tokens = await script(`return canvas.tokens.placeables.filter(t => t.actor && t.visible).map(t => ({ id: t.id, type: t.actor.type, x: t.center.x, y: t.center.y }));`);
     const me = tokens.find(t => t.type === "character") ?? tokens[0];

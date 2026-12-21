@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-52 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+53 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -17,6 +17,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.climbSystem` |  | `!!on` | `runtime/movement/climb-system.mjs` | §224 | §224 : sur chaque client, quand le MJ bascule l'interrupteur de l'escalade et des chutes (réglage de monde `climbSystem`) : `(enabled)`, booléen. Lecture seule. |
 | `dnd5e-combat.combatEnded` |  | `{ combat, scene, round: combat.round ?? 0, combatants, defeated }` | `runtime/turn/combat-outcome.mjs` | §555 | §555: on the active GM, when a combat that was played (begun) is deleted: `({ combat, scene, round, combatants, defeated })` — `combatants` `[{ combatant, token, actor, defeated }]` (initiative events left out), `defeat… |
 | `dnd5e-combat.conesChanged` |  |  | `runtime/vision/vision.mjs` | §182 | §182 : sur chaque client, quand le réglage des cônes de vision hors combat (créatures du MJ) ou celui de leurs angles par type de créature change : `dnd5e-combat.conesChanged`, sans argument — les cônes affichés se rede… |
+| `dnd5e-combat.createOnCanvas` |  | `active` | `runtime/table/create-on-canvas.mjs` |  | On the client of the GM whose « Create on canvas » changes (their button, or the button hidden or shown again): `(active)`, a boolean. Never on a player's client. Read-only. |
 | `dnd5e-combat.creatureDefeated` |  | `{ token, actor: token.actor, combat: combatOf(token), cause }` | `runtime/turn/combat-outcome.mjs` | §555 | §555: on the active GM, when a creature becomes defeated — the `dead` status (Foundry's DEFEATED) placed on it, or the tracker's « defeated » ticked: `({ token, actor, combat, cause })` — `token` the TokenDocument, `com… |
 | `dnd5e-combat.debug` |  | `debugApi` | `runtime/support/debug.mjs` | §380 | §380 : sur chaque client, au `setup` de Foundry (même moteur en veille) : `(debugApi)`, le débogueur — un voisin s'y déclare (`register`) et ajoute ses gestes à la piste (`trail`). |
 | `dnd5e-combat.debugProbe` |  | `{ message }` | `runtime/testing/testing-debug.mjs` |  | Une sonde pour les scénarios : un inscrit du routeur qui échoue exprès (message « DAS debug probe … »). |
@@ -31,7 +32,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.forced` | oui | `{ actor, item, reasons, targets, user: game.user }` | `runtime/engine/forced.mjs` | §408 | §408 : sur le client de celui qui passe outre un refus du moteur, avant tout avertissement : `({ actor, item, reasons, targets, user })`. Annulable : `false` et le moteur ne prévient personne (ni texte flottant, ni aler… |
 | `dnd5e-combat.gmAlert` | oui | `{ text, item: itemName, actor: actorDoc }` | `runtime/table/gm-alert.mjs` | §364 | §364 : chez le MJ actif, avant de poster une alerte MJ (et seulement si le réglage `gmAlerts` est allumé) : `({ text, item, actor })` — `item` le nom de l'item, `actor` l'acteur ou null. Annulable : `false` et ni carte,… |
 | `dnd5e-combat.gmQueue` |  | `now` | `runtime/table/gm-queue.mjs` | §421 | §421 : chez un MJ, quand une ligne de sa file arrive, part ou reçoit son libellé : `(queue)`, `{ mine, players, blocked, count }` — ce que le moteur lui demande, les joueurs attendus, les actions dont l'auteur est parti… |
-| `dnd5e-combat.groundMenu` |  | `entries, context` | `ui/pointer-menu.mjs` | §243 | §243 : sur le client qui construit le menu d'une case (clic droit, `api.ui.groundMenu`) : `(entries, { token, point })` — pousser `{ icon, label, run(event), group? }`, placées avant celles du moteur ; rien d'autre (le… |
+| `dnd5e-combat.groundMenu` |  | `entries, context` | `ui/pointer-menu.mjs` | §243 | §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`. Reserved `group: "create"`: creates something here, shown only while « Create on canv… |
 | `dnd5e-combat.groupRoll` |  | `{ ...shown, final, cancelled }` | `runtime/rolls/group-roll.mjs` | §242 | §242 : sur chaque client, à chaque changement d'une carte de jets demandés : le point de la carte (DD retiré pour un joueur quand il est caché), avec `final` (vrai une fois, quand tous ont lancé ou que c'est annulé) et… |
 | `dnd5e-combat.groupRollPrompt` |  | `prompt` | `runtime/rolls/group-roll.mjs` | §242 | §242 : chez le joueur qui doit lancer, avant d'ouvrir la fenêtre de jet : `(prompt)` (champs décrits plus haut). Une interface qui prend la demande met dans `prompt.result` la promesse de son issue ; sans preneur, la fe… |
 | `dnd5e-combat.hit` |  | `decision` | `adapter/attack/criticals.mjs` | §207 | §207: on the attacker's client, on a critical hit, before the damage: `(decision)`, `{ actor, activity, target, mode }`. A listener may change `decision.mode`: "standard" (doubled dice), "choice", "table" or "plain" (no… |
@@ -1113,11 +1114,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `getSceneControlButtons`
 
 1. theatre of the mind: tool
-2. climbing switch: tool
-3. group roll: tool
-4. GM queue: tool
-5. combat launch: tool
-6. factions: tool
+2. create on canvas: tool
+3. climbing switch: tool
+4. group roll: tool
+5. GM queue: tool
+6. combat launch: tool
+7. factions: tool
 
 ### `getUserContextOptions`
 
@@ -1254,37 +1256,38 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. automation level: defaults by level (late settings)
 5. imposed settings: applied on this client
 6. theatre of the mind: reminder
-7. content: audit
-8. scroll: spell index
-9. factions: table refreshed
-10. status icons: existing effects _(MJ)_
-11. resuming pending resolutions _(MJ)_
-12. DDB Importer: Arcane Ward automation not turned off _(MJ)_
-13. movement modes: Better Levels setting
-14. mouse: listeners not attached
-15. actor menu: former Shift box not carried over
-16. real-time clock: not started
-17. vision: API check
-18. space: API check
-19. weapon index not read
-20. Sneak Attack default for existing worlds _(MJ)_
-21. Elemental Adept: type not asked _(MJ)_
-22. feat effect not synced _(MJ)_
-23. basic actions added _(MJ)_
-24. awaiting: not synchronised
-25. familiar: vision not enabled _(MJ)_
-26. climbing: out-of-combat checks
-27. armor training: shield AC not updated _(MJ)_
-28. granted speed not synced _(MJ)_
-29. combat launch: pause message not shown
-30. combat launch: pending launch not cleared
-31. single card
-32. light chat log
-33. summon permissions: GM alert
-34. chat log purge on load _(MJ)_
-35. floating texts: system texts muted
-36. debug report: errors raised during loading not shown
-37. settings window: late settings taken from Foundry's list
+7. create on canvas: state not read
+8. content: audit
+9. scroll: spell index
+10. factions: table refreshed
+11. status icons: existing effects _(MJ)_
+12. resuming pending resolutions _(MJ)_
+13. DDB Importer: Arcane Ward automation not turned off _(MJ)_
+14. movement modes: Better Levels setting
+15. mouse: listeners not attached
+16. actor menu: former Shift box not carried over
+17. real-time clock: not started
+18. vision: API check
+19. space: API check
+20. weapon index not read
+21. Sneak Attack default for existing worlds _(MJ)_
+22. Elemental Adept: type not asked _(MJ)_
+23. feat effect not synced _(MJ)_
+24. basic actions added _(MJ)_
+25. awaiting: not synchronised
+26. familiar: vision not enabled _(MJ)_
+27. climbing: out-of-combat checks
+28. armor training: shield AC not updated _(MJ)_
+29. granted speed not synced _(MJ)_
+30. combat launch: pause message not shown
+31. combat launch: pending launch not cleared
+32. single card
+33. light chat log
+34. summon permissions: GM alert
+35. chat log purge on load _(MJ)_
+36. floating texts: system texts muted
+37. debug report: errors raised during loading not shown
+38. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 

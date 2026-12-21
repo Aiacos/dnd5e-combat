@@ -58,7 +58,8 @@ import { endMark, marksOf } from "../runtime/effects/use-mark.mjs";
 import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 import { menuShiftEvent, offensiveFlags } from "../core/table/actor-menu.mjs";
-import { MENU_GROUPS, arrangeEntries, groupOf, separatorsBefore, tagEntries } from "../core/table/menu-groups.mjs";
+import { MENU_GROUPS, arrangeEntries, groupOf, separatorsBefore, squareEntries, tagEntries } from "../core/table/menu-groups.mjs";
+import { createOnCanvasActive } from "../runtime/table/create-on-canvas.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 
@@ -412,10 +413,10 @@ const nonLethalOffered = () => { try { return game.settings.get(MODULE_ID, NONLE
  * Comme `tokenMenu`, le hook peut partir plusieurs fois pour un même clic droit : un écouteur ne fait qu'ajouter des entrées.
  */
 function neighbourGroundEntries(token, point) {
-  // §243 : sur le client qui construit le menu d'une case (clic droit, `api.ui.groundMenu`) :
-  // `(entries, { token, point })` — pousser `{ icon, label, run(event), group? }`, placées avant celles du moteur ; rien d'autre (le hook part
-  // plusieurs fois par clic droit).
-  return neighbourEntries("groundMenu", { token, point });
+  // §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
+  // Reserved `group: "create"`: creates something here, shown only while « Create on canvas » is on (MNU-91). Placed before the engine's
+  // entries; a listener only pushes (the hook fires several times per right-click).
+  return squareEntries(neighbourEntries("groundMenu", { token, point }), createOnCanvasActive());
 }
 
 /**

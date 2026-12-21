@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-184 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+186 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -150,6 +150,7 @@ avec l'interrupteur « Règles maison ».
 | `actorMenuHudTarget` | Cible | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudVisibility` | Cacher ou montrer | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuOffensiveRed` | Actions offensives en rouge | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |
+| `createOnCanvasButton` | Bouton « Créer sur la scène » dans la barre du MJ | world | Boolean | `true` |  | avancé | `runtime/table/create-on-canvas.mjs` |
 | `debugMenu` | Rapport de bug : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/debug-report.mjs` |
 | `effectApplierMenu` | Appliquer un effet : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/effect-applier.mjs` |
 | `nonLethalMenu` | Coups non létaux dans le menu contextuel | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |
@@ -228,6 +229,7 @@ avec l'interrupteur « Règles maison ».
 | `combatLaunch` |  | world | Object | `{}` |  |  | `runtime/turn/combat-launch.mjs` |
 | `combatLaunchPlaylist` |  | client | String | `""` |  |  | `runtime/turn/combat-launch.mjs` |
 | `contentOverrides` |  | world | Object | `{}` |  |  | `runtime/content/content.mjs` |
+| `createOnCanvas` |  | user | Boolean | `false` |  |  | `runtime/table/create-on-canvas.mjs` |
 | `ddbNotice` |  | world | Number | `0` |  |  | `ui/welcome.mjs` |
 | `effectApplierFavourites` |  | user | Array | `[]` |  |  | `ui/effect-applier.mjs` |
 | `effectApplierRecent` |  | user | Array | `[]` |  |  | `ui/effect-applier.mjs` |

@@ -305,7 +305,7 @@ function controls({ tokenId=null }={}) {
   const tools = ui.controls?.controls?.tokens?.tools ?? {};
   const tool = name => ({ present: name in tools, active: tools[name]?.active === true });
   const token = tokenId ? viewedToken({ tokenId }) : null;
-  return { theater: tool("das-theater"), climb: tool("das-climb"), climbSystem: climbSystemOn(),
+  return { theater: tool("das-theater"), climb: tool("das-climb"), create: tool("das-create"), climbSystem: climbSystemOn(),
     climbEntries: token ? climbEntries(token).map(e => e.label) : null };
 }
 

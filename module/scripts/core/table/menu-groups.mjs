@@ -22,6 +22,18 @@ export const MENU_GROUPS = Object.freeze({
 /** The group of an entry, or null: a non-empty string; the hint line never has one. */
 export const groupOf = entry => (!entry?.hint && (typeof entry?.group === "string") && entry.group) || null;
 
+/**
+ * MNU-91: the one reserved group — what creates something on an empty square. In the menu of a square, its entries show only while the
+ * GM's « Create on canvas » is on; in the menu of a door or of a token it is a group like any other (MNU-92).
+ */
+export const CREATE_GROUP = "create";
+
+/** MNU-90, MNU-94: is « Create on canvas » on? A GM's own switch, off by default, and off while the button is hidden. */
+export const createOffered = ({ isGM=false, shown=true, on=false }={}) => isGM && (shown !== false) && (on === true);
+
+/** MNU-91: the entries of a square's menu, without those that create while « Create on canvas » is off. */
+export const squareEntries = (entries, creating) => (creating ? entries : entries.filter(e => groupOf(e) !== CREATE_GROUP));
+
 /** Gives `group` to the entries that have none yet; returns the same array. */
 export function tagEntries(entries, group) {
   for ( const entry of entries ) entry.group ??= group;
