@@ -95,3 +95,50 @@ export function editDraft(draft, id, { on, value }) {
   if ( value !== undefined ) next[id] = value;
   return next;
 }
+
+/**
+ * Step 2 (SET-35): which of the keys a module lists in `registerWindow({ imposable })` may be imposed. A key must be a plain key of
+ * the module's own settings (no « module. » prefix), registered, of client scope, shown in the module's window and not GM-only.
+ * Anything else is refused, with the reason, and the rest still applies. The Core names no module.
+ * @param {unknown} keys
+ * @param {(key: string) => ({scope?: string}|null)} describe   The module's registered setting, or null.
+ * @param {{shown?: Iterable<string>, gmOnly?: Iterable<string>}} where   The window's keys, and the module's GM-only ones.
+ * @returns {{ok: string[], refused: Array<{key: unknown, reason: "list"|"key"|"unknown"|"scope"|"hidden"|"gm"}>}}
+ */
+export function checkImposable(keys, describe, { shown = [], gmOnly = [] } = {}) {
+  if ( keys === undefined ) return { ok: [], refused: [] };
+  if ( !Array.isArray(keys) ) return { ok: [], refused: [{ key: keys, reason: "list" }] };
+  const inWindow = new Set(shown);
+  const gm = new Set(gmOnly);
+  const ok = [];
+  const refused = [];
+  for ( const key of new Set(keys) ) {
+    const fail = reason => refused.push({ key, reason });
+    if ( (typeof key !== "string") || !key || key.includes(".") ) fail("key");
+    else if ( !describe(key) ) fail("unknown");
+    else if ( describe(key).scope !== "client" ) fail("scope");
+    else if ( !inWindow.has(key) ) fail("hidden");
+    else if ( gm.has(key) ) fail("gm");
+    else ok.push(key);
+  }
+  return { ok, refused };
+}
+
+/** The namespace and the key of a « module.key » id (a module id holds no dot). */
+export function splitId(id) {
+  const at = String(id).indexOf(".");
+  return [id.slice(0, at), id.slice(at + 1)];
+}
+
+/**
+ * The world's map to write when the GM saves the « Players » tab: the new map for the ids that may be imposed now, and what the
+ * stored map held for an id that may not (a neighbour that is off for this session keeps its imposition).
+ * @param {Record<string, *>} raw      The stored map.
+ * @param {Record<string, *>} map      The GM's draft.
+ * @param {Iterable<string>} allowed   « module.key » ids that may be imposed now.
+ */
+export function mergeWorldMap(raw, map, allowed) {
+  const now = new Set(allowed);
+  const away = cleanImposed(raw, Object.keys(raw ?? {}).filter(id => !now.has(id)));
+  return { ...away, ...cleanImposed(map, now) };
+}

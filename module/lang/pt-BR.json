@@ -3863,5 +3863,7 @@
   "DND5ECOMBAT.Reglages.Imposes.EtiquetteAide": "Seu Mestre escolheu esta configuração para toda a mesa. Sua própria escolha é guardada.",
   "DND5ECOMBAT.Reglages.Imposes.Fixe": "Seu Mestre definiu: {names}.",
   "DND5ECOMBAT.Reglages.Imposes.Libre": "Seu Mestre liberou: {names}.",
-  "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Definido pelo Mestre"
+  "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Definido pelo Mestre",
+  "DND5ECOMBAT.Reglages.Imposes.PourJoueurs": "Imposta aos jogadores",
+  "DND5ECOMBAT.Reglages.Imposes.PourJoueursAide": "Você impõe esta configuração aos jogadores. Clique para abrir a aba «Jogadores»."
 }

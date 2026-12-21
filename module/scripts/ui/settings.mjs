@@ -36,8 +36,8 @@ import { ATTACK_SWITCHES } from "../core/engine/auto-roll.mjs";
 import { autoRollState, autoRollTable, autoRollEdit, bindAutoRoll, withCustomLevel } from "./settings-autoroll.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
 import { gestureRowWarning } from "./actor-menu.mjs";
-import { PLAYERS_TAB, playersTab, playersPanel, bindPlayers, imposedTag } from "./settings-imposed.mjs";
-import { worldImposed, writeWorldImposed, imposedHere } from "../runtime/support/settings-imposed.mjs";
+import { PLAYERS_TAB, playersTab, playersPanel, bindPlayers, imposedTag, imposedOnPlayersTag } from "./settings-imposed.mjs";
+import { worldImposed, writeWorldImposed, imposedHere, declareImposable, onImposedRedraw } from "../runtime/support/settings-imposed.mjs";
 import { editDraft } from "../core/support/settings-imposed.mjs";
 
 const WINDOW_ID = "das-settings";
@@ -310,7 +310,15 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   /** SET-36: the GM's « Players » tab, drawn from the draft (the world's map until a row is edited). */
   #players() {
     const draft = this.#imposed ?? worldImposed();
-    return playersPanel({ draft, own: id => game.settings.get(...this.#split(id)), title: moduleTitle(MODULE_ID) });
+    return playersPanel({ draft, own: id => game.settings.get(...this.#split(id)), title: moduleTitle });
+  }
+
+  /** The GM's tag « Imposed on players »: the Core's « Players » tab. */
+  #openPlayers() {
+    this.#module = MODULE_ID;
+    this.#tab.set(MODULE_ID, PLAYERS_TAB);
+    this.#query = "";
+    return this.render();
   }
 
   /** SET-36: a switch or a value of the tab changed: only the draft moves, Save writes the world setting. */
@@ -358,11 +366,12 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const hint = tr(s.hint);
     const warned = gestureRowWarning(id, value);   // #460, MNU-16
     const fixed = !game.user.isGM && imposedHere(id);   // SET-39: fixed by the GM on this client: greyed, no padlock, no defaults
+    const forPlayers = game.user.isGM && canEditWorld() && Object.hasOwn(this.#imposed ?? worldImposed(), id);   // the GM's own row of an imposed setting
     return `<div class="das-settings__row ${sectionOf(s)}${state.sub ? " sub" : ""}${state.off ? " off" : ""}" data-key="${esc(id)}">
       <div><div class="name">${esc(tr(s.name) || key)}
         ${hint ? `<button type="button" class="das-settings__help${open ? " on" : ""}" data-help="${esc(id)}" aria-label="${esc(loc("Reglages.Aide"))}">?</button>` : ""}
         ${s.requiresReload ? `<span class="das-settings__badge reload">${esc(loc("Reglages.Recharge"))}</span>` : ""}
-        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}${warned.badge}${fixed ? imposedTag() : ""}
+        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}${warned.badge}${fixed ? imposedTag() : forPlayers ? imposedOnPlayersTag() : ""}
         ${shownWith(cls, readView(MODULE_ID)) ? "" : classTag(cls)}</div>
         ${(open && hint) ? `<p class="hint">${esc(hint)}</p>` : ""}${warned.warning}</div>
       <div class="ctl">${fixed ? "" : lockButton(id, this.#lock(id))}${this.#control(id, s, value, state.off || fixed)}</div></div>`;
@@ -456,7 +465,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       });
     }
     bindLocks(el, id => this.#toggleLock(id));
-    bindPlayers(el, (id, change) => this.#editImposed(id, change));
+    bindPlayers(el, (id, change) => this.#editImposed(id, change), () => this.#openPlayers());
     bindAutoRoll(el, (roll, side, on) => this.#editAutoRoll(roll, side, on));
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
     el.querySelector("[data-action=hidden-list]")?.addEventListener("click", () => { this.#hiddenList = !this.#hiddenList; this.#query = ""; this.render(); });
@@ -578,7 +587,8 @@ function declare(win, menu={}) {
  * module's settings shown only with the "Advanced" or the "House rules" switch (any other is simple); each must be one of its
  * settings. `gmOnly?: string[]` (#425): the module's client settings that only matter to a GM, never shown to a player. `levelDefaults?: { [key]: { [level]: value } }` (#423): defaults of the module's own settings that depend on the
  * automation level (« essentials », « assisted », « full », « cinematic »); a setting nobody has set follows the level, a stored value
- * is kept. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
+ * is kept. `imposable?: string[]` (SET-35): the module's own client settings, shown in its window, that the GM may impose on players (the
+ * « Players » tab); a key that is not one is refused with a log, the others still count. Rend `{ open }`. Une déclaration invalide est refusée (erreur) : le module garde alors la liste de Foundry. Un
  * module « DAS · » qui ne déclare rien a quand même son onglet (§291).
  */
 export function registerWindow(def) {
@@ -591,6 +601,7 @@ export function registerWindow(def) {
   const unknown = [...(def.advanced ?? []), ...(def.houseRules ?? []), ...(def.gmOnly ?? []), ...Object.keys(def.levelDefaults ?? {})].filter(k => !settingOf(def.namespace, k));
   if ( unknown.length ) throw new Error(`${MODULE_ID} | settings window of ${def.namespace}: unknown settings in advanced / houseRules / gmOnly / levelDefaults: ${unknown.join(", ")}`);
   addLevelDefaults(def.namespace, def.levelDefaults);   // #423 step 2: applied at `setup` / `ready` (runtime/engine/levels.mjs)
+  declareImposable(def.namespace, def.imposable, { shown: def.tabs.flatMap(t => t.keys ?? []), gmOnly: def.gmOnly });   // SET-35, step 2
   return declare({ namespace: def.namespace, tabs: def.tabs, tab: def.tab ?? null, shown: known?.shown ?? new Set(), portable: def.portable ?? [],
     advanced: def.advanced ?? [], houseRules: def.houseRules ?? [], gmOnly: def.gmOnly ?? [] }, def.menu ?? {});
 }
@@ -637,6 +648,7 @@ export function registerSettingsWindow() {
     tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Nom`, hint: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Aide`,
       button: `DND5ECOMBAT.Reglages.Outil.${tool.id}.Bouton`, open: ENGINE_TOOLS[tool.id] })) }));
   registerViewSettings(MODULE_ID);
+  onImposedRedraw(() => { const app = foundry.applications.instances.get(WINDOW_ID); if ( app?.rendered ) app.render(); });
   declare({ namespace: MODULE_ID, tabs, shown: new Set(), portable: CORE_PORTABLE, advanced: CORE_ADVANCED, houseRules: CORE_HOUSE_RULES, gmOnly: CORE_GM_ONLY }, { name: "DND5ECOMBAT.Reglages.Menu.Nom", hint: "DND5ECOMBAT.Reglages.Menu.Aide" });
   // §630: the export / import carries the settings of the modules of this window (runtime/support/settings-transfer.mjs names none).
   setTransferSource(() => [...windows.values()].map(w => ({ namespace: w.namespace, shown: [...w.shown], portable: [...(w.portable ?? [])] })));

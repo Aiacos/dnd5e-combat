@@ -103,7 +103,8 @@ export default {
     const g = await gm(GM_TAB);
     ctx.log(`GM tab: ${JSON.stringify(g)}`);
     ctx.expect(g?.tabs?.includes("players"), "4. the GM has the tab");
-    ctx.expect(g?.rows?.length === 6, `4. one row per imposable setting (${g?.rows?.length})`);
+    const coreRows = g?.rows?.filter(x => x.id.startsWith(`${MODULE_ID}.`));   // a neighbour that declares keys adds its own rows (reglages-imposes-voisin)
+    ctx.expect(coreRows?.length === 6, `4. one Core row per imposable setting (${coreRows?.length} of ${g?.rows?.length})`);
     const row = g?.rows?.find(x => x.id === ID);
     ctx.expect(row?.on && row.value === "always", `4. the clickToMove row: switch on, value « always » (${JSON.stringify(row)})`);
     ctx.expect(!g?.rows?.filter(x => x.id !== ID).some(x => x.on), "4. every other switch is off");

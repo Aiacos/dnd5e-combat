@@ -6,7 +6,7 @@
  * (runtime/engine/levels.mjs) and this browser's stored value change.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, planSync, nextAside, describeChange } from "../../core/support/settings-imposed.mjs";
+import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, planSync, nextAside, describeChange, checkImposable, splitId, mergeWorldMap } from "../../core/support/settings-imposed.mjs";
 import { isStored, removeStored } from "../../adapter/support/settings-store.mjs";
 import { setImposedDefaults, isImposed } from "../engine/levels.mjs";
 import { route } from "../router.mjs";
@@ -15,8 +15,30 @@ import { loc, log } from "../shared.mjs";
 export const IMPOSED_SETTING = "imposedSettings";
 export const ASIDE_SETTING = "imposedAside";
 
-/** The ids that may be imposed by this version (step 1: the Core's own six). */
-export const imposableIds = () => IMPOSABLE_KEYS.map(key => `${MODULE_ID}.${key}`);
+const neighbours = new Set();   // « module.key » ids a neighbour declared through `registerWindow({ imposable })` (step 2)
+let redraw = () => {};
+
+/** The ids that may be imposed: the Core's own six, and the keys the modules declared and the Core accepted. */
+export const imposableIds = () => [...IMPOSABLE_KEYS.map(key => `${MODULE_ID}.${key}`), ...neighbours];
+
+/** The window gives the function that redraws a player's open window when an imposition changes (runtime never imports ui). */
+export function onImposedRedraw(fn) {
+  redraw = fn;
+}
+
+/**
+ * `registerWindow({ imposable })` of a module (SET-35): the accepted keys join the closed list, the refused ones are logged by key and
+ * reason. A module registered after the `ready` is applied at once.
+ * @param {string} namespace
+ * @param {unknown} keys
+ * @param {{shown: Iterable<string>, gmOnly?: Iterable<string>}} where   The module's window keys and GM-only keys.
+ */
+export function declareImposable(namespace, keys, where) {
+  const { ok, refused } = checkImposable(keys, key => game.settings.settings.get(`${namespace}.${key}`) ?? null, where);
+  for ( const { key, reason } of refused ) log(`imposable setting refused in ${namespace}: ${JSON.stringify(key)} (${reason})`);
+  for ( const key of ok ) neighbours.add(`${namespace}.${key}`);
+  if ( ok.length && game.ready ) syncImposed();
+}
 
 const readObject = key => { try { return game.settings.get(MODULE_ID, key) ?? {}; } catch { return {}; /* not declared yet */ } };
 
@@ -25,7 +47,7 @@ export const worldImposed = () => cleanImposed(readObject(IMPOSED_SETTING), impo
 
 /** Writes the world's imposed map (a GM). */
 export function writeWorldImposed(map) {
-  return game.settings.set(MODULE_ID, IMPOSED_SETTING, cleanImposed(map, imposableIds()));
+  return game.settings.set(MODULE_ID, IMPOSED_SETTING, mergeWorldMap(readObject(IMPOSED_SETTING), map, imposableIds()));
 }
 
 /** Is this setting fixed by the GM on this client (a player's)? */
@@ -54,7 +76,7 @@ async function run() {
   const stored = {};
   for ( const id of imposableIds() ) {
     if ( isStored(id) && (Object.hasOwn(imposed, id) || Object.hasOwn(aside, id)) ) {
-      stored[id] = game.settings.get(MODULE_ID, id.slice(MODULE_ID.length + 1));
+      stored[id] = game.settings.get(...splitId(id));
     }
   }
   const plan = planSync({ imposed, aside, stored });
@@ -63,12 +85,14 @@ async function run() {
     const after = nextAside(aside, plan);
     if ( plan.toAside.length ) await game.settings.set(MODULE_ID, ASIDE_SETTING, after);
     for ( const { id } of plan.toAside ) await removeStored(id);
-    for ( const { id, value, write } of plan.toRestore ) if ( write ) await game.settings.set(MODULE_ID, id.slice(MODULE_ID.length + 1), value);
+    for ( const { id, value, write } of plan.toRestore ) if ( write ) await game.settings.set(...splitId(id), value);
     if ( plan.toRestore.length ) await game.settings.set(MODULE_ID, ASIDE_SETTING, after);
   }
   const last0 = last;
   const change = describeChange(last, imposed);
   last = imposed;
+  // A player's open DAS window shows the imposed rows greyed: it redraws when an imposition changed.
+  if ( !game.user.isGM && (change.set.length || change.lifted.length || plan.toAside.length || plan.toRestore.length) ) redraw();
   notify(change.set, "Reglages.Imposes.Fixe");
   notify(change.lifted, "Reglages.Imposes.Libre");
   if ( !last0 && !game.user.isGM ) {

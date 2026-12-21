@@ -3896,5 +3896,7 @@
   "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Fixé par le MJ",
   "DND5ECOMBAT.Reglages.Imposes.EtiquetteAide": "Votre MJ a choisi ce réglage pour toute la table. Votre propre choix est gardé.",
   "DND5ECOMBAT.Reglages.Imposes.Fixe": "Votre MJ a fixé : {names}.",
-  "DND5ECOMBAT.Reglages.Imposes.Libre": "Votre MJ a rendu libre : {names}."
+  "DND5ECOMBAT.Reglages.Imposes.Libre": "Votre MJ a rendu libre : {names}.",
+  "DND5ECOMBAT.Reglages.Imposes.PourJoueurs": "Imposé aux joueurs",
+  "DND5ECOMBAT.Reglages.Imposes.PourJoueursAide": "Vous imposez ce réglage aux joueurs. Cliquez pour ouvrir l'onglet « Joueurs »."
 }
