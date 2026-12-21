@@ -3,8 +3,10 @@
  * stands for the Wizard (Wizard level 7, Bladesong lent, `refusalMode` "strict" so a refused use really stops).
  *  - the Shield put away, Invoke Bladesong works: the effect is on, the use spent;
  *  - a Shield donned while it runs ends it (the end card says why); the contrary, putting the Shield away, ends nothing.
+ *  - Bladework (Intelligence for weapon attacks and damage, only when it is the higher): a proficient finesse weapon, Intelligence 8 against
+ *    Dexterity 16 (the Dexterity is used), raised to 18 while the song runs (Intelligence), equal (same modifier), lowered again (Dexterity).
  * Not played: the two-handed weapon attack end, and the use regained with Arcane Recovery (a Short Rest window: wired, not played); the
- * Intelligence for weapon attacks and Concentration saves (the module's own effect, left as it is: partial).
+ * attack and damage rolls themselves (the activity's ability, to-hit label and `@mod` are read instead).
  * Restores: lent items, the Shield, class level, effects, setting.
  */
 import { lend } from "../lib/arcana.mjs";
@@ -45,5 +47,42 @@ export default {
     await equip(true); await pause(3500);
     ctx.expect(!(await on()), "a Shield donned ends Bladesong");
     await equip(false);
+
+    // Bladework: Intelligence only when it is higher than the ability the attack would use otherwise (the project owner's reading, 2026-12-21).
+    const stats = await page(`const a = canvas.tokens.get(args.t).actor; return Object.fromEntries(["str", "dex", "int"].map(k => [k, a.system.abilities[k].value]));`, { t: lead.id });
+    ctx.restore(() => page(`await canvas.tokens.get(args.t).actor.update({ "system.abilities.str.value": args.s.str, "system.abilities.dex.value": args.s.dex, "system.abilities.int.value": args.s.int }); return true;`, { t: lead.id, s: stats }));
+    const scores = (str, dex, int) => page(`await canvas.tokens.get(args.t).actor.update({ "system.abilities.str.value": args.str, "system.abilities.dex.value": args.dex, "system.abilities.int.value": args.int }); return true;`, { t: lead.id, str, dex, int });
+    await scores(10, 16, 8);
+    const sword = await page(`const a = canvas.tokens.get(args.t).actor; const act = foundry.utils.randomID();
+      const [w] = await a.createEmbeddedDocuments("Item", [{ name: "Test Rapier", type: "weapon", system: { type: { value: "martialM" }, proficient: 1, equipped: true, properties: ["fin"],
+        damage: { base: { number: 1, denomination: 8, types: ["piercing"] } },
+        activities: { [act]: { _id: act, type: "attack", attack: { type: { value: "melee", classification: "weapon" } }, damage: { includeBase: true } } } } }]); return w.id;`, { t: lead.id });
+    ctx.restore(() => page(`await canvas.tokens.get(args.t).actor.items.get(args.w)?.delete(); return true;`, { t: lead.id, w: sword }));
+    const read = () => page(`const a = canvas.tokens.get(args.t).actor; const w = a.items.get(args.w); const act = w.system.activities.find(x => x.type === "attack");
+      return { ability: act.ability, mod: act.getRollData().mod, toHit: act.labels.toHit, song: a.appliedEffects.some(e => e.flags?.["dnd-heroes-faerun"]?.bladesong && !e.disabled),
+        ench: w.effects.map(e => ({ type: e.type, disabled: e.disabled })) };`, { t: lead.id, w: sword });
+    await pause(1500);
+    const before = await read();
+    ctx.log(`Bladework before the song: ${JSON.stringify(before)}`);
+    ctx.expect(before.ability === "dex", "no song: the finesse weapon uses Dexterity");
+    // The song is invoked again without spending a use (the earlier case spent the only one).
+    await ctx.use({ tokenId: lead.id, itemId: song, activityId: INVOKE, consume: false }).catch(err => ({ error: err.message })); await pause(3500);
+    const low = await read();
+    ctx.log(`Bladework, Intelligence 8 < Dexterity 16: ${JSON.stringify(low)}`);
+    ctx.expect(low.song, "the song is on");
+    ctx.expect(low.ability === "dex", "Intelligence lower: the attack keeps Dexterity");
+    ctx.expect(low.mod === 3, "Intelligence lower: the damage modifier is Dexterity's");
+    await scores(10, 16, 18); await pause(2500);
+    const high = await read();
+    ctx.log(`Bladework, Intelligence 18 > Dexterity 16: ${JSON.stringify(high)}`);
+    ctx.expect(high.ability === "int", "Intelligence higher: the attack uses Intelligence");
+    ctx.expect(high.mod === 4, "Intelligence higher: the damage modifier is Intelligence's");
+    await scores(10, 16, 16); await pause(2500);
+    const tie = await read();
+    ctx.log(`Bladework, Intelligence 16 = Dexterity 16: ${JSON.stringify(tie)}`);
+    ctx.expect(tie.mod === 3, "equal: the modifier is the same either way");
+    await scores(10, 16, 8); await pause(2500);
+    const again = await read();
+    ctx.expect(again.ability === "dex", "Intelligence lowered again while the song runs: Dexterity");
   }
 };

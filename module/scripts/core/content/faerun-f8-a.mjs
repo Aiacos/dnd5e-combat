@@ -8,6 +8,8 @@
  *   afterTeleport.options[].item?: <identifier>  the activity sits on another item of the actor (Aura of Malevolence's damage is on Bloodthirst)
  *   afterTeleport.options[].pick?: true    the creatures are picked from the Core's list (pickTargets), none designated by the teleport
  *   regainOnSlotRecovery?: <n>             the item gets n uses back when spell slots are recovered by Arcane Recovery (Bladesong)
+ *   weaponAbilityIfHigher?: <ability key>  the ability (`int`) the feature's weapon enchantment offers next to the weapon's own abilities: it is used for
+ *                                          attack and damage rolls only when its modifier is the higher (Bladesong, Bladework: runtime/effects/weapon-ability.mjs)
  *   usageLimits.<id>.noArmor?: true        (core/turn/limits.mjs) the activity is refused in armor or with a Shield (Bladesong)
  *   endsWhen.with?: <item identifier>      the effect ends when an effect of the item of that identifier, borne by the SAME creature, ends:
  *                                          Frozen Haunt with the caster's Hunter's Mark (its concentration), Crown of Spellfire with Innate Sorcery
@@ -16,6 +18,8 @@
  */
 
 import { isObject, isId } from "./shared.mjs";
+
+const ABILITIES = Object.freeze(["str", "dex", "con", "int", "wis", "cha"]);
 
 
 /** The errors of the keys of lot F8-A in an entry. */
@@ -36,6 +40,7 @@ export function validateFaerunF8A(entry, at, errors) {
     if ( ("item" in o) && !((typeof o.item === "string") && o.item) ) errors.push(`${at}afterTeleport.options[].item: an item identifier`);
     if ( ("pick" in o) && (o.pick !== true) ) errors.push(`${at}afterTeleport.options[].pick: true or absent`);
   }
+  if ( ("weaponAbilityIfHigher" in entry) && !ABILITIES.includes(entry.weaponAbilityIfHigher) ) errors.push(`${at}weaponAbilityIfHigher: an ability key (str, dex, con, int, wis, cha)`);
   if ( "noDisengage" in entry ) {
     const v = entry.noDisengage;
     if ( !isObject(v) || (typeof v.mark !== "string") || !v.mark || Object.keys(v).some(k => k !== "mark") ) errors.push(`${at}noDisengage: { mark: <item identifier> }`);

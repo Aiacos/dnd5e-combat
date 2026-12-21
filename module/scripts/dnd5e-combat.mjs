@@ -96,6 +96,7 @@ import { registerItemUsesSpent } from "./runtime/effects/item-uses-spent.mjs";
 import { registerFaerunF8AEndings } from "./runtime/effects/endings-f8-a.mjs";
 import { registerBloodiedWindows } from "./runtime/health/bloodied-windows.mjs";
 import { registerChosenResistance } from "./runtime/areas/chosen-resistance.mjs";
+import { registerWeaponAbility } from "./runtime/effects/weapon-ability.mjs";
 import { registerTypedResistance } from "./runtime/damage/typed-resistance.mjs";
 import { registerActionEnd } from "./runtime/effects/action-end.mjs";
 import { registerActivityChoice } from "./runtime/engine/activity-choice.mjs";
@@ -579,6 +580,7 @@ Hooks.once("init", () => {
   gated(registerItemUsesSpent);   // F8: an effect ends with the last use of its item (Effulgent Spheres)
   gated(registerChosenResistance);   // F8-A: the Resistance an aura's bearer chooses (Aura of Elemental Shielding)
   gated(registerBloodiedWindows);   // F8-A: a hostile creature seen is wounded and Bloodied, not killed outright (Bloodthirst)
+  gated(registerWeaponAbility);   // F8-A: Bladesong's Intelligence offered with the weapon's own abilities, not forced (Bladework)
   gated(registerFaerunF8AEndings);   // F8-A: an effect ends with another effect, a Shield donned, a two-handed attack (Frozen Haunt, Bladesong)
   gated(registerActionEnd);   // §43.2 : une action met fin à un effet (requête au MJ actif)
   gated(registerBarbarian);   // §22 : Rage entretenue, Rage implacable, Témérité (après la légalité : la question vient une fois l'usage confirmé)

@@ -369,6 +369,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `wardsAtZero` | 2 | `death-ward`, `vestige-recovery` |
 | `wardsConditions` | 3 | `lordly-resolve`, `magic-circle`, `protection-from-evil-and-good` |
 | `wardsDetection` | 3 | `mind-blank`, `nondetection`, `sequester` |
+| `weaponAbilityIfHigher` | 1 | `bladesong` |
 | `weaponDamage` | 2 | `piercing-shot`, `seeking-shot` |
 | `weaponFocus` | 3 | `battle-ready`, `martial-training`, `training-in-war-and-song` |
 | `weaponMaterial` | 5 | `booming-blade`, `conjure-barrage`, `conjure-volley`, `steel-wind-strike`, `true-strike` |
@@ -498,7 +499,7 @@ An item's effective entry is built from layers, the later one winning: text read
 content, tables registered by other modules (`api.content.register`, in registration order), world override, the item's own
 flags. Layers are not merged "key by key" in one way: each key has its strategy (`core/content/merge.mjs`, `MERGE`).
 
-**Replaced whole** (298 keys): every key not listed below. The upper layer's value stands alone — a table that declares
+**Replaced whole** (299 keys): every key not listed below. The upper layer's value stands alone — a table that declares
 `dataFixes` or `spellFixes` under an identifier removes the ones shipped for it.
 
 | Strategy | What the upper layer does | Keys |
