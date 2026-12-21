@@ -9,7 +9,7 @@
  *     gesture « middle click »: a plain right-click is Foundry's;
  *  4. a corpse: the plain right-click opens the menu, whatever the gesture;
  *  5. Ctrl held, another tool, a drag, a long press: no engine menu; a double right-click opens the sheet;
- *  6. two tokens selected: the menu opens, the selection stays;
+ *  6. two tokens selected: Foundry's click as before — its HUD opens, no engine menu, the selection stays, the hook is not fired;
  *  7. one token in hand: unchanged (Attack entries on a hostile creature, the hook gets that token);
  *  8. a player with no token in hand: empty API menu, no engine menu on a real right-click.
  * Restored: the gesture, the dead status, the sheet, the HUD, the menu, the selection, the tool.
@@ -155,8 +155,8 @@ export default {
 
     // 6. Two tokens selected.
     r = await click({ hold_ids: [me.id, foe.id] });
-    ctx.expect(r.menu && r.labels.includes(PROBE) && r.seen.every(s => s.token === null) && (r.controlled.length === 2),
-      `two tokens selected: the menu, the selection stays (${r.controlled.length})`);
+    ctx.expect(!r.taken && !r.menu && !r.seen.length && (r.hud === foe.id) && (r.controlled.length === 2) && [me.id, foe.id].every(id => r.controlled.includes(id)),
+      `two tokens selected: Foundry's HUD, no engine menu, the selection stays (${JSON.stringify({ taken: r.taken, menu: r.menu, hud: r.hud, controlled: r.controlled.length })})`);
 
     // 7. One token in hand: unchanged.
     r = await click({ hold_ids: [me.id] });

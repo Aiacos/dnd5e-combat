@@ -137,8 +137,8 @@ describe("issue #470: the GM's menu of a cell or a door with no token in hand (M
   it("defaults to nothing", () => expect(opensPlaceMenuWithoutToken()).toBe(false));
 });
 
-describe("issue #470: the GM's menu of a token with no token in hand (MNU-66, MNU-68, MNU-70)", () => {
-  const gm = { isGM: true, hasToken: false, selecting: true, actor: true, gesture: "right" };
+describe("issue #470: the GM's menu of a token with no token selected (MNU-66, MNU-68, MNU-70)", () => {
+  const gm = { isGM: true, selected: 0, selecting: true, actor: true, gesture: "right" };
   const plain = { button: 2 }, shift = { button: 2, shiftKey: true };
   it("follows the GM's gesture on an actor's token", () => {
     expect(opensTokenMenuWithoutToken(gm, plain)).toBe(true);
@@ -155,9 +155,9 @@ describe("issue #470: the GM's menu of a token with no token in hand (MNU-66, MN
       expect(opensTokenMenuWithoutToken({ ...gm, actor: false, gesture }, shift)).toBe(false);
     }
   });
-  it("not for a player, with a token in hand, with another tool, with Ctrl, Alt or Meta", () => {
+  it("not for a player, with one or several tokens selected, with another tool, with Ctrl, Alt or Meta", () => {
     expect(opensTokenMenuWithoutToken({ ...gm, isGM: false }, plain)).toBe(false);
-    expect(opensTokenMenuWithoutToken({ ...gm, hasToken: true }, plain)).toBe(false);
+    for ( const selected of [1, 2, 5] ) expect(opensTokenMenuWithoutToken({ ...gm, selected }, plain)).toBe(false);
     expect(opensTokenMenuWithoutToken({ ...gm, selecting: false }, plain)).toBe(false);
     for ( const key of ["ctrlKey", "altKey", "metaKey"] ) expect(opensTokenMenuWithoutToken(gm, { ...plain, [key]: true })).toBe(false);
     expect(opensTokenMenuWithoutToken()).toBe(false);

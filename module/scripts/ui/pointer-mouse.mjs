@@ -162,7 +162,7 @@ export function onPointerDown(event) {
     const door = hoveredDoor();
     if ( door && doorEntries(null, door).length ) return swallow(event);
   }
-  // #470 (MNU-66): the same on a token — the engine takes the press (no selection, no Token HUD) and opens its menu at the release.
+  // #470 (MNU-66): the same on a token, none selected (several: Foundry's click) — the engine takes the press (no selection, no Token HUD) and opens its menu at the release.
   if ( !me && hover && gmTokenClick(event, hover) && handlessTokenEntries(hover).length ) {
     down.handless = hover.id;
     return swallow(event);
@@ -267,8 +267,8 @@ export function onPointerUp(event) {
 const gmPlaceClick = event => opensPlaceMenuWithoutToken({ isGM: game.user.isGM, hasToken: !!actingToken(), selecting: !!selecting(),
   button: event.button, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey });
 
-/** #470: does this press of the GM with no token in hand open the engine's menu of `token` (MNU-66, MNU-68)? */
-const gmTokenClick = (event, token) => opensTokenMenuWithoutToken({ isGM: game.user.isGM, hasToken: !!actingToken(),
+/** #470: does this press of the GM with no token selected open the engine's menu of `token` (MNU-66, MNU-68)? */
+const gmTokenClick = (event, token) => opensTokenMenuWithoutToken({ isGM: game.user.isGM, selected: canvas.tokens.controlled.length,
   selecting: !!selecting(), actor: hasActorMenu(token), gesture: menuGesture() }, event);
 
 /** #470: the menu of the door under the pointer, or of the cell, with `token: null`; with no entry, nothing opens. */

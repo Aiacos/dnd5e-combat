@@ -65,10 +65,10 @@ describe("issue #470: a token's entries with no token in hand", () => {
     hud.run();
     expect(canvas.hud.token.bind).toHaveBeenCalledWith(target.object);
   });
-  it("two tokens selected count as no token in hand", () => {
+  it("several tokens selected: nothing, as before, and the hook is not fired", () => {
     canvas.tokens.controlled = [target, target].map(document => ({ document }));
-    expect(menuEntriesFor(target).map(e => e.label)).toContain("Neighbour");
-    expect(seen[0].token).toBe(null);
+    expect(menuEntriesFor(target)).toEqual([]);
+    expect(seen).toEqual([]);
   });
   it("a player gets nothing and the hook is not fired", () => {
     game.user.isGM = false;

@@ -11,6 +11,8 @@
  *  5. another tool, a dragged right-click, a long press: no menu; two tokens selected count as no token in hand;
  *  6. one token in hand: unchanged (its own entries, the probe gets that token);
  *  7. a player with no token in hand: nothing new (empty API menus, no menu on a right-click).
+ * Entries neighbour modules add (DAS · Loot & Trade: « Create a trap here »…) are emptied by a listener that runs last, so the
+ * scenario holds whichever neighbours are installed; step 4 keeps them, on both sides of the comparison.
  * Restored: the placed door, the selected tokens, the tool, the menu, the view.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -41,8 +43,9 @@ await pause(200);
 const seen = [];
 const hooks = [];
 for ( const name of ["groundMenu", "doorMenu"] ) {
-  if ( !A.probe ) continue;
   hooks.push([\`dnd5e-combat.\${name}\`, Hooks.on(\`dnd5e-combat.\${name}\`, (entries, context) => {
+    if ( !A.neighbours ) entries.length = 0;   // registered last: the entries of the installed neighbours are already there
+    if ( !A.probe ) return;
     seen.push({ hook: name, token: context.token?.id ?? null, wall: context.wall?.id ?? null, point: context.point ?? null });
     entries.push({ icon: "fa-solid fa-flask", label: A.probe, run: () => {} });
   })]);
@@ -131,11 +134,11 @@ export default {
     // 4. The API gives the same entries.
     await setState(0);
     await pause(300);
-    r = await click({ door: true, probe: PROBE });
+    r = await click({ door: true, probe: PROBE, neighbours: true });
     const viaApi = await ctx.engine("placeMenu", { wallId, probe: PROBE });
     ctx.expect(JSON.stringify(viaApi.labels) === JSON.stringify(r.labels), `api.ui.doorMenu = the menu (${JSON.stringify(viaApi.labels)} / ${JSON.stringify(r.labels)})`);
     ctx.expect(viaApi.seen.every(s => s.token === null), "the API hook context has token null");
-    r = await click({ probe: PROBE });
+    r = await click({ probe: PROBE, neighbours: true });
     const ground = await ctx.engine("placeMenu", { x: free.x, y: free.y, probe: PROBE });
     ctx.expect(JSON.stringify(ground.labels) === JSON.stringify(r.labels), `api.ui.groundMenu = the menu (${JSON.stringify(ground.labels)} / ${JSON.stringify(r.labels)})`);
 

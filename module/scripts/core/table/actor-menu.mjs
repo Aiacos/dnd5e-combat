@@ -75,11 +75,11 @@ export const opensPlaceMenuWithoutToken = ({ isGM=false, hasToken=false, selecti
   altKey=false, metaKey=false }={}) => isGM && !hasToken && selecting && (button === 2) && !shiftKey && !ctrlKey && !altKey && !metaKey;
 
 /**
- * MNU-66, MNU-68, MNU-70 (#470): does this right-click on a token open the engine's menu of that token with no token in hand? Only
- * for the GM, with the select tool, on the right-click that opens this token's menu for them (`opensMenu`: their gesture on an
+ * MNU-66, MNU-68, MNU-70 (#470): does this right-click on a token open the engine's menu of that token with no token selected? Only
+ * for the GM, with the select tool and no token selected at all (one or several: `selected`, the click is as before), on the right-click that opens this token's menu for them (`opensMenu`: their gesture on an
  * actor's token, a plain right-click on any other). The middle click keeps its own path (MNU-14); Ctrl, Alt, Meta stay the core's.
- * @param {{ isGM?: boolean, hasToken?: boolean, selecting?: boolean, actor?: boolean, gesture?: string }} context
+ * @param {{ isGM?: boolean, selected?: number, selecting?: boolean, actor?: boolean, gesture?: string }} context
  * @param {{ button?: number, shiftKey?: boolean, ctrlKey?: boolean, altKey?: boolean, metaKey?: boolean }} keys  the press
  */
-export const opensTokenMenuWithoutToken = ({ isGM=false, hasToken=false, selecting=false, actor=false, gesture="right" }={}, keys={}) =>
-  isGM && !hasToken && selecting && ((keys.button ?? 2) === 2) && opensMenu(keys, { actor, gesture });
+export const opensTokenMenuWithoutToken = ({ isGM=false, selected=0, selecting=false, actor=false, gesture="right" }={}, keys={}) =>
+  isGM && !selected && selecting && ((keys.button ?? 2) === 2) && opensMenu(keys, { actor, gesture });
