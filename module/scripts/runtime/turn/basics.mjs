@@ -25,6 +25,7 @@ import { log, loc } from "../shared.mjs";
 import { identifierOf } from "../../adapter/content/content.mjs";
 import { NPC_CHOICES } from "../../core/engine/npc-choices.mjs";
 import { BASIC_GIVEN_FLAG, NPC_BASICS_MODES, basicsGivenMark, basicsGrantFor } from "../../core/turn/npc-basics.mjs";
+import { MENU_GROUPS } from "../../core/table/menu-groups.mjs";
 
 const SETTING = "provideBasicActions";
 const NPC_SETTING = "npcBasicActions";
@@ -120,7 +121,7 @@ export async function giveBasics(token) {
 function onTokenMenu(entries, { target }={}) {
   const doc = target?.document ?? target;
   if ( !game.user.isGM || !canGiveBasics(doc) ) return;
-  entries.push({ icon: "fa-solid fa-person-running", label: loc("Menu.DonnerActionsBase"), run: () => giveBasics(doc) });
+  entries.push({ icon: "fa-solid fa-person-running", label: loc("Menu.DonnerActionsBase"), run: () => giveBasics(doc), group: MENU_GROUPS.GM });
 }
 
 /** §107 : les acteurs des familiers posés sur les scènes (invoqués avant cette version). */

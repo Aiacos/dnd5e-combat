@@ -4,6 +4,8 @@
  * contrast above 4.5:1 on its three backgrounds (tests/actor-menu.test.mjs); the left bar marks the entry for someone who does not see
  * red. Hovered, the text takes the menu's ink again (the bar stays). A refused entry stays greyed. */
 .dnd5e-combat-menu { --das-offensive: #f08878; }
+/* MNU-81: the line between two categories of entries. */
+.dnd5e-combat-menu-separator { height: 1px; margin: 3px 6px; flex: none; background: var(--das-line, rgba(200, 160, 80, 0.3)); }
 .dnd5e-combat-menu button.offensive { color: var(--das-offensive); box-shadow: inset 3px 0 0 var(--das-offensive); }
 .dnd5e-combat-menu button.offensive i { color: var(--das-offensive); }
 .dnd5e-combat-menu button.offensive:hover, .dnd5e-combat-menu button.offensive:focus-visible { color: var(--das-ink, #e8e0d0);

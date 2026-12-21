@@ -58,6 +58,7 @@ import { endMark, marksOf } from "../runtime/effects/use-mark.mjs";
 import { applyTheme } from "./theme.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
 import { menuShiftEvent, offensiveFlags } from "../core/table/actor-menu.mjs";
+import { MENU_GROUPS, arrangeEntries, groupOf, separatorsBefore, tagEntries } from "../core/table/menu-groups.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 
@@ -122,7 +123,15 @@ function renderMenu(point, entries) {
   menu.classList.add("dnd5e-combat-menu");
   applyTheme(menu, { onMap: true });   // the suite's theme; a menu on the map stays dark in the light theme
   const red = offensiveInRed();
-  for ( const entry of entries ) {
+  const arranged = arrangeEntries(entries);
+  const separators = separatorsBefore(arranged);
+  for ( const [i, entry] of arranged.entries() ) {
+    if ( separators[i] ) {   // MNU-81: a thin line between two categories
+      const line = document.createElement("div");
+      line.classList.add("dnd5e-combat-menu-separator");
+      line.setAttribute("role", "separator");
+      menu.append(line);
+    }
     if ( entry.hint ) {
       const hint = document.createElement("div");
       hint.classList.add("hint");
@@ -233,9 +242,10 @@ export function showTokenMenu(target, point=null) {
  * (le portrait du Groupe de Darsh UI DnD5) : ce que le token en main (le seul contrôlé, à soi) peut faire de celui-là —
  * les mêmes que le clic droit, entrées des modules voisins comprises, sans les actions offensives sur une créature qui
  * n'est pas hostile. Vide sans token en main, ou sur une autre scène. `run(event)` joue l'entrée (une à la fois). §411 : `refused`, la
- * raison d'une attaque refusée (à griser ; le clic ouvre la fenêtre de légalité, d'où l'on peut forcer).
+ * raison d'une attaque refusée (à griser ; le clic ouvre la fenêtre de légalité, d'où l'on peut forcer). `group`: the entry's
+ * category, absent when it has none (MNU-83); the entries come in the menu's order, which draws a line where `group` changes.
  * @param {Token|TokenDocument} target
- * @returns {{icon: string, label: string, refused?: string, run: (event?: Event) => void}[]}
+ * @returns {{icon: string, label: string, group?: string, refused?: string, run: (event?: Event) => void}[]}
  */
 export function menuEntriesFor(target) {
   const me = actingToken();
@@ -245,9 +255,15 @@ export function menuEntriesFor(target) {
   const raw = !me ? handlessTokenEntries(doc) : (doc === me) ? selfEntries(me)
     : withNeighbourEntries(tokenEntries(me, doc, { aggressive: hostile }), me, doc, hostile);
   // §411 : `refused` — la raison d'une attaque que la fenêtre de légalité dira (l'entrée reste cliquable : on peut forcer).
-  return raw.filter(e => !e.hint).map(e => {
+  return publicEntries(raw.filter(e => !e.hint));
+}
+
+/** MNU-83: the entries as `api.ui` gives them — the menu's order, `group` and `refused` only when there is one. */
+function publicEntries(entries) {
+  return arrangeEntries(entries).map(e => {
     const refused = entryRefusal(e);
-    return { icon: e.icon, label: e.label, ...(refused ? { refused } : {}), run: event => exclusive(() => e.run(event)) };
+    return { icon: e.icon, label: e.label, ...(groupOf(e) ? { group: groupOf(e) } : {}), ...(refused ? { refused } : {}),
+      run: event => exclusive(() => e.run(event)) };
   });
 }
 
@@ -271,31 +287,32 @@ export function doorMenuFor(wall) {
   // #470: the GM with no token in hand gets the menu of the viewed scene, with `token: null`.
   const scene = me ? me.parent : (game.user.isGM ? canvas.scene : null);
   if ( !scene || !placeable?.isDoor || (placeable.document.parent !== scene) ) return [];
-  return doorEntries(me, placeable).map(e => ({ icon: e.icon, label: e.label, run: event => exclusive(() => e.run(event)) }));
+  return publicEntries(doorEntries(me, placeable));
 }
 /**
- * Le menu d'une case (`point` : `{ x, y }` de la scène) pour le token en main : `[{ icon, label, run }]`, voisins compris ; vide sans token
+ * Le menu d'une case (`point` : `{ x, y }` de la scène) pour le token en main : `[{ icon, label, group?, run }]`, voisins compris ; vide sans token
  * en main.
  */
 export function groundMenuFor(point) {
   const me = actingToken();
   if ( !me && !game.user.isGM ) return [];   // #470: the GM with no token in hand gets the cell's menu with `token: null`
   if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return [];
-  return groundEntries(me, { x: point.x, y: point.y }).map(e => ({ icon: e.icon, label: e.label, run: event => exclusive(() => e.run(event)) }));
+  return publicEntries(groundEntries(me, { x: point.x, y: point.y }));
 }
 
 /**
  * §39.4 : les modules voisins ajoutent leurs entrées au menu d'un token (Darsh Loot : « Échanger » sur un autre PJ) par le
  * hook `dnd5e-combat.tokenMenu` — `(entries, { token, target, aggressive })`, chaque entrée `{ icon, label, run(event) }`
  * (`offensive: true` : an attack or other offensive action, shown in red for a user who chose it — MNU-20, #460)
- * poussée dans `entries`. Le moteur n'en connaît aucun ; sans inscrit, le menu est le sien. Le hook peut partir plusieurs fois
+ * (`group: "<key>"`: its category — entries of one group stay together, a line separates two groups; without it the entry stays
+ * after what was pushed before it and draws no line, MNU-80 to MNU-82) poussée dans `entries`. Le moteur n'en connaît aucun ; sans inscrit, le menu est le sien. Le hook peut partir plusieurs fois
  * pour un même clic droit (le menu se construit, puis se reconstruit avec Maj, et `api.ui` lit ses entrées) : un écouteur ne fait
  * qu'ajouter des entrées, sans autre effet — l'action va dans `run`.
  */
 function withNeighbourEntries(entries, token, target, aggressive) {
   // §39.4 : sur le client qui construit le menu d'un autre token (clic droit, `api.ui.tokenMenu`) :
   // `(entries, { token, target, aggressive })` — `token` is null for the GM with no token selected (#470), `aggressive` then false ;
-  // pousser `{ icon, label, run(event) }` dans `entries` ; rien d'autre (le hook part plusieurs fois par clic droit).
+  // pousser `{ icon, label, run(event), group? }` dans `entries` ; rien d'autre (le hook part plusieurs fois par clic droit).
   Hooks.callAll(`${MODULE_ID}.tokenMenu`, entries, { token, target, aggressive });
   return entries.filter(e => e && (typeof e.run === "function") && e.label);
 }
@@ -350,15 +367,16 @@ export function doorEntries(token, wall) {
     const label = loc(entry.label) + (spent ? ` — ${loc("Serrure.Essaye")}` : "");
     entries.push({ icon: entry.icon, label, run: event => entry.run(token, wall, { event }) });
   }
+  tagEntries(entries, MENU_GROUPS.DOOR);
   // §247 : sur le client qui construit le menu d'une porte (clic droit, `api.ui.doorMenu`), hook `dnd5e-combat.doorMenu` :
-  // `(entries, { token, wall })` — `token` is null for the GM with no token in hand (#470); `wall` le WallDocument ; pousser `{ icon, label, run(event) }` (une porte piégée : « Désamorcer le
+  // `(entries, { token, wall })` — `token` is null for the GM with no token in hand (#470); `wall` le WallDocument ; pousser `{ icon, label, run(event), group? }` (une porte piégée : « Désamorcer le
   // piège »), placées après celles du moteur pour le joueur ; rien d'autre (le hook peut partir plusieurs fois).
   entries.push(...neighbourEntries("doorMenu", { token, wall: wall.document }));
   if ( game.user.isGM && (state !== "open") ) {
     const locked = state === "locked";
     entries.push({ icon: locked ? "fa-solid fa-lock-open" : "fa-solid fa-lock", label: loc(locked ? "Menu.Deverrouiller" : "Menu.Verrouiller"),
-      run: () => setDoorLocked(wall, !locked) });
-    if ( locked && hasLockTries(wall) ) entries.push({ icon: "fa-solid fa-rotate-left", label: loc("Serrure.RemettreEssais"), run: () => resetLockTries(wall) });
+      run: () => setDoorLocked(wall, !locked), group: MENU_GROUPS.GM });
+    if ( locked && hasLockTries(wall) ) entries.push({ icon: "fa-solid fa-rotate-left", label: loc("Serrure.RemettreEssais"), run: () => resetLockTries(wall), group: MENU_GROUPS.GM });
   }
   return entries;
 }
@@ -395,7 +413,7 @@ const nonLethalOffered = () => { try { return game.settings.get(MODULE_ID, NONLE
  */
 function neighbourGroundEntries(token, point) {
   // §243 : sur le client qui construit le menu d'une case (clic droit, `api.ui.groundMenu`) :
-  // `(entries, { token, point })` — pousser `{ icon, label, run(event) }`, placées avant celles du moteur ; rien d'autre (le hook part
+  // `(entries, { token, point })` — pousser `{ icon, label, run(event), group? }`, placées avant celles du moteur ; rien d'autre (le hook part
   // plusieurs fois par clic droit).
   return neighbourEntries("groundMenu", { token, point });
 }
@@ -417,11 +435,13 @@ export function groundEntries(token, point) {
   const high = highJumpOffered();
   return [
     ...neighbourGroundEntries(token, point),
-    ...stairsEntries(token, point),
-    { icon: "fa-solid fa-person-walking", label: loc("Menu.SeDeplacer"), run: () => moveTo(token, point) },
-    { icon: "fa-solid fa-person-running", label: loc("Menu.Sauter"), run: () => jumpTo(token, point, { highOffered: high }) },
-    ...(high ? [{ icon: "fa-solid fa-arrow-up-from-ground-water", label: loc("Menu.SauterHauteur"),
-      run: () => jumpTo(token, point, { high: true, highOffered: true }) }] : [])
+    ...tagEntries([
+      ...stairsEntries(token, point),
+      { icon: "fa-solid fa-person-walking", label: loc("Menu.SeDeplacer"), run: () => moveTo(token, point) },
+      { icon: "fa-solid fa-person-running", label: loc("Menu.Sauter"), run: () => jumpTo(token, point, { highOffered: high }) },
+      ...(high ? [{ icon: "fa-solid fa-arrow-up-from-ground-water", label: loc("Menu.SauterHauteur"),
+        run: () => jumpTo(token, point, { high: true, highOffered: true }) }] : [])
+    ], MENU_GROUPS.MOVE)
   ];
 }
 
@@ -497,11 +517,12 @@ export function selfEntries(token) {
   // §41.3 : ce token suit quelqu'un.
   const leader = leaderOf(token);
   if ( leader ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: leader.name }), run: () => unfollow(token) });
+  tagEntries(entries, MENU_GROUPS.ACTION);
   pushGroupRoll(entries, token);   // §242 : MJ
   // §102 : les modules voisins ajoutent aussi leurs entrées sur son propre token (hook `tokenMenu`, `target === token`).
   const all = withNeighbourEntries(entries, token, token, false);
   // Le menu remplace le HUD du cœur au clic droit : son propriétaire (pas seulement le MJ) le retrouve par cette entrée.
-  if ( all.length && token.isOwner ) all.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(token.object) });
+  if ( all.length && token.isOwner ) all.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(token.object), group: MENU_GROUPS.VIEW });
   return all;
 }
 
@@ -599,6 +620,7 @@ export function handlessTokenEntries(target) {
     { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) },
     { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: openHud }
   ];
+  tagEntries(entries, MENU_GROUPS.VIEW);
   pushGroupRoll(entries, target);
   return withNeighbourEntries(entries, null, target, false);
 }
@@ -617,8 +639,9 @@ function tokenEntries(token, target, { aggressive=true }={}) {
       label: loc(attack ? "Menu.Attaquer" : "Menu.Utiliser", { name: commandLabel(activity) }),
       run: event => engageWith(token, target, activity, { event }), preview: { token, target, activity } });
   }
+  tagEntries(entries, MENU_GROUPS.ATTACK);
   if ( pilot ) {   // ni arme, ni mains nues, ni Lutte : un objet n'a que ses commandes
-    entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
+    entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
     return entries;
   }
   // §210 : premiers soins à une créature assommée au contact (Médecine DD 10), amie ou ennemie.
@@ -626,6 +649,7 @@ function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push({ icon: "fa-solid fa-kit-medical", label: loc("Menu.PremiersSoins", { name: target.name }), run: () => firstAid(token, target) });
   }
   entries.push(...potionEntries(token, target));   // issue #31 : faire boire une potion de soins
+  tagEntries(entries, MENU_GROUPS.AID);
   // §16.44 : sur une créature neutre ou amicale, rien d'offensif (Maj, menu ouvert, pour le montrer).
   if ( !aggressive ) {
     // Relâcher n'a rien d'offensif : il reste sous la main, même sur une créature amicale.
@@ -634,8 +658,10 @@ function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push(...followEntries(token, target));
     entries.push(...familiarEntries(token, target));
     entries.push(...mountEntries(token, target));
+    tagEntries(entries, MENU_GROUPS.ACTION);
     entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
     if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(target.object) });
+    tagEntries(entries, MENU_GROUPS.VIEW);
     pushGroupRoll(entries, target);
     return entries;
   }
@@ -703,12 +729,15 @@ function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push({ icon: "fa-solid fa-handshake-angle", label: loc("Menu.Soutien"), run: event => engageWith(token, target, help, { event }),
       preview: { token, target, activity: help } });
   }
+  tagEntries(entries, MENU_GROUPS.ATTACK);
   entries.push(...endingEntries(token, target));
   entries.push(...followEntries(token, target));
   entries.push(...familiarEntries(token, target));
   entries.push(...mountEntries(token, target));
+  tagEntries(entries, MENU_GROUPS.ACTION);
   entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
   if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(target.object) });
+  tagEntries(entries, MENU_GROUPS.VIEW);
   pushGroupRoll(entries, target);
   return entries;
 }
@@ -720,7 +749,7 @@ function tokenEntries(token, target, { aggressive=true }={}) {
 function pushGroupRoll(entries, target) {
   // Issue #32 : MJ — pendant la pause d'un jet raté de 1 ou 2 de ce token : offrir le succès à un prix.
   const atCost = atCostMenuEntry(target);
-  if ( atCost ) entries.unshift(atCost);
+  if ( atCost ) entries.unshift({ ...atCost, group: MENU_GROUPS.URGENT });
   const entry = groupRollEntry(target);
   if ( entry ) entries.push(entry);
   // §628: GM — « Apply an effect… »: the effect applier on this token and the selection (removed by the setting `effectApplierMenu`).
@@ -739,8 +768,9 @@ function pushGroupRoll(entries, target) {
     entries.push({ icon: "fa-solid fa-forward", label: loc("Attente.Menu", { name: wait.userName, what: wait.label }), run: () => forceWait(wait.id) });
   }
   // §380 : « Rapport de bug… » — le MJ sur toute créature, un joueur sur les siennes (le contexte de ce token est joint).
+  tagEntries(entries, MENU_GROUPS.GM);
   const bug = debugMenuEntry(target);
-  if ( bug ) entries.push(bug);
+  if ( bug ) entries.push({ ...bug, group: MENU_GROUPS.REPORT });
 }
 
 function heroicEntry(target) {

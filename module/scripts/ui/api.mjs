@@ -245,7 +245,8 @@ export const uiApi = {
    */
   potion: activity => { try { return potionOptions(activity); } catch { return null; } },
   /** §41.4 : `tokenMenu(token)` — les entrées du menu contextuel de ce token pour le token en main (ui/pointer.mjs) ; #470: for the GM
-   * with no token selected, those that need no acting creature. */
+   * with no token selected, those that need no acting creature. In the menu's order; `group` (absent when none): the entry's category,
+   * the menu draws a line where it changes — the same for `doorMenu` and `groundMenu`. */
   tokenMenu: menuEntriesFor,
   /**
    * `showTokenMenu(token, { clientX, clientY }?)` — opens the engine's context menu of this token for the token in hand, as a

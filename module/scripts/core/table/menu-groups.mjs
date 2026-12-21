@@ -1,0 +1,70 @@
+/**
+ * The categories of the context menu (spec MNU-80 to MNU-83): an entry may carry a `group`, a short stable key. Entries of one
+ * group stay together and a separator is drawn between two groups. Pure: no Foundry.
+ */
+
+/**
+ * The groups of the engine's own entries. A neighbour module may use one of them to put its entry in that category, or any key of
+ * its own.
+ */
+export const MENU_GROUPS = Object.freeze({
+  URGENT: "urgent",   // waits for an answer now: success at a cost
+  AID: "aid",         // first aid, give a potion
+  ATTACK: "attack",   // attacks, unarmed strike, Grapple, Shove, Release beside them, Help, a piloted object's commands
+  ACTION: "action",   // everything else a creature does: follow, mount, end an effect, one's own token
+  MOVE: "move",       // a cell: stairs, move, jump
+  DOOR: "door",       // a door: open, close, key, pick, force
+  VIEW: "view",       // Observe, Token HUD
+  GM: "gm",           // the GM's tools
+  REPORT: "report"    // bug report
+});
+
+/** The group of an entry, or null: a non-empty string; the hint line never has one. */
+export const groupOf = entry => (!entry?.hint && (typeof entry?.group === "string") && entry.group) || null;
+
+/** Gives `group` to the entries that have none yet; returns the same array. */
+export function tagEntries(entries, group) {
+  for ( const entry of entries ) entry.group ??= group;
+  return entries;
+}
+
+/**
+ * MNU-80, MNU-82: the entries in the order the menu shows them. A group sits where its first entry was pushed, its entries in the
+ * order pushed. An entry without a group stays after everything pushed before it; with no group at all the order is unchanged. The
+ * hint line stays last.
+ * @template {{ group?: string, hint?: boolean }} E
+ * @param {E[]} entries
+ * @returns {E[]}
+ */
+export function arrangeEntries(entries) {
+  const blocks = [[]];   // the first one holds the entries pushed before any group
+  const byGroup = new Map();
+  const hints = [];
+  for ( const entry of entries ) {
+    if ( entry.hint ) { hints.push(entry); continue; }
+    const group = groupOf(entry);
+    if ( group && !byGroup.has(group) ) {
+      byGroup.set(group, []);
+      blocks.push(byGroup.get(group));
+    }
+    (group ? byGroup.get(group) : blocks.at(-1)).push(entry);
+  }
+  return [...blocks.flat(), ...hints];
+}
+
+/**
+ * MNU-81, MNU-82: for each arranged entry, does a separator come before it? Only where a group follows another one: never first,
+ * last or twice in a row, and never because of an entry without a group.
+ * @param {{ group?: string, hint?: boolean }[]} arranged  what `arrangeEntries` returned
+ * @returns {boolean[]}
+ */
+export function separatorsBefore(arranged) {
+  let last = null;
+  return arranged.map(entry => {
+    const group = groupOf(entry);
+    if ( !group ) return false;
+    const starts = (last !== null) && (group !== last);
+    last = group;
+    return starts;
+  });
+}
