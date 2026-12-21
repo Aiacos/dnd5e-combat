@@ -5,6 +5,8 @@
  *  2. Paladin au-dessus (côtés voisins) → plus de tenaille.
  *  3. Paladin de nouveau en face mais Neutralisé → plus de tenaille.
  *  4. « PNJ seulement » → le Guerrier (PJ) n'en profite plus ; réglage désactivé → plus rien.
+ *  5. #279, mode « +2 aux jets d'attaque » (`bonus`): +2 and no flanking Advantage; Zombi Prone → Advantage (Prone) and the +2;
+ *     Paladin Incapacitated or side « NPC only » → no +2.
  * Remet les réglages, les états et les positions.
  */
 const SETTINGS = ["flanking", "flankingSide", "flankingConga"];
@@ -56,6 +58,28 @@ export default {
 
     await set("flankingSide", "npc");
     ctx.expect(!(await flanked()), "« PNJ seulement » : le Guerrier (PJ) n'en profite pas");
+    // #279: the flat +2 mode — same conditions, +2 to the roll instead of the Advantage.
+    await set("flankingSide", "all");
+    await set("flanking", "bonus");
+    const modes = () => ctx.engine("attackReasons", { attackerId: fighter.id, targetId: zombie.id, itemId: weapon._id });
+    const bonusMode = await modes();
+    ctx.expect((bonusMode.flankingBonus === 2) && !bonusMode.advantage.includes("situation.flanking"),
+      `Bonus mode: +2 and no flanking Advantage (bonus ${bonusMode.flankingBonus}, advantage: ${bonusMode.advantage.join(", ") || "none"})`);
+    ctx.restore(() => ctx.call("set-status", { tokenId: zombie.id, statusId: "prone", active: false }));
+    await ctx.call("set-status", { tokenId: zombie.id, statusId: "prone", active: true });
+    await pause(600);
+    const proneMode = await modes();
+    ctx.expect((proneMode.flankingBonus === 2) && proneMode.advantage.includes("target.prone"),
+      `Prone target: Advantage from the Prone state and the +2 on top (bonus ${proneMode.flankingBonus}, advantage: ${proneMode.advantage.join(", ") || "none"})`);
+    await ctx.call("set-status", { tokenId: zombie.id, statusId: "prone", active: false });
+    await pause(600);
+    await ctx.call("set-status", { tokenId: paladin.id, statusId: "incapacitated", active: true });
+    await pause(600);
+    ctx.expect((await modes()).flankingBonus === 0, "Bonus mode, Paladin Incapacitated: no +2");
+    await ctx.call("set-status", { tokenId: paladin.id, statusId: "incapacitated", active: false });
+    await pause(600);
+    await set("flankingSide", "npc");
+    ctx.expect((await modes()).flankingBonus === 0, "Bonus mode, side « NPC only »: the Fighter (PC) gets no +2");
     await set("flankingSide", "all");
     await set("flanking", "off");
     ctx.expect(!(await flanked()), "règle désactivée : pas de tenaille");

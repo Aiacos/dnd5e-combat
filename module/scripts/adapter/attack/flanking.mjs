@@ -1,6 +1,6 @@
 /**
  * §369 (issue GitHub #27) : la prise en tenaille sur la scène — trois réglages de monde, la tenaille désactivée par défaut.
- *  - `flanking` : « off » (défaut) ou « advantage » ;
+ *  - `flanking` : « off » (défaut), « advantage » ou « bonus » (+2 au jet, sans Avantage) ;
  *  - `flankingSide` : qui en profite — « all » (PJ et PNJ, défaut), « pc » (PJ seulement), « npc » (PNJ seulement) ;
  *  - `flankingConga` : pas de tenaille en chaîne — une créature elle-même prise en tenaille ne prend pas en tenaille et n'y aide pas.
  * Rien n'est posé sur les tokens : la tenaille se juge à chaque attaque (et à chaque survol de la chance de toucher), depuis les
@@ -28,6 +28,9 @@ export const FLANKING_CONGA_SETTING = "flankingConga";
 const read = (key, fallback) => {
   try { return game.settings.get(MODULE_ID, key) ?? fallback; } catch { return fallback; }
 };
+
+/** The flanking rule of the world: "off", "advantage" or "bonus". */
+export const flankingMode = () => read(FLANKING_SETTING, "off");
 
 /** L'espace d'un token en cases (à `pos` s'il est donné : position hypothétique de l'attaquant au bout d'une approche). */
 function spaceOf(token, pos=null) {
@@ -59,14 +62,14 @@ function isFlanked(token, factors, pos=null) {
  * Le nom de l'allié avec qui l'attaquant prend la cible en tenaille, ou null.
  * @param {TokenDocument} origin
  * @param {TokenDocument} target
- * @param {{ranged: boolean, factors: object, posA?: object}} options
+ * @param {{ranged: boolean, factors: object, posA?: object, mode?: string}} options
  * @returns {string|null}
  */
-export function flankingAlly(origin, target, { ranged, factors, posA }={}) {
+export function flankingAlly(origin, target, { ranged, factors, posA, mode=flankingMode() }={}) {
   if ( ranged || !origin?.actor || !target?.actor || (origin === target) ) return null;
   const grid = origin.parent?.grid;
   if ( !grid || grid.isGridless || !grid.isSquare || (origin.parent !== target.parent) ) return null;
-  if ( !flankingApplies({ mode: read(FLANKING_SETTING, "off"), side: read(FLANKING_SIDE_SETTING, "all"), attackerIsPc: origin.actor.type === "character" }) ) return null;
+  if ( !flankingApplies({ mode, side: read(FLANKING_SIDE_SETTING, "all"), attackerIsPc: origin.actor.type === "character" }) ) return null;
   if ( !areEnemies(origin, target) || !samePlane(origin, target) || !touching(origin, target, factors, { posA }) || !sees(origin, target) ) return null;
   const conga = read(FLANKING_CONGA_SETTING, false) === true;
   if ( conga && isFlanked(origin, factors, posA) ) return null;

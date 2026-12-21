@@ -98,3 +98,12 @@ describe("resolution: the critical part goes to the Critical Hit targets only", 
     expect(damageFor(resolution, "T2")).toEqual(PIERCING);
   });
 });
+
+describe("maximum dice + normal roll (#278)", () => {
+  it("1d8 + 3: the critical adds the die's maximum once, the flat modifier not at all", () => {
+    expect(criticalExtraFormula([dice(1, 8), op("+"), flat(3)], { powerfulCritical: true })).toBe("8");
+  });
+  it("bonus dice of the critical are maximized too, and every die of the roll counts", () => {
+    expect(criticalExtraFormula([dice(2, 6), op("+"), dice(1, 4)], { powerfulCritical: true, bonusDice: 1 })).toBe("24 + 4");
+  });
+});

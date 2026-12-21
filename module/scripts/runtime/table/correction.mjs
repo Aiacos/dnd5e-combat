@@ -23,6 +23,7 @@
 
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { applyEffectsToToken } from "../../adapter/engine/apply-effects.mjs";
+import { criticalMaximizes } from "../../adapter/attack/criticals.mjs";
 import { areaRulesOf, isInstantaneous } from "../../adapter/areas/areas.mjs";
 import { route } from "../router.mjs";
 import { log, loc, esc } from "../shared.mjs";
@@ -70,11 +71,12 @@ function slotKey(actor, level) {
 
 /** Les jets de dégâts, déjà évalués (au maximum, au minimum ou au hasard). */
 async function rollDamage(activity, { mode, critical }) {
+  const maxDice = critical && criticalMaximizes(activity.actor);   // #278
   const config = activity.getDamageConfig({ isCritical: critical });
   // #398: dnd5e reads a Critical Hit on each roll (`options.isCritical`, set by its roll process in `applyKeybindings`) and its
   // critical rules from `config.critical` (`DamageRoll.build`); neither runs here, so both are given as a rolled Critical Hit has them.
   if ( critical ) config.critical = { multiplyNumeric: game.settings.get("dnd5e", "criticalDamageModifiers"),
-    powerfulCritical: game.settings.get("dnd5e", "criticalDamageMaxDice"), ...(config.critical ?? {}) };
+    powerfulCritical: maxDice || game.settings.get("dnd5e", "criticalDamageMaxDice"), ...(config.critical ?? {}) };
   const rolls = [];
   for ( const r of config.rolls ?? [] ) {
     const roll = CONFIG.Dice.DamageRoll.fromConfig({ ...r, options: { ...(r.options ?? {}), isCritical: r.options?.isCritical ?? critical } }, config);

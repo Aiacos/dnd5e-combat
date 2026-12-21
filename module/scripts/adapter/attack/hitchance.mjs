@@ -26,6 +26,7 @@ import { conditionImmunitiesOf } from "../engine/facts.mjs";
 import { attackContext, coverAgainst } from "../effects/conditions.mjs";
 import { rangedAcBonus } from "../damage/defenses.mjs";
 import { coverAcBonus } from "../../core/attack/cover.mjs";
+import { flankingAttackBonus } from "../../core/attack/flanking.mjs";
 import { readUnitFactors } from "../movement/units.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
 import { ammoState } from "./ammo.mjs";
@@ -120,7 +121,7 @@ export function hitChanceOf(attacker, target, activity, { attackMode=null, posA,
   const added = coverAcBonus(cover);
   const ac = (added === null) ? null : baseAc + added + shield;
   const chance = hitChance({
-    ac, bonus: bonus.flat, dice: bonus.dice, mode,
+    ac, bonus: bonus.flat + flankingAttackBonus(context), dice: bonus.dice, mode,
     critical: activity.criticalThreshold ?? 20,
     autoCritical: isAutoCritical(context.target, context.adjacent),
     margin: critMargin()   // §207

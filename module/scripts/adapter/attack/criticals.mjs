@@ -5,6 +5,7 @@
  *  - `criticalMode`: on a critical hit, "standard" (dnd5e's doubled dice, as without the option), "choice" (the attacker chooses, on
  *    their screen, between the standard critical and the table) or "table" (always the table). The table (`criticalTable`: uuid or
  *    name of a world table) is drawn in chat, and the damage is then that of a normal hit; the GM applies what it says.
+ *    "maxDice" (#278): no table; the roll stays normal and each critical die adds its maximum once (1d8 + 3 becomes 1d8 + 8 + 3).
  *    `criticalNpc`: the option applies to NPCs too (otherwise their critical hits stay standard).
  * The hook `dnd5e-combat.criticalHit` (`Hooks.callAll`, before the question) receives `{ actor, activity, target, mode }`: a neighbour
  * may change `mode` ("standard", "table", or "plain": normal damage, the critical's effect being its own business).
@@ -84,7 +85,7 @@ async function decide(kind, hook, activity, target) {
  * normal damage) or "plain" (normal damage, a neighbour handles it). Without the option: "standard".
  * @param {Activity} activity
  * @param {TokenDocument|null} target
- * @returns {Promise<"standard"|"table"|"plain">}
+ * @returns {Promise<"standard"|"maxDice"|"table"|"plain">}
  */
 export async function criticalChoice(activity, target) {
   const actor = activity?.actor ?? null;
@@ -103,8 +104,12 @@ export async function criticalChoice(activity, target) {
     }, { fallback: "standard", awaiting: { actor, kind: "choice" } });
     return (picked === "table") ? "table" : "standard";
   }
-  return (mode === "table") ? "table" : "standard";
+  if ( mode === "table" ) return "table";
+  return (mode === "maxDice") ? "maxDice" : "standard";
 }
+
+/** #278: does a critical hit of this actor add the maximum of each critical die (`criticalMode` "maxDice"; NPCs only with `criticalNpc`)? */
+export const criticalMaximizes = actor => ruleTableMode("hit", actor) === "maxDice";
 
 /**
  * Core#26: whether a natural 1 draws the fumble table — on the active GM (the engine's executor), after the verdict. "choice" asks

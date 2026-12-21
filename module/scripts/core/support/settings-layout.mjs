@@ -50,7 +50,7 @@ export const SETTINGS_TABS = Object.freeze([
         { tag: "house", sub: { flankingSide: offIf("flanking", "off"), flankingConga: offIf("flanking", "off") } }),
       g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance", "npcChoices"]),
       g("criticals", "fa-solid fa-burst", ["critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc"],
-        { tag: "house", sub: { criticalTable: offIf("criticalMode", "standard"), criticalNpc: offIf("criticalMode", "standard"),
+        { tag: "house", sub: { criticalTable: offIf("criticalMode", "standard", "maxDice"), criticalNpc: offIf("criticalMode", "standard"),
           fumbleTable: offIf("fumbleMode", "off"), fumbleNpc: offIf("fumbleMode", "off") } }),   // Core#26
       g("successAtCost", "fa-solid fa-scale-balanced", ["successAtCost", "successAtCostHold"],
         { tag: "dmg", sub: { successAtCostHold: offIf("successAtCost", false) } }),

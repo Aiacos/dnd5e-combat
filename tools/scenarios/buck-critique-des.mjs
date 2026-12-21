@@ -47,7 +47,7 @@ export default {
     /** One attack with the d20 forced to 20: the damage message of the hit, or null. */
     const critHit = async () => {
       await tough();
-      await ctx.engine("rigD20", { face: 20, count: 2 });   // two draws in case of advantage or disadvantage
+      await ctx.engine("rigD20", { face: 20, count: 2, ms: 60000 });   // two draws in case of advantage or disadvantage
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: pal.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id] });
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);

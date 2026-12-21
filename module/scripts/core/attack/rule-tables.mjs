@@ -3,8 +3,11 @@
  * table (`fumbleMode`). Pure part: which mode applies to an attacker, how a table reference reads. Foundry side: adapter/attack/criticals.mjs.
  */
 
-/** Critical hit: "standard" (dnd5e's doubled dice), "choice" (the attacker picks), "table" (always the table). */
-export const CRITICAL_MODES = Object.freeze(["standard", "choice", "table"]);
+/**
+ * Critical hit: "standard" (dnd5e's doubled dice), "choice" (the attacker picks), "table" (always the table), "maxDice" (#278: the
+ * normal roll plus the maximum of each critical die, dnd5e's `powerfulCritical` for this attack only).
+ */
+export const CRITICAL_MODES = Object.freeze(["standard", "choice", "table", "maxDice"]);
 
 /** Critical failure on a natural 1: "off" (a plain miss, 2024 rule), "choice" (the attacker picks), "table" (always the table). */
 export const FUMBLE_MODES = Object.freeze(["off", "choice", "table"]);

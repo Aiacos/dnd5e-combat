@@ -12,7 +12,7 @@
 const EPS = 1e-6;
 
 /** Les modes du réglage `flanking`. */
-export const FLANKING_MODES = Object.freeze(["off", "advantage"]);
+export const FLANKING_MODES = Object.freeze(["off", "advantage", "bonus"]);
 /** Qui en profite (réglage `flankingSide`) : tout le monde, les PJ seulement, les PNJ seulement. */
 export const FLANKING_SIDES = Object.freeze(["all", "pc", "npc"]);
 
@@ -73,8 +73,20 @@ export function flanks(target, a, b) {
  * @param {{mode: string, side: string, attackerIsPc: boolean}} options
  */
 export function flankingApplies({ mode, side="all", attackerIsPc }) {
-  if ( mode !== "advantage" ) return false;
+  if ( (mode !== "advantage") && (mode !== "bonus") ) return false;
   if ( side === "pc" ) return !!attackerIsPc;
   if ( side === "npc" ) return !attackerIsPc;
   return true;
+}
+
+/** The flat bonus of the `bonus` mode (#279, PR #302 by JRII972). */
+export const FLANKING_BONUS = 2;
+
+/**
+ * The flat attack bonus flanking gives: +2 in `bonus` mode when every target of the roll is flanked in melee (one roll,
+ * one bonus: a roll against several targets gets it only if all of them qualify). Never an Advantage.
+ * @param {...{flankingMode?: string, flankedWith?: string|null, ranged?: boolean}} contexts one attack context per target
+ */
+export function flankingAttackBonus(...contexts) {
+  return (contexts.length && contexts.every(c => (c.flankingMode === "bonus") && c.flankedWith && !c.ranged)) ? FLANKING_BONUS : 0;
 }
