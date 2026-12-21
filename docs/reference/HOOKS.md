@@ -1167,16 +1167,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. climbing switch: Falling status _(stop)_
 2. status icon always visible
-3. spell effect end not recorded _(stop)_
-4. weapon ability: Intelligence forced even when lower
-5. potion: effect not completed
-6. invisibility: not suspended
-7. light effect not completed
-8. effect: stale start not reset
-9. effect: consumable origin not kept
-10. effect: end on rest or next turn not applied
-11. antimagic: applied effect not marked magical
-12. size: change not added
+3. dead creatures' skull
+4. spell effect end not recorded _(stop)_
+5. weapon ability: Intelligence forced even when lower
+6. potion: effect not completed
+7. invisibility: not suspended
+8. light effect not completed
+9. effect: stale start not reset
+10. effect: consumable origin not kept
+11. effect: end on rest or next turn not applied
+12. antimagic: applied effect not marked magical
+13. size: change not added
 
 ### `preCreateCombatant`
 
