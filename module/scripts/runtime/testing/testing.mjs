@@ -310,9 +310,10 @@ function controls({ tokenId=null }={}) {
 }
 
 /**
- * §240 : les entrées du menu contextuel de `targetId` pour `tokenId` (pris en main le temps de la lecture), lues par l'API publique
+ * §240 : les entrées du menu contextuel de `targetId` pour `tokenId` (pris en main le temps de la lecture ; #470: without it, no token
+ * is selected and the hook gets `token: null`), lues par l'API publique
  * `api.ui.tokenMenu` — `runtime/` n'importe pas `ui/`. `run` : lance l'entrée de ce libellé sans l'attendre (un jet peut ouvrir une
- * fenêtre) ; la prise en main d'avant revient quand elle a fini. #470: without `tokenId`, no token is in hand (`token: null`).
+ * fenêtre) ; la prise en main d'avant revient quand elle a fini.
  */
 function menu({ tokenId=null, targetId, run=null }) {
   gmOnly();

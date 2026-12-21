@@ -185,7 +185,11 @@ function renderMenu(point, entries) {
  */
 export function openTokenMenu(event, me, target) {
   // #470 (MNU-66, MNU-67): the GM with no token selected — what needs no acting creature, no Shift hint.
-  if ( !me ) return openMenu(event, handlessTokenEntries(target), null, target);
+  // Foundry's HUD may still be open on another token: the menu takes its place, as the core's own right-click would.
+  if ( !me ) {
+    if ( canvas.hud.token?.rendered ) canvas.hud.token.close();
+    return openMenu(event, handlessTokenEntries(target), null, target);
+  }
   const hostile = hostileTo(me, target);
   const build = aggressive => {
     const fight = hostile || aggressive;
@@ -201,10 +205,10 @@ export function openTokenMenu(event, me, target) {
 }
 
 /**
- * Opens the engine's context menu of `target` for the token in hand, as a right-click on it does (its own menu on itself), at
- * `point` (`{ clientX, clientY }`; absent: on the token). Returns the menu's element, or null when there is none (another
- * scene, nothing to offer, no token in hand). The GM with no token selected gets the entries that need no acting
- * creature (#470). For an interface that opens the menu without the mouse.
+ * Opens the engine's context menu of `target` for the token in hand or, for the GM with no token selected, what needs no acting
+ * creature (#470), as a right-click on it does (its own menu on itself), at `point` (`{ clientX, clientY }`; absent: on the
+ * token). Returns the menu's element, or null when there is none (another scene, nothing to offer, no token in hand). For an
+ * interface that opens the menu without the mouse.
  * @param {Token|TokenDocument} target
  * @param {{ clientX: number, clientY: number }} [point]
  * @returns {HTMLElement|null}
@@ -224,12 +228,12 @@ export function showTokenMenu(target, point=null) {
 }
 
 /**
- * §41.4 : les entrées du menu contextuel d'un token, pour une interface qui veut les offrir ailleurs que sur le canevas
+ * §41.4 : les entrées du menu contextuel d'un token (#470: the GM with no token selected gets those that need no acting creature; a
+ * player, or several tokens selected: none), pour une interface qui veut les offrir ailleurs que sur le canevas
  * (le portrait du Groupe de Darsh UI DnD5) : ce que le token en main (le seul contrôlé, à soi) peut faire de celui-là —
  * les mêmes que le clic droit, entrées des modules voisins comprises, sans les actions offensives sur une créature qui
  * n'est pas hostile. Vide sans token en main, ou sur une autre scène. `run(event)` joue l'entrée (une à la fois). §411 : `refused`, la
  * raison d'une attaque refusée (à griser ; le clic ouvre la fenêtre de légalité, d'où l'on peut forcer).
- * #470: the GM with no token selected gets the entries that need no acting creature (a player, or several tokens selected: none).
  * @param {Token|TokenDocument} target
  * @returns {{icon: string, label: string, refused?: string, run: (event?: Event) => void}[]}
  */
@@ -582,12 +586,18 @@ function potionEntries(token, target) {
 
 /**
  * #470 (MNU-67): the menu of a token for the GM with no token selected — Observe, Token HUD, the GM's entries that need no acting
- * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`).
+ * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`). « Token HUD » selects the token first, as
+ * the core's right-click does: Hide, Lock, front / back and level act on the selected tokens (placeable-hud.mjs:356, token-hud.mjs:383).
+ * The viewed level stays: switching it redraws the canvas under the HUD.
  */
 export function handlessTokenEntries(target) {
+  const openHud = () => {
+    target.object.control({ releaseOthers: true, switchView: false });
+    return canvas.hud.token.bind(target.object);
+  };
   const entries = [
     { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) },
-    { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(target.object) }
+    { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: openHud }
   ];
   pushGroupRoll(entries, target);
   return withNeighbourEntries(entries, null, target, false);

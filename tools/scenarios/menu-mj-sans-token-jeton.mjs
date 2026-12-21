@@ -3,16 +3,20 @@
  * the GM page; a probe is added through the hook `tokenMenu`, as a neighbour module does.
  *  1. No token selected, a plain right-click on a creature: the engine takes the press, its menu opens with Observe, Token HUD and
  *     the probe, no attack and no Shift hint; Foundry neither selects the token nor opens its HUD; the hook got `token: null`,
- *     `aggressive: false`; choosing the probe runs it; choosing « Token HUD » opens Foundry's HUD on that token;
+ *     `aggressive: false`; choosing the probe runs it; « Token HUD » selects the token and opens Foundry's HUD on it, whose
+ *     Hide button really hides it; Foundry's HUD left open on another token closes when the menu opens;
  *  2. `api.ui.tokenMenu` (`menu` without `tokenId`) returns the same labels;
  *  3. gesture « Shift + right-click »: a plain right-click is Foundry's (selection and HUD), Shift + right-click opens the menu;
  *     gesture « middle click »: a plain right-click is Foundry's;
  *  4. a corpse: the plain right-click opens the menu, whatever the gesture;
- *  5. Ctrl held, another tool, a drag, a long press: no engine menu; a double right-click opens the sheet;
+ *  5. Ctrl held, another tool: no engine menu; a drag pans the map as far as Foundry's own (gesture « middle click », engine out of
+ *     it), a long press selects the token and opens Foundry's HUD, both without the menu; a double right-click opens the sheet; during
+ *     a region placement (`attachToToken`), the click skips the placement as in Foundry, no menu;
  *  6. two tokens selected: Foundry's click as before — its HUD opens, no engine menu, the selection stays, the hook is not fired;
  *  7. one token in hand: unchanged (Attack entries on a hostile creature, the hook gets that token);
- *  8. a player with no token in hand: empty API menu, no engine menu on a real right-click.
- * Restored: the gesture, the dead status, the sheet, the HUD, the menu, the selection, the tool.
+ *  8. a player with no token in hand: empty API menu, no engine menu on a real right-click on a creature; on their own token,
+ *     Foundry's selection and Token HUD.
+ * Restored: the gesture, the dead and hidden states, the sheet, the HUD, the menu, the selection, the tool.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const PROBE = "DAS probe 470";
@@ -40,7 +44,18 @@ view.dispatchEvent(new PointerEvent("pointermove", { ...base, clientX: 5, client
 await pause(80);
 view.dispatchEvent(new PointerEvent("pointermove", { ...base, button: -1, buttons: 0 }));
 await pause(200);
+if ( A.place ) {
+  canvas.regions.placeRegion({ name: "DAS 470", shapes: [{ type: "circle", x: token.center.x, y: token.center.y, radius: 200 }] },
+    { create: false, allowEmpty: true, attachToToken: true }).catch(err => console.warn(err));
+  await pause(300);
+  view.dispatchEvent(new PointerEvent("pointermove", { ...base, button: -1, buttons: 0 }));
+  await pause(200);
+}
+const placedBefore = !!canvas.regions._placementContext;
+if ( A.hudOn ) { await canvas.hud.token.bind(canvas.tokens.get(A.hudOn)); await pause(200); }
 const hover = canvas.tokens.hover?.id ?? null;
+const hudBefore = canvas.hud.token?.rendered ? canvas.hud.token.object?.id : null;
+const pivot = { x: canvas.stage.pivot.x, y: canvas.stage.pivot.y };
 const seen = [];
 const hook = A.probe ? Hooks.on("dnd5e-combat.tokenMenu", (entries, context) => {
   seen.push({ token: context.token?.id ?? null, target: context.target?.id ?? null, aggressive: context.aggressive });
@@ -53,8 +68,11 @@ for ( let i = 0; i < (A.times ?? 1); i++ ) {
   view.dispatchEvent(down);
   taken = down.defaultPrevented;
   await pause(A.hold ?? 40);
-  if ( A.drag ) view.dispatchEvent(new PointerEvent("pointermove", { ...base, clientX: at.x + 40, clientY: at.y + 40, button: -1, buttons: 2 }));
-  const end = A.drag ? { clientX: at.x + 40, clientY: at.y + 40 } : {};
+  for ( let s = 1; A.drag && (s <= 10); s++ ) {
+    view.dispatchEvent(new PointerEvent("pointermove", { ...base, clientX: at.x + (12 * s), clientY: at.y + (8 * s), button: -1, buttons: 2 }));
+    await pause(40);
+  }
+  const end = A.drag ? { clientX: at.x + 120, clientY: at.y + 80 } : {};
   view.dispatchEvent(new PointerEvent("pointerup", { ...base, ...end, button: 2, buttons: 0 }));
   await pause(40);
 }
@@ -64,12 +82,19 @@ const menu = document.querySelector(".dnd5e-combat-menu");
 const buttons = menu ? [...menu.querySelectorAll(":scope > button")] : [];
 const labels = buttons.map(b => b.textContent.trim());
 const hudOf = () => (canvas.hud.token?.rendered && canvas.hud.token.object) ? canvas.hud.token.object.id : null;
-const out = { hover, taken, menu: !!menu, labels, hint: !!menu?.querySelector(".hint"), seen, hud: hudOf(),
+const out = { hover, placedBefore, placing: !!canvas.regions._placementContext, hudBefore,
+  pan: { x: Math.round(canvas.stage.pivot.x - pivot.x), y: Math.round(canvas.stage.pivot.y - pivot.y) }, taken, menu: !!menu, labels, hint: !!menu?.querySelector(".hint"), seen, hud: hudOf(),
   controlled: canvas.tokens.controlled.map(t => t.id), sheet: !!token.document.sheet?.rendered || !!token.actor?.sheet?.rendered };
 if ( A.choose ) {
   buttons.find(b => b.textContent.trim() === A.choose)?.click();
   await pause(700);
-  out.after = { ran: window.das470, hud: hudOf(), menu: !!document.querySelector(".dnd5e-combat-menu") };
+  out.after = { ran: window.das470, hud: hudOf(), menu: !!document.querySelector(".dnd5e-combat-menu"), controlled: canvas.tokens.controlled.map(t => t.id) };
+  if ( A.hide ) {
+    const before = token.document.hidden;
+    canvas.hud.token.element?.querySelector('[data-action="visibility"]')?.click();
+    for ( let i = 0; (i < 40) && (token.document.hidden === before); i++ ) await pause(50);
+    out.after.hidden = [before, token.document.hidden];
+  }
 }
 return out;
 `;
@@ -87,7 +112,8 @@ export default {
     const foe = creatures.find(t => (t.type === "npc") && (t.disposition === -1));
     if ( !me || !foe ) throw new Error(`the scene needs a character and a hostile creature (${JSON.stringify(creatures)})`);
     const words = await script(`return { observe: game.i18n.localize("DND5ECOMBAT.Menu.Observer"), hud: game.i18n.localize("DND5ECOMBAT.Menu.Hud"),
-      attack: game.i18n.format("DND5ECOMBAT.Menu.Attaquer", { name: "" }).trim(), gesture: game.settings.get("dnd5e-combat", "${SETTING}") };`);
+      attack: game.i18n.format("DND5ECOMBAT.Menu.Attaquer", { name: "" }).trim(), gesture: game.settings.get("dnd5e-combat", "${SETTING}"),
+      hidden: canvas.tokens.get(A.id).document.hidden };`, { id: foe.id });
     const setGesture = value => script(`await game.settings.set("dnd5e-combat", "${SETTING}", A.value); return true;`, { value });
     const setDead = active => script(`await canvas.tokens.get(A.id).actor.toggleStatusEffect("dead", { active: A.active }); return true;`, { id: foe.id, active });
     const closeAll = () => script(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -97,6 +123,8 @@ export default {
     ctx.restore(async () => {
       await setGesture(words.gesture).catch(() => {});
       await setDead(false).catch(() => {});
+      await script(`if ( canvas.regions._placementContext ) canvas.regions._cancelPlacement();
+        await canvas.tokens.get(A.id).document.update({ hidden: A.hidden }); return true;`, { id: foe.id, hidden: words.hidden }).catch(() => {});
       await closeAll().catch(() => {});
     });
     const click = (args={}) => script(CLICK, { target: foe.id, probe: PROBE, ...args });
@@ -114,8 +142,12 @@ export default {
       `the hook got token null, the target, aggressive false (${JSON.stringify(r.seen[0])})`);
     ctx.expect((r.after.ran === 1) && !r.after.menu, `the probe runs once and the menu closes (${JSON.stringify(r.after)})`);
     const viaMenu = r.labels;
-    r = await click({ choose: words.hud });
-    ctx.expect(r.after.hud === foe.id, `« Token HUD » opens Foundry's HUD on that token (${r.after.hud})`);
+    r = await click({ choose: words.hud, hide: true });
+    ctx.expect((r.after.hud === foe.id) && (r.after.controlled.join() === foe.id), `« Token HUD » selects the token and opens Foundry's HUD on it (${JSON.stringify(r.after)})`);
+    ctx.expect(r.after.hidden?.[0] === false && r.after.hidden[1] === true, `its Hide button hides the token (${JSON.stringify(r.after.hidden)})`);
+    await script("await canvas.tokens.get(A.id).document.update({ hidden: false }); return true;", { id: foe.id });
+    r = await click({ hudOn: me.id });
+    ctx.expect((r.hudBefore === me.id) && r.menu && (r.hud === null), `Foundry's HUD left open on another token closes (${r.hudBefore} → ${r.hud})`);
 
     // 2. The API gives the same entries (less the probe).
     const api = await ctx.engine("menu", { targetId: foe.id });
@@ -130,6 +162,8 @@ export default {
     await setGesture("middle");
     r = await click();
     ctx.expect(!r.taken && !r.menu && (r.hud === foe.id), `middle click chosen, plain right-click: Foundry's HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
+    const core = await click({ drag: true });   // the engine out of it: how far Foundry pans, and what it opens
+    ctx.expect(!core.taken && (core.pan.x < -20) && (core.pan.y < -10), `Foundry alone: a right-drag from a token pans the map (${JSON.stringify(core.pan)})`);
 
     // 4. A corpse is not an actor's token: the plain right-click, whatever the gesture.
     await setDead(true);
@@ -146,9 +180,13 @@ export default {
     r = await click({ tool: "target" });
     ctx.expect(!r.menu && !r.taken, "another tool (target): no engine menu, press left to Foundry");
     r = await click({ drag: true });
-    ctx.expect(!r.menu, "a dragged right-click: no menu");
+    const near = (a, b) => Math.abs(a - b) <= Math.max(5, Math.abs(b) * 0.25);
+    ctx.expect(!r.menu && near(r.pan.x, core.pan.x) && near(r.pan.y, core.pan.y), `a right-drag pans as Foundry alone, no menu (${JSON.stringify(r.pan)} / ${JSON.stringify(core.pan)})`);
+    ctx.expect((r.hud === core.hud) && (r.controlled.join() === core.controlled.join()), `… and selects / opens what Foundry does (${JSON.stringify([r.hud, r.controlled, core.hud, core.controlled])})`);
     r = await click({ hold: 700 });
-    ctx.expect(!r.menu, "a long press: no menu");
+    ctx.expect(!r.menu && (r.hud === foe.id) && (r.controlled.join() === foe.id), `a long press: Foundry's selection and HUD, no menu (${JSON.stringify({ hud: r.hud, controlled: r.controlled })})`);
+    r = await click({ place: true });
+    ctx.expect(r.placedBefore && (r.hover === foe.id) && !r.taken && !r.menu && !r.placing, `during a region placement: the click is Foundry's (skipped), no menu (${JSON.stringify({ before: r.placedBefore, hover: r.hover, after: r.placing, menu: r.menu })})`);
     r = await click({ times: 2 });
     ctx.expect(r.sheet && !r.menu, `a double right-click opens the sheet, no menu left (${JSON.stringify({ sheet: r.sheet, menu: r.menu })})`);
     await closeAll();
@@ -171,8 +209,14 @@ export default {
       const api = game.modules.get("dnd5e-combat").api.ui.tokenMenu(canvas.tokens.get(args.target)).length;
       const A = args;
       const click = await (async () => { ${CLICK} })();
-      return { gm: game.user.isGM, api, ...click };`, { scene, target: foe.id, probe: PROBE });
+      const mine = canvas.tokens.placeables.find(t => t.isOwner && t.actor && t.visible)?.id ?? null;
+      const own = mine ? await (async A => { ${CLICK} })({ target: mine, probe: args.probe }) : null;
+      await canvas.hud.token?.close?.();
+      canvas.tokens.releaseAll();
+      return { gm: game.user.isGM, api, mine, own, ...click };`, { scene, target: foe.id, probe: PROBE });
     ctx.expect(!player.gm && (player.api === 0) && !player.menu && !player.taken && !player.seen.length,
       `player: empty API menu, no engine menu, hook not fired (${JSON.stringify({ api: player.api, menu: player.menu, taken: player.taken, hover: player.hover })})`);
+    ctx.expect(player.mine && !player.own.taken && !player.own.menu && (player.own.hud === player.mine) && (player.own.controlled.join() === player.mine),
+      `player, their own unselected token: Foundry's selection and HUD (${JSON.stringify({ mine: player.mine, menu: player.own?.menu, hud: player.own?.hud })})`);
   }
 };

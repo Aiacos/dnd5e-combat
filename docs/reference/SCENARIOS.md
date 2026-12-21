@@ -516,7 +516,7 @@ la sélection sans rien jouer.
 | `menu-hud-joueur` |  | §102 | own token only, their HUD's controls, Shift on their own token (issue #460) |
 | `menu-hud-niveaux` | keep |  | actor menu: Token HUD column, elevation and bar fields, level and movement palettes on the menu's token only (issue #460) |
 | `menu-maj-clic-droit` |  | §16.44 | plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460) |
-| `menu-mj-sans-token-jeton` |  |  | the GM with no token in hand gets the menu of a token (issue #470) |
+| `menu-mj-sans-token-jeton` |  |  | DAS 470 |
 | `menu-mj-sans-token` |  |  | the GM with no token in hand gets the menu of a cell and of a door (issue #470) |
 | `menu-rouge` |  |  | attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
 | `metres` | metres | §5.7 | une scène à 1,5 m par case : Vitesse, portée, allonge |

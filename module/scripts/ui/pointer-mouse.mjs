@@ -25,7 +25,7 @@ import { showHitChance, showSaveChance, hideHitChance, showBadge, hitChanceShown
 import { showAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
 import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
-import { closeMenu, doorEntries, groundEntries, handlessTokenEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
+import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { hasActorMenu, menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
@@ -90,6 +90,8 @@ function clickAttackApplies(me, other) {
 
 export let down = null;
 const LONG_PRESS_MS = 350;
+/** Beyond this distance between the press and the release, it is a drag. */
+const CLICK_SLOP_PX = 6;
 
 function swallow(event) {
   event.stopImmediatePropagation();
@@ -123,7 +125,43 @@ async function cancelInProgress() {
  */
 const corePlanning = () => !!canvas?.tokens?._movementPlanningContext;
 
+/**
+ * #470 (MNU-68): the GM's right press on a token, none selected, held back from Foundry until it is known to be a click. The core acts
+ * at the press (selection, Token HUD, then the drag that pans the map): a pointer that moves away, or a press that lasts, gets its
+ * press back as it was and Foundry does the rest, pan included. A click never reaches Foundry: no selection to undo.
+ */
+let heldPress = null;
+let handingBack = false;
+function holdPress(event) {
+  dropHeldPress();
+  const { pointerId, pointerType, isPrimary, clientX, clientY, screenX, screenY, button, buttons, shiftKey, ctrlKey, altKey, metaKey } = event;
+  const press = { bubbles: true, cancelable: true, composed: true, view: window, pointerId, pointerType, isPrimary, clientX, clientY,
+    screenX, screenY, button, buttons, shiftKey, ctrlKey, altKey, metaKey };
+  const onMove = move => { if ( Math.hypot(move.clientX - clientX, move.clientY - clientY) > CLICK_SLOP_PX ) handBackPress(); };
+  // On the window: before the canvas reads this same move, so that the token is still the one under the pointer.
+  window.addEventListener("pointermove", onMove, true);
+  heldPress = { press, onMove, timer: setTimeout(handBackPress, LONG_PRESS_MS) };
+}
+function dropHeldPress() {
+  if ( !heldPress ) return null;
+  const { press, onMove, timer } = heldPress;
+  heldPress = null;
+  clearTimeout(timer);
+  window.removeEventListener("pointermove", onMove, true);
+  return press;
+}
+function handBackPress() {
+  const press = dropHeldPress();
+  down = null;   // no longer the engine's click
+  if ( !press || !canvas.ready ) return;
+  handingBack = true;
+  try { canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", press)); }
+  finally { handingBack = false; }
+}
+
 export function onPointerDown(event) {
+  if ( handingBack ) return;
+  dropHeldPress();
   // §67 ter : pendant la visée d'une téléportation, un clic gauche au sol choisit la destination (le cœur n'accepte qu'un glisser
   // du token, qui reste possible : un clic sur le token lui-même est laissé au cœur).
   const tp = currentTeleport();
@@ -140,7 +178,7 @@ export function onPointerDown(event) {
   if ( !onBoard(event) ) return;
   if ( event.button === 1 ) return middleDown(event);
   if ( ![0, 2].includes(event.button) ) return;
-  // `me` : le token en main à l'appui. Sans token en main, le cœur prend le clic droit sur un token (il le sélectionne et ouvre son
+  // `me` : le token en main à l'appui. Sans token en main (hors #470 : le MJ, aucun token sélectionné), le cœur prend le clic droit sur un token (il le sélectionne et ouvre son
   // HUD) ; au relâchement, ce token est en main, mais le moteur n'ouvre pas son menu par-dessus (retour du 2026-10-18).
   // `keys`: the modifier keys at the press — the token menu opens on them, even if Shift is released before the button (#460).
   down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null,
@@ -162,9 +200,10 @@ export function onPointerDown(event) {
     const door = hoveredDoor();
     if ( door && doorEntries(null, door).length ) return swallow(event);
   }
-  // #470 (MNU-66): the same on a token, none selected (several: Foundry's click) — the engine takes the press (no selection, no Token HUD) and opens its menu at the release.
-  if ( !me && hover && gmTokenClick(event, hover) && handlessTokenEntries(hover).length ) {
+  // #470 (MNU-66): the same on a token, none selected (several: Foundry's click) — the engine holds the press and opens its menu at the release of a click.
+  if ( !me && hover && gmTokenClick(event, hover) ) {
     down.handless = hover.id;
+    holdPress(event);
     return swallow(event);
   }
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
@@ -177,9 +216,10 @@ export function onPointerDown(event) {
 export function onPointerUp(event) {
   const start = down;
   down = null;
+  dropHeldPress();
   if ( corePlanning() || placing ) return;
   if ( !start || (start.button !== event.button) || !onBoard(event) ) return;
-  if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 ) return;   // c'était un glisser
+  if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX ) return;   // c'était un glisser
   // Un appui long est le ping du cœur (500 ms) : ce n'est pas un ordre de déplacement.
   if ( !aimingByClick() && ((Date.now() - start.at) > LONG_PRESS_MS) ) return;
   if ( start.button === 1 ) return middleUp(event, start);
@@ -269,6 +309,7 @@ const gmPlaceClick = event => opensPlaceMenuWithoutToken({ isGM: game.user.isGM,
 
 /** #470: does this press of the GM with no token selected open the engine's menu of `token` (MNU-66, MNU-68)? */
 const gmTokenClick = (event, token) => opensTokenMenuWithoutToken({ isGM: game.user.isGM, selected: canvas.tokens.controlled.length,
+  placement: !!canvas.regions?._placementContext,
   selecting: !!selecting(), actor: hasActorMenu(token), gesture: menuGesture() }, event);
 
 /** #470: the menu of the door under the pointer, or of the cell, with `token: null`; with no entry, nothing opens. */
@@ -343,7 +384,8 @@ export function setCursor(kind) {
  * MJ : un double clic droit sur un token ouvre sa configuration — le geste du cœur (Token#_onClickRight2), que le menu du moteur
  * interceptait dès qu'un token était en main (demande de l'utilisateur, 2026-10-18). Le premier clic ouvre le menu comme avant ;
  * le second, sur le même token dans le délai, le ferme et ouvre la configuration. Les cas que le moteur ne prend pas (son propre
- * token sans menu à lui, aucun token en main) restent au cœur, qui fait déjà de même.
+ * token sans menu à lui, un joueur sans token en main, plusieurs tokens sélectionnés) restent au cœur, qui fait déjà de même. #470: the
+ * GM with no token selected is the engine's case too.
  */
 const DOUBLE_RIGHT_MS = 400;
 let lastRight = null;

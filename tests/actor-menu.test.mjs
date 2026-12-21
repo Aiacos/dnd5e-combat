@@ -155,8 +155,9 @@ describe("issue #470: the GM's menu of a token with no token selected (MNU-66, M
       expect(opensTokenMenuWithoutToken({ ...gm, actor: false, gesture }, shift)).toBe(false);
     }
   });
-  it("not for a player, with one or several tokens selected, with another tool, with Ctrl, Alt or Meta", () => {
+  it("not for a player, with one or several tokens selected, while a region is placed, with another tool, with Ctrl, Alt or Meta", () => {
     expect(opensTokenMenuWithoutToken({ ...gm, isGM: false }, plain)).toBe(false);
+    expect(opensTokenMenuWithoutToken({ ...gm, placement: true }, plain)).toBe(false);
     for ( const selected of [1, 2, 5] ) expect(opensTokenMenuWithoutToken({ ...gm, selected }, plain)).toBe(false);
     expect(opensTokenMenuWithoutToken({ ...gm, selecting: false }, plain)).toBe(false);
     for ( const key of ["ctrlKey", "altKey", "metaKey"] ) expect(opensTokenMenuWithoutToken(gm, { ...plain, [key]: true })).toBe(false);

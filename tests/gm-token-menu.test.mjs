@@ -17,7 +17,7 @@ const seen = [];
 let sheetOpened = 0;
 
 const target = { id: "npc", name: "Bandit", parent: scene, isOwner: true, flags: {}, getFlag: () => undefined };
-target.object = { document: target };
+target.object = { document: target, control: vi.fn() };
 target.actor = { type: "npc", name: "Bandit", uuid: "Actor.npc", isOwner: true, statuses: new Set(), items: [], effects: [], appliedEffects: [],
   flags: {}, getFlag: () => undefined, system: { attributes: {} }, testUserPermission: () => true, sheet: { render: () => { sheetOpened++; } } };
 
@@ -58,12 +58,15 @@ describe("issue #470: a token's entries with no token in hand", () => {
       expect(labels).not.toContain(`DND5ECOMBAT.Menu.${key}`);
     }
   });
-  it("Observe and Token HUD act on the target alone", () => {
+  it("Observe opens the sheet; Token HUD selects the token, then opens Foundry's HUD on it", () => {
     const [observe, hud] = handlessTokenEntries(target);
     observe.run();
     expect(sheetOpened).toBe(1);
     hud.run();
+    expect(target.object.control).toHaveBeenCalledWith({ releaseOthers: true, switchView: false });
     expect(canvas.hud.token.bind).toHaveBeenCalledWith(target.object);
+    // Selected first: the HUD's Hide, Lock, sort and level buttons act on the selected tokens.
+    expect(target.object.control.mock.invocationCallOrder[0]).toBeLessThan(canvas.hud.token.bind.mock.invocationCallOrder[0]);
   });
   it("several tokens selected: nothing, as before, and the hook is not fired", () => {
     canvas.tokens.controlled = [target, target].map(document => ({ document }));
