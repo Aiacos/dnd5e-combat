@@ -42,13 +42,19 @@ export default {
     ctx.expect(await turnOf(bearer), "the Guerrier's turn");
     const uses = () => script(`const i = canvas.tokens.get(args.a).actor.items.get(args.i); return { spent: i.system.uses.spent, max: i.system.uses.max };`, { a: bearer.id, i: itemId });
     const flustered = () => script(`return canvas.tokens.get(args.t).actor.effects.filter(e => /Flustered/i.test(e.name) && !e.disabled).map(e => ({ name: e.name, modes: e.system.changes.map(c => c.value) }));`, { t: foe.id });
+    let rigAt = 0;
     const u0 = await uses();
     ctx.expect(Number(u0.max) >= 2, `the feat has its uses (proficiency: ${JSON.stringify(u0)})`);
 
-    /** The Guerrier hits with the weapon (d20 rigged: the hitting die, then 1s for the Zombi's save); the window of the feat answered by `answer`. */
+    /**
+     * The Guerrier hits with the weapon (d20 rigged: the hitting die, then 1s for the damage dice and the Zombi's save); the window of the feat
+     * answered by `answer`. The rig lasts the whole strike (`ms`; `unrig` puts the dice back right after): its default 20 s ran out before the
+     * forced save on a loaded bench (full pass of 2026-12-20), and a random save the Zombi made left no effect. Spare 1s cover any extra die.
+     */
     const strike = async (answer, { waitEffect=false }={}) => {
       const since = await ctx.lastMessageId();
-      await ctx.engine("rigD20", { sequence: [face, 1, 1, 1] });
+      rigAt = await script(`return Date.now();`);
+      await ctx.engine("rigD20", { sequence: [face, 1, 1, 1, 1, 1], ms: 120000 });
       const watch = watchWindows(ctx, answer);
       const used = await ctx.use({ tokenId: bearer.id, itemId: weapon._id, activityType: "attack", consume: false, targetTokenIds: [foe.id], confirmed: true }).catch(err => ({ error: err.message }));
       if ( used?.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
@@ -67,7 +73,9 @@ export default {
     // The save and its effect can lag on a loaded machine (two benches at once): wait for the effect, up to 20 s.
     let fx = await flustered();
     for ( let n = 0; (n < 20) && !fx.length; n++ ) { await pause(1000); fx = await flustered(); }
-    const around = await script(`const a = canvas.tokens.get(args.t).actor; return { effects: a.effects.map(e => e.name), save: (game.messages.contents.slice(-12).filter(m => /save/i.test(m.flavor ?? "")).map(m => m.rolls?.[0]?.formula + "=" + m.rolls?.[0]?.total)) };`, { t: foe.id });
+    // The d20 rolls since the rig (attack, then the Zombi's save): kind, d20, total, and seconds after the rig (the rig's span).
+    const around = await script(`const a = canvas.tokens.get(args.t).actor; return { effects: a.effects.map(e => e.name), save: game.messages.contents.slice(-20).filter(m => (m.timestamp >= args.at) && m.rolls?.some(r => r.dice?.[0]?.faces === 20)).map(m => ({ type: m.flags?.dnd5e?.roll?.type ?? m.type, d20: m.rolls[0].dice?.[0]?.total ?? null, total: m.rolls[0].total ?? null, after: Math.round((m.timestamp - args.at) / 100) / 10 })) };`, { t: foe.id, at: rigAt });
+    ctx.log(`d20 rolls since the rig: ${JSON.stringify(around.save)}`);
     ctx.expect(fx.length === 1 && fx[0].modes.every(v => Number(v) === -1), `the Zombi carries Flustered with Disadvantage on every save (${JSON.stringify(fx)}; around: ${JSON.stringify(around)})`);
     const u1 = await uses();
     ctx.expect(Number(u1.spent) === Number(u0.spent) + 1, `one use spent (${u0.spent} → ${u1.spent})`);
