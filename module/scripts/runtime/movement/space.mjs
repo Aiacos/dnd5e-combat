@@ -13,6 +13,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { checkSpaceApi, setSpaceAvailable, isSpaceAvailable, elevationSliceFor } from "../../adapter/movement/space.mjs";
 import { usageTokenOf, committedPosition } from "../../adapter/turn/turn.mjs";
 import { areaBandFor, spreadAcrossLevels } from "../../adapter/areas/area-preview.mjs";
+import { registerAllySpace } from "./ally-space.mjs";
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
 
@@ -93,6 +94,7 @@ function warnOtherLevel(activity, caster) {
 }
 
 export function registerSpace() {
+  registerAllySpace();   // MOV-170: the ally-space setting lives with the movement rules
   game.settings.register(MODULE_ID, VOLUMES_SETTING, {
     name: `DND5ECOMBAT.Reglage.${VOLUMES_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${VOLUMES_SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true, onChange: refresh

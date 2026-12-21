@@ -27,7 +27,7 @@ export const CORE_ADVANCED = Object.freeze([
   "skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent",
   "combatWindowSeconds", "masteryRules", "sneakAttackMode", "savageAttackerMode", "nonLethalMenu", "endUnaffected", "somaticHands",
   // Movement
-  "climbSystemButton", "altitude", "autoFall", "highJumpMenu", "volumes", "pathPreview", "teleportPlanning", "grateWalls",
+  "climbSystemButton", "altitude", "autoFall", "highJumpMenu", "volumes", "pathPreview", "teleportPlanning", "allySpaceOutOfCombat", "grateWalls",
   // Vision and stealth
   "passivePerception", "twilightDarkness", "unconsciousSenses", "anonymousLocated", "visionCones", "coneAngles", "surpriseFromStealth",
   "factionRules", "factionIcons", "lightIndicator",

@@ -99,9 +99,12 @@ export function pilotMove(token, pilot) {
 const pilotCap = (token, pilot) => pilotMove(token, pilot).cap;
 
 /** Une autre créature (visible, non vaincue, dont on ne peut pas partager la case — §105) occupe-t-elle l'emprise du token à cette position ? */
-export function occupiedAt(token, position) {
+export const occupiedAt = (token, position) => occupantsAt(token, position).length > 0;
+
+/** The creatures in the way (same test as occupiedAt); MOV-170 asks who they are, not only whether there are some. */
+export function occupantsAt(token, position) {
   // §16.15 : la Main de Bigby « n'occupe pas son espace » — ni elle ne gêne, ni elle n'est gênée.
-  if ( isIntangible(token) ) return false;
+  if ( isIntangible(token) ) return [];
   const mine = { ...cellOf(token, position), ...sizeOf(token) };
   // §192 : en trois dimensions — un grimpeur au-dessus d'une case occupée n'y est pas (tranche des pieds à la tête).
   const slice = positionOf({ ...token._source, ...position });
@@ -110,7 +113,7 @@ export function occupiedAt(token, position) {
   // L'emprise d'abord (un calcul de cases), la tranche ensuite (une soustraction) : les tests qui lisent le contenu des objets
   // (intangible, espace partagé) ne visent que les tokens qui touchent la case. Dans l'ordre inverse, chaque pas d'une marche
   // coûtait ~16 ms sur l'Arène (mesuré le 2026-10-17).
-  return token.parent.tokens.some(other => (other !== token) && !other.hidden
+  return token.parent.tokens.filter(other => (other !== token) && !other.hidden
     && (footprintGap(mine, footprintOf(other)) === 0) && overlapsVertically(slice, positionOf(other._source), distance)
     && !other.actor?.statuses?.has(defeated) && (other.object?.visible !== false) && !isIntangible(other) && !sharesSpaceWith(token, other));
 }

@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { checkVisionApi, invalidateVision, disposeVision, setVisionAvailable } from "../../adapter/vision/vision.mjs";
 import { forgetSenses } from "../../adapter/vision/senses.mjs";
-import { checkCoverApi, setCoverAvailable, setProneCoverRule } from "../../adapter/attack/cover.mjs";
+import { checkCoverApi, setCoverAvailable, setProneCoverRule, setCreatureCover } from "../../adapter/attack/cover.mjs";
 import { CONES_SETTING, ANGLES_SETTING, DEFAULT_ANGLES_TEXT } from "../../adapter/vision/cone.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
@@ -18,11 +18,14 @@ export const VISION_SETTING = "vision";
 export const COVER_SETTING = "cover";
 /** §626: house rule — a Prone creature gives no cover unless it is larger than both the attacker and the target. Off by default. */
 export const COVER_PRONE_SETTING = "coverProne";
+/** ATK-198: sub-option of `cover`, on by default (2024 rules); off = no creature gives attack cover. */
+export const COVER_CREATURES_SETTING = "coverCreatures";
 
 function refresh() {
   setVisionAvailable(game.settings.get(MODULE_ID, VISION_SETTING) && !checkVisionApi().length);
   setCoverAvailable(game.settings.get(MODULE_ID, COVER_SETTING) && !checkCoverApi().length);
   setProneCoverRule(game.settings.get(MODULE_ID, COVER_PRONE_SETTING));
+  setCreatureCover(game.settings.get(MODULE_ID, COVER_CREATURES_SETTING));
 }
 
 export function registerVision() {
@@ -32,6 +35,7 @@ export function registerVision() {
   });
   world(VISION_SETTING);
   world(COVER_SETTING);
+  world(COVER_CREATURES_SETTING);
   world(COVER_PRONE_SETTING, { default: false });
   // §182 : sur chaque client, quand le réglage des cônes de vision hors combat (créatures du MJ) ou celui de leurs angles par type de
   // créature change : `dnd5e-combat.conesChanged`, sans argument — les cônes affichés se redessinent.

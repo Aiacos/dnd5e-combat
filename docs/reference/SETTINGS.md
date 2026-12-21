@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-179 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+181 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -45,6 +45,7 @@ avec l'interrupteur « Règles maison ».
 | `combatWindowSeconds` | Délai des fenêtres du combat (secondes) | world | Number | `10` |  | avancé | `runtime/turn/basics.mjs` |
 | `combatWindowUnlimited` | Fenêtres du combat sans délai | world | Boolean | `false` |  | simple | `runtime/table/player-waits.mjs` |
 | `cover` | Abri | world | Boolean | `true` |  | simple | `runtime/vision/vision.mjs` |
+| `coverCreatures` | Les créatures donnent un abri | world | Boolean | `true` |  | simple | `runtime/vision/vision.mjs` |
 | `coverProne` | Une créature À terre ne donne pas d'abri (règle maison) | world | Boolean | `false` |  | règle maison | `runtime/vision/vision.mjs` |
 | `criticalMode` | Coups critiques | world | String | `"standard"` | standard, choice, table | règle maison | `runtime/attack/criticals.mjs` |
 | `criticalNpc` | Table de critiques pour les PNJ aussi | world | Boolean | `false` |  | règle maison | `runtime/attack/criticals.mjs` |
@@ -76,6 +77,7 @@ avec l'interrupteur « Règles maison ».
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
+| `allySpaceOutOfCombat` | Case d'un allié hors combat | world | String | `"allowed"` | allowed, refused | avancé | `runtime/movement/ally-space.mjs` |
 | `altitude` | Modes de déplacement et élévation | world | Boolean | `true` |  | avancé | `runtime/movement/altitude.mjs` |
 | `autoFall` | Chute automatique | world | String | `"combat"` | off, combat, always | avancé | `runtime/movement/falls.mjs` |
 | `clickToMove` | Déplacement au clic gauche | client | String | `"off"` | always, combat, off | simple | `ui/pointer.mjs` |

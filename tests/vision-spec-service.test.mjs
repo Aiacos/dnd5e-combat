@@ -10,7 +10,7 @@ const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {} }));
 vi.mock("../module/scripts/adapter/attack/cover.mjs", () => ({ checkCoverApi: () => [], setCoverAvailable: () => {},
-  setProneCoverRule: () => {}, coverBodies: () => [], rectOf: () => null, bodySpaceOf: () => ({}), lineHeights: () => [] }));
+  setProneCoverRule: () => {}, setCreatureCover: () => {}, coverBodies: () => [], rectOf: () => null, bodySpaceOf: () => ({}), lineHeights: () => [] }));
 vi.mock("../module/scripts/adapter/vision/senses.mjs", () => ({ forgetSenses: () => {}, sensedBy: () => null, mutedSensesOf: () => [] }));
 
 let vision, registerVision, enemiesSeeing, frightenedSourceSeen;

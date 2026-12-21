@@ -9,6 +9,7 @@
 import { coverBetween } from "../../module/scripts/core/attack/cover.mjs";
 
 const MODULE_ID = "dnd5e-combat";
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * Une case libre où le Guerrier donnerait un abri partiel au Zombi contre l'Ensorceleur, murs ignorés
@@ -78,6 +79,18 @@ export default {
     ctx.expect(covered.cover?.degree === "half" && covered.cover?.byCreature === true, "Guerrier interposé : abri partiel par créature");
     ctx.expect(covered.verdictAc === covered.rolledAc + 2, `CA corrigée +2 : ${covered.rolledAc} → ${covered.verdictAc}`);
     const shouldHit = (covered.reason === "critical") || (covered.reason !== "fumble" && covered.total >= covered.verdictAc);
+    // ATK-198: with "Creatures give cover" unticked, the same creature in between gives nothing; the setting is put back after.
+    const creatures = await ctx.engine("setting", { key: "coverCreatures", value: false });
+    ctx.restore(() => ctx.engine("setting", { key: "coverCreatures", value: creatures.before }).catch(() => {}));
+    await pause(400);
+    const bare = await shoot("Guerrier interpose, abri des creatures coupe");
+    ctx.expect(bare.cover?.byCreature !== true && !(bare.cover?.sources ?? []).includes("creature"),
+      "coverCreatures off: no cover from a creature");
+    ctx.expect(bare.verdictAc === bare.rolledAc + (bare.cover?.bonus ?? 0), `coverCreatures off: verdict AC = rolled AC + the remaining cover (${bare.rolledAc} + ${bare.cover?.bonus ?? 0})`);
+    await ctx.engine("setting", { key: "coverCreatures", value: true });
+    await pause(400);
+    const back = await shoot("abri des creatures remis");
+    ctx.expect(back.cover?.degree === "half" && back.cover?.byCreature === true, "coverCreatures back on: half cover from the creature again");
     ctx.expect(covered.hit === shouldHit, `verdict jugé contre la CA corrigée (${covered.total} vs ${covered.verdictAc} → ${covered.hit ? "touché" : "raté"})`);
   }
 };
