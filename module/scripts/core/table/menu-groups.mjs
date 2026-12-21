@@ -49,19 +49,21 @@ export function tagEntries(entries, group) {
  * @returns {E[]}
  */
 export function arrangeEntries(entries) {
-  const blocks = [[]];   // the first one holds the entries pushed before any group
+  // One block per group: its entries, then those without a group pushed since it started. The first block has no group.
+  const blocks = [{ own: [], loose: [] }];
   const byGroup = new Map();
   const hints = [];
   for ( const entry of entries ) {
     if ( entry.hint ) { hints.push(entry); continue; }
     const group = groupOf(entry);
     if ( group && !byGroup.has(group) ) {
-      byGroup.set(group, []);
+      byGroup.set(group, { own: [], loose: [] });
       blocks.push(byGroup.get(group));
     }
-    (group ? byGroup.get(group) : blocks.at(-1)).push(entry);
+    if ( group ) byGroup.get(group).own.push(entry);
+    else blocks.at(-1).loose.push(entry);
   }
-  return [...blocks.flat(), ...hints];
+  return [...blocks.flatMap(b => [...b.own, ...b.loose]), ...hints];
 }
 
 /**

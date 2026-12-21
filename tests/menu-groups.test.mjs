@@ -31,6 +31,10 @@ describe("the categories of the context menu (MNU-80 to MNU-82)", () => {
     expect(shown([e("v", "view"), e("bug", "report"), e("v2", "view"), e("old")])).toBe("v v2 | bug old");
     expect(shown([e("d", "door"), e("old"), e("lock", "gm")])).toBe("d old | lock");
   });
+  it("an entry without a group never splits a category", () => {
+    expect(shown([e("t1", "t"), e("old"), e("t2", "t")])).toBe("t1 t2 old");
+    expect(shown([e("bug", "report"), e("t1", "t"), e("old"), e("t2", "t"), e("z", "z")])).toBe("bug | t1 t2 old | z");
+  });
   it("ungrouped entries keep their order among themselves, whatever the groups around them", () => {
     const entries = [e("u1"), e("a1", "a"), e("u2"), e("b1", "b"), e("a2", "a"), e("u3"), e("b2", "b"), e("u4")];
     expect(arrangeEntries(entries).filter(x => !x.group).map(x => x.label)).toEqual(["u1", "u2", "u3", "u4"]);
