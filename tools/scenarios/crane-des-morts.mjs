@@ -18,7 +18,7 @@ export default {
   name: "dead creatures' skull — big / small / none, whoever sets Dead, and a change with the dead already there (DAM-155/156)",
 
   async run(ctx) {
-    const gm = async (code, args) => (await ctx.call("run-script", { code, ...(args ? { args } : {}), waitMs: 40000 }))?.result;
+    const gm = async (code, args) => (await ctx.call("run-script", { code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
 
     const setup = await gm(`
       const TEST = { "dnd5e-combat": { test: true } };
