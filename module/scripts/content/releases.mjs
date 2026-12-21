@@ -25,6 +25,37 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: NO full bench pass since 0.307.0 (a full pass runs only when the user asks). Each piece was played on the bench with
+    // its own scenarios on 2026-12-21: reglages-imposes, -ecran, -defauts, -voisin, -clic; menu-mj-sans-token; tenaille; critiques,
+    // critique-par-cible; abri; case-alliee-hors-combat; crane-des-morts; faerun-f8-a-bladesong (journal §776–§785). The versions
+    // below are those of 0.307.0. The flanking +2 takes over JRII972's PR #302 (co-author of e7bf1be7).
+    // Loot & Trade's click-to-loot is NOT part of this note: the Core alone ships the six settings; Loot declares its own later.
+    version: "0.308.0",
+    features: [
+      { id: "reglagesImposes", image: "docs/releases/0.308.0/players-tab.webp" },
+      { id: "menuMjSansToken", refs: ["#470"], image: "docs/releases/0.308.0/gm-place-menu.webp" }
+    ],
+    fixes: ["chansonDeLameInt"],
+    changes: [
+      { id: "optionTenailleBonus", refs: ["#279", "#302"] }, { id: "optionCritiqueMaxDes", refs: ["#278"] },
+      "optionAbriCreatures", "optionCaseAllieeHorsCombat", "optionCraneDesMorts"
+    ],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.2", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.20.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "caseAllieeAutorisee" }, { id: "porteClicDroitMj" }, { id: "verrousTiers" }],
+    checks: []
+  },
+  {
     // `tested`: full bench pass of 2026-12-20/21 on 87916f1c, split over benches 1 and 2 (resume-2026-12-20-22-34-deux-bancs.md):
     // 846 played, 829 held at first try, 16 at the second, 1 failed twice. That one, faerun-f8-b2-fairy-trickster, was a fragile
     // scenario: its d20 rig expired after the default 20 s on a loaded machine. Fixed in the scenario only by 35dd1f5d (no module
