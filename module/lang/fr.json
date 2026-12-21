@@ -3887,5 +3887,14 @@
   "DND5ECOMBAT.Mythal.SansNiveau": "{item} : un tour de magie, aucun dégât d’explosion",
   "DND5ECOMBAT.Mythal.Dissipe": "Mythal : {spell} se dissipe",
   "DND5ECOMBAT.Mythal.NonAnnulee": "Mythal : {spell} n’a pas pu être annulé, laissé au MJ",
-  "DND5ECOMBAT.Mythal.Echec": "{item} : la table du Mythal a échoué, voir la console"
+  "DND5ECOMBAT.Mythal.Echec": "{item} : la table du Mythal a échoué, voir la console",
+  "DND5ECOMBAT.Reglages.Onglet.players": "Joueurs",
+  "DND5ECOMBAT.Reglages.Imposes.Titre": "Réglages imposés aux joueurs",
+  "DND5ECOMBAT.Reglages.Imposes.Intro": "Ces réglages sont ceux de chaque joueur. Imposés, ils prennent la valeur choisie ici chez tous les joueurs ; leur propre choix est gardé et revient quand vous levez l'imposition.",
+  "DND5ECOMBAT.Reglages.Imposes.Imposer": "Imposer",
+  "DND5ECOMBAT.Reglages.Imposes.AvertirClic": "Si un joueur a activé le réglage « Relâcher les objets au clic gauche » de Foundry, un clic gauche ne déplace rien : demandez-lui de le désactiver.",
+  "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Fixé par le MJ",
+  "DND5ECOMBAT.Reglages.Imposes.EtiquetteAide": "Votre MJ a choisi ce réglage pour toute la table. Votre propre choix est gardé.",
+  "DND5ECOMBAT.Reglages.Imposes.Fixe": "Votre MJ a fixé : {names}.",
+  "DND5ECOMBAT.Reglages.Imposes.Libre": "Votre MJ a rendu libre : {names}."
 }

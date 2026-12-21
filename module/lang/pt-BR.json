@@ -3854,5 +3854,14 @@
   "DND5ECOMBAT.Reglages.Cadenas.Suit": "segue o nível",
   "DND5ECOMBAT.Reglages.Cadenas.Garde": "valor mantido",
   "DND5ECOMBAT.Reglages.EffacerRefuse": "« {name} » mantém seu valor salvo: você não tem permissão para removê-lo.",
-  "DND5ECOMBAT.ReglagesTransfert.AncienFichier": "Este arquivo vem de uma versão anterior do DAS · Core: ele não indica quais valores eram apenas padrões; por isso, todos os valores contidos nele serão salvos e mantidos independentemente do nível de automação."
+  "DND5ECOMBAT.ReglagesTransfert.AncienFichier": "Este arquivo vem de uma versão anterior do DAS · Core: ele não indica quais valores eram apenas padrões; por isso, todos os valores contidos nele serão salvos e mantidos independentemente do nível de automação.",
+  "DND5ECOMBAT.Reglages.Onglet.players": "Jogadores",
+  "DND5ECOMBAT.Reglages.Imposes.Titre": "Configurações impostas aos jogadores",
+  "DND5ECOMBAT.Reglages.Imposes.Intro": "Estas configurações são de cada jogador. Impostas, assumem o valor escolhido aqui para todos os jogadores; a escolha de cada um é guardada e volta quando você retira a imposição.",
+  "DND5ECOMBAT.Reglages.Imposes.Imposer": "Impor",
+  "DND5ECOMBAT.Reglages.Imposes.AvertirClic": "Se um jogador ativou a configuração «Left-Click to Release Objects» do Foundry, o clique esquerdo não move nada: peça que a desative.",
+  "DND5ECOMBAT.Reglages.Imposes.EtiquetteAide": "Seu Mestre escolheu esta configuração para toda a mesa. Sua própria escolha é guardada.",
+  "DND5ECOMBAT.Reglages.Imposes.Fixe": "Seu Mestre definiu: {names}.",
+  "DND5ECOMBAT.Reglages.Imposes.Libre": "Seu Mestre liberou: {names}.",
+  "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Definido pelo Mestre"
 }

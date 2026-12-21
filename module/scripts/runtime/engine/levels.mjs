@@ -9,6 +9,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { LEVELS, DEFAULT_LEVEL, atLeast, featureLevel } from "../../core/engine/levels.mjs";
 import { setContentEnabled } from "../../adapter/content/content.mjs";
 import { CORE_LEVEL_DEFAULTS, defaultAt } from "../../core/engine/level-defaults.mjs";
+import { resolveDefault } from "../../core/support/settings-imposed.mjs";
 import { isStored, runOnChange } from "../../adapter/support/settings-store.mjs";
 import { withoutRoutes, route } from "../router.mjs";
 import { log } from "../shared.mjs";
@@ -53,6 +54,20 @@ export function registerLevel() {
 const levelDefaults = new Map();   // « module.key » → { level: value }
 const registeredDefaults = new Map();   // « module.key » → the default the module registered (Full's)
 
+/** The values a GM imposes on this client (empty on a GM's client): « module.key » → value. Set by runtime/support/settings-imposed.mjs. */
+let imposed = {};
+
+/** Is this setting imposed by the GM on this client? */
+export function isImposed(id) {
+  return Object.hasOwn(imposed, id);
+}
+
+/** Makes the imposed values the defaults of their settings; a setting no longer imposed gets its level default back. */
+export function setImposedDefaults(values) {
+  imposed = { ...values };
+  applyLevelDefaults();
+}
+
 /** #424 A2: does this setting's default depend on the automation level (« module.key »)? */
 export function levelDependent(id) {
   return levelDefaults.has(id);
@@ -74,11 +89,14 @@ export function refreshLevelDefaults() {
 }
 
 function applyLevelDefaults() {
-  for ( const [id, byLevel] of levelDefaults ) {
+  // Default order (SET-40): the imposed value, then the level's or the roll table's, then the declared one (settings-imposed.mjs).
+  const ids = new Set([...levelDefaults.keys(), ...Object.keys(imposed), ...registeredDefaults.keys()]);
+  for ( const id of ids ) {
+    const byLevel = levelDefaults.get(id);
     const s = game.settings.settings.get(id);
     if ( !s ) continue;   // not registered yet: `ready` tries again
     if ( !registeredDefaults.has(id) ) registeredDefaults.set(id, s.default);
-    const value = defaultAt(byLevel, current, registeredDefaults.get(id));
+    const value = resolveDefault(id, { imposed, levelValue: defaultAt(byLevel, current, registeredDefaults.get(id)) });
     const choices = (typeof s.choices === "object") && s.choices ? Object.keys(s.choices) : null;
     if ( choices && !choices.includes(String(value)) ) { log(`level defaults: « ${value} » is not a choice of ${id}, kept ${s.default}`); continue; }
     if ( foundry.utils.equals(s.default, value) ) continue;
