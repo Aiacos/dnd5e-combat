@@ -947,6 +947,11 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cur
 .das-settings__row.sub { margin-left: 22px; }
 .das-settings__row.off { opacity: 0.45; }
 .das-settings__row.off .ctl { pointer-events: none; }
+/* SET-36: in the GM's « Players » tab a row that is off is a row not yet imposed: its « Impose » switch stays readable and clickable,
+   only the value control is dimmed and disabled. */
+.das-imposed .das-settings__row.off { opacity: 1; }
+.das-imposed .das-settings__row.off .ctl { pointer-events: auto; }
+.das-imposed .das-settings__row.off [data-imposed-value] { opacity: 0.45; pointer-events: none; }
 
 /* §380 : rapport de bug DAS */
 .das-sidebar-settings { position: relative; }
