@@ -1,4 +1,5 @@
 import { registerLevel, gated, automationLevel, levelAtLeast } from "./runtime/engine/levels.mjs";
+import { registerImposed } from "./runtime/support/settings-imposed.mjs";
 import { registerFlow } from "./runtime/engine/flow.mjs";
 import { MODULE_ID, MIN_SYSTEM_VERSION } from "./constants.mjs";
 import { readUnitFactors } from "./adapter/movement/units.mjs";
@@ -442,6 +443,7 @@ Hooks.once("init", () => {
   // passe en mode visée avant qu'on juge son budget ; le reste de l'interface en dernier.
   // §117 : le niveau d'automatisation d'abord (son réglage en tête de la fenêtre) ; chaque fonction s'inscrit selon lui.
   registerLevel();
+  registerImposed();   // settings the GM imposes on players (SET-35..41): hidden settings, applied at ready, whatever the level
   gated(registerTheater);   // §220 : Théâtre de l'esprit — hors des niveaux d'automatisation : son bouton existe toujours
   gated(registerVanilla);   // §395 : « sans DAS » — marque ce qui découle d'une action lancée sans DAS, avant toute autre inscription
   gated(registerCorrection);   // §396 : correction du MJ — la zone remise ne résout rien à la pose

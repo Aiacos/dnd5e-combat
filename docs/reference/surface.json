@@ -651,6 +651,8 @@
     "highJumpMenu",
     "hitChance",
     "hitChancePlayers",
+    "imposedAside",
+    "imposedSettings",
     "inlineChecksEngine",
     "itemReports",
     "legendaryResistance",

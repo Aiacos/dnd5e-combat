@@ -36,6 +36,9 @@ import { ATTACK_SWITCHES } from "../core/engine/auto-roll.mjs";
 import { autoRollState, autoRollTable, autoRollEdit, bindAutoRoll, withCustomLevel } from "./settings-autoroll.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
 import { gestureRowWarning } from "./actor-menu.mjs";
+import { PLAYERS_TAB, playersTab, playersPanel, bindPlayers, imposedTag } from "./settings-imposed.mjs";
+import { worldImposed, writeWorldImposed, imposedHere } from "../runtime/support/settings-imposed.mjs";
+import { editDraft } from "../core/support/settings-imposed.mjs";
 
 const WINDOW_ID = "das-settings";
 const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
@@ -108,6 +111,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
   #pending = new Map();    // « module.clé » → valeur pas encore enregistrée
   #remove = new Set();     // #424 A1: rows the « defaults » button marked: Save removes their stored value
   #keep = new Set();       // #424 A2: level-dependent rows closed (padlock or a changed value): Save stores them, even at the default
+  #imposed = null;         // SET-36: the GM's draft of the world's imposed values (null: not edited), written at Save
   #includeClient = false;  // §630: export / import also carry this user's own display settings
 
   /** Ouvre la fenêtre sur l'onglet d'un module (le bouton « Ouvrir les réglages » de ce module). */
@@ -128,9 +132,11 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const visible = key => visibleTo(key, { scope: settingOf(ns, key)?.scope, gmOnly: win.gmOnly, isGM: game.user.isGM, canEditWorld: canEditWorld() })
       && (all || shownWith(classOf(key, win), view));
     // Un outil est réservé au MJ, sauf s'il se déclare ouvert à tous (`everyone` : l'éditeur de couleurs de Combat UI).
-    return placeSettings([...win.shown], win.tabs).map(t => ({ ...t, keys: t.keys.filter(visible),
+    const tabs = placeSettings([...win.shown], win.tabs).map(t => ({ ...t, keys: t.keys.filter(visible),
       tools: t.tools.filter(tool => game.user.isGM || tool.everyone) }))
       .filter(t => t.keys.length || t.tools.length);
+    // SET-36: the « Players » tab, the Core's, for a GM who may change world settings.
+    return ((ns === MODULE_ID) && game.user.isGM && canEditWorld()) ? [...tabs, playersTab()] : tabs;
   }
 
   /** Les modules que ce spectateur voit (au moins un sous-onglet), le moteur d'abord. */
@@ -185,7 +191,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const top = modules.map((m, i) => `<button type="button" class="das-settings__module${(m.id === ns) && !listing ? " on" : ""}${m.kind === "workshop" ? " workshop" : ""}${(m.end && !modules[i - 1]?.end) ? " end" : ""}" data-module="${esc(m.id)}">
       ${(m.id === MODULE_ID) ? `<img src="${LOGO}" alt="">` : m.icon ? `<i class="${esc(m.icon)}"></i>` : ""}<span>${esc(m.title)}</span></button>`).join("");
     const nav = tabs.map(t => `<button type="button" class="das-settings__tab${(t.id === this.#tab.get(ns)) && !listing ? " on" : ""}" data-tab="${t.id}">
-      <i class="${t.icon}"></i><span>${esc(tr(t.label))}</span><span class="count">${t.keys.length}</span></button>`).join("");
+      <i class="${t.icon}"></i><span>${esc(tr(t.label))}</span><span class="count">${t.count ?? t.keys.length}</span></button>`).join("");
     let content;
     if ( listing ) {
       // La recherche parcourt tous les modules : un groupe par module › sous-onglet. #386 step 3: the reminder's list, the same way.
@@ -201,8 +207,9 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     else {
       const tab = tabs.find(t => t.id === this.#tab.get(ns));
       const workshop = windows.get(ns)?.tab?.kind === "workshop";
-      content = tab ? this.#section(ns, tab, "world") + this.#section(ns, tab, "client")
-        + (workshop ? this.#workshop(ns, tab.tools) : this.#tools(tab.tools)) : "";
+      content = !tab ? "" : (tab.custom === PLAYERS_TAB) ? this.#players()
+        : this.#section(ns, tab, "world") + this.#section(ns, tab, "client")
+        + (workshop ? this.#workshop(ns, tab.tools) : this.#tools(tab.tools));
       // #386: a module whose settings are all hidden keeps its tab, with a line saying how many and which switch shows them.
       if ( !tab ) content = hiddenLine(this.#tabs(ns, { all: true }).flatMap(t => t.keys).map(k => classOf(k, windows.get(ns))));
     }
@@ -222,7 +229,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       </div>
       <div class="das-settings__main${single ? " single" : ""}">${single ? "" : `<nav>${nav}</nav>`}<div class="das-settings__content">${content}</div></div>
       <footer class="das-settings__footer">
-        <button type="button" class="das-button ghost" data-action="defaults" ${searching ? "disabled" : ""}><i class="fa-solid fa-rotate-left"></i> ${esc(loc("Reglages.Defauts"))}</button>
+        <button type="button" class="das-button ghost" data-action="defaults" ${(searching || (this.#tab.get(this.#module) === PLAYERS_TAB)) ? "disabled" : ""}><i class="fa-solid fa-rotate-left"></i> ${esc(loc("Reglages.Defauts"))}</button>
         ${game.user.isGM ? this.#transferControls() : ""}
         <span class="spacer"></span>
         <button type="button" class="das-button ghost" data-action="cancel">${esc(loc("Reglages.Annuler"))}</button>
@@ -266,6 +273,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     this.#pending.clear();
     this.#remove.clear();
     this.#keep.clear();
+    this.#imposed = null;
     if ( this.rendered ) this.render();
   }
 
@@ -297,6 +305,20 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     });
     return `<h3 class="das-settings__section ${scope}">${esc(loc(`Reglages.Section.${scope}`))}<span>${esc(loc(`Reglages.Qui.${scope}`))}</span></h3>
       ${frames.join("")}`;
+  }
+
+  /** SET-36: the GM's « Players » tab, drawn from the draft (the world's map until a row is edited). */
+  #players() {
+    const draft = this.#imposed ?? worldImposed();
+    return playersPanel({ draft, own: id => game.settings.get(...this.#split(id)), title: moduleTitle(MODULE_ID) });
+  }
+
+  /** SET-36: a switch or a value of the tab changed: only the draft moves, Save writes the world setting. */
+  #editImposed(id, change) {
+    const draft = this.#imposed ?? worldImposed();
+    const first = (change.on === true) ? { value: game.settings.get(...this.#split(id)) } : {};
+    this.#imposed = editDraft(draft, id, { ...first, ...change });
+    return this.render();
   }
 
   /** #455: the table's switches as the window shows them (pending values included). */
@@ -335,14 +357,15 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const open = searching || this.#opened.has(id);
     const hint = tr(s.hint);
     const warned = gestureRowWarning(id, value);   // #460, MNU-16
+    const fixed = !game.user.isGM && imposedHere(id);   // SET-39: fixed by the GM on this client: greyed, no padlock, no defaults
     return `<div class="das-settings__row ${sectionOf(s)}${state.sub ? " sub" : ""}${state.off ? " off" : ""}" data-key="${esc(id)}">
       <div><div class="name">${esc(tr(s.name) || key)}
         ${hint ? `<button type="button" class="das-settings__help${open ? " on" : ""}" data-help="${esc(id)}" aria-label="${esc(loc("Reglages.Aide"))}">?</button>` : ""}
         ${s.requiresReload ? `<span class="das-settings__badge reload">${esc(loc("Reglages.Recharge"))}</span>` : ""}
-        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}${warned.badge}
+        ${changed ? `<span class="das-settings__badge changed">${esc(loc("Reglages.Modifie"))}</span>` : ""}${warned.badge}${fixed ? imposedTag() : ""}
         ${shownWith(cls, readView(MODULE_ID)) ? "" : classTag(cls)}</div>
         ${(open && hint) ? `<p class="hint">${esc(hint)}</p>` : ""}${warned.warning}</div>
-      <div class="ctl">${lockButton(id, this.#lock(id))}${this.#control(id, s, value, state.off)}</div></div>`;
+      <div class="ctl">${fixed ? "" : lockButton(id, this.#lock(id))}${this.#control(id, s, value, state.off || fixed)}</div></div>`;
   }
 
   #control(id, s, value, off=false) {
@@ -433,6 +456,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       });
     }
     bindLocks(el, id => this.#toggleLock(id));
+    bindPlayers(el, (id, change) => this.#editImposed(id, change));
     bindAutoRoll(el, (roll, side, on) => this.#editAutoRoll(roll, side, on));
     el.querySelector("[data-action=defaults]")?.addEventListener("click", () => this.#defaults());
     el.querySelector("[data-action=hidden-list]")?.addEventListener("click", () => { this.#hiddenList = !this.#hiddenList; this.#query = ""; this.render(); });
@@ -468,6 +492,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     const tab = this.#tabs(ns).find(t => t.id === this.#tab.get(ns));
     // #424 A1: the visible rows show their default and lose their stored value at Save (nothing written for them).
     for ( const key of tab?.keys ?? [] ) {
+      if ( !game.user.isGM && imposedHere(`${ns}.${key}`) ) continue;   // SET-39: the defaults button skips a fixed row
       this.#pending.set(`${ns}.${key}`, settingOf(ns, key).default);
       this.#remove.add(`${ns}.${key}`);
       this.#keep.delete(`${ns}.${key}`);
@@ -484,8 +509,10 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     let reload = false;
     const allowed = [...this.#pending].filter(([id]) => {
       const s = settingOf(...this.#split(id));
-      return s && ((s.scope !== "world") || canEditWorld());
+      return s && ((s.scope !== "world") || canEditWorld()) && (game.user.isGM || !imposedHere(id));
     });
+    if ( this.#imposed && game.user.isGM && !foundry.utils.equals(this.#imposed, worldImposed()) ) await writeWorldImposed(this.#imposed);
+    this.#imposed = null;
     const steps = saveSteps(allowed, this.#remove, { stored: isStored, read: id => game.settings.get(...this.#split(id)),
       equals: foundry.utils.equals }, this.#keep);
     for ( const step of steps ) {

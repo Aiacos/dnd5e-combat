@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-182 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+184 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -234,6 +234,8 @@ avec l'interrupteur « Règles maison ».
 | `factions` |  | world | Object | `{"factions":[{"id":"party","color":"#3a…` |  |  | `runtime/table/factions.mjs` |
 | `floatCoreMuted` |  | world | Boolean | `false` |  |  | `ui/feedback.mjs` |
 | `floatTheme` |  | world | Object | `{}` |  |  | `ui/feedback.mjs` |
+| `imposedAside` |  | client | Object | `{}` |  |  | `runtime/support/settings-imposed.mjs` |
+| `imposedSettings` |  | world | Object | `{}` |  |  | `runtime/support/settings-imposed.mjs` |
 | `itemReports` |  | world | Object | `{}` |  |  | `ui/automation.mjs` |
 | `quickConditionFavourites` |  | user | Array | `[]` |  |  | `ui/quick-conditions.mjs` |
 | `quickConditionsOpen` |  | client | Boolean | `false` |  |  | `ui/quick-conditions.mjs` |

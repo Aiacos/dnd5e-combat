@@ -3887,5 +3887,14 @@
   "DND5ECOMBAT.Mythal.SansNiveau": "{item}: a cantrip, no burst damage",
   "DND5ECOMBAT.Mythal.Dissipe": "Mythal: {spell} dissipates",
   "DND5ECOMBAT.Mythal.NonAnnulee": "Mythal: {spell} could not be undone, left to the GM",
-  "DND5ECOMBAT.Mythal.Echec": "{item}: the Mythal table failed, see the console"
+  "DND5ECOMBAT.Mythal.Echec": "{item}: the Mythal table failed, see the console",
+  "DND5ECOMBAT.Reglages.Onglet.players": "Players",
+  "DND5ECOMBAT.Reglages.Imposes.Titre": "Settings imposed on players",
+  "DND5ECOMBAT.Reglages.Imposes.Intro": "These settings are each player's own. Imposed, they take the value chosen here for every player; their own choice is kept and comes back when you lift the imposition.",
+  "DND5ECOMBAT.Reglages.Imposes.Imposer": "Impose",
+  "DND5ECOMBAT.Reglages.Imposes.AvertirClic": "If a player has Foundry's « Left-Click to Release Objects » setting on, a left click moves nothing: ask them to turn it off.",
+  "DND5ECOMBAT.Reglages.Imposes.Etiquette": "Set by the GM",
+  "DND5ECOMBAT.Reglages.Imposes.EtiquetteAide": "Your GM chose this setting for the whole table. Your own choice is kept.",
+  "DND5ECOMBAT.Reglages.Imposes.Fixe": "Your GM set: {names}.",
+  "DND5ECOMBAT.Reglages.Imposes.Libre": "Your GM gave back: {names}."
 }
