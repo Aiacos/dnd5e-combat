@@ -121,6 +121,21 @@ describe("réglages groupés par règle (2026-11-06)", async () => {
     expect(subState("gmAlertSeconds", { ...group, keys: ["gmAlertSeconds"] }, v)).toEqual({ sub: false, off: true });
   });
 
+  it("cover creatures: a sub-option of cover, with the Prone rule under it, both greyed when it is off", () => {
+    const group = SETTINGS_TABS.find(t => t.id === "combat").groups.find(g => g.id === "cover");
+    const values = { cover: true, coverCreatures: true, coverProne: false };
+    const v = k => values[k];
+    expect(group.keys).toEqual(["cover", "coverCreatures", "coverProne"]);
+    expect(subState("coverCreatures", group, v)).toEqual({ sub: true, off: false });
+    expect(subState("coverProne", group, v)).toEqual({ sub: true, off: false });
+    values.coverCreatures = false;
+    expect(subState("coverProne", group, v).off).toBe(true);
+    values.coverCreatures = true;
+    values.cover = false;
+    expect(subState("coverCreatures", group, v).off).toBe(true);
+    expect(subState("coverProne", group, v).off).toBe(true);
+  });
+
   it("la prise en tenaille éteinte grise ses options ; le succès à un prix sa pause", () => {
     const combat = SETTINGS_TABS.find(t => t.id === "combat");
     const flank = combat.groups.find(g => g.id === "flanking");

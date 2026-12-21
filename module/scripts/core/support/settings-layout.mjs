@@ -39,12 +39,13 @@ export const SETTINGS_TABS = Object.freeze([
   // #455: the automation level and, under it, the automatic roll table (drawn by ui/settings.mjs).
   { id: "automation", icon: "fa-solid fa-gauge", keys: ["automationLevel"], groups: [g("level", "fa-solid fa-gauge", ["automationLevel"])] },
   { id: "combat", icon: "fa-solid fa-shield-halved",
-    keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
+    keys: ["heroicInspiration", "skipDefeatedNpcs", "cover", "coverCreatures", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
       "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "endUnaffected", "somaticHands"],
     groups: [
       g("combatGeneral", "fa-solid fa-shield-halved", ["skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "endUnaffected", "combatWindowUnlimited", "combatWindowSeconds"],
         { sub: { combatWindowSeconds: offIf("combatWindowUnlimited", true) } }),
-      g("cover", "fa-solid fa-block-brick", ["cover", "coverProne"], { sub: { coverProne: offIf("cover", false) } }),   // §626
+      g("cover", "fa-solid fa-block-brick", ["cover", "coverCreatures", "coverProne"],
+        { sub: { coverCreatures: offIf("cover", false), coverProne: offIf("coverCreatures", false) } }),   // §626
       g("flanking", "fa-solid fa-people-arrows", ["flanking", "flankingSide", "flankingConga"],
         { tag: "house", sub: { flankingSide: offIf("flanking", "off"), flankingConga: offIf("flanking", "off") } }),
       g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance", "npcChoices"]),

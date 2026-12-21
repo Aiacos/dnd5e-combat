@@ -50,6 +50,9 @@ export function isCoverAvailable() { return available; }
 /** §626: the house rule "a Prone creature gives no cover unless larger than both the attacker and the target" (world setting, set by runtime/vision/vision.mjs). */
 let proneRule = false;
 export function setProneCoverRule(value) { proneRule = !!value; }
+/** Options lot B (ATK-198): house rule - when off, no creature gives attack cover (walls, floors, zones, earth and cover conditions stay). */
+let creatureCover = true;
+export function setCreatureCover(value) { creatureCover = !!value; }
 
 /** Ce que ce fichier demande au cœur, contrôlé une fois à `ready`. */
 export function checkCoverApi() {
@@ -241,6 +244,7 @@ export function spaceClipper(doc, pos, margin) {
  *                              ne doit pas se trahir par l'abri qu'elle donne).
  */
 function bodiesAround(attacker, target, seenOnly=false, posA) {
+  if ( !creatureCover ) return [];   // ATK-198: hiding behind a larger creature goes through coverBodies directly, untouched
   return coverBodies(attacker, target, seenOnly, { posA }).map(t => bodySpaceOf(t));
 }
 
