@@ -250,7 +250,9 @@ export function menuEntriesFor(target) {
 export function doorMenuFor(wall) {
   const me = actingToken();
   const placeable = (typeof wall === "string") ? canvas.walls?.get(wall) : (wall?.object ?? wall);
-  if ( !me || !placeable?.isDoor || (placeable.document.parent !== me.parent) ) return [];
+  // #470: the GM with no token in hand gets the menu of the viewed scene, with `token: null`.
+  const scene = me ? me.parent : (game.user.isGM ? canvas.scene : null);
+  if ( !scene || !placeable?.isDoor || (placeable.document.parent !== scene) ) return [];
   return doorEntries(me, placeable).map(e => ({ icon: e.icon, label: e.label, run: event => exclusive(() => e.run(event)) }));
 }
 /**
@@ -259,7 +261,8 @@ export function doorMenuFor(wall) {
  */
 export function groundMenuFor(point) {
   const me = actingToken();
-  if ( !me || (me.parent !== canvas.scene) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return [];
+  if ( !me && !game.user.isGM ) return [];   // #470: the GM with no token in hand gets the cell's menu with `token: null`
+  if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return [];
   return groundEntries(me, { x: point.x, y: point.y }).map(e => ({ icon: e.icon, label: e.label, run: event => exclusive(() => e.run(event)) }));
 }
 
@@ -320,16 +323,17 @@ const LOCK_ENTRIES = {
 export function doorEntries(token, wall) {
   const state = doorState(wall);
   const entries = [];
-  if ( state === "open" ) entries.push({ icon: "fa-solid fa-door-closed", label: loc("Menu.Fermer"), run: () => setDoorOpen(token, wall, false) });
-  else entries.push({ icon: "fa-solid fa-door-open", label: loc("Menu.Ouvrir"), run: () => setDoorOpen(token, wall, true) });
+  // #470: with no token (the GM's menu), nothing that acts as a creature: no open / close, key, pick or force.
+  if ( token && (state === "open") ) entries.push({ icon: "fa-solid fa-door-closed", label: loc("Menu.Fermer"), run: () => setDoorOpen(token, wall, false) });
+  else if ( token ) entries.push({ icon: "fa-solid fa-door-open", label: loc("Menu.Ouvrir"), run: () => setDoorOpen(token, wall, true) });
   // §244 : la clé si on la porte, crocheter, forcer (sauf porte qui ne le peut pas) ; un essai déjà fait le dit.
-  if ( state === "locked" ) for ( const { method, spent } of lockEntriesFor(token, wall) ) {
+  if ( token && (state === "locked") ) for ( const { method, spent } of lockEntriesFor(token, wall) ) {
     const entry = LOCK_ENTRIES[method];
     const label = loc(entry.label) + (spent ? ` — ${loc("Serrure.Essaye")}` : "");
     entries.push({ icon: entry.icon, label, run: event => entry.run(token, wall, { event }) });
   }
   // §247 : sur le client qui construit le menu d'une porte (clic droit, `api.ui.doorMenu`), hook `dnd5e-combat.doorMenu` :
-  // `(entries, { token, wall })` — `wall` le WallDocument ; pousser `{ icon, label, run(event) }` (une porte piégée : « Désamorcer le
+  // `(entries, { token, wall })` — `token` is null for the GM with no token in hand (#470); `wall` le WallDocument ; pousser `{ icon, label, run(event) }` (une porte piégée : « Désamorcer le
   // piège »), placées après celles du moteur pour le joueur ; rien d'autre (le hook peut partir plusieurs fois).
   entries.push(...neighbourEntries("doorMenu", { token, wall: wall.document }));
   if ( game.user.isGM && (state !== "open") ) {
@@ -367,7 +371,7 @@ const nonLethalOffered = () => { try { return game.settings.get(MODULE_ID, NONLE
 
 /**
  * §243 : les modules voisins ajoutent leurs entrées au menu d'une case (un coffre posé au sol : « Fouiller ») par le hook
- * `dnd5e-combat.groundMenu` — `(entries, { token, point })`, `point` le point de la scène cliqué, chaque entrée `{ icon, label,
+ * `dnd5e-combat.groundMenu` — `(entries, { token, point })` (`token` is null for the GM with no token in hand, #470), `point` le point de la scène cliqué, chaque entrée `{ icon, label,
  * run(event) }` poussée dans `entries`. Elles passent **avant** celles du moteur (ce qui est sur la case d'abord, puis s'y déplacer).
  * Comme `tokenMenu`, le hook peut partir plusieurs fois pour un même clic droit : un écouteur ne fait qu'ajouter des entrées.
  */
@@ -390,6 +394,8 @@ function neighbourEntries(name, context) {
 }
 
 export function groundEntries(token, point) {
+  // #470: with no token (the GM's menu), only the neighbours' entries: stairs, move and jump need a creature.
+  if ( !token ) return neighbourGroundEntries(null, point);
   const high = highJumpOffered();
   return [
     ...neighbourGroundEntries(token, point),

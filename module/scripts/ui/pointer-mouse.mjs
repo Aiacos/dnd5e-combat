@@ -28,6 +28,7 @@ import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, fi
 import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
+import { opensPlaceMenuWithoutToken } from "../core/table/actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
@@ -155,6 +156,12 @@ export function onPointerDown(event) {
   if ( me && (hover === me) && (event.button === 2) && pressOpensMenu(event, me) && selecting() && ownMenu(me) ) return swallow(event);
   // §18.24 : clic droit sur une porte, un token en main — le menu de porte au lieu du verrou du cœur (MJ).
   if ( me && !hover && (event.button === 2) && plain(event) && selecting() && hoveredDoor() ) return swallow(event);
+  // #470 (MNU-62): the GM with no token in hand, a plain right-click on a door that has a menu entry — the engine takes the press
+  // (the core locks the door at the press), the menu opens at the release. With no entry, the core keeps its quick lock.
+  if ( !me && !hover && gmPlaceClick(event) ) {
+    const door = hoveredDoor();
+    if ( door && doorEntries(null, door).length ) return swallow(event);
+  }
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
   if ( !me || !hover || (hover === me) || !selecting() ) return;
@@ -201,6 +208,7 @@ export function onPointerUp(event) {
   }
 
   const me = actingToken();
+  if ( !me && !hover && gmPlaceClick(event) ) return openPlaceMenu(event);
   if ( !me || !selecting() ) return;
   // §99 : le token marche encore — un clic gauche au sol l'envoie ailleurs, sur un ennemi l'y fait attaquer, tout autre clic
   // l'arrête sur place.
@@ -243,6 +251,17 @@ export function onPointerUp(event) {
   const door = hover ? null : hoveredDoor();
   if ( door ) return openMenu(event, doorEntries(me, door));
   if ( !hover ) openMenu(event, groundEntries(me, scenePoint(event)));
+}
+
+/** #470: is this a plain right-click of the GM with no token in hand, select tool (MNU-60)? */
+const gmPlaceClick = event => opensPlaceMenuWithoutToken({ isGM: game.user.isGM, hasToken: !!actingToken(), selecting: !!selecting(),
+  button: event.button, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey });
+
+/** #470: the menu of the door under the pointer, or of the cell, with `token: null`; with no entry, nothing opens. */
+function openPlaceMenu(event) {
+  const door = hoveredDoor();
+  if ( door ) return openMenu(event, doorEntries(null, door));
+  openMenu(event, groundEntries(null, scenePoint(event)));
 }
 
 /** The button and modifier keys of a press, kept until its release (#460: the menu opens on the keys held at the press). */

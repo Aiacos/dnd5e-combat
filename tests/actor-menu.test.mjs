@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { isActorMenuToken, opensMenu, menuShiftEvent, offensiveFlags, MENU_GESTURES, gestureFromFormerBox, gestureWarned } from "../module/scripts/core/table/actor-menu.mjs";
+import { isActorMenuToken, opensMenu, menuShiftEvent, offensiveFlags, MENU_GESTURES, gestureFromFormerBox, gestureWarned, opensPlaceMenuWithoutToken } from "../module/scripts/core/table/actor-menu.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #460: which tokens have an actor's menu (MNU-01)", () => {
@@ -119,4 +119,20 @@ describe("issue #460: the red of offensive entries stays readable (MNU-22)", () 
       expect(contrast(hex(red), background)).toBeGreaterThanOrEqual(4.5);
     });
   }
+});
+
+describe("issue #470: the GM's menu of a cell or a door with no token in hand (MNU-60, MNU-63, MNU-65)", () => {
+  const gm = { isGM: true, hasToken: false, selecting: true, button: 2 };
+  it("opens for a GM with no token in hand, select tool, plain right-click", () => expect(opensPlaceMenuWithoutToken(gm)).toBe(true));
+  it("not for a player", () => expect(opensPlaceMenuWithoutToken({ ...gm, isGM: false })).toBe(false));
+  it("not with a token in hand (its own menu applies)", () => expect(opensPlaceMenuWithoutToken({ ...gm, hasToken: true })).toBe(false));
+  it("not with another tool or layer", () => expect(opensPlaceMenuWithoutToken({ ...gm, selecting: false })).toBe(false));
+  it("not on another button", () => {
+    expect(opensPlaceMenuWithoutToken({ ...gm, button: 0 })).toBe(false);
+    expect(opensPlaceMenuWithoutToken({ ...gm, button: 1 })).toBe(false);
+  });
+  it("not with a modifier key (Ctrl and Alt stay the core's quick lock)", () => {
+    for ( const key of ["shiftKey", "ctrlKey", "altKey", "metaKey"] ) expect(opensPlaceMenuWithoutToken({ ...gm, [key]: true })).toBe(false);
+  });
+  it("defaults to nothing", () => expect(opensPlaceMenuWithoutToken()).toBe(false));
 });

@@ -410,10 +410,11 @@ async function quickConditions({ tokenId, targetId=null, open=null, picker=null,
  * §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique
  * (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai ajoutée le temps de la lecture par
  * le hook du menu (`doorMenu` / `groundMenu`), pour vérifier qu'un voisin y est entendu ; le contexte reçu est rendu.
+ * #470: without `tokenId`, no token is in hand (the GM's menu of a cell or a door, `token: null`).
  */
-function placeMenu({ tokenId, wallId=null, x=null, y=null, probe=null }) {
+function placeMenu({ tokenId=null, wallId=null, x=null, y=null, probe=null }) {
   gmOnly();
-  const token = viewedToken({ tokenId });
+  const token = tokenId ? viewedToken({ tokenId }) : null;
   const before = canvas.tokens.controlled.map(t => t.document.id);
   const hook = wallId ? `${MODULE_ID}.doorMenu` : `${MODULE_ID}.groundMenu`;
   const seen = [];
@@ -421,7 +422,8 @@ function placeMenu({ tokenId, wallId=null, x=null, y=null, probe=null }) {
     seen.push({ token: context.token?.id ?? null, wall: context.wall?.id ?? null, point: context.point ?? null });
     entries.push({ icon: "fa-solid fa-flask", label: probe, run: () => {} });
   }) : null;
-  token.object.control({ releaseOthers: true });
+  if ( token ) token.object.control({ releaseOthers: true });
+  else canvas.tokens.releaseAll();
   try {
     const api = game.modules.get(MODULE_ID).api.ui;
     const entries = wallId ? api.doorMenu(wallId) : api.groundMenu({ x, y });
