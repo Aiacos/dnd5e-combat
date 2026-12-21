@@ -141,7 +141,7 @@ export default {
     const marginHit = async button => {
       for ( let n = 0; n < 15; n++ ) {
         const ids = await known();
-        await ctx.engine("rigD20", { face: 18, count: 2 });   // two draws in case of advantage or disadvantage
+        await ctx.engine("rigD20", { face: 18, count: 2, ms: 60000 });   // two draws in case of advantage or disadvantage
         const a = await attack(pal, sword, bandit, {});
         const asked = button ? await answerAll(ids, [[/critique|Critical/i, button]], 8000) : [];
         const r = await ctx.settle(a.usage, { timeoutMs: 45000 }).catch(() => null);
@@ -202,6 +202,20 @@ export default {
       const res = await marginHit(/Table/i);
       if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       ctx.expect(!!res.table && !doubled(res.damage), "table : tirée, dégâts normaux");
+    });
+
+    // #278: « maximum dice + normal roll » — the weapon die is rolled once and the critical adds its maximum (1d8 + 8), no table, no question.
+    await part("Maximum dice + normal roll", async () => {
+      const r = await ctx.engine("foreignSetting", { namespace: "dnd5e", key: "criticalDamageMaxDice", value: false });
+      ctx.restore(() => ctx.engine("foreignSetting", { namespace: "dnd5e", key: "criticalDamageMaxDice", value: r.before }));
+      await setting("critMargin", 10); await setting("criticalMode", "maxDice"); await setting("criticalTable", "DAS test critiques");
+      await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
+      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      const res = await marginHit(null);
+      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
+      const formula = String(res.damage?.rolls?.[0]?.formula ?? "");
+      ctx.expect(/\b1d8\b/.test(formula) && /\+\s*8\b/.test(formula), `1d8 rolled once plus its maximum (${(res.damage?.rolls ?? []).map(x => x.formula).join(" + ")})`);
+      ctx.expect(!res.table && !res.asked.length, "no table drawn, no question asked");
     });
   }
 };

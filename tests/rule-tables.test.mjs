@@ -6,7 +6,7 @@ import { RULE_TABLES, CRITICAL_MODES, FUMBLE_MODES, tableModeFor, parseTableRef,
 describe("RULE_TABLES: both tables have the same three settings", () => {
   it("critical hit: criticalMode / criticalTable / criticalNpc, off = standard", () => {
     expect(RULE_TABLES.hit).toMatchObject({ mode: "criticalMode", table: "criticalTable", npc: "criticalNpc", off: "standard" });
-    expect(CRITICAL_MODES).toEqual(["standard", "choice", "table"]);
+    expect(CRITICAL_MODES).toEqual(["standard", "choice", "table", "maxDice"]);
   });
   it("critical failure: fumbleMode / fumbleTable / fumbleNpc, off = off", () => {
     expect(RULE_TABLES.miss).toMatchObject({ mode: "fumbleMode", table: "fumbleTable", npc: "fumbleNpc", off: "off" });
@@ -74,5 +74,17 @@ describe("fumbleDraws: a natural 1 that stayed one, with a table mode", () => {
     expect(fumbleDraws({ isFumble: false }, "table")).toBe(false);
     expect(fumbleDraws({}, "table")).toBe(false);
     expect(fumbleDraws(null, "table")).toBe(false);
+  });
+});
+
+describe("criticalMode \"maxDice\" (#278)", () => {
+  it("is a critical hit mode only, and a player character gets it", () => {
+    expect(RULE_TABLES.hit.modes).toContain("maxDice");
+    expect(RULE_TABLES.miss.modes).not.toContain("maxDice");
+    expect(tableModeFor("hit", { mode: "maxDice", isCharacter: true, npc: false })).toBe("maxDice");
+  });
+  it("an NPC keeps the standard critical unless \"NPCs too\" is ticked", () => {
+    expect(tableModeFor("hit", { mode: "maxDice", isCharacter: false, npc: false })).toBe("standard");
+    expect(tableModeFor("hit", { mode: "maxDice", isCharacter: false, npc: true })).toBe("maxDice");
   });
 });
