@@ -23,6 +23,8 @@ const GM = `
   const hitAt = el => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); };
   const reaches = el => { const hit = hitAt(el); return !!hit && (hit === el || el.contains(hit)); };
   const click = async el => {
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });   // what a user does to reach a control that is out of sight
+    await wait(100);
     const r = el.getBoundingClientRect(); const x = r.x + r.width / 2, y = r.y + r.height / 2;
     const hit = document.elementFromPoint(x, y);
     if ( !hit || !(hit === el || el.contains(hit)) ) return false;
@@ -65,10 +67,12 @@ const GM = `
   if ( args.step === "kept" ) {
     // The GM's tag: on the Core tab holding the row of the setting.
     out.tagTab = null;
-    for ( const t of [...find().element.querySelectorAll(".das-settings__tab")] ) {
-      if ( t.dataset.tab === "players" ) continue;
-      await click(t); await wait(300);
-      if ( find().element.querySelector('.das-settings__row[data-key="${ID}"] [data-imposed-open]') ) { out.tagTab = t.dataset.tab; break; }
+    for ( const id of [...find().element.querySelectorAll(".das-settings__tab")].map(x => x.dataset.tab) ) {   // the window redraws on a click: look each tab up again
+      if ( id === "players" ) continue;
+      const t = find().element.querySelector('.das-settings__tab[data-tab="' + id + '"]');
+      const hit = await click(t); await wait(300);
+      out.log.push({ tab: id, hit, row: !!find().element.querySelector('.das-settings__row[data-key="${ID}"]') });
+      if ( find().element.querySelector('.das-settings__row[data-key="${ID}"] [data-imposed-open]') ) { out.tagTab = id; break; }
     }
     const tag = find().element.querySelector('.das-settings__row[data-key="${ID}"] [data-imposed-open]');
     out.tagClick = tag ? await click(tag) : false;
