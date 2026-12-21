@@ -131,7 +131,10 @@ export default {
     ctx.expect(!(quiet?.labels ?? []).includes(PROBE) && (quiet?.labels?.length === labels.length - 1), `sans voisin, le menu est celui du moteur : ${quiet?.labels?.join(" | ")}`);
     const point = { x: home.x + (2 * grid) + (grid / 2), y: home.y + (2 * grid) + (grid / 2) };
     const ground = await ctx.engine("placeMenu", { tokenId: fighter.id, ...point, probe: PROBE });
-    ctx.expect(ground?.labels?.[0] === PROBE, `menu d'une case : l'entrée du voisin en tête (${ground?.labels?.join(" | ")})`);
+    // The installed neighbours may add their own entries before the probe: what counts is that it comes before the engine's.
+    const move = (await ctx.call("run-script", { code: 'return game.i18n.localize("DND5ECOMBAT.Menu.SeDeplacer");' }))?.result;
+    const probeAt = ground?.labels?.indexOf(PROBE) ?? -1;
+    ctx.expect((probeAt >= 0) && (probeAt < ground.labels.indexOf(move)), `menu d'une case : l'entrée du voisin avant celles du moteur (${ground?.labels?.join(" | ")})`);
     ctx.expect((ground?.seen?.[0]?.point?.x === point.x) && (ground?.seen?.[0]?.point?.y === point.y), `contexte groundMenu : ${JSON.stringify(ground?.seen)}`);
   }
 };
