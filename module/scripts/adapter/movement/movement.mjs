@@ -148,13 +148,16 @@ export function planPath(token, to, { maxCost=Infinity, throughDoors=false }={})
     if ( to.seeing ) {
       const grid = token.parent.grid;
       const { w, h } = sizeOf(token);
-      const elevation = committedPosition(token).elevation;
+      const own = committedPosition(token);
       const within = goal.isGoal;
       goal.isGoal = cell => {
         if ( !within(cell) ) return false;
         const topLeft = grid.getTopLeftPoint(cell);
         const level = token.parent.levels?.get?.(cell.level ?? world.ownLevel);   // P2 : les murs de ce niveau-là
-        return hasLineOfSight({ x: topLeft.x + (w * grid.sizeX) / 2, y: topLeft.y + (h * grid.sizeY) / 2, elevation }, to.target, level, { throughDarkness: true,
+        // From the eyes, at the height of the cell's level: from the feet, the floor cut every line to a lower level.
+        const elevation = ((cell.level ?? world.ownLevel) === world.ownLevel) ? own.elevation : (level?.elevation.base ?? own.elevation);
+        const eye = token.getVisionOrigin({ ...own, x: topLeft.x, y: topLeft.y, elevation });
+        return hasLineOfSight(eye, to.target, level, { throughDarkness: true,
           externalRadius: Math.min(w * grid.sizeX, h * grid.sizeY) / 2 });   // §518 : le seuil des fenêtres, comme la vision du token
       };
     }

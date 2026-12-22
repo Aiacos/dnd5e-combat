@@ -22,7 +22,7 @@ import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities,
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
-import { hasLineOfSight } from "../../adapter/vision/vision.mjs";
+import { lineOfSightThrough } from "../../adapter/vision/vision.mjs";
 import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { victimsOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
 import { grappleRulesOf } from "../../adapter/attack/grapple-rules.mjs";
@@ -746,7 +746,7 @@ export function rangeStatus(token, target, activity, mode=null) {
   if ( !reach ) return null;
   const gap = gapCells(token, target);   // §192 : en trois dimensions (une cible au plafond est hors d'allonge)
   const out = gap > reach.long;
-  const blind = !out && (reach.normal > 1) && !rangeOf(activity, mode).helpReach && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });
+  const blind = !out && (reach.normal > 1) && !rangeOf(activity, mode).helpReach && !lineOfSightThrough(token, target);
   return { out, blind, gap, reach };
 }
 
@@ -817,7 +817,7 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
     // The widened Help does not need the helper to see the enemy: only the enemy must perceive him (sheet, Harper Agent).
     const ranged = (reach.normal > 1) && !rangeOf(activity, mode).helpReach;
     const seeing = ranged;
-    const blind = ranged && (gap <= reach.normal) && !hasLineOfSight(tokenCenter(token), target, undefined, { throughDarkness: true, externalRadius: token.object?.externalRadius ?? 0 });   // issue #42 : comme `rangeStatus`
+    const blind = ranged && (gap <= reach.normal) && !lineOfSightThrough(token, target);   // issue #42 : comme `rangeStatus`
     if ( (gap > reach.normal) || blind ) {
       const plan = planPath(token, { target, reachCells: reach.normal, seeing }, { maxCost: movementCap(token) });
       const withinLong = !blind && (gap <= reach.long);

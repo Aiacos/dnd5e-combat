@@ -466,8 +466,11 @@ function isBlind(observer) {
   return !!observer?.hasStatusEffect?.(CONFIG.specialStatusEffects.BLIND);
 }
 
-/** Issue #42 : depuis les yeux de l'observateur, la ligne de vue sur la cible, sans les bords des sources de ténèbres. */
-function lineOfSightThrough(observer, target) {
+/**
+ * Issue #42: the line of sight on the target from the observer's eyes, with the walls of the observer's level (not of the level shown),
+ * without the edges of darkness sources. Also the aim's test: from the feet, the floor they stand on cut every line to a lower level.
+ */
+export function lineOfSightThrough(observer, target) {
   const eye = observer.getVisionOrigin?.(committedPosition(observer)) ?? tokenCenter(observer);
   return hasLineOfSight(eye, target, canvas.scene.levels?.get?.(observer.level), { throughDarkness: true, externalRadius: observer.object?.externalRadius ?? 0 });
 }

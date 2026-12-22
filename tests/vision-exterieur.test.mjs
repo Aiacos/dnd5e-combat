@@ -50,13 +50,18 @@ describe("issue #42 : modes donnés en mémoire après une préparation du token
 
 describe("issue #42 : la ligne de vue de la visée ignore les bords des Ténèbres", () => {
   // Voir la cible est l'affaire de `canSee` ; ces tests de « ligne de vue » ne doivent compter que les murs et les planchers.
-  const files = ["module/scripts/runtime/engine/actions.mjs", "module/scripts/adapter/movement/movement.mjs"];
+  const files = ["module/scripts/adapter/vision/vision.mjs", "module/scripts/adapter/movement/movement.mjs"];
   for ( const file of files ) {
     it(`${file} : chaque hasLineOfSight passe throughDarkness`, () => {
       const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-      const calls = source.split("\n").filter(line => line.includes("hasLineOfSight(") && !line.trim().startsWith("import"));
+      const calls = source.split("\n").filter(line => line.includes("hasLineOfSight(") && !/^(import|export function)/.test(line.trim()));
       expect(calls.length).toBeGreaterThan(0);
       for ( const line of calls ) expect(line).toContain("throughDarkness: true");
     });
   }
+  it("the aim goes through lineOfSightThrough: the eyes and the attacker's own level, never the feet nor the level shown", () => {
+    const source = readFileSync(new URL("../module/scripts/runtime/engine/actions.mjs", import.meta.url), "utf8");
+    expect(source.match(/!lineOfSightThrough\(token, target\)/g)).toHaveLength(2);
+    expect(source).not.toContain("hasLineOfSight(");
+  });
 });
