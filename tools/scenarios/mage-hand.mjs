@@ -7,10 +7,12 @@
  *     vanishes at once.
  *  3. Cast again: the new hand replaces the old one.
  *  4. In combat, the Magicien's turn: asked to go 40 ft the hand goes 30 ft and costs the action, not the Bonus Action; on the Zombi's
- *     turn, or with the action spent, it does not move. With Mage Hand Legerdemain it costs the Bonus Action, then the action.
+ *     turn it does not move. With Mage Hand Legerdemain it costs the Bonus Action, the action when that one is spent, and does not move with neither.
  *  5. Another scene: the Magicien moving there loses the hand left behind; his token removed from a scene, the hand there goes.
  * Fixed: initiative. Restored: combat, position, summoned tokens, lent items, the temporary scene.
  */
+import { patchBudget } from "../lib/faerun-f6.mjs";
+
 const PHB = "Compendium.dnd-players-handbook.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -132,7 +134,7 @@ export default {
     const b1 = await budget();
     ctx.expect((went === 6) && (b0.action === 1) && (b1.action === 0) && (b1.bonus === b0.bonus),
       `asked for 40 ft the hand moves ${went * 5} ft and costs the action only (${JSON.stringify(b0)} → ${JSON.stringify(b1)})`);
-    ctx.expect(((await move(hand, -2)) === 0) && !!refused, `the action spent, a second command is refused (${refused})`);
+    ctx.expect((await move(hand, -2)) === 0, "its 30 ft of the turn spent, the hand does not move again");
     await turnOf(zombi);
     ctx.expect(((await move(hand, -2)) === 0) && !!refused, `on the Zombi's turn the hand does not move (${refused})`);
     await ctx.ensureItem(mage, PHB + "classes.Item.phbrgeMageHandLe");
@@ -144,8 +146,20 @@ export default {
       `with Mage Hand Legerdemain the move costs the Bonus Action only (${JSON.stringify(b2)} → ${JSON.stringify(b3)})`);
     const again = await move(hand, -1);
     const b4 = await budget();
-    ctx.expect((again === 1) && (b4.bonus === 0) && (b4.action === b3.action - 1),
-      `its Bonus Action spent, one more command costs the action (${JSON.stringify(b3)} → ${JSON.stringify(b4)})`);
+    ctx.expect((again === 1) && (b4.bonus === b3.bonus) && (b4.action === b3.action), "5 ft more within the same command cost nothing");
+    // Next round, the Bonus Action already spent on something else.
+    await turnOf(zombi);
+    await turnOf(mage);
+    await patchBudget(ctx, mage, { bonus: 0 });
+    const b5 = await budget();
+    const byAction = await move(hand, 1);
+    const b6 = await budget();
+    ctx.expect((byAction === 1) && (b5.bonus === 0) && (b5.action === 1) && (b6.action === 0),
+      `its Bonus Action already spent, the move costs the action (${JSON.stringify(b5)} → ${JSON.stringify(b6)})`);
+    await turnOf(zombi);
+    await turnOf(mage);
+    await patchBudget(ctx, mage, { bonus: 0, action: 0 });
+    ctx.expect(((await move(hand, 1)) === 0) && !!refused, `neither left: the hand does not move (${refused})`);
     await ctx.call("end-combat", { combatId: ctx.ownCombat });
     ctx.ownCombat = null;
     await pause(1500);
