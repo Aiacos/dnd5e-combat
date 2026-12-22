@@ -273,7 +273,9 @@ export async function tieSummonToConcentration(tokenDoc) {
 /**
  * Removes the summoned creatures sustained by a concentration effect that has just ended. Their combatants are left to the core, which
  * removes those of a deleted token (`Combat._onDeleteTokens`): removed first, the core would still clear the movement history of a
- * token deleted meanwhile, an error in the GM's console. The same holds wherever the engine makes a summon leave.
+ * token deleted meanwhile, an error in the GM's console. The same holds wherever the engine makes a summon leave. A summon gone to
+ * another scene is no exception: the server unbinds a combat from its scene as soon as one of its combatants is on another, and the
+ * core then looks at that combat too (scenario `invocation-autre-scene`).
  */
 export async function removeSummonsOf(effectUuid) {
   let removed = 0;

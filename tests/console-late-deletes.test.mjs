@@ -50,6 +50,15 @@ describe("an object at 0 HP whose spell ends (Bigby's Hand)", () => {
     expect(effect.delete).toHaveBeenCalledTimes(1);
   });
 
+  it("healed in the meantime, it stays", async () => {
+    const runs = run();
+    await vi.advanceTimersByTimeAsync(200);
+    actor.system.attributes.hp.value = 12;
+    await vi.advanceTimersByTimeAsync(1100);
+    await Promise.all(runs);
+    expect(effect.delete).not.toHaveBeenCalled();
+  });
+
   it("goes all the same when no state comes", async () => {
     const runs = run();
     await vi.advanceTimersByTimeAsync(1100);

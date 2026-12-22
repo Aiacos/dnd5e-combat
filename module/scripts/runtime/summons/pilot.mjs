@@ -372,6 +372,8 @@ async function onUpdateActor(actor, changes) {
   const vanishes = !!(origin && contentOf(origin).entry?.summon?.vanishesAtZero);
   if ( !vanishes && !token?.getFlag(MODULE_ID, "endsAtZero") ) return;
   await downedWritten(actor);
+  // Healed meanwhile (the GM takes the damage back): it stays.
+  if ( (actor.system.attributes?.hp?.value ?? 1) > 0 ) return;
   if ( vanishes ) return vanish(token);
   const effect = fromUuidSync(token.getFlag(MODULE_ID, "summonedBy") ?? "", { strict: false });
   if ( !effect ) return;
