@@ -28,6 +28,7 @@ import { rangeIssue } from "../../core/movement/range.mjs";
 import { usageTokenOf as usageToken, distanceBetween, rangeOf, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { reactionOptions, askReaction, setReactionSpellGate } from "../../adapter/engine/reactions.mjs";
+import { setSmiteSpellGate } from "../../adapter/characters/smite.mjs";
 import { spellCommandOf } from "../../adapter/summons/pilot.mjs";
 import { matching } from "./triggers.mjs";
 import { attackReactors, askAttackReactions, rememberAttackMods } from "./reactions.mjs";
@@ -424,8 +425,25 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
 async function passReactionSpell(activity, actor) {
   const origin = usageToken(activity) ?? actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
   if ( !origin?.parent || !canvas?.ready ) return true;
-  // §481 : le niveau du sort de réaction (celui de l'item, ou de la capacité qui le lance), connu des conditions `spell.castLevel…`.
-  const castLevel = castLevelFor(activity);
+  return passSpellAside(activity, origin);
+}
+
+/**
+ * #461: a smite spell chosen on a hit (or on a miss, Lightning Arrow) is paid and rolled by the Core, without dnd5e's `use()`: it meets
+ * here, before its slot is spent, what any spell meets at the gate above. `slot`: the slot chosen, null for the free use.
+ */
+async function passSmiteSpell(activity, origin, { slot=null }={}) {
+  if ( !origin?.parent || !canvas?.ready ) return true;
+  const usageConfig = slot ? { spell: { slot } } : { consume: { spellSlot: false } };
+  // As at the gate above: a spell with no component left is not perceived.
+  const perceived = !noComponentLeft(activity.item.system.properties ?? [], waivedFor(activity, usageConfig));
+  return passSpellAside(activity, origin, { usageConfig, perceived });
+}
+
+/** A spell that goes off outside `dnd5e.preUseActivity`: true if it goes, false if it is lost (its action is then spent, nothing else). */
+async function passSpellAside(activity, origin, { usageConfig={}, perceived=true }={}) {
+  // §481 : le niveau du sort (celui de l'item, de la capacité qui le lance, ou de l'emplacement choisi), connu des conditions `spell.castLevel…`.
+  const castLevel = castLevelFor(activity, usageConfig);
   // What the caster's own effects set against casting (a saving throw to cast, a failure chance): a spell cast as a Reaction is no
   // exception. Lost, it does not go off and its Reaction is spent, like any spell that fails at the gate above.
   const failure = failureAgainst(activity, origin.actor);
@@ -433,7 +451,7 @@ async function passReactionSpell(activity, actor) {
     await wasteUse(activity);
     return false;
   }
-  const candidates = counterCandidates(activity, origin, castLevel);
+  const candidates = perceived ? counterCandidates(activity, origin, castLevel) : [];
   if ( !candidates.length ) return true;
   const passed = await passCounters(activity, origin, candidates, { auto: false, castLevel });
   if ( !passed ) await wasteUse(activity);
@@ -442,5 +460,6 @@ async function passReactionSpell(activity, actor) {
 
 export function registerGates() {
   setReactionSpellGate(passReactionSpell);
+  setSmiteSpellGate(passSmiteSpell);
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "gates: Sanctuary, Counterspell, pre-attack reactions, Portent" });
 }

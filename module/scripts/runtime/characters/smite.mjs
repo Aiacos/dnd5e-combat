@@ -25,7 +25,7 @@ import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log, loc, locEsc, notice, say, waitForDice, logQuiet } from "../shared.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
-import { rangedWeaponHit, smiteOptions, spendSmite } from "../../adapter/characters/smite.mjs";
+import { rangedWeaponHit, smiteOptions, smiteSpellGoes, spendSmite } from "../../adapter/characters/smite.mjs";
 import { requestSave } from "../turn/neighbours.mjs";
 import { afterItemFor } from "../items/after-item.mjs";
 import { useOfSmite } from "../../adapter/items/after-item.mjs";
@@ -141,6 +141,7 @@ async function onMissed(resolution) {
     options: [...options.map((o, i) => ({ id: `o${i}`, label: o.label })), { id: "none", label: loc("Chatiment.Aucun") }] });
   const option = options[Number(String(answer?.id ?? "").replace("o", ""))];
   if ( !answer?.id?.startsWith?.("o") || !option ) return;
+  if ( !(await smiteSpellGoes(option, attack)) ) return;   // #461: countered, the miss stays a plain miss
   await spendSmite(actor, option);
   // The slot the smite spent (it makes no usage card): Hit Dice an effect on the caster offers after a cast (Simbul's Synostodweomer).
   if ( !option.free ) offerAfterSmite(actor, option.item, option.level);
