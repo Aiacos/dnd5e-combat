@@ -32,6 +32,7 @@ import { contentOf } from "../content/content.mjs";
 import { spellClassOf } from "../spells/spell-class.mjs";
 import { castOfUsage } from "../spells/once-per-cast.mjs";
 import { weaponKind } from "./facts.mjs";
+import { attunementOf } from "../characters/attunement.mjs";
 import { retypeOffers } from "../../core/spells/retype.mjs";
 import { asHealing } from "../../core/health/healing-types.mjs";
 
@@ -414,6 +415,8 @@ function weaponRetypes(activity) {
     const rule = contentOf(i).entry?.weaponDamageTypes;
     if ( rule && kind && rule.weapons.includes(kind) ) for ( const t of rule.types ) out.add(t);
   }
+  // #172: Elemental Attunement — while it is on, its types on the Unarmed Strikes.
+  if ( kind === "unarmed" ) for ( const t of attunementOf(activity.actor)?.rule.types ?? [] ) out.add(t);
   return Array.from(out);
 }
 
