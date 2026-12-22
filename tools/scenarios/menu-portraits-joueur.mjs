@@ -94,7 +94,9 @@ export default {
     const dropWalls = () => script(`await canvas.scene.deleteEmbeddedDocuments("Wall", A.ids.filter(id => canvas.scene.walls.has(id))); return true;`, { ids: walls });
     ctx.restore(dropWalls);
     await update(low.id, { width: 0.5, height: 0.5, x: spot.x + (spot.size / 4), y: spot.y + (spot.size / 4) });
-    await update(high.id, { width: 3, height: 3, x: spot.x - spot.size, y: spot.y - spot.size });
+    // Its centre one square towards the Wizard, out of the walls.
+    const toward = await script("const t = canvas.tokens.get(A.id); return { x: Math.sign(t.document.x - A.x), y: Math.sign(t.document.y - A.y) };", { id: mage.id, x: spot.x, y: spot.y });
+    await update(high.id, { width: 3, height: 3, x: spot.x + ((toward.x - 1) * spot.size), y: spot.y + ((toward.y - 1) * spot.size) });
     alone(await press(), "the one below walled in, out of sight");
     await dropWalls();
     await pause(1200);
