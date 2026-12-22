@@ -21,6 +21,7 @@ import { forcedKey } from "../../core/engine/forced.mjs";
 import { windwardCost } from "../../adapter/movement/windward.mjs";
 import { isGrappled, movementCap, occupantsAt, pilotMove } from "../engine/actions.mjs";
 import { holdsSpace } from "./ally-space.mjs";
+import { shownName } from "../table/shown-name.mjs";
 
 /* -------------------------------------------- */
 /*  Plafond de déplacement (joueurs)            */
@@ -74,7 +75,7 @@ export function moveIssues(token, movement) {
   }
   // §402 : une laisse (Duel forcé) — pas de pas volontaire au-delà de sa distance du lanceur.
   const held = steps.length ? leashBroken(token, steps) : null;
-  if ( held ) issues.push({ key: "leash", line: loc("Deplacement.Laisse", { name: token.name, source: held.source.name, item: held.item.name }) });
+  if ( held ) issues.push({ key: "leash", line: loc("Deplacement.Laisse", { name: token.name, source: shownName(held.source), item: held.item.name }), about: held.source.name });
   if ( !game.user.isGM ) issues.push(...playerIssues(token, movement));
   return issues;
 }
@@ -96,7 +97,8 @@ async function askToForceMove(token, movement, issues) {
   const memo = `${token.uuid}|${forcedKey(issues.map(i => i.key))}`;
   const remembered = (Date.now() - (forcedMoves.get(memo) ?? 0)) < FORCED_MOVE_MS;
   if ( !remembered ) {
-    const go = await askAnyway(loc("Deplacement.Titre", { name: token.name }), issues.map(i => i.line), { actor: token.actor, token });
+    const go = await askAnyway(loc("Deplacement.Titre", { name: token.name }), issues.map(i => i.line),
+      { actor: token.actor, token, targets: issues.map(i => i.about).filter(Boolean) });
     if ( !go ) return;
     forcedMoves.set(memo, Date.now());
   }
@@ -176,7 +178,7 @@ function leashBroken(token, steps) {
 function playerIssues(token, movement) {
   const issues = [];
   const fear = approachesFear(token, movement);
-  if ( fear ) issues.push({ key: "frightened", line: loc("Deplacement.Effraye", { name: token.name, source: fear.name }) });
+  if ( fear ) issues.push({ key: "frightened", line: loc("Deplacement.Effraye", { name: token.name, source: shownName(fear) }), about: fear.name });
   // « Une lumière doit rester à 6 m d'une autre » (`cluster`, §16.17) vaut aussi pour un pas `displace` (escalier de l'A*).
   const pilot = pilotOf(token);
   if ( pilot?.rule.cluster && !nearAnother(token, pilot, movement.destination) ) {

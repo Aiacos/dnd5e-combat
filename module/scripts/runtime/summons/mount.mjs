@@ -89,7 +89,8 @@ export async function mountUp(riderToken, mountToken, { force=false }={}) {
   if ( HARD.includes(problem) ) { notice(rider, loc(`Monture.Souci.${problem}`, { name: shownName(mount) })); return false; }
   const { combatant, cost, issue } = halfSpeedCost(rider);
   const lines = [problem, issue].filter(Boolean).map(k => loc(`Monture.Souci.${k}`, { name: shownName(mount) }));
-  if ( lines.length && !force && !(await askAnyway(loc("Monture.Titre", { name: rider.name }), lines, { actor: rider.actor, token: rider })) ) return false;
+  if ( lines.length && !force && !(await askAnyway(loc("Monture.Titre", { name: rider.name }), lines,
+    { actor: rider.actor, token: rider, targets: [mount.name] })) ) return false;
   if ( combatant && cost ) { const b = readBudget(combatant); await writeBudget(combatant, { ...b, stood: (Number(b.stood) || 0) + cost }); }
   const done = await viaActiveGM(MOUNT_QUERY, handleMountQuery, { action: "mount", rider: rider.uuid, mount: mount.uuid },
     { noGm: "Monture.SansMJ", fallback: false, label: "mount: request" });
@@ -103,7 +104,7 @@ export async function dismount(riderToken, { force=false }={}) {
   if ( !mount ) return false;
   const { combatant, cost, issue } = halfSpeedCost(rider);
   if ( issue && !force && !(await askAnyway(loc("Monture.Titre", { name: rider.name }), [loc(`Monture.Souci.${issue}`, { name: shownName(mount) })],
-    { actor: rider.actor, token: rider })) ) return false;
+    { actor: rider.actor, token: rider, targets: [mount.name] })) ) return false;
   if ( combatant && cost ) { const b = readBudget(combatant); await writeBudget(combatant, { ...b, stood: (Number(b.stood) || 0) + cost }); }
   const done = await viaActiveGM(MOUNT_QUERY, handleMountQuery, { action: "dismount", rider: rider.uuid },
     { noGm: "Monture.SansMJ", fallback: false, label: "dismount: request" });
@@ -283,7 +284,7 @@ async function handleCommandQuery({ master: masterUuid, companions=[], round=nul
     const token = fromUuidSync(uuid, { strict: false });
     if ( !token?.actor || (token.parent !== master.parent) ) continue;
     await token.actor.setFlag(MODULE_ID, COMMANDED, round);
-    notice(token, { key: "Monture.Commande", data: { name: master.name } }, "gain", { all: true, action: "command", outcome: "success" });
+    notice(token, { key: "Monture.Commande", data: { name: publicName(master) } }, "gain", { all: true, action: "command", outcome: "success" });
     log(`${master.name} commands ${token.name} (round ${round})`);
   }
   return true;

@@ -85,9 +85,11 @@ export async function reportForced({ actor, item=null, reasons, targets=[], toke
   if ( where ) notice(where, { key: "Retour.Force" }, "forced", { all: true, gmOnly: !open, action: "overridden", outcome: "success", sound: null });
   if ( forcedAlertsOn() && gmAlertsOn() ) {
     // §412 : un geste sans objet (un déplacement, une escalade) — « … pour {actor} : {reasons} », sans « — » vide.
-    const key = itemName ? (targets.length ? "Force.AlerteCibles" : "Force.Alerte") : "Force.AlerteSansObjet";
+    // MNU-109: the reasons were written for the player, who may read « Creature »; the GM reads the names they lack.
+    const about = itemName ? targets : targets.filter(name => !reasons.some(r => r.includes(name)));
+    const key = itemName ? (about.length ? "Force.AlerteCibles" : "Force.Alerte") : (about.length ? "Force.AlerteSansObjetCibles" : "Force.AlerteSansObjet");
     const text = loc(key, {
-      user: game.user.name, item: itemName, actor: actor?.name ?? "", targets: targets.join(", "), reasons: reasons.join(" · ") });
+      user: game.user.name, item: itemName, actor: actor?.name ?? "", targets: about.join(", "), reasons: reasons.join(" · ") });
     await alertGM({ text, item: itemName || null, actor });
   }
   return true;
