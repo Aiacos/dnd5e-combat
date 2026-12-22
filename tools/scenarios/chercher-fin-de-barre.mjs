@@ -7,7 +7,7 @@
  *  3. a second Search during the bar: one roll;
  *  4. no wait: the roll comes at once;
  *  5. to the end again, from a real PLAYER client.
- * On a temporary scene with test actors, all deleted; the viewed scene restored.
+ * On a temporary scene with test actors, all deleted; the viewed scene and `passivePerception` restored.
  */
 const CORE = "dnd5e-combat";
 const SECONDS = 2;
@@ -61,6 +61,9 @@ export default {
       if ( r?.result === undefined ) throw new Error(`script: ${JSON.stringify(r).slice(0, 300)}`);
       return r.result;
     };
+    // Passive Perception off: only the Search may find the hidden enemy.
+    const passive = await ctx.engine("setting", { key: "passivePerception", value: "off" });
+    ctx.restore(() => ctx.engine("setting", { key: "passivePerception", value: passive.before }));
     const s = await gm(`
       const previous = canvas.scene?.id ?? null;
       const owner = game.users.find(u => u.active && !u.isGM);
