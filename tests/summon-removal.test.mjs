@@ -49,6 +49,48 @@ describe("a summon that leaves the fight: its token only, its combatant is the c
   });
 });
 
+describe("an object moved out of its spell's range", () => {
+  /** dnd5e writes on the actor while `moveToken` is called: its mark, then Falling. */
+  function move({ mark=30, disabled=false }={}) {
+    registerLeash();
+    const flags = {};
+    const write = name => done.push(scene.tokens.has("hand") ? name : `${name} on a token already gone`);
+    token.actor = { getFlag: (_scope, key) => flags[key], _falling: Promise.resolve() };
+    globalThis.dnd5e = { settings: { disableFalling: disabled } };
+    if ( mark !== null ) setTimeout(() => {
+      write("mark");
+      flags.lastMovedToken = token.uuid;
+      token.actor._falling = new Promise(resolve => setTimeout(() => { write("falling"); resolve(); }, 60));
+    }, mark);
+    return Promise.all(routes.filter(r => r.hook === "moveToken").map(r => r.handler(token)));
+  }
+
+  it("leaves after what dnd5e writes for its move, however long it takes", async () => {
+    await move({ mark: 120 });
+    expect(done).toEqual(["mark", "falling", "token hand"]);
+  });
+
+  it("leaves without that wait when dnd5e writes nothing (falling turned off)", async () => {
+    const start = Date.now();
+    await move({ mark: null, disabled: true });
+    expect(done).toEqual(["token hand"]);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it("leaves all the same when the write never comes", async () => {
+    await move({ mark: null });
+    expect(done).toEqual(["token hand"]);
+  });
+
+  it("opposite: in range, it stays", async () => {
+    far.value = false;
+    await move();
+    await new Promise(resolve => setTimeout(resolve, 150));
+    far.value = true;
+    expect(done).toEqual(["mark", "falling"]);
+  });
+});
+
 describe("an object placed out of its spell's range", () => {
   /** The listeners of its creation, the leash first: the order they are registered in does not matter. */
   async function create({ fails=false }={}) {

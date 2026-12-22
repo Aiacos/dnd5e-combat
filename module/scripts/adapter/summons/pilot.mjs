@@ -116,6 +116,17 @@ export function beyondSpellRange(pilot) {
 }
 
 /**
+ * What dnd5e writes on the actor of a token that has just moved (documents/token.mjs `_onUpdateMovement`, 6.1.2): its own mark, then
+ * Falling when it applies.
+ * @returns {{marked: boolean, falling: Promise<void>|undefined}}  marked: the mark is there, or dnd5e writes none (falling turned off).
+ */
+export function moveWrites(tokenDoc) {
+  const actor = tokenDoc.actor;
+  return { marked: !actor || !!globalThis.dnd5e?.settings?.disableFalling || (actor.getFlag("dnd5e", "lastMovedToken") === tokenDoc.uuid),
+    falling: actor?._falling };
+}
+
+/**
  * The `leash` objects summoned by the actor of this token (or by the world actor an unlinked token is made from), on every scene. Read
  * from the documents' source: `token.actor` would build the actor of every unlinked token of the world at each step of a caster.
  * @returns {{token: TokenDocument, item: Item}[]}

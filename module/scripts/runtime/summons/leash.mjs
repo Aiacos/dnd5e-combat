@@ -14,7 +14,7 @@ import { summonRuleOf } from "../../adapter/content/content.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
-import { arrived } from "./arrival.mjs";
+import { arrived, moveWritten } from "./arrival.mjs";
 import { vanish } from "./pilot.mjs";
 
 /** One removal at a time per object: a caster's walk in several segments asks for it several times. */
@@ -31,13 +31,17 @@ async function checkObject(pilot) {
 }
 
 /**
- * A token moved: an object checks its own distance; a caster, those of its objects. An object on another scene is left behind when its
+ * A token moved: an object checks its own distance, and leaves once dnd5e has written its move on it; a caster, those of its objects. An object on another scene is left behind when its
  * caster has no token there any more, or plays on the active scene while the object's is no longer it — a token the GM only moves on a
  * scene being prepared leaves it alone.
  */
 async function onMoveToken(tokenDoc) {
   const pilot = pilotOf(tokenDoc);
-  if ( pilot ) return checkObject(pilot);
+  if ( pilot ) {
+    if ( !pilot.rule.leash || !beyondSpellRange(pilot) ) return;
+    await moveWritten(tokenDoc);
+    return leaveRange(tokenDoc, pilot.item, `out of range of ${pilot.item.name}`);
+  }
   const scene = tokenDoc.parent;
   for ( const { token, item } of leashedObjectsOf(tokenDoc) ) {
     if ( token.parent === scene ) {
