@@ -17,7 +17,7 @@ import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { cellKey, footprintOf, isDefeated } from "../../adapter/movement/movement.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { mountOf } from "../../adapter/summons/mount.mjs";
-import { summonItemOf } from "../../adapter/summons/summons.mjs";
+import { placingItemOf } from "../../adapter/summons/summon-item.mjs";
 import { positionOf } from "../../adapter/turn/turn.mjs";
 import { isHidden } from "../../adapter/vision/stealth.mjs";
 import { enqueue } from "../queue.mjs";
@@ -42,7 +42,7 @@ function onPreSummonToken(activity, _profile, config) {
  * placed that has no body, and not one inside its swallower.
  */
 const inTheWay = token => (token?.actor?.system?.isCreature === true) && !isObjectToken(token)
-  && !token.flags?.[MODULE_ID]?.[NO_BODY] && !isDefeated(token) && summonHasBody(summonRuleOf(summonItemOf(token)))
+  && !token.flags?.[MODULE_ID]?.[NO_BODY] && !isDefeated(token) && summonHasBody(summonRuleOf(placingItemOf(token)))
   && !token.actor.system.details?.type?.swarm && !swallowerOf(token);
 
 /** Is one of the two carried by the other: rider and mount, grappler and victim? */

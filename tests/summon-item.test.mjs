@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 
-let keepSummonItem, summonItemOf, pilotOf, leashedObjectsOf, built;
+let keepSummonItem, summonItemOf, placingItemOf, pilotOf, leashedObjectsOf, built;
 const docs = new Map();
 
 const itemData = (over={}) => ({ _id: "spell1", name: "Mage Hand", type: "spell", flags: { dnd5e: { cachedFor: ".Item.scroll.Activity.a" } },
@@ -38,7 +38,7 @@ beforeAll(async () => {
   globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
   globalThis.game = { settings: { get: () => undefined }, modules: { get: () => null }, actors: new Map(), scenes: [], user: { isGM: true }, i18n: { lang: "en", localize: k => k } };
   globalThis.CONFIG = { ...globalThis.CONFIG, DND5E: { sourceBooks: {} } };
-  ({ keepSummonItem, summonItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
+  ({ keepSummonItem, summonItemOf, placingItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
   ({ pilotOf, leashedObjectsOf } = await import("../module/scripts/adapter/summons/pilot.mjs"));
 }, 60000);
 
@@ -82,6 +82,13 @@ describe("the item a summoned object comes from", () => {
     expect(token.flags["dnd5e-combat"].summonItem).toBeUndefined();
     consume(own);
     expect(summonItemOf(token)).toBeNull();
+  });
+
+  it("SUI-83: placed by a cast without DAS, no rule of DAS is read for it, though what it is stays known", () => {
+    const token = summon(spell);
+    token.flags["dnd5e-combat"].vanilla = true;
+    expect([pilotOf(token), summonItemOf(token), leashedObjectsOf({ actor, actorLink: true })]).toEqual([null, null, []]);
+    expect(placingItemOf(token)).toBe(spell);
   });
 
   it("opposite: the reader's sheet gone, there is nobody to command it", () => {

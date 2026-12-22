@@ -778,6 +778,7 @@ la sélection sans rien jouer.
 | `sanctuaire` |  | §16 | le Zombi doit réussir une sauvegarde pour attaquer le Magicien |
 | `sans-charge` |  | §77 §410 | Nuage fétide du Dretch, le MJ lance quand même |
 | `sans-das-choix` | Arène de l'abjuration | §611 | dnd5e's activity choice is left to the player (Arcane Ward) |
+| `sans-das-invocation` |  |  | what a spell cast without DAS places is left to dnd5e: no command, no cost, no « Dismiss » |
 | `sans-das-liste` |  | §395 | the world's list: used by dnd5e alone, no passive rule, back when taken off |
 | `sans-das-marque` | Arène des refus | §635 | the mark every user sees on a listed item: sheet row, item sheet, live on the player's client |
 | `sans-opportunite` |  | §18.15 | Agile, Rôder |

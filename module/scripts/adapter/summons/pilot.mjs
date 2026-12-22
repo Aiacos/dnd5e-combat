@@ -21,6 +21,7 @@ import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
 import { combatantFor, distanceBetween, historyCosts, isOwnTurn, readBudget, turnKeyOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
+import { hasVanillaFlag } from "../table/vanilla-state.mjs";
 
 /**
  * L'objet piloté que ce token représente, ou null.
@@ -122,6 +123,7 @@ export function leashedObjectsOf(casterToken) {
   if ( !actors.length ) return out;
   for ( const scene of game.scenes ) {
     for ( const token of scene.tokens ) {
+      if ( hasVanillaFlag(token) ) continue;
       const flags = token.actorLink ? game.actors.get(token.actorId)?.flags : token._source.delta?.flags;
       const origin = flags?.dnd5e?.summon?.origin;
       const actor = origin ? actors.find(a => origin.startsWith(`${a.uuid}.`)) : null;

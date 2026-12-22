@@ -9,7 +9,7 @@
  *    `dnd5e.preUseActivity`, la carte d'utilisation reçoit le drapeau (`messageConfig.data.flags`) et l'activité est notée sur ce client ;
  *  - l'effet de concentration (`dnd5e.preBeginConcentrating`, actor.mjs:1104 : les données de l'effet), la zone posée
  *    (`preCreateRegion` / `preCreateMeasuredTemplate` : `flags.dnd5e.activity`, `origin`, `item`) et la créature invoquée
- *    (`dnd5e.preSummonToken`, summon.mjs:178 : les données du token) reçoivent le drapeau tant que l'activité est notée.
+ *    (`dnd5e.preSummonToken` : `tokenUpdates`) reçoivent le drapeau tant que l'activité est notée.
  * Ces inscriptions sont `always` (elles marquent même quand la suite du hook se tait) et `marks` (les suivantes relisent l'état).
  *
  * The world's "without DAS" list (world setting `withoutDas`, core/content/vanilla-list.mjs): dnd5e identifiers whose items ALWAYS go that
@@ -73,8 +73,9 @@ function onPreCreatePlaced(doc, _data, _options, userId) {
   if ( [f.activity, f.origin, f.item].some(u => isPending(u)) ) doc.updateSource({ [FLAG]: true });
 }
 
-function onPreSummonToken(activity, _profile, tokenData) {
-  if ( tokenData && isPending(activity?.uuid) ) foundry.utils.setProperty(tokenData, FLAG, true);
+/** dnd5e makes the token's data from `actor`, `placement`, `tokenUpdates` and `actorUpdates` alone (summon.mjs, `getTokenData`): the rest of `config` is lost. */
+function onPreSummonToken(activity, _profile, config) {
+  if ( isPending(activity?.uuid) ) config.tokenUpdates[FLAG] = true;
 }
 
 /** The identifiers designated by items or identifiers, each once; what designates nothing is kept as it is (it will be refused). */

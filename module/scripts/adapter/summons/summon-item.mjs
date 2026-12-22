@@ -6,6 +6,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { hasVanillaFlag } from "../table/vanilla-state.mjs";
 
 const KEPT = "summonItem";
 
@@ -33,8 +34,11 @@ function keptItemOf(tokenDoc, uuid) {
   return item;
 }
 
-/** L'item qui a invoqué ce token, ou null. */
-export function summonItemOf(tokenDoc) {
+/** The item that summoned this token, whoever plays its rules, or null. */
+export function placingItemOf(tokenDoc) {
   const uuid = tokenDoc?.actor?.getFlag?.("dnd5e", "summon.origin");
   return uuid ? (fromUuidSync(uuid, { strict: false }) ?? keptItemOf(tokenDoc, uuid)) : null;
 }
+
+/** The item whose rules DAS plays for this summoned token; null too for a token placed by a cast « without DAS » (SUI-83). */
+export const summonItemOf = tokenDoc => (hasVanillaFlag(tokenDoc) ? null : placingItemOf(tokenDoc));
