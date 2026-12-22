@@ -11,7 +11,8 @@
  *  7. The Zombi Grappled by the Guerrier on the same square (the Grappled effect with one of his activities for origin): nothing.
  *  8. What the Magicien's spells place, on the Zombi's square: a real Spiritual Weapon, a real conjured elemental: nothing. Opposite: his
  *     Large steed, a creature: Prone.
- *  9. The setting `sharedSpaceProne` off: nothing.
+ *  9. A Flaming Sphere from the last scroll, really read (the scroll is deleted, the token's origin leads nowhere): nothing.
+ *  10. The setting `sharedSpaceProne` off: nothing.
  * Put back: the summons, the setting, places, size, disposition, statuses, flags, the combat.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -162,10 +163,28 @@ export default {
       await clearSummons();
     }
 
-    // 9. The setting.
+    // 9. The last scroll: read with its consumption, only the placement is answered for the reader.
+    const scroll = await ctx.engine("makeScroll", { tokenId: mage.id, spellUuid: `${spells}phbsplFlamingSph`, quantity: 1 });
+    ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mage.actorId, itemId: scroll.itemId }).catch(() => {}));
+    await script(`Hooks.once("dnd5e.preSummon", a => { a.getPlacement = async () => [{ x: args.x, y: args.y, elevation: 0, rotation: 0 }]; }); return true;`,
+      { x: away.x + (2 * grid), y: away.y });
+    await ctx.use({ tokenId: mage.id, itemId: scroll.itemId, activityType: "cast", consume: true, targetTokenIds: [],
+      usageConfig: { "dnd5e-combat": { confirmed: true, autoReact: "none" } } }).catch(err => ctx.log(err.message));
+    let sphere = null;
+    for ( let i = 0; (i < 20) && !sphere; i++ ) { await pause(500); sphere = (await ctx.liveTokens()).find(t => !there.has(t.id)) ?? null; }
+    const after = await script(`const t = canvas.scene.tokens.get(args.id), origin = t?.actor?.getFlag("dnd5e", "summon.origin");
+      return { scroll: !!canvas.scene.tokens.get(args.mage).actor.items.get(args.item), origin: origin ?? null, found: !!(origin && await fromUuid(origin)), mark: t?.getFlag("dnd5e-combat", "noBody") ?? null };`,
+    { id: sphere?.id ?? "", mage: mage.id, item: scroll.itemId });
+    if ( ctx.expect(!!sphere && !after.scroll && !!after.origin && !after.found, `9. the last scroll read: the sphere is there, the scroll is gone (${sphere?.name}, ${JSON.stringify(after)})`) ) {
+      r = await endTurn("standing", { dx: 2 });
+      ctx.expect(!r.prone && !r.reason, `9. on the square of that sphere: nothing (${JSON.stringify(r)})`);
+    }
+    await clearSummons();
+
+    // 10. The setting.
     await ctx.engine("setting", { key: "sharedSpaceProne", value: false });
     r = await endTurn();
-    ctx.expect(!r.prone && !r.reason, `9. the setting off: nothing (${JSON.stringify(r)})`);
+    ctx.expect(!r.prone && !r.reason, `10. the setting off: nothing (${JSON.stringify(r)})`);
     await ctx.engine("setting", { key: "sharedSpaceProne", value: true });
 
     // 3. (last) A turn taken back ends no turn.

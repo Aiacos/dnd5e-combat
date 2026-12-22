@@ -147,6 +147,26 @@ describe("at the end of a turn", () => {
     expect(await endTurn(creature("In the ogre", { x: 600, elevation: 5 }))).toBe(true);
   });
 
+  describe("the last scroll of a spell, gone with its reading", () => {
+    /** The marks dnd5e would write on the token this spell summons; the item, deleted since, is no longer found. */
+    const summoned = identifier => {
+      const config = { tokenUpdates: {}, actorUpdates: {}, placement: {} };
+      for ( const [hook, handler] of routes ) if ( hook === "dnd5e.preSummonToken" ) handler({ item: fromUuidSync(SPELL + identifier) }, {}, config, {});
+      return config.tokenUpdates;
+    };
+
+    it("a Flaming Sphere is marked as it is placed, and nobody falls in it", async () => {
+      expect(summoned("flaming-sphere")).toEqual({ "flags.dnd5e-combat.noBody": true });
+      creature("Sphere", { flags: { noBody: true } });
+      expect(await endTurn(creature("Hero"))).toBe(false);
+    });
+
+    it("opposite: a summoned beast, or a summons no rule describes, is not marked", () => {
+      expect(summoned("summon-beast")).toEqual({});
+      expect(summoned("some-homebrew")).toEqual({});
+    });
+  });
+
   it("a summoned creature counts", async () => {
     creature("Wolf", { summonedBy: "summon-beast" });
     expect(await endTurn(creature("Hero"))).toBe(true);

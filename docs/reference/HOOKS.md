@@ -1000,7 +1000,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preSummonToken`
 
 1. without DAS: summon not marked
-2. summon: not placed in flight
+2. summon: not marked as having no body
+3. summon: not placed in flight
 
 ### `dnd5e.preUseActivity`
 

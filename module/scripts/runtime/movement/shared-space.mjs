@@ -28,11 +28,21 @@ import { publicName } from "../table/shown-name.mjs";
 export const SHARED_SPACE_SETTING = "sharedSpaceProne";
 
 /**
+ * `flags.dnd5e-combat.noBody` on a token: a spell placed it and it has no body. Noted as it is summoned, because the summoning item may
+ * be gone right after: dnd5e deletes a scroll read to the last one, and the token's origin then leads nowhere.
+ */
+const NO_BODY = "noBody";
+
+function onPreSummonToken(activity, _profile, config) {
+  if ( !summonHasBody(summonRuleOf(activity?.item)) ) config.tokenUpdates[`flags.${MODULE_ID}.${NO_BODY}`] = true;
+}
+
+/**
  * A living creature that takes its space: no object, trap, container, vehicle nor corpse, no swarm (it shares its space), nothing a spell
  * placed that has no body, and not one inside its swallower.
  */
 const inTheWay = token => (token?.actor?.system?.isCreature === true) && !isObjectToken(token)
-  && !isDefeated(token) && summonHasBody(summonRuleOf(summonItemOf(token)))
+  && !token.flags?.[MODULE_ID]?.[NO_BODY] && !isDefeated(token) && summonHasBody(summonRuleOf(summonItemOf(token)))
   && !token.actor.system.details?.type?.swarm && !swallowerOf(token);
 
 /** Is one of the two carried by the other: rider and mount, grappler and victim? */
@@ -98,5 +108,6 @@ export function registerSharedSpace() {
     name: `DND5ECOMBAT.Reglage.${SHARED_SPACE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SHARED_SPACE_SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
   });
+  route("dnd5e.preSummonToken", onPreSummonToken, { label: "summon: not marked as having no body" });
   route("combatTurnChange", onTurnChange, { executor: true, label: "turn ended in another creature's space: Prone not judged" });
 }
