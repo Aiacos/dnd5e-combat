@@ -103,8 +103,12 @@
  *                                               vaut pour tous les objets du sort (« déplacer les lumières ») ;
  *                                               `cluster: { distance, units }` : chacun reste à cette distance d'un autre ;
  *                                               `leash: true` : un objet qui sort de la portée du sort disparaît ;
+ *                                               `bonusWith: <identifier>`: a command costs a Bonus Action while the
+ *                                               caster carries that item and has one left, `cost` otherwise;
  *                                               `tether: { distance, units }` : il ne se déplace qu'à cette distance du
  *                                               lanceur (Duplicité : 36 m).
+ *                                               `flies: { speed, altitude, units }`: the creature hovers, placed `altitude`
+ *                                               above the ground with that Fly Speed (Mage Hand: a floating hand)
  *                                               `lasts: { value, units }` : la créature disparaît au bout de cette durée
  *                                               d'heure du monde (formule sur les données de l'item ; Compagnon sauvage).
  *                                               Et, pour l'invocation : `mimic: true` (le token prend l'image du lanceur),

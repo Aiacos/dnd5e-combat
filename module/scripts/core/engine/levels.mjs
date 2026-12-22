@@ -48,7 +48,7 @@ export const FEATURE_LEVELS = Object.freeze({
   registerAnimations: A, registerActivityChoice: A, registerCompact: A, registerChat: A,
 
   // Intégral : ce que déclare le contenu, objet par objet.
-  registerPilot: F, registerReduction: F, registerCoven: F, registerRecast: F, registerProjectiles: F, registerMetamagic: F, registerFreeCast: F, registerCastOption: F, registerAtWillSpells: F,
+  registerPilot: F, registerLeash: F, registerReduction: F, registerCoven: F, registerRecast: F, registerProjectiles: F, registerMetamagic: F, registerFreeCast: F, registerCastOption: F, registerAtWillSpells: F,
   registerGates: F, registerPortent: F, registerDispel: F, registerContest: F, registerStorm: F, registerBursts: F, registerCoatings: F, registerGrants: F,
   registerFelled: F, registerWeaponFeed: F, registerWrath: F, registerBackfire: F, registerSpentEnchantments: F, registerProtection: F, registerAuras: F, registerEmanations: F, registerRegeneration: F, registerFortitude: F, registerDamageTraits: F, registerExtraTurns: F, registerDamageByCount: F, registerUseMarks: F, registerDrain: F,
   registerSpaceSharing: F, registerObjectPassage: E, registerEmpower: F, registerLifesteal: F, registerHpCost: F, registerDischarge: F, registerMastery: F, registerSneak: F, registerFighter: F, registerFeats: F, registerEffectWhile: F, registerSpeedGrants: F, registerPackOrigins: F, registerGrimoire: F, registerLeaves: F, registerUsesSpent: F, registerFlee: F, registerReactionLoss: F,

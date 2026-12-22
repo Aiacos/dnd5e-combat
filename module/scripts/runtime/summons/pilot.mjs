@@ -21,7 +21,7 @@ import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { readBudget, writeBudget, isOwnTurn, distanceBetween, positionOf, turnKeyAt, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import {
   pilotOf, commandPlan, summonerCombatant, writeCommand, readCommand, turnKey, isPilotedCombatant, pulseOf, commandKey,
-  summonerToken, summonsOfWith
+  summonerToken, summonsOfWith, beyondSpellRange
 } from "../../adapter/summons/pilot.mjs";
 import { pulseAgainst } from "../../adapter/areas/areas.mjs";
 import { summonItemOf } from "../../adapter/summons/summons.mjs";
@@ -134,45 +134,15 @@ export async function dismissPilot(tokenDoc) {
 
 /* -------------------------------------------- */
 
-/** Le lanceur s'éloigne : ses objets `leash` restés hors de la portée du sort disparaissent. */
-async function leashAround(casterToken) {
-  const actor = casterToken.actor;
-  if ( !actor ) return;
-  for ( const token of casterToken.parent.tokens ) {
-    const origin = token.actor?.getFlag("dnd5e", "summon.origin");
-    if ( !origin?.startsWith(actor.uuid) ) continue;
-    const pilot = pilotOf(token);
-    if ( !pilot?.rule.leash || (pilot.summoner !== actor) || !beyondSpellRange(pilot) ) continue;
-    log(`${token.name}: out of range of ${pilot.item.name} (the caster moves away), disappears`);
-    ui.notifications.info(loc("Pilote.HorsPortee", { name: token.name, item: pilot.item.name }));
-    await token.delete();
-  }
-}
-
 /** Un déplacement de l'objet pendant le tour de son lanceur ouvre la commande du tour (MJ actif). */
 function onMoveToken(tokenDoc, movement) {
   const pilot = pilotOf(tokenDoc);
-  if ( !pilot ) return leashAround(tokenDoc);
+  if ( !pilot || (pilot.rule.leash && beyondSpellRange(pilot)) ) return;   // out of range: it vanishes (runtime/summons/leash.mjs)
   const moved = movement.passed?.waypoints ?? [];
   if ( !moved.length || moved.every(w => CONFIG.Token.movement.actions[w.action]?.teleport) ) return;
-  // « Une lumière disparaît si elle sort de la portée du sort » (`leash`, Lumières dansantes), quel que soit le tour.
-  if ( pilot.rule.leash && beyondSpellRange(pilot) ) {
-    log(`${tokenDoc.name}: out of range of ${pilot.item.name}, disappears`);
-    ui.notifications.info(loc("Pilote.HorsPortee", { name: tokenDoc.name, item: pilot.item.name }));
-    return tokenDoc.delete();
-  }
   const combatant = summonerCombatant(pilot);
   if ( !combatant || !isOwnTurn(combatant) ) return;   // replacé par le MJ hors du tour : rien à payer
   return serialized(commandKey(pilot), () => charge(pilot, "move"));
-}
-
-/** L'objet est-il au-delà de la portée du sort, mesurée depuis son lanceur ? */
-function beyondSpellRange(pilot) {
-  const caster = summonerToken(pilot);
-  const range = pilot.item.system.range ?? {};
-  if ( !caster || (caster.parent !== pilot.token.parent) || !Number.isFinite(Number(range.value)) ) return false;
-  let limit = lengthIn(Number(range.value), range.units, pilot.token.parent.grid.units);
-  return distanceBetween(caster, pilot.token).value > limit + 1e-6;
 }
 
 /** À la création de l'objet, pendant le tour du lanceur : la commande offerte par le lancement (`onCast`). */
@@ -341,9 +311,9 @@ async function pulseOnMove(tokenDoc, movement) {
 }
 
 /** §259 : une créature invoquée qui disparaît — un texte flottant et un son chez toute la table (§252), puis son combattant et son token. */
-async function vanish(token) {
-  log(`${token.name} at 0 HP: vanishes`);
-  notice(token, { key: "Retour.Disparait" }, "ended", { all: true, action: "spellEnds", outcome: "success" });
+export async function vanish(token, { reason="at 0 HP", text={ key: "Retour.Disparait" } }={}) {
+  log(`${token.name} ${reason}: vanishes`);
+  notice(token, text, "ended", { all: true, action: "spellEnds", outcome: "success" });
   for ( const combat of game.combats ) {
     const gone = combat.combatants.filter(c => (c.sceneId === token.parent?.id) && (c.tokenId === token.id)).map(c => c.id);
     if ( gone.length ) await combat.deleteEmbeddedDocuments("Combatant", gone);

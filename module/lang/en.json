@@ -955,6 +955,7 @@
   "DND5ECOMBAT.Reglage.combatWindowUnlimited.Nom": "Combat windows without a time limit",
   "DND5ECOMBAT.Pilote.PasSonTour": "{name} only acts during {summoner}'s turn.",
   "DND5ECOMBAT.Pilote.PasDeCommande": "{summoner} has no Bonus Action left: {name} can't be commanded again this turn.",
+  "DND5ECOMBAT.Pilote.PasDeCommandeAction": "{summoner} has no action left: {name} can't be commanded this turn.",
   "DND5ECOMBAT.Pilote.TropLoin": "{name} moves {max} {units} at most per command.",
   "DND5ECOMBAT.Pilote.LanceurImmobile": "{name} moves only when {summoner} moves on their turn.",
   "DND5ECOMBAT.CastOption.Question": "Modify {spell} with {item}?",

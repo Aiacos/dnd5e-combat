@@ -10,6 +10,7 @@ import { registerContest } from "./runtime/rolls/contest.mjs";
 import { registerConcentration } from "./runtime/spells/concentration.mjs";
 import { registerSpellWeapons } from "./runtime/spells/spell-weapons.mjs";
 import { registerPilot } from "./runtime/summons/pilot.mjs";
+import { registerLeash } from "./runtime/summons/leash.mjs";
 import { registerDeath } from "./runtime/health/death.mjs";
 import { registerCoven } from "./runtime/monsters/coven.mjs";
 import { registerReduction } from "./runtime/damage/reduction.mjs";
@@ -632,6 +633,7 @@ Hooks.once("init", () => {
   gated(registerPassivePerception);
   gated(registerIllumination);
   gated(registerLights);
+  gated(registerLeash);   // last on a summon's creation: an object placed out of range is removed once the other listeners are done
   gated(registerEffects);
   gated(registerAntimagic);   // §436 : antimagie de dnd5e 6.1 (comportement du Champ du Manuel, effets magiques marqués)
   gated(registerWildShape);

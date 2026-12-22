@@ -734,6 +734,7 @@
   "DND5ECOMBAT.Reglage.combatWindowSeconds.Aide": "Reação, Ataque de Oportunidade, salvaguarda ou escolha de efeito, salvaguarda de jogador: se não houver resposta dentro desse prazo, a janela se resolve automaticamente — sem Reação, melhor salvaguarda, primeira opção ou rolagem sem diálogo. Com « Janelas de combate sem limite de tempo », esse é o tempo após o qual se abre a janela do mestre com os jogadores aguardados.",
   "DND5ECOMBAT.Pilote.PasSonTour": "{name} só age durante o turno de {summoner}.",
   "DND5ECOMBAT.Pilote.PasDeCommande": "{summoner} não tem Ação Bônus restante: {name} não pode receber outra ordem neste turno.",
+  "DND5ECOMBAT.Pilote.PasDeCommandeAction": "{summoner} não tem ação restante: {name} não pode receber ordens neste turno.",
   "DND5ECOMBAT.Pilote.TropLoin": "{name} se move no máximo {max} {units} por ordem.",
   "DND5ECOMBAT.Pilote.Commande": "{summoner} comanda {name} (Ação Bônus).",
   "DND5ECOMBAT.Pilote.FinDuSort": "{name} removido: {item} termina.",

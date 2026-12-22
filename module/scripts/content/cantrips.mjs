@@ -39,8 +39,11 @@ export const CANTRIPS = Object.freeze({
   // 24 h : au MJ.
   "friends": { targets: { types: ["humanoid"] }, breaksOnOrigin: ["attack", "damage", "forcesSave"], saveAutoSuccess: { fighting: true },
     triggers: [{ on: "isDamaged", via: "effect", do: [{ type: "remove" }] }] },
-  // Main de mage, Illusion mineure : ni l'une ni l'autre n'agit au combat.
-  "mage-hand": { summon: { initiative: "none" } },
+  // Mage Hand: out of the Initiative; it floats, vanishes beyond the spell's range or when the spell is cast again, and is moved 30 ft
+  // with the Magic action on its caster's turn (a Bonus Action with Mage Hand Legerdemain).
+  "mage-hand": { summon: { initiative: "none", replaces: true, flies: { speed: 30, altitude: 5, units: "ft" },
+    pilot: { cost: "action", bonusWith: "mage-hand-legerdemain", distance: 30, units: "ft", occupies: false, leash: true } } },
+  // Illusion mineure : elle n'agit pas au combat.
   "minor-illusion": { summon: { initiative: "none" } },
   // Frappe assurée : « vous faites une attaque avec l'arme utilisée pour lancer le sort » — une arme à soi, enchantée (caractéristique
   // d'incantation, dégâts radiants au choix, dés radiants en plus) ; l'attaque est offerte aussitôt, sans coût, et l'enchantement

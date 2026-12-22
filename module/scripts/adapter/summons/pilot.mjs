@@ -15,10 +15,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { planCommand, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
+import { planCommand, commandCost, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
-import { combatantFor, historyCosts, isOwnTurn, turnKeyOf } from "../turn/turn.mjs";
+import { combatantFor, distanceBetween, historyCosts, isOwnTurn, readBudget, turnKeyOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 
@@ -83,6 +83,43 @@ export async function writeCommand(combatant, pilot, state) {
   await combatant.setFlag(MODULE_ID, `commands.${commandKey(pilot)}`, state);
 }
 
+/** What a command of this object costs its caster now (`bonusWith`: Mage Hand Legerdemain). */
+function costOf(pilot, combatant) {
+  const { bonusWith } = pilot.rule;
+  if ( !bonusWith ) return pilot.rule.cost;
+  return commandCost(pilot.rule, { carries: pilot.summoner.items.some(i => identifierOf(i).id === bonusWith), bonusLeft: readBudget(combatant).bonus ?? 0 });
+}
+
+/** Is the object beyond its spell's range, measured from its caster on the same scene (which the GM may not be viewing)? */
+export function beyondSpellRange(pilot) {
+  const actor = pilot.summoner;
+  const caster = actor.isToken ? actor.token : pilot.token.parent?.tokens.find(t => t.actorLink && (t.actorId === actor.id));
+  const range = pilot.item.system.range ?? {};
+  if ( !caster || (caster.parent !== pilot.token.parent) || !Number.isFinite(Number(range.value)) ) return false;
+  const limit = lengthIn(Number(range.value), range.units, pilot.token.parent.grid.units);
+  return distanceBetween(caster, pilot.token).value > limit + 1e-6;
+}
+
+/**
+ * The `leash` objects this actor summoned, on every scene, with the item each comes from. Read from the documents' source: `token.actor`
+ * would build the actor of every unlinked token of the world at each step of a caster.
+ * @returns {{token: TokenDocument, item: Item}[]}
+ */
+export function leashedObjectsOf(actor) {
+  const out = [];
+  if ( !actor?.items?.size ) return out;
+  for ( const scene of game.scenes ) {
+    for ( const token of scene.tokens ) {
+      const flags = token.actorLink ? game.actors.get(token.actorId)?.flags : token._source.delta?.flags;
+      const origin = flags?.dnd5e?.summon?.origin;
+      if ( !origin?.startsWith(`${actor.uuid}.`) ) continue;
+      const item = actor.items.get(origin.split(".").at(-1));
+      if ( summonRuleOf(item)?.pilot?.leash ) out.push({ token, item });
+    }
+  }
+  return out;
+}
+
 /**
  * Ce que coûterait ce geste maintenant, et l'état qui en résulterait.
  * @param {object} pilot
@@ -93,7 +130,7 @@ export function commandPlan(pilot, gesture) {
   const combatant = summonerCombatant(pilot);
   if ( !combatant ) return { combatant: null, ownTurn: true, pay: null, next: null };
   const key = turnKey(combatant.combat);
-  const { pay, next } = planCommand(readCommand(combatant, pilot), gesture, pilot.rule.cost, key,
+  const { pay, next } = planCommand(readCommand(combatant, pilot), gesture, costOf(pilot, combatant), key,
     { uses: pilot.rule.uses ?? 1, moveCost: pilot.rule.moveCost ?? null });
   // `free` (Invocation d'animaux : « quand vous vous déplacez à votre tour, vous pouvez aussi déplacer la meute ») : rien à payer.
   return { combatant, ownTurn: isOwnTurn(combatant), pay: (pay === "free") ? null : pay, next };

@@ -287,6 +287,22 @@ describe("invocations d'objets magiques du SRD 5.2 : leur place au combat", () =
   });
 });
 
+describe("Mage Hand: commanded, tied to its range, hovering", async () => {
+  const { commandCost } = await import("../module/scripts/core/summons/pilot.mjs");
+  const { summon } = CONTENT["mage-hand"];
+  it("costs the action; a Bonus Action with Legerdemain while one is left", () => {
+    expect(commandCost(summon.pilot, { carries: false, bonusLeft: 1 })).toBe("action");
+    expect(commandCost(summon.pilot, { carries: true, bonusLeft: 1 })).toBe("bonus");
+    expect(commandCost(summon.pilot, { carries: true, bonusLeft: 0 })).toBe("action");
+    expect(commandCost({ cost: "bonus" }, { carries: true, bonusLeft: 0 })).toBe("bonus");
+  });
+  it("the entry is valid; malformed keys are refused", () => {
+    expect(validateEntry({ summon })).toEqual([]);
+    expect(validateEntry({ summon: { ...summon, flies: { speed: 30 } } })).toHaveLength(1);
+    expect(validateEntry({ summon: { ...summon, pilot: { ...summon.pilot, bonusWith: true } } })).toHaveLength(1);
+  });
+});
+
 describe("summonCountFormula (§387, Arcana Unleashed Undead Thralls)", async () => {
   const { summonCountFormula } = await import("../module/scripts/core/summons/summon.mjs");
   it("the profile's own count first, the content's formula for a profile without one", () => {

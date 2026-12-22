@@ -93,7 +93,7 @@ export function pilotMove(token, pilot) {
   if ( (pilot.rule.moveWith === "caster") && !casterMoved(pilot) ) return stuck("LanceurImmobile");
   // §403 : Sphère de feu — « si vous la faites rouler sur une créature… la sphère s'arrête de bouger ce tour-ci » (runtime/summons/pilot.mjs).
   if ( token.getFlag?.(MODULE_ID, "stoppedOn") === currentTurnKey() ) return stuck("Arretee");
-  if ( plan.pay && !((readBudget(plan.combatant)[plan.pay] ?? 0) > 0) ) return stuck("PasDeCommande");
+  if ( plan.pay && !((readBudget(plan.combatant)[plan.pay] ?? 0) > 0) ) return stuck((plan.pay === "action") ? "PasDeCommandeAction" : "PasDeCommande");
   return { cap: commandDistance(pilot, readUnitFactors()) + excluded, issue: null };
 }
 

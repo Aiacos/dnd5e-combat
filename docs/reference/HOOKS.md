@@ -439,8 +439,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 10. familiar: pocket not emptied _(MJ)_
 11. effect origins not loaded
 12. light object not handled _(MJ)_
-13. perception: Devil's Sight or blind hearing not granted after an update
-14. sneak: cones redrawn
+13. summoned object: placed out of range _(MJ)_
+14. perception: Devil's Sight or blind hearing not granted after an update
+15. sneak: cones redrawn
 
 ### `createWall`
 
@@ -598,8 +599,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. area: carried effects not kept in step _(MJ)_
 6. auras: recalculation requested
 7. grapple: does it still hold? _(MJ)_
-8. perception: Devil's Sight or blind hearing not granted after an update
-9. sneak: cones redrawn
+8. summoned object: caster gone, not removed _(MJ)_
+9. perception: Devil's Sight or blind hearing not granted after an update
+10. sneak: cones redrawn
 
 ### `deleteWall`
 
@@ -997,6 +999,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preSummonToken`
 
 1. without DAS: summon not marked
+2. summon: not placed in flight
 
 ### `dnd5e.preUseActivity`
 
@@ -1165,7 +1168,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 12. effect end by distance: not judged _(MJ)_
 13. swallow: the swallowed creatures don't follow _(MJ)_
 14. grapple: the victim follows the grappler _(MJ)_
-15. tether: break not judged _(MJ)_
+15. summoned object: range not checked _(MJ)_
+16. tether: break not judged _(MJ)_
 
 ### `pauseGame`
 

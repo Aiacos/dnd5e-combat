@@ -839,6 +839,7 @@
   "DND5ECOMBAT.Reglage.combatWindowUnlimited.Nom": "Finestre di combattimento senza limite di tempo",
   "DND5ECOMBAT.Pilote.PasSonTour": "{name} agisce solo durante il turno di {summoner}.",
   "DND5ECOMBAT.Pilote.PasDeCommande": "{summoner} non ha più l'Azione Bonus: {name} non può più ricevere comandi in questo turno.",
+  "DND5ECOMBAT.Pilote.PasDeCommandeAction": "{summoner} non ha più azioni: {name} non può più ricevere comandi in questo turno.",
   "DND5ECOMBAT.Pilote.TropLoin": "{name} si sposta al massimo di {max} {units} per comando.",
   "DND5ECOMBAT.Pilote.Commande": "{summoner} comanda {name} (Azione Bonus).",
   "DND5ECOMBAT.Pilote.FinDuSort": "{name} rimosso: {item} termina.",

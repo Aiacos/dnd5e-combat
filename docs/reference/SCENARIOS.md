@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-879 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+880 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -500,6 +500,7 @@ la sélection sans rien jouer.
 | `lumieres` |  | §52 §121 | lampe, lanterne sourde, torche par la boîte à amadou |
 | `lutte` |  | §15.2 | repoussé, agrippé, choix fait d'avance |
 | `lycanthropes-nuee` |  | §521 | #252, #248 |
+| `mage-hand` |  |  | floats, vanishes beyond 30 ft (push, displacement, placement, scene), replaced, commanded with an action |
 | `magicien` |  | §28 | Sort mineur appuyé, Façonneur de sorts, Évocation améliorée, Calque illusoire |
 | `main-libre` | Arène des refus | §409 | composante somatique, Mage de guerre, Neutralisé et sort long |
 | `mains-liste-unique` |  | §642 §409 §567 §584 | One list of held hands: Somatic component with a spell weapon in hand, War Caster, emblem on the Shield, torch, hands rule off, cast anyway (Core §642) |

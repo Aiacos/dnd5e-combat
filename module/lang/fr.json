@@ -955,6 +955,7 @@
   "DND5ECOMBAT.Reglage.combatWindowUnlimited.Nom": "Fenêtres du combat sans délai",
   "DND5ECOMBAT.Pilote.PasSonTour": "{name} n'agit que pendant le tour de {summoner}.",
   "DND5ECOMBAT.Pilote.PasDeCommande": "{summoner} n'a plus d'action bonus : {name} ne peut plus être commandé ce tour-ci.",
+  "DND5ECOMBAT.Pilote.PasDeCommandeAction": "{summoner} n'a plus d'action : {name} ne peut plus être dirigé ce tour-ci.",
   "DND5ECOMBAT.Pilote.TropLoin": "{name} se déplace de {max} {units} au plus par commande.",
   "DND5ECOMBAT.Pilote.LanceurImmobile": "{name} ne se déplace que lorsque {summoner} se déplace à son tour.",
   "DND5ECOMBAT.CastOption.Question": "Modifier {spell} par {item} ?",

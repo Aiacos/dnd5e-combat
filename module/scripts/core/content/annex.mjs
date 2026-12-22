@@ -56,14 +56,20 @@ export function validateSummon(summon, at, errors) {
       for ( const flag of ["shared", "leash"] ) if ( (flag in p) && (p[flag] !== true) ) errors.push(`${at}.pilot.${flag}: true or absent`);
       if ( ("uses" in p) && !(Number.isInteger(p.uses) && (p.uses >= 1)) ) errors.push(`${at}.pilot.uses: a whole number, 1 or more`);
       if ( ("moveCost" in p) && !PILOT_COSTS.includes(p.moveCost) ) errors.push(`${at}.pilot.moveCost: ${PILOT_COSTS.join(", ")}`);
+      if ( ("bonusWith" in p) && ((typeof p.bonusWith !== "string") || !p.bonusWith) ) errors.push(`${at}.pilot.bonusWith: item identifier required`);
       if ( ("moveWith" in p) && (p.moveWith !== "caster") ) errors.push(`${at}.pilot.moveWith: caster`);
       for ( const key of ["cluster", "tether"] ) {
         if ( !(key in p) ) continue;
         const c = p[key];
         if ( !isObject(c) || !(Number.isFinite(c.distance) && (c.distance > 0)) || (typeof c.units !== "string") || !c.units ) errors.push(`${at}.pilot.${key}: { distance, units }`);
       }
-      for ( const key of Object.keys(p) ) if ( !["cost", "distance", "units", "onCast", "occupies", "shared", "cluster", "leash", "tether", "uses", "moveCost", "moveWith"].includes(key) ) errors.push(`${at}.pilot.${key}: unknown key`);
+      for ( const key of Object.keys(p) ) if ( !["cost", "distance", "units", "onCast", "occupies", "shared", "cluster", "leash", "tether", "uses", "moveCost", "moveWith", "bonusWith"].includes(key) ) errors.push(`${at}.pilot.${key}: unknown key`);
     }
+  }
+  if ( "flies" in summon ) {
+    const f = summon.flies;
+    if ( !isObject(f) || !(Number.isFinite(f.speed) && (f.speed > 0)) || !(Number.isFinite(f.altitude) && (f.altitude >= 0))
+      || (typeof f.units !== "string") || !f.units || (Object.keys(f).length !== 3) ) errors.push(`${at}.flies: { speed, altitude, units }`);
   }
   if ( "minLevels" in summon ) {
     const m = summon.minLevels;
@@ -75,7 +81,7 @@ export function validateSummon(summon, at, errors) {
   if ( ("commanded" in summon) && !(isObject(summon.commanded) && isId(summon.commanded.activity) && (Object.keys(summon.commanded).length === 1)) ) {
     errors.push(`${at}.commanded: { activity }`);
   }
-  for ( const key of Object.keys(summon) ) if ( !["initiative", "pilot", "endsSpell", "endsAtZero", "vanishesAtZero", "vanishesWhenHurt", "vanishesAfterDamage", "pulse", "mimic", "endsIfIncapacitated", "castFrom", "lasts", "familiar", "replaces", "minLevels", "vanishesWithCaster", "endsOnLongRest", "commanded", "hostile", "untargeted", "chooseCount", "wakes"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(summon) ) if ( !["initiative", "pilot", "endsSpell", "endsAtZero", "vanishesAtZero", "vanishesWhenHurt", "vanishesAfterDamage", "pulse", "mimic", "endsIfIncapacitated", "castFrom", "lasts", "familiar", "replaces", "minLevels", "vanishesWithCaster", "endsOnLongRest", "commanded", "hostile", "untargeted", "chooseCount", "wakes", "flies"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateAbsorb(absorb, at, errors) {

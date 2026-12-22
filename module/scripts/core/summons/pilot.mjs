@@ -47,6 +47,16 @@ export function planCommand(state, gesture, cost, turnKey, { uses=1, moveCost=nu
   return { pay: cost, next: { turn: turnKey, paid: true, move: true, used: 0 } };
 }
 
+/**
+ * What a command costs now: a Bonus Action when the caster carries the item that allows it (`bonusWith`, Mage Hand Legerdemain) and has
+ * one left, the declared cost otherwise.
+ * @param {{cost: string, bonusWith?: string}} rule
+ * @param {{carries?: boolean, bonusLeft?: number}} caster
+ */
+export function commandCost(rule, { carries=false, bonusLeft=0 }={}) {
+  return (rule.bonusWith && carries && (bonusLeft > 0)) ? "bonus" : rule.cost;
+}
+
 /** La commande offerte au tour du lancement (`onCast`), ou null. */
 export function castCommand(onCast, turnKey) {
   if ( !onCast ) return null;
