@@ -15,7 +15,7 @@ const PENDING = [];
 // The book's rule for the house rules that are not a plain on/off (any other house rule defaults to false, "" or 0).
 const BOOK_VALUE = { flanking: "off", criticalMode: "standard", fumbleMode: "off", climbRules: "2024", lockFailure: "free" };
 // The Core's simple settings per tab: a new simple setting is a reviewed decision (the simple view must stay short).
-const SIMPLE_BUDGET = { general: 8, automation: 1, combat: 5, movement: 2, vision: 2, mouse: 4, menu: 7, chat: 2, float: 4, advanced: 0 };
+const SIMPLE_BUDGET = { general: 8, automation: 1, combat: 5, movement: 3, vision: 2, mouse: 4, menu: 7, chat: 2, float: 4, advanced: 0 };
 
 describe("class of a setting (#386)", () => {
   it("house rule, advanced, or simple when its module does not list it", () => {

@@ -578,7 +578,7 @@ la sélection sans rien jouer.
 | `pnj-actions-base-menu` |  | §15.2 | the GM's token-menu entry; not in mode never, not for a character, not for a player |
 | `pnj-actions-base-usage` |  | §15.2 | an NPC Dodges, Shoves, Readies, Hides, Helps and Escapes |
 | `porte-passager` |  | §264 | le passager suit le lanceur |
-| `porte-portee-joueur` |  |  | a player's core door click has no reach limit, DAS adds none |
+| `porte-portee-joueur` |  |  | a player opens or closes a door only from close by; the GM, or the setting off: from anywhere (MOV-172) |
 | `porte-serrure` |  | §244 §247 §243 | crocheter, forcer, clé, DD caché |
 | `porte` |  | §18.24 §152 §147 | ouvrir et fermer une porte à distance |
 | `portee-au-jet` | Arène des refus | §416 §655 §422 | checked again with the attack mode, not asked twice once forced |

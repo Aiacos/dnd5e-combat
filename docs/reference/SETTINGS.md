@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-189 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+190 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -85,6 +85,7 @@ avec l'interrupteur « Règles maison ».
 | `climbRules` | Règles d'escalade | world | String | `"2024"` | 2024, house | règle maison | `runtime/movement/climb.mjs` |
 | `climbSystem` | Système d'escalade et de chute | world | Boolean | `true` |  | simple | `runtime/movement/climb-system.mjs` |
 | `climbSystemButton` | Bouton « Escalade et chutes » dans la barre du MJ | world | Boolean | `true` |  | avancé | `runtime/movement/climb-system.mjs` |
+| `doorReach` | Portes : seulement de près | world | Boolean | `true` |  | simple | `runtime/movement/door-reach.mjs` |
 | `fireSpread` | Propagation des flammes (règle maison) | world | Boolean | `false` |  | règle maison | `runtime/effects/burning.mjs` |
 | `grateWalls` | Murs grilles : tout mur qui laisse voir | world | Boolean | `false` |  | avancé | `runtime/movement/doors.mjs` |
 | `highJumpMenu` | « Sauter en hauteur ici » dans le menu (bêta) | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |

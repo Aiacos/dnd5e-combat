@@ -604,6 +604,7 @@
     "debugCapture",
     "debugMenu",
     "debugNotify",
+    "doorReach",
     "effectApplierFavourites",
     "effectApplierMenu",
     "effectApplierRecent",

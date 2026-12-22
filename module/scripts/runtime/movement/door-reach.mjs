@@ -1,0 +1,59 @@
+/**
+ * MOV-172 to MOV-175: a player uses a door only from close by. Foundry's click on a door icon checks no distance; whatever writes the
+ * door's state on a player's client (the icon, a macro, another module) is refused here, before it leaves that client, with one plain
+ * sentence and nothing to force. DAS · Loot & Trade refuses a trapped door with the very same sentence: were the two to differ, or were
+ * only trapped doors to refuse, the refusal would give the trap away. Core's own handler is there first (registered at "init").
+ * Theatre of the mind silences this route like the others (runtime/router.mjs).
+ */
+
+import { MODULE_ID } from "../../constants.mjs";
+import { DOOR_REACH_FEET, boxToSegment } from "../../core/movement/door-reach.mjs";
+import { lengthIn } from "../../adapter/movement/units.mjs";
+import { route } from "../router.mjs";
+import { loc } from "../shared.mjs";
+import { theaterActive } from "../table/theater-state.mjs";
+
+export const DOOR_REACH_SETTING = "doorReach";
+
+/** Is this token close enough to the door, on one of the door's levels? Documents; a door has no height in Foundry, so elevation is not asked. */
+export function reachesDoor(token, wall) {
+  const scene = wall.parent;
+  if ( token.parent !== scene ) return false;
+  if ( wall.levels?.size && !wall.levels.has(token._source.level) ) return false;
+  const { size, sizeX=size, sizeY=size, distance, units } = scene.grid;
+  const { x, y, width, height } = token._source;
+  const px = boxToSegment({ x, y, width: (width ?? 1) * sizeX, height: (height ?? 1) * sizeY }, wall.c);
+  return ((px / size) * distance) <= lengthIn(DOOR_REACH_FEET, "ft", units) + 1e-6;
+}
+
+/**
+ * May this user use this door? A GM always; a player when one of their tokens reaches it (`by`: that token alone).
+ * @param {User} user
+ * @param {WallDocument} wall
+ * @param {TokenDocument|null} [by]
+ */
+export function mayUseDoor(user, wall, by=null) {
+  if ( user.isGM || theaterActive() || (game.settings.get(MODULE_ID, DOOR_REACH_SETTING) !== true) ) return true;
+  const tokens = by ? [by] : wall.parent.tokens.filter(t => t.actor?.testUserPermission(user, "OWNER"));
+  return tokens.some(t => reachesDoor(t, wall));
+}
+
+/** The same question for this client's user, who is told when the answer is no. */
+export function doorInReach(wall, by=null) {
+  if ( mayUseDoor(game.user, wall, by) ) return true;
+  ui.notifications.warn(loc("Porte.TropLoin"));
+  return false;
+}
+
+function onPreUpdateWall(wall, changes) {
+  if ( !("ds" in changes) || (changes.ds === wall.ds) || !wall.isDoor ) return;
+  if ( !doorInReach(wall) ) return false;
+}
+
+export function registerDoorReach() {
+  game.settings.register(MODULE_ID, DOOR_REACH_SETTING, {
+    name: `DND5ECOMBAT.Reglage.${DOOR_REACH_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${DOOR_REACH_SETTING}.Aide`,
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  route("preUpdateWall", onPreUpdateWall, { cancellable: true, label: "door out of reach" });
+}

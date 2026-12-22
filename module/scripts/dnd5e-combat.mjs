@@ -20,6 +20,7 @@ import { registerActions, approach, pathTo, fleeFrom, gapCells, verticalGapCells
 import { registerFollow } from "./runtime/movement/follow.mjs";
 import { registerMount } from "./runtime/summons/mount.mjs";
 import { registerDoors } from "./runtime/movement/doors.mjs";
+import { registerDoorReach } from "./runtime/movement/door-reach.mjs";
 import { registerDoorLockUi } from "./ui/door-lock.mjs";
 import { registerWallGrateUi } from "./ui/wall-grate.mjs";
 import { registerSceneBrightUi } from "./ui/scene-bright.mjs";
@@ -473,6 +474,7 @@ Hooks.once("init", () => {
   gated(registerFollow);   // §41.3 : après les actions — le suivi marche par `approach`
   gated(registerMount);    // §490 (B08) : monture (déplacement commun, chute, initiative) et ordre à un compagnon
   gated(registerDoors);   // §244 : serrures des portes (réglage, requête au MJ actif)
+  gated(registerDoorReach);   // MOV-172: a player uses a door from close by
   gated(registerDoorLockUi);   // §244 : section « DAS · Serrure » de la configuration du mur
   gated(registerWallGrateUi);   // §468 : section « DAS · Grille » de la configuration du mur
   gated(registerSceneBrightUi);   // Discord (Fanarie, 2026-11-18) : case « Lumière vive » de l'illumination globale, cachée par V14
