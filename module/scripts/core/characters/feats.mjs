@@ -145,6 +145,19 @@ export function polearmFits(weapon) {
   return ["quarterstaff", "spear"].includes(weapon?.baseItem) || (props.has("hvy") && props.has("rch"));
 }
 
+/**
+ * Pole Strike: the feat's own damage type(s), then those an enchantment added to the weapon (Shillelagh's force, the pact's three), not the
+ * weapon's native one (the opposite end of a glaive does not cut). Empty when nothing was added.
+ * @param {Iterable<string>} own       The types of the feat's damage.
+ * @param {Iterable<string>} prepared  The weapon's types as they stand.
+ * @param {Iterable<string>} source    The weapon's types as written on the item.
+ */
+export function poleStrikeTypes(own, prepared, source) {
+  const native = new Set([...(own ?? []), ...(source ?? [])]);
+  const added = [...(prepared ?? [])].filter(t => !native.has(t));
+  return added.length ? [...(own ?? []), ...added] : [];
+}
+
 /** §131 : les arbalètes du Manuel des joueurs (identifiants d'arme de base de dnd5e). */
 export const CROSSBOWS = Object.freeze(["handcrossbow", "heavycrossbow", "lightcrossbow"]);
 

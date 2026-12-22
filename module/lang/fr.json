@@ -3904,6 +3904,7 @@
   "DND5ECOMBAT.DesDeVie.Question": "{item} : ajouter des dés de vie aux dégâts de {spell} ? Ils sont dépensés.",
   "DND5ECOMBAT.DesDeVie.Non": "Pas cette fois",
   "DND5ECOMBAT.DesDeVie.Option": "Ajouter {formula}",
+  "DND5ECOMBAT.PoleStrike.Question": "{item} : avec quelle arme frapper ?",
   "DND5ECOMBAT.HitInstead.Question": "{item} : infliger les dégâts de cette attaque, ou utiliser {activity} à la place ?",
   "DND5ECOMBAT.HitInstead.Damage": "Infliger les dégâts",
   "DND5ECOMBAT.HitInstead.Notice": "{activity} : pas de dégâts",

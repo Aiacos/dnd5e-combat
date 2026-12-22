@@ -3904,6 +3904,7 @@
   "DND5ECOMBAT.DesDeVie.Question": "{item}: add Hit Point Dice to the damage of {spell}? They are expended.",
   "DND5ECOMBAT.DesDeVie.Non": "Not this time",
   "DND5ECOMBAT.DesDeVie.Option": "Add {formula}",
+  "DND5ECOMBAT.PoleStrike.Question": "{item}: which weapon do you strike with?",
   "DND5ECOMBAT.HitInstead.Question": "{item}: deal damage with this attack, or use {activity} instead?",
   "DND5ECOMBAT.HitInstead.Damage": "Deal damage",
   "DND5ECOMBAT.HitInstead.Notice": "{activity}: no damage",

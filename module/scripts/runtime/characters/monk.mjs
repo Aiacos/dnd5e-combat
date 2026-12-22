@@ -52,7 +52,7 @@ function monkWeapon(activity) {
  * Attaque : `config.ability` = « dex » (dnd5e construit le jet depuis elle) ; dégâts : `@mod` (déjà dans les données du jet) remplacé par
  * la Dextérité quand il vaut la Force et que la Dextérité est meilleure.
  */
-function dexterityFor(config) {
+export function dexterityFor(config) {
   const activity = config?.subject;
   const actor = activity?.actor;
   if ( !actor || !ruleOf(actor, "martialArts") || !monkWeapon(activity) ) return null;
@@ -68,7 +68,9 @@ function dexterityFor(config) {
  * `formData.ability ?? process.ability`) — la caractéristique choisie dans sa fenêtre, s'il y en a une, reste prioritaire. */
 function dexterousAttack(config) {
   const found = dexterityFor(config);
-  if ( !found || (config.ability && (config.ability !== "str")) ) return true;
+  // Another ability in use (Shillelagh, a pact weapon) stays only when it is at least as good.
+  const inUse = found?.actor.system.abilities?.[config.ability]?.mod ?? -Infinity;
+  if ( !found || ((config.ability !== "str") && (inUse >= found.dex)) ) return true;
   config.ability = "dex";
   log(`${found.actor.name}: Martial Arts, Dexterity instead of Strength for the attack with ${found.activity.item.name}`);
   return true;

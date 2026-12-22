@@ -212,7 +212,7 @@ describe("§135 : faveurs épiques", () => {
   });
 });
 
-import { polearmFits } from "../module/scripts/core/characters/feats.mjs";
+import { polearmFits, poleStrikeTypes } from "../module/scripts/core/characters/feats.mjs";
 import { entersAt, reachStrikers } from "../module/scripts/core/engine/reaction.mjs";
 
 describe("§136 : Maître d'hast, Attaque réactive", () => {
@@ -294,5 +294,16 @@ describe("effectWhile.notArmor et les vitesses qui dépendent de l'armure (SRD 5
     expect(plan.create[0].system.changes.map(c => c.key)).toEqual(["system.attributes.movement.speeds.climb",
       "system.attributes.movement.speeds.swim"]);
     expect(plan.effects[0]["system.changes"].map(c => c.key)).toEqual(["system.attributes.movement.bonus"]);
+  });
+});
+
+describe("Pole Strike: the damage types to choose from", () => {
+  it("offers what an enchantment added beside the feat's own type, never the weapon's native one", () => {
+    expect(poleStrikeTypes(["bludgeoning"], ["bludgeoning", "force"], ["bludgeoning"])).toEqual(["bludgeoning", "force"]);
+    expect(poleStrikeTypes(["bludgeoning"], new Set(["slashing", "necrotic", "radiant"]), new Set(["slashing"]))).toEqual(["bludgeoning", "necrotic", "radiant"]);
+  });
+  it("offers nothing on a plain weapon", () => {
+    expect(poleStrikeTypes(["bludgeoning"], ["slashing"], ["slashing"])).toEqual([]);
+    expect(poleStrikeTypes(undefined, undefined, undefined)).toEqual([]);
   });
 });

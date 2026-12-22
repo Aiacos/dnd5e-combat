@@ -73,7 +73,10 @@ describe("ATK-130 — Finesse, Range and the ability of an attack are left to dn
     expect(beforeAttack.length).toBeGreaterThan(3);
   });
   it("none of them picks the ability, except Monk's Martial Arts (Dexterity with a Monk weapon, a class rule)", () => {
-    expect(beforeAttack.filter(path => /\bconfig\.ability\s*=/.test(files.get(path)))).toEqual(["runtime/characters/monk.mjs"]);
+    // Since 2026-12-22 (project owner's decision), two more, neither a weapon property: the ability an enchantment offers (Shillelagh, the pact,
+    // Bladesong), and Pole Strike, which attacks with the held weapon's.
+    expect(beforeAttack.filter(path => /\bconfig\.ability\s*=/.test(files.get(path))).sort())
+      .toEqual(["runtime/characters/monk.mjs", "runtime/characters/pole-strike.mjs", "runtime/effects/weapon-ability.mjs"]);
   });
   it("nothing in the engine reads the Finesse property to choose an ability", () => {
     const finesse = [...files].filter(([, text]) => /has\(\s*"fin"\s*\)/.test(text)).map(([path]) => path);

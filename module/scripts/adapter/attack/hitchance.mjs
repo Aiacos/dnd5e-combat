@@ -18,6 +18,7 @@
  * cible (Bouclier).
  */
 
+import { poleStrikeAttackOf, magicBonusOf } from "./pole-strike.mjs";
 import { offeredAbilityOf } from "./offered-ability.mjs";
 import { hitChance, saveFailChance } from "../../core/attack/hitchance.mjs";
 import { attackModifiers, netMode, isAutoCritical, autoFailSave } from "../../core/effects/conditions.mjs";
@@ -73,7 +74,7 @@ function rollChoices(activity, attackMode=null) {
   const modes = item.system.attackModes ?? [];
   const mode = attackMode ?? (modes.find(m => m.value === last.attackMode) ? last.attackMode : modes[0]?.value);
   const ammunition = ammoState(item, activity)?.current;   // §274 : celle que le jet tirera
-  return { attackMode: mode ?? null, ability: offeredAbilityOf(activity, last.ability), ammunition: ammunition || undefined };
+  return { attackMode: mode ?? null, ability: poleStrikeAttackOf(activity)?.ability ?? offeredAbilityOf(activity, last.ability), ammunition: ammunition || undefined };
 }
 
 /**
@@ -122,7 +123,7 @@ export function hitChanceOf(attacker, target, activity, { attackMode=null, posA,
   const added = coverAcBonus(cover);
   const ac = (added === null) ? null : baseAc + added + shield;
   const chance = hitChance({
-    ac, bonus: bonus.flat + flankingAttackBonus(context), dice: bonus.dice, mode,
+    ac, bonus: bonus.flat + magicBonusOf(poleStrikeAttackOf(activity)) + flankingAttackBonus(context), dice: bonus.dice, mode,
     critical: activity.criticalThreshold ?? 20,
     autoCritical: isAutoCritical(context.target, context.adjacent),
     margin: critMargin()   // §207

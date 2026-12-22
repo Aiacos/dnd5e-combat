@@ -240,6 +240,7 @@ import { scrollSpellOf } from "./adapter/items/scrolls.mjs";
 import { registerStabilize } from "./runtime/health/stabilize.mjs";
 import { registerPotions } from "./runtime/items/potions.mjs";
 import { registerPotionChoice } from "./runtime/items/potion-choice.mjs";
+import { registerPoleStrike } from "./runtime/characters/pole-strike.mjs";
 import { registerHitInstead } from "./runtime/attack/hit-instead.mjs";
 import { registerOil } from "./runtime/items/oil.mjs";
 import { registerScatter } from "./runtime/items/scatter.mjs";
@@ -500,6 +501,7 @@ Hooks.once("init", () => {
   gated(registerCastOption);  // Faerun F5: « modify this spell? » (Blessing of Moonlight), before legality and the Counterspell gate
   gated(registerPotionChoice);   // issue #31 : potion de soins en action (soin maximal) — le coût, avant la légalité
   gated(registerFormLock);   // B09 (§488) : juste avant la légalité — la tentative de changer de forme punie une fois, puis refusée
+  gated(registerPoleStrike);   // Polearm Master: which held polearm, asked before the legality check; its ability, bonus and mastery at the rolls
   gated(registerHitInstead);   // Energy Bow: damage or Arrow of Restraint, asked before the legality check (its refusals go there)
   gated(registerUseLock);   // #418: just before the legality — a second use waits until the budget paid for the first
   gated(registerTurn);

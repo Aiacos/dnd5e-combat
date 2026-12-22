@@ -10,6 +10,7 @@
  *    lui-même (activity/attack.mjs:306-310) : le moteur n'a pas à s'en mêler.
  */
 
+import { poleStrikeTypesOf } from "../attack/pole-strike.mjs";
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { damageDialogConfig } from "../damage/damage-dialog.mjs";
@@ -347,10 +348,12 @@ export async function rollDamageForAttack(attackMessage, { critical, variant=nul
  * ceux de la première part de dégâts qui en propose plusieurs (`DamageData#types`, un Set). dnd5e ne les fait choisir que
  * dans la fenêtre du jet — que le moteur ne montre pas : sans choix, il garderait le premier.
  */
-export function damageTypeChoices(activity) {
+export function damageTypeChoices(activity, usage=null) {
   const size = types => types?.size ?? types?.length ?? 0;
   // Relevé des trous : Sorts psychiques — les types que le lanceur peut donner aux dégâts d'un sort de sa classe, après ceux du sort.
   // §279 : de même pour une attaque d'arme ou à mains nues (`weaponDamageTypes`) — les types de l'arme d'abord.
+  const pole = poleStrikeTypesOf(activity, usage);   // Polearm Master: a type added to the held weapon
+  if ( pole.length ) return pole;
   const extra = spellRetypes(activity);
   if ( extra.length ) {
     const parts = activity.damage?.parts ?? [];
@@ -425,7 +428,7 @@ function weaponRetypes(activity) {
  * pour qu'un rebond ou une relance reprenne le même. Sans réponse : le premier. null si l'activité n'offre pas de choix.
  */
 async function chosenDamageType(carrier, activity) {
-  const types = damageTypeChoices(activity);
+  const types = damageTypeChoices(activity, carrier);
   if ( types.length < 2 ) return null;
   const known = carrier?.getFlag?.(MODULE_ID, "damageType");
   if ( types.includes(known) ) return known;

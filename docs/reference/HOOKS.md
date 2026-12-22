@@ -933,14 +933,15 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preRollAttackV2`
 
 1. attack roll without dialog _(stop)_
-2. attack mode preselected _(stop)_
-3. ammunition chosen _(stop)_
-4. condition advantage and disadvantage _(stop)_
-5. advantage and disadvantage given per target _(stop)_
-6. standing mastery not applied _(stop)_
-7. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
-8. weapon ability: the offered ability not used _(stop)_
-9. effect end on a two-handed attack: not played _(stop)_
+2. Pole Strike: the weapon's ability, bonus and mastery not used _(stop)_
+3. attack mode preselected _(stop)_
+4. ammunition chosen _(stop)_
+5. condition advantage and disadvantage _(stop)_
+6. advantage and disadvantage given per target _(stop)_
+7. standing mastery not applied _(stop)_
+8. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
+9. weapon ability: the offered ability not used _(stop)_
+10. effect end on a two-handed attack: not played _(stop)_
 
 ### `dnd5e.preRollConcentrationV2`
 
@@ -951,24 +952,25 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. healing dice at their maximum _(stop)_
 2. damage and healing without dialog _(stop)_
 3. healing potion: dice not at their maximum _(stop)_
-4. critical hit: noted on the damage card _(stop)_
-5. riposte: superiority die _(stop)_
-6. trigger bonus damage _(stop)_
-7. once per cast: damage roll not tied to its cast _(stop)_
-8. damage: dice multiplied (area), type chosen _(stop)_
-9. storm: extra die not added _(stop)_
-10. coating: poison damage not added _(stop)_
-11. damage by count: formula not set _(stop)_
-12. Cleave: modifier _(stop)_
-13. Sneak Attack _(stop)_
-14. Fighter fighting styles _(stop)_
-15. origin feats (damage) _(stop)_
-16. Martial Arts: Dexterity with a Monk weapon (damage) _(stop)_
-17. smite _(stop)_
-18. maneuver: promised die _(stop)_
-19. weapon damage not added to the shot _(stop)_
-20. Toll the Dead: target's dice _(stop)_
-21. off hand: Two-Weapon Fighting _(stop)_
+4. Pole Strike: the weapon's bonus not added to the damage _(stop)_
+5. critical hit: noted on the damage card _(stop)_
+6. riposte: superiority die _(stop)_
+7. trigger bonus damage _(stop)_
+8. once per cast: damage roll not tied to its cast _(stop)_
+9. damage: dice multiplied (area), type chosen _(stop)_
+10. storm: extra die not added _(stop)_
+11. coating: poison damage not added _(stop)_
+12. damage by count: formula not set _(stop)_
+13. Cleave: modifier _(stop)_
+14. Sneak Attack _(stop)_
+15. Fighter fighting styles _(stop)_
+16. origin feats (damage) _(stop)_
+17. Martial Arts: Dexterity with a Monk weapon (damage) _(stop)_
+18. smite _(stop)_
+19. maneuver: promised die _(stop)_
+20. weapon damage not added to the shot _(stop)_
+21. Toll the Dead: target's dice _(stop)_
+22. off hand: Two-Weapon Fighting _(stop)_
 
 ### `dnd5e.preRollDeathSaveV2`
 
@@ -1019,22 +1021,23 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. cast option: spell not modified _(stop)_
 12. healing potion: Bonus Action or action not chosen _(stop)_
 13. worn form lock: attempt not punished
-14. hitInstead: damage or sibling activity not chosen _(stop)_
-15. use lock: second use not held (#418) _(stop)_
-16. use legality _(stop)_
-17. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-18. summon on targets: neighbours asked
-19. Ritual: cast without a spell slot _(stop)_
-20. self area: without the "Place Template" box _(stop)_
-21. Sneak Attack: item activity not redirected _(stop)_
-22. Use Magic Device: charges not noted _(stop)_
-23. chosen Resistance not asked _(stop)_
-24. Reckless Attack: prompt _(stop)_
-25. swallow: Bite not refused _(stop)_
-26. potion: concentration not removed
-27. ground item: area placed on use, copy kept
-28. light object: placed on cast _(stop)_
-29. light source: dnd5e consumption not skipped
+14. Pole Strike: weapon not chosen _(stop)_
+15. hitInstead: damage or sibling activity not chosen _(stop)_
+16. use lock: second use not held (#418) _(stop)_
+17. use legality _(stop)_
+18. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+19. summon on targets: neighbours asked
+20. Ritual: cast without a spell slot _(stop)_
+21. self area: without the "Place Template" box _(stop)_
+22. Sneak Attack: item activity not redirected _(stop)_
+23. Use Magic Device: charges not noted _(stop)_
+24. chosen Resistance not asked _(stop)_
+25. Reckless Attack: prompt _(stop)_
+26. swallow: Bite not refused _(stop)_
+27. potion: concentration not removed
+28. ground item: area placed on use, copy kept
+29. light object: placed on cast _(stop)_
+30. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 
