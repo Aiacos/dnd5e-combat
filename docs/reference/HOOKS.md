@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-54 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+55 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -46,6 +46,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.noise` |  | `{ token, point: doorPoint(wall), scene: wall.parent, cause: "forceDoor", wall }` | `runtime/movement/doors.mjs` | §244 | §244 : chez le MJ actif, un bruit à signaler aux modules qui font entendre les créatures : `({ token, point, scene, cause, wall })` — aujourd'hui seulement `cause: "forceDoor"`, émis à chaque essai pour forcer une porte… |
 | `dnd5e-combat.notice` |  | `{ token: uuid, text: noticeText(text, loc), kind }`<br>`{ token, text: noticeText(text, loc), kind }` | `runtime/shared.mjs` | §252 | §252 : sur chaque client qui doit montrer un avis du moteur au-dessus d'un token (refus, invite, retour d'une action) : `({ token, text, kind })` — `token` un uuid, `text` déjà traduit. L'interface du moteur l'écrit en… |
 | `dnd5e-combat.playerWaits` |  | `playerWaits()` | `adapter/table/player-wait.mjs` | §290 | §290 : sur le client qui pose une question à un joueur (en général le MJ actif), quand une attente commence ou finit : `(waits)`, `[{ id, userId, userName, actor, actorName, img, label, since }]`. Lecture seule ; la mêm… |
+| `dnd5e-combat.pointTargets` |  | `found, { token, point: { x: point.x, y: point.y } }` | `ui/menu-declared.mjs` |  | Spec MNU-130: `(targets, { token, point })`, what lies under the pointer besides tokens and doors, on the client that opens the context menu on a token or a door; `token` is null for the GM with no token in hand (#470).… |
 | `dnd5e-combat.refreshAuras` |  |  | `runtime/areas/auras.mjs`, `runtime/areas/chosen-resistance.mjs`, `runtime/table/vanilla.mjs` |  | Sur chaque client, quand le réglage `aurasOnlyInCombat` change (sans argument) : les auras se recalculent. Un voisin peut l'émettre pour le même effet. |
 | `dnd5e-combat.registerContent` |  | `(source, table, options) => registerExternal(source, table, options)` | `runtime/content/content.mjs` |  | Le hook par lequel le moteur demande leur contenu aux autres modules (à `setup`). |
 | `dnd5e-combat.registerStatuses` |  | `(source, definitions) => registerStatuses(source, definitions)` | `runtime/effects/statuses.mjs` |  | The hook by which the engine asks other modules for their statuses (at its `init`). |

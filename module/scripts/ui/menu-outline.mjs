@@ -11,8 +11,25 @@ let layer = null;
 let chosen = null;    // what the menu is about
 let pointed = null;   // the portrait under the pointer or the keyboard, or null
 
+/** How often a declared element is asked for again: its module's hook costs more than a look at a token. */
+const DECLARED_CHECK_MS = 500;
+
+/** The frame of a declared element: the `bounds` its module gave, while it still declares it. */
+function declaredFrame(target) {
+  const { x, y, width, height } = target.declared.bounds ?? {};
+  if ( ![x, y, width, height].every(Number.isFinite) ) return null;
+  const now = Date.now();
+  if ( !(now - (target.checkedAt ?? 0) < DECLARED_CHECK_MS) ) {
+    target.checkedAt = now;
+    target.offered = targetOffered(target);
+  }
+  target.shape ??= new PIXI.Rectangle(0, 0, width, height);
+  return target.offered ? { shape: target.shape, x, y, key: target.id } : null;
+}
+
 /** What to frame: `{ shape, x, y, key }` of a token or of a door's icon, or null when this user does not see it any more. */
 function frameOf(target) {
+  if ( target?.kind === "declared" ) return declaredFrame(target);
   if ( !target || !targetOffered(target) ) return null;
   const object = (target.kind === "door") ? target.wall.doorControl : target.document.object;
   const shape = (target.kind === "door") ? object.hitArea : object.shape;

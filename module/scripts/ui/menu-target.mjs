@@ -3,7 +3,7 @@
  * the menu when it rebuilds itself in place, and by `api.ui`.
  *
  * A target is a plain object: `{ kind, document, wall, point, token }`.
- *  - `kind`: "token", "door" or "square";
+ *  - `kind`: "token", "door", "square" or "declared" (what a neighbour module declared: ui/menu-declared.mjs, `{ id, declared }`);
  *  - `document`: the TokenDocument (token) or the WallDocument (door); `wall`: the door's Wall on the canvas;
  *  - `point`: the point of the scene (square);
  *  - `token`: the acting token's document, or null (the GM with no token in hand, #470). `document === token`: one's own token.
@@ -11,6 +11,7 @@
 
 import { hostileTo } from "../runtime/engine/actions.mjs";
 import { offensiveFlags } from "../core/table/actor-menu.mjs";
+import { declaredEntries } from "./menu-declared.mjs";
 import { doorEntries, groundEntries } from "./menu-entries-place.mjs";
 import { selfEntries } from "./menu-entries-self.mjs";
 import { handlessTokenEntries, tokenEntries } from "./menu-entries-token.mjs";
@@ -39,6 +40,7 @@ function otherEntries({ document, token }, aggressive) {
 export function entriesOf(target, { aggressive=false }={}) {
   const { kind, document, wall, point, token } = target;
   if ( kind === "door" ) return doorEntries(token, wall);
+  if ( kind === "declared" ) return declaredEntries(target);
   if ( kind === "square" ) return groundEntries(token, point);
   // #470 (MNU-66, MNU-67): the GM with no token selected — what needs no acting creature.
   if ( !token ) return handlessTokenEntries(document);

@@ -31,6 +31,20 @@ export function stackStep(index, count, key) {
   return (step && count) ? (Math.max(index, 0) + step + count) % count : null;
 }
 
+/**
+ * MNU-130: the well-formed declarations of neighbour modules — an id, a name and a function that gives the entries; the first one of
+ * an id wins.
+ * @param {object[]} found
+ */
+export function declaredTargets(found) {
+  const seen = new Set();
+  return found.filter(t => {
+    const ok = !!t && (typeof t.id === "string") && !!t.id && (typeof t.name === "string") && !!t.name && (typeof t.entries === "function") && !seen.has(t.id);
+    if ( ok ) seen.add(t.id);
+    return ok;
+  });
+}
+
 /** The core's token display modes that let everyone read a name (`CONST.TOKEN_DISPLAY_MODES`): hovered by anyone, always for everyone. */
 const NAME_FOR_ALL = Object.freeze([30, 50]);
 

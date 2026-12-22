@@ -309,7 +309,7 @@ function clickTarget(event, me, keys=event) {
   const empty = (target.kind === "token") ? ((target.document === me) && !ownMenu(me))
     : (target.kind === "door") && !doorEntries(me, target.wall).length;
   if ( !empty ) return target;
-  const opens = other => (other.kind === "door") ? (plain(keys) && (keys.button === 2))
+  const opens = other => (other.kind !== "token") ? (plain(keys) && (keys.button === 2))
     : me ? pressOpensMenu(keys, other.document) : gmTokenClick(keys, other.document);
   return targetBelow(scenePoint(event), target, opens);
 }

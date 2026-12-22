@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { nameReadable, orderStack, stackStep } from "../module/scripts/core/table/menu-stack.mjs";
+import { declaredTargets, nameReadable, orderStack, stackStep } from "../module/scripts/core/table/menu-stack.mjs";
 
 /** Spec MNU-101 to MNU-107: what lies under the pointer, who may see it, and what a portrait tells. */
 describe("MNU-101: the order of the portraits", () => {
@@ -11,6 +11,14 @@ describe("MNU-101: the order of the portraits", () => {
   });
   it("equal elements keep their order", () => {
     expect(ids(orderStack([{ id: "a" }, { id: "b" }, { id: "c" }], "none"))).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("MNU-130: what a neighbour declares", () => {
+  it("an id, a name and entries(); the first of an id wins; anything else is left out", () => {
+    const ok = { id: "a", name: "Chest", entries: () => [] };
+    const bad = [null, {}, { ...ok, id: 3 }, { ...ok, id: "b", name: "" }, { ...ok, id: "c", entries: [] }, { ...ok, name: "Twin" }];
+    expect(declaredTargets([ok, ...bad])).toEqual([ok]);
   });
 });
 
@@ -43,11 +51,11 @@ vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
 vi.mock("../module/scripts/ui/menu-target.mjs", () => ({
   tokenTarget: (document, token) => ({ kind: "token", document, token }),
   doorTarget: (wall, token) => ({ kind: "door", document: wall.document, wall, token }),
-  entriesOf: target => (on.empty.has(target.document.id) ? [] : [{ label: "x" }])
+  entriesOf: target => (on.empty.has(target.document?.id ?? target.id) ? [] : [{ label: "x" }])
 }));
 
 describe("MNU-101 to MNU-107: what is offered", () => {
-  const kept = Object.fromEntries(["game", "canvas", "CONST", "CONFIG", "PIXI", "foundry"].map(k => [k, globalThis[k]]));
+  const kept = Object.fromEntries(["game", "canvas", "Hooks", "CONST", "CONFIG", "PIXI", "foundry"].map(k => [k, globalThis[k]]));
   let M;
   let tokens;
   let doors;
@@ -64,7 +72,7 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     return wall;
   };
   const at = { x: 45, y: 45 };
-  const ids = stack => stack.map(t => t.document.id);
+  const ids = stack => stack.map(t => t.document?.id ?? t.id);
   const T = (doc, me=null) => ({ kind: "token", document: doc, token: me });
 
   beforeAll(async () => {
@@ -77,7 +85,8 @@ describe("MNU-101 to MNU-107: what is offered", () => {
   afterAll(() => { for ( const [k, v] of Object.entries(kept) ) { if ( v === undefined ) delete globalThis[k]; else globalThis[k] = v; } });
   beforeEach(() => {
     tokens = []; doors = [];
-    Object.assign(on, { portraits: true, column: false }); on.veiled.clear(); on.empty.clear();
+    Object.assign(on, { portraits: true, column: false, listen: null });
+    globalThis.Hooks = { callAll: (hook, ...args) => { if ( hook === "dnd5e-combat.pointTargets" ) on.listen?.(...args); } }; on.veiled.clear(); on.empty.clear();
     globalThis.game = { user: { isGM: true, can: () => true }, paused: false };
     globalThis.canvas = { tokens: { controlled: [], quadtree: { getObjects: (_, { collisionTest }) => new Set(tokens.filter(t => collisionTest({ t }))) } },
       walls: { get doors() { return doors; } } };
@@ -170,6 +179,32 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     one.isOwner = true;
     on.veiled.add("one");
     expect(M.portraitOf(T(one))).toEqual({ name: "Menu.Creature", img: "mystery.svg" });
+  });
+  it("declared elements come after tokens and doors, or by their elevation; the hook gets the acting token and the point (MNU-130)", () => {
+    const one = token("one", {}, { elevation: 10 });
+    door("d");
+    const calls = [];
+    const chest = { id: "chest", name: "Chest", img: "chest.webp", entries: () => [] };
+    on.listen = (targets, context) => { calls.push(context); targets.push(chest, { id: "lamp", name: "Lamp", icon: "fa-lamp", elevation: 20, entries: () => [] }); };
+    const stack = M.stackOf(at, T(one, one));
+    expect(ids(stack)).toEqual(["one", "lamp", "d", "chest"]);
+    expect(calls[0]).toEqual({ token: one, point: at });
+    expect(stack.slice(1).map(M.portraitOf)).toEqual([{ name: "Lamp", icon: "fa-lamp" }, { name: "Menu.Porte", icon: "fa-solid fa-door-closed" }, { name: "Chest", img: "chest.webp" }]);
+    on.empty.add("chest"); on.empty.add("lamp");
+    expect(ids(M.stackOf(at, T(one, one)))).toEqual(["one", "d"]);
+  });
+  it("a declared element its module no longer declares is gone (MNU-107); the setting off, the hook is not even called", () => {
+    const one = token("one");
+    let calls = 0;
+    on.listen = targets => { calls++; targets.push({ id: "chest", name: "Chest", entries: () => [] }); };
+    const chest = M.stackOf(at, T(one))[1];
+    expect(M.targetOffered(chest)).toBe(true);
+    on.listen = () => { calls++; };
+    expect(M.targetOffered(chest)).toBe(false);
+    calls = 0;
+    on.portraits = false;
+    expect(M.stackOf(at, T(one))).toEqual([]);
+    expect(calls).toBe(0);
   });
   it("a locked door looks closed: its portrait does not say it is locked", () => {
     const icon = ds => M.portraitOf({ kind: "door", document: { ds } }).icon;

@@ -460,6 +460,7 @@
     "dnd5e-combat.noise",
     "dnd5e-combat.notice",
     "dnd5e-combat.playerWaits",
+    "dnd5e-combat.pointTargets",
     "dnd5e-combat.refreshAuras",
     "dnd5e-combat.registerContent",
     "dnd5e-combat.registerStatuses",

@@ -1,6 +1,6 @@
 /**
- * What lies under the pointer, for the context menu's portraits (spec MNU-101 to MNU-109): the tokens and the doors, as targets
- * (ui/menu-target.mjs). Filtered to what this user sees and may point at before anything is counted: the presence of the portraits
+ * What lies under the pointer, for the context menu's portraits (spec MNU-101 to MNU-109): the tokens, the doors and what neighbour
+ * modules declare there (MNU-130), as targets (ui/menu-target.mjs). Filtered to what this user sees and may point at before anything is counted: the presence of the portraits
  * must reveal nothing. The square itself is never in the list.
  *
  * Setting: `menuPortraits` (user, on by default). Off: one element, one menu, as before.
@@ -9,6 +9,7 @@
 import { nameReadable, orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
+import { declaredAt, stillDeclared } from "./menu-declared.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { doorTarget, entriesOf, tokenTarget } from "./menu-target.mjs";
 import { identityVeiled } from "./perception.mjs";
@@ -33,15 +34,18 @@ function doorOffered(wall) {
 export function targetOffered(target) {
   if ( target.kind === "token" ) return tokenOffered(target.document.object);
   if ( target.kind === "door" ) return doorOffered(target.wall);
+  if ( target.kind === "declared" ) return stillDeclared(target);
   return true;
 }
 
-const sameTarget = (a, b) => (a.kind === b.kind) && (a.document === b.document);
+/** What tells a target from another: a declared one's id, else its document's uuid. */
+const keyOf = target => target?.id ?? target?.document?.uuid ?? null;
+const sameTarget = (a, b) => (a.kind === b.kind) && (keyOf(a) === keyOf(b));
 
 /** Has this target a menu: an entry, or the Token HUD column alone (MNU-32)? */
 const hasMenu = target => (entriesOf(target).length > 0) || ((target.kind === "token") && hasHudColumn(target.document));
 
-/** Every token and door under a point of the scene, for the acting token; `first`: the target under the pointer. */
+/** Every token, door and declared element under a point of the scene, for the acting token; `first`: the target under the pointer. */
 function targetsAt(point, token, first) {
   const spot = new PIXI.Rectangle(point.x, point.y, 0, 0);
   // Several tokens selected: a click on a token is Foundry's (MNU-70), so are those under a door's icon.
@@ -50,9 +54,10 @@ function targetsAt(point, token, first) {
   const doors = canvas.walls.doors.filter(wall => doorOffered(wall) && inside(wall.doorControl, point));
   const elements = [
     ...tokens.map(t => ({ id: t.document.uuid, elevation: t.document.elevation, sort: t.document.sort, target: tokenTarget(t.document, token) })),
-    ...doors.map(w => ({ id: w.document.uuid, elevation: -Infinity, target: doorTarget(w, token) }))
+    ...doors.map(w => ({ id: w.document.uuid, elevation: -Infinity, target: doorTarget(w, token) })),
+    ...declaredAt(point, token).map(t => ({ id: t.id, elevation: t.declared.elevation ?? -Infinity, target: t }))
   ];
-  return orderStack(elements, first?.document?.uuid ?? null).map(e => e.target);
+  return orderStack(elements, keyOf(first)).map(e => e.target);
 }
 
 /**
@@ -84,12 +89,16 @@ export function portraitOf(target) {
     const open = target.document.ds === CONST.WALL_DOOR_STATES.OPEN;
     return { name: loc("Menu.Porte"), icon: open ? "fa-solid fa-door-open" : "fa-solid fa-door-closed" };
   }
+  const still = src => !!src && !foundry.helpers.media.VideoHelper.hasVideoExtension(src);
+  if ( target.kind === "declared" ) {
+    const { name, img, icon } = target.declared;
+    return still(img) ? { name, img } : { name, icon: icon || "fa-solid fa-circle-dot" };
+  }
   const doc = target.document;
   const veiled = identityVeiled(doc.object);
   const readable = nameReadable({ isGM: game.user.isGM, owner: doc.isOwner, displayName: doc.displayName, veiled });
   const name = (readable && doc.name) || loc("Menu.Creature");
   // The token's own image, never the actor's: a disguise stays one.
   const src = veiled ? CONFIG.Token.documentClass.DEFAULT_ICON : doc.texture?.src;
-  const still = src && !foundry.helpers.media.VideoHelper.hasVideoExtension(src);
-  return still ? { name, img: src } : { name, icon: "fa-solid fa-user" };
+  return still(src) ? { name, img: src } : { name, icon: "fa-solid fa-user" };
 }
