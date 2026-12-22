@@ -1206,6 +1206,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. effect: end on rest or next turn not applied
 12. antimagic: applied effect not marked magical
 13. size: change not added
+14. Flying condition: Fly Speed not added
 
 ### `preCreateCombatant`
 

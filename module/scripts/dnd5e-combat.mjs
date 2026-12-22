@@ -16,6 +16,7 @@ import { registerCoven } from "./runtime/monsters/coven.mjs";
 import { registerReduction } from "./runtime/damage/reduction.mjs";
 import { registerZones } from "./runtime/areas/zones.mjs";
 import { registerAltitude } from "./runtime/movement/altitude.mjs";
+import { registerFlyingStatus } from "./runtime/movement/flying-status.mjs";
 import { registerActions, approach, pathTo, fleeFrom, gapCells, verticalGapCells } from "./runtime/engine/actions.mjs";
 import { registerFollow } from "./runtime/movement/follow.mjs";
 import { registerMount } from "./runtime/summons/mount.mjs";
@@ -651,6 +652,7 @@ Hooks.once("init", () => {
   gated(registerTether);
   gated(registerDefenses);
   gated(registerSize);
+  gated(registerFlyingStatus);   // the Flying condition gives a Fly Speed to a creature that has none
   gated(registerCompulsion);   // §403 : Compulsion, la direction et la marche (après le budget, comme les ordres)
   gated(registerOrders);   // après le budget (registerTurn) : un ordre achève le tour que la remise à neuf vient d'ouvrir
   gated(registerControl);   // §285 : sorts de contrôle (panique, Confusion, Couronne du dément), même place que les ordres

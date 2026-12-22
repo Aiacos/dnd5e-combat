@@ -1,0 +1,179 @@
+/**
+ * The Flying condition and the fall rule (owner's report, 2026-12-22: « a creature with the Flying condition still falls when it is
+ * given an elevation »). Test arena, the Wizard (a player's character, no Fly Speed), « Climbing and falling » on, automatic fall
+ * « in combat ». Every case is played on the GM's client, then on the player's, through the real token HUD: the condition's icon, then
+ * the elevation field (10 ft), then a drag of one square; out of combat and in combat.
+ *  - contrary: no Fly Speed, no condition — it falls (the player is asked first, and forces);
+ *  - a. the condition alone; b. the same creature dragged one square, then raised 5 ft more by a move;
+ *  - c. a Fly Speed alone; d. both; e. hover without a Fly Speed; f. an effect that carries the condition, and the Fly spell's own effect;
+ *  - g. the condition taken off in the air: it falls; put on a creature already falling: it no longer falls;
+ *  - h. Prone, Incapacitated or Grappled while flying by the condition: it falls; with hover, it does not.
+ * Put back: the place, mode, hit points, statuses, effects, settings, the pause.
+ */
+const TAG = "(flying scenario)";
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Played in a page (the GM's or the player's): one case through the token HUD; what the token is after each stage. */
+const CASE = `
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const token = canvas.tokens.get(args.id);
+  if ( !token?.document.isOwner ) return { error: "no token, or not its owner" };
+  const doc = token.document, actor = doc.actor, out = { stages: {} };
+  const read = () => ({ elevation: doc._source.elevation, x: doc._source.x, mode: doc.movementAction, falling: actor.statuses.has("falling"),
+    prone: actor.statuses.has("prone"), hp: actor.system.attributes.hp.value, fly: actor.system.attributes.movement.speeds.fly });
+  const until = async (test, ms) => { for ( let t = 0; (t < ms) && !test(); t += 150 ) await wait(150); };
+  const hud = async work => {
+    token.control();
+    await canvas.hud.token.bind(token);
+    await until(() => canvas.hud.token.element?.querySelector('input[name="elevation"]'), 3000);
+    await work(canvas.hud.token.element);
+    canvas.hud.token.close();
+  };
+  const toggle = id => hud(async el => {
+    const icon = el.querySelector('[data-status-id="' + id + '"]');
+    if ( !icon ) throw new Error("no " + id + " icon in the token HUD");
+    const had = actor.statuses.has(id);
+    icon.click();
+    await until(() => actor.statuses.has(id) !== had, 3000);
+  });
+  /** Forces the engine's refusal window when it opens (a player without a Fly Speed). */
+  const force = async () => {
+    for ( let i = 0; i < 6; i++ ) {
+      const app = [...foundry.applications.instances.values()].find(a => a.element?.classList?.contains("dnd5e-combat-legality"));
+      if ( app ) { out.asked = true; app.element.querySelector('button[data-action="go"]')?.click(); return; }
+      await wait(200);
+    }
+  };
+  const raise = async value => {
+    await hud(async el => {
+      const input = el.querySelector('input[name="elevation"]');
+      input.value = String(value);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await wait(300);
+    });
+    await force();
+    await until(() => doc._source.elevation === value, 2000);
+  };
+  // The automatic fall waits 2 s after the Falling condition (runtime/movement/falls.mjs).
+  const settle = () => wait(args.combat ? 3500 : 1200);
+  const play = async () => {
+    for ( const step of args.steps ) {
+      out.at = JSON.stringify(step);
+      if ( step.toggle ) await toggle(step.toggle);
+      if ( step.raise ) await raise(step.raise);
+      if ( step.drag ) { const moved = doc.move([{ x: doc._source.x + args.size, y: doc._source.y, elevation: doc._source.elevation, action: doc.movementAction }], { method: "dragging" }); await force(); await Promise.race([moved, wait(3000)]); }
+      if ( step.up ) { const moved = doc.move([{ x: doc._source.x, y: doc._source.y, elevation: doc._source.elevation + step.up, action: doc.movementAction }]); await force(); await Promise.race([moved, wait(3000)]); }
+      if ( step.as ) { await settle(); out.stages[step.as] = read(); }
+    }
+    delete out.at;
+  };
+  // A step that hangs is named instead of losing the case.
+  await Promise.race([play().catch(err => { out.error = err.message; }), wait(25000).then(() => { if ( out.at ) out.error = "not finished at " + out.at; })]);
+  return out;`;
+
+const change = (key, value, type="override") => ({ key: `system.attributes.movement.${key}`, value: String(value), type, phase: "initial" });
+const FLY = { changes: [change("speeds.fly", 30, "upgrade")] };
+const HOVER = { changes: [change("hover", "true")] };
+
+// 10 ft: in combat the climb, the drag and the second climb stay within a Speed of 30 ft.
+const UP = [{ raise: 10, as: "up" }];
+const ALOFT = [{ toggle: "flying" }, ...UP];
+
+/** `stays`: the stages where the creature must still be aloft, with neither the Falling condition nor damage; `falls`: those where it must fall. */
+const CASES = [
+  { name: "contrary: no Fly Speed, no condition", steps: UP, falls: ["up"] },
+  { name: "a. the condition alone", steps: ALOFT, stays: ["up"] },
+  { name: "b. the condition alone, dragged one square, then raised by a move", steps: [{ toggle: "flying" }, { raise: 10 }, { drag: true, as: "drag" }, { up: 5, as: "up again" }], stays: ["drag", "up again"] },
+  { name: "c. a Fly Speed alone", effects: [FLY], steps: UP, stays: ["up"] },
+  { name: "d. a Fly Speed and the condition", effects: [FLY], steps: ALOFT, stays: ["up"] },
+  { name: "e. hover, no Fly Speed", effects: [HOVER], steps: UP, stays: ["up"] },
+  { name: "f. an effect that carries the condition, no Fly Speed", effects: [{ statuses: ["flying"] }], steps: UP, stays: ["up"] },
+  { name: "f. the Fly spell's own effect", effects: ["fly"], steps: UP, stays: ["up"] },
+  { name: "g. the condition put on in the air, then taken off", gm: true, combat: [false], steps: [{ raise: 10 }, { toggle: "flying", as: "on" }, { toggle: "flying", as: "off" }], stays: ["on"], falls: ["off"] },
+  { name: "h. the condition, then Prone", steps: [...ALOFT, { toggle: "prone", as: "then" }], stays: ["up"], falls: ["then"] },
+  { name: "h. the condition, then Incapacitated", gm: true, steps: [...ALOFT, { toggle: "incapacitated", as: "then" }], stays: ["up"], falls: ["then"] },
+  { name: "h. the condition, then Grappled", gm: true, combat: [true], steps: [...ALOFT, { toggle: "grappled", as: "then" }], stays: ["up"], falls: ["then"] },
+  { name: "h. the condition and hover, then Prone", effects: [HOVER], gm: true, steps: [...ALOFT, { toggle: "prone", as: "then" }], stays: ["up", "then"] }
+];
+
+export default {
+  name: "the Flying condition keeps a creature in the air — token HUD, GM and player, in and out of combat",
+  players: true,
+
+  async run(ctx) {
+    const mage = await ctx.token("Magicien");
+    const home = await ctx.position(mage);
+    const hp0 = await ctx.hp(mage);
+    const size = await ctx.gridSize();
+    const { data: source } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
+    for ( const [key, value] of [["altitude", true], ["climbSystem", true], ["autoFall", "combat"]] ) {
+      const was = await ctx.engine("setting", { key, value });
+      ctx.restore(() => ctx.engine("setting", { key, value: was?.before ?? value }));
+    }
+    const gm = (code, args={}) => ctx.call("run-script", { code, args, waitMs: 12000 }).then(r => r?.result ?? r);
+    /** A case on the GM's client: longer than one call of the connector may last, so started, then asked for. */
+    const gmCase = async args => {
+      await gm(`globalThis.dasFlyingCase = null; (async () => {${CASE}})().then(r => { globalThis.dasFlyingCase = r; }, err => { globalThis.dasFlyingCase = { error: err.message }; }); return true;`, args);
+      for ( let i = 0; i < 60; i++ ) {
+        await pause(500);
+        const r = await gm("const r = globalThis.dasFlyingCase; if ( r ) delete globalThis.dasFlyingCase; return r ?? { waiting: true };");
+        if ( !r?.waiting ) return r;
+      }
+      return { error: "no answer from the GM's client" };
+    };
+    const paused = await gm("const was = game.paused; if ( was ) await game.togglePause(false, { broadcast: true }); return { was };");
+    if ( paused?.was ) ctx.restore(() => gm("await game.togglePause(true, { broadcast: true }); return true;"));
+
+    /** Back on the ground, no status, no effect of the scenario or the engine's flight; then the case's own effects. */
+    const reset = effects => gm(`
+      const doc = canvas.tokens.get(args.id).document, actor = doc.actor;
+      // Down first: dnd5e takes its own Falling condition off after the move, and a second removal at the same time would throw.
+      await doc.move([{ x: args.home.x, y: args.home.y, elevation: args.home.elevation, action: "displace" }], { animate: false, "dnd5e-combat": { altitude: true }, constrainOptions: { ignoreWalls: true } });
+      await doc.update({ movementAction: args.mode }, { "dnd5e-combat": { altitude: true } });
+      const settled = async () => { await new Promise(r => setTimeout(r, 400)); await actor._falling; };
+      await settled();
+      for ( const s of ["flying", "prone", "incapacitated", "grappled", "falling"] ) if ( actor.statuses.has(s) ) { await actor.toggleStatusEffect(s, { active: false }); await settled(); }
+      const mine = actor.effects.filter(e => e.name.endsWith(args.tag) || e.getFlag("dnd5e-combat", "grantedSpeed")).map(e => e.id);
+      if ( mine.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", mine);
+      await doc.update({ movementAction: args.mode }, { "dnd5e-combat": { altitude: true } });
+      await actor.update({ "system.attributes.hp.value": args.hp });
+      const data = [];
+      for ( const e of args.effects ) {
+        if ( e !== "fly" ) { data.push({ name: "effect " + args.tag, img: "icons/svg/wing.svg", statuses: e.statuses ?? [], system: { changes: e.changes ?? [] } }); continue; }
+        const pack = game.packs.get("dnd5e.spells24"), row = (await pack.getIndex({ fields: ["system.identifier"] })).find(i => i.system?.identifier === "fly");
+        const { _id, origin, ...own } = (await pack.getDocument(row._id)).effects.contents[0].toObject();
+        data.push({ ...own, name: "Fly " + args.tag, transfer: false, disabled: false });
+      }
+      if ( data.length ) await actor.createEmbeddedDocuments("ActiveEffect", data);
+      return { fly: actor.system.attributes.movement.speeds.fly, hover: actor.system.attributes.movement.hover, elevation: doc._source.elevation };`,
+    { id: mage.id, tag: TAG, home, hp: hp0, mode: source.movementAction ?? null, effects: effects ?? [] });
+    const endCombat = async () => { if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; } };
+    ctx.restore(async () => { await endCombat(); await reset([]); await pause(3000); await reset([]); });
+
+    for ( const combat of [false, true] ) {
+      for ( const c of CASES ) for ( const who of (c.gm ? ["GM"] : ["GM", "player"]) ) {
+        if ( c.combat && !c.combat.includes(combat) ) continue;
+        const label = `${who}, ${combat ? "in" : "out of"} combat — ${c.name}`;
+        // A combat of its own for each case: all in one turn, the movement of the turn would run out.
+        await endCombat();
+        const start = await reset(c.effects).catch(err => ({ error: err.message }));
+        if ( !ctx.expect(!start?.error, `${label}: put in place (${start?.error ?? "ok"})`) ) continue;
+        if ( combat ) { await ctx.startCombat([mage]); await pause(1000); }
+        const since = await ctx.lastMessageId();
+        const args = { id: mage.id, size, combat, steps: c.steps };
+        const r = (who === "GM") ? await gmCase(args) : await ctx.asPlayer(CASE, args);
+        const said = (await ctx.messagesSince(since)).map(m => String(m.flavor || m.content || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 90));
+        ctx.log(`${label}: ${JSON.stringify({ start, ...r, chat: said })}`);
+        if ( !ctx.expect(!r?.error && r?.stages, `${label}: played (${r?.error ?? "ok"})`) ) continue;
+        for ( const [stage, s] of Object.entries(r.stages) ) {
+          const down = (s.elevation === home.elevation);
+          // Out of combat (automatic fall « in combat ») dnd5e only marks the creature: the GM makes it fall from the icon.
+          if ( c.falls?.includes(stage) ) ctx.expect(combat ? down : (s.falling || down), `${label} [${stage}]: falls (${s.elevation} ft, ${s.falling ? "Falling" : "not Falling"})`);
+          if ( c.stays?.includes(stage) ) ctx.expect(!down && !s.falling && (s.hp >= hp0), `${label} [${stage}]: stays in the air (${s.elevation} ft, ${s.falling ? "Falling" : "not Falling"}, ${s.hp} HP)`);
+        }
+      }
+    }
+    const errors = await ctx.clientErrors();
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+  }
+};
