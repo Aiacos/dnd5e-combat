@@ -36,9 +36,18 @@ try {
   drawn = p ? { path: short(p.foundPath), beyond: short(p.unreachableWaypoints) } : null;
   cursor = [document.body.style.cursor, view.style.cursor, document.body.className].join("|");
   if ( args.click ) {
-    view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 0, buttons: 1 }));
-    await wait(60);
-    view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 0, buttons: 0 }));
+    // A left press of more than 350 ms is the core's ping, not an order. The first one of a page takes 3 times longer than the next
+    // (172 to 194 ms measured, then 62), and more on a loaded machine: a press that lasted too long is done again.
+    const x = token.document.x;
+    for ( let n = 0; n < 3; n++ ) {
+      const since = Date.now();
+      view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 0, buttons: 1 }));
+      await wait(60);
+      view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 0, buttons: 0 }));
+      if ( Date.now() - since < 330 ) break;
+      await wait(600);
+      if ( (token.document.x !== x) || said.length ) break;
+    }
     let still = 0, last = "";
     for ( let i = 0; (i < 80) && (still < 12); i++ ) {
       await wait(100);
