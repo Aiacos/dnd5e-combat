@@ -28,7 +28,7 @@ import { pulseAgainst } from "../../adapter/areas/areas.mjs";
 import { keepSummonItem, summonItemOf } from "../../adapter/summons/summon-item.mjs";
 import { pendingFortitude } from "../../adapter/monsters/fortitude.mjs";
 import { route } from "../router.mjs";
-import { log, loc, notice, viaActiveGM } from "../shared.mjs";
+import { log, loc, notice, sleep, viaActiveGM } from "../shared.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { enqueue } from "../queue.mjs";
@@ -345,6 +345,16 @@ async function onPulseResolution(resolution) {
   await token.update({ [`flags.${MODULE_ID}`]: { pulseDamage: total, pulseCounted: counted } });
 }
 
+/** The longest wait for the state 0 HP puts (Dead, Unconscious) before the token that vanishes there is deleted. */
+const DOWNED_WAIT_MS = 1000;
+
+/** At 0 HP, dnd5e or the engine writes Dead on the token: deleted at the same time, the server refuses that write (« undefined id »). */
+async function downedWritten(actor) {
+  for ( let waited = 0; (waited < DOWNED_WAIT_MS) && !["dead", "unconscious"].some(s => actor.statuses?.has(s)); waited += 50 ) {
+    await sleep(50);
+  }
+}
+
 /** L'objet tombé à 0 PV (`endsAtZero`, Main de Bigby : « si elle tombe à 0 point de vie, le sort prend fin »). MJ actif. */
 async function onUpdateActor(actor, changes) {
   if ( foundry.utils.getProperty(changes, "system.attributes.hp.value") === undefined ) return;
@@ -359,8 +369,10 @@ async function onUpdateActor(actor, changes) {
   const origin = summoned;
   // F8 C: a creature that rolls a fortitude save at 0 HP (Domestic Wonder) vanishes only once the save is failed (runtime/monsters/fortitude.mjs).
   if ( pendingFortitude(actor) ) return;
-  if ( origin && contentOf(origin).entry?.summon?.vanishesAtZero ) return vanish(token);
-  if ( !token?.getFlag(MODULE_ID, "endsAtZero") ) return;
+  const vanishes = !!(origin && contentOf(origin).entry?.summon?.vanishesAtZero);
+  if ( !vanishes && !token?.getFlag(MODULE_ID, "endsAtZero") ) return;
+  await downedWritten(actor);
+  if ( vanishes ) return vanish(token);
   const effect = fromUuidSync(token.getFlag(MODULE_ID, "summonedBy") ?? "", { strict: false });
   if ( !effect ) return;
   log(`${token.name} at 0 HP: ${effect.name} ends`);

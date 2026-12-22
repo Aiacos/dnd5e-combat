@@ -38,6 +38,15 @@ async function loseConcentration(actor, saveMessage=null) {
   return ended;
 }
 
+/** The time the core takes to slide a new card into its notifications: deleted before, `ChatLog##postNotification` throws. */
+const CARD_SHOWN_MS = 500;
+
+/** Deletes a request card the engine has served, once the core has finished showing it. */
+async function dropPrompt(id) {
+  await sleep(CARD_SHOWN_MS);
+  await game.messages.get(id)?.delete();
+}
+
 /**
  * Le système vient de demander une sauvegarde de concentration, ou de proposer d'y mettre fin.
  * Pour un PJ dont le joueur est connecté : §141, la fenêtre du jet s'ouvre sur son écran (requête), ce sont ses dés ; sans réponse,
@@ -50,7 +59,7 @@ async function onPrompt(message) {
     // Mort ou neutralisé : la règle ne prévoit aucun jet, la concentration tombe.
     const ended = await loseConcentration(prompt.actor);
     if ( ended.length ) log(`${prompt.actor.name}: Incapacitated, concentration ended`);
-    await message.delete();
+    await dropPrompt(message.id);
     return;
   }
   // §303 : les dégâts qui font tomber à 0 PV demandent aussi une sauvegarde ; la concentration tombe de toute façon (Inconscient, Mort) —
@@ -58,14 +67,14 @@ async function onPrompt(message) {
   const hp = prompt.actor.system?.attributes?.hp?.value;
   if ( (Number.isFinite(hp) && (hp <= 0)) || prompt.actor.statuses?.has("dead") ) {
     log(`${prompt.actor.name}: at 0 HP, no concentration saving throw (it ends anyway)`);
-    await message.delete();
+    await dropPrompt(message.id);
     return;
   }
   // Relevé des trous : « subir des dégâts ne peut pas rompre votre concentration sur la Marque du chasseur » (Chasseur implacable).
   const kept = concentrationKeptBy(prompt.actor);
   if ( kept ) {
     log(`${prompt.actor.name}: ${kept.name}, concentration kept without a saving throw`);
-    await message.delete();
+    await dropPrompt(message.id);
     return;
   }
   const userId = rollerFor(prompt.actor);
@@ -103,7 +112,7 @@ async function onSave(message) {
     }
     if ( (save.total + added) >= save.dc ) {
       log(`${save.actor.name}: concentration saving throw ${save.total} + ${added} = ${save.total + added}, concentration maintained`);
-      if ( save.prompt ) await game.messages.get(save.prompt)?.delete();
+      if ( save.prompt ) await dropPrompt(save.prompt);
       return;
     }
   }
@@ -112,7 +121,7 @@ async function onSave(message) {
     log(`${save.actor.name}: concentration saving throw failed${ended.length ? `, ${ended.map(e => e.name).join(", ")} ended` : ""}`);
   } else log(`${save.actor.name}: concentration maintained`);
   // La carte de demande que le moteur a servie lui-même n'a plus d'objet.
-  if ( save.prompt ) await game.messages.get(save.prompt)?.delete();
+  if ( save.prompt ) await dropPrompt(save.prompt);
 }
 
 /** §627: the concentrations whose question is pending or open (one question each, however many effects go together). */
