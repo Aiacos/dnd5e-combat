@@ -52,12 +52,22 @@ function heldTogether(a, b) {
   return holds(a, b) || holds(b, a);
 }
 
-/** Do these two tokens have a space of the grid in common? On hexagons, the spaces the core gives them: a rectangle of them is wrong. */
-function commonSpace(a, b) {
-  if ( !a.parent.grid.isHexagonal ) return footprintGap(footprintOf(a), footprintOf(b)) === 0;
-  const cells = token => token.getOccupiedGridSpaceOffsets(token._source).map(cellKey);
-  const mine = new Set(cells(a));
-  return cells(b).some(key => mine.has(key));
+/** Are two hexagon tokens close enough to have a space in common? Their boxes, one space wider: a token off its hexagon is snapped to one. */
+function boxesMeet(a, b) {
+  const { sizeX, sizeY } = a.parent.grid;
+  const [p, q] = [a, b].map(t => ({ x: t._source.x, y: t._source.y, ...t.getSize(t._source) }));
+  return (p.x < q.x + q.width + sizeX) && (q.x < p.x + p.width + sizeX) && (p.y < q.y + q.height + sizeY) && (q.y < p.y + p.height + sizeY);
+}
+
+/**
+ * Does another token have a space of the grid in common with this one? On hexagons, the spaces the core gives them: a rectangle of them is
+ * wrong. The core sweeps the walls for each token it is asked about: this one's spaces are asked for once, and only when another is near.
+ */
+function spaceSharer(token) {
+  if ( !token.parent.grid.isHexagonal ) return other => footprintGap(footprintOf(token), footprintOf(other)) === 0;
+  const cells = t => t.getOccupiedGridSpaceOffsets(t._source).map(cellKey);
+  let mine = null;
+  return other => boxesMeet(token, other) && cells(other).some(key => (mine ??= new Set(cells(token))).has(key));
 }
 
 /**
@@ -67,10 +77,11 @@ function commonSpace(a, b) {
 function sharing(token) {
   const scene = token.parent;
   if ( !scene || scene.grid.isGridless ) return [];
+  const inCommon = spaceSharer(token);
   const extent = t => verticalExtent(positionOf(t._source), scene.grid.distance);
   return scene.tokens.filter(other => (other !== token) && !other.hidden && (other._source.level === token._source.level)
-    && heightsCross(extent(token), extent(other)) && commonSpace(token, other)
-    && inTheWay(other) && !sharesSpaceWith(token, other) && !heldTogether(token, other));
+    && heightsCross(extent(token), extent(other)) && inTheWay(other) && inCommon(other)
+    && !sharesSpaceWith(token, other) && !heldTogether(token, other));
 }
 
 /** May the table be told that this creature is there? */

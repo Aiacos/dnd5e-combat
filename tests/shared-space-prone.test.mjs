@@ -25,7 +25,8 @@ function creature(name, { size="med", x=0, y=0, elevation=0, level="L1", width=1
   actor.getFlag = (scope, key) => ((summonedBy && (key === "summon.origin")) ? `${SPELL}${summonedBy}` : undefined);
   actor.toggleStatusEffect = vi.fn(async id => { actor.statuses.add(id); });
   const token = { id: name, uuid: `Token.${name}`, name, actor, hidden, disposition, displayName: 50, parent: scene, flags: { "dnd5e-combat": flags },
-    getFlag: (scope, key) => (scope === "dnd5e-combat" ? flags[key] : undefined), _source: { x, y, elevation, level, width, height: width } };
+    getFlag: (scope, key) => (scope === "dnd5e-combat" ? flags[key] : undefined), _source: { x, y, elevation, level, width, height: width },
+    getSize: data => ({ width: data.width * 100, height: data.height * 100 }) };
   scene.tokens.push(token);
   return token;
 }
@@ -180,6 +181,19 @@ describe("at the end of a turn", () => {
     inside.getOccupiedGridSpaceOffsets = () => [{ i: 0, j: 1 }];
     expect(await endTurn(beside)).toBe(false);
     expect(await endTurn(inside)).toBe(true);
+  });
+
+  it("on hexagons, the core sweeps the walls only for the tokens close by, and once for the one whose turn ends", async () => {
+    scene.grid.isHexagonal = true;
+    const cells = j => vi.fn(() => [{ i: 0, j }]);
+    const hero = Object.assign(creature("Hero"), { getOccupiedGridSpaceOffsets: cells(0) });
+    const near = [1, 1, 1].map((j, n) => Object.assign(creature(`Near ${n}`, { x: 100 }), { getOccupiedGridSpaceOffsets: cells(j) }));
+    const corpse = Object.assign(creature("Corpse", { statuses: ["dead"] }), { getOccupiedGridSpaceOffsets: cells(0) });
+    const far = [5, 9].map(j => Object.assign(creature(`Far ${j}`, { x: j * 100 }), { getOccupiedGridSpaceOffsets: cells(j) }));
+    expect(await endTurn(hero)).toBe(false);
+    expect(hero.getOccupiedGridSpaceOffsets).toHaveBeenCalledTimes(1);
+    for ( const t of near ) expect(t.getOccupiedGridSpaceOffsets).toHaveBeenCalledTimes(1);
+    for ( const t of [corpse, ...far] ) expect(t.getOccupiedGridSpaceOffsets).not.toHaveBeenCalled();
   });
 
   it("opposite: the setting off, nothing", async () => {
