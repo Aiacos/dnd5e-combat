@@ -226,7 +226,7 @@ export const uiApi = {
   cursorKinds,
   /**
    * §272 : `timer({ token, seconds, label?, icon?, id? })` — une minuterie au-dessus du token, chez tous les clients qui le voient
-   * (engrenage qui tourne, jauge au dégradé DAS) ; rend `{ id, done, stop() }` (`stop` : geste interrompu, partout).
+   * (engrenage qui tourne, jauge à l'accent du thème) ; rend `{ id, done, stop() }` (`stop` : geste interrompu, partout).
    */
   timer: startTimer,
   /**

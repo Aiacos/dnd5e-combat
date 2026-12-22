@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-872 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+873 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -523,6 +523,7 @@ la sélection sans rien jouer.
 | `menu-rouge` |  |  | attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
 | `metres` | metres | §5.7 | une scène à 1,5 m par case : Vitesse, portée, allonge |
 | `meute-invisible` |  | §368 | la meute épargne une créature que le lanceur ne voit pas |
+| `minuterie-couleur` |  |  | the bar wears the theme's accent, light, dark and BG3, for the GM and a player (spec SUI-65) |
 | `mislead-concentration` |  |  | Mislead: the caster's Invisible ends with his concentration (SUM-19) |
 | `modes` | keep | §17.4 | vol, marche, fouissement : élévation cohérente |
 | `moine` |  | §24 | Arts martiaux, Déluge de coups, main ouverte, Frappe étourdissante, Défense patiente, Pas du vent, Parade |

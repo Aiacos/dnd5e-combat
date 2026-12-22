@@ -216,7 +216,7 @@ import { registerPerf, perfApi } from "./runtime/support/perf.mjs";
 import { registerFeedback, playFloat, floatFonts, hpFloatTrace } from "./ui/feedback.mjs";
 import { hpChangeSilent } from "./core/table/float-text.mjs";
 import { openFloatTheme, importTheme, exportTheme, resetTheme, tryKind } from "./ui/float-theme.mjs";
-import { registerTimers, startTimer } from "./ui/timers.mjs";
+import { registerTimers, startTimer, timerReadings } from "./ui/timers.mjs";
 import { registerTracker } from "./ui/tracker.mjs";
 import { registerLightIndicator, lightState } from "./ui/illumination.mjs";
 import { registerPerception } from "./ui/perception.mjs";
@@ -317,6 +317,8 @@ const state = {
   mcp: Object.freeze({ ...lazyTestApi,
     /** Lance chez tous les clients une minuterie de `seconds` s au-dessus du token `tokenId` de la scène affichée → `{ id }`. */
     timer: ({ tokenId, seconds=5, label="" }={}) => ({ id: startTimer({ token: canvas.tokens.get(tokenId)?.document, seconds, label }).id }),
+    /** The timer bars drawn on this client → `[{ id, tint, pct }]` (SUI-65). */
+    timers: () => timerReadings(),
     /** §542: the load-time summon permissions check, as at `ready` → `{ gaps, opened, windowId }` (the window opened, or not). */
     summonAlert: async () => ({ ...(await checkSummonPermissions()), windowId: SUMMON_WINDOW_ID }) }), perf: perfApi,
   ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction, give: giveBasics }, path: pathTo,

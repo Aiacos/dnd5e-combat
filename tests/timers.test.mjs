@@ -1,6 +1,6 @@
 /** §272 : minuteries au-dessus des tokens — ce qui se calcule sans Foundry. */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { TIMER_GRADIENT, timerSecondsText, timerState } from "../module/scripts/core/table/timers.mjs";
+import { TIMER_FALLBACK_COLOR, cssColorNumber, timerSecondsText, timerState } from "../module/scripts/core/table/timers.mjs";
 
 describe("minuteries", () => {
   it("avance, secondes restantes arrondies au-dessus, fin", () => {
@@ -13,8 +13,10 @@ describe("minuteries", () => {
     expect(timerSecondsText(4)).toBe("4 s");
     expect(timerSecondsText(4, { hideSeconds: true })).toBe("");
   });
-  it("le dégradé du logo DAS", () => {
-    expect(TIMER_GRADIENT).toEqual(["#e005f4", "#ee0388", "#fc0016"]);
+  it("a computed CSS colour becomes the number PIXI draws with; unreadable, dnd5e's gold", () => {
+    expect(cssColorNumber("rgb(159, 146, 117)")).toBe(0x9f9275);
+    expect(cssColorNumber("rgba(201, 164, 92, 0.5)")).toBe(0xc9a45c);
+    for ( const bad of ["", null, undefined, "gold"] ) expect(cssColorNumber(bad)).toBe(TIMER_FALLBACK_COLOR);
   });
 });
 
@@ -33,9 +35,11 @@ function fakeCanvas() {
     drawRoundedRect() { return this; }
     lineStyle() { return this; }
   }
-  const gradient = { addColorStop() {} };
-  vi.stubGlobal("PIXI", { Container: Node, Graphics: Node, Text: Node, Sprite: Node, Texture: { from: () => ({}) } });
-  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ createLinearGradient: () => gradient, fillRect() {} }) }) });
+  vi.stubGlobal("PIXI", { Container: Node, Graphics: Node, Text: Node, Sprite: Node, Texture: { WHITE: {} } });
+  const theme = { accent: "rgb(159, 146, 117)", probes: 0 };
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("document", { createElement: () => ({ style: {}, remove: () => { theme.probes--; } }), body: { append: () => { theme.probes++; } } });
+  vi.stubGlobal("getComputedStyle", () => ({ color: theme.accent }));
   const canvas = { ready: true, scene, grid: { size: 100 },
     app: { ticker: { add: fn => { state.tick = fn; }, remove: () => { state.tick = null; } } },
     tokens: { get: id => ((state.present && (id === "tok1")) ? token : null) } };
@@ -45,7 +49,7 @@ function fakeCanvas() {
   vi.stubGlobal("CONFIG", { queries: {} });
   vi.stubGlobal("foundry", { utils: { randomID: () => "id1" } });
   vi.stubGlobal("fromUuidSync", uuid => ((uuid === document.uuid) ? document : null));
-  return { state, uuid: document.uuid };
+  return { state, theme, uuid: document.uuid };
 }
 
 describe("minuterie dessinée (ui)", () => {
@@ -65,5 +69,20 @@ describe("minuterie dessinée (ui)", () => {
     await Promise.resolve();
     expect(done).toBe(true);
     expect(state.tick).toBe(null);         // plus rien à animer : le ticker est rendu
+  });
+
+  it("the bar is drawn in the theme's accent, read again at each new bar, and leaves nothing on the page", async () => {
+    const { state, theme, uuid } = fakeCanvas();
+    const { startTimer, timerReadings } = await import("../module/scripts/ui/timers.mjs");
+    const first = startTimer({ token: uuid, seconds: 60, id: "a" });
+    state.tick({ deltaTime: 1 });
+    theme.accent = "rgb(201, 164, 92)";
+    const second = startTimer({ token: uuid, seconds: 60, id: "b" });
+    state.tick({ deltaTime: 1 });
+    expect(timerReadings().map(t => [t.id, t.tint])).toEqual([["a", 0x9f9275], ["b", 0xc9a45c]]);
+    expect(theme.probes).toBe(0);
+    first.stop();
+    second.stop();
+    expect(timerReadings()).toEqual([]);
   });
 });

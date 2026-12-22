@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-402 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
+403 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -424,6 +424,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.teleportPick` | `({ x, y })` | `runtime/testing/testing-moves.mjs` | §67 ter : le clic du moteur pendant la visée d'une téléportation (un point de la scène), sans la souris. |
 | `api.mcp.threats` | `({ tokenId, point })` | `runtime/testing/testing-moves.mjs` | §23 : qui menacerait d'une attaque d'opportunité un déplacement en ligne droite jusqu'à ce point (noms). |
 | `api.mcp.timer` | `({ tokenId, seconds=5, label="" }={})` | `dnd5e-combat.mjs` | Lance chez tous les clients une minuterie de `seconds` s au-dessus du token `tokenId` de la scène affichée → `{ id }`. |
+| `api.mcp.timers` | `()` | `dnd5e-combat.mjs` | The timer bars drawn on this client → `[{ id, tint, pct }]` (SUI-65). |
 | `api.mcp.toggleLight` | `({ actorId, itemId, on=null, force=false })` | `runtime/testing/testing.mjs` | §121 : allumer ou éteindre une source portée sans passer par son activité (la Torche n'en a pas), comme le menu de l'inventaire ; rend le résultat et l'état de la source. `on` absent : l'inverse. |
 | `api.mcp.tokenLight` | `({ tokenId })` | `runtime/testing/testing-areas.mjs` | §287 : la lumière du token telle que la rendent ses effets (`token.light.*` appliqués par le cœur), pas celle de sa source. |
 | `api.mcp.transpose` | `({ tokenId })` | `runtime/testing/testing-moves.mjs` | §38.2 : l'échange de place du Troc du filou, comme l'entrée du menu (depuis l'illusion ou son lanceur) ; positions avant / après. |

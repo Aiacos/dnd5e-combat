@@ -1,6 +1,6 @@
 /**
  * §272 : minuteries au-dessus des tokens, vues de toute la table — un geste qui prend du temps (fouille, désamorçage…) montre, au-dessus
- * du token, un engrenage qui tourne et une jauge arrondie au filet blanc, remplie du dégradé du logo DAS (core/table/timers.mjs) ; les secondes
+ * du token, un engrenage qui tourne et une jauge arrondie au filet blanc, remplie de l'accent du thème DAS (`--das-accent`, SUI-65) ; les secondes
  * restantes à droite, sauf si la table les masque (réglage de monde `timerHideSeconds`).
  *
  * Chaque client la dessine lui-même, dans `canvas.interface`, au-dessus du token à sa position affichée, et seulement s'il voit le token
@@ -11,9 +11,10 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { TIMER_GRADIENT, TIMER_LAYOUT, timerSecondsText, timerState } from "../core/table/timers.mjs";
+import { TIMER_LAYOUT, cssColorNumber, timerSecondsText, timerState } from "../core/table/timers.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { THEME_HOOK, applyTheme } from "./theme.mjs";
 
 export const TIMER_QUERY = `${MODULE_ID}.timer`;
 export const TIMER_HIDE_SECONDS = "timerHideSeconds";
@@ -21,7 +22,6 @@ export const TIMER_HIDE_SECONDS = "timerHideSeconds";
 /** Les minuteries en cours sur ce client, par id. */
 const timers = new Map();
 let layer = null;
-let gradient = null;
 let ticking = false;
 
 const hideSeconds = () => { try { return game.settings.get(MODULE_ID, TIMER_HIDE_SECONDS) === true; } catch { return false; } };
@@ -34,19 +34,25 @@ function layerOf() {
   return layer;
 }
 
-/** La texture du dégradé DAS (une bande de 256 × 1 px), créée une fois. */
-function gradientTexture() {
-  if ( gradient && !gradient.destroyed ) return gradient;
-  const c = document.createElement("canvas");
-  c.width = 256; c.height = 1;
-  const ctx = c.getContext("2d");
-  const g = ctx.createLinearGradient(0, 0, 256, 0);
-  TIMER_GRADIENT.forEach((color, i) => g.addColorStop(i / (TIMER_GRADIENT.length - 1), color));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 1);
-  gradient = PIXI.Texture.from(c);
-  return gradient;
+/** The accent of the theme this user sees (`--das-accent`, on the map), read from the stylesheet when a bar is drawn. */
+function accentColor() {
+  const probe = applyTheme(document.createElement("span"), { onMap: true });
+  probe.style.cssText = "display: none; color: var(--das-accent);";
+  document.body.append(probe);
+  try { return cssColorNumber(getComputedStyle(probe).color); } finally { probe.remove(); }
 }
+
+/** The theme changed: the bars already running take its accent. */
+function recolor() {
+  const views = [...timers.values()].map(t => t.view).filter(Boolean);
+  if ( !views.length ) return;
+  const tint = accentColor();
+  for ( const view of views ) view.fill.tint = tint;
+}
+
+/** The bars drawn on this client, for the bench: `[{ id, tint, pct }]`. */
+export const timerReadings = () => [...timers.values()].filter(t => t.view)
+  .map(t => ({ id: t.id, tint: Number(t.view.fill.tint), pct: timerState(t, Date.now()).pct }));
 
 /** Le dessin d'une minuterie : engrenage, fond, remplissage masqué en coins arrondis, filet blanc, secondes. */
 function build(timer) {
@@ -62,7 +68,8 @@ function build(timer) {
   icon.anchor.set(0.5);
   icon.position.set(-w / 2 - icon.width * 0.7, 0);
   const back = new PIXI.Graphics().beginFill(0x000000, 0.55).drawRoundedRect(-w / 2, -h / 2, w, h, r).endFill();
-  const fill = new PIXI.Sprite(gradientTexture());
+  const fill = new PIXI.Sprite(PIXI.Texture.WHITE);
+  fill.tint = accentColor();
   fill.position.set(-w / 2, -h / 2);
   fill.height = h;
   fill.width = 0;
@@ -168,5 +175,7 @@ export function registerTimers() {
   game.settings.register(MODULE_ID, TIMER_HIDE_SECONDS, { scope: "world", config: true, type: Boolean, default: false,
     name: `DND5ECOMBAT.Reglage.${TIMER_HIDE_SECONDS}.Nom`, hint: `DND5ECOMBAT.Reglage.${TIMER_HIDE_SECONDS}.Aide` });
   CONFIG.queries[TIMER_QUERY] = receive;
+  // `always`: how a bar looks, not automation (as ui/theme.mjs).
+  route(THEME_HOOK, recolor, { label: "timers: the theme's accent", always: true });
   route("canvasTearDown", () => { for ( const id of [...timers.keys()] ) finish(id); stopTicking(); layer = null; }, { label: "timers: not cleared with the canvas" });
 }

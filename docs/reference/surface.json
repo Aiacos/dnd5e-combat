@@ -307,6 +307,7 @@
     "mcp.teleportPick",
     "mcp.threats",
     "mcp.timer",
+    "mcp.timers",
     "mcp.toggleLight",
     "mcp.tokenLight",
     "mcp.transpose",

@@ -4,8 +4,20 @@
  * Pur : aucune dépendance à Foundry.
  */
 
-/** Le dégradé du logo DAS (site darshyne.github.io, `--logo`), de gauche à droite. */
-export const TIMER_GRADIENT = Object.freeze(["#e005f4", "#ee0388", "#fc0016"]);
+/** The bar's colour when the theme's accent cannot be read: dnd5e's gold (`--dnd5e-color-gold`). */
+export const TIMER_FALLBACK_COLOR = 0x9f9275;
+
+/**
+ * A computed CSS colour (`rgb(159, 146, 117)`, as `getComputedStyle` gives it) as the number PIXI draws with.
+ * @param {string} css
+ * @returns {number}  `TIMER_FALLBACK_COLOR` when it cannot be read.
+ */
+export function cssColorNumber(css) {
+  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(String(css ?? ""));
+  if ( !rgb ) return TIMER_FALLBACK_COLOR;
+  const [r, g, b] = rgb.slice(1).map(n => Math.min(255, Number(n)));
+  return (r << 16) | (g << 8) | b;
+}
 
 /** Dimensions de la jauge, en fraction de la largeur d'une case, et ses bords. */
 export const TIMER_LAYOUT = Object.freeze({ width: 0.9, height: 0.12, gap: 0.08, outline: 2, iconSize: 0.26 });
