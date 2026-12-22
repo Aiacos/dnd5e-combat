@@ -993,7 +993,7 @@ function summonRuleOf(actor) {
  * C12-c : l'ordre donné à une invocation (`summon.commanded.activity` : « Command » du Compagnon primitif) — ses invocations de cet item
  * sont commandées pour ce round (`flags.dnd5e-combat.commanded`). Sur le client de l'auteur, qui possède la bête.
  */
-async function markCommanded(activity) {
+export async function markCommanded(activity) {
   const item = activity?.item;
   const rule = item ? contentOf(item).entry?.summon?.commanded : null;
   if ( !rule || (rule.activity !== activity.id) ) return;

@@ -549,7 +549,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
 }
 
 /** Arcana lot 9 (6b): was this actor summoned by the actor of that uuid (`flags.dnd5e.summon.origin`: an item of the summoner)? */
-function summonedBy(actor, summonerUuid) {
+export function summonedBy(actor, summonerUuid) {
   const item = summonItemOfActor(actor);
   return !!item?.actor && (item.actor.uuid === summonerUuid) && (item.actor !== actor);
 }

@@ -25,7 +25,7 @@ const isInactive = actor => actor.statuses.has("incapacitated") || actor.statuse
  * sauvegardes hors combat — que le MJ peut alors compter à la main.
  */
 /** §403: the tokens of whoever summoned this token; none for a token placed « without DAS » (SUI-83). */
-function summonerTokens(token) {
+export function summonerTokens(token) {
   const actor = summonItemOf(token)?.actor;
   if ( !actor ) return [];
   return (actor.token ? [actor.token] : actor.getActiveTokens(false, true)).map(t => t.uuid);
