@@ -28,6 +28,7 @@ import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
+import { openTokenHud } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
@@ -80,18 +81,13 @@ function potionEntries(token, target) {
 
 /**
  * #470 (MNU-67): the menu of a token for the GM with no token selected — Observe, Token HUD, the GM's entries that need no acting
- * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`). « Token HUD » selects the token first, as
- * the core's right-click does: Hide, Lock, front / back and level act on the selected tokens (placeable-hud.mjs:356, token-hud.mjs:383).
- * The viewed level stays: switching it redraws the canvas under the HUD.
+ * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`). « Token HUD » selects the token first
+ * (ui/token-hud.mjs).
  */
 export function handlessTokenEntries(target) {
-  const openHud = () => {
-    target.object.control({ releaseOthers: true, switchView: false });
-    return canvas.hud.token.bind(target.object);
-  };
   const entries = [
     { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) },
-    { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: openHud }
+    { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(target) }
   ];
   tagEntries(entries, MENU_GROUPS.VIEW);
   pushGroupRoll(entries, target);
@@ -133,7 +129,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push(...mountEntries(token, target));
     tagEntries(entries, MENU_GROUPS.ACTION);
     entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
-    if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(target.object) });
+    if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(target) });
     tagEntries(entries, MENU_GROUPS.VIEW);
     pushGroupRoll(entries, target);
     return entries;
@@ -209,7 +205,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   entries.push(...mountEntries(token, target));
   tagEntries(entries, MENU_GROUPS.ACTION);
   entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
-  if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => canvas.hud.token.bind(target.object) });
+  if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(target) });
   tagEntries(entries, MENU_GROUPS.VIEW);
   pushGroupRoll(entries, target);
   return entries;

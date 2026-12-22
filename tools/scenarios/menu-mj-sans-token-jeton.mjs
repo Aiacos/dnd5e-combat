@@ -201,6 +201,13 @@ export default {
     ctx.expect(r.menu && r.labels.some(isAttack) && r.seen.every(s => (s.token === me.id) && (s.aggressive === true)),
       `one token in hand: its attacks stay, the hook gets that token (${JSON.stringify(r.labels)})`);
 
+    // MNU-71: « Token HUD » on another token selects it: its Hide button hides that one, not the token that was in hand.
+    r = await click({ hold_ids: [me.id], choose: words.hud, hide: true });
+    ctx.expect((r.after.hud === foe.id) && (r.after.controlled.join() === foe.id) && (r.after.hidden?.[1] === !r.after.hidden?.[0]),
+      `a token in hand, « Token HUD » on another: that one is selected and its Hide button hides it (${JSON.stringify(r.after)})`);
+    ctx.expect((await script("return canvas.tokens.get(A.id).document.hidden;", { id: me.id })) === false, "the token that was in hand is not hidden");
+    await script("await canvas.tokens.get(A.id).document.update({ hidden: false }); return true;", { id: foe.id });
+
     // 8. A player with no token in hand.
     const scene = await script("return canvas.scene.id;");
     const player = await ctx.asPlayer(`
