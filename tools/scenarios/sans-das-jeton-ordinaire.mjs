@@ -2,7 +2,7 @@
  * SUI-83 — the mark of a cast « without DAS » on a token leaves out the rules of its summoning only: the token walks and enters areas like
  * any other. « Arène de test », Spirit Guardians around the Magicien; the Zombi, whose token is given the mark, in combat on its turn:
  *  1. it walks into the Emanation: the activity is played on it, as on anyone;
- *  2. asked for 60 ft, twice its Speed, it does not get there: the warning, or the stop, of an ordinary token.
+ *  2. asked for 60 ft past the Magicien, it is held before its first step: a reaction, or its Speed, is asked about first.
  * Put back: the fight, the positions, the mark, the area, the lent spell, the concentration, the Hit Points.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -22,7 +22,8 @@ export default {
     const mark = on => gm(`const t = canvas.scene.tokens.get(args.id); if ( args.on ) await t.setFlag("dnd5e-combat", "vanilla", true); else await t.unsetFlag("dnd5e-combat", "vanilla");
       return true;`, { id: zombi.id, on });
     ctx.restore(async () => { await mark(false); await put(zombiHome.x, zombiHome.y); await ctx.setHp(zombi, hp); });
-    ctx.restore(() => gm("const a = canvas.scene.tokens.get(args.id).actor; if ( a.concentration?.effects?.size ) await a.endConcentration(); return true;", { id: mage.id }));
+    // The area's removal ends the concentration by itself: given time to, so that the effect is not deleted twice.
+    ctx.restore(() => gm("await new Promise(r => setTimeout(r, 2000)); const a = canvas.scene.tokens.get(args.id).actor; if ( a.concentration?.effects?.size ) await a.endConcentration(); return true;", { id: mage.id }));
     await put(home.x - (6 * grid), home.y);
     await ctx.setHp(zombi, 100);
     await mark(true);
@@ -55,11 +56,24 @@ export default {
     if ( tick ) await ctx.settle(tick.id);
 
     await put(home.x - (6 * grid), home.y);
+    const windows = async () => (await ctx.call("list-dialogs", { dialogsOnly: true }).catch(() => null))?.windows ?? [];
+    const known = new Set((await windows()).map(w => w.id));
     await walk(6);
     await pause(3000);
-    const dialogs = (await ctx.call("list-dialogs", { dialogsOnly: true }).catch(() => null))?.windows ?? [];
+    const asked = async () => (await windows()).filter(w => !known.has(w.id));
+    const dialogs = await asked();
     const at = (await ctx.position(zombi)).x;
-    for ( const w of dialogs ) if ( (w.buttons ?? []).some(b => b.action === "cancel") ) await ctx.call("answer-dialog", { id: w.id, button: "cancel" }).catch(() => {});
-    ctx.expect(at < home.x + (6 * grid), `2. asked for 60 ft, it does not get there (${(at - home.x) / grid + 6} squares, ${dialogs.map(w => w.title).join(" | ") || "no window"})`);
+    // Every question is declined and the walk is over before the scenario ends: a window left open lets the Zombi walk during the next one.
+    for ( let quiet = 0, i = 0; (quiet < 4) && (i < 30); i++ ) {
+      const open = await asked();
+      for ( const w of open ) {
+        const no = ["cancel", "none"].find(a => (w.buttons ?? []).some(b => b.action === a));
+        if ( no ) await ctx.call("answer-dialog", { id: w.id, button: no }).catch(() => {});
+      }
+      quiet = open.length ? 0 : quiet + 1;
+      await pause(1000);
+    }
+    ctx.expect(!(await asked()).length, "2. no question left open");
+    ctx.expect((at === home.x - (6 * grid)) && (dialogs.length > 0), `2. asked for 60 ft past the Magicien, it is held before its first step by a question (${(at - home.x) / grid + 6} squares, ${dialogs.map(w => w.title).join(" | ") || "no window"})`);
   }
 };
