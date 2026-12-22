@@ -6,6 +6,7 @@
  *  - une créature trouvée cesse d'être cachée (« si un ennemi vous trouve ») : son effet de Furtivité est retiré — par le MJ
  *    actif quand elle n'appartient pas à celui qui cherche.
  * A neighbour may make the roll wait for its own bar (hook `dnd5e-combat.beforeSearch`, VIS-112 to VIS-114): interrupted, no roll.
+ * One that finds something with the same roll says so (hook `dnd5e-combat.searched`, VIS-115): the engine then does not say « finds nothing ».
  * Chercher un objet ou un indice reste au MJ : le test est lancé de toute façon.
  */
 
@@ -70,6 +71,17 @@ async function waitForNeighbours(actor, searcher) {
   } finally { waiting.delete(actor.uuid); }
 }
 
+/**
+ * Did a neighbour find something with this roll (VIS-115)? Only `true` says so: a failure or any other answer counts as nothing found.
+ * @param {Promise<boolean>[]} alsoFound
+ * @returns {Promise<boolean>}
+ */
+async function foundByNeighbours(alsoFound) {
+  const answers = await Promise.allSettled(alsoFound);
+  for ( const a of answers ) if ( a.status === "rejected" ) log("search: a neighbour's answer failed, counted as nothing found", a.reason);
+  return answers.some(a => a.value === true);
+}
+
 async function onPostUse(activity) {
   if ( basicActionOf(activity.item) !== "search" ) return;
   const actor = activity.actor;
@@ -100,12 +112,14 @@ async function onPostUse(activity) {
     await reveal(token, searcher);
     notice(token, { key: "Chercher.Trouve" }, "ended", { all: true, sound: null });
   }
+  const alsoFound = [];
+  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found, alsoFound })` — `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only, except `alsoFound`: that neighbour pushes a promise into it, synchronously, resolved to `true` once it has found something and told the player. When no creature is found, « finds nothing » waits for these answers and is not said if one is `true`. Each promise must settle, and must not say that something was missed.
+  Hooks.callAll(`${MODULE_ID}.searched`, { actor, token: searcher, roll, total: roll.total, found, alsoFound });
+  if ( !found.length && await foundByNeighbours(alsoFound) ) { log(`search: ${actor.name}, no creature, but a neighbour found something`); return; }
   notice(searcher, { key: found.length ? "Retour.Action.Trouve" : "Retour.Action.Rien" }, found.length ? "gain" : "ended",
     { all: true, action: "search", outcome: found.length ? "success" : "failure" });
   if ( found.length ) ui.notifications.info(loc("Chercher.Trouves", { name: actor.name, names: found.map(t => t.name).join(", ") }));
   else ui.notifications.info(loc("Chercher.Rien", { name: actor.name, total: roll.total }));
-  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found })` — `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only.
-  Hooks.callAll(`${MODULE_ID}.searched`, { actor, token: searcher, roll, total: roll.total, found });
 }
 
 export function registerSearch() {

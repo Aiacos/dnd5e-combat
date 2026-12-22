@@ -261,3 +261,54 @@ describe("VIS-112 to VIS-114 — a neighbour makes the Search roll wait", () => 
     expect(searcher.actor.rollSkill).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("VIS-115 — a neighbour that found something with the same roll: no « finds nothing »", () => {
+  const settle = async () => { for ( let i = 0; i < 4; i++ ) await new Promise(r => setTimeout(r, 0)); };
+  /** A neighbour pushing `answers` into every searched event; a Search with a total of 9. */
+  function setup(...answers) {
+    globalThis.Hooks = { callAll: (hook, data) => { hooks.push({ hook, data }); if ( hook === "dnd5e-combat.searched" ) data.alsoFound.push(...answers); } };
+    const scene = { tokens: [] };
+    return { scene, searcher: creature(scene, { name: "Searcher", disposition: 1, isOwner: true, roll: 9 }) };
+  }
+  const nothing = `Chercher.Rien ${JSON.stringify({ name: "Searcher", total: 9 })}`;
+
+  it("found elsewhere, no creature: neither the line nor the floating « Nothing »", async () => {
+    const { searcher } = setup(Promise.resolve(false), Promise.resolve(true));
+    await searchBy(searcher);
+    await settle();
+    expect(info).toEqual([]);
+    expect(notices).toEqual([]);
+  });
+
+  it("nothing is said before every neighbour has answered", async () => {
+    let answer;
+    const { searcher } = setup(new Promise(r => { answer = r; }));
+    await searchBy(searcher);
+    await settle();
+    expect(info).toEqual([]);
+    answer(false);
+    await settle();
+    expect(info).toEqual([nothing]);
+    expect(notices.map(n => n.text.key)).toEqual(["Retour.Action.Rien"]);
+  });
+
+  it("no neighbour found anything, or one failed or answered something else than true: the line stays, as with no neighbour", async () => {
+    for ( const answers of [[], [Promise.resolve(false)], [Promise.reject(new Error("broken neighbour"))], [Promise.resolve(undefined), Promise.resolve({ found: 0 })]] ) {
+      info = []; notices.length = 0;
+      const { searcher } = setup(...answers);
+      await searchBy(searcher);
+      await settle();
+      expect(info).toEqual([nothing]);
+      expect(notices.map(n => n.text.key)).toEqual(["Retour.Action.Rien"]);
+    }
+  });
+
+  it("a creature found too: told at once, whatever the neighbours answer", async () => {
+    const { scene, searcher } = setup(new Promise(() => {}));
+    candidates = [candidate(creature(scene, { name: "Found", dc: 5, isOwner: true }))];
+    await searchBy(searcher);
+    await settle();
+    expect(info).toEqual([`Chercher.Trouves ${JSON.stringify({ name: "Searcher", names: "Found" })}`]);
+    expect(notices.map(n => n.text.key)).toEqual(["Chercher.Trouve", "Retour.Action.Trouve"]);
+  });
+});
