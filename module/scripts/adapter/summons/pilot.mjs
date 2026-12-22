@@ -133,6 +133,20 @@ export function leashedObjectsOf(casterToken) {
 }
 
 /**
+ * What the object has already travelled within the command a move would use, in the grid's units. Core records the movement history of
+ * the tokens of a started combat only (documents/token.mjs `_shouldRecordMovementHistory`): an object out of the Initiative has none, so
+ * its command keeps the count. 0 for an object with its own history.
+ */
+export function travelledInCommand(pilot, plan=commandPlan(pilot, "move")) {
+  if ( !plan.combatant || hasOwnHistory(pilot.token) ) return 0;
+  const state = readCommand(plan.combatant, pilot);
+  return (plan.next === state) ? (state?.travelled?.[pilot.token.id] ?? 0) : 0;
+}
+
+/** Does core record this token's movement (it is in a started combat)? */
+export const hasOwnHistory = token => token.combatant?.parent?.started === true;
+
+/**
  * Ce que coûterait ce geste maintenant, et l'état qui en résulterait.
  * @param {object} pilot
  * @param {"move"|"use"} gesture

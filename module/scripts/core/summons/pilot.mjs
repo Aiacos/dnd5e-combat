@@ -48,6 +48,21 @@ export function planCommand(state, gesture, cost, turnKey, { uses=1, moveCost=nu
 }
 
 /**
+ * The distance each object has travelled within its command, after a gesture: kept while the same command stays open, back to 0 for every
+ * object when a new one opens. Written apart from `next` because Foundry merges a flag: the keys of the old command have to be zeroed.
+ * @param {CommandState|null} state  The state before the gesture.
+ * @param {CommandState} next        The state after it (`planCommand`).
+ * @param {{object?: string|null, cost?: number}} [move]  The object that moved, and the cost of that move.
+ * @returns {Record<string, number>}
+ */
+export function travelAfter(state, next, { object=null, cost=0 }={}) {
+  const before = state?.travelled ?? {};
+  const travelled = (next === state) ? { ...before } : Object.fromEntries(Object.keys(before).map(id => [id, 0]));
+  if ( object && Number.isFinite(cost) && (cost > 0) ) travelled[object] = (travelled[object] ?? 0) + cost;
+  return travelled;
+}
+
+/**
  * What a command costs now: a Bonus Action when the caster carries the item that allows it (`bonusWith`, Mage Hand Legerdemain) and has
  * one left, the declared cost otherwise.
  * @param {{cost: string, bonusWith?: string}} rule

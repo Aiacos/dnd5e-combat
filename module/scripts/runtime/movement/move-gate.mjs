@@ -7,7 +7,7 @@ import { barrierCrossed } from "../../adapter/areas/barriers.mjs";
 import { isEthereal, etherealWallBetween } from "../../adapter/vision/plane.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { combatantFor, distanceBetween, positionOf, readBudget, writeBudget } from "../../adapter/turn/turn.mjs";
-import { pilotOf, summonerToken, groupTokens } from "../../adapter/summons/pilot.mjs";
+import { pilotOf, summonerToken, groupTokens, hasOwnHistory } from "../../adapter/summons/pilot.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { continuedFlags, walkOptions } from "../../adapter/movement/movement.mjs";
 import { fearSources, leashesOf } from "../../adapter/effects/conditions.mjs";
@@ -219,7 +219,9 @@ function pilotIssues(token, movement, pilot) {
   const { cap, issue } = pilotMove(token, pilot);
   const names = { name: token.name, summoner: pilot.summoner.name };
   if ( issue ) return [{ key: `pilot.${issue}`, line: loc(`Pilote.${issue}`, names) }];
-  const total = movement.history.cost + movement.passed.cost + movement.pending.cost;
+  // Without a history of its own, the command counts what was travelled: the earlier legs of this same move are already in it.
+  const history = hasOwnHistory(token) ? movement.history.cost : 0;
+  const total = history + movement.passed.cost + movement.pending.cost;
   if ( total > cap + 1e-6 ) return [{ key: "pilotFar", line: loc("Pilote.TropLoin", { ...names, max: pilot.rule.distance, units: pilot.rule.units }) }];
   return [];
 }

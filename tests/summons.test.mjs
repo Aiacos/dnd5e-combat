@@ -15,7 +15,7 @@ describe("initiative d'une créature invoquée (§16.13)", () => {
   });
 });
 
-import { planCommand, castCommand, currentCommand, nextPlayableTurn } from "../module/scripts/core/summons/pilot.mjs";
+import { planCommand, castCommand, currentCommand, nextPlayableTurn, travelAfter } from "../module/scripts/core/summons/pilot.mjs";
 
 describe("objet piloté (§16.15, B19) : commandes", () => {
   const T = "c.2.0";
@@ -47,6 +47,29 @@ describe("objet piloté (§16.15, B19) : commandes", () => {
     const hand = castCommand("command", T);
     expect(planCommand(hand, "move", "bonus", T).pay).toBeNull();
     expect(castCommand(undefined, T)).toBeNull();
+  });
+});
+
+describe("piloted object: distance of a command", () => {
+  const T = "c.2.0";
+  it("adds up within one command, per object", () => {
+    const first = planCommand(null, "move", "bonus", T);
+    const open = { ...first.next, travelled: travelAfter(null, first.next, { object: "a", cost: 10 }) };
+    expect(open.travelled).toEqual({ a: 10 });
+    const second = planCommand(open, "move", "bonus", T);
+    expect(travelAfter(open, second.next, { object: "a", cost: 5 })).toEqual({ a: 15 });
+    expect(travelAfter(open, second.next, { object: "b", cost: 20 })).toEqual({ a: 10, b: 20 });
+    expect(travelAfter(open, second.next)).toEqual({ a: 10 });
+  });
+  it("a new command, or another turn, starts from 0 for every object", () => {
+    const used = { turn: T, paid: true, move: false, used: 1, travelled: { a: 20, b: 5 } };
+    expect(travelAfter(used, planCommand(used, "move", "bonus", T).next, { object: "a", cost: 5 })).toEqual({ a: 5, b: 0 });
+    const old = { turn: "c.1.0", paid: true, move: true, used: 0, travelled: { a: 20 } };
+    expect(travelAfter(old, planCommand(old, "move", "bonus", T).next)).toEqual({ a: 0 });
+  });
+  it("an unreadable cost counts for nothing", () => {
+    const open = { turn: T, paid: true, move: true, used: 0, travelled: { a: 5 } };
+    expect(travelAfter(open, open, { object: "a", cost: Infinity })).toEqual({ a: 5 });
   });
 });
 

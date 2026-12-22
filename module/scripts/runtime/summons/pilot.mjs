@@ -16,7 +16,8 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor } from "../../core/engine/requests.mjs";
 import { spendUse } from "../../core/turn/turn.mjs";
-import { castCommand, nextPlayableTurn } from "../../core/summons/pilot.mjs";
+import { spentMovement } from "../../core/movement/movement.mjs";
+import { castCommand, nextPlayableTurn, travelAfter } from "../../core/summons/pilot.mjs";
 import { INCAPACITATING } from "../../core/effects/conditions.mjs";
 import { readBudget, writeBudget, isOwnTurn, distanceBetween, positionOf, turnKeyAt, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import {
@@ -48,7 +49,7 @@ export function serialized(tokenId, fn) {
  * Paie le geste s'il ouvre une commande, et écrit l'état de la commande. Rend ce qu'il faut pour une annulation :
  * le budget d'avant et d'après, l'état de commande d'avant.
  */
-async function charge(pilot, gesture) {
+async function charge(pilot, gesture, cost=0) {
   const plan = commandPlan(pilot, gesture);
   const combatant = plan.combatant;
   if ( !combatant || !plan.next ) return null;
@@ -60,7 +61,7 @@ async function charge(pilot, gesture) {
     await writeBudget(combatant, after);
     log(`${combatant.name}: ${plan.pay} (command from ${pilot.token.name})`);
   }
-  await writeCommand(combatant, pilot, plan.next);
+  await writeCommand(combatant, pilot, { ...plan.next, travelled: travelAfter(commandBefore, plan.next, { object: pilot.token.id, cost }) });
   return { combatant: combatant.id, before, after, command: { token: commandKey(pilot), before: commandBefore } };
 }
 
@@ -142,7 +143,8 @@ function onMoveToken(tokenDoc, movement) {
   if ( !moved.length || moved.every(w => CONFIG.Token.movement.actions[w.action]?.teleport) ) return;
   const combatant = summonerCombatant(pilot);
   if ( !combatant || !isOwnTurn(combatant) ) return;   // replacé par le MJ hors du tour : rien à payer
-  return serialized(commandKey(pilot), () => charge(pilot, "move"));
+  const { spent } = spentMovement(moved.map(w => ({ cost: w.cost, teleport: CONFIG.Token.movement.actions[w.action]?.teleport === true })));
+  return serialized(commandKey(pilot), () => charge(pilot, "move", spent));
 }
 
 /** À la création de l'objet, pendant le tour du lanceur : la commande offerte par le lancement (`onCast`). */

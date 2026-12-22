@@ -165,19 +165,21 @@ export default {
     const again = await move(hand, -1);
     const b4 = await budget();
     ctx.expect((again === 1) && (b4.bonus === b3.bonus) && (b4.action === b3.action), "5 ft more within the same command cost nothing");
+    const rest = await move(hand, 6);
+    ctx.expect(rest === 3, `15 ft of 30 travelled, asked for 30 more: 15 ft at most (${rest * 5} ft)`);
     // Next round, the Bonus Action already spent on something else.
     await turnOf(zombi);
     await turnOf(mage);
     await patchBudget(ctx, mage, { bonus: 0 });
     const b5 = await budget();
-    const byAction = await move(hand, 1);
+    const byAction = await move(hand, -1);
     const b6 = await budget();
     ctx.expect((byAction === 1) && (b5.bonus === 0) && (b5.action === 1) && (b6.action === 0),
       `its Bonus Action already spent, the move costs the action (${JSON.stringify(b5)} → ${JSON.stringify(b6)})`);
     await turnOf(zombi);
     await turnOf(mage);
     await patchBudget(ctx, mage, { bonus: 0, action: 0 });
-    ctx.expect(((await move(hand, 1)) === 0) && !!refused, `neither left: the hand does not move (${refused})`);
+    ctx.expect(((await move(hand, -1)) === 0) && !!refused, `neither left: the hand does not move (${refused})`);
     await ctx.call("end-combat", { combatId: ctx.ownCombat });
     ctx.ownCombat = null;
     await pause(1500);
