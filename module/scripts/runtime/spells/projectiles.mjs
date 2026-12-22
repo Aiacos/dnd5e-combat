@@ -17,6 +17,7 @@ import { projectilesOf, projectileCount, handleAllocationQuery, leapOf } from ".
 import { distanceBetween, speakerTokenOf } from "../../adapter/turn/turn.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice } from "../shared.mjs";
+import { shownName } from "../table/shown-name.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { suspendedUse } from "../engine/suspended-uses.mjs";
@@ -38,9 +39,9 @@ function leapRefused(activity, leap, target=[...game.user.targets][0]?.document)
   const rule = leapOf(activity?.item);
   const from = leap.from ? fromUuidSync(leap.from, { strict: false }) : null;
   if ( !rule || !target || !from ) return false;
-  if ( (leap.chain ?? []).includes(target.uuid) ) return loc("Rebond.DejaVise", { name: target.name });
+  if ( (leap.chain ?? []).includes(target.uuid) ) return loc("Rebond.DejaVise", { name: shownName(target) });
   let limit = lengthIn(rule.radius, rule.units, from.parent.grid.units);
-  if ( distanceBetween(from, target).value > limit + 1e-6 ) return loc("Rebond.TropLoin", { name: target.name, distance: limit, units: from.parent.grid.units });
+  if ( distanceBetween(from, target).value > limit + 1e-6 ) return loc("Rebond.TropLoin", { name: shownName(target), distance: limit, units: from.parent.grid.units });
   return false;
 }
 

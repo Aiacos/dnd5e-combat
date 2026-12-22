@@ -22,7 +22,7 @@ function portraitButton(target, chosen, { pick, point }) {
   button.dataset.kind = target.kind;
   button.setAttribute("aria-label", name);
   button.setAttribute("aria-pressed", String(chosen));
-  button.dataset.tooltip = name;
+  button.dataset.tooltipText = name;
   button.dataset.tooltipDirection = "LEFT";
   if ( img ) {
     const image = document.createElement("img");

@@ -28,7 +28,7 @@ import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
-import { shownName } from "./token-name.mjs";
+import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
  * §41.3 : suivre cette créature, ou — si elle est à soi (familier, invocation, autre personnage) — lui dire de suivre.

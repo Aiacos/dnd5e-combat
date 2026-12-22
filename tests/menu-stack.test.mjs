@@ -43,11 +43,11 @@ describe("MNU-105: who reads a name", () => {
   });
 });
 
-const on = { portraits: true, column: false, veiled: new Set(), empty: new Set() };
+const on = { portraits: true, column: false, empty: new Set() };
 vi.mock("../module/scripts/ui/actor-menu.mjs", () => ({ menuPortraitsOn: () => on.portraits }));
 vi.mock("../module/scripts/ui/menu-hud-column.mjs", () => ({ hasHudColumn: () => on.column }));
-vi.mock("../module/scripts/ui/perception.mjs", () => ({ identityVeiled: token => on.veiled.has(token.document.id) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
+const { veiledTokens } = await import("../module/scripts/runtime/table/shown-name.mjs");
 vi.mock("../module/scripts/ui/menu-target.mjs", () => ({
   tokenTarget: (document, token) => ({ kind: "token", document, token }),
   doorTarget: (wall, token) => ({ kind: "door", document: wall.document, wall, token }),
@@ -86,7 +86,7 @@ describe("MNU-101 to MNU-107: what is offered", () => {
   beforeEach(() => {
     tokens = []; doors = [];
     Object.assign(on, { portraits: true, column: false, listen: null });
-    globalThis.Hooks = { callAll: (hook, ...args) => { if ( hook === "dnd5e-combat.pointTargets" ) on.listen?.(...args); } }; on.veiled.clear(); on.empty.clear();
+    globalThis.Hooks = { callAll: (hook, ...args) => { if ( hook === "dnd5e-combat.pointTargets" ) on.listen?.(...args); } }; veiledTokens.clear(); on.empty.clear();
     globalThis.game = { user: { isGM: true, can: () => true }, paused: false };
     globalThis.canvas = { tokens: { controlled: [], quadtree: { getObjects: (_, { collisionTest }) => new Set(tokens.filter(t => collisionTest({ t }))) } },
       walls: { get doors() { return doors; } } };
@@ -177,7 +177,7 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     game.user.isGM = false;
     expect(M.portraitOf(T(one)).name).toBe("Menu.Creature");
     one.isOwner = true;
-    on.veiled.add("one");
+    veiledTokens.add("one");
     expect(M.portraitOf(T(one))).toEqual({ name: "Menu.Creature", img: "mystery.svg" });
   });
   it("declared elements come after tokens and doors, or by their elevation; the hook gets the acting token and the point (MNU-130)", () => {

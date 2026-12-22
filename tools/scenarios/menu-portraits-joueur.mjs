@@ -9,7 +9,7 @@
  *  4. the player's own setting off: no portrait.
  * Restored: the placed tokens, door and level, the pause, the player's settings and selection.
  */
-import { FREE_SQUARE, PICK, PLACE, PRESS, PROBE, UNPROBE } from "../lib/menu-stack-page.mjs";
+import { FREE_SQUARE, PICK, PLACE, PRESS, PROBE, UNPROBE, SPY, SPY_OFF, SPY_READ } from "../lib/menu-stack-page.mjs";
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -21,7 +21,18 @@ for ( const [key, value] of Object.entries(A.settings) ) {
   before[key] = game.settings.get("dnd5e-combat", key);
   await game.settings.set("dnd5e-combat", key, value);
 }
-return { gm: game.user.isGM, own: !!canvas.tokens.get(A.mage)?.isOwner, before, creature: game.i18n.localize("DND5ECOMBAT.Menu.Creature"), follow: game.i18n.format("DND5ECOMBAT.Menu.Suivre", { name: "|" }) };`;
+return { gm: game.user.isGM, own: !!canvas.tokens.get(A.mage)?.isOwner, before, creature: game.i18n.localize("DND5ECOMBAT.Menu.Creature"), follow: game.i18n.format("DND5ECOMBAT.Menu.Suivre", { name: "|" }), observe: game.i18n.localize("DND5ECOMBAT.Menu.Observer") };`;
+
+/** Gives the order of the entry `A.entry`, then takes it back at once: what was said, the token does not walk. */
+const FOLLOW = `
+const { unfollow } = await import("/modules/dnd5e-combat/scripts/runtime/movement/follow.mjs");
+const doc = canvas.scene.tokens.get(A.mage);
+window.dasSpy.said.length = 0;
+[...document.querySelectorAll(".dnd5e-combat-menu > button")].find(b => b.textContent.trim() === A.entry)?.click();
+for ( let i = 0; (i < 60) && !window.dasSpy.said.length; i++ ) await new Promise(r => setTimeout(r, 20));
+await unfollow(doc);
+await new Promise(r => setTimeout(r, 300));
+return { said: [...window.dasSpy.said] };`;
 
 export default {
   name: "menu — stacked elements, one portrait each: a player sees only what the scene shows them (MNU-101 to MNU-109)",
@@ -43,10 +54,18 @@ export default {
       if ( paused ) await script("game.togglePause(true, { broadcast: true }); return true;");
     });
     const setup = await player(SETUP, { mage: mage.id, settings: { menuPortraits: true, actorMenuGesture: "right" } });
-    ctx.restorePlayer(`const A = args; ${UNPROBE.replace("return true;", "")}
+    ctx.restorePlayer(`const A = args; ${SPY_OFF.replace("return true;", "")} ${UNPROBE.replace("return true;", "")}
       for ( const [key, value] of Object.entries(A.before) ) await game.settings.set("dnd5e-combat", key, value); return true;`, { before: setup.before });
     if ( !ctx.expect(!setup.gm && setup.own, "a player who owns the Wizard") ) return;
     await player(PROBE);
+    await player(SPY);
+    // MNU-109: neither the menu (texts, tooltips, accessible names, data) nor what clicking an entry says may hold the hidden name.
+    const secret = "Secret name";
+    const quiet = (r, what) => ctx.expect(r.menu && !r.html.includes(secret), `${what}: the hidden name is nowhere in the menu's HTML (${r.html.length} characters)`);
+    const says = async (entry, what) => {
+      const { clicked, said } = await player(SPY_READ, { entry });
+      ctx.expect(clicked && said.some(s => s.includes(setup.creature)) && !said.some(s => s.includes(secret)), `${what}: « ${entry} » says « ${setup.creature} », not the name (${JSON.stringify([clicked, said])})`);
+    };
 
     const [low, high] = await script(PLACE, { actorId, tokens: [
       { x: spot.x, y: spot.y, elevation: 0, name: "Secret name", displayName: 0 },
@@ -72,6 +91,13 @@ export default {
     ctx.expect(r.labels.includes(follow("Known name")), `the entry « ${follow("Known name")} » (${JSON.stringify(r.labels)})`);
     r = await player(PICK, { pick: 1 });
     ctx.expect(r.labels.includes(follow(setup.creature)) && !r.labels.some(l => l.includes("Secret name")), `the hidden name is in no entry: « ${follow(setup.creature)} » (${JSON.stringify(r.labels)})`);
+    quiet(r, "a neutral creature, its name hidden");
+    await says(setup.observe, "a neutral creature, its name hidden");
+    // The order to follow, then the end of it before the Wizard walks.
+    await press();
+    await player(PICK, { pick: 1 });
+    const { said } = await player(FOLLOW, { entry: follow(setup.creature), mage: mage.id });
+    ctx.expect((said.length === 2) && said.every(s => s.includes(setup.creature)) && !said.some(s => s.includes(secret)), `following it and no longer following it: both notices say « ${setup.creature} » (${JSON.stringify(said)})`);
     for ( const id of [low.id, high.id] ) await update(id, { disposition: -1 });
 
     // 2. The one below out of the player's sight.
@@ -88,11 +114,12 @@ export default {
     await invisible(true);
     await pause(1200);
     r = await press();
-    if ( r.shown.length === 2 ) {
-      const p = r.portraits.find(x => !x.pressed);
-      ctx.expect((r.portraits.length === 2) && (p?.label === setup.creature) && (p.img !== low.img) && /mystery-man/.test(p.img ?? ""), `the one below invisible, heard: « ${setup.creature} » and the silhouette (${JSON.stringify(p)})`);
-    }
-    else alone(r, "the one below invisible, not perceived");
+    const p = r.portraits.find(x => !x.pressed);
+    ctx.expect((r.shown.length === 2) && (r.portraits.length === 2) && (p?.label === setup.creature) && (p.img !== low.img) && /mystery-man/.test(p.img ?? ""), `the one below invisible, heard: « ${setup.creature} » and the silhouette (${JSON.stringify(p)})`);
+    r = await player(PICK, { pick: r.portraits.findIndex(x => !x.pressed) });
+    ctx.expect(r.name === setup.creature, `chosen: the menu names it « ${setup.creature} » (${r.name})`);
+    quiet(r, "a creature heard, its name shown to all");
+    await says(setup.observe, "a creature heard, its name shown to all");
     await invisible(false);
     await update(low.id, { displayName: 0 });
     // Out of sight: four walls around the one below, and a larger creature over them whose centre is one square towards the Wizard, out

@@ -19,6 +19,7 @@ import { doorState, setDoorOpen } from "../runtime/movement/doors.mjs";
 import { cleaveCandidates } from "../adapter/attack/mastery.mjs";
 import { cancelPendingRoll, pendingRoll } from "../runtime/engine/cancel.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { shownName } from "../runtime/table/shown-name.mjs";
 import { endUsage } from "../runtime/engine/lifecycle.mjs";
 import { fireTargetAt, igniteWithActivity } from "../runtime/areas/flammable.mjs";
 import { showHitChance, showSaveChance, hideHitChance, showBadge, hitChanceShown } from "./hitchance.mjs";
@@ -518,8 +519,8 @@ export function refusalIssues(me, hover, activity, usageConfig=null, { mode=null
   const refusal = refusalOf(me, hover, activity, usageConfig, mode);
   if ( !refusal || !forwardsIssue(refusal.kind, { blind }) ) return [];
   // La visée multiple ne passe pas toujours par `engage` (sorts à cibles) : la ligne de vue y part avec l'utilisation.
-  if ( refusal.kind === "blind" ) return [loc("Souci.noLineOfSight", { name: hover.name })];
-  return [loc("LabelValue", { label: hover.name, value: refusal.text })];
+  if ( refusal.kind === "blind" ) return [loc("Souci.noLineOfSight", { name: shownName(hover) })];
+  return [loc("LabelValue", { label: shownName(hover), value: refusal.text })];
 }
 
 /** Les refus qui ne tiennent pas à la portée : plan, type de cible, lien, Enchaînement, rebond, Chaîne d'éclairs, contact. */
@@ -550,7 +551,7 @@ function refusalBeforeRange(me, hover, activity, usageConfig) {
     const first = fromUuidSync(chainFrom, { strict: false });
     const rule = chainOf(activity?.item);
     if ( first && rule && chainOutliers(activity, [first, hover]).length ) {
-      return { text: loc("Retour.ChaineTropLoin", { name: first.name, distance: chainLimit(rule, first), units: first.parent.grid.units }), kind: "chain" };
+      return { text: loc("Retour.ChaineTropLoin", { name: shownName(first), distance: chainLimit(rule, first), units: first.parent.grid.units }), kind: "chain" };
     }
   }
   const contact = contactRefusal(me, hover, activity);
@@ -575,7 +576,7 @@ function dashHover(event) {
     return showBadge(event, refusal.short);
   }
   setCursor(null);
-  const names = dashPreview(dashing.activity, at).map(t => t.name);
+  const names = dashPreview(dashing.activity, at).map(shownName);
   showBadge(event, names.length ? names.join(", ") : loc("Ruee.Personne"));
 }
 

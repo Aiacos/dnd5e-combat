@@ -17,6 +17,7 @@ import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mast
 import { originItemOf } from "../adapter/engine/facts.mjs";
 import { rollerFor } from "../adapter/spells/concentration.mjs";
 import { loc, log } from "../runtime/shared.mjs";
+import { shownName } from "../runtime/table/shown-name.mjs";
 import { lengthIn } from "../adapter/movement/units.mjs";
 import { openTargeting, reticle, setting, stormAfterUse } from "./pointer.mjs";
 import { offerChainedPick } from "./pick-targets.mjs";
@@ -110,7 +111,7 @@ function offerCleave(message, resolution) {
   const token = game.scenes.get(scene)?.tokens.get(tokenId) ?? null;
   if ( !first || !token?.object || !cleaveCandidates(token, first, activity).length ) return;
   openTargeting(token, activity, [{ [MODULE_ID]: { cost: "free", cleave: first.uuid } }, { configure: false }, {}],
-    { prompt: loc("Botte.Enchainement.Visee", { item: activity.item.name, name: first.name }),
+    { prompt: loc("Botte.Enchainement.Visee", { item: activity.item.name, name: shownName(first) }),
       notice: loc("Botte.Retour.cleave"), reticle: loc("Botte.Retour.cleave") });
 }
 

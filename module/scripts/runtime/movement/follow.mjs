@@ -36,6 +36,7 @@ import { combatantFor } from "../../adapter/turn/turn.mjs";
 import { joinToken, followTrail } from "../engine/actions.mjs";
 import { route } from "../router.mjs";
 import { loc, log, notice, logQuiet } from "../shared.mjs";
+import { shownName } from "../table/shown-name.mjs";
 
 const FLAG = "follow";
 /** Délai avant de se mettre en marche : le meneur a fini de donner ses ordres de déplacement. */
@@ -81,13 +82,13 @@ export async function follow(follower, leader, { force=false }={}) {
   if ( !canFollow(follower, leader) ) return false;
   const blocker = followBlockerOf(follower);
   if ( blocker && !force ) {
-    const title = loc("Suivi.Titre", { name: follower.name, leader: leader.name });
+    const title = loc("Suivi.Titre", { name: follower.name, leader: shownName(leader) });
     if ( !(await askAnyway(title, [followRefusal(follower)], { actor: follower.actor, token: follower })) ) return false;
     if ( !canFollow(follower, leader) ) return false;
   }
   trails.delete(follower.id);
   await follower.setFlag(MODULE_ID, FLAG, { leader: leader.id, by: game.user.id, ...(blocker ? { forced: [blockerKey(blocker)] } : {}) });
-  notice(follower, loc("Suivi.Debut", { name: leader.name }), "prompt");
+  notice(follower, loc("Suivi.Debut", { name: shownName(leader) }), "prompt");
   log(`${follower.name} follows ${leader.name}`);
   schedule(follower);
   return true;
@@ -101,7 +102,7 @@ export async function unfollow(follower, { silent=false }={}) {
   timers.delete(follower.id);
   trails.delete(follower.id);
   await follower.unsetFlag(MODULE_ID, FLAG);
-  if ( !silent ) notice(follower, loc("Suivi.Fin", { name: leader?.name ?? "" }), "prompt");
+  if ( !silent ) notice(follower, loc("Suivi.Fin", { name: shownName(leader) }), "prompt");
   log(`${follower.name} no longer follows ${leader?.name ?? "anyone"}`);
   return true;
 }
@@ -204,7 +205,7 @@ async function stoppedByState(follower) {
   const leader = leaderOf(follower);
   const reason = followRefusal(follower);
   await unfollow(follower, { silent: true });
-  notice(follower, loc("Suivi.Arret", { name: leader?.name ?? "", reason }), "prompt");
+  notice(follower, loc("Suivi.Arret", { name: shownName(leader), reason }), "prompt");
   log(`${follower.name} stops following ${leader?.name ?? "anyone"}: ${blockerKey(blocker)}`);
   return true;
 }

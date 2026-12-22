@@ -38,6 +38,7 @@ import { takePendingAttack } from "../engine/actions.mjs";
 import { pilotUsage, refundCommand, spellCommandUsage } from "../summons/pilot.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, viaActiveGM, logQuiet } from "../shared.mjs";
+import { shownName } from "../table/shown-name.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../../core/engine/forced.mjs";
 import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWeapon, handsChecked, registerSomaticHandsSetting, handsHeld } from "../../adapter/spells/hands.mjs";
@@ -93,7 +94,7 @@ export function rangeProblems(activity, attackMode=null) {
     ids.push(target.id);
     const issue = from.map(o => issueFrom(o, target.document))
       .reduce((best, i) => (rank(i) < rank(best) ? i : best));
-    if ( issue ) problems.push({ issue, name: target.name, unheard: (issue === "outOfRange") && (range.helpReach?.perceived === true) && unheardBeyondTouch(range, origin, target.document, distanceBetween(origin, target.document)) });
+    if ( issue ) problems.push({ issue, name: target.name, shown: shownName(target), unheard: (issue === "outOfRange") && (range.helpReach?.perceived === true) && unheardBeyondTouch(range, origin, target.document, distanceBetween(origin, target.document)) });
   }
   return { key: `${activity.uuid}|${attackMode ?? ""}|${ids.sort().join(",")}`, problems };
 }
@@ -140,7 +141,7 @@ function assessRange(activity, attackMode=null) {
   if ( attackMode && sameAsForced(key, problems) ) return { key, blocking: [], forced: problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)) };
   // #400: the notice is remembered without the attack mode — the use (no mode yet) and its roll (with its mode) are one attack.
   if ( !acknowledged(withoutMode(key)) ) {
-    for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.name }));
+    for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.shown }));
   }
   const blocking = problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue));
   if ( problems.length && !blocking.length ) { acknowledge(key); acknowledge(withoutMode(key)); }   // rappel donné une fois
@@ -536,7 +537,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   // §16.8 : « choisissez un Humanoïde » — les cibles désignées d'un autre type ne seront pas affectées.
   const origin = usageToken(activity);
   const wrongType = Array.from(game.user.targets).filter(t => (t.document !== origin) && t.actor)
-    .map(t => ({ name: t.name, types: wrongTypeFor(activity, t.actor) })).filter(t => t.types);
+    .map(t => ({ name: shownName(t), types: wrongTypeFor(activity, t.actor) })).filter(t => t.types);
   // §17.3 : Charmé (pas contre qui nous a charmé) ; « une créature que vous pouvez voir ».
   const aimed = Array.from(game.user.targets).filter(t => (t.document !== origin) && t.actor);
   // §505 (B25) : la condition du contenu sur chaque cible (`targets.requires` : dans l'espace de la nuée).
@@ -547,10 +548,10 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   const unseen = (origin && sightRequired(activity)) ? aimed.filter(t => canSee(origin, t.document) === false) : [];
   // §62 : une créature cachée, ni vue ni perçue autrement, n'a pas de position connue — pas de cible (une zone, si).
   // §163 : Coquille antivie — pas de coup au corps à corps à travers la barrière.
-  const fenced = origin ? aimed.map(t => ({ name: t.name, zone: barrierBetween(origin, t.document, activity) })).filter(t => t.zone) : [];
+  const fenced = origin ? aimed.map(t => ({ name: shownName(t), zone: barrierBetween(origin, t.document, activity) })).filter(t => t.zone) : [];
   // §367 : Tempête de vengeance — ni vers une cible dans la zone (depuis la zone : `useIssues`).
   const stormed = isRangedWeaponAttack(activity, usageConfig[MODULE_ID]?.attackMode ?? null)
-    ? aimed.map(t => ({ name: t.name, item: rangedBanAround(t.document) })).filter(t => t.item) : [];
+    ? aimed.map(t => ({ name: shownName(t), item: rangedBanAround(t.document) })).filter(t => t.item) : [];
   // §286 : Chaîne d'éclairs — les cibles secondaires à 9 m de la première.
   const chained = chainOutliers(activity, aimed.map(t => t.document));
   const lost = (origin && !activity.target?.template?.type) ? aimed.filter(t => !unseen.includes(t)
@@ -566,16 +567,16 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     ...use.lines,
     ...legend,
     ...range.blocking.map(r => rangeLine(r)),
-    ...(seenBy.length ? [loc("Souci.hideSeen", { names: seenBy.map(t => t.name).join(", ") })] : []),
+    ...(seenBy.length ? [loc("Souci.hideSeen", { names: seenBy.map(shownName).join(", ") })] : []),
     ...wrongType.map(t => loc("Souci.wrongType", { name: t.name, types: typesLabel(t.types), item: activity.item.name })),
-    ...unmet.map(t => loc("Souci.targetRequirement", { name: t.name, item: activity.item.name })),
-    ...charmed.map(t => loc("Souci.charmed", { name: t.name })),
-    ...offPlane.map(t => loc("Souci.otherPlane", { name: t.name })),
-    ...unseen.map(t => loc("Souci.notSeen", { name: t.name })),
-    ...lost.map(t => loc("Souci.hiddenTarget", { name: t.name })),
+    ...unmet.map(t => loc("Souci.targetRequirement", { name: shownName(t), item: activity.item.name })),
+    ...charmed.map(t => loc("Souci.charmed", { name: shownName(t) })),
+    ...offPlane.map(t => loc("Souci.otherPlane", { name: shownName(t) })),
+    ...unseen.map(t => loc("Souci.notSeen", { name: shownName(t) })),
+    ...lost.map(t => loc("Souci.hiddenTarget", { name: shownName(t) })),
     ...fenced.map(t => loc("Souci.barrier", { name: t.name, item: t.zone.item.name })),
     ...stormed.map(t => loc("Souci.noRangedWeaponsAt", { name: t.name, item: t.item.name })),
-    ...chained.map(t => loc("Souci.chainTooFar", { name: t.name, first: aimed[0].name, distance: chainLimit(chainOf(activity.item), aimed[0].document),
+    ...chained.map(t => loc("Souci.chainTooFar", { name: shownName(t), first: shownName(aimed[0]), distance: chainLimit(chainOf(activity.item), aimed[0].document),
       units: aimed[0].document.parent.grid.units }))
   );
   // Une action tentée hors de son tour est souvent une réaction (attaque d'opportunité).

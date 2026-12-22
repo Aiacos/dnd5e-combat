@@ -32,6 +32,7 @@ import { fleeGaps, withdrawCells } from "../../core/spells/flee.mjs";
 import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "./reactions.mjs";
 import { route } from "../router.mjs";
 import { loc, notice, log, rolledAndShown } from "../shared.mjs";
+import { shownName } from "../table/shown-name.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { onTeleport } from "../movement/teleport.mjs";
 import { askAnyway } from "../turn/turn.mjs";
@@ -795,18 +796,18 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
   const refuse = (line, { range=true }={}) => { lines.push(line); if ( range ) coverRange = true; };
   // §18.22 : un geste de contact sur une cible qui ne s'y prête pas ; §225 : d'un plan à l'autre (la légalité le dit : `otherPlane`).
   const contact = contactRefusal(token, target, activity);
-  if ( contact ) refuse(loc("LabelValue", { label: target.name, value: contact }), { range: false });
+  if ( contact ) refuse(loc("LabelValue", { label: shownName(target), value: contact }), { range: false });
   const otherPlane = !!planeRefusal(token, target);
   // Hors du corps à corps, on ne bouge pas : hors de portée (la légalité le dit), ou hors de vue.
   if ( !approaches(activity, mode) ) {
     const status = rangeStatus(token, target, activity, mode);
-    if ( status?.blind ) refuse(loc("Souci.noLineOfSight", { name: target.name }), { range: false });
+    if ( status?.blind ) refuse(loc("Souci.noLineOfSight", { name: shownName(target) }), { range: false });
   }
   // §16.15 : un objet piloté agit au contact — la portée de « Roll » (9 m) est celle de son déplacement, pas de son effet.
   const reach = pilotOfActor(activity.actor) ? { normal: 1, long: 1 } : reachCells(activity, mode, { token, target });
   // §192 : une cible que le vide vertical seul met hors d'allonge (au plafond, en vol) — l'approche au sol n'y mène pas.
   const tooHigh = !!reach && approaches(activity, mode) && tooHighFor(token, target, reach);
-  if ( tooHigh ) refuse(loc("Escalade.HorsDallonge", { name: target.name }));
+  if ( tooHigh ) refuse(loc("Escalade.HorsDallonge", { name: shownName(target) }));
   target.object?.setTarget(true, { releaseOthers: true });
   // Une cible refusée d'emblée (contact, autre plan, trop haut) : pas d'approche pour rien.
   if ( reach && approaches(activity, mode) && !tooHigh && !contact && !otherPlane ) {
@@ -820,13 +821,13 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
     if ( (gap > reach.normal) || blind ) {
       const plan = planPath(token, { target, reachCells: reach.normal, seeing }, { maxCost: movementCap(token) });
       const withinLong = !blind && (gap <= reach.long);
-      if ( !plan && blind ) refuse(loc("Deplacement.CibleHorsDeVue", { name: target.name }));
+      if ( !plan && blind ) refuse(loc("Deplacement.CibleHorsDeVue", { name: shownName(target) }));
       else if ( !plan && !withinLong ) refuse(loc("Deplacement.AucunChemin"));
       // §18.22 : un geste de contact ne s'avance pas pour rien — hors d'atteinte ce tour-ci, on reste sur place.
-      else if ( contactAction(activity) && !plan?.arrives && !withinLong ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: target.name }));
+      else if ( contactAction(activity) && !plan?.arrives && !withinLong ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: shownName(target) }));
       else if ( plan?.arrives || !withinLong ) {
         if ( plan && !(await walkSafely(token, plan)) ) return;
-        if ( !plan?.arrives ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: target.name }));
+        if ( !plan?.arrives ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: shownName(target) }));
       }
     }
   }

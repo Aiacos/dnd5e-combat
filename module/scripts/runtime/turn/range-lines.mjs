@@ -2,6 +2,7 @@
 import { loc } from "../shared.mjs";
 
 export function rangeLine(problem, outOfRange="Souci.outOfRange") {
-  if ( problem.unheard ) return loc("Souci.helpUnheard", { name: problem.name });
-  return loc((problem.issue === "tooClose") ? "Souci.tooClose" : outOfRange, { name: problem.name });
+  const name = problem.shown ?? problem.name;   // MNU-109: the name this user may read
+  if ( problem.unheard ) return loc("Souci.helpUnheard", { name });
+  return loc((problem.issue === "tooClose") ? "Souci.tooClose" : outOfRange, { name });
 }

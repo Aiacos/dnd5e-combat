@@ -33,6 +33,7 @@ import { AFTER_ZERO_HP_MS } from "../../adapter/health/death.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { route } from "../router.mjs";
 import { isExecutor, loc, log, notice, viaActiveGM } from "../shared.mjs";
+import { publicName, shownName } from "../table/shown-name.mjs";
 
 export const MOUNT_QUERY = `${MODULE_ID}.mount`;
 /** Les raisons qui ne se forcent pas : il n'y a rien à monter, ou la place est prise. */
@@ -57,19 +58,19 @@ function halfSpeedCost(rider) {
   return { combatant, cost, issue: issue ? "mountNoMovement" : null };
 }
 
-/** The menu entry « Mount » / « Dismount » for `token` (in hand) on `target`, or null; `nameOf(token)`: the name this user may read (MNU-109). */
-export function mountEntry(token, target, { nameOf = t => t.name }={}) {
+/** The menu entry « Mount » / « Dismount » for `token` (in hand) on `target`, or null (MNU-109: the name this user may read). */
+export function mountEntry(token, target) {
   const rider = tokenDoc(token), other = tokenDoc(target);
   if ( !rider?.isOwner || !other ) return null;
   if ( (rider === other) || (mountOf(rider) === other) ) {
     const mount = mountOf(rider);
-    return mount ? { icon: "fa-solid fa-person-arrow-down-to-line", label: loc("Monture.Descendre", { name: nameOf(mount) }), run: () => dismount(rider) } : null;
+    return mount ? { icon: "fa-solid fa-person-arrow-down-to-line", label: loc("Monture.Descendre", { name: shownName(mount) }), run: () => dismount(rider) } : null;
   }
   if ( !mountRuleOf(other.actor) ) return null;
   const problem = mountProblemFor(rider, other);
   if ( HARD.includes(problem) ) return null;
-  return { icon: "fa-solid fa-horse", label: loc("Monture.Monter", { name: nameOf(other) }),
-    ...(problem ? { refused: loc(`Monture.Souci.${problem}`, { name: nameOf(other) }) } : {}), run: () => mountUp(rider, other) };
+  return { icon: "fa-solid fa-horse", label: loc("Monture.Monter", { name: shownName(other) }),
+    ...(problem ? { refused: loc(`Monture.Souci.${problem}`, { name: shownName(other) }) } : {}), run: () => mountUp(rider, other) };
 }
 
 /** Les raisons (clés `Monture.Souci.*`) qui refusent à `rider` de monter `mount` maintenant (vide : rien ne cloche). */
@@ -85,9 +86,9 @@ export function mountIssues(riderToken, mountToken) {
 export async function mountUp(riderToken, mountToken, { force=false }={}) {
   const rider = tokenDoc(riderToken), mount = tokenDoc(mountToken);
   const problem = mountProblemFor(rider, mount);
-  if ( HARD.includes(problem) ) { notice(rider, loc(`Monture.Souci.${problem}`, { name: mount?.name ?? "" })); return false; }
+  if ( HARD.includes(problem) ) { notice(rider, loc(`Monture.Souci.${problem}`, { name: shownName(mount) })); return false; }
   const { combatant, cost, issue } = halfSpeedCost(rider);
-  const lines = [problem, issue].filter(Boolean).map(k => loc(`Monture.Souci.${k}`, { name: mount.name }));
+  const lines = [problem, issue].filter(Boolean).map(k => loc(`Monture.Souci.${k}`, { name: shownName(mount) }));
   if ( lines.length && !force && !(await askAnyway(loc("Monture.Titre", { name: rider.name }), lines, { actor: rider.actor, token: rider })) ) return false;
   if ( combatant && cost ) { const b = readBudget(combatant); await writeBudget(combatant, { ...b, stood: (Number(b.stood) || 0) + cost }); }
   const done = await viaActiveGM(MOUNT_QUERY, handleMountQuery, { action: "mount", rider: rider.uuid, mount: mount.uuid },
@@ -101,7 +102,7 @@ export async function dismount(riderToken, { force=false }={}) {
   const mount = mountOf(rider);
   if ( !mount ) return false;
   const { combatant, cost, issue } = halfSpeedCost(rider);
-  if ( issue && !force && !(await askAnyway(loc("Monture.Titre", { name: rider.name }), [loc(`Monture.Souci.${issue}`, { name: mount.name })],
+  if ( issue && !force && !(await askAnyway(loc("Monture.Titre", { name: rider.name }), [loc(`Monture.Souci.${issue}`, { name: shownName(mount) })],
     { actor: rider.actor, token: rider })) ) return false;
   if ( combatant && cost ) { const b = readBudget(combatant); await writeBudget(combatant, { ...b, stood: (Number(b.stood) || 0) + cost }); }
   const done = await viaActiveGM(MOUNT_QUERY, handleMountQuery, { action: "dismount", rider: rider.uuid },
@@ -120,7 +121,7 @@ async function handleMountQuery({ action, rider: riderUuid, mount: mountUuid }={
   await rider.setFlag(MODULE_ID, MOUNTED_ON, mount.id);
   await seat(rider, mount);
   await followRider(mount);
-  notice(rider, { key: "Monture.EnSelle", data: { name: mount.name } }, "gain", { all: true, action: "mount", outcome: "success" });
+  notice(rider, { key: "Monture.EnSelle", data: { name: publicName(mount) } }, "gain", { all: true, action: "mount", outcome: "success" });
   log(`${rider.name} mounts ${mount.name}`);
   return true;
 }
@@ -157,7 +158,7 @@ async function unseat(rider, { reason="dismount", status=null }={}) {
     if ( !rider.actor.statuses.has("prone") ) await rider.actor.toggleStatusEffect("prone", { active: true });
   }
   const key = thrown ? "Monture.Chute" : "Monture.PiedATerre";
-  notice(rider, { key, data: { name: mount?.name ?? "", status: status ? loc(`Monture.Etat.${status}`) : "" } }, thrown ? "refused" : "gain",
+  notice(rider, { key, data: { name: publicName(mount), status: status ? loc(`Monture.Etat.${status}`) : "" } }, thrown ? "refused" : "gain",
     { all: true, action: thrown ? "thrown" : "dismount", outcome: thrown ? "failure" : "success" });
   log(`${rider.name} ${thrown ? `falls from ${mount?.name ?? "?"} (${status})` : `dismounts ${mount?.name ?? "?"}`}`);
   return true;

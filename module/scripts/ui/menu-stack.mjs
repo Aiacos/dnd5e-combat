@@ -8,12 +8,11 @@
 
 import { orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { identityVeiled, shownName } from "../runtime/table/shown-name.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
 import { declaredAt, stillDeclared } from "./menu-declared.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { doorTarget, entriesOf, tokenTarget } from "./menu-target.mjs";
-import { identityVeiled } from "./perception.mjs";
-import { shownName } from "./token-name.mjs";
 
 const inside = (object, point) => object.hitArea?.contains(point.x - object.x, point.y - object.y) === true;
 
@@ -96,7 +95,7 @@ export function portraitOf(target) {
     return still(img) ? { name, img } : { name, icon: icon || "fa-solid fa-circle-dot" };
   }
   const doc = target.document;
-  const veiled = identityVeiled(doc.object);
+  const veiled = identityVeiled(doc);
   const name = shownName(doc);
   // The token's own image, never the actor's: a disguise stays one.
   const src = veiled ? CONFIG.Token.documentClass.DEFAULT_ICON : doc.texture?.src;

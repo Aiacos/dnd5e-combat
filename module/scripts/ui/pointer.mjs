@@ -52,6 +52,7 @@ import { targetRule, targetRefusal } from "../core/engine/targeting.mjs";
 import { relationForTargeting } from "../adapter/table/factions.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, log } from "../runtime/shared.mjs";
+import { shownName } from "../runtime/table/shown-name.mjs";
 import { registerHitChance, hideHitChance, placeHitChance } from "./hitchance.mjs";
 import { registerAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
@@ -132,7 +133,7 @@ export const engageWith = (token, target, activity, options={}) => engage(token,
 export function observe(target) {
   const actor = target.actor;
   if ( actor?.testUserPermission(game.user, "LIMITED") ) return actor.sheet.render(true);
-  ui.notifications.info(target.name);
+  ui.notifications.info(shownName(target));
 }
 
 /* -------------------------------------------- */

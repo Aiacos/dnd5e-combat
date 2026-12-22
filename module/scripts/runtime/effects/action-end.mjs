@@ -21,6 +21,7 @@ import { combatantFor, readBudget, writeBudget, isOwnTurn } from "../../adapter/
 import { joinToken } from "../engine/actions.mjs";
 import { saveActivityOf } from "../engine/triggers.mjs";
 import { log, loc, locEsc, notice, rolledAndShown, say, viaActiveGM } from "../shared.mjs";
+import { shownName } from "../table/shown-name.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { concentrationOn } from "../../adapter/summons/summons.mjs";
@@ -106,7 +107,7 @@ export async function payAction(token) {
  */
 export async function endFor(token, target, ending) {
   const near = await joinToken(token, target);
-  if ( !near.arrived ) { notice(token, loc("Fin.TropLoin", { name: target.name })); return false; }
+  if ( !near.arrived ) { notice(token, loc("Fin.TropLoin", { name: shownName(target) })); return false; }
   if ( !(await payAction(token)) ) return false;
   if ( ending.check ) {
     const { ability, skill, dc } = ending.check;

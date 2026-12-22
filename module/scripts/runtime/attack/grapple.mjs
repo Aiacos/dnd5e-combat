@@ -36,6 +36,7 @@ import { combatantFor, readBudget, writeBudget, isOwnTurn, committedPosition } f
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, rolledAndShown, tokenOfActor } from "../shared.mjs";
+import { shownName } from "../table/shown-name.mjs";
 
 /* -------------------------------------------- */
 /*  Tient-elle encore ?                         */
@@ -65,7 +66,7 @@ async function releaseBrokenGrapples(scene) {
         + ` — distance ${facts.distance?.value} ${facts.distance?.units} (reach ${facts.reach?.value} ${facts.reach?.units}),`
         + ` grappler's statuses [${facts.grapplerStatuses.join(", ")}], ${facts.grapplerToken.name} ${facts.grapplerToken._source.x},${facts.grapplerToken._source.y}`
         + ` / ${token.name} ${token._source.x},${token._source.y}`);
-      ui.notifications.info(loc("Empoignade.Rompue", { name: token.name, by: facts.grappler.name }));
+      ui.notifications.info(loc("Empoignade.Rompue", { name: shownName(token), by: shownName(facts.grapplerToken) }));
     }
   }
 }
@@ -164,7 +165,7 @@ export async function releaseGrapple(grapplerToken, victimToken) {
   const marks = holdsOf(grapplerToken, victimToken);
   if ( !marks.length ) return;
   await grapplerToken.actor.deleteEmbeddedDocuments("ActiveEffect", marks.map(m => m.id));
-  ui.notifications.info(loc("Empoignade.Relache", { name: grapplerToken.name, target: victimToken.name }));
+  ui.notifications.info(loc("Empoignade.Relache", { name: grapplerToken.name, target: shownName(victimToken) }));
 }
 
 /* -------------------------------------------- */
@@ -242,7 +243,7 @@ async function attemptEscape(actor) {
   if ( swallowed !== null ) return swallowed;
   const options = [
     ...grappleEffectsOf(actor).slice(0, 1).map(effect => ({ kind: "grapple", effect,
-      label: loc("Entrave.Empoignade", { by: grapplerOf(effect)?.name ?? "?" }) })),
+      label: loc("Entrave.Empoignade", { by: shownName(grapplerOf(effect)) || "?" }) })),
     ...escapableRestraintsOf(actor).map(r => ({ kind: "restraint", ...r, label: r.item.name })),
     // §43.2 : les effets auxquels une action du porteur met fin (contenu `actionEnds`) — par le test de l'item (comme une
     // entrave), par la sauvegarde du sort rejouée, ou sans jet.
@@ -273,7 +274,7 @@ async function attemptEscape(actor) {
   if ( total >= dc ) {
     await effect.delete();
     log(`${actor.name} escapes (${total} vs DC ${dc})`);
-    ui.notifications.info(loc("Empoignade.Echappe", { name: actor.name, by: grapplerOf(effect)?.name ?? "" }));
+    ui.notifications.info(loc("Empoignade.Echappe", { name: actor.name, by: shownName(grapplerOf(effect)) }));
     return true;
   }
   log(`${actor.name} does not escape (${total} vs DC ${dc})`);

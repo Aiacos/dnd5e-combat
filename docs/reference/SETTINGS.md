@@ -153,7 +153,7 @@ avec l'interrupteur « Règles maison ».
 | `createOnCanvasButton` | Bouton « Créer sur la scène » dans la barre du MJ | world | Boolean | `true` |  | avancé | `runtime/table/create-on-canvas.mjs` |
 | `debugMenu` | Rapport de bug : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/debug-report.mjs` |
 | `effectApplierMenu` | Appliquer un effet : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/effect-applier.mjs` |
-| `menuPortraits` | Portraits des éléments superposés | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |
+| `menuPortraits` | Portraits des éléments superposés | user | Boolean | `true` |  | simple | `ui/actor-menu.mjs` |
 | `nonLethalMenu` | Coups non létaux dans le menu contextuel | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |
 
 ## Onglet `chat`

@@ -12,7 +12,7 @@ const READ = () => {
   const box = strip?.getBoundingClientRect();
   const at = menu?.getBoundingClientRect();
   const focused = document.activeElement;
-  return { menu: !!menu, name: menu?.querySelector(":scope > .dnd5e-combat-menu-target")?.textContent ?? null,
+  return { menu: !!menu, html: menu?.outerHTML ?? "", name: menu?.querySelector(":scope > .dnd5e-combat-menu-target")?.textContent ?? null,
     portraits: [...(strip?.querySelectorAll("button") ?? [])].map(b => ({ kind: b.dataset.kind, label: b.getAttribute("aria-label"),
       pressed: b.getAttribute("aria-pressed") === "true", img: b.querySelector("img")?.getAttribute("src") ?? null,
       icon: b.querySelector("i")?.className ?? null, focused: b === focused })),
@@ -82,6 +82,25 @@ view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 2, buttons: 
 await pause(400);
 return { taken: down.defaultPrevented, hover, door, at: { x: at.x, y: at.y }, gm: game.user.isGM,
   shown: (A.watch ?? []).filter(id => canvas.tokens.get(id)?.visible), ...READ() };`;
+
+/**
+ * Everything this client is told from now on, until SPY_OFF: Foundry's notifications and the engine's notices above a token. SPY_READ
+ * clicks the entry `A.entry` of the open menu, waits, and returns what was said since the last reading.
+ */
+export const SPY = `
+window.dasSpy ??= { said: [], notify: ui.notifications.notify,
+  notice: Hooks.on("dnd5e-combat.notice", ({ text }) => { window.dasSpy.said.push(String(text)); }) };
+ui.notifications.notify = function(message, ...rest) { window.dasSpy.said.push(String(message?.message ?? message)); return window.dasSpy.notify.call(this, message, ...rest); };
+return true;`;
+export const SPY_READ = `
+const button = [...document.querySelectorAll(".dnd5e-combat-menu > button")].find(b => b.textContent.trim() === A.entry);
+window.dasSpy.said.length = 0;
+button?.click();
+await new Promise(r => setTimeout(r, A.wait ?? 700));
+return { clicked: !!button, said: [...window.dasSpy.said] };`;
+export const SPY_OFF = `
+if ( window.dasSpy ) { ui.notifications.notify = window.dasSpy.notify; Hooks.off("dnd5e-combat.notice", window.dasSpy.notice); delete window.dasSpy; }
+return true;`;
 
 /** Clicks the portrait number `A.pick` of the open menu. */
 export const PICK = `${READ}

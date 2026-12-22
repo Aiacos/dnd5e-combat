@@ -35,7 +35,7 @@ import { flightEntries } from "../runtime/movement/altitude.mjs";
 import { standingMasteryEntries } from "./standing-mastery.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
-import { shownName } from "./token-name.mjs";
+import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
  * §210 : l'interrupteur des coups non létaux dans le menu contextuel de son token — masqué par défaut (décision de l'utilisateur,
@@ -145,7 +145,7 @@ export function familiarEntries(token, target) {
  */
 export function mountEntries(token, target) {
   const entries = [];
-  const mount = mountEntry(token, target, { nameOf: shownName });
+  const mount = mountEntry(token, target);
   if ( mount ) entries.push(mount);
   if ( token !== target ) {
     for ( const activity of commandActivitiesFor(token, target) ) {

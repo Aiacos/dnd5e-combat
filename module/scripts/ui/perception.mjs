@@ -39,6 +39,7 @@ import { route } from "../runtime/router.mjs";
 import { theaterActive } from "../runtime/table/theater-state.mjs";
 import { perceivesPlane } from "../adapter/vision/plane.mjs";
 import { loc } from "../runtime/shared.mjs";
+import { veiledTokens } from "../runtime/table/shown-name.mjs";
 
 const SIMULATED = `${MODULE_ID}.`;   // préfixe des sources de vision jetables (adapter/vision/vision.mjs, SOURCE_PREFIX)
 const SIGHT = 0;                      // DetectionMode.DETECTION_TYPES.SIGHT
@@ -652,19 +653,16 @@ function anonymousRule() {
  * de l'affichage de ce client, à chaque rafraîchissement (le cœur en remet une partie à chaque `refreshState`). Rien n'est écrit,
  * la classe du token n'est pas remplacée ; dès qu'il n'est plus anonyme, on demande au cœur de tout redessiner.
  */
-const veiled = new Set();
 const VEILED_PARTS = ["nameplate", "bars", "effects", "border"];   // le bord : sa couleur dit l'attitude de la créature
-/** Is this token shown on this client without who it is (perceived, not seen, under `anonymousLocated`)? */
-export const identityVeiled = token => veiled.has(token?.id);
 function veil(token, on) {
   if ( on ) {
-    veiled.add(token.id);
+    veiledTokens.add(token.id);
     // Pas son alpha : le maillage du cœur le recalcule à chaque image (occlusion).
     if ( token.mesh ) token.mesh.visible = false;
     for ( const part of VEILED_PARTS ) if ( token[part] ) token[part].visible = false;
     return;
   }
-  if ( !veiled.delete(token.id) || token.destroyed ) return;
+  if ( !veiledTokens.delete(token.id) || token.destroyed ) return;
   if ( token.mesh ) token.mesh.visible = token.visible;   // comme `Token#_refreshVisibility`
   for ( const part of VEILED_PARTS ) if ( token[part] ) token[part].visible = true;
   const known = token.constructor.RENDER_FLAGS ?? {};
